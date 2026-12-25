@@ -76,9 +76,10 @@ internal class ListsTest {
         withListView { advance ->
             setContent {
                 list.StudioLazyColumn(reverseLayout = true) {
-                    items(COUNT, key = { (COUNT - it).toLong() }, contentType = { "message" }) {
+                    items((COUNT downTo ONCE).toList(), key = Int::toLong, contentType = { "message" }) {
                         Box(Modifier.height(ROW.dp))
                     }
+                    item(key = "earlier", contentType = "pill") { Box(Modifier.height(ROW.dp)) }
                 }
             }
             advance()

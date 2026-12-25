@@ -22,6 +22,7 @@ internal class EngineHolderTest {
     private var due = ORIGIN_MS
     private var cancelAction: () -> Unit = {}
     private var alarm: (() -> Unit)? = null
+    private val ready = ArrayDeque<() -> Unit>()
 
     private fun holder(allocate: () -> Native = { Native() }): EngineHolder<Native> {
         val driver =
@@ -39,6 +40,10 @@ internal class EngineHolderTest {
                 }
             }
         return EngineHolder(Thread.currentThread(), driver) { delay, action ->
+            if (delay == ORIGIN_MS) {
+                ready.addLast(action)
+                return@EngineHolder { ready.remove(action) }
+            }
             due = now + delay
             alarm = action
             val cancel = {
@@ -47,6 +52,63 @@ internal class EngineHolderTest {
             }
             cancel
         }
+    }
+
+    @Test
+    fun criticalTrimFollowsAReplacementUntilTheSafePoint() {
+        val engine = holder()
+        val first = requireNotNull(engine.open(supported))
+        var active = first
+        val retired = mutableListOf<EngineHolder<Native>.Lease>()
+        val critical = {
+            retired += active
+            active.close()
+        }
+        engine.trimCritical(critical)
+        engine.trimCritical(critical)
+        active = requireNotNull(engine.open(supported) { first.close() })
+        assertSame(first.instance, active.instance)
+        assertTrue(retired.isEmpty())
+        assertTrue(freed.isEmpty())
+        ready.single().invoke()
+        assertEquals(listOf(active), retired)
+        assertEquals(Resource.entries, freed)
+        val fresh = requireNotNull(engine.open(supported))
+        assertTrue(fresh.instance !== first.instance)
+        fresh.close()
+        engine.trim()
+        assertEquals(Resource.entries + Resource.entries, freed)
+    }
+
+    @Test
+    fun criticalTrimOfAnIdleEngineStillAppliesIfReopenedInTheGap() {
+        val engine = holder()
+        val first = requireNotNull(engine.open(supported))
+        first.close()
+        var active = first
+        var retired: EngineHolder<Native>.Lease? = null
+        engine.trimCritical {
+            retired = active
+            active.close()
+        }
+        active = requireNotNull(engine.open(supported))
+        ready.single().invoke()
+        assertSame(active, retired)
+        assertEquals(Resource.entries, freed)
+    }
+
+    @Test
+    fun delayedCriticalTrimCannotRetireANewEngine() {
+        val engine = holder()
+        requireNotNull(engine.open(supported)).close()
+        engine.trimCritical { error("stale critical trim") }
+        engine.trim()
+        val fresh = requireNotNull(engine.open(supported))
+        ready.single().invoke()
+        assertEquals(Resource.entries, freed)
+        fresh.close()
+        engine.trim()
+        assertEquals(Resource.entries + Resource.entries, freed)
     }
 
     private fun advance(ms: Long) {
@@ -69,6 +131,44 @@ internal class EngineHolderTest {
         assertSame(first.instance, second.instance)
         assertEquals(SINGLE_LOAD, attempts)
         engine.release()
+    }
+
+    @Test
+    fun onlyAnEligibleReplacementRetiresThePreviousViewer() {
+        val engine = holder()
+        val first = requireNotNull(engine.open(supported))
+        assertNull(engine.open(supported.copy(allowed = false)) { error("refused swap") })
+        assertEquals(Refusal.GOVERNOR, engine.refusal)
+        val next =
+            engine.open(supported) {
+                first.close()
+                assertNotNull(alarm)
+                assertNull(engine.open(supported))
+            }
+        assertSame(first.instance, requireNotNull(next).instance)
+        assertNull(alarm)
+        first.close()
+        advance(IDLE_MS)
+        assertTrue(freed.isEmpty())
+        next.close()
+        engine.trim()
+        assertEquals(Resource.entries, freed)
+    }
+
+    @Test
+    fun teardownFailureCannotIssueALeaseForTheRetiredEngine() {
+        val engine = holder()
+        val first = requireNotNull(engine.open(supported))
+        val replacement =
+            engine.open(supported) {
+                first.close()
+                engine.fail()
+            }
+        assertNull(replacement)
+        assertEquals(Refusal.ENGINE, engine.refusal)
+        assertNull(engine.open(supported))
+        assertEquals(SINGLE_LOAD, attempts)
+        assertEquals(Resource.entries, freed)
     }
 
     @Test

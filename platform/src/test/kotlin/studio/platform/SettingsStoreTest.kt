@@ -3,6 +3,7 @@ package studio.platform
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
 import studio.engine.director.Pace
 import studio.engine.session.FileSpace
 import studio.kernel.TitleId
@@ -32,6 +33,7 @@ internal class SettingsStoreTest {
                     reduceMotion = true,
                     textSizeStep = STEP,
                     quality = Quality.LOW,
+                    objects3d = false,
                     lastTitle = TitleId("mini"),
                 )
             assertTrue(store.update { expected })
@@ -40,6 +42,37 @@ internal class SettingsStoreTest {
             files.writeTemp(MAIN, "broken".encodeToByteArray())
             assertEquals(Settings(), SettingsStore.open(files, io).state.value)
             assertTrue(defaults.contentEquals(files.read(MAIN)))
+        }
+
+    @Test
+    fun settingsSavedBefore3dKeepTheirValuesAndDefaultToObjectsOn() {
+        val previous = Settings(haptics = false, reduceMotion = true)
+        assertEquals(
+            previous,
+            JsonObject(previous.json() - setOf("objects3d", "soundEnabled", "lightHaptics")).settings(),
+        )
+    }
+
+    @Test
+    fun aMalformedBooleanStartsFreshAndReplacesTheCorruptFile() =
+        runTest {
+            val files = PrivateFiles()
+            val io = checkNotNull(coroutineContext[ContinuationInterceptor])
+            val store = SettingsStore.open(files, io)
+            val defaults = checkNotNull(files.read(MAIN))
+            val saved =
+                store.state.value
+                    .copy(quality = Quality.HIGH)
+                    .json()
+                    .toString()
+            for (flag in listOf("autoSend", "haptics", "reduceMotion", "soundEnabled", "lightHaptics", "objects3d")) {
+                val before = Settings().json().getValue(flag).toString()
+                val damage = saved.replace("\"$flag\":$before", "\"$flag\":\"trux\"")
+                assertTrue(damage != saved)
+                files.writeTemp(MAIN, damage.encodeToByteArray())
+                assertEquals(Settings(), SettingsStore.open(files, io).state.value)
+                assertTrue(defaults.contentEquals(files.read(MAIN)))
+            }
         }
 
     @Test

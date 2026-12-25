@@ -9,6 +9,9 @@ android {
 dependencies {
     implementation(project(":kernel"))
     implementation(project(":platform"))
+    implementation(platform(libs.compose.bom))
+    api(libs.compose.runtime)
+    api(libs.coroutines.core)
     implementation(libs.coil.compose)
     implementation(libs.media3.exoplayer)
     testImplementation(libs.robolectric)

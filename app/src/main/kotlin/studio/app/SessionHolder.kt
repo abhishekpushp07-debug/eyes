@@ -12,6 +12,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import studio.engine.director.DirectorMode
 import studio.engine.session.Intent
+import studio.engine.session.SaveHealth
+import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.session.ViewState
@@ -29,14 +31,27 @@ internal class SessionHolder(
 
     suspend fun open(
         id: TitleId,
+        advance: Boolean = false,
         preview: (TitlePack) -> Unit = {},
     ): BootResult =
         writer.withLock {
             release()
-            val result = load(id, preview)
+            val loaded = load(id, preview)
+            val result = if (advance && loaded is BootResult.Ready) continuePlaying(loaded) else loaded
             if (foreground && result is BootResult.Ready) result.session.intent(Intent.Resume)
             result
         }
+
+    private suspend fun continuePlaying(loaded: BootResult.Ready): BootResult {
+        var result: BootResult = BootResult.Failure.Storage
+        try {
+            result = withTimeoutOrNull(CONTINUE_LIMIT_MS) { loaded.continueEpisode() } ?: BootResult.Failure.Storage
+            return result
+        } finally {
+            // A stuck reader cannot drain Close. Cancellation releases the actor and its single-writer lease.
+            if (result !is BootResult.Ready) withContext(NonCancellable) { retire() }
+        }
+    }
 
     /** A hub action must never clear or close a newly opened reader. */
     suspend fun reset(id: TitleId): Boolean =
@@ -107,11 +122,40 @@ internal class SessionHolder(
         withContext(NonCancellable) {
             session.intent(Intent.Close)
             session.state.first { it.status == SessionStatus.CLOSED }
-            lease?.cancelAndJoin()
-            lease = null
-            active = null
+            retire()
         }
+    }
+
+    private suspend fun retire() {
+        lease?.cancelAndJoin()
+        lease = null
+        active = null
     }
 }
 
+/** A solo boot or library play can advance. Hold the writer through the pack read and first save. */
+private suspend fun BootResult.Ready.continueEpisode(): BootResult {
+    val previous = session.state.value
+    if (previous.notice != null) return this
+    val number = pack.nextEpisode(previous) ?: return this
+    val key = previous.episode
+    if (previous.lastRejection != null || !session.flush()) return BootResult.Failure.Storage
+    session.intent(Intent.StartEpisode(number))
+    session.intent(Intent.Pause)
+    val saved = session.flush()
+    val next = session.state.value
+    return when {
+        next.lastRejection != null || next.episode == key -> BootResult.Failure.PackMissing
+        next.episode != key.copy(episode = number) -> BootResult.Failure.PackDamaged
+        next.playback == previous.playback || !next.readyToResume() -> BootResult.Failure.PackDamaged
+        !saved || next.saveHealth != SaveHealth.OK -> BootResult.Failure.Storage
+        else -> this
+    }
+}
+
+private fun SessionState.readyToResume(): Boolean =
+    status == SessionStatus.EPISODE_ENDED || (status == SessionStatus.PLAYING && director.mode == DirectorMode.PAUSED)
+
+// Slow storage can exceed five seconds. A stalled reader must still release the single-writer lease.
+private const val CONTINUE_LIMIT_MS = 15_000L
 private const val FLUSH_LIMIT_MS = 500L

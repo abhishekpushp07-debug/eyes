@@ -3,6 +3,7 @@ package studio.ui.phone.notify
 import androidx.compose.runtime.Stable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -61,11 +62,26 @@ internal class SessionNotices(
     val widgets = session.widgetLines(title, state)
     val projections = NoticeProjections(state.map { it.center })
     private val arrivals = ArrivalCues(title)
-    val cues =
+    private val cues =
         merge(
-            state.mapNotNull(arrivals::visible),
+            state.mapNotNull { arrivals.visible(it) },
             session.cues.mapNotNull { arrivals.focused(it, session.state.value) },
         )
+
+    /** Ignore rows already revealed before this installation or resume. The session owns ordinary arrivals. */
+    fun cues(directed: Boolean): Flow<CueKey> {
+        if (!directed) return cues
+        val after = session.state.value.view.revealed
+        return state.mapNotNull { frame ->
+            val live = session.state.value
+            val active = live.status == SessionStatus.PLAYING && live.director.mode != DirectorMode.PAUSED
+            if (live.playback == frame.playback && active) {
+                arrivals.visible(frame, projectedAfter = after)
+            } else {
+                null
+            }
+        }
+    }
 
     init {
         scope.launch {

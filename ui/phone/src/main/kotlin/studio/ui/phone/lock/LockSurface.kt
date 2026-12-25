@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.dp
 import studio.ui.kit.Studio
 import studio.ui.phone.notify.NoticeGroup
 import studio.ui.phone.notify.NoticeStyle
-import studio.ui.phone.notify.noticeCard
+import studio.ui.phone.notify.lockCard
 import studio.ui.phone.shell.LocalShadePull
 
 private const val NO_INSERTION = 0
@@ -153,7 +153,7 @@ private fun <C : Any> lockRows(
     LazyColumn(list, verticalArrangement = Arrangement.spacedBy(SPACE.dp, Alignment.Bottom)) {
         items(rows, key = { it.newest.seq }, contentType = { "notice" }) { group ->
             val insertion = Modifier.animateItem(fadeInSpec = insertionSpec, placementSpec = null)
-            noticeCard(group, style.card, insertion.then(decorate(group.newest.seq))) { row ->
+            lockCard(group, style.card, insertion.then(decorate(group.newest.seq))) { row ->
                 if (latest.rows.any { it.newest.context == row.context }) open(row.context)
             }
         }

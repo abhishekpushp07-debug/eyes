@@ -51,9 +51,13 @@ public object OptionParser {
         val flags = flag.findAll(outcome).map { it.groupValues.last() }.toList()
         val text = outcome.replace(flag, "").trim()
         val option = RawOption(tag.kind, tag.pins, tag.result, label, text, flags, line.line)
-        if (label.isNotEmpty()) return Outcome.Ok(option)
-        val warning = Problem(ProblemCode.PARSE_OPTION_LABEL_EMPTY, Severity.WARNING, "Give the answer a label.", ref)
-        return Outcome.Ok(option, listOf(warning))
+        val (code, detail) =
+            when {
+                label.isEmpty() -> ProblemCode.PARSE_OPTION_LABEL_EMPTY to "Give the answer a label."
+                "=>" in label || '{' in label || '}' in label -> ProblemCode.PARSE_OPTION to "Remove arrows or braces."
+                else -> return Outcome.Ok(option)
+            }
+        return Outcome.Ok(option, listOf(Problem(code, Severity.WARNING, detail, ref)))
     }
 
     private data class Tag(

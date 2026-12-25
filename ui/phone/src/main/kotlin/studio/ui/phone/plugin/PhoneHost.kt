@@ -1,8 +1,13 @@
 package studio.ui.phone.plugin
 
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.staticCompositionLocalOf
 import studio.kernel.Lexicon
 import studio.ui.phone.shell.PhoneNavigator
+
+/** True when the app plays reveal cues once, including the same item displayed as a notification. */
+public val LocalDirectedCues: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { false }
 
 /**
  * Stable per-title capability boundary. S is the selector facade, T the title pack,

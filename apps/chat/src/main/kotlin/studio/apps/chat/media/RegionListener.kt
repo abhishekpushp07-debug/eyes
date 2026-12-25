@@ -39,7 +39,7 @@ internal fun AppPluginHost.singlePicture(
             readInfo = { readPicture(target.thread, item, target.page) },
         )
     photoViewer(zoom, details, actions) {
-        photos.fullImage(target, window, Modifier.fillMaxSize())
+        item.albumKind().photoContent { photos.fullImage(target, window, Modifier.fillMaxSize()) }
     }
 }
 

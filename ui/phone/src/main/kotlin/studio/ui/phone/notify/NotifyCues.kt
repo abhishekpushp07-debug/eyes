@@ -36,8 +36,12 @@ internal data class CueKey(
 @Stable
 internal class NotifyCues(
     overrides: Map<CueKey, NotifyCue> = emptyMap(),
+    directed: Map<CueKey, DirectedOverride> = emptyMap(),
 ) {
     private val custom = overrides.toMap()
+    private val edits = directed.toMap()
+
+    fun overrideFor(key: CueKey): DirectedOverride? = edits[key]
 
     fun resolve(
         kind: NoticeKind,
@@ -87,15 +91,28 @@ internal fun notificationOverrides(
     val defaults = NotifyCues()
     if (sounds.isEmpty() && touches.isEmpty()) return defaults
     val changes = mutableMapOf<CueKey, NotifyCue>()
+    val edits = mutableMapOf<CueKey, DirectedOverride>()
     for (kind in NoticeKind.entries) {
         for (place in Situation.entries) {
             val name = "notice.${kind.name.lowercase()}.${place.name.lowercase()}"
             if (name !in sounds && name !in touches) continue
+            val edit = validated(sounds[name], touches[name]) ?: continue
+            val key = CueKey(kind, place)
             val base = defaults.resolve(kind, place, Ringer.NORMAL)
-            changes[CueKey(kind, place)] = base.withOverrides(sounds[name], touches[name])
+            changes[key] = base.withOverrides(edit.sound, edit.touch)
+            edits[key] = edit
         }
     }
-    return NotifyCues(changes)
+    return NotifyCues(changes, edits)
+}
+
+private fun validated(
+    tone: String?,
+    touch: String?,
+): DirectedOverride? {
+    val sound = tone?.takeIf { it.isEmpty() || NoticeSound.entries.any { sound -> sound.token == tone } }
+    val pulse = touch?.takeIf { it.isEmpty() || NoticeHaptic.entries.any { pulse -> pulse.name.lowercase() == touch } }
+    return if (sound == null && pulse == null) null else DirectedOverride(sound, pulse)
 }
 
 private fun NotifyCue.withOverrides(

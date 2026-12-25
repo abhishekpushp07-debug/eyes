@@ -1,0 +1,53 @@
+= EP 1 | The paper boat | 8 Sep 2028 | A young bird has landed on the ferry roof.
+# Builder demonstration of an overnight field watch.
+@ Jo
+19:12 J: Can you see the ferry from the tower?
+19:12 J: Look at the roof of the wheelhouse.
+19:13 J: That little folded paper boat.
+19:13 ME: It just blinked.
+19:13 J: First flight. Young shearwater.
+19:14 J: It followed the lamps straight into town.
+19:14 J: The captain wants a way to get me up there.
+* Two thin ramps reach from the pier towards the ferry.
+19:15 J: The first one floods at high water.
+19:15 J: The second has a locked gate.
++ P03 | Pier sketch | The second ramp has a locked gate.
+19:15 J: I have the gate key.
+19:15 J: I also have one very cross deckhand.
+19:16 J: Your tide recorder is still working, right?
+19:16 ME: High water logged at 19.10.
++ P01 | High water | The tide gauge peaked at 19.10.
+19:17 J: Gate takes ten minutes. When did the water peak?
+? TIDE · Check the peak time
+- [ok] 19.10 => J: "So the low ramp is under water."
+- [x] 19.17 => J: "That is the time on my watch. Try the gauge."
+19:17 J: The deckhand wants to see a record before unlocking.
+? Which field card can Jo show?
+- [pin P01] High water => J: "He is opening the gate."
+- [pin P03 x] Pier sketch => J: "He knows about the gate. Show the tide."
+19:18 J: We are on the roof now.
+* Three dots come and go.
+19:19 J: Fits in both my hands.
+19:20 J: I have a dark carrier and a volunteer at the clinic.
+19:20 J: Can you choose a landing place for tomorrow?
+19:20 J: We need a high ledge facing open water.
+19:21 J: The old windmill has a balcony.
+19:21 J: The watch hut has a flat roof.
+19:21 J: Both are clear enough to fly from.
+? Choose tomorrow's launch point
+- [ok] Choose the mill => J: "I will take the balcony key." {MILL}
+- [ok] Choose the hut => J: "I will take the ladder." {HUT}
+% IF MILL | Balcony
+19:22 J: A wren once nested in that keyhole.
+% END
+% IF HUT | Ladder
+19:22 J: I will put socks over its feet to spare the paint.
+% END
+19:23 ME: Give the bird a name for the log.
+19:24 J: The captain has already done it.
+19:24 J: Paper Boat.
+19:25 J: It made a noise like a squeaky hinge when he said it.
+19:25 J: Close up the tower for tonight.
+19:25 J: Tomorrow we send this boat out to sea.
+* The last ferry lights move away from the pier.
+! 19:27 · Clinic update · Paper Boat is sleeping.

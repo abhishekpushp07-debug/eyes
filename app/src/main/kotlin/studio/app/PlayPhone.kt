@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -12,10 +13,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -34,13 +33,16 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
 import studio.surfaces.search.SearchEntry
 import studio.surfaces.search.SearchFeedback
-import studio.ui.kit.Studio
-import studio.ui.kit.components.LocalHapticPlayer
+import studio.ui.kit.LocalOpenSettings
+import studio.ui.kit.effects.DeviceTier
+import studio.ui.kit.effects.LocalDeviceTier
+import studio.ui.phone.plugin.LocalDirectedCues
 import studio.ui.phone.plugin.LocalEvidenceAnchors
+import studio.ui.phone.shell.LocalLockWallpaperImage
+import studio.ui.phone.shell.LocalLockWallpaperMotion
 import studio.ui.phone.shell.MessageLinks
 import studio.ui.phone.shell.PhoneInstallation
 import studio.ui.phone.shell.PhoneTools
-import studio.ui.phone.shell.ShellCueOverrides
 import studio.ui.phone.shell.StoryPhone
 import kotlin.coroutines.ContinuationInterceptor
 
@@ -48,12 +50,14 @@ private const val INITIAL_ATTEMPT = 0
 
 private data class LoadedEpisode(
     val pack: EpisodePack?,
-    val overrides: ShellCueOverrides,
 )
 
-private fun AppGraph.playbackImages(context: Context): AppImages {
+private fun AppGraph.playbackImages(
+    context: Context,
+    lowQuality: Boolean,
+): AppImages {
     val io = requireNotNull(dispatchers.io[ContinuationInterceptor] as? CoroutineDispatcher)
-    return AppImages(context, packs, io, recovery.rendering.lowQuality)
+    return AppImages(context, packs, io, lowQuality || recovery.rendering.lowQuality)
 }
 
 private fun SessionState.visiblePlayback(): Long? = playback.takeUnless { status == SessionStatus.BOOTING }
@@ -69,43 +73,84 @@ internal class PhonePlayback(
 @Composable
 internal fun PlayPhone(
     host: RootHost,
+    current: State<RootState>,
+    selection: State<TitlePack?>,
+    background: State<LockWallpaper?>,
+    leave: () -> Unit,
+) {
+    val route = current.value
+    val title = selection.value
+    if (route !is RootState.InTitle || title == null || route.titleId != title.manifest.id) {
+        PhonePreview(title?.manifest?.name.orEmpty(), true, { background.value }) { host.settingsVisible.value = true }
+        return
+    }
+    val source = remember(route.session, title) { PhonePlayback(route.session, title) }
+    MountedPhone(host, source, { background.value }, leave)
+}
+
+@Composable
+private fun MountedPhone(
+    host: RootHost,
     source: PhonePlayback,
-    wallpaper: () -> ImageBitmap?,
+    background: () -> LockWallpaper?,
     leave: () -> Unit,
 ) {
     val owner = source.owner
     val title = source.title
-    val graph = host.graph
     val updates = remember(owner) { owner.state.map { it.visiblePlayback() }.distinctUntilChanged() }
     val playback by updates.collectAsState(owner.state.value.visiblePlayback())
-    val context = LocalContext.current.applicationContext
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val images = remember(graph, context) { graph.playbackImages(context) }
+    val images = rememberImages(host)
+    key(owner, playback, title) {
+        val frame = remember { owner.state.value }
+        val feedback = LocalTitleFeedback.current
+        if (frame.playback != playback || frame.status == SessionStatus.BOOTING || feedback == null) {
+            PhonePreview(title.manifest.name, true, background, leave)
+        } else {
+            val pack = loadedEpisode(host.graph, frame, title, background, leave)?.pack
+            if (pack != null) {
+                val dock = remember(pack) { source.evidenceDock(pack) }
+                val phone =
+                    remember(pack, lifecycle, images, feedback) {
+                        val audio = AppAudio(lifecycle, host.graph.packs, images, feedback.audio)
+                        host.installPhone(source, pack, audio, images, dock)
+                    }
+                val motion = rememberLockMotion(background())
+                CompositionLocalProvider(
+                    LocalLockWallpaperImage provides { background()?.image },
+                    LocalLockWallpaperMotion provides motion,
+                    LocalDirectedCues provides true,
+                    LocalOpenSettings provides host::openPlayerSettings,
+                    LocalEvidenceAnchors provides dock.anchors,
+                ) {
+                    StoryPhone(
+                        phone,
+                        { background()?.home },
+                        remember(feedback) { feedback.router::signal },
+                        leave,
+                        feedback.cues.shell,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun rememberLockMotion(value: LockWallpaper?): Modifier = remember(value) { value?.motion() ?: Modifier }
+
+@Composable
+private fun rememberImages(host: RootHost): AppImages {
+    val graph = host.graph
+    val context = LocalContext.current.applicationContext
+    val lowQuality = LocalDeviceTier.current == DeviceTier.LOW
+    val images = remember(graph, context, lowQuality) { graph.playbackImages(context, lowQuality) }
     DisposableEffect(images) { onDispose(images::close) }
     DisposableEffect(host, images) {
         val mounted = host.watchImageTrim(images::trim)
         onDispose(mounted::close)
     }
-    key(owner, playback, title) {
-        val frame = remember { owner.state.value }
-        if (frame.playback != playback || frame.status == SessionStatus.BOOTING) {
-            PhonePreview(title.manifest.name, true, wallpaper, leave)
-        } else {
-            val loaded = loadedEpisode(graph, frame, title, wallpaper, leave)
-            val pack = loaded?.pack
-            if (pack != null) {
-                val dock = remember(pack) { source.evidenceDock(pack) }
-                val phone =
-                    remember(pack, lifecycle, images) {
-                        val audio = AppAudio(context, lifecycle, graph.packs, images)
-                        host.installPhone(source, pack, audio, images, dock)
-                    }
-                CompositionLocalProvider(LocalEvidenceAnchors provides dock.anchors) {
-                    StoryPhone(phone, wallpaper, rememberSignals(), leave, loaded.overrides)
-                }
-            }
-        }
-    }
+    return images
 }
 
 private fun PhonePlayback.evidenceDock(pack: EpisodePack) =
@@ -118,7 +163,7 @@ private fun loadedEpisode(
     graph: AppGraph,
     frame: SessionState,
     title: TitlePack,
-    wallpaper: () -> ImageBitmap?,
+    wallpaper: () -> LockWallpaper?,
     leave: () -> Unit,
 ): LoadedEpisode? {
     var attempt by remember { mutableIntStateOf(INITIAL_ATTEMPT) }
@@ -126,7 +171,7 @@ private fun loadedEpisode(
         val result by produceState<LoadedEpisode?>(null) {
             value =
                 withContext(graph.dispatchers.io) {
-                    LoadedEpisode(graph.cache.find(frame.episode, title), graph.packs.shellOverrides(title))
+                    LoadedEpisode(graph.cache.find(frame.episode, title))
                 }
         }
         val pack = result?.pack
@@ -150,9 +195,10 @@ private fun RootHost.installPhone(
     val title = source.title
     val links = MessageLinks()
     val feedback = SearchFeedback(owner)
+    val models = viewerMedia(title, pack, owner, images, graph.packs)
     val details = ProofLinks(owner, links::openEvidence)
-    val tools = PlaybackTools(links, graph.dispatchers.default, feedback, images, details = details)
-    val plugins = PluginWiring.install(title, pack, owner, tools)
+    val tools = PlaybackTools(links, graph.dispatchers.default, feedback, images, models = models)
+    val plugins = PluginWiring.install(title, pack, owner, tools, details)
     val phoneTools =
         PhoneTools(graph.clock, links, feedback.choices) { PlaybackEvidenceDock(it, dock) { tools.recent } }
     val search = SearchEntry(owner, title, tools.background, links::openFromChat, feedback)
@@ -168,28 +214,5 @@ private fun RootHost.installPhone(
                 search.Show(thread, close)
             }
         ChatServices(owner, pack, media, media, chatTools)
-    }
-}
-
-@Composable
-private fun rememberSignals(): (String) -> Unit {
-    val system = LocalHapticFeedback.current
-    val play = LocalHapticPlayer.current
-    val haptics = Studio.haptics
-    return remember(system, play, haptics) {
-        { token ->
-            val spec =
-                when (token) {
-                    "tick" -> haptics.tick
-                    "soft" -> haptics.soft
-                    "confirm" -> haptics.confirm
-                    "reject" -> haptics.reject
-                    "thud" -> haptics.thud
-                    else -> null
-                }
-            if (spec != null) {
-                if (play != null) play(spec) else system.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            }
-        }
     }
 }

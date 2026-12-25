@@ -17,6 +17,7 @@ import studio.apps.evidence.board.EvidenceBookmarks
 import studio.apps.evidence.board.EvidenceReading
 import studio.apps.evidence.detail.EvidenceActions
 import studio.apps.evidence.detail.EvidenceMedia
+import studio.apps.evidence.detail.EvidenceModels
 import studio.apps.evidence.evidenceApp
 import studio.apps.evidence.picker.EvidenceRecents
 import studio.apps.files.doc.comparisonPages
@@ -57,7 +58,7 @@ internal class PlaybackTools(
     val background: CoroutineContext,
     val feedback: SearchFeedback,
     val images: AppImages? = null,
-    val details: ProofLinks? = null,
+    val models: EvidenceModels? = null,
 ) {
     val recent = EvidenceRecents()
 }
@@ -72,6 +73,7 @@ internal object PluginWiring {
         pack: EpisodePack,
         owner: TitleSession,
         tools: PlaybackTools,
+        details: ProofLinks = ProofLinks(owner, tools.links::openEvidence),
     ): Plugins {
         require(pack.header.title == title.manifest.id)
         val coach = title.manifest.phone.gestureCoach
@@ -82,7 +84,7 @@ internal object PluginWiring {
                     listOfNotNull(
                         filesApp(owner, title, pack, tools.background),
                         LedgerPlugin.forTitle(owner, title),
-                        inventory(title, pack, owner, tools),
+                        inventory(title, pack, owner, tools, details),
                         PlaceholderApp("recorder", "Recorder") { Icons.Mic },
                     ),
             tools =
@@ -114,13 +116,18 @@ internal object PluginWiring {
         pack: EpisodePack,
         owner: TitleSession,
         tools: PlaybackTools,
+        details: ProofLinks,
     ): AppPlugin {
-        val details = tools.details ?: ProofLinks(owner, tools.links::openEvidence)
         val evidence =
             EvidenceActions(
                 answers = details.answers,
                 history = owner.selectors::pinFacts,
-                media = EvidenceMedia(openMessage = tools.links::openFromChat, recent = tools.recent),
+                media =
+                    EvidenceMedia(
+                        openMessage = tools.links::openFromChat,
+                        recent = tools.recent,
+                        models = tools.models,
+                    ),
                 bookmarks =
                     EvidenceBookmarks(
                         owner,

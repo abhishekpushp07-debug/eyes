@@ -1,9 +1,9 @@
 # Session D
 
-ORDERS 13, D 5. Phases 20–22 active again. Finish local work, then joined playthroughs, then marks. P20.07 is ready for E. P22.21 and P22.25 still wait.
+ORDERS 14, D 8. P20.07 is ready for E. P22.21 and P22.25 still wait.
 D includes C e6f31d7d. The Phase 19 prerequisite is satisfied.
-Phase 20 gate at 2ab1be72. The mount scan found 0 unmounted in Phases 20–22 among 1030 main files, 21 elsewhere.
-D has 34 done, 1 pending device, 40 waiting and 0 blocked. P20.09 passed with 60 pins in 13.540693 ms median. Seven of nine openings took less than 16 ms.
+Phase 20 gate at 7311302c. Run 51769547185 stopped before the first job step. The scan found 0 unmounted in D and 21 elsewhere across 1,030 main files.
+D has 34 done, 1 pending device, 40 waiting and 0 blocked. P20.09 has 10 warmups, 9 measurements and a 16 ms hosted limit. The hosted result is pending.
 After P21.05 the compiler check found 0 unstable parameters in 83 declarations across surfaces, files, evidence and ledger. Chat had 0 in 201 and the kit 0 in 49.
 P20.19 Both six-episode routes finished with 82 direct answers, 102 seeded and 90 distinct. Disabling the first choice failed the sheet check.
 P22.05 Six real paper and picker views passed visual review. Five aligned lines, 9% and 17% margins. Removing the second scroll failed the check.

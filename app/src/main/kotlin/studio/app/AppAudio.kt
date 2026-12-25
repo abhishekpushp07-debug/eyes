@@ -1,6 +1,5 @@
 package studio.app
 
-import android.content.Context
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.coroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -28,6 +27,7 @@ import studio.kernel.TitleId
 import studio.media.audio.ClipPhase
 import studio.media.audio.ClipPlayback
 import studio.media.audio.PackAudio
+import studio.media.audio.TitleSound
 import studio.platform.AssetPackSource
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
@@ -51,20 +51,18 @@ internal fun PackSource.openVerifiedMedia(
 
 /** One owner per playback. Images still belong to the application. */
 internal class AppAudio(
-    context: Context,
     private val lifecycle: Lifecycle,
     private val packs: PackSource,
     private val images: AppImages,
+    private val mixer: TitleSound,
 ) {
-    private val app = context.applicationContext
-
     fun forSession(
         session: TitleSession,
         title: TitlePack,
         pack: EpisodePack,
     ): SessionMedia {
         val catalog = VoiceCatalog(title, pack)
-        val player = PackAudio(app, lifecycle, title.manifest.id, catalog.clips, packs::openVerifiedMedia)
+        val player = PackAudio(mixer, lifecycle, title.manifest.id, catalog.clips, packs::openVerifiedMedia)
         return SessionMedia(images.forTitle(title), session, lifecycle, catalog, player)
     }
 }

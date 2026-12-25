@@ -1,39 +1,59 @@
-# Book 1 ledger audit · Incomplete
+# Book 1 ledger audit · in progress
 
-## Measured at the imported revision
+On D `30624c96` with E through `e71580d6`, the ledger has 625 unique IDs.
+The rows say 365 done, 16 pending-device, 244 waiting and zero blocked.
+The audit does not yet accept all those claims.
 
-Running `python3 tools/ledger_audit.py` against the ledger and history of
-`4f7c6ea28a4c3b00af54d232fdcc408c6bb37daf` before the D commits returned
-exit status 1. That revision contains 175 of the 625 required rows. The
-index defines these obligations for the rows present. They count required
-checks, including outstanding checks.
-
-| Kind | Obligations |
+| Check kind | Required |
 | --- | ---: |
-| BUILD | 57 |
-| DOC | 26 |
-| JVM | 148 |
-| SHOT | 1 |
-| SIM | 4 |
+| BUILD | 113 |
+| DEV | 33 |
+| DOC | 72 |
+| JVM | 490 |
+| SHOT | 112 |
+| SIM | 11 |
 
-The 569 findings comprise 450 absent rows, 114 checks whose individual
-evidence could not be assigned from aggregate results, one missing device
-entry and four open blocker files. A missing association calls for review
-of the recorded results. It does not establish a test failure.
+The audit exited 1 with 985 findings. Multiple findings can refer to one
+pocket. Evidence counts include individual checks without a result and
+placeholders that count only files or dependencies. Notes are historical
+blocker files without a resolution or owner acknowledgement.
 
-## Deviation review
+| Phases | Waiting | Commit links | Evidence | Notes | Dependency conflicts | Total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1–7 | 0 | 15 | 112 | 1 | 0 | 128 |
+| 8–13 | 0 | 83 | 53 | 0 | 0 | 136 |
+| 14–19 | 119 | 102 | 79 | 124 | 0 | 424 |
+| 20–22 | 64 | 0 | 82 | 64 | 2 | 212 |
+| 23–24 | 38 | 0 | 0 | 0 | 0 | 38 |
+| 25 | 23 | 0 | 2 | 22 | 0 | 47 |
+| All | 244 | 200 | 328 | 211 | 2 | 985 |
 
-No explicit deviation marker was found in those 175 notes. The self-jump
-classification in [P07.12](../blockers/P07.12.md) still requires review.
-This audit recognizes notes marked `Deviation:`, `Alternative:` or
-`Different approach:`. Review the unmarked notes before final sign-off.
+Since `f8f86fc5`, eight E evidence gaps and three original integration
+issues have closed. No pocket status changed. The remaining two unverified
+E results are the final release scan (P25.11) and the fresh-clone exit
+checks (P25.25). The 22 historical E notes still need resolution evidence.
+Acceptance also requires the earlier owners to reconcile their rows.
 
-Each multi-check row can link its measurements using `KIND#n=value` in
-order within each kind, separated by vertical bars. Keep a device name
-separate from the measurement. Include every pending ID in the device
-register. A blocker file may record a reachable commit with `Resolved:`
-or an explicit owner decision with `Owner acknowledgement:`.
+All 20 audit tests passed. Replacing a measured value with `ok` adds a
+finding. A new test first reproduced acceptance of a placeholder with three
+files present and no measurement. Both the single and labelled versions
+now fail. The change exposed 50 such rows, 46 in D and four in E.
 
-The fifteen isolated unit tests include a synthetic set of 625 unique rows,
-a missing measurement and duplicate check labels. The integrated ledger
-must be audited again on a fresh checkout with the private index restored.
+For multiple checks use `JVM#1=tests=3; SHOT#1=captures=4` with a separate
+ordinal for each kind. Include a reachable pocket commit, a phone name when
+measured and a line in `pending-device.md` for a physical check still waiting.
+The two owner-authorized workflow waits still require local evidence.
+
+## Differences from the work orders
+
+The reader found two explicit reasons at this revision.
+
+| Pocket | Measured difference and reason |
+| --- | --- |
+| [P24.10](phase-24-report.md) | The Android loader has no ASTC override. Preflight budgets for the actual provider choices of ETC2, BC3 or RGBA8. Hardware confirmation is open. |
+| [P25.03](phase-25-report.md) | 90 authored questions include eight conditional alternatives outside the first-right path. The model settled the exact 82 reachable IDs. The interface run is pending. |
+
+Older rows still describe changes in free text. Reconcile these with their
+owners before acceptance. The screen preview, isolated media and paired
+title comparison are limited evidence. The full journey, final release
+and physical checks remain open.

@@ -1,5 +1,20 @@
 package studio.apps.evidence.objectviewer
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import studio.ui.kit.Studio
+import studio.ui.kit.components.LocalHapticPlayer
+import studio.ui.kit.components.PrimaryButton
+import studio.ui.kit.components.QuietButton
+
 private const val TURN = 15.0
 private const val TILT = 10.0
 private const val NO_ANGLE = 0.0
@@ -65,5 +80,80 @@ internal class ObjectA11y<R : Any>(
         val item = choices.getOrNull(index) ?: return false
         if (item.region == null) other() else select(item.region)
         return true
+    }
+}
+
+internal fun defaultLabels(
+    title: String,
+    description: String,
+): ViewerLabels =
+    ViewerLabels(
+        title,
+        description,
+        "Parts you can choose",
+        mapOf(
+            CameraStep.LEFT to "Turn left",
+            CameraStep.RIGHT to "Turn right",
+            CameraStep.UP to "Tilt up",
+            CameraStep.DOWN to "Tilt down",
+            CameraStep.CLOSER to "Closer",
+            CameraStep.FARTHER to "Farther",
+            CameraStep.RESET to "Reset",
+        ),
+        "Somewhere else",
+    )
+
+internal fun Modifier.cameraActions(options: ObjectA11y<String>): Modifier =
+    semantics {
+        contentDescription = listOf(options.labels.title, options.labels.description).joinToString(", ")
+        customActions =
+            options.labels.actions.map { (step, name) -> CustomAccessibilityAction(name) { options.perform(step) } }
+    }
+
+internal fun Modifier.partActions(
+    options: ObjectA11y<String>,
+    state: ObjectViewerState<*, *, *>,
+): Modifier {
+    val question = state.activeQuestion
+    return semantics {
+        contentDescription = options.labels.partsHeading
+        customActions =
+            options.choices.mapIndexed {
+                index,
+                item,
+                ->
+                CustomAccessibilityAction(item.label) {
+                    question === state.activeQuestion && state.acceptsParts && options.choose(index)
+                }
+            }
+    }
+}
+
+/** A previous pointer press or accessibility callback must keep its original selection. */
+@Composable
+internal fun AnswerControls(
+    version: () -> Long,
+    cancel: () -> Unit,
+    confirm: () -> Unit,
+) {
+    val displayed = version()
+    val haptic = LocalHapticPlayer.current
+    val fallback = LocalHapticFeedback.current
+    val tick = Studio.haptics.tick
+
+    // Pressable supplies the physical tick. These retained semantic actions bypass its clickable node.
+    fun answerClick(action: () -> Unit): Modifier =
+        Modifier.semantics {
+            onClick {
+                if (displayed == version()) {
+                    haptic?.invoke(tick) ?: fallback.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                    action()
+                }
+                true
+            }
+        }
+    key(displayed) {
+        QuietButton("Cancel", cancel, answerClick(cancel))
+        PrimaryButton("Confirm", confirm, answerClick(confirm))
     }
 }

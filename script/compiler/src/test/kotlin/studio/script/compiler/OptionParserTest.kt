@@ -12,6 +12,7 @@ import studio.script.compiler.parse.RawOption
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 internal class OptionParserTest {
     @Test
@@ -33,6 +34,19 @@ internal class OptionParserTest {
     fun trailingArrowSeparatesAnEmptyOutcome() {
         assertEquals(parse("[ok] Wait"), parse("[ok] Wait =>"))
         assertEquals("a=>b", parse("[ok] a=>b").label)
+    }
+
+    @Test
+    fun markupInALabelWarnsWithoutChangingTheOption() {
+        for (label in listOf("Bell=>ring", "Open {gate", "Close gate}")) {
+            val result = OptionParser.parse(line("[ok] $label"), FILE, followsPrompt = true)
+            val warning = result.problemsOrEmpty().single()
+            assertEquals(ProblemCode.PARSE_OPTION, warning.code)
+            assertEquals(Severity.WARNING, warning.severity)
+            assertEquals(label, assertNotNull(result.getOrNull()).label)
+        }
+        val outcome = OptionParser.parse(line("[ok] Bell => ring {GOOD}"), FILE, followsPrompt = true)
+        assertTrue(outcome.problemsOrEmpty().isEmpty())
     }
 
     @Test

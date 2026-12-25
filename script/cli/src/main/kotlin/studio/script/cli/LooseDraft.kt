@@ -3,33 +3,25 @@ package studio.script.cli
 import studio.kernel.Fold
 import studio.kernel.Problem
 import studio.kernel.SourceRef
-import studio.kernel.TitleId
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
-import studio.script.compiler.lex.Lexer
 import studio.script.compiler.lex.RawLine
 import studio.script.compiler.parse.MessageParser
 import studio.script.compiler.parse.OptionParser
 import studio.script.compiler.parse.RawMessage
-import studio.script.compiler.report.EmojiAudit
 import studio.script.compiler.resolve.Media
 import studio.script.compiler.resolve.MediaTags
-import studio.script.compiler.sem.EventGrammar
-import studio.script.compiler.sem.EventKinds
-import studio.script.model.TitleManifest
 import studio.script.model.Vocab
 
 private val film = Regex("""\[video, [0-9]+\.[0-5][0-9]]""")
-private val annotations = listOf("MEDIA:", "HINT 1:", "HINT 2:", "REAL TIME:", "TICKS:", "SEEN:", "DRAFT:")
-private val boundary = Regex("""^(?:\d{1,2}:\d{2} · )?(?:(?:Scene|Page) · .+|.+ · your day page)$""")
-private const val DRAFT_VERSION = 1
-private val events =
-    EventGrammar(TitleManifest(TitleId("draft"), "Draft", DRAFT_VERSION, DRAFT_VERSION, seasons = emptyList()))
+private val annotations = listOf("MEDIA:", "HINT 1:", "HINT 2:", "REAL TIME:", "TICKS:", "SEEN:", "DRAFT:", "THEN:")
 private val search = Regex("""HOW:\s+search\s+"([^"]*)"""")
 
 internal class LooseDraft(
     val number: Int,
     private val marks: MutableMap<String, Pair<String, String>>,
+    private val places: Set<String>,
+    private val chats: Set<String>,
 ) {
     val pieces = mutableListOf(mutableListOf<RawLine>())
     private val problems = linkedSetOf<LooseProblem>()
@@ -54,29 +46,31 @@ internal class LooseDraft(
     private var films = ZERO
     private var notes = ZERO
 
-    fun read(bytes: ByteArray) {
+    fun read(
+        rawLines: List<RawLine>,
+        findings: List<Problem>,
+        lineCount: Int,
+    ) {
+        lines = lineCount
         val noteLines = mutableSetOf<Int>()
         var inChoice = false
         val pendingNotes = mutableListOf<RawLine.Note>()
-        val findings =
-            EmojiAudit.inspectScript("chapter.txt", bytes) { ref, text ->
-                lines = ref.line
-                val line = Lexer.lex(text, ref.line) ?: return@inspectScript
-                if (line is RawLine.Note) {
-                    val known = annotation(line)
-                    if (known) noteLines.add(ref.line)
-                    if (inChoice) {
-                        pendingNotes.add(line)
-                    } else if (!known) {
-                        accept(line)
-                    }
-                } else {
-                    flush(pendingNotes, noteLines, line is RawLine.Option)
-                    pendingNotes.clear()
-                    inChoice = line is RawLine.Prompt || line is RawLine.Option
+        for (line in rawLines) {
+            if (line is RawLine.Note) {
+                val known = annotation(line)
+                if (known) noteLines.add(line.line)
+                if (inChoice) {
+                    pendingNotes.add(line)
+                } else if (!known) {
                     accept(line)
                 }
+            } else {
+                flush(pendingNotes, noteLines, line is RawLine.Option)
+                pendingNotes.clear()
+                inChoice = line is RawLine.Prompt || line is RawLine.Option
+                accept(line)
             }
+        }
         flush(pendingNotes, noteLines, false)
         findings.filterNot { it.ref?.line in noteLines }.forEach(::record)
         finishPiece()
@@ -126,7 +120,7 @@ internal class LooseDraft(
         val message = (line as? RawLine.Candidate)?.let { MessageParser.parse(it, "chapter.txt", vocab).getOrNull() }
         if (line !is RawLine.Note) same?.let { match(it, message) }
         if (message == null) {
-            val entry = if (line is RawLine.Thread) line.copy(text = line.text.removePrefix("CALL · ")) else line
+            val entry = if (line is RawLine.Thread) line.copy(text = line.chatName()) else line
             pieces.last().add(entry)
         } else {
             if (needsThread) issue("LOOSE_THREAD_NEEDED", line.line)
@@ -155,7 +149,7 @@ internal class LooseDraft(
 
             is RawLine.Event -> {
                 val body = line.text.trim()
-                if (boundary.matches(body) || events.classify(body).kind == EventKinds.CALL_ENDED) needsThread = true
+                if (leavesPhone(body, places, chats)) needsThread = true
             }
 
             is RawLine.Thread -> {

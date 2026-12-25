@@ -12,6 +12,9 @@
             android:name="studio.app.PickerBenchmarkActivity"
             android:exported="true" />
         <activity
+            android:name="studio.render.scene3d.fixture.ViewerActivity"
+            android:exported="true" />
+        <activity
             android:name="studio.app.CompareActivity"
             android:exported="true">
             <intent-filter>

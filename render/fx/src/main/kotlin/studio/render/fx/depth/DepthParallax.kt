@@ -4,7 +4,7 @@ import kotlin.math.sqrt
 
 internal enum class ParallaxPath { NONE, SHIFT, SHADER }
 
-internal enum class ImageSurface { VIEWER, WALLPAPER, OTHER }
+public enum class ImageSurface { VIEWER, WALLPAPER, OTHER }
 
 internal data class ParallaxInput(
     val surface: ImageSurface,

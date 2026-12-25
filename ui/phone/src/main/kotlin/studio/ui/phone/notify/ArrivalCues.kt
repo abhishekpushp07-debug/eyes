@@ -11,37 +11,54 @@ import studio.script.model.pack.TitlePack
 internal class ArrivalCues(
     title: TitlePack,
 ) {
-    private val threads = title.cast.threads.associate { it.id to it.kind }
+    private val kinds = NoticeKinds(title)
     private var generation = Long.MIN_VALUE
     private var last = Long.MIN_VALUE
     private var batch = Long.MIN_VALUE
 
-    fun visible(frame: NoticeFrame): CueKey? {
+    fun visible(
+        frame: NoticeFrame,
+        projectedAfter: Int? = null,
+    ): CueKey? {
         if (frame.playback != generation) {
             generation = frame.playback
             last = Long.MIN_VALUE
             batch = Long.MIN_VALUE
         }
         if (frame.recap != null) return null
-        frame.burst?.let { return tick(it) }
+        frame.burst?.let { burst ->
+            if (projectedAfter != null && burst.sequence <= projectedAfter) return null
+            return tick(burst)
+        }
+        return single(frame, projectedAfter)
+    }
+
+    private fun single(
+        frame: NoticeFrame,
+        projectedAfter: Int?,
+    ): CueKey? {
         val locked = frame.opening != null || frame.lock != null
         val row =
             (
                 if (locked) {
                     frame.center.lockStack
-                        .firstOrNull()
+                        .firstOrNull { projectedAfter == null || it.newest.context is NoticeTarget.External }
                         ?.newest
                 } else {
                     frame.center.banner
                 }
             ) ?: return null
-        if (row.seq <= last || frame.alreadyPlayed(row)) return null
+        // The live stream owns every ordinary arrival, including messages inside an app.
+        if (projectedAfter != null) {
+            if (row.context !is NoticeTarget.External || row.sourceSequence <= projectedAfter) return null
+        }
+        if (frame.alreadyPlayed(row)) return null
         last = row.seq
         return CueKey(kind(row), if (locked) Situation.LOCKED else Situation.ELSEWHERE)
     }
 
     private fun NoticeFrame.alreadyPlayed(row: Arrival<NoticeTarget>): Boolean =
-        restoredThrough > NO_SAVED_ROWS && row.sourceSequence <= restoredThrough
+        row.seq <= last || (restoredThrough > NO_SAVED_ROWS && row.sourceSequence <= restoredThrough)
 
     private fun tick(burst: BurstFrame): CueKey? {
         val index = burst.lines.firstOrNull()?.index ?: return null
@@ -59,7 +76,7 @@ internal class ArrivalCues(
         val kind =
             when (cue.id) {
                 "message.incoming" -> {
-                    conversation(cue.context)
+                    kinds.conversation(cue.context)
                 }
 
                 "member.removed" -> {
@@ -68,7 +85,7 @@ internal class ArrivalCues(
 
                 "call" -> {
                     val item = state.view.items(cue.context).lastOrNull() as? Item.Pill
-                    callKind(item?.event?.kind) ?: return null
+                    kinds.callKind(item?.event?.kind) ?: return null
                 }
 
                 else -> {
@@ -82,17 +99,24 @@ internal class ArrivalCues(
         when (val target = row.context) {
             is NoticeTarget.Reminder -> NoticeKind.REMINDER
             is NoticeTarget.External -> NoticeKind.APP
-            is NoticeTarget.Open -> callKind(row.glyph) ?: conversation(target.context)
+            is NoticeTarget.Open -> kinds.callKind(row.glyph) ?: kinds.conversation(target.context)
         }
+}
 
-    private fun conversation(context: OpContext): NoticeKind =
+/** Shared classification for director cues and rendered notice rows. */
+internal class NoticeKinds(
+    title: TitlePack,
+) {
+    private val threads = title.cast.threads.associate { it.id to it.kind }
+
+    fun conversation(context: OpContext): NoticeKind =
         when {
             context is OpContext.InApp -> NoticeKind.APP
             context is OpContext.InThread && threads[context.id] == ThreadKind.GROUP -> NoticeKind.GROUP
             else -> NoticeKind.DIRECT
         }
 
-    private fun callKind(glyph: String?): NoticeKind? =
+    fun callKind(glyph: String?): NoticeKind? =
         when (glyph) {
             "call.missed" -> NoticeKind.MISSED_CALL
             "call.dialing" -> NoticeKind.DIALING

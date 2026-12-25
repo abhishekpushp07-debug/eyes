@@ -1,0 +1,18 @@
+# Absent entries inherit the studio UI effects. All files are relative to assets/.
+# [cue."ui.send"]
+# file = "audio/send.ogg"
+# gain = 0.8
+#
+# [bed.corridor]
+# file = "audio/corridor.ogg"
+# gain = 0.3
+# loopStartMs = 0
+# loopEndMs = 28000
+# overlapMs = 2000
+#
+# [tension]
+# file = "audio/pressure.ogg"
+# gain = 0.25
+#
+# [contact]
+# visitor = "ui.notify"

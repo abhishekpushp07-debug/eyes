@@ -17,7 +17,9 @@ public fun runCli(
     output: PrintStream,
 ): Int =
     try {
-        if (args.firstOrNull() in setOf("sim", "step")) {
+        if (args.firstOrNull() == "scan-bundle") {
+            scanBundle(args.asList(), root, output)
+        } else if (args.firstOrNull() in setOf("sim", "step")) {
             writerCommands(root).run(args, root, ::readlnOrNull, output)
         } else {
             runCompiler(args, root, output)
@@ -40,6 +42,7 @@ private fun runCompiler(
         output.appendLine(
             "Usage: studioc <check|compile|stats|art-brief|voice-brief|writing-brief|explain|doctor> <title|code>",
         )
+        output.appendLine("Usage: studioc scan-bundle <file>")
         output.appendLine("Usage: studioc diff <old-title-dir> <new-title-dir>")
         output.appendLine("Usage: studioc story check --loose <folder> [--report <file>]")
         output.appendLine("Usage: studioc save <file> [--against <compiled-title-dir>]")

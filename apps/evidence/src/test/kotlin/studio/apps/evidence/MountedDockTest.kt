@@ -67,6 +67,7 @@ import studio.ui.kit.components.LocalHapticPlayer
 import studio.ui.kit.tokens.HapticSpec
 import studio.ui.kit.tokens.Haptics
 import studio.ui.phone.plugin.AppPluginHost
+import studio.ui.phone.plugin.LocalDirectedCues
 import studio.ui.phone.plugin.LocalEvidenceAnchors
 import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.SessionPhoneHost
@@ -90,6 +91,9 @@ internal class MountedDockTest {
 
     @Test
     fun anOffscreenGrantIsSpokenOnceEvenWithoutAFlight() = MountedDock().checkDock(visible = false, reader = true)
+
+    @Test
+    fun aDirectedGrantTravelsWithoutASecondConfirmation() = MountedDock().checkDock(visible = true, directed = true)
 }
 
 /** A real grant and retained host, shared by the behavior checks and the timed reference. */
@@ -110,6 +114,7 @@ internal class MountedDock(
     fun checkDock(
         visible: Boolean,
         reader: Boolean = false,
+        directed: Boolean = false,
     ) {
         val title = fixture()
         val pack = episode()
@@ -129,7 +134,7 @@ internal class MountedDock(
             val message = owner.message()
             assertNull(owner.state.value.pinArrival(pin.id))
             SessionPhoneHost(owner, title, EvidenceNavigation, photos) {}.use { host ->
-                val display = Display(owner, title.manifest)
+                val display = Display(owner, title.manifest, directed)
                 withShell({ display.Content(host, message.seq.takeIf { visible }) }) { view ->
                     before(view)
                     if (reader) view.enableReader()
@@ -160,6 +165,7 @@ internal class MountedDock(
     private inner class Display(
         owner: TitleSession,
         manifest: TitleManifest,
+        private val directed: Boolean,
     ) {
         private var shown by mutableStateOf(true)
         private var viewer by mutableStateOf(false)
@@ -178,6 +184,7 @@ internal class MountedDock(
         ) {
             StudioTheme(dark = dark) {
                 CompositionLocalProvider(
+                    LocalDirectedCues provides directed,
                     LocalEvidenceAnchors provides dock.anchors,
                     LocalHapticPlayer provides { touches += it },
                 ) {
@@ -217,7 +224,7 @@ internal class MountedDock(
             shown = true
             view.settleShell()
             assertTrue(view.shellNodes().none { it.config.contains(SemanticsProperties.LiveRegion) })
-            assertEquals(listOf(Haptics.confirm), touches)
+            assertEquals(if (directed) emptyList() else listOf(Haptics.confirm), touches)
         }
     }
 

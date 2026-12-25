@@ -1,5 +1,10 @@
 package studio.apps.evidence.objectviewer
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
 internal enum class ViewerPhase { LOADING, SHOWING, STILLS, CLOSING, CLOSED }
 
 /**
@@ -13,13 +18,17 @@ internal class ObjectViewerState<A : Any, R : Any, Q : Any>(
     private val submit: (question: Q, asset: A, region: R) -> Unit,
 ) {
     private var attached = use3d
-    private var question: Q? = null
-    private var epoch = FIRST_TOKEN
+    private var question by mutableStateOf<Q?>(null)
+    val activeQuestion: Q? get() = question
+    val hasQuestion: Boolean get() = question != null
+    val acceptsParts: Boolean get() = hasQuestion && (phase == ViewerPhase.SHOWING || phase == ViewerPhase.STILLS)
+    private var epoch by mutableLongStateOf(FIRST_TOKEN)
+    val answerVersion: Long get() = epoch
     private var transitionStart = START_MS
     private var closingAlpha = OPAQUE
-    var phase = if (use3d) ViewerPhase.LOADING else ViewerPhase.STILLS
+    var phase by mutableStateOf(if (use3d) ViewerPhase.LOADING else ViewerPhase.STILLS)
         private set
-    var answer: R? = null
+    var answer by mutableStateOf<R?>(null)
         private set
 
     fun firstFrame(timeMs: Long) {
@@ -76,6 +85,12 @@ internal class ObjectViewerState<A : Any, R : Any, Q : Any>(
     fun dismissAnswer() {
         epoch++
         answer = null
+    }
+
+    /** A queued button action belongs to the answer that was displayed when it was offered. */
+    fun answerAction(action: () -> Unit): () -> Unit {
+        val displayed = epoch
+        return { if (displayed == epoch) action() }
     }
 
     fun confirm() {

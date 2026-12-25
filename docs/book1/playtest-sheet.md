@@ -22,3 +22,7 @@ Build ______  Phone ______  Date ______  Start ______  Finish ______
 15. Would you open the next episode tonight? Why?
 
 Decision ______  One change to try first __________________________________
+
+After playing, hold three fingers on the screen until the tools open.
+Choose **Export playtest log** and save the CSV on this phone. It contains
+positions, actions and elapsed times. The app never sends the file.

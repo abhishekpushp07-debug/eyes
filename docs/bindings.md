@@ -56,6 +56,31 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `pin` | `card` | asset ID | absent | `note-photo` |
 | `pin` | `model` | asset ID | absent | `clasp-model` |
 | `pin` | `alt` | string | absent | `Red folder on a desk` |
+| `model` | `pin` | pin ID | required | `P01` |
+| `model` | `asset` | model asset ID | required | `box` |
+| `model` | `alt` | spoken description | pin description | `A six-coloured box` |
+| `model` | `rig` | light rig ID | desk | `office` |
+| `model` | `yaw` | degrees | 0 | `25` |
+| `model` | `pitch` | degrees | 0 | `12` |
+| `model` | `distance` | radii | required | `3.6` |
+| `model` | `nearest` | radii | required | `1.2` |
+| `model` | `farthest` | radii | required | `12` |
+| `model` | `bottom` | degrees | -10 | `-5` |
+| `model` | `top` | degrees | 80 | `75` |
+| `model` | `idleTurn` | boolean | false | `true` |
+| `model` | `hotspots` | table array | empty | `[[model.hotspots]]` |
+| `model` | `stills` | table array | required | `[[model.stills]]` |
+| `model.hotspots` | `node` | unique node name | required | `front` |
+| `model.hotspots` | `region` | region ID | required | `front` |
+| `model.hotspots` | `radiusMm` | positive number | required | `30` |
+| `model.hotspots` | `altLabel` | spoken label | required | `Front` |
+| `model.stills` | `asset` | image asset ID | required | `box-front` |
+| `model.stills` | `alt` | spoken description | absent | `Red front face` |
+| `model.stills` | `regions` | table array | empty | `[[model.stills.regions]]` |
+| `model.stills.regions` | `id` | region ID | required | `front` |
+| `model.stills.regions` | `shape` | enum | rect | `circle` |
+| `model.stills.regions` | `coords` | normalized numbers | required | `[0.5,0.5,0.07]` |
+| `model.stills.regions` | `altLabel` | spoken label | absent | `Front` |
 | `art` | `at` | anchor | required | `pin(P01)` |
 | `art` | `assets` | asset ID array | empty | `[note-photo]` |
 | `art` | `depth` | asset ID | absent | `note-depth` |
@@ -238,6 +263,8 @@ available at its reveal sequence. Event rows appear as the story reveals them.
 - `BIND_OPTION_NOT_FOUND` — match an existing option label.
 - `BIND_TARGET_SHARED` — assign the target to one option.
 - `BIND_PIN_SOURCE_UNREACHABLE` — place the source before its manual grant on every path.
+- `BIND_CUE_UNKNOWN` — choose a default cue ID, declare the sound in the title's sounds.toml, or explicitly select none.
+- `ASSET_AUDIO_TOO_LARGE` — shorten or compress the audio file for its channel before packaging.
 - `BIND_REGION_BOUNDS` — move the region fully inside the normalized image coordinates.
 - `BIND_REGION_OVERLAP` — separate regions so they overlap by at most half the smaller region.
 - `BIND_HOLD_TOO_LONG` — shorten the unskippable hold to 12 seconds or less.
@@ -257,3 +284,41 @@ A silent `[[choice.option]]` may specify `glyph = "opened"`, `"called"`, `"visit
 A `[[stage]]` pointing to narration in a conversation may specify `forwardedCount = 2` for two forwarded lines.
 The count must be a positive integer. A scene, spoken option or unrelated event cannot carry the mark.
 The title setting `showActions = false` suppresses action rows and leaves the original narration in place.
+
+## Models
+
+Bind one optional GLB to a pin. If you also set `model` on `[[pin]]`, it must
+match this model's asset ID. Use the model asset ID in every
+`hotspot(box, front)` target, including answers made on a still. Put the model
+under `assets/model` and the two or more distinct WebP views in the episode's image
+folder. Declare every hotspot on a still. Give regions neutral spoken labels.
+The [artist guide](3d.md) explains the opening pose, budget and supported export.
+
+```toml
+[[model]]
+pin = "P01"
+asset = "box"
+rig = "desk"
+distance = 3.6
+nearest = 1.2
+farthest = 12
+hotspots = [
+    { node="front", region="front", radiusMm=30, altLabel="Front" },
+    { node="back", region="back", radiusMm=30, altLabel="Back" }
+]
+
+[[model.stills]]
+asset = "box-front"
+regions = [{ id="front", shape="circle", coords=[0.5, 0.5, 0.07] }]
+
+[[model.stills]]
+asset = "box-back"
+regions = [{ id="back", shape="circle", coords=[0.5, 0.5, 0.07] }]
+```
+
+Both development and release builds reject `BIND_MODEL_NO_STILLS`,
+`BIND_MODEL_NODE_MISSING`, `BIND_MODEL_REGION_MISSING`, `BIND_MODEL_PART_INVALID`,
+`BIND_MODEL_CAMERA_INVALID` and `BIND_MODEL_RIG_INVALID`. An unreadable GLB gives
+`ASSET_MODEL_INVALID`. Reduce oversized assets for `ASSET_MODEL_BUDGET`. For
+`ASSET_MODEL_EXTENSION`, export with only EXT_meshopt_compression,
+KHR_mesh_quantization and KHR_texture_basisu required.

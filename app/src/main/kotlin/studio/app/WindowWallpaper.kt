@@ -7,19 +7,43 @@ import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.withContext
 import studio.kernel.AssetId
 import studio.kernel.TitleId
+import studio.platform.AssetPackSource
 import studio.script.model.pack.TitlePack
 import java.io.IOException
 
-internal suspend fun loadWallpaper(
-    host: RootHost,
+internal class Wallpapers(
+    val locked: ImageBitmap?,
+    val home: ImageBitmap?,
+)
+
+internal suspend fun AppGraph.depthFor(
     pack: TitlePack?,
-    window: IntSize,
+    locked: AssetId?,
 ): ImageBitmap? {
-    val manifest = pack?.manifest ?: return null
-    val asset = manifest.phone.wallpaper ?: return null
-    if (window.width < ONE || window.height < ONE) return null
-    return withContext(host.graph.dispatchers.io) { host.graph.wallpaper(manifest.id, asset, window) }
+    if (recovery.rendering.lowQuality || pack == null || locked == null) return null
+    val source = packs as? AssetPackSource ?: return null
+    return withContext(dispatchers.io) { source.wallpaperDepth(pack, locked) }
 }
+
+private fun AssetPackSource.wallpaperDepth(
+    pack: TitlePack,
+    locked: AssetId,
+): ImageBitmap? {
+    val hash = pack.depthHash(locked) ?: return null
+    return sampledBitmap(MAX_PIXELS / HALF) { openDepth(pack.manifest.id, locked, hash).getOrNull() }?.asImageBitmap()
+}
+
+internal suspend fun AppGraph.wallpapers(
+    id: TitleId,
+    locked: AssetId,
+    home: AssetId?,
+    window: IntSize,
+): Wallpapers? =
+    withContext(dispatchers.io) {
+        val image = wallpaper(id, locked, window)
+        val desktop = if (home == locked) image else home?.let { wallpaper(id, it, window) }
+        if (image == null && desktop == null) null else Wallpapers(image, desktop)
+    }
 
 private fun AppGraph.wallpaper(
     id: TitleId,

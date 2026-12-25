@@ -8,6 +8,7 @@ import studio.media.audio.AudioMixer
 import studio.media.audio.Bus
 import studio.media.audio.SILENT
 import studio.media.audio.UNITY
+import studio.platform.Settings
 
 internal class AudioEngineTest {
     private var now = START
@@ -74,7 +75,37 @@ internal class AudioEngineTest {
         assertTrue(sink.cues.isEmpty())
     }
 
+    @Test
+    fun changingVoicesSendsOneGainAndMasterMutesThenRestoresEveryBus() {
+        val initial = Settings(lightHaptics = true)
+        mixer.applyVolumes(initial)
+        assertTrue(mixer.prepareClip())
+        sink.writes.clear()
+        val voice = initial.copy(voiceVolume = HALF)
+        mixer.applyVolumes(voice)
+        now += END
+        mixer.tick()
+        mixer.tick()
+        assertEquals(listOf(Bus.CLIP to HALF), sink.writes)
+        val atmosphere = voice.copy(ambienceVolume = MID_GAIN)
+        sink.writes.clear()
+        mixer.applyVolumes(atmosphere)
+        now += END
+        mixer.tick()
+        assertEquals(mapOf(Bus.AMBIENT to MID_GAIN, Bus.TENSION to MID_GAIN), sink.writes.toMap())
+        val saved = sink.gains.toMap()
+        mixer.applyVolumes(atmosphere.copy(soundEnabled = false))
+        now += END
+        mixer.tick()
+        assertEquals(Bus.entries.associateWith { SILENT }, sink.gains)
+        mixer.applyVolumes(atmosphere)
+        now += END
+        mixer.tick()
+        assertEquals(saved, sink.gains)
+    }
+
     private class FakeSink : AudioEngine {
+        val writes = mutableListOf<Pair<Bus, Float>>()
         val cues = mutableListOf<String>()
         val gains = mutableMapOf<Bus, Float>()
         var releases = NONE
@@ -97,6 +128,7 @@ internal class AudioEngineTest {
             bus: Bus,
             gain: Float,
         ) {
+            writes.add(bus to gain)
             gains[bus] = gain
         }
 

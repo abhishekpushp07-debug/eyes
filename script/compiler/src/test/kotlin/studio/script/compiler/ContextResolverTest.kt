@@ -1,5 +1,7 @@
 package studio.script.compiler
 
+import studio.kernel.AppId
+import studio.kernel.ContactId
 import studio.kernel.ProblemCode
 import studio.kernel.ThreadId
 import studio.script.compiler.ast.Item
@@ -8,6 +10,11 @@ import studio.script.compiler.parse.EpisodeParser
 import studio.script.compiler.resolve.Context
 import studio.script.compiler.resolve.ContextResolver
 import studio.script.compiler.sem.ChoiceContext
+import studio.script.model.Cast
+import studio.script.model.Contact
+import studio.script.model.ContactKind
+import studio.script.model.ThreadDef
+import studio.script.model.ThreadKind
 import studio.testkit.Fixtures
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -69,6 +76,28 @@ internal class ContextResolverTest {
         assertEquals(ProblemCode.SEMANTIC_CONTEXT_LEAK, checked.warnings.single().code)
         assertEquals(Context.InThread(ThreadId("nell")), checked.value[messages.last().ref])
         assertEquals(checked.value[messages.last().ref], checked.value[ast.items.last().ref])
+    }
+
+    @Test
+    fun aMessageAfterASceneFindsAnSmsOrUnknownNumberChat() {
+        val manifest = AstFixture.load("titles/_fixtures/mini").source.manifest
+        val player = Contact(ContactId("self"), "ME", kind = ContactKind.ME)
+        val caller = Contact(ContactId("caller"), "Caller")
+        val id = ThreadId("caller")
+        val text =
+            """
+            = EP 1 | One | 1 Jan 2028 | Test
+            10:00 Caller: Hello
+            """.trimIndent()
+        val ast = assertNotNull(AstFixture.parse(text).getOrNull())
+        val message = ast.items.filterIsInstance<Item.Message>().single()
+        for (kind in listOf(ThreadKind.SMS, ThreadKind.UNKNOWN_NUMBER)) {
+            val thread = ThreadDef(id, "Caller", kind, "Caller", AppId("messages"), listOf(player.id, caller.id))
+            val cast = Cast(listOf(player, caller), listOf(thread))
+            val checked = ContextResolver.resolve(ast, manifest, cast)
+            assertTrue(checked.warnings.isEmpty())
+            assertEquals(Context.InThread(id), checked.value[message.ref])
+        }
     }
 
     @Test

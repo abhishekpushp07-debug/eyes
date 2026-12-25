@@ -61,7 +61,7 @@ internal class OrbitCamera(
     private val limits: CameraLimits,
     private val openingYaw: Double,
     private val openingPitch: Double,
-    openingDistance: Double,
+    private val openingDistance: Double,
     private val settleFrequency: Double,
 ) {
     private var sphere = Sphere(ORIGIN, ORIGIN, ORIGIN, UNIT)
@@ -94,6 +94,13 @@ internal class OrbitCamera(
         require(openingYaw.isFinite() && openingPitch in limits.bottom..limits.top)
         require(openingDistance in limits.nearest..limits.farthest)
         require(settleFrequency.isFinite() && settleFrequency > ORIGIN)
+    }
+
+    /** Use the authored distance for a still-to-model match, including after a previous auto-frame. */
+    fun place(bounds: Sphere) {
+        sphere = bounds
+        homeDistance = openingDistance
+        reset(animated = false)
     }
 
     fun frame(

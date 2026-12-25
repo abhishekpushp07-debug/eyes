@@ -1,0 +1,7 @@
+Lstudio/app/StudioApp;
+Lstudio/app/StudioActivity;
+Lstudio/app/AppGraph;
+Lstudio/app/RootHost;
+Lstudio/app/RootScreenKt;
+HSPLstudio/app/StudioActivity;->onCreate(Landroid/os/Bundle;)V
+HSPLstudio/app/StudioActivity;->onStart()V

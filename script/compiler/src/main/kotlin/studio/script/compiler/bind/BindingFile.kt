@@ -74,6 +74,26 @@ public class BindingFile private constructor(
                     ),
                 "choice.claim" to setOf("id", "from"),
                 "choice.option" to setOf("at", "say", "targets", "onTimeout", "glyph"),
+                "model" to
+                    setOf(
+                        "pin",
+                        "asset",
+                        "alt",
+                        "rig",
+                        "yaw",
+                        "pitch",
+                        "distance",
+                        "nearest",
+                        "farthest",
+                        "bottom",
+                        "top",
+                        "idleTurn",
+                        "hotspots",
+                        "stills",
+                    ),
+                "model.hotspots" to setOf("node", "region", "radiusMm", "altLabel"),
+                "model.stills" to setOf("asset", "alt", "regions"),
+                "model.stills.regions" to setOf("id", "shape", "coords", "altLabel"),
                 "pin" to setOf("id", "grant", "source", "card", "model", "alt"),
                 "art" to setOf("at", "assets", "depth", "aspect", "alt", "taken", "sent", "device", "regions"),
                 "art.regions" to setOf("id", "shape", "coords", "altLabel"),
@@ -169,7 +189,7 @@ public class BindingFile private constructor(
                     raw is JsonPrimitive && raw.isString
                 }
 
-                "onTimeout", "lockKeeps" -> {
+                "onTimeout", "lockKeeps", "idleTurn" -> {
                     boolean(raw)
                 }
 
@@ -196,7 +216,9 @@ public class BindingFile private constructor(
                     text(raw) || boolean(raw)
                 }
 
-                "hold", "pause", "tension" -> {
+                "yaw", "pitch", "distance", "nearest", "farthest", "bottom", "top", "radiusMm",
+                "hold", "pause", "tension",
+                -> {
                     number(raw)
                 }
 

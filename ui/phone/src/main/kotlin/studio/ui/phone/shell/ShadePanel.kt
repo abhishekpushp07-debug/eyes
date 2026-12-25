@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.toPersistentList
 import studio.ui.kit.LocalOpenSettings
 import studio.ui.kit.components.Icon
+import studio.ui.kit.effects.glass
 import studio.ui.kit.tokens.Dimens
 import studio.ui.kit.tokens.minimumTouchTarget
 
@@ -51,6 +52,7 @@ internal class ShadeContent<N>(
     val groups = groups.map { it.toPersistentList() }.toPersistentList()
 }
 
+private const val SHADE_GLASS = 2
 private const val COVERED = 1f
 private const val HIDDEN = 0f
 
@@ -82,7 +84,7 @@ internal fun <N> shadePanel(
             Modifier
                 .fillMaxSize()
                 .graphicsLayer { translationY = (COVERED - fraction().coerceIn(HIDDEN, COVERED)) * size.height }
-                .background(content.background),
+                .glass(SHADE_GLASS, content.background),
         ) {
             status()
             Column(

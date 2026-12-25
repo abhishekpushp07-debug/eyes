@@ -60,6 +60,7 @@ internal fun installedQuestion(
             ?.let { introSheet(it.prompt, tool) { open(kind) } }
     val offer = installation.hasOptions(prompt)
     val pulse = rememberOptionPulse(prompt?.index, offer, state.modal == null && intro == null)
+    reportPhoneFrame(surfaces, intro != null, bar != null)
     OverlayHost(intro, dismiss) {
         Column {
             CompositionLocalProvider(LocalQuestion provides (bar != null)) {

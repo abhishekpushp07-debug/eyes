@@ -64,6 +64,17 @@ internal class OrbitCameraTest {
     }
 
     @Test
+    fun placingAnAuthoredModelRestoresItsExactOpeningProjection() {
+        val camera = camera()
+        val bounds = Sphere(HALF, UP, ORIGIN, RADIUS)
+        camera.frame(bounds, FIELD_OF_VIEW, PORTRAIT)
+        camera.orbit(WIDTH * HALF, WIDTH * HALF, WIDTH)
+        camera.place(bounds)
+        assertArrayEquals(doubleArrayOf(HALF, UP, HOME), camera.view().eye, EPSILON)
+        assertFalse(camera.moving)
+    }
+
+    @Test
     fun resetSettlesBackToOpeningAndStops() {
         val camera = camera()
         camera.orbit(WIDTH * HALF, WIDTH * HALF, WIDTH)

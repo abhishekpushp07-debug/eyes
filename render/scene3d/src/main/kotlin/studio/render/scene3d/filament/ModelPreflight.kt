@@ -1,0 +1,138 @@
+package studio.render.scene3d.filament
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
+/** Protect the decoder on the IO thread, before a single native asset or texture is allocated. */
+internal class ModelPreflight(
+    private val caps: TextureCaps,
+    private val reference: Boolean,
+) {
+    @Volatile
+    var failure = SceneFault.MODEL
+        private set
+
+    fun inspect(bytes: ByteArray): TexturePlan {
+        val source = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+        require(bytes.size in HEADER..LIMIT)
+        require(source.int == GLB && source.int == VERSION && source.int == bytes.size)
+        val length = source.int
+        require(length in START..bytes.size - HEADER && source.int == JSON_TAG)
+        val json = bytes.decodeToString(JSON_START, JSON_START + length, throwOnInvalidSequence = true)
+        val root = Json.parseToJsonElement(json).jsonObject
+        source.position(JSON_START + length)
+        require(source.int == bytes.size - HEADER - length && source.int == BIN_TAG)
+        val textures = root.array("textures")
+        failure = SceneFault.EXTENSION
+        require(root.array("extensionsRequired").all { it.jsonPrimitive.content in supported })
+        // gltfio selects WebP before Basis even when only the Basis extension is required.
+        require(textures.none { "EXT_texture_webp" in it.jsonObject["extensions"]?.jsonObject.orEmpty() })
+        failure = SceneFault.MODEL
+        require(root.array("buffers").none { "uri" in it.jsonObject })
+        val images = root.array("images")
+        val views = root.array("bufferViews")
+        val binary = source.slice().order(ByteOrder.LITTLE_ENDIAN)
+        val specs =
+            textures.map {
+                val texture = it.jsonObject
+                val basis = texture["extensions"]?.jsonObject?.get("KHR_texture_basisu")
+                val image = images[(basis?.jsonObject ?: texture).number("source")].jsonObject
+                val view = views[image.number("bufferView")].jsonObject
+                spec(binary, image, view)
+            }
+        failure = SceneFault.TEXTURE_BUDGET
+        return requireNotNull(TextureChoice.plan(caps, reference, specs)).also { failure = SceneFault.MODEL }
+    }
+
+    private fun spec(
+        binary: ByteBuffer,
+        image: JsonObject,
+        view: JsonObject,
+    ): TextureSpec {
+        require(image["mimeType"]?.jsonPrimitive?.content == "image/ktx2" && "uri" !in image)
+        require(view.number("buffer") == START)
+        val offset = view["byteOffset"]?.jsonPrimitive?.int ?: START
+        val size = view.number("byteLength")
+        require(size >= KTX_HEADER && offset in START..binary.limit() - size)
+        require(binary.getLong(offset) == KTX_MAGIC && binary.getInt(offset + Long.SIZE_BYTES) == KTX_SUFFIX)
+        // gltfio transcodes Basis data. A device-specific KTX2 payload cannot substitute for it.
+        require(binary.getInt(offset + KTX_FORMAT) == VK_FORMAT_UNDEFINED)
+        require(binary.getInt(offset + TYPE_SIZE) == Byte.SIZE_BYTES)
+        val width = binary.getInt(offset + WIDTH)
+        val height = binary.getInt(offset + HEIGHT)
+        require(binary.getInt(offset + DEPTH) == START)
+        require(binary.getInt(offset + LAYERS) == START)
+        require(binary.getInt(offset + FACES) == SINGLE_FACE)
+        val levels = binary.getInt(offset + LEVELS)
+        val descriptor = binary.getInt(offset + DFD_OFFSET)
+        val bytes = binary.getInt(offset + DFD_LENGTH)
+        require(bytes in MIN_DESCRIPTOR..size && descriptor in KTX_HEADER..size - bytes)
+        require(levels.toLong() * LEVEL_BYTES + KTX_HEADER <= descriptor)
+        val codec = binary.get(offset + descriptor + COLOR_MODEL).toUByte().toInt()
+        require(supportedCodec(codec, binary.getInt(offset + SUPERCOMPRESSION)))
+        val transfer = binary.get(offset + descriptor + TRANSFER)
+        require(transfer == SRGB || transfer == LINEAR)
+        val format = caps.providerFormat(srgb = transfer == SRGB)
+        return TextureSpec(width, height, levels, alpha = true, providerFormat = format)
+    }
+
+    private fun supportedCodec(
+        codec: Int,
+        scheme: Int,
+    ): Boolean =
+        when (codec) {
+            ETC1S -> scheme == BASIS_LZ
+            UASTC -> scheme == UNCOMPRESSED || scheme == ZSTD
+            else -> false
+        }
+
+    private fun JsonObject.array(key: String): JsonArray = this[key]?.jsonArray ?: JsonArray(emptyList())
+
+    private fun JsonObject.number(key: String): Int = getValue(key).jsonPrimitive.int
+
+    private companion object {
+        const val START = 0
+        const val LIMIT = 700_000
+        const val GLB = 0x46546c67
+        const val VERSION = 2
+        const val HEADER = 28
+        const val JSON_START = 20
+        const val JSON_TAG = 0x4e4f534a
+        const val BIN_TAG = 0x004e4942
+        const val KTX_MAGIC = -0x44cfcddfa7abb455L
+        const val KTX_SUFFIX = 0x0a1a0a0d
+        const val KTX_HEADER = 80
+        const val KTX_FORMAT = 12
+        const val VK_FORMAT_UNDEFINED = 0
+        const val TYPE_SIZE = 16
+        const val WIDTH = 20
+        const val HEIGHT = 24
+        const val DEPTH = 28
+        const val LAYERS = 32
+        const val FACES = 36
+        const val SINGLE_FACE = 1
+        const val LEVELS = 40
+        const val LEVEL_BYTES = 24
+        const val SUPERCOMPRESSION = 44
+        const val UNCOMPRESSED = 0
+        const val BASIS_LZ = 1
+        const val ZSTD = 2
+        const val DFD_OFFSET = 48
+        const val DFD_LENGTH = 52
+        const val MIN_DESCRIPTOR = 16
+        const val COLOR_MODEL = 12
+        const val ETC1S = 163
+        const val UASTC = 166
+        const val TRANSFER = 14
+        const val LINEAR: Byte = 1
+        const val SRGB: Byte = 2
+        val supported = setOf("KHR_texture_basisu", "KHR_mesh_quantization", "EXT_meshopt_compression")
+    }
+}

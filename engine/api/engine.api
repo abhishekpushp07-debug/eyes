@@ -1547,6 +1547,7 @@ public final class studio/engine/session/TitleSession {
 	public final fun history-ZRgZLJU (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun indicator (I)Lkotlinx/coroutines/flow/Flow;
 	public final fun intent (Lstudio/engine/session/Intent;)V
+	public final fun observeHurryAttempts (Lkotlin/jvm/functions/Function0;)Ljava/lang/AutoCloseable;
 	public final fun playFrom (Lstudio/engine/session/SessionState;Lstudio/engine/vm/Input;Lkotlin/jvm/functions/Function2;)V
 	public final fun playMounted (Lstudio/engine/session/SessionState;Lstudio/engine/vm/Input;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;)V
 	public final fun revealedFiles (Lstudio/engine/session/SessionState;)Lstudio/script/model/ir/FileDirectory;
@@ -2892,11 +2893,17 @@ public final class studio/engine/world/PinOffer {
 	public fun <init> ()V
 	public fun <init> (Ljava/lang/String;Ljava/lang/Integer;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/Integer;Lstudio/script/model/ir/OpContext;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Integer;Lstudio/script/model/ir/OpContext;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/Integer;
+	public final fun component3 ()Lstudio/script/model/ir/OpContext;
 	public final fun copy (Ljava/lang/String;Ljava/lang/Integer;)Lstudio/engine/world/PinOffer;
+	public final fun copy (Ljava/lang/String;Ljava/lang/Integer;Lstudio/script/model/ir/OpContext;)Lstudio/engine/world/PinOffer;
 	public static synthetic fun copy$default (Lstudio/engine/world/PinOffer;Ljava/lang/String;Ljava/lang/Integer;ILjava/lang/Object;)Lstudio/engine/world/PinOffer;
+	public static synthetic fun copy$default (Lstudio/engine/world/PinOffer;Ljava/lang/String;Ljava/lang/Integer;Lstudio/script/model/ir/OpContext;ILjava/lang/Object;)Lstudio/engine/world/PinOffer;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContext ()Lstudio/script/model/ir/OpContext;
 	public final fun getSource ()Ljava/lang/String;
 	public final fun getUntil ()Ljava/lang/Integer;
 	public fun hashCode ()I

@@ -1,6 +1,7 @@
 package studio.apps.evidence.objectviewer
 
 import studio.engine.director.DirectorMode
+import studio.engine.query.InteractionView
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
@@ -10,17 +11,25 @@ import studio.script.model.ir.Presentation
 /**
  * UI-thread owner for one viewer. Bind full session publications, since replay can reuse
  * an identical interaction. Close before queuing an episode change or discarding the viewer.
- * The host supplies the tool key and every selectable region, including misses.
+ * The host supplies question eligibility and every selectable region, including misses.
  * Receipts can outlive close and may run inline on enqueue failure. Marshal to the UI
  * and check the original owner before updating its views.
  */
 internal class SessionHotspots(
     private val session: TitleSession,
-    private val tool: String,
+    private val accepts: (SessionState, InteractionView) -> Boolean,
     private val model: AssetId,
     regions: Set<String>,
     private val receipt: (Boolean) -> Unit = {},
 ) : AutoCloseable {
+    constructor(
+        session: TitleSession,
+        tool: String,
+        model: AssetId,
+        regions: Set<String>,
+        receipt: (Boolean) -> Unit = {},
+    ) : this(session, { _, prompt -> tool.isNotBlank() && prompt.tool == tool }, model, regions, receipt)
+
     private val offered = regions.toSet()
     private var publication: SessionState? = null
     private var active: HotspotQuestion? = null
@@ -37,9 +46,9 @@ internal class SessionHotspots(
 
     private fun SessionState.question(): HotspotQuestion? {
         if (status != SessionStatus.PLAYING || director.locked || director.gate != null) return null
-        if (director.mode != DirectorMode.IDLE || offered.isEmpty() || tool.isBlank()) return null
+        if (director.mode != DirectorMode.IDLE || offered.isEmpty()) return null
         val prompt = interaction ?: return null
-        if (prompt.present != Presentation.TOOL || prompt.tool != tool) return null
+        if (prompt.present != Presentation.TOOL || !accepts(this, prompt)) return null
         return HotspotQuestion(prompt.index, model, offered)
     }
 

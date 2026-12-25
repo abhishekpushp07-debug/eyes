@@ -34,7 +34,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import studio.kernel.AssetId
-import studio.kernel.Graphemes
 import studio.kernel.TitleId
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
@@ -42,6 +41,7 @@ import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.PrimaryButton
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
+import studio.ui.kit.components.nameInitial
 import studio.ui.kit.icons.Icons
 
 /** Draw a loaded image above the permanent fallback. No title pack is opened by the hub. */
@@ -49,16 +49,18 @@ public val LocalHubCover: ProvidableCompositionLocal<(@Composable (AssetId, Modi
     staticCompositionLocalOf { null }
 
 @Composable
+@Suppress("LongParameterList")
 public fun HubScreen(
     state: HubState,
     onTitle: (TitleId) -> Unit,
     onSettings: () -> Unit,
     onRetry: () -> Unit,
     onContinue: (TitleId) -> Unit = onTitle,
+    unavailableCard: @Composable (UnavailableTitle) -> Unit = { BootProblemCard(it.problem, onRetry) },
 ) {
     val current = (state as? HubState.Ready)?.resume
     LaunchSurface(current, current?.entry?.cover, onContinue) { launch, origin ->
-        LibraryGrid(state, onTitle, onSettings, onRetry, launch, origin)
+        LibraryGrid(state, onTitle, onSettings, onRetry, launch, origin, unavailableCard)
     }
 }
 
@@ -71,6 +73,7 @@ private fun LibraryGrid(
     onRetry: () -> Unit,
     launch: () -> Unit,
     origin: Modifier,
+    unavailableCard: @Composable (UnavailableTitle) -> Unit,
 ) {
     val reveal = rememberProgressReveal((state as? HubState.Ready)?.resume?.id)
     val d = Studio.dimens
@@ -88,7 +91,7 @@ private fun LibraryGrid(
                 QuietButton("Settings", onSettings)
             }
         }
-        if (state is HubState.Ready && state.titles.isNotEmpty()) {
+        if (state is HubState.Ready && (state.titles.isNotEmpty() || state.unavailable.isNotEmpty())) {
             state.resume?.let { current ->
                 item("continue", span = { GridItemSpan(maxLineSpan) }, contentType = "continue") {
                     ResumeCard(current, launch, origin, reveal)
@@ -100,11 +103,25 @@ private fun LibraryGrid(
             items(state.titles, key = { "title-${it.id.value}" }, contentType = { "cover" }) { title ->
                 ShelfItem(title) { onTitle(title.id) }
             }
+            items(state.unavailable, key = { "unavailable-${it.id.value}" }, contentType = { "unavailable" }) { title ->
+                UnavailableShelfItem(title, unavailableCard)
+            }
         } else {
             item("status", span = { GridItemSpan(maxLineSpan) }, contentType = "status") {
                 LibraryStatus(state, onRetry)
             }
         }
+    }
+}
+
+@Composable
+private fun UnavailableShelfItem(
+    title: UnavailableTitle,
+    card: @Composable (UnavailableTitle) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Studio.dimens.space8)) {
+        Text(title.displayName, style = Studio.type.header)
+        card(title)
     }
 }
 
@@ -245,10 +262,7 @@ internal fun HubArtwork(
     val colors = Studio.colors
     val ink = colors.accent
     val dark = colors.surface0
-    val initial =
-        remember(title.entry.name) {
-            Graphemes.take(Graphemes.take(title.entry.name.trim(), FIRST).uppercase(), FIRST)
-        }
+    val initial = remember(title.entry.name) { nameInitial(title.entry.name.trim(), skipNonAlphanumeric = false) }
     Box(
         modifier.clip(Studio.shapes.card).background(colors.surface3).drawWithCache {
             val center = Offset(size.width, size.height)
@@ -270,7 +284,6 @@ internal fun HubArtwork(
 
 private const val EMPTY = 0f
 private const val FULL = 1f
-private const val FIRST = 1
 private const val CARD_WIDTH = 150
 private const val CONTINUE_WIDTH = 80
 private const val COVER_RATIO = 0.84f

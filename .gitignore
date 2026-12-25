@@ -61,6 +61,8 @@ id_ecdsa*
 builders/
 *.bundle
 /*.zip
+*.p8
+/.studio/
 *.env
 *.env.*
 *.der

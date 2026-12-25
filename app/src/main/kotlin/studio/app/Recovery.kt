@@ -3,6 +3,7 @@ package studio.app
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -41,13 +42,19 @@ internal class Recovery(
     suspend fun load(): CrashReport? =
         reader.withLock {
             if (!checked) {
-                val previous = guard?.previous()
+                val previous = guard?.takePrevious()
                 rendering = RenderPolicy(previous?.safeMode == true)
                 prompt.value = previous
                 checked = true
             }
             prompt.value
         }
+
+    suspend fun clearAfterStableLaunch() {
+        val active = guard ?: return
+        delay(STABLE_LAUNCH_MS)
+        active.clearStableLaunch()
+    }
 
     fun enter(
         id: TitleId?,
@@ -132,3 +139,5 @@ private fun CrashReport.explanation(
         if (safeMode) append("\nSafe mode is on. Effects and 3D are off, and image quality is low.")
         if (debug) append("\n\n$debugText")
     }
+
+private const val STABLE_LAUNCH_MS = 60_000L

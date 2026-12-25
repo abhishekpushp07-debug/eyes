@@ -1,7 +1,8 @@
 package studio.app
 
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.MotionDurationScale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,36 +17,23 @@ import studio.kernel.TitleId
 import studio.platform.Settings
 import studio.script.model.pack.TitlePack
 import java.io.IOException
-
-@Immutable
-internal data class PhonePreferences(
-    val fast: Boolean = false,
-    val autoSend: Boolean = false,
-    val haptics: Boolean = true,
-    val reduceMotion: Boolean = false,
-    val textSizeStep: Int = NORMAL,
-) {
-    val textScale: Float get() =
-        when (textSizeStep) {
-            LARGE -> LARGE_SCALE
-            EXTRA -> EXTRA_SCALE
-            else -> STANDARD_SCALE
-        }
-}
+import kotlin.coroutines.coroutineContext
 
 @Stable
 internal class RootHost(
     val graph: AppGraph,
     val scope: CoroutineScope,
     savedId: String?,
+    private val solo: TitleId? = soloTitle,
 ) {
     private val holder = SessionHolder(graph, scope)
-    private val current = MutableStateFlow(initialRoot(soloTitle, savedId))
+    private val current = MutableStateFlow(initialRoot(solo, savedId))
     private val loaded = MutableStateFlow<StartupData?>(null)
     private val display = MutableStateFlow<TitlePack?>(null)
     private var exiting = false
+    private var pendingLink: TitleLink? = null
     private var trimImages: (() -> Unit)? = null
-    private var systemReducedMotion = false
+    private var systemReducedMotion: Boolean? = null
     val state: StateFlow<RootState> = current.asStateFlow()
     val startup: StateFlow<StartupData?> = loaded.asStateFlow()
     val title: StateFlow<TitlePack?> = display.asStateFlow()
@@ -54,38 +42,72 @@ internal class RootHost(
     var library: LibraryOwner? = null
         private set
     val settingsVisible = MutableStateFlow(false)
+    val editor: SettingsEditor by lazy { SettingsEditor(this) }
     val preferences = MutableStateFlow(PhonePreferences())
+
+    val forcedTier = MutableStateFlow<String?>(null)
+    val previews = kotlinx.coroutines.flow.MutableSharedFlow<Pair<String, Float?>>(extraBufferCapacity = PREVIEW_BUFFER)
+    var tensionGain = NO_TENSION
+        private set
+    val tension = studio.media.tension.TensionState(android.os.SystemClock::elapsedRealtime) { tensionGain = it }
+
+    fun forceTier(name: String?) {
+        if (BuildConfig.DEBUG) forcedTier.value = name
+    }
+
+    fun previewCue(id: String) {
+        previews.tryEmit(id to null)
+    }
+
+    fun sample(
+        id: String,
+        volume: Float,
+    ) {
+        previews.tryEmit(id to volume)
+    }
 
     fun start(link: TitleLink?) {
         val closing = graph.closingHost
         scope.launch {
             closing?.join()
             val previous = withContext(graph.dispatchers.io) { graph.recovery.load() }
+            scope.launch(graph.dispatchers.io) { graph.recovery.clearAfterStableLaunch() }
             if (previous != null) current.value = RootState.Hub()
             val selection = current.value
             val restore = (selection as? RootState.Booting)?.titleId
             val data = Startup(graph).load(restore)
-            systemReducedMotion = withContext(graph.dispatchers.io) { graph.device?.reduceMotion == true }
-            preferences.value =
-                graph.settings.state.value
-                    .phone()
-                    .restricted()
-            scope.launch {
-                graph.settings.state.collect { preferences.value = it.phone().restricted() }
-            }
-            if (!exiting) library = createLibrary(data)
+            val initialMotion = withContext(graph.dispatchers.io) { graph.device?.reduceMotion == true }
+            if (systemReducedMotion == null) systemReducedMotion = initialMotion
+            refreshPreferences()
+            scope.launch { graph.settings.state.collect(::refreshPreferences) }
+            // An exit can wait for disk while the catalog finishes. Back still needs its shelf.
+            library = createLibrary(data)
             if (!exiting && current.value === selection && previous == null) {
-                routeStartup(link, data, restore)
+                routeStartup(pendingLink ?: link, data, restore)
             }
+            if (!exiting) pendingLink = null
             loaded.value = data
         }
-        scope.launch {
-            preferences.collect { applySettings(it) }
-        }
+        scope.launch { preferences.collect(::applySettings) }
     }
 
-    private fun PhonePreferences.restricted(): PhonePreferences =
-        if (systemReducedMotion || !graph.recovery.rendering.effectsEnabled) copy(reduceMotion = true) else this
+    /** The window recomposer already observes Android's animation scale. */
+    suspend fun observeMotionScale() {
+        val scale = coroutineContext[MotionDurationScale] ?: return
+        // The first read initializes Compose state, before snapshotFlow enters a read-only snapshot.
+        applyMotionScale(scale.scaleFactor <= STOPPED)
+        snapshotFlow { scale.scaleFactor <= STOPPED }.collect(::applyMotionScale)
+    }
+
+    private fun applyMotionScale(reduced: Boolean) {
+        if (systemReducedMotion == reduced) return
+        systemReducedMotion = reduced
+        if (loaded.value != null) refreshPreferences()
+    }
+
+    private fun refreshPreferences(settings: Settings = graph.settings.state.value) {
+        preferences.value = settings.phone(graph.device, graph.recovery.rendering, systemReducedMotion)
+    }
 
     private fun routeStartup(
         link: TitleLink?,
@@ -93,28 +115,58 @@ internal class RootHost(
         restore: TitleId?,
     ) {
         when {
-            data.catalog.getOrNull() == null -> current.value = unavailableLibrary(soloTitle)
-            link != null && soloTitle == null -> selectPage(link, data)
+            data.catalog.getOrNull() == null -> current.value = unavailableLibrary(solo)
+            link != null && solo == null -> selectPage(link, data)
             restore != null && data.restored == null -> current.value = RootState.Hub("Title not installed")
             restore != null -> boot(restore)
         }
+    }
+
+    /** Keep only the latest request while the catalog opens or a writer closes. */
+    fun follow(link: TitleLink) {
+        if (solo != null || graph.recovery.prompt.value != null) return
+        pendingLink = link
+        val data = loaded.value ?: return
+        if (exiting || data.catalog.getOrNull() == null) return
+        if (current.value is RootState.Hub) selectPage(link, data) else exit()
     }
 
     private fun selectPage(
         link: TitleLink,
         startup: StartupData,
     ) {
+        pendingLink = null
+        settingsVisible.value = false
+        resetPrompt.value = null
         val installed = startup.catalog.getOrNull()?.map { it.entry.id }
         val destination = installed?.let { link.resolve(it) }
         detail.value = (destination as? LinkDestination.TitleScreen)?.link?.id
         current.value = RootState.Hub((destination as? LinkDestination.Hub)?.message)
     }
 
-    fun open(id: TitleId) {
+    fun open(id: TitleId) = open(id, solo != null)
+
+    fun play(id: TitleId) = open(id, (current.value as? RootState.Hub)?.failedTitle != id)
+
+    private fun open(
+        id: TitleId,
+        advance: Boolean,
+    ) {
         if (current.value !is RootState.Hub || exiting) return
         resetPrompt.value = null
         current.value = current.value.next(RootEvent.Open(id))
-        boot(id)
+        boot(id, advance = advance)
+    }
+
+    fun openPlayerSettings() {
+        if (!exiting && current.value is RootState.InTitle) settingsVisible.value = true
+    }
+
+    fun leaveTitle(finish: () -> Unit) {
+        val id = solo ?: return exit()
+        val frame = (current.value as? RootState.InTitle)?.session?.state?.value
+        val next = frame?.let { display.value?.nextEpisode(it) }
+        exit { if (next == null) finish() else open(id) }
     }
 
     // Compose may retain an equal failure from before a retry. Bind consent to the current attempt.
@@ -140,6 +192,7 @@ internal class RootHost(
     private fun boot(
         id: TitleId,
         clear: Boolean = false,
+        advance: Boolean = solo != null,
     ) {
         graph.recovery.enter(id)
         scope.launch {
@@ -147,7 +200,7 @@ internal class RootHost(
                 if (clear && !clearSave(id)) {
                     BootResult.Failure.SaveDamaged
                 } else {
-                    holder.open(id) { display.value = it }
+                    holder.open(id, advance) { display.value = it }
                 }
             if (exiting) return@launch
             when (result) {
@@ -193,7 +246,11 @@ internal class RootHost(
                 }
             display.value = null
             exiting = false
-            if (!failed) after()
+            val link = pendingLink
+            pendingLink = null
+            if (!failed) {
+                if (link != null) follow(link) else after()
+            }
         }
     }
 
@@ -235,12 +292,6 @@ internal class RootHost(
     }
 }
 
-private const val NORMAL = 0
-private const val LARGE = 1
-private const val EXTRA = 2
-private const val STANDARD_SCALE = 1f
-private const val LARGE_SCALE = 1.3f
-private const val EXTRA_SCALE = 1.5f
-
-private fun Settings.phone(): PhonePreferences =
-    PhonePreferences(pace == Pace.FAST, autoSend, haptics, reduceMotion, textSizeStep)
+private const val STOPPED = 0f
+private const val PREVIEW_BUFFER = 1
+private const val NO_TENSION = 0f

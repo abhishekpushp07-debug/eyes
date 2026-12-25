@@ -9,6 +9,7 @@ import kotlinx.coroutines.withContext
 import studio.engine.save.SaveFile
 import studio.engine.session.CatalogItem
 import studio.kernel.Outcome
+import studio.kernel.ProblemCode
 import studio.kernel.TitleId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
@@ -17,6 +18,7 @@ import java.io.IOException
 internal class StartupData(
     val catalog: Outcome<PersistentList<CatalogItem>>,
     val restored: TitleId?,
+    val unavailable: Map<TitleId, ProblemCode> = emptyMap(),
 )
 
 internal class Startup(
@@ -39,8 +41,12 @@ internal class Startup(
                 reader.await()
                 settings.await()
                 slot.await()
-                val entries = catalog.await()
-                StartupData(entries, restored?.takeIf { id -> entries.getOrNull()?.any { it.entry.id == id } == true })
+                val listing = catalog.await()
+                val installed =
+                    restored?.takeIf { id ->
+                        listing.entries.getOrNull()?.any { it.entry.id == id } == true || id in listing.unavailable
+                    }
+                StartupData(listing.entries, installed, listing.unavailable)
             }
         }
 

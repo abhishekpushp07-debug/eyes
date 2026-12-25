@@ -1,17 +1,34 @@
 package studio.app
 
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.xmlpull.v1.XmlPullParser
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [Config.NEWEST_SDK])
+@Config(sdk = [Config.NEWEST_SDK], application = StudioApp::class)
 internal class ManifestTest {
+    @Test
+    fun theMergedApplicationEnablesPredictiveBack() {
+        val assets = RuntimeEnvironment.getApplication().assets
+        assets.openXmlResourceParser("AndroidManifest.xml").use { manifest ->
+            while (manifest.next() != XmlPullParser.END_DOCUMENT) {
+                if (manifest.eventType == XmlPullParser.START_TAG && manifest.name == "application") {
+                    val android = "http://schemas.android.com/apk/res/android"
+                    assertTrue(manifest.getAttributeBooleanValue(android, "enableOnBackInvokedCallback", false))
+                    return
+                }
+            }
+            error("Missing application element")
+        }
+    }
+
     @Test
     fun theMergedApplicationHasOnlyTheLauncher() {
         val app = RuntimeEnvironment.getApplication()
@@ -26,6 +43,7 @@ internal class ManifestTest {
         val launcher = packageInfo.activities.orEmpty().single()
         assertEquals(StudioActivity::class.java.name, launcher.name)
         assertTrue(launcher.exported)
+        assertEquals(ActivityInfo.LAUNCH_SINGLE_TOP, launcher.launchMode)
         assertTrue(packageInfo.providers.isNullOrEmpty())
         assertTrue(packageInfo.receivers.isNullOrEmpty())
         assertTrue(packageInfo.services.isNullOrEmpty())

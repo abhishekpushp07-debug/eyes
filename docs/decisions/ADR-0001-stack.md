@@ -17,7 +17,7 @@ An entry reserves a coordinate. It adds no dependency until a module uses it.
 | `minSdk` | 26 | Oldest supported Android API |
 | `robolectricSdk` | 37 | Android framework in native graphics tests |
 | `buildTools` | 37.0.0 | APK tooling in CI |
-| `tomlj` | 2.2.0 | TOML 1.0 manifest parsing in the JVM compiler |
+| `tomlj` | 2.2.0 | Manifest parsing and release checks on the build computer |
 | `agp` | 9.5.3 | Android variants, packaging and built-in Kotlin |
 | `kotlin-gradle-plugin (kotlin)` | 2.5.0 | JVM compilation and explicit API |
 | `compose-compiler (kotlin)` | 2.5.0 | Compile composables with the matching Kotlin compiler |
@@ -79,5 +79,8 @@ Use org.tomlj 2.2.0, the latest stable release listed by Maven Central on
 2026-12-23. Restrict parsing to TOML 1.0 through TomlSource. A position-aware
 parser can identify the exact field a writer needs to fix. Map the parsed
 values into the existing serialization JSON tree for checked model decoding.
-The parser belongs to the host compiler and stays outside the player.
+The compiler and the release scanner both use this parser on the build
+computer. The scanner needs a direct dependency to inspect structured fields
+before checking the bundle for private text (P25.11). Neither tool packages
+the parser in the Android player.
 Revisit it if the supported syntax or diagnostics change.

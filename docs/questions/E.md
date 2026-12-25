@@ -1,0 +1,219 @@
+# Session E · Integration questions
+
+The merged source needs both the saved session and the phone's mounted controls. I retained the durable actor and carried over playback identity, media indexing and the read marks. Please coordinate any later changes with B and D.
+
+The pocket lists name the feature files, while several checks require additional connections. P23.03 needs two kernel diagnostic names and a compiler call. P23.11–12 need the phone host to supply the mixer and the tier. Rendering and viewer checks need dependency declarations and benchmark wiring. I propose confining each connection to a small, independently reviewable change. All feature code belongs to the named files. No writer files or changes to game outcomes are required.
+
+The staging note requested under the writer directory is excluded by the global rule. The staging review belongs in the Phase 23 report instead.
+
+Edition 2 access check. I can open the repository's studio-lean, nano-coding and jetpack-compose-performance, the installed nano-coding, nano-code2video and lean-context, and the individual Book 1 work orders. No separate specs skill is listed here.
+
+The inherited ledger calls every E pocket blocked, including rows with only an unmet prerequisite. The current checker allows no waiting status. I will preserve those old rows together in docs/hand/E-inherited.csv and publish measured results in the phase reports until marks are possible. Actual device work stays pending-device.
+
+D's evidence module currently has PinDetail data and no mounted detail screen. We supply the viewer entry and model lookup, with tests for model and ordinary pins. Please have D's screen use that entry when it is mounted. ChatScrollBenchmark also starts inside setupBlock, which the current cold benchmark discards. E's benchmarks launch after the cold reset.
+
+## Findings from D at 2ed7b532
+
+The merged session package and tests now match D exactly. All seven joined engine checks passed. The owner's Lean Context instructions are copied unchanged in docs/hand/skills/lean-context/SKILL.md. No separate licence accompanied them.
+
+The Phase 23 gate found the following in the joined sources. Please route these to their phase owners. My proposal is to take the fixes through D, keeping their checks intact.
+
+- Three engine reference tests reject the first proof. A comparison with and without the staging data failed identically. The helper in FirstRightInput.kt needs to accept the outstanding pin offer and handle the optional choice before continuing. Handling just one fails. With both, the two runs ended identically in 36 actions.
+- The P09.25 test still requires at least 840,000 ms and checks for a hold. The measured NORMAL route takes 667,961 ms and used to take 662,661 ms without staging. Bring in B's approved limits. P11.21 also needs B's campaign comparison against the joined practice packs.
+- C's ListsTest.kt needs four line breaks on lines 86 and 89. Compose currently reports 57 issues in phone, chat, surfaces and files. I propose using a complete compiler inventory before changing individual declarations. Please keep all stability requirements.
+- Joining the modules overflowed the Linux limit for the single source list passed to detekt. Its absolute paths occupy 133,998 bytes for 1,624 sources here. I propose moving that argument into a Java response file. The same files, rules and classpaths must be checked.
+- The fold test timed out at startup after Android refused disk I/O on the main thread. The frame harness dispatches test I/O on the same queue. I will isolate the audition test from the production debug application and verify the failure separately. Keep production disk checks active.
+
+## Findings from D at 4d9e7c15
+
+The fold test now gets past startup without changing the real disk checks. On the joined phone the same test returned green despite a background ClassFormatError. Two returns in PlayPhone's keyed content generated invalid method references. E is removing both and adding an explicit class-load assertion. The old BootFlowTest waits for preview text. I propose using the mounted lock semantics and confirming that returning to the library still works.
+
+C's P15.22 debug manifest requests exactly android.permission.VIBRATE. B's P13.01 ManifestTest still requires zero requested permissions. The installed release requests none. I propose keeping the release contract intact and using the system touch fallback there. For debug, B and C should agree on the audition build and its exact allowlist. I have left the permission assertion intact so it still catches this difference.
+
+The full Phase 23 sweep had 1,504 passes out of 1,517. In addition to the earlier findings, B's simulation references and C's ChatMotionTest need review. An independent run with 400 practice routes before and 400 after staging produced 400 identical pairs of hashes and no failed runs. Please compare the route fixtures before updating any reference.
+
+B's analysis guard needs both the argument file and more memory. A separate run reached all 1,590 source inputs through a JDK argument file. With the current 1 GiB heap, the VM spent 533 seconds in 80 full collections and remained full at the 20-minute cutoff. I propose 3 GiB for detekt alone and a separate check that the input paths and rule set remain identical. This diagnostic produced no verdict on the source.
+
+## Joined Phase 24
+
+D can now use the compiled viewer entry. In the real evidence installation supply only an acquired pin, the actual grant PC for repeated grants, the title-scoped Scene3d, decoded stills and TitleSession to EpisodePack.resolveHeldObject. Feed the result to PinDetail.objectSlot using the matching model asset key. If the lookup returns null, keep the ordinary detail view. Retire the renderer on session teardown. E's joined board rehearsal with a temporary adapter passed 5/5, including saving and reopening, but PluginWiring still mounts an evidence placeholder. My proposal is to keep the production connection with D as assigned and repeat this rehearsal without the temporary adapter once mounted.
+
+P24.10 asks for ASTC when available. Filament Android 1.82.0 exposes no format override or provider injection in its gltfio ResourceLoader. The native provider picks ETC2 for sRGB, then BC3 where available, then RGBA8. The standalone selector and its four tests include ASTC. For the actual loader I accounted for the provider's real formats and refused oversized raw textures before native allocation. Adding a custom library would need a new ABI, lifetime and size review. My recommendation for Book 1 is to keep this measured path and verify the actual transcode and memory on hardware. Please confirm the format substitution or assign the alternate asset pipeline.
+
+P23 retest. Both boot paths now open the real lock instead of waiting for the retired preview. Fold and boot passed 4/4. The single non-replaying reveal stream keeps distinct cues in a batch. The two episode robots ended with one lock each. No additional permissions were introduced.
+
+## Phase 24 joined checks with D at 4d9e7c15
+
+The [report](../book1/phase-24-report.md#joined-gate) separates the full run from subsequent fixes. Please route the following to the owners. I recommend keeping the current checks and addressing the inputs or implementation.
+
+- C and D. The message information sheet nests the vertical scroller at MessageInfo.kt line 67 in the scrolling body of Sheets.kt at line 295. Make one container own the scroll and check the Info action in InstalledChatPluginTest. Check the final list ordering at row 13 in E1ListCheckpointsTest and the 412 by 915 light group image against the joined episode before accepting any picture changes.
+- C. Nine InstalledShellShotsTest methods have no original images in this checkout. The pre-E wallpaper reproduced all nine failures with zero of 3,625,260 rendered pixels changed. Record directly from the integrated shell and review. The opening robot also reaches its 64-action limit at prefix 7. The first staging hold is at PC 40. The bot increments on a notice or a play action. Please capture the repeated action in OpeningNotices and OpeningBot. The style findings outside E are two in ConversationProof.kt, four in Sheets.kt, one in Motion.kt and four in ListsTest.kt.
+- C and D. The focused Compose check reports 218 findings in chat, 96 in phone, one in kit, one in files and four in surfaces. The three PlayPhone findings cleared after E passed the already observed states. Keep that connection when merging the latest host.
+- D. PluginWiring still mounts the evidence placeholder. Register the real board and pass the selected model key to the detail actions. The host can reuse the title-scoped asset reader used by audio, verify both stills on I/O and refresh the selected detail when they arrive. Resolve only acquired pins and close the scene at playback exit.
+- B. P06.22 took 28.133 ms on Episode 1 during the joined run and 23.867 ms in isolation. The 15 ms limit is intact. P07.17 passed on its own at 35,123.03 inputs per second. Keep the replay test in isolation when checking timing. The three P11 reference failures reported by ledgerCheck were P11.08, P11.10 and P11.18.
+
+A separate Java 17 diagnostic removed only the 17 stage records from a copy in memory. The pack fell from 19,686 to 19,525 bytes. With the same PackReader and expectations, the first plain measurement was 44.099 ms. After 125 alternating reads of each input, 25 warmups and 25 measured reads per arm gave 6.010 ms plain then 8.513 ms staged. Reversing the order gave 6.869 ms staged then 6.996 ms plain. These are diagnostics outside the gate, without coverage instrumentation. The original P06.22 test still fails here. I recommend checking first-episode startup costs with a matched cold control before changing any limit.
+
+## D at 1f5ed4c5
+
+The evidence placeholder has been retired. The joined app now supplies verified viewer models to the installed board. Six routes passed through the compiled plugin, including the production still-image path. The staged practice packs have no model assets. The [viewer report](../book1/phase-24-report.md#installed-evidence-plugin-with-d-at-1f5ed4c5) identifies the scope of this check. The earlier request to wire this entry is closed. The picker benchmark also compiles against the joined image slot. Nine Phase 23 marks became possible after this merge.
+
+For D to check before running the comparison and search benchmarks on hardware, CompareBenchmark.kt and SearchBenchmark.kt both launch the activity inside setupBlock with StartupMode.COLD. AndroidX Benchmark 1.5.0 kills the process after setup in cold mode. I recommend leaving startupMode unset and explicitly killing the process before the setup launch. This keeps startup outside the gesture measurement. The viewer launches inside the measurement block and has no such dependency. No device result is inferred from this review.
+
+These are targeted checks. The historical full runs remain recorded in the reports. The remaining cross-team prerequisites for E are P15.09, P17.21, P19.05, P19.07, P19.08, P20.07, P22.21 and P22.25.
+
+## Restoring an open clue
+
+For D and the planner, six in-place display changes preserved the open clue and pending confirmation. Recreating the activity from either mode restored the board, question and world hash, but lost the selected pin, viewer and unconfirmed part. No answer was submitted.
+
+I suggest restoring the held pin through the board's saved view state. Revalidate its grant and active question before restoring a selection, and require explicit confirmation. The board currently keeps the selection in memory and calls the viewer only after choosing a pin.
+
+## Joined checks at D e59fff1b
+
+The 38 waiting E rows trace back through the ledger to P14.13 and P14.22. Two wallpaper tests passed here, including separate home and lock pictures. C retains the marks. D's mounted evidence panel passed six routes with E's viewer. The recreation case above still returns to the board. Restoring the selected detail remains a question for D. No additional answer was sent during recreation.
+
+## Handing a restored pin to its viewer
+
+D owns restoration under edition 8. Two additional checks simulated the validated re-selection of the held pin after activity recreation. They reached its detail on both high and low settings. The previous viewer and unconfirmed part did not return. A retained confirmation from the old activity did nothing, even after a fresh selection. On low settings the viewer reopened with photographs. These runs used a test-only board action and a simulated renderer.
+
+I recommend a single saved selection scope on the board. Retain only whether the viewer was open, its still mode and page, the pending region and the question identity. Recheck the grant, asset, question and current display policy before restoring the region on a new viewer. Consume that state once. Never store a renderer handle or invoke confirmation. E will check D's actual restore when it reaches this branch.
+
+## Joined timing at e59fff1b
+
+Compared with the earlier run, the three Episode 1 routes take an extra 1,050, 700 and 1,050 ms both with and without staging. The independent check agrees on all six times. The staging increment, input counts and world hash checks are unchanged. The phase report now uses the joined times. I recommend comparing both versions again after B's recording changes arrive through D. No reference was rewritten for this timing difference.
+
+## Receipt at D 816cd58c
+
+E now has P14.13, P14.22 and P14.24. The 38 dependent rows still lead back to P14.25, and 37 of those also lead to the reopened P21.09. I will take the next marks through D. The held pin still uses in-memory selection. The approved restore check remains ready for D's change. The GitHub workflow still selects main only, so no gate branch has been pushed.
+
+The staged Kotlin check at 816cd58c reported 37 formatting findings in five files. Each of the five matches D byte for byte. I kept those files as received for D to repair, checked the E resolutions separately and recorded the joined check as red. Counts were FileArgumentUiTest.kt 12, FileSearchUiTest.kt 1, ToolsA11y.kt 9, MountedReasonSearchTest.kt 11, ToolSemanticsTest.kt 4.
+
+## D at 7b53faca · Dismissed introduction returns
+
+The saved board selection is now available. On the joined viewer trial, dismiss the introduction, open a held clue, select a part, recreate the activity and close the restored viewer. The old introduction dims the detail again and hides its controls. A first tap dismisses it and the second opens the viewer. This adds one action with no change to the pin, question or world. In `ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt`, the dismissed index is held only by `remember(installation)`. D could save dismissal under the active playback and interaction, invalidating it on a different question or replay. Keep it separate from the saved viewer.
+
+## Joined app at 65a3b325 · First journey and release inputs
+
+- B repair 27. After 14 committed inputs at sequence 69, going home and reopening
+  chat moves the director from idle to waiting for focus. A tap on the earlier
+  conversation stays on the list with 0 offers. Check the decision context in
+  `SessionState.kt` and `apps/chat/RouteHost.kt` together when the repair arrives.
+- `Placeholders.kt` and `SoundsBinding.kt` correctly refuse a strict release with
+  20 missing asset diagnostics (10 title and 10 episode). The review build needs
+  packaged Book 1 stand-ins. Keep strict validation on and leave title sources intact.
+
+## D at 80adb489 · Focus, text and ledger
+
+- Repeating the ordinary earlier-chat route in the joined app still stops after 14
+  inputs at sequence 69. All 14 hashes match. A diagnostic checkpoint only,
+  after the action at 71, has 1 offer but `WAITING_FOCUS` prevents
+  `earlierMessageGrant`. Retest after B's focus repair. No checkpoint counts
+  towards the uninterrupted run.
+- At double font scale, the first 13 inputs produced five ellipses across 34
+  settled observations (291 nodes). Check the two-line preview and allow text
+  growth or a full expanded reading path in `NoticeCard.kt:128`,
+  `ThreadHeader.kt:103–104` / `ThreadRow.kt:211` and `BubbleExtras.kt:146`.
+  No missing action labels, undersized controls or overlaps were observed there.
+- P25.14 asks for both every line kind and no notebook. `Lowering.kt:106,128`
+  routes the page line to a pending entry in `OpsBlock.kt:32–37`.
+  `NotebookReader.kt:40,159–160` requires the ledger and `LedgerPlugin.kt:165,170–173`
+  supplies the live fill action. Keep the demo playable without that app. Test
+  the notebook-only form separately and record the coverage gap.
+- P25.24 read 625 unique rows. For P01–P22 the current audit reports 155 missing
+  or mismatched commit references, 278 checks without separate evidence and 189
+  old unresolved notes. Each owner can cite the exact pocket commit, label each
+  multi-check measurement by kind and ordinal, and record resolutions. A valid
+  historical implementation can be hidden by an ambiguous subject search.
+  I changed only E rows.
+
+The stage sound connection now resolves registered defaults and silence through
+`SoundsBinding`. A separate private media directory supplied the 16 remaining
+stand-ins. All six episode packs compiled under strict release rules.
+
+## P13.21 · Strict review archive rejected at two structural fields
+
+`CheckReleaseContentsTask.kt:124–142` rejected the joined unsigned hub after
+successful compilation. Two independent scans found the first seed only in
+the 8-byte `assets/titles/catalog` and the root title field at byte 3681 in
+`assets/titles/<id>/index.json` among 136 non-pack APK entries. Both values
+are exactly the requested title ID. The bundle also stores that directory
+path in its generated asset table. There were no hits in DEX.
+
+B should parse and validate just the required identifiers against the requested
+set and matching directory, then scan the remaining contents. Test a mismatched
+ID and a second occurrence in another JSON value. Both must still fail.
+No file or directory has been exempted. The joined release remains red.
+
+The same trial produced seven packs with identical SHA-256 in staging, AAB and APK.
+A separate audit of the merged manifest, mapping, usage, logs and APK reported
+0, 0 and 0 findings. It cannot override the failed content inspection.
+
+## E on D 30624c96 · Seven events leave the conversation blank
+
+C, P17.11. In `apps/chat/src/main/kotlin/studio/apps/chat/timeline/EventRow.kt`
+and `PillRegistry.kt`, a conversation event with no text or label can produce
+an empty row. P25.22 compares each sample with an empty event at the same
+time. Eight occurrences cover seven kinds. The affected kinds are
+`perm.request`, `recorder.on`, `recorder.off`, `msg.deleted`, `msg.private`,
+`email` and `ride.update`. The two ride updates have no matching ride in
+their conversation. Four message bodies and the missed-call path passed.
+
+Please add a localised default in the registry when a visible event has
+neither a supplied label nor a row to update. Keep real text and avoid
+duplicating header or banner updates. Reproduce with
+`DeferredFeaturesTest.everyCompiledBodyAndEventHasAMountedRoute`.
+No writer changes are needed.
+
+The same join reported eleven unconnected main files out of 1,071.
+E owns the bundle scanner. C owns the nine chat files and the reminder
+surface. Please check those ten with the planner's mounted-file script.
+
+## Ledger checkpoint at f8f86fc5
+
+See [the phase breakdown](../book1/ledger-audit.md). The full history is
+available. P13.09 and P13.14 lack measured JVM and screenshot evidence.
+P21.09 and P21.11 are marked done while P19.14 waits. Please have the
+respective owners verify those marks, bind their rows to reachable pocket
+commits, and record each result separately. File counts labelled unverified
+cannot support a completed check. No earlier session's marks were edited.
+
+## Preparing the joined proof
+
+At D 30624c96, `.github/workflows/gate.yml` checks out one revision and
+prints failing task names. For P06.22 and P07.17 please have the workflow
+owner publish only the numeric decoding and replay results in the run
+summary. E will use those figures from the designated run. No test log or
+private attachment is needed.
+
+For the Book 1 exit the ledger audit also needs the history of the selected
+commit. Fetch its ancestors by SHA with no tags on the dedicated job. The
+ordinary gate does not create the release reports. Run the final release
+checks, seam check, slice reader and ledger audit on the same fresh checkout.
+If the release inputs are missing, leave the result open. Do not upload the
+app, private inputs or full logs.
+
+## Edition 13 handoff · D at 30624c96
+
+The latest D hand note in `docs/hand/D.md` still says to rest until Phase 19
+under edition 12. It predates edition 13. The note alone cannot show whether
+D has resumed. Please confirm D received edition 13 and can work on its own
+checks while C finishes. All 38 waiting Phase 23–24 rows here trace back to
+P14.25 in this join. E will take the next changes through D and keep the
+full-player checks for the approved join.
+
+## Edition 14 · D at 20c3c2f6
+
+The earlier request to confirm D's restart is closed. E has taken the joined changes through D.
+
+- D · `docs/ledger.csv` · P21.13 has seven CSV fields when the header has six. Quote its whole final note, including the comma. E kept all upstream rows unchanged.
+- C · `engine/src/main/kotlin/studio/engine/director/SendPlayback.kt` · A grant in a scene followed by a TOOL question can leave the player stuck. In both implicit and named scenes the question stayed pending under the scene with the director idle. Three Hurry requests and an explicit focus change had no effect. `ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt` hides questions during scenes. Release this scene after its final reading interval when a TOOL needs input. Keep scene-to-chat focus waits. The same grant and question in the Evidence app responded to focus.
+- C · `ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt` · After dismissing the tool introduction, choosing a part, recreating the activity and closing the restored viewer, the same introduction covers the detail. The viewer correctly retains the pin and question. Persist the dismissed prompt identity in the shell under a stable state registry key for title, episode, playback and interaction. Record both Open and dismissal. A replay or a different question should still introduce itself.
+
+## Edition 15 · First join
+
+- Resolved in D at `c9b6f2c4`. P21.13 now has six fields.
+- Resolved in C at `ae49bb36`. After recreation, closing the restored viewer showed the detail controls immediately. One tap reopened it. The held pin, question and input count stayed intact. The joined host check used a simulated 3D renderer.
+- D · `apps/evidence/src/test/kotlin/studio/apps/evidence/PickerFrameTest.kt` · The first layout of 60 pins measured 39.236973 ms locally against 16 ms. Keep the limit and use the reference machine for P20.09. If it also fails there, check the prepared row and text caches before the first layout.
+- D · `apps/chat/src/main/kotlin/studio/apps/chat/composer/ReplyChips.kt` · At 360 × 640 and 1.3× text, the fourth choice runs below the viewport. The list already scrolls. Check that the last lines can be reached and give a visible scroll cue if needed.
+- D · `apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessengerTimeline.kt` · The floating date covers the first visible message during scroll. Allow enough space for the date or fade it when the text reaches it.
+- C · `ui/phone/src/main/kotlin/studio/ui/phone/scene/SceneLayer.kt` · The timestamp touches the title visually in both themes. Reserve a minimum gap in the header row.

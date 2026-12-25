@@ -55,6 +55,28 @@ internal class AnchorsTest {
     }
 
     @Test
+    fun nthPrefersExactPromptsToLongerPrefixes() {
+        val text =
+            """
+            = EP 1 | One | 1 Jan 2028 | Test
+            @ Desk
+            ? Pick
+            - [ok] Yes
+            ? Pick a shelf
+            - [ok] Yes
+            ? Pick
+            - [ok] Yes
+            ! Done
+            """.trimIndent()
+        val ast = assertNotNull(AstFixture.parse(text).getOrNull())
+        val root = firstAnchors.tree
+        val anchors = Anchors(root, root.episodes.first().copy(ast = ast))
+        val second = assertNotNull(anchors.choice(block("choice", "at='Pick'\nnth=2")).getOrNull())
+        val expected = ast.items.filterIsInstance<Item.Choice>().last()
+        assertEquals(expected.ref, second.ref)
+    }
+
+    @Test
     fun matchesOnlyOneAndExplainsOtherCases() {
         val anchors = firstAnchors
         assertIs<Item.Choice>(anchors.resolve(AnchorRef.Choice("Scroll to his chat?")).getOrNull())

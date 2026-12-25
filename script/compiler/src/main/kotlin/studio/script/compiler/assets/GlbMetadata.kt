@@ -47,6 +47,7 @@ internal class GlbMetadata(
             Extensions(
                 root.items("extensionsUsed").map { it.string() }.toSet(),
                 root.items("extensionsRequired").map { it.string() }.toSet(),
+                textureOverrides(),
             ),
         )
     }
@@ -148,6 +149,12 @@ internal class GlbMetadata(
         return count
     }
 
+    // gltfio chooses WebP ahead of Basis even if the extension is optional.
+    private fun textureOverrides(): Set<String> {
+        val webp = root.items("textures").any { WEBP in it.jsonObject["extensions"]?.jsonObject.orEmpty() }
+        return if (webp) setOf(WEBP) else emptySet()
+    }
+
     private fun textures(): List<TextureInfo> {
         val images = root.items("images")
         val cache = mutableMapOf<Int, TextureInfo>()
@@ -171,6 +178,7 @@ internal class GlbMetadata(
     private companion object {
         const val START = 0
         const val EMBEDDED = 0
+        const val WEBP = "EXT_texture_webp"
         const val MIN_LENGTH = 1
         const val MAX_PADDING = 3
         const val MAX_STRIDE = 256

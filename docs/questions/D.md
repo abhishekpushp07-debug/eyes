@@ -35,6 +35,32 @@ P07.17 for the join. All 200 replayed journals matched live play across 2,100 in
 
 P12.11 for B. On D’s prepared picker, dragging the handle down 671 px on a 733 px sheet did nothing. The parent scroll container consumed every move. With only scrolling removed for diagnosis, the handle received nine moves and dismissed once. Toggling the tap handler made no difference. Keep the content scrollable and give its handle a separate drag target. On the prepared picker this now passes all four gesture tests, including a 25% return, 60% dismissal and independent content scrolling. Please check the ordinary sheet with the same gesture before making any shared change.
 
+## Phase 20 hosted follow-up under D6
+
+Three failures after the initial six attempts reached different tasks. No work was merged.
+
+- Run 51734981335, retry. The local failures were `ModelRoundTripTest.loadedTitleMatchesGolden` and `TareekhCastTest.measuredThreadKindsAndExistingConversations`. The joined cast has 28 contacts, including one bound former member, with all 27 previous contacts intact. Updated the one generated expectation and one count. The 70 model tests and all 3 cast cases passed.
+- Run 51742938572, first attempt. `:app:testDebugUnitTest` gave no test identifier under repair 73. Local results were 63/63 in the full task and 62/62 with the hosted timing split. The same commit passed this stage on retry. If it recurs without a name, I recommend B report only the XML counts and whether the test process exited before writing a report.
+- Run 51742938572, retry. `:app:compileBenchmarkKotlin` failed before a test could run. D reproduced the stale SyntheticPhotos.Image signature at lines 146 and 159 of PickerBenchmarkActivity.kt. The benchmark now takes PhoneImage for drawing and keeps AssetRef for both prefetch paths. Benchmark compilation and all 63 app cases passed locally.
+
+The 15.564276 ms local reading was the P06.22 pack check, not the P07.17 replay check named in the cast commit message. Neither limit changed. Hosted timings decide both.
+
+## C79 · Conversation headers on the final join
+
+D keeps its approved nine references unchanged during the gates. The D set passed after the first-frame card repair in cf155452. The six comparison question and ring views and three card conversations all share the chat header. For the planner and E, please record those nine from the joined UI after both repairs land, then have a watcher review one sheet under the existing tolerance. The card must be visible on the first reduced-motion frame.
+
+## Phase 20 follow-up
+
+Run 51751853875 passed the app step on retry and reached `PickerFrameTest.measureSixtyPinsFromPreparedOwnerToFirstLayout`. The picker in 35e68c62 measures the grid in the same layout pass. All 102 local evidence checks passed. The hosted 16 ms limit stands.
+
+Run 51759495605 reached `:engine:koverVerify`. The engine alone covered 5,829 of 6,528 lines. Seven session tests now exercise the argument board, clock and search through visible choices and recorded answers. Independent changes to attachment length and clock membership each failed the intended case. All 444 engine cases in the coverage task passed, covering 6,124 lines (93.81%). Timing cases run separately on GitHub. No limit or exclusion changed.
+
+## Phase 20 · Hosted runner unavailable
+
+[Run 51769547185](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51769547185) on 7311302c stopped before step one on both attempts. GitHub reported an account-level limit. The earlier run 51764852554 had reached `:app:testDebugUnitTest` without a failing test name. I recommend keeping the same hosted gate and resuming when the runner is available.
+
+D8 is in place. The workflow continues through independent failures. The local ledger task parsed all 625 rows and flagged only 63 absent reports from earlier phases and the existing P06.22 local timing. The 101 ordinary evidence cases passed. The separate clock worker ran one case with 10 warmups and 9 scored measurements. Its local median was 36.109618 ms against 16 ms. No hosted timing is claimed.
+
 C79 · Resolved in the 13:55 update to edition 14. C owns the nine Inspector reference changes on repair/c alone. D’s references stay unchanged.
 
 C105 · Please send the visible chat timeline’s history position to the phone when its reversed list can scroll backward. Clear it on exit and exclude Back previews. The phone already suppresses pulses while reading history. Coordinate the reporting hook with C.

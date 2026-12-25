@@ -3,12 +3,24 @@ package studio.apps.chat
 import studio.apps.chat.live.ChatCue
 import studio.apps.chat.live.ChatCues
 import studio.apps.chat.live.ChatEvent
+import studio.apps.chat.live.directedOverrides
 import studio.kernel.AssetId
 import studio.script.model.PhoneProfile
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class ChatCuesTest {
+    @Test
+    fun directedRevealsStaySilentLocallyButManualPinsAndChoicesStillRespond() {
+        val out = mutableListOf<String>()
+        val cues = ChatCues(PhoneProfile(), directedOverrides, { _, key -> out.add(key) }, { _, key -> out.add(key) })
+        cues.request(ChatEvent.SEND)
+        cues.request(ChatEvent.RECEIVE)
+        cues.request(ChatEvent.PIN)
+        cues.request(ChatEvent.CHOOSE)
+        assertEquals(listOf("ui.pin", "confirm", "tick"), out)
+    }
+
     @Test
     fun profileSetsAndItemOverridesControlExactlyOneRequestPerChannel() {
         val sounds = AssetId("tones")
