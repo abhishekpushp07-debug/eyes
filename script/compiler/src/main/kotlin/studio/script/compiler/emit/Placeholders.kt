@@ -7,11 +7,11 @@ import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.kernel.StoryClock
 import studio.script.compiler.CheckedSeason
+import studio.script.compiler.bind.Anchors
 import studio.script.compiler.bind.ArtBinding
 import studio.script.compiler.bind.InfoPages
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.read.TitleSource
-import studio.script.compiler.resolve.SeasonEpisode
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
@@ -33,13 +33,13 @@ public object Placeholders {
                 val header = lowered.pack.header
                 require(header.title == source.manifest.id)
                 val episode = season.tree.episodes.first { it.number == header.episode }
-                val resolver = MediaRefs(episode, assets, release, problems)
+                val resolver = MediaRefs(lowered, Anchors(season.tree, episode), assets, release, problems)
                 val info = InfoPages.forEpisode(source.cast, season.tree, episode)
                 problems.addAll(info.problemsOrEmpty())
                 val pack =
                     lowered.pack
                         .withInfoPages(info.getOrNull().orEmpty().values)
-                        .withAssets(release, resolver.resolve(lowered))
+                        .withAssets(release, resolver.resolve())
                 pack.withContentHash(digest(pack.encode()))
             }
         return if (problems.any { it.severity == Severity.ERROR }) {
@@ -51,15 +51,17 @@ public object Placeholders {
 }
 
 private class MediaRefs(
-    val episode: SeasonEpisode,
+    val lowered: LoweredEpisode,
+    val anchors: Anchors,
     val assets: AssetManifest,
     val release: Boolean,
     val problems: MutableList<Problem>,
 ) {
+    private val episode = anchors.episode
     private val overrides = episode.bindings.overrides
     private val refs = mutableListOf<AssetRef>()
 
-    fun resolve(lowered: LoweredEpisode): List<AssetRef> {
+    fun resolve(): List<AssetRef> {
         lowered.pack.ops.forEachIndexed { pc, op ->
             val ref = lowered.sources.refs[pc]
             when (op) {
@@ -129,9 +131,7 @@ private class MediaRefs(
             if (!release && kind == "image" &&
                 asset == null
             ) {
-                episode.notes.art
-                    .firstOrNull { it.target == ref }
-                    ?.text
+                brief(ref) ?: cardUnder(pc, ref)?.let(::brief)
             } else {
                 null
             }
@@ -150,6 +150,30 @@ private class MediaRefs(
                 details = image?.pictureDetails(id),
             ),
         )
+    }
+
+    private fun brief(ref: SourceRef): String? =
+        episode.notes.art
+            .firstOrNull { it.target == ref }
+            ?.text
+
+    /** A neighboring card can describe its photo. A declared source takes precedence over proximity. */
+    private fun cardUnder(
+        pc: Int,
+        ref: SourceRef,
+    ): SourceRef? {
+        if (lowered.pack.ops[pc] !is Op.Say) return null
+        val next = pc.inc()
+        if (lowered.pack.ops.getOrNull(next) !is Op.Grant) return null
+        val card = lowered.sources.refs[next]
+        if (card.file != ref.file || card.line != ref.line.inc()) return null
+        val pin = overrides.pins[card]
+        val source = pin?.source
+        if (source != null) {
+            val target = anchors.at(source, card).getOrNull()
+            return card.takeIf { target?.ref == ref }
+        }
+        return card.takeUnless { it in overrides.models || pin?.model != null }
     }
 
     private fun aspect(
