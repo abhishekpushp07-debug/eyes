@@ -7,6 +7,7 @@ import studio.engine.director.DirectorSnapshot
 import studio.engine.director.EpisodeEnding
 import studio.engine.director.Notice
 import studio.engine.director.banners
+import studio.engine.director.displayedLockIndex
 import studio.engine.director.notice
 import studio.engine.files.FileTimeline
 import studio.engine.save.SaveFile
@@ -93,7 +94,7 @@ internal fun DirectorSnapshot.wording(
     title: TitlePack,
     step: Step,
 ): DirectorSnapshot {
-    val lock = step.emits.filterIsInstance<Emit.Locked>().lastOrNull { it.endsEpisode == (ending != null) }
+    val lock = displayedLockIndex(step.emits)?.let { step.emits[it] as Emit.Locked }
     return copy(
         notices = previews(title, step.world),
         lockText = lock?.text.takeIf { lockText != null },

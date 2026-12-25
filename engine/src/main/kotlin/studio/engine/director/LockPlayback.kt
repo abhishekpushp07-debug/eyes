@@ -4,9 +4,28 @@ import kotlinx.collections.immutable.persistentListOf
 import studio.engine.vm.Emit
 import studio.script.model.ir.OpContext
 
+/** A mid-episode lock pauses the queue before its completion marker. */
+internal fun DirectorSnapshot.displayedLockIndex(emits: List<Emit>): Int? =
+    when {
+        ending != null -> {
+            emits.indices.lastOrNull { (emits[it] as? Emit.Locked)?.endsEpisode == true }
+        }
+
+        lockText != null -> {
+            (completedEmits until emits.size).firstOrNull { (emits[it] as? Emit.Locked)?.endsEpisode == false }
+        }
+
+        else -> {
+            null
+        }
+    }
+
 /** A restored lock has already played its cue. Only its remaining display time is due. */
-internal fun Playback.enqueueLock(lock: Emit.Locked) {
-    if (current.lockText == null || lock.endsEpisode != (current.ending != null)) {
+internal fun Playback.enqueueLock(
+    lock: Emit.Locked,
+    alreadyDisplayed: Boolean,
+) {
+    if (!alreadyDisplayed) {
         queue.add {
             current = current.copy(mode = DirectorMode.HOLDING)
             fixedWait(profile.endHoldMs)

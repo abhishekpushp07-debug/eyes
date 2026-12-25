@@ -69,6 +69,38 @@ internal class LockResumeTest {
     }
 
     @Test
+    fun reopeningEitherOfTwoConsecutiveLocksKeepsTheirOrder() {
+        val labels = listOf("First break", "Second break")
+        val locks = labels.map { Op.Lock(it, false) }
+        val ops = listOf(Op.Enter(chat), message) + locks + listOf(message, Op.Lock("Final", true))
+        val pack = EpisodePack(sample.second.header, ops).withHashes()
+        val store = AtomicStore(MemoryFileSpace())
+        SaveRig(store, source = SamplePacks { _, _ -> title to pack }).use { rig ->
+            var session = rig.open()
+            for (label in labels) {
+                session.intent(Intent.Unlock())
+                session.intent(Intent.Focus(chat))
+                rig.time.advanceUntilIdle()
+                assertEquals(label, session.state.value.director.lockText)
+                rig.close(session)
+
+                session = rig.open()
+                val frame = session.state.value
+                assertEquals(SessionStatus.PLAYING, frame.status)
+                assertTrue(frame.director.locked)
+                assertEquals(FIRST, frame.director.revealed)
+                assertEquals(label, frame.director.lockText)
+            }
+            session.intent(Intent.Unlock())
+            session.intent(Intent.Focus(chat))
+            rig.time.advanceUntilIdle()
+            assertEquals(SECOND, session.state.value.director.revealed)
+            assertEquals("Final", session.state.value.director.ending?.text)
+            rig.close(session)
+        }
+    }
+
+    @Test
     fun restoringAnIntermediateLockNeverSwallowsTheCliffhanger() {
         val pack = EpisodePack(sample.second.header, ops)
         val saved =

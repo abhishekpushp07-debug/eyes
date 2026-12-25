@@ -35,8 +35,9 @@ internal fun Playback.rehydrate(world: World) {
 internal fun Playback.scheduleEmits(step: Step) {
     val point = progress.restored
     progress.restored = null
+    val lockIndex = point?.displayedLockIndex(step.emits)
     if (point != null) {
-        restoreLabels(step)
+        restoreLabels(step, lockIndex?.let { step.emits[it] as Emit.Locked })
         rehydrate(step.world)
     }
     val reply = step.proofReply(pack)
@@ -46,7 +47,7 @@ internal fun Playback.scheduleEmits(step: Step) {
     for ((index, event) in step.emits.withIndex()) {
         context = event.contextOr(context)
         if (alreadyPlayed(event, index < skip)) continue
-        scheduleEvent(event, context, reply)
+        scheduleEvent(event, context, reply, alreadyDisplayed = index == lockIndex)
         queue.add { progress.completed = index.inc() }
     }
 }
@@ -72,10 +73,11 @@ private fun Playback.scheduleEvent(
     event: Emit,
     ctx: Ctx,
     reply: ProofReply?,
+    alreadyDisplayed: Boolean,
 ) {
     when (event) {
         is Emit.ItemAdded -> enqueueItem(event, reply?.takeIf { it.seq == event.item.seq })
-        is Emit.Locked -> enqueueLock(event)
+        is Emit.Locked -> enqueueLock(event, alreadyDisplayed)
         is Emit.Held -> enqueueSilence(ctx, event.storyMinutes)
         else -> return
     }
@@ -84,7 +86,10 @@ private fun Playback.scheduleEvent(
 private const val START = 0
 
 /** Refresh displayed labels on a text-only update, without storing a second copy of the script. */
-private fun Playback.restoreLabels(step: Step) {
+private fun Playback.restoreLabels(
+    step: Step,
+    lock: Emit.Locked?,
+) {
     val items = step.emits.filterIsInstance<Emit.ItemAdded>()
     val labels =
         current.notices.map { old ->
@@ -96,17 +101,10 @@ private fun Playback.restoreLabels(step: Step) {
                 else -> old
             }
         }
-    // A mid-episode lock stops the queue before its completion marker. The final lock may already be complete.
-    val line =
-        if (current.ending == null) {
-            step.emits.drop(progress.completed).firstOrNull { it is Emit.Locked } as? Emit.Locked
-        } else {
-            step.emits.lastOrNull { it is Emit.Locked } as? Emit.Locked
-        }
     current =
         current.copy(
             notices = labels.toPersistentList(),
-            lockText = current.lockText?.ifEmpty { line?.text.orEmpty() },
-            ending = current.ending?.let { EpisodeEnding(it.text.ifEmpty { line?.text.orEmpty() }) },
+            lockText = current.lockText?.ifEmpty { lock?.text.orEmpty() },
+            ending = current.ending?.let { EpisodeEnding(it.text.ifEmpty { lock?.text.orEmpty() }) },
         )
 }
