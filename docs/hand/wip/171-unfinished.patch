@@ -1,0 +1,554 @@
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/proof/ConversationProof.kt b/apps/chat/src/main/kotlin/studio/apps/chat/proof/ConversationProof.kt
+index ab4c4c3dd..fea07ecf7 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/proof/ConversationProof.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/proof/ConversationProof.kt
+@@ -81,22 +81,31 @@ public class ConversationProof internal constructor(
+         useFromDetail(key)
+     }
+ 
+-    /** The quiet way past this proof. Null where the story waits for an answer. */
++    /** The quiet way past this proof, always in reach. Null only where the story waits for an answer. */
+     public val leave: (() -> Unit)? =
+-        if (controller.dismissible) {
+-            {
+-                controller.leave()
+-                refresh()
++        when {
++            controller.dismissible -> {
++                {
++                    controller.leave()
++                    refresh()
++                }
++            }
++
++            controller.setAside -> {
++                ::dismiss
++            }
++
++            else -> {
++                null
+             }
+-        } else {
+-            null
+         }
+ 
+     /** Nothing that the player holds is left to show, so there is nothing to wait for either. */
+     internal fun spent(inventory: Pins): Boolean = inventory.spent(controller.index, shown)
+ 
++    /** The cards for the message that is meant, without the pull to the side. */
+     internal fun begin() {
+-        if (controller.begin()) refresh()
++        if (controller.swipe(controller.line)) refresh()
+     }
+ 
+     internal fun composer(): Modifier = Modifier.onPlaced { controller.composer = it.boundsInRoot() }
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/proof/ProofAttachment.kt b/apps/chat/src/main/kotlin/studio/apps/chat/proof/ProofAttachment.kt
+index 131e63676..9b7b10078 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/proof/ProofAttachment.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/proof/ProofAttachment.kt
+@@ -8,6 +8,7 @@ import studio.engine.director.RevealedWorld
+ import studio.engine.query.AnchorView
+ import studio.engine.query.Pins
+ import studio.engine.query.Selectors.ProofChoice
++import studio.engine.query.isSetAside
+ import studio.engine.session.HistoryItem
+ import studio.engine.session.Intent
+ import studio.engine.session.SessionState
+@@ -29,7 +30,7 @@ internal class ProofAttachment private constructor(
+     private val deliver: (ProofAttachment, String, Long) -> Boolean,
+ ) {
+     val thread: ThreadId = target.thread
+-    private val line = target.seq
++    val line = target.seq
+     private val anchor = ProofAnchor(index.toString(), line.toString())
+     private val context = OpContext.InThread(thread)
+     private val flow = ProofFlow()
+@@ -39,12 +40,15 @@ internal class ProofAttachment private constructor(
+     private var retired = false
+     val stage: ProofStage get() = if (retired) ProofStage.Idle else flow.stage
+ 
+-    /** Only a proof that the story does not wait for can be left. Taken up again, it is closed like any page. */
++    /** Only a proof that the story does not wait for can be left. Taken up again, its cards just close. */
++    val setAside: Boolean get() =
++        owner.session.state.value
++            .isSetAside(index)
+     val dismissible: Boolean = source.interaction?.let { it.index == index && it.dismissible } == true
+ 
+     /** Construct once per active episode. Retire synchronously before posting a restart or close. */
+     internal class Owner(
+-        private val session: TitleSession,
++        val session: TitleSession,
+         private val submitted: SubmittedProofs? = null,
+         private val pins: () -> Pins,
+     ) {
+@@ -154,7 +158,6 @@ internal class ProofAttachment private constructor(
+             return true
+         }
+ 
+-        /** The story goes on. The engine keeps the proof open until its closing point. */
+         fun leave(controller: ProofAttachment): Boolean {
+             val control = active(controller) ?: return false
+             if (!controller.dismissible || control.director.focus != controller.context) return false
+@@ -270,9 +273,6 @@ internal class ProofAttachment private constructor(
+         return stage is ProofStage.Attached
+     }
+ 
+-    /** The line of the proof itself, for a hand that did not find it and for a proof that was left before. */
+-    fun begin(): Boolean = swipe(line)
+-
+     fun leave(): Boolean = owner.leave(this)
+ 
+     fun dismiss() {
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/LeaveProofTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/LeaveProofTest.kt
+index c0dae0bfc..65113c18b 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/LeaveProofTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/LeaveProofTest.kt
+@@ -68,6 +68,10 @@ internal class LeaveProofTest {
+             val made = open.session.state.value.committedInputs
+             open.tap(view, LexKeys.PROOF_STRIP)
+             assertFalse(open.says(view, LexKeys.LIVE_SEND))
++            // The same words stand in the sheet as long as it can be open. Now they only close it.
++            open.tap(view, LexKeys.PROOF_LEAVE)
++            assertTrue(open.says(view, LexKeys.LIVE_SEND))
++            open.tap(view, LexKeys.PROOF_STRIP)
+             view.dismissSheet()
+             assertTrue(open.says(view, LexKeys.LIVE_SEND))
+             assertEquals(made, open.session.state.value.committedInputs)
+diff --git a/apps/evidence/src/main/kotlin/studio/apps/evidence/picker/Picker.kt b/apps/evidence/src/main/kotlin/studio/apps/evidence/picker/Picker.kt
+index f5c163541..605aac5a1 100644
+--- a/apps/evidence/src/main/kotlin/studio/apps/evidence/picker/Picker.kt
++++ b/apps/evidence/src/main/kotlin/studio/apps/evidence/picker/Picker.kt
+@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
+ import androidx.compose.foundation.clickable
+ import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.ColumnScope
+ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.heightIn
+@@ -75,11 +76,12 @@ internal class Picker(
+ 
+     @Composable
+     fun Body(
++        column: ColumnScope,
+         gridBounds: Modifier,
+         active: () -> Boolean,
+     ) {
+         SearchField(searchBox)
+-        Results(gridBounds, active)
++        Results(with(column) { Modifier.weight(FILL, fill = false) }.then(gridBounds), active)
+         if (leave != null) QuietButton(Studio.lexicon.text(LexKeys.PROOF_LEAVE), { if (active()) leave() })
+     }
+ 
+@@ -194,6 +196,7 @@ private fun SearchField(searchBox: TextFieldState) {
+     }
+ }
+ 
++private const val FILL = 1f
+ private const val MIN_TILE = 132
+ private const val RECENT_WIDTH = 164
+ private const val COUNT = "count"
+diff --git a/apps/evidence/src/main/kotlin/studio/apps/evidence/picker/PickerLayer.kt b/apps/evidence/src/main/kotlin/studio/apps/evidence/picker/PickerLayer.kt
+index 21e967f12..6fe3dbcf5 100644
+--- a/apps/evidence/src/main/kotlin/studio/apps/evidence/picker/PickerLayer.kt
++++ b/apps/evidence/src/main/kotlin/studio/apps/evidence/picker/PickerLayer.kt
+@@ -1,6 +1,9 @@
+ package studio.apps.evidence.picker
+ 
++import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.heightIn
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.key
+ import androidx.compose.runtime.mutableIntStateOf
+@@ -10,11 +13,14 @@ import androidx.compose.runtime.rememberUpdatedState
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.layout.layout
+ import androidx.compose.ui.unit.Constraints
++import androidx.compose.ui.unit.Dp
+ import androidx.compose.ui.unit.constrainHeight
++import androidx.compose.ui.unit.dp
+ import kotlinx.coroutines.isActive
+ import studio.script.model.LexKeys
+ import studio.ui.kit.Studio
+ import studio.ui.kit.components.BottomSheet
++import studio.ui.kit.components.LocalSheetRoom
+ import studio.ui.phone.shell.PhonePreparedSheetHost
+ 
+ /** The host supplies only the current authorized interaction. Clear it on revoke, submit or playback change. */
+@@ -46,8 +52,11 @@ internal fun Picker?.layerWithQuote(
+         remember(owner, label, quote) {
+             owner?.let { picker ->
+                 BottomSheet(label) {
+-                    quote()
+-                    key(picker) { picker.Body(viewport.grid) { scope.isActive && active.value === picker } }
++                    val gap = Arrangement.spacedBy(Studio.dimens.space12)
++                    Column(Modifier.withinSheet(), verticalArrangement = gap) {
++                        quote()
++                        key(picker) { picker.Body(this, viewport.grid) { scope.isActive && active.value === picker } }
++                    }
+                 }
+             }
+         }
+@@ -56,6 +65,14 @@ internal fun Picker?.layerWithQuote(
+     }
+ }
+ 
++/** The cards give way, so that the quote stays above them and the way past the question below them. */
++@Composable
++private fun Modifier.withinSheet(): Modifier {
++    val room = LocalSheetRoom.current
++    if (room == Dp.Unspecified || room < ENOUGH.dp) return this
++    return heightIn(max = room - Studio.dimens.space24)
++}
++
+ /** Only the grid needs the host height. Pass it through measurement, keeping the sheet out of subcomposition. */
+ private class PickerViewport {
+     private val height = mutableIntStateOf(Constraints.Infinity)
+@@ -79,4 +96,7 @@ private class PickerViewport {
+ }
+ 
+ private const val GRID_FRACTION = 0.5f
++
++/** With less than this, above an open keyboard, the whole sheet scrolls. */
++private const val ENOUGH = 360
+ private const val ORIGIN = 0
+diff --git a/apps/evidence/src/test/kotlin/studio/apps/evidence/PickerDragTest.kt b/apps/evidence/src/test/kotlin/studio/apps/evidence/PickerDragTest.kt
+index 3e588bbe3..42c285213 100644
+--- a/apps/evidence/src/test/kotlin/studio/apps/evidence/PickerDragTest.kt
++++ b/apps/evidence/src/test/kotlin/studio/apps/evidence/PickerDragTest.kt
+@@ -82,11 +82,15 @@ internal class PickerDragTest {
+         mounted { view ->
+             view.resizeShell(NARROW, SMALL)
+             val sheet = view.panel()
+-            val scroll = view.shellNodes().first { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }
+-            val range = scroll.config[SemanticsProperties.VerticalScrollAxisRange]
+-            assertTrue(range.maxValue() > NONE)
++            // The cards scroll in their own place. The sheet itself has nothing below its edge.
++            val cards =
++                view.shellNodes().single { node ->
++                    val scroll = node.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
++                    scroll != null && scroll.maxValue() > NONE
++                }
++            val range = cards.config[SemanticsProperties.VerticalScrollAxisRange]
+             val before = range.value()
+-            view.drag(sheet.top + CONTENT_Y, -SCROLL_DISTANCE) {}
++            view.drag(cards.boundsInRoot.center.y, -SCROLL_DISTANCE) {}
+             assertTrue(range.value() > before)
+             assertEquals(sheet, view.panel())
+             assertEquals(NONE, closed)
+@@ -146,7 +150,6 @@ internal class PickerDragTest {
+         const val SETTLED = 36
+         const val NARROW = 360
+         const val SMALL = 450
+-        const val CONTENT_Y = 165f
+         const val SCROLL_DISTANCE = 96f
+         const val TITLE_TO_HANDLE = 14f
+     }
+diff --git a/apps/evidence/src/test/kotlin/studio/apps/evidence/PickerFootTest.kt b/apps/evidence/src/test/kotlin/studio/apps/evidence/PickerFootTest.kt
+new file mode 100644
+index 000000000..717a21bab
+--- /dev/null
++++ b/apps/evidence/src/test/kotlin/studio/apps/evidence/PickerFootTest.kt
+@@ -0,0 +1,64 @@
++package studio.apps.evidence
++
++import androidx.compose.foundation.layout.height
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import androidx.compose.ui.unit.dp
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.apps.evidence.picker.layerWithQuote
++import studio.script.model.LexKeys
++import studio.script.model.Lexicons
++import studio.ui.kit.StudioTheme
++import studio.ui.kit.components.Text
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** The way past a question is no use below the edge of the glass. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "mdpi")
++internal class PickerFootTest {
++    @Test
++    fun theWayPastTheProofIsInSightUnderSixtyCardsOnASmallPhoneWithLargeType() {
++        var left = NONE
++        val picker = pickerFixture(leave = { left++ })
++        withShell({
++            StudioTheme(reduceMotion = true, textScale = LARGE) {
++                picker.layerWithQuote(true, {}, { Text("Quoted line", Modifier.height(QUOTE.dp)) }, null) {}
++            }
++        }) { view ->
++            view.resizeShell(WIDTH, HEIGHT)
++            view.settleShell(SETTLE)
++            val label = Lexicons.defaults.text(LexKeys.PROOF_LEAVE)
++            val foot =
++                view.shellNodes().single { node ->
++                    node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == label } == true
++                }
++            assertTrue(foot.boundsInRoot.height > NONE, "Out of sight")
++            assertTrue(foot.boundsInRoot.bottom <= HEIGHT)
++            assertEquals(NONE, left)
++            val press = view.shellNodes().first { it.isUnder(foot) && it.config.contains(SemanticsActions.OnClick) }
++            assertEquals(true, press.config[SemanticsActions.OnClick].action?.invoke())
++            assertEquals(ONCE, left)
++        }
++    }
++
++    private fun SemanticsNode.isUnder(text: SemanticsNode): Boolean =
++        boundsInRoot.contains(text.boundsInRoot.center) && boundsInRoot.height < HEIGHT / FEW
++
++    private companion object {
++        const val FEW = 4
++        const val NONE = 0
++        const val ONCE = 1
++        const val WIDTH = 360
++        const val HEIGHT = 592
++        const val QUOTE = 56
++        const val SETTLE = 40
++        const val LARGE = 1.3f
++    }
++}
+diff --git a/apps/evidence/src/test/kotlin/studio/apps/evidence/PickerInteractionTest.kt b/apps/evidence/src/test/kotlin/studio/apps/evidence/PickerInteractionTest.kt
+index 3d26d54a9..26e972194 100644
+--- a/apps/evidence/src/test/kotlin/studio/apps/evidence/PickerInteractionTest.kt
++++ b/apps/evidence/src/test/kotlin/studio/apps/evidence/PickerInteractionTest.kt
+@@ -27,7 +27,7 @@ internal class PickerInteractionTest {
+     fun sixtyEntriesStayLazyAndAnOldTapCannotSubmitAfterSearchOrReplacement() {
+         val sent = mutableListOf<String>()
+         var current = true
+-        val picker = pickerFixture(setOf(DISABLED), { current }, sent::add)
++        val picker = pickerFixture(setOf(DISABLED), { current }, deliver = sent::add)
+         withShell({ PickerHost(picker) }) { view ->
+             val visible = view.cards()
+             assertTrue(visible.size in MIN_VISIBLE until PIN_COUNT)
+diff --git a/apps/evidence/src/test/kotlin/studio/apps/evidence/PickerOpeningTest.kt b/apps/evidence/src/test/kotlin/studio/apps/evidence/PickerOpeningTest.kt
+index cfe24b8ee..2da98af28 100644
+--- a/apps/evidence/src/test/kotlin/studio/apps/evidence/PickerOpeningTest.kt
++++ b/apps/evidence/src/test/kotlin/studio/apps/evidence/PickerOpeningTest.kt
+@@ -125,7 +125,9 @@ internal class PickerOpeningTest {
+         const val ONE = 1
+         const val ENTRY_LIMIT = 12
+         const val SHORT = 450
+-        const val SHORT_GRID = 225
++
++        /** Less than half of the host: the cards give way, so that all of the sheet stays in sight. */
++        const val SHORT_GRID = 175
+         const val TALL = 915
+         const val TALL_GRID = 458
+     }
+diff --git a/apps/evidence/src/test/kotlin/studio/apps/evidence/PickerShotsTest.kt b/apps/evidence/src/test/kotlin/studio/apps/evidence/PickerShotsTest.kt
+index ff834d808..174899bbe 100644
+--- a/apps/evidence/src/test/kotlin/studio/apps/evidence/PickerShotsTest.kt
++++ b/apps/evidence/src/test/kotlin/studio/apps/evidence/PickerShotsTest.kt
+@@ -49,10 +49,11 @@ internal fun PickerHost(
+ internal fun pickerFixture(
+     shown: Set<String> = emptySet(),
+     valid: () -> Boolean = { true },
++    leave: (() -> Unit)? = null,
+     deliver: (String) -> Unit = {},
+ ): Picker {
+     val state = PickerState(inventory, shown, listOf(DISABLED, "55", "57"))
+-    return Picker(state, valid, deliver)
++    return Picker(state, valid, deliver, leave)
+ }
+ 
+ private val names =
+diff --git a/engine/api/engine.api b/engine/api/engine.api
+index e9127483a..ec389f7ad 100644
+--- a/engine/api/engine.api
++++ b/engine/api/engine.api
+@@ -729,6 +729,7 @@ public final class studio/engine/query/InteractionViewKt {
+ 	public static final fun fileAnswers (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;)Lstudio/engine/query/InteractionView$FileAnswers;
+ 	public static final fun infoGrant (Lstudio/engine/session/SessionState;Lstudio/script/model/ir/InfoTarget;)Ljava/lang/String;
+ 	public static final fun interactionView (Lstudio/engine/world/World;Lstudio/script/model/ir/EpisodePack;I)Lstudio/engine/query/InteractionView;
++	public static final fun isSetAside (Lstudio/engine/session/SessionState;I)Z
+ 	public static final fun localToolOptions (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;IJ)Lkotlinx/collections/immutable/PersistentList;
+ 	public static final fun proofOptionDelayMs (Lstudio/engine/session/SessionState;I)Ljava/lang/Long;
+ 	public static final fun proofOptions (Lstudio/engine/session/SessionState;IJ)Lkotlinx/collections/immutable/PersistentList;
+diff --git a/engine/src/main/kotlin/studio/engine/query/InteractionView.kt b/engine/src/main/kotlin/studio/engine/query/InteractionView.kt
+index 69ad7b2d0..f1b4b0e8b 100644
+--- a/engine/src/main/kotlin/studio/engine/query/InteractionView.kt
++++ b/engine/src/main/kotlin/studio/engine/query/InteractionView.kt
+@@ -201,6 +201,9 @@ public fun SessionState.proofOptions(
+     elapsedMs: Long = 0L,
+ ): PersistentList<PinId> = visibleProofOptions(index, elapsedMs)
+ 
++/** The player let it be and may still come back to it. The story does not wait for this one. */
++public fun SessionState.isSetAside(index: Int): Boolean = index in view.raw.pending.optional
++
+ /** Countdown for one revealed, title-enabled proof. Hidden questions supply no scheduling metadata. */
+ public fun SessionState.proofOptionDelayMs(index: Int): Long? = proofDelay(index)
+ 
+diff --git a/engine/src/main/kotlin/studio/engine/vm/Patience.kt b/engine/src/main/kotlin/studio/engine/vm/Patience.kt
+index 96a1098c8..70159972d 100644
+--- a/engine/src/main/kotlin/studio/engine/vm/Patience.kt
++++ b/engine/src/main/kotlin/studio/engine/vm/Patience.kt
+@@ -13,7 +13,8 @@ internal fun Execution.checkPatience(
+     anchor: ProofAnchor?,
+ ) {
+     val spent = anchor != null && def.resolve != Resolution.COMMIT && world.patience[anchor.contact] == NONE
+-    if (!spent && !wallsIn(index)) return
++    // A proof that can be left may be asked of empty hands. One that the story waits for would be a wall.
++    if (!spent && (def.dismissible || !nothingLeft(index))) return
+     exhaust(index, anchor)
+     block = null
+ }
+@@ -37,13 +38,9 @@ internal fun Execution.exhaust(
+     close(index, CloseReason.EXHAUSTED)
+ }
+ 
+-/**
+- * A proof that nobody can set aside must not wait for a piece that the player does not have.
+- * With nothing left to show it closes as if the patience had run out. Saving more by hand is never required.
+- */
+-internal fun Execution.wallsIn(index: Int): Boolean {
+-    val def = pack.interactions[index]
+-    if (def.present != Presentation.PROOF || def.dismissible) return false
++/** Every piece that the player holds has been shown to this proof, given by the story or saved by hand. */
++internal fun Execution.nothingLeft(index: Int): Boolean {
++    if (pack.interactions[index].present != Presentation.PROOF) return false
+     val shown = world.pending.attempt(index).pins
+     val saved = world.inventory.playerPins.mapNotNull { evidence(it.evidenceId) }
+     return shown.containsAll(world.inventory.pins.keys + saved)
+diff --git a/engine/src/main/kotlin/studio/engine/vm/ResolveProof.kt b/engine/src/main/kotlin/studio/engine/vm/ResolveProof.kt
+index bd2335f6e..d8832d54f 100644
+--- a/engine/src/main/kotlin/studio/engine/vm/ResolveProof.kt
++++ b/engine/src/main/kotlin/studio/engine/vm/ResolveProof.kt
+@@ -47,7 +47,7 @@ private fun Execution.listed(
+     val partial = option.result == ChoiceResult.PARTIAL
+     if (partial) meterEffects(option)
+     val spent = !partial && anchor != null && spendPatience(anchor)
+-    if (spent || wallsIn(index)) exhaustedProof = index
++    if (spent || nothingLeft(index)) exhaustedProof = index
+     playOutcome(index, position, retry = exhaustedProof == null)
+ }
+ 
+@@ -58,7 +58,7 @@ private fun Execution.unlisted(
+     val anchor = world.pending.attempt(index).anchor
+     val spent = anchor != null && !commit && world.proof.unlistedCostsPatience && spendPatience(anchor)
+     if (anchor != null) brushOff(anchor)
+-    if (spent || wallsIn(index)) {
++    if (spent || nothingLeft(index)) {
+         val blocking = world.pending.interaction == index
+         exhaust(index, anchor)
+         if (blocking) advance()
+diff --git a/engine/src/test/kotlin/studio/engine/BrushOffTest.kt b/engine/src/test/kotlin/studio/engine/BrushOffTest.kt
+index b683b880e..7d228f27f 100644
+--- a/engine/src/test/kotlin/studio/engine/BrushOffTest.kt
++++ b/engine/src/test/kotlin/studio/engine/BrushOffTest.kt
+@@ -80,7 +80,9 @@ internal class BrushOffTest {
+         val author = Contact(speaker, "Sender", brushOffs = lines)
+         val cast = Cast(start.cast.contacts.map { if (it.id == speaker) author else it }, start.cast.threads)
+         val pins = base.pins.take(SHOWS).map { it.id }
+-        val held = pins.fold(start.inventory) { inventory, id -> inventory.grant(id, start.seq) }
++        // One piece stays unshown, because the last one would end the question.
++        val pieces = base.pins.take(SHOWS.inc()).map { it.id }
++        val held = pieces.fold(start.inventory) { inventory, id -> inventory.grant(id, start.seq) }
+         val rules = start.proof.copy(unlistedCostsPatience = false)
+         var step = CheckedVm.run(pack, start.copy(cast = cast, inventory = held, proof = rules))
+         val anchor =
+diff --git a/engine/src/test/kotlin/studio/engine/EffectsOrderTest.kt b/engine/src/test/kotlin/studio/engine/EffectsOrderTest.kt
+index 29a349bf9..eb5f6741b 100644
+--- a/engine/src/test/kotlin/studio/engine/EffectsOrderTest.kt
++++ b/engine/src/test/kotlin/studio/engine/EffectsOrderTest.kt
+@@ -62,6 +62,7 @@ internal class EffectsOrderTest {
+                 .first { it.members.any { id -> id != start.player } }
+                 .id
+         val pin = base.pins.first().id
++        val more = base.pins.last().id
+         val option = OptionDef("Try", result = ChoiceResult.WRONG, pins = listOf(pin), outcome = listOf(pause))
+         val ask =
+             InteractionDef(
+@@ -72,7 +73,7 @@ internal class EffectsOrderTest {
+                 Anchor.LastFromContact(thread),
+                 listOf(option),
+             )
+-        val ops = listOf(Op.Enter(OpContext.InThread(thread)), Op.Grant(pin), Op.Ask(FIRST), end)
++        val ops = listOf(Op.Enter(OpContext.InThread(thread)), Op.Grant(pin), Op.Grant(more), Op.Ask(FIRST), end)
+         val pack = EpisodePack(base.header, ops, listOf(ask), pins = base.pins)
+         val opened = CheckedVm.run(pack, start).world
+         val contact = checkNotNull(opened.pending.attempt(FIRST).anchor).contact
+diff --git a/engine/src/test/kotlin/studio/engine/SeedProofAnchorTest.kt b/engine/src/test/kotlin/studio/engine/SeedProofAnchorTest.kt
+index 224345159..4791ceea3 100644
+--- a/engine/src/test/kotlin/studio/engine/SeedProofAnchorTest.kt
++++ b/engine/src/test/kotlin/studio/engine/SeedProofAnchorTest.kt
+@@ -124,7 +124,7 @@ internal class SeedProofAnchorTest {
+         val pack = EpisodePack(base.header, ops, listOf(def), pins = base.pins)
+         val start = World.start(title, pack)
+         val wrong = base.pins.last().id
+-        val held = start.inventory.grant(wrong, start.seq)
++        val held = start.inventory.grant(wrong, start.seq).grant(right.pins.single(), start.seq)
+         val opened = CheckedVm.run(pack, start.copy(inventory = held))
+         assertEquals(Block.NeedsChoice(0), opened.block)
+         assertEquals(
+diff --git a/engine/src/test/kotlin/studio/engine/WallTest.kt b/engine/src/test/kotlin/studio/engine/WallTest.kt
+index 975560df4..ebc105283 100644
+--- a/engine/src/test/kotlin/studio/engine/WallTest.kt
++++ b/engine/src/test/kotlin/studio/engine/WallTest.kt
+@@ -24,7 +24,7 @@ import studio.script.model.ir.Resolution
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ 
+-/** The story waits for these proofs, but never for a piece of evidence that the player does not have. */
++/** The story never waits for a piece of evidence that the player does not have. */
+ internal class WallTest {
+     private val fixture = sample(referenceId)
+     private val title = fixture.first
+@@ -81,14 +81,17 @@ internal class WallTest {
+         assertClosed(validStep(pack, shown.world, Input.Present(ASK, PlayerPin(thread, line, source.header.episode))))
+     }
+ 
+-    /** The player leaves these himself. Until then he may still go and look for what he misses. */
++    /** After the last piece it ends by itself. Before that the player may leave it, also with empty hands. */
+     @Test
+-    fun aProofThatCanBeLeftWaitsForThePlayer() {
++    fun aProofThatCanBeLeftEndsWithTheLastPieceAndIsAskedOfEmptyHands() {
+         val pack = pack(Resolution.PATIENCE)
+-        val open = CheckedVm.run(pack, holding(pieces.take(ONE)))
++        val open = CheckedVm.run(pack, holding(pieces.take(TWO)))
+         val shown = validStep(pack, open.world, Input.Present(ASK, pieces.first()))
+         assertEquals(Block.NeedsChoice(ASK), shown.block)
+-        assertEquals(Block.Ended, validStep(pack, shown.world, Input.Dismiss(ASK)).block)
++        assertClosed(validStep(pack, shown.world, Input.Present(ASK, pieces[ONE])))
++        val empty = CheckedVm.run(pack, start)
++        assertEquals(Block.NeedsChoice(ASK), empty.block)
++        assertEquals(Block.Ended, validStep(pack, empty.world, Input.Dismiss(ASK)).block)
+     }
+ 
+     private fun assertClosed(step: Step) {
+@@ -123,6 +126,7 @@ internal class WallTest {
+     private companion object {
+         const val ASK = 0
+         const val ONE = 1
++        const val TWO = 2
+         const val PIECES = 3
+     }
+ }
+diff --git a/script/model/src/main/kotlin/studio/script/model/Lexicons.kt b/script/model/src/main/kotlin/studio/script/model/Lexicons.kt
+index 52cdbb9a5..5acf164b4 100644
+--- a/script/model/src/main/kotlin/studio/script/model/Lexicons.kt
++++ b/script/model/src/main/kotlin/studio/script/model/Lexicons.kt
+@@ -167,7 +167,7 @@ public object Lexicons {
+             LexKeys.EVIDENCE_NO_MATCHES to "No matching evidence.",
+             LexKeys.PROOF_NO_CHALLENGE to "Nothing to challenge here.",
+             LexKeys.PROOF_STRIP to "Something here does not add up",
+-            LexKeys.PROOF_LEAVE to "Not now",
++            LexKeys.PROOF_LEAVE to "Let it be",
+             LexKeys.DECISION_TITLE to "Options",
+             LexKeys.DECISION_SHOW_OPTIONS to "Show options",
+             LexKeys.DECISION_CONFIRM to "Confirm",
+diff --git a/sim/expected-hash.txt b/sim/expected-hash.txt
+index 1fd39a9fc..48e1d1aac 100644
+--- a/sim/expected-hash.txt
++++ b/sim/expected-hash.txt
+@@ -1 +1 @@
+-e66fd8a0187318dde12bd2d5c5a29a957fe67d98732f392ed13764ac76f0fd7b
++6f3ff62f03f2d63447fc54e4197275f122f1a3a4d138cc10415f4b12d872f7db

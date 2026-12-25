@@ -1,0 +1,123 @@
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/composer/LiveFlight.kt b/apps/chat/src/main/kotlin/studio/apps/chat/composer/LiveFlight.kt
+index a7c7b1a98..bb23e7898 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/composer/LiveFlight.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/composer/LiveFlight.kt
+@@ -100,6 +100,7 @@ private fun Modifier.travel(
+         val target =
+             bounds.destination
+                 ?.takeIf { it.isAttached && bounds.sequence == bounds.sender.sequence }
+-                ?.boundsInRoot() ?: layer
++                ?.boundsInRoot()
++                ?.takeUnless { it.isEmpty } ?: layer
+         moveBubble(source, target, layer, path.fraction(time))
+     }
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessengerTimeline.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessengerTimeline.kt
+index 1e29f248d..0ddf9ddb4 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessengerTimeline.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessengerTimeline.kt
+@@ -25,6 +25,7 @@ import studio.apps.chat.live.TypingPresence
+ import studio.apps.chat.live.rememberChatCues
+ import studio.apps.chat.live.typingSpeaker
+ import studio.apps.chat.media.LocalViewerCoverage
++import studio.apps.chat.composer.sendLanding
+ import studio.apps.chat.media.liveAttachment
+ import studio.apps.chat.rememberEarlierEpisodes
+ import studio.apps.chat.thread.unreadDivider
+@@ -282,9 +283,12 @@ private class Display(
+                 val input = remember(item, first, typed) { graphics.cast.input(item, first, typed) }
+                 graphics.drawMessage(item, input, last, modifier, selection)
+             } else {
+-                graphics.attachmentBubble(item, selection.state, menu, source) {
+-                    liveAttachment(host, thread.id, item, width) { selection.state.longPress(key) }
++                val card: @Composable (Modifier) -> Unit = { place ->
++                    graphics.attachmentBubble(item, selection.state, menu, place) {
++                        liveAttachment(host, thread.id, item, width) { selection.state.longPress(key) }
++                    }
+                 }
++                card(if (item.from == graphics.cast.player) source.sendLanding(key, card) else source)
+             }
+         }
+     }
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/SubmittedRows.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/SubmittedRows.kt
+index 92f840a71..9a1c25d6f 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/SubmittedRows.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/SubmittedRows.kt
+@@ -95,7 +95,6 @@ internal class SubmittedRows(
+         val playback = host.chatPlayback() ?: return false
+         if (submitted !== playback.submitted) return false
+         val service = host.services as? ChatServices ?: return false
+-        if (!service.repeatsTitle(reply.pin, label)) return false
+         val frame = playback.session.state.value
+         return quotedProof(host, frame, thread, reply.anchor, Color.Unspecified) != null
+     }
+diff --git a/engine/src/main/kotlin/studio/engine/director/SendPlayback.kt b/engine/src/main/kotlin/studio/engine/director/SendPlayback.kt
+index ecf92197d..293f33e2b 100644
+--- a/engine/src/main/kotlin/studio/engine/director/SendPlayback.kt
++++ b/engine/src/main/kotlin/studio/engine/director/SendPlayback.kt
+@@ -29,6 +29,7 @@ internal fun Playback.enqueueInput(step: Step) {
+                 queue.add { if (current.scene != null) current = current.copy(scene = null, focus = null) }
+             } else {
+                 if (question.context == OpContext.InScene) queue.add { readScene() }
++                if (question.context is OpContext.InThread && question.presentation in covering) queue.add { readLast() }
+                 enqueueFocus(question.context)
+             }
+         }
+@@ -43,6 +44,14 @@ internal fun Playback.enqueueInput(step: Step) {
+     }
+ }
+ 
++private val covering = setOf(Presentation.CARD, Presentation.DIALOG, Presentation.TOOL)
++
++private fun Playback.readLast() {
++    if (current.pace == Pace.INSTANT) return
++    fixed = false
++    waitMs = sceneExitMs(current.pace)
++}
++
+ private fun Playback.enqueueFocus(ctx: OpContext) {
+     if (ctx != OpContext.InScene) queue.add { requireFocus(ctx, title.inputNotice(ctx)) }
+ }
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/SessionNavigation.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/SessionNavigation.kt
+index 70293d606..9a0ec0eb2 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/SessionNavigation.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/SessionNavigation.kt
+@@ -15,6 +15,7 @@ import studio.engine.session.Intent
+ import studio.engine.session.SessionState
+ import studio.engine.session.SessionStatus
+ import studio.engine.session.TitleSession
++import studio.engine.vm.Input
+ import studio.engine.world.Ctx
+ import studio.kernel.AppId
+ import studio.kernel.Log
+@@ -22,6 +23,8 @@ import studio.kernel.LogEvent
+ import studio.kernel.PlaceId
+ import studio.kernel.ThreadId
+ import studio.script.model.ir.OpContext
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Target
+ 
+ internal fun DirectorState.awaitingInput(context: Ctx): Boolean =
+     mode == DirectorMode.WAITING_FOCUS && focus != context &&
+@@ -51,6 +54,7 @@ internal class SessionNavigation<R>(
+         target: PhoneRoute.App<R>,
+     ) {
+         request(context) {
++            answerThread(context)
+             val parent = if (context is OpContext.InThread) route(OpContext.InApp(target.app)) else null
+             if (parent != null && parent.app == target.app && parent != target) {
+                 controller.openChild(parent, target.route)
+@@ -60,6 +64,14 @@ internal class SessionNavigation<R>(
+         }
+     }
+ 
++    private fun answerThread(context: Ctx) {
++        val frame = owner.state.value
++        val prompt = frame.interaction ?: return
++        val target = Target.Thread((context as? OpContext.InThread)?.id ?: return)
++        if (prompt.present != Presentation.ACTION || target !in prompt.actTargets || frame.decisionContext == null) return
++        owner.playFrom(frame, Input.Act(target)) { _, _ -> }
++    }
++
+     fun followChoice(context: Ctx) {
+         val target = route(context) ?: return
+         val current = owner.state.value

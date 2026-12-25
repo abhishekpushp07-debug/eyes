@@ -1,0 +1,375 @@
+From cda345f7ccb144b92074c13bb93335e748977a01 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 04:34:21 +0530
+Subject: [PATCH 1/2] P18.02: What is sent flies whole from the field to its
+ own row, a card too, and lands with its ticks (172)
+
+---
+ .../studio/apps/chat/composer/LiveFlight.kt   |  14 ++-
+ .../studio/apps/chat/media/PhotoBubbleView.kt |   2 +
+ .../apps/chat/timeline/AttachmentBubble.kt    |  14 +++
+ .../apps/chat/timeline/ComposeTimeline.kt     |   9 +-
+ .../kotlin/studio/apps/chat/InstalledChat.kt  |   9 +-
+ .../studio/apps/chat/InstalledChatTest.kt     |  43 -------
+ .../studio/apps/chat/SendLandingTest.kt       | 114 ++++++++++++++++++
+ 7 files changed, 155 insertions(+), 50 deletions(-)
+ create mode 100644 apps/chat/src/test/kotlin/studio/apps/chat/SendLandingTest.kt
+
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/composer/LiveFlight.kt b/apps/chat/src/main/kotlin/studio/apps/chat/composer/LiveFlight.kt
+index a7c7b1a98..1a612ccd6 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/composer/LiveFlight.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/composer/LiveFlight.kt
+@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.widthIn
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.Stable
+ import androidx.compose.runtime.getValue
+@@ -16,12 +17,15 @@ import androidx.compose.runtime.staticCompositionLocalOf
+ import androidx.compose.runtime.withFrameNanos
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.geometry.Rect
+ import androidx.compose.ui.graphics.graphicsLayer
+ import androidx.compose.ui.layout.LayoutCoordinates
+ import androidx.compose.ui.layout.boundsInRoot
+ import androidx.compose.ui.layout.onPlaced
++import androidx.compose.ui.layout.positionInRoot
+ import androidx.compose.ui.semantics.clearAndSetSemantics
+ import androidx.compose.ui.unit.dp
++import androidx.compose.ui.unit.toSize
+ import studio.apps.chat.timeline.BubbleSpec
+ import studio.ui.kit.Studio
+ import studio.ui.kit.components.Text
+@@ -46,6 +50,9 @@ internal class FlightBounds(
+ 
+ internal val LocalFlight = staticCompositionLocalOf<FlightBounds?> { null }
+ 
++/** The copy of a row on its way. The ticks belong to the row alone. */
++internal val LocalInFlight = staticCompositionLocalOf { false }
++
+ /** Read the travelling sequence only on the row layer. Existing bubbles do not subscribe to frame time. */
+ @Composable
+ internal fun Modifier.sendLanding(
+@@ -71,11 +78,11 @@ internal fun liveFlight(bounds: FlightBounds) {
+     LaunchedEffect(path) {
+         while (sender.path === path) withFrameNanos { sender.advance(SystemClock.uptimeMillis()) }
+     }
+-    if (Studio.reduceMotion || path.text.isEmpty()) return
+     val row = bounds.bubble.takeIf { bounds.sequence == sender.sequence }
++    if (Studio.reduceMotion || (row == null && path.text.isEmpty())) return
+     Box(Modifier.fillMaxSize().padding(bottom = BOTTOM.dp, end = Studio.dimens.space12), Alignment.BottomEnd) {
+         val moving = Modifier.clearAndSetSemantics {}.onPlaced { bounds.layer = it }.travel(bounds, path)
+-        if (row != null) return@Box row(moving)
++        if (row != null) return@Box CompositionLocalProvider(LocalInFlight provides true) { row(moving) }
+         Text(
+             path.text,
+             moving
+@@ -100,6 +107,7 @@ private fun Modifier.travel(
+         val target =
+             bounds.destination
+                 ?.takeIf { it.isAttached && bounds.sequence == bounds.sender.sequence }
+-                ?.boundsInRoot() ?: layer
++                // The whole row, also while it still lies under the window.
++                ?.let { Rect(it.positionInRoot(), it.size.toSize()) } ?: layer
+         moveBubble(source, target, layer, path.fraction(time))
+     }
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/media/PhotoBubbleView.kt b/apps/chat/src/main/kotlin/studio/apps/chat/media/PhotoBubbleView.kt
+index 8c63422af..5d0ce787e 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/media/PhotoBubbleView.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/media/PhotoBubbleView.kt
+@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.unit.DpSize
+ import androidx.compose.ui.unit.dp
+ import studio.apps.chat.LocalChatSkin
++import studio.apps.chat.composer.LocalInFlight
+ import studio.apps.chat.list.Receipt
+ import studio.apps.chat.live.Receipts
+ import studio.apps.chat.rememberControlAction
+@@ -124,6 +125,7 @@ internal fun rememberPhotoTicks(
+     outgoing: Boolean,
+ ): TickLayer? {
+     if (!outgoing || receipts == null || !LocalChatSkin.current.ticks) return null
++    if (LocalInFlight.current) return remember { TickLayer(null) }
+     var layer by remember(receipts, sequence) { mutableStateOf<TickLayer?>(null) }
+     DisposableEffect(receipts, sequence) {
+         val attached = receipts.observe(sequence)
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/AttachmentBubble.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/AttachmentBubble.kt
+index 64445dd9c..60eb45de4 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/AttachmentBubble.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/AttachmentBubble.kt
+@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.clip
+ import androidx.compose.ui.input.pointer.PointerEventPass
+ import androidx.compose.ui.input.pointer.pointerInput
++import studio.apps.chat.composer.sendLanding
+ import studio.apps.chat.live.messageTime
+ import studio.apps.chat.media.LocalMediaPalette
+ import studio.apps.chat.media.MediaTokens
+@@ -32,6 +33,19 @@ internal fun MessageGraphics.attachmentBubble(
+     menu: String,
+     modifier: Modifier,
+     attachment: @Composable () -> Unit,
++) {
++    val card: @Composable (Modifier) -> Unit = { place -> attachmentCard(item, selection, menu, place, attachment) }
++    // What he sends flies as the card that it is, like a typed line.
++    card(if (item.from == cast.player) modifier.sendLanding(item.seq.toLong(), card) else modifier)
++}
++
++@Composable
++private fun MessageGraphics.attachmentCard(
++    item: Item.Bubble,
++    selection: Selection,
++    menu: String,
++    modifier: Modifier,
++    attachment: @Composable () -> Unit,
+ ) {
+     val key = item.seq.toLong()
+     val outgoing = item.from == cast.player
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeTimeline.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeTimeline.kt
+index 90661a8e7..28b6db7b5 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeTimeline.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeTimeline.kt
+@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalDensity
+ import androidx.compose.ui.unit.constrainHeight
+ import androidx.compose.ui.util.lerp
+ import kotlinx.coroutines.flow.drop
++import studio.apps.chat.composer.LocalFlight
+ import studio.engine.world.Item
+ import studio.ui.kit.Studio
+ import studio.ui.kit.components.Pill
+@@ -143,7 +144,7 @@ internal fun timelineRows(
+                 remember(rows.key(index), animate) {
+                     if (animate) state.shortEntry(rows, index, outerGap) else null
+                 }
+-            if (start == null) content(index) else growingSlot(start) { content(index) }
++            if (start == null) content(index) else growingSlot(start, rows.key(index)) { content(index) }
+         }
+         // A count is not a message. Its string key cannot enter read tracking or jumps.
+         rows.earlier?.let { label ->
+@@ -168,12 +169,16 @@ private fun LazyListState.shortEntry(
+ @Composable
+ private fun growingSlot(
+     start: Int,
++    key: Long,
+     content: @Composable () -> Unit,
+ ) {
+     val amount = remember { Animatable(START) }
++    // What he sends lands whole, also while its slot still grows.
++    val sender = LocalFlight.current?.sender
++    val edge = remember { if (sender?.sequence == key) Modifier else Modifier.clipToBounds() }
+     LaunchedEffect(amount) { amount.animateTo(FINISH, MotionTokens.returning()) }
+     val rise =
+-        Modifier.clipToBounds().layout { measurable, constraints ->
++        edge.layout { measurable, constraints ->
+             val child = measurable.measure(constraints)
+             val height = constraints.constrainHeight(lerp(start, child.height, amount.value))
+             layout(child.width, height) { child.place(BOTTOM, height - child.height) }
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/InstalledChat.kt b/apps/chat/src/test/kotlin/studio/apps/chat/InstalledChat.kt
+index b05da2e2e..157bde423 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/InstalledChat.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/InstalledChat.kt
+@@ -57,17 +57,22 @@ internal class InstalledChat(
+     override fun showSurface(request: SurfaceRequest) = error("Unexpected surface")
+ }
+ 
++private const val HOUR = 60
++
+ internal fun MediaSessionFixture.withOutgoingMessage(
+     demo: TitlePack,
+     instant: StoryInstant,
++    body: Body = Body.Text("On my way to you"),
+     block: (MediaSession, EpisodePack) -> Unit,
+ ) {
+     val me =
+         cast.contacts
+             .single { it.kind == ContactKind.ME }
+             .id
+-    val mine = Op.Say(me, Body.Text("On my way to you"), instant)
+-    val outgoing = EpisodePack(pack.header, listOf(Op.Enter(context), mine, Op.Lock("End", true)))
++    // Only beside a message that is there already does a new row make its own room.
++    val asked = Op.Say(cast.contacts.first { it.id != me }.id, Body.Text("Where are you?"), instant)
++    val rest = listOf(Op.Say(me, body, instant), Op.Hold(HOUR), Op.Lock("End", true))
++    val outgoing = EpisodePack(pack.header, listOf(Op.Enter(context), asked) + rest)
+     VirtualDirector(
+         { scope, clock ->
+             val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/InstalledChatTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/InstalledChatTest.kt
+index 3c27e1af4..aba4c1507 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/InstalledChatTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/InstalledChatTest.kt
+@@ -117,49 +117,6 @@ class InstalledChatTest {
+         }
+     }
+ 
+-    @Test
+-    fun theBubbleThatFliesIsTheOneThatLands() {
+-        val fixture = MediaSessionFixture()
+-        val chat = fixture.cast.threads.single()
+-        val pace = PacingProfile(bubbleGapMs = 0)
+-        val id = fixture.pack.header.title
+-        val manifest = TitleManifest(id, "Demo", 1, EngineApi.CURRENT, seasons = emptyList(), pacing = pace)
+-        val title = fixture.title.copy(manifest = manifest)
+-        fixture.withOutgoingMessage(title, StoryInstant(50)) { time, pack ->
+-            time.director.intent(Intent.Unlock())
+-            time.director.intent(Intent.Focus(fixture.context))
+-            time.advance(10_000)
+-            val graph = InstalledChat(time.director, title, pack)
+-            val plugin = ChatPlugins.forTitle(title).single { it.kind == "chat" }
+-            var ink = 0
+-            withConversation(content = {
+-                StudioTheme(reduceMotion = false) {
+-                    ink = Studio.colors.bubbleOut.toArgb()
+-                    plugin.Screen(AppRoute(chat.host, chat.id), graph.host)
+-                }
+-            }) { view ->
+-                assertTrue(view.sendAction()())
+-                time.advance(0L)
+-                view.settleChat(6)
+-                val flying = view.extent(ink)
+-                view.settleChat(60)
+-                val landed = view.extent(ink)
+-                assertTrue(landed.width() > 0 && flying.top > landed.top, "$flying to $landed")
+-                // Between two pixels an edge may lose one of them.
+-                assertEquals(landed.width().toFloat(), flying.width().toFloat(), 1f)
+-                assertEquals(landed.height().toFloat(), flying.height().toFloat(), 1f)
+-            }
+-        }
+-    }
+-
+-    /** Everything in the colour of an own bubble. */
+-    private fun ComposeView.extent(ink: Int): Rect {
+-        val shot = captureChat()
+-        val all = Rect(shot.width, shot.height, 0, 0)
+-        for (y in 0 until shot.height) for (x in 0 until shot.width) if (shot.getPixel(x, y) == ink) all.union(x, y)
+-        return all
+-    }
+-
+     @Test
+     fun boundsChangeRetiresTheOldTokenAndRedrawsSendWithoutANewPublication() {
+         episode.playing().use { time ->
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/SendLandingTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/SendLandingTest.kt
+new file mode 100644
+index 000000000..3d2f825c3
+--- /dev/null
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/SendLandingTest.kt
+@@ -0,0 +1,114 @@
++package studio.apps.chat
++
++import android.graphics.Bitmap
++import android.graphics.Rect
++import androidx.compose.ui.graphics.toArgb
++import androidx.compose.ui.platform.ComposeView
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.getOrNull
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import org.robolectric.annotation.GraphicsMode
++import studio.engine.session.Intent
++import studio.kernel.EngineApi
++import studio.kernel.StoryInstant
++import studio.script.model.LexKeys
++import studio.script.model.PacingProfile
++import studio.script.model.TitleManifest
++import studio.script.model.ir.Body
++import studio.script.model.ir.EpisodePack
++import studio.ui.kit.Studio
++import studio.ui.kit.StudioTheme
++import studio.ui.phone.plugin.AppRoute
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** What he sends is one bubble from the field to its row: whole in every frame, never twice, and with its ticks. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++@GraphicsMode(GraphicsMode.Mode.NATIVE)
++@Suppress("MagicNumber") // Frames of the flight and pixels of its edge.
++internal class SendLandingTest {
++    private val fixture = MediaSessionFixture()
++    private var ink = 0
++
++    @Test
++    fun aTypedLineLandsOnItself() = land(Body.Text("On my way to you"))
++
++    @Test
++    fun aForwardLandsOnItself() = land(Body.Forward("Kit, 3 messages"))
++
++    private fun land(body: Body) {
++        val id = fixture.pack.header.title
++        val pace = PacingProfile(bubbleGapMs = 0)
++        val manifest = TitleManifest(id, "Demo", 1, EngineApi.CURRENT, seasons = emptyList(), pacing = pace)
++        val title = fixture.title.copy(manifest = manifest)
++        fixture.withOutgoingMessage(title, StoryInstant(50), body) { time, pack ->
++            time.director.intent(Intent.Unlock())
++            time.director.intent(Intent.Focus(fixture.context))
++            time.advance(10_000)
++            lateinit var landed: Bitmap
++            show(time, pack) { view ->
++                view.send()
++                time.advance(0L)
++                val way = List(14) { view.apply { settleChat(1) }.captureChat().extent() }
++                time.advance(5_000)
++                view.settleChat(60)
++                landed = view.captureChat()
++                val rest = landed.extent()
++                assertTrue(rest.width() > 0)
++                // Until the row is there, for one frame, the words fly alone.
++                val seen = way.filterNot { it.isEmpty }.drop(1)
++                assertTrue(seen.first().top > rest.top, "Nothing flies: $way to $rest")
++                for (frame in seen) {
++                    assertEquals(rest.width().toFloat(), frame.width().toFloat(), 2f, "$way to $rest")
++                    assertEquals(rest.height().toFloat(), frame.height().toFloat(), 2f, "$way to $rest")
++                }
++                assertEquals(seen.sortedByDescending { it.top }, seen, "The way has a corner")
++            }
++            show(time, pack) { view ->
++                val fresh = view.captureChat()
++                val rest = fresh.extent()
++                val place = landed.extent()
++                assertEquals(rest, place)
++                val same = Bitmap.createBitmap(fresh, rest.left, rest.top, rest.width(), rest.height())
++                val own = Bitmap.createBitmap(landed, rest.left, rest.top, rest.width(), rest.height())
++                assertTrue(own.sameAs(same), "The landed row is not the one that is drawn afresh")
++            }
++        }
++    }
++
++    private fun show(
++        time: MediaSession,
++        pack: EpisodePack,
++        inspect: (ComposeView) -> Unit,
++    ) {
++        val chat = fixture.cast.threads.single()
++        val graph = InstalledChat(time.director, fixture.title, pack)
++        val plugin = ChatPlugins.forTitle(fixture.title).single { it.kind == "chat" }
++        withConversation(content = {
++            StudioTheme(reduceMotion = false) {
++                ink = Studio.colors.bubbleOut.toArgb()
++                plugin.Screen(AppRoute(chat.host, chat.id), graph.host)
++            }
++        }) { view ->
++            view.settleChat(30)
++            inspect(view)
++        }
++    }
++
++    private fun ComposeView.send() {
++        val label = fixture.words.text(LexKeys.LIVE_SEND)
++        val button = chatNodes().first { it.chatLabel() == label }
++        assertTrue(checkNotNull(button.config.getOrNull(SemanticsActions.OnClick)?.action)())
++    }
++
++    /** Everything in the colour of an own bubble. */
++    private fun Bitmap.extent(): Rect {
++        val all = Rect(width, height, 0, 0)
++        for (y in 0 until height) for (x in 0 until width) if (getPixel(x, y) == ink) all.union(x, y)
++        return all
++    }
++}
+-- 
+2.43.0
+

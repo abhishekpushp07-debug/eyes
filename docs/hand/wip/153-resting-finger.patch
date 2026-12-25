@@ -1,0 +1,79 @@
+From 789b62156e3f8d360759e6a659c383d991549754 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 04:34:21 +0530
+Subject: [PATCH 2/2] P19.03: A finger that rests on a gliding picture stops it
+ where it is seen, and the motion sheet names its times (153)
+
+---
+ .../main/kotlin/studio/apps/chat/media/ViewerGestures.kt | 2 +-
+ .../src/test/kotlin/studio/apps/chat/ViewerGlideTest.kt  | 9 +++++----
+ docs/chat-motion.md                                      | 5 ++++-
+ 3 files changed, 10 insertions(+), 6 deletions(-)
+
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/media/ViewerGestures.kt b/apps/chat/src/main/kotlin/studio/apps/chat/media/ViewerGestures.kt
+index c8c9660a3..67d270fbf 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/media/ViewerGestures.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/media/ViewerGestures.kt
+@@ -27,6 +27,7 @@ internal fun Modifier.photoGestures(
+     }.pointerInput(state, glide, close) {
+         awaitEachGesture {
+             val first = awaitFirstDown(requireUnconsumed = false)
++            glide.hold()
+             val velocity = VelocityTracker()
+             var delta = Offset.Zero
+             var active = false
+@@ -41,7 +42,6 @@ internal fun Modifier.photoGestures(
+                     DragIntent.PAGE -> break
+                     DragIntent.TRANSFORM -> active = true
+                 }
+-                glide.hold()
+                 val centroid = event.calculateCentroid(useCurrent = false)
+                 state.onGesture(centroid, pan, event.calculateZoom())
+                 event.changes.forEach { it.consume() }
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/ViewerGlideTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/ViewerGlideTest.kt
+index cb96a0732..eb7684135 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/ViewerGlideTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/ViewerGlideTest.kt
+@@ -47,11 +47,12 @@ internal class ViewerGlideTest {
+             view.settleChat(REST)
+             val rest = view.mark().first
+             assertTrue(rest < running && running < pushed, "A push stands still: $pushed, $running, $rest")
+-            view.push(-PUSH)
+-            view.push(PULL)
+-            val caught = view.mark().first
+-            assertTrue(caught < rest, "A caught picture jumped back from $caught to $rest")
++            view.push(PUSH)
++            val seen = view.mark().first
++            val finger = TimelineFinger(view, middle)
+             view.settleChat(REST)
++            assertEquals(seen, view.mark().first, "A resting finger does not catch the picture where it is")
++            finger.lift()
+             view.doubleTap()
+             view.settleChat(REST)
+             view.push(PULL)
+diff --git a/docs/chat-motion.md b/docs/chat-motion.md
+index 8bd1f663c..912a646cb 100644
+--- a/docs/chat-motion.md
++++ b/docs/chat-motion.md
+@@ -36,6 +36,7 @@ The reduced-motion column is the playback target. Thread entrances, badge change
+ | `JumpTo.HIGHLIGHT_MS` | 900 ms | End the highlight after two flashes | Clear the steady tint |
+ | `NewMessageChip.returning` | spring | Settle a short scroll to the newest row | Scroll directly |
+ | `ComposeTimeline.returning` | spring | Grow a new row into the spare space in a short chat | Set the full height immediately |
++| `ThreadHeader.pillIn` | 150 ms | Glide the name to the middle of the header while the line under it fades | Place the name immediately |
+ | `RowMenu.pillIn` | 150 ms | Fade and scale the menu into place at the pressed row | Show the menu immediately |
+ | `SwipeLayer.bubbleIn` | kit spring | Return to rest after release or cancellation | Reset translation immediately |
+ | `DraftGhost.perClusterMs` | director | Type complete grapheme clusters with a matching ghost key | Keep text timing, omit key flashes |
+@@ -48,7 +49,9 @@ The reduced-motion column is the playback target. Thread entrances, badge change
+ | `IdleNudge.FIRST_NUDGE_MS` | 20000 ms | Offer one quiet indication after inactivity | Suppress hint |
+ | `IdleNudge.LAST_NUDGE_MS` | 60000 ms | Offer the final indication for this input | Suppress hint |
+ | `IdleNudge.NUDGE_MS` | 800 ms | Pulse send twice, sweep the options once or brighten the proof strip | Suppress hint |
+-| `PhotoViewer.sendFly` | 220 ms | Move between thumbnail and viewer when an origin exists | Open without travel |
++| `ViewerFlight.sendFly` | 220 ms | Move between thumbnail and viewer when an origin exists | Open without travel |
++| `ViewerGlide.ZOOM_MS` | 260 ms | Grow or shrink the picture under a double tap, long enough to see where the enlarged part lies | Show the new size immediately |
++| `ViewerGlide.PUSH_MS` | 480 ms | Run a pushed picture out with the finger's own speed, a new touch stops it | Place at the goal |
+ | `RideCardView.pillIn` | 150 ms | Crossfade the current ride status | Replace in place |
+ | `AlbumView.HorizontalPager` | pager snap | Settle a horizontal page drag | Set current page directly |
+ | `VoiceBubbleView` | playback clock | Advance the cursor only during playback | Show elapsed time |
+-- 
+2.43.0
+

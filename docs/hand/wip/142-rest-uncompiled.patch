@@ -1,0 +1,278 @@
+diff --git a/app/src/main/kotlin/studio/app/InstalledProof.kt b/app/src/main/kotlin/studio/app/InstalledProof.kt
+index ae55ee6a6..982694eb3 100644
+--- a/app/src/main/kotlin/studio/app/InstalledProof.kt
++++ b/app/src/main/kotlin/studio/app/InstalledProof.kt
+@@ -17,9 +17,9 @@ import studio.script.model.LexKeys
+ import studio.script.model.ir.EpisodePack
+ import studio.ui.kit.Studio
+ import studio.ui.kit.components.BottomSheet
+-import studio.ui.kit.components.OverlayHost
+ import studio.ui.kit.components.QuietButton
+ import studio.ui.phone.plugin.PhotoServices
++import studio.ui.phone.shell.PhoneOverlayHost
+ 
+ /** A single playback's labels. Every lookup starts from a revealed inventory key. */
+ @Stable
+@@ -55,7 +55,7 @@ internal class InstalledProof(
+                 }
+             }
+         val options = if (proof.listing) optionSheet(proof, rows) else null
+-        OverlayHost(options, proof::closeOptions) {
++        PhoneOverlayHost(options, proof::closeOptions) {
+             picker.Layer(proof.picking(), proof::dismiss, quote, content = content)
+         }
+     }
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/ChatPlugins.kt b/apps/chat/src/main/kotlin/studio/apps/chat/ChatPlugins.kt
+index 08328aa67..467dc54df 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/ChatPlugins.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/ChatPlugins.kt
+@@ -76,7 +76,7 @@ private class Messenger(
+                 .singleOrNull { it.id == route.app && it.kind == kind } ?: return
+         key(host, app.id) {
+             val plugin = remember { ChatPlugin.fromManifest(app.id, skin, host.title.cast.threads) }
+-            val target = route.thread?.let { ChatRoute.Thread(it, route.at) } ?: ChatRoute.List
++            val target = route.thread?.let { ChatRoute.Thread(it, route.at, route.openedFromNotice) } ?: ChatRoute.List
+             val inventory =
+                 if (target is ChatRoute.Thread && (host.services as? ChatServices)?.proof != null) {
+                     host.session.pins.collectAsStateWithLifecycle(initialValue = null)
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/ChatRoutes.kt b/apps/chat/src/main/kotlin/studio/apps/chat/ChatRoutes.kt
+index d83904db4..dd7f0d3fa 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/ChatRoutes.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/ChatRoutes.kt
+@@ -13,6 +13,7 @@ internal sealed interface ChatRoute {
+     data class Thread(
+         val threadId: ThreadId,
+         val at: Long? = null,
++        val fromNotice: Boolean = false,
+     ) : ChatRoute
+ 
+     data class Info(
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeTimeline.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeTimeline.kt
+index 90661a8e7..3b7959d87 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeTimeline.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeTimeline.kt
+@@ -24,6 +24,7 @@ import studio.ui.kit.Studio
+ import studio.ui.kit.components.Pill
+ import studio.ui.kit.components.StudioLazyColumn
+ import studio.ui.kit.tokens.MotionTokens
++import studio.ui.phone.plugin.beforeLeaving
+ 
+ private const val BOTTOM = 0
+ private const val INITIAL_POSITION = 1
+@@ -34,6 +35,7 @@ internal fun saveTimelineAnchor(
+     save: (TimelineAnchor?, Int) -> Unit,
+ ) {
+     val callback = rememberUpdatedState(save)
++    beforeLeaving { state.reportAnchor(callback.value) }
+     DisposableEffect(state) {
+         onDispose { state.reportAnchor(callback.value) }
+     }
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MountedPosition.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MountedPosition.kt
+index 88e0d661c..205d4c6d0 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MountedPosition.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MountedPosition.kt
+@@ -6,7 +6,10 @@ import androidx.compose.runtime.remember
+ import studio.engine.session.Intent
+ import studio.engine.session.ScrollAnchor
+ 
+-/** Resolve a saved sequence once against the revealed prefix. Never wait for a missing key to appear. */
++/**
++ * Resolve a saved sequence once against the revealed prefix. Never wait for a missing key to appear.
++ * A notice asks for what is new, so it never opens at the old reading place.
++ */
+ @Composable
+ internal fun <R> ConversationVisit.position(
+     rows: Timeline<R>,
+@@ -25,7 +28,7 @@ internal fun <R> ConversationVisit.position(
+ private fun ConversationVisit.restoreIn(rows: Timeline<*>): TimelinePosition? {
+     val owner = playback ?: return null
+     val frame = owner.session.state.value
+-    if (!owner.owns(frame) || route.at != null) return null
++    if (!owner.owns(frame) || route.at != null || route.fromNotice) return null
+     val anchor = frame.viewState.scroll[route.threadId] ?: return null
+     return rows.resolve(TimelineAnchor(anchor.seq.toLong(), anchor.offset))
+ }
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/plugin/AppPlugin.kt b/ui/phone/src/main/kotlin/studio/ui/phone/plugin/AppPlugin.kt
+index ad763b46b..7d5500045 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/plugin/AppPlugin.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/plugin/AppPlugin.kt
+@@ -19,6 +19,8 @@ public data class AppRoute(
+     val thread: ThreadId? = null,
+     /** Transient message target. The destination must resolve it against its own revealed rows. */
+     val at: Long? = null,
++    /** A notice opened this page and not a row of a list, even when no unread line stands there yet. Never saved. */
++    val openedFromNotice: Boolean = false,
+ )
+ 
+ /** The installation owns the service set. The shell supplies typed routing and selectors. */
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/plugin/PageLeaving.kt b/ui/phone/src/main/kotlin/studio/ui/phone/plugin/PageLeaving.kt
+new file mode 100644
+index 000000000..0cca76a04
+--- /dev/null
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/plugin/PageLeaving.kt
+@@ -0,0 +1,42 @@
++package studio.ui.phone.plugin
++
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.DisposableEffect
++import androidx.compose.runtime.ProvidableCompositionLocal
++import androidx.compose.runtime.Stable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.rememberUpdatedState
++import androidx.compose.runtime.staticCompositionLocalOf
++
++/** The last moment at which the open page may still write: its route and its focus are its own until then. */
++@Stable
++public class PageLeaving {
++    private val pages = linkedSetOf<() -> Unit>()
++
++    internal fun add(page: () -> Unit) {
++        pages.add(page)
++    }
++
++    internal fun remove(page: () -> Unit) {
++        pages.remove(page)
++    }
++
++    internal fun announce() {
++        for (page in pages.toList()) page()
++    }
++}
++
++/** A page that stands alone, without a phone, is never told that it leaves. */
++public val LocalPageLeaving: ProvidableCompositionLocal<PageLeaving?> = staticCompositionLocalOf { null }
++
++/** Runs [action] each time the phone is about to name another page or to take the focus away. */
++@Composable
++public fun beforeLeaving(action: () -> Unit) {
++    val leaving = LocalPageLeaving.current ?: return
++    val latest by rememberUpdatedState(action)
++    DisposableEffect(leaving) {
++        val page = { latest() }
++        leaving.add(page)
++        onDispose { leaving.remove(page) }
++    }
++}
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/SessionNavigation.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/SessionNavigation.kt
+index 70293d606..e06321aed 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/SessionNavigation.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/SessionNavigation.kt
+@@ -32,18 +32,20 @@ internal fun DirectorState.awaitingInput(context: Ctx): Boolean =
+ internal class SessionNavigation<R>(
+     private val controller: ShellController<R>,
+     private val owner: TitleSession,
++    private val noticed: (R) -> R = { it },
+     private val route: (Ctx) -> PhoneRoute.App<R>?,
+ ) {
+     private val playback = owner.state.value.playback
+     private var pending: (() -> Unit)? = null
+ 
++    /** A tap on a notice, a banner or the place of the waiting question. */
+     fun open(context: Ctx) {
+         val target = route(context)
+         if (target == null) {
+             Log.w { LogEvent.PLUGIN_APP_UNAVAILABLE }
+             return home()
+         }
+-        open(context, target)
++        open(context, target.copy(route = noticed(target.route)))
+     }
+ 
+     private fun open(
+@@ -72,7 +74,9 @@ internal class SessionNavigation<R>(
+ 
+     fun focus(context: Ctx?) {
+         val current = owner.state.value
+-        if (current.playback == playback && current.status == SessionStatus.PLAYING) owner.intent(Intent.Focus(context))
++        if (current.playback != playback || current.status != SessionStatus.PLAYING) return
++        if (context != current.director.focus) controller.leaving.announce()
++        owner.intent(Intent.Focus(context))
+     }
+ 
+     private fun request(
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/SessionShell.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/SessionShell.kt
+index ccb71a414..c4223a31e 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/SessionShell.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/SessionShell.kt
+@@ -35,6 +35,7 @@ internal class PluginRoutes<R, Request>(
+     val destination: (Ctx) -> PhoneRoute.App<R>?,
+     val thread: (AppId, R) -> ThreadId?,
+     val present: (Request) -> Unit,
++    val noticed: (R) -> R = { it },
+ )
+ 
+ internal fun <R, Request, Services> ShellController<R>.mount(
+@@ -46,7 +47,7 @@ internal fun <R, Request, Services> ShellController<R>.mount(
+ ): PhoneMount<R, Request, Services> {
+     val navigator = ShellNavigator<R, Request>(::dispatch, { back() }, routes.present)
+     val host = SessionPhoneHost(owner, title, navigator, services, cue)
+-    return PhoneMount(this, host, SessionNavigation(this, owner, routes.destination), routes.thread)
++    return PhoneMount(this, host, SessionNavigation(this, owner, routes.noticed, routes.destination), routes.thread)
+ }
+ 
+ private fun SessionState.visibleRun(): Long? =
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/ShellLayers.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/ShellLayers.kt
+index ab0861b57..353be8fac 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/ShellLayers.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/ShellLayers.kt
+@@ -25,6 +25,7 @@ import studio.kernel.PlaceId
+ import studio.ui.kit.layout.PhoneFrame
+ import studio.ui.kit.layout.safeBottom
+ import studio.ui.kit.layout.safeTop
++import studio.ui.phone.plugin.PageLeaving
+ import studio.ui.phone.scene.withDirector
+ 
+ @Composable
+@@ -136,6 +137,7 @@ internal class ShellController<R>(
+     private val pulse: () -> Unit,
+     private val changed: (SavedPhone<R>) -> Unit,
+ ) {
++    val leaving = PageLeaving()
+     var state by mutableStateOf(initial)
+         private set
+ 
+@@ -172,8 +174,10 @@ internal class ShellController<R>(
+     private fun commit(next: PhoneUiState<R>) {
+         val previous = state
+         if (previous === next) return
++        val leaves = next.locked != previous.locked || next.stack != previous.stack
++        if (leaves) leaving.announce()
+         state = next
+-        if (next.locked != previous.locked || next.stack != previous.stack) changed(next.snapshot())
++        if (leaves) changed(next.snapshot())
+     }
+ 
+     private fun applyAction(action: PhoneAction<R>) {
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/StoryPhone.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/StoryPhone.kt
+index fd82aa378..cb7f155a4 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/StoryPhone.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/StoryPhone.kt
+@@ -39,6 +39,7 @@ import studio.ui.phone.notify.sessionRecap
+ import studio.ui.phone.notify.sessionShade
+ import studio.ui.phone.plugin.AppRoute
+ import studio.ui.phone.plugin.ImageServices
++import studio.ui.phone.plugin.LocalPageLeaving
+ import studio.ui.phone.plugin.LocalReadingPage
+ import studio.ui.phone.scene.withDirector
+ 
+@@ -85,7 +86,11 @@ public fun StoryPhone(
+         val ground: @Composable () -> Unit = {
+             phoneGround({ travel.value }) { wallpaper(image, palette, WallpaperLayer.Home) }
+         }
+-        CompositionLocalProvider(LocalHistoryPlace provides history, LocalPhoneGround provides ground) {
++        CompositionLocalProvider(
++            LocalHistoryPlace provides history,
++            LocalPhoneGround provides ground,
++            LocalPageLeaving provides surfaces.mount.controller.leaving,
++        ) {
+             installedFrame(surfaces, image, palette, { signal(it) }) {
+                 surfaces.installedPages(slots, notices, theme, overrides, minute)
+             }
+@@ -133,6 +138,7 @@ private fun rememberMount(
+                 { context -> routes.destination(context, session.state.value) },
+                 { _, route -> route.thread },
+                 surfaces::present,
++                { if (it.thread == null) it else it.copy(openedFromNotice = true) },
+             )
+         controller.mount(session, title, links, installation.services()) { signal(it) }.also {
+             surfaces.attach(it)
