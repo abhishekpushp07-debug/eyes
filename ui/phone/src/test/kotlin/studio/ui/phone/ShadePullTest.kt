@@ -6,17 +6,21 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextStyle
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.kernel.StoryInstant
+import studio.ui.kit.LocalOpenSettings
 import studio.ui.kit.tokens.MotionTokens
 import studio.ui.phone.shell.ShadeContent
 import studio.ui.phone.shell.ShadePull
@@ -41,6 +45,7 @@ internal class ShadePullTest {
     private lateinit var pull: ShadePull
     private var start = 0L
     private val opened = mutableListOf<Long>()
+    private val settings = mutableStateOf<(() -> Unit)?>(null)
 
     private fun mounted(test: (ComposeView) -> Unit) {
         withShell({
@@ -52,7 +57,9 @@ internal class ShadePullTest {
                 }
             }) { fraction ->
                 val content = ShadeContent("Today", "Empty", rows.value, Color.White, TextStyle.Default)
-                shadePanel({ content }, fraction, { it }, { opened.add(it) }) { BasicText("Notice $it") }
+                CompositionLocalProvider(LocalOpenSettings provides settings.value) {
+                    shadePanel({ content }, fraction, { it }, { opened.add(it) }) { BasicText("Notice $it") }
+                }
             }
         }, test)
     }
@@ -118,6 +125,47 @@ internal class ShadePullTest {
             assertEquals(listOf(3L), opened)
             assertTrue("Page" in view.shellText())
         }
+    }
+
+    @Test
+    fun settingsNeedALiveOwnerAndDismissAnEmptyShadeOnce() {
+        rows.value = emptyList()
+        var launches = 0
+        mounted { view ->
+            view.send(MotionEvent.ACTION_DOWN, 8f)
+            view.send(MotionEvent.ACTION_MOVE, 670f)
+            view.send(MotionEvent.ACTION_UP, 670f)
+            view.settleShell(50)
+            assertTrue("Empty" in view.shellText())
+            assertTrue(view.shellNodes().none { it.noticeDescription() == "Settings" })
+            settings.value = { error("Retired settings action") }
+            view.settleShell()
+            val retired = view.settingsTap()
+            settings.value = null
+            view.settleShell()
+            assertFalse(retired())
+            settings.value = {
+                assertFalse(pull.ready)
+                launches++
+            }
+            view.settleShell()
+            assertFalse(retired())
+            val tap = view.settingsTap()
+            assertTrue(tap())
+            assertFalse(tap())
+            view.settleShell(50)
+            assertFalse(pull.shown)
+            assertFalse(tap())
+            assertEquals(1, launches)
+            assertTrue(opened.isEmpty())
+        }
+    }
+
+    private fun ComposeView.settingsTap(): () -> Boolean {
+        val node = shellNodes().single { it.noticeDescription() == "Settings" }
+        assertEquals(Role.Button, node.config[SemanticsProperties.Role])
+        assertTrue(node.boundsInRoot.width >= 48f && node.boundsInRoot.height >= 48f)
+        return checkNotNull(node.config[SemanticsActions.OnClick].action)
     }
 
     private fun ComposeView.send(

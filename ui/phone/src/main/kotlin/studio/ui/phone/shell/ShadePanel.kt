@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
@@ -12,13 +13,24 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import kotlinx.collections.immutable.toPersistentList
+import studio.ui.kit.LocalOpenSettings
+import studio.ui.kit.components.Icon
+import studio.ui.kit.tokens.Dimens
+import studio.ui.kit.tokens.minimumTouchTarget
 
 internal class ShadeContent<N>(
     val date: String,
@@ -57,11 +69,11 @@ internal fun <N> shadePanel(
                 .graphicsLayer { translationY = (COVERED - fraction().coerceIn(HIDDEN, COVERED)) * size.height }
                 .background(content.background),
         ) {
-            item { BasicText(content.date, style = content.style) }
+            item { shadeHeader(content, pull) }
             if (content.groups.isEmpty()) item { BasicText(content.empty, style = content.style) }
             content.groups.forEach { group ->
                 items(group, key = { key(it) }) { notice ->
-                    val action = remember(notice, open, pull) { NoticeAction(pull) { open(notice) } }
+                    val action = remember(notice, open, pull) { ShadeAction(pull) { open(notice) } }
                     DisposableEffect(action) { onDispose { action.retire() } }
                     val row = Modifier.fillMaxWidth().semantics { onClick(action = action::invoke) }
                     Column(row.clickable { action() }) { banner(notice) }
@@ -71,8 +83,57 @@ internal fun <N> shadePanel(
     }
 }
 
-/** A retained accessibility callback must never open a different notice after lazy row reuse. */
-private class NoticeAction(
+@Composable
+private fun shadeHeader(
+    content: ShadeContent<*>,
+    pull: ShadePull?,
+) {
+    val open = LocalOpenSettings.current
+    if (open == null) {
+        BasicText(content.date, style = content.style)
+        return
+    }
+    val action = remember(pull, open) { ShadeAction(pull, open) }
+    DisposableEffect(action) { onDispose { action.retire() } }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        BasicText(content.date, Modifier.weight(DATE_WEIGHT), style = content.style)
+        Box(
+            Modifier
+                .semantics {
+                    contentDescription = SETTINGS
+                    onClick(action = action::invoke)
+                }.clickable(role = Role.Button) { action() }
+                .minimumTouchTarget(),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(gear, null)
+        }
+    }
+}
+
+private const val DATE_WEIGHT = 1f
+private const val SETTINGS = "Settings"
+private const val GRID = 24f
+private const val OUTLINE = 1.8f
+private const val GEAR =
+    "M10 2H14L14.6 4.7L16 5.3L18.4 3.9L20.1 5.6L18.7 8L19.3 9.4L22 10V14" +
+        "L19.3 14.6L18.7 16L20.1 18.4L18.4 20.1L16 18.7L14.6 19.3L14 22H10" +
+        "L9.4 19.3L8 18.7L5.6 20.1L3.9 18.4L5.3 16L4.7 14.6L2 14V10L4.7 9.4" +
+        "L5.3 8L3.9 5.6L5.6 3.9L8 5.3L9.4 4.7ZM15 12A3 3 0 1 1 9 12A3 3 0 1 1 15 12Z"
+
+private val gear by lazy {
+    ImageVector
+        .Builder(SETTINGS, Dimens.space24, Dimens.space24, GRID, GRID)
+        .addPath(
+            pathData = addPathNodes(GEAR),
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = OUTLINE,
+            strokeLineJoin = StrokeJoin.Round,
+        ).build()
+}
+
+/** A retained callback cannot open settings or a different notice after the shade changes. */
+private class ShadeAction(
     private val pull: ShadePull?,
     open: () -> Unit,
 ) {
