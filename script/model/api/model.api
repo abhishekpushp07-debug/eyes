@@ -2218,6 +2218,37 @@ public final class studio/script/model/ir/LogRowTarget$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class studio/script/model/ir/MemberDatePrecision {
+	public static final field Companion Lstudio/script/model/ir/MemberDatePrecision$Companion;
+	public fun <init> ()V
+	public fun <init> (ZZ)V
+	public synthetic fun <init> (ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun copy (ZZ)Lstudio/script/model/ir/MemberDatePrecision;
+	public static synthetic fun copy$default (Lstudio/script/model/ir/MemberDatePrecision;ZZILjava/lang/Object;)Lstudio/script/model/ir/MemberDatePrecision;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAdded ()Z
+	public final fun getRemoved ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/MemberDatePrecision$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/MemberDatePrecision$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/MemberDatePrecision;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/MemberDatePrecision;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/MemberDatePrecision$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class studio/script/model/ir/Membership {
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;JJZLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-e8XI6iE ()Ljava/lang/String;
@@ -2889,20 +2920,20 @@ public final class studio/script/model/ir/PagePart$Text$Companion {
 
 public final class studio/script/model/ir/PastMember {
 	public static final field Companion Lstudio/script/model/ir/PastMember$Companion;
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstudio/kernel/StoryInstant;JZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstudio/kernel/StoryInstant;JZZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstudio/kernel/StoryInstant;JLstudio/script/model/ir/MemberDatePrecision;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstudio/kernel/StoryInstant;JLstudio/script/model/ir/MemberDatePrecision;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2-0Cjv_1o ()Ljava/lang/String;
 	public final fun component3-zJeHqNA ()Lstudio/kernel/StoryInstant;
 	public final fun component4-6yvWkdA ()J
-	public final fun component5 ()Z
-	public final fun component6 ()Z
-	public final fun copy-q-eLsjg (Ljava/lang/String;Ljava/lang/String;Lstudio/kernel/StoryInstant;JZZ)Lstudio/script/model/ir/PastMember;
-	public static synthetic fun copy-q-eLsjg$default (Lstudio/script/model/ir/PastMember;Ljava/lang/String;Ljava/lang/String;Lstudio/kernel/StoryInstant;JZZILjava/lang/Object;)Lstudio/script/model/ir/PastMember;
+	public final fun component5 ()Lstudio/script/model/ir/MemberDatePrecision;
+	public final fun copy-aGnb1JA (Ljava/lang/String;Ljava/lang/String;Lstudio/kernel/StoryInstant;JLstudio/script/model/ir/MemberDatePrecision;)Lstudio/script/model/ir/PastMember;
+	public static synthetic fun copy-aGnb1JA$default (Lstudio/script/model/ir/PastMember;Ljava/lang/String;Ljava/lang/String;Lstudio/kernel/StoryInstant;JLstudio/script/model/ir/MemberDatePrecision;ILjava/lang/Object;)Lstudio/script/model/ir/PastMember;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAdded-zJeHqNA ()Lstudio/kernel/StoryInstant;
 	public final fun getAddedDated ()Z
 	public final fun getMember-0Cjv_1o ()Ljava/lang/String;
+	public final fun getPrecision ()Lstudio/script/model/ir/MemberDatePrecision;
 	public final fun getRemoved-6yvWkdA ()J
 	public final fun getRemovedDated ()Z
 	public final fun getRow ()Ljava/lang/String;
