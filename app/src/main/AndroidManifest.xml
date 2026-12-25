@@ -18,7 +18,7 @@
         <service tools:node="removeAll" />
         <activity
             android:name=".StudioActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode|density"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode|density|fontScale"
             android:exported="true"
             android:launchMode="singleTop"
             android:resizeableActivity="true">
