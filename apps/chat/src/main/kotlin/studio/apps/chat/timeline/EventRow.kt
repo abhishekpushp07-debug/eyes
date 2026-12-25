@@ -156,7 +156,8 @@ private fun Item.Pill.message(
     val raw = event.fields["label"] ?: event.fields["text"].orEmpty()
     val membership = host.title.cast.membershipText(event, host.lex)
     if (membership != null) return PillContent(membership)
-    return events.format(PillEvent(event.kind, raw, event.fields))
+    val kind = if (event.kind == "msg.private") PillKind.PRIVATE_MESSAGE.wire else event.kind
+    return events.format(PillEvent(kind, raw, event.fields))
 }
 
 @Composable
