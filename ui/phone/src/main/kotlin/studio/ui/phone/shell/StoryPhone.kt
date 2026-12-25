@@ -266,7 +266,7 @@ private fun installedScene(installation: PhoneInstallation) {
             title.lexicon[LexKeys.SCENE_ADVANCE] ?: Lexicons.defaults.text(LexKeys.SCENE_ADVANCE),
         )
     installation.session.sceneLayer(
-        { title.places[it.value] ?: it.value },
+        { title.places[it.value] },
         style,
         SceneBackdrop {
             Box(Modifier.fillMaxSize().background(Studio.colors.surface0))

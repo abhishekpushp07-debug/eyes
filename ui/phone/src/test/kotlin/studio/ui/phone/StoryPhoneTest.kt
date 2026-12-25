@@ -14,9 +14,11 @@ import studio.engine.director.DirectorMode
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.ViewState
+import studio.kernel.PlaceId
 import studio.kernel.StoryInstant
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
+import studio.script.model.ir.SysEvent
 import studio.script.model.ir.Target
 import studio.ui.kit.StudioTheme
 import studio.ui.kit.icons.Icons
@@ -109,6 +111,24 @@ internal class StoryPhoneTest {
         if (camera) assertTrue(prompt.boundsInRoot.left >= CUTOUT)
         val home = nodes.single { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Home" }
         assertEquals((height - navigation).toFloat(), home.boundsInRoot.bottom)
+    }
+
+    @Test
+    fun anUnnamedExplicitPlaceRendersItsEventAsNarration() {
+        val place = PlaceId("unknown-place")
+        val event = Op.Sys(SysEvent("note", mapOf("label" to "Footsteps")))
+        val source = NoticeProgram(listOf(Op.Scene(place, listOf(BEAT)), event), follow = true)
+        source.session().use { time ->
+            time.advanceUntilIdle()
+            val plugins = Plugins(listOf(Inbox), listOf(Fallback))
+            val installed = PhoneInstallation(time.director, source.title, plugins, time.clock) { Handle() }
+            withShell({ StudioTheme(reduceMotion = true) { StoryPhone(installed, { null }, {}, {}) } }) { view ->
+                val text = view.shellText()
+                assertTrue(BEAT in text)
+                assertTrue("Footsteps" in text)
+                assertFalse(place.value in text)
+            }
+        }
     }
 
     @Test

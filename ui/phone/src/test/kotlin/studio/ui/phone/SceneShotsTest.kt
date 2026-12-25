@@ -2,6 +2,8 @@ package studio.ui.phone
 
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextStyle
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.runner.RunWith
@@ -37,7 +39,20 @@ internal class SceneShotsTest {
         }
     }
 
+    @Test
+    @Config(qualifiers = "mdpi")
+    fun anAbsentHeadingTakesUpNoSpaceAboveTheFirstBeat() {
+        val scene = SceneUi(PlaceId("outside"), null, null, persistentListOf("One"), persistentListOf())
+        val text = SceneText(TextStyle.Default, TextStyle.Default, "Continue")
+        withShell({ sceneLayer(scene, text, SceneBackdrop {}, {}) {} }) { view ->
+            assertEquals(listOf("One"), view.shellText())
+            val beat = view.shellNodes().single { it.config.getOrNull(SemanticsProperties.Text) != null }
+            assertEquals(BEAT_TOP, beat.boundsInRoot.top)
+        }
+    }
+
     private companion object {
         const val DAWN = 360
+        const val BEAT_TOP = 28f
     }
 }

@@ -1,10 +1,12 @@
 package studio.ui.phone.scene
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -61,9 +63,11 @@ internal fun sceneLayer(
                 .clickable(onClickLabel = style.advanceLabel, onClick = hurry)
                 .padding(GUTTER_DP.dp),
         ) {
-            Row {
-                BasicText(scene.heading, Modifier.weight(FILL), style = style.heading)
-                scene.time?.let { BasicText(it.format(), style = style.heading) }
+            if (scene.heading != null || scene.time != null) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    scene.heading?.let { BasicText(it, Modifier.weight(FILL), style = style.heading) }
+                    scene.time?.let { BasicText(it.format(), style = style.heading) }
+                }
             }
             LazyColumn(Modifier.weight(FILL), state = list) {
                 items(scene.beats) { text ->
@@ -80,7 +84,7 @@ internal fun sceneLayer(
 /** Scope scroll position and taps to this visit, including consecutive visits to the same place. */
 @Composable
 internal fun PhoneSession.sceneLayer(
-    heading: (PlaceId) -> String,
+    heading: (PlaceId) -> String?,
     style: SceneText,
     backdrop: SceneBackdrop,
     pin: @Composable (PinId) -> Unit,
