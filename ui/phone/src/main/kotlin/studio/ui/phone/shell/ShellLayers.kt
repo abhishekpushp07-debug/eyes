@@ -37,7 +37,9 @@ internal fun storyFrame(
     PhoneFrame(wallpaper = backdrop) {
         // The still extends under the system bars. Controls and their overlays share the same safe area.
         underlay()
-        Box(Modifier.fillMaxSize().safeTop().safeBottom()) { content() }
+        privatePhoneInput {
+            Box(Modifier.fillMaxSize().safeTop().safeBottom()) { content() }
+        }
     }
 }
 
