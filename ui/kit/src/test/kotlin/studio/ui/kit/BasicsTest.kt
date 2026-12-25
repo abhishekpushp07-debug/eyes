@@ -8,12 +8,15 @@ import android.view.MotionEvent
 import android.view.View.MeasureSpec
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.snapshots.Snapshot
@@ -113,6 +116,66 @@ internal class BasicsTest {
         verifyPress(false)
     }
 
+    @Test
+    fun themedClicksUseTheSamePressEvenBeforeTheGridSendsAnInteraction() {
+        verifyThemedControl { click -> Modifier.clickable(onClick = click) }
+        verifyThemedControl { click -> Modifier.combinedClickable(onClick = click) }
+        verifyThemedControl { click -> Modifier.selectable(false, onClick = click) }
+    }
+
+    @Test
+    fun disabledThemedClicksNeverRespond() {
+        verifyThemedControl(false) { click -> Modifier.clickable(enabled = false, onClick = click) }
+    }
+
+    @Test
+    fun aCombinedLongActionDoesNotTickAgainOnRelease() {
+        var held = false
+        verifyThemedControl(hold = true) { click ->
+            Modifier.combinedClickable(onClick = click, onLongClick = { held = true })
+        }
+        assertTrue(held)
+    }
+
+    private fun verifyThemedControl(
+        enabled: Boolean = true,
+        hold: Boolean = false,
+        modifier: (() -> Unit) -> Modifier,
+    ) {
+        val feedback = mutableListOf<HapticSpec>()
+        var clicks = ZERO
+        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
+            val view = ComposeView(owner.get())
+            owner.get().setContentView(view)
+            view.setContent {
+                StudioTheme {
+                    CompositionLocalProvider(LocalHapticPlayer provides { feedback.add(it) }) {
+                        LazyVerticalGrid(GridCells.Fixed(ONE), overscrollEffect = null) {
+                            item(key = "row", contentType = "row") {
+                                Box(modifier { clicks++ }.height(COVER.dp).background(Color.White))
+                            }
+                        }
+                    }
+                }
+            }
+            view.layoutSquare()
+            val rest = view.centerPixel()
+            val start = SystemClock.uptimeMillis()
+            view.touch(start, MotionEvent.ACTION_DOWN)
+            frame()
+            if (enabled) assertNotEquals(rest, view.centerPixel()) else assertEquals(rest, view.centerPixel())
+            assertTrue(feedback.isEmpty())
+            val main = shadowOf(Looper.getMainLooper())
+            if (hold) main.idleFor(Duration.ofMillis(LONG_PRESS))
+            view.touch(start, MotionEvent.ACTION_UP)
+            main.idleFor(Duration.ofMillis(HOLD))
+            val tapped = enabled && !hold
+            assertEquals(if (tapped) ONE else ZERO, clicks)
+            assertEquals(if (tapped) listOf(Haptics.tick) else emptyList(), feedback)
+            assertEquals(rest, view.centerPixel())
+        }
+    }
+
     private fun verifyPress(enabled: Boolean) {
         val feedback = mutableListOf<HapticSpec>()
         var compositions = ZERO
@@ -189,5 +252,6 @@ internal class BasicsTest {
         const val END = 20f
         const val FRAME_MS = 16L
         const val HOLD = 160L
+        const val LONG_PRESS = 750L
     }
 }

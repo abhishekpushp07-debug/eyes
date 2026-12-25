@@ -8,6 +8,7 @@ import io.gitlab.arturbosch.detekt.api.RuleSet
 import io.gitlab.arturbosch.detekt.api.RuleSetProvider
 import io.gitlab.arturbosch.detekt.api.Severity
 import org.jetbrains.kotlin.lexer.KtTokens
+import org.jetbrains.kotlin.psi.KtBinaryExpression
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtDeclaration
 import org.jetbrains.kotlin.psi.KtElement
@@ -40,6 +41,7 @@ class StudioRules : RuleSetProvider {
                 TitleFileWalk(config),
                 ComposableString(config),
                 MotionLiteral(config),
+                PressIndication(config),
             ),
         )
 }
@@ -203,5 +205,61 @@ private class MotionLiteral(
         when (original ?: name) {
             "spring", "tween" -> report(CodeSmell(issue, Entity.from(expression), "Use Studio.motion instead."))
         }
+    }
+}
+
+/** A plain Compose click inherits the theme. An explicit indication can silently replace or discard it. */
+private class PressIndication(
+    config: Config,
+) : Rule(config) {
+    override val issue = Issue("PressIndication", Severity.Defect, "Keep the kit's touch feedback.", Debt.FIVE_MINS)
+
+    override fun visitCallExpression(expression: KtCallExpression) {
+        super.visitCallExpression(expression)
+        val callee = expression.calleeExpression as? KtSimpleNameExpression ?: return
+        val name = callee.originalName()
+        if (name !in targets) return
+        val actual = expression.indicationArgument(name) ?: return
+        if (actual.text == "LocalIndication.current") return
+        report(CodeSmell(issue, Entity.from(actual), "Remove the override to inherit StudioTheme's indication."))
+    }
+
+    override fun visitBinaryExpression(expression: KtBinaryExpression) {
+        super.visitBinaryExpression(expression)
+        val local = expression.left as? KtSimpleNameExpression ?: return
+        if (expression.operationReference.text == "provides" && local.originalName() == "LocalIndication") {
+            report(CodeSmell(issue, Entity.from(expression), "Only StudioTheme sets LocalIndication."))
+        }
+    }
+
+    private fun KtCallExpression.indicationArgument(name: String): KtExpression? {
+        val named = valueArguments.firstOrNull { it.getArgumentName()?.asName?.asString() == "indication" }
+        if (named != null) return named.getArgumentExpression()
+        val index = if (name == "selectable") SELECTION else CLICK
+        val candidate = valueArguments.getOrNull(index)?.takeUnless { it.isNamed() }?.getArgumentExpression()
+        val callee = calleeExpression ?: return null
+        val call = bindingContext[BindingContext.CALL, callee]
+        val resolved = call?.let { bindingContext[BindingContext.RESOLVED_CALL, it] }
+        val parameter = resolved?.resultingDescriptor?.valueParameters?.getOrNull(index)
+        return if (parameter == null) {
+            candidate?.takeIf { it.text == "null" }
+        } else {
+            candidate?.takeIf { parameter.name.asString() == "indication" }
+        }
+    }
+
+    private fun KtSimpleNameExpression.originalName(): String {
+        val name = getReferencedName()
+        return containingKtFile
+            .findImportByAlias(name)
+            ?.importedFqName
+            ?.shortName()
+            ?.asString() ?: name
+    }
+
+    private companion object {
+        const val CLICK = 1
+        const val SELECTION = 2
+        val targets = setOf("clickable", "combinedClickable", "selectable")
     }
 }

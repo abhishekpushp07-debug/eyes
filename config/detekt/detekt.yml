@@ -86,3 +86,7 @@ studio:
     active: true
     includes: ['**/ui/*/src/**', '**/apps/*/src/**']
     excludes: ['**/ui/kit/src/main/kotlin/studio/ui/kit/tokens/Motion.kt']
+  PressIndication:
+    active: true
+    includes: ['**/ui/*/src/**', '**/apps/*/src/**', '**/app/src/**', '**/surfaces/src/**']
+    excludes: ['**/ui/kit/src/**']
