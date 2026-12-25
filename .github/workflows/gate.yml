@@ -32,11 +32,41 @@ jobs:
           "$sdk/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0" "build-tools;37.0.0"
       - name: Verify the project and release libraries
         run: |
-          # Failed comparisons may contain private story lines. Print only task names.
+          # Failed comparisons may contain private story lines. Print only task and test identifiers.
           log="$RUNNER_TEMP/gate.log"
           if ! ./gradlew --no-daemon gate :app:checkNativeLibsRelease \
             -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64 >"$log" 2>&1; then
             sed -nE '/^> Task :[a-zA-Z0-9_:-]+ FAILED$/p' "$log"
+            python3 -I - 2>/dev/null <<'PY' || true
+          import re
+          from pathlib import Path
+          from xml.etree import ElementTree
+
+          class ReportTree(ElementTree.TreeBuilder):
+              def doctype(self, name, pubid, system):
+                  raise ValueError("JUnit reports do not need a DTD")
+
+          identifier = r"[A-Za-z_$][A-Za-z0-9_$]*"
+          class_name = re.compile(rf"{identifier}(?:\.{identifier})*")
+          method_name = re.compile(rf"({identifier})(?:\(\))?(?:\[[^\[\]\r\n]*\])?")
+
+          for report in sorted(Path(".").glob("**/build/test-results/**/TEST-*.xml")):
+              try:
+                  parser = ElementTree.XMLParser(target=ReportTree())
+                  root = ElementTree.parse(report, parser=parser).getroot()
+              except (ElementTree.ParseError, OSError, LookupError, ValueError):
+                  continue
+              if root.tag not in ("testsuite", "testsuites"):
+                  continue
+              cases = root.findall("testcase" if root.tag == "testsuite" else "testsuite/testcase")
+              for case in cases:
+                  if case.find("failure") is None and case.find("error") is None:
+                      continue
+                  classname = case.get("classname", "")
+                  method = method_name.fullmatch(case.get("name", ""))
+                  if class_name.fullmatch(classname) and method:
+                      print(f"Failed test: {classname}#{method[1]}")
+          PY
             echo "::error::Studio verification failed. Reproduce the gate on a private checkout."
             exit 1
           fi
