@@ -24,6 +24,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+private const val DELAY_LABEL = "This message was typed at 23:59 and sent at 00:01."
+
 // Story times straddle midnight. Sequence and original body stay unchanged.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
@@ -55,7 +57,7 @@ class DelayedMessageShotsTest {
             assertEquals("00:01", ordinary.meta)
             assertFalse(ordinary.delayed)
             val label = checkNotNull(row.delayLabel(graph.host.lex))
-            assertTrue("23:59" in label && "00:01" in label && "2" in label)
+            assertEquals(DELAY_LABEL, label)
             withConversation(content = {
                 StudioTheme { eventRow(row, graph.host, registry, photo.thread) }
             }) { view ->
@@ -89,7 +91,7 @@ class DelayedMessageShotsTest {
             )
         val pack = EpisodePack(source.pack.header, ops).withAssets(false, emptyList()).withHashes()
         source.capturePassage(pack, "live-delayedmessage", 3) { view ->
-            assertTrue(view.chatTexts().any { "23:59" in it && "00:01" in it && "2" in it })
+            assertTrue(DELAY_LABEL in view.chatTexts())
         }
     }
 }

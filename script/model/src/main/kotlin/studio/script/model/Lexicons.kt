@@ -79,7 +79,7 @@ public object Lexicons {
             LexKeys.LIVE_INFO_TAKEN to "Taken {date} · {time}",
             LexKeys.LIVE_INFO_FILE_SENT to "File sent {date} · {time}",
             LexKeys.LIVE_INFO_DEVICE to "Device · {device}",
-            LexKeys.LIVE_DELAYED to "Delayed · {count} · Typed {typed} · Sent {sent}",
+            LexKeys.LIVE_DELAYED to "This message was typed at {typed} and sent at {sent}.",
             LexKeys.LIVE_FORWARDED to "Forwarded · {count}",
             LexKeys.LIVE_ANNOUNCE to "{sender} · {body}",
             LexKeys.MEDIA_BY_TIME to "{sender} · {time}",

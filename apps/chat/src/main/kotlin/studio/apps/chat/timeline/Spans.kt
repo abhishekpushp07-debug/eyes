@@ -70,8 +70,11 @@ internal class Spans(
         text: String,
         index: Int,
     ): MessageSpan.InertLink? {
-        val raw = web.matchAt(text, index)?.value ?: phone.matchAt(text, index)?.value ?: return null
+        val address = web.matchAt(text, index)?.value
+        val raw = address ?: phone.matchAt(text, index)?.value ?: return null
         val visible = raw.trimEnd { it in TRAILING }
+        val plainText = if (address == null) date else bareFile
+        if (plainText.matches(visible)) return null
         val end = index + visible.length
         return MessageSpan.InertLink(index, end, linkLabel)
     }
@@ -95,6 +98,8 @@ internal class Spans(
                     """(?::\d{1,5}(?!\d))?(?:[/?#][^\s<>]*)?""",
             )
         val phone = Regex("""\+?\d(?:[ ().-]{0,3}\d){6,14}(?!\w)""")
+        val date = Regex("""(?:\d{1,2}([.-])\d{1,2}\1\d{4}|\d{4}([.-])\d{1,2}\2\d{1,2})""")
+        val bareFile = Regex("""(?i)(?!www\.)[\w.-]+\.(?:pdf|docx?|xlsx?|pptx?|txt|csv|jpe?g|png|webp|zip)""")
     }
 }
 

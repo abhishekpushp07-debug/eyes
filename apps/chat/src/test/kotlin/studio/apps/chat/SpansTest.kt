@@ -36,6 +36,15 @@ class SpansTest {
     }
 
     @Test
+    fun calendarDatesAndBareFilenamesStayPlainText() {
+        assertTrue(parser.collect("Dates: 29.02.2024 and 2026-08-09.").isEmpty())
+        assertTrue(parser.collect("Attachments: 3.pdf and report.FINAL.PDF").isEmpty())
+        val links = listOf("202-555-0140", "https://example.test/3.pdf", "www.example.zip")
+        val text = links.joinToString(", ")
+        assertEquals(links, parser.collect(text).map { text.substring(it.start, it.endExclusive) })
+    }
+
+    @Test
     fun aliasesInBareWebAddressesStayInsideTheInertLink() {
         val addresses = listOf("example.test?to=@Ari", "example.test#@Ari", "example.test:8080/@Ari")
         for (address in addresses) {
