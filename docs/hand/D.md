@@ -1,11 +1,11 @@
 # Session D
 
-ORDERS 15, D 9. P20.07 is ready for E. P22.21 and P22.25 still wait.
+ORDERS 15, D 9. P20.07 and P22.21 are done. P22.25 passed the gate and awaits phone measurements.
 D includes C e6f31d7d. The Phase 19 prerequisite is satisfied.
 Phase 20 gate passed at c9b6f2c4 in 16 min 56 s. All 2,394 tests passed. D had 0 unmounted files and 0 unstable parameters.
-D has 53 done, 3 pending device, 19 waiting and 0 blocked. P20.09 passed the 16 ms limit after 10 warmups with 9 measured openings.
+D has 70 done, 5 pending device, 0 waiting and 0 blocked. P20.09 passed the 16 ms limit after 10 warmups with 9 measured openings.
 Phase 21 gate passed at c9b6f2c4 in 16 min 56 s. All 2,394 tests passed. D had 0 unmounted files and 0 unstable parameters.
-After P21.05 the compiler check found 0 unstable parameters in 83 declarations across surfaces, files, evidence and ledger. Chat had 0 in 201 and the kit 0 in 49.
+Phase 22 gate passed at c9b6f2c4 in 16 min 56 s. All 2,394 tests passed. D had 0 unmounted files and 0 unstable parameters.
 P20.19 Both six-episode routes finished with 82 direct answers, 102 seeded and 90 distinct. Disabling the first choice failed the sheet check.
 P22.05 Six real paper and picker views passed visual review. Five aligned lines, 9% and 17% margins. Removing the second scroll failed the check.
 P21.05 Three adjustments kept one text lookup. Using dates as a search key caused four. Argument checked the fault.

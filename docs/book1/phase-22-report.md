@@ -1,17 +1,36 @@
-# Phase 22 progress
+# Phase 22 report
 
-6 of 25 pockets are done. 19 await earlier marks and the hosted gate.
+The phase gate passed. 23 of 25 pockets are done. P22.24 and P22.25 need phone measurements.
 
 ## Reviewed results
 
 | Pocket | Verified checks |
 | --- | --- |
+| P22.01 | JVM#1=4 argument tests, frozen Episode 1=18319 bytes, changed bytes=0 |
+| P22.02 | JVM#1=3 state tests, 60 moves, 0 recompositions, SHOT#1=10 images in 2 themes |
+| P22.03 | JVM#1=2 ring tests, submissions on outside tap=0 |
+| P22.04 | JVM#1=4 picker cases, 1 unlisted miss, SHOT#1=4 picker references |
+| P22.05 | 2 real page checks, 6 approved views, 5 aligned lines |
+| P22.06 | JVM#1=3 comparison binding cases, later image hotspots=4 |
+| P22.07 | JVM#1=1 policy and 4 presentation cases |
+| P22.08 | JVM#1=4 board cases, 3 target forms, SHOT#1=9 board images |
+| P22.09 | JVM#1=2 gathering cases, 7 link checks, 1 chat menu and 1 installed board test, story inputs=0 |
+| P22.10 | JVM#1=2 ordering tests and 1 mounted gesture case |
+| P22.11 | JVM#1=3 cross binding tests, mini claims=3 |
+| P22.12 | 5 mini checks, 2 episodes, 0 failures |
 | P22.13 | JVM#1=3 layouts at 3 widths with 8 blanks, SHOT#1=10 day page images |
 | P22.14 | JVM#1=4 fill tests, SHOT#1=1 selected bank with 14 chips at 360dp and font scale 1.3 |
 | P22.15 | JVM#1=3 signing checks, JVM#2=1 reflection walk from 4 public roots, hold=600 ms |
 | P22.16 | 4 notebook images, 5 privacy and history tests and 4 mounted evidence tests |
 | P22.17 | JVM#1=4 page choice checks and 1 mounted overlay test, taps=2, choices sent=1 |
 | P22.18 | Episode 1 gave 2 cards, 1 flip and 0 replays on restore. The 2 first-frame tests caught an invisible card in static and reduced motion views. The reviewer confirmed 3 row and shelf images and 3 installed conversations. |
+| P22.19 | JVM#1=4 coach tests, repeat visits showing the coach=0 |
+| P22.20 | 3 miss policy checks, 2 local option checks, 0 failures |
+| P22.21 | JVM#1=3 matching worlds, Send/Choose/Present/Act/PinIt/Fill/Submit, RIGHT=17/11/3/1/1/1/2, OTHER_SPOT=16/11/2/1/1/1/1, VOICE=17/12/3/1/1/1/2 |
+| P22.22 | 17 ToolsTwoShotsTest references, 3 card conversations, 6 cross-examination views |
+| P22.23 | JVM#1=6 semantic checks and 3 mounted journeys |
+| P22.24 | Phone measurements pending. BUILD#1=1 comparison benchmark compiled, pinch=2.5 times, widths=5, DEV#1=pending-device |
+| P22.25 | Phone measurements pending. BUILD#1=1 green gate at c9b6f2c4, 2394 passed, 0 failed, 0 skipped, DOC#1=3 matched worlds, 52 images and 0 exposed scores, DEV#1=pending-device |
 
 ## Pack compatibility
 
@@ -47,30 +66,8 @@ Episode 1 still needs the six photographs and one voice note in the production b
 | Confirming a spot | `compare.confirm` | Answer with this spot? |
 | Closing the day | `ledger.commit` | Commit |
 
-Divider timing is pending a physical device. The phase gate remains open.
+Divider timing is pending a physical device.
 
-## Remaining work
+## Full gate
 
-| Pocket | Work | Awaiting |
-| --- | --- | --- |
-| P22.01 | Two target forms an argument needs | Final review |
-| P22.02 | The compare surface: one picture over another | P22.01 |
-| P22.03 | Touching what changed | P22.02 |
-| P22.04 | Compare by choosing the second thing | P22.02 |
-| P22.05 | Two papers, side by side | P22.04 |
-| P22.06 | Binding a compare question | P22.01 |
-| P22.07 | Comparing before the art exists | P22.03 |
-| P22.08 | The cross-examination board | P22.01 |
-| P22.09 | Evidence comes from the whole phone | P22.08 |
-| P22.10 | Putting things in order | P22.08 |
-| P22.11 | Binding a cross-examination | P22.01 |
-| P22.12 | The mini title exercises every form | P22.06, P22.11 |
-| P22.19 | Showing a gesture once | P22.02, P22.08 |
-| P22.20 | Misses, limits and the way back to the list | P22.03, P22.08 |
-| P22.21 | Episode 1, first notification to last line | P22.06 |
-| P22.22 | Goldens for the kit's second half | P22.02, P22.04, P22.08 |
-| P22.23 | The second half for screen readers | P22.03, P22.08 |
-| P22.24 | The divider on a device | P22.02 |
-| P22.25 | Phase 22 gate | P22.21, P22.22, P22.23 |
-
-The named source and test files are present. A waiting row can include individual results. It still needs its prerequisites and final review. Older notes in `docs/blockers` describe the pre-integration snapshot. Use the ledger for current status.
+[Full gate at c9b6f2c4](https://github.com/abhishekpushp07-debug/eyes/blob/10de158ff40ee0f9962f1c7362825547bcd4a2b2/docs/checks/gate.md) passed on 25 December at 16:46 IST in 16 min 56 s. All 2,394 tests passed with 0 skipped. All reference images matched. Coverage, ledger and timing checks passed. Edition 15 accepts this run for Phases 20–22. The mount scan found 0 unmounted files in Phases 20–22. The Compose inventory found 0 unstable parameters across 83 declarations in the four D areas. The divider still needs timing and memory measurements on two phones.
