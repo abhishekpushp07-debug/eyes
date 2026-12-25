@@ -11,6 +11,7 @@ import studio.apps.chat.media.liveAttachment
 import studio.engine.session.Intent
 import studio.engine.world.Item
 import studio.ui.kit.StudioTheme
+import studio.ui.phone.plugin.VoicePlayback
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -43,9 +44,13 @@ class MutedVoiceTest {
                 }
             }) { view ->
                 assertFalse("Spoken words" in view.mediaLabels())
+                assertTrue(view.mediaLabels().containsAll(CONTROLS))
+                assertFalse(OFF in view.mediaLabels())
                 muted.value = true
                 view.layoutChat()
                 assertTrue("Spoken words" in view.mediaLabels())
+                assertTrue(view.mediaLabels().none(CONTROLS::contains))
+                assertTrue(OFF in view.mediaLabels())
                 time.director.intent(Intent.Pause)
                 time.advanceUntilIdle()
                 view.layoutChat()
@@ -57,10 +62,21 @@ class MutedVoiceTest {
                 muted.value = false
                 view.layoutChat()
                 assertFalse("Spoken words" in view.mediaLabels())
+                assertTrue(view.mediaLabels().containsAll(CONTROLS))
+                muted.value = true
+                chat.voices.playback.value = VoicePlayback(unavailable = true)
+                view.layoutChat()
+                assertTrue("Unavailable" in view.mediaLabels())
+                assertFalse(OFF in view.mediaLabels())
                 assertTrue(chat.voices.toggles.isEmpty())
                 assertTrue(chat.voices.seeks.isEmpty())
             }
             chat.host.close()
         }
+    }
+
+    private companion object {
+        val CONTROLS = listOf("Play", "Seek", "1×")
+        const val OFF = "Sound is off"
     }
 }

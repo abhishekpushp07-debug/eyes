@@ -543,6 +543,7 @@ public final class studio/script/model/LexKeys {
 	public static final field MEDIA_SCREENSHOT Ljava/lang/String;
 	public static final field MEDIA_SEPARATOR Ljava/lang/String;
 	public static final field MEDIA_SHOW_IN_CHAT Ljava/lang/String;
+	public static final field MEDIA_SOUND_OFF Ljava/lang/String;
 	public static final field MEDIA_SPOKEN Ljava/lang/String;
 	public static final field MEDIA_VIDEO_LOOP Ljava/lang/String;
 	public static final field MEDIA_VOICE_DURATION Ljava/lang/String;

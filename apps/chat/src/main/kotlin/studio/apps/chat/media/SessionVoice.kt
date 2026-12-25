@@ -148,7 +148,8 @@ internal class SessionVoice(
         var preferred by remember { mutableStateOf(VoiceRate.NORMAL) }
         val rate = if (status.selected) status.rate.toVoiceRate() else preferred
         val bars = remember { target.asset.voiceBars(duration) }
-        val note = VoiceNote(status.playing, !status.unavailable, rate, bars) { active(target) }
+        val muted = LocalVoiceMuted.current
+        val note = VoiceNote(status.playing, !status.unavailable, rate, bars, muted) { active(target) }
         val head =
             remember(status.unavailable) {
                 VoicePlayhead(

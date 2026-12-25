@@ -46,6 +46,7 @@ import studio.apps.chat.timeline.PixelSize
 import studio.apps.chat.timeline.attachmentSlot
 import studio.render.fx.rate.FrameRateIntent
 import studio.render.fx.rate.motionRate
+import studio.script.model.LexKeys
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
 import studio.ui.kit.icons.Icons
@@ -58,9 +59,13 @@ internal class VoiceNote(
     val playable: Boolean,
     val rate: VoiceRate,
     bars: List<Float>,
+    val muted: Boolean = false,
     val current: () -> Boolean = { true },
 ) {
     val bars = bars.toPersistentList()
+
+    /** With the sound off a press could do nothing, so nothing invites one. */
+    val silent get() = playable && muted
 }
 
 internal data class VoiceControls(
@@ -114,6 +119,7 @@ private fun voiceCaption(
     transcript: @Composable () -> Unit,
 ) {
     if (!note.playable) mediaText("Unavailable", style = MediaTokens.detail)
+    if (note.silent) mediaText(LocalMediaWords.current.text(LexKeys.MEDIA_SOUND_OFF), style = MediaTokens.detail)
     transcript()
 }
 
@@ -128,6 +134,7 @@ private fun voiceRow(
     val touch = Modifier.sizeIn(minWidth = MediaTokens.touch, minHeight = MediaTokens.touch)
     key(head) {
         Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+            if (note.silent) return@Row waveform(note, head, Modifier.weight(FULL))
             val description = if (note.playing) "Pause" else "Play"
             Box(
                 touch
@@ -192,7 +199,7 @@ private fun waveform(
         while (advancing) withFrameNanos { pulse.longValue = it }
     }
     val labelWidth = timeSize.width + with(LocalDensity.current) { MediaTokens.gap.toPx() }
-    val actions = if (note.playable) Modifier.seek(head, labelWidth, note.current) else Modifier
+    val actions = if (note.playable && !note.muted) Modifier.seek(head, labelWidth, note.current) else Modifier
     val rate = modifier.motionRate(FrameRateIntent.WAVEFORM, advancing && !Studio.reduceMotion)
     Canvas(rate.height(MediaTokens.touch).then(actions)) {
         // Read the frame only in draw, keeping both the time and bars out of composition.
