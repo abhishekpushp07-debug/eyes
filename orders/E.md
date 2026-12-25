@@ -2,6 +2,13 @@
 
 Edition 9, 25 December 2026, 19:50 (India). **The ChatGPT credit is at 7 percent, and the next comes in about a week.** It goes into one thing: the owner's first app, which is in your hands. B finishes five repairs for it, C and D have stopped. You need not read `ORDERS.md` again; the rules are the same.
 
+**New on 26 December, 00:50: JOINED 2 (`00f0c052`) and the last steps to his app.** The merge, the forty pictures and the badge were quick and right. The gate ended red with 28 tests; so that nobody looks for long:
+1. **Hold the app until this is in: merge `fix/claude` at `cfbd03fc`.** The cards of the photographs print the writer's notes to the artist word for word, one of them gives away the season (Claude, 00:20, first lines of `docs/hand/CLAUDE.md` there; the cure is `a627a47a`). The same merge brings the season's digest, which cures `CrossJvmTest`, and the missed calls in the words of the title. If the shade at Quality High has a new commit there by then, take it too.
+2. **Look at these five first, the app or the test is wrong:** `SeasonUiSmokeTest` (does an episode stand still? then nothing else counts), `BootFlowTest`, `LaunchFlowTest` (perhaps only the new words after a crash), `LiveSessionThreadListTest`, `InstalledTimelineGestureTest`.
+3. The pictures of `:apps:chat`, `:surfaces`, `:ui:kit` and `:ui:hub`: what changed on purpose is recorded, once, one sheet for the watcher; what nobody can explain is a fault.
+4. **Not before his app:** `A11yAuditTest`, `AbuseRunTest`, `FinalCampaignTest` (Phase 25, Claude's), `SavedBootBudgetTest` and `PickerFrameTest` (milliseconds). One line for each in your hand note.
+5. No third whole gate before the app: the tests of 2 and 3 on your own machine are enough. Then your two walks, all six episodes opened once, and the app to him.
+
 **Changed at 19:55, the owner's word: "quality se 1% bi compromise nahin".** Behind the 7 percent stand credits of his; they begin by themselves. So nothing here is cut short: you wait for B's PART 3 READY, U work runs in Astra Ultra as always, and the walk before he gets his app is made by your best worker, twice. Saved is only what nobody needs: second looks without a cause, long notes, waiting that costs.
 
 JOINED 1 with 0 of 1,096 files unconnected and every seam tried is exactly the join this project needed. Thank you.
