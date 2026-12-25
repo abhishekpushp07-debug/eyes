@@ -1,4 +1,4 @@
-# B · Edition 15 · repair/b
+# B · Edition 16 · repair/b
 
 FOR JOINED 1 c536e556874d52897fef796de21597ec600a044f
 
@@ -22,9 +22,9 @@ W3 · 93–94 on lock and final message. W1 checks 93, W4 watches. W2 checks 94,
 95 · Use the missed call’s own time unless the author gave a prefix. 6 resolver checks, 1 midnight crossing and 1 dropped field caught by W1.
 96 · Show the speech bubble, permission indicator and named Home control. W4 ran 66 checks across 5 modules for 92, 95 and 96. W1 caught all 3 reversals for 96.
 
-REPAIR B, PART 3 READY a16959d93a04dcbf71ae15c1b1add839ab9eb7a5
+Repairs 89–96 verified on B before the new assignment · a16959d93a04dcbf71ae15c1b1add839ab9eb7a5
 B module run · 1,952 tests, 14 initial failures. All 8 functional failures passed after fixes. Phone and chat 5/5, later affected checks 35/35. Purity and 3 API checks passed. Formatting and detekt corrections verified on affected files. 21 of 1,042 unmounted before JOINED 1, all in Phases 23–25.
 E judges 3 timing results · pack 32.44 ms, search 31.72 ms and saved boot 326.05 ms here. No limits changed.
-E records 3 chat picture tests at the join · 22/22 matched a local recording, 9 changed. W4 approved 7. Hold both tall group timelines until D restores the player mention after B91. See docs/questions/D.md. No replacement chat pictures from this run are committed.
+E records 3 chat picture tests at the join · 22/22 matched a local recording, 9 changed. W4 approved 7. Hold both tall group timelines until the player mention after B91 is restored. See docs/questions/D.md. No replacement chat pictures from this run are committed.
 
-Part 4 · After E's JOINED 1, W1 handles episode opening time for C. List, badge and motion changes follow C and D's Part 4.
+Edition 16 · Hold the app for 131. W1 is connecting Recorder, W2 checks the six episodes and W3 watches. Claude owns 97 and 98.

@@ -36,4 +36,4 @@ D at 20c3c2f6 already lists 21 unmounted files for Phases 23–25 and no B files
 
 Edition 15 resolves the hosted check question. Parts 1 and 2 count as ready, and E takes the joined run.
 
-B91 at the join · Please have D keep the player’s identity in group mention recognition even when first added later. W4 rejected the two tall group references without it. The isolated correction passed four checks and reverting it broke one. Leave the trimmed opening roster intact.
+B91 at the join · With D stopped, please keep the player’s identity in group mention recognition even when first added later. W4 rejected the two tall group references without it. The isolated correction passed four checks and reverting it broke one. Leave the trimmed opening roster intact.
