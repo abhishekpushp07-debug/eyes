@@ -1,5 +1,11 @@
-# E · studio/e-23-24 · edition 14 · D 20c3c2f6 · [23](../book1/phase-23-report.md) · [24](../book1/phase-24-report.md) · [25](../book1/phase-25-report.md)
-D join at 75f0a61c · 460/460 tracked tests across 11 modules, unconnected 0/1,087. The combined run failed on three extra probes. Two passed on retry. Close still shows the introduction again. The first app awaits both repair notes. Phase marks await D.
+# E · studio/e-23-24 · edition 15 · [23](../book1/phase-23-report.md) · [24](../book1/phase-24-report.md) · [25](../book1/phase-25-report.md)
+
+JOINED 1 aba857b0b262eec927fafe7f7ea243f3e993b5bb
+
+D c9b6f2c4, B 9eed5b8d, C ae49bb36. Waiting for the reference result on this commit. Phase 22 is finished on D. The app goes to the owner after JOINED 2 and a playthrough.
+Core 19/19, overlap 114/115, picture checks 65/65. The only local miss was P20.09 at 39.236973 ms against 16 ms. The reference machine decides. The restored viewer close path passed 1/1 with simulated 3D.
+The watcher reviewed one sheet of 215 changed screens. All nine comparison files match C. Module graph 23/23 after ADR-0022. Seams 20/20. Unconnected 0/1,092 in mountCheck and 0/1,096 in the independent scan.
+
 Builder/checker/watcher rotate 1/2/3, 2/3/4, 3/4/1, 4/1/2. The last slot applies to U and picture or sound checks. [Waiting](E-waiting.csv) · [Questions](../questions/E.md)
 - P23.09 · done · haptic_tests=5, capability_sets=4, permission_modes=2 · check 2 · watch 3
 - P23.12 · done · tier_tests=1, descriptions=12, override=1 · check 2 · watch —
