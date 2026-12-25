@@ -93,6 +93,22 @@ internal class ObjectViewerTest {
         }
 
     @Test
+    fun aTapOnTheLoadingStillCannotReplaceTheRestoredPart() =
+        runBlocking {
+            val sample = SampleObject()
+            sample.state.question(sample.question)
+            val deferred = sample.opening.pickForQuestion
+            sample.present()
+            sample.state.select("back")
+            deferred(SampleObject.CENTRE, SampleObject.CENTRE)
+            assertEquals("back", sample.state.answer)
+            assertTrue(sample.sent.isEmpty())
+            sample.opening.pickForQuestion(SampleObject.CENTRE, SampleObject.CENTRE)
+            assertEquals("front", sample.state.answer)
+            sample.state.dispose()
+        }
+
+    @Test
     fun cameraStepsAndFailurePreserveTheQuestionWithoutAnotherOpen() {
         val sample = SampleObject()
         val view = assertNotNull(sample.scene.lastViewer)

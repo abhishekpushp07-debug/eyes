@@ -78,8 +78,10 @@ internal class ObjectSession(
 
     // A tap waits for the double-tap timeout before the renderer can begin its own pick.
     val pickForQuestion: suspend (Float, Float) -> Unit by computedStateOf {
-        val owner = state.activeQuestion
-        val handle: suspend (Float, Float) -> Unit = { x, y -> if (state.activeQuestion === owner) pick(x, y) }
+        val owner = if (state.phase == ViewerPhase.SHOWING) state.activeQuestion else null
+        val handle: suspend (Float, Float) -> Unit = { x, y ->
+            if (owner != null && state.activeQuestion === owner) pick(x, y)
+        }
         handle
     }
     val options =
