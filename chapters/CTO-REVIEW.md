@@ -36,8 +36,8 @@ Counted by machine or looked up, not taken on trust:
 
 ## The order of work
 
-- **Two or three writers at a time, in the order of the chapters.** Fourteen at once used up the limit before one line was written: that order was partly mine, in step 2 of the rules. Chapters 2, 3 and 4 first, with their judge and their cold reader. What the judge finds in three plans makes the other eleven better before they are begun, and the owner reads in this order anyway.
+- **One plan after another, Chapter 2 first and alone.** Since 13:31 on 25 December the writer is GPT-6.3 Astra, by the owner's word; how that goes stands in `chapters/ASTRA.md`. Fourteen at once used up the limit before one line was written: that order was partly mine, in step 2 of the rules. What the judge finds in the first plans makes the others better before they are begun, and the owner reads in this order anyway.
 - **There is no hurry from the side of the app.** The first chapters enter it in Phase 55; the builders are in Phase 20. Time is the one thing the story has enough of.
-- Which model writes is the owner's word. Whatever he says, the judge and the cold reader stay fresh minds that did not write.
+- The judge and the cold reader stay fresh minds that did not write, and of another house than the writer.
 
 I read the plans one by one as they come, and write here.
