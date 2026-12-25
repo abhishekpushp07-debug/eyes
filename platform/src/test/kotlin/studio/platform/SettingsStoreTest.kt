@@ -43,6 +43,28 @@ internal class SettingsStoreTest {
         }
 
     @Test
+    fun aMalformedBooleanStartsFreshAndReplacesTheCorruptFile() =
+        runTest {
+            val files = PrivateFiles()
+            val io = checkNotNull(coroutineContext[ContinuationInterceptor])
+            val store = SettingsStore.open(files, io)
+            val defaults = checkNotNull(files.read(MAIN))
+            val saved =
+                store.state.value
+                    .copy(quality = Quality.HIGH)
+                    .json()
+                    .toString()
+            for (flag in listOf("autoSend", "haptics", "reduceMotion")) {
+                val before = if (flag == "haptics") "true" else "false"
+                val damage = saved.replace("\"$flag\":$before", "\"$flag\":\"trux\"")
+                assertTrue(damage != saved)
+                files.writeTemp(MAIN, damage.encodeToByteArray())
+                assertEquals(Settings(), SettingsStore.open(files, io).state.value)
+                assertTrue(defaults.contentEquals(files.read(MAIN)))
+            }
+        }
+
+    @Test
     fun aFailedWriteCannotPublishOrLosePreferences() =
         runTest {
             val files = PrivateFiles()

@@ -116,9 +116,9 @@ internal fun TitlePage(
                 }
                 HubArtwork(title, title.entry.banner ?: title.entry.cover, origin.fillMaxWidth().height(BANNER.dp))
                 Text(title.entry.name, style = Studio.type.title)
-                Text(title.entry.blurb, color = colors.onSurfaceMedium)
+                if (title.entry.blurb.isNotBlank()) Text(title.entry.blurb, color = colors.onSurfaceMedium)
                 if (!title.started) {
-                    title.entry.contentNote?.let {
+                    title.entry.contentNote?.takeIf { it.isNotBlank() }?.let {
                         Text(
                             it,
                             style = Studio.type.bodySmall,
