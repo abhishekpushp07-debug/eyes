@@ -101,7 +101,7 @@ Four of them counted, each in his own way, what a player has to do, learn or kee
 - Keys, bond, gate book and basket in 3 (T, J2, J3, J4, S).
 - The name of a school in 10 (T, J4). The gazette in 12 (T, S). Daksh's lamp at Bandstand, the hotel list, "index", Lata's son at the airport (T, J4; the last one lovely, in an overfull chapter).
 
-*For the owner's word:* Lata's voice and Ratan's three words stand in 2 because his final list put them there (plan:162). J3 and T would move Lata to 5, where she is needed.
+*Against his final list, so tell him in one line what you decide:* Lata's voice and Ratan's three words stand in 2 because that list put them there (plan:162). J3 and T would move Lata to 5, where she is needed. By his own word his lists are suggestions, and we decide.
 
 ### 4. The visit, then the photograph
 (J1, J2, J3, S. **Gate 38.** F006, F015 and F016 have 5)
@@ -279,7 +279,7 @@ Named by two or more of the six who did not know of each other, the most often n
 | | Keep | Mend | May go or move |
 |---|---|---|---|
 | **1** | fixed | say that a date means death; plant the constable under her window (S1:368 pays for him) | |
-| **2** | one deed seen twice; the cold line typed as him and read as her; the first fourth line | one picture at the end, the old line to Papa or the locked office; the player finds out himself who sent the line on; the city on the morning after a star's death; Shivratri as a place | Mini asleep; Lata's voice to 5 (his word); the dead man's trade or his number, not both |
+| **2** | one deed seen twice; the cold line typed as him and read as her; the first fourth line | one picture at the end, the old line to Papa or the locked office; the player finds out himself who sent the line on; the city on the morning after a star's death; Shivratri as a place | Mini asleep; Lata's voice to 5 (see 3); the dead man's trade or his number, not both |
 | **3** | the girl at the edge of twelve years of pictures; the folder; Ira's question at the door; the man who cried in the palanquin | the folder is the chapter's act, and its question is about a person; folder and Ira's question not in one breath; one word of the place on the folded page of 21.15, so that the last location is a blow | keys, basket, gate book, the third list |
 | **4** | seventy-two empty seconds; the hand on the brass; the jeep's lamp; Gawde sent to the child | why he walks on; tell a loser what he overlooked; one laugh | paper and layout of the forged mail; the law after the rescue, unless the surety is collected |
 | **5** | the sentence is her own; the two takes; the bag; "Aaj pata chala, ya aaj dekha?" | begin with the dead man's seat; something to lose at midnight; one laugh (his schoolbook of the fourth class, S1:118); two women who miss each other by a minute in the mourning hall, and half a reason to fear that they meet; what he did with the cap and what he answered Daksh in Chapter 1, one line each (SPEC:69-70); the bill of six calls lives on a phone | the nephew |
