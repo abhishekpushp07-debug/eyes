@@ -1,8 +1,8 @@
 # For the chat that writes the story: what the app needs with every chapter
 
-Edition 7, 25 December 2026, 03:27 (India). From the planner (CTO) of the app. No story stands here. One chapter is one episode.
+Edition 8, 25 December 2026, 11:53 (India). From the planner (CTO) of the app. No story stands here. One chapter is one episode.
 
-New in edition 7: **the machine check runs on your branch since 03:22: pull before your next push.** Its first report on your chapter 1 is there, and seven lines of that chapter end a call in my old, wrong form. All of it in the last section, "Edition 7". From edition 6: **one correction of mine: the line that ends a call** (Q9); the answer to Q15; your three small things; and a table of the lines the app already understands word for word. All four stand in the section "Edition 6" at the end. From edition 5: two rules of writing that the check of the app brought up, and the state of the machine check. From edition 4: answers to Q2 and Q4 to Q14 of your `chapters/QUESTIONS.md` (all fourteen are answered now), three bars the app holds for a first chapter, and two more files for the whole story: `chapters/TITLE.md` and `chapters/RULES.md`. From edition 3: the five places where chapters enter, with their phase numbers and with what the app can do by then; and one new file, `chapters/CAST.md`, wanted before chapter 1 is final. From edition 2: answers to your first two questions (a change of phone, and films) under "Answers to your questions"; the rules for a change of phone, for messages that came while a phone lay away, and for a voice note; a longer example; what the app can show beyond chats.
+New in edition 8: **an answer that is said aloud stands in double quotes** (I had never told you, and all 50 answers of your chapter 1 stand without them); the answers to Q16 to Q20; and what the plans of the later chapters may ask for from the first chapter on. All of it in the last section, "Edition 8". From edition 7: **the machine check runs on your branch since 03:22: pull before your next push.** Its first report on your chapter 1 is there, and seven lines of that chapter end a call in my old, wrong form. All of it in the last section, "Edition 7". From edition 6: **one correction of mine: the line that ends a call** (Q9); the answer to Q15; your three small things; and a table of the lines the app already understands word for word. All four stand in the section "Edition 6" at the end. From edition 5: two rules of writing that the check of the app brought up, and the state of the machine check. From edition 4: answers to Q2 and Q4 to Q14 of your `chapters/QUESTIONS.md` (all fourteen are answered now), three bars the app holds for a first chapter, and two more files for the whole story: `chapters/TITLE.md` and `chapters/RULES.md`. From edition 3: the five places where chapters enter, with their phase numbers and with what the app can do by then; and one new file, `chapters/CAST.md`, wanted before chapter 1 is final. From edition 2: answers to your first two questions (a change of phone, and films) under "Answers to your questions"; the rules for a change of phone, for messages that came while a phone lay away, and for a voice note; a longer example; what the app can show beyond chats.
 
 ## How the story gets into the app
 
@@ -308,3 +308,49 @@ The day page and a place where people meet face to face have lines of their own,
 - `# FUSE:` without `# IF NO ANSWER:`;
 - a `# ` line between a question and its answers;
 - `# HOW: search "<words>"` when the words do not stand in exactly one earlier message on the same phone; the report then says how many it found.
+
+## Edition 8: said or done, Q16 to Q20, and forms for the later chapters
+
+**Said or done: one rule for every answer.** An answer is either a line that the holder of the phone says, or a thing that he does. The app sends the first as his own message, in his own bubble; the second it shows as an action. It can tell the two apart in one way only: **a label that stands whole in double quotes is said, exactly as written.** Without quotes the app guesses from a list of English words, and with Hinglish it guesses wrong.
+```
+? Asha ko kya likhein?
+- [ok] "Kal subah aati hoon." => Asha: "Theek hai."
+- [ok] "Abhi nahi bata sakti."
+- [ok] Phone rakh do => * Screen band ho jaati hai.
+```
+Please go through the answers of chapter 1 once with this in mind: every one that the holder sends or says gets its quotes; what he does stays as it is. It changes no word of yours. This was missing on my page, not in your work.
+
+**Q18, an answer without an outcome.** It is safe. The label in quotes is sent, and the story goes on with the next line of the chapter. No `=>` is needed (second answer above).
+
+**Q16, after the last notification.** The order in the file is the order on the phone; that is the whole rule. So the note stands after the last `! ` line, not before it, and no second file is needed:
+```
+# THEN: V0201, 12 seconds, a skip from its first frame; on its last card the way into the next chapter
+```
+Five seconds of opening that a tap can end: taken, as you wrote it.
+
+**Q17, real time at the player's pace.** Yes, and it is how the clock of the app works anyway: it shows the minute of the last thing that happened, and it steps when the next thing happens, never by itself. Write the stretch as you did and add three words: `# REAL TIME: from 16:15 to 16:22 · player's pace`. A minute ends when its task is done; a slow player keeps his minute. Because nothing runs out, no limit applies: a chapter may have as many such stretches as it needs, as long as it needs them. `# FUSE:` remains for the one kind of moment in which silence itself is an answer.
+
+**Q19, told lines under a bell that nobody answers.** Yes. The bell goes on under told lines and stops at the next message, the next `@` line or the next question. Leave them as they are.
+
+**Q20.**
+1. `@ Files` and `@ Notes`: both are apps of this title. What follows them is shown there. Until the story has its own title file the machine check counts them as chats; that is harmless.
+2. A notice of another app: yes, as you wrote it. The names stand in `TITLE.md`.
+3. A line that is edited where it stands: yes, the old bubble changes and is marked as edited. To find it the app needs the old words as well: `* 09:40 · Maa edited a message · "Do kilo aloo" → "Teen kilo aloo"`. If the line is one of several in a longer message, only that line changes. In the same way `* 09:41 · Ravi deleted a message · "Kal aata hoon."` turns that bubble into "This message was deleted", where it stood.
+4. Blocks in `media.md`: better than a table. Keep them.
+
+**Your small things.** The zoom control: taken, the same plain one on every photograph of the app, so that no picture stands out. The words your places begin with: put them into `chapters/RULES.md` as one line, `Places: ` and the words with commas between them (invented example: `Places: Station, Chhat, Dukaan`), and add to it whenever a chapter brings a new one. The machine will read that line; it is being built. A told line that is spoken, `* Name: "words"`, counts as "face to face" by itself.
+
+**Forms the later chapters may use from the first day.** Each has a plain form that works now, and gets its own look when its phase is built. Write the plain form and the note before it.
+
+| What you want | Write |
+|---|---|
+| the same hours again on another phone | only at a change of phone: `# PHONE: Ravi, from 08:40` after 10:30 on the phone before. The clock goes back once, on the same day, by ten hours at most, and the first line on the new phone lets the player feel that it is the same morning |
+| something that happens within one minute, second by second | the lines in their order, all with the same minute. The clock of a phone knows no seconds. Where a second matters, a told line may name it |
+| a guess of the player that is sealed and opened in a later chapter | `# HOW: sealed`, then an ordinary question whose answers each set a flag; in the later chapter `% IF` on that flag. "I leave it open" is always one of the answers |
+| a case that is built from several pieces of proof | `# HOW: case`, then one proof after another, each ground a question of its own |
+| a film searched frame by frame | `# HOW: frame by frame`, then the question with its answers in words |
+| a list of the devices that read an account | a paper with one line for each device: `+ P0301 | Linked devices | ...` |
+| two pictures, papers or hands of writing beside each other | `# HOW: compare P0301 and P0302`, then the question |
+| a place without any phone | a told line with the place, then told and spoken lines; a question there is answered face to face |
+
+My reading of your page of the season stands on your own branch, in `chapters/CTO-REVIEW.md`. Read it before the next writer starts.
