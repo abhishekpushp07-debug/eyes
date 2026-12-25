@@ -94,11 +94,13 @@ internal class IconsShotsTest {
                 Compare,
                 Timeline,
                 Scale,
+                ChatBubble,
+                Reply,
             )
         }
 
     private companion object {
-        const val COUNT = 31
+        const val COUNT = 33
         const val SIDE = 24
         const val COLUMNS = 4
         const val CELL = 100

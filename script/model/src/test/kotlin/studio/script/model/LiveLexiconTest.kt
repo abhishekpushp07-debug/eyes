@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
-private const val LIVE_KEYS = 26
+private const val LIVE_KEYS = 28
 
 internal class LiveLexiconTest {
     @Test
@@ -25,6 +25,9 @@ internal class LiveLexiconTest {
         assertTrue(Lexicons.layered(keys.associateWith { "Translation" }).warnings.isEmpty())
         val deleted = Lexicons.defaults.text(LexKeys.LIVE_DRAFT_DELETED, "body" to "Draft")
         assertEquals("Typed, then deleted, Draft", deleted)
+        assertEquals("Dismiss quote", Lexicons.defaults.text(LexKeys.LIVE_QUOTE_DISMISS))
+        val timed = Lexicons.defaults.text(LexKeys.LIVE_DRAFT_DELETED_AT, "draft" to deleted, "time" to "01:12")
+        assertEquals("Typed, then deleted, Draft · 01:12", timed)
         val pair = Lexicons.defaults.text(LexKeys.LIVE_TYPING_PAIR, "first" to "A", "second" to "B")
         assertEquals("A and B are typing…", pair)
     }

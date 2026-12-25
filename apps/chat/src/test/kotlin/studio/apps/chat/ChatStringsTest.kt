@@ -23,9 +23,10 @@ class ChatStringsTest {
             LexKeys::class.java.fields
                 .filter { it.name.startsWith("CHAT_") }
                 .map { it.get(null) as String }
-        assertEquals(56, keys.size)
+        assertEquals(57, keys.size)
         assertEquals(keys.size, keys.toSet().size, "Chat keys must be unique")
         assertEquals("Latest messages", ChatStrings(Lexicons.defaults).latest)
+        assertEquals("Removed", Lexicons.defaults.text(LexKeys.CHAT_REMOVED))
         assertEquals("Link, not available", Lexicons.defaults.text(LexKeys.CHAT_LINK_DISABLED))
         assertEquals("Conversation options", Lexicons.defaults.text(LexKeys.CHAT_MORE))
         assertEquals("Earlier message", Lexicons.defaults.text(LexKeys.CHAT_EARLIER_MESSAGE))
