@@ -19,7 +19,7 @@ Smallest repair: the quote goes when the player's own line goes out (`LaunchedEf
 
 ## P18.05 [S], P16.02 [U] · apps/chat/src/main/kotlin/studio/apps/chat/timeline/EventRow.kt:135
 What is wrong: the deleted draft is performed well, but what stays of it is wrong. In the chat stands a grey pill with the bare sentence, without a word that it was typed and deleted, and without the time. Who scrolls back reads a sentence that nobody said. In the list of chats the same sentence stands under the name of the other person, as if she had written it. The minute of this draft matters: a message at the end of the episode names it (`e1.txt:355`), and nowhere on the phone can the player look it up. While the text disappears no key is pressed: the keyboard has no key for deleting.
-Seen by: again: `at tareekh 1 31+`, follow the notices to the chat of `e1.txt:276` (about a minute), `film k 36 250`, then `see`, `back`, `see`. The words exist (`chat.draft.deleted`) and are used for the screen reader only. `repair/c` gives words to other events, not to this one.
+Seen by: again: `at tareekh 1 31+`, follow the notices to the chat of `e1.txt:274` (about a minute), `film k 36 250`, then `see`, `back`, `see`. The words exist (`chat.draft.deleted`) and are used for the screen reader only. `repair/c` gives words to other events, not to this one.
 Smallest repair: the pill says it with these words and the time of the script (`e1.txt:278`). Tried without the time: right on the phone, chat tests green. The list never takes a line from this event; a delete key that lights up.
 
 ## P18.07, P18.11 [S] · apps/chat/src/main/kotlin/studio/apps/chat/live/Receipts.kt:127
