@@ -45,6 +45,7 @@ internal class Playback(
     val holds = Holds(pacing)
     var fixed = false
     var readingScene = false
+    var unreadMs = ZERO_MS
     var skipping = false
     var paused: Interruption? = null
     var waitingForRecap = false
@@ -74,6 +75,7 @@ internal class Playback(
         interrupt()
         resetComposer()
         holds.reset()
+        unreadMs = ZERO_MS
         scheduleEmits(step)
         enqueueInput(step)
         queue.add { current = current.copy(mode = DirectorMode.IDLE) }
@@ -141,6 +143,7 @@ internal class Playback(
             val ordinary = pacing.gapBefore(item, previous, current.pace)
             waitMs = reply?.delay(ordinary, current.pace, pacing) ?: ordinary
             val timed = item.storyTime != null && ctx !in archives
+            waitMs = waitMs.coerceAtLeast(pacing.scale(unreadMs, current.pace))
             current =
                 current.copy(
                     mode = DirectorMode.REVEALING,
@@ -174,6 +177,7 @@ internal class Playback(
                 threadBeats = null,
             )
         previous = item
+        if (ctx == OpContext.InScene) unreadMs = readingAfter(item)
         watching = null
         target = null
         publishItem(event, reply)

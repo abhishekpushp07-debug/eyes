@@ -28,6 +28,10 @@ internal fun Playback.rehydrate(world: World) {
         previous = item
         lastContext = context
     }
+    current.scene?.let { scene ->
+        val beat = scene.partialBeats.lastOrNull()
+        unreadMs = if (beat != null) pacing.readingFor(beat) else previous?.let(::readingAfter) ?: ZERO_MS
+    }
     midLock = current.locked && current.lockText != null && current.ending == null
     current = current.copy(typing = dots.active, presence = presence.states)
 }

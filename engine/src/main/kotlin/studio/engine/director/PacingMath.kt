@@ -42,6 +42,9 @@ internal class PacingMath(
         return scale(gap, pace)
     }
 
+    /** The title's quickest typist writes about as fast as people read. */
+    fun readingFor(text: String): Long = (Graphemes.count(text) * SECOND_MS / profile.maxCps).roundToLong()
+
     fun typingFor(
         bubble: Item.Bubble,
         pace: Pace = Pace.NORMAL,

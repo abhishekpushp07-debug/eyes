@@ -15,12 +15,25 @@ internal fun Playback.enqueueSceneBeats(
         queue.add {
             val scene = current.scene
             if (scene != null && scene.partialBeats.size == index) {
-                current = current.copy(scene = scene.copy(partialBeats = scene.partialBeats.adding(item.beats[index])))
+                val beat = item.beats[index]
+                current = current.copy(scene = scene.copy(partialBeats = scene.partialBeats.adding(beat)))
                 skipping = false
-                waitMs = pacing.scale(profile.bubbleGapMs, current.pace)
+                waitMs = pacing.scale(pacing.readingFor(beat).coerceAtLeast(profile.bubbleGapMs), current.pace)
             }
         }
     }
+}
+
+/** What the reader needs for this row before the next one may join it in the scene. */
+internal fun Playback.readingAfter(item: Item): Long {
+    val words =
+        when (item) {
+            is Item.SceneHeader -> title.places[item.place.value]
+            is Item.Narration -> item.beats.lastOrNull()
+            is Item.Pill -> WORDS.firstNotNullOfOrNull { item.event.fields[it]?.ifBlank { null } }
+            else -> null
+        }
+    return words?.let(pacing::readingFor) ?: ZERO_MS
 }
 
 /** Background delivery, history and instant replay always publish the original whole row. */
@@ -49,6 +62,7 @@ internal fun SceneStarts.completeBeats(): SceneStarts =
     if (partialBeats.isEmpty()) this else copy(partialBeats = persistentListOf())
 
 private const val FIRST_BEAT = 0
+private val WORDS = listOf("label", "text", "body", "desc")
 
 private const val MIN_SCENE_MS = 2_500L
 
@@ -62,6 +76,7 @@ internal fun Playback.sceneExitMs(pace: Pace): Long {
 
 /** Give the last row its own reading time, even when the place or a pin is all there is. */
 internal fun Playback.readScene() {
+    unreadMs = ZERO_MS
     if (current.scene == null) return
     current = current.copy(mode = DirectorMode.REVEALING)
     fixed = false
