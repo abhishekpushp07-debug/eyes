@@ -2,9 +2,11 @@ package studio.apps.files
 
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
+import studio.engine.search.FileSearch
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import studio.script.model.pack.PackCodec
@@ -38,10 +40,40 @@ internal class E1ToolsBindingTest {
     }
 
     @Test
+    fun theTwoNamesInTheFilesQuestionHaveNoFileButRemainInTheExistingPage() {
+        val app = title.manifest.apps.single { it.kind == "files" }
+        val start = pack.ops.indexOfFirst { it is Op.Enter && it.context == OpContext.InApp(app.id) }
+        check(start >= ZERO)
+        val ask =
+            pack.ops
+                .drop(start.inc())
+                .takeWhile { it !is Op.Enter }
+                .filterIsInstance<Op.Ask>()
+                .single()
+        val prompt = pack.interactions[ask.interaction].prompt
+        val (first, second) = checkNotNull(MISSING.find(prompt)).destructured
+        check(first != second)
+        val directory = checkNotNull(title.files)
+        val names = FileSearch(directory) { emptyList() }
+        val contents =
+            FileSearch(directory) { file ->
+                pack.documentPages(file.source as FileContent.Document).flatMap { it.lines.map { row -> row.text } }
+            }
+        for (file in directory.files) check(names.find(file.details.name) == listOf(file.id))
+        for (name in listOf(first, second)) {
+            check(names.find(name).isEmpty())
+            val match = contents.firstLines(name).entries.single()
+            check(match.key == directory.files.last().id && match.value > ZERO)
+        }
+    }
+
+    @Test
     fun eachToolHasAnExplicitPresentationAndSearchUsesThreeDifferentMessages() {
         val tools = pack.interactions.filter { it.present == Presentation.TOOL }
         check(tools.map { it.tool }.toSet() == setOf("clock", "compare", "search"))
         check(tools.size == THREE)
+        val bound = tools.count { tool -> tool.options.isNotEmpty() && tool.options.all { it.targets.isNotEmpty() } }
+        check(bound == THREE)
         val search = tools.single { it.tool == "search" }
         val messages = search.options.map { it.targets.single() as Target.Message }
         check(messages.distinct().size == THREE && messages.all { it.fragment.isNotBlank() })
@@ -58,6 +90,7 @@ internal class E1ToolsBindingTest {
     private companion object {
         const val THREE = 3
         const val ZERO = 0
+        val MISSING = Regex("""^(\S+) and (\S+) .+ no file\b""")
         val CASE = Regex("""\b[A-Z][a-z]+ [a-z]\. [A-Z]\. [^,:]+, \d{4}(?=[:.])""")
     }
 }
