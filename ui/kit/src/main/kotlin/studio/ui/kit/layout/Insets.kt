@@ -28,6 +28,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.offset
 
 private const val NONE = 0
+private const val OUT = 1
+private const val BACK = -1
 
 /** Include the side edges for corner cutouts and landscape navigation. Nested padding consumes overlaps. */
 private fun Modifier.safeEdge(edge: WindowInsetsSides): Modifier =
@@ -43,15 +45,23 @@ public fun Modifier.safeBottom(): Modifier = safeEdge(WindowInsetsSides.Bottom)
 /** Extend the background through the insets consumed by the page. Controls keep their original bounds. */
 public fun Modifier.toEdges(
     sides: WindowInsetsSides = WindowInsetsSides.Horizontal + WindowInsetsSides.Vertical,
+): Modifier = keptClear(sides, OUT)
+
+/** What stands on a background that was extended [toEdges] comes back to the bounds of the page. */
+public fun Modifier.fromEdges(): Modifier = keptClear(WindowInsetsSides.Horizontal + WindowInsetsSides.Vertical, BACK)
+
+private fun Modifier.keptClear(
+    sides: WindowInsetsSides,
+    way: Int,
 ): Modifier =
     composed {
         val direction = LocalLayoutDirection.current
         var clear by remember { mutableStateOf(WindowInsets(NONE, NONE, NONE, NONE)) }
         onConsumedWindowInsetsChanged { clear = it.only(sides) }.layout { ground, page ->
-            val left = clear.getLeft(this, direction)
-            val top = clear.getTop(this)
-            val across = left + clear.getRight(this, direction)
-            val down = top + clear.getBottom(this)
+            val left = way * clear.getLeft(this, direction)
+            val top = way * clear.getTop(this)
+            val across = left + way * clear.getRight(this, direction)
+            val down = top + way * clear.getBottom(this)
             val glass = ground.measure(page.offset(across, down))
             layout(glass.width - across, glass.height - down) { glass.place(-left, -top) }
         }
