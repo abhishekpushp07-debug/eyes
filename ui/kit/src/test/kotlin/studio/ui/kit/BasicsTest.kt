@@ -2,11 +2,10 @@ package studio.ui.kit
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.os.Looper
 import android.os.SystemClock
+import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View.MeasureSpec
-import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -19,7 +18,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onPlaced
@@ -30,9 +28,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import studio.ui.kit.components.Icon
 import studio.ui.kit.components.LocalHapticPlayer
@@ -41,7 +37,7 @@ import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
 import studio.ui.kit.tokens.HapticSpec
 import studio.ui.kit.tokens.Haptics
-import java.time.Duration
+import studio.ui.testkit.ViewFrames
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
@@ -49,6 +45,8 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class BasicsTest {
+    private val frames = ViewFrames()
+
     @Test
     fun backIconKeepsItsIntrinsicSizeInsideTheMinimumTouchTarget() {
         var icon = IntSize.Zero
@@ -70,9 +68,7 @@ internal class BasicsTest {
 
     @Test
     fun gridPressDrawsOnTheFirstFrameAndYieldsToScrolling() {
-        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
-            val view = ComposeView(owner.get())
-            owner.get().setContentView(view)
+        frames.mount { view ->
             val grid = LazyGridState()
             var activations = ZERO
             var compositions = ZERO
@@ -144,9 +140,7 @@ internal class BasicsTest {
     ) {
         val feedback = mutableListOf<HapticSpec>()
         var clicks = ZERO
-        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
-            val view = ComposeView(owner.get())
-            owner.get().setContentView(view)
+        frames.mount { view ->
             view.setContent {
                 StudioTheme {
                     CompositionLocalProvider(LocalHapticPlayer provides { feedback.add(it) }) {
@@ -165,10 +159,9 @@ internal class BasicsTest {
             frame()
             if (enabled) assertNotEquals(rest, view.centerPixel()) else assertEquals(rest, view.centerPixel())
             assertTrue(feedback.isEmpty())
-            val main = shadowOf(Looper.getMainLooper())
-            if (hold) main.idleFor(Duration.ofMillis(LONG_PRESS))
+            if (hold) frames.advance(LONG_PRESS)
             view.touch(start, MotionEvent.ACTION_UP)
-            main.idleFor(Duration.ofMillis(HOLD))
+            frames.advance(HOLD)
             val tapped = enabled && !hold
             assertEquals(if (tapped) ONE else ZERO, clicks)
             assertEquals(if (tapped) listOf(Haptics.tick) else emptyList(), feedback)
@@ -180,9 +173,7 @@ internal class BasicsTest {
         val feedback = mutableListOf<HapticSpec>()
         var compositions = ZERO
         var clicks = ZERO
-        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
-            val view = ComposeView(owner.get())
-            owner.get().setContentView(view)
+        frames.mount { view ->
             view.setContent {
                 StudioTheme {
                     CompositionLocalProvider(LocalHapticPlayer provides { feedback.add(it) }) {
@@ -193,16 +184,15 @@ internal class BasicsTest {
                     }
                 }
             }
-            val main = shadowOf(Looper.getMainLooper())
             view.layoutSquare()
             val start = SystemClock.uptimeMillis()
             view.touch(start, MotionEvent.ACTION_DOWN)
-            main.idleFor(Duration.ofMillis(HOLD))
+            frames.advance(HOLD)
             assertEquals(ONE, compositions)
             assertEquals(ZERO, clicks)
             assertTrue(feedback.isEmpty())
             view.touch(start, MotionEvent.ACTION_UP)
-            main.idleFor(Duration.ofMillis(HOLD))
+            frames.advance(HOLD)
             assertEquals(ONE, compositions)
             assertEquals(if (enabled) ONE else ZERO, clicks)
             assertEquals(if (enabled) listOf(Haptics.tick) else emptyList(), feedback)
@@ -210,16 +200,18 @@ internal class BasicsTest {
     }
 
     private fun ComposeView.layoutSquare() {
-        shadowOf(Looper.getMainLooper()).idle()
+        layoutParams =
+            layoutParams.apply {
+                width = SIDE
+                height = SIDE
+            }
         val bound = MeasureSpec.makeMeasureSpec(SIDE, MeasureSpec.EXACTLY)
         measure(bound, bound)
         layout(ZERO, ZERO, SIDE, SIDE)
+        frames.advance(FRAME_MS)
     }
 
-    private fun frame() {
-        Snapshot.sendApplyNotifications()
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FRAME_MS))
-    }
+    private fun frame() = frames.advance(FRAME_MS)
 
     private fun ComposeView.centerPixel(): Int {
         val image = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
@@ -233,8 +225,9 @@ internal class BasicsTest {
         y: Float = CENTER,
     ) {
         val event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, CENTER, y, ZERO)
+        event.source = InputDevice.SOURCE_TOUCHSCREEN
         try {
-            dispatchTouchEvent(event)
+            assertTrue(dispatchTouchEvent(event))
         } finally {
             event.recycle()
         }
