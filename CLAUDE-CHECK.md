@@ -99,9 +99,9 @@ Since 25 December, 19:50 (India). **This part holds from the moment the owner ha
 
 | Machine | Points |
 |---|---|
-| 1, the phone around the chats | What C left open of part 4: 108, 111, 112, 114, 115, 117 (`orders/archive/C-edition-8.md`; C's last words on each in `docs/hand/C.md` on `repair/c`), with 98 for 112 (`orders/archive/B-edition-11.md`) |
+| 1, the phone around the chats | What C left open of part 4: 112 and 117 (`orders/archive/C-edition-8.md`; C's last words on both in `docs/hand/C.md` on `repair/c`, "Edition 16"), with 98 for 112 (`orders/archive/B-edition-11.md`). 108, 111, 114 and 115 were done at 19:43 |
 | 2, the conversation | 137 to 140 and 142 |
-| 3, tests with a finger | 116, 141; then 97, last of all |
+| 3, tests with a finger | 116 (C's draft `EpisodeOneTouchTest.kt` did not compile yet), 141; then 97, last of all |
 
 137. **P18.07, P18.11** (`phase-18`, 5). Decision: "Read" and "Delivered" stand on the page of an own message; a time only where the script gives one. Never an invented minute: in this game minutes are the proof. The functions that only tests call go, with their tests.
 138. **P18.24** (7). One line "Hints" in the settings.
