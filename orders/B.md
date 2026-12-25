@@ -4,6 +4,8 @@ Edition 11, 25 December 2026, 17:50 (India). What holds for everybody is in `ORD
 
 All of 50 to 74 is in, each with a break that a test noticed. Thank you. **Parts 1 and 2 count as ready:** you need no gate of your own for them any more. E joins your head `9eed5b8d` now, and the whole gate runs once, on the joined head (`ORDERS.md`, point 4). Your new chapter checker (`df31aace`): the planner reads it and moves the pin.
 
+**First, one worker, now (18:15): five small red steps on `9eed5b8d`.** Claude's computer has run the whole gate on it, 2,464 tests, everything else green. The first section of `git show origin/check/gate:docs/checks/gate.md` names each one with its smallest cure: four names for `app/src/test` in `CheckPurityTask`; the pictures that four tests of `surfaces` and `apps/chat` write, which are older than repair 55; the word `module` of P13.12 in `docs/book1/pockets.json`, because the test has moved; three points of detekt. Then the line `FOR JOINED 1 <commit>` into your hand note: E takes that commit.
+
 **Part 3, before the owner holds his first app.** Claude's check has played Phases 14 to 17: 44 points, most of them things a player meets in his first hour. Some are given to the session that is free, not to the one that built the phase. The evidence, with how to see each one again and which cure was already tried: `git show origin/check/phase-14:docs/checks/phase-14.md`, the same for 15, 16 and 17, and nothing else there. "(16, 3)" means the third entry of the report on Phase 16. The letter in brackets is the one that counts for the model.
 
 | Worker | Part 3 | Then, part 4 |
