@@ -135,3 +135,8 @@ The table groups the changes by pocket. Chat source names are relative to `studi
 | P16.20 | `ChatListFlowTest.kt`, `ListShadeWalk.kt`, `ExchangeSlot.kt`, `ui/phone/src/main/kotlin/studio/ui/phone/shell/SessionNavigation.kt` |
 | P16.23 | `ChatStrings.kt`, `script/model/src/main/kotlin/studio/script/model/Lexicons.kt`, `ChatStringsTest.kt` |
 | P16.25 | `apps/chat/build.gradle.kts`, `EpisodeListSession.kt`, `E1ListCheckpointsTest.kt`, `apps/chat/src/test/resources/list-checkpoints.tsv`, `docs/book1/phase-16-report.md` |
+
+## Source integration inventory
+
+On `3b4a229b`, 0 of 762 production files were unreferenced by other production files. None belonged to Phase 16.
+The compiler counted total, skippable and unstable composables in that order. The results were app 23/23/0, chat 173/133/0, files 2/2/0, phone 65/56/0.
