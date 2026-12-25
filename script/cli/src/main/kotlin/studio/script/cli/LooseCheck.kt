@@ -3,13 +3,16 @@ package studio.script.cli
 import studio.kernel.ContactId
 import studio.kernel.EpisodeId
 import studio.kernel.Fold
+import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.TitleId
 import studio.script.compiler.ast.AstBuilder
 import studio.script.compiler.ast.Item
 import studio.script.compiler.checkDraft
+import studio.script.compiler.lex.Lexer
 import studio.script.compiler.lex.RawLine
 import studio.script.compiler.parse.EpisodeParser
+import studio.script.compiler.report.EmojiAudit
 import studio.script.compiler.resolve.SeasonEpisode
 import studio.script.compiler.sem.EventGrammar
 import studio.script.compiler.sem.EventKinds
@@ -51,6 +54,7 @@ internal data class LooseCounts(
 )
 
 private const val PREFIX = 1
+private const val ZERO = 0
 private val chapterName = Regex("e[0-9]{2}")
 private val boundary = Regex("""^(?:\d{1,2}:\d{2} · )?(?:(?:Scene|Page) · .+|.+ · your day page)$""")
 private val eventTime = Regex("""^\d{1,2}:\d{2} · """)
@@ -97,23 +101,50 @@ private fun readDrafts(folder: Path): List<LooseDraft> {
         Files.newDirectoryStream(folder).use { entries ->
             entries.filter { chapterName.matches(it.fileName.toString()) }.sorted()
         }
+    val sources =
+        paths.mapNotNull { path ->
+            require(Files.isDirectory(path, NOFOLLOW_LINKS))
+            val script = path.resolve("${path.fileName}.txt")
+            if (Files.notExists(script, NOFOLLOW_LINKS)) return@mapNotNull null
+            require(Files.isRegularFile(script, NOFOLLOW_LINKS))
+            val bytes = Files.newInputStream(script, NOFOLLOW_LINKS).use { it.readBytes() }
+            val number =
+                path.fileName
+                    .toString()
+                    .drop(PREFIX)
+                    .toInt()
+            DraftSource(number, bytes)
+        }
+    val chats =
+        sources
+            .asSequence()
+            .flatMap { it.lines }
+            .filterIsInstance<RawLine.Thread>()
+            .map { Fold.normalize(it.chatName()) }
+            .toSet()
     val marks = mutableMapOf<String, Pair<String, String>>()
-    return paths.mapNotNull { path ->
-        require(Files.isDirectory(path, NOFOLLOW_LINKS))
-        val script = path.resolve("${path.fileName}.txt")
-        if (Files.notExists(script, NOFOLLOW_LINKS)) return@mapNotNull null
-        require(Files.isRegularFile(script, NOFOLLOW_LINKS))
-        val bytes = Files.newInputStream(script, NOFOLLOW_LINKS).use { it.readBytes() }
-        LooseDraft(
-            path.fileName
-                .toString()
-                .drop(PREFIX)
-                .toInt(),
-            marks,
-            places,
-        ).apply { read(bytes) }
+    return sources.map { source ->
+        LooseDraft(source.number, marks, places, chats).apply {
+            read(source.lines, source.findings, source.lineCount)
+        }
     }
 }
+
+private class DraftSource(
+    val number: Int,
+    bytes: ByteArray,
+) {
+    val lines = mutableListOf<RawLine>()
+    var lineCount = ZERO
+        private set
+    val findings: List<Problem> =
+        EmojiAudit.inspectScript("chapter.txt", bytes) { ref, text ->
+            lineCount = ref.line
+            Lexer.lex(text, ref.line)?.let(lines::add)
+        }
+}
+
+internal fun RawLine.Thread.chatName(): String = text.removePrefix("CALL · ").trim()
 
 private fun declaredPlaces(rules: Path): Set<String> {
     if (Files.notExists(rules, NOFOLLOW_LINKS)) return emptySet()

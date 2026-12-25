@@ -5,12 +5,10 @@ import studio.kernel.Problem
 import studio.kernel.SourceRef
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
-import studio.script.compiler.lex.Lexer
 import studio.script.compiler.lex.RawLine
 import studio.script.compiler.parse.MessageParser
 import studio.script.compiler.parse.OptionParser
 import studio.script.compiler.parse.RawMessage
-import studio.script.compiler.report.EmojiAudit
 import studio.script.compiler.resolve.Media
 import studio.script.compiler.resolve.MediaTags
 import studio.script.model.Vocab
@@ -23,11 +21,11 @@ internal class LooseDraft(
     val number: Int,
     private val marks: MutableMap<String, Pair<String, String>>,
     private val places: Set<String>,
+    private val chats: Set<String>,
 ) {
     val pieces = mutableListOf(mutableListOf<RawLine>())
     private val problems = linkedSetOf<LooseProblem>()
     private val vocab = Vocab()
-    private val chats = mutableSetOf<String>()
     private var phone: String? = null
     private val history = mutableMapOf<String?, MutableList<String>>()
     private val searches = mutableListOf<LooseProblem>()
@@ -48,15 +46,12 @@ internal class LooseDraft(
     private var films = ZERO
     private var notes = ZERO
 
-    fun read(bytes: ByteArray) {
-        val rawLines = mutableListOf<RawLine>()
-        val findings =
-            EmojiAudit.inspectScript("chapter.txt", bytes) { ref, text ->
-                lines = ref.line
-                val line = Lexer.lex(text, ref.line) ?: return@inspectScript
-                if (line is RawLine.Thread) chats.add(Fold.normalize(line.chatName()))
-                rawLines.add(line)
-            }
+    fun read(
+        rawLines: List<RawLine>,
+        findings: List<Problem>,
+        lineCount: Int,
+    ) {
+        lines = lineCount
         val noteLines = mutableSetOf<Int>()
         var inChoice = false
         val pendingNotes = mutableListOf<RawLine.Note>()
@@ -295,5 +290,3 @@ internal class LooseDraft(
         const val FIRST = 1
     }
 }
-
-private fun RawLine.Thread.chatName(): String = text.removePrefix("CALL · ").trim()

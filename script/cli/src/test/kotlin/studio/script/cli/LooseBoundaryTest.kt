@@ -47,6 +47,29 @@ internal class LooseBoundaryTest {
     }
 
     @Test
+    fun aChatDeclaredInAnEarlierChapterStillCountsAsAChat() {
+        val folder = temporary.newFolder().toPath()
+        val first = Files.createDirectories(folder.resolve("e01"))
+        Files.writeString(
+            first.resolve("e01.txt"),
+            "= EP 1 | Demo | 1 Jan 2030 | Demo\n@ Earlier\n09:00 Earlier: Hello.\n! Done",
+        )
+        val second = Files.createDirectories(folder.resolve("e02"))
+        Files.writeString(
+            second.resolve("e02.txt"),
+            """
+            = EP 2 | Demo | 2 Jan 2030 | Demo
+            @ B
+            09:00 B: Hi.
+            * Earlier: "Come in."
+            09:01 ME: Good.
+            ! Done
+            """.trimIndent(),
+        )
+        for (chapter in checkLoose(folder)) assertTrue(chapter.problems.isEmpty())
+    }
+
+    @Test
     fun rulesNeverFollowSymbolicLinks() {
         val folder = temporary.newFolder().toPath()
         val outside = temporary.newFile().toPath()
