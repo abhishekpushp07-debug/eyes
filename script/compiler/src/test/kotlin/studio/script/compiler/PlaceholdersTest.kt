@@ -74,24 +74,35 @@ internal class PlaceholdersTest {
         val source = assertNotNull(ManifestReader.read(Fixtures.repoRoot().resolve("titles/tareekh")).getOrNull())
         val season = checkSeason(source, source.manifest.seasons.single())
         val packs = assertNotNull(Placeholders.resolve(source, season, AssetManifest.collect(source)).getOrNull())
-        val notes = season.tree.episodes.flatMap { episode -> episode.notes.art.map { it.text } }
+        val notes =
+            season.tree.episodes
+                .flatMap { it.notes.art }
+                .map { it.text }
         val cards = packs.flatMap { it.header.assetRefs }.mapNotNull { it.brief }
         assertTrue(notes.any(work::containsMatchIn) && cards.isNotEmpty())
         assertEquals(NONE, cards.count(work::containsMatchIn), "Cards with a note to the artist")
+        assertEquals(NONE, cards.count { it in notes }, "Copies of artist notes")
     }
 
     @Test
     fun onlyTheMatchingNeighboringCardSuppliesAnImageBrief() {
         val images = pairedImages()
         assertEquals(
-            listOf("First", "Has its own note", "Direct. A lamp!", null, "Names the adjacent picture", null, null),
+            listOf("First", "Has its own note", "Separate", null, "Names the adjacent picture", null, null),
             images.map { it.brief },
         )
         assertTrue(images.dropLast(ONE).all { it.placeholder })
         assertFalse(images.last().placeholder)
     }
 
-    private fun pairedImages(): List<AssetRef> {
+    @Test
+    fun aPrivateNoteWithoutWarningWordsCannotBecomeACaption() {
+        val images = pairedImages(PAIRING.replace("[photo] Separate", "[photo]"))
+        assertEquals("Photo · 09:02", images[DIRECT].brief)
+        assertTrue(images.none { it.brief?.contains("A lamp") == true })
+    }
+
+    private fun pairedImages(fixture: String = PAIRING): List<AssetRef> {
         val entry = EpisodeRef(EpisodeId("e1"), ONE, "fixture.story")
         val season = SeasonDef(SeasonId("s1"), "Fixture", listOf(entry))
         val manifest = TitleManifest(TitleId("fixture"), "Fixture", ONE, ONE, seasons = listOf(season))
@@ -99,7 +110,7 @@ internal class PlaceholdersTest {
         val thread = ThreadDef(ThreadId("practice"), "Practice", ThreadKind.CHAT, "Practice", manifest.apps.first().id)
         val cast = Cast(listOf(player), listOf(thread))
         val source = TitleSource(Path.of("fixture"), manifest, cast, emptyMap(), emptyList())
-        val ast = assertNotNull(AstFixture.parse(PAIRING).getOrNull())
+        val ast = assertNotNull(AstFixture.parse(fixture).getOrNull())
         val episodes = listOf(SeasonEpisode(entry, ast, emptyList()))
         val tree = SeasonAssembler.resolve(source, season, episodes, strict = false, pattern = null)
         val plain = tree.episodes.single()
@@ -118,7 +129,7 @@ internal class PlaceholdersTest {
         val items = assertNotNull(episode.ast).items
         val cards = items.filterIsInstance<Item.Pin>().associateBy { it.id }
         val direct = items.filterIsInstance<Item.Message>().single { it.time == "09:02" }
-        val art = ArtBrief("Direct. A lamp! Nobody in the game sees it. It burns.", items.last().ref, direct.ref)
+        val art = ArtBrief("Direct. A lamp! It burns.", items.last().ref, direct.ref)
         val wrong = pinSource(cards.getValue(PinId("P04")), """message(practice, 09:00, "[photo] First")""")
         val exact = pinSource(cards.getValue(PinId("P05")), """message(practice, 09:04, "[photo] Bound")""")
         val modeled = cards.getValue(PinId("P06"))
@@ -152,6 +163,7 @@ internal class PlaceholdersTest {
         const val NONE = 0
         const val ONE = 1
         const val IMAGES = 6
+        const val DIRECT = 2
         const val SIZE = 1L
         const val ZERO = 0.0
         const val UNIT = 1.0

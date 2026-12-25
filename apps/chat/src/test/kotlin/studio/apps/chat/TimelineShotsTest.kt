@@ -52,6 +52,22 @@ class TimelineShotsTest {
             .id
     private val stamp = StoryInstant(source.pack.header.date, StoryClock(MORNING))
     private val lines = listOf("Ready?", "Yes, in a moment.", "See you soon.", "Here.", "Thanks.")
+
+    // Keep the newest two arrivals below the fold while the menu holds the previous message.
+    // FollowLatestTest covers the complementary case of a short thread that still fits.
+    private val earlier =
+        listOf(
+            "I have the route for tomorrow. The usual entrance is closed for repairs.",
+            "There is a gate around the corner beside the cafe.",
+            "Turn left when you see the old clock and take the path past the bookshop.",
+            "I checked with the desk. They will hold our tickets until ten.",
+            "We can pick them up together. You only need to bring your pass.",
+            "If the first bus is full, take the train. The station is a short walk.",
+            "I am on my way now. Traffic is light on this side of town.",
+            "The market has opened early. There are people everywhere.",
+            "Found the new gate. Look for the blue sign over the stairs.",
+            "I am by the last window on the right, just inside the entrance.",
+        )
     private val words = ChatStrings(source.words)
     private val configs =
         listOf(
@@ -112,7 +128,7 @@ class TimelineShotsTest {
             }
 
             Scene.NEW_MESSAGES -> {
-                reveal(THREE)
+                reveal(earlier.size + THREE)
             }
 
             else -> {
@@ -180,12 +196,14 @@ class TimelineShotsTest {
 
     private fun ComposeView.showNew(visit: TimelinePassage) {
         selectMessage()
-        visit.reveal(lines.size)
+        visit.reveal(earlier.size + lines.size)
         settleChat(SETTLE)
         TimelineFinger(this, Offset(width / TWO.toFloat(), SCRIM_Y)).lift()
         settleChat(SETTLE)
         layoutChat()
-        assertTrue("↓ " + words.divider(TWO) in chatTexts())
+        val indicator = "↓ " + words.divider(TWO)
+        assertTrue(indicator in chatTexts())
+        assertTrue(timelineNode().boundsInRoot.bottom <= timelineText(indicator).boundsInRoot.top)
     }
 
     private fun Scene.hasReply() = this !in setOf(Scene.RUN, Scene.UNREAD, Scene.TYPING, Scene.NEW_MESSAGES)
@@ -194,6 +212,9 @@ class TimelineShotsTest {
         val ops =
             buildList {
                 add(Op.Enter(source.context))
+                if (scene == Scene.NEW_MESSAGES) {
+                    earlier.forEach { add(Op.Say(sender, Body.Text(it), stamp)) }
+                }
                 add(Op.Say(sender, Body.Text(lines.first()), stamp))
                 addMiddle(scene)
                 if (scene.hasReply()) {

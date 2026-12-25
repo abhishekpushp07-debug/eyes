@@ -12,6 +12,8 @@ import studio.script.compiler.bind.ArtBinding
 import studio.script.compiler.bind.InfoPages
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.read.TitleSource
+import studio.script.model.LexKeys
+import studio.script.model.Lexicons
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
@@ -130,7 +132,7 @@ private class MediaRefs(
         val aspect = aspect(ref, asset)
         val brief =
             if (!release && kind == "image" && asset == null) {
-                cardUnder(pc, ref)?.description ?: brief(ref)
+                cardUnder(pc, ref)?.description?.takeIf(String::isNotBlank) ?: publicLabel(pc, ref)
             } else {
                 null
             }
@@ -151,15 +153,24 @@ private class MediaRefs(
         )
     }
 
-    /** A note to the artist. From the first sentence about the work itself on, it can give a secret away. */
-    private fun brief(ref: SourceRef): String? =
-        episode.notes.art
-            .firstOrNull { it.target == ref }
-            ?.text
-            ?.split(SENTENCE)
-            ?.takeWhile { !ABOUT_THE_WORK.containsMatchIn(it) }
-            ?.joinToString(" ")
-            ?.ifBlank { null }
+    /** An artist note can request a placeholder, but its words never enter the player pack. */
+    private fun publicLabel(
+        pc: Int,
+        ref: SourceRef,
+    ): String? {
+        if (episode.notes.art.none { it.target == ref }) return null
+        val message = lowered.pack.ops[pc] as? Op.Say ?: return null
+        val media = message.body as? Body.Media ?: return null
+        if (media.caption.isNotBlank()) return media.caption
+        val key =
+            when (media.kind) {
+                "scan" -> LexKeys.MEDIA_SCAN
+                "screenshot" -> LexKeys.MEDIA_SCREENSHOT
+                else -> LexKeys.CHAT_PHOTO
+            }
+        val kind = Lexicons.defaults.text(key)
+        return message.at?.let { "$kind · ${it.clock.format()}" } ?: kind
+    }
 
     /** The card under a photo: the player reads its words anyway. A declared source takes precedence over proximity. */
     private fun cardUnder(
@@ -193,8 +204,6 @@ private class MediaRefs(
     private companion object {
         const val MIN_COUNT = 1
         const val MAX_COUNT = 1024
-        val SENTENCE = Regex("""(?<=[.!?])\s+""")
-        val ABOUT_THE_WORK = Regex("""\b(episodes?|chapters?|seasons?|game|player|script)\b""", RegexOption.IGNORE_CASE)
     }
 }
 

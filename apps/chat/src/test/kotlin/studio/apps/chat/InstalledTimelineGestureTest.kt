@@ -60,6 +60,40 @@ internal class InstalledTimelineGestureTest {
         }
     }
 
+    @Test
+    fun heldArrivalNeedsVisibleDwellBeforeItIsRead() {
+        fixture.playing(pack).use { time ->
+            val visit = TimelinePassage(fixture, time, pack)
+            visit.open()
+            visit.reveal(HISTORY)
+            visit.readThrough(visit.items.size)
+            val previous = visit.items.last().seq
+            val session = visit.session.state
+
+            visit.mount { view, _ ->
+                val list = view.timelineNode().boundsInRoot
+                val top = view.messageNode(LAST).boundsInRoot.top
+                val finger = TimelineFinger(view, Offset(list.right - EDGE, list.top + INSET))
+                visit.reveal(HISTORY.inc())
+                val incoming = visit.items.last().seq
+                // The display uses Android elapsed time. Drain the session writer without advancing the story.
+                view.settleChat(DWELL_FRAMES)
+                time.advance(NOW)
+                assertEquals(top, view.messageNode(LAST).boundsInRoot.top)
+                assertTrue("↓ " + words.divider(ONE) in view.chatTexts())
+                assertEquals(previous, session.value.readThrough[fixture.thread])
+
+                finger.lift()
+                view.settleChat(SETTLE)
+                assertEquals(BOTTOM, view.distance())
+                view.messageNode(ARRIVAL)
+                view.settleChat(DWELL_FRAMES)
+                time.advance(NOW)
+                assertEquals(incoming, session.value.readThrough[fixture.thread])
+            }
+        }
+    }
+
     private fun ComposeView.followArrival(visit: TimelinePassage) {
         val old = messageNode(LAST).boundsInRoot.top
         visit.reveal(HISTORY.inc())
@@ -205,6 +239,7 @@ internal class InstalledTimelineGestureTest {
         const val MORNING = 540
         const val TAIL = 7
         const val SETTLE = 32
+        const val DWELL_FRAMES = 24
         const val HOLD = 12
         const val FADE = 70
         const val MIN_STEPS = 3

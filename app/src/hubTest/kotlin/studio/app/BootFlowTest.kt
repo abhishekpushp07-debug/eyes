@@ -130,6 +130,10 @@ internal class BootFlowTest {
         Robolectric.buildActivity(StudioActivity::class.java).setup().use { owner ->
             val activity = owner.get()
             val session = open(activity)
+            awaitFrame {
+                session.state.value.director.notices
+                    .isNotEmpty()
+            }
             val notice =
                 session.state.value.director.notices
                     .single()

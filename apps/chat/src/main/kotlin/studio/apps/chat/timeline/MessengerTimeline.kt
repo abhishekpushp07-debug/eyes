@@ -43,6 +43,7 @@ import studio.ui.phone.plugin.evidenceSource
 import studio.ui.phone.shell.reportHistory
 
 private const val BOTTOM = 0
+private const val HISTORY_WEIGHT = 1f
 
 @Composable
 internal fun messengerTimeline(
@@ -102,6 +103,8 @@ private class Display(
     val quoted = SubmittedRows(host, graphics.cast.thread.id)
     val swap = visit.swap
     val divider = visit.divider
+    private val state = visit.state
+    private val unread = divider?.let { NewRows(it.first, it.count) }
     val thread = graphics.cast.thread
     val words = ChatStrings(host.lex)
     val events = PillRegistry.standard(host.lex)
@@ -117,7 +120,6 @@ private class Display(
         batch: ArrivalBatch,
         covered: Boolean,
     ) {
-        val state = visit.state
         val presence = swap?.presence ?: standaloneTyping(frame.typing)
         val dots = swap?.showsSlot ?: presence.preview.value
         val narrating = frame.releasing != null
@@ -128,28 +130,30 @@ private class Display(
             }
         visit.position(rows, selection.jump, Studio.reduceMotion)
         quoted.listen(rows, state, selection.jump)
-        val unread = visit.divider?.let { NewRows(it.first, it.count) }
         val follow = rememberFollowLatest(state, rows, graphics.cast.player, covered, unread)
         val clock by host.session.storyClock.collectAsStateWithLifecycle(initialValue = host.session.currentClock)
         val day = clock?.date
         Box(Modifier.fillMaxSize()) {
-            val watch = follow.watch()
-            val placement = if (visit.route.at == null) watch else with(selection.jump) { watch.listFade() }
-            timelineRows(rows, state, placement, follow.rowAlignment(covered)) { index ->
-                val item = rows[index]
-                if (item == null) {
-                    val prefix = frame.releasing
-                    observeTimelineRow(rows.key(index)) {
-                        if (prefix == null) typing(presence) else activeNarration(host, prefix)
+            Column(Modifier.fillMaxSize()) {
+                val watch = follow.watch()
+                val placement = if (visit.route.at == null) watch else with(selection.jump) { watch.listFade() }
+                timelineRows(rows, state, placement.weight(HISTORY_WEIGHT), follow.rowAlignment(covered)) { index ->
+                    val item = rows[index]
+                    if (item == null) {
+                        val prefix = frame.releasing
+                        observeTimelineRow(rows.key(index)) {
+                            if (prefix == null) typing(presence) else activeNarration(host, prefix)
+                        }
+                    } else {
+                        val model = messages.row(rows.size.dec() - index)
+                        val arrival = remember(visit, item.seq) { batch }
+                        val today = day.takeIf { model.date != null }
+                        row(model, rows.key(index), today, gestures, arrival)
                     }
-                } else {
-                    val model = messages.row(rows.size.dec() - index)
-                    val arrival = remember(visit, item.seq) { batch }
-                    val today = day.takeIf { model.date != null }
-                    row(model, rows.key(index), today, gestures, arrival)
                 }
+                if (follow.footer(covered)) follow.chip(words, Modifier.align(Alignment.CenterHorizontally))
             }
-            if (!covered) follow.chip(words, Modifier.align(Alignment.BottomCenter))
+            if (follow.overlay(covered)) follow.chip(words, Modifier.align(Alignment.BottomCenter))
             floatingDateChip(state, messages::dateFor, Modifier.align(Alignment.TopCenter), dates) {
                 Pill(words.dateLabel(it, day))
             }

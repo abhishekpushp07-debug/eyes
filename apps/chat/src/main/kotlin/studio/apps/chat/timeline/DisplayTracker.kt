@@ -1,6 +1,8 @@
 package studio.apps.chat.timeline
 
 import android.os.SystemClock
+import androidx.compose.foundation.lazy.LazyListItemInfo
+import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -25,6 +27,7 @@ import studio.ui.kit.Studio
 import studio.ui.phone.notify.trackReadExposure
 
 private const val ZERO = 0L
+private const val NO_PIXELS = 0
 
 /** Each visit captures its original unread boundary and commits only successfully displayed arrivals. */
 @Stable
@@ -100,8 +103,19 @@ private fun observeViewport(
             }
         }
     observeVisitViewport(viewport, ConversationFocus(thread, covered)) {
-        state.layoutInfo.visibleItemsInfo.mapNotNullTo(mutableSetOf()) { row ->
-            (row.key as? Long)?.takeIf { it > ZERO }
+        val layout = state.layoutInfo
+        layout.visibleItemsInfo.mapNotNullTo(mutableSetOf()) { row ->
+            (row.key as? Long)?.takeIf { it > ZERO && layout.exposes(row) }
         }
     }
+}
+
+// Ignore the sliver exposed when the previous bubble loses its trailing gap during a hold.
+// Require half a row, or half a viewport for messages taller than the screen.
+private fun LazyListLayoutInfo.exposes(row: LazyListItemInfo): Boolean {
+    val start = maxOf(row.offset, viewportStartOffset)
+    val end = minOf(row.offset + row.size, viewportEndOffset)
+    val readable = minOf(row.size, viewportEndOffset - viewportStartOffset)
+    val shown = end - start
+    return shown > NO_PIXELS && shown >= readable - shown
 }
