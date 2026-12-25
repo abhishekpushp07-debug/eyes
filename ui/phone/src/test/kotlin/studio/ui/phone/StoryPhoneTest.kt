@@ -58,11 +58,16 @@ internal class StoryPhoneTest {
         navigation: Int,
     ) {
         val incoming = Op.Say(sender, Body.Text("Incoming"), StoryInstant(MORNING))
-        val script = NoticeProgram(listOf(Op.Enter(chat), incoming, Op.Ask(QUESTION)), follow = false)
+        val script = NoticeProgram(listOf(Op.Enter(chat), incoming, Op.Ask(QUESTION)), follow = true)
         script.session(delayedQuestion(script.episode, chat.id)).use { time ->
             val owner = time.director
             time.advanceUntilIdle()
-            owner.intent(Intent.Unlock(owner.state.value.director.notices.single()))
+            owner.intent(
+                Intent.Unlock(
+                    owner.state.value.director.notices
+                        .single(),
+                ),
+            )
             time.advanceUntilIdle()
             val plugins = Plugins(listOf(Inbox), listOf(Fallback))
             val installed = PhoneInstallation(owner, script.title, plugins, time.clock) { Handle() }
@@ -88,9 +93,13 @@ internal class StoryPhoneTest {
     ) {
         val nodes = shellNodes()
         val clock =
-            nodes.single {
-                it.config.getOrNull(SemanticsProperties.Text)?.singleOrNull()?.text == "06:00"
-            }.boundsInRoot
+            nodes
+                .single {
+                    it.config
+                        .getOrNull(SemanticsProperties.Text)
+                        ?.singleOrNull()
+                        ?.text == "06:00"
+                }.boundsInRoot
         assertFalse(clock.isEmpty)
         assertTrue(clock.top >= if (camera) NOTCH else STATUS)
         if (camera) assertTrue(clock.left >= CUTOUT)

@@ -27,9 +27,6 @@ import studio.script.model.Lexicons
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
 import studio.ui.kit.icons.Icons
-import studio.ui.kit.layout.PhoneFrame
-import studio.ui.kit.layout.safeBottom
-import studio.ui.kit.layout.safeTop
 import studio.ui.phone.cards.LocalCardReveals
 import studio.ui.phone.cards.cardReveals
 import studio.ui.phone.lock.EndingPresentation
@@ -120,17 +117,6 @@ private fun installedFrame(
         LocalNoticeIcons provides (surfaces.mount.host.services as? ImageServices)?.images,
     ) {
         storyFrame(backdrop, content)
-    }
-}
-
-@Composable
-internal fun storyFrame(
-    backdrop: @Composable () -> Unit,
-    content: @Composable () -> Unit,
-) {
-    PhoneFrame(wallpaper = backdrop) {
-        // Keep the frame painted to the edge. All pages and their overlays share the same safe area.
-        Box(Modifier.fillMaxSize().safeTop().safeBottom()) { content() }
     }
 }
 
