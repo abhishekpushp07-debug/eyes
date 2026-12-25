@@ -242,10 +242,10 @@ internal class SessionPhotos(
         val asset = pages(target.thread, target.item).getOrNull(target.page) ?: return
         val size = slot.viewerSize(window, asset.displaySize()) ?: return
         key(this, run, id, target.page) {
-            if (asset.placeholder) {
-                artwork.resolve(target.thread, target.item, target.page)?.draw(modifier)
-            } else {
-                CompositionLocalProvider(LocalPhotoViewer provides true) {
+            CompositionLocalProvider(LocalPhotoViewer provides true) {
+                if (asset.placeholder) {
+                    artwork.resolve(target.thread, target.item, target.page)?.draw(modifier)
+                } else {
                     slot.Image(PhoneImage(asset), size, modifier, asset.picture?.alt)
                 }
             }

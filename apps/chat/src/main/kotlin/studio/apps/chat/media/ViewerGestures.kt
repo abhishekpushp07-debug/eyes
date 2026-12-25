@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import kotlin.math.abs
@@ -34,8 +35,7 @@ internal fun Modifier.photoGestures(
                 velocity.addPosition(change.uptimeMillis, change.position)
                 val pan = event.calculatePan()
                 delta += pan
-                val multiTouch = event.changes.size > ONE_FINGER
-                when (dragIntent(active, multiTouch, delta, viewConfiguration.touchSlop, state.geometry.scale)) {
+                when (event.dragIntent(active, delta, viewConfiguration.touchSlop, state.geometry.scale)) {
                     DragIntent.WAIT -> continue
                     DragIntent.PAGE -> break
                     DragIntent.TRANSFORM -> active = true
@@ -60,16 +60,21 @@ private fun ZoomState.release(
 
 private enum class DragIntent { WAIT, PAGE, TRANSFORM }
 
-private fun dragIntent(
+private fun PointerEvent.dragIntent(
     active: Boolean,
-    multiTouch: Boolean,
     delta: Offset,
     slop: Float,
     scale: Float,
 ): DragIntent =
     when {
-        active || multiTouch -> DragIntent.TRANSFORM
+        active || changes.size > ONE_FINGER -> DragIntent.TRANSFORM
+
+        // A scrolling child owns the drag it accepted before the image started moving.
+        changes.any { it.isConsumed } -> DragIntent.PAGE
+
         delta.getDistance() < slop -> DragIntent.WAIT
+
         scale == NORMAL && abs(delta.x) > abs(delta.y) -> DragIntent.PAGE
+
         else -> DragIntent.TRANSFORM
     }
