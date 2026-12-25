@@ -40,6 +40,7 @@ class DirectorReceiptsTest {
             assertEquals(Receipt.DELIVERED, receipts.status(1))
             assertEquals(Receipt.READ, receipts.status(2))
             assertNull(receipts.status(0))
+            assertEquals(Receipt.READ, receipts.status(-1))
             receipts.update(frame.copy(revealed = 3))
             assertNull(receipts.status(3))
             receipts.update(frame.copy(revealed = 1))

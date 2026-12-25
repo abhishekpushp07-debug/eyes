@@ -15,6 +15,7 @@ import studio.engine.director.DirectorState
 import studio.kernel.ThreadId
 import studio.engine.director.Receipt as SignalReceipt
 
+private const val HISTORY = 0L
 private const val FIRST_LIVE = 1L
 
 /** Keep the director's immutable map and reveal boundary, never the rest of the conversation. */
@@ -26,7 +27,9 @@ internal class DirectorReceipts(
 
     fun matches(state: DirectorState): Boolean = state.receipts === states && state.revealed.toLong() == through
 
+    /** Asked for own messages only. The old ones were read before the story began. */
     operator fun get(key: Long): Receipt? {
+        if (key < HISTORY) return Receipt.READ
         if (key !in FIRST_LIVE..through) return null
         return when (states[key.toInt()]) {
             SignalReceipt.SENT -> Receipt.SENT

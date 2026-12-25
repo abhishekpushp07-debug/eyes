@@ -117,7 +117,7 @@ internal class MessageGraphics(
         val skin = LocalChatSkin.current
         val outgoing = item.from == cast.player
         val liveOutgoing = outgoing && input.key > PLAIN
-        val ticks = receipts.takeIf { liveOutgoing && skin.ticks }
+        val ticks = receipts.takeIf { outgoing && input.key != PLAIN && skin.ticks }
         if (TimelineBuild.COUNTERS) observePreparation(input.key) { layouts.cached(input, ticks != null) != null }
         val ready = layouts.prepare(input, ticks != null)
         val ink = Studio.colors

@@ -50,15 +50,7 @@ private fun SessionState.conversations(incoming: IncomingIds): PersistentList<Co
 
 private fun SessionState.conversation(entry: ThreadRowData): ConversationRow {
     val items = view.items(OpContext.InThread(entry.id))
-    val sent =
-        if (director.receipts.isEmpty()) {
-            null
-        } else {
-            items.lastOrNull {
-                it is Item.Bubble &&
-                    it.from == view.raw.player
-            }
-        }
+    val sent = items.lastOrNull { it is Item.Bubble && it.from == view.raw.player }
     val activity = entry.activity
     val preview = activity.preview
     val row =
@@ -70,9 +62,12 @@ private fun SessionState.conversation(entry: ThreadRowData): ConversationRow {
             activity.unread,
             entry.at,
             activity.typing,
-            sent?.let { director.receipts[it.seq] },
+            // What stood on the phone before the story began was read long ago.
+            sent?.let { if (it.seq < FIRST_REVEAL) Receipt.READ else director.receipts[it.seq] },
         )
     val mine = preview?.fromPlayer == true
     val receipt = row.receipt.takeIf { mine }
     return ConversationRow(row, entry.avatar, activity.time, mine, receipt, preview?.sender, preview?.glyph)
 }
+
+private const val FIRST_REVEAL = 0
