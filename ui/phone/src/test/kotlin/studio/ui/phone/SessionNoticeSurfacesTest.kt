@@ -2,38 +2,27 @@ package studio.ui.phone
 
 import android.os.SystemClock
 import android.view.MotionEvent
-import androidx.compose.foundation.layout.Box
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.State
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import studio.engine.session.Intent
-import studio.engine.session.TitleSession
 import studio.engine.world.Ctx
 import studio.kernel.StoryInstant
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
 import studio.script.model.ir.SysEvent
-import studio.testkit.VirtualDirector
 import studio.ui.phone.NoticePlayback.Companion.chat
 import studio.ui.phone.NoticePlayback.Companion.group
 import studio.ui.phone.NoticePlayback.Companion.sender
-import studio.ui.phone.lock.LockStyle
-import studio.ui.phone.notify.BannerMotion
-import studio.ui.phone.notify.NoticeStyle
 import studio.ui.phone.notify.NoticeTarget
-import studio.ui.phone.notify.SessionNotices
-import studio.ui.phone.notify.sessionAlerts
-import studio.ui.phone.notify.sessionLock
-import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -41,7 +30,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-// Fixed synthetic story times, pause lengths and pointer coordinates exercise a 412 x 915 dp phone.
 @Suppress("MagicNumber")
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], qualifiers = "w412dp-h915dp-mdpi")
@@ -54,44 +42,6 @@ internal class SessionNoticeSurfacesTest {
             Op.Say(sender, Body.Text("Second"), StoryInstant(361L)),
         )
 
-    private class Phone(
-        script: List<Op>,
-    ) : AutoCloseable {
-        private val program = NoticeProgram(script, follow = true)
-        val time =
-            VirtualDirector(
-                { scope, clock ->
-                    val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                    TitleSession(scope, program.title, program.episode, clock, dispatcher = dispatcher)
-                },
-                { it.state },
-            )
-        val session = time.director
-        val notices = SessionNotices(session, program.title, time.clock, time.scope)
-        val routes = mutableListOf<Ctx?>()
-        var draws = 0
-        val gap = with(program.title.manifest.pacing) { bubbleGapMs + minTypingMs }
-        private val sample = lockStyle(false)
-        private val card = NoticeStyle<NoticeTarget>(sample.card.palette, {}, { it.preview })
-        private val style = LockStyle(card, sample.heading, sample.insertionMs, sample.wallpaper)
-
-        private fun open(context: Ctx) {
-            routes.add(context)
-            session.intent(Intent.Focus(context))
-        }
-
-        @Composable
-        fun content(minute: State<StoryInstant?>? = null) {
-            SideEffect { draws++ }
-            Box {
-                sessionAlerts(notices, card, BannerMotion(0, true), "New", ::open)
-                notices.sessionLock(style, "Earlier", ::open, minute) { routes.add(null) }
-            }
-        }
-
-        override fun close() = time.close()
-    }
-
     private fun ComposeView.tapNotice(label: String) {
         val row = shellNodes().single { it.noticeDescription()?.contains(label) == true }
         assertTrue(row.config[SemanticsActions.OnClick].action?.invoke() == true)
@@ -101,7 +51,7 @@ internal class SessionNoticeSurfacesTest {
     fun tappingTheBurstOverAnOpenConversationDismissesItInPlace() {
         val batch = SysEvent("banners", mapOf("list" to "\"Desk: Notice\""))
         val script = ops.take(2) + Op.Sys(batch)
-        Phone(script).use { phone ->
+        NoticePhone(script).use { phone ->
             phone.time.advance(phone.gap)
             withShell({ phone.content() }) { view ->
                 view.tapNotice("First")
@@ -128,7 +78,7 @@ internal class SessionNoticeSurfacesTest {
 
     @Test
     fun theOpeningAndThePersistentPillRouteOnlyOnceWithoutRedrawingTheirHost() =
-        Phone(ops).use { phone ->
+        NoticePhone(ops).use { phone ->
             withShell({ phone.content() }) { view ->
                 val draws = phone.draws
                 phone.time.advance(phone.gap - 1L)
@@ -155,7 +105,7 @@ internal class SessionNoticeSurfacesTest {
 
     @Test
     fun sevenHoursAwayMountsARecapAndTheOutstandingRowResumesThePriorContext() =
-        Phone(ops + ops).use { phone ->
+        NoticePhone(ops + ops).use { phone ->
             phone.time.advance(phone.gap)
             phone.notices.tap(phone.notices.state.value.playback, NoticeTarget.Open(chat)) {}
             phone.time.advanceUntilIdle()
@@ -185,7 +135,7 @@ internal class SessionNoticeSurfacesTest {
 
     @Test
     fun swipingTheBannerLeavesTheThreadWaitingAndDoesNotClearItsShadeRow() =
-        Phone(ops).use { phone ->
+        NoticePhone(ops).use { phone ->
             phone.time.advance(phone.gap)
             phone.notices.tap(phone.notices.state.value.playback, NoticeTarget.Open(chat)) {}
             val end = phone.time.nowMs + 10_000L
@@ -207,7 +157,7 @@ internal class SessionNoticeSurfacesTest {
 
     @Test
     fun anOpeningWithoutAnyTimeShowsItsDayAndAnUnlockButtonButNoInventedClock() =
-        Phone(listOf(Op.Enter(chat), Op.Say(sender, Body.Text("First")))).use { phone ->
+        NoticePhone(listOf(Op.Enter(chat), Op.Say(sender, Body.Text("First")))).use { phone ->
             phone.time.advance(phone.gap - 1L)
             val screen = assertNotNull(phone.notices.state.value.opening).screen
             assertNull(screen.clock)
@@ -225,18 +175,44 @@ internal class SessionNoticeSurfacesTest {
         }
 
     @Test
-    fun anOpeningWithAQuestionShowsTheFirstWrittenTimeBeforeAnyLineHasOne() =
-        Phone(listOf(Op.Enter(chat), Op.Ask(0), Op.Say(sender, Body.Text("First"), StoryInstant(694L)))).use { phone ->
+    fun anOpeningWithAQuestionShowsTheFirstWrittenTimeBeforeAnyLineHasOne() {
+        val written = StoryInstant(694L)
+        val script = listOf(Op.Enter(chat), Op.Ask(0), Op.Say(sender, Body.Text("First"), written))
+        NoticePhone(script).use { phone ->
             phone.time.advanceUntilIdle()
             assertNull(phone.session.state.value.view.nextTimed)
             val screen = assertNotNull(phone.notices.state.value.opening).screen
             assertEquals("11:34", screen.clock)
-            assertEquals(StoryInstant(694L).date.format(), screen.date)
+            assertEquals(written.date.format(), screen.date)
+        }
+    }
+
+    @Test
+    fun aBannerWaitsForAScreenReaderUntilItIsDismissed() =
+        NoticePhone(ops).use { phone ->
+            val app = RuntimeEnvironment.getApplication()
+            val manager = checkNotNull(app.getSystemService(AccessibilityManager::class.java))
+            shadowOf(manager).setTouchExplorationEnabled(true)
+            phone.time.advance(phone.gap)
+            phone.notices.tap(phone.notices.state.value.playback, NoticeTarget.Open(chat)) {}
+            val end = phone.time.nowMs + 10_000L
+            while (phone.notices.state.value.center.banner == null && phone.time.nowMs < end) phone.time.advance(10L)
+            withShell({ phone.content() }) { view ->
+                phone.time.advance(0L)
+                view.settleShell()
+                phone.time.advance(30_000L)
+                view.settleShell()
+                assertNotNull(phone.notices.state.value.center.banner)
+                val close = view.shellNodes().firstNotNullOf { it.config.getOrNull(SemanticsActions.Dismiss)?.action }
+                assertTrue(close())
+                phone.time.advance(0L)
+                assertNull(phone.notices.state.value.center.banner)
+            }
         }
 
     @Test
     fun theMountedLockUsesTheSharedPhoneMinute() =
-        Phone(ops).use { phone ->
+        NoticePhone(ops).use { phone ->
             val before = StoryInstant(1_439L)
             val minute = mutableStateOf<StoryInstant?>(before)
             withShell({ phone.content(minute) }) { view ->
@@ -254,7 +230,7 @@ internal class SessionNoticeSurfacesTest {
 
     @Test
     fun aSwipeOnTheEmptyLockUnlocksToHomeAndDoesNotFocusAnyThread() =
-        Phone(ops).use { phone ->
+        NoticePhone(ops).use { phone ->
             phone.time.advance(phone.gap)
             withShell({ phone.content() }) { view ->
                 view.swipe(208f, 460f, 0f, -48f)

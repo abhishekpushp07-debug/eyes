@@ -28,6 +28,7 @@ import studio.script.model.LexKeys
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import studio.surfaces.anonymousThreads
+import studio.surfaces.results
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.SurfaceHost
@@ -193,7 +194,7 @@ private fun SearchMemory.searchPanel(
             index::countBetween,
             { time = it },
             { words.text(if (it == Handle.START) LexKeys.SEARCH_FROM else LexKeys.SEARCH_TO) },
-            { words.text(LexKeys.SEARCH_COUNT, "count" to it.toString()) },
+            words::results,
         )
     panel(page, actions, controls, window, misses > FIRST)
 }

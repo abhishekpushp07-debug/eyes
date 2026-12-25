@@ -16,6 +16,8 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.dismiss
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 
@@ -58,10 +60,17 @@ internal fun <C : Any> bannerOverlay(
 @Composable
 private fun dismissGesture(
     seq: Long,
-    dismiss: () -> Unit,
+    close: () -> Unit,
 ): Modifier {
-    val latest by rememberUpdatedState(dismiss)
-    return Modifier.pointerInput(seq) {
+    val latest by rememberUpdatedState(close)
+    val spoken =
+        Modifier.semantics {
+            dismiss {
+                latest()
+                true
+            }
+        }
+    return spoken.pointerInput(seq) {
         val threshold = DISMISS_DP.dp.toPx()
         var travel = Offset.Zero
         detectDragGestures(

@@ -29,6 +29,7 @@ import studio.ui.phone.NoticePlayback.Companion.sender
 import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
+import studio.ui.phone.plugin.LocalReadingPage
 import studio.ui.phone.plugin.PlaybackServices
 import studio.ui.phone.plugin.Plugins
 import studio.ui.phone.plugin.SurfaceHost
@@ -37,6 +38,7 @@ import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.LocalPhoneFrame
 import studio.ui.phone.shell.PhoneFrameTag
 import studio.ui.phone.shell.PhoneInstallation
+import studio.ui.phone.shell.PhoneTools
 import studio.ui.phone.shell.StoryPhone
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -69,12 +71,8 @@ internal class StoryPhoneTest {
         script.session(delayedQuestion(script.episode, chat.id)).use { time ->
             val owner = time.director
             time.advanceUntilIdle()
-            owner.intent(
-                Intent.Unlock(
-                    owner.state.value.director.notices
-                        .single(),
-                ),
-            )
+            val notices = owner.state.value.director.notices
+            owner.intent(Intent.Unlock(notices.single()))
             time.advanceUntilIdle()
             val plugins = Plugins(listOf(Inbox), listOf(Fallback))
             val installed = PhoneInstallation(owner, script.title, plugins, time.clock) { Handle() }
@@ -226,25 +224,24 @@ internal class StoryPhoneTest {
             val owner = time.director
             owner.intent(Intent.View(ViewState(route = "app/" + app.value, openThread = chat.id)))
             time.advanceUntilIdle()
-            val plugins = Plugins(listOf(Inbox), listOf(Fallback))
-            val installed = PhoneInstallation(owner, program.title, plugins, time.clock) { Handle() }
+            val overPage = mutableSetOf<Boolean>()
+            val tools = PhoneTools(time.clock, dock = { overPage += LocalReadingPage.current })
+            val installed =
+                PhoneInstallation(owner, program.title, Plugins(listOf(Inbox), listOf(Fallback)), tools) { Handle() }
             withShell({
                 StoryPhone(installed, { null }, {}, {})
                 phoneInsets(camera = false)
             }) { view ->
                 view.checkOpening(SETTLE)
                 assertFalse(THREAD in view.shellText())
-                owner.intent(
-                    Intent.Unlock(
-                        owner.state.value.director.notices
-                            .single(),
-                    ),
-                )
+                val notices = owner.state.value.director.notices
+                owner.intent(Intent.Unlock(notices.single()))
                 time.advance(NOW)
                 view.settleShell()
                 time.advance(NOW)
                 view.settleShell()
                 assertTrue(THREAD in view.shellText())
+                assertEquals(setOf(true), overPage)
                 assertTrue(released.isEmpty())
                 assertEquals(chat.id, owner.state.value.viewState.openThread)
             }

@@ -9,10 +9,16 @@ import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import studio.script.model.Lexicons
 import studio.surfaces.clock.ClockModel
 import studio.surfaces.clock.ClockSurface
 
 class ToolsA11yTest {
+    @Test
+    fun oneResultIsNotCalledOneResults() {
+        assertEquals(listOf("1 result", "2 results"), listOf(FIRST.dec(), FIRST).map(Lexicons.defaults::results))
+    }
+
     @Test
     fun burstsAnnounceOnlyLatestCountAtOneSecondIntervals() =
         runTest {

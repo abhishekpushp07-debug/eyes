@@ -69,6 +69,7 @@ import studio.ui.kit.tokens.Haptics
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.LocalDirectedCues
 import studio.ui.phone.plugin.LocalEvidenceAnchors
+import studio.ui.phone.plugin.LocalReadingPage
 import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.SessionPhoneHost
 import studio.ui.phone.plugin.evidenceSource
@@ -99,6 +100,7 @@ internal class MountedDockTest {
 /** A real grant and retained host, shared by the behavior checks and the timed reference. */
 internal class MountedDock(
     private val dark: Boolean = false,
+    private val overPage: Boolean = false,
     private val before: (ComposeView) -> Unit = {},
     private val arrival: (ComposeView) -> Unit = {},
 ) {
@@ -185,6 +187,7 @@ internal class MountedDock(
             StudioTheme(dark = dark) {
                 CompositionLocalProvider(
                     LocalDirectedCues provides directed,
+                    LocalReadingPage provides overPage,
                     LocalEvidenceAnchors provides dock.anchors,
                     LocalHapticPlayer provides { touches += it },
                 ) {

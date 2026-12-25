@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import studio.engine.world.Ctx
 import studio.kernel.StoryInstant
+import studio.ui.kit.a11y.screenReaderOn
 import studio.ui.phone.lock.ColdOpen
 import studio.ui.phone.lock.LocalWidgetRows
 import studio.ui.phone.lock.LockScreen
@@ -214,10 +215,13 @@ private fun bannerFocusModifier(
     seq: Long?,
 ): Modifier {
     if (seq == null) return Modifier
-    DisposableEffect(notices, playback, seq) {
+    // Android tells no app where a screen reader rests. While one is on, a banner stays until it is answered.
+    val reader = screenReaderOn()
+    DisposableEffect(notices, playback, seq, reader) {
+        if (reader) notices.bannerFocus(playback, seq, true)
         onDispose { notices.bannerFocus(playback, seq, false) }
     }
-    return Modifier.onFocusChanged { notices.bannerFocus(playback, seq, it.hasFocus) }
+    return Modifier.onFocusChanged { notices.bannerFocus(playback, seq, reader || it.hasFocus) }
 }
 
 /** A long pause can end on an unlocked route. Keep it out of focus and the accessibility tree until resume. */

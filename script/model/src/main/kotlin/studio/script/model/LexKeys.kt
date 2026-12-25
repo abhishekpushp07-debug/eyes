@@ -193,6 +193,7 @@ public object LexKeys {
     public const val SEARCH_RESTORE: String = "search.restore"
     public const val SEARCH_EMPTY: String = "search.empty"
     public const val SEARCH_COUNT: String = "search.count"
+    public const val SEARCH_COUNT_ONE: String = "search.count.one"
     public const val SEARCH_TIME: String = "search.time"
     public const val SEARCH_CONVERSATION: String = "search.conversation"
     public const val SEARCH_KIND: String = "search.kind"

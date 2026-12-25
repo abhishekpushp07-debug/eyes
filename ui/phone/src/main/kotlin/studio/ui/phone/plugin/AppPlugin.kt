@@ -2,7 +2,9 @@ package studio.ui.phone.plugin
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.vector.ImageVector
 import studio.engine.query.Selectors
 import studio.engine.session.Intent
@@ -36,3 +38,6 @@ public interface AppPlugin {
 
     public fun badge(state: SessionState): Int
 }
+
+/** An app fills the page. What the phone lays over it keeps clear of the words. */
+public val LocalReadingPage: ProvidableCompositionLocal<Boolean> = compositionLocalOf { false }

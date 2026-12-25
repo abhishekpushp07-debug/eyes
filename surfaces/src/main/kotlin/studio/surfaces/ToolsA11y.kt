@@ -16,11 +16,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import studio.kernel.Lexicon
 import studio.script.model.LexKeys
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Text
 
 private const val NO_RESULTS = 0
+private const val SINGLE = 1
 private const val INTERVAL_MS = 1_000L
 
 /** Keep the displayed count current and announce only the latest completed response in a burst. */
@@ -33,7 +35,7 @@ internal fun resultCount(count: Int?) {
     }
     if (count == null) return
     val words = Studio.lexicon
-    val announcement = spoken?.let { words.text(LexKeys.SEARCH_COUNT, "count" to it.toString()) }
+    val announcement = spoken?.let(words::results)
     val live =
         Modifier.clearAndSetSemantics {
             liveRegion = LiveRegionMode.Polite
@@ -45,7 +47,7 @@ internal fun resultCount(count: Int?) {
         if (empty) {
             words.text(LexKeys.SEARCH_EMPTY)
         } else {
-            words.text(LexKeys.SEARCH_COUNT, "count" to count.toString())
+            words.results(count)
         }
     Text(
         label,
@@ -53,6 +55,9 @@ internal fun resultCount(count: Int?) {
         style = if (empty) Studio.type.body else Studio.type.meta,
     )
 }
+
+internal fun Lexicon.results(count: Int): String =
+    if (count == SINGLE) text(LexKeys.SEARCH_COUNT_ONE) else text(LexKeys.SEARCH_COUNT, "count" to count.toString())
 
 /** The source keeps the newest response while the screen reader is speaking. */
 internal suspend fun announceCounts(

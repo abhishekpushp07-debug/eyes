@@ -11,8 +11,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -21,6 +23,7 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -45,6 +48,7 @@ import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.EvidenceAnchors
 import studio.ui.phone.plugin.LocalDirectedCues
+import studio.ui.phone.plugin.LocalReadingPage
 
 /** The dock observes held keys, not the pack's grant list. Opening the board never replays old arrivals. */
 @Stable
@@ -195,8 +199,7 @@ public fun BoxScope.PlaybackEvidenceDock(
             DockLayer(installation, current.pins, dock, speech)
         }
     val density = LocalDensity.current
-    val tucked = installation.anchors.viewing || WindowInsets.ime.getBottom(density) > NONE
-    val state = DockBehaviour(installation.side, tucked, current.count)
+    val state = DockBehaviour(installation.side, installation.tucked(current.count), current.count)
     val motion = Studio.motion
     val lift = with(density) { Studio.dimens.space32.toPx() }
     LaunchedEffect(layer, current, recent) { layer.publish(current, lift, motion, recent?.invoke()) }
@@ -209,5 +212,22 @@ public fun BoxScope.PlaybackEvidenceDock(
     }
 }
 
+@Composable
+private fun PlaybackDock.tucked(count: Int): Boolean =
+    anchors.viewing || WindowInsets.ime.getBottom(LocalDensity.current) > NONE ||
+        (LocalReadingPage.current && !justCounted(count))
+
+/** Over a page the counter is a narrow tab at its margin. A new count comes out for a moment. */
+@Composable
+private fun justCounted(count: Int): Boolean {
+    var seen by remember { mutableIntStateOf(count) }
+    LaunchedEffect(count) {
+        if (count > seen) delay(COUNT_MS)
+        seen = count
+    }
+    return count > seen
+}
+
 private const val NONE = 0
+private const val COUNT_MS = 2_500L
 private const val START = 0L

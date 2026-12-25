@@ -226,6 +226,7 @@ public object Lexicons {
             LexKeys.SEARCH_RESTORE to "Resume search",
             LexKeys.SEARCH_EMPTY to "No matches",
             LexKeys.SEARCH_COUNT to "{count} results",
+            LexKeys.SEARCH_COUNT_ONE to "1 result",
             LexKeys.SEARCH_TIME to "Time",
             LexKeys.SEARCH_CONVERSATION to "Conversation",
             LexKeys.SEARCH_KIND to "Kind",

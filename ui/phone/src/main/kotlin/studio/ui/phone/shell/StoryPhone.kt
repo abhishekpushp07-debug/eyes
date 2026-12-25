@@ -39,6 +39,7 @@ import studio.ui.phone.notify.sessionRecap
 import studio.ui.phone.notify.sessionShade
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.ImageServices
+import studio.ui.phone.plugin.LocalReadingPage
 import studio.ui.phone.scene.withDirector
 
 private const val FULL = 1f
@@ -206,7 +207,11 @@ private fun pageLayers(
         Box(Modifier.weight(FULL)) {
             shellLayers(mount.controller::state, slots, surfaces::back)
             if (state.scene == null) {
-                if (state.allowsAlerts) installation.tools.dock(this, mount.host)
+                if (state.allowsAlerts) {
+                    CompositionLocalProvider(LocalReadingPage provides (state.current is PhoneRoute.App)) {
+                        installation.tools.dock(this, mount.host)
+                    }
+                }
                 alerts.transient()
             }
         }
