@@ -96,7 +96,7 @@ These come from public tests and from users in December 2026, most of them on En
 7. **Lead:** read the plan once as a player and once against `SEASON.md`. Push with the message `dna: chapter N, round R, ready for the judge [skip ci]`.
 8. **To the owner,** at most three lines of simple Hinglish: that it is ready, and that he should write "Chapter N judge karo" into his Claude story chat. Not the plan itself: he sees a plan when it has passed, from the editor. No marks for your own work.
 9. **Then stop.** No hourly check and no waiting: each time you wake, everything is read again, at his cost. When he writes that the judge's page is there, pull, read `judge-R.md` and `cold-R.md`, and the writer repairs. At most four rounds.
-10. When Chapter 2 has passed and he has said yes, he says when Chapter 3 begins: the four sessions that build the app live on the same credit. From then on one chapter after another, by the same way; a plan that comes back from the judge goes first.
+10. When Chapter 2 has passed and he has said yes, go on with Chapter 3 at once if this session runs on a ChatGPT account of its own. If it shares the credit of the four sessions that build the app, he says when. From then on one chapter after another, by the same way; a plan that comes back from the judge goes first.
 
 What he says about the story is a suggestion, by his own word: decide, and tell him in one line what you decided and why.
 
