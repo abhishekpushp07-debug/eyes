@@ -108,7 +108,7 @@ public fun OptionChip(
     Row(
         modifier
             .fillMaxWidth()
-            .pressTarget(onClick, !tried, interactionSource)
+            .pressTarget(onClick, !tried, interactionSource, dimWhenDisabled = false)
             .background(face, Studio.shapes.card)
             .padding(horizontal = size.space16, vertical = size.space12),
         verticalAlignment = Alignment.CenterVertically,

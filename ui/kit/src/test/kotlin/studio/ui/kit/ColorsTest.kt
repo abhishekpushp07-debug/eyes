@@ -1,16 +1,34 @@
 package studio.ui.kit
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.Looper
+import android.view.View.MeasureSpec
+import androidx.activity.ComponentActivity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getAllSemanticsNodes
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.script.model.phoneColorRoles
+import studio.ui.kit.components.OptionChip
+import studio.ui.kit.components.Surface
 import studio.ui.kit.tokens.ColorTokens
 import studio.ui.kit.tokens.TokenNames
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK], qualifiers = "mdpi")
 internal class ColorsTest {
     @Test
     fun manifestRolesMatchTheColorTokenOverrides() {
@@ -26,6 +44,38 @@ internal class ColorsTest {
             System.out.appendLine("${pairs.size} text pairs, minimum contrast $weakest")
         }
     }
+
+    @Test
+    fun renderedTriedChoiceHasNormalTextContrastAndStaysDisabledInBothThemes() {
+        for (dark in listOf(true, false)) {
+            val image = renderTriedChoice(dark)
+            // Sample the chip face away from the short, left-aligned label.
+            val background = Color(image.getPixel(image.width / HALVES, image.height / HALVES))
+            val pixels = IntArray(image.width * image.height)
+            image.getPixels(pixels, ORIGIN, image.width, ORIGIN, ORIGIN, image.width, image.height)
+            val ratio = pixels.maxOf { contrast(Color(it), background) }
+            assertTrue(ratio >= NORMAL_TEXT_AA, "Rendered tried choice contrast $ratio, dark=$dark")
+            System.out.appendLine("Rendered tried choice contrast $ratio, dark=$dark")
+        }
+    }
+
+    private fun renderTriedChoice(dark: Boolean): Bitmap =
+        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { controller ->
+            val view = ComposeView(controller.get())
+            controller.get().setContentView(view)
+            view.setContent {
+                StudioTheme(dark = dark, textScale = LARGE_TEXT) {
+                    Surface { OptionChip("Tried", {}, tried = true) }
+                }
+            }
+            shadowOf(Looper.getMainLooper()).idle()
+            view.measure(MeasureSpec.makeMeasureSpec(PHONE_WIDTH, MeasureSpec.EXACTLY), MeasureSpec.UNSPECIFIED)
+            view.layout(ORIGIN, ORIGIN, view.measuredWidth, view.measuredHeight)
+            val owner = (view.getChildAt(ORIGIN) as RootForTest).semanticsOwner
+            val nodes = owner.getAllSemanticsNodes(mergingEnabled = false)
+            assertTrue(nodes.any { SemanticsProperties.Disabled in it.config })
+            Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }
+        }
 
     private fun pairs(colors: ColorTokens): List<Pair<Color, Color>> =
         with(colors) {
@@ -95,5 +145,9 @@ internal class ColorsTest {
         const val ACCENT = 0xFF67BDC0L
         const val SCRIM = 0x44000000L
         const val ROLES = 24
+        const val PHONE_WIDTH = 360
+        const val LARGE_TEXT = 1.5f
+        const val ORIGIN = 0
+        const val HALVES = 2
     }
 }

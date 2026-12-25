@@ -47,6 +47,7 @@ internal fun Modifier.pressTarget(
     enabled: Boolean,
     interactionSource: MutableInteractionSource?,
     description: String? = null,
+    dimWhenDisabled: Boolean = true,
 ): Modifier {
     val shared = LocalIndication.current as? PressIndication
     val motion = Studio.motion.press
@@ -54,8 +55,8 @@ internal fun Modifier.pressTarget(
     val label = if (description == null) Modifier else Modifier.semantics { contentDescription = description }
     val feedback =
         when {
-            !enabled -> Modifier.graphicsLayer { alpha = DISABLED }
-            shared == null -> press.observer
+            !enabled && dimWhenDisabled -> Modifier.graphicsLayer { alpha = DISABLED }
+            enabled && shared == null -> press.observer
             else -> Modifier
         }
     return this
