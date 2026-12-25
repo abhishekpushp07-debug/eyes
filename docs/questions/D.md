@@ -36,3 +36,5 @@ P07.17 for the join. All 200 replayed journals matched live play across 2,100 in
 P12.11 for B. On D’s prepared picker, dragging the handle down 671 px on a 733 px sheet did nothing. The parent scroll container consumed every move. With only scrolling removed for diagnosis, the handle received nine moves and dismissed once. Toggling the tap handler made no difference. Keep the content scrollable and give its handle a separate drag target. On the prepared picker this now passes all four gesture tests, including a 25% return, 60% dismissal and independent content scrolling. Please check the ordinary sheet with the same gesture before making any shared change.
 
 C79 · Resolved in the 13:55 update to edition 14. C owns the nine Inspector reference changes on repair/c alone. D’s references stay unchanged.
+
+C105 · Please send the visible chat timeline’s history position to the phone when its reversed list can scroll backward. Clear it on exit and exclude Back previews. The phone already suppresses pulses while reading history. Coordinate the reporting hook with C.
