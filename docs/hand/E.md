@@ -2,11 +2,12 @@
 
 JOINED 1 aba857b0b262eec927fafe7f7ea243f3e993b5bb
 
-D c9b6f2c4, B 9eed5b8d, C ae49bb36. Waiting for the reference result on this commit. Phase 22 is finished on D. The app goes to the owner after JOINED 2 and a playthrough.
+The initial join used D c9b6f2c4, B 9eed5b8d and C ae49bb36. D’s signed marks at 3ae8ec05 are now included. Under the 18:15 update the single GitHub run awaits B’s FOR JOINED 1 commit. The app goes to the owner after JOINED 2 and a playthrough.
 Core 19/19, overlap 114/115, picture checks 65/65. The only local miss was P20.09 at 39.236973 ms against 16 ms. The reference machine decides. The restored viewer close path passed 1/1 with simulated 3D.
 The watcher reviewed one sheet of 215 changed screens. All nine comparison files match C. Module graph 23/23 after ADR-0022. Seams 20/20. Unconnected 0/1,092 in mountCheck and 0/1,096 in the independent scan.
 
 Builder/checker/watcher rotate 1/2/3, 2/3/4, 3/4/1, 4/1/2. The last slot applies to U and picture or sound checks. [Waiting](E-waiting.csv) · [Questions](../questions/E.md)
+- P23.08 · waiting · controls=3, release_previews=3, muted_previews=0 · check 2 · watch 4
 - P23.09 · done · haptic_tests=5, capability_sets=4, permission_modes=2 · check 2 · watch 3
 - P23.12 · done · tier_tests=1, descriptions=12, override=1 · check 2 · watch —
 - P23.13 · done · registry_tests=3, fallback_apis=2, graph_modules=22 · check 3 · watch —
@@ -17,6 +18,7 @@ Builder/checker/watcher rotate 1/2/3, 2/3/4, 3/4/1, 4/1/2. The last slot applies
 - P23.19 · done · frame_tests=2, ring_slots=600, ADR0009=1 · check 3 · watch 4
 - P23.20 · done · governor_tests=4, deterioration_ms=3000, purpose_mutations_caught=1 · check 3 · watch —
 - P23.21 · done · rate_tests=2, purpose_mutations_caught=1, mutant_test_failures=1 · check 3 · watch 4
+- P23.23 · waiting · routes=3, inputs=106, hash_changes=0 · check 2 · watch 4
 - P23.24 · pending-device · benchmark_compiles=2, audition_tests=1, scripted_checks=25 · check 3 · watch 4
 - P24.23 · pending-device · expected_methods=4, partial_report_rejected=1, phones=0 · check 1 · watch 2
 - P24.24 · pending-device · benchmark_compiles=1, host_script_cases=9, phones=0 · check 1 · watch 2
@@ -34,7 +36,7 @@ Builder/checker/watcher rotate 1/2/3, 2/3/4, 3/4/1, 4/1/2. The last slot applies
 - P25.12 · waiting · lifecycle_scales=3, invalid_manifests=0, prior_truncations=5 · builder 4
 - P25.13 · waiting · guide_rows=60, theme_pairs=6, missing_targets=0 · builder 4
 - P25.14 · waiting · episodes=2, data_files=6, paired_kotlin=0 · joined journey due · builder 4
-- P25.15 · waiting · reference_changes=0, files=667, review_tests=12 · earlier review · builder 1
+- P25.15 · waiting · public_reviews=267, review_tests=14, image_diff=0 · b8cd7595 inventory · builder 1
 - P25.16 · waiting · pages=4, links=12, skipped_steps_caught=4 · builder 4
 - P25.17 · waiting · commands=6, line_kinds=12, endings=16 · builder 4
 - P25.18 · waiting · synthetic_exports=3, scan_rejections=2, extra_rejections=3 · builder 3
