@@ -31,3 +31,5 @@ to replace. C treats that event as a standalone deletion marker. It cannot
 safely remove an adjacent message. A typed `Item.Deleted` at the original
 sequence uses the in-place transition. If a later script needs to remove a
 specific bubble, the event needs an explicit target and a reveal-time guard.
+
+B61 for C81 · The shade gear can call `studio.ui.kit.LocalOpenSettings.current` (a nullable `() -> Unit`, read in composition). B provides it around the phone in both editions. Hide the gear when null. B handles settings, Back and saving.
