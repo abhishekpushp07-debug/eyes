@@ -1,18 +1,20 @@
 package studio.engine.director
 
 import kotlinx.collections.immutable.persistentMapOf
+import studio.engine.world.Ctx
 import kotlin.math.roundToLong
 
 internal data class Interruption(
     val at: Long,
     val mode: DirectorMode,
+    val focus: Ctx?,
 )
 
 internal fun Playback.freeze() {
     if (paused != null || current.mode == DirectorMode.ENDED) return
     interrupt()
     refreshAutoSend()
-    paused = Interruption(clock.monotonicMs(), current.mode)
+    paused = Interruption(clock.monotonicMs(), current.mode, current.focus)
     if (typingMs > ZERO_MS) waitMs = typingMs
     current = current.copy(mode = DirectorMode.PAUSED, typing = persistentMapOf(), recap = null)
 }
@@ -22,6 +24,7 @@ internal fun Playback.thaw() {
     paused = null
     val recap = if (clock.monotonicMs() - pause.at > profile.ceilMs) Recap(current.notices) else null
     current = current.copy(mode = pause.mode, typing = dots.active, recap = recap)
+    if (pause.focus != current.focus) changeFocus(pause.focus)
 }
 
 internal fun Playback.changePace(pace: Pace) {
