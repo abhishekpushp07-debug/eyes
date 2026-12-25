@@ -20,10 +20,11 @@ internal fun Modifier.photoGestures(
     state: ZoomState,
     close: () -> Unit,
     tap: (Offset) -> Unit,
+    glide: ViewerGlide,
 ): Modifier =
-    pointerInput(state, tap) {
-        detectTapGestures(onTap = tap, onDoubleTap = state::doubleTap)
-    }.pointerInput(state, close) {
+    pointerInput(glide, tap) {
+        detectTapGestures(onTap = tap, onDoubleTap = glide::doubleTap)
+    }.pointerInput(state, glide, close) {
         awaitEachGesture {
             val first = awaitFirstDown(requireUnconsumed = false)
             val velocity = VelocityTracker()
@@ -40,11 +41,12 @@ internal fun Modifier.photoGestures(
                     DragIntent.PAGE -> break
                     DragIntent.TRANSFORM -> active = true
                 }
+                glide.hold()
                 val centroid = event.calculateCentroid(useCurrent = false)
                 state.onGesture(centroid, pan, event.calculateZoom())
                 event.changes.forEach { it.consume() }
             } while (event.changes.any { it.pressed })
-            state.release(active, velocity, close)
+            state.release(active, velocity, close, glide)
         }
     }
 
@@ -52,10 +54,11 @@ private fun ZoomState.release(
     active: Boolean,
     velocity: VelocityTracker,
     close: () -> Unit,
+    glide: ViewerGlide,
 ) {
     if (!active) return
     val target = settle(velocity.calculateVelocity())
-    if (target.dismiss) close() else finish(target)
+    if (target.dismiss) close() else glide.finish(target)
 }
 
 private enum class DragIntent { WAIT, PAGE, TRANSFORM }

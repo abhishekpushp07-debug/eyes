@@ -84,14 +84,15 @@ internal fun photoViewer(
     key(state) {
         val dismiss = remember(closing) { { closing.value = true } }
         val comparison = rememberComparison(state, details, actions)
+        val glide = rememberGlide(state)
         val contact = remember { PhotoContact() }
-        val idle = { settled.value && !closing.value && contact.idle(state) }
+        val idle = { settled.value && !closing.value && !glide.moving && contact.idle(state) }
         Box(Modifier.fillMaxSize().then(contact.observer)) {
-            Box(viewerBackdrop(state) { opening.value })
+            Box(viewerBackdrop(glide) { opening.value })
             Box(
                 viewerImage(details)
-                    .photoGestures(state, dismiss, comparison.tap)
-                    .graphicsLayer { viewerTransform(state, origin, opening.value) },
+                    .photoGestures(state, dismiss, comparison.tap, glide)
+                    .graphicsLayer { viewerTransform(state.geometry, glide.layer, origin, opening.value) },
                 contentAlignment = Alignment.Center,
             ) { photoAtRest(actions.onRegionTap == null, idle, image) }
             regionOverlay(state, comparison.regions, enabled = info.value && Debug.isDebuggerConnected())
@@ -128,12 +129,12 @@ private fun viewerImage(details: ViewerDetails): Modifier =
         .photoDescription(details.picture?.alt, details.sender, details.time)
 
 private fun viewerBackdrop(
-    state: ZoomState,
+    glide: ViewerGlide,
     progress: () -> Float,
 ): Modifier =
     Modifier
         .fillMaxSize()
-        .graphicsLayer { alpha = state.layer.opacity * progress() }
+        .graphicsLayer { alpha = glide.layer.opacity * progress() }
         .background(Color.Black)
 
 @Composable
@@ -170,13 +171,13 @@ internal fun PhotoActions.forPicture(details: ViewerDetails): PhotoActions =
     )
 
 private fun GraphicsLayerScope.viewerTransform(
-    state: ZoomState,
+    geometry: ZoomGeometry,
+    layer: ViewerLayer,
     origin: PhotoBounds?,
     progress: Float,
 ) {
-    val layer = state.layer
-    val fitted = state.geometry.fitted
-    val center = state.geometry.center
+    val fitted = geometry.fitted
+    val center = geometry.center
     if (origin == null || fitted.x <= CLOSED || fitted.y <= CLOSED) {
         translationX = layer.offset.x
         translationY = layer.offset.y
