@@ -29,6 +29,7 @@ internal class RouteHost(
     private val sheet: (ChatRoute?) -> Unit,
 ) : PhoneHost<Selectors, TitlePack, Intent, ChatRoute, SurfaceRequest, Any?>,
     PhoneNavigator<ChatRoute, SurfaceRequest> {
+    val playback get() = source.chatPlayback()
     val mentions by lazy(LazyThreadSafetyMode.NONE) { GroupMentions(source) }
     override val title get() = source.title
     override val lex get() = source.lex

@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import kotlinx.coroutines.flow.MutableStateFlow
 import studio.engine.query.Selectors
 import studio.engine.session.Intent
@@ -24,15 +26,19 @@ import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.PhoneNavigator
 import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
+import kotlin.test.assertTrue
 
 /** Freeze the published frame, keeping projection, title overrides and the installed route intact. */
 internal class EpisodeShotHost(
     route: EpisodeListRoute = EpisodeListRoute(),
 ) : PhoneHost<Selectors, TitlePack, Intent, AppRoute, SurfaceRequest, Unit>,
     PhoneNavigator<AppRoute, SurfaceRequest> {
-    private val frame = EpisodeListSession(route).play().getValue(ListMoment.SECOND_GROUP)
+    private val episode = EpisodeListSession(route)
+    private val frames = episode.play()
+    private val frame = frames.getValue(ListMoment.SECOND_GROUP)
+    private val current = MutableStateFlow(frame.state)
     override val title = route.title
-    override val session = Selectors(MutableStateFlow(frame.state))
+    override val session = Selectors(current)
     override val lex = route.words
     override val services = Unit
     override val nav get() = this
@@ -47,12 +53,52 @@ internal class EpisodeShotHost(
         config: ShotConfig,
     ) = captureReady("timeline-${scene.lowercase()}", first(kind), config)
 
-    fun captureList(config: ShotConfig) = captureReady("chat-list-groups", null, config)
+    fun captureList(
+        config: ShotConfig,
+        scene: ChatScene = ChatScene.GROUPS,
+    ) {
+        current.value =
+            when (scene) {
+                ChatScene.EARLY -> frames.getValue(ListMoment.FIRST_GROUP).state
+                ChatScene.TYPING -> checkNotNull(episode.firstTyping)
+                else -> frame.state
+            }
+        val thread =
+            when (scene) {
+                ChatScene.INFO -> first(ThreadKind.GROUP)
+                ChatScene.CONTACT -> first(ThreadKind.CHAT)
+                else -> null
+            }
+        try {
+            captureReady("chat-list-${scene.name.lowercase()}", thread, config, scene)
+        } finally {
+            current.value = frame.state
+        }
+    }
+
+    private fun ComposeView.verifyList(scene: ChatScene) {
+        if (scene == ChatScene.INFO || scene == ChatScene.CONTACT) {
+            val header =
+                chatNodes().first {
+                    it.config.contains(SemanticsProperties.Heading) && it.config.contains(SemanticsActions.OnClick)
+                }
+            assertTrue(
+                header.config[SemanticsActions.OnClick].action?.invoke() == true,
+                "The heading must open its info sheet",
+            )
+            settleChat()
+            assertTrue(chatNodes().any { it.config.contains(SemanticsActions.Dismiss) }, "No open sheet for $scene")
+        }
+        val labels = chatTexts() + chatNodes().mapNotNull { it.chatLabel() }
+        assertTrue(labels.none { it.contains("Contact 0") || it.contains("Member 3") })
+        if (scene == ChatScene.TYPING) assertTrue(labels.any { ChatStrings(lex).typing in it })
+    }
 
     private fun captureReady(
         name: String,
         thread: ThreadId?,
         config: ShotConfig,
+        scene: ChatScene? = null,
     ) {
         val viewport = ChatViewport(config.widthDp, config.heightDp, config.fontScale)
         lateinit var frame: Bitmap
@@ -65,6 +111,7 @@ internal class EpisodeShotHost(
             ) {
                 "No measured row on the $name screen"
             }
+            if (scene != null) view.verifyList(scene)
             frame = view.captureChat()
         }
         try {

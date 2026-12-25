@@ -14,9 +14,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import studio.apps.chat.LocalChatSkin
 import studio.apps.chat.list.Receipt
+import studio.ui.kit.tokens.ColorTokens
 import studio.ui.kit.tokens.MotionTokens
 
 private const val FADE_MS = 150
@@ -30,6 +32,24 @@ private const val TURN = 5
 private const val LOW = 10
 private const val RIGHT = 13
 private const val HIGH = 2
+
+private const val BLUE_HUE = 218f
+private const val SKY_HUE = 199f
+private const val BLUE_SATURATION = 0.96f
+private const val BLUE_LIGHTNESS = 0.44f
+private const val SKY_LIGHTNESS = 0.68f
+private const val CONTRAST_BASE = 0.05f
+private const val MIN_MARK_CONTRAST = 3f
+
+/** Keep the two read checks blue, including when the chat accent is green. */
+internal fun ColorTokens.readTick(surface: Color): Color {
+    val paper = surface.luminance() + CONTRAST_BASE
+    val dark = Color.hsl(BLUE_HUE, BLUE_SATURATION, BLUE_LIGHTNESS)
+    val light = Color.hsl(SKY_HUE, BLUE_SATURATION, SKY_LIGHTNESS)
+    val blue = if (paper >= MIN_MARK_CONTRAST * (dark.luminance() + CONTRAST_BASE)) dark else light
+    val ink = blue.luminance() + CONTRAST_BASE
+    return if (maxOf(ink, paper) >= MIN_MARK_CONTRAST * minOf(ink, paper)) blue else link
+}
 
 internal data class TickStyle(
     val muted: Color,

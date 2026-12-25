@@ -79,7 +79,7 @@ internal class ExchangeSlot(
     }
 }
 
-private class ExchangeDisk : FileSpace {
+internal class ExchangeDisk : FileSpace {
     private val slots = mutableMapOf<String, ByteArray>()
 
     override fun read(name: String) = slots[name]?.copyOf()

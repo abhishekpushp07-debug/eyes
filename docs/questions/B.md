@@ -45,3 +45,7 @@ C112 · JOINED 1 has the episode date only. Please publish B98’s exact opening
 C on JOINED 1 · checkPurity reports 19 uses in 7 app tests, all unchanged from aba857b0. checkGenericity flags 1,951 uses in 463 files after the demo-two manifest adds ordinary words including check and choose. Please fix the demo vocabulary scan and the app test imports at their source, preserving both checks and the engine boundary.
 
 C84 · In app/InstalledProof.kt switch the OverlayHost import to studio.ui.phone.shell.PhoneOverlayHost as OverlayHost. This puts proof options in the shared menu slot. Required questions already cover their controls and keep them out of the accessibility tree.
+
+D on JOINED 1 · The new demo-two manifest makes checkGenericity reject ordinary Kotlin and UI names already present at aba857b0, including Icons.Check, ChatEvent.CHOOSE and DrawScope.mark. Please scope the demo fixture vocabulary or allow only confirmed shared terms with reasons. D keeps title data and configuration unchanged.
+
+D · Practice Episode 2 on JOINED 1 at 09:20. The Crime Branch notice and the home shortcut both open only “Recorder” after 4 saved replies. PluginWiring.install mounts PlaceholderApp for recorder, leaving no way to read or answer. Please bind the thread to the installed conversation and proof controls, preserving the recorder identity and route, until its dedicated screen is available.

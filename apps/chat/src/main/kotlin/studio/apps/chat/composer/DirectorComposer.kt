@@ -19,8 +19,6 @@ import studio.script.model.ir.OpContext
 import studio.engine.director.DraftGhost as DraftSignal
 import studio.engine.director.DraftPhase as SignalPhase
 
-private val emptyDraft = DraftFrame(DraftPhase.EMPTY, ComposerState.Ghost("", null), null)
-
 /** One thread-scoped selector. Unrelated receipts and arrivals leave the composer state unchanged. */
 internal class DirectorComposer(
     thread: ThreadId,
@@ -28,12 +26,12 @@ internal class DirectorComposer(
 ) {
     private val owner = OpContext.InThread(thread)
     private val selected = mutableStateOf<ComposerState>(ComposerState.Idle)
-    private val keys = mutableStateOf(emptyDraft)
+    private val keys = mutableStateOf<Char?>(null)
     val field: State<ComposerState> get() = selected
-    val keyboard: State<DraftFrame> get() = keys
+    val keyboard: State<Char?> get() = keys
 
     fun clear() {
-        keys.value = emptyDraft
+        keys.value = null
         selected.value = ComposerState.Idle
     }
 
@@ -42,7 +40,12 @@ internal class DirectorComposer(
         val draft = state.draft?.takeIf { it.context == owner }?.frame()
         val composing = state.composing?.takeIf { it.context == owner }
         val ready = state.ready?.takeIf { it.context == owner }
-        keys.value = draft ?: emptyDraft
+        keys.value =
+            when {
+                draft != null -> draft.lit
+                composing != null -> Graphemes.take(composing.text, composing.typedGraphemes).keyboardKey()
+                else -> null
+            }
         selected.value =
             when {
                 draft != null -> draft.composer
@@ -61,10 +64,12 @@ internal class DirectorComposer(
                 SignalPhase.DELETE -> DraftPhase.DELETING
             }
         val spoken = if (phase == SignalPhase.REST) words.text(LexKeys.LIVE_DRAFT_DELETED, "body" to text) else null
-        val lit = visible.lastOrNull()?.takeIf { phase == SignalPhase.TYPE && !it.isSurrogate() }
+        val lit = if (phase == SignalPhase.TYPE) visible.keyboardKey() else null
         return DraftFrame(stage, ComposerState.Ghost(visible, spoken), lit)
     }
 }
+
+private fun String.keyboardKey(): Char? = lastOrNull()?.takeUnless { it.isSurrogate() }
 
 internal fun DirectorState.allowsControls(owner: OpContext.InThread): Boolean =
     focus == owner && !locked && gate == null && ending == null &&

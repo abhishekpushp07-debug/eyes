@@ -62,6 +62,10 @@ public data class PhoneProfile private constructor(
     val evidenceDockLeft: Boolean = false,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val onlineLingerMs: Long = ONLINE_LINGER_MS,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val ghostKeyboardEnabled: Boolean = true,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val ghostKeyboardLabel: String = SPACE_LABEL,
 ) {
     init {
         require(widgets.size <= MAX_LOCK_WIDGETS)
@@ -89,6 +93,10 @@ public data class PhoneProfile private constructor(
         evidenceDockLeft: Boolean = false,
         @IntroducedAt("1.5")
         onlineLingerMs: Long = ONLINE_LINGER_MS,
+        @IntroducedAt("1.6")
+        ghostKeyboardEnabled: Boolean = true,
+        @IntroducedAt("1.6")
+        ghostKeyboardLabel: String = SPACE_LABEL,
     ) : this(
         owner,
         wallpaper,
@@ -106,6 +114,8 @@ public data class PhoneProfile private constructor(
         gestureCoach,
         evidenceDockLeft,
         onlineLingerMs,
+        ghostKeyboardEnabled,
+        ghostKeyboardLabel,
     )
 
     public fun validate(
@@ -137,6 +147,13 @@ internal fun ValidationScope.checkPhone(
             "Unknown phone token '$token'"
         }
     }
+    check(
+        profile.ghostKeyboardLabel.isNotBlank() && profile.ghostKeyboardLabel.lineSequence().singleOrNull() != null,
+        ProblemCode.PARSE_VALUE_INVALID,
+        fieldRef("phone.ghostKeyboardLabel"),
+    ) {
+        "Keyboard label must be a nonblank single line"
+    }
     checkPhoneContrast(profile, knownTokens)
 }
 
@@ -157,4 +174,5 @@ private const val EMPTY_CHARGE = 0
 private const val ONLINE_LINGER_MS = 25_000L
 private const val NO_LINGER_MS = 0L
 
+private const val SPACE_LABEL = "Space"
 private const val MAX_LOCK_WIDGETS = 2

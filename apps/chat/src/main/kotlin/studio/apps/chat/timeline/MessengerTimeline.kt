@@ -18,16 +18,18 @@ import studio.apps.chat.ChatStrings
 import studio.apps.chat.LocalChatSkin
 import studio.apps.chat.chatPlayback
 import studio.apps.chat.composer.liveConversation
+import studio.apps.chat.earlierEvent
+import studio.apps.chat.earlierText
 import studio.apps.chat.live.ChatEvent
 import studio.apps.chat.live.TypingPresence
 import studio.apps.chat.live.rememberChatCues
 import studio.apps.chat.live.typingSpeaker
 import studio.apps.chat.media.LocalViewerCoverage
 import studio.apps.chat.media.liveAttachment
+import studio.apps.chat.rememberEarlierEpisodes
 import studio.apps.chat.thread.unreadDivider
 import studio.engine.director.Typing
 import studio.engine.world.Item
-import studio.kernel.ContactId
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.script.model.ContactKind
@@ -40,8 +42,6 @@ import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.evidenceSource
 
 private const val BOTTOM = 0
-private const val TYPING = Long.MIN_VALUE + 1
-private const val RELEASING = Long.MIN_VALUE
 
 @Composable
 internal fun messengerTimeline(
@@ -61,6 +61,7 @@ internal fun messengerTimeline(
     val player = cast.contacts.singleOrNull { it.kind == ContactKind.ME } ?: return
     val state = rememberLazyListState()
     val playback = host.chatPlayback()
+    val earlier = rememberEarlierEpisodes(playback, thread) ?: return
     val swap =
         shared?.let { presence ->
             playback?.let { rememberTypingSwap(it, thread, presence, Studio.reduceMotion) }
@@ -70,7 +71,7 @@ internal fun messengerTimeline(
     val selected = remember(cues) { ConversationSelection { cues.request(ChatEvent.SELECT) } }
     conversationViewport { width, content ->
         val painter = rememberMessageGraphics(host, definition, width, player.id, selected)
-        val messages = remember(current.timeline.items) { RevealedRows(current.timeline) }
+        val messages = remember(current.timeline.items, earlier) { RevealedRows(current.timeline, earlier) }
         val display = remember(host, painter, width, selected, visit) { Display(host, painter, width, selected, visit) }
         messageActions(host, selected, painter, messages) { modal ->
             liveConversation(host, thread, scrollToBottom = { state.requestScrollToItem(BOTTOM) }) {
@@ -103,6 +104,7 @@ private class Display(
     val words = ChatStrings(host.lex)
     val events = PillRegistry.standard(host.lex)
     val menu = host.lex.text(LexKeys.LIVE_MENU_INFO)
+    private val dates = InlineDates()
     private val earlier = words.earlier(host.title.seeds, thread.id)
 
     @Composable
@@ -117,7 +119,11 @@ private class Display(
         val presence = swap?.presence ?: standaloneTyping(frame.typing)
         val dots = swap?.showsSlot ?: presence.preview.value
         val narrating = frame.releasing != null
-        val rows = remember(graphics, messages, dots, narrating) { stream(messages, dots, narrating) }
+        val rows =
+            remember(graphics, messages, dots, narrating) {
+                graphics.warm(messages)
+                messages.stream(dots, narrating, earlier)
+            }
         visit.position(rows, selection.jump, Studio.reduceMotion)
         quoted.listen(rows, state, selection.jump)
         val unread = visit.divider?.let { NewRows(it.first, it.count) }
@@ -138,26 +144,14 @@ private class Display(
                     val model = messages.row(rows.size.dec() - index)
                     val arrival = remember(visit, item.seq) { batch }
                     val today = day.takeIf { model.date != null }
-                    row(model, today, gestures, arrival)
+                    row(model, rows.key(index), today, gestures, arrival)
                 }
             }
             if (!covered) follow.chip(words, Modifier.align(Alignment.BottomCenter))
-            floatingDateChip(state, messages.items::dateFor, Modifier.align(Alignment.TopCenter)) {
+            floatingDateChip(state, messages::dateFor, Modifier.align(Alignment.TopCenter), dates) {
                 Pill(words.dateLabel(it, day))
             }
         }
-    }
-
-    private fun stream(
-        messages: RevealedRows,
-        dots: Boolean,
-        narrating: Boolean,
-    ): Timeline<Item?> {
-        graphics.warm(messages.items)
-        val stream = Stream(messages, dots || narrating, earlier)
-        val slot = if (narrating) RELEASING else TYPING
-        val type = if (narrating) RowKind.NARRATION else RowKind.TYPING
-        return Timeline(stream, { it?.seq?.toLong() ?: slot }, { kind(it, type) })
     }
 
     @Composable
@@ -186,31 +180,34 @@ private class Display(
     @Composable
     private fun row(
         row: MessageRow,
+        key: Long,
         day: StoryDate?,
         gestures: QuoteGestures,
         batch: ArrivalBatch,
     ) {
         val (index, item, previous, next, date) = row
-        val width = Modifier.fillMaxWidth().observedRow(item.seq.toLong())
-        if (item.endsCall(previous, thread.id)) return quoted.submittedRow(item.seq)
-        val outgoing = ((item as? Item.Bubble)?.from ?: (item as? Item.Deleted)?.from) == graphics.cast.player
-        val from = (item as? Item.Bubble)?.from
-        val first = differentSender(from, previous)
-        val last = differentSender(from, next)
+        val archived = key < Int.MIN_VALUE
+        val width = Modifier.fillMaxWidth().observedRow(key)
+        if (item.endsCall(previous, thread.id)) {
+            if (!archived) quoted.submittedRow(item.seq)
+            return
+        }
+        val outgoing = row.outgoing(graphics.cast.player)
+        val first = row.first
+        val last = row.last
         val gap = if (last) Studio.dimens.space8 + Studio.dimens.space2 else Studio.dimens.space2
         val joined = if (first) null else Studio.dimens.space8
         Column(
-            width.growFromDots(swap, item.seq.toLong(), gap, joined).padding(bottom = gap),
+            width.growFromDots(swap, key, gap, joined).padding(bottom = gap),
             horizontalAlignment = if (outgoing) Alignment.End else Alignment.Start,
         ) {
             graphics.unknownStrip(host, index)
             if (date != null) {
-                Pill(
-                    words.dateLabel(date, day),
-                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = Studio.dimens.space8),
-                )
+                val marker = Modifier.align(Alignment.CenterHorizontally).padding(vertical = Studio.dimens.space8)
+                Pill(words.dateLabel(date, day), modifier = marker.then(dates.track(key)))
             }
-            if (divider != null && item.seq.toLong() == divider.first) {
+            if (archived) return@Column earlierRow(row, key)
+            if (divider?.first == key) {
                 unreadDivider(divider, words::divider, Studio.type.label.copy(color = Studio.colors.accent))
             }
             visibleReplacement(item, outgoing) { shown ->
@@ -223,6 +220,24 @@ private class Display(
                 }
             }
             quoted.submittedRow(item.seq)
+        }
+    }
+
+    @Composable
+    private fun earlierRow(
+        row: MessageRow,
+        key: Long,
+    ) {
+        val item = row.item
+        item.earlierEvent(host.lex)?.let { return Pill(it) }
+        if (item !is Item.Bubble) return eventRow(item, host, events, thread.id, row.next)
+        val shown = remember(item, host) { item.copy(body = Body.Text(item.body.earlierText(host.lex))) }
+        graphics.groupRow(shown, row.first, row.last) {
+            val input =
+                remember(row, key) { graphics.cast.input(shown, row.first, row.previous.typedAt()).copy(key = key) }
+            forwardedPanel(shown, Modifier) { body ->
+                graphics.drawMessage(shown, input, row.last, body, selection)
+            }
         }
     }
 
@@ -254,9 +269,8 @@ private class Display(
         layer: Modifier,
         typed: StoryInstant?,
     ) {
-        val message: @Composable () -> Unit = {
-            val key = item.seq.toLong()
-            val source = layer.evidenceSource(thread.id, item.seq)
+        val key = item.seq.toLong()
+        forwardedPanel(item, layer.evidenceSource(thread.id, item.seq)) { source ->
             if (item.body is Body.Text) {
                 val modifier = source.selectMessage(key, selection.state, menu)
                 val input = remember(item, first, typed) { graphics.cast.input(item, first, typed) }
@@ -265,33 +279,16 @@ private class Display(
                 Box(source) { liveAttachment(host, thread.id, item, width) { selection.state.longPress(key) } }
             }
         }
-        if (!item.meta.forwarded) return message()
-        Column {
-            val label = host.lex.text(LexKeys.CHAT_FORWARDED)
-            messageDecoration(label, Studio.type.meta.copy(color = Studio.colors.onSurfaceLow), false)
-            message()
-        }
+    }
+
+    @Composable
+    private fun forwardedPanel(
+        item: Item.Bubble,
+        source: Modifier,
+        draw: @Composable (Modifier) -> Unit,
+    ) {
+        if (!item.meta.forwarded) return draw(source)
+        val label = host.lex.text(LexKeys.CHAT_FORWARDED)
+        forwardedMessage(label, item.from == graphics.cast.player, source) { draw(Modifier) }
     }
 }
-
-private fun List<Item>.dateFor(seq: Long): StoryDate? = getOrNull(binarySearchBy(seq) { it.seq.toLong() })?.at?.date
-
-private fun differentSender(
-    from: ContactId?,
-    neighbour: Item?,
-): Boolean = from == null || (neighbour as? Item.Bubble)?.from != from
-
-private fun kind(
-    item: Item?,
-    slot: RowKind,
-): RowKind =
-    when (item) {
-        null -> slot
-        is Item.Bubble -> if (item.body is Body.Text) RowKind.BUBBLE else RowKind.MEDIA
-        is Item.Narration -> RowKind.NARRATION
-        is Item.PlayerAction -> RowKind.ACTION
-        is Item.PinDrop -> RowKind.PIN
-        is Item.CardEarned -> RowKind.CARD
-        is Item.Deleted -> RowKind.DELETED
-        is Item.Pill, is Item.SceneHeader -> RowKind.PILL
-    }

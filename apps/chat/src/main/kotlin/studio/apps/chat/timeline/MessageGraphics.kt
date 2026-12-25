@@ -16,6 +16,7 @@ import studio.apps.chat.LocalChatSkin
 import studio.apps.chat.chatPlayback
 import studio.apps.chat.composer.sendLanding
 import studio.apps.chat.live.GroupMember
+import studio.apps.chat.live.SenderOrder
 import studio.apps.chat.live.groupAppearance
 import studio.apps.chat.live.groupBubble
 import studio.apps.chat.live.messageTime
@@ -57,8 +58,10 @@ internal class MessageGraphics(
     private var warmed = FIRST
     private var tail: Item? = null
 
-    fun warm(items: List<Item>) {
+    fun warm(messages: RevealedRows) {
+        val items = messages.items
         val start = if (items.getOrNull(warmed.dec()) === tail) warmed else FIRST
+        cast.order?.include(items, start, messages.earlier)
         for (index in maxOf(start, items.size - FIRST_WINDOW) until items.size) {
             val row = items[index] as? Item.Bubble ?: continue
             if (row.body !is Body.Text) continue
@@ -114,7 +117,9 @@ internal class MessageGraphics(
     ) {
         val skin = LocalChatSkin.current
         val outgoing = item.from == cast.player
-        val ticks = receipts.takeIf { outgoing && skin.ticks }
+        val liveOutgoing = outgoing && input.key > PLAIN
+        val ticks = receipts.takeIf { liveOutgoing && skin.ticks }
+        if (TimelineBuild.COUNTERS) layouts.observePreparation(input, ticks != null)
         val ready = layouts.prepare(input, ticks != null)
         val ink = Studio.colors
         val density = LocalDensity.current.density
@@ -128,7 +133,7 @@ internal class MessageGraphics(
                 val bubble = if (name == null) palette else palette.copy(name = name)
                 emoji.bubble(input, BubbleStyle(corners, bubble, description))
             }
-        val placed = if (outgoing) modifier.sendLanding(input.key) else modifier
+        val placed = if (liveOutgoing) modifier.sendLanding(input.key) else modifier
         registeredRow("text", ready.layout.size) {
             if (ticks == null) {
                 conversationBubble(ready, style, paths, placed) { selection.tint(input.key) }
@@ -150,6 +155,7 @@ internal class MessageCast(
         host.title.cast.contacts
             .associateBy { it.id }
     private val group = thread.kind == ThreadKind.GROUP
+    val order = if (group) SenderOrder(host.title.cast, thread) else null
     private val styled = BoundedCache<String, StyledBody>(STYLED_BODIES)
     private val members = thread.mentionNames(people)
     private val spans = Spans(members, player, group, host.lex.text(LexKeys.CHAT_LINK_DISABLED))
@@ -161,7 +167,7 @@ internal class MessageCast(
     fun nameColor(
         id: ContactId,
         colors: ColorTokens,
-    ): Color = colors.senderColor(id, people[id]?.colourSeed)
+    ): Color = colors.senderColor(id, people[id]?.colourSeed, order?.get(id))
 
     fun sender(id: ContactId): String {
         val contact = people[id]
@@ -219,7 +225,7 @@ internal fun rememberMessageGraphics(
     val owner = host.chatPlayback()?.let { rememberDirectorReceipts(it, thread.id) }
     val receipts =
         remember(owner, ink, selection) {
-            owner?.let { BubbleReceipts(it, TickStyle(ink.onSurfaceLow, ink.accent), selection::tint) }
+            owner?.let { BubbleReceipts(it, TickStyle(ink.onSurfaceLow, ink.readTick(ink.bubbleOut)), selection::tint) }
         }
     return remember(cast, layouts, paths, emoji, receipts) { MessageGraphics(layouts, paths, emoji, receipts, cast) }
 }

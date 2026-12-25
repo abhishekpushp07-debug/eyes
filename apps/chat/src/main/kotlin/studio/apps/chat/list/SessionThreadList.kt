@@ -66,8 +66,9 @@ internal fun ChatPlugin.sessionThreadList(
         LaunchedEffect(owner, source, page) {
             owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 try {
+                    val earlier = source.earlierPreviews(threads)
                     source.session.conversationRows.collect { rows ->
-                        page.cells.update(rows)
+                        page.cells.update(earlier.merge(rows))
                         page.published.value = true
                         page.interactive = true
                     }

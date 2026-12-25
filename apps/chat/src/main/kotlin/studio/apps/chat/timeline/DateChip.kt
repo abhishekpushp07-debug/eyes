@@ -8,13 +8,17 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import studio.kernel.StoryDate
@@ -40,17 +44,34 @@ internal fun dateChip(
     )
 }
 
+/** Track the clipped pill, independently of the message and any unknown-sender strip in its row. */
+internal class InlineDates {
+    private val visible = mutableStateSetOf<Long>()
+
+    fun shows(key: Long): Boolean = key in visible
+
+    @Composable
+    fun track(key: Long): Modifier {
+        DisposableEffect(this, key) { onDispose { visible.remove(key) } }
+        return Modifier.onGloballyPositioned {
+            if (it.boundsInRoot().isEmpty) visible.remove(key) else visible.add(key)
+        }
+    }
+}
+
 @Composable
 internal fun rememberTopDay(
     state: LazyListState,
+    inlineDates: InlineDates?,
     date: (Long) -> StoryDate?,
 ): State<StoryDate?> {
     val dayFor = rememberUpdatedState(date)
-    return remember(state) {
+    return remember(state, inlineDates) {
         derivedStateOf {
             // In a reversed column the largest visible index is at the top.
             val first = state.layoutInfo.visibleItemsInfo.maxByOrNull { it.index }
-            (first?.key as? Long)?.let(dayFor.value)
+            val key = first?.key as? Long ?: return@derivedStateOf null
+            if (inlineDates?.shows(key) == true) null else dayFor.value(key)
         }
     }
 }
@@ -61,9 +82,10 @@ internal fun floatingDateChip(
     state: LazyListState,
     date: (Long) -> StoryDate?,
     modifier: Modifier = Modifier,
+    inlineDates: InlineDates,
     content: @Composable (StoryDate) -> Unit,
 ) {
-    val day = rememberTopDay(state, date).value
+    val day = rememberTopDay(state, inlineDates, date).value
     val scrolling = state.isScrollInProgress
     val opacity = remember(state) { Animatable(CLEAR) }
     LaunchedEffect(scrolling) {
@@ -74,5 +96,6 @@ internal fun floatingDateChip(
             opacity.animateTo(CLEAR, MotionTokens.timed(FADE_MS))
         }
     }
-    if (day != null) Box(modifier.graphicsLayer { alpha = opacity.value }) { content(day) }
+    val visible = remember(opacity) { derivedStateOf { opacity.value > CLEAR } }
+    if (day != null && visible.value) Box(modifier.graphicsLayer { alpha = opacity.value }) { content(day) }
 }

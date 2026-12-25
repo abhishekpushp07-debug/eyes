@@ -65,6 +65,12 @@ internal fun groupBubble(
     }
 }
 
+private const val VIOLET_HUE = 271f
+private const val LEAF_HUE = 85f
+private const val SATURATION = 0.72f
+private const val LIGHT_INK = 0.75f
+private const val DARK_INK = 0.27f
+private const val MIDPOINT = 0.5f
 private const val BLACK_POINT = 0.05f
 private const val DEFAULT_SEED = 0L
 private const val MIN_CONTRAST = 4.5f
@@ -73,10 +79,14 @@ private const val MIN_CONTRAST = 4.5f
 internal fun ColorTokens.senderColor(
     id: ContactId,
     seed: Int?,
+    slot: Int? = null,
 ): Color {
-    val palette = listOf(accent, link, pin, proofRight, proofPartial)
-    val index = (Hash.fnv1a64(id.value) xor (seed?.toLong() ?: DEFAULT_SEED)).mod(palette.size)
-    val ink = palette[index]
+    val lightness = if (bubbleIn.luminance() > MIDPOINT) DARK_INK else LIGHT_INK
+    val violet = Color.hsl(VIOLET_HUE, SATURATION, lightness)
+    val leaf = Color.hsl(LEAF_HUE, SATURATION, lightness)
+    val palette = listOf(accent, danger, link, proofPartial, violet, leaf)
+    val fallback = slot?.toLong() ?: (Hash.fnv1a64(id.value) xor (seed?.toLong() ?: DEFAULT_SEED))
+    val ink = palette[fallback.mod(palette.size)]
     val label = ink.luminance() + BLACK_POINT
     val surface = bubbleIn.luminance() + BLACK_POINT
     val contrast = maxOf(label, surface) / minOf(label, surface)

@@ -27,7 +27,14 @@ internal fun ComposeView.assertVisibleForwardingMark(
                 it.chatLabel()?.contains(body) == true
         }
     val bounds = text.boundsInRoot
-    assertTrue(bounds.bottom <= bubble.boundsInRoot.top, "The forwarded label must sit above its bubble")
+    val panel =
+        nodes.single {
+            it.config.getOrNull(SemanticsProperties.IsTraversalGroup) == true &&
+                it.boundsInRoot.contains(bounds.center) && it.boundsInRoot.contains(bubble.boundsInRoot.center) &&
+                it.boundsInRoot.bottom == bubble.boundsInRoot.bottom
+        }
+    assertTrue(bounds.top > panel.boundsInRoot.top && bounds.left > panel.boundsInRoot.left)
+    assertTrue(bounds.bottom <= bubble.boundsInRoot.top, "The forwarded header must precede the body")
     val frame = captureChat()
     try {
         assertTrue(frame.hasInk(bounds), "The forwarded label must paint")

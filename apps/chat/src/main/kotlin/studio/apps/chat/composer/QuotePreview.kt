@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import studio.apps.chat.live.LocalSenderOrder
 import studio.apps.chat.live.senderColor
 import studio.apps.chat.media.mediaLines
 import studio.apps.chat.media.mediaSender
@@ -47,7 +48,8 @@ internal fun quoteTimeline(
             CompositionLocalProvider(LocalQuote provides quote, content = timeline)
         }
         val row = selected ?: return@Column
-        val line = sender.quoteLine(frame.value, host, row, Studio.colors) ?: return@Column
+        val slot = LocalSenderOrder.current?.get(row.from)
+        val line = sender.quoteLine(frame.value, host, row, Studio.colors, slot) ?: return@Column
         val style = studioComposerStyle()
         quoteBlock(
             line,
@@ -68,10 +70,11 @@ private fun LiveSending.quoteLine(
     host: AppPluginHost,
     row: Item.Bubble,
     colors: ColorTokens,
+    slot: Int?,
 ): QuotedLine? {
     val cast = host.title.cast
     val lines = frame.mediaLines(thread, row, cast, host.lex) ?: return null
-    val accent = colors.senderColor(row.from, cast.contacts.find { it.id == row.from }?.colourSeed)
+    val accent = colors.senderColor(row.from, cast.contacts.find { it.id == row.from }?.colourSeed, slot)
     val body = row.body
     if (body !is Body.Text) return lines.quote(thread, row, accent)?.model
     val name = cast.mediaSender(thread, row.from) ?: return null

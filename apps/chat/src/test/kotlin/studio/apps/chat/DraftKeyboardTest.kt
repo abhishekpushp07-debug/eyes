@@ -2,21 +2,30 @@ package studio.apps.chat
 
 import android.graphics.Bitmap
 import android.view.inputmethod.EditorInfo
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.apps.chat.composer.BottomRequest
 import studio.apps.chat.composer.ComposerActions
 import studio.apps.chat.composer.ComposerState
 import studio.apps.chat.composer.DraftGhost
+import studio.apps.chat.composer.bottomArea
 import studio.apps.chat.composer.composer
+import studio.apps.chat.composer.composerKeyboard
 import studio.apps.chat.composer.draftKeyboard
+import studio.kernel.ThreadId
+import studio.script.model.PhoneProfile
 import studio.ui.phone.shell.GhostKeys
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -69,6 +78,59 @@ class DraftKeyboardTest {
         val sample = DraftGhost("👩🏽‍💻a", 90, 270) { it }
         assertNull(sample.sample(90).lit)
         assertEquals('a', sample.sample(180).lit)
+    }
+
+    @Test
+    fun bothTypingModesLiftTheConversationAndTheTitleCanHideTheKeyboard() {
+        val field = mutableStateOf<ComposerState>(ComposerState.Idle)
+        val key = mutableStateOf<Char?>(null)
+        val profile = mutableStateOf(PhoneProfile())
+        val style = sampleComposer(false)
+        val actions = ComposerActions({}, true)
+        var timelineHeight = 0
+        withConversation(content = {
+            bottomArea(BottomRequest(ThreadId("chat")), reduceMotion = true, timeline = {
+                Box(Modifier.fillMaxSize().onSizeChanged { timelineHeight = it.height })
+            }) {
+                Column {
+                    composer(field, sampleWords, style, actions)
+                    composerKeyboard(profile.value, field, key, style, reduced = true)
+                }
+            }
+        }) { view ->
+            val idleHeight = timelineHeight
+            assertTrue(idleHeight > 0)
+            field.value = ComposerState.Composing("Okay", 1)
+            view.layoutChat()
+            val typingHeight = timelineHeight
+            assertTrue(typingHeight < idleHeight)
+            field.value = ComposerState.Ghost("O", null)
+            view.layoutChat()
+            assertEquals(typingHeight, timelineHeight)
+            profile.value = PhoneProfile(ghostKeyboardEnabled = false)
+            view.layoutChat()
+            assertEquals(idleHeight, timelineHeight)
+        }
+    }
+
+    @Test
+    fun theTitleLabelChangesTheDrawnSpaceBar() {
+        val profile = mutableStateOf(PhoneProfile())
+        val field = mutableStateOf<ComposerState>(ComposerState.Composing("Okay", 1))
+        val key = mutableStateOf<Char?>(null)
+        val style = sampleComposer(false)
+        withConversation(content = { composerKeyboard(profile.value, field, key, style, reduced = true) }) { view ->
+            val before = view.captureChat()
+            profile.value = PhoneProfile(ghostKeyboardLabel = "Espacio")
+            view.layoutChat()
+            val after = view.captureChat()
+            try {
+                assertFalse(before.sameAs(after))
+            } finally {
+                before.recycle()
+                after.recycle()
+            }
+        }
     }
 
     private fun Bitmap.hasFlash(): Boolean {

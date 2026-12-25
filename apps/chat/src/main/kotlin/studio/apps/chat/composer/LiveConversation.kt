@@ -200,6 +200,7 @@ private fun liveComposer(
     val press = Studio.motion.press.fromScale
     val cue = rememberSendCue(host)
     val visible = remember(selector, sender) { derivedStateOf { sender.field(selector.field.value) } }
+    val ready = remember(visible) { derivedStateOf { visible.value is ComposerState.Ready } }
     val duration = flightDuration(host, owner)
     val actions =
         remember(
@@ -222,8 +223,8 @@ private fun liveComposer(
     Column {
         if (!sender.busy && owner.showsDeferredProof(sender.thread)) pendingStrip(host, owner, sender)
         composer(visible, host.lex, style, actions)
-        if (visible.value is ComposerState.Ghost) draftKeyboard(style.draftKeys(reduced), selector.keyboard)
-        if (visible.value is ComposerState.Ready && !sender.busy) {
+        composerKeyboard(host.title.manifest.phone, visible, selector.keyboard, style, reduced)
+        if (ready.value && !sender.busy) {
             sendProgress(host, owner)?.let { autoSendProgress(it, style.accent) }
         }
     }
