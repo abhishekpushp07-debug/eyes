@@ -19,62 +19,11 @@ internal class InitialGroupCastTest {
     @Test
     fun firstMembershipEventSetsTheOpeningRosterSeparatelyForEachGroup() {
         val root = temporary.root.toPath()
-        Files.writeString(
-            root.resolve("title.toml"),
-            """
-            id = 'chat-test'
-            name = 'Example chats'
-            version = 1
-            engineApi = 1
-            seasons = [{ id = 's1', name = 'One', episodes = [
-                { id = 'e1', number = 1, file = 'e1.story' },
-                { id = 'e2', number = 2, file = 'e2.story' },
-            ] }]
-            apps = [{ id = 'chat', kind = 'chat', label = 'Chats' }]
-            """.trimIndent(),
-        )
-        Files.writeString(
-            root.resolve("cast.toml"),
-            """
-            contacts = [
-                { id = 'sam', name = 'Sam' },
-                { id = 'lee', name = 'Lee' },
-                { id = 'nia', name = 'Nia Vale' },
-                { id = 'self', name = 'ME', kind = 'ME' },
-            ]
-            threads = [
-                { id = 'atrium', written = 'GROUP · Atrium', kind = 'GROUP', title = 'Atrium', host = 'chat', members = ['sam', 'lee', 'nia', 'self'] },
-                { id = 'quiet', written = 'GROUP · Quiet', kind = 'GROUP', title = 'Quiet', host = 'chat', members = ['sam', 'nia'] },
-                { id = 'side', written = 'Side', kind = 'CHAT', title = 'Side', host = 'chat', members = ['sam', 'nia'] },
-            ]
-            """.trimIndent(),
-        )
+        Files.writeString(root.resolve("title.toml"), titleToml)
+        Files.writeString(root.resolve("cast.toml"), castToml)
         val season = Files.createDirectories(root.resolve("seasons/s1"))
-        Files.writeString(
-            season.resolve("e1.story"),
-            """
-            = EP 1 | First | 1 Jan 2028 | Open the chats
-            @ GROUP · Atrium
-            * Lee left
-            @ GROUP · Quiet
-            * Sam created this group · Nia Vale
-            * Sam added Nia
-            @ Side
-            * Sam added Nia
-            ! Check again tomorrow
-            """.trimIndent(),
-        )
-        Files.writeString(
-            season.resolve("e2.story"),
-            """
-            = EP 2 | Second | 2 Jan 2028 | Follow the chats
-            @ GROUP · Atrium
-            * Sam added Lee
-            * Sam added +91 •••• 0042 Nia
-            * you joined using this group's invite link
-            ! End of the test
-            """.trimIndent(),
-        )
+        Files.writeString(season.resolve("e1.story"), firstEpisode)
+        Files.writeString(season.resolve("e2.story"), secondEpisode)
 
         val source = assertNotNull(ManifestReader.read(root).getOrNull())
         val result = Emitter.prepare(source, CompileOptions())
@@ -93,3 +42,54 @@ internal class InitialGroupCastTest {
         assertTrue(warnings.all { it.severity == Severity.WARNING && it.ref?.file == "cast.toml" })
     }
 }
+
+private val titleToml =
+    """
+    id = 'chat-test'
+    name = 'Example chats'
+    version = 1
+    engineApi = 1
+    seasons = [{ id = 's1', name = 'One', episodes = [
+        { id = 'e1', number = 1, file = 'e1.story' },
+        { id = 'e2', number = 2, file = 'e2.story' },
+    ] }]
+    apps = [{ id = 'chat', kind = 'chat', label = 'Chats' }]
+    """.trimIndent()
+
+private val castToml =
+    """
+    contacts = [
+        { id = 'sam', name = 'Sam' },
+        { id = 'lee', name = 'Lee' },
+        { id = 'nia', name = 'Nia Vale' },
+        { id = 'self', name = 'ME', kind = 'ME' },
+    ]
+    threads = [
+        { id = 'atrium', written = 'GROUP · Atrium', kind = 'GROUP', title = 'Atrium', host = 'chat', members = ['sam', 'lee', 'nia', 'self'] },
+        { id = 'quiet', written = 'GROUP · Quiet', kind = 'GROUP', title = 'Quiet', host = 'chat', members = ['sam', 'nia'] },
+        { id = 'side', written = 'Side', kind = 'CHAT', title = 'Side', host = 'chat', members = ['sam', 'nia'] },
+    ]
+    """.trimIndent()
+
+private val firstEpisode =
+    """
+    = EP 1 | First | 1 Jan 2028 | Open the chats
+    @ GROUP · Atrium
+    * Lee left
+    @ GROUP · Quiet
+    * Sam created this group · Nia Vale
+    * Sam added Nia
+    @ Side
+    * Sam added Nia
+    ! Check again tomorrow
+    """.trimIndent()
+
+private val secondEpisode =
+    """
+    = EP 2 | Second | 2 Jan 2028 | Follow the chats
+    @ GROUP · Atrium
+    * Sam added Lee
+    * Sam added +91 •••• 0042 Nia
+    * you joined using this group's invite link
+    ! End of the test
+    """.trimIndent()

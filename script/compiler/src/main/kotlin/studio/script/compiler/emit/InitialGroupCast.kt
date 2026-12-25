@@ -34,32 +34,27 @@ internal fun initialGroupCast(
         cast.threads.mapIndexed { threadIndex, thread ->
             val members =
                 thread.members.filterIndexed { index, member ->
-                    val joinsLater = first[thread.id to member] == true
-                    if (joinsLater) {
-                        problems.add(
-                            Problem(
-                                ProblemCode.BIND_INVALID,
-                                Severity.WARNING,
-                                "Group '${thread.written}' lists '$member' as an initial member before their first join.",
-                                source.ref("threads[$threadIndex].members[$index]"),
-                            ),
-                        )
-                    }
-                    !joinsLater
+                    if (first[thread.id to member] != true) return@filterIndexed true
+                    problems.add(
+                        Problem(
+                            ProblemCode.BIND_INVALID,
+                            Severity.WARNING,
+                            "Group '${thread.written}' lists '$member' as an initial member before their first join.",
+                            source.ref("threads[$threadIndex].members[$index]"),
+                        ),
+                    )
+                    false
                 }
-            if (members.size == thread.members.size) {
-                thread
-            } else {
-                ThreadDef(
-                    thread.id,
-                    thread.written,
-                    thread.kind,
-                    thread.title,
-                    thread.host,
-                    members,
-                    thread.preexisting,
-                )
-            }
+            if (members.size == thread.members.size) return@mapIndexed thread
+            ThreadDef(
+                thread.id,
+                thread.written,
+                thread.kind,
+                thread.title,
+                thread.host,
+                members,
+                thread.preexisting,
+            )
         }
     return Cast(cast.contacts, threads)
 }
