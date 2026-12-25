@@ -26,6 +26,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import studio.kernel.StoryInstant
+import studio.ui.kit.Studio
+import studio.ui.phone.plugin.ImageServices
 
 internal data class StatusProfile(
     val carrier: String,
@@ -37,6 +39,22 @@ internal data class StatusProfile(
         if (time == null || episodeStart == null) return initial
         val elapsed = (time - episodeStart).coerceAtLeast(START)
         return (initial - elapsed / HALF_HOUR).coerceAtLeast(RESERVE.toLong()).toInt()
+    }
+}
+
+@Composable
+internal fun installedStatus(
+    installation: PhoneInstallation,
+    now: State<StoryInstant?>,
+    pull: ShadePull?,
+    images: ImageServices?,
+) {
+    val phone = installation.title.manifest.phone
+    val profile = remember { StatusProfile(phone.carrier, phone.battery, installation.start) }
+    val style = Studio.type.meta.copy(color = Studio.colors.onSurfaceHigh)
+    val label = installation.title.lexicon["notice.notifications"] ?: "Notifications"
+    statusBar(now, profile, style, pull?.openHandle(label) ?: Modifier) {
+        titleIndicators(installation) { images }
     }
 }
 

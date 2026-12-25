@@ -1,12 +1,16 @@
 package studio.ui.phone.notify
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -14,6 +18,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -28,6 +34,20 @@ private const val PEAK = 1.04f
 private const val GAP = 8
 private const val INSET = 12
 private const val MINIMUM_TARGET = 48
+private const val PENCIL_DP = 24
+
+@Composable
+internal fun mountedLeadingPill(
+    state: Leading<NoticeTarget>,
+    style: NoticeStyle<NoticeTarget>,
+    label: AlertLabel,
+    reducedMotion: Boolean,
+    open: (NoticeTarget) -> Unit,
+) {
+    val row = state.pill ?: return
+    val pill = NoticeStyle(style.palette, style.icon, label.description)
+    leadingPill(state, pill, if (row.yourTurn) label.turn else label.text, reducedMotion, open)
+}
 
 @Composable
 internal fun <C : Any> leadingPill(
@@ -63,8 +83,31 @@ internal fun <C : Any> leadingPill(
                     true
                 }
             }.padding(horizontal = INSET.dp)
-    Row(pill, Arrangement.spacedBy(GAP.dp), Alignment.CenterVertically) {
-        style.icon(row)
-        BasicText(text, style = style.palette.title)
+    Box(Modifier.fillMaxWidth().padding(vertical = Studio.dimens.space2), contentAlignment = Alignment.Center) {
+        Row(pill, Arrangement.spacedBy(GAP.dp), Alignment.CenterVertically) {
+            if (row.yourTurn) pencil(Modifier.size(PENCIL_DP.dp)) else style.icon(row)
+            BasicText(text, style = style.palette.title)
+        }
+    }
+}
+
+@Composable
+@Suppress("MagicNumber") // Optical coordinates on the 24 dp icon grid.
+private fun pencil(modifier: Modifier) {
+    val ink = Studio.colors.onSurfaceHigh
+    Canvas(modifier) {
+        val unit = size.width / PENCIL_DP
+        val outline =
+            Path().apply {
+                moveTo(4 * unit, 20 * unit)
+                lineTo(5 * unit, 15 * unit)
+                lineTo(17 * unit, 3 * unit)
+                lineTo(21 * unit, 7 * unit)
+                lineTo(9 * unit, 19 * unit)
+                close()
+                moveTo(14 * unit, 6 * unit)
+                lineTo(18 * unit, 10 * unit)
+            }
+        drawPath(outline, ink, style = Stroke(width = 1.8f * unit))
     }
 }

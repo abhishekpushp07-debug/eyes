@@ -12,7 +12,7 @@ import studio.script.model.ThreadKind
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
 
-/** Owned by the reveal loop. Scripted dots survive intervening items until the matching stop. */
+/** Owned by the reveal loop. Scripted dots last until a message from that person or an explicit stop. */
 internal class TypingTrack(
     private val cast: Cast,
     private val pacing: PacingMath,
@@ -37,13 +37,36 @@ internal class TypingTrack(
         return duration
     }
 
+    fun finishAutomatic(context: Ctx) {
+        if (automatic == context) {
+            automatic = null
+            active = active.removing(context)
+        }
+    }
+
     fun reveal(
         context: Ctx,
         item: Item,
     ) {
-        if (automatic == context && item is Item.Bubble) {
-            automatic = null
-            active = active.removing(context)
+        if (item is Item.Bubble) {
+            val dots = active[context] ?: return
+            when (item.from) {
+                dots.contact -> {
+                    if (automatic == context) automatic = null
+                    val second = dots.second
+                    active =
+                        if (second == null) {
+                            active.removing(context)
+                        } else {
+                            active.putting(context, Typing(context, second))
+                        }
+                }
+
+                dots.second -> {
+                    active = active.putting(context, dots.copy(second = null))
+                }
+            }
+            return
         }
         val event = (item as? Item.Pill)?.event ?: return
         when (event.kind) {

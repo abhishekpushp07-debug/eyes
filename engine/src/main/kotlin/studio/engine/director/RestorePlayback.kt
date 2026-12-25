@@ -93,13 +93,14 @@ private fun Playback.restoreLabels(
     val items = step.emits.filterIsInstance<Emit.ItemAdded>()
     val labels =
         current.notices.map { old ->
-            val item = items.firstOrNull { it.context == old.context && it.item.seq > current.revealed }
-            when {
-                old.preview.isNotEmpty() -> old
-                item != null -> title.notice(old.context, item.item)
-                old.sender == null && old.kind == NoticeKind.MESSAGE -> title.inputNotice(old.context)
-                else -> old
+            if (old.preview.isNotEmpty()) return@map old
+            if (old.seq == null && old.sender == null && old.kind == NoticeKind.MESSAGE) {
+                return@map title.inputNotice(old.context)
             }
+            // A blank label can belong to a delivered row. Only legacy notices lack an occurrence.
+            val seq = old.seq ?: current.revealed.inc()
+            val event = items.firstOrNull { it.context == old.context && it.item.seq == seq } ?: return@map old
+            title.notice(old.context, event.item)
         }
     current =
         current.copy(

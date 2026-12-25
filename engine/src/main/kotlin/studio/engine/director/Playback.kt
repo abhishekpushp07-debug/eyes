@@ -10,8 +10,10 @@ import studio.engine.vm.Emit
 import studio.engine.vm.Step
 import studio.engine.world.Ctx
 import studio.engine.world.Item
+import studio.engine.world.storyTime
 import studio.kernel.WallClock
 import studio.script.model.PacingProfile
+import studio.script.model.ThreadKind
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
@@ -35,12 +37,17 @@ internal class Playback(
             output.value = value
         }
 
+    private val archives: Set<Ctx> =
+        title.cast.threads
+            .filter { it.kind == ThreadKind.ARCHIVE }
+            .mapTo(mutableSetOf()) { OpContext.InThread(it.id) }
     val pacing = PacingMath(profile, title.cast)
     val holds = Holds(pacing)
     var fixed = false
     var readingScene = false
     var skipping = false
     var paused: Interruption? = null
+    var waitingForRecap = false
     var typingMs = ZERO_MS
     var midLock = false
     val cueBus = CueBus()
@@ -78,9 +85,14 @@ internal class Playback(
     ) {
         queue.add {
             waitMs = holds.silence(minutes, current.pace)
-            current = current.copy(mode = DirectorMode.HOLDING, silence = Silence(ctx, waitMs))
+            current =
+                current.copy(
+                    mode = DirectorMode.HOLDING,
+                    silence = Silence(ctx, waitMs),
+                    clockWaitUntilMs = if (ctx !in archives) clockWaitDeadline() else null,
+                )
         }
-        queue.add { current = current.copy(silence = null) }
+        queue.add { current = current.copy(silence = null, clockWaitUntilMs = null) }
     }
 
     private fun enqueueHold(plan: HoldPlan) {
@@ -102,25 +114,45 @@ internal class Playback(
     ) {
         val (ctx, item) = event
         if (ctx != OpContext.InScene || item is Item.SceneHeader) queue.add { readScene() }
-        if (ctx != OpContext.InScene) queue.add { attend(event) }
-        event.pc?.let { pc -> enqueueHold(holds.before(pack, pc)) }
+        if (ctx != OpContext.InScene) queue.add { if (current.scene != null) current = current.copy(scene = null) }
+        // A saved preview has already paid the hold, gap and typing time. It still counts against the hold budget.
+        val hold = event.pc?.let { holds.before(pack, it) }
+        if (current.notices.none { it.seq == item.seq && it.context == ctx }) {
+            hold?.let(::enqueueHold)
+            enqueueDelay(ctx, item, reply)
+        }
+        // Check the focus at delivery. The reader may have moved during the gap.
         queue.add {
-            current = current.copy(mode = DirectorMode.REVEALING)
+            typingMs = ZERO_MS
+            attend(event)
+        }
+        enqueueDraft(ctx, item)
+        enqueueSceneBeats(ctx, item)
+        enqueueThreadBeats(ctx, item)
+        queue.add { revealItem(event, reply) }
+    }
+
+    private fun enqueueDelay(
+        ctx: Ctx,
+        item: Item,
+        reply: ProofReply?,
+    ) {
+        queue.add {
             val ordinary = pacing.gapBefore(item, previous, current.pace)
             waitMs = reply?.delay(ordinary, current.pace, pacing) ?: ordinary
+            val timed = item.storyTime != null && ctx !in archives
+            current =
+                current.copy(
+                    mode = DirectorMode.REVEALING,
+                    clockWaitUntilMs = if (timed) clockWaitDeadline() else null,
+                )
         }
-        // Let the previous line stay on its own screen for the gap before a scene cut.
-        if (ctx == OpContext.InScene) queue.add { attend(event) }
-        enqueueDraft(ctx, item)
         queue.add {
             waitMs = pacing.scale(dots.begin(ctx, item), current.pace, typing = true)
             typingMs = waitMs
             dots.active[ctx]?.let { receipts.typing(ctx, it.contact) }
-            current = current.copy(typing = dots.active, receipts = receipts.states)
+            current = current.copy(typing = dots.active, receipts = receipts.states, clockWaitUntilMs = null)
         }
-        enqueueSceneBeats(ctx, item)
-        enqueueThreadBeats(ctx, item)
-        queue.add { revealItem(event, reply) }
     }
 
     private fun revealItem(
@@ -129,7 +161,6 @@ internal class Playback(
     ) {
         val (ctx, item) = event
         check(item.seq == current.revealed.inc())
-        typingMs = ZERO_MS
         dots.reveal(ctx, item)
         receipts.reveal(ctx, item, current.pace)
         presence.reveal(ctx, item, current.pace)
@@ -148,6 +179,8 @@ internal class Playback(
         publishItem(event, reply)
         skipping = false
     }
+
+    fun clockWaitDeadline(): Long? = waitMs.takeIf { it > ZERO_MS }?.let { clock.monotonicMs() + it }
 
     fun capture(): DirectorSnapshot {
         val elapsed = if (timer == null) ZERO_MS else clock.monotonicMs() - started
@@ -198,7 +231,9 @@ internal class Playback(
         mailbox: Channel<Playback.() -> Unit>,
     ) {
         if (timer != null || current.mode == DirectorMode.PAUSED) return
-        if (!awaitingGate()) drain()
+        val gated = awaitingGate()
+        if (waitingForRecap && !gated) return
+        if (!gated) drain()
         skipping = false
         val delay = nextWait()
         val duration = minOf(delay, receipts.nextDelayMs ?: Long.MAX_VALUE, presence.nextDelayMs)

@@ -26,6 +26,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import studio.apps.chat.info.INFO_AVATAR_DP
+import studio.apps.chat.info.LocalInfoSave
+import studio.apps.chat.info.groupSaves
 import studio.apps.chat.info.messengerInfo
 import studio.apps.chat.list.AVATAR_DP
 import studio.apps.chat.list.RowMenu
@@ -50,12 +52,12 @@ import studio.ui.kit.Studio
 import studio.ui.kit.components.BottomSheet
 import studio.ui.kit.components.Icon
 import studio.ui.kit.components.LocalHapticPlayer
-import studio.ui.kit.components.OverlayHost
 import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.shell.LocalSearchCoverage
 import studio.ui.phone.shell.PageBackHandler
+import studio.ui.phone.shell.PhoneOverlayHost
 
 private const val TITLE_WEIGHT = 1f
 private const val SINGLE = 1
@@ -78,14 +80,18 @@ internal fun ChatPlugin.messengerScreen(
     val scroll = rememberLazyListState()
     var sheet by remember(route) { mutableStateOf<ChatRoute?>(null) }
     val local = remember(host, route) { RouteHost(host, appId) { target: ChatRoute? -> sheet = target } }
-    val overlay =
+    val saves = (sheet as? ChatRoute.Info)?.let { groupSaves(host, it.threadId) }
+    val infoSheet =
         sheet?.let { target ->
             BottomSheet(host.lex.text(LexKeys.CHAT_INFO)) {
                 val info = rememberChatStyle(host.title.cast, host.lex, INFO_AVATAR_DP)
-                chatSheetBody { messengerInfo(host, local, target, info.row) }
+                CompositionLocalProvider(LocalInfoSave provides saves?.open) {
+                    chatSheetBody { messengerInfo(host, local, target, info.row) }
+                }
             }
         }
-    OverlayHost(overlay, onDismiss = { sheet = null }) {
+    val dismiss: () -> Unit = { if (saves?.sheet != null) saves.dismiss() else sheet = null }
+    PhoneOverlayHost(saves?.sheet ?: infoSheet, dismiss) {
         Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
             if (route is ChatRoute.Thread) {
                 key(route.threadId) {

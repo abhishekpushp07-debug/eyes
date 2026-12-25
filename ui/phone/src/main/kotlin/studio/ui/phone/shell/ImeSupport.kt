@@ -14,13 +14,38 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 
 private const val NO_INSET = 0
 internal val LocalSearchKeyboard = compositionLocalOf { false }
+
+/** Apply at the phone window so search, notebook drafts and other plugin fields all share the policy. */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+internal fun privatePhoneInput(content: @Composable () -> Unit) {
+    InterceptPlatformTextInput(
+        interceptor = { request, next ->
+            next.startInputMethod(
+                PlatformTextInputMethodRequest { editor ->
+                    request.createInputConnection(editor).also {
+                        editor.imeOptions = editor.imeOptions or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+                        if ((editor.inputType and InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT) {
+                            val text = editor.inputType and InputType.TYPE_TEXT_FLAG_AUTO_CORRECT.inv()
+                            editor.inputType = text or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                        }
+                    }
+                },
+            )
+        },
+        content = content,
+    )
+}
 
 /** Apply on field creation so a search never inherits the conversation's input policy. */
 public fun configureSearchInput(field: EditText) {

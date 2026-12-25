@@ -19,6 +19,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
 import java.time.Duration
 
 private const val FRAME_MS = 16L
@@ -58,6 +59,13 @@ internal fun withShell(
     restore: Bundle?,
     save: Bundle?,
     check: (ComposeView) -> Unit,
+) = withShellActivity(content, restore, save) { _, view -> check(view) }
+
+internal fun withShellActivity(
+    content: @Composable () -> Unit,
+    restore: Bundle? = null,
+    save: Bundle? = null,
+    check: (ActivityController<ComponentActivity>, ComposeView) -> Unit,
 ) {
     val activity = Robolectric.buildActivity(ComponentActivity::class.java)
     val started = if (restore == null) activity.setup() else activity.setup(restore)
@@ -74,7 +82,7 @@ internal fun withShell(
             view.setContent(content)
             view.settleShell()
             view.resizeShell(DEFAULT_WIDTH, DEFAULT_HEIGHT)
-            check(view)
+            check(owner, view)
             if (save != null) owner.pause().saveInstanceState(save)
         } finally {
             view.disposeComposition()

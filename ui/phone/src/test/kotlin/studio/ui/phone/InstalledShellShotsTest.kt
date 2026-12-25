@@ -33,6 +33,7 @@ import studio.ui.phone.shell.GhostKeys
 import studio.ui.phone.shell.WallpaperLayer
 import studio.ui.phone.shell.WindowMotion
 import studio.ui.phone.shell.ghostKeyboard
+import studio.ui.phone.shell.sceneWallpaper
 import studio.ui.phone.shell.storyFrame
 import studio.ui.phone.shell.windowLayer
 import studio.ui.testkit.Shot
@@ -52,7 +53,7 @@ internal class InstalledShellShotsTest {
         val configs = listOf(tall, tall.copy(dark = true), small.copy(fontScale = ShotConfig.LARGE_FONT))
         for (config in configs) {
             for (page in GalleryPage.entries) {
-                phone("page-${page.name}", config, camera = page == GalleryPage.HOME && config == tall) {
+                phone("page-${page.name}", config, page, camera = page == GalleryPage.HOME && config == tall) {
                     shell.page(page)
                 }
             }
@@ -63,7 +64,7 @@ internal class InstalledShellShotsTest {
     fun largeScreenBounds() {
         for (config in listOf(fold, tablet)) {
             for (page in listOf(GalleryPage.HOME, GalleryPage.SHADE, GalleryPage.SCENE)) {
-                phone("large-${page.name}", config) { shell.page(page) }
+                phone("large-${page.name}", config, page) { shell.page(page) }
             }
         }
     }
@@ -90,9 +91,15 @@ internal class InstalledShellShotsTest {
     @Test
     fun scenePrefixesAndGrantedPin() {
         for (count in listOf(1, 3, Int.MAX_VALUE)) {
-            frame("scene-$count") { shell.scene(count) }
+            frame("scene-$count") {
+                sceneWallpaper { null }
+                shell.scene(count)
+            }
         }
-        frame("scene-pin") { shell.scene(pin = true) }
+        frame("scene-pin") {
+            sceneWallpaper { null }
+            shell.scene(pin = true)
+        }
     }
 
     @Test
@@ -190,12 +197,17 @@ internal class InstalledShellShotsTest {
     private fun phone(
         name: String,
         config: ShotConfig,
+        page: GalleryPage = GalleryPage.HOME,
         camera: Boolean = false,
         render: @Composable () -> Unit,
     ) {
         Shot.capture("shell-$name", config) {
             StudioTheme(dark = config.dark) {
-                storyFrame({ shell.backdrop() }, render)
+                storyFrame(
+                    backdrop = { shell.backdrop() },
+                    underlay = { if (page == GalleryPage.SCENE) sceneWallpaper { null } },
+                    content = render,
+                )
                 phoneInsets(camera)
             }
         }

@@ -24,6 +24,7 @@ import studio.engine.director.DirectorMode
 import studio.engine.session.Intent
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
+import studio.script.model.PacingProfile
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
 import studio.ui.phone.NoticePlayback.Companion.chat
@@ -45,6 +46,10 @@ import kotlin.test.assertTrue
 @Config(sdk = [Config.NEWEST_SDK])
 internal class SessionEndingTest {
     private val script = listOf(Op.Enter(chat), Op.Say(sender, Body.Text("Before")))
+
+    // The opening message is present on tap. Keep one more line pending for the pre-hold controls.
+    private val reading = script + Op.Say(sender, Body.Text("Last"))
+    private val firstNoticeMs = PacingProfile().run { bubbleGapMs + minTypingMs }
     private val label = "1 · Sample · Continue"
 
     private fun presentation(reduced: Boolean): EndingPresentation {
@@ -64,7 +69,7 @@ internal class SessionEndingTest {
     fun mountingAnEndedEpisodeWhilePausedDefersEachCueUntilResumeAndNeverRepeatsIt() {
         NoticePlayback(script, ending = true).use { fixture ->
             fixture.session().use { time ->
-                time.advance(0L)
+                time.advance(firstNoticeMs)
                 val owner = time.director
                 val first = owner.state.value.director.notices
                 owner.intent(Intent.Unlock(first.single()))
@@ -104,9 +109,9 @@ internal class SessionEndingTest {
 
     @Test
     fun finalHoldSwallowsPointerAndBackWithoutInvokingTheRetainedScreen() {
-        NoticePlayback(script, ending = true).use { fixture ->
+        NoticePlayback(reading, ending = true).use { fixture ->
             fixture.session().use { time ->
-                time.advance(0L)
+                time.advance(firstNoticeMs)
                 val session = time.director
                 val calls = mutableListOf<String>()
                 val display = presentation(false)
@@ -165,7 +170,7 @@ internal class SessionEndingTest {
         NoticePlayback(script, ending = true).use { fixture ->
             fixture.session().use { time ->
                 val session = time.director
-                time.advance(0L)
+                time.advance(firstNoticeMs)
                 val cues = mutableListOf<EndingStage>()
                 val display = presentation(reduced)
                 var returns = 0

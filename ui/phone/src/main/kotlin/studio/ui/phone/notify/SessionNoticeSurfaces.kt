@@ -19,6 +19,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import studio.engine.world.Ctx
+import studio.kernel.StoryInstant
 import studio.ui.phone.lock.ColdOpen
 import studio.ui.phone.lock.LocalWidgetRows
 import studio.ui.phone.lock.LockScreen
@@ -55,8 +56,19 @@ internal fun sessionLock(
     open: (Ctx) -> Unit,
     home: () -> Unit,
 ) {
-    withLockWidgets(notices) {
-        val frame = notices.state.collectAsState()
+    notices.sessionLock(style, earlierLabel, open, null, home)
+}
+
+@Composable
+internal fun SessionNotices.sessionLock(
+    style: LockStyle<NoticeTarget>,
+    earlierLabel: String,
+    open: (Ctx) -> Unit,
+    minute: State<StoryInstant?>?,
+    home: () -> Unit,
+) {
+    withLockWidgets(this) {
+        val frame = state.collectAsState()
         val panel =
             remember {
                 derivedStateOf { frame.value.run { LockPanel(playback, opening, lock, recap) } }
@@ -64,23 +76,25 @@ internal fun sessionLock(
         val current = panel.value
         val playback = current.playback
         key(playback) {
-            val unlock = { notices.unlockHome(playback, home) }
+            val unlock = { unlockHome(playback, home) }
             when {
                 current.recap != null -> {
-                    recapSurface(current.recap, style, earlierLabel) { notices.leaveRecap(playback) }
+                    recapSurface(current.recap, style, earlierLabel) { leaveRecap(playback) }
                 }
 
                 current.opening != null -> {
-                    coldOpenSurface(current.opening, openingTime(current.opening), style, unlock) { step ->
-                        step.routeAndFocus?.let { notices.tap(playback, it, open) }
+                    val opening = current.opening.copy(firstMinute = minute?.value ?: current.opening.firstMinute)
+                    coldOpenSurface(opening, openingTime(opening), style, unlock) { step ->
+                        step.routeAndFocus?.let { tap(playback, it, open) }
                     }
                 }
 
                 current.lock != null -> {
-                    lockSurface(current.lock, style) { action ->
+                    val lock = current.lock.copy(minute = minute?.value ?: current.lock.minute)
+                    lockSurface(lock, style) { action ->
                         when (action) {
                             Unlock.Home -> unlock()
-                            is Unlock.Open -> notices.tap(playback, action.context, open)
+                            is Unlock.Open -> tap(playback, action.context, open)
                         }
                     }
                 }
@@ -117,7 +131,17 @@ internal fun sessionAlerts(
 internal class AlertLabel(
     val text: String,
     val description: (Arrival<NoticeTarget>) -> String,
+    val turn: String = "Your turn",
 )
+
+internal class AlertContents(
+    val homeDot: Boolean = false,
+    val pill: @Composable () -> Unit = {},
+    val transient: @Composable () -> Unit = {},
+)
+
+private val AlertPanel.showsPill: Boolean
+    get() = leading.pill != null && banner == null && burst == null
 
 private fun NoticeFrame.alertPanel(): AlertPanel? =
     if (opening == null && lock == null && recap == null) AlertPanel(playback, center.banner, leading, burst) else null
@@ -131,39 +155,54 @@ internal fun sessionAlerts(
     pillLabel: AlertLabel,
     open: (Ctx) -> Unit,
 ) {
-    key(notices) {
-        val frame = notices.state.collectAsState()
-        val visible = remember(frame) { derivedStateOf { frame.value.alertPanel() } }
-        val current = visible.value
-        if (current != null) {
-            val playback = current.playback
+    val alerts = sessionAlertContents(notices, style, motion, pillLabel, open)
+    alerts.pill()
+    alerts.transient()
+}
+
+@Composable
+internal fun sessionAlertContents(
+    notices: SessionNotices,
+    style: NoticeStyle<NoticeTarget>,
+    motion: BannerMotion,
+    pillLabel: AlertLabel,
+    open: (Ctx) -> Unit,
+): AlertContents {
+    val frame = notices.state.collectAsState()
+    val visible = remember(frame) { derivedStateOf { frame.value.alertPanel() } }
+    val current = visible.value ?: return AlertContents()
+    val playback = current.playback
+    val showPill = current.showsPill
+    val pill: @Composable () -> Unit = {
+        if (showPill) {
             key(playback) {
-                burstSurface(current.burst?.lines ?: persistentListOf(), style.palette, motion)
-                when {
-                    current.burst != null -> {
-                        Unit
-                    }
-
-                    current.leading.pill != null && current.banner == null -> {
-                        val pill = NoticeStyle(style.palette, style.icon, pillLabel.description)
-                        leadingPill(current.leading, pill, pillLabel.text, motion.reduceMotion) {
-                            notices.tap(playback, it, open)
-                        }
-                    }
-
-                    else -> {
-                        val focus = bannerFocusModifier(notices, playback, current.banner?.seq)
-                        bannerOverlay(rememberUpdatedState(current.banner), style, motion, focus) { action ->
-                            when (action) {
-                                is BannerAction.Open -> notices.tap(playback, action.context, open)
-                                is BannerAction.DismissOverlay -> notices.dismissBanner(playback, action.seq)
-                            }
-                        }
+                mountedLeadingPill(
+                    current.leading,
+                    style,
+                    pillLabel,
+                    motion.reduceMotion,
+                ) { notices.tap(playback, it, open) }
+            }
+        }
+    }
+    val transient: @Composable () -> Unit = {
+        key(playback) {
+            val burst = current.burst
+            burstSurface(burst?.lines ?: persistentListOf(), style.palette, motion) {
+                if (burst != null) notices.tap(playback, NoticeTarget.DismissBurst(burst.sequence), open)
+            }
+            if (current.burst == null && !showPill) {
+                val focus = bannerFocusModifier(notices, playback, current.banner?.seq)
+                bannerOverlay(rememberUpdatedState(current.banner), style, motion, focus) { action ->
+                    when (action) {
+                        is BannerAction.Open -> notices.tap(playback, action.context, open)
+                        is BannerAction.DismissOverlay -> notices.dismissBanner(playback, action.seq)
                     }
                 }
             }
         }
     }
+    return AlertContents(current.leading.homeDot, pill, transient)
 }
 
 @Composable

@@ -1,7 +1,6 @@
 package studio.apps.chat.info
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,7 +28,6 @@ import studio.script.model.LexKeys
 import studio.script.model.ThreadKind
 import studio.script.model.ir.VisibleInfo
 import studio.ui.kit.components.BottomSheet
-import studio.ui.kit.components.OverlayHost
 import studio.ui.kit.components.PrimaryButton
 import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.AppPluginHost
@@ -38,20 +36,29 @@ import studio.script.model.ir.InfoTarget as InfoAddress
 /** Provided only by the live Messenger. Embedded pages and the clock stay read-only. */
 internal val LocalInfoSave = staticCompositionLocalOf<((InfoTarget) -> Unit)?> { null }
 
+internal class GroupSaveMenu(
+    val sheet: BottomSheet?,
+    val open: (InfoTarget) -> Unit,
+    val dismiss: () -> Unit,
+)
+
+/** Retain the parent info page's selection while its save confirmation occupies the same sheet. */
 @Composable
 internal fun groupSaves(
     host: AppPluginHost,
     group: ThreadId,
-    content: @Composable () -> Unit,
-) {
-    val playback = host.chatPlayback() ?: return content()
+): GroupSaveMenu? {
+    if (host.title.cast.threads
+            .none { it.id == group && it.kind == ThreadKind.GROUP }
+    ) {
+        return null
+    }
+    val playback = host.chatPlayback() ?: return null
     val owner = playback.session
     val frame by owner.state.collectAsStateWithLifecycle()
     val action = remember(owner, frame, group) { GroupSaveAction(owner, frame, group) }
     val panel = action.sheet(host, rememberCoroutineScope(), rememberChatCues(host))
-    OverlayHost(panel, action::dismiss) {
-        CompositionLocalProvider(LocalInfoSave provides action::open, content = content)
-    }
+    return GroupSaveMenu(panel, action::open, action::dismiss)
 }
 
 @Stable

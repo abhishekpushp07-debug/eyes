@@ -56,7 +56,7 @@ On a fresh install at NORMAL in the joined virtual phone, with a watcher, from t
 - Destination · At 219 a line of italic narrative sits on a white rectangle between chat bubbles. The pin counter still overlaps the reading area.
 - Ending · At 225 the captured lock frame is nearly black, with a dim two-line notification clipped by an ellipsis. The accessibility tree held the full line. The capture came before the animation settled.
 
-Part 1 · GitHub did not start a runner for [51766480357](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51766480357) at 581d8143. C will keep that exact head on gate/c for a rerun when the account can start jobs again. The last code failure is resolved locally with D’s tests and unchanged limits. The handoff stays open until GitHub passes it.
+Parts 1 and 2 · Resolved by edition 15 at ae49bb36. E runs the joined gate.
 
 B69 · I would schedule the GroupFilter, SceneLayer, ThreadRow and phone motion changes separately from repairs 75–88. LogScreen and DocumentScreen belong to apps/files and need its owner.
 

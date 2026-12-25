@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -12,6 +13,8 @@ import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
+import studio.script.model.LexKeys
+import studio.script.model.Lexicons
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
@@ -29,9 +32,13 @@ import studio.ui.phone.plugin.Plugins
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
+import studio.ui.phone.shell.LocalAnswerMiss
 import studio.ui.phone.shell.PhoneInstallation
+import studio.ui.phone.shell.PhoneTools
 import studio.ui.phone.shell.StoryPhone
+import studio.ui.phone.shell.ToolChoices
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -121,6 +128,44 @@ internal class ToolIntroRestoreTest {
         }
     }
 
+    @Test
+    fun fullScreenToolReportsAMissAndKeepsItsHintAboveTheTool() {
+        story.session(episode).use { time ->
+            time.unlock()
+            val owner = time.director
+            val misses = mutableListOf<SessionState>()
+            val choices =
+                object : ToolChoices by RevealedChoice(owner) {
+                    override fun missed(frame: SessionState) {
+                        misses.add(frame)
+                    }
+                }
+            val tools = PhoneTools(time.clock, choices = choices)
+            val plugins = Plugins(emptyList(), listOf(Tool, MissTool(owner)))
+            val phone = PhoneInstallation(owner, story.title, plugins, tools) { Services }
+            withShell({ StudioTheme(reduceMotion = true) { StoryPhone(phone, { null }, {}, {}) } }) { view ->
+                val open = view.shellNodes().mapNotNull { it.config.getOrNull(SemanticsActions.OnClick)?.action }
+                assertTrue(open.single()())
+                view.settleShell()
+                view.tapShell(MISS)
+                assertEquals(listOf(owner.state.value), misses)
+                val hint = Lexicons.defaults.text(LexKeys.TOOL_MISS_DEFAULT)
+                val nodes = view.shellNodes()
+                val line =
+                    nodes.single {
+                        it.config
+                            .getOrNull(SemanticsProperties.Text)
+                            ?.singleOrNull()
+                            ?.text == hint
+                    }
+                val action = nodes.single { it.config.contains(SemanticsActions.OnClick) }
+                assertFalse(line.boundsInRoot.isEmpty)
+                assertTrue(line.boundsInRoot.bottom <= action.boundsInRoot.top)
+                assertFalse(nodes.any { it.noticeDescription() == PROMPT })
+            }
+        }
+    }
+
     private fun withPhone(
         time: VirtualDirector<TitleSession, SessionState>,
         restore: Bundle? = null,
@@ -163,6 +208,21 @@ internal class ToolIntroRestoreTest {
         override fun close() = Unit
     }
 
+    private class MissTool(
+        private val owner: TitleSession,
+    ) : SurfacePlugin {
+        override val kind = "search"
+
+        @Composable
+        override fun Surface(
+            request: SurfaceRequest,
+            host: SurfaceHost<Target>,
+        ) {
+            val miss = LocalAnswerMiss.current
+            PrimaryButton(MISS, { miss(owner.state.value) })
+        }
+    }
+
     private object Tool : SurfacePlugin {
         override val kind = "card"
 
@@ -182,5 +242,6 @@ internal class ToolIntroRestoreTest {
         const val PROMPT = "Find the clue"
         const val LATER = "Look for another clue"
         const val CLOSE = "Close viewer"
+        const val MISS = "Try another clue"
     }
 }

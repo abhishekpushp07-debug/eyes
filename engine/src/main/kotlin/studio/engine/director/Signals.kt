@@ -27,7 +27,7 @@ public data class SceneStarts(
     val partialBeats: PersistentList<String> = persistentListOf(),
 )
 
-public enum class NoticeKind { MESSAGE, GROUP, APP, CALL, REMINDER, SYSTEM }
+public enum class NoticeKind { MESSAGE, GROUP, APP, CALL, REMINDER, SYSTEM, BURST }
 
 @OptIn(ExperimentalVersionOverloading::class)
 @Suppress("LongParameterList")

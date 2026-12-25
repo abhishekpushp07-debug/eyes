@@ -4,77 +4,87 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import studio.engine.director.DirectorMode
 import studio.engine.session.SessionState
 import studio.kernel.StoryInstant
+import studio.kernel.WallClock
 
 private const val NO_WAIT = 0L
 private const val ONE_MINUTE = 1L
 private const val FRAME_MS = 16L
 
-/** Never run ahead of the next timed item. Only a genuine director silence has a clock budget. */
-internal data class MinuteWindow(
-    val start: StoryInstant,
+private data class MinuteWindow(
+    val playback: Long,
+    val start: StoryInstant?,
     val end: StoryInstant?,
-    val waitMs: Long,
+    val deadlineMs: Long?,
+)
+
+/** Bound the wakeups for a long story skip, and reserve the destination minute for its reveal. */
+internal suspend fun advanceMinutes(
+    from: StoryInstant,
+    target: StoryInstant?,
+    waitMs: Long,
+    show: (StoryInstant) -> Unit,
 ) {
-    suspend fun advance(
-        from: StoryInstant,
-        show: (StoryInstant) -> Unit,
-    ) {
-        val target = end ?: return
-        val minutes = target - from
-        if (minutes <= ONE_MINUTE || waitMs <= NO_WAIT) return
-        // Bound the number of wakeups for a long story skip on a short wall-clock budget.
-        val steps = minOf(minutes, waitMs / FRAME_MS)
-        var elapsed = NO_WAIT
-        for (step in ONE_MINUTE until steps) {
-            val at = waitMs * step / steps
-            delay(at - elapsed)
-            show(from + minutes * step / steps)
-            elapsed = at
-        }
+    val minutes = (target ?: return) - from
+    if (minutes <= ONE_MINUTE || waitMs <= NO_WAIT) return
+    val steps = minOf(minutes, waitMs / FRAME_MS)
+    var elapsed = NO_WAIT
+    for (step in ONE_MINUTE until steps) {
+        val at = waitMs * step / steps
+        delay(at - elapsed)
+        show(from + minutes * step / steps)
+        elapsed = at
     }
 }
 
-private fun SessionState.window(initial: StoryInstant?): MinuteWindow? {
-    val current = storyClock ?: view.nextTimed ?: initial ?: return null
-    val remaining = director.silence?.remainingMs ?: NO_WAIT
-    val waiting = director.mode == DirectorMode.HOLDING || director.mode == DirectorMode.PAUSED
-    val next = if (waiting && remaining > NO_WAIT) view.nextTimed else null
-    return MinuteWindow(current, next, if (director.mode == DirectorMode.HOLDING) remaining else NO_WAIT)
+private fun SessionState.minuteWindow(initial: StoryInstant?): MinuteWindow {
+    val next = view.nextTimed
+    val deadline = director.clockWaitUntilMs
+    return MinuteWindow(playback, storyClock ?: initial ?: next, next.takeIf { deadline != null }, deadline)
+}
+
+internal suspend fun StateFlow<SessionState>.walkStoryMinutes(
+    initial: StoryInstant?,
+    clock: WallClock,
+    show: (StoryInstant?) -> Unit,
+) {
+    val initialPlayback = value.playback
+    var playback = initialPlayback
+    var displayed: StoryInstant? = null
+    map { frame -> frame.minuteWindow(initial.takeIf { frame.playback == initialPlayback }) }
+        .distinctUntilChanged()
+        .collectLatest { window ->
+            // A playback change is the boundary at which the phone may start at an earlier minute.
+            val previous = displayed.takeIf { window.playback == playback }
+            playback = window.playback
+            val authored = window.start
+            val from = if (authored != null && previous != null) maxOf(authored, previous) else authored ?: previous
+            displayed = from
+            show(from)
+            if (from != null && window.deadlineMs != null) {
+                advanceMinutes(from, window.end, window.deadlineMs - clock.monotonicMs()) {
+                    displayed = it
+                    show(it)
+                }
+            }
+        }
 }
 
 @Composable
 internal fun storyMinutes(
     binding: PhoneSession,
     initial: StoryInstant?,
-): State<StoryInstant?> =
-    produceState(
-        binding.owner.state.value
-            .window(initial)
-            ?.start,
-        binding,
-        initial,
-    ) {
-        val windows =
-            binding.owner.state
-                .map { it.window(initial) }
-                .distinctUntilChanged()
-        windows.collectLatest { window ->
-            if (window == null) {
-                value = null
-                return@collectLatest
-            }
-            val end = window.end
-            val current = value
-            val from = if (end != null && current != null && current in window.start..end) current else window.start
-            value = from
-            window.advance(from) { value = it }
-        }
+    clock: WallClock,
+): State<StoryInstant?> {
+    val state = binding.owner.state
+    return produceState(state.value.minuteWindow(initial).start, binding, initial, clock) {
+        state.walkStoryMinutes(initial, clock) { value = it }
     }
+}
 
 internal fun StoryInstant?.shadeDate(): String = this?.date?.format().orEmpty()

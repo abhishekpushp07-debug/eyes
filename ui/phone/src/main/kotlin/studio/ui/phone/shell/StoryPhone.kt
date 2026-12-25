@@ -16,38 +16,32 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.unit.dp
 import studio.kernel.StoryInstant
 import studio.kernel.WallClock
-import studio.script.model.LexKeys
-import studio.script.model.Lexicons
 import studio.ui.kit.Studio
-import studio.ui.kit.components.Icon
-import studio.ui.kit.icons.Icons
 import studio.ui.phone.lock.EndingPresentation
 import studio.ui.phone.lock.EndingStage
 import studio.ui.phone.lock.SleepWake
 import studio.ui.phone.lock.continueLabel
 import studio.ui.phone.lock.sessionEnding
+import studio.ui.phone.notify.AlertContents
 import studio.ui.phone.notify.NoticeTheme
 import studio.ui.phone.notify.SessionNotices
 import studio.ui.phone.notify.noticeCues
 import studio.ui.phone.notify.noticeWindow
 import studio.ui.phone.notify.rememberNoticeTheme
-import studio.ui.phone.notify.sessionAlerts
+import studio.ui.phone.notify.sessionAlertContents
 import studio.ui.phone.notify.sessionLock
 import studio.ui.phone.notify.sessionRecap
 import studio.ui.phone.notify.sessionShade
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.ImageServices
-import studio.ui.phone.scene.SceneBackdrop
-import studio.ui.phone.scene.SceneText
-import studio.ui.phone.scene.sceneLayer
+import studio.ui.phone.scene.withDirector
 
 private const val FULL = 1f
 private const val STILL = 0f
-private const val BLUR = 20
 private val defaultOverrides = ShellCueOverrides()
 
 /** The app recreates the installation on a playback change, including a restart of the same episode. */
@@ -69,30 +63,39 @@ public fun StoryPhone(
         val mount = rememberMount(installation, surfaces, { exit() }, { signal(it) })
         surfaces.bindMessageLinks()
         val notices = remember { SessionNotices(session, title, installation.tools.clock, scope) }
+        val minute = storyMinutes(installation.session, installation.start, installation.tools.clock)
         val travel = remember { Animatable(if (mount.controller.state.current is PhoneRoute.App) FULL else STILL) }
         bindNavigation(installation.session, mount.controller, mount.navigation, mount.thread) { travel.value }
         surfaces.observe()
         noticeWindow(notices, travel.isRunning || mount.controller.state.modal != null)
         noticeCues(notices, emit, overrides.notifications)
-        val colors = Studio.colors
-        val palette = WallpaperPalette(colors.surface3, colors.surface0, colors.scrim, BLUR.dp)
+        val palette = phoneWallpaperPalette()
         val theme = rememberNoticeTheme(installation.book) { wallpaper(image, palette, WallpaperLayer.Locked) }
         val desktop = rememberDesktop(installation, mount.host, mount.controller)
-        val backdrop: @Composable () -> Unit = { wallpaper(image, palette, WallpaperLayer.Home) }
         val slots =
-            ShellSlots<AppRoute>(
-                lock = {
-                    sessionLock(notices, theme.lock, theme.earlier, mount.navigation::open, mount.navigation::home)
-                },
-                scene = { installedScene(installation) },
-                overlay = { surfaces.draw(it) },
-                desktop = { desktop.desktop(it?.route, { travel }, backdrop) },
-            )
+            surfaces.phoneSlots(theme, notices, minute) { route ->
+                desktop.desktop(route, { travel }) { wallpaper(image, palette, WallpaperLayer.Home) }
+            }
         installedFrame(surfaces, image, palette, { signal(it) }) {
-            installedPages(surfaces, slots, notices, theme, overrides)
+            surfaces.installedPages(slots, notices, theme, overrides, minute)
         }
     }
 }
+
+private fun InstalledSurfaces.phoneSlots(
+    theme: NoticeTheme,
+    notices: SessionNotices,
+    minute: State<StoryInstant?>,
+    desktop: @Composable (AppRoute?) -> Unit,
+): ShellSlots<AppRoute> =
+    ShellSlots(
+        lock = {
+            notices.sessionLock(theme.lock, theme.earlier, mount.navigation::open, minute, mount.navigation::home)
+        },
+        scene = { installation.installedScene(showingSheet) },
+        overlay = {}, // Installed surfaces share the slot above the shade, including during Back preview.
+        desktop = { desktop(it?.route) },
+    )
 
 @Composable
 private fun rememberMount(
@@ -106,7 +109,10 @@ private fun rememberMount(
     return remember(installation, surfaces) {
         val frame = session.state.value
         val routes = installation.routes
-        val initial = routes.restore(frame.viewState, frame.director.locked, frame.director.ready?.context)
+        val initial =
+            routes
+                .restore(frame.viewState, frame.director.locked, frame.director.ready?.context)
+                .withDirector(frame)
         val controller =
             ShellController(initial, { exit() }, { signal("tick") }) {
                 session.intent(it.route(frame.playback))
@@ -119,6 +125,7 @@ private fun rememberMount(
             )
         controller.mount(session, title, links, installation.services()) { signal(it) }.also {
             surfaces.attach(it)
+            surfaces.prepare(frame)
         }
     }
 }
@@ -127,36 +134,38 @@ private val PhoneUiState<*>.allowsAlerts: Boolean
     get() = !locked && modal == null
 
 @Composable
-private fun installedPages(
-    surfaces: InstalledSurfaces,
+private fun InstalledSurfaces.installedPages(
     slots: ShellSlots<AppRoute>,
     notices: SessionNotices,
     theme: NoticeTheme,
     overrides: ShellCueOverrides,
+    minute: State<StoryInstant?>,
 ) {
-    val installation = surfaces.installation
-    val mount = surfaces.mount
     val sheet = Studio.motion.sheetUp.spec
-    val pull = rememberShadePull { sheet }
-    val minute = storyMinutes(installation.session, installation.start)
+    val pull = key(mount.controller.state.scene != null) { rememberShadePull { sheet } }
     val date by remember(minute) { derivedStateOf { minute.value.shadeDate() } }
     val seenIntros = rememberSeenIntros(installation)
     shellSignals(mount, installation.tools.clock, pull, overrides)
     installedEnding(installation, mount, theme) {
         sessionRecap(notices, theme) {
-            sessionShade(notices, pull, theme.shade(date), mount.navigation::open) {
+            val images = mount.host.services as? ImageServices
+            val shadeStatus: @Composable () -> Unit = { installedStatus(installation, minute, null, images) }
+            val page: @Composable () -> Unit = {
                 val state = mount.controller.state
                 installedQuestion(
                     installation,
-                    surfaces,
+                    this,
                     seenIntros,
                     status = {
-                        installedStatus(installation, minute, pull, mount.host.services as? ImageServices)
-                        if (state.overlay?.pinned == true) surfaces.promptBar()
+                        installedStatus(installation, minute, pull, images)
+                        if (state.overlay?.pinned == true) promptBar()
                     },
                 ) {
-                    pageLayers(installation, surfaces, slots, notices, theme)
+                    pageLayers(installation, this, slots, notices, theme)
                 }
+            }
+            phoneOverlayLayer(this) {
+                sessionShade(notices, pull, theme.shade(date), mount.navigation::open, shadeStatus, page)
             }
         }
     }
@@ -174,23 +183,28 @@ private fun pageLayers(
     val state = mount.controller.state
     val colors = Studio.colors
     val title = installation.title
-    Column(Modifier.fillMaxSize().background(colors.surface0)) {
-        val alerts: @Composable () -> Unit = {
-            if (state.allowsAlerts) {
-                sessionAlerts(notices, theme.alert, theme.motion, theme.pill, mount.navigation::open)
-            }
+    val alerts =
+        if (state.allowsAlerts) {
+            sessionAlertContents(notices, theme.alert, theme.motion, theme.pill, mount.navigation::open)
+        } else {
+            AlertContents()
         }
+    val background = if (state.scene == null) colors.surface0 else Color.Transparent
+    Column(Modifier.fillMaxSize().background(background)) {
+        alerts.pill()
         // A scene can stop on a question in another chat. Keep its final beat readable until the tap.
-        if (state.scene != null) alerts()
+        if (state.scene != null) alerts.transient()
         Box(Modifier.weight(FULL)) {
             shellLayers(mount.controller::state, slots, surfaces::back)
             if (state.scene == null) {
                 if (state.allowsAlerts) installation.tools.dock(this, mount.host)
-                alerts()
+                alerts.transient()
             }
         }
         if (!state.locked && state.scene == null) {
-            homePill(title.lexicon["phone.home"] ?: "Home", colors.onSurfaceHigh, mount.host.nav::home)
+            val label = title.lexicon["phone.home"] ?: "Home"
+            val waiting = title.lexicon["notice.waiting"] ?: "Story waiting"
+            homePill(label, colors.onSurfaceHigh, waiting.takeIf { alerts.homeDot }, mount.host.nav::home)
         }
     }
 }
@@ -214,40 +228,6 @@ private fun installedEnding(
         if (stage == EndingStage.SLEEP) mount.host.cue("ui.lock")
         if (stage == EndingStage.HELD) mount.host.cue("soft")
     }, mount.controller::leave, content)
-}
-
-@Composable
-private fun installedStatus(
-    installation: PhoneInstallation,
-    now: State<StoryInstant?>,
-    pull: ShadePull,
-    images: ImageServices?,
-) {
-    val phone = installation.title.manifest.phone
-    val profile = remember { StatusProfile(phone.carrier, phone.battery, installation.start) }
-    val style = Studio.type.meta.copy(color = Studio.colors.onSurfaceHigh)
-    statusBar(now, profile, style, pull.handle) {
-        titleIndicators(installation) { images }
-    }
-}
-
-@Composable
-private fun installedScene(installation: PhoneInstallation) {
-    val title = installation.title
-    val ink = Studio.colors.onSurfaceHigh
-    val style =
-        SceneText(
-            Studio.type.header.copy(color = ink),
-            Studio.type.body.copy(color = ink),
-            title.lexicon[LexKeys.SCENE_ADVANCE] ?: Lexicons.defaults.text(LexKeys.SCENE_ADVANCE),
-        )
-    installation.session.sceneLayer(
-        { title.places[it.value] },
-        style,
-        SceneBackdrop {
-            Box(Modifier.fillMaxSize().background(Studio.colors.surface0))
-        },
-    ) { Icon(Icons.Pin, null) }
 }
 
 @Composable

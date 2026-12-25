@@ -5,6 +5,7 @@ import studio.engine.director.Pace
 import studio.engine.director.RevealedWorld
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
+import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
 import studio.ui.phone.lock.Recap
 import studio.ui.phone.lock.SeenNotices
@@ -22,11 +23,12 @@ internal class PlaybackNotices(
     private val pacing = title.manifest.pacing
     private var lastView: RevealedWorld? = null
     private lateinit var prefix: NoticePrefix
-    private val bursts = BurstPlayback()
+    private var bursts = BurstPlayback()
     private var center = NotificationCenter<NoticeTarget>()
     private var lead = Leading<NoticeTarget>()
     private var seen = SeenNotices()
     private var recap: Recap<NoticeTarget>? = null
+    private var waitingForRestore = true
     private var pausedAt: Long? = null
     private var resumedAt = Long.MIN_VALUE
     private var firstAt: Long? = null
@@ -41,17 +43,18 @@ internal class PlaybackNotices(
         nextDeadline = null
         if (snapshot.status != SessionStatus.PLAYING) return NoticeFrame(playback)
         val state = snapshot.director
-        if (snapshot.view !== lastView) {
-            prefix = source.prefix(snapshot.view)
-            lastView = snapshot.view
-        }
-        resume(snapshot, input, now)
+        updatePrefix(snapshot)
         val marks = snapshot.readThrough.mapValues { it.value.toLong() }
-        val selected = source.select(state, prefix, marks, input.dismissed)
+        val dismissed = snapshot.viewState.player.dismissedNotices
+        val ids = if (dismissed.isEmpty()) emptySet() else dismissed.mapTo(mutableSetOf()) { it.toLong() }
+        resume(snapshot, now, ids)
+        val selected = source.select(state, prefix, marks, ids)
+        restoreRecap(snapshot, selected, now)
+        if (input.resume >= resumedAt || state.ending != null) recap = null
         val notices = afterGap(snapshot, selected, now)
         val active = input.window.foreground && pausedAt == null && recap == null
         val window = input.window.copy(foreground = active)
-        val burst = bursts.advance(notices, window, now)
+        val burst = bursts.advance(notices, window, now, ids)
         center = center.advance(notices, now, window.copy(openingApp = window.openingApp || burst != null))
         val timeout = center.queue.deadlineMs()?.takeUnless { center.queue.active == window.accessibilityFocus }
         nextDeadline = listOfNotNull(nextDeadline, timeout, bursts.deadlineMs).minOrNull()
@@ -59,7 +62,7 @@ internal class PlaybackNotices(
             val shown = if (state.locked) standardRows(notices) else listOfNotNull(center.banner)
             seen = seen.showed(shown)
         }
-        lead = lead.follow(state, notices, center.banner, input.scrolling)
+        lead = lead.follow(state, notices, center.banner, input.scrolling, pendingInput(snapshot))
         return NoticeFrame(
             playback,
             center,
@@ -69,7 +72,56 @@ internal class PlaybackNotices(
             lead,
             recap,
             burst,
+            snapshot.restoredThrough,
         )
+    }
+
+    private fun restoreRecap(
+        snapshot: SessionState,
+        selected: NoticeSelection<NoticeTarget>,
+        now: Long,
+    ) {
+        val state = snapshot.director
+        if (!waitingForRestore || state.mode == DirectorMode.PAUSED || state.gate != null) return
+        waitingForRestore = false
+        val saved = snapshot.restoredRecap ?: return
+        val published =
+            selected.notices.filter {
+                !it.yourTurn && (it.seq shr Int.SIZE_BITS) <= snapshot.restoredThrough
+            }
+        val outstanding = published.lastOrNull { it.context is NoticeTarget.Open && it.context != selected.focus }
+        val passive = published.filterNot { it.context is NoticeTarget.Open }
+        val earlier = saved.lastNotices.mapNotNull { source.revealedArrival(it, prefix) } + passive
+        resumedAt = now
+        recap = Recap.returning(snapshot.storyClock, earlier, outstanding)
+    }
+
+    private fun updatePrefix(snapshot: SessionState) {
+        if (lastView == null && snapshot.restoredThrough > START) {
+            // Parts of a batch share the same source sequence. Cover every part of the saved row.
+            val through = (snapshot.restoredThrough.toLong() shl Int.SIZE_BITS) + Int.MAX_VALUE
+            center = NotificationCenter(queue = BannerQueue(seenThrough = through))
+            bursts = BurstPlayback(snapshot.restoredThrough)
+        }
+        if (snapshot.view !== lastView) {
+            prefix = source.prefix(snapshot.view)
+            lastView = snapshot.view
+        }
+    }
+
+    private fun pendingInput(snapshot: SessionState): Arrival<NoticeTarget>? {
+        val state = snapshot.director
+        val waiting =
+            if (state.mode == DirectorMode.WAITING_FOCUS) {
+                state.notices
+                    .lastOrNull()
+                    ?.takeIf { it.seq == null }
+                    ?.context
+            } else {
+                snapshot.decisionContext
+            }
+        if (waiting == null || waiting == state.focus || waiting == OpContext.InScene) return null
+        return source.waiting(waiting, state.revealed)
     }
 
     /** The recap can be shown while unlocked. Do not carry any lock-only text into it. */
@@ -81,8 +133,8 @@ internal class PlaybackNotices(
 
     private fun resume(
         snapshot: SessionState,
-        input: NoticeControls,
         now: Long,
+        dismissed: Set<Long>,
     ) {
         val state = snapshot.director
         if (state.mode == DirectorMode.PAUSED) {
@@ -92,12 +144,12 @@ internal class PlaybackNotices(
         pausedAt?.let { paused ->
             pausedAt = null
             resumedAt = now
+            seen = seen.dismissBursts(dismissed)
             recap = snapshot.storyClock?.let { seen.recap(state, source, now - paused, it, prefix) }
         }
-        if (input.resume >= resumedAt || state.ending != null) recap = null
     }
 
-    /** The director can report attention immediately. Keep the first lock row dark for the title's opening gap. */
+    /** Only a waiting input can open without a gap. Incoming items have already waited in the director. */
     private fun afterGap(
         snapshot: SessionState,
         selected: NoticeSelection<NoticeTarget>,
@@ -105,17 +157,20 @@ internal class PlaybackNotices(
     ): NoticeSelection<NoticeTarget> {
         val state = snapshot.director
         if (!state.locked || state.revealed != START || selected.notices.isEmpty()) return selected
+        if (state.notices.any { it.seq != null }) return selected
         val since = firstAt ?: now.also { firstAt = it }
-        val gap =
-            when (state.pace) {
-                Pace.NORMAL -> pacing.bubbleGapMs
-                Pace.FAST -> (pacing.bubbleGapMs * pacing.fastMultiplier).roundToLong()
-                Pace.INSTANT -> NO_GAP
-            }
+        val gap = openingDelay(state.pace)
         if (now >= since + gap) return selected
         nextDeadline = since + gap
         return selected.copy(notices = emptyList())
     }
+
+    private fun openingDelay(pace: Pace): Long =
+        when (pace) {
+            Pace.NORMAL -> pacing.bubbleGapMs
+            Pace.FAST -> (pacing.bubbleGapMs * pacing.fastMultiplier).roundToLong()
+            Pace.INSTANT -> NO_GAP
+        }
 
     private companion object {
         const val START = 0

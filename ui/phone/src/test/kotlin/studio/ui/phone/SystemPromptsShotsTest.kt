@@ -47,7 +47,7 @@ internal class SystemPromptsShotsTest {
             surface.present()
             assertEquals(Overlay("question", required = true, coversContext = true), state.modal?.copy(owner = null))
             assertNotNull(state.modal?.owner)
-            withShell({ StudioTheme { installedDialog(prompt, surface::choose) } }) { view ->
+            withShell({ StudioTheme { installedDialog(prompt, choose = surface::choose) } }) { view ->
                 val actions = view.shellNodes().mapNotNull { it.config.getOrNull(SemanticsActions.OnClick)?.action }
                 assertEquals(labels.size, actions.size)
                 assertTrue(actions.last().invoke())

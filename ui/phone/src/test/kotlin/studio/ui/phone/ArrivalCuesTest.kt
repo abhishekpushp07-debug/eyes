@@ -113,6 +113,7 @@ internal class ArrivalCuesTest {
         val directed = ArrivalCues(title)
         assertEquals(CueKey(NoticeKind.GROUP, Situation.LOCKED), ArrivalCues(title).visible(locked))
         assertEquals(CueKey(NoticeKind.APP, Situation.LOCKED), directed.visible(locked, projectedAfter = 6))
+        assertNull(ArrivalCues(title).visible(locked.copy(restoredThrough = 7), projectedAfter = 6))
         assertNull(directed.visible(locked.copy(), projectedAfter = 6))
         assertNull(ArrivalCues(title).visible(locked, projectedAfter = 7))
     }

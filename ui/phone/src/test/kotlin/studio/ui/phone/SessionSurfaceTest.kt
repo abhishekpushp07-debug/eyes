@@ -60,13 +60,14 @@ internal class SessionSurfaceTest {
             },
             { it.state },
         ).also { time ->
-            time.advance(START)
             val actor = time.director
             actor.intent(Intent.SetPace(Pace.INSTANT))
+            time.advanceUntilIdle()
+            // FREE playback can already be requesting a reply alongside the incoming message.
             actor.intent(
                 Intent.Unlock(
                     actor.state.value.director.notices
-                        .single(),
+                        .single { it.seq != null },
                 ),
             )
             time.advanceUntilIdle()
@@ -237,16 +238,18 @@ internal class SessionSurfaceTest {
     }
 
     @Test
-    fun sceneCardsFillTheScreenWithoutChangingOrdinarySheetsOrSystemDialogs() {
+    fun sceneCardsKeepTheContextWithoutChangingOrdinarySheetsOrSystemDialogs() {
         active().use { time ->
             val prompt = assertNotNull(time.director.state.value.interaction)
             val sheet = PluginRequest("card", prompt.copy(present = Presentation.CARD))
             val dialog = PluginRequest("dialog", prompt)
             assertSame(sheet, sheet.forScene(false))
-            val full = sheet.forScene(true)
-            assertEquals(SurfaceStyle.Full, full.style)
-            assertSame(sheet.interaction, full.interaction)
-            assertSame(full, full.forScene(true))
+            assertSame(sheet, sheet.forScene(true))
+            val full = sheet.copy(style = SurfaceStyle.Full)
+            assertSame(full, full.forScene(false))
+            val overScene = full.forScene(true)
+            assertEquals(SurfaceStyle.Sheet, overScene.style)
+            assertSame(sheet.interaction, overScene.interaction)
             assertSame(dialog, dialog.forScene(true))
         }
     }
@@ -291,6 +294,5 @@ internal class SessionSurfaceTest {
         const val NO_PINS = 0
         const val ONE_PIN = 1
         const val FIRST = 0
-        const val START = 0L
     }
 }

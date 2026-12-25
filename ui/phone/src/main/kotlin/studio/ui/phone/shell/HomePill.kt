@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -19,16 +20,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import studio.ui.kit.Studio
 
 private const val TOUCH_DP = 48
 private const val PILL_WIDTH_DP = 96
 private const val PILL_HEIGHT_DP = 4
+private const val DOT_OFFSET_DP = -11
+private const val DOT_DP = 6
 
 @Composable
 internal fun homePill(
     label: String,
     color: Color,
+    waiting: String? = null,
     home: () -> Unit,
 ) {
     val inset = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)
@@ -37,6 +44,7 @@ internal fun homePill(
             .fillMaxWidth()
             .windowInsetsPadding(inset)
             .height(TOUCH_DP.dp)
+            .semantics { if (waiting != null) stateDescription = waiting }
             .clickable(onClickLabel = label, onClick = home)
             .pointerInput(home) {
                 var movement = Offset.Zero
@@ -53,5 +61,8 @@ internal fun homePill(
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.size(PILL_WIDTH_DP.dp, PILL_HEIGHT_DP.dp).background(color, CircleShape))
+        if (waiting != null) {
+            Box(Modifier.offset(y = DOT_OFFSET_DP.dp).size(DOT_DP.dp).background(Studio.colors.accent, CircleShape))
+        }
     }
 }

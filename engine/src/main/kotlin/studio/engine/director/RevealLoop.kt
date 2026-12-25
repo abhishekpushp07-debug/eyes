@@ -62,8 +62,27 @@ public class RevealLoop(
         mailbox.trySend { enqueue(step) }
     }
 
+    internal fun beginStep(
+        step: Step,
+        recap: Boolean,
+    ) {
+        mailbox.trySend {
+            waitingForRecap = recap
+            enqueue(step)
+        }
+    }
+
+    internal fun dismissRecap() {
+        mailbox.trySend { waitingForRecap = false }
+    }
+
     override fun focus(ctx: Ctx?) {
-        mailbox.trySend { if (!current.locked && paused == null) changeFocus(ctx) }
+        mailbox.trySend {
+            if (current.locked) return@trySend
+            // Android can resume the visible route before the queued session wake-up.
+            val pause = paused
+            if (pause == null) changeFocus(ctx) else paused = pause.copy(focus = ctx)
+        }
     }
 
     public fun unlock(notice: Notice? = null) {

@@ -10,6 +10,7 @@ import studio.engine.director.Cue
 import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
 import studio.engine.director.Gate
+import studio.engine.director.Recap
 import studio.engine.director.RevealLoop
 import studio.engine.director.RevealedWorld
 import studio.engine.director.Sleeper
@@ -128,6 +129,7 @@ internal class SessionActor(
         gate: Gate?,
     ) {
         val boot = storage?.boot
+        val recap = boot?.recap(title, clock)
         val next =
             presenter.start(scope, episode, gate, boot) { owner ->
                 mailbox.trySend { if (owner === active?.scope) commitSend() }
@@ -143,13 +145,13 @@ internal class SessionActor(
         run++
         opening = world
         val step = boot?.step ?: Vm.run(episode, world)
-        mediaOrigins.begin(output.current.playback.inc(), step)
+        mediaOrigins.begin(output.current.playback.inc(), step, boot?.media)
         files.begin(output.current.playback.inc(), step, boot?.files)
         world = step.world
         journal = boot?.file?.current?.journal ?: Journal()
-        loop.onStep(step)
+        loop.beginStep(step, recap != null)
         loop.sync()
-        publish(restart = true)
+        publish(restart = true, restoredRecap = recap)
         storage?.boot = null
     }
 
@@ -243,17 +245,6 @@ internal class SessionActor(
         begin(CoroutineScope(kotlin.coroutines.coroutineContext), gate)
     }
 
-    /** A tap and a timer can race. Only the director can authorize a send, once per ready line. */
-    suspend fun commitSend(): Boolean {
-        if (!checkNotNull(active).sends.tryReceive().isSuccess) return false
-        if (output.current.status == SessionStatus.FAULTED) {
-            loop.restoreSend(world)
-            return false
-        }
-        apply(Input.Send)
-        return true
-    }
-
     suspend fun apply(
         input: Input,
         outcome: OpContext? = null,
@@ -278,11 +269,12 @@ internal class SessionActor(
     suspend fun publish(
         restart: Boolean = false,
         accepted: Boolean = false,
+        restoredRecap: Recap? = null,
     ) {
         val previous = output.current
         val screen = loop.state.value
         val visible = if (screen.gate == null) world else opening
-        val next = previous.advance(screen, visible, episode, restart, accepted).restoring(storage?.boot)
+        val next = previous.advance(screen, visible, episode, restart, accepted).restoring(storage?.boot, restoredRecap)
         val replacement = restart && storage != null && storage.boot == null && previous.status != SessionStatus.BOOTING
         if (restart) output.beginRun(replacement)
         output.offer(next, journal.inputs.size)

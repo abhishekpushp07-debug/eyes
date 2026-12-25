@@ -32,9 +32,17 @@ internal fun installedFrame(
         LocalArgumentLinks provides surfaces.arguments,
         LocalNoticeIcons provides (surfaces.mount.host.services as? ImageServices)?.images,
     ) {
-        val locked by remember(surfaces.mount) { derivedStateOf { surfaces.mount.controller.state.locked } }
-        val picture = if (locked) LocalLockWallpaperImage.current ?: image else image
-        storyFrame(backdrop = { wallpaper(image, palette, WallpaperLayer.Home) }) {
+        val useLock by remember(surfaces.mount) {
+            derivedStateOf {
+                surfaces.mount.controller.state
+                    .run { locked || scene != null }
+            }
+        }
+        val picture = if (useLock) LocalLockWallpaperImage.current ?: image else image
+        storyFrame(
+            backdrop = { wallpaper(image, palette, WallpaperLayer.Home) },
+            underlay = { if (surfaces.mount.controller.state.scene != null) sceneWallpaper(image) },
+        ) {
             // Use the correct still, never the lock sensor transform or the scrolling page.
             GlassWallpaper(picture, { still -> wallpaper({ still }, palette, WallpaperLayer.Home) }, content)
         }

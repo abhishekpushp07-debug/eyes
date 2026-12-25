@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
@@ -22,11 +24,13 @@ import studio.kernel.PinId
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
+import studio.script.model.LexKeys
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.PackCodec
 import studio.script.model.pack.TitlePack
 import studio.testkit.Fixtures
+import studio.ui.kit.LocalOpenSettings
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Banner
 import studio.ui.kit.components.Icon
@@ -36,15 +40,12 @@ import studio.ui.phone.notify.Arrival
 import studio.ui.phone.notify.NoticeGroup
 import studio.ui.phone.notify.NoticeTarget
 import studio.ui.phone.notify.noticeCard
+import studio.ui.phone.notify.noticeShade
 import studio.ui.phone.notify.rememberNoticeTheme
-import studio.ui.phone.scene.SceneBackdrop
-import studio.ui.phone.scene.SceneText
 import studio.ui.phone.scene.SceneUi
-import studio.ui.phone.scene.sceneLayer
 import studio.ui.phone.shell.HomeLayout
 import studio.ui.phone.shell.IconContent
 import studio.ui.phone.shell.PhoneTitle
-import studio.ui.phone.shell.ShadeContent
 import studio.ui.phone.shell.StatusProfile
 import studio.ui.phone.shell.SystemPrompt
 import studio.ui.phone.shell.WallpaperLayer
@@ -53,8 +54,8 @@ import studio.ui.phone.shell.homeBadge
 import studio.ui.phone.shell.homePill
 import studio.ui.phone.shell.homeScreen
 import studio.ui.phone.shell.installedDialog
+import studio.ui.phone.shell.installedScene
 import studio.ui.phone.shell.launcher
-import studio.ui.phone.shell.shadePanel
 import studio.ui.phone.shell.statusBar
 import studio.ui.phone.shell.tileTints
 import studio.ui.phone.shell.wallpaper
@@ -156,9 +157,8 @@ internal object ShellGallery {
                 scene.beats.take(beats).toPersistentList(),
                 pins,
             )
-        val ink = Studio.colors.onSurfaceHigh
-        val text = SceneText(Studio.type.title.copy(color = ink), Studio.type.body.copy(color = ink), "Continue")
-        sceneLayer(state, text, SceneBackdrop { backdrop() }, {}) { Icon(Icons.Pin, null) }
+        val advance = primary.lexicon[LexKeys.SCENE_ADVANCE] ?: Studio.lexicon.text(LexKeys.SCENE_ADVANCE)
+        installedScene(state, advance, sheet = false) {}
     }
 
     @Composable
@@ -173,20 +173,53 @@ internal object ShellGallery {
         fraction: Float = 1f,
         empty: Boolean = false,
     ) {
-        val groups = if (empty) emptyList() else listOf(listOf(0, 1), listOf(2))
-        val body = Studio.type.header.copy(color = Studio.colors.onSurfaceHigh)
-        val content = ShadeContent("10 Feb 2024", "No notifications", groups, Studio.colors.surface0, body)
-        shadePanel({ content }, { fraction }, Int::toLong, {}) { notice(it) }
+        val style = rememberNoticeTheme(PhoneTitle(primary)) { backdrop() }.shade("10 Feb 2024")
+        val messages: NoticeTarget =
+            NoticeTarget.Open(
+                OpContext.InApp(
+                    primary.manifest.apps
+                        .first()
+                        .id,
+                ),
+            )
+        val reminders: NoticeTarget =
+            NoticeTarget.Open(
+                OpContext.InApp(
+                    primary.manifest.apps
+                        .last()
+                        .id,
+                ),
+            )
+        val groups =
+            if (empty) {
+                emptyList()
+            } else {
+                listOf(
+                    listOf(
+                        Arrival(3L, messages, "Jo Carter", "Are you on your way?"),
+                        Arrival(2L, messages, "Jo Carter", "We’re upstairs."),
+                    ),
+                    listOf(Arrival(1L, reminders, "Workshop", "The meeting moved.")),
+                )
+            }
+        CompositionLocalProvider(LocalOpenSettings provides {}) {
+            noticeShade(style, groups, { fraction }, { clock() }) {}
+        }
     }
 
     @Composable
     fun prompt(long: Boolean = true) {
         val colors = Studio.colors
-        val permission = "Allow Messages to show previews while the phone is locked, including new contacts?"
+        val permission = "Show message previews while the phone is locked, including new contacts.\n\nAllow?"
         val question = if (long) permission else "Share this photo?"
         val actions = if (long) listOf("Allow", "Not now") else listOf("Share", "Save a copy", "Cancel")
         Box(Modifier.fillMaxSize().background(colors.scrim).padding(24.dp), contentAlignment = Alignment.Center) {
-            installedDialog(SystemPrompt("Messages", question, actions)) {}
+            val name = if (long) "Messages" else "Phone"
+            val icon = if (long) Icons.Send else Icons.Lock
+            installedDialog(
+                SystemPrompt(name, question, actions),
+                { Icon(icon, null, Modifier.size(32.dp), colors.accent) },
+            ) {}
         }
     }
 
@@ -221,8 +254,9 @@ internal object ShellGallery {
         page: GalleryPage,
         title: TitlePack = primary,
     ) {
-        Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
-            clock()
+        val background = if (page == GalleryPage.SCENE) Color.Transparent else Studio.colors.surface0
+        Column(Modifier.fillMaxSize().background(background)) {
+            if (page != GalleryPage.SCENE) clock()
             Box(Modifier.weight(1f)) {
                 when (page) {
                     GalleryPage.APP, GalleryPage.DIALOG -> app()

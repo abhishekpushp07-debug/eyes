@@ -46,12 +46,12 @@ import studio.script.model.LexKeys
 import studio.script.model.ir.Body
 import studio.ui.kit.Studio
 import studio.ui.kit.components.BottomSheet
-import studio.ui.kit.components.OverlayHost
 import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.LocalArgumentLinks
 import studio.ui.phone.plugin.rememberAnswerPrompt
 import studio.ui.phone.shell.LocalAnswerMiss
+import studio.ui.phone.shell.PhoneOverlayHost
 
 private const val NO_SELECTION = -1
 private const val EMPTY_WIDTH = 0
@@ -93,10 +93,10 @@ internal fun messageActions(
     val cover = remember(selection) { ViewerCoverage() }
     if (overlay != null) cover.cover()
     CompositionLocalProvider(LocalViewerCoverage provides cover, LocalSenderOrder provides graphics.cast.order) {
-        OverlayHost(overlay, onDismiss = {
+        PhoneOverlayHost(overlay, onDismiss = {
             full = false
             details = null
-            if (!selection.state.clear()) return@OverlayHost
+            if (!selection.state.clear()) return@PhoneOverlayHost
         }) { timeline(overlay != null) }
     }
 }

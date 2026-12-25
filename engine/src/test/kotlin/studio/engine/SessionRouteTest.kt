@@ -128,7 +128,6 @@ internal class SessionRouteTest {
             val session = time.director
             time.perform(Intent.Unlock())
             session.intent(Intent.Focus(chat))
-            session.intent(Intent.Hurry)
             time.advance(NOW)
             assertEquals(FIRST, session.state.value.director.revealed)
             session.intent(Intent.Play(save))

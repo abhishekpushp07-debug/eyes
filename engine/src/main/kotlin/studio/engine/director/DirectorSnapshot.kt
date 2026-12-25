@@ -4,7 +4,11 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.toPersistentList
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 import studio.engine.save.OmittedText
 import studio.engine.save.SavedList
 import studio.engine.save.SavedMap
@@ -18,7 +22,7 @@ public data class DirectorSnapshot(
     val focus: Ctx? = null,
     val locked: Boolean = true,
     val pace: Pace = Pace.NORMAL,
-    @Serializable(with = SavedList::class)
+    @Serializable(with = SavedNotices::class)
     val notices: PersistentList<Notice> = persistentListOf(),
     @Serializable(with = SavedMap::class)
     val receipts: PersistentMap<Int, Receipt> = persistentMapOf(),
@@ -33,6 +37,29 @@ public data class DirectorSnapshot(
     val ambient: Ambient? = null,
     val ended: Boolean = false,
 )
+
+private object SavedNotices : KSerializer<PersistentList<Notice>> {
+    private val delegate = SavedList(Notice.serializer())
+    override val descriptor = delegate.descriptor
+
+    override fun serialize(
+        encoder: Encoder,
+        value: PersistentList<Notice>,
+    ) {
+        // Older readers know SYSTEM. Replay recovers the burst kind from the saved sequence and part.
+        val compatible =
+            if (value.any { it.kind == NoticeKind.BURST }) {
+                value
+                    .map { if (it.kind == NoticeKind.BURST) it.copy(kind = NoticeKind.SYSTEM) else it }
+                    .toPersistentList()
+            } else {
+                value
+            }
+        delegate.serialize(encoder, compatible)
+    }
+
+    override fun deserialize(decoder: Decoder): PersistentList<Notice> = delegate.deserialize(decoder)
+}
 
 internal fun DirectorState.snapshot(
     elapsedHoldMs: Long = 0L,

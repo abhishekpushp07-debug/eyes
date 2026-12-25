@@ -49,6 +49,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.director.Pace`
 - `studio.engine.director.ReadyToSend`
 - `studio.engine.director.Recap`
+- `studio.engine.director.Recap$Companion`
 - `studio.engine.director.Receipt`
 - `studio.engine.director.RevealLoop`
 - `studio.engine.director.RevealedWorld`
@@ -125,6 +126,8 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.session.Intent$ClearGate`
 - `studio.engine.session.Intent$Close`
 - `studio.engine.session.Intent$CoachSeen`
+- `studio.engine.session.Intent$DismissNotice`
+- `studio.engine.session.Intent$DismissRecap`
 - `studio.engine.session.Intent$EditPage`
 - `studio.engine.session.Intent$ExportSave`
 - `studio.engine.session.Intent$Focus`

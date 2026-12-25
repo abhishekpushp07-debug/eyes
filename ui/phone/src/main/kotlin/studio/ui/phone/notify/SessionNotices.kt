@@ -38,13 +38,13 @@ internal data class NoticeFrame(
     val leading: Leading<NoticeTarget> = Leading(),
     val recap: Recap<NoticeTarget>? = null,
     val burst: BurstFrame? = null,
+    val restoredThrough: Int = 0,
 )
 
 internal data class NoticeControls(
     val playback: Long,
     val window: BannerWindow = BannerWindow(),
     val scrolling: Boolean = false,
-    val dismissed: Set<Long> = emptySet(),
     val resume: Long = Long.MIN_VALUE,
 )
 
@@ -65,7 +65,16 @@ internal class SessionNotices(
     private val cues =
         merge(
             state.mapNotNull { arrivals.visible(it) },
-            session.cues.mapNotNull { arrivals.focused(it, session.state.value) },
+            session.cues.mapNotNull {
+                val snapshot = session.state.value
+                if (frames.value.recap == null &&
+                    snapshot.restoredRecap == null
+                ) {
+                    arrivals.focused(it, snapshot)
+                } else {
+                    null
+                }
+            },
         )
 
     /** Ignore rows already revealed before this installation or resume. The session owns ordinary arrivals. */
@@ -153,7 +162,10 @@ internal class SessionNotices(
         current.copy(window = next, scrolling = scrollingHistory)
     }
 
-    fun leaveRecap(playback: Long) = change(playback) { it.copy(resume = clock.monotonicMs()) }
+    fun leaveRecap(playback: Long) {
+        change(playback) { it.copy(resume = clock.monotonicMs()) }
+        session.intent(Intent.DismissRecap(playback))
+    }
 
     fun unlockHome(
         playback: Long,
@@ -193,14 +205,16 @@ internal class SessionNotices(
         val frame = frames.value
         val current = session.state.value
         if (!interactive(playback, frame, current)) return
-        if (frame.shade.none { it.first().context == target }) return
+        val burst = target is NoticeTarget.DismissBurst && frame.burst?.sequence == target.sequence
+        if (!burst && frame.leading.pill?.context != target && frame.shade.none { it.first().context == target }) return
         target.tap(
             open = route@{ context ->
-                val notice = current.director.notices.lastOrNull { it.context == context } ?: return@route
-                if (current.director.locked) session.intent(Intent.Unlock(notice))
+                val notice = current.director.notices.lastOrNull { it.context == context }
+                if (notice == null && current.decisionContext != context) return@route
+                if (current.director.locked) session.intent(Intent.Unlock(notice ?: return@route))
                 open(context)
             },
-            dismiss = { seq -> change(playback) { it.copy(dismissed = it.dismissed + seq) } },
+            dismiss = { seq -> session.intent(Intent.DismissNotice(playback, seq.toInt())) },
         )
     }
 

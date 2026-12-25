@@ -64,7 +64,7 @@ internal class SessionShadeTest {
                     routes.add(it)
                     session.intent(Intent.Focus(it))
                 }
-                time.advance(program.title.manifest.pacing.bubbleGapMs)
+                time.advanceUntilIdle()
                 withShell({ lockedShade(notices, open) }) { view ->
                     val before = view.shellNodes().mapNotNull { it.noticeDescription() }
                     assertEquals(listOf("Arrival"), before)
@@ -106,7 +106,7 @@ internal class SessionShadeTest {
             fixture.session().use { time ->
                 val session = time.director
                 val notices = SessionNotices(session, program.title, time.clock, time.scope)
-                time.advance(program.title.manifest.pacing.bubbleGapMs)
+                time.advanceUntilIdle()
                 notices.tap(notices.state.value.playback, NoticeTarget.Open(chat)) {}
                 val limit = time.nowMs + 10_000L
                 while (time.nowMs < limit && !notices.showing(locked)) time.advance(10L)

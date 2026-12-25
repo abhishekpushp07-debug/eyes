@@ -2,6 +2,7 @@ package studio.engine
 
 import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
+import studio.engine.director.PacingMath
 import studio.engine.director.RevealLoop
 import studio.engine.director.SceneStarts
 import studio.engine.director.attention
@@ -34,13 +35,25 @@ internal class AttentionTest {
         val messages = step.emits.filterIsInstance<Emit.ItemAdded>()
         val first = messages.first()
         val next = messages.first { it.context != first.context }
+        val timing = PacingMath(title.manifest.pacing, title.cast)
+        val due = timing.gapBefore(first.item, null) + timing.typingFor(first.item as Item.Bubble)
         VirtualDirector({ scope, clock -> RevealLoop(scope, title, pack, clock) }, { it.state }).use { time ->
             val loop = time.director
             loop.onStep(step)
-            time.advance(ZERO)
-            loop.unlock(
+            time.advance(due.dec())
+            assertTrue(
                 loop.state.value.notices
-                    .first(),
+                    .isEmpty(),
+            )
+            time.advance(TICK)
+            val opening = loop.state.value
+            assertTrue(opening.locked && opening.typing.isEmpty())
+            loop.unlock(opening.notices.single())
+            time.advance(ZERO)
+            assertEquals(first.item.seq, loop.state.value.revealed)
+            assertTrue(
+                loop.state.value.notices
+                    .isEmpty(),
             )
             time.advanceUntilIdle()
             val waiting = loop.state.value
@@ -48,8 +61,8 @@ internal class AttentionTest {
             assertEquals(next.item.seq.dec(), waiting.revealed)
             assertEquals(next.context, waiting.notices.last().context)
             loop.focus(next.context)
-            time.advanceUntilIdle()
-            assertTrue(loop.state.value.revealed >= next.item.seq)
+            time.advance(ZERO)
+            assertEquals(next.item.seq, loop.state.value.revealed)
             assertFalse(
                 loop.state.value.notices
                     .any { it.context == next.context },
@@ -80,9 +93,13 @@ internal class AttentionTest {
             loop.focus(null)
             time.advance(GAP_MS)
 
+            val sent = loop.state.value
+            assertEquals(FIRST, sent.revealed)
+            assertTrue(sent.notices.isEmpty())
+            assertEquals(listOf("message.sent"), cues)
+            time.advanceUntilIdle()
             val waiting = loop.state.value
             assertEquals(FIRST, waiting.revealed)
-            assertEquals(listOf("message.sent"), cues)
             assertEquals(DirectorMode.WAITING_FOCUS, waiting.mode)
             val notice = waiting.notices.single()
             assertEquals(contact, notice.sender)
@@ -90,7 +107,7 @@ internal class AttentionTest {
             assertEquals("Reply", notice.preview)
 
             loop.focus(chat)
-            time.advanceUntilIdle()
+            time.advance(ZERO)
             val final = loop.state.value
             assertEquals(FIRST.inc(), final.revealed)
             assertTrue(final.notices.isEmpty())
@@ -147,6 +164,7 @@ internal class AttentionTest {
     private companion object {
         const val FIRST = 1
         const val ZERO = 0L
+        const val TICK = 1L
         const val GAP_MS = 500L
     }
 }

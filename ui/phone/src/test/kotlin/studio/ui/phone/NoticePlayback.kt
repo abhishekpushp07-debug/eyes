@@ -12,6 +12,7 @@ import studio.engine.world.World
 import studio.kernel.AppId
 import studio.kernel.ContactId
 import studio.kernel.EngineApi
+import studio.kernel.EpisodeId
 import studio.kernel.SeasonId
 import studio.kernel.StoryDate
 import studio.kernel.ThreadId
@@ -22,7 +23,9 @@ import studio.script.model.Cast
 import studio.script.model.CatalogEntry
 import studio.script.model.Contact
 import studio.script.model.ContactKind
+import studio.script.model.EpisodeRef
 import studio.script.model.LexKeys
+import studio.script.model.SeasonDef
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.TitleManifest
@@ -110,7 +113,10 @@ internal class NoticeProgram(
             "Alerts",
             1,
             EngineApi.CURRENT,
-            seasons = emptyList(),
+            seasons =
+                listOf(
+                    SeasonDef(SeasonId("s1"), "Alerts", listOf(EpisodeRef(EpisodeId("e1"), 1, "alerts.story"))),
+                ),
             apps =
                 AppDef.defaults + AppDef(AppId("journal"), "external", "Journal"),
             attention = attention,

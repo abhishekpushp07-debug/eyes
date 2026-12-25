@@ -41,14 +41,26 @@ private fun TitlePack.banner(
     val label = line.substringBefore(':').trim()
     val sender = cast.resolve(label)
     val thread = bannerThread(label, sender?.id)
-    val destination = thread?.let { OpContext.InThread(it.id) } ?: context
-    val kind =
-        when {
-            thread?.kind == ThreadKind.GROUP -> NoticeKind.GROUP
-            thread != null || sender != null -> NoticeKind.MESSAGE
-            else -> NoticeKind.SYSTEM
+    val preview = Graphemes.take(line, PREVIEW)
+    if (thread != null) {
+        val kind = if (thread.kind == ThreadKind.GROUP) NoticeKind.GROUP else NoticeKind.MESSAGE
+        return Notice(OpContext.InThread(thread.id), sender?.id, preview, kind, seq, part)
+    }
+    // The app labels an unaddressed line but is not its destination.
+    val origin =
+        when (context) {
+            is OpContext.InThread -> {
+                cast.threads
+                    .firstOrNull { it.id == context.id }
+                    ?.host
+                    ?.let(OpContext::InApp)
+            }
+
+            else -> {
+                context
+            }
         }
-    return Notice(destination, sender?.id, Graphemes.take(line, PREVIEW), kind, seq, part)
+    return Notice(origin ?: OpContext.InScene, null, preview, NoticeKind.BURST, seq, part)
 }
 
 private fun TitlePack.bannerThread(
