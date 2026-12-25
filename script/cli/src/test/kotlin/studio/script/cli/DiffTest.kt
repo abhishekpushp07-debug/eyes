@@ -55,6 +55,23 @@ class DiffTest {
     }
 
     @Test
+    fun insertingAnAnswerOrQuestionOnlyRestartsTheEpisodeWhenCarryKeepsItsMeaning() {
+        val later = episodes.drop(FIRST_EPISODE)
+        val flag = FlagId("KEPT")
+        val index = episode.interactions.indexOfFirst { ask -> ask.options.any { flag in it.flags } }
+        val ask = episode.interactions[index]
+        val moreAnswers = withOptions(ask, listOf(OptionDef("An extra answer")) + ask.options)
+        val insertedAnswer =
+            replace(episode, interactions = episode.interactions.map { if (it === ask) moreAnswers else it })
+        assertEquals(DiffKind.STRUCTURE, Diff.compare(episode, insertedAnswer, later))
+
+        val moreQuestions = episode.interactions.toMutableList()
+        val newQuestion = withOptions(ask, ask.options.reversed().map { OptionDef(it.label) }, "An extra question?")
+        moreQuestions.add(index, newQuestion)
+        assertEquals(DiffKind.STRUCTURE, Diff.compare(episode, replace(episode, interactions = moreQuestions), later))
+    }
+
+    @Test
     fun retimingAMessageUsesThePhoneStructureHash() {
         val old = episode.ops.filterIsInstance<Op.Say>().first()
         val changed = old.copy(at = assertNotNull(old.at) + MINUTE)
@@ -64,12 +81,8 @@ class DiffTest {
     }
 
     private fun renameCarry(interaction: InteractionDef): InteractionDef =
-        InteractionDef(
-            interaction.present,
-            interaction.tool,
-            interaction.resolve,
-            interaction.prompt,
-            interaction.anchor,
+        withOptions(
+            interaction,
             interaction.options.map { option ->
                 OptionDef(
                     option.label,
@@ -82,6 +95,20 @@ class DiffTest {
                     option.outcome,
                 )
             },
+        )
+
+    private fun withOptions(
+        interaction: InteractionDef,
+        options: List<OptionDef>,
+        prompt: String = interaction.prompt,
+    ): InteractionDef =
+        InteractionDef(
+            interaction.present,
+            interaction.tool,
+            interaction.resolve,
+            prompt,
+            interaction.anchor,
+            options,
             interaction.closesAt,
         )
 

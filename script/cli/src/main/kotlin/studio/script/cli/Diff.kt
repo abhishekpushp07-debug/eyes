@@ -116,8 +116,12 @@ internal object Diff {
         val newFlags = flagPositions(new)
         val oldPins = pinPositions(old)
         val newPins = pinPositions(new)
-        return flagReads.any { it in oldFlags && oldFlags[it] != newFlags[it] } ||
-            pinReads.any { it in oldPins && oldPins[it] != newPins[it] }
+        val inserted = new?.let { insertedAnswerPositions(old, it) }
+        return flagReads.any { flag ->
+            val before = oldFlags[flag] ?: return@any false
+            val projected = if (inserted == null) before else before.map(inserted::getValue)
+            projected != newFlags[flag]
+        } || pinReads.any { it in oldPins && oldPins[it] != newPins[it] }
     }
 
     private fun flagPositions(pack: EpisodePack?): Map<FlagId, List<Pair<Int, Int>>> =
@@ -137,11 +141,40 @@ internal object Diff {
             .mapIndexed { index, grant -> grant.pin to index }
             .toMap()
 
+    private fun insertedAnswerPositions(
+        old: EpisodePack,
+        new: EpisodePack,
+    ): Map<Pair<Int, Int>, Pair<Int, Int>>? {
+        val oldPrompts = old.interactions.map { it.prompt }
+        val newPrompts = new.interactions.map { it.prompt }
+        val questions = orderedPositions(oldPrompts, newPrompts) ?: return null
+        return buildMap {
+            for ((index, after) in questions.withIndex()) {
+                val oldAnswers = old.interactions[index].options.map { it.label }
+                val newAnswers = new.interactions[after].options.map { it.label }
+                val answers = orderedPositions(oldAnswers, newAnswers) ?: return null
+                for ((before, option) in answers.withIndex()) put(index to before, after to option)
+            }
+        }
+    }
+
+    private fun orderedPositions(
+        old: List<String>,
+        new: List<String>,
+    ): List<Int>? {
+        var next = 0
+        return old.map { name ->
+            val found = (next until new.size).firstOrNull { new[it] == name } ?: return null
+            next = found.inc()
+            found
+        }
+    }
+
     private fun movedQuestions(
         old: EpisodePack?,
         new: EpisodePack?,
     ): List<Int> {
-        if (old == null || new == null) return emptyList()
+        if (old == null || new == null || insertedAnswerPositions(old, new) != null) return emptyList()
         return old.interactions.zip(new.interactions).mapIndexedNotNull { index, (before, after) ->
             val labels = before.options.map { it.label }
             val moved =
