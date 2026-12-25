@@ -7,6 +7,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import studio.engine.director.DirectorMode
@@ -14,6 +15,7 @@ import studio.engine.director.Pace
 import studio.engine.session.Intent
 import studio.engine.session.PackSource
 import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.engine.world.EpisodeKey
 import studio.kernel.Outcome
@@ -38,22 +40,26 @@ internal class SessionHolderTest {
             val fixture = TestGraph(TestDispatchers(testScheduler), ChoicePacks())
             val holder = SessionHolder(fixture.graph, this)
             val store = fixture.graph.store(MINI_ID)
+            holder.start()
+            val session = assertIs<BootResult.Ready>(holder.open(MINI_ID)).session
             try {
-                holder.start()
-                val session = assertIs<BootResult.Ready>(holder.open(MINI_ID)).session
                 session.intent(Intent.SetPace(Pace.INSTANT))
-                session.state.first { it.interaction != null }
+                session.intent(Intent.Unlock())
+                testScheduler.runCurrent()
+                val first = chooseMounted(session, testScheduler)
                 assertTrue(session.flush())
                 val before = assertNotNull(store.load().getOrNull()?.current).journal.inputs
-                val prompt = session.state.value
-                val interaction = assertNotNull(prompt.interaction)
-                val choice = Input.Choose(interaction.index, interaction.options.single().index)
-                val accepted = CompletableDeferred<Boolean>()
-                session.playFrom(prompt, choice) { played, _ -> accepted.complete(played) }
-                holder.close()
-                assertTrue(accepted.await())
+                assertEquals(listOf<Input>(first), before)
+
+                val choice = chooseMounted(session, testScheduler)
+                assertEquals(before, assertNotNull(store.load().getOrNull()?.current).journal.inputs)
+                val closing = async { holder.close() }
+                testScheduler.runCurrent()
+                assertTrue(closing.isCompleted, "Close must flush the pending choice without advancing the clock")
+                closing.await()
                 assertEquals(before + choice, assertNotNull(store.load().getOrNull()?.current).journal.inputs)
             } finally {
+                session.intent(Intent.Close)
                 holder.close()
             }
         }
@@ -163,6 +169,21 @@ internal class SessionHolderTest {
         }
 }
 
+private fun chooseMounted(
+    session: TitleSession,
+    scheduler: TestCoroutineScheduler,
+): Input.Choose {
+    val prompt = session.state.value
+    assertFalse(prompt.director.locked)
+    val interaction = assertNotNull(prompt.interaction)
+    val choice = Input.Choose(interaction.index, interaction.options.single().index)
+    var accepted = false
+    session.playFrom(prompt, choice) { played, _ -> accepted = played }
+    scheduler.runCurrent()
+    assertTrue(accepted, "The mounted choice must reach the actor")
+    return choice
+}
+
 private class ChoicePacks(
     private val source: TestPacks = TestPacks(),
 ) : PackSource by source {
@@ -170,10 +191,12 @@ private class ChoicePacks(
         source.episode(key).map { base ->
             val question =
                 InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "Choose", null, listOf(OptionDef("Yes")))
-            val ops = listOf(Op.Enter(OpContext.InScene), Op.Ask(FIRST), Op.Ask(SECOND), Op.Lock("End", true))
-            EpisodePack(base.header, ops, listOf(question, question))
+            val ops =
+                listOf(Op.Enter(OpContext.InScene), Op.Ask(FIRST), Op.Ask(SECOND), Op.Ask(THIRD), Op.Lock("End", true))
+            EpisodePack(base.header, ops, listOf(question, question, question))
         }
 }
 
 private const val FIRST = 0
 private const val SECOND = 1
+private const val THIRD = 2
