@@ -98,14 +98,21 @@ internal class LockResumeTest {
             session.intent(Intent.Focus(chat))
             rig.time.advanceUntilIdle()
             assertEquals(SECOND, session.state.value.director.revealed)
-            assertEquals("Final", session.state.value.director.ending?.text)
+            assertEquals(
+                "Final",
+                session.state.value.director.ending
+                    ?.text,
+            )
             rig.close(session)
         }
     }
 
     @Test
     fun aBookmarkBetweenLocksRestoresTheSecondLockAndKeepsTheSendPlayable() {
-        val me = title.cast.contacts.first { it.kind == ContactKind.ME }.id
+        val me =
+            title.cast.contacts
+                .first { it.kind == ContactKind.ME }
+                .id
         val send = Op.Say(me, Body.Text("Sent"))
         val locks = listOf(Op.Lock("First", false), Op.Lock("Second", false))
         val steps = listOf(Op.Enter(chat), message) + locks + listOf(send, Op.Lock("Final", true))
@@ -113,19 +120,7 @@ internal class LockResumeTest {
         val save = Input.SavePin(chat.id, FIRST)
         val store = AtomicStore(MemoryFileSpace())
         SaveRig(store, source = SamplePacks { _, _ -> title to pack }).use { rig ->
-            val first = rig.open()
-            first.intent(Intent.Unlock())
-            first.intent(Intent.Focus(chat))
-            rig.time.advanceUntilIdle()
-            assertEquals("First", first.state.value.director.lockText)
-            first.intent(Intent.Unlock())
-            first.intent(Intent.Play(save))
-            rig.time.advance(NOW)
-            // All rows are visible, but the second lock still belongs to the pending queue.
-            assertEquals(first.world.seq, first.state.value.view.revealed)
-            assertEquals(DirectorMode.HOLDING, first.state.value.director.mode)
-            rig.close(first)
-
+            rig.bookmarkAndCloseBetweenLocks(save)
             val next = rig.open()
             rig.time.advanceUntilIdle()
             assertEquals("Second", next.state.value.director.lockText)
@@ -143,6 +138,21 @@ internal class LockResumeTest {
             assertEquals("Final", ended.director.ending?.text)
             rig.close(next)
         }
+    }
+
+    private fun SaveRig.bookmarkAndCloseBetweenLocks(save: Input.SavePin) {
+        val first = open()
+        first.intent(Intent.Unlock())
+        first.intent(Intent.Focus(chat))
+        time.advanceUntilIdle()
+        assertEquals("First", first.state.value.director.lockText)
+        first.intent(Intent.Unlock())
+        first.intent(Intent.Play(save))
+        time.advance(NOW)
+        // All rows are visible, but the second lock still belongs to the pending queue.
+        assertEquals(first.world.seq, first.state.value.view.revealed)
+        assertEquals(DirectorMode.HOLDING, first.state.value.director.mode)
+        close(first)
     }
 
     @Test
