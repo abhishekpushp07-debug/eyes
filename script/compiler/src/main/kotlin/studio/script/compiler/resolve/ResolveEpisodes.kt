@@ -5,6 +5,7 @@ import studio.kernel.Problem
 import studio.kernel.SourceRef
 import studio.kernel.StoryInstant
 import studio.script.compiler.ast.EpisodeAst
+import studio.script.compiler.sem.EventGrammar
 import studio.script.model.Cast
 import studio.script.model.TitleManifest
 
@@ -27,11 +28,12 @@ public object ResolveEpisodes {
         val contexts = mutableMapOf<SourceRef, Context>()
         val times = mutableMapOf<SourceRef, StoryInstant>()
         val problems = mutableListOf<Problem>()
+        val grammar = EventGrammar(manifest)
         for (episode in episodes) {
             val context = ContextResolver.resolve(episode, manifest, cast)
             contexts.putAll(context.value)
             problems.addAll(context.warnings)
-            val timing = TimeResolver.resolve(episode)
+            val timing = TimeResolver.resolve(episode, grammar::classify)
             timing.getOrNull()?.let(times::putAll)
             problems.addAll(timing.problemsOrEmpty())
         }
