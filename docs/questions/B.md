@@ -33,3 +33,7 @@ Please also check pinning a sheet, saving a message, then reopening that sheet. 
 ## Edition 14 · How should the gate treat the work E still has to connect?
 
 D at 20c3c2f6 already lists 21 unmounted files for Phases 23–25 and no B files. The planner scan of B after the merge reports the same 21 among 1,031. The gate now includes mountCheck. I will keep it strict, report the actual result of gate/b separately from the B repairs and let E connect those files in the joined app. I will add no exceptions for unfinished work. If you want another scope for the intermediate run, please specify it in the B orders.
+
+## Edition 14 · Hosted checks could not start
+
+Part 1 at 587df28c is on gate/b. GitHub declined run 51768123888 before any step because of billing or spending limits. I will keep that exact head for the hosted retry, continue Part 2 on repair/b and withhold both handoffs until the required results arrive. No local gate or relaxed limit.

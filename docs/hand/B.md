@@ -16,5 +16,6 @@ Owners · W1 app and platform 50,51,56,57. W2 kit and press checks 52–54. W3 p
 59 · W3/W2/W4 · The board and both chats retain the grant context. 21 engine tests and 24 transcripts, one changed hash. Dropping the context broke the mounted grant. Restoring the episode start broke compact replay. Both fixed and checked.
 60 · W3/W4/W1 · Dark by default at both entry points, explicit light retained. Reverting the decode default failed the missing-field check. Four real opening previews verified in both schemes.
 Part 1 checks · D bf81b865 joined once in c8cb7da0. Nine test tasks. Replay equality and both component references corrected. Three timings judged on GitHub. The strict final stage lists 21 of 1,033 files, all Phases 23–25, unchanged from D.
+Part 1 waiting · 587df28cdbe1b6e453bf31e51e781bc37ef3da6b. Fixed both detekt findings in pin tests, 2/2 passed. GitHub run 51768123888 stopped before its first step for account billing or spending limits. No gate verdict. Keep this Part 1 head for a hosted retry.
 
 [Earlier B work](https://github.com/abhishekpushp07-debug/eyes/blob/207b8629bf3036353ccd607bab43d06e902e1718/docs/hand/B.md) · 49 repairs and both joins for C. Chapter compiler pin cdbffe59793bc47627b1a4637e12afc0a1996680.
