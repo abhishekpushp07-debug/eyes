@@ -34,8 +34,7 @@ internal class A11yAuditTest {
                 audit.observe(stage, root, dark)
                 pictures?.observe(stage, root, dark)
             }.use { player ->
-                player.boot()
-                val profile = player.title.manifest.phone
+                val profile = player.episode.title.manifest.phone
                 dark = profile.dark
                 player.playEpisodeOne { check(state.status == SessionStatus.EPISODE_ENDED) }
                 audit.verify(profile.tokens)

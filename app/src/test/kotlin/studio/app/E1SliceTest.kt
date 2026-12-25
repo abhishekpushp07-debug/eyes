@@ -36,7 +36,6 @@ internal class E1SliceTest {
         SlicePlayer(frames).use { player ->
             val subject = player.episode
             StrictJourney().use {
-                player.boot()
                 player.playEpisodeOne(route, subject)
             }
         }
@@ -53,6 +52,7 @@ internal fun SlicePlayer.playEpisodeOne(
     val twin = SliceTwin(subject.title, plan.pack)
     val tracker = SliceSignals(this)
     tracker.observe()
+    if (host.state.value !is RootState.InTitle) boot()
     plan.inputs.forEach { input ->
         reachDecision()
         settle(BOUNDARY)
@@ -129,8 +129,7 @@ private fun SlicePlayer.choose(
     fun label() = prompt.options.single { it.index == answer.option }.label
     when (prompt.tool) {
         "clock" -> {
-            press("intro", nodes().single { it.action() != null })
-            settle(OPEN_TOOL)
+            openTool()
             select("tool", label())
         }
 
@@ -148,7 +147,6 @@ private fun SlicePlayer.choose(
     }
 }
 
-private const val OPEN_TOOL = 26
 private const val BOUNDARY = 15
 private const val AFTER_COMMIT = 12
 

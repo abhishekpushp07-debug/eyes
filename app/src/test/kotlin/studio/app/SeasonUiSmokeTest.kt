@@ -57,7 +57,6 @@ internal class SeasonUiSmokeTest {
     private fun travel(random: Boolean) {
         SlicePlayer(frames).use { player ->
             val plans = SeasonPlans(player.episode, random).plans
-            player.boot()
             val finished = mutableListOf(player.playEpisodeOne { checkKinds() })
             for (plan in plans.drop(FIRST)) {
                 val carry =

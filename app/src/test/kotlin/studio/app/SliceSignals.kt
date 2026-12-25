@@ -6,6 +6,10 @@ import android.view.TextureView
 import android.view.View
 import android.view.ViewGroup
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -13,6 +17,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowLog
 import studio.app.cues.resolveCue
+import studio.engine.session.SessionStatus
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
@@ -25,17 +30,24 @@ internal class SliceSignals(
     private var high = SILENCE
 
     fun observe() {
-        val session = player.session
         val host = player.host
-        host.scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            session.cues.collect { cue -> cues[cue.id] = cues.getOrDefault(cue.id, INITIAL_COUNT).inc() }
-        }
-        host.scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            session.state.collect { state ->
+        // Subscribe on the route change itself. The cue stream does not replay the first resumed frame.
+        host.scope.launch(Dispatchers.Unconfined) {
+            val session =
+                host.state
+                    .filterIsInstance<RootState.InTitle>()
+                    .first()
+                    .session
+            val listener =
+                launch(start = CoroutineStart.UNDISPATCHED) {
+                    session.cues.collect { cue -> cues[cue.id] = cues.getOrDefault(cue.id, INITIAL_COUNT).inc() }
+                }
+            session.state.takeWhile { it.status != SessionStatus.CLOSED }.collect { state ->
                 val strength = state.director.tension?.level
                 if (strength != null && strength != curve.lastOrNull()) curve.add(strength)
                 high = maxOf(high, host.tension.level.floatValue)
             }
+            listener.cancel()
         }
     }
 

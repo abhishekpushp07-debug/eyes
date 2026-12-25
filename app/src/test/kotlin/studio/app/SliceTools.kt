@@ -1,6 +1,7 @@
 package studio.app
 
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
@@ -18,8 +19,39 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
 
-private fun SlicePlayer.openTool() {
-    press("intro", nodes().single { it.action() != null })
+/** An already dismissed introduction leaves the tool behind the question bar. */
+internal fun SlicePlayer.openTool() {
+    val question = checkNotNull(state.interaction)
+    val kind = checkNotNull(question.tool)
+    val label =
+        title.manifest.vocab.tools.entries
+            .firstOrNull { it.value == kind }
+            ?.key ?: kind
+
+    fun control(allowBar: Boolean): SemanticsNode {
+        var target: SemanticsNode? = null
+        advanceUntil("tool control at ${question.index}") {
+            check(state.interaction?.index == question.index)
+            val buttons =
+                nodes().filter {
+                    !it.boundsInRoot.isEmpty && it.config.getOrNull(SemanticsActions.OnClick)?.action != null
+                }
+            target = buttons.singleOrNull { label in it.labels() }
+            if (target == null && allowBar) {
+                target = buttons.singleOrNull { question.prompt in it.labels() }
+            }
+            target != null
+        }
+        return checkNotNull(target)
+    }
+
+    val first = control(allowBar = true)
+    if (label in first.labels()) {
+        press("intro", first)
+    } else {
+        press("question", first)
+        press("tool", control(allowBar = false))
+    }
     settle(OPENING)
 }
 
@@ -77,7 +109,7 @@ internal fun SlicePlayer.searchMessage(
 private fun SlicePlayer.findResult(
     query: String,
     conversation: String,
-): androidx.compose.ui.semantics.SemanticsNode {
+): SemanticsNode {
     fun matches() =
         nodes().filter {
             it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("search.result.") ==
