@@ -13,9 +13,12 @@ import studio.engine.director.Pace
 import studio.engine.session.Intent
 import studio.engine.session.SaveHealth
 import studio.kernel.TitleId
+import studio.platform.Quality
 import studio.platform.Settings
 import studio.script.model.pack.TitlePack
+import studio.ui.kit.effects.DeviceTier
 import java.io.IOException
+import studio.platform.device.DeviceTier as HardwareTier
 
 @Immutable
 internal data class PhonePreferences(
@@ -24,6 +27,7 @@ internal data class PhonePreferences(
     val haptics: Boolean = true,
     val reduceMotion: Boolean = false,
     val textSizeStep: Int = NORMAL,
+    val tier: DeviceTier = DeviceTier.LOW,
 ) {
     val textScale: Float get() =
         when (textSizeStep) {
@@ -56,6 +60,7 @@ internal class RootHost(
     var library: LibraryOwner? = null
         private set
     val settingsVisible = MutableStateFlow(false)
+    val editor: SettingsEditor by lazy { SettingsEditor(this) }
     val preferences = MutableStateFlow(PhonePreferences())
 
     fun start(link: TitleLink?) {
@@ -68,13 +73,14 @@ internal class RootHost(
             val selection = current.value
             val restore = (selection as? RootState.Booting)?.titleId
             val data = Startup(graph).load(restore)
-            systemReducedMotion = withContext(graph.dispatchers.io) { graph.device?.reduceMotion == true }
+            val device = withContext(graph.dispatchers.io) { graph.device }
+            systemReducedMotion = device?.reduceMotion == true
+            val hardware = device?.tier ?: HardwareTier.FLOOR
             preferences.value =
                 graph.settings.state.value
-                    .phone()
-                    .restricted()
+                    .phone(hardware, graph.recovery.rendering)
             scope.launch {
-                graph.settings.state.collect { preferences.value = it.phone().restricted() }
+                graph.settings.state.collect { preferences.value = it.phone(hardware, graph.recovery.rendering) }
             }
             if (!exiting) library = createLibrary(data)
             if (!exiting && current.value === selection && previous == null) {
@@ -88,8 +94,18 @@ internal class RootHost(
         }
     }
 
-    private fun PhonePreferences.restricted(): PhonePreferences =
-        if (systemReducedMotion || !graph.recovery.rendering.effectsEnabled) copy(reduceMotion = true) else this
+    private fun Settings.phone(
+        hardware: HardwareTier,
+        policy: RenderPolicy,
+    ): PhonePreferences =
+        PhonePreferences(
+            pace == Pace.FAST,
+            autoSend,
+            haptics,
+            reduceMotion || systemReducedMotion || !policy.effectsEnabled,
+            textSizeStep,
+            quality.renderTier(hardware, policy),
+        )
 
     private fun routeStartup(
         link: TitleLink?,
@@ -273,5 +289,14 @@ private const val STANDARD_SCALE = 1f
 private const val LARGE_SCALE = 1.3f
 private const val EXTRA_SCALE = 1.5f
 
-private fun Settings.phone(): PhonePreferences =
-    PhonePreferences(pace == Pace.FAST, autoSend, haptics, reduceMotion, textSizeStep)
+internal fun Quality.renderTier(
+    hardware: HardwareTier,
+    policy: RenderPolicy,
+): DeviceTier =
+    when {
+        policy.lowQuality || this == Quality.LOW -> DeviceTier.LOW
+        this == Quality.HIGH -> DeviceTier.HIGH
+        hardware == HardwareTier.REFERENCE -> DeviceTier.HIGH
+        hardware == HardwareTier.MID -> DeviceTier.STANDARD
+        else -> DeviceTier.LOW
+    }

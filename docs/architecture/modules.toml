@@ -122,6 +122,17 @@ external = [
     "androidx.compose.animation:animation",
 ]
 
+[":ui:settings"]
+projects = [":ui:kit"]
+external = [
+    "org.jetbrains.kotlin:kotlin-stdlib",
+    "androidx.compose:compose-bom",
+    "androidx.compose.runtime:runtime",
+    "androidx.compose.ui:ui",
+    "androidx.compose.foundation:foundation",
+    "androidx.compose.animation:animation",
+]
+
 [":apps:chat"]
 projects = [":ui:kit", ":ui:phone", ":engine", ":script:model", ":media", ":render:fx", ":render:scene3d"]
 external = [
@@ -184,6 +195,7 @@ projects = [
     ":script:model",
     ":platform",
     ":ui:hub",
+    ":ui:settings",
     ":ui:kit",
     ":ui:phone",
     ":engine",

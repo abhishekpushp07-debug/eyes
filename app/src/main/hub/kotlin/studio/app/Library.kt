@@ -22,16 +22,12 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import kotlinx.collections.immutable.persistentListOf
-import studio.engine.director.Pace
-import studio.engine.session.Intent
-import studio.engine.session.TitleSession
+import kotlinx.collections.immutable.toPersistentList
 import studio.ui.hub.BootProblem
 import studio.ui.hub.BootProblemCard
 import studio.ui.hub.HubController
 import studio.ui.hub.HubScreen
-import studio.ui.hub.HubSettings
 import studio.ui.hub.HubState
-import studio.ui.hub.SettingsScreen
 import studio.ui.hub.TitleScreen
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
@@ -39,6 +35,9 @@ import studio.ui.kit.components.PrimaryButton
 import studio.ui.kit.components.Text
 import studio.ui.kit.layout.safeBottom
 import studio.ui.kit.layout.safeTop
+import studio.ui.settings.HubSettings
+import studio.ui.settings.ResetTarget
+import studio.ui.settings.SettingsScreen
 
 internal typealias LibraryOwner = HubController
 
@@ -101,7 +100,11 @@ private fun LibraryPage(
         showSettings -> {
             SettingsScreen(
                 settings,
-                if (canResetTitles && route is RootState.Hub) installed else persistentListOf(),
+                if (route is RootState.Hub) {
+                    installed.map { ResetTarget(it.id, it.entry.name) }.toPersistentList()
+                } else {
+                    persistentListOf()
+                },
                 update,
                 controller::reset,
                 close,
@@ -125,21 +128,6 @@ private fun LibraryPage(
             }
         }
     }
-}
-
-internal fun RootHost.applySessionSettings(
-    previous: HubSettings,
-    settings: HubSettings,
-) {
-    (state.value as? RootState.InTitle)?.session?.applyReadingSettings(previous, settings)
-}
-
-internal fun TitleSession.applyReadingSettings(
-    previous: HubSettings,
-    settings: HubSettings,
-) {
-    if (settings.autoSend != previous.autoSend) setAutoSend(settings.autoSend)
-    if (settings.fast != previous.fast) intent(Intent.SetPace(if (settings.fast) Pace.FAST else Pace.NORMAL))
 }
 
 @Composable

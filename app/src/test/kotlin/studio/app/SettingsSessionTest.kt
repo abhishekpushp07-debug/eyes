@@ -32,9 +32,9 @@ import studio.script.model.pack.PackCodec
 import studio.script.model.pack.TitlePack
 import studio.testkit.Fixtures
 import studio.testkit.VirtualDirector
-import studio.ui.hub.HubSettings
-import studio.ui.hub.SettingsScreen
 import studio.ui.kit.StudioTheme
+import studio.ui.settings.HubSettings
+import studio.ui.settings.SettingsScreen
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull

@@ -55,6 +55,7 @@ dependencies {
     implementation(project(":platform"))
     if (solo == null) implementation(project(":ui:hub"))
     implementation(project(":ui:kit"))
+    implementation(project(":ui:settings"))
     implementation(project(":ui:phone"))
     implementation(project(":engine"))
     implementation(project(":media"))

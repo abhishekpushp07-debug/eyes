@@ -39,11 +39,13 @@ import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.kernel.WallClock
 import studio.script.model.Lexicons
+import studio.ui.kit.LocalOpenSettings
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.LocalHapticPlayer
 import studio.ui.kit.components.Toast
+import studio.ui.kit.effects.LocalDeviceTier
 import studio.ui.kit.layout.safeBottom
 import studio.ui.kit.layout.safeTop
 import studio.ui.kit.tokens.HapticSpec
@@ -61,7 +63,7 @@ internal fun RootScreen(
     val preferences by host.preferences.collectAsState()
     val phone = route !is RootState.Hub && !settings
     val haptics: ((HapticSpec) -> Unit)? = if (preferences.haptics) null else { _ -> }
-    CompositionLocalProvider(LocalHapticPlayer provides haptics) {
+    CompositionLocalProvider(LocalHapticPlayer provides haptics, LocalDeviceTier provides preferences.tier) {
         VariantTools(host) {
             HostMotion {
                 Box(Modifier.fillMaxSize()) {
@@ -123,7 +125,10 @@ private fun TitleLayer(
                 SessionContent(active?.session, host.graph.clock, leave) {
                     if (active != null && title != null && active.titleId == title.manifest.id) {
                         val source = remember(active.session, title) { PhonePlayback(active.session, title) }
-                        PlayPhone(host, source, { wallpaper }, leave)
+                        val openSettings = remember(host) { { host.settingsVisible.value = true } }
+                        CompositionLocalProvider(LocalOpenSettings provides openSettings) {
+                            PlayPhone(host, source, { wallpaper }, leave)
+                        }
                     } else {
                         PhonePreview(title?.manifest?.name.orEmpty(), true, { wallpaper }) {
                             host.settingsVisible.value = true
