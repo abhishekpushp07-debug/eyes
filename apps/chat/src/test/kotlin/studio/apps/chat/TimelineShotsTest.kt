@@ -209,25 +209,15 @@ class TimelineShotsTest {
     }
 
     private fun MutableList<Op>.addMiddle(scene: Scene) {
-        when (scene) {
-            Scene.EVENTS -> {
-                add(Op.Sys(SysEvent("reminder", mapOf("label" to "Break")), stamp))
-                add(Op.Sys(SysEvent("call.missed"), stamp))
-            }
-
-            Scene.NARRATION -> {
-                add(Op.Narrate(listOf(NARRATION)))
-            }
-
-            Scene.DELETED -> {
-                add(Op.Sys(SysEvent("msg.deleted"), stamp))
-                return
-            }
-
-            else -> {
-                Unit
-            }
+        if (scene == Scene.DELETED) {
+            add(Op.Sys(SysEvent("msg.deleted"), stamp))
+            return
         }
+        if (scene == Scene.EVENTS) {
+            add(Op.Sys(SysEvent("reminder", mapOf("label" to "Break")), stamp))
+            add(Op.Sys(SysEvent("call.missed"), stamp))
+        }
+        if (scene == Scene.NARRATION) add(Op.Narrate(listOf(NARRATION)))
         val body = Body.Text(if (scene == Scene.EMOJI) EMOJI else lines[ONE])
         add(Op.Say(sender, body, stamp + ONE.toLong(), SayMeta(forwarded = scene == Scene.FORWARDED)))
     }
