@@ -44,6 +44,7 @@ internal class RootHost(
     private val loaded = MutableStateFlow<StartupData?>(null)
     private val display = MutableStateFlow<TitlePack?>(null)
     private var exiting = false
+    private var pendingLink: TitleLink? = null
     private var trimImages: (() -> Unit)? = null
     private var systemReducedMotion = false
     val state: StateFlow<RootState> = current.asStateFlow()
@@ -75,8 +76,9 @@ internal class RootHost(
             }
             if (!exiting) library = createLibrary(data)
             if (!exiting && current.value === selection && previous == null) {
-                routeStartup(link, data, restore)
+                routeStartup(pendingLink ?: link, data, restore)
             }
+            if (!exiting) pendingLink = null
             loaded.value = data
         }
         scope.launch {
@@ -100,10 +102,22 @@ internal class RootHost(
         }
     }
 
+    /** Keep only the latest request while the catalog opens or a writer closes. */
+    fun follow(link: TitleLink) {
+        if (soloTitle != null || graph.recovery.prompt.value != null) return
+        pendingLink = link
+        val data = loaded.value ?: return
+        if (exiting || data.catalog.getOrNull() == null) return
+        if (current.value is RootState.Hub) selectPage(link, data) else exit()
+    }
+
     private fun selectPage(
         link: TitleLink,
         startup: StartupData,
     ) {
+        pendingLink = null
+        settingsVisible.value = false
+        resetPrompt.value = null
         val installed = startup.catalog.getOrNull()?.map { it.entry.id }
         val destination = installed?.let { link.resolve(it) }
         detail.value = (destination as? LinkDestination.TitleScreen)?.link?.id
@@ -193,7 +207,11 @@ internal class RootHost(
                 }
             display.value = null
             exiting = false
-            if (!failed) after()
+            val link = pendingLink
+            pendingLink = null
+            if (!failed) {
+                if (link != null) follow(link) else after()
+            }
         }
     }
 

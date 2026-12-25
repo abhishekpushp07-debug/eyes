@@ -1,5 +1,6 @@
 package studio.app
 
+import android.net.Uri
 import android.os.Bundle
 import android.os.Looper
 import android.os.SystemClock
@@ -38,6 +39,26 @@ internal class BootFlowTest {
         Robolectric.buildActivity(StudioActivity::class.java).setup().use { owner ->
             open(owner.get())
             leave(owner.get())
+        }
+    }
+
+    @Test
+    fun aWarmLinkClosesTheWriterAndShowsItsPageInTheSameHost() {
+        Robolectric.buildActivity(StudioActivity::class.java).setup().use { owner ->
+            val activity = owner.get()
+            val session = open(activity)
+            val host = checkNotNull(activity.host)
+            val link = android.content.Intent(activity, StudioActivity::class.java)
+            owner.newIntent(link.setAction(android.content.Intent.ACTION_MAIN))
+            assertTrue(assertIs<RootState.InTitle>(host.state.value).session === session)
+            link.action = android.content.Intent.ACTION_VIEW
+            owner.newIntent(link.setData(Uri.parse("studio://title/${referenceId().value}")))
+            awaitFrame { session.state.value.status == SessionStatus.CLOSED && activity.shows("Play") }
+            assertTrue(activity.host === host)
+            assertEquals(referenceId(), host.detail.value)
+            owner.newIntent(link.setData(Uri.parse("studio://title/absent")))
+            awaitFrame { activity.shows("Title not installed") }
+            assertEquals(null, host.detail.value)
         }
     }
 

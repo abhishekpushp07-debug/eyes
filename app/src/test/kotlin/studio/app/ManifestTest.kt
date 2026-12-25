@@ -1,5 +1,6 @@
 package studio.app
 
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -26,6 +27,7 @@ internal class ManifestTest {
         val launcher = packageInfo.activities.orEmpty().single()
         assertEquals(StudioActivity::class.java.name, launcher.name)
         assertTrue(launcher.exported)
+        assertEquals(ActivityInfo.LAUNCH_SINGLE_TOP, launcher.launchMode)
         assertTrue(packageInfo.providers.isNullOrEmpty())
         assertTrue(packageInfo.receivers.isNullOrEmpty())
         assertTrue(packageInfo.services.isNullOrEmpty())
