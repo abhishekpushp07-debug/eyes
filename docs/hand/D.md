@@ -8,7 +8,7 @@ After P21.05 the compiler check found 0 unstable parameters in 83 declarations a
 P20.19 Both six-episode routes finished with 82 direct answers, 102 seeded and 90 distinct. Disabling the first choice failed the sheet check.
 P22.05 Six real paper and picker views passed visual review. Five aligned lines, 9% and 17% margins. Removing the second scroll failed the check.
 P21.05 Three adjustments kept one text lookup. Using dates as a search key caused four. Argument checked the fault.
-## Scope and checks
+P22.09 Both offers returned 1 chip with 0 inputs. The lead caught the folded board after attachment.
 
 P22.21 The routes matched after 36, 33 and 37 inputs. Both changed search paths still match at 3c7c323f. Dropping comparison broke all three.
 P20.04 The installed thread showed 1 title and added 0 inputs. The dock settled at 420 ms. Search caught the source fault and Argument watched.
