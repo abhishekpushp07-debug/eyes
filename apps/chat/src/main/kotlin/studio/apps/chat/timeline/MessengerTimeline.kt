@@ -253,20 +253,21 @@ private class Display(
         layer: Modifier,
         typed: StoryInstant?,
     ) {
-        val key = item.seq.toLong()
-        if (item.meta.forwarded) {
-            messageDecoration(
-                host.lex.text(LexKeys.CHAT_FORWARDED),
-                Studio.type.meta.copy(color = Studio.colors.onSurfaceLow),
-                false,
-            )
+        val message: @Composable () -> Unit = {
+            val key = item.seq.toLong()
+            if (item.body is Body.Text) {
+                val modifier = layer.selectMessage(key, selection.state, menu)
+                val input = remember(item, first, typed) { graphics.cast.input(item, first, typed) }
+                graphics.drawMessage(item, input, last, modifier, selection)
+            } else {
+                Box(layer) { liveAttachment(host, thread.id, item, width) { selection.state.longPress(key) } }
+            }
         }
-        if (item.body is Body.Text) {
-            val modifier = layer.selectMessage(key, selection.state, menu)
-            val input = remember(item, first, typed) { graphics.cast.input(item, first, typed) }
-            graphics.drawMessage(item, input, last, modifier, selection)
-        } else {
-            Box(layer) { liveAttachment(host, thread.id, item, width) { selection.state.longPress(key) } }
+        if (!item.meta.forwarded) return message()
+        Column {
+            val label = host.lex.text(LexKeys.CHAT_FORWARDED)
+            messageDecoration(label, Studio.type.meta.copy(color = Studio.colors.onSurfaceLow), false)
+            message()
         }
     }
 }
