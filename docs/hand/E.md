@@ -7,6 +7,7 @@ Core 19/19, overlap 114/115, picture checks 65/65. The only local miss was P20.0
 The watcher reviewed one sheet of 215 changed screens. All nine comparison files match C. Module graph 23/23 after ADR-0022. Seams 20/20. Unconnected 0/1,092 in mountCheck and 0/1,096 in the independent scan.
 
 Builder/checker/watcher rotate 1/2/3, 2/3/4, 3/4/1, 4/1/2. The last slot applies to U and picture or sound checks. [Waiting](E-waiting.csv) · [Questions](../questions/E.md)
+- P23.07 · waiting · title_tests=8, independent_cases=12, mute_failures_caught=9 · check 3 · watch 4
 - P23.08 · waiting · controls=3, release_previews=3, muted_previews=0 · check 2 · watch 4
 - P23.09 · done · haptic_tests=5, capability_sets=4, permission_modes=2 · check 2 · watch 3
 - P23.12 · done · tier_tests=1, descriptions=12, override=1 · check 2 · watch —
@@ -23,7 +24,7 @@ Builder/checker/watcher rotate 1/2/3, 2/3/4, 3/4/1, 4/1/2. The last slot applies
 - P24.23 · pending-device · expected_methods=4, partial_report_rejected=1, phones=0 · check 1 · watch 2
 - P24.24 · pending-device · benchmark_compiles=1, host_script_cases=9, phones=0 · check 1 · watch 2
 - P25.01 · waiting · reader_tests=7, suites=16, bad_readings_caught=20 · final evidence due · builder 1
-- P25.02 · waiting · tool_paths=2, early_cues=2, full_runs=0 · controls only · builder 2
+- P25.02 · waiting · boundary_tests=5, fixture_names=4, full_runs=0 · controls only · check 2 · watch 4
 - P25.03 · waiting · defined=90, first_right_settled=82, bypassed=8 · model only · builder 2
 - P25.04 · waiting · mini_seasons=3, impossible_rules_caught=3, release_runs=0 · builder 4
 - P25.05 · waiting · valid_prefixes=2, bad_prefixes=4, rewinds=2 · controls only · builder 2

@@ -228,3 +228,8 @@ The earlier request to confirm D's restart is closed. E has taken the joined cha
 
 - D · `apps/chat/src/main/kotlin/studio/apps/chat/media/SessionVoice.kt` · With the master off, text opens correctly but Play, rate and seek are still offered. Play can report success and produce no sound. Use the existing `LocalVoiceMuted` to withhold playback actions while retaining the transcript. Recheck both master mute and voice gain zero. An unavailable recording should still be described separately.
 - D · `apps/evidence/src/main/kotlin/studio/apps/evidence/object/StillPages.kt` · A still can include a region outside `ObjectPin.parts`. The photo tap accepts it, then `HotspotQuestion` rejects confirmation because the submitted part was never offered. Apply the same part filter as `ObjectSession.pick` before choosing the smallest hit. Test an extra region alongside an incorrect but valid model part so legitimate wrong answers remain available.
+
+## Joined replay and sound checks
+
+- B and E · `build-logic/convention/src/main/kotlin/CheckPurityTask.kt` · The scanner grew from 309 lines in the inventory to 319 at c536e556 and 320 with the replay imports. Keep the existing documented exception for this build tool. The four additions apply only to app unit tests and are justified individually in the Phase 25 report.
+- E · `media/src/main/kotlin/studio/media/audio/AndroidCues.kt` · A cue already playing can finish at its original volume when the master turns off. Stop the existing streams on mute and verify that none reappear when the player returns.
