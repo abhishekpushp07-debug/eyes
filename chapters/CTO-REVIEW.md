@@ -1,0 +1,43 @@
+# The CTO's reading of the season's spine
+
+25 December 2026, 11:55 (India). By the planner of the app, as an outside reader, on `chapters/SEASON.md` of 05:13, against the book (`plan_v6/v6.md`), `chapters/DNA-RULES.md`, `CAST.md`, `RULES.md` and Chapter 1. This page gives the solution away; no cold reader sees it. It changes no line of yours: for each point it says where, what, why, and the smallest change I can see. You decide. No plan existed when I read, so all of this can still go into the page before the first writer starts.
+
+## What holds
+
+Counted by machine or looked up, not taken on trust:
+- 102 clues, each planted once; none is paid or brought back in or before the chapter that plants it. Every flag is set before it is read.
+- All weekdays, the three leap days, the sixteen drafts, the four fourth lines, the three envelopes and the order of the full set pieces agree with each other.
+- Each truth is paid in one chapter and in no earlier one. The far clues come back one chapter before the truth that needs them, so they are fresh: that is very well made.
+- The twelve decisions of part A close the gaps between the book and Chapter 1 that I had marked for myself.
+
+## Nine points
+
+**1. Chapters 3, 6 and 7 leave one person alone (line of Chapter 14).** Chapter 3 names three colleagues with a key. Chapter 6 tests two of them, Chapter 7 clears both, and the leak is "a computer in her own office". Whoever subtracts has one name left, seven chapters early; and by then that name has also typed up the father's diaries (C46), sits at a typist's desk, and the court's number belonged to a dead typist (C22). Rule 15: the truth may be among them, never the loudest. Smallest changes, any two of them:
+   - Chapter 7 says whose the computer is: everybody's, in the front room, one shared login, so the log names nobody.
+   - One true fact seems to clear her, in Chapter 6 or 7: at 23.40 of one evening the court's question arrives while she stands before Mysa or is on the landline with her. It is fair, because C96 has shown in Chapter 2 that a message can be queued, and Chapter 14 brings C96 back. The attentive player gets his reward there.
+   - Chapter 3 names the three only in passing, and a fourth way in beside them (the building's watchman, whom the chapter already has).
+   Ask the season solver this one question after Chapter 7: "Who of the office is left, and why?"
+
+**2. The left hand is remarked on too early (part C against Chapter 9).** Part C says nobody remarks on it before Maa in Chapter 12. In Chapter 9 the turn says: "Two people at that table use the left hand." If anybody says or writes that, the second name is asked for at once. Let the phone say less: he writes one name and a question mark, and nothing about a second. The player who remembers Chapters 1 and 5 knows it alone. That is rule 23 at its best. Part C should then read: on screen in 1, 5, 9 (a sleeve, nobody's) and 10.
+
+**3. Her handwriting stands in two more places before Chapter 12.** Part C: one witnessed sample, Chapter 5, and nothing else by hand. But in Chapter 10 "two juniors sign in" at the Inspector's own door, and in Chapter 7 she "added 132." to a working copy. A clever player will ask in Chapter 11 why nobody opens the register. Smallest change: the constable at the door writes the names herself and visitors sign nothing; the "132." is typed, with the cursor behind it.
+
+**4. Who took the three photographs is opened and not closed (Chapters 8 and 12).** Part C and the book say Chapter 12 pays it. Chapter 12's own lines do not have it. It carries the fear for three loved people through five chapters. It needs its moment there, with her reason: they were never threats.
+
+**5. The list in the father's hand (Chapter 14).** He died on 23 February 2015; the witness was heard in December of that year. In his hand can stand only what he could know: the man of 2011, the child of 2014, and "Meri beti". The later names are the bench's, in its own ink (the book says so in Part 10, "The pages Balraj could have written"). The spine's "the court's list ... in his hand" lets a writer put a name of 2015 there. One clause mends it, and the two inks make a better find for the player.
+
+**6. "Nobody says her name again for nine days" (Chapter 2).** Her name is said on 27 February by Maa and typed on 1 March by the detective. Meant is: nobody suspects her for nine days. A writer who takes it literally will bend three chapters.
+
+**7. The number 43 stands twice, in neighbouring chapters:** the missed calls in 11 and the hits in the search in 12. A player will tie them together and find nothing. Change one, or let the echo mean something.
+
+**8. How often the phone changes hands.** Chapter 2 changes it seven times, and it is the second chapter anybody plays. Every change costs the player a moment of "who am I now". I would keep Chapter 2 to four or five, each pulled (rule 49), and let the season grow bolder: the hour of Chapter 8 and the last hour then feel like the storm they are.
+
+**9. Minutes and seconds.** The clock of a phone knows no seconds; Chapters 7, 8, 10 and 15 count in them. `WRITER.md`, edition 8, says how to write it. It also has plain forms, usable from the first day, for the envelopes of Chapters 5 and 9, for the case built from proofs in Chapter 2, and for the same morning twice. So none of these needs to stand under "cannot be done".
+
+## The order of work
+
+- **Two or three writers at a time, in the order of the chapters.** Fourteen at once used up the limit before one line was written: that order was partly mine, in step 2 of the rules. Chapters 2, 3 and 4 first, with their judge and their cold reader. What the judge finds in three plans makes the other eleven better before they are begun, and the owner reads in this order anyway.
+- **There is no hurry from the side of the app.** The first chapters enter it in Phase 55; the builders are in Phase 20. Time is the one thing the story has enough of.
+- Which model writes is the owner's word. Whatever he says, the judge and the cold reader stay fresh minds that did not write.
+
+I read the plans one by one as they come, and write here.
