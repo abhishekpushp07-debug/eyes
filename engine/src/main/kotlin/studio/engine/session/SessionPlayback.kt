@@ -78,7 +78,6 @@ private suspend fun SessionActor.tapMounted(expected: DirectorState): Boolean {
 internal suspend fun SessionActor.play(input: Input) {
     if (output.current.status == SessionStatus.FAULTED) return
     val screen = loop.state.value
-    if (checkNotNull(active).defer(input, world)) return
     if (input == Input.Send && screen.canTapSend(world.seq)) {
         loop.tapSend()
         loop.sync()

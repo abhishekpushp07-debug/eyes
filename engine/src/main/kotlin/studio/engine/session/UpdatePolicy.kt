@@ -7,6 +7,7 @@ import studio.engine.save.SaveFile
 import studio.engine.vm.Journal
 import studio.engine.vm.ReplayResult
 import studio.engine.vm.Replayer
+import studio.engine.vm.Step
 import studio.engine.vm.Vm
 import studio.engine.world.Status
 import studio.engine.world.World
@@ -38,7 +39,7 @@ internal fun restoreCurrent(
     val current = checkNotNull(file.current)
     if (current.update(pack) != Update.RESTART) {
         var files = FileTimeline(title)
-        val replay = Replayer.replay(pack, start, current.journal) { files = files.record(it) }
+        val replay = current.replay(pack, start) { files = files.record(it) }
         val step = replay.step
         if (replay is ReplayResult.Finished && step.world.status != Status.FAULTED && current.director.valid(step)) {
             val point = current.director.wording(title, step)
@@ -58,4 +59,26 @@ internal fun restoreCurrent(
         point,
         SessionNotice.EPISODE_RESTARTED_BY_UPDATE,
     )
+}
+
+/** Bookmark inputs change inventory, not the visible queue. Replay its source step once, alongside the files. */
+private fun CurrentEpisode.replay(
+    pack: EpisodePack,
+    start: World,
+    record: (Step) -> Unit,
+): ReplayResult {
+    val source = journal.inputs.indexOfLast { it.bookmarkSeq == null }.inc()
+    if (source == journal.inputs.size) return Replayer.replay(pack, start, journal, record)
+    var index = INITIAL
+    var queue: Step? = null
+    val replay =
+        Replayer.replay(pack, start, journal) { step ->
+            record(step)
+            if (index == source) queue = step
+            index++
+        }
+    // Older saves reset the cursor after a fully revealed bookmark. Do not replay their holds or locks.
+    val pending = director.completedEmits > INITIAL || director.revealed < replay.step.world.seq
+    if (replay !is ReplayResult.Finished || !pending || replay.step.emits.isNotEmpty()) return replay
+    return ReplayResult.Finished(checkNotNull(queue).copy(world = replay.step.world))
 }

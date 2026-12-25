@@ -3,12 +3,17 @@ package studio.engine
 import kotlinx.coroutines.CoroutineDispatcher
 import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
+import studio.engine.query.visiblePins
+import studio.engine.save.AtomicStore
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
+import studio.engine.vm.WorldHash
 import studio.engine.world.Carry
+import studio.engine.world.PlayerPin
 import studio.kernel.PinId
+import studio.kernel.ThreadId
 import studio.script.model.ContactKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
@@ -108,40 +113,95 @@ internal class SessionRouteTest {
             .filterIsInstance<Target.Thread>()
             .single()
 
+    private val chat =
+        OpContext.InThread(
+            sample()
+                .first.cast.threads
+                .first()
+                .id,
+        )
+
     @Test
-    fun visibleBookmarksWaitForTheLastRevealAndLeaveTheComposerAlone() {
-        val chat =
-            OpContext.InThread(
-                sample()
-                    .first.cast.threads
-                    .first()
-                    .id,
-            )
+    fun visibleBookmarksAppearDuringTheRevealAndLeaveTheComposerAlone() {
         val save = Input.SavePin(chat.id, FIRST)
         bookmarkFixture(chat).sessionClock().use { time ->
             val session = time.director
-            var requested = false
-            time.observe(session.state) { state ->
-                if (!requested && state.director.revealed == FIRST) {
-                    requested = true
-                    session.intent(Intent.Play(save))
-                }
-                if (state.director.revealed == FIRST) {
-                    assertTrue(
-                        state.view.raw.inventory.playerPins
-                            .isEmpty(),
-                    )
-                }
-            }
             time.perform(Intent.Unlock())
-            time.perform(Intent.Focus(chat))
-            assertTrue(requested)
+            session.intent(Intent.Focus(chat))
+            session.intent(Intent.Hurry)
+            time.advance(NOW)
+            assertEquals(FIRST, session.state.value.director.revealed)
+            session.intent(Intent.Play(save))
+            time.advance(NOW)
+            val frame = session.state.value
+            assertEquals(FIRST, frame.view.revealed)
+            assertEquals(setOf(PlayerPin(chat.id, FIRST, FIRST)), frame.visiblePins().saved)
             assertEquals(listOf<Input>(save), session.journal.inputs.toList())
+            time.advanceUntilIdle()
             val ready = assertNotNull(session.state.value.director.ready)
             val start = time.timeline().size
             time.perform(Intent.Play(Input.SavePin(chat.id, SECOND)))
             assertTrue(time.timeline().drop(start).all { it.state.director.ready == ready })
             assertEquals(SECOND, session.world.inventory.playerPins.size)
+        }
+    }
+
+    @Test
+    fun twoBookmarksAndTheUnfinishedRevealSurviveProcessDeathAndAnotherPause() {
+        val slot = AtomicStore(MemoryFileSpace())
+        val source = SamplePacks { _, _ -> bookmarkFixture(chat) }
+        val saves = listOf(Input.SavePin(chat.id, FIRST), Input.SavePin(chat.id, SECOND))
+        val pins = saves.map { PlayerPin(it.thread, it.seq, FIRST) }.toSet()
+        val savedFrame = SaveRig(slot, source = source).use { it.saveDuringReveal(saves) }
+        assertEquals(SECOND, savedFrame.committedInputs)
+        assertEquals(pins, savedFrame.visiblePins().saved)
+        SaveRig(slot, source = source).use { rig ->
+            val session = rig.open()
+            val frame = session.state.value
+            assertEquals(WorldHash.of(savedFrame.view.raw), WorldHash.of(frame.view.raw))
+            assertEquals(pins, frame.visiblePins().saved)
+            assertEquals(SECOND, frame.view.revealed)
+            checkRejected(rig, session, saves)
+            session.intent(Intent.Pause)
+            rig.time.advanceUntilIdle()
+        }
+        SaveRig(slot, source = source).use { rig ->
+            val session = rig.open()
+            val frame = session.state.value
+            assertEquals(pins, frame.visiblePins().saved)
+            assertEquals(SECOND, frame.view.revealed)
+            rig.time.advanceUntilIdle()
+            assertEquals(THIRD, session.state.value.view.revealed)
+            assertNotNull(session.state.value.director.ready)
+            assertEquals(saves, session.journal.inputs.toList())
+        }
+    }
+
+    private fun SaveRig.saveDuringReveal(saves: List<Input.SavePin>): SessionState {
+        val session = open()
+        session.intent(Intent.Unlock())
+        session.intent(Intent.Focus(chat))
+        repeat(SECOND) { session.intent(Intent.Hurry) }
+        time.advance(NOW)
+        assertEquals(SECOND, session.state.value.view.revealed)
+        saves.forEach { session.intent(Intent.Play(it)) }
+        time.advance(WRITE_MS)
+        assertEquals(SECOND, session.state.value.view.revealed)
+        return session.state.value
+    }
+
+    private fun checkRejected(
+        rig: SaveRig,
+        session: TitleSession,
+        saves: List<Input.SavePin>,
+    ) {
+        val future = Input.SavePin(chat.id, THIRD)
+        val wrong = Input.SavePin(ThreadId("unknown"), FIRST)
+        for (invalid in listOf(future, wrong, saves.first())) {
+            session.intent(Intent.Play(invalid))
+            rig.time.advance(NOW)
+            assertNotNull(session.state.value.lastRejection)
+            assertEquals(saves, session.journal.inputs.toList())
         }
     }
 
@@ -156,13 +216,17 @@ internal class SessionRouteTest {
                 .first { it.kind == ContactKind.PERSON }
                 .id
         val line = Op.Say(sender, Body.Text("Hello"))
-        val ops = listOf(Op.Enter(chat), line, line, Op.Say(me, Body.Text("Reply")), Op.Lock("End", true))
-        return title to EpisodePack(base.header, ops)
+        val send = Op.Say(me, Body.Text("Reply"))
+        val ops = listOf(Op.Enter(chat), line, line, Op.Hold(FIRST), line, send, Op.Lock("End", true))
+        return title to EpisodePack(base.header, ops).withHashes()
     }
 
     private companion object {
         const val FIRST = 1
         const val SECOND = 2
+        const val THIRD = 3
+        const val NOW = 0L
+        const val WRITE_MS = 500L
         const val REPLY_ITEMS = 2
     }
 }
