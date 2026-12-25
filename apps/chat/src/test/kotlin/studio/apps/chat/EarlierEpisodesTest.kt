@@ -1,0 +1,205 @@
+package studio.apps.chat
+
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.SemanticsActions
+import kotlinx.coroutines.CoroutineDispatcher
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.engine.director.Pace
+import studio.engine.save.AtomicStore
+import studio.engine.session.Intent
+import studio.engine.session.SessionStatus
+import studio.engine.session.SessionStorage
+import studio.engine.session.TitleSession
+import studio.engine.vm.Input
+import studio.kernel.StoryClock
+import studio.kernel.StoryInstant
+import studio.script.model.Cast
+import studio.script.model.ContactKind
+import studio.script.model.LexKeys
+import studio.script.model.ThreadDef
+import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.SeedEntry
+import studio.script.model.ir.SeedHistory
+import studio.script.model.pack.TitlePack
+import studio.ui.kit.StudioTheme
+import studio.ui.phone.plugin.AppRoute
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+internal class EarlierEpisodesTest {
+    private val fixture = MediaSessionFixture()
+    private val thread = fixture.cast.threads.single()
+    private val sender =
+        fixture.cast.contacts
+            .single { it.kind == ContactKind.PERSON }
+            .id
+    private val player =
+        fixture.cast.contacts
+            .single { it.kind == ContactKind.ME }
+            .id
+    private val first = StoryInstant(fixture.pack.header.date, StoryClock(NOON))
+    private val later = first + TWO_DAYS
+    private val enter = Op.Enter(fixture.context)
+    private val end = Op.Lock("Done", true)
+    private val previous =
+        EpisodePack(
+            fixture.pack.header.copy(assetRefs = emptyList()),
+            listOf(enter, Op.Say(sender, Body.Text(EARLIER), first), end),
+        ).withHashes()
+    private val current =
+        EpisodePack(
+            previous.header.copy(episode = NEXT, date = later.date),
+            listOf(
+                enter,
+                Op.Say(player, Body.Text(SENT), later),
+                Op.Say(sender, Body.Text(REPLY), later),
+                Op.Say(player, Body.Text("Continue")),
+                end,
+            ),
+        ).withHashes()
+
+    @Test
+    fun installedListAndThreadKeepReadHistoryAcrossAnEpisodeChange() {
+        playing().use { time ->
+            val session = time.nextEpisode()
+            assertTrue(
+                session.state.value.view
+                    .items(fixture.context)
+                    .isEmpty(),
+            )
+            val graph = InstalledChat(session, fixture.title, current)
+            val plugin = ChatPlugins.forTitle(fixture.title).single { it.kind == "chat" }
+            val route = mutableStateOf(AppRoute(thread.host))
+            graph.host.use {
+                withConversation(content = {
+                    StudioTheme(reduceMotion = true) { plugin.Screen(route.value, graph.host) }
+                }) { view ->
+                    view.refresh(time)
+                    val read =
+                        graph.host.lex.text(
+                            LexKeys.CHAT_DESCRIPTION_READ,
+                            "title" to thread.title,
+                            "preview" to EARLIER,
+                        )
+                    assertEquals(read, view.preview())
+                    assertEquals(READ, plugin.badge(session.state.value))
+                    session.intent(Intent.Play(Input.Send))
+                    view.refresh(time)
+                    assertTrue(REPLY in view.preview())
+                    assertEquals(ONE, plugin.badge(session.state.value))
+                    route.value = AppRoute(thread.host, thread.id)
+                    view.refresh(time)
+                    view.checkThread(ChatStrings(graph.host.lex))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun seededConversationShowsTheTitlePrefixOnlyOnceBeforeEarlierEpisodes() {
+        val seed = SeedEntry(SEED, thread.id, first, sender, PREFIX)
+        val chat = ThreadDef(thread.id, thread.written, thread.kind, thread.title, thread.host, thread.members, true)
+        val cast = Cast(fixture.cast.contacts, listOf(chat))
+        val title = fixture.title.copy(cast = cast, seeds = SeedHistory(listOf(seed)))
+        playing(title).use { time ->
+            val session = time.nextEpisode()
+            val graph = InstalledChat(session, title, current)
+            val plugin = ChatPlugins.forTitle(title).single { it.kind == "chat" }
+            val route = mutableStateOf(AppRoute(thread.host))
+            graph.host.use {
+                withConversation(content = {
+                    StudioTheme(reduceMotion = true) { plugin.Screen(route.value, graph.host) }
+                }) { view ->
+                    view.refresh(time)
+                    assertTrue(EARLIER in view.preview())
+                    route.value = AppRoute(thread.host, thread.id)
+                    view.refresh(time)
+                    val before = view.chatNodes().single { it.chatLabel()?.contains(PREFIX) == true }
+                    val after = view.chatNodes().single { it.chatLabel()?.contains(EARLIER) == true }
+                    assertTrue(before.boundsInRoot.top < after.boundsInRoot.top)
+                    // The seed still sets the displayed day until the first outgoing line is sent.
+                    assertEquals(first.date, session.state.value.view.storyDate)
+                    val today = graph.host.lex.text(LexKeys.CHAT_TODAY)
+                    assertEquals(ONE, view.chatTexts().count { it == today }, view.chatTexts().toString())
+                }
+            }
+        }
+    }
+
+    private fun MediaSession.nextEpisode(): TitleSession {
+        open()
+        assertEquals(SessionStatus.EPISODE_ENDED, director.state.value.status)
+        director.intent(Intent.StartEpisode(NEXT))
+        advanceUntilIdle()
+        open()
+        assertEquals(NEXT, director.state.value.episode.episode)
+        return director
+    }
+
+    private fun ComposeView.checkThread(words: ChatStrings) {
+        val old = chatNodes().single { it.chatLabel()?.contains(EARLIER) == true }
+        val sent = chatNodes().single { it.chatLabel()?.contains(SENT) == true }
+        val reply = chatNodes().single { it.chatLabel()?.contains(REPLY) == true }
+        assertTrue(old.boundsInRoot.top < sent.boundsInRoot.top)
+        assertTrue(sent.boundsInRoot.top < reply.boundsInRoot.top)
+        assertFalse(old.config.contains(SemanticsActions.OnLongClick))
+        assertEquals(ONE, chatTexts().count { it == first.date.format() })
+        assertEquals(ONE, chatTexts().count { it == words.divider(ONE) })
+    }
+
+    private fun ComposeView.preview(): String =
+        chatNodes().mapNotNull { it.chatLabel() }.singleOrNull { thread.title in it }.orEmpty()
+
+    private fun ComposeView.refresh(time: MediaSession) {
+        layoutChat()
+        time.advanceUntilIdle()
+        layoutChat()
+    }
+
+    private fun MediaSession.open() {
+        director.intent(Intent.SetPace(Pace.INSTANT))
+        director.intent(Intent.Unlock())
+        director.intent(Intent.Focus(fixture.context))
+        advanceUntilIdle()
+    }
+
+    private fun playing(title: TitlePack = fixture.title) =
+        MediaSession(
+            { scope, clock ->
+                val queue = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                TitleSession(
+                    scope,
+                    title,
+                    previous,
+                    clock,
+                    dispatcher = queue,
+                    episodes = { if (it == NEXT) current else previous },
+                    storage = SessionStorage(AtomicStore(ExchangeDisk()), queue),
+                )
+            },
+            { it.state },
+        )
+
+    private companion object {
+        const val SEED = -1L
+        const val PREFIX = "First meeting"
+        const val NOON = 720
+        const val TWO_DAYS = 2880L
+        const val NEXT = 2
+        const val READ = 0
+        const val ONE = 1
+        const val EARLIER = "Old invitation"
+        const val SENT = "Accepted"
+        const val REPLY = "Meet outside"
+    }
+}
