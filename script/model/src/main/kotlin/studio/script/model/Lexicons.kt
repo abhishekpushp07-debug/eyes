@@ -76,6 +76,7 @@ public object Lexicons {
             LexKeys.LIVE_MENU_USE to "Use as answer",
             LexKeys.LIVE_MENU_INFO to "Message info",
             LexKeys.LIVE_DRAFT_DELETED to "Typed, then deleted, {body}",
+            LexKeys.LIVE_DRAFT_DELETED_AT to "{draft} · {time}",
             LexKeys.LIVE_INFO_TYPED to "Typed {date} · {time}",
             LexKeys.LIVE_INFO_SENT to "Sent {date} · {time}",
             LexKeys.LIVE_INFO_DELIVERED to "Delivered {date} · {time}",

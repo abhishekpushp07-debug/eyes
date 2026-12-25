@@ -171,6 +171,21 @@ internal class WaitingRowsTest {
     }
 
     @Test
+    fun aDeletedDraftKeepsThePreviousMessageBeforeAndAfterReveal() {
+        val event = SysEvent("draft.deleted", mapOf("text" to "Unsent", "at" to "01.12"))
+        val draft = Item.Pill(next.seq, next.at, event)
+        val timeline = ThreadState(persistentListOf(first, draft))
+        val past = world.copy(threads = persistentMapOf(chat.id to timeline))
+        val announced = title.notice(chat, draft)
+        assertEquals("", announced.preview)
+        for (through in listOf(first.seq, draft.seq)) {
+            val state = screen.copy(revealed = through, notices = persistentListOf(announced))
+            val row = RevealedWorld(past, through).threadRows(title, state, emptyMap()).single()
+            assertEquals("Earlier", row.activity.preview?.text)
+        }
+    }
+
+    @Test
     fun membershipAlreadyNamesTheActorSoTheWaitingLineNeedsNoPrefix() {
         val person =
             title.cast.contacts

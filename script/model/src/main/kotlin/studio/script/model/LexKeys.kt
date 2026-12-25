@@ -26,6 +26,7 @@ public object LexKeys {
     public const val LIVE_MENU_USE: String = "chat.menu.use"
     public const val LIVE_MENU_INFO: String = "chat.menu.info"
     public const val LIVE_DRAFT_DELETED: String = "chat.draft.deleted"
+    public const val LIVE_DRAFT_DELETED_AT: String = "chat.draft.deletedAt"
     public const val LIVE_INFO_TYPED: String = "chat.info.typed"
     public const val LIVE_INFO_SENT: String = "chat.info.sent"
     public const val LIVE_INFO_DELIVERED: String = "chat.info.delivered"

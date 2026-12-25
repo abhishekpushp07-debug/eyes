@@ -9,6 +9,8 @@ import studio.apps.chat.timeline.eventRow
 import studio.engine.director.Pace
 import studio.engine.session.Intent
 import studio.engine.world.Item
+import studio.kernel.StoryClock
+import studio.kernel.StoryInstant
 import studio.script.model.ContactKind
 import studio.script.model.LexKeys
 import studio.script.model.ir.Body
@@ -100,6 +102,42 @@ internal class WireEventPillTest {
                             "Authored email",
                             "New event {literal}",
                             "Message supprimé",
+                        ),
+                        view.chatTexts(),
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun aDeletedDraftShowsTheLocalizedLabelAndTheAuthoredTime() {
+        val words =
+            mapOf(
+                LexKeys.LIVE_DRAFT_DELETED to "Saisi puis supprimé, {body}",
+                LexKeys.LIVE_DRAFT_DELETED_AT to "{time} · {draft}",
+            )
+        val title = fixture.title.copy(lexicon = fixture.title.lexicon + words)
+        val clock = checkNotNull(StoryClock.parse("14:30").getOrNull())
+        val stamp = StoryInstant(fixture.pack.header.date, clock)
+        val event = SysEvent("draft.deleted", mapOf("text" to "Draft", "at" to "12.05"))
+        val authored = Item.Pill(SINGLE_ROW, stamp, event)
+        val carried = Item.Pill(authored.seq.inc(), stamp, SysEvent(event.kind, mapOf("text" to "Second")))
+        val untimed = Item.Pill(carried.seq.inc(), null, SysEvent(event.kind, mapOf("text" to "Third")))
+        val rows = listOf(authored, carried, untimed)
+        fixture.playing().use { time ->
+            InstalledChat(time.director, title, fixture.pack).host.use { host ->
+                val registry = PillRegistry.standard(host.lex)
+                withConversation(content = {
+                    StudioTheme(reduceMotion = true) {
+                        Column { for (row in rows) eventRow(row, host, registry, fixture.thread) }
+                    }
+                }) { view ->
+                    assertEquals(
+                        listOf(
+                            "12:05 · Saisi puis supprimé, Draft",
+                            "14:30 · Saisi puis supprimé, Second",
+                            "Saisi puis supprimé, Third",
                         ),
                         view.chatTexts(),
                     )

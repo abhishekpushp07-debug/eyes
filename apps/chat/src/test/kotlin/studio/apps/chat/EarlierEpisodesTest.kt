@@ -25,6 +25,7 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.SeedEntry
 import studio.script.model.ir.SeedHistory
+import studio.script.model.ir.SysEvent
 import studio.script.model.pack.TitlePack
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
@@ -32,6 +33,7 @@ import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -54,7 +56,12 @@ internal class EarlierEpisodesTest {
     private val previous =
         EpisodePack(
             fixture.pack.header.copy(assetRefs = emptyList()),
-            listOf(enter, Op.Say(sender, Body.Text(EARLIER), first), end),
+            listOf(
+                enter,
+                Op.Say(sender, Body.Text(EARLIER), first),
+                Op.Sys(SysEvent("draft.deleted", mapOf("text" to "Unsent", "at" to "12.00"))),
+                end,
+            ),
         ).withHashes()
     private val current =
         EpisodePack(
@@ -127,10 +134,12 @@ internal class EarlierEpisodesTest {
                     val before = view.chatNodes().single { it.chatLabel()?.contains(PREFIX) == true }
                     val after = view.chatNodes().single { it.chatLabel()?.contains(EARLIER) == true }
                     assertTrue(before.boundsInRoot.top < after.boundsInRoot.top)
-                    // The seed still sets the displayed day until the first outgoing line is sent.
-                    assertEquals(first.date, session.state.value.view.storyDate)
-                    val today = graph.host.lex.text(LexKeys.CHAT_TODAY)
-                    assertEquals(ONE, view.chatTexts().count { it == today }, view.chatTexts().toString())
+                    // Seed and archive rows do not advance the clock of the new episode.
+                    assertNull(session.state.value.view.storyDate)
+                    val labels = view.chatTexts()
+                    assertEquals(ONE, labels.count { it == first.date.format() })
+                    assertFalse(graph.host.lex.text(LexKeys.CHAT_TODAY) in labels)
+                    assertFalse(graph.host.lex.text(LexKeys.CHAT_YESTERDAY) in labels)
                 }
             }
         }
