@@ -33,7 +33,13 @@
 
 ## Joined evidence
 
-P20.11 checked 127 chat labels, including title overrides, and found no answer labels. The check caught a revealing default and the same fault in a localized resource. In the Episode 1 replay at normal speed, typing began 3200 ms after acceptance, 2850 ms after a near miss and 2500 ms after an unlisted answer. Confirmation arrived with the first reply at 3550 ms and rejection at 3408 ms. The near miss gave no proof cue.
+P20.11 checked 127 chat labels, including title overrides, and found no answer labels. The check caught a revealing default and the same fault in a localized resource. The joined Episode 1 replay used normal speed. All delays below start when the answer is sent. The 250 ms spent showing the attachment comes before this point. The card’s flight happens during the wait for the reply.
+
+| Answer | Typing starts | First reply | Feedback at first reply |
+| --- | ---: | ---: | --- |
+| Group information | 950 ms | 1300 ms | Confirmation |
+| Near miss | 600 ms | 4200 ms | No proof cue |
+| Unlisted answer | 500 ms | 1158 ms | Rejection |
 
 P20.19 reached all 90 authored decisions across six episodes. The two paths took 82 direct and 102 seeded inputs. P20.20 matched the expected world and pin inventory on all five Episode 1 journeys. Each final world matched an independent replay.
 
@@ -55,7 +61,7 @@ The 63 reference images cover evidence (26), the chat pin row, proofs and patien
 
 Inspector ki baat aate hi us par ungli pheriye. Unki baat saamne rehti hai aur 48 ms mein saboot ki suchi khulti hai. Group ki jaankari chunte hi unki baat ke saath card dikhta hai. Card lagne ke 250 ms baad khud bheja jaata hai. Use baatcheet mein pahunchne mein aur 220 ms lagte hain. Bhejne ke 950 ms baad Inspector likhna shuru karti hain. 1,300 ms par unka pehla jawaab aata hai. Is chhote se intezaar mein unki baat pakadne ka ehsaas aana chahiye.
 
-These timings use normal playback. Reduced motion skips the entrance and flight. The confirmation sound and vibration requests coincide with the first reply. The phone playtest is pending. On the first phone build, play this exchange and judge whether catching the Inspector feels satisfying.
+These timings use normal playback. Reduced motion skips the entrance and flight. The confirmation sound and vibration requests coincide with the first reply. The phone playtest is pending. On the first phone build, play this exchange and judge whether catching the Inspector feels satisfying. If it falls flat, adjust the pause and the volume of the confirmation cue, then play the same exchange again.
 
 ## Remaining work
 

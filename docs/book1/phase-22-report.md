@@ -37,7 +37,17 @@ The 52 Phase 22 reference images cover 20 comparisons, two document pairs, nine 
 
 ## Before release
 
-The photo briefs still need six photographs and one voice note from the production team. The owner can review the neutral wording in the lexicon during the phone playtest. Divider timing is pending a physical device. The phase gate remains open.
+Episode 1 still needs the six photographs and one voice note in the production briefs. The owner can keep the neutral wording or suggest changes during the phone playtest. The title already supplies the name of the evidence app. The [wording list](../../script/model/src/main/kotlin/studio/script/model/Lexicons.kt) includes these prompts.
+
+| When it appears | Key | Current wording |
+| --- | --- | --- |
+| Saving a clue | `evidence.save` | Save as evidence |
+| Swiping a line outside the question | `proof.noChallenge` | Nothing to challenge here. |
+| Picking a comparison | `compare.choose` | Choose an item |
+| Confirming a spot | `compare.confirm` | Answer with this spot? |
+| Closing the day | `ledger.commit` | Commit |
+
+Divider timing is pending a physical device. The phase gate remains open.
 
 ## Remaining work
 

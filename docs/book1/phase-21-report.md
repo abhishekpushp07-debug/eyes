@@ -14,7 +14,7 @@ Reviewed 5 of 25 pockets. The other 20 await prerequisite marks and remaining re
 
 ## Search on the phone
 
-Jo pehle dekh chuke hain, use shabd ya waqt se dhoondh kar jawab de sakte hain. Aage ki baat aur doosre raaste ke sandesh talaash mein nahi dikhenge.
+Jo pehle dekh chuke hain, use shabd ya waqt se dhoondh kar jawab de sakte hain. Jo abhi tak nahi dekha hai, woh talaash mein kabhi nahi dikhega.
 
 ## Measurements
 
