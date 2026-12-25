@@ -132,7 +132,8 @@ What stays from that hour: the short pages (`ORDERS.md` 9 KB, a session's page 2
 ## State on 26 December, 02:00
 
 - **The story:** the judge's second reading of Stage 1 gave 68 of 100 (72 before; other minds, told to be brutal). All six say that the story is there. The planner has decided every open question and written it down for the writer: `chapters/CTO-REVIEW.md` on `story/tareekh`, "For round 3 of Stage 1". New with it: a simpler form of the page (five rows for a chapter instead of ten), budgets that a small counter checks (`chapters/stage1_check.py`), and a bar that can be measured: the same judges also mark one famous, finished story told in the same form, and ours must stand above it. Next: the owner pastes one text into the Astra session; when it says "ready for the judge", he writes "Stage 1 judge karo" to the Claude story chat.
-- **The app:** E has merged `fix/claude` at `cfbd03fc` (the cards of the photographs) and works through the five tests of its page; the Eyes chat goes on with 148 to 156 for the second app.
+- **The owner's first app is out** (E, 02:00, built from `088cc012`, 39 MB, no permissions, placeholder pictures and sounds): it lies as a file in the ChatGPT chat of session E, and nowhere else. Walked twice and all six episodes finished on simulated phones; on a real phone nobody has seen it yet. Ask him for his first ten minutes: where it was fun, where he stood still, where he was bored.
+- **E has handed over** (`OVER TO CLAUDE 088cc012`, 65 open pieces); Claude's Eyes chat took the branch at 02:17 (`fix/claude` at `1f2e18bd`). All four ChatGPT sessions rest now. The way to the end stands in `docs/hand/CLAUDE.md` there: repairs, checks, READY FOR CHATGPT, JOINED 3, the whole gate, the marks, PHASE 25 FINISHED.
 
 ## State on 25 December, 19:50 (edition 16)
 
