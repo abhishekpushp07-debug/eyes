@@ -651,6 +651,7 @@ public final class studio/engine/query/InteractionView$FileAnswers {
 }
 
 public final class studio/engine/query/InteractionViewKt {
+	public static final fun acceptsAppAnswer (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;)Z
 	public static final fun argumentMessage-6bO5i4U (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;Ljava/lang/String;I)Lstudio/script/model/ir/Target$Message;
 	public static final fun argumentView (Lstudio/engine/session/SessionState;Lstudio/engine/query/InteractionView;)Lstudio/engine/query/InteractionView$ArgumentView;
 	public static final fun argumentView (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;Lstudio/engine/query/InteractionView;)Lstudio/engine/query/InteractionView$ArgumentView;
@@ -665,6 +666,7 @@ public final class studio/engine/query/InteractionViewKt {
 	public static final fun proofOptions (Lstudio/engine/session/SessionState;IJ)Lkotlinx/collections/immutable/PersistentList;
 	public static synthetic fun proofOptions$default (Lstudio/engine/session/SessionState;IJILjava/lang/Object;)Lkotlinx/collections/immutable/PersistentList;
 	public static final fun recordedToolMisses (Lstudio/engine/session/SessionState;)Lkotlinx/collections/immutable/PersistentMap;
+	public static final fun submitAnswer (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;Lstudio/engine/vm/Input$Submit;Lkotlin/jvm/functions/Function1;)Z
 }
 
 public final class studio/engine/query/MediaPreviewQueryKt {
