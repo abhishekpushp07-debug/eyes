@@ -355,6 +355,9 @@ public final class studio/script/model/LexKeys {
 	public static final field ANSWER_WITH_ITEM Ljava/lang/String;
 	public static final field ARGUMENT_NUMBERED Ljava/lang/String;
 	public static final field ARGUMENT_USE Ljava/lang/String;
+	public static final field CALL_DIALING Ljava/lang/String;
+	public static final field CALL_MISSED Ljava/lang/String;
+	public static final field CALL_MISSED_COUNT Ljava/lang/String;
 	public static final field CHAT_ABOUT Ljava/lang/String;
 	public static final field CHAT_ADDED_AT Ljava/lang/String;
 	public static final field CHAT_ADMIN Ljava/lang/String;

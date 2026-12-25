@@ -1,15 +1,28 @@
 package studio.apps.chat.timeline
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import studio.apps.chat.LocalChatSkin
 import studio.engine.world.Item
 import studio.kernel.ThreadId
 import studio.ui.kit.Studio
+import studio.ui.kit.components.Icon
 import studio.ui.kit.components.Pill
+import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
 import studio.ui.phone.notify.callLabel
 
 private const val DIALING = "call.dialing"
 private const val ENDED = "call.ended"
+private const val MISSED = "call.missed"
 
 /** Adjacent call events may share a row only after both have been revealed to the same conversation. */
 internal fun Item?.endsCall(
@@ -27,11 +40,27 @@ internal fun Item.replacedByCall(
     thread: ThreadId,
 ): Item = if (next.endsCall(this, thread)) checkNotNull(next) else this
 
+/** Somebody wanted to reach the player: as large as a message and on the same side. */
+@Composable
+private fun missedCall(label: String) {
+    val space = Studio.dimens
+    val shape = RoundedCornerShape(LocalChatSkin.current.radiusDp.dp)
+    Row(
+        Modifier.background(Studio.colors.bubbleIn, shape).padding(space.space12, space.space8),
+        horizontalArrangement = Arrangement.spacedBy(space.space8),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Phone, null, Modifier.size(space.space24), Studio.colors.danger)
+        Text(label, style = Studio.type.body, color = Studio.colors.onBubbleIn)
+    }
+}
+
 @Composable
 internal fun conversationCall(
     item: Item.Pill,
     label: String,
 ) {
+    if (item.event.kind == MISSED) return missedCall(label)
     Pill(label, Icons.Phone)
     if (item.event.kind != ENDED) return
     val note = item.event.fields["note"]?.takeIf { it.isNotBlank() } ?: return

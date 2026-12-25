@@ -17,6 +17,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.kernel.AppId
 import studio.kernel.StoryClock
+import studio.script.model.Lexicons
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.Pill
@@ -250,7 +251,7 @@ internal object ArrivalExamples {
                 CallStatus.Dialing -> "call.dialing"
                 is CallStatus.Ended -> "call.ended"
             }
-        val text = checkNotNull(row.pill(chat.id))
+        val text = checkNotNull(row.pill(chat.id, Lexicons.defaults))
         val notice = Arrival<NoticeTarget>(7L, NoticeTarget.Open(chat), row.contact, text, glyph)
         noticeCard(NoticeGroup(notice, 1), theme.alert, announce = true) {}
         if (inThread) Pill(text, Icons.Phone)

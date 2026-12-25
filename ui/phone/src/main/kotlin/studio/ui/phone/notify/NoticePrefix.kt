@@ -51,6 +51,7 @@ internal class NoticePrefix(
     fun call(
         notice: Notice,
         original: Arrival<NoticeTarget>,
+        words: Lexicon,
     ): Arrival<NoticeTarget> {
         val thread = notice.context as? OpContext.InThread ?: return original
         val seq = notice.seq ?: return original
@@ -58,7 +59,7 @@ internal class NoticePrefix(
         val items = view.items(thread)
         val pill = items.getOrNull(items.binarySearchBy(seq) { it.seq }) as? Item.Pill ?: return original
         val call = pill.callRow(thread.id, original.sender) ?: return original
-        return original.copy(preview = checkNotNull(call.pill(thread.id)), glyph = pill.event.kind)
+        return original.copy(preview = checkNotNull(call.pill(thread.id, words)), glyph = pill.event.kind)
     }
 
     fun badges(marks: Map<ThreadId, Long>): BadgeCounts = Badges.fromPrefix(threads, marks)

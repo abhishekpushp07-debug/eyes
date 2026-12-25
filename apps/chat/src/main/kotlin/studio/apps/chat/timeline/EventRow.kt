@@ -110,7 +110,7 @@ private fun eventPill(
     val event = item.event
     if (handlesRide(item)) return
     if (event.kind.startsWith("call.")) {
-        val label = remember(item, thread) { item.callLabel(thread) }
+        val label = remember(item, thread, host.lex) { item.callLabel(thread, host.lex) }
         if (label != null) {
             conversationCall(item, label)
             return
