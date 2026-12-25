@@ -68,6 +68,10 @@ The 21 text and geometry cases and 24 scripted conversation cases now draw the s
 
 No assertion or performance threshold was relaxed. The heap measurements cover retained JVM objects and exclude native graphics. Physical frame time and jank on both device tiers remain pending-device.
 
+The required `:benchmark:assemble` task passed in 15 s on `29ca1f3e`,
+including the debug and release library variants. This build does not measure
+scrolling on physical screens.
+
 The [benchmark activity](../../app/src/benchmark/kotlin/studio/app/ChatScrollActivity.kt) mounts a synthetic 2,000-row conversation at the midpoint, leaving room for five flings each way. The activity and sample conversation use only the benchmark variant. The ordinary debug and release sources contain neither the action nor the list tag. The two benchmark fixture checks passed, along with the five frame-report parser cases. The benchmark now starts the app after each cold reset. `ColdStartOrderTest` failed against the earlier launch in setup and passed after the move into the measured block. The [device guide](../benchmarks.md) gives the installation and measurement steps.
 
 | Device | P95 budget | Jank budget | Measured result |
