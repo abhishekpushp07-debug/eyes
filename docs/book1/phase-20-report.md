@@ -13,7 +13,7 @@ Two of 25 pockets are done. Twenty-two await earlier marks and review. P20.09 st
 
 P20.19 reached all 90 authored decisions across six episodes. The two paths took 82 direct and 102 seeded inputs. P20.20 matched the expected world and pin inventory on all five Episode 1 journeys. The first three took 13, 13 and 14 inputs. The last two took 19 and 35.
 
-P20.09 measured 20.017442 ms to first layout for 60 prepared pins on SDK 37 after three warmups and nine measured openings. Touch to full draw on a physical phone remains pending.
+P20.09 measured 20.017442 ms to first layout for 60 prepared pins on SDK 37 after three warmups and nine measured openings. Three experiments missed 16 ms. The last reused the panel without changing its controls or pictures, passed all eight checks and measured 26.668154 ms. None shipped. Touch to full draw on a physical phone remains pending.
 
 ## Remaining work
 
