@@ -1,6 +1,6 @@
 # Session C · Book 1
 Edition 13. Both B joins through 12b0c945, including save repairs 40–49. GitHub runs each phase on gate/c.
-Phase 17 · 24 reviewed rows. GitHub phase check next. Phase 16 · GitHub 51705319934 passed on 7f0e4c11 in 26 min 16 s.
+Phase 17 · GitHub 51708868842 passed on 4922a95d in 23 min 11 s. Check the first conversation and 40 saved inputs for Phase 18.
 8364a14d · Unmounted 0 in P17, 0/762 across the tree. Compose total/skippable/unstable · app 23/23/0, chat 173/133/0, files 2/2/0, phone 65/56/0.
 Keep fixtures and practice scripts unchanged. No story branches, keys, builders or LFS. One Gradle build at a time.
 Lead owns shared bindings, ledger and push. E now delivers the first app.
@@ -16,7 +16,6 @@ Each row lists builder, independent checker and watcher. The last column defines
 | 18 | Play the first exchange in chat. Check journal parity, first-frame response, repeated taps and images. | 4 / 1 / 2 | apps/chat composer and live events |
 | 19 | Open photos, documents and voice notes. Check viewer reuse, faults, controls, media layout and audio. | 4 / 1 / 2 | apps/chat media, apps/files typed pages |
 ## Reviewed
-P17.03 · 2 passed, 1 suites, 0 skipped · 4 checked, 1 watched
 P17.04 · 2 passed, 1 suites, 0 skipped · 4 checked, 1 watched
 P17.05 · 3 passed, 3 suites, 0 skipped · 4 checked, 1 watched
 P17.06 · 3 passed, 2 suites, 0 skipped · 4 checked, 1 watched
@@ -38,3 +37,4 @@ P17.20 · 2 passed, 1 suites, 0 skipped · 4 checked, 1 watched
 P17.24 · 2 passed, 1 suites, 0 skipped · 4 checked, 1 watched
 P17.21 · 8 passed, 3 suites, 0 skipped · 4 checked, 1 watched
 P17.22 · 1 passed, 1 suites, 0 skipped · 4 checked, 1 watched
+P17.25 · 23 min 11 s, 2,000-row replay · 4 checked, 1 watched
