@@ -97,8 +97,19 @@ internal object VmMoves {
         when (target) {
             is Target.Message -> firstMessageSequence(target)?.let { Input.Submit(index, target.thread, it) }
             is Target.Pin -> Input.Submit(index, target).takeIf { target.id in inventory.pins }
+            is Target.Sequence -> sequenceItem(target)?.let { Input.Submit(index, it) }
             else -> Input.Submit(index, table.indexOfFirst { it === target })
         }
+
+    private fun World.sequenceItem(target: Target): Target? {
+        return when (target) {
+            is Target.Message -> target.takeIf { firstMessageSequence(it) != null }
+            is Target.Pin -> target.takeIf { it.id in inventory.pins }
+            is Target.Sequence -> Target.Sequence(target.items.map { sequenceItem(it) ?: return null })
+            is Target.Against -> Target.Against(target.claim, sequenceItem(target.target) ?: return null)
+            else -> target
+        }
+    }
 
     private fun Moves<Input>.fallback(
         index: Int,
