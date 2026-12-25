@@ -30,5 +30,6 @@ Part 1 waiting · 587df28cdbe1b6e453bf31e51e781bc37ef3da6b. Fixed both detekt fi
 71 · W4/W3 · Compiler, CLI and engine tested together. Exact nth, explicit context, old sent lines and answer insertions covered. Deliberate errors caught.
 72 · W4/W3 · Four simulations and four failures under mutation. Absent evidence cannot pass through numbered answers, even against a claim.
 74 · W4/W3 · Places, speakers across chapters, notes and a bare quoted answer covered. 14 mutations caught across 71, 72 and 74. Planner pin candidate df31aace5f4d8d9ae95f908e2328e9eb00439edc.
+Part 1 correction · 08e1a48ef7ca102770d16eaf0d4b78b613c2fe3a supersedes 587df28c. The real compiler report caught the new pressTarget. Its documented Modifier return explains the one named entry. No unstable parameters. The Part 1 compiler check now passes.
 
 [Earlier B work](https://github.com/abhishekpushp07-debug/eyes/blob/207b8629bf3036353ccd607bab43d06e902e1718/docs/hand/B.md) · 49 repairs and both joins for C. Chapter compiler pin cdbffe59793bc47627b1a4637e12afc0a1996680.
