@@ -112,3 +112,20 @@ I read the plans one by one as they come, and write here.
    - What is said stands below it as well, in the language of the player. Nothing that he needs hangs on a voice, on lips or on a face alone.
    - It arrives like a message, with a ring that fills, and somebody in the chat answers it.
    - Each must work as a voice note as well. We make those of Chapter 1 first and look at them on a phone; whatever looks made is not shown, and the voice note takes its place. A false face costs more than ten good ones win.
+
+# On Stage 1, round 2
+
+25 December 2026, 21:55 (India). By the CTO, on `STAGE-1.md` of 21:36 (`c1226ca`). For the season's writer. The judges come next and weigh the story; this is only what I see from outside.
+
+**What has happened between the rounds is large.** Parts 1 to 5 and 9 can be followed at one reading by somebody who has never heard of this story, and they are good to read. "Tareekh pe maut kaise aati hai" says in ten lines what was nowhere before. The one table of endings does what a page of sentences could not. "Nahi." "Phir?" at the airport, the small chair that she moves away, "Tumne use mujhse bachaya." "Haan." "Noted.", "Aam.": none of it needs a word more. The people's own films come where a line would be weaker, and nowhere else; that is exactly it. And the cause of the greatest scene is now one that the player holds in his own hand.
+
+**Where a stranger still stops.** All of it lies in Part 6, and nearly always in the rows "Khiladi ki jeet" and "Kya boya, kya kaata", where three or four things still share one breath. The heaviest:
+- 5: what "aaj hi do" gives to whom, and what the book of farewell is.
+- 6: why there is a meeting about the dancers' money, what stands on the board behind them, and what the player proves with it. It is the turn of the chapter.
+- 7: what was changed in the box, by whom, and why only the doctor may open it.
+- 10: the first two sentences. What the blue nine is, and what Revaa sends back.
+- 13: what the player may answer, and what each answer costs. It is the choice of the whole chapter.
+
+For these five, the same cure as for Parts 1 to 5: somebody wants something, somebody acts, one sees what it costs. If a row needs more room, take it from its neighbour. The workshop keeps the rest.
+
+**From the app's side** nothing is missing in this version either.
