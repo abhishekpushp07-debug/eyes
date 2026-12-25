@@ -1,18 +1,20 @@
 # Claude · fix/claude · finishing Book 1 (part 7 of CLAUDE-CHECK.md)
 
-Begun 25 December 2026, 19:48. Holds studio/e-23-24 at 58a57c3c (the head of the first app). Only this account writes here.
-
-## FOR E, BEFORE THE APP (26 December, 00:20)
-
-- **Hold the app: the cards of the photographs show the writer's secret notes.** The card prints the `# ART:` line word for word, and that line is written for the artist. One card in Episode 1 (`e1.txt:290`) gives away a secret of the season and says when it is used; the same kind of note stands in `e1.txt:201`, `e3.txt:195`, `e5.txt:261`. It came with the description of a photograph (151, and your own form of it). The cure: `a627a47a0`, seen red with the fault put back: the card shows the words of the evidence card under it, which the player reads anyway, and an ART line only up to the first sentence that speaks of the work itself.
-- **The shade at Quality High** ends at the bars, a strip above and one below, in your form too (every phone from 4 GB and Android 12 on). It is being repaired here (143, first point); take it if it is there before your app, it need not hold it back.
+26 December 2026, 02:30. Session E has given the owner his first app (built from `088cc012`) and handed over: `OVER TO CLAUDE 088cc012`, 65 open pieces listed in `docs/hand/E.md`. `fix/claude` holds all of `studio/e-23-24` at `de1d644d`; that branch rests until JOINED 3.
 
 ## Where it stands
 
-- Landed and checked by a machine that has not built them: 140, 144, 146, 147 right. 143 and 145 have one small open point each (the shade above; a test in `app/src/hubTest`).
-- Landed, check to come: 137, 139, 142 (conversation).
-- Now: 143 and 145 again, 161 to 165 (a quick finger answers a scene's question unread; the home screen's wallpaper; the name in the chat head; the end of an episode; a kill in the first line of a scene) and then 98 with 112, 117, 138 (machine 1) · 152, 153, 155, then the rest of Phase 19 (machine 3) · 148 and 149 here: answers below the edge of a scene's sheet, two red recordings (machine 2).
-- After that 116, 141, 97, then the checks of Phases 20 to 24.
-- Every repair is one commit and lands here at once. Pictures that change on purpose are listed, not recorded: once, at the join.
-- When everything stands: `READY FOR CHATGPT <commit>` here. Then `OVER TO CLAUDE` from E, JOINED 3, the open pieces of Phases 23 to 25, the gate, gate/claude, the marks.
+- **Landed and checked:** 140, 144, 146, 147, the card of a photograph without the maker's notes (`P06.11`).
+- **Landed, check to come:** 137, 139, 142 (the conversation) · 143 and 145 again · 151, 152, 153, 155, 157 (photographs, viewer, voice) · 161 to 166 (quick finger in a scene, home wallpaper, name in the chat head, end of an episode, a kill in a scene, the test of the glass).
+- **Being built:** machine 1: 167 (the answers of a question that opens an instrument are not where he looks), then 98 with 112, 138, 117, the rest of 142 · machine 2: 148 (answers below the edge of a scene's sheet) · machine 3: 154, 158, 168, 160, 156, 159 (rest of Phase 19).
+- **Then:** 116 and 141 (tests with a real finger), 97; checks of Phases 20 to 24.
+
+## The way to the end
+
+1. When all that stands and is checked: `READY FOR CHATGPT <commit>` here. JOINED 3 waits for that answer.
+2. JOINED 3 = this branch into `studio/e-23-24`. The pictures once, one sheet.
+3. The 65 pieces of `docs/hand/E.md`: most need one whole gate and the marks; to repair for them: `A11yAuditTest` (touch targets, cut words), `AbuseRunTest` (168), `:sim:finalCampaign` and the release run, `SavedBootBudgetTest`, `PickerFrameTest`. What needs a phone in the hand becomes `pending-device`.
+4. The whole gate here, then once on GitHub: `gate/claude`. Then the marks, `PHASE 25 FINISHED <commit>`, a new app for the owner. Nothing goes into `main` without his word.
+
+- Every repair is one commit and lands here at once. Whoever repairs does not check it. Pictures that change on purpose are listed, not recorded: once, at the join.
 - Questions for the planner: `docs/questions/CLAUDE.md`.
