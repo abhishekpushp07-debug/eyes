@@ -46,6 +46,10 @@ Decided by the writer on that word, and told to him: (1) the title film is 12 se
 
 - 04:32. "Sab git hub pr.daal dena 100% ho jaye toh". Done at once: what had been only in the chat and in the writer's workspace is on this branch too, the two PDFs and the test page in `book/` and the programs that make them in `gen/chapters/` (see "What is done").
 
+- 04:48 and 04:49. "git pull karo. Phir chapters/DNA-RULES.md padho: yeh mere aur CTO ke pakke niyam hain. Usi ke hisaab se baaki 14 chapter ka DNA banao. 14 agent khud chalu karo, sab Fable 5.2 max par. Yeh meri ijazat hai. …" and "Sabko dna stage 1 bi de dena jo pura 15 chapter ka likha gya hai. Taki follow kr ske ." (in full in `chapters/OWNER-WORDS.md`).
+
+**The plans of chapters 2 to 15: where they stand (11:43 on 25 December).** Step 1 of `chapters/DNA-RULES.md` is done: `chapters/SEASON.md`. The form of a plan is `chapters/DNA-FORM.md`, its count `chapters/dna_check.py`; the briefs for writers, judges and first readers are in `gen/chapters/dna/`, with `STATE.md`, the page that says where the work stands. **No plan is written.** Fourteen writers were started at 05:16 and all stopped while they were still reading: one chapter by the model's safeguards, the others because the owner's Fable limit ran out until 30 December, 00:30 IST. Whether they are started again on another model or wait for that hour is the owner's word; he was asked at 11:43.
+
 **The ages and looks of the cast, decided on those words (25 December, 04:25).** His aim: the players are in their twenties, so the cast is to be as young as logic allows, beautiful, sharp, and no stock figures. `chapters/CAST.md` (second form) holds the result and replaces the ages of `plan/05_people.md` and of the book. The known faces he named are used for bearing, cut of clothes and age only; no face is modelled on a real person, and `CAST.md` names none.
 
 | Person | Book | His wish | Now | Why this is the floor |

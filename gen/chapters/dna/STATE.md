@@ -41,3 +41,12 @@ Part J: a fresh judge per plan (10 parts x 10; pass = no hard gate, no part unde
 - 05:21 Ch 11 writer a3aeb807b69ceebc1 FAILED after 4 minutes: "Fable 5.2's safeguards flagged this message ... [reasoning_extraction]". Passed on to the owner. Cause most likely my brief asking for a separate think.md with all thinking in writing. BRIEF.md v2: no think.md; the preparation goes into the plan's "For the writer". Correction sent to the 13 running writers (SendMessage). New Ch 11 writer: aec55747c6e865acd (replaces the id above).
 - I do NOT write any chapter's plan myself if a writer is stopped by safeguards; if it happens again for a chapter, ask the owner whether another model may write that one chapter.
 - 05:30 written: /home/claude/dna/JUDGE.md (judge's brief and page form), COLD.md (first reader's brief), cold_copy.py (makes /home/claude/dna/cold/chapter_NN.md: the 100 lines only; Chapter 1 = its twelve scenes, lines 08-79).
+
+## 25 Dec, 11:43 IST: ALL FOURTEEN WRITERS HAVE STOPPED. No plan exists; every folder e02 .. e15 is empty.
+- Chapter 9 (a89900af3cf9c7add): stopped by Fable 5.2's safeguards, the same message as Chapter 11's first writer ("reasoning_extraction"). It had been started with the first form of the brief, which asked for a separate file of thinking.
+- All the others, and Chapter 11's second writer (aec55747c6e865acd, started with the corrected brief): "You've hit your Fable limit · resets Dec 30, 12:30am (Asia/Kolkata)".
+- They had only read. Fourteen at once used up the limit before a line was written. Lesson: start two at a time, in the order of the chapters, so that what is finished stays finished.
+- The lead did not tell the owner when it happened; he found out at 11:41 by asking ("Abhi tk bna nahi ?sara chPter"). He had switched this chat to Opus 5.6 himself; that is the model of this chat, not a word about the writers.
+- DNA-RULES.md, step 2, asks for Fable 5.2 at max for every writer, judge and reader. So the model of the writers is the owner's to change, not the lead's. Asked him at 11:43.
+  - If he says yes to Opus 5.6: new writers (fresh, two at a time, from Chapter 2; Chapters 9 and 11 too, he has been told why they stopped); on 30 December Fable judges the plans.
+  - If he wants Fable: after 30 Dec 00:30 IST wake the stopped writers by SendMessage (they may continue from where they were), two at a time; new ones for 9 and 11 with the corrected brief.
