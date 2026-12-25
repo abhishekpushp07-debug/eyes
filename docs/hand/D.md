@@ -1,7 +1,7 @@
 # Session D
 
 ORDERS 13, D 5. Phases 20–22 active again. Finish local work, then joined playthroughs, then marks. First requests from E are P20.07, P22.21 and P22.25.
-D includes C c1eb40b1 with cross-chat focus, live time entry and the tested save warning. P20.01 needs P19.25, P20.04 needs P19.04 and P22.18 needs P17.11.
+D includes C 314d51fe. P14.25 and P15.07 cleared. P20.01 needs P19.25, P20.04 needs P19.04 and P22.18 needs P17.11.
 At 3c7c323f the mount scan found 0 unmounted in Phases 20–22 among 1030 main files, 31 elsewhere.
 D has 11 done, 63 waiting and 1 blocked. P20.09 measured 20.017442 ms for 60 pins against a 16 ms first-layout budget.
 At 3c7c323f the compiler found 0 unstable parameters in 81 declarations across surfaces, files, evidence and ledger. Chat had 0 in 202.
@@ -10,10 +10,10 @@ P22.05 Six real paper and picker views passed visual review. Five aligned lines,
 
 ## Scope and checks
 
-P22.21 All three routes matched the reference after 36, 33 and 37 inputs at 39e05814. Dropping the comparison answer broke all three.
+P22.21 The routes matched after 36, 33 and 37 inputs. Both changed search paths still match at 3c7c323f. Dropping comparison broke all three.
 P20.04 Four live dock frames end on badge 1 after 420 ms. Flipping the visible source guard failed the arrival check. Argument watched.
 Use GitHub gate/d at each phase exit. Record the hosted minutes, result, compiler findings and mount count. Keep local tests to changed pockets.
-E owns Phases 23–25 and the app. The lead owns joining, shared surfaces, FirstRightInput, marks and gates. Choices checks the lead and search watches.
+E owns Phases 23–25 and the app. The lead owns joins, shared surfaces, FirstRightInput, marks and gates. Choices checks the lead and search watches.
 In builder, checker and watcher order, 20 uses choices, search, argument. 21 uses search, argument, lead. 22 uses argument, lead, choices.
 
 P21.07 The joined tools passed 37 tests in 11 suites with 0 skips, including visible clock targets and recovery after a wrong cross answer.

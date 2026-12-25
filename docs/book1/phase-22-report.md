@@ -53,7 +53,7 @@ The photo briefs still need six photographs and one voice note from the producti
 | P22.18 | Earning a card | P17.11 |
 | P22.19 | Showing a gesture once | P22.02, P22.08, P21.04 |
 | P22.20 | Misses, limits and the way back to the list | P22.03, P22.08, P21.08 |
-| P22.21 | Episode 1, first notification to last line | P22.06, P22.18, P21.22, P15.07 |
+| P22.21 | Episode 1, first notification to last line | P22.06, P22.18, P21.22 |
 | P22.22 | Goldens for the kit's second half | P22.02, P22.04, P22.08, P22.18 |
 | P22.23 | The second half for screen readers | P22.03, P22.08, P19.23 |
 | P22.24 | The divider on a device | P22.02, P17.21 |
