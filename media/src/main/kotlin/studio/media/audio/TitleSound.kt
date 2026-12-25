@@ -28,9 +28,15 @@ public class TitleSound(
     private val duck = GainRamp()
     private var foreground = false
     private var focusHeld = false
-    private var enabled = false
+    private var awaitingGain = false
     private var released = false
+    private var mix: Settings? = null
+    private val layersOn get() = mix?.let { it.soundEnabled && it.ambienceVolume > SILENT } == true
+    private val voiceOn get() = mix?.let { it.soundEnabled && it.voiceVolume > SILENT } == true
+    private val playable get() = !released && foreground && policy.plan(Bus.AMBIENT).transport == Transport.PLAY
     private var targetBed: String? = null
+    private var activeBed: String? = null
+    private var targetTension = SILENT
     private var rampUntil = INITIAL_MS
     private val focus =
         AudioFocusRequest
@@ -45,21 +51,30 @@ public class TitleSound(
                             else -> FocusChange.TRANSIENT_LOSS
                         }
                     if (event == FocusChange.PERMANENT_LOSS) focusHeld = false
+                    awaitingGain = event == FocusChange.TRANSIENT_LOSS
                     policy.focus(event)
-                    applyPolicy(event == FocusChange.TRANSIENT_LOSS)
+                    applyPolicy(awaitingGain)
                     if (event == FocusChange.GAIN) voice.regain()
                 }
             }.build()
 
     public fun preload(): Unit = cues.preload(sounds.cues)
 
+    private fun Settings.sameLevels(settings: Settings): Boolean =
+        soundEnabled == settings.soundEnabled &&
+            ambienceVolume == settings.ambienceVolume &&
+            voiceVolume == settings.voiceVolume &&
+            interfaceVolume == settings.interfaceVolume
+
     public fun update(settings: Settings) {
-        val wasOn = enabled
-        enabled = settings.soundEnabled
-        if (!enabled) voice.pause(false)
+        if (released || mix?.sameLevels(settings) == true) return
+        val wasOn = layersOn
+        mix = settings
+        if (!voiceOn) voice.pause(false)
         mixer.applyVolumes(settings)
         rampUntil = SystemClock.elapsedRealtime() + MIX_RAMP_MS
-        if (enabled && !wasOn) targetBed?.let { bed(it, MIX_RAMP_MS) }
+        if (!layersOn && !playable) releaseBeds()
+        if (layersOn && !wasOn) restoreLayers(MIX_RAMP_MS)
     }
 
     public fun foreground(visible: Boolean) {
@@ -68,7 +83,6 @@ public class TitleSound(
         policy.foreground(visible)
         if (!visible) abandon()
         applyPolicy()
-        if (visible) targetBed?.let { bed(it, BED_FADE_MS) }
     }
 
     public fun unplug() {
@@ -83,7 +97,7 @@ public class TitleSound(
 
     internal fun prepareVoice(owner: AudioSlot): Boolean =
         // An explicit selection cancels the interrupted note even while the mixer is paused.
-        foreground && enabled && !released && voice.prepare(owner) && mixer.prepareClip()
+        foreground && voiceOn && !released && voice.prepare(owner) && mixer.prepareClip()
 
     internal fun detach(owner: AudioSlot) {
         if (!voice.owns(owner)) return
@@ -104,7 +118,10 @@ public class TitleSound(
             Transport.PLAY -> {
                 duck.target(plan.gain, now, plan.rampMs)
                 rampUntil = now + plan.rampMs
-                if (!busy || requestFocus()) mixer.resumeAll()
+                if (!busy || requestFocus()) {
+                    mixer.resumeAll()
+                    restoreLayers(BED_FADE_MS)
+                }
             }
 
             Transport.PAUSE, Transport.STOP -> {
@@ -113,7 +130,7 @@ public class TitleSound(
                 atmosphere.setVolume(SILENT)
                 mixer.pauseAll()
                 voice.pause(transient)
-                if (plan.transport == Transport.STOP) releaseBeds()
+                if (!layersOn || plan.transport == Transport.STOP) releaseBeds()
             }
         }
     }
@@ -128,7 +145,11 @@ public class TitleSound(
         id: String,
         sampleGain: Float? = null,
     ) {
-        if (!foreground || !enabled || released || policy.plan(Bus.UI).transport != Transport.PLAY) return
+        if (!foreground || mix?.soundEnabled != true || released ||
+            policy.plan(Bus.UI).transport != Transport.PLAY
+        ) {
+            return
+        }
         if (sampleGain == null) mixer.cue(id) else cues.cue(id, sampleGain.normalizedGain())
     }
 
@@ -137,15 +158,15 @@ public class TitleSound(
         fadeMs: Int,
     ) {
         targetBed = id
-        if (id == null ||
-            (foreground && enabled && policy.plan(Bus.AMBIENT).transport == Transport.PLAY && requestFocus())
-        ) {
+        if (id == null || (layersOn && playable && requestFocus())) {
             mixer.bed(id, fadeMs)
+            activeBed = id
         }
     }
 
     public fun tension(gain: Float) {
-        if (!foreground || !enabled || policy.plan(Bus.TENSION).transport != Transport.PLAY) return
+        targetTension = gain
+        if (!layersOn || !playable) return
         val audible = gain > SILENT
         if (audible && !wind && !requestFocus()) return
         if (audible != wind) {
@@ -156,10 +177,22 @@ public class TitleSound(
         mixer.tension(gain)
     }
 
+    private fun restoreLayers(fadeMs: Int) {
+        if (!layersOn || !playable) return
+        if (targetBed != activeBed) bed(targetBed, fadeMs)
+        tension(targetTension)
+    }
+
     private fun releaseBeds() {
+        activeBed = null
         beds.release()
         atmosphere.release()
         wind = false
+    }
+
+    // Ducking and voice ramps can outlast the atmosphere fade.
+    private fun releaseSilentLayers() {
+        if (!layersOn && busy && outputs.ambient == SILENT && outputs.layer == SILENT) releaseBeds()
     }
 
     /** The owner sleeps when every ramp has settled and no long audio is playing. */
@@ -167,19 +200,21 @@ public class TitleSound(
         if (released || !foreground) return false
         val now = SystemClock.elapsedRealtime()
         mixer.tick()
+        releaseSilentLayers()
         beds.setVolume(outputs.ambient * duck.at(now))
         atmosphere.setVolume(outputs.layer * outputs.tension * duck.at(now))
         beds.tick(now)
         atmosphere.tick(now)
-        if (!enabled && now >= rampUntil) releaseBeds()
         val recovering = voice.tick()
-        if (!busy && !voice.inUse) abandon()
+        // During transient loss we need the gain callback even if every muted track has gone.
+        if (!busy && !voice.inUse && !awaitingGain) abandon()
         return busy || recovering || now < rampUntil
     }
 
     private fun abandon() {
         if (focusHeld) system?.abandonAudioFocusRequest(focus)
         focusHeld = false
+        awaitingGain = false
     }
 
     override fun close() {
@@ -206,7 +241,11 @@ public class TitleSound(
         override fun bed(
             id: String?,
             fadeMs: Int,
-        ) = beds.change(id, fadeMs, SystemClock.elapsedRealtime())
+        ) {
+            val now = SystemClock.elapsedRealtime()
+            beds.setVolume(ambient * duck.at(now))
+            beds.change(id, fadeMs, now)
+        }
 
         override fun tension(level: Float) {
             tension = level
