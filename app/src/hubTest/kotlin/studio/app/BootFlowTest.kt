@@ -2,8 +2,6 @@ package studio.app
 
 import android.net.Uri
 import android.os.Bundle
-import android.os.SystemClock
-import android.view.MotionEvent
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Rule
 import org.junit.Test
@@ -37,7 +35,7 @@ internal class BootFlowTest {
         Robolectric.buildActivity(StudioActivity::class.java).setup().use { owner ->
             val session = open(owner.get(), reference = true)
             assertTrue(session.state.value.director.locked)
-            swipeToUnlock(owner.get())
+            owner.get().swipeToUnlock(frames)
             awaitFrame { !session.state.value.director.locked }
             leave(owner.get())
         }
@@ -196,26 +194,6 @@ internal class BootFlowTest {
         }
     }
 
-    private fun swipeToUnlock(activity: StudioActivity) {
-        val down = SystemClock.uptimeMillis()
-        for (step in FIRST..DRAG_STEPS) {
-            val action =
-                when (step) {
-                    FIRST -> MotionEvent.ACTION_DOWN
-                    DRAG_STEPS -> MotionEvent.ACTION_UP
-                    else -> MotionEvent.ACTION_MOVE
-                }
-            val y = LOCK_START - step * DRAG_STEP
-            val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, LOCK_X, y, FIRST)
-            try {
-                activity.dispatchTouchEvent(event)
-            } finally {
-                event.recycle()
-            }
-            frames.step()
-        }
-    }
-
     private fun open(
         activity: StudioActivity,
         reference: Boolean = false,
@@ -304,8 +282,3 @@ internal class BootFlowTest {
 }
 
 private const val MAX_FRAMES = 750
-private const val FIRST = 0
-private const val DRAG_STEPS = 12
-private const val LOCK_X = 200f
-private const val LOCK_START = 500f
-private const val DRAG_STEP = 25f
