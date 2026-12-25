@@ -42,9 +42,9 @@ internal fun newMessagesChip(
     )
 }
 
-internal suspend fun <R> LazyListState.applyScroll(
+internal suspend fun LazyListState.applyScroll(
     request: ScrollRequest,
-    rows: Timeline<R>,
+    rows: () -> Timeline<*>,
     reduced: Boolean,
 ) {
     when (request) {
@@ -57,7 +57,7 @@ internal suspend fun <R> LazyListState.applyScroll(
         }
 
         is ScrollRequest.FirstNew -> {
-            rows.indexOf(request.key)?.let { scrollToItem(it) }
+            positionUnread(request.key, rows)
         }
     }
 }

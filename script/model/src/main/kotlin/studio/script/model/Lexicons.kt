@@ -131,6 +131,7 @@ public object Lexicons {
             LexKeys.CHAT_LOCATION to "Location",
             LexKeys.CHAT_CONTACT to "Contact",
             LexKeys.CHAT_NEW_MESSAGES to "{count} new messages",
+            LexKeys.CHAT_LATEST to "Latest messages",
             LexKeys.CHAT_NEW_MESSAGE to "1 new message",
             LexKeys.CHAT_OLD to "{title} · old chat",
             LexKeys.CHAT_GROUP_PREVIEW to "{sender}: {preview}",

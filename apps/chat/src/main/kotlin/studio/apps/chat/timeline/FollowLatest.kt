@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,17 +40,23 @@ internal class FollowLatest(
     private val scope: CoroutineScope,
     private val density: Float,
     private val reduced: Boolean,
-    initial: Timeline<Item?>,
+    initial: Opening,
 ) {
-    private val motion = AutoScroll()
-    private var rows = initial
-    private var pending by mutableStateOf<NewRows?>(null)
+    class Opening(
+        val rows: Timeline<Item?>,
+        val unread: NewRows?,
+    )
+
+    private val motion = AutoScroll(initial.unread)
+    private var rows = initial.rows
+    private var pending by mutableStateOf(initial.unread)
     private var holding by mutableStateOf(false)
     private var awaitingReturn = false
     private var measuredKey: Any? = null
     private var measuredOffsets = IntArray(AT_BOTTOM)
     private var spring: Job? = null
     private var obscured = false
+    private val far by derivedStateOf { distancePx() / density > FOLLOW_LATEST_DP }
 
     // With motion, retain the existing key until the appended rows have their first layout.
     val followBottom get() = reduced && !holding && pending == null
@@ -131,13 +138,14 @@ internal class FollowLatest(
         if (request == ScrollRequest.Stay) return
         spring?.cancel()
         if (request != ScrollRequest.SpringToBottom || reduced) {
-            scope.launch { list.applyScroll(request, rows, reduced) }
+            scope.launch { list.applyScroll(request, { rows }, reduced) }
             return
         }
-        spring = scope.launch {
-            withFrameNanos { }
-            if (!holding && pending == null && !obscured) list.applyScroll(request, rows, reduced)
-        }
+        spring =
+            scope.launch {
+                withFrameNanos { }
+                if (!holding && !obscured) list.applyScroll(request, { rows }, reduced)
+            }
     }
 
     /** Watch without consuming any input. The lazy list owns scrolling and the row owns the click. */
@@ -171,9 +179,20 @@ internal class FollowLatest(
         words: ChatStrings,
         modifier: Modifier,
     ) {
-        val count = pending?.count ?: return
+        val count = pending?.count
+        if (count == null && !far) return
+        val label = if (count == null) words.latest else words.divider(count)
         val style = PillStyle(Studio.colors.surface3, Studio.type.label.copy(color = Studio.colors.accent))
-        newMessagesChip(DOWN + words.divider(count), style, { issue(motion.tapChip()) }, modifier)
+        newMessagesChip(DOWN + label, style, ::tapChip, modifier)
+    }
+
+    private fun tapChip() {
+        awaitingReturn = false
+        if (!list.canScrollBackward) {
+            reachedBottom(list.layoutInfo)
+        } else {
+            issue(motion.tapChip())
+        }
     }
 }
 
@@ -187,13 +206,18 @@ internal fun rememberFollowLatest(
     rows: Timeline<Item?>,
     player: ContactId,
     covered: Boolean = false,
+    unread: NewRows? = null,
 ): FollowLatest {
     val density = LocalDensity.current.density
     val scope = rememberCoroutineScope()
     val reduced = Studio.reduceMotion
-    val follow = remember(state, density, reduced) { FollowLatest(state, scope, density, reduced, rows) }
+    val follow =
+        remember(state, density, reduced, unread) {
+            FollowLatest(state, scope, density, reduced, FollowLatest.Opening(rows, unread))
+        }
     SideEffect { follow.published(rows, player, covered) }
     LaunchedEffect(follow) {
+        if (unread != null) state.placedLayout()
         snapshotFlow { if (state.canScrollBackward) null else state.layoutInfo }.collect { layout ->
             if (layout != null) follow.reachedBottom(layout)
         }

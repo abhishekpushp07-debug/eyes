@@ -120,7 +120,8 @@ private class Display(
         val rows = remember(graphics, messages, dots, narrating) { stream(messages, dots, narrating) }
         visit.position(rows, selection.jump, Studio.reduceMotion)
         quoted.listen(rows, state, selection.jump)
-        val follow = rememberFollowLatest(state, rows, graphics.cast.player, covered)
+        val unread = visit.divider?.let { NewRows(it.first, it.count) }
+        val follow = rememberFollowLatest(state, rows, graphics.cast.player, covered, unread)
         val clock by host.session.storyClock.collectAsStateWithLifecycle(initialValue = host.session.currentClock)
         val day = clock?.date
         Box(Modifier.fillMaxSize()) {

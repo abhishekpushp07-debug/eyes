@@ -23,8 +23,10 @@ class AutoScrollTest {
         state.reveal(3, ArrivalKind.INCOMING, 200f)
         assertEquals(NewRows(2, 2), state.chip)
         assertEquals(ScrollRequest.FirstNew(2), state.tapChip())
+        assertEquals(NewRows(2, 2), state.chip)
+        state.reachedBottom()
         assertNull(state.chip)
-        assertEquals(ScrollRequest.Stay, state.tapChip())
+        assertEquals(ScrollRequest.SpringToBottom, state.tapChip())
     }
 
     @Test
@@ -37,6 +39,8 @@ class AutoScrollTest {
         state.touchDown()
         assertEquals(ScrollRequest.Stay, state.reveal(5, ArrivalKind.SENT, 500f))
         assertEquals(ScrollRequest.SpringToBottom, state.release(500f))
+        assertEquals(NewRows(4, 1), state.chip)
+        state.reachedBottom()
         assertNull(state.chip)
         assertEquals(ScrollRequest.SpringToBottom, state.reveal(6, ArrivalKind.SENT, 800f))
         assertEquals(ScrollRequest.SpringToBottom, state.reveal(7, ArrivalKind.TYPING, 25f))

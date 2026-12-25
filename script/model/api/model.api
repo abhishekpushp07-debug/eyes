@@ -371,6 +371,7 @@ public final class studio/script/model/LexKeys {
 	public static final field CHAT_INFO Ljava/lang/String;
 	public static final field CHAT_JOIN Ljava/lang/String;
 	public static final field CHAT_LAST_SEEN Ljava/lang/String;
+	public static final field CHAT_LATEST Ljava/lang/String;
 	public static final field CHAT_LINK_DISABLED Ljava/lang/String;
 	public static final field CHAT_LOCATION Ljava/lang/String;
 	public static final field CHAT_MEMBERS Ljava/lang/String;

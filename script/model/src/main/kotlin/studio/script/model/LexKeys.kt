@@ -88,6 +88,7 @@ public object LexKeys {
     public const val CHAT_LOCATION: String = "chat.media.location"
     public const val CHAT_CONTACT: String = "chat.media.contact"
     public const val CHAT_NEW_MESSAGES: String = "chat.newMessages"
+    public const val CHAT_LATEST: String = "chat.latest"
     public const val CHAT_NEW_MESSAGE: String = "chat.newMessage"
     public const val CHAT_OLD: String = "chat.old"
     public const val CHAT_GROUP_PREVIEW: String = "chat.groupPreview"
