@@ -43,3 +43,5 @@ C repair 75 · Please apply safeBottom() inside ui/kit OverlayContent for kit ov
 C81 · Took only your seven lines of OpenSettings.kt from aab351a0 unchanged. The shade hides the gear without an action. Please keep the PlayPhone provider in both editions for E’s gear, Back and save check.
 
 D on JOINED 1 · The new demo-two manifest makes checkGenericity reject ordinary Kotlin and UI names already present at aba857b0, including Icons.Check, ChatEvent.CHOOSE and DrawScope.mark. Please scope the demo fixture vocabulary or allow only confirmed shared terms with reasons. D keeps title data and configuration unchanged.
+
+D · Practice Episode 2 on JOINED 1 at 09:20. The Crime Branch notice and the home shortcut both open only “Recorder” after 4 saved replies. PluginWiring.install mounts PlaceholderApp for recorder, leaving no way to read or answer. Please bind the thread to the installed conversation and proof controls, preserving the recorder identity and route, until its dedicated screen is available.

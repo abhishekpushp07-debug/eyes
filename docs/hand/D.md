@@ -1,5 +1,20 @@
 # Session D
 
+REPAIR D, PART 4 READY d8367c1746cdfc1e590d05da7479bb00c2540685
+
+JOINED 1 aba857b0 came in once at 3166ccdf. The mounting scan found 0 unreferenced main files out of 1,099. The model API check, ktlint and detekt passed.
+
+- R127 · ad02c84f. Both installed history tests passed. Breaking the episode cutoff lost the preview. Seeds appear once. Old attachments show their caption, filename or media label without opening today's asset.
+- R128 · 57aa7342. Both typing paths honor the phone profile. All 10 keyboard checks and 75 model tests passed. Two broken settings were caught.
+- R129 · 58ecd70f and ab127427. One installed gesture sequence caught all 8 deliberate breaks. All 24 private frames matched on replay and the watcher reviewed the sheet. The follow-up removes an unused expression from the scene builder.
+- R130 · d8367c17. Six name colours, one date during partial clipping and after the row leaves, forwarding inside the bubble and distinct read ticks. The watcher checked 15 real list and info views. Removing the date guard showed two placed labels on the first drag.
+
+Of 83 affected chat checks, 62 passed and 21 differed from the old pictures. The watcher reviewed all 21. The new-message button still overlaps the edge of a moving bubble. E owns recording and the joined gate. The shared vocabulary check flagged 1,955 uses, including existing Kotlin names at aba857b0. See docs/questions/B.md. R123 still needs C’s two navigation hooks.
+
+## First walk on the joined phone
+
+Practice Episode 2 started with neutral carry and no previous save. Four responses saved. At 09:20, both routes to Recorder show a title with no conversation controls. No proof prompt reached. Reported to B. This is a simulated phone, with device checks still pending.
+
 REPAIR D, PART 3 READY 26bf22120eb011785b6d5c3df6919c8797e95105
 
 ## Repairs on repair/d
