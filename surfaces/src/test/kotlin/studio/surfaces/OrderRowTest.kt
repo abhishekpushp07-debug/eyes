@@ -5,8 +5,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.surfaces.cross.OrderRow
-import studio.surfaces.cross.earlier
-import studio.surfaces.cross.later
 
 internal class OrderRowTest {
     private fun row(): OrderRow<String> {
@@ -20,15 +18,15 @@ internal class OrderRowTest {
     }
 
     @Test
-    fun accessibleMovesAndDragsAgreeAndRemovalCompactsRemainingSlots() {
+    fun successiveAdjacentMovesMatchDirectMovesAndRemovalCompactsRemainingSlots() {
         val drag = row()
         val actions = row()
         assertTrue(drag.move(TWO, FIRST))
-        assertTrue(actions.earlier(TWO))
-        assertTrue(actions.earlier(ONE))
+        assertTrue(actions.move(TWO, ONE))
+        assertTrue(actions.move(ONE, FIRST))
         assertEquals(drag.filled, actions.filled)
-        assertFalse(actions.earlier(FIRST))
-        assertTrue(actions.later(FIRST))
+        assertFalse(actions.move(FIRST, FIRST.dec()))
+        assertTrue(actions.move(FIRST, ONE))
         assertTrue(actions.remove(ONE))
         assertEquals(listOf("a", "b", "d"), actions.filled)
         assertFalse(actions.complete)
