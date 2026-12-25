@@ -81,9 +81,11 @@ private fun MutableList<String>.appendSceneText(row: Item) {
 private fun SysEvent.sceneText(): String? {
     val label = fields["label"]?.takeIf { it.isNotBlank() }
     if (kind == "call.ended" && label != null) {
-        return listOfNotNull("$label ended", fields["who"], fields["dur"], fields["note"]).joinToString(" · ")
+        return listOfNotNull("$label ended", fields["who"], fields["dur"], fields["note"])
+            .filter { it.isNotBlank() }
+            .joinToString(" · ")
     }
-    return (label ?: fields["text"] ?: fields["body"] ?: fields["desc"])?.takeIf { it.isNotBlank() }
+    return label ?: listOf(fields["text"], fields["body"], fields["desc"]).firstOrNull { !it.isNullOrBlank() }
 }
 
 /** For a visit without a header the director records the sequence of the first scene item itself. */

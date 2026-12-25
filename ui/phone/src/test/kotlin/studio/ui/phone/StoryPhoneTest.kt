@@ -116,8 +116,9 @@ internal class StoryPhoneTest {
     @Test
     fun anUnnamedExplicitPlaceRendersItsEventAsNarration() {
         val place = PlaceId("unknown-place")
-        val event = Op.Sys(SysEvent("note", mapOf("label" to "Footsteps")))
-        val source = NoticeProgram(listOf(Op.Scene(place, listOf(BEAT)), event), follow = true)
+        val event = Op.Sys(SysEvent("note", mapOf("text" to "", "body" to "Footsteps")))
+        val call = Op.Sys(SysEvent("call.ended", mapOf("label" to "Call", "who" to "Jo", "dur" to " ", "note" to "")))
+        val source = NoticeProgram(listOf(Op.Scene(place, listOf(BEAT)), event, call), follow = true)
         source.session().use { time ->
             time.advanceUntilIdle()
             val plugins = Plugins(listOf(Inbox), listOf(Fallback))
@@ -126,6 +127,7 @@ internal class StoryPhoneTest {
                 val text = view.shellText()
                 assertTrue(BEAT in text)
                 assertTrue("Footsteps" in text)
+                assertTrue("Call ended · Jo" in text)
                 assertFalse(place.value in text)
             }
         }
