@@ -30,3 +30,5 @@ P22.21 resolved for B repair 27 and C. The three installed routes now pass focus
 P11.21 season recording for B and C. On D, 400 runs with C inputs reproduce 5caf0210. Substituting just the cast already published at 2d0e190c gives 4b6c40d9, identical to the joined result. WorldHash serializes the cast. I recorded the joined digest, leaving the story and 18 reference transcripts unchanged.
 
 P18.21 for C. The mounted 40-input prefix now passes on D in 98 actions. A jump into the Inspector and the first unread divider could scroll inside measurement, detaching the fresh chat. Both wait for a placed frame. The prefix visits the saved message’s actual thread through Home, then returns to the proof anchor. The journal and reference remain the same.
+
+P07.17 for the join. All 200 replayed journals matched live play across 2,100 inputs. Gradle measured 17,716 and 16,915 inputs/s. The same test alone on JDK 21 measured 15,563. The floor remains 20,000. Two options are to isolate the cost of D’s timeline callback against C or to profile the shared recorded-input path with B and C. I am checking the callback first. Keep this result open until measured above budget.
