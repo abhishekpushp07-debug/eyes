@@ -34,6 +34,7 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
 import studio.surfaces.search.SearchEntry
 import studio.surfaces.search.SearchFeedback
+import studio.ui.kit.LocalOpenSettings
 import studio.ui.kit.Studio
 import studio.ui.kit.components.LocalHapticPlayer
 import studio.ui.kit.effects.DeviceTier
@@ -106,7 +107,11 @@ internal fun PlayPhone(
                         val audio = AppAudio(context, lifecycle, graph.packs, images)
                         host.installPhone(source, pack, audio, images, dock)
                     }
-                CompositionLocalProvider(LocalEvidenceAnchors provides dock.anchors) {
+                val openSettings = remember(host) { { host.settingsVisible.value = true } }
+                CompositionLocalProvider(
+                    LocalOpenSettings provides openSettings,
+                    LocalEvidenceAnchors provides dock.anchors,
+                ) {
                     StoryPhone(phone, wallpaper, rememberSignals(), leave, loaded.overrides)
                 }
             }

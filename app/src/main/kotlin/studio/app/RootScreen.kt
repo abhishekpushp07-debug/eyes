@@ -39,7 +39,6 @@ import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.kernel.WallClock
 import studio.script.model.Lexicons
-import studio.ui.kit.LocalOpenSettings
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
@@ -125,10 +124,7 @@ private fun TitleLayer(
                 SessionContent(active?.session, host.graph.clock, leave) {
                     if (active != null && title != null && active.titleId == title.manifest.id) {
                         val source = remember(active.session, title) { PhonePlayback(active.session, title) }
-                        val openSettings = remember(host) { { host.settingsVisible.value = true } }
-                        CompositionLocalProvider(LocalOpenSettings provides openSettings) {
-                            PlayPhone(host, source, { wallpaper }, leave)
-                        }
+                        PlayPhone(host, source, { wallpaper }, leave)
                     } else {
                         PhonePreview(title?.manifest?.name.orEmpty(), true, { wallpaper }) {
                             host.settingsVisible.value = true

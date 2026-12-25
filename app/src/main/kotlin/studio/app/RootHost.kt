@@ -1,6 +1,5 @@
 package studio.app
 
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
@@ -13,29 +12,8 @@ import studio.engine.director.Pace
 import studio.engine.session.Intent
 import studio.engine.session.SaveHealth
 import studio.kernel.TitleId
-import studio.platform.Quality
-import studio.platform.Settings
 import studio.script.model.pack.TitlePack
-import studio.ui.kit.effects.DeviceTier
 import java.io.IOException
-import studio.platform.device.DeviceTier as HardwareTier
-
-@Immutable
-internal data class PhonePreferences(
-    val fast: Boolean = false,
-    val autoSend: Boolean = false,
-    val haptics: Boolean = true,
-    val reduceMotion: Boolean = false,
-    val textSizeStep: Int = NORMAL,
-    val tier: DeviceTier = DeviceTier.LOW,
-) {
-    val textScale: Float get() =
-        when (textSizeStep) {
-            LARGE -> LARGE_SCALE
-            EXTRA -> EXTRA_SCALE
-            else -> STANDARD_SCALE
-        }
-}
 
 @Stable
 internal class RootHost(
@@ -51,7 +29,6 @@ internal class RootHost(
     private var exiting = false
     private var pendingLink: TitleLink? = null
     private var trimImages: (() -> Unit)? = null
-    private var systemReducedMotion = false
     val state: StateFlow<RootState> = current.asStateFlow()
     val startup: StateFlow<StartupData?> = loaded.asStateFlow()
     val title: StateFlow<TitlePack?> = display.asStateFlow()
@@ -74,13 +51,11 @@ internal class RootHost(
             val restore = (selection as? RootState.Booting)?.titleId
             val data = Startup(graph).load(restore)
             val device = withContext(graph.dispatchers.io) { graph.device }
-            systemReducedMotion = device?.reduceMotion == true
-            val hardware = device?.tier ?: HardwareTier.FLOOR
-            preferences.value =
-                graph.settings.state.value
-                    .phone(hardware, graph.recovery.rendering)
+            val store = graph.settings
+            val policy = graph.recovery.rendering
+            preferences.value = store.state.value.phone(device, policy)
             scope.launch {
-                graph.settings.state.collect { preferences.value = it.phone(hardware, graph.recovery.rendering) }
+                store.state.collect { preferences.value = it.phone(device, policy) }
             }
             // An exit can wait for disk while the catalog finishes. Back still needs its shelf.
             library = createLibrary(data)
@@ -94,19 +69,6 @@ internal class RootHost(
             preferences.collect { applySettings(it) }
         }
     }
-
-    private fun Settings.phone(
-        hardware: HardwareTier,
-        policy: RenderPolicy,
-    ): PhonePreferences =
-        PhonePreferences(
-            pace == Pace.FAST,
-            autoSend,
-            haptics,
-            reduceMotion || systemReducedMotion || !policy.effectsEnabled,
-            textSizeStep,
-            quality.renderTier(hardware, policy),
-        )
 
     private fun routeStartup(
         link: TitleLink?,
@@ -282,22 +244,3 @@ internal class RootHost(
             }
     }
 }
-
-private const val NORMAL = 0
-private const val LARGE = 1
-private const val EXTRA = 2
-private const val STANDARD_SCALE = 1f
-private const val LARGE_SCALE = 1.3f
-private const val EXTRA_SCALE = 1.5f
-
-internal fun Quality.renderTier(
-    hardware: HardwareTier,
-    policy: RenderPolicy,
-): DeviceTier =
-    when {
-        policy.lowQuality || this == Quality.LOW -> DeviceTier.LOW
-        this == Quality.HIGH -> DeviceTier.HIGH
-        hardware == HardwareTier.REFERENCE -> DeviceTier.HIGH
-        hardware == HardwareTier.MID -> DeviceTier.STANDARD
-        else -> DeviceTier.LOW
-    }
