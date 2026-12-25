@@ -18,6 +18,8 @@ import studio.kernel.AppId
 import studio.kernel.StoryClock
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
+import studio.ui.kit.components.Pill
+import studio.ui.kit.icons.Icons
 import studio.ui.phone.NoticePlayback.Companion.chat
 import studio.ui.phone.NoticePlayback.Companion.group
 import studio.ui.phone.NoticePlayback.Companion.sms
@@ -31,17 +33,12 @@ import studio.ui.phone.notify.CallRow
 import studio.ui.phone.notify.CallStatus
 import studio.ui.phone.notify.Leading
 import studio.ui.phone.notify.NoticeGroup
-import studio.ui.phone.notify.NoticeStyle
 import studio.ui.phone.notify.NoticeTarget
 import studio.ui.phone.notify.NoticeTheme
 import studio.ui.phone.notify.ReminderRow
 import studio.ui.phone.notify.burstSurface
-import studio.ui.phone.notify.callPill
-import studio.ui.phone.notify.callSurface
 import studio.ui.phone.notify.leadingPill
 import studio.ui.phone.notify.noticeCard
-import studio.ui.phone.notify.reminderPill
-import studio.ui.phone.notify.reminderSurface
 import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
 import kotlin.test.Test
@@ -50,20 +47,6 @@ import kotlin.test.assertEquals
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class ArrivalGoldensTest {
-    private val alarm = ReminderRow(3L, "Check the door", StoryClock(1260), chat.id)
-    private val journal = AppNotice(AppId("journal"), "Journal", "From the desk “Arrive early”")
-    private val weather = AppNotice(AppId("forecast"), "Weather", "2 severe weather alerts")
-    private val direct = Arrival<NoticeTarget>(5L, NoticeTarget.Open(chat), "Jo Carter", "Did you see the envelope?")
-    private val team = Arrival<NoticeTarget>(4L, NoticeTarget.Open(group), "Work", "Jo: I found it.")
-    private val reminder = Arrival<NoticeTarget>(3L, NoticeTarget.Reminder(alarm), alarm.quoted, alarm.clock)
-    private val smsRow = Arrival<NoticeTarget>(2L, NoticeTarget.Open(sms), "Jo Carter", "Call when you can.")
-    private val rows = listOf(direct, team, smsRow, reminder, external(1L, journal))
-
-    private fun external(
-        seq: Long,
-        app: AppNotice,
-    ) = Arrival<NoticeTarget>(seq, NoticeTarget.External(seq, app), app.label, app.lines.joinToString("\n"))
-
     @Test
     fun lockRowsAcrossBothClocksSizesAndThemes() {
         val displays = listOf(ShotConfig.PhoneSmall, ShotConfig.PhoneTall)
@@ -73,7 +56,7 @@ internal class ArrivalGoldensTest {
                 groups.flatMap { counts ->
                     val name = "notice-lock-$minute-${counts.sum()}"
                     captureThemes(name, displays) {
-                        lockSurface(stack(minute, counts), arrivalTheme().lock) {}
+                        lockSurface(ArrivalExamples.stack(minute, counts), arrivalTheme().lock) {}
                     }
                 }
             }
@@ -94,24 +77,60 @@ internal class ArrivalGoldensTest {
         }
     }
 
-    private fun stack(
-        minute: Long,
-        counts: List<Int>,
-    ) = LockScreen(arrivalTime(minute), counts.mapIndexed { index, count -> NoticeGroup(rows[index], count) })
-
     @Test
     fun arrivalMatrix() {
         val samples = noticeSamples()
         assertEquals(22, samples.distinct().size)
         for ((scene, config) in samples) {
             Shot.capture("notice-${scene.name.lowercase()}", config) {
-                StudioTheme(arrivalTitle.manifest.phone, dark = config.dark) { scene(scene, arrivalTheme()) }
+                StudioTheme(
+                    arrivalTitle.manifest.phone,
+                    dark = config.dark,
+                ) { ArrivalExamples.scene(scene, arrivalTheme()) }
             }
         }
     }
 
+    @Test
+    fun noticesInContext() {
+        val files =
+            listOf("banners", "calls", "reminders").flatMap { name ->
+                captureThemes("notice-$name", listOf(ShotConfig.PhoneSmall)) {
+                    val theme = arrivalTheme()
+                    Column(
+                        Modifier.fillMaxSize().background(Studio.colors.surface0).padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        ArrivalExamples.cards(name, theme)
+                    }
+                }
+            }
+        assertEquals(6, files.distinct().size)
+    }
+}
+
+internal object ArrivalExamples {
+    private val alarm = ReminderRow(3L, "Check the door", StoryClock(1260), chat.id)
+    private val journal = AppNotice(AppId("journal"), "Journal", "From the desk “Arrive early”")
+    private val weather = AppNotice(AppId("forecast"), "Weather", "2 severe weather alerts")
+    private val direct = Arrival<NoticeTarget>(5L, NoticeTarget.Open(chat), "Jo Carter", "Did you see the envelope?")
+    private val team = Arrival<NoticeTarget>(4L, NoticeTarget.Open(group), "Work", "Jo: I found it.")
+    private val reminder = Arrival<NoticeTarget>(3L, NoticeTarget.Reminder(alarm), alarm.quoted, alarm.clock)
+    private val smsRow = Arrival<NoticeTarget>(2L, NoticeTarget.Open(sms), "Jo Carter", "Call when you can.")
+    private val rows = listOf(direct, team, smsRow, reminder, external(1L, journal))
+
+    private fun external(
+        seq: Long,
+        app: AppNotice,
+    ) = Arrival<NoticeTarget>(seq, NoticeTarget.External(seq, app), app.label, app.lines.joinToString("\n"))
+
+    fun stack(
+        minute: Long,
+        counts: List<Int>,
+    ) = LockScreen(arrivalTime(minute), counts.mapIndexed { index, count -> NoticeGroup(rows[index], count) })
+
     @Composable
-    private fun scene(
+    fun scene(
         scene: NoticeScene,
         theme: NoticeTheme,
     ) {
@@ -144,7 +163,7 @@ internal class ArrivalGoldensTest {
             }
 
             NoticeScene.REMINDER -> {
-                reminderSurface(alarm, style.palette, alarm.quoted, true) {}
+                noticeCard(NoticeGroup(reminder, 1), style, announce = true) {}
             }
 
             NoticeScene.MISSED -> {
@@ -157,38 +176,29 @@ internal class ArrivalGoldensTest {
         }
     }
 
-    @Test
-    fun noticesInContext() {
-        val files =
-            listOf("banners", "calls", "reminders").flatMap { name ->
-                captureThemes("notice-$name", listOf(ShotConfig.PhoneSmall)) {
-                    val theme = arrivalTheme()
-                    Column(
-                        Modifier.fillMaxSize().background(Studio.colors.surface0).padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        when (name) {
-                            "banners" -> {
-                                examples(theme)
-                            }
-
-                            "calls" -> {
-                                callNotice(CallStatus.Missed(1), theme)
-                                callNotice(CallStatus.Missed(3), theme)
-                                callNotice(CallStatus.Dialing, theme)
-                                callNotice(CallStatus.Ended(67L), theme)
-                            }
-
-                            else -> {
-                                reminderSurface(alarm, theme.alert.palette, alarm.quoted, true) {}
-                                noticeCard(NoticeGroup(reminder, 1), theme.lock.card) {}
-                                reminderPill(alarm, chat.id, theme.alert.palette)
-                            }
-                        }
-                    }
-                }
+    @Composable
+    fun cards(
+        name: String,
+        theme: NoticeTheme,
+    ) {
+        when (name) {
+            "banners" -> {
+                examples(theme)
             }
-        assertEquals(6, files.distinct().size)
+
+            "calls" -> {
+                callNotice(CallStatus.Missed(1), theme)
+                callNotice(CallStatus.Missed(3), theme)
+                callNotice(CallStatus.Dialing, theme)
+                callNotice(CallStatus.Ended(67L), theme)
+            }
+
+            else -> {
+                noticeCard(NoticeGroup(reminder, 1), theme.alert, announce = true) {}
+                noticeCard(NoticeGroup(reminder, 1), theme.lock.card) {}
+                Pill(checkNotNull(alarm.pill(chat.id)), Icons.Clock)
+            }
+        }
     }
 
     @Composable
@@ -199,13 +209,21 @@ internal class ArrivalGoldensTest {
     }
 
     @Composable
-    private fun callNotice(
+    fun callNotice(
         status: CallStatus,
         theme: NoticeTheme,
         inThread: Boolean = true,
     ) {
         val row = CallRow(chat.id, direct.sender, StoryClock(480), status)
-        callSurface(7L, row, NoticeStyle(theme.alert.palette, {}) { it.preview }, Studio.colors.danger) {}
-        if (inThread) callPill(row, chat.id, theme.alert.palette)
+        val glyph =
+            when (status) {
+                is CallStatus.Missed -> "call.missed"
+                CallStatus.Dialing -> "call.dialing"
+                is CallStatus.Ended -> "call.ended"
+            }
+        val text = checkNotNull(row.pill(chat.id))
+        val notice = Arrival<NoticeTarget>(7L, NoticeTarget.Open(chat), row.contact, text, glyph)
+        noticeCard(NoticeGroup(notice, 1), theme.alert, announce = true) {}
+        if (inThread) Pill(text, Icons.Phone)
     }
 }

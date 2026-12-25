@@ -14,12 +14,9 @@ internal data class AppNotice(
     val label: String,
     val text: String,
     val icon: AssetId? = null,
-    val dismissed: Boolean = false,
 ) {
     val letter: String get() = Graphemes.take(label.trim().ifBlank { app.value }, INITIAL)
     val lines: List<String> get() = AppNotices.quotedLines(text)
-
-    fun tap(): AppNotice = copy(dismissed = true)
 }
 
 internal object AppNotices {

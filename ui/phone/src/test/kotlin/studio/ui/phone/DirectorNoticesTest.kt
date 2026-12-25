@@ -1,6 +1,7 @@
 package studio.ui.phone
 
 import studio.engine.director.DirectorMode
+import studio.engine.session.Intent
 import studio.engine.world.Item
 import studio.kernel.StoryInstant
 import studio.script.model.ir.Body
@@ -10,11 +11,11 @@ import studio.ui.phone.NoticePlayback.Companion.app
 import studio.ui.phone.NoticePlayback.Companion.chat
 import studio.ui.phone.NoticePlayback.Companion.group
 import studio.ui.phone.NoticePlayback.Companion.sender
-import studio.ui.phone.lock.opening
-import studio.ui.phone.lock.tapLock
 import studio.ui.phone.notify.Leading
+import studio.ui.phone.notify.NoticeFrame
 import studio.ui.phone.notify.NoticeTarget
 import studio.ui.phone.notify.NotificationCenter
+import studio.ui.phone.notify.SessionNotices
 import studio.ui.phone.notify.follow
 import studio.ui.phone.shell.shadeGroups
 import kotlin.test.Test
@@ -39,39 +40,51 @@ internal class DirectorNoticesTest {
     @Test
     fun theColdLockUsesTheDirectorsPreviewBeforeAnyItemIsVisible() {
         val ops = listOf(Op.Enter(chat), photo, Op.Enter(group), same)
-        NoticePlayback(ops, follow = true, locked = true).use { playback ->
-            val selection = playback.select()
-            val opening = assertNotNull(playback.state.opening(playback.view, selection))
-            assertEquals(DirectorMode.WAITING_FOCUS, playback.state.mode)
-            assertEquals("06:00", opening.screen.clock)
-            assertTrue(opening.nudged)
-            assertTrue(playback.view.items(chat).isEmpty())
-            assertTrue(selection.badges.threads.isEmpty())
-            assertNull(start.advance(selection, 0L).banner)
-            val notice = opening.rows.single().newest
-            assertEquals("Image", notice.preview)
-            assertEquals(NoticeTarget.Open(chat), notice.context)
-            val target = assertNotNull(opening.tap(notice.seq).routeAndFocus)
+        val program = NoticeProgram(ops, follow = true)
+        program.session().use { time ->
+            val owner = time.director
+            val notices = SessionNotices(owner, program.title, time.clock, time.scope)
+            time.advance(program.title.manifest.pacing.bubbleGapMs)
+            val arrival = assertNotNull(notices.state.value.opening)
+            assertFalse(arrival.nudged)
+            time.advanceUntilIdle()
+            val frame = notices.state.value
+            val before = owner.state.value
+            assertEquals(DirectorMode.WAITING_FOCUS, before.director.mode)
+            assertTrue(before.view.items(chat).isEmpty())
+            val target = openingTarget(frame)
             var taps = 0
-            playback.director.tapLock(target, {
+            notices.tap(frame.playback, target) {
                 assertEquals(chat, it)
                 taps++
-            }, { error("Unexpected dismissal") })
-            playback.advance()
+            }
+            time.advanceUntilIdle()
             assertEquals(1, taps)
-            assertEquals(chat, playback.state.focus)
-            assertEquals(1, playback.state.revealed)
-            assertEquals(
-                "Jo: Hi there",
-                playback
-                    .select()
-                    .notices
-                    .single()
-                    .preview,
-            )
-            assertEquals(1, playback.select().badges.apps[app])
-            assertEquals(0, playback.select(mapOf(chat.id to 1L)).badges.apps[app])
+            val after = owner.state.value.director
+            assertEquals(chat, after.focus)
+            assertEquals(1, after.revealed)
+            val next = notices.state.value
+            val waiting = next.shade.single().single()
+            assertEquals("Jo: Hi there", waiting.preview)
+            assertEquals(1, next.center.badges.apps[app])
+            owner.intent(Intent.Read(chat.id, 1, frame.playback))
+            time.advanceUntilIdle()
+            val read = notices.state.value.center
+            assertEquals(0, read.badges.apps[app])
         }
+    }
+
+    private fun openingTarget(frame: NoticeFrame): NoticeTarget {
+        val opening = assertNotNull(frame.opening)
+        assertEquals("06:00", opening.screen.clock)
+        assertTrue(opening.nudged)
+        val badges = frame.center.badges
+        assertTrue(badges.threads.isEmpty())
+        assertNull(frame.center.banner)
+        val notice = opening.rows.single().newest
+        assertEquals("Image", notice.preview)
+        assertEquals(NoticeTarget.Open(chat), notice.context)
+        return assertNotNull(opening.tap(notice.seq).routeAndFocus)
     }
 
     @Test

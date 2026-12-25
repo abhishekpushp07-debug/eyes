@@ -1,24 +1,25 @@
 package studio.ui.phone
 
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import studio.ui.phone.notify.Arrival
 import studio.ui.phone.notify.BadgeCounts
 import studio.ui.phone.notify.BannerAction
-import studio.ui.phone.notify.BannerGesture
-import studio.ui.phone.notify.BannerHost
 import studio.ui.phone.notify.BannerWindow
 import studio.ui.phone.notify.NoticeSelection
 import studio.ui.phone.notify.NotificationCenter
-import studio.ui.phone.notify.PhoneColumn
 import studio.ui.phone.notify.route
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 // Numeric literals are scenario inputs and independently specified expected results.
 @Suppress("MagicNumber")
-class NotifyEdgeTest {
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
+internal class NotifyEdgeTest : BannerFixture() {
     private val first = Arrival(10L, "one", "A", "First")
     private val second = Arrival(11L, "two", "B", "Second")
     private val selection = NoticeSelection(listOf(first), BadgeCounts())
@@ -34,19 +35,24 @@ class NotifyEdgeTest {
     }
 
     @Test
-    fun tapOnExitingBannerWins() {
-        val leaving = BannerHost(first).present(null)
-        assertEquals(BannerAction.Open("one"), leaving.gesture(10L, BannerGesture.TAP))
-    }
+    fun tapOnExitingBannerWins() =
+        mounted { view ->
+            current.value = null
+            view.settleShell(3)
+            assertTrue(view.tapAction()())
+            assertEquals(listOf<BannerAction<String>>(BannerAction.Open("thread")), actions)
+        }
 
     @Test
-    fun resizingUsesNewColumnBounds() {
-        val narrow = PhoneColumn(0, 360, 28, 530)
-        val wide = narrow.copy(leftPx = 240)
-        assertTrue(narrow.contains(20, 32, 90))
-        assertFalse(wide.contains(20, 32, 90))
-        assertTrue(wide.contains(580, 32, 90))
-    }
+    fun resizingUsesNewColumnBounds() =
+        mounted { view ->
+            view.gesture(20f, 60f)
+            view.resizeShell(840, 640)
+            view.gesture(20f, 60f)
+            assertEquals(1, actions.size)
+            view.gesture(580f, 60f)
+            assertEquals(2, actions.size)
+        }
 
     @Test
     fun simultaneousArrivalsFollowSequenceDespiteInputOrder() {
