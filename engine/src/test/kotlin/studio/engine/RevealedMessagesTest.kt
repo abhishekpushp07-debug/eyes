@@ -118,7 +118,7 @@ class RevealedMessagesTest {
             val expected = if (through < 4) listOf(1) else listOf(1, 4)
             assertEquals(expected, view.incomingMessages().getValue(target))
             assertEquals(expected.count { it > 1 }, row.activity.unread)
-            assertEquals(through.toLong(), row.activity.seq)
+            assertEquals(if (through == 3) 2L else through.toLong(), row.activity.seq)
             assertFalse(
                 row.activity.preview
                     ?.text

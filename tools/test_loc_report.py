@@ -42,6 +42,30 @@ class LocReportTest(unittest.TestCase):
             (root / path).write_text("public fun Page.ref(row: Int) = row\npublic fun Page.ref(line: Long) = line")
             self.assertEqual([[path, "ref"]], inventory(root, [path], set())["unused_public_candidates"])
 
+    def test_functional_interface_is_named_even_when_another_module_declares_an_interface(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            port = "lib/src/main/kotlin/Port.kt"
+            client = "app/src/main/kotlin/Client.kt"
+            files = {port: "public fun interface Port { fun read(): Int }",
+                     client: "internal interface Other {}"}
+            for name, code in files.items():
+                (root / name).parent.mkdir(parents=True)
+                (root / name).write_text(code)
+            self.assertEqual([[port, "Port"]], inventory(root, files, set())["unused_public_candidates"])
+            (root / client).write_text("internal val client = Port { 42 }")
+            self.assertEqual([], inventory(root, files, set())["unused_public_candidates"])
+
+    def test_abstract_types_and_operator_members_keep_their_declared_names(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = "lib/src/main/kotlin/Group.kt"
+            (root / path).parent.mkdir(parents=True)
+            (root / path).write_text("public abstract class Group<T> { "
+                                     "public abstract operator fun get(key: Int): T }")
+            self.assertEqual([[path, "Group"], [path, "get"]],
+                             inventory(root, [path], set())["unused_public_candidates"])
+
     def test_benchmark_and_flavor_callers_do_not_disappear(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

@@ -40,6 +40,29 @@ internal class CastTest {
     }
 
     @Test
+    fun onlyGroupEventsPermitInformalNamesAndMaskedPrefixes() {
+        val jo = Contact(ContactId("host"), "Jo Hall", aliases = listOf("~Host"))
+        val phone = Contact(ContactId("number"), "+1 ••• 004", kind = ContactKind.UNKNOWN_NUMBER)
+        val cast = Cast(listOf(player, guest, jo, phone))
+        assertEquals(player, cast.groupContact(" You "))
+        assertEquals(player, cast.groupContact("you"))
+        assertEquals(guest, cast.groupContact(" G "))
+        assertEquals(jo, cast.groupContact("Jo"))
+        assertEquals(jo, cast.groupContact("host"))
+        assertEquals(jo, cast.groupContact("+91 ••••• ••001 ~Host"))
+        assertEquals(jo, cast.groupContact("+1 *** 004 Jo Hall"))
+        assertEquals(phone, cast.groupContact(phone.name))
+        assertNull(cast.groupContact("+1 123 004 Jo Hall"))
+        assertNull(cast.groupContact("Missing"))
+        assertNull(cast.resolve("Jo"))
+        assertNull(cast.resolve("you"))
+        val other = Contact(ContactId("second"), "Jo Reed")
+        val both = Cast(cast.contacts + other)
+        assertNull(both.groupContact("Jo"))
+        assertEquals(jo, both.groupContact("Jo Hall"))
+    }
+
+    @Test
     fun requiresExactlyOnePlayerAndNonemptyNames() {
         val other = Contact(ContactId("other"), "Other", kind = ContactKind.ME)
         assertError(ProblemCode.SEMANTIC_CAST_ME, player, other)

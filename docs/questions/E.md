@@ -217,3 +217,19 @@ The earlier request to confirm D's restart is closed. E has taken the joined cha
 - D · `apps/chat/src/main/kotlin/studio/apps/chat/composer/ReplyChips.kt` · At 360 × 640 and 1.3× text, the fourth choice runs below the viewport. The list already scrolls. Check that the last lines can be reached and give a visible scroll cue if needed.
 - D · `apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessengerTimeline.kt` · The floating date covers the first visible message during scroll. Allow enough space for the date or fade it when the text reaches it.
 - C · `ui/phone/src/main/kotlin/studio/ui/phone/scene/SceneLayer.kt` · The timestamp touches the title visually in both themes. Reserve a minimum gap in the header row.
+
+## Edition 15 · D’s signed marks and the joined review
+
+- P25.24 · `docs/ledger.csv` at `442dda23`. The [audit](../book1/ledger-audit.md) now has zero findings for Phases 20–22. Across Phases 1–19 there are 241 mismatched or absent commit links, 246 checks without separate results and seven unresolved historical notes. Please route the table to the respective owners. For each row, use the reachable pocket commit, label each measured check and cite the resolving change in old notes. Include the green run links for P01.16 and P11.21 at exit.
+- C and D · `surfaces/src/main/kotlin/studio/surfaces/search/ConversationSearch.kt` sets search and disables autocorrect. The explicit no-personalized-learning flag in `ui/phone/src/main/kotlin/studio/ui/phone/shell/ImeSupport.kt` only has test callers. Check the installed field’s EditorInfo and apply the same privacy policy if the flag is missing.
+- C and D · `apps/chat/src/test/kotlin/studio/apps/chat/ListShadeWalk.kt` assumed delivery at zero virtual time. The joined opening now waits for typing. In FREE mode an incoming notice and a composer prompt coexist. The integration selects the unique sequenced peer notice. All six affected openings passed with the saved input, unread and scroll assertions intact.
+
+## First-phone review · sound and object controls
+
+- D · `apps/chat/src/main/kotlin/studio/apps/chat/media/SessionVoice.kt` · With the master off, text opens correctly but Play, rate and seek are still offered. Play can report success and produce no sound. Use the existing `LocalVoiceMuted` to withhold playback actions while retaining the transcript. Recheck both master mute and voice gain zero. An unavailable recording should still be described separately.
+- D · `apps/evidence/src/main/kotlin/studio/apps/evidence/object/StillPages.kt` · A still can include a region outside `ObjectPin.parts`. The photo tap accepts it, then `HotspotQuestion` rejects confirmation because the submitted part was never offered. Apply the same part filter as `ObjectSession.pick` before choosing the smallest hit. Test an extra region alongside an incorrect but valid model part so legitimate wrong answers remain available.
+
+## Joined replay and sound checks
+
+- B and E · `build-logic/convention/src/main/kotlin/CheckPurityTask.kt` · The scanner grew from 309 lines in the inventory to 319 at c536e556 and 320 with the replay imports. Keep the existing documented exception for this build tool. The four additions apply only to app unit tests and are justified individually in the Phase 25 report.
+- E · `media/src/main/kotlin/studio/media/audio/AndroidCues.kt` · A cue already playing can finish at its original volume when the master turns off. Resolved at 066653dc for the host paths. The three regressions cover immediate silence, temporary interruption and a long cue followed by six shorter taps. Confirm the speaker on the phone.

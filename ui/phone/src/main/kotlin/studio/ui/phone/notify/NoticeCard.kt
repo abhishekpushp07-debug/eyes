@@ -45,13 +45,27 @@ private const val FILL = 1f
 private const val SINGLE = 1
 private const val PREVIEW_LINES = 2
 
+internal enum class NoticeLayout { PREVIEW, ENDING, ENDING_WITH_AVATAR }
+
 @Immutable
 internal data class NoticePalette(
     val surface: Color,
     val title: TextStyle,
     val detail: TextStyle,
     val count: TextStyle,
-)
+    val layout: NoticeLayout = NoticeLayout.PREVIEW,
+) {
+    @Composable
+    fun message(row: Arrival<*>) {
+        if (layout != NoticeLayout.PREVIEW) {
+            BasicText(row.sender, style = title)
+            BasicText(row.preview, style = detail)
+        } else {
+            BasicText(row.sender, style = title, maxLines = SINGLE, overflow = TextOverflow.Ellipsis)
+            BasicText(row.preview, style = detail, maxLines = PREVIEW_LINES, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
 
 @Stable
 internal class NoticeStyle<C : Any>(
@@ -60,7 +74,7 @@ internal class NoticeStyle<C : Any>(
     val description: (Arrival<C>) -> String,
 )
 
-/** All surfaces share the same measured two-line card. The host resolves icons and localized actions. */
+/** Other surfaces preview a message. The final lock is the only place to read its entire text. */
 @Composable
 internal fun <C : Any> noticeCard(
     group: NoticeGroup<C>,
@@ -124,12 +138,10 @@ private fun <C : Any> noticeContent(
                 }
             }.then(action)
             .padding(horizontal = CARD_INSET.dp, vertical = verticalInset(floating))
-    Row(card, Arrangement.spacedBy(GAP.dp), Alignment.CenterVertically) {
+    val alignment = if (palette.layout == NoticeLayout.ENDING_WITH_AVATAR) Alignment.Top else Alignment.CenterVertically
+    Row(card, Arrangement.spacedBy(GAP.dp), alignment) {
         Box { style.icon(row) }
-        Column(Modifier.weight(FILL)) {
-            BasicText(row.sender, style = palette.title, maxLines = SINGLE, overflow = TextOverflow.Ellipsis)
-            BasicText(row.preview, style = palette.detail, maxLines = PREVIEW_LINES, overflow = TextOverflow.Ellipsis)
-        }
+        Column(Modifier.weight(FILL)) { palette.message(row) }
         if (group.count > SINGLE) BasicText(group.count.toString(), style = palette.count)
     }
 }

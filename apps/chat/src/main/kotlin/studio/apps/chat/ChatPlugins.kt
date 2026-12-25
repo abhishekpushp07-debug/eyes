@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import studio.apps.chat.composer.LocalInventory
 import studio.apps.chat.proof.LocalSubmittedProofs
-import studio.engine.query.incomingMessages
+import studio.engine.query.unreadCount
 import studio.engine.session.SessionState
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
@@ -18,7 +18,7 @@ import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
 
-private const val NONE = 0
+internal const val RECORDER_KIND = "recorder"
 
 /** The registry is keyed by kind. Ownership and badge membership come from the loaded title. */
 public object ChatPlugins {
@@ -26,15 +26,29 @@ public object ChatPlugins {
     public val messages: AppPlugin = Messenger(ChatKind.MESSAGES, null)
 
     public fun forTitle(title: TitlePack): List<AppPlugin> = ChatKind.entries.map { Messenger(it, title) }
+
+    /** The recorder has its own app and navigation stack but uses the installed conversation controls. */
+    public fun recorder(title: TitlePack?): AppPlugin = Messenger(ChatKind.CHAT, title, RECORDER_KIND)
 }
 
 private class Messenger(
     private val skin: ChatKind,
     title: TitlePack?,
+    override val kind: String = skin.name.lowercase(),
 ) : AppPlugin {
-    override val kind: String = skin.name.lowercase()
-    override val defaultIcon: ImageVector get() = if (skin == ChatKind.CHAT) Icons.Phone else Icons.Send
-    override val labelKey: String = if (skin == ChatKind.CHAT) LexKeys.CHAT_TITLE else LexKeys.CHAT_MESSAGES
+    override val defaultIcon: ImageVector
+        get() =
+            when {
+                kind == RECORDER_KIND -> Icons.Mic
+                skin == ChatKind.CHAT -> Icons.ChatBubble
+                else -> Icons.Send
+            }
+    override val labelKey: String =
+        when {
+            kind == RECORDER_KIND -> "app.$kind"
+            skin == ChatKind.CHAT -> LexKeys.CHAT_TITLE
+            else -> LexKeys.CHAT_MESSAGES
+        }
     private val owners =
         title
             ?.manifest
@@ -50,16 +64,7 @@ private class Messenger(
             .filter { it.host in owners }
             .mapTo(hashSetOf()) { it.id }
 
-    override fun badge(state: SessionState): Int {
-        if (threads.isEmpty()) return NONE
-        val messages = state.view.incomingMessages()
-        return threads.sumOf { id ->
-            val rows = messages[id].orEmpty()
-            val seen = state.readThrough[id] ?: return@sumOf rows.size
-            val index = rows.binarySearch(seen)
-            rows.size - if (index < NONE) index.inv() else index.inc()
-        }
-    }
+    override fun badge(state: SessionState): Int = threads.sumOf { state.unreadCount(it) }
 
     @Composable
     override fun Screen(

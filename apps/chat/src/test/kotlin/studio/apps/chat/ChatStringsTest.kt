@@ -1,11 +1,14 @@
 package studio.apps.chat
 
 import studio.apps.chat.list.RowOption
-import studio.apps.chat.thread.MembershipKind
-import studio.apps.chat.thread.MembershipLine
+import studio.kernel.ContactId
 import studio.kernel.StoryDate
+import studio.script.model.Cast
+import studio.script.model.Contact
 import studio.script.model.LexKeys
 import studio.script.model.Lexicons
+import studio.script.model.ir.SysEvent
+import studio.script.model.membershipText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -50,7 +53,9 @@ class ChatStringsTest {
         val layered = Lexicons.layered(overrides)
         assertTrue(layered.warnings.isEmpty())
         val words = ChatStrings(layered.value)
-        assertEquals("B ← A", words.membership.text(MembershipLine(MembershipKind.REMOVED, "A", "B")))
+        val cast = Cast(listOf(Contact(ContactId("a"), "A"), Contact(ContactId("b"), "B")))
+        val event = SysEvent("group.removed", mapOf("actor" to "A", "target" to "B"))
+        assertEquals("B ← A", cast.membershipText(event, layered.value))
         assertEquals("typing…", words.typing)
         val row = sampleRow(1).copy(unread = 2)
         assertEquals("Contact 1, body, 2 unread", words.row(row, "body"))

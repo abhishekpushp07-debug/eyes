@@ -5,10 +5,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import studio.apps.chat.thread.MembershipKind
-import studio.apps.chat.thread.MembershipLine
-import studio.apps.chat.thread.MembershipWords
-import studio.apps.chat.thread.membership
 import studio.apps.chat.timeline.PillContent
 import studio.apps.chat.timeline.systemPill
 import studio.engine.director.Pace
@@ -20,6 +16,8 @@ import studio.kernel.Lexicon
 import studio.script.model.Cast
 import studio.script.model.Contact
 import studio.script.model.ContactKind
+import studio.script.model.LexKeys
+import studio.script.model.Lexicons
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.ir.Body
@@ -27,6 +25,7 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
+import studio.script.model.membershipText
 import studio.testkit.VirtualDirector
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
@@ -44,16 +43,24 @@ import kotlin.test.assertTrue
 internal class MembershipPillsShotsTest {
     @Test
     fun allSixPillsUseStructuredNamesAndTitleLanguage() {
-        val entries = MembershipKind.entries.associate { it.name to "{actor} ${it.name} {target}" }
-        val words = MembershipWords(Lexicon(entries)) { it.name }
-        val events = MembershipKind.entries.map { MembershipLine(it, "Sender", "Member") }
+        val keys =
+            listOf(
+                LexKeys.CHAT_MEMBER_CREATED,
+                LexKeys.CHAT_MEMBER_ADDED,
+                LexKeys.CHAT_MEMBER_ADDED_YOU,
+                LexKeys.CHAT_MEMBER_REMOVED,
+                LexKeys.CHAT_MEMBER_LEFT,
+                LexKeys.CHAT_MEMBER_JOINED,
+            )
+        val words = Lexicon(keys.associateWith { "{actor} $it" })
+        val lines = pack.ops.filterIsInstance<Op.Sys>().map { checkNotNull(title.cast.membershipText(it.event, words)) }
         withConversation(content = {
             StudioTheme(dark = false, reduceMotion = true) {
-                Column { events.forEach { systemPill(PillContent(words.text(it))) } }
+                Column { lines.forEach { systemPill(PillContent(it)) } }
             }
         }) { view ->
             assertEquals(6, view.chatTexts().size)
-            assertEquals(events.map { "Sender ${it.kind.name} Member" }, view.chatTexts())
+            assertEquals(keys.map { "Rae $it" }, view.chatTexts())
         }
     }
 
@@ -72,10 +79,10 @@ internal class MembershipPillsShotsTest {
     fun missingAndAnonymousContactsNeverRevealNumbersOrTheRawLine() {
         val fields = mapOf("actor" to phone.id.value, "target" to "missing", "label" to "Secret")
         val event = SysEvent("group.added", fields)
-        val hidden = MembershipLine(MembershipKind.ADDED, "••••", "••••")
-        assertEquals(hidden, title.cast.membership(event))
-        assertEquals(hidden, title.cast.membership(SysEvent("group.added", emptyMap())))
-        assertNull(title.cast.membership(SysEvent("other", fields)))
+        val hidden = "•••• added ••••"
+        assertEquals(hidden, title.cast.membershipText(event, Lexicons.defaults))
+        assertEquals(hidden, title.cast.membershipText(SysEvent("group.added", emptyMap()), Lexicons.defaults))
+        assertNull(title.cast.membershipText(SysEvent("other", fields), Lexicons.defaults))
     }
 
     private fun groupEvent(
@@ -91,7 +98,7 @@ internal class MembershipPillsShotsTest {
                 Op.Say(creator.id, Body.Text("Welcome to the studio.")),
                 groupEvent("created", "who" to "R.", "members" to "Rae"),
                 groupEvent("added", "actor" to "Rae", "target" to "guest"),
-                groupEvent("added", "actor" to "creator", "target" to "Alex"),
+                groupEvent("added", "actor" to "+91 ••••• ••001 R.", "target" to "you"),
                 groupEvent("removed", "actor" to "R.", "target" to "Jo"),
                 groupEvent("left", "who" to "Rae"),
                 groupEvent("joined", "who" to "R."),

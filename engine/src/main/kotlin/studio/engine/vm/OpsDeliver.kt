@@ -8,6 +8,7 @@ import studio.kernel.CardId
 import studio.kernel.ContactId
 import studio.kernel.StoryClock
 import studio.kernel.StoryInstant
+import studio.script.model.groupContact
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
@@ -49,10 +50,14 @@ private fun Execution.earn(event: SysEvent) {
     item(Item.CardEarned(world.nextSeq, world.clock, key.series, key.n, text))
 }
 
-private fun Execution.contact(label: String): ContactId? =
-    world.cast.resolve(label)?.id ?: world.cast.contacts
-        .find { it.id.value == label }
-        ?.id
+private fun Execution.contact(event: SysEvent): ContactId? {
+    val fields = event.fields
+    val label = fields["target"] ?: fields["who"] ?: fields["member"] ?: fields["contact"] ?: return null
+    val cast = world.cast
+    if (event.kind.startsWith("group.")) return cast.groupContact(label)?.id
+    val name = label.trim()
+    return cast.resolve(name)?.id ?: cast.contacts.find { it.id.value == name }?.id
+}
 
 private fun Execution.update(
     current: ThreadState,
@@ -61,11 +66,10 @@ private fun Execution.update(
     val fields = event.fields
     if (event.kind == "group.created") {
         val people = fields["members"].orEmpty().split(',') + fields["who"].orEmpty()
-        val members = people.mapNotNull { contact(it.trim()) }.toPersistentSet()
+        val members = people.mapNotNull { world.cast.groupContact(it)?.id }.toPersistentSet()
         return if (members.isEmpty()) current else current.copy(members = members)
     }
-    val label = fields["target"] ?: fields["who"] ?: fields["member"] ?: fields["contact"] ?: return current
-    val id = contact(label.trim()) ?: return current
+    val id = contact(event) ?: return current
     return current.update(event, id, world.clock)
 }
 

@@ -2,7 +2,8 @@ package studio.ui.phone.lock
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -23,11 +25,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.CollectionInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collectionInfo
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
@@ -36,11 +41,12 @@ import studio.ui.phone.notify.NoticeGroup
 import studio.ui.phone.notify.NoticeStyle
 import studio.ui.phone.notify.lockCard
 import studio.ui.phone.shell.LocalShadePull
+import kotlin.math.abs
 
 private const val NO_INSERTION = 0
 internal const val LOCK_DIM = 0.55f
 private const val SIDE = 18
-private const val TOP = 64
+internal const val LOCK_TOP = 64
 private const val FOOT = 28
 private const val SPACE = 8
 private const val SWIPE_DP = 48
@@ -73,26 +79,21 @@ internal fun <C : Any> lockSurface(
 ) {
     val shade = LocalShadePull.current
     val home: () -> Unit = { if (shade?.shown != true) onUnlock(Unlock.Home) }
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    var travel by remember { mutableFloatStateOf(NO_TRAVEL) }
+    val latest by rememberUpdatedState(home)
+    val page = Modifier.fillMaxSize().background(Color.Black).unlockSwipe({ travel = it }) { latest() }
+    Box(page) {
         style.wallpaper()
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = LOCK_DIM)))
         val content =
             Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = LOCK_DIM))
-                .padding(start = SIDE.dp, end = SIDE.dp, top = TOP.dp, bottom = FOOT.dp)
+                .graphicsLayer { translationY = travel }
+                .padding(start = SIDE.dp, end = SIDE.dp, top = LOCK_TOP.dp, bottom = FOOT.dp)
         Column(content, horizontalAlignment = Alignment.CenterHorizontally) {
-            if (screen.minute == null) {
-                BasicText(
-                    style.heading.unlockLabel,
-                    Modifier.clickable(role = Role.Button, onClick = home).padding(Studio.dimens.space16),
-                    style = style.heading.date,
-                )
-            }
-            screen.clock?.let { BasicText(it, style = style.heading.clock) }
-            screen.date?.let { BasicText(it, style = style.heading.date) }
+            style.heading.show(screen, home)
             screen.lockText?.let { BasicText(it, style = style.heading.date) }
             Box(Modifier.weight(EMPTY_WEIGHT).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
-                unlockArea(Modifier.matchParentSize(), home)
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     widgets()
                     lockRows(screen, style, decorate) { onUnlock(Unlock.Open(it)) }
@@ -103,22 +104,58 @@ internal fun <C : Any> lockSurface(
 }
 
 @Composable
-private fun unlockArea(
-    modifier: Modifier,
-    unlock: () -> Unit,
+private fun LockHeading.show(
+    screen: LockScreen<*>,
+    home: () -> Unit,
 ) {
-    val latest by rememberUpdatedState(unlock)
-    Box(
-        modifier.fillMaxWidth().pointerInput(Unit) {
-            var travel = NO_TRAVEL
-            val threshold = SWIPE_DP.dp.toPx()
-            detectVerticalDragGestures(
-                onDragStart = { travel = NO_TRAVEL },
-                onDragEnd = { if (travel <= -threshold) latest() },
-                onVerticalDrag = { _, delta -> travel += delta },
-            )
-        },
-    )
+    val clockText = screen.clock
+    if (clockText == null) {
+        BasicText(
+            unlockLabel,
+            Modifier.clickable(role = Role.Button, onClick = home).padding(Studio.dimens.space16),
+            style = date,
+        )
+    } else {
+        val action =
+            Modifier.semantics {
+                onClick(unlockLabel) {
+                    home()
+                    true
+                }
+            }
+        BasicText(clockText, action, style = clock)
+        screen.date?.let { BasicText(it, style = date) }
+    }
+}
+
+/** Claim upward pulls before the notice list scrolls, leaving the original tap target intact until slop. */
+private fun Modifier.unlockSwipe(
+    move: (Float) -> Unit,
+    unlock: () -> Unit,
+): Modifier =
+    pointerInput(Unit) {
+        val threshold = SWIPE_DP.dp.toPx()
+        awaitEachGesture {
+            val distance = trackPull(move)
+            move(NO_TRAVEL)
+            if (distance >= threshold) unlock()
+        }
+    }
+
+private suspend fun AwaitPointerEventScope.trackPull(move: (Float) -> Unit): Float {
+    val down = awaitFirstDown(pass = PointerEventPass.Initial)
+    var dragging = false
+    while (true) {
+        val change = awaitPointerEvent(PointerEventPass.Initial).changes.singleOrNull() ?: return NO_TRAVEL
+        if (change.id != down.id || change.isConsumed) return NO_TRAVEL
+        val delta = change.position - down.position
+        if (-delta.y > maxOf(viewConfiguration.touchSlop, abs(delta.x))) dragging = true
+        if (dragging) {
+            change.consume()
+            move(delta.y.coerceAtMost(NO_TRAVEL))
+        }
+        if (!change.pressed) return if (dragging) -delta.y else NO_TRAVEL
+    }
 }
 
 @Composable

@@ -30,6 +30,13 @@ jobs:
         run: |
           sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK location is missing}}"
           "$sdk/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0" "build-tools;37.0.0"
+      - name: Provide the audio decoder used by the cue tests
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version >/dev/null
       - name: Verify the project and release libraries
         run: |
           # Failed comparisons may contain private story lines. Print only task and test identifiers.

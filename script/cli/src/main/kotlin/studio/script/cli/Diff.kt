@@ -23,6 +23,7 @@ internal enum class DiffKind(
 }
 
 internal object Diff {
+    private const val FIRST_OPTION = 0
     private const val EPISODE_DIGITS = 2
 
     fun write(
@@ -164,7 +165,7 @@ internal object Diff {
         old: List<OptionDef>,
         new: List<OptionDef>,
     ): List<Int>? {
-        var next = 0
+        var next = FIRST_OPTION
         return old.map { answer ->
             val found =
                 (next until new.size).firstOrNull {

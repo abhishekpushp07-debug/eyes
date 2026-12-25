@@ -79,8 +79,10 @@ internal class LiveSessionThreadListTest {
             listOf(
                 Op.Enter(OpContext.InThread(first.id)),
                 Op.Say(peer.id, Body.Text("Earlier"), StoryInstant(60L)),
+                Op.Hold(1),
                 Op.Enter(OpContext.InThread(next)),
                 Op.Say(peer.id, Body.Text("Arrival"), StoryInstant(61L)),
+                Op.Hold(1),
                 Op.Say(player.id, Body.Text("Continue")),
                 Op.Lock("Finished", true),
             )
@@ -134,7 +136,8 @@ internal class LiveSessionThreadListTest {
         time: MediaSession,
     ) {
         val deadline = time.nowMs + 20_000L
-        while (time.director.state.value.view.revealed < 1 && time.nowMs < deadline) time.advance(10L)
+        val state = time.director.state
+        while (state.value.view.revealed < 1 && time.nowMs < deadline) time.advance(10L)
         view.layoutChat()
         assertTrue(
             view
@@ -143,7 +146,17 @@ internal class LiveSessionThreadListTest {
                 .single()
                 .contains("Earlier"),
         )
-        time.advanceUntilIdle()
+        while (state.value.director.notices
+                .none { it.seq == 2 } && time.nowMs < deadline
+        ) {
+            time.advance(10L)
+        }
+        assertEquals(1, state.value.view.revealed)
+        assertTrue(
+            state.value.view
+                .items(OpContext.InThread(next))
+                .isEmpty(),
+        )
         view.layoutChat()
         val arriving = view.captureChat()
         view.settleChat(18)
@@ -151,6 +164,11 @@ internal class LiveSessionThreadListTest {
         assertFalse(arriving.sameAs(settled), "The new row should fade in even with reduced motion")
         arriving.recycle()
         settled.recycle()
+        val pending = view.chatNodes().firstNotNullOf { it.chatLabel() }
+        assertTrue("Arrival" in pending && "1 unread" in pending)
+        while (state.value.view.revealed < 2 && time.nowMs < deadline) time.advance(10L)
+        assertEquals(2, state.value.view.revealed)
+        view.layoutChat()
     }
 
     private fun enter(

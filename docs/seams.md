@@ -47,3 +47,5 @@ and append one line with the reason below. The check never rewrites the baseline
 - P25.20 adds one removable hurry listener to the debug reader so the owner can measure repeated attempts without changing playback or writing dialogue.
 - D 20c3c2f6 adds choice glyphs, forwarded counts and ten labels. The phone reads the header with its timeline and only visible typing. Sequence and comparison targets keep the same meaning.
 - B 9eed5b8d adds the source context of a pin offer and keeps the earlier constructors. Shared phone palette defaults and colour parsing now serve both validation and rendering.
+- C 30fb431c keeps saved alerts silent through the restored sequence. Dismissal records the playback and sequence, and a new episode resets that boundary. See `NoticeRestoreTest`.
+- R121 and R125. CHAT_LATEST gives the chat jump action a default label for older titles. The delayed-message default still shows typed and sent times, without the duplicate count.

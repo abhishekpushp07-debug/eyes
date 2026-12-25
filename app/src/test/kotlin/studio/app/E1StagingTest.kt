@@ -1,25 +1,31 @@
 package studio.app
 
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Test
 import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
 import studio.engine.session.Intent
+import studio.engine.session.Loader
+import studio.engine.session.PackSource
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
-import studio.engine.vm.Block
 import studio.engine.vm.Input
-import studio.engine.vm.Step
-import studio.engine.vm.Vm
-import studio.engine.vm.WorldHash
+import studio.engine.world.EpisodeKey
+import studio.engine.world.Item
 import studio.engine.world.World
-import studio.script.model.ir.ChoiceResult
+import studio.kernel.AppDispatchers
+import studio.kernel.AssetId
+import studio.kernel.Fold
+import studio.kernel.Outcome
+import studio.kernel.TitleId
+import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
-import studio.script.model.ir.PagePart
-import studio.script.model.pack.PackCodec
+import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import studio.testkit.Fixtures
 import studio.testkit.VirtualDirector
@@ -29,9 +35,11 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 private const val FIRST = 0
-private const val SECOND = 1
-private const val COMPARE = 12
-private const val REASON = 13
+private const val FIRST_TICK = 0L
+private const val SENDS = 17
+private const val CHOICES = 11
+private const val PROOFS = 3
+private const val ONCE = 1
 private const val INPUT_LIMIT = 100
 private const val MAX_STAGES = 8
 private const val HOLDS = 3
@@ -41,10 +49,10 @@ private const val FOLLOW_MS = 1_000L
 private const val PICK_MS = 2_000L
 
 internal class E1StagingTest {
-    private val id = Fixtures.read("script/model/src/test/fixtures/catalog-ids.txt").lineSequence().first()
-    private val folder = "build/titles/$id"
-    private val title = assertNotNull(TitlePack.decode(Fixtures.bytes("$folder/title.pack")).getOrNull())
-    private val scored = assertNotNull(PackCodec.V1.decode(Fixtures.bytes("$folder/s1/e01.pack")).getOrNull())
+    private val episode = EpisodeOne()
+    private val title = episode.title
+    private val id = title.manifest.id.value
+    private val scored = episode.pack
     private val stages = scored.direction.filterKeys { it.startsWith("stage.") }
 
     @Test
@@ -68,22 +76,29 @@ internal class E1StagingTest {
         assertEquals("none", cut["ambient"]?.jsonPrimitive?.content)
         val beds = stages.values.mapNotNull { it["ambient"]?.jsonPrimitive?.content }.toSet()
         assertEquals(setOf("room-tone", "crowd", "none"), beds)
-        for (route in Route.entries) verify(route, curve.last())
+        val routes = listOf(SliceRoute.BEST, SliceRoute.OTHER, SliceRoute.SECOND_CHANCE)
+        for (route in routes) verify(route, curve.last())
     }
 
     private fun verify(
-        route: Route,
+        route: SliceRoute,
         ending: Double,
     ) {
         val plain = unstaged()
-        val script = route.script(title, scored)
-        assertEquals(script, route.script(title, plain))
+        val twin = episode.simulate(route)
+        val script = twin.script(title, scored)
+        assertEquals(script, twin.script(title, plain))
+        val counts = script.inputs.groupingBy { it.javaClass.simpleName }.eachCount()
+        assertEquals(route.expectedInputs(), counts)
         val baseline = SessionReplay(title, plain, script).run()
         val staged = SessionReplay(title, scored, script).run()
+        assertEquals(ending, staged.beforeLock)
+        assertEquals(ending, staged.atLock)
         assertEquals(ending, staged.tension)
         assertTrue(staged.duration > baseline.duration)
         assertTrue(staged.duration <= baseline.duration * CAP)
-        System.out.appendLine("$route ${baseline.duration} -> ${staged.duration} ms, ${script.inputs.size} inputs")
+        val timing = "${baseline.duration} -> ${staged.duration} ms"
+        System.out.appendLine("$route $timing worldHash=${script.hash} inputs=$counts")
     }
 
     private fun unstaged(): EpisodePack =
@@ -108,64 +123,95 @@ private data class Script(
     val sequence: List<Int>,
 )
 
-private enum class Route {
-    BEST,
-    CONSOLE_MISSED,
-    SECOND_CHANCE,
-    ;
-
-    fun script(
-        title: TitlePack,
-        pack: EpisodePack,
-    ): Script {
-        val inputs = mutableListOf<Input>()
-        val sequence = mutableListOf<Int>()
-        var step = Vm.run(pack, World.start(title, pack))
-        repeat(INPUT_LIMIT) {
-            sequence.add(step.world.seq)
-            if (step.block == Block.Ended) return Script(inputs, WorldHash.of(step.world), sequence)
-            val input = next(pack, step)
-            inputs.add(input)
-            step = assertNotNull(Vm.apply(pack, step.world, input).getOrNull())
-        }
-        error("Input ceiling reached")
+/** Keep the three P22.21 routes tied to the same episode oracle used by the joined app. */
+private fun SliceTwin.script(
+    title: TitlePack,
+    pack: EpisodePack,
+): Script {
+    assertTrue(inputs.size < INPUT_LIMIT)
+    val replay = SliceTwin(title, pack)
+    val sequence = mutableListOf(replay.step.world.seq)
+    for (input in inputs) {
+        replay.apply(replay.step.world.submission(pack, input))
+        sequence.add(replay.step.world.seq)
     }
+    assertTrue(replay.done)
+    assertEquals(hash, replay.hash)
+    return Script(replay.inputs, replay.hash, sequence)
+}
 
-    private fun next(
-        pack: EpisodePack,
-        step: Step,
-    ): Input {
-        val pending = step.world.pending
-        pending.offers.keys
-            .firstOrNull()
-            ?.let { return Input.PinIt(it) }
-        val question = pending.optional.firstOrNull() ?: (step.block as? Block.NeedsChoice)?.interaction
-        if (question != null) {
-            val options = pack.interactions[question].options
-            val option =
-                when {
-                    this == CONSOLE_MISSED && question == COMPARE -> SECOND
-                    this == SECOND_CHANCE && question == REASON -> SECOND
-                    else -> options.indexOfFirst { it.result == ChoiceResult.RIGHT }
+/** Comparison and search submit a region or a delivered message. The clock uses its option row. */
+private fun World.submission(
+    pack: EpisodePack,
+    input: Input,
+): Input {
+    if (input !is Input.Choose) return input
+    val choice = pack.interactions[input.interaction]
+    val targets = choice.options[input.option].targets
+    return when (choice.tool) {
+        "compare" -> {
+            Input.Submit(input.interaction, targets.single() as Target.Hotspot)
+        }
+
+        "search" -> {
+            val target = targets.single() as Target.Message
+            val rows = threads.getValue(target.thread).items.filterIsInstance<Item.Bubble>()
+            val match =
+                if (input.option == FIRST) {
+                    val phrase = Fold.normalize(target.fragment)
+                    require(phrase.isNotEmpty())
+                    rows.single { phrase in Fold.normalize((it.body as? Body.Text)?.text.orEmpty()) }
+                } else {
+                    rows.single { (it.body as? Body.Media)?.kind == "voice" }
                 }
-            assertTrue(option >= FIRST)
-            return Input.Choose(question, option)
+            Input.Submit(input.interaction, target.thread, match.seq)
         }
-        if (step.block == Block.NeedsSend) return Input.Send
-        val page = (step.block as Block.NeedsPage).page
-        val definition = pack.pages[page]
-        val blanks = definition.lines.flatten().filterIsInstance<PagePart.Blank>()
-        return Input.Fill(page, blanks.map { definition.bank.indexOf(it.answer) })
+
+        else -> {
+            input
+        }
     }
+}
+
+private fun SliceRoute.expectedInputs(): Map<String, Int> =
+    mapOf(
+        "Send" to if (this == SliceRoute.OTHER) SENDS.dec() else SENDS,
+        "Choose" to if (this == SliceRoute.SECOND_CHANCE) CHOICES.inc() else CHOICES,
+        "Present" to if (this == SliceRoute.OTHER) PROOFS.dec() else PROOFS,
+        "Act" to ONCE,
+        "PinIt" to ONCE,
+        "Fill" to ONCE,
+        "Submit" to if (this == SliceRoute.OTHER) ONCE else ONCE.inc(),
+    )
+
+private class ReplayPacks(
+    private val title: TitlePack,
+    private val pack: EpisodePack,
+) : PackSource {
+    override suspend fun titles() = listOf(title.manifest.id)
+
+    override suspend fun title(id: TitleId) = Outcome.Ok(title.also { check(id == it.manifest.id) })
+
+    override suspend fun episode(key: EpisodeKey): Outcome<EpisodePack> {
+        check(key == EpisodeKey(pack.header.title, pack.header.season, pack.header.episode))
+        return Outcome.Ok(pack)
+    }
+
+    override fun openAsset(
+        title: TitleId,
+        asset: AssetId,
+    ): Nothing = error("Staging does not read raw assets")
 }
 
 private data class Playback(
     val duration: Long,
+    val beforeLock: Double?,
+    val atLock: Double?,
     val tension: Double?,
 )
 
 private class SessionReplay(
-    title: TitlePack,
+    private val title: TitlePack,
     pack: EpisodePack,
     private val script: Script,
 ) {
@@ -173,17 +219,32 @@ private class SessionReplay(
         VirtualDirector(
             { scope, clock ->
                 val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                TitleSession(scope, title, pack, clock, dispatcher = dispatcher)
+                val source = ReplayPacks(title, pack)
+                val graph = TestGraph(AppDispatchers(dispatcher, dispatcher, dispatcher), source, clock).graph
+                Loader(scope, source, graph::store, clock, dispatcher, dispatcher, debug = true)
             },
-            { it.state },
+            { MutableStateFlow(Unit) },
         )
-    private val session = virtual.director
+    private lateinit var session: TitleSession
     private var busy = false
     private var next = FIRST
 
     fun run(): Playback =
         virtual.use {
+            virtual.scope.launch { session = assertNotNull(virtual.director.open(title.manifest.id).getOrNull()) }
+            virtual.advance(FIRST_TICK)
+            var previous: Double? = null
+            var lock: Pair<Double?, Double?>? = null
+            var end: Playback? = null
             virtual.observe(session.state) { state ->
+                val level = state.director.tension?.level
+                // The ending is visible before its minimum display time elapses.
+                if (lock == null && state.director.ending != null) lock = previous to level
+                previous = level
+                if (state.status == SessionStatus.EPISODE_ENDED && end == null) {
+                    val (before, at) = assertNotNull(lock)
+                    end = Playback(virtual.nowMs, before, at, level)
+                }
                 check(state.lastRejection == null) { "Rejected input $next" }
                 if (state.status == SessionStatus.PLAYING && !busy) react(state)
             }
@@ -194,13 +255,12 @@ private class SessionReplay(
             assertTrue(final.view.ended)
             assertEquals(script.sequence.last(), final.view.revealed)
             assertEquals(script.inputs.size, next)
-            val end = virtual.timeline().first { event -> event.state.status == SessionStatus.EPISODE_ENDED }
+            assertEquals(script.inputs.size, final.committedInputs)
+            assertEquals(script.hash, session.debugHash())
             session.intent(Intent.Close)
-            Playback(
-                end.atMs,
-                end.state.director.tension
-                    ?.level,
-            )
+            virtual.advanceUntilIdle()
+            assertEquals(SessionStatus.CLOSED, session.state.value.status)
+            assertNotNull(end)
         }
 
     private fun react(state: SessionState) {

@@ -32,6 +32,9 @@ public object Lexicons {
                 "pass,passes",
             LexKeys.PACING_SILENCE to
                 "nothing for,nobody types for",
+            "chat.event.private" to "Private message",
+            "chat.event.recorder.on" to "Recording started",
+            "chat.event.recorder.off" to "Recording stopped",
             LexKeys.CHAT_TYPING to "typing…",
             LexKeys.CHAT_LAST_SEEN to "last seen {when}",
             LexKeys.CHAT_ONLINE to "online",
@@ -145,6 +148,7 @@ public object Lexicons {
             LexKeys.CHAT_YOU to "You",
             LexKeys.CHAT_PAST to "Past members",
             LexKeys.CHAT_ADDED_AT to "Added {when}",
+            LexKeys.CHAT_REMOVED to "Removed",
             LexKeys.CHAT_REMOVED_AT to "Removed {when}",
             LexKeys.CHAT_COMMON to "Groups in common",
             LexKeys.CHAT_UNKNOWN to "Not in your contacts",

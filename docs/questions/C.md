@@ -61,3 +61,7 @@ Parts 1 and 2 · Resolved by edition 15 at ae49bb36. E runs the joined gate.
 B69 · I would schedule the GroupFilter, SceneLayer, ThreadRow and phone motion changes separately from repairs 75–88. LogScreen and DocumentScreen belong to apps/files and need its owner.
 
 R123 · When a notice has no revealed unread row yet, please distinguish it from a list tap with a transient AppRoute.openedFromNotice flag. Please also let the departing chat flush its last measured anchor before Route or Focus changes, since Scroll correctly rejects a late write. D will consume both signals in apps/chat. Keep the flag out of saved routes.
+
+B89 for C · OpeningPlan now expects the two structured membership notices. SessionNoticesTest keeps the revealed center count separate and also checks that the list and launcher count a waiting chat. Keep these expectations when joining your phone tests.
+
+Edition 16 · Claude owns 98 for C112. No opening-time field has been published on B.

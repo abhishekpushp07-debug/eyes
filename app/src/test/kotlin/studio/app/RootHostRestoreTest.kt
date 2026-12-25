@@ -13,12 +13,15 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.engine.session.Intent
 import studio.engine.session.PackSource
 import studio.engine.session.SessionStatus
 import studio.engine.world.EpisodeKey
 import studio.kernel.Outcome
 import studio.kernel.TitleId
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
 import studio.testkit.TestDispatchers
 import kotlin.coroutines.CoroutineContext
 import kotlin.test.assertEquals
@@ -44,6 +47,41 @@ internal class RootHostRestoreTest {
             current.close()
             root.onTrim()
             assertEquals(listOf("first", "current"), calls)
+        }
+
+    @Test
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun continueClosesTheCompletedSessionAndOpensItsTitleDetails() =
+        runTest {
+            val packs = TestPacks()
+            val source =
+                object : PackSource by packs {
+                    override suspend fun episode(key: EpisodeKey): Outcome<EpisodePack> =
+                        packs.episode(key).map { base ->
+                            val ops = listOf(Op.Enter(OpContext.InScene), Op.Lock("Done", true))
+                            EpisodePack(base.header, ops).withHashes()
+                        }
+                }
+            val fixture = TestGraph(TestDispatchers(testScheduler), source)
+            val scope = CoroutineScope(coroutineContext + SupervisorJob(coroutineContext.job))
+            val root = RootHost(fixture.graph, scope, MINI_ID.value, solo = null)
+            try {
+                root.start(null)
+                root.onStart()
+                testScheduler.advanceUntilIdle()
+                val session = assertIs<RootState.InTitle>(root.state.value).session
+                session.intent(Intent.Unlock())
+                testScheduler.advanceUntilIdle()
+                assertEquals(SessionStatus.EPISODE_ENDED, session.state.value.status)
+                root.leaveTitle { error("The library must remain open") }
+                testScheduler.advanceUntilIdle()
+                assertEquals(SessionStatus.CLOSED, session.state.value.status)
+                assertIs<RootState.Hub>(root.state.value)
+                assertEquals(MINI_ID, root.detail.value)
+            } finally {
+                root.destroy()
+                scope.coroutineContext.job.join()
+            }
         }
 
     @Test

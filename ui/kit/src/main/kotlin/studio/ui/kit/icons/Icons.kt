@@ -35,6 +35,9 @@ public object Icons {
                 "C10 19 5 14 3 6Q2 3 4 3Z",
         )
     }
+    public val ChatBubble: ImageVector by lazy {
+        line("ChatBubble", "M4 4H20Q22 4 22 6V15Q22 17 20 17H11L5 21V17H4Q2 17 2 15V6Q2 4 4 4Z")
+    }
     public val Video: ImageVector by lazy {
         line("Video", "M4 6H14Q16 6 16 8V16Q16 18 14 18H4Q2 18 2 16V8Q2 6 4 6ZM16 10L22 6V18L16 14")
     }

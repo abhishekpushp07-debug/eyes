@@ -36,12 +36,6 @@ class LockScreenTest {
         assertNull(held.copy(rows = persistentListOf(second)).tap(FIRST))
     }
 
-    @Test
-    fun emptySpaceOnlyUnlocksHome() {
-        assertNull(screen.swipeUp(startedOnEmptySpace = false))
-        assertEquals(Unlock.Home, screen.swipeUp(startedOnEmptySpace = true))
-    }
-
     private companion object {
         const val FIRST = 1L
         const val SECOND = 2L

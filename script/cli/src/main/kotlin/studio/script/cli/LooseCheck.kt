@@ -5,6 +5,7 @@ import studio.kernel.EpisodeId
 import studio.kernel.Fold
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
+import studio.kernel.Severity
 import studio.kernel.TitleId
 import studio.script.compiler.ast.AstBuilder
 import studio.script.compiler.ast.Item
@@ -73,6 +74,8 @@ internal fun checkLoose(folder: Path): List<LooseChapter> {
     val episodes = pieces.mapIndexed { index, piece -> piece.parse(index.inc()) }
     val owners = episodes.mapIndexed { index, episode -> episode.entry.file to pieces[index] }.toMap()
     for (problem in checkDraft(episodes, contacts(episodes))) {
+        // This cast comes from dialogue alone. A group member may never speak.
+        if (problem.code == ProblemCode.SEMANTIC_CONTACT_UNKNOWN && problem.severity == Severity.WARNING) continue
         val owner = owners[problem.ref?.file?.substringAfterLast('/')] ?: pieces.first()
         if (problem.code == ProblemCode.SEMANTIC_EPISODE_NO_ENDING &&
             !owner.draft.needsEnding(owner.lines)

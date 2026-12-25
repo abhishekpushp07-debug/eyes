@@ -43,8 +43,8 @@ public fun InfoPage.reveal(
     for (event in visible) {
         if (event.joined) {
             if (event.member !in active) active[event.member] = event.at
-        } else {
-            val joined = active.remove(event.member) ?: continue
+        } else if (event.member in active) {
+            val joined = active.remove(event.member)
             previous.add(PastMember("event-${event.seq}", event.member, joined, event.at))
         }
     }

@@ -1,16 +1,36 @@
-# Phase 21 progress
+# Phase 21 report
 
-Reviewed 5 of 25 pockets. The other 20 await prerequisite marks and remaining review. The phase gate is still open.
+The phase gate passed. 24 of 25 pockets are done. P21.24 needs phone measurements.
 
 ## Reviewed results
 
 | Pocket | Verified checks |
 | --- | --- |
+| P21.01 | JVM#1=4 index cases, items=5000, bytes=2859672 and 2848234 |
+| P21.02 | JVM#1=5 query cases, ranked hits=5, conversations=3 |
+| P21.03 | JVM#1=31 samples, three terms=0.15801 ms, one letter=3.68645 ms, insertion=0.02557 ms, JVM#2=0 premature or alternate hits in 300 mini runs and 300 Episode 1 runs |
+| P21.04 | SHOT#1=5 named search states, JVM#1=4 keystrokes, 80 ms debounce |
+| P21.05 | SHOT#1=3 time views, JVM#1=1 text lookup over 3 handle moves, window counts=2,3,2,3 |
+| P21.06 | JVM#1=7 session cases, confirmed messages=1, read-only actions=0 |
+| P21.07 | 11 suites, 37 joined checks, 0 skipped |
+| P21.08 | 2 typed searches, 2 local option checks, 2 deliberate failures |
 | P21.09 | SHOT#1=6 list images, JVM#1=2 visibility tests, independent failures caught=3 |
 | P21.10 | JVM#1=20, mini_files=2, failures=0, skipped=0, missing_document_error=1, API_checks=2 |
 | P21.11 | SHOT#1=6 reader images, JVM#1=1 exact line 7 submission, mounted search and save=1 |
 | P21.12 | SHOT#1=4 register images, adjacent selection checks=2, narrow register checks=1 |
+| P21.13 | SHOT#1=3 clock images, JVM#1=12 clock session checks, 3 visibility checks and 2 mounted delivery checks |
+| P21.14 | JVM#1=9 clock binding cases, choices=3 |
+| P21.15 | JVM#1=2 mounted group comparisons, standalone submissions=1 per case, clock inputs=0 |
+| P21.16 | JVM#1=3 axis and 2 gesture cases, tick scales=4, inputs on selection=0 |
+| P21.17 | SHOT#1=6 question bar images in 2 themes |
+| P21.18 | JVM#1=3 episode tests and 1 compiler check, binding problems=0, tool coverage=3/3, files=3, absent names=2 |
 | P21.19 | SHOT#1=4 archive images, displayed messages=8, dated groups=2 |
+| P21.20 | JVM#1=20 reveal points, future hits=0, alternate hits=0 |
+| P21.21 | 49 references, 8 joined clock and search updates, stale time strip differed by 4578 pixels |
+| P21.22 | JVM#1=3 matched routes, unrelated inputs accepted=0, hint delay=2 seconds |
+| P21.23 | JVM#1=2 Android semantics cases and 12 mounted controls |
+| P21.24 | Phone measurements pending. BUILD#1=1 search benchmark compiled, setup faults detected=5, DEV#1=pending-device |
+| P21.25 | BUILD#1=1 green gate at c9b6f2c4, 2394 passed, 0 failed, 0 skipped, DOC#1=3 tool routes, 49 images and 0 privacy leaks |
 
 ## Search on the phone
 
@@ -42,29 +62,6 @@ The 49 phone references cover search and time filters (13), the clock (10), the 
 
 The current writing brief lists 59 requests. There are no outstanding file contents listed for Episodes 2, 3, 4, 5 or 6. The compiler adds document requests when episode pins reference those files.
 
-## Remaining work
+## Full gate
 
-| Pocket | Work | Awaiting |
-| --- | --- | --- |
-| P21.01 | The search index | P20.25 |
-| P21.02 | Queries and ranking | P21.01 |
-| P21.03 | Fast, and blind to the future | P21.02 |
-| P21.04 | The search surface | P21.02 |
-| P21.05 | Search by time | P21.04 |
-| P21.06 | Using what was found as the answer | P21.04 |
-| P21.07 | A tool question in progress | P21.06 |
-| P21.08 | Falling back to the option list | P21.07 |
-| P21.13 | The clock surface | P21.07 |
-| P21.14 | Binding a clock question | P21.13 |
-| P21.15 | The info page as an artifact | P21.13 |
-| P21.16 | The time axis | P21.13 |
-| P21.17 | A question travels with the player | P21.07 |
-| P21.18 | Episode 1's tools, bound and played | P21.08, P21.14 |
-| P21.20 | What search must never do | P21.03, P21.04 |
-| P21.21 | Goldens for the instruments | P21.04, P21.05, P21.13 |
-| P21.22 | Episode 1 solved with real tools | P21.18 |
-| P21.23 | Instruments for screen readers | P21.13, P21.04 |
-| P21.24 | Typing into search on a device | P21.04 |
-| P21.25 | Phase 21 gate | P21.20, P21.21, P21.22 |
-
-The named source and test files are present. A waiting row can include individual results. It still needs its prerequisites and final review. Older notes in `docs/blockers` describe the pre-integration snapshot. Use the ledger for current status.
+[Full gate at c9b6f2c4](https://github.com/abhishekpushp07-debug/eyes/blob/10de158ff40ee0f9962f1c7362825547bcd4a2b2/docs/checks/gate.md) passed on 25 December at 16:46 IST in 16 min 56 s. All 2,394 tests passed with 0 skipped. All reference images matched. Coverage, ledger and timing checks passed. Edition 15 accepts this run for Phases 20–22. The mount scan found 0 unmounted files in Phases 20–22. The Compose inventory found 0 unstable parameters across 83 declarations in the four D areas. The separate P21.24 typing benchmark needs two phones.

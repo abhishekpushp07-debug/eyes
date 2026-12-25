@@ -12,6 +12,9 @@ import studio.engine.session.SessionStatus
 import studio.engine.world.World
 import studio.kernel.PinId
 import studio.kernel.StoryInstant
+import studio.script.model.Cast
+import studio.script.model.Contact
+import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.GrantMode
@@ -79,6 +82,31 @@ internal class RevealedInfoTest {
                 3,
             ),
         )
+    }
+
+    @Test
+    fun groupCreationAndChangesUseTheSameIdentitiesInTheVmAndVisibleHistory() {
+        val guest = Contact(other.id, "Jo Hall")
+        val host = title.cast.contacts.single { it != creator && it != other }
+        val app =
+            title.cast.threads
+                .single { it.id == group }
+                .host
+        val empty = ThreadDef(group, "Group", ThreadKind.GROUP, "Group", app)
+        val cast = Cast(listOf(creator, host, guest), listOf(empty))
+        val fields = mapOf("who" to "+91 ••••• ••001 ${host.name}", "members" to "Jo, You")
+        val create = SysEvent("group.created", fields)
+        val remove = SysEvent("group.removed", mapOf("target" to "you"))
+        val exit = SysEvent("group.left", mapOf("who" to "Jo"))
+        val names = listOf(create, remove, exit).map { Op.Sys(it, StoryInstant(10)) }
+        val pack = EpisodePack(header, listOf(start) + names + stop, infoPages = listOf(info))
+        val world = CheckedVm.run(pack, World.start(title.copy(cast = cast), pack)).world
+
+        fun members(seq: Int) = checkNotNull(world.infoAt(pack, group, seq)).members.keys
+        assertEquals(setOf(host.id, creator.id, guest.id), members(1))
+        assertEquals(setOf(host.id, guest.id), members(2))
+        assertEquals(setOf(host.id), members(3))
+        assertEquals(members(3), world.threads.getValue(group).members)
     }
 
     @Test

@@ -102,6 +102,7 @@ public object LexKeys {
     public const val CHAT_YOU: String = "chat.info.you"
     public const val CHAT_PAST: String = "chat.info.past"
     public const val CHAT_ADDED_AT: String = "chat.info.addedAt"
+    public const val CHAT_REMOVED: String = "chat.info.removed"
     public const val CHAT_REMOVED_AT: String = "chat.info.removedAt"
     public const val CHAT_COMMON: String = "chat.info.common"
     public const val CHAT_UNKNOWN: String = "chat.info.unknown"

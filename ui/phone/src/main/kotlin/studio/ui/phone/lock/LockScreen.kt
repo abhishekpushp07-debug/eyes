@@ -41,6 +41,4 @@ internal data class LockScreen<C : Any>(
         if (rows.none { it.newest.context == target }) return null
         return Unlock.Open(target)
     }
-
-    fun swipeUp(startedOnEmptySpace: Boolean): Unlock<C>? = if (startedOnEmptySpace) Unlock.Home else null
 }

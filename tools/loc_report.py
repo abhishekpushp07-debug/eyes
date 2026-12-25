@@ -11,8 +11,8 @@ from xml.etree import ElementTree
 IDENT = r"[A-Za-z_][A-Za-z_0-9]*"
 RECEIVER = r"(?:[\w.]+(?:<[\w.,*?<>\s]+>)?\??\.)?"
 NAME = r"(?:<[^{};]+?>\s*)?" + RECEIVER + "(" + IDENT + ")"
-PUBLIC = re.compile(r"\bpublic\s+(?:(?:data|sealed|value|open|enum|suspend|inline|override|const)\s+)*"
-                    r"(?:class|object|interface|fun|val|var|typealias)\s+" + NAME)
+PUBLIC = re.compile(r"\bpublic\s+(?:(?:data|sealed|value|open|enum|suspend|inline|override|const|abstract|operator)\s+)*"
+                    r"(?:class|object|interface|fun\s+interface|fun|val|var|typealias)\s+" + NAME)
 FUN = re.compile(r"\bfun\s+" + NAME + r"\s*\(")
 CONCRETE = re.compile(r"\b(?:class|object)\s+(" + IDENT + r")\b")
 PAIRS = {"(": ")", "[": "]", "<": ">"}

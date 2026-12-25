@@ -7,14 +7,19 @@ import studio.apps.chat.info.GroupWords
 import studio.apps.chat.info.InfoLine
 import studio.apps.chat.info.InfoSection
 import studio.apps.chat.info.InfoTarget
+import studio.apps.chat.info.groupProjection
 import studio.kernel.ContactId
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
+import studio.script.model.Cast
 import studio.script.model.Contact
 import studio.script.model.ContactKind
+import studio.script.model.Lexicons
 import studio.script.model.ThreadKind
 import studio.script.model.ir.InfoPage
+import studio.script.model.ir.MemberDatePrecision
 import studio.script.model.ir.Membership
+import studio.script.model.ir.PastMember
 import studio.script.model.ir.PinnedEntry
 import studio.script.model.ir.reveal
 import kotlin.test.Test
@@ -39,6 +44,7 @@ internal class GroupProjectionTest {
             override val current = "Roster"
             override val past = "Previous"
             override val you = "You"
+            override val removed = "Removed"
 
             override fun admin(name: String): String = "$name (admin)"
 
@@ -47,11 +53,18 @@ internal class GroupProjectionTest {
             override fun created(
                 name: String,
                 at: StoryInstant,
+                dated: Boolean,
             ): String = "$name ${at.epochMinute}"
 
-            override fun added(at: StoryInstant): String = "+${at.epochMinute}"
+            override fun added(
+                at: StoryInstant,
+                dated: Boolean,
+            ): String = "+${at.epochMinute}"
 
-            override fun removed(at: StoryInstant): String = "-${at.epochMinute}"
+            override fun removed(
+                at: StoryInstant,
+                dated: Boolean,
+            ): String = "-${at.epochMinute}"
         }
 
     @Test
@@ -143,5 +156,32 @@ internal class GroupProjectionTest {
         assertEquals("b", past.text)
         assertEquals(listOf("+2", "-3"), past.details)
         assertEquals(InfoTarget("event-3"), past.target)
+    }
+
+    @Test
+    fun formerMembersKeepDatePrecisionAndInitialRemovalHasItsOwnLine() {
+        val midnight = StoryInstant(0)
+        val authored = PastMember("past", guest, midnight, midnight, MemberDatePrecision(added = true))
+        val evidence = InfoPage(label.id, player, midnight, "", emptyList(), listOf(authored), 0, createdDated = true)
+        val visible = assertNotNull(evidence.reveal(3, mapOf(guest to null), listOf(left)))
+        val cast = Cast(listOf(Contact(player, "Player", kind = ContactKind.ME), Contact(guest, "Guest")))
+        val group = assertNotNull(cast.groupProjection(Lexicons.defaults))
+        val view = assertNotNull(group.render(label, visible, emptySet()))
+        assertEquals("Created by You · 1 Jan 1970", view.creation)
+        assertEquals(
+            listOf(listOf("Added 1 Jan 1970", "Removed 1 Jan 1970 · 00:00"), listOf("Removed")),
+            view.sections
+                .last()
+                .rows
+                .map { it.details },
+        )
+        assertEquals(
+            InfoTarget("event-3"),
+            view.sections
+                .last()
+                .rows
+                .last()
+                .target,
+        )
     }
 }

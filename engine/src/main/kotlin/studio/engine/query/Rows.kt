@@ -7,6 +7,8 @@ import studio.engine.director.ItemsPrefix
 import studio.engine.director.ReadyToSend
 import studio.engine.director.Receipt
 import studio.engine.director.Typing
+import studio.engine.session.SessionState
+import studio.engine.world.Ctx
 import studio.engine.world.PlayerPin
 import studio.kernel.PinId
 import studio.kernel.StoryInstant
@@ -32,6 +34,15 @@ public data class Timeline(
     val ready: ReadyToSend?,
     val draft: DraftGhost?,
 )
+
+internal fun SessionState.timeline(ctx: Ctx): Timeline =
+    Timeline(
+        view.items(ctx),
+        director.visibleTyping[ctx]?.takeIf { it.context == ctx },
+        director.composing?.takeIf { it.context == ctx },
+        director.ready?.takeIf { it.context == ctx },
+        director.draft?.takeIf { it.context == ctx },
+    )
 
 public data class Pins(
     val held: PersistentSet<PinId>,

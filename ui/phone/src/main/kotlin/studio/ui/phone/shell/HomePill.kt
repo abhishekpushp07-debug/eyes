@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -44,8 +45,10 @@ internal fun homePill(
             .fillMaxWidth()
             .windowInsetsPadding(inset)
             .height(TOUCH_DP.dp)
-            .semantics { if (waiting != null) stateDescription = waiting }
-            .clickable(onClickLabel = label, onClick = home)
+            .semantics {
+                contentDescription = label
+                if (waiting != null) stateDescription = waiting
+            }.clickable(onClickLabel = label, onClick = home)
             .pointerInput(home) {
                 var movement = Offset.Zero
                 detectDragGestures(

@@ -80,7 +80,8 @@ internal class ClockBinding(
         val doc = documents.singleOrNull { it.kind == "info" && it.id == id } ?: return null
         val layout = doc.info ?: return null
         val rows = InfoPages.rows(doc.block)
-        val times = listOf(layout.created) + layout.members.flatMap { listOf(it.added, it.removed) }
+        val stamps = listOf(layout.created) + layout.members.flatMap { listOf(it.added, it.removed) }
+        val times = stamps.filterNot { it.dated }.map { it.at }
         return ClockArtifact("info($id)", times) { target ->
             target is InfoTarget && target.thread == thread && target.row in rows
         }

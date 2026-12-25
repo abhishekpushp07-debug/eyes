@@ -9,16 +9,27 @@ import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
+import studio.script.compiler.sem.EventDef
+import studio.script.compiler.sem.EventKinds
+import studio.script.compiler.sem.missedCallRule
 
 public object TimeResolver {
-    public fun resolve(episode: EpisodeAst): Outcome<Map<SourceRef, StoryInstant>> {
-        val timing = Timeline()
+    public fun resolve(episode: EpisodeAst): Outcome<Map<SourceRef, StoryInstant>> =
+        resolve(episode) { missedCallRule.match(it, null) }
+
+    internal fun resolve(
+        episode: EpisodeAst,
+        classify: (String) -> EventDef?,
+    ): Outcome<Map<SourceRef, StoryInstant>> {
+        val timing = Timeline(classify)
         episode.items.forEach(timing::read)
         return timing.assign(episode)
     }
 }
 
-private class Timeline {
+private class Timeline(
+    private val classify: (String) -> EventDef?,
+) {
     private val clocks = mutableMapOf<SourceRef, StoryClock>()
     private val archive = mutableMapOf<SourceRef, StoryInstant>()
     private val problems = mutableListOf<Problem>()
@@ -30,8 +41,8 @@ private class Timeline {
         val ref = item.ref
         when (item) {
             is Item.Message -> message(item)
-            is Item.Event -> prefix(item.text, ref)
-            is Item.Notif -> prefix(item.text, ref)
+            is Item.Event -> event(item)
+            is Item.Notif -> prefix(item.text)?.let { clock(it, ref) }
             is Item.BranchOpen -> branch = ref
             is Item.BranchClose -> branch = null
             is Item.Choice, is Item.Pin, is Item.ThreadSwitch, is Item.Note, is Item.LedgerLine -> Unit
@@ -41,13 +52,14 @@ private class Timeline {
         main.add(if (open == null) clocks[ref] else null)
     }
 
-    private fun prefix(
-        text: String,
-        ref: SourceRef,
-    ) {
-        val value = timestamp.find(text)?.groupValues?.last() ?: return
-        clock(value, ref)
+    private fun event(item: Item.Event) {
+        val time =
+            prefix(item.text)
+                ?: classify(item.text)?.takeIf { it.kind == EventKinds.CALL_MISSED }?.fields?.get("at")
+        if (time != null) clock(time, item.ref)
     }
+
+    private fun prefix(text: String): String? = timestamp.find(text)?.groupValues?.last()
 
     private fun message(item: Item.Message) {
         if (':' in item.time) {
@@ -90,7 +102,7 @@ private class Timeline {
     }
 
     private companion object {
-        val timestamp = Regex("""^(\d\d:\d\d) · """)
+        val timestamp = Regex("""^(\d{1,2}:\d{2}) · """)
         const val MIDNIGHT = 0
     }
 }

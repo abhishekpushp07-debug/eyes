@@ -41,6 +41,7 @@ import studio.script.model.ir.reveal
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -85,11 +86,18 @@ internal class InfoPagesTest {
         val page = assertNotNull(read().getOrNull()?.get(thread))
         assertEquals(author, page.createdBy)
         assertEquals("1 Feb 2025", page.createdOn.date.format())
+        assertTrue(page.createdDated)
         assertEquals(2, page.pinnedEntries.size)
         assertEquals(2, page.pastMembers.size)
         val removed = page.pastMembers.first().removed
         assertEquals("14:19", removed.clock.format())
-        assertTrue(page.pastMembers.all { it.added < it.removed })
+        assertTrue(page.pastMembers.all { assertNotNull(it.added) < it.removed })
+        assertTrue(page.pastMembers.first().addedDated)
+        assertFalse(page.pastMembers.first().removedDated)
+        assertTrue(page.pastMembers.last().removedDated)
+        val midnight = assertNotNull(read(source.replace("1 Feb 2025", "1 Feb 2025 · 00:00")).getOrNull()?.get(thread))
+        assertEquals(page.createdOn, midnight.createdOn)
+        assertFalse(midnight.createdDated)
         for (row in listOf("created", "description", "one", "two", "past-b", "past-c")) {
             assertNull(page.target(row, 3))
             assertEquals(InfoTarget(thread, row), page.target(row, 4))
@@ -180,12 +188,8 @@ internal class InfoPagesTest {
         assertTrue(result.problemsOrEmpty().isEmpty())
         val page = assertNotNull(result.getOrNull()?.get(thread))
         assertEquals(read().getOrNull()?.get(thread), page)
-        val keys =
-            InfoPages.rows(
-                first.bindings.overrides.documents
-                    .single()
-                    .block,
-            )
+        val documents = first.bindings.overrides.documents
+        val keys = InfoPages.rows(documents.single().block)
         assertEquals(setOf("created", "description", "one", "two", "past-b", "past-c"), keys)
         assertTrue(keys.all { page.target(it, 4) != null })
         val other = assertNotNull(InfoPages.forEpisode(contactsOnly, tree, second).getOrNull()?.get(thread))
@@ -209,9 +213,8 @@ internal class InfoPagesTest {
         val tree = bind(legacy)
         val episode = tree.episodes.single()
         assertTrue(tree.problems.isEmpty())
-        val document =
-            episode.bindings.overrides.documents
-                .single()
+        val documents = episode.bindings.overrides.documents
+        val document = documents.single()
         assertEquals(listOf("Schedule", "Rules"), document.block.strings("pinned"))
         assertTrue(InfoPages.rows(document.block).isEmpty())
         assertEquals(emptyMap(), InfoPages.forEpisode(contactsOnly, tree, episode).getOrNull())
@@ -260,12 +263,9 @@ internal class InfoPagesTest {
         for (case in invalidRows) {
             val tree = bind(case)
             assertEquals(ProblemCode.BIND_INVALID, tree.problems.single().code)
-            assertTrue(
-                tree.episodes
-                    .single()
-                    .bindings.overrides.documents
-                    .isEmpty(),
-            )
+            val episode = tree.episodes.single()
+            val documents = episode.bindings.overrides.documents
+            assertTrue(documents.isEmpty())
         }
     }
 

@@ -8,6 +8,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowSystemClock
 import studio.media.audio.ClipPhase
+import studio.media.audio.MIX_RAMP_MS
 import studio.media.audio.TitleSound
 import studio.media.image.PackKey
 import studio.platform.Settings
@@ -15,6 +16,8 @@ import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -41,14 +44,134 @@ internal class TitleSoundFocusTest {
         }
     }
 
+    @Test
+    fun mutedBedWaitsForVolumeAndReleasesAtTheEndOfItsOwnFade() = checkLayer { bed("room-tone", MIX_RAMP_MS) }
+
+    @Test
+    fun mutedPressureWaitsForVolumeAndReleasesAtTheEndOfItsOwnFade() = checkLayer { tension(HALF) }
+
+    private fun checkLayer(select: TitleSound.() -> Unit) {
+        val muted = Settings(ambienceVolume = SILENT)
+        TitleSound(RuntimeEnvironment.getApplication()).use { sound ->
+            val manager = sound.manager
+            sound.update(muted)
+            sound.foreground(true)
+            sound.select()
+            assertNull(manager.lastAudioFocusRequest)
+            advance(RECOVERY_MS)
+            sound.update(muted.copy(haptics = false))
+            assertFalse(sound.tick())
+
+            sound.update(Settings(ambienceVolume = HALF))
+            assertNotNull(manager.lastAudioFocusRequest)
+            advance(RECOVERY_MS)
+            assertTrue(sound.tick())
+            sound.update(muted)
+            advance(MIX_RAMP_MS - STEP_MS)
+            assertTrue(sound.tick())
+            assertNull(manager.lastAbandonedAudioFocusRequest)
+            sound.update(muted)
+            sound.speaking(true)
+            advance(STEP_MS)
+            sound.tick()
+            assertNotNull(manager.lastAbandonedAudioFocusRequest)
+        }
+    }
+
+    @Test
+    fun rapidUnmuteSurvivesAndDeferredUnmuteWaitsForFocusGain() {
+        val muted = Settings(ambienceVolume = SILENT)
+        TitleSound(RuntimeEnvironment.getApplication()).use { sound ->
+            sound.update(Settings())
+            sound.foreground(true)
+            sound.tension(FULL)
+            val manager = sound.manager
+            val focus = manager.lastAudioFocusRequest.listener
+            sound.update(muted)
+            advance(STEP_MS)
+            sound.update(Settings())
+            advance(RECOVERY_MS)
+            assertTrue(sound.tick())
+            assertNull(manager.lastAbandonedAudioFocusRequest)
+
+            focus.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
+            sound.update(muted)
+            advance(RECOVERY_MS)
+            assertFalse(sound.tick())
+            sound.update(Settings())
+            advance(RECOVERY_MS)
+            assertFalse(sound.tick())
+            assertNull(manager.lastAbandonedAudioFocusRequest)
+            focus.onAudioFocusChange(AudioManager.AUDIOFOCUS_GAIN)
+            advance(RECOVERY_MS)
+            assertTrue(sound.tick())
+        }
+    }
+
+    @Test
+    fun aPendingBedWaitsForBothForegroundAndHeadphones() {
+        TitleSound(RuntimeEnvironment.getApplication()).use { sound ->
+            val manager = sound.manager
+            sound.update(Settings(ambienceVolume = SILENT))
+            sound.foreground(true)
+            sound.bed("room-tone", MIX_RAMP_MS)
+            sound.foreground(false)
+            sound.update(Settings())
+            assertNull(manager.lastAudioFocusRequest)
+            sound.unplug()
+            sound.foreground(true)
+            assertNull(manager.lastAudioFocusRequest)
+            sound.headphones()
+            assertNotNull(manager.lastAudioFocusRequest)
+            sound.update(Settings(soundEnabled = false))
+            advance(RECOVERY_MS)
+            assertFalse(sound.tick())
+            assertNotNull(manager.lastAbandonedAudioFocusRequest)
+        }
+    }
+
+    @Test
+    fun aMutedNoteCannotTakeFocusAndAnAudibleNoteCanKeepItWithoutAtmosphere() {
+        val note = VoiceBusTest.Voice()
+        TitleSound(RuntimeEnvironment.getApplication()).use { sound ->
+            val manager = sound.manager
+            sound.voice.attach(note) {}
+            sound.update(Settings(voiceVolume = SILENT))
+            sound.foreground(true)
+            assertFalse(sound.prepareVoice(note))
+            assertNull(manager.lastAudioFocusRequest)
+            sound.bed("room-tone", MIX_RAMP_MS)
+            advance(RECOVERY_MS)
+            assertTrue(sound.tick())
+            assertNull(manager.lastAbandonedAudioFocusRequest)
+
+            sound.update(Settings())
+            assertTrue(sound.prepareVoice(note))
+            note.play(checkNotNull(PackKey.parse("pack://mini/note")))
+            sound.update(Settings(ambienceVolume = SILENT))
+            advance(RECOVERY_MS)
+            assertFalse(sound.tick())
+            assertTrue(sound.voice.inUse)
+            assertNull(manager.lastAbandonedAudioFocusRequest)
+            sound.update(Settings(ambienceVolume = SILENT, voiceVolume = SILENT))
+            advance(RECOVERY_MS)
+            assertFalse(sound.tick())
+            assertEquals(ClipPhase.PAUSED, note.state.value.phase)
+            assertNotNull(manager.lastAbandonedAudioFocusRequest)
+        }
+    }
+
+    private val TitleSound.manager get() = shadowOf(checkNotNull(app.getSystemService(AudioManager::class.java)))
+
+    private fun advance(ms: Long) = ShadowSystemClock.advanceBy(Duration.ofMillis(ms))
+
     private fun TitleSound.interrupt(note: VoiceBusTest.Voice): AudioManager.OnAudioFocusChangeListener {
-        val manager = shadowOf(checkNotNull(app.getSystemService(AudioManager::class.java)))
         update(Settings())
         foreground(true)
         assertTrue(prepareVoice(note))
         note.play(checkNotNull(PackKey.parse("pack://mini/note")))
         speaking(true)
-        ShadowSystemClock.advanceBy(Duration.ofMillis(RECOVERY_MS))
+        advance(RECOVERY_MS)
         val focus = manager.lastAudioFocusRequest.listener
         focus.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
         assertEquals(ClipPhase.PAUSED, note.state.value.phase)
@@ -72,7 +195,7 @@ internal class TitleSoundFocusTest {
             var elapsed = START_MS
             while (sound.tick()) {
                 assertTrue(elapsed < RECOVERY_MS)
-                ShadowSystemClock.advanceBy(Duration.ofMillis(STEP_MS))
+                advance(STEP_MS)
                 elapsed += STEP_MS
             }
             assertEquals(RECOVERY_MS, elapsed)

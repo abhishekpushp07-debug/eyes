@@ -109,3 +109,8 @@ pattern = '^\d{2}:\d{2} · The green room · .+$'
 owner = "Samar"
 grid = ["evidence", "recorder"]
 dock = ["chat", "files", "ledger"]
+
+[[phone.indicators]]
+icon = "status-microphone"
+label = "Listening"
+afterDialog = { season = "s1", episode = 1, prompt = "Allow?", option = "Allow." }
