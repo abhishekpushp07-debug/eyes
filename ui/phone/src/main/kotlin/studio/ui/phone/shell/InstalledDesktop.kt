@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
@@ -18,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
@@ -31,6 +33,7 @@ import studio.script.model.ir.AssetRef
 import studio.script.model.pack.TitlePack
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
+import studio.ui.kit.tokens.ColorTokens
 import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
@@ -43,6 +46,7 @@ internal class InstalledDesktop(
     val host: AppPluginHost,
     val layout: HomeLayout,
     icons: Map<AppId, IconContent>,
+    val answer: @Composable () -> HomeAnswer?,
 ) {
     private val icons = icons.toMap()
     val renderers = apps.entries.associate { it.key.id to it.value }
@@ -62,17 +66,12 @@ private val symbol = SYMBOL_DP.dp
 internal fun rememberDesktop(
     installation: PhoneInstallation,
     host: AppPluginHost,
+    controller: ShellController<*>,
 ): InstalledDesktop {
     val owner = installation.owner
     val apps = installation.apps
     val colors = Studio.colors
-    val tints =
-        remember(colors, host.title) {
-            val palette = colors.tileTints()
-            host.title.manifest.apps
-                .mapIndexed { index, app -> app.id to palette[index % palette.size] }
-                .toMap()
-        }
+    val tints = remember(colors, host.title) { host.title.iconTints(colors) }
     val icons = mutableMapOf<AppId, IconContent>()
     for ((app, plugin) in apps) {
         key(app.id) {
@@ -97,9 +96,16 @@ internal fun rememberDesktop(
                 }
         }
     }
-    return remember(apps, host, icons) {
-        InstalledDesktop(apps, host, host.title.launcher(apps.keys, icons), icons)
+    return remember(apps, host, icons, owner, controller) {
+        InstalledDesktop(apps, host, host.title.launcher(apps.keys, icons), icons) {
+            homeAnswer(owner) { controller.state.canAnswerAtHome() }
+        }
     }
+}
+
+private fun TitlePack.iconTints(colors: ColorTokens): Map<AppId, Color> {
+    val palette = colors.tileTints()
+    return manifest.apps.mapIndexed { index, app -> app.id to palette[index % palette.size] }.toMap()
 }
 
 internal fun TitlePack.launcher(
@@ -131,9 +137,11 @@ internal fun InstalledDesktop.desktop(
     val window = WindowMotion(bounds, motion.appOpen.spec, motion.reduced, travel())
     Box(Modifier.fillMaxSize().onPlaced { placed(it.positionInRoot()) }) {
         appWindow(route != null, window, launcher = {
-            homeScreen(layout, Studio.type.meta.copy(color = Studio.colors.onSurfaceHigh), {
-                host.nav.open(it, AppRoute(it))
-            }, wallpaper) { homeBadge(it) }
+            CompositionLocalProvider(LocalHomeAnswer provides answer()) {
+                homeScreen(layout, Studio.type.meta.copy(color = Studio.colors.onSurfaceHigh), {
+                    host.nav.open(it, AppRoute(it))
+                }, wallpaper) { homeBadge(it) }
+            }
         }) {
             if (current != null) {
                 searchInsets { padding, _ ->

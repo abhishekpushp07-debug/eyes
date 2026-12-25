@@ -6,11 +6,11 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import studio.kernel.Fold
-import java.text.Normalizer
-import java.util.regex.Pattern
 import studio.kernel.Lexicon
 import studio.script.model.LexKeys
 import studio.script.model.ir.Body
+import java.text.Normalizer
+import java.util.regex.Pattern
 
 private val clusters = Pattern.compile("""\X""")
 private const val FIRST = 0

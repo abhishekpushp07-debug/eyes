@@ -85,7 +85,7 @@ public fun StoryPhone(
         val colors = Studio.colors
         val palette = WallpaperPalette(colors.surface3, colors.surface0, colors.scrim, BLUR.dp)
         val theme = rememberNoticeTheme(installation.book) { wallpaper(image, palette, WallpaperLayer.Locked) }
-        val desktop = rememberDesktop(installation, mount.host)
+        val desktop = rememberDesktop(installation, mount.host, mount.controller)
         val backdrop: @Composable () -> Unit = { wallpaper(image, palette, WallpaperLayer.Home) }
         val slots =
             ShellSlots<AppRoute>(

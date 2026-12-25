@@ -22,6 +22,7 @@ phone.studio.ui.phone.plugin.rememberAnswerPrompt | Returns the current confirma
 phone.studio.ui.phone.scene.SceneBackdrop.draw | Abstract drawing contract. The supplied composable owns the actual scene rendering.
 phone.studio.ui.phone.notify.rememberNoticeTheme | Returns the title-specific notice styles backed by the current composition locals.
 phone.studio.ui.phone.shell.rememberDesktop | Returns the mounted launcher with its per-app badge collectors.
+phone.studio.ui.phone.shell.homeAnswer | Returns a launcher confirmation controller only while the active question accepts apps and the launcher is visible.
 phone.studio.ui.phone.shell.rememberShadePull | Returns the gesture controller bound to this composition and motion policy.
 phone.studio.ui.phone.shell.storyMinutes | Returns a State of the displayed minute backed by the playback clock.
 chat.studio.apps.chat.list.ListMotion.appear | Returns the new-thread Modifier with the remembered entry animation and reduced-motion policy.

@@ -44,6 +44,7 @@ internal fun homeScreen(
     Box {
         wallpaper()
         Column(Modifier.padding(homeInset)) {
+            LocalHomeAnswer.current?.prompt?.Show()
             val rows = remember(layout) { layout.grid }
             Column(Modifier.weight(CELL).verticalScroll(rememberScrollState())) {
                 rows.forEach { iconRow(it, style, open, badge) }
