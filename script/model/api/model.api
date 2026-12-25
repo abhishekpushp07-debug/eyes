@@ -395,6 +395,7 @@ public final class studio/script/model/LexKeys {
 	public static final field CHAT_PHOTO Ljava/lang/String;
 	public static final field CHAT_PINNED Ljava/lang/String;
 	public static final field CHAT_PIN_ENTRY Ljava/lang/String;
+	public static final field CHAT_REMOVED Ljava/lang/String;
 	public static final field CHAT_REMOVED_AT Ljava/lang/String;
 	public static final field CHAT_SEARCH Ljava/lang/String;
 	public static final field CHAT_SEARCH_LATER Ljava/lang/String;
@@ -918,12 +919,18 @@ public final class studio/script/model/StatusIndicator {
 	public static final field Companion Lstudio/script/model/StatusIndicator$Companion;
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/StatusIndicator$DialogChoice;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/StatusIndicator$DialogChoice;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-otUj3t8 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Lstudio/script/model/StatusIndicator$DialogChoice;
+	public final fun copy-F3yxKCc (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/StatusIndicator$DialogChoice;)Lstudio/script/model/StatusIndicator;
+	public static synthetic fun copy-F3yxKCc$default (Lstudio/script/model/StatusIndicator;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/StatusIndicator$DialogChoice;ILjava/lang/Object;)Lstudio/script/model/StatusIndicator;
 	public final fun copy-nK7Qr8U (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lstudio/script/model/StatusIndicator;
 	public static synthetic fun copy-nK7Qr8U$default (Lstudio/script/model/StatusIndicator;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/StatusIndicator;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAfterDialog ()Lstudio/script/model/StatusIndicator$DialogChoice;
 	public final fun getCondition ()Ljava/lang/String;
 	public final fun getIcon-otUj3t8 ()Ljava/lang/String;
 	public final fun getLabel ()Ljava/lang/String;
@@ -943,6 +950,40 @@ public final synthetic class studio/script/model/StatusIndicator$$serializer : k
 }
 
 public final class studio/script/model/StatusIndicator$Companion {
+	public final fun getMicrophone-otUj3t8 ()Ljava/lang/String;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/StatusIndicator$DialogChoice {
+	public static final field Companion Lstudio/script/model/StatusIndicator$DialogChoice$Companion;
+	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-OYqAojU ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy-GJFJjDc (Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;)Lstudio/script/model/StatusIndicator$DialogChoice;
+	public static synthetic fun copy-GJFJjDc$default (Lstudio/script/model/StatusIndicator$DialogChoice;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/StatusIndicator$DialogChoice;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEpisode ()I
+	public final fun getOption ()Ljava/lang/String;
+	public final fun getPrompt ()Ljava/lang/String;
+	public final fun getSeason-OYqAojU ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/StatusIndicator$DialogChoice$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/StatusIndicator$DialogChoice$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/StatusIndicator$DialogChoice;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/StatusIndicator$DialogChoice;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/StatusIndicator$DialogChoice$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
@@ -2037,6 +2078,8 @@ public final class studio/script/model/ir/ImageRegion$Companion {
 public final class studio/script/model/ir/InfoPage {
 	public static final field Companion Lstudio/script/model/ir/InfoPage$Companion;
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/util/Collection;Ljava/util/Collection;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/util/Collection;Ljava/util/Collection;JZ)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/util/Collection;Ljava/util/Collection;JZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-e8XI6iE ()Ljava/lang/String;
 	public final fun component2-0Cjv_1o ()Ljava/lang/String;
 	public final fun component3-6yvWkdA ()J
@@ -2044,8 +2087,10 @@ public final class studio/script/model/ir/InfoPage {
 	public final fun component5 ()Ljava/util/List;
 	public final fun component6 ()Ljava/util/List;
 	public final fun component7 ()J
+	public final fun component8 ()Z
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCreatedBy-0Cjv_1o ()Ljava/lang/String;
+	public final fun getCreatedDated ()Z
 	public final fun getCreatedOn-6yvWkdA ()J
 	public final fun getDescription ()Ljava/lang/String;
 	public final fun getPastMembers ()Ljava/util/List;
@@ -2844,17 +2889,22 @@ public final class studio/script/model/ir/PagePart$Text$Companion {
 
 public final class studio/script/model/ir/PastMember {
 	public static final field Companion Lstudio/script/model/ir/PastMember$Companion;
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;JJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstudio/kernel/StoryInstant;JZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstudio/kernel/StoryInstant;JZZLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2-0Cjv_1o ()Ljava/lang/String;
-	public final fun component3-6yvWkdA ()J
+	public final fun component3-zJeHqNA ()Lstudio/kernel/StoryInstant;
 	public final fun component4-6yvWkdA ()J
-	public final fun copy-8yIfZac (Ljava/lang/String;Ljava/lang/String;JJ)Lstudio/script/model/ir/PastMember;
-	public static synthetic fun copy-8yIfZac$default (Lstudio/script/model/ir/PastMember;Ljava/lang/String;Ljava/lang/String;JJILjava/lang/Object;)Lstudio/script/model/ir/PastMember;
+	public final fun component5 ()Z
+	public final fun component6 ()Z
+	public final fun copy-q-eLsjg (Ljava/lang/String;Ljava/lang/String;Lstudio/kernel/StoryInstant;JZZ)Lstudio/script/model/ir/PastMember;
+	public static synthetic fun copy-q-eLsjg$default (Lstudio/script/model/ir/PastMember;Ljava/lang/String;Ljava/lang/String;Lstudio/kernel/StoryInstant;JZZILjava/lang/Object;)Lstudio/script/model/ir/PastMember;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getAdded-6yvWkdA ()J
+	public final fun getAdded-zJeHqNA ()Lstudio/kernel/StoryInstant;
+	public final fun getAddedDated ()Z
 	public final fun getMember-0Cjv_1o ()Ljava/lang/String;
 	public final fun getRemoved-6yvWkdA ()J
+	public final fun getRemovedDated ()Z
 	public final fun getRow ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;

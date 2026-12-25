@@ -785,6 +785,7 @@ public final class studio/engine/query/Selectors {
 	public final fun groupInfo-mP-wPq8 (Ljava/lang/String;)Lkotlinx/coroutines/flow/Flow;
 	public final fun header-mP-wPq8 (Ljava/lang/String;)Lkotlinx/coroutines/flow/Flow;
 	public final fun matchingOffer--ns2QU0 (Ljava/lang/String;I)Ljava/lang/String;
+	public final fun permissionIndicator (Lstudio/script/model/StatusIndicator$DialogChoice;)Lkotlinx/coroutines/flow/Flow;
 	public final fun pinFacts (Ljava/lang/String;)Lstudio/engine/query/Selectors$PinFacts;
 	public final fun pinOrigin-U2vqCFI (Ljava/lang/String;)Lstudio/engine/query/Selectors$PinOrigin;
 	public final fun proofChoices (Ljava/lang/String;)Lkotlinx/collections/immutable/PersistentList;
