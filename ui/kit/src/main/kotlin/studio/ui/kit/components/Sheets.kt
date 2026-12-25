@@ -25,7 +25,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -245,7 +244,7 @@ private fun BoxScope.OverlayLayer(
     Surface(tier = PANEL_TIER, modifier = surface, shape = if (sheet) Studio.shapes.sheet else Studio.shapes.card) {
         OverlayContent(overlay, focus, drag.grip)
     }
-    if (visible) LaunchedEffect(title) { focus.requestFocus() }
+    focus.SheetHeadingFocus(title, visible)
 }
 
 @Composable

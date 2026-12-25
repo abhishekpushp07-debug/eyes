@@ -4,10 +4,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.layout
@@ -65,6 +68,22 @@ private fun panelFocus(visible: Boolean): Modifier {
     return Modifier.clearAndSetSemantics {}.focusProperties {
         canFocus = false
         onEnter = { cancelFocusChange() }
+    }
+}
+
+/** Only a sheet mounted hidden already has an attached heading on its first visible frame. */
+@Composable
+internal fun FocusRequester.SheetHeadingFocus(
+    title: String,
+    visible: Boolean,
+) {
+    val startedHidden = remember { !visible }
+    if (!visible) return
+    if (startedHidden) {
+        val opening = remember(title) { SheetOpening() }
+        SideEffect { opening.deliver { requestFocus() } }
+    } else {
+        LaunchedEffect(title) { requestFocus() }
     }
 }
 
