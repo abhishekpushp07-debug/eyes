@@ -21,7 +21,7 @@ P20.19 reached all 90 authored decisions across six episodes. The two paths took
 | Ask Father first, then show the last message | 19 | `33e04df0ed604725066e878f50fac06377bd1d335f0071fe154a85a08c1fbcde` |
 | Show Father immediately and reach the 10:28 message | 35 | `cc141cf547f0af8a512c8a3267f7f401581975c90455d9541e3a4c81158fa9fa` |
 
-P20.09 measured 20.017442 ms to first layout for 60 prepared pins on SDK 37 after three warmups and nine measured openings. Three experiments missed 16 ms. The last reused the panel without changing its controls or pictures, passed all eight checks and measured 26.668154 ms. None shipped. A separate repair retired stale actions and focus on dismissal or replacement. Its five new controls and 14 existing checks passed. Touch to full draw on a physical phone remains pending.
+P20.09 measured 24.027931 ms to first layout at 4cfac51c, compared with an earlier 20.017442 ms for 60 prepared pins on SDK 37 after three warmups and nine measured openings. Three experiments missed 16 ms. The last reused the panel without changing its controls or pictures, passed all eight checks and measured 26.668154 ms. None shipped. A separate repair retired stale actions and focus on dismissal or replacement. Its five new controls and 14 existing checks passed. Touch to full draw on a physical phone remains pending.
 
 The 62 reference images cover evidence (26), conversation proofs and patience (16), and choices and retries (20).
 
