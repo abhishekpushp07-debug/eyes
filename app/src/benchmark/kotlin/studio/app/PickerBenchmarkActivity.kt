@@ -36,6 +36,7 @@ import studio.script.model.ir.AssetRef
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.Text
+import studio.ui.phone.plugin.PhoneImage
 import studio.ui.phone.plugin.PhotoSlot
 
 /** Isolated synthetic activity. No title, session or persisted user state is opened. */
@@ -157,7 +158,7 @@ private class SyntheticPhotos : PhotoSlot {
 
     @Composable
     override fun Image(
-        asset: AssetRef,
+        asset: PhoneImage,
         sizePx: IntSize,
         modifier: Modifier,
         contentDescription: String?,
