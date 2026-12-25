@@ -190,9 +190,18 @@ public class AssetPackSource(
         val local = installed.getOrNull()
         val apk = bundled.getOrNull()
         return when {
+            local == null && apk == null &&
+                bundled.problemsOrEmpty().all {
+                    it.code == ProblemCode.ASSET_MISSING
+                }
+            -> installed
+
             local == null -> bundled
+
             apk == null -> installed
+
             apk.index.version > local.index.version -> bundled
+
             else -> installed
         }
     }

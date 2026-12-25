@@ -28,6 +28,7 @@ import studio.ui.hub.BootProblemCard
 import studio.ui.hub.HubController
 import studio.ui.hub.HubScreen
 import studio.ui.hub.HubState
+import studio.ui.hub.HubTitle
 import studio.ui.hub.TitleScreen
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
@@ -100,11 +101,7 @@ private fun LibraryPage(
         showSettings -> {
             SettingsScreen(
                 settings,
-                if (route is RootState.Hub) {
-                    installed.map { ResetTarget(it.id, it.entry.name) }.toPersistentList()
-                } else {
-                    persistentListOf()
-                },
+                resetTargets(route, installed),
                 update,
                 controller::reset,
                 close,
@@ -116,17 +113,46 @@ private fun LibraryPage(
         }
 
         else -> {
-            Column(Modifier.fillMaxWidth()) {
-                LaunchMessage(host, route, state, controller, catalogReady)
-                HubScreen(
-                    state,
-                    onTitle = { id -> host.detail.value = id },
-                    onSettings = { host.settingsVisible.value = true },
-                    onRetry = controller::refresh,
-                    onContinue = controller::open,
-                )
-            }
+            LibraryShelf(host, route, state, controller, catalogReady)
         }
+    }
+}
+
+private fun resetTargets(
+    route: RootState,
+    installed: List<HubTitle>,
+) = if (route is RootState.Hub) {
+    installed.filter { it.episodes.isNotEmpty() }.map { ResetTarget(it.id, it.entry.name) }.toPersistentList()
+} else {
+    persistentListOf()
+}
+
+@Composable
+private fun LibraryShelf(
+    host: RootHost,
+    route: RootState,
+    state: HubState,
+    controller: HubController,
+    catalogReady: Boolean,
+) {
+    Column(Modifier.fillMaxWidth()) {
+        LaunchMessage(host, route, state, controller, catalogReady)
+        HubScreen(
+            state,
+            onTitle = { id -> host.detail.value = id },
+            onSettings = { host.settingsVisible.value = true },
+            onRetry = controller::refresh,
+            onContinue = controller::open,
+            unavailableCard = { title ->
+                val message =
+                    when (title.problem) {
+                        BootProblem.UPDATE -> BootResult.Failure.NeedsNewerApp.message
+                        BootProblem.STORAGE -> BootResult.Failure.Storage.message
+                        BootProblem.RETRY -> BootResult.Failure.PackDamaged.message
+                    }
+                BootFailure(title.id.value, message, controller::refresh)
+            },
+        )
     }
 }
 
@@ -146,6 +172,7 @@ private fun LaunchMessage(
         }
         return
     }
+    if (state.unavailable.any { it.id == failed }) return
     if (route.message == BootResult.Failure.SaveDamaged.message) {
         SaveProblemCard({ controller.open(failed) }) { host.requestReset(route) }
         return

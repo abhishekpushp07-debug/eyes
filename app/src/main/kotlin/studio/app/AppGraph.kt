@@ -12,7 +12,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import studio.engine.save.AtomicStore
-import studio.engine.session.CatalogLoader
 import studio.engine.session.FileSpace
 import studio.engine.session.Loader
 import studio.engine.session.PackSource
@@ -81,7 +80,7 @@ internal class AppGraph(
         EpisodeCache { key -> recovery.enter(key.title, key.episode) }
     }
     val packs: PackSource by lazy { ports.source() }
-    val catalog: CatalogLoader by lazy { CatalogLoader(packs, ::store, dispatchers.io) }
+    val catalog: LibraryCatalog by lazy { LibraryCatalog(packs, ::store, dispatchers.io) }
     private val opening = Mutex()
 
     /** Main-thread lifecycle callbacks share the outgoing writer across activity recreation. */

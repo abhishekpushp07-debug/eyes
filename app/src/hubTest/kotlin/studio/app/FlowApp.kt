@@ -4,6 +4,7 @@ import kotlinx.coroutines.CompletableDeferred
 import studio.engine.session.PackSource
 import studio.engine.world.EpisodeKey
 import studio.kernel.Outcome
+import studio.kernel.TitleId
 import studio.script.model.ContactKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
@@ -11,6 +12,7 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.PackExpectation
 import studio.script.model.pack.PackReader
+import studio.script.model.pack.TitlePack
 
 /** Pause real decoding at the episode boundary so a fast machine cannot skip the boot frame under test. */
 internal class FlowApp : FrameApp() {
@@ -18,9 +20,13 @@ internal class FlowApp : FrameApp() {
     val allowEpisode = CompletableDeferred<Unit>()
     var failAfterSend = false
     var damaged = false
+    var rejectedTitle: TitleId? = null
 
     override fun source(): PackSource =
         object : PackSource by packs {
+            override suspend fun title(id: TitleId): Outcome<TitlePack> =
+                if (id == rejectedTitle) unavailable() else packs.title(id)
+
             override suspend fun episode(key: EpisodeKey): Outcome<EpisodePack> {
                 allowEpisode.await()
                 if (damaged) {
