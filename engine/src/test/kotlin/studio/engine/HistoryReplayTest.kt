@@ -35,6 +35,17 @@ internal class HistoryReplayTest {
     }
 
     @Test
+    fun replayingAPinFromAnEarlierChatKeepsTheFollowingMessagesInTheirThreads() {
+        val (title, pack) = sample(referenceId)
+        val completed = finishedEpisode(referenceId, seconds = 0L)
+        val current = assertNotNull(completed.before.current)
+        assertTrue(current.journal.inputs.any { it is Input.PinIt })
+        val start = World.start(title, pack, current.carry, current.seed)
+        val replay = assertNotNull(Replayer.history(pack, start, current.journal))
+        assertTrue(replay.threads == completed.world.threads)
+    }
+
+    @Test
     fun anIncompleteRejectedOrOverlongJournalCannotReturnHistory() {
         val (title, pack) = sample()
         val start = World.start(title, pack)
