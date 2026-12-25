@@ -28,6 +28,7 @@ internal fun Playback.enqueueInput(step: Step) {
                 queue.add { readScene() }
                 queue.add { if (current.scene != null) current = current.copy(scene = null, focus = null) }
             } else {
+                if (question.context == OpContext.InScene) queue.add { readScene() }
                 enqueueFocus(question.context)
             }
         }
