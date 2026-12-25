@@ -88,6 +88,7 @@ internal fun phoneBounds(
     posture: PhonePosture,
 ): IntRect {
     val pane = window.largestPane(posture)
+    if (pane == window && window.width <= widthLimit) return window
     val width = minOf(widthLimit, pane.width, pane.height * SHORT / MIN_HEIGHT)
     val height = minOf(pane.height, width * MAX_HEIGHT / SHORT)
     val left = pane.left + (pane.width - width) / HALF
