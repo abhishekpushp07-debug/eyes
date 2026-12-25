@@ -145,6 +145,29 @@ internal class StoryPhoneTest {
         }
     }
 
+    @Test
+    fun permissionDialogNamesTheRequestingAppAndShowsItsPermission() {
+        val request = Op.Sys(SysEvent("perm.request", mapOf("app" to "Messages", "perms" to "Read notifications")))
+        val script = NoticeProgram(listOf(Op.Enter(chat), request, Op.Ask(QUESTION)), follow = true)
+        script.session().use { time ->
+            val owner = time.director
+            time.advanceUntilIdle()
+            val notice =
+                owner.state.value.director.notices
+                    .single()
+            owner.intent(Intent.Unlock(notice))
+            time.advanceUntilIdle()
+            val plugins = Plugins(listOf(Inbox), listOf(Fallback))
+            val installed = PhoneInstallation(owner, script.title, plugins, time.clock) { Handle() }
+            withShell({ StudioTheme(reduceMotion = true) { StoryPhone(installed, { null }, {}, {}) } }) { view ->
+                val nodes = view.shellNodes()
+                assertTrue(nodes.any { it.config.getOrNull(SemanticsProperties.PaneTitle) == "Messages" })
+                assertTrue(view.shellText().any { "Read notifications" in it && "Wait" in it })
+                assertFalse("Alerts" in view.shellText())
+            }
+        }
+    }
+
     private fun checkScene(reduced: Boolean) {
         val source = NoticeProgram(listOf(Op.Narrate(listOf(BEAT)), Op.Enter(chat), Op.Ask(QUESTION)), true)
         source.session().use { time ->

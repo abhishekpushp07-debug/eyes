@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
@@ -28,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import studio.kernel.AppId
+import studio.kernel.AssetId
 import studio.script.model.AppDef
 import studio.script.model.ir.AssetRef
 import studio.script.model.pack.TitlePack
@@ -83,15 +85,7 @@ internal fun rememberDesktop(
             icons[app.id] =
                 remember(host, plugin, colors, badge) {
                     IconContent(badge, tints.getValue(app.id)) { asset ->
-                        val hash = asset?.let { host.title.assets[it.value] }
-                        val slot = (host.services as? ImageServices)?.images
-                        if (asset != null && hash != null && slot != null) {
-                            val px = with(LocalDensity.current) { symbol.roundToPx() }
-                            val ref = remember(asset, hash) { AssetRef(asset.value, "image", false, hash = hash) }
-                            slot.Image(PhoneImage(ref), IntSize(px, px), Modifier.size(symbol), null)
-                        } else {
-                            Icon(plugin.defaultIcon, null, Modifier.size(symbol), colors.onAccent)
-                        }
+                        installedAppIcon(host, asset, plugin.defaultIcon, colors.onAccent)
                     }
                 }
         }
@@ -100,6 +94,24 @@ internal fun rememberDesktop(
         InstalledDesktop(apps, host, host.title.launcher(apps.keys, icons), icons) {
             homeAnswer(installation.session) { controller.state.canAnswerAtHome() }
         }
+    }
+}
+
+@Composable
+internal fun installedAppIcon(
+    host: AppPluginHost,
+    asset: AssetId?,
+    fallback: ImageVector,
+    tint: Color,
+) {
+    val hash = asset?.let { host.title.assets[it.value] }
+    val slot = (host.services as? ImageServices)?.images
+    if (asset != null && hash != null && slot != null) {
+        val px = with(LocalDensity.current) { symbol.roundToPx() }
+        val ref = remember(asset, hash) { AssetRef(asset.value, "image", false, hash = hash) }
+        slot.Image(PhoneImage(ref), IntSize(px, px), Modifier.size(symbol), null)
+    } else {
+        Icon(fallback, null, Modifier.size(symbol), tint)
     }
 }
 

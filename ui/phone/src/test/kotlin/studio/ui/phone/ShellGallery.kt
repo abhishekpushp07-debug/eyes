@@ -211,11 +211,16 @@ internal object ShellGallery {
     @Composable
     fun prompt(long: Boolean = true) {
         val colors = Studio.colors
-        val permission = "Allow Messages to show previews while the phone is locked, including new contacts?"
+        val permission = "Show message previews while the phone is locked, including new contacts.\n\nAllow?"
         val question = if (long) permission else "Share this photo?"
         val actions = if (long) listOf("Allow", "Not now") else listOf("Share", "Save a copy", "Cancel")
         Box(Modifier.fillMaxSize().background(colors.scrim).padding(24.dp), contentAlignment = Alignment.Center) {
-            installedDialog(SystemPrompt("Messages", question, actions)) {}
+            val name = if (long) "Messages" else "Phone"
+            val icon = if (long) Icons.Send else Icons.Lock
+            installedDialog(
+                SystemPrompt(name, question, actions),
+                { Icon(icon, null, Modifier.size(32.dp), colors.accent) },
+            ) {}
         }
     }
 
