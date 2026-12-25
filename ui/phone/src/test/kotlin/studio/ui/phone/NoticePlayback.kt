@@ -147,7 +147,7 @@ internal class NoticeProgram(
         }
     val episode = EpisodePack(header, ops + stop + Op.Lock("Final", true), listOf(ask))
 
-    fun session(): VirtualDirector<TitleSession, SessionState> =
+    fun session(episode: EpisodePack = this.episode): VirtualDirector<TitleSession, SessionState> =
         VirtualDirector(
             { scope, clock ->
                 val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher

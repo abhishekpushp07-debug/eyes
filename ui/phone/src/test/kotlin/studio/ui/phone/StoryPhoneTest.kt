@@ -2,6 +2,7 @@ package studio.ui.phone
 
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -13,6 +14,7 @@ import studio.engine.director.DirectorMode
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.ViewState
+import studio.kernel.StoryInstant
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
 import studio.script.model.ir.Target
@@ -43,6 +45,62 @@ import kotlin.test.assertTrue
 internal class StoryPhoneTest {
     private val program = NoticeProgram(listOf(Op.Enter(chat), Op.Say(sender, Body.Text("Incoming"))), true)
     private val released = mutableListOf<Int>()
+
+    @Test
+    @Config(qualifiers = "mdpi")
+    fun clockQuestionAndToolClearTheSystemBarsAndCornerCamera() {
+        checkInsets(camera = false, navigation = THREE_BUTTONS)
+        checkInsets(camera = true, navigation = NAVIGATION)
+    }
+
+    private fun checkInsets(
+        camera: Boolean,
+        navigation: Int,
+    ) {
+        val incoming = Op.Say(sender, Body.Text("Incoming"), StoryInstant(MORNING))
+        val script = NoticeProgram(listOf(Op.Enter(chat), incoming, Op.Ask(QUESTION)), follow = false)
+        script.session(delayedQuestion(script.episode, chat.id)).use { time ->
+            val owner = time.director
+            time.advanceUntilIdle()
+            owner.intent(Intent.Unlock(owner.state.value.director.notices.single()))
+            time.advanceUntilIdle()
+            val plugins = Plugins(listOf(Inbox), listOf(Fallback))
+            val installed = PhoneInstallation(owner, script.title, plugins, time.clock) { Handle() }
+            withShell({
+                StudioTheme(reduceMotion = true) { StoryPhone(installed, { null }, {}, {}) }
+                phoneInsets(camera, navigation)
+            }) { view ->
+                val sheet = view.shellNodes()
+                val button = sheet.single { it.config.contains(SemanticsActions.OnClick) }
+                assertFalse(button.boundsInRoot.isEmpty)
+                assertTrue(button.boundsInRoot.bottom <= view.height - navigation)
+                val dismiss = sheet.single { it.config.contains(SemanticsActions.Dismiss) }
+                assertTrue(dismiss.config[SemanticsActions.Dismiss].action?.invoke() == true)
+                view.settleShell()
+                view.checkClearance(camera, navigation)
+            }
+        }
+    }
+
+    private fun ComposeView.checkClearance(
+        camera: Boolean,
+        navigation: Int,
+    ) {
+        val nodes = shellNodes()
+        val clock =
+            nodes.single {
+                it.config.getOrNull(SemanticsProperties.Text)?.singleOrNull()?.text == "06:00"
+            }.boundsInRoot
+        assertFalse(clock.isEmpty)
+        assertTrue(clock.top >= if (camera) NOTCH else STATUS)
+        if (camera) assertTrue(clock.left >= CUTOUT)
+        val prompt = nodes.single { it.noticeDescription() == "Find" }
+        assertTrue(prompt.config.contains(SemanticsActions.OnClick))
+        assertTrue(prompt.boundsInRoot.top >= clock.bottom)
+        if (camera) assertTrue(prompt.boundsInRoot.left >= CUTOUT)
+        val home = nodes.single { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Home" }
+        assertEquals((height - navigation).toFloat(), home.boundsInRoot.bottom)
+    }
 
     @Test
     fun sceneNoticeOpensTheRequestedThreadBeforeItsDialog() {
@@ -153,6 +211,8 @@ internal class StoryPhoneTest {
 
     private companion object {
         const val NOW = 0L
+        const val MORNING = 360L
+        const val THREE_BUTTONS = 48
         const val BEAT = "Later"
         const val LARGE_TYPE = 1.3f
         const val SMALL_WIDTH = 360
