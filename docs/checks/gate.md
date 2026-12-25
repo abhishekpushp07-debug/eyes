@@ -1,10 +1,10 @@
-# `repair/b` at `9eed5b8d` (Parts 1 and 2): 5 red steps, all small
+RED · `repair/b` at `9eed5b8d` (Parts 1 and 2) · 25 December, 18:00 · 5 red steps, all small
 
 25 December 2026, 18:00. `./gradlew gate --continue` in two pieces (this computer ran out of memory once), 2,464 tests in the debug and pure modules, 4 failed, 0 skipped. Everything else passes: `test`, coverage, ktlint, `composeReportCheck`, `apiCheck`, `simTitles`, the Android checks.
 
 **These hold back Part 1 (`08e1a48e`) too:**
 
-- `:checkPurity`: `app/src/test/kotlin/studio/app/SoloEpisodeTest.kt:14` to `17`: `engine API v1 does not allow studio.engine.world.Carry`, `EpisodeResult`, `SeasonState`, `Stats`. In Part 2 the same four in `NextEpisodeRetryTest.kt:15` to `19`. Smallest cure: `build-logic/convention/src/main/kotlin/CheckPurityTask.kt:286`, the line `"app/src/test"` gets `"world.Carry"`, `"world.EpisodeResult"`, `"world.SeasonState"`, `"world.Stats"`. The app's own code stays as strict as it is.
+- `:checkPurity`: `app/src/test/kotlin/studio/app/SoloEpisodeTest.kt:14` to `17`: `engine API v1 does not allow studio.engine.world.Carry`, `EpisodeResult`, `SeasonState`, `Stats`. In Part 2 the same four in `NextEpisodeRetryTest.kt:15` to `19`. Smallest cure: `build-logic/convention/src/main/kotlin/CheckPurityTask.kt:288`, the line `"app/src/test"` gets `"world.Carry"`, `"world.EpisodeResult"`, `"world.SeasonState"`, `"world.Stats"`. The app's own code stays as strict as it is.
 - `:surfaces:testDebugUnitTest` and `:apps:chat:testDebugUnitTest`: four pictures are older than repair 55. I looked at all four: only the choice that was already tried has changed, from pale to readable, exactly as ordered. Smallest cure: record these four again, nothing else:
   - `surfaces/src/test/snapshots/choices-retry-w412dp-h915dp-notnight-1.0.png` (`DecisionSheetShotsTest.chipCountsLongPromptAndSceneInBothThemes`)
   - `surfaces/src/test/snapshots/retry-first-w360dp-h640dp-notnight-1.3.png` (`RetryFeedbackShotsTest.hintLinkAppearsAfterTheSecondAttemptWithoutChoosingTheLastRow`)
@@ -22,7 +22,7 @@
 
 **No fault:** `:script:compiler:clockTest` was red once (Episode 1: 17.7 ms) while another program was running here. Repeated alone at 18:03 it is green.
 
-# GREEN: the whole gate passes at `c9b6f2c4` of `studio/d-20-25`
+# GREEN · the whole gate passes at `c9b6f2c4` of `studio/d-20-25`
 
 25 December 2026, 16:46. `./gradlew gate --continue`, 16 min 56 s, `BUILD SUCCESSFUL`, 2,394 tests in the debug and pure modules, 0 failed, 0 skipped, all pictures match. `:engine:koverVerify` (red at `35e68c62`), `:ledgerCheck` and `:app:compileBenchmarkKotlin` (red at `bf81b865`) pass now.
 
