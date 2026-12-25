@@ -384,7 +384,7 @@ Ten parts of twelve. The number that counts is the judge's own where one judge m
 | 28 | Faisle jo asli hain | **6** | J3 6 | 6 March ka asli sawaal poora type karo ya nahi, kuch nahi badalta; din bhar ki chook aakhir me ek shabd se theek; doctor ko list par daalna khiladi se poochha hi nahi |
 | 29 | Jeet jo jeet rehti hai | **7** | J3 7 | din bhar ki jeet aakhri mez par ek shabd ke barabar; Revaa ko rokne ki jeet agle hi chapter me uski maut ban jaati hai |
 | 30 | Haar jo sikhati hai | **7** | J3 7 | Chapter 11 ka bada saboot haarne par sirf baarah minute aur ek shaadi ka kaam jaata hai; 3, 6, 12 me galat hone ka raasta hi nahi |
-| 31 | Bojh | **5** | J1 5, J2 4, J3 5, J4 5 | har chapter me 10 se 19 log aur 13 se 29 cheezein; sabse bhaari 6, 7, 9, 12, 14, 15; aapka kehna tha paanch naam |
+| 31 | Bojh | **5** | J1 5, J2 4, J3 5, J4 5 | har chapter me 9 se 22 log aur 10 se 29 cheezein; sabse bhaari 6, 7, 9, 12, 14, 15; aapka kehna tha paanch naam |
 | 32 | Paheli jo dekhne se khulti hai | **7** | J3 7 | zyadatar paheliyan dekhne se khulti hain; par board se number padhna paheli nahi, aur dibbe ka nishaan pehle kabhi dikhaya nahi |
 | 33 | Khiladi hoshiyar mehsoos kare | **7** | J3 7 | kai jagah khiladi hoshiyar lagta hai; par katil khud batati hai kahan dekho ('Almari dekhiye'), aur clerk khud apna raaz dikhati hai |
 | 34 | Teeno raaste poore | **7** | J3 7 | teeno raaste chalte hain; par beech wale raaste par do katl ki mujrim aakhri baar gate par dikhti hai, aage ka pata nahi |
