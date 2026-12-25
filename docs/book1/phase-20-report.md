@@ -27,7 +27,7 @@ P20.07 restored a pending selection on the second photograph without changing th
 
 P20.09 passed the [16 ms first-layout check](../blockers/P20.09.md) at e5627849. With 60 prepared pins and three warmups, the median was 13.540693 ms across nine measured openings on SDK 37. Seven took less than 16 ms. Both motion settings showed the correct heading, count, search and active and disabled tiles on the first fully visible frame. A second tap did not send a second answer. Touch to full draw on a phone remains pending.
 
-The 62 reference images cover evidence (26), conversation proofs and patience (16), and choices and retries (20).
+The 63 reference images cover evidence (26), the chat pin row, proofs and patience (17), and choices and retries (20). The installed Episode 1 conversation showed the granted title once and added no story input. The watcher reviewed it alongside the four frames of the trip to the dock.
 
 ## Pehla saboot
 

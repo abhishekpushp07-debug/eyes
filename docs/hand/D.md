@@ -11,7 +11,7 @@ P22.05 Six real paper and picker views passed visual review. Five aligned lines,
 ## Scope and checks
 
 P22.21 The routes matched after 36, 33 and 37 inputs. Both changed search paths still match at 3c7c323f. Dropping comparison broke all three.
-P20.04 Four live dock frames end on badge 1 after 420 ms. Flipping the visible source guard failed the arrival check. Argument watched.
+P20.04 The installed thread showed 1 title and added 0 inputs. The dock settled at 420 ms. Search caught the source fault and Argument watched.
 Use GitHub gate/d at each phase exit. Record the hosted minutes, result, compiler findings and mount count. Keep local tests to changed pockets.
 E owns Phases 23–25 and the app. The lead owns joins, shared surfaces, FirstRightInput, marks and gates. Choices checks the lead and search watches.
 In builder, checker and watcher order, 20 uses choices, search, argument. 21 uses search, argument, lead. 22 uses argument, lead, choices.
