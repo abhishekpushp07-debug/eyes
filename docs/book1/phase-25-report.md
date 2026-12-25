@@ -1,5 +1,20 @@
 # Phase 25 · Joined checks
 
+## Checks prepared for the first join
+
+These checks use synthetic inputs or source paths. The joined campaign, device
+measurements, accessibility journey and release proofs are still open.
+
+| Pocket | Control | Result |
+| --- | --- | --- |
+| P25.02 | Tool entry and early subscription | Both entry paths resolved. Two invalid targets were refused. Early collection received two cues, late collection zero. |
+| P25.05 | Delivery at each interruption | Two correct prefixes accepted. Four wrong prefixes rejected. Both second-resize rewinds detected. |
+| P25.06 | Profile generation and rollback | Six host cases passed, including three new regressions. A failed run preserves prior input profiles. |
+| P25.12 | Exit before the activity closes | The synthetic check passed at three text scales. A failed audit published zero completion markers. The earlier five truncations still need verification on the joined app. |
+| P25.13 | Moved settings screens | All 60 guide references and six theme pairs resolve. Reverting the move breaks two references. |
+| P25.18 | Synthetic archives | One accepted export and two scan rejections. The three extra controls reject failed verification, changed inputs and unequal title packs. |
+| P25.23 | Shared API changes | Two dumps regenerated and compared. All 38 guarded source fingerprints stayed unchanged. |
+
 ## First local build
 
 At `2d4fb70c` the debug hub assembled in 148 s. The private copy is 37,624,985 bytes

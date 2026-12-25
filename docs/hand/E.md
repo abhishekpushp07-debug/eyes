@@ -15,27 +15,27 @@ Builder/checker/watcher rotate 1/2/3, 2/3/4, 3/4/1, 4/1/2. The last slot applies
 - P24.23 · pending-device · expected_methods=4, partial_report_rejected=1, phones=0 · check 1 · watch 2
 - P24.24 · pending-device · benchmark_compiles=1, host_script_cases=9, phones=0 · check 1 · watch 2
 - P25.01 · waiting · reader_tests=7, suites=16, bad_readings_caught=20 · final evidence due · builder 1
-- P25.02 · waiting · setup_inputs=32, stages=8, confirmations=3 · checkpoint only · builder 2
+- P25.02 · waiting · tool_paths=2, early_cues=2, full_runs=0 · controls only · builder 2
 - P25.03 · waiting · defined=90, first_right_settled=82, bypassed=8 · model only · builder 2
 - P25.04 · waiting · mini_seasons=3, impossible_rules_caught=3, release_runs=0 · builder 4
-- P25.05 · waiting · planned=40, states=7, width_dp=206 · window probes only · builder 2
-- P25.06 · waiting · baseline=17, startup=7, profile_bytes=11416 · seeds · builder 3
+- P25.05 · waiting · valid_prefixes=2, bad_prefixes=4, rewinds=2 · controls only · builder 2
+- P25.06 · waiting · seed_rules=17, publication_cases=6, device_timings=0 · builder 3
 - P25.07 · pending-device · scripts=8, tiers=2, boundary_tests=4 · builder 3
 - P25.08 · waiting · journeys=10, retained=0, control_caught=1 · component only · builder 3
 - P25.09 · waiting · budget_tests=6, mutations_caught=2, review_packs=6 · builder 3
 - P25.10 · waiting · rule_tests=6, hosts=2, metadata_hits=2 · upstream release check red · builder 3
 - P25.11 · waiting · scanner=4, fold=4, command=3 · final release due · builder 4
-- P25.12 · waiting · inputs=13, nodes=291, truncations=5 · bounded probe · builder 4
-- P25.13 · waiting · preview=60, pairs=6, modules=11 · final captures due · builder 4
+- P25.12 · waiting · lifecycle_scales=3, invalid_manifests=0, prior_truncations=5 · builder 4
+- P25.13 · waiting · guide_rows=60, theme_pairs=6, missing_targets=0 · builder 4
 - P25.14 · waiting · episodes=2, data_files=6, paired_kotlin=0 · joined journey due · builder 4
 - P25.15 · waiting · reference_changes=0, files=667, review_tests=12 · earlier review · builder 1
 - P25.16 · waiting · pages=4, links=12, skipped_steps_caught=4 · builder 4
 - P25.17 · waiting · commands=6, line_kinds=12, endings=16 · builder 4
-- P25.18 · waiting · apk_bytes=16359651, bundle_bytes=15995739, stand_ins=16 · unsigned trial · builder 3
+- P25.18 · waiting · synthetic_exports=3, scan_rejections=2, extra_rejections=3 · builder 3
 - P25.19 · pending-device · inventory=36, DEV=33, omissions=0 · builder 3
 - P25.20 · waiting · scripted_log=2, listener=1, mutations_caught=2 · release proof due · builder 4
 - P25.21 · waiting · profile_tests=1, tuning_changes=0, owner_observations=0 · builder 4
 - P25.22 · waiting · events=29, bodies=4, missing=7 · with C · builder 2
-- P25.23 · waiting · contracts=20, sources=38, APIs=3 · builder 1
+- P25.23 · waiting · contracts=20, sources=38, refreshed_dumps=2 · builder 1
 - P25.24 · waiting · rows=625, audit_tests=20, findings=985 · audit red · builder 1
 - P25.25 · waiting · links=21, owner_runs=0, tags=0 · interim reports only · builder 1
