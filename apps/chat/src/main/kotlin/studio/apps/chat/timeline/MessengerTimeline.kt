@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -117,7 +116,6 @@ private class Display(
         val state = visit.state
         val presence = swap?.presence ?: standaloneTyping(frame.typing)
         val dots = swap?.showsSlot ?: presence.preview.value
-        val pending = rememberUpdatedState(frame.releasing)
         val narrating = frame.releasing != null
         val rows = remember(graphics, messages, dots, narrating) { stream(messages, dots, narrating) }
         visit.position(rows, selection.jump, Studio.reduceMotion)
@@ -125,22 +123,23 @@ private class Display(
         val follow = rememberFollowLatest(state, rows, graphics.cast.player, covered)
         val clock by host.session.storyClock.collectAsStateWithLifecycle(initialValue = host.session.currentClock)
         val day = clock?.date
-        val draw: @Composable (Item?) -> Unit =
-            remember(this, messages, day, gestures, batch, presence) {
-                { item ->
-                    if (item == null) {
-                        val prefix = pending.value
-                        if (prefix == null) typing(presence) else activeNarration(host, prefix)
-                    } else {
-                        val index = messages.items.binarySearchBy(item.seq) { it.seq }
-                        if (index >= BOTTOM) row(messages, index, day, gestures, batch)
-                    }
-                }
-            }
         Box(Modifier.fillMaxSize()) {
             val watch = follow.watch()
             val placement = if (visit.route.at == null) watch else with(selection.jump) { watch.listFade() }
-            conversationTimeline(rows, state, placement, !covered && follow.followBottom, draw)
+            timelineRows(rows, state, placement, follow.rowAlignment(covered)) { index ->
+                val item = rows[index]
+                if (item == null) {
+                    val prefix = frame.releasing
+                    observeTimelineRow(rows.key(index)) {
+                        if (prefix == null) typing(presence) else activeNarration(host, prefix)
+                    }
+                } else {
+                    val model = messages.row(rows.size.dec() - index)
+                    val arrival = remember(visit, item.seq) { batch }
+                    val today = day.takeIf { model.date != null }
+                    row(model, today, gestures, arrival)
+                }
+            }
             if (!covered) follow.chip(words, Modifier.align(Alignment.BottomCenter))
             floatingDateChip(state, messages.items::dateFor, Modifier.align(Alignment.TopCenter)) {
                 Pill(words.dateLabel(it, day))
@@ -185,28 +184,25 @@ private class Display(
 
     @Composable
     private fun row(
-        messages: RevealedRows,
-        index: Int,
+        row: MessageRow,
         day: StoryDate?,
         gestures: QuoteGestures,
         batch: ArrivalBatch,
     ) {
-        val items = messages.items
-        val item = items[index]
-        val previous = items.getOrNull(index.dec())
-        val next = items.getOrNull(index.inc())
+        val (index, item, previous, next, date) = row
+        val width = Modifier.fillMaxWidth().observedRow(item.seq.toLong())
         if (item.endsCall(previous, thread.id)) return quoted.submittedRow(item.seq)
         val outgoing = ((item as? Item.Bubble)?.from ?: (item as? Item.Deleted)?.from) == graphics.cast.player
         val from = (item as? Item.Bubble)?.from
         val first = differentSender(from, previous)
         val last = differentSender(from, next)
         val gap = if (last) Studio.dimens.space8 + Studio.dimens.space2 else Studio.dimens.space2
+        val joined = if (first) null else Studio.dimens.space8
         Column(
-            Modifier.fillMaxWidth().padding(bottom = gap),
+            width.growFromDots(swap, item.seq.toLong(), gap, joined).padding(bottom = gap),
             horizontalAlignment = if (outgoing) Alignment.End else Alignment.Start,
         ) {
             graphics.unknownStrip(host, index)
-            val date = items.dayBreak(index)
             if (date != null) {
                 Pill(
                     words.dateLabel(date, day),
@@ -238,7 +234,7 @@ private class Display(
         typed: StoryInstant?,
     ) {
         val key = item.seq.toLong()
-        val replacesDots = remember(swap, key) { swap?.exit?.row == key }
+        val replacesDots = remember(swap, key) { swap?.replacementFor(key) != null }
         if (swap != null && replacesDots) {
             val label = Studio.type.label.copy(color = Studio.colors.accent)
             val pill = PillStyle(Studio.colors.bubbleIn, label)

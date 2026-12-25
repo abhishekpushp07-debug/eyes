@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -33,6 +34,7 @@ internal class DotExit(
     val name: String?,
     val size: PixelSize,
     val row: Long?,
+    val slotHeight: Int = size.height,
 ) {
     private val progress = Animatable(START)
 
@@ -58,11 +60,19 @@ internal class TypingSwap(
 ) {
     private val context = OpContext.InThread(thread)
     private var measured: MeasuredDots? = null
+    private var slotHeight: Int? = null
     var exit: DotExit? by mutableStateOf(null)
         private set
 
     /** A hesitation owns the slot until it fades. A replacement instead belongs to the new message key. */
     val showsSlot: Boolean get() = presence.preview.value || exit?.let { it.row == null } == true
+
+    /** The entrance is chosen once. Future typing swaps must not invalidate every mounted row. */
+    fun replacementFor(row: Long): DotExit? = Snapshot.withoutReadObservation { exit?.takeIf { it.row == row } }
+
+    fun measuredSlot(height: Int) {
+        slotHeight = height
+    }
 
     fun measured(
         speaker: TypingSpeaker,
@@ -94,13 +104,17 @@ internal class TypingSwap(
             exit = null
             return
         }
+        beginExit(state)
+    }
+
+    private fun beginExit(state: SessionState) {
         if (exit?.row?.let { it > state.view.revealed } == true) return clear()
         val old = measured ?: return
         measured = null
         if (state.view.revealed < old.through) return clear()
         val last = state.view.items(context).lastOrNull() as? Item.Bubble
         val key = last?.takeIf { it.seq > old.through && it.from == old.speaker.id }?.seq?.toLong()
-        exit = DotExit(old.speaker.name.takeIf { presence.group }, old.size, key)
+        exit = DotExit(old.speaker.name.takeIf { presence.group }, old.size, key, slotHeight ?: old.size.height)
     }
 
     fun finished(previous: DotExit) {
