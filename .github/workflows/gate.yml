@@ -34,7 +34,7 @@ jobs:
         run: |
           # Failed comparisons may contain private story lines. Print only task and test identifiers.
           log="$RUNNER_TEMP/gate.log"
-          if ! ./gradlew --no-daemon gate :app:checkNativeLibsRelease \
+          if ! ./gradlew --no-daemon --continue gate :app:checkNativeLibsRelease \
             -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64 >"$log" 2>&1; then
             sed -nE '/^> Task :[a-zA-Z0-9_:-]+ FAILED$/p' "$log"
             python3 -I - 2>/dev/null <<'PY' || true

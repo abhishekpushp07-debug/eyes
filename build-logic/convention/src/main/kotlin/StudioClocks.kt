@@ -21,6 +21,7 @@ private val clockMethods =
             ),
         ":sim" to listOf("CampaignBenchTest.fullCarriedSeasonFitsTheFourCoreBudget"),
         ":app" to listOf("SavedBootBudgetTest.verifiedMidpointBootFitsTheJvmBudget"),
+        ":apps:evidence" to listOf("PickerFrameTest.measureSixtyPinsFromPreparedOwnerToFirstLayout"),
     )
 
 // Gate runs separate wall-clock budgets. A developer running a single test can still select it normally.
@@ -37,7 +38,7 @@ internal fun clockTests(
                 if (name != CLOCK_TEST) methods.forEach(filter::excludeTestsMatching)
             }
         }
-        val base = tests.named<Test>(if (module.path == ":app") "testDebugUnitTest" else "test")
+        val base = tests.named<Test>(if ("testDebugUnitTest" in tests.names) "testDebugUnitTest" else "test")
         val previous = clocks.toList()
         tests.register<Test>(CLOCK_TEST) {
             group = "verification"
