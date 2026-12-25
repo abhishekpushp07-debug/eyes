@@ -2,6 +2,9 @@ package studio.apps.evidence
 
 import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import studio.apps.evidence.board.BoardClue
 import studio.apps.evidence.board.BoardState
 import studio.apps.evidence.objectviewer.ObjectDescription
@@ -42,6 +45,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
 internal class ObjectQuestionsTest {
     private val id = TitleId("sample")
     private val box = AssetId("box")
@@ -83,6 +88,36 @@ internal class ObjectQuestionsTest {
             entry.bind(open, player.state.value)
             assertNull(clue.save())
             assertNull(open.state.answer)
+            entry.dispose()
+        }
+    }
+
+    @Test
+    fun restoringAThreeDimensionalPickShowsItsSideBeforeAskingForConfirmation() {
+        session().use { run ->
+            val player = run.director
+            val frame = player.state.value
+            val held = sampleInventory(OPENING).single().copy(player = false)
+            val scope = player.selectors::clueScope
+            val saved = BoardClue(held, scope)
+            saved.preview("box", "back", false, FIRST_PAGE)
+            val clue = assertNotNull(BoardClue.restore(saved.save(), BoardState(listOf(held)), scope))
+            val sample = SampleObject(enabled = false)
+            val source = ObjectQuestions(player, box, pack)
+            val detail = ObjectDescription("Box", "Two sides")
+            val pin = ObjectPin(detail, sample.pin.model, boxImages(), sample.scene, source)
+            val entry = ObjectEntry(pin, clue)
+            entry.restore(false, SampleObject.FULL)
+            val open = assertNotNull(entry.opening)
+            entry.bind(open, frame)
+            run.advanceUntilIdle()
+            assertSame(frame, player.state.value)
+            assertEquals("back", open.state.answer)
+            assertEquals("back", pin.stills[open.photos.index].asset.value)
+            open.photos.page(FIRST_PAGE)
+            entry.bind(open, frame)
+            assertNull(open.state.answer)
+            assertEquals(FIRST_PAGE, open.photos.index)
             entry.dispose()
         }
     }

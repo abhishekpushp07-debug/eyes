@@ -103,9 +103,16 @@ internal class ObjectSession(
     ) {
         when (status) {
             ViewerState.Showing -> state.firstFrame(timeMs)
-            is ViewerState.Failed -> state.showStills()
+            is ViewerState.Failed -> fallback()
             is ViewerState.Loading -> Unit
         }
+    }
+
+    private fun fallback() {
+        val question = state.activeQuestion
+        val selected = state.answer?.takeIf { state.phase == ViewerPhase.SHOWING }
+        state.showStills()
+        if (selected != null && state.activeQuestion === question) restorePart(selected)
     }
 
     suspend fun pick(
@@ -115,6 +122,12 @@ internal class ObjectSession(
         val token = state.beginPick() ?: return
         val selected = viewer?.pick(x, y)?.value?.takeIf { it in pin.parts }
         state.picked(token, selected)
+    }
+
+    // Changing photos clears the selection. Choose the matching side before restoring the answer.
+    fun restorePart(part: String) {
+        if (state.phase == ViewerPhase.STILLS && part != pin.miss) photos.reveal(part)
+        state.select(part)
     }
 
     fun move(step: CameraStep) {
@@ -177,7 +190,8 @@ internal class ObjectEntry(
             }
 
             ViewerPhase.STILLS, ViewerPhase.SHOWING -> {
-                pending?.takeRegion { state.hasQuestion && (it in pin.parts || it == pin.miss) }?.let(state::select)
+                val region = pending?.takeRegion { state.hasQuestion && (it in pin.parts || it == pin.miss) }
+                region?.let(session::restorePart)
                 pending = null
             }
         }

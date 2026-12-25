@@ -19,6 +19,7 @@ import studio.kernel.PinId
 import studio.kernel.SeasonId
 import studio.kernel.StoryDate
 import studio.kernel.TitleId
+import studio.render.scene3d.api.ViewerState
 import studio.render.scene3d.fake.FakeScene3d
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.EpisodePack
@@ -31,6 +32,7 @@ import studio.testkit.Fixtures
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
@@ -95,6 +97,54 @@ internal class ObjectBindingTest {
         saved.closeViewer()
         assertNull(recover(true).opening)
         assertNull(scene.lastViewer)
+    }
+
+    @Test
+    fun losingTheSurfaceKeepsThePendingPartButRetiresTheOldConfirmation() {
+        val sample = SampleObject(images = boxImages())
+        sample.present()
+        sample.state.question(sample.question)
+        sample.state.select("back")
+        val oldConfirm = sample.state.answerAction(sample.state::confirm)
+        val viewer = assertNotNull(sample.scene.lastViewer)
+        viewer.detach()
+        viewer.fail("SURFACE_TIMEOUT")
+        sample.opening.update(viewer.state.value, SampleObject.FRAME)
+        assertEquals(ViewerPhase.STILLS, sample.state.phase)
+        assertTrue(viewer.closed)
+        oldConfirm()
+        assertTrue(sample.sent.isEmpty())
+        assertEquals("back", sample.state.answer)
+        assertEquals(BACK, sample.opening.photos.index)
+        val newConfirm = sample.state.answerAction(sample.state::confirm)
+        sample.opening.update(viewer.state.value, SampleObject.FRAME)
+        newConfirm()
+        assertEquals(listOf(sample.back), sample.sent)
+        sample.state.dispose()
+    }
+
+    @Test
+    fun aLateFailureCannotRearmAnExpiredAnswer() {
+        val images = boxImages()
+
+        fun verify(expire: (SampleObject) -> Unit) {
+            val sample = SampleObject(images = images)
+            sample.present()
+            sample.state.question(sample.question)
+            sample.state.select("back")
+            val failure = ViewerState.Failed(sample.pin.model.asset, "SURFACE_TIMEOUT")
+            expire(sample)
+            sample.opening.update(failure, SampleObject.FRAME)
+            assertNull(sample.state.answer)
+            assertEquals(FRONT, sample.opening.photos.index)
+            assertTrue(sample.sent.isEmpty())
+            sample.state.dispose()
+        }
+        verify { it.state.dismissAnswer() }
+        verify { it.state.question(null) }
+        verify { it.state.beginPick() }
+        verify { it.state.showStills() }
+        verify { it.state.dispose() }
     }
 
     @Test

@@ -88,6 +88,12 @@ internal class StillPages(
         stills.visibleImage(images[next].asset)
     }
 
+    fun reveal(part: String) {
+        fun depicts(image: ObjectStill) = image.metadata.regions.any { it.id == part }
+        if (images.isEmpty() || depicts(images[index])) return
+        page(images.indexOfFirst(::depicts))
+    }
+
     fun move(step: CameraStep) {
         when (step) {
             CameraStep.LEFT, CameraStep.UP -> page(index.dec().mod(images.size))
