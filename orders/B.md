@@ -1,6 +1,8 @@
 # Session B: repairs 50 to 74 on the branch `repair/b`
 
-Edition 9, 25 December 2026, 11:50 (India). What holds for everybody is in `ORDERS.md` (edition 14); this page holds only for you.
+Edition 10, 25 December 2026, 13:55 (India); new is only the next paragraph. What holds for everybody is in `ORDERS.md` (edition 14); this page holds only for you.
+
+**New at 13:55. Your question on the gate:** right, `mountCheck` stays strict, and no exceptions for unfinished work. Let it be the last stage, so that everything before it is judged first. `REPAIR B, PART 1 READY` needs everything else green; `mountCheck` itself may name files of Phases 23 to 25 and nothing more, because E connects those.
 
 Both joins for C and repairs 40 to 49 are in, `mountCheck` is a stage of the gate: thank you. Of the 35 older faults Claude's check calls 32 repaired. Now it has read Phases 12 and 13, your own, as a player would meet them, and found what no test had asked.
 

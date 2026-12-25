@@ -1,6 +1,8 @@
 # Session D: the line. Phases 20, 21 and 22, branch `studio/d-20-25`
 
-Edition 6, 25 December 2026, 11:51 (India). What holds for everybody is in `ORDERS.md` (edition 14); this page holds only for you.
+Edition 7, 25 December 2026, 13:55 (India); new is only the next paragraph. What holds for everybody is in `ORDERS.md` (edition 14); this page holds only for you.
+
+**New at 13:55.** C79: as you say, your nine pictures stay as they are during your gates; C records its own on `repair/c`, and E the whole app once at the end. One small thing of yours: in `docs/ledger.csv` the note of P21.13 holds a comma and makes seven fields of six; put the whole note into quotation marks.
 
 You have carried the project alone since nine this morning: thank you. 101 pockets are open in Book 1, and every one of them hangs on a single pocket of yours: **P20.25, the gate of Phase 20.** Behind it 39 of your own wait, most of them proven already in your hand note.
 

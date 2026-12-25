@@ -19,7 +19,7 @@ One engine for story games that look like a phone. One game is one app; the next
 | `ORDERS.md`, `orders/B.md` to `orders/E.md` | the four ChatGPT sessions, a page for each; they read them after every phase and at the hourly check |
 | `docs/book1/` | the work orders of Phases 1 to 25, one file per phase |
 | `.agents/skills/` | four skills for ChatGPT: `studio-team` (the owner's team of four: lead, builder, checker, watcher), `studio-lean` (ours), `nano-coding` (NVIDIA), `jetpack-compose-performance` (Google) |
-| `WRITER.md` | the Claude chat that writes the story: what every chapter has to bring with it, and in which form |
+| `WRITER.md` | whoever writes the story (since 25 December, 13:31, GPT-6.3 Astra): what every chapter has to bring with it, and in which form |
 | `CLAUDE-CHECK.md`, `machine.sh` | Claude Code machines that check the finished phases |
 | `state.py` | you: marks and code, phase by phase, on every branch |
 | `Studio-Book-2-Kit.zip`, `Studio-Book-2-Prompt.md` | the start of Book 2, after Phase 25. Newer than the copies the owner has on his phone: these count |
@@ -72,6 +72,12 @@ The owner started `CLAUDE-CHECK.md` in a chat of the Claude app (a project calle
 ## How the story comes in
 
 It needs no phases of its own. Chapters 1 to 3 enter in Phase 55 (and Phase 56 finishes chapter 1 completely), 4 to 6 in Phase 60, 7 to 9 in 66, 10 to 12 in 69, 13 to the last in 74. Long before that, early pack 1 puts every finished chapter on the owner's phone in plain form. The writer works chapter by chapter on the branch `story/tareekh` in the form of `WRITER.md`. At the owner's wish (23:10) the planner guides that chat through this page; the hand-over note and the README on the writer's branch name it first. That chat does not look by itself: the owner has to tell it once to read its `HANDOFF.md` again. When the owner says "chapter N final", read it there with the app's own reader (`tools/reference/ref_parse.py` on `main`), read `chapters/QUESTIONS.md`, and keep a table of what the chapter asks of the app and which phase brings it. The story needs three phones in turn from early on: that is Phase 52, so write the pockets of Phases 51 to 54 before story pack 1 is begun, or let pack 1 wait for them.
+
+**Who writes it (the owner, 25 December, 13:31: "Bhai astra se likhwate hain . Final").** GPT-6.3 Astra at Max effort, in a fifth ChatGPT session that does nothing else and works in a folder of its own; one chapter after another, Chapter 2's plan first and alone. Its start page is `chapters/ASTRA.md` on `story/tareekh` (written by the planner; part 7 is for the story chat). The Claude chat that wrote Chapter 1 and the season's page is the editor and has every plan judged by fresh Claude agents (Opus 5.6 at max), so that no model marks its own work. The planner reads every plan as one more outside reader and writes only into `chapters/CTO-REVIEW.md` there. The two sessions cannot wake each other: the owner carries one line each time ("Chapter 2 judge karo", "Judge ka page aa gaya").
+- Why it is a good choice: people voting blind put Astra first for creative writing (arena.ai, 23 December); in tests judged by machines Claude Opus 5.6 leads. What testers saw in Astra's fiction (stiff scenes when it writes straight into game files, muted feeling, soft endings, too short) is answered in part 5 of that page.
+- Max, not Ultra (Ultra deals work out to helpers) and not Persistent (on one public index about three times the cost of Max for no better result).
+- It lives on the same 500 dollars a week as the four builders. A plan needs about 190,000 tokens of reading for its writer alone; the planner's guess is 20 to 30 dollars for one plan with its critic. Chapter 2 will show the real number; the rest waits for the next sum or for the owner's word.
+- Look at each check-in: `chapters/ASTRA-NOTES.md` (its questions to the planner and its ten objections to the season), new `chapters/eNN/plan.md`, `judge-R.md`.
 
 ## The plan, fourth edition (25 December 2026)
 

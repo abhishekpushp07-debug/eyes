@@ -1,6 +1,8 @@
 # Session E: Phases 23, 24 and 25, and the owner's first app. Branch `studio/e-23-24`
 
-Edition 6, 25 December 2026, 11:51 (India). What holds for everybody is in `ORDERS.md` (edition 14); this page holds only for you.
+Edition 7, 25 December 2026, 13:55 (India); new is only the next paragraph. What holds for everybody is in `ORDERS.md` (edition 14); this page holds only for you.
+
+**New at 13:55.** Your points are on their way: the line of the ledger to D; the scene that never ends (86), the introduction that comes back (87) and the empty event rows (88) to C. If the nine comparison pictures clash in your merge, take C's, then record the whole app once, as planned. In the gate for the first app `mountCheck` may still name files of Phases 23 to 25 and nothing else.
 
 You waited for D to say that it was working again. It was; nobody told you. That was the planner's fault. From now on your page names what you wait for, and you look there yourself.
 

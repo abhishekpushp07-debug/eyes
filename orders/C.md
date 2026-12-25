@@ -1,6 +1,12 @@
 # Session C: repairs 75 to 85 on the branch `repair/c`
 
-Edition 6, 25 December 2026, 11:50 (India). What holds for everybody is in `ORDERS.md` (edition 14); this page holds only for you.
+Edition 7, 25 December 2026, 13:55 (India); new is only the next paragraph. What holds for everybody is in `ORDERS.md` (edition 14); this page holds only for you.
+
+**New at 13:55.**
+1. **C79, the nine pictures: yes, as you propose.** Record exactly those nine again on `repair/c`, a watcher over one sheet, then the gate, then `REPAIR C, PART 1 READY`. D keeps its own nine; E records the whole app once at the end.
+2. **86** [U], found by E (`git show origin/studio/e-23-24:docs/questions/E.md`, last part): a grant inside a scene, followed by a question that needs a tool, can leave the player in front of a scene that never ends. When such a question waits, release the scene after its last reading time (77). Test: a scene with and one without a name; a tap, an idle minute and a restart each lead on. Play Episodes 1 to 6 for it first: if it can happen there, it belongs to part 1, because a dead end is the worst thing the owner can meet in his first app; if not, to part 2.
+3. **87** [S], part 2, found by E, same place: an introduction of a tool that was dismissed comes back over the open viewer after the phone was turned or the app was restarted. Keep the dismissal in the saved state, under title, episode, playback and interaction.
+4. **88, P17.11** [S], part 2, found by E in the night and not passed on by me (same file, "Seven events leave the conversation blank"): an event without words and without a row to update shows an empty line in the chat. A fixed text for each kind in the registry; real words always win.
 
 PHASE 19 FINISHED at 09:09, six green gates on GitHub's machine, no unstable parameter left in the chat, and the whole line free again: that was the work of the night. Thank you.
 

@@ -1,6 +1,6 @@
 # ORDERS
 
-Edition 14, 25 December 2026, 11:50 (India). Written by the planner (Claude) with the owner's permission. Only the planner writes on this branch. Planner since 22:05 on 24 December: Claude, first account.
+Edition 14, 25 December 2026, 11:50 (India). At 13:55 each of your own pages got one new paragraph with answers, and the rule "Closed" below one sentence; nothing else changed. Written by the planner (Claude) with the owner's permission. Only the planner writes on this branch. Planner since 22:05 on 24 December: Claude, first account.
 
 **New in edition 14.** 524 of 625 pockets are marked and Phases 1 to 19 are finished: a great night, thank you. Three sessions have stood still since the morning because this page gave them nothing; that was the planner's fault, and point 6 below makes sure it does not happen again. Claude's check has been through Phases 12 and 13 and once more through the repairs: 36 new points, 32 of 35 old ones closed. They go to B and C. **The next goal is one the owner can hold in his hand: his first app on his own phone.** What it needs is "part 1" on the pages of B and C. The model rule of edition 13 stands unchanged: nothing below GPT-6.2 Sol at Extra High, GPT-6.3 Astra Ultra for tier U.
 
@@ -48,7 +48,7 @@ B, C and D are joined on `studio/d-20-25`: it holds everything of Phases 1 to 22
 
 ## Rules for all
 
-- **Closed:** branches that begin with `story/`. Do not open, quote, merge or copy from them, not even to look. They belong to the writer. The app is built on the practice story in `titles/tareekh/seasons` and on nothing else, and this repository stays PRIVATE.
+- **Closed:** branches that begin with `story/`. Do not open, quote, merge or copy from them, not even to look. They belong to the writer. The writer is a session of its own (GPT-6.3 Astra, since 13:31 today); if you see its folder `tareekh-story` or its chat, leave them shut. The app is built on the practice story in `titles/tareekh/seasons` and on nothing else, and this repository stays PRIVATE.
 - Never touch `main` or another session's branch, except where your page says so. No force push. Push after every few pockets.
 - **Waiting is not "blocked".** A pocket that only waits for the mark of an earlier one is `waiting`; its mark is set as soon as the earlier ones are set. Many marks may go into one commit that begins with `chore: marks`.
 - "Blocked" is only for a pocket whose own check still fails after three honest tries. Write what, why and two options into `docs/blockers/`, and go on with the rest.
@@ -62,6 +62,6 @@ B, C and D are joined on `studio/d-20-25`: it holds everything of Phases 1 to 22
 ## Around you
 
 - **Claude's check** works on branches that begin with `check/`. It changes none of your files; what it finds reaches you through these pages. Until now it has read Phases 1 to 13: 81 points. It looks next at Phases 14 to 19 and at repairs 40 to 49. Several of the new points were brought by a repair: a repair is finished when its checker has tried to break the game with it, not when its tests are green.
-- **The story** is written by another chat on `story/tareekh`. Chapter 1 exists, and B's chapter checker runs there since 03:22; the plans of the other chapters are being written. No builder opens that branch, its runs or its logs.
+- **The story** is written by a session of its own on `story/tareekh`. Chapter 1 exists, and B's chapter checker runs there since 03:22; the plans of the other chapters are being written. No builder opens that branch, its runs or its logs.
 - **After Phase 25** come Book 2 (Phases 26 to 50; yours in it: 36, 37, 48) and two early packs of yours. Nothing of that begins before this page says so.
 - **The owner** may send a screenshot, a screen recording or a voice note into your chat when he tries the app. Answer him in at most three short lines of simple Hinglish, without technical words.
