@@ -4,14 +4,21 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -49,6 +56,48 @@ class PhotoAtRestTest {
             assertEquals(size, size.photoWindow(owner))
         }
         assertEquals(owner, owner.photoWindow(IntSize.Zero))
+    }
+
+    @Test
+    fun aSettledPhotoDoesNotFlyFromItsThumbnailAgainAfterResize() = resizePhoto(duringClose = false)
+
+    @Test
+    fun aResizeDuringCloseStillDeliversExactlyOneDismissal() = resizePhoto(duringClose = true)
+
+    private fun resizePhoto(duringClose: Boolean) {
+        val window = mutableStateOf(IntSize(360, 640))
+        var closed = 0
+        val controls = ViewerActions({ closed++ }, {})
+        lateinit var image: LayoutCoordinates
+        withConversation(content = {
+            val size = window.value
+            // A real dialog resize replaces the zoom geometry while the opened picture stays the same.
+            val current = remember(size) { ZoomState(IntSize(640, 480), size) }
+            Box(Modifier.requiredSize(size.width.dp, size.height.dp)) {
+                photoViewer(current, details, controls) {
+                    Box(Modifier.fillMaxSize().onPlaced { image = it })
+                }
+            }
+        }) { view ->
+            view.settleChat(45)
+            assertEquals(360f, image.boundsInRoot().width, 1f)
+            if (duringClose) {
+                view.requestClose()
+                view.settleChat(2)
+                assertEquals(0, closed)
+            }
+            window.value = IntSize(360, 592)
+            view.settleChat(2)
+            view.mediaNodes() // Finish placement before sampling the transformed image.
+            assertEquals(window.value, image.size)
+            if (!duringClose) {
+                assertEquals(360f, image.boundsInRoot().width, 1f)
+                assertEquals(0, closed)
+                view.requestClose()
+            }
+            view.settleChat(45)
+            assertEquals(1, closed)
+        }
     }
 
     @Test

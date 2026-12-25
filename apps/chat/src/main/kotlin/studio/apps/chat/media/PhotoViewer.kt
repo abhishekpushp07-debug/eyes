@@ -17,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -67,23 +68,24 @@ internal fun photoViewer(
     image: @Composable () -> Unit,
 ) {
     evidenceViewer()
-    // The dialog may resize after accepting the file action. Keep its panel until the file changes.
+    // A new window size replaces zoom geometry, not the picture that is opening or closing.
     val info = remember(details) { mutableStateOf(showInfo) }
+    val transition = Studio.motion.sendFly
+    val origin = details.origin.takeUnless { transition.fade }
+    val opening = remember(details) { Animatable(if (origin == null) OPEN else CLOSED) }
+    val closing = remember(details) { mutableStateOf(false) }
+    val settled = remember(details) { mutableStateOf(false) }
+    val close = rememberUpdatedState(actions.close)
+    LaunchedEffect(opening, closing.value, transition) {
+        val destination = if (closing.value) CLOSED else OPEN
+        opening.animateTo(destination, transition.spec)
+        if (destination == CLOSED) close.value() else settled.value = true
+    }
     key(state) {
-        val transition = Studio.motion.sendFly
-        val origin = details.origin.takeUnless { transition.fade }
-        val opening = remember { Animatable(if (origin == null) OPEN else CLOSED) }
-        val closing = remember { mutableStateOf(false) }
-        val dismiss = remember { { closing.value = true } }
+        val dismiss = remember(closing) { { closing.value = true } }
         val comparison = rememberComparison(state, details, actions)
         val contact = remember { PhotoContact() }
-        val settled = remember { mutableStateOf(false) }
         val idle = { settled.value && !closing.value && contact.idle(state) }
-        LaunchedEffect(closing.value, transition) {
-            val destination = if (closing.value) CLOSED else OPEN
-            opening.animateTo(destination, transition.spec)
-            if (destination == CLOSED) actions.close() else settled.value = true
-        }
         Box(Modifier.fillMaxSize().then(contact.observer)) {
             Box(viewerBackdrop(state) { opening.value })
             Box(

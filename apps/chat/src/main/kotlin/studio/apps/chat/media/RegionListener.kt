@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntSize
@@ -38,8 +39,10 @@ internal fun AppPluginHost.singlePicture(
             onRegionTap = regionListener(photos, target),
             readInfo = { readPicture(target.thread, item, target.page) },
         )
-    photoViewer(zoom, details, actions) {
-        item.albumKind().photoContent { photos.fullImage(target, window, Modifier.fillMaxSize()) }
+    key(target.thread, target.item, target.page) {
+        photoViewer(zoom, details, actions) {
+            item.albumKind().photoContent { photos.fullImage(target, window, Modifier.fillMaxSize()) }
+        }
     }
 }
 
