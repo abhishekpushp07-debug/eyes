@@ -40,6 +40,12 @@ Into a Claude Code project with this repository (https://claude.ai/code/projects
 You are the boss of a check. Read the file CLAUDE-CHECK.md on the branch "orders" of my repository eyes and follow it. My permission, for you and every machine: save reports on branches that begin with check/, without pull requests and without asking me. Do not ask me to approve machines. Write to me at most three short lines of simple Hinglish, no technical words.
 ```
 
+Into the Claude chat that checks (project "Eyes"), since 25 December, 19:50, so that it finishes Book 1:
+
+```
+ChatGPT ka credit khatam ho raha hai, isliye Book 1 ab tum poora karo. Read CLAUDE-CHECK.md on the branch "orders" again and follow part 7. My permission, for you and every machine: repair code and push it to fix/claude, gate/claude and, when part 7 says so, studio/e-23-24, without pull requests and without asking me. Never push to main. Write to me at most three short lines of simple Hinglish.
+```
+
 Into a new chat on another account, when this one's limit is used up (GitHub has to be connected there first):
 
 ```
@@ -114,6 +120,12 @@ The owner pays ChatGPT from one sum of 500 dollars a week. Sixty percent was gon
 - **No money thrown away.** Nothing runs below GPT-6.2 Sol at Extra High; GPT-6.3 Astra Ultra only where it is needed. In `ORDERS.md` that is the tier of the work order: U pockets (87 of the 246 still unmarked) in Astra Ultra, S pockets (159) in Sol at Extra High, builder and checker alike. OpenAI says of the two at their highest effort that Sol comes within half a point of Astra at about a fifth of the cost.
 - **All four sessions at once.** An edition 11 that let one session work at a time (cheaper, slower) stood for ten minutes and was withdrawn at his word; so was the hand-over of Phase 25, which is E's.
 What stays from that hour: the short pages (`ORDERS.md` 9 KB, a session's page 2 to 8 KB, older text in `orders/archive/`), the gate on GitHub's machine (`gate/<letter>`; `gate/b` was green in 14 minutes 45), two agents for an S pocket and three for a U pocket, no second look without a cause, and at most one edition in three hours. Ask the owner once or twice a day how many percent are left; when the sum ends before Phase 25, he buys more or the line waits, and he must hear it a day before.
+
+## State on 25 December, 19:50 (edition 16)
+
+- **The ChatGPT credit is at 7 percent (the owner, 19:38), and the next comes in about a week.** So: B (repairs 131, 91, 92, 94 to 96) and E (JOINED 2, five tried cures, the owner's first app) work on with it; C and D have stopped, their parts are done; **Claude finishes Book 1** in the chat that checks (`CLAUDE-CHECK.md`, part 7), on `fix/claude`, and takes over `studio/e-23-24` when E writes `OVER TO CLAUDE`. That needs one word of the owner in that chat; the text stands below under "What the owner pastes". The new credit is for the 3D, pictures and films, which he wants from ChatGPT.
+- JOINED 1 stands at `87c5d4cc` (E, 19:38; 0 files unconnected), its gate runs on GitHub. GitHub's gate on D's `c9b6f2c4` was green at 18:30: the first green run of the whole gate there (P01.16, P11.21).
+- The story: the judge has read Stage 1, round 1: 72 of 100, "do not look for another story"; the page for the owner cannot be followed (3 of 10). `chapters/stage-1-judge-1.md`. Next: the owner writes "Judge ka page aa gaya" to Astra.
 
 ## State on 25 December, 17:45 (edition 15)
 

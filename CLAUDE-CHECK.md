@@ -81,8 +81,45 @@ One branch and one report for each phase, `check/phase-14` to `check/phase-19`, 
 
 **The whole gate: thank you, and back to the reports (25 December, 18:15).** Your run of 16:46 on `c9b6f2c4` has freed the line: Phases 20 to 22 are marked with it, and the five red steps of 18:00 on `repair/b` went to Session B at once. GitHub's machine works again since 18:05 and judges E's joined heads from now on (`gate/e`). You run the gate only when a run there does not start (look at `docs/hand/E.md` on `studio/e-23-24`, a line `JOINED <n> <commit>`, with nothing on GitHub an hour later). `repair/c` needs no gate of its own. Your hours are worth most as the player who looks closely.
 
-**Then the second look, `docs/checks/recheck-2.md` on `check/recheck-2`.** The saves are done, thank you: your two new entries are repair 102. Next, on the commit of JOINED 1, the breaks and the way of the player for repairs 50 to 60, 73, 75 to 79 and 86 (the lists are `orders/archive/B-repairs-50-74.md` and `orders/archive/C-repairs-75-88.md`); on the commit of JOINED 2, the same for "part 3" on the pages of B, C and D (`orders/B.md`, `orders/C.md`, `orders/D.md`). **That last one is the most important hour of this round: the owner gets his first app from exactly that commit.** Play Episode 1 there from the first notice to the last line, with the phone put away and taken up again, before anything else, and write into the first line whether he may have it.
+**Then the second look, `docs/checks/recheck-2.md` on `check/recheck-2`.** The saves are done, thank you: your two new entries are repair 102. Next, on the commit of JOINED 1, the breaks and the way of the player for repairs 50 to 60, 73, 75 to 79 and 86 (the lists are `orders/archive/B-repairs-50-74.md` and `orders/archive/C-repairs-75-88.md`); on the commit of JOINED 2, the same for "part 3" on the pages of B, C and D (`orders/archive/B-edition-11.md`, `orders/archive/C-edition-8.md`, `orders/archive/D-edition-9.md`). **That last one is the most important hour of this round: the owner gets his first app from exactly that commit.** Play Episode 1 there from the first notice to the last line, with the phone put away and taken up again, before anything else, and write into the first line whether he may have it.
 
 **Your reports on Phases 14 to 17 were the best work of the day:** 44 points, each with the way to see it again, nearly all with a cure that you had tried. They are repairs 89 to 130. Go on in the same way with Phases 18 and 19, then 20, 21 and 22 on the commit of JOINED 1 (`check/phase-20` and so on; first there: P20.02, P20.05, P20.09, P20.20 · P21.09, P21.12, P21.19 · P22.03, P22.17, P22.18), with the same question: would the player notice that this is not a phone, and does he always know what is wanted of him?
 
 At the end again three lines for the owner, then stop.
+
+## 7. You finish Book 1
+
+Since 25 December, 19:50 (India). **This part holds from the moment the owner has written in your chat that you may repair and push code.** Until then go on with part 6.
+
+**Why.** The ChatGPT credit is at 7 percent, and the next comes in about a week. Session B finishes five repairs, Session E builds the owner's first app, C and D have stopped. Everything after that is yours, until all 625 pieces of Book 1 are done. The owner's word: no compromise on quality, no money thrown away. You know this app from the player's side better than anybody.
+
+**Who does what.** Whoever repairs does not check his own repair. Repairs on Opus 5.6; the check on Opus 5.5 by a machine that has not built it: it breaks the repair on purpose, sees a test turn red, and looks at it with `phone.py`. At most three machines at a time. The three rules hold for you as well: a test must notice; mounted, or not done; a picture shows the real thing. Limits stay as they are. Never print or save anything of the story's secrets, open no folder `builders`, stay away from the branch `story/tareekh`.
+
+**Now, beside B and E: a branch `fix/claude`,** begun from the newest `repair/d`, with the newest `repair/c` merged into it (both hold JOINED 1). Only you write there, and you write on no branch of B's or E's.
+
+| Machine | Points |
+|---|---|
+| 1, the phone around the chats | What C left open of part 4: 108, 111, 112, 114, 115, 117 (`orders/archive/C-edition-8.md`; C's last words on each in `docs/hand/C.md` on `repair/c`), with 98 for 112 (`orders/archive/B-edition-11.md`) |
+| 2, the conversation | 137 to 140 and 142 |
+| 3, tests with a finger | 116, 141; then 97, last of all |
+
+137. **P18.07, P18.11** (`phase-18`, 5). Decision: "Read" and "Delivered" stand on the page of an own message; a time only where the script gives one. Never an invented minute: in this game minutes are the proof. The functions that only tests call go, with their tests.
+138. **P18.24** (7). One line "Hints" in the settings.
+139. **P18.02, 04, 01, 08** (8), the small ones together.
+140. **P09.08, P14.10** (`recheck-2`, 77, its second half). Decision: the gap before each line of a scene is the reading time of the line before it; a tap skips it, as now. Episode 4 grows by about half a minute, and that is right.
+141. **P18** (6). The eighteen breaks that nobody noticed: one test with the installed conversation, motion on and a real touch, and the three small ones you named.
+142. **What the sessions still asked of each other** (`docs/questions` on `repair/c`, `repair/d`, `studio/e-23-24`): the two hooks for R123; the place in the history for C105; ticks of old own messages, C113; the shared words for calls, C117; the import for C84; a visible sign that a fourth answer lies below the edge at 360 by 640 and 1.3; no play button that does nothing while the sound is off; a tap on a still outside the question's parts; a cue that is playing stops when the sound is switched off; the time beside the title of a scene.
+
+Entries 1 to 4 of `phase-18` and the first half of 77 are with E (132 to 136), the empty Recorder of Episode 2 is with B (131): not yours, unless they come back open.
+
+**Your checkers go on at the same time** with Phase 19, then 20 to 22, then 23 and 24, which nobody but their builder has seen yet (first there: P23.01, P23.06, P23.11, P23.16, P23.20, P23.23 · P24.05, P24.09, P24.15, P24.17, P24.18, P24.20). What they find goes straight to a repairer; you need nobody in between. Only a question of story, money or feel goes to the planner: one line in `docs/questions/CLAUDE.md` on `fix/claude`; he looks every few hours. Go on with something else meanwhile.
+
+**When E is done.** As soon as `docs/hand/E.md` on `studio/e-23-24` says `OVER TO CLAUDE <commit>`, or when nothing has been pushed there for three hours, that branch is yours. If E stopped before the owner had his app, take over at the step where its hand note ends (`orders/E.md`): the app is the first thing that counts, and it goes to him from your chat. Then:
+1. Merge `fix/claude` into it: JOINED 3. The pictures once, one sheet for the one who watches.
+2. The open pieces of Phases 23 and 24, then the 23 of Phase 25. Most are built; `docs/hand/E-waiting.csv` and E's hand note say what is only to be run, the orders are `docs/book1/phase-23.md` to `phase-25.md` on this branch. The big proofs run once, on JOINED 3, when no repair is open any more.
+3. The whole gate on your computer. When it is green there, once on GitHub's machine: push to `gate/claude` (about 15 cents of the owner's money, so not for a try).
+4. All 625 marks `done` or `pending-device`, each with its proof. Then `PHASE 25 FINISHED <commit>` into `docs/hand/CLAUDE.md`, and where the newest app is. **Nothing goes into `main`:** for that the owner gives his word first.
+
+**So that nothing is lost:** push after every finished repair. `docs/hand/CLAUDE.md` always says in ten lines where you stand and what comes next, for the case that your limit ends in the middle and another account goes on.
+
+**To the owner** at most three short lines of simple Hinglish, and only when he has something in his hand (a better app), when Book 1 is finished, or when only he can help.
