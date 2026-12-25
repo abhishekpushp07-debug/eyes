@@ -3,6 +3,7 @@ package studio.apps.evidence
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -29,6 +30,31 @@ internal class PickerOpeningTest {
 
     @Test
     fun animatedSheetIsReadyOnItsFirstCompletedFrame() = checkOpening(reduced = false)
+
+    @Test
+    fun gridFitsTheResizedHostOnRevealAndWhileOpen() {
+        val owner = pickerFixture()
+        var open by mutableStateOf(false)
+        withShell({
+            StudioTheme(reduceMotion = true) {
+                PickerLayer(owner, open, dismiss = {}) {}
+            }
+        }) { view ->
+            view.resizeShell(view.width, SHORT)
+            open = true
+            view.settleShell(ONE)
+            assertEquals(SHORT_GRID, view.gridHeight())
+            view.resizeShell(view.width, TALL)
+            assertEquals(TALL_GRID, view.gridHeight())
+        }
+    }
+
+    private fun ComposeView.gridHeight(): Int =
+        shellNodes()
+            .single {
+                it.config.contains(SemanticsProperties.VerticalScrollAxisRange) &&
+                    it.config.contains(SemanticsActions.ScrollToIndex)
+            }.size.height
 
     private fun checkOpening(reduced: Boolean) {
         val sent = mutableListOf<String>()
@@ -98,5 +124,9 @@ internal class PickerOpeningTest {
         const val NONE = 0
         const val ONE = 1
         const val ENTRY_LIMIT = 12
+        const val SHORT = 450
+        const val SHORT_GRID = 225
+        const val TALL = 915
+        const val TALL_GRID = 458
     }
 }
