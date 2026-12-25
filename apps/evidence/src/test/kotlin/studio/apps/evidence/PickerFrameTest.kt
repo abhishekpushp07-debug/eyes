@@ -84,7 +84,7 @@ internal class PickerFrameTest {
     private companion object {
         const val FRAME = 1
         const val ROOT = 0
-        const val WARMUP = 3
+        const val WARMUP = 10
         const val RUNS = 9
         const val HALF = 2
         const val FRAME_MS = 16

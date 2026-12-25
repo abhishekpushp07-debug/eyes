@@ -1,11 +1,16 @@
 package studio.apps.evidence.picker
 
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.constrainHeight
 import kotlinx.coroutines.isActive
 import studio.script.model.LexKeys
 import studio.ui.kit.Studio
@@ -34,19 +39,44 @@ internal fun Picker?.layerWithQuote(
 ) {
     val owner = this
     val scope = rememberCoroutineScope()
-    BoxWithConstraints {
-        val active = rememberUpdatedState(owner.takeIf { open })
-        val height = maxHeight
-        val label = Studio.lexicon.text(LexKeys.EVIDENCE_PICKER_TITLE)
-        val sheet =
-            remember(owner, label, height, quote) {
-                owner?.let { picker ->
-                    BottomSheet(label) {
-                        quote()
-                        key(picker) { picker.Body(height) { scope.isActive && active.value === picker } }
-                    }
+    val viewport = remember { PickerViewport() }
+    val active = rememberUpdatedState(owner.takeIf { open })
+    val label = Studio.lexicon.text(LexKeys.EVIDENCE_PICKER_TITLE)
+    val sheet =
+        remember(owner, label, quote) {
+            owner?.let { picker ->
+                BottomSheet(label) {
+                    quote()
+                    key(picker) { picker.Body(viewport.grid) { scope.isActive && active.value === picker } }
                 }
             }
+        }
+    Box(viewport.host) {
         PreparedSheetHost(sheet, open, dismiss, onOpened = onOpened, content = content)
     }
 }
+
+/** Only the grid needs the host height. Pass it through measurement, keeping the sheet out of subcomposition. */
+private class PickerViewport {
+    private val height = mutableIntStateOf(Constraints.Infinity)
+
+    val host =
+        Modifier.layout { measurable, constraints ->
+            height.intValue = constraints.maxHeight
+            val child = measurable.measure(constraints)
+            layout(child.width, child.height) { child.place(ORIGIN, ORIGIN) }
+        }
+
+    // The sheet scrolls vertically, so the grid's own incoming height is unbounded.
+    val grid =
+        Modifier.layout { measurable, constraints ->
+            val available = height.intValue
+            val limit =
+                if (available == Constraints.Infinity) available else (available.toDp() * GRID_FRACTION).roundToPx()
+            val child = measurable.measure(constraints.copy(maxHeight = constraints.constrainHeight(limit)))
+            layout(child.width, child.height) { child.place(ORIGIN, ORIGIN) }
+        }
+}
+
+private const val GRID_FRACTION = 0.5f
+private const val ORIGIN = 0

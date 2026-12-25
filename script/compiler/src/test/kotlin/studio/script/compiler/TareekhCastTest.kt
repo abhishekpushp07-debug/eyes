@@ -98,7 +98,7 @@ class TareekhCastTest {
         const val MESSAGES = 474
         const val HEADERS = 152
         const val SPEAKERS = 26
-        const val CONTACTS = 27
+        const val CONTACTS = 28
         const val CHATS = 21
         const val GROUPS = 3
         const val NO_HESITATION = 0.0

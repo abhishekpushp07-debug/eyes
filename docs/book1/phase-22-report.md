@@ -15,7 +15,7 @@
 
 ## Pack compatibility
 
-P22.01 decoded and re-encoded the same 18,319-byte Episode 1 archive through the model before and after the target change (94378236 and 3e65b923). Both outputs matched the input byte for byte. All three SHA-256 values were `c251bb622f9fc02416213525910e3bd0c7518f688c7ebe8f6afda1380847c9ca`. The current episode also passed its own round trip. Later changes to bindings and structural hashes make that a separate check.
+P22.01 decoded and re-encoded the same 18,319-byte Episode 1 archive through the model before and after the target change (94378236 and 3e65b923). Both outputs matched the input byte for byte. All three SHA-256 values were `c251bb622f9fc02416213525910e3bd0c7518f688c7ebe8f6afda1380847c9ca`. The current episode also passed its own round trip. Later changes to bindings and structural hashes make that a separate check. The model now checks the minor version and exact round trip for both nested argument forms and a claim wrapping an open sequence. Disabling nested detection returned version 0 instead of 1. The engine retains the three matching and current-episode checks.
 
 ## Episode 1 routes
 
