@@ -30,3 +30,6 @@ At that head 0 unmounted in C, 21 elsewhere among 1031 main files. The live gear
 Checks · Phone 259 passed after the 29 focused reruns. Engine 474 ran, the notebook fix and the new restore case passed in 17 focused checks. HistoryTest and LoaderTest exceeded local time limits. E judges both on the joined gate. Thresholds unchanged.
 Checks · ktlint, detekt, engine API, purity and genericity passed. No unmounted C files, 21 elsewhere among 1031. One sheet reviewed with 17 changed references and the live E1 dialog.
 REPAIR C, PART 3 READY · 30fb431cf2576ecdaaab71c0665970fa0cead081
+
+## Part 4 · On JOINED 1
+Joined aba857b0 once at ad3b80c4. Phone 41/41, engine 4/4. Losing the restored cue guard failed one case, all 5 passed restored. API, ktlint and detekt passed. B notified of purity and genericity findings on the join.

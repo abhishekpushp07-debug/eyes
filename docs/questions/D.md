@@ -64,3 +64,7 @@ D8 is in place. The workflow continues through independent failures. The local l
 C79 · Resolved in the 13:55 update to edition 14. C owns the nine Inspector reference changes on repair/c alone. D’s references stay unchanged.
 
 C105 · Please send the visible chat timeline’s history position to the phone when its reversed list can scroll backward. Clear it on exit and exclude Back previews. The phone already suppresses pulses while reading history. Coordinate the reporting hook with C.
+
+C113 · DirectorReceipts.get currently drops all negative row keys. Please return READ for registered outgoing seed bubbles while keeping zero, unregistered and unrevealed live rows unmarked. Check a mounted seeded conversation against the two ticks in the list.
+
+C117 · Please check the pin counter against the Ledger and chat reading area in PlaybackDock, singular visual and spoken results in SearchPlugin and ToolsA11y, and readable missed-call groups in EventRow and ConversationCalls. C will supply shared localized call labels.

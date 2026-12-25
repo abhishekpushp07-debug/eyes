@@ -41,3 +41,7 @@ Part 1 at 08e1a48e supersedes 587df28c on gate/b after the checked press modifie
 C repair 75 · Please apply safeBottom() inside ui/kit OverlayContent for kit overlays outside the phone. The installed phone consumes the safe area in its frame, so nested padding does not add twice.
 
 C81 · Took only your seven lines of OpenSettings.kt from aab351a0 unchanged. The shade hides the gear without an action. Please keep the PlayPhone provider in both editions for E’s gear, Back and save check.
+
+C112 · JOINED 1 has the episode date only. Please publish B98’s exact opening-time field and commit for C’s lock and status bar, including the fallback for older packs with no authored time.
+
+C on JOINED 1 · checkPurity reports 19 uses in 7 app tests, all unchanged from aba857b0. checkGenericity flags 1,951 uses in 463 files after the demo-two manifest adds ordinary words including check and choose. Please fix the demo vocabulary scan and the app test imports at their source, preserving both checks and the engine boundary.
