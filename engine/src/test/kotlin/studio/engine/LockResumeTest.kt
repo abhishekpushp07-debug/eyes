@@ -7,7 +7,10 @@ import studio.engine.director.RevealLoop
 import studio.engine.save.AtomicStore
 import studio.engine.session.Intent
 import studio.engine.session.SessionStatus
+import studio.engine.vm.Input
 import studio.engine.world.World
+import studio.script.model.ContactKind
+import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
@@ -101,6 +104,48 @@ internal class LockResumeTest {
     }
 
     @Test
+    fun aBookmarkBetweenLocksRestoresTheSecondLockAndKeepsTheSendPlayable() {
+        val me = title.cast.contacts.first { it.kind == ContactKind.ME }.id
+        val send = Op.Say(me, Body.Text("Sent"))
+        val locks = listOf(Op.Lock("First", false), Op.Lock("Second", false))
+        val steps = listOf(Op.Enter(chat), message) + locks + listOf(send, Op.Lock("Final", true))
+        val pack = EpisodePack(sample.second.header, steps).withHashes()
+        val save = Input.SavePin(chat.id, FIRST)
+        val store = AtomicStore(MemoryFileSpace())
+        SaveRig(store, source = SamplePacks { _, _ -> title to pack }).use { rig ->
+            val first = rig.open()
+            first.intent(Intent.Unlock())
+            first.intent(Intent.Focus(chat))
+            rig.time.advanceUntilIdle()
+            assertEquals("First", first.state.value.director.lockText)
+            first.intent(Intent.Unlock())
+            first.intent(Intent.Play(save))
+            rig.time.advance(NOW)
+            // All rows are visible, but the second lock still belongs to the pending queue.
+            assertEquals(first.world.seq, first.state.value.view.revealed)
+            assertEquals(DirectorMode.HOLDING, first.state.value.director.mode)
+            rig.close(first)
+
+            val next = rig.open()
+            rig.time.advanceUntilIdle()
+            assertEquals("Second", next.state.value.director.lockText)
+            assertEquals(listOf<Input>(save), next.journal.inputs.toList())
+            next.intent(Intent.Unlock())
+            next.intent(Intent.Focus(chat))
+            rig.time.advanceUntilIdle()
+            assertNotNull(next.state.value.director.ready)
+            next.intent(Intent.Play(Input.Send))
+            next.intent(Intent.Focus(null))
+            rig.time.advanceUntilIdle()
+            assertEquals(listOf(save, Input.Send), next.journal.inputs.toList())
+            val ended = next.state.value
+            assertEquals(SessionStatus.EPISODE_ENDED, ended.status)
+            assertEquals("Final", ended.director.ending?.text)
+            rig.close(next)
+        }
+    }
+
+    @Test
     fun restoringAnIntermediateLockNeverSwallowsTheCliffhanger() {
         val pack = EpisodePack(sample.second.header, ops)
         val saved =
@@ -153,5 +198,6 @@ internal class LockResumeTest {
     private companion object {
         const val FIRST = 1
         const val SECOND = 2
+        const val NOW = 0L
     }
 }
