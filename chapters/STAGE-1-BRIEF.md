@@ -51,6 +51,7 @@ For the owner, on a phone: simple Hinglish, short paragraphs, no codes, no numbe
 ## 5. Pyaar ka raasta
 ## 6. Pandrah chapter
 ### Chapter N · naam · din
+- **Ek line jo dost ko bataoge:**
 - **Sawaal:**
 - **Kya hota hai:**
 - **Jhatka:**
@@ -68,7 +69,7 @@ For the owner, on a phone: simple Hinglish, short paragraphs, no codes, no numbe
 
 - **4, Log:** five lines each for Mysa, Abhishek, Vikrant, Ira and Maa: chahat, darr, woh jhooth jis par jeete hain, raaz, aur kyun pyaare lagte hain. One line each for the others who matter.
 - **5:** each step with its chapter, and who pays for it.
-- **6:** about 230 words for each chapter. Chapter 1 as it is written. "Kya hota hai" tells it in cause and effect, not as a list.
+- **6:** about 230 words for each chapter. The first line is what a player tells a friend the next day; a chapter without such a line is not ready. At most two clock times and four names in "Kya hota hai". Chapter 1 as it is written. "Kya hota hai" tells it in cause and effect, not as a list.
 - **7:** one small table: chapter, and the three names a player would say.
 - **8:** for each great truth its three clues and their chapters, in plain words.
 - **10:** at most fifteen lines, the largest change first. What did not change needs no line.

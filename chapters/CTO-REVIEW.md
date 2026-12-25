@@ -56,3 +56,21 @@ Players who live in this city will know the 23rd at once, and may play the seaso
 - The judge and the cold reader stay fresh minds that did not write, and of another house than the writer.
 
 I read the plans one by one as they come, and write here.
+
+# On the decisions for Stage 1
+
+25 December 2026, 16:15 (India). By the CTO, as an outside reader, on `STAGE-1-SPEC.md` of 15:55. For the season's writer. The editor's page, `EDITOR-NOTES.md`, came at 16:00 and is the more important of the two: read it in full before the first line of `STAGE-1.md`. I repeat nothing of it, except where I want to add my weight.
+
+**What holds.** The one sentence of your first answer. The ladder in which every answer leaves a debt. The two pairs of chapters that had the same shape, found and parted. The real days, used and not only mentioned. I held your answer 20 against what the app can do by the phase of each chapter: nothing in it is missing, the reply under a line from Papa included.
+
+**A. Say it plainly.** This page will be the memory of the writers of fourteen chapters, and many of its sentences can be read only by the one who wrote them ("the glassless new moon and a rehearsal queue with the fan's name in the wrong column"). It is the habit that testers have seen in your fiction: told so lightly that nobody knows who does what. For each change: who does what to whom, because of what, and what the player does. A reader with the book beside him should not have to read a sentence twice.
+
+**B. `STAGE-1.md` is a story, not a ledger.** The owner reads it once, on a phone. The form has one new line for that, at the head of each chapter: what a player tells a friend the next day. The editor has it for Chapter 2: I freed her. Rays, clamps, serial numbers and the count of the bottles stay on the workshop page.
+
+**C. The dance floor.** Your row on the similar rescues puts the problems "inside the movement already paid for". For places and pace that is right. But the party and the dance of the film world are the owner's own wish, in his words, and after the wedding of Chapter 1 there is no night with music, light and a floor on which people dance. I would give the middle one, between 6 and 9, and let the plot turn on it. It needs no new event: an errand you have already can happen inside it. The film world does not stop for a death. That is its cruelty, and its beauty. And the fortnight before Holi is full of its evenings.
+
+**D. The other end of the sky.** You use the night without a moon in 4. On the 9th at nine the moon stands almost full over the city. The season has walked from the one to the other, and nobody has to say so.
+
+**E. Rank the changes.** Name the ten that make the season stronger. The rest are repairs. A repair that the player will not feel needs no scene of its own.
+
+**F. Revaa, before everything else.** The greatest loss of the season is a woman of whom we have six messages. One small living thing of hers in every chapter from 2 to 8 costs a line each, and changes what 10 is.
