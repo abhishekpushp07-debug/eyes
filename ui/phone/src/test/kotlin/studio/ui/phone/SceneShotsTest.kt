@@ -2,6 +2,8 @@ package studio.ui.phone
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.os.SystemClock
+import android.view.MotionEvent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.BasicText
@@ -56,6 +58,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
+private const val TEXT_PART = 0.4f
+private const val GAP = 12f
+
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class SceneShotsTest {
@@ -74,6 +79,68 @@ internal class SceneShotsTest {
             assertTrue(view.shellText().containsAll(listOf("One", "Two", "Three", "A")))
         }
     }
+
+    @Test
+    @Config(qualifiers = "mdpi")
+    fun aFingerLeavesThePageAsItIsAndALongPlaceNameKeepsClearOfTheTime() {
+        val scene =
+            SceneUi(PlaceId("hall"), LAST.repeat(ROWS), StoryClock(DAWN), persistentListOf(LAST), persistentListOf())
+        var advances = FIRST
+        withShell({ StudioTheme { installedScene(scene, "Continue", sheet = false) { advances++ } } }) { view ->
+            val (place, time) =
+                listOf(LAST.repeat(ROWS), "06:00").map { words ->
+                    view.shellNodes(unmerged = true).single { it.line() == words }.boundsInRoot
+                }
+            assertTrue(time.left - place.right >= GAP)
+            val before = view.picture()
+            val now = SystemClock.uptimeMillis()
+            val x = view.width * CENTER
+            val y = view.height * CENTER
+
+            fun touch(action: Int) {
+                val event = MotionEvent.obtain(now, SystemClock.uptimeMillis(), action, x, y, NO_META_KEYS)
+                try {
+                    assertTrue(view.dispatchTouchEvent(event))
+                } finally {
+                    event.recycle()
+                }
+            }
+            touch(MotionEvent.ACTION_DOWN)
+            view.settleShell(SETTLE)
+            assertTrue(before.sameAs(view.picture()))
+            assertEquals(FIRST, advances)
+            touch(MotionEvent.ACTION_UP)
+            view.settleShell()
+            assertEquals(SINGLE, advances)
+        }
+    }
+
+    /** The question comes while the page is shown. Following the last line must not break off its rise. */
+    @Test
+    @Config(qualifiers = "mdpi")
+    fun theLastLineStaysInViewAndTheSceneGoesOnWhenItsSheetArrives() {
+        val lines = persistentListOf(*Array(SETTLE) { "Line $it" })
+        val scene = mutableStateOf(SceneUi(PlaceId("hall"), "Hall", StoryClock(DAWN), lines, persistentListOf()))
+        val sheet = mutableStateOf(false)
+        withShell({ StudioTheme { installedScene(scene.value, "Continue", sheet.value) {} } }) { view ->
+            view.settleShell(SETTLE)
+            sheet.value = true
+            view.settleShell(SETTLE)
+            val region =
+                view
+                    .shellNodes(
+                        unmerged = true,
+                    ).single { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }
+            assertTrue(region.boundsInRoot.bottom <= view.height * TEXT_PART)
+            assertTrue(lines.last() in view.shellText())
+            scene.value = scene.value.copy(beats = persistentListOf(LAST))
+            view.settleShell()
+            assertTrue(LAST in view.shellText())
+        }
+    }
+
+    private fun ComposeView.picture(): Bitmap =
+        Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { draw(Canvas(it)) }
 
     @Test
     @Config(qualifiers = "mdpi")
@@ -110,8 +177,12 @@ internal class SceneShotsTest {
                 CompositionLocalProvider(LocalPhoneFrame provides { tag = it }) {
                     StudioTheme(reduceMotion = true) { StoryPhone(phone, { null }, {}, {}) }
                 }
+                phoneInsets(camera = false)
             }) { view ->
                 view.resizeShell(WIDTH, HEIGHT)
+                // The scrim must meet the reading area without dimming the last lines twice.
+                val seam = STATUS + ((HEIGHT - STATUS - NAVIGATION) * TEXT_PART).toInt()
+                view.checkGround(more = intArrayOf(seam - STATUS, seam))
                 view.settleShell(SETTLE)
                 assertEquals(PhoneFrameTag(PhoneFrameTag.Screen.SCENE, PhoneFrameTag.Surface.SHEET), tag)
                 val sheet = view.shellNodes().single { it.config.contains(SemanticsProperties.PaneTitle) }
@@ -198,6 +269,8 @@ internal class SceneShotsTest {
 
     private companion object {
         const val FIRST = 0
+        const val CENTER = 0.5f
+        const val NO_META_KEYS = 0
         const val SINGLE = 1
         const val ROWS = 30
         const val WIDTH = 360
