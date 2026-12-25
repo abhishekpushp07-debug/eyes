@@ -1,5 +1,6 @@
 package studio.apps.chat.timeline
 
+import android.os.Looper
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -9,13 +10,22 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
-import studio.ui.kit.text.TextCache
 
 private const val DISABLED = 0
+private const val CACHE_ROWS = 36
+private const val CACHE_TEXTS = 600
 
 internal data class RowCacheBudget(
     val rows: Int,
     val texts: Int,
+)
+
+internal val conversationBudget = RowCacheBudget(CACHE_ROWS, CACHE_TEXTS)
+
+internal data class GlyphKey(
+    val text: AnnotatedString,
+    val style: TextStyle,
+    val width: Int,
 )
 
 @Composable
@@ -33,21 +43,18 @@ internal fun rememberRowLayouts(
     val currentStyle = rememberUpdatedState(style)
     val currentAnnotated = rememberUpdatedState(annotated)
     return remember(window, measurer, budget) {
-        val plain = TextCache(measurer, budget.texts)
-        RowLayouts(window, budget.rows, budget.texts) { key, width, _ ->
-            val body = currentAnnotated.value(key)
-            val type = currentStyle.value(key)
+        // The kit's String-only cache cannot retain annotated runs. One LRU serves both kinds of text.
+        RowLayouts(window, budget, resolve = { key, width ->
+            GlyphKey(currentAnnotated.value(key), currentStyle.value(key), width)
+        }) { key ->
+            check(Looper.myLooper() === Looper.getMainLooper())
             val text =
-                if (body.spanStyles.isEmpty() && body.paragraphStyles.isEmpty()) {
-                    plain.layout(body.text, type, width)
-                } else {
-                    measurer.measure(
-                        text = body,
-                        style = type,
-                        constraints = Constraints(maxWidth = width),
-                        skipCache = true,
-                    )
-                }
+                measurer.measure(
+                    text = key.text,
+                    style = key.style,
+                    constraints = Constraints(maxWidth = key.width),
+                    skipCache = true,
+                )
             MeasuredText(text, text.textBounds())
         }
     }

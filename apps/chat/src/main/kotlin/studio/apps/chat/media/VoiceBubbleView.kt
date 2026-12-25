@@ -34,13 +34,17 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import kotlinx.collections.immutable.toPersistentList
 import studio.apps.chat.timeline.PixelSize
 import studio.apps.chat.timeline.attachmentSlot
 import studio.ui.kit.components.Icon
 import studio.ui.kit.icons.Icons
+import studio.ui.kit.text.TextCache
+import studio.ui.kit.text.rememberTextCache
 
 @Immutable
 internal class VoiceNote(
@@ -65,6 +69,7 @@ private const val BAR_HEIGHT = 0.28f
 private const val BAR_WIDTH = 0.64f
 private const val MIN_AMPLITUDE = 0.12f
 private const val START_FRAME = 0L
+internal const val COUNTDOWN_LABELS = 2
 
 @Composable
 internal fun voiceBubbleView(
@@ -139,6 +144,16 @@ private fun voiceRow(
     }
 }
 
+/** Resolve the fixed slot once, then share one layout across all frames within a second. */
+internal class VoiceLabels(
+    private val cache: TextCache,
+    private val time: TextStyle,
+) {
+    val size = cache.layout("00:00", time, Constraints.Infinity).size
+
+    fun remaining(head: VoicePlayhead): TextLayoutResult = cache.layout(head.remaining, time, size.width)
+}
+
 @Composable
 private fun waveform(
     note: VoiceNote,
@@ -146,9 +161,10 @@ private fun waveform(
     modifier: Modifier,
 ) {
     val palette = LocalMediaPalette.current
-    val measure = rememberTextMeasurer()
+    val cache = rememberTextCache(COUNTDOWN_LABELS)
     val time = MediaTokens.detail.copy(color = palette.ink)
-    val timeSize = remember(measure, time) { measure.measure("00:00", time).size }
+    val labels = remember(cache, time) { VoiceLabels(cache, time) }
+    val timeSize = labels.size
     val pulse = remember(head) { mutableLongStateOf(START_FRAME) }
     val advancing = note.playing && !LocalInspectionMode.current
     LaunchedEffect(head, advancing) {
@@ -162,7 +178,7 @@ private fun waveform(
             val width = (size.width - labelWidth).coerceAtLeast(START)
             bars(note.bars, width, head.fraction, palette)
             val origin = Offset(size.width - timeSize.width, (size.height - timeSize.height) * CENTER)
-            drawText(measure, head.remaining, topLeft = origin, style = time)
+            drawText(labels.remaining(head), topLeft = origin)
         }
     }
 }

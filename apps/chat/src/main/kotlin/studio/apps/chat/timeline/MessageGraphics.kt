@@ -40,8 +40,7 @@ import studio.ui.phone.plugin.maskedNumber
 import java.util.concurrent.ForkJoinPool
 import kotlin.math.roundToInt
 
-private const val CACHE_ROWS = 36
-private const val CACHE_TEXTS = 128
+private const val STYLED_BODIES = 128
 private const val FIRST_WINDOW = 24
 private const val FIRST = 0
 private const val PLAIN = 0L
@@ -151,7 +150,7 @@ internal class MessageCast(
         host.title.cast.contacts
             .associateBy { it.id }
     private val group = thread.kind == ThreadKind.GROUP
-    private val styled = BoundedCache<String, StyledBody>(CACHE_TEXTS)
+    private val styled = BoundedCache<String, StyledBody>(STYLED_BODIES)
     private val members = thread.mentionNames(people)
     private val spans = Spans(members, player, group, host.lex.text(LexKeys.CHAT_LINK_DISABLED))
 
@@ -203,7 +202,7 @@ internal fun rememberMessageGraphics(
             rememberRowLayouts(
                 width,
                 PLAIN,
-                RowCacheBudget(CACHE_ROWS, CACHE_TEXTS),
+                conversationBudget,
                 style = { key ->
                     when (key.role) {
                         TextRole.BODY -> emoji.measurement(key, type.body)

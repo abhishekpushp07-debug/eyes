@@ -7,13 +7,19 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import studio.apps.chat.media.COUNTDOWN_LABELS
+import studio.apps.chat.media.MediaTokens
 import studio.apps.chat.media.VoiceControls
+import studio.apps.chat.media.VoiceLabels
 import studio.apps.chat.media.VoiceNote
 import studio.apps.chat.media.VoicePlayhead
 import studio.apps.chat.media.VoiceRate
 import studio.apps.chat.media.voiceBubbleView
+import studio.ui.kit.text.TextCache
+import studio.ui.kit.text.rememberTextCache
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -21,6 +27,32 @@ import kotlin.test.assertTrue
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Suppress("MagicNumber") // Simulated player timeline and frame count.
 class VoiceCompositionTest {
+    @Test
+    fun adjacentFramesShareTheMeasuredCountdownLabel() {
+        var position = 0L
+        val head = VoicePlayhead(60_000L, { position }) { position = it }
+        lateinit var cache: TextCache
+        lateinit var labels: VoiceLabels
+        withConversation(content = {
+            cache = rememberTextCache(COUNTDOWN_LABELS)
+            labels = VoiceLabels(cache, MediaTokens.detail)
+        }) {
+            val misses = cache.misses
+            val hits = cache.hits
+            val first = labels.remaining(head)
+            repeat(60) {
+                position = it * 16L
+                assertSame(first, labels.remaining(head))
+            }
+            position = 1_000L
+            val next = labels.remaining(head)
+            assertEquals("0:59", next.layoutInput.text.text)
+            assertEquals(labels.size.width, next.layoutInput.constraints.maxWidth)
+            assertEquals(60, cache.hits - hits)
+            assertEquals(2, cache.misses - misses)
+        }
+    }
+
     @Test
     fun sixtyFramesSampleThePositionAndDoNotRecomposeTheBubbleContent() {
         var position = 0L

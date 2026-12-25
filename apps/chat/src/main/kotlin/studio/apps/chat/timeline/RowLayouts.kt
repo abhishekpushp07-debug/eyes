@@ -47,8 +47,6 @@ internal data class TextKey(
     val text: String,
     val role: TextRole,
     val style: Int,
-    val ticks: Boolean = false,
-    val clock: Boolean = false,
 )
 
 internal data class MeasuredText<T>(
@@ -74,19 +72,20 @@ internal class BoundedCache<K, V>(
 
 /** Single-owner cache scoped to one open conversation. Glyphs never migrate across a window revision. */
 internal class RowLayouts<T : Any>(
-    initial: LayoutWindow,
-    rowCapacity: Int,
-    textCapacity: Int,
-    private val measure: (TextKey, Int, LayoutWindow) -> MeasuredText<T>,
+    private val window: LayoutWindow,
+    budget: RowCacheBudget,
+    private val resolve: (TextKey, Int) -> GlyphKey,
+    private val measure: (GlyphKey) -> MeasuredText<T>,
 ) {
     private data class Entry<T>(
         val row: PreparedBubble<T>,
         val ticks: Boolean,
     )
 
-    private val rows = BoundedCache<Long, Entry<T>>(rowCapacity)
-    private val text = BoundedCache<TextKey, MeasuredText<T>>(textCapacity)
-    private var window = initial
+    private val rows = BoundedCache<Long, Entry<T>>(budget.rows)
+    private val text = BoundedCache<GlyphKey, MeasuredText<T>>(budget.texts)
+    private val width = BubbleSpec.maxWidth(window.width, window.density)
+    private val inner = BubbleSpec.contentWidth(width, window.density)
     private val absent = PixelSize(EMPTY, EMPTY)
     var textMisses: Int = EMPTY
         private set
@@ -94,13 +93,6 @@ internal class RowLayouts<T : Any>(
         private set
     val retainedRows: Int get() = rows.size
     val retainedTexts: Int get() = text.size
-
-    fun resize(next: LayoutWindow) {
-        if (next == window) return
-        window = next
-        text.clear()
-        rows.clear()
-    }
 
     /** Open transition and lazy prefetch pass in only the rows of their bounded window. */
     fun prefetch(inputs: Iterable<BubbleInput>) {
@@ -134,8 +126,6 @@ internal class RowLayouts<T : Any>(
         ticks: Boolean,
     ): PreparedBubble<T> {
         cached(input, ticks)?.let { return it }
-        val width = BubbleSpec.maxWidth(window.width, window.density)
-        val inner = BubbleSpec.contentWidth(width, window.density)
         val body = glyphs(TextKey(input.body, TextRole.BODY, input.style), inner)
         val name = input.name?.let { glyphs(TextKey(it, TextRole.NAME, input.style), inner) }
         val tick = if (ticks) TickBounds.reserve(window.density) else absent
@@ -145,7 +135,7 @@ internal class RowLayouts<T : Any>(
         val clock = iconWidth > EMPTY && iconWidth < available
         val leading = if (clock) iconWidth else EMPTY
         val icon = if (clock) (META_CLOCK_DP * window.density).roundToInt() else EMPTY
-        val meta = glyphs(TextKey(input.meta, TextRole.META, input.style, ticks, clock), available - leading)
+        val meta = glyphs(TextKey(input.meta, TextRole.META, input.style), available - leading)
         val stamp = meta.bounds.size
         val height = maxOf(stamp.height, tick.height, icon)
         val measured =
@@ -175,12 +165,15 @@ internal class RowLayouts<T : Any>(
         key: TextKey,
         innerWidth: Int,
     ): MeasuredText<T> {
-        val ready = text[key]
+        val glyph = resolve(key, innerWidth)
+        val ready = text[glyph]
         if (ready != null) {
             textHits++
             return ready
         }
+        val measured = measure(glyph)
         textMisses++
-        return measure(key, innerWidth, window).also { text[key] = it }
+        text[glyph] = measured
+        return measured
     }
 }

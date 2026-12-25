@@ -1,5 +1,6 @@
 package studio.apps.chat
 
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
@@ -11,11 +12,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.chat.timeline.BubbleInput
 import studio.apps.chat.timeline.RevealedRows
-import studio.apps.chat.timeline.RowCacheBudget
 import studio.apps.chat.timeline.RowKind
 import studio.apps.chat.timeline.RowLayouts
 import studio.apps.chat.timeline.Stream
 import studio.apps.chat.timeline.Timeline
+import studio.apps.chat.timeline.conversationBudget
 import studio.apps.chat.timeline.rememberRowLayouts
 import studio.engine.director.DirectorState
 import studio.engine.director.RevealedWorld
@@ -40,7 +41,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-// Retain the VM world, selector prefix, reverse list and both full text caches. Native graphics are outside the JVM budget.
+// Retain the VM world, selector prefix, reverse list and full caches. Native graphics are outside the JVM budget.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 @Suppress("MagicNumber")
@@ -48,22 +49,28 @@ class TimelineMemoryTest {
     private val log = Logger.getLogger("TimelineMemory")
     private val fixture = ArtworkEpisode()
     private val owner = OpContext.InThread(fixture.thread)
-    private val budget = RowCacheBudget(36, 128)
+    private val budget = conversationBudget
 
     @Test
     fun reverseViewAndFullMeasuredCachesStayUnderSixMegabytes() {
-        var observed: RowLayouts<TextLayoutResult>? = null
+        val revision = mutableLongStateOf(0L)
+        lateinit var cache: RowLayouts<TextLayoutResult>
         withConversation(content = {
-            observed = rememberRowLayouts(360, 0, budget, style = { TextStyle(fontSize = 16.sp) })
-        }) {
-            val cache = checkNotNull(observed)
-            // Warm class loading and font resolution. Record every subsequent paired sample.
+            cache = rememberRowLayouts(360, revision.longValue, budget, style = { TextStyle(fontSize = 16.sp) })
+        }) { view ->
+            // Warm class loading and font resolution. Begin each sample with a fresh layout window.
             sample(cache)
-            val deltas = List(5) { sample(cache) }
+            val deltas =
+                List(5) {
+                    revision.longValue++
+                    view.settleChat()
+                    sample(cache)
+                }
             val median = deltas.sorted()[2]
             val largest = deltas.max()
             log.info(
-                "engine_rows=2000 shared_items=2000 cached_rows=36 cached_texts=128 heap_bytes=$deltas median=$median",
+                "engine_rows=2000 shared_items=2000 cached_rows=${budget.rows} cached_texts=${budget.texts} " +
+                    "heap_bytes=$deltas median=$median",
             )
             assertTrue(median > 0, "Inconclusive JVM samples: $deltas")
             assertTrue(largest <= 6_000_000, "Retained $largest bytes. " + topClassesIfExceeded(largest))
@@ -71,12 +78,8 @@ class TimelineMemoryTest {
     }
 
     private fun sample(cache: RowLayouts<TextLayoutResult>): Long {
-        val other =
-            studio.apps.chat.timeline
-                .LayoutWindow(361, 1f, 1f, 0)
-        cache.resize(other)
-        cache.resize(other.copy(width = 360))
         assertEquals(0, cache.retainedRows)
+        assertEquals(0, cache.retainedTexts)
         val baseline = heap()
         val (world, state) = populated()
         val selector = Selectors(MutableStateFlow(state))
@@ -86,7 +89,7 @@ class TimelineMemoryTest {
         val source = world.threads.getValue(fixture.thread).items
         assertEquals(2000, rows.size)
         for (index in source.indices) assertSame(source[index], rows[source.lastIndex - index])
-        cache.prefetch(items.takeLast(150).map { input(it as Item.Bubble) })
+        cache.prefetch(items.takeLast(budget.texts / 2).map { input(it as Item.Bubble) })
         val retained = heap() - baseline
         Reference.reachabilityFence(world)
         Reference.reachabilityFence(selector)
