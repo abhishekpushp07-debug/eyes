@@ -2,9 +2,9 @@
 
 ORDERS 13, D 5. Phases 20–22 active again. Finish local work, then joined playthroughs, then marks. First requests from E are P20.07, P22.21 and P22.25.
 D includes C a52883d6. P15.25 passed its hosted gate with device work pending. P16.11 cleared. P20.01 needs P19.25, P20.04 needs P19.04 and P22.18 needs P17.11.
-At 9e872f26 the mount scan found 0 unmounted in Phases 20–22 among 1030 main files, 21 elsewhere.
+At 8fbb7914 the mount scan found 0 unmounted in Phases 20–22 among 1030 main files, 21 elsewhere.
 D has 11 done, 63 waiting and 1 blocked. P20.09 measured 24.027931 ms for 60 pins against a 16 ms first-layout budget.
-At 9e872f26 the compiler found 0 unstable parameters in 83 declarations across surfaces, files, evidence and ledger. Chat had 0 in 201.
+At 8fbb7914 the compiler found 0 unstable parameters in 83 declarations across surfaces, files, evidence and ledger. Chat had 0 in 201.
 P20.19 Both six-episode routes finished with 82 direct answers, 102 seeded and 90 distinct. Disabling the first choice failed the sheet check.
 P22.05 Six real paper and picker views passed visual review. Five aligned lines, 9% and 17% margins. Removing the second scroll failed the check.
 
@@ -25,7 +25,7 @@ P22.16 4 notebook images, 4 evidence checks. Lead checked, choices watched and r
 P20.02 Choices observed navigation and sheet closure before the first visible consequence. The earlier implementation failed that probe.
 P21.08 Legacy title and binding checks passed 14 cases. Both typed searches and both local option checks passed. A plain choice failed both typed cases.
 P22.23 Six spoken-control checks passed. Changing the board order control broke the expected case. Lead checked the mounted controls.
-P20.07 At 91ed4c4c the board restored both stills with a simulated renderer and unchanged journal. E checks its viewer. Page 2 matched, page 1 shifted 1 px.
+P20.07 Across 21 checks, 3 saved sources rejected stale Remove. Both stills restored with no journal change. Page 1 shifted 1 px. E checks the final viewer.
 P20.23 Six spoken controls passed. Removing the grant state description broke both the off-screen arrival and the revoke case.
 P22.03 Two equal taps retire the older action. Replacing identity with equality failed the stale tap assertion. Lead checked.
 P22.22 Choices approved six mounted comparisons, including 360dp large type. Delaying the day label broke the first-frame check.
