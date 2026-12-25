@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -101,6 +102,7 @@ internal class SheetDismissal(
 }
 
 /** Measure the whole sheet, even when just its prepared heading handles a pull. */
+@Stable
 internal class SheetDrag(
     measure: Modifier,
     drag: Modifier = Modifier,
