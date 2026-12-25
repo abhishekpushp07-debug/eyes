@@ -39,7 +39,7 @@ internal class ReplayCodes(
         val resolve = inputs.any { it is Input.Act || it is Input.Submit }
         var before = if (resolve) Vm.run(pack, World.start(title, pack, episode.carry, episode.seed)).world else null
         for (input in inputs) {
-            val step = before?.let { checkNotNull(Vm.apply(pack, it, input).getOrNull()) }
+            val step = before?.let { checkNotNull(Vm.applyRecorded(pack, it, input).getOrNull()) }
             when (input) {
                 is Input.Act, is Input.Submit -> compact.selection(checkNotNull(before), checkNotNull(step))
                 else -> compact.write(input)

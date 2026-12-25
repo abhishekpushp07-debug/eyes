@@ -59,6 +59,19 @@ internal class CatalogLoaderTest {
         }
 
     @Test
+    fun aFuturePrimaryIsUnreadableEvenWithAnOlderPlayableBackup() =
+        runTest {
+            val loader = CatalogLoader(packs, slots::getValue, checkNotNull(coroutineContext[ContinuationInterceptor]))
+            val files = slots.getValue(mini).files
+            val saved = SaveFile(mini, ONE, updatedMs = LAST, playSeconds = PLAYED)
+            files.writeTemp(AtomicStore.MAIN, SaveCodec.encode(saved.copy(formatVersion = SaveFormat.CURRENT.inc())))
+            files.writeTemp(AtomicStore.BACKUP, SaveCodec.encode(saved))
+            val rows = checkNotNull(loader.load().getOrNull())
+            assertEquals(Progress(unreadable = true), rows.first().progress)
+            assertEquals(Progress(), rows.last().progress)
+        }
+
+    @Test
     fun theHubReadsOnlyProgressEvenWhenTheJournalCannotBeDecoded() =
         runTest {
             val loader = CatalogLoader(packs, slots::getValue, checkNotNull(coroutineContext[ContinuationInterceptor]))

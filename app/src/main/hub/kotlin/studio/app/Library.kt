@@ -114,7 +114,7 @@ private fun LibraryPage(
 
         else -> {
             Column(Modifier.fillMaxWidth()) {
-                LaunchMessage(route, state, controller, catalogReady)
+                LaunchMessage(host, route, state, controller, catalogReady)
                 HubScreen(
                     state,
                     onTitle = { id -> host.detail.value = id },
@@ -144,6 +144,7 @@ internal fun TitleSession.applyReadingSettings(
 
 @Composable
 private fun LaunchMessage(
+    host: RootHost,
     route: RootState,
     state: HubState,
     controller: HubController,
@@ -155,6 +156,10 @@ private fun LaunchMessage(
         if (catalogReady) {
             route.message?.let { Text(it, Modifier.padding(Studio.dimens.space16)) }
         }
+        return
+    }
+    if (route.message == BootResult.Failure.SaveDamaged.message) {
+        SaveProblemCard({ controller.open(failed) }) { host.requestReset(route) }
         return
     }
     if (route.message == BootResult.Failure.AlreadyOpen.message) {
