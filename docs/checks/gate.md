@@ -1,4 +1,16 @@
-BLOCKED for the whole gate; the pure half is green
+3 red steps at `bf81b865` of `studio/d-20-25`; one of them is repaired in `0e3a1a1d`
+
+25 December 2026, 13:52. The sites are open since this noon: `machine.sh` answers `machine: READY`, so the whole gate has run on a Claude computer for the first time (`./gradlew gate --continue`, 2 cores, 8 GB, Java 17 and 21, `platforms;android-37.2`): 15 min 52 s after the libraries were there. Maven Central answers "too many requests" (429) from here; repeating with pauses is enough.
+
+2,387 tests in the debug and pure modules: 0 failed, 0 skipped. All reference pictures match. `simTitles`, `apiCheck`, `composeReportCheck`, ktlint, detekt and the guards pass. Red:
+
+- `:app:compileBenchmarkKotlin`: `Class 'SyntheticPhotos' is not abstract and does not implement abstract member: fun Image(asset: PhoneImage, ...)`, `PickerBenchmarkActivity.kt:146`. Cause: the photo slot changed (P19.01), the benchmark did not follow. Repaired in `0e3a1a1d`.
+- `:engine:koverVerify`: `lines covered percentage is 89.292300, but expected minimum is 90`. Cause: queries of Phases 21 and 22 that no test of `:engine` itself reaches (only tests of `:app` and `:surfaces` do): `ArgumentView.kt` 103 lines, `VisibleToolOptions.kt` 65, `VisibleClock.kt` 58, `SearchOptions.kt` 46, `ComparisonFeedback.kt` 43. Eighty lines more are needed; one test for `VisibleClock` and one for `SearchOptions` are enough.
+- `:ledgerCheck`: `P21.13: expected six ledger fields`. Cause: the note of that row holds a comma and no quotation marks (7 fields). It stops the check before it looks at any other row.
+
+What this computer still cannot do: a phone or an emulator (no virtualisation), the benchmarks, sound and vibration.
+
+# The first look, 24 December, on `6e98f96c`
 
 Checked commit: `6e98f96c` of `studio/b-08-13`, with `titles/tareekh/seasons` and `titles/_fixtures` from `main`. 24 December 2026.
 
