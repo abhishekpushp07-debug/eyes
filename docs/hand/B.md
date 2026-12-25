@@ -1,7 +1,12 @@
 # B · Edition 15 · repair/b
 
+FOR JOINED 1 c536e556874d52897fef796de21597ec600a044f
+
+Before JOINED 1 · All 5 reported steps repaired. Purity passes with the four extra names confined to app tests. Three detekt findings cleared. P13.12 now points to the passing settings test.
+W1 recorded only the four named methods. 43 frames matched, 14 changed, W4 approved the sheet. The static typing frame uses the existing still dots so its main loop can settle. CLI, send and settings checks passed 14/14. E owns the full ledger and joined gate.
+
 REPAIR B, PART 1 READY · 08e1a48ef7ca102770d16eaf0d4b78b613c2fe3a under B11. The joined run belongs to E.
-REPAIR B, PART 2 READY · 9eed5b8d0f120a77fe03bb07b7d743a6d9db9da4 under B11. E takes this head. Planner owns chapter checker pin df31aace5f4d8d9ae95f908e2328e9eb00439edc.
+REPAIR B, PART 2 READY · 9eed5b8d0f120a77fe03bb07b7d743a6d9db9da4 under B11. Planner owns chapter checker pin df31aace5f4d8d9ae95f908e2328e9eb00439edc.
 [Checks for 50–74 and earlier work](https://github.com/abhishekpushp07-debug/eyes/blob/9eed5b8d0f120a77fe03bb07b7d743a6d9db9da4/docs/hand/B.md) · 25 repairs and both phone reviews. The 21 unmounted files in 1,039 belong to Phases 23–25.
 
 Part 3 · Put the waiting message on the right row, tell a group's history in order and keep every part of the lock reachable.
