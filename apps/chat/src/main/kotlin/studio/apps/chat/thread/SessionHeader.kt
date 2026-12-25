@@ -29,16 +29,14 @@ import studio.apps.chat.list.RowStyle
 import studio.apps.chat.list.SearchEntry
 import studio.apps.chat.list.rowMenu
 import studio.apps.chat.live.TypingPresence
-import studio.apps.chat.live.TypingSpeaker
+import studio.apps.chat.live.typingSpeaker
 import studio.apps.chat.sessionAvatarStyle
 import studio.apps.chat.withSkin
-import studio.kernel.ContactId
+import studio.engine.director.Typing
 import studio.kernel.ThreadId
-import studio.script.model.ContactKind
 import studio.script.model.LexKeys
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
-import studio.script.model.ir.OpContext
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
 import studio.ui.kit.icons.Icons
@@ -114,21 +112,13 @@ private fun HeaderHost.headerData(
     LaunchedEffect(this, lifecycle, thread, typing, enabled) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             val cursor = HeaderProjection(thread, title.cast)
-            val context = OpContext.InThread(thread.id)
-            var source: ContactId? = null
+            var source: Typing? = null
             try {
                 session.header(thread.id).collect { (timeline, presence) ->
                     data.value = cursor.project(timeline.items, presence)
-                    val contact = timeline.typing?.takeIf { it.context == context }?.contact
-                    if (typing != null && enabled && source != contact) {
-                        source = contact
-                        val speaker =
-                            title.cast.contacts.firstOrNull {
-                                it.id == contact &&
-                                    it.kind != ContactKind.UNKNOWN_NUMBER
-                            }
-                        val visible = speaker?.let { TypingSpeaker(it.id, it.name, it.typing) }
-                        typing.update(thread.id, listOfNotNull(visible), true)
+                    if (typing != null && enabled && source != timeline.typing) {
+                        source = timeline.typing
+                        typing.update(source, title.cast::typingSpeaker)
                     }
                 }
             } finally {

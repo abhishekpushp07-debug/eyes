@@ -4,8 +4,8 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
+import studio.engine.director.Typing
 import studio.engine.world.Item
-import studio.kernel.ContactId
 import studio.engine.query.Timeline as Frame
 
 /** A selector frame exposes a fixed prefix over persistent engine items, never the unrevealed history. */
@@ -19,7 +19,7 @@ internal class RevealedRows(
 /** Only the two immutable values that can occupy the transient row. */
 @Immutable
 internal data class TimelineSlot(
-    val contact: ContactId?,
+    val typing: Typing?,
     val releasing: PersistentList<String>?,
 )
 

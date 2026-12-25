@@ -22,14 +22,15 @@ import studio.apps.chat.composer.liveConversation
 import studio.apps.chat.live.ChatEvent
 import studio.apps.chat.live.TypingPresence
 import studio.apps.chat.live.rememberChatCues
+import studio.apps.chat.live.typingSpeaker
 import studio.apps.chat.media.LocalViewerCoverage
 import studio.apps.chat.media.liveAttachment
 import studio.apps.chat.thread.unreadDivider
+import studio.engine.director.Typing
 import studio.engine.world.Item
 import studio.kernel.ContactId
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
-import studio.script.model.Contact
 import studio.script.model.ContactKind
 import studio.script.model.LexKeys
 import studio.script.model.ThreadKind
@@ -53,8 +54,8 @@ internal fun messengerTimeline(
     val data = remember(host, thread) { host.session.conversation(thread) }
     val timeline by data.collectAsStateWithLifecycle(initialValue = null)
     val current = timeline ?: return
-    val contact = current.timeline.typing?.contact
-    val slot = remember(contact, current.releasing) { TimelineSlot(contact, current.releasing) }
+    val signal = current.timeline.typing
+    val slot = remember(signal, current.releasing) { TimelineSlot(signal, current.releasing) }
     val cast = host.title.cast
     val definition = cast.threads.firstOrNull { it.id == thread } ?: return
     val player = cast.contacts.singleOrNull { it.kind == ContactKind.ME } ?: return
@@ -112,8 +113,8 @@ private class Display(
         covered: Boolean,
     ) {
         val state = visit.state
-        val speaker = speaker(frame, LocalChatSkin.current.typing)
-        val dots = swap?.showsSlot ?: (speaker != null)
+        val presence = swap?.presence ?: standaloneTyping(frame.typing)
+        val dots = swap?.showsSlot ?: presence.preview.value
         val pending = rememberUpdatedState(frame.releasing)
         val narrating = frame.releasing != null
         val rows = remember(graphics, messages, dots, narrating) { stream(messages, dots, narrating) }
@@ -122,11 +123,11 @@ private class Display(
         val clock by host.session.storyClock.collectAsStateWithLifecycle(initialValue = null)
         val day = clock?.date
         val draw: @Composable (Item?) -> Unit =
-            remember(this, messages, day, gestures, batch, speaker) {
+            remember(this, messages, day, gestures, batch, presence) {
                 { item ->
                     if (item == null) {
                         val prefix = pending.value
-                        if (prefix == null) typing(speaker?.name) else activeNarration(host, prefix)
+                        if (prefix == null) typing(presence) else activeNarration(host, prefix)
                     } else {
                         val index = messages.items.binarySearchBy(item.seq) { it.seq }
                         if (index >= BOTTOM) row(messages, index, day, gestures, batch)
@@ -156,27 +157,26 @@ private class Display(
         return Timeline(stream, { it?.seq?.toLong() ?: slot }, { kind(it, type) })
     }
 
-    private fun speaker(
-        frame: TimelineSlot,
-        enabled: Boolean,
-    ): Contact? {
-        if (swap != null || !enabled) return null
-        if (thread.kind != ThreadKind.CHAT && thread.kind != ThreadKind.GROUP) return null
-        val id = frame.contact ?: return null
-        return host.title.cast.contacts.firstOrNull {
-            it.id == id && it.kind == ContactKind.PERSON && it.typing.indicator
+    @Composable
+    private fun standaloneTyping(signal: Typing?): TypingPresence {
+        val group = thread.kind == ThreadKind.GROUP
+        val enabled = LocalChatSkin.current.typing && (group || thread.kind == ThreadKind.CHAT)
+        return remember(this, signal, enabled) {
+            TypingPresence(thread.id, group, host.lex).also {
+                it.update(signal.takeIf { enabled }, host.title.cast::typingSpeaker)
+            }
         }
     }
 
     @Composable
-    private fun typing(name: String?) {
+    private fun typing(presence: TypingPresence) {
         val playback = visit.playback
         val pill = PillStyle(Studio.colors.bubbleIn, Studio.type.label.copy(color = Studio.colors.accent))
         val style = TypingStyle(pill, Studio.colors.accent, words.typing)
         if (playback != null && swap != null) {
             typingSlot(playback, swap, style)
         } else {
-            typingRow(name.takeIf { thread.kind == ThreadKind.GROUP }, style, still = Studio.reduceMotion)
+            typingRows(presence, style, still = Studio.reduceMotion)
         }
     }
 

@@ -33,13 +33,12 @@ import studio.apps.chat.list.pullToSearch
 import studio.apps.chat.list.rowMenu
 import studio.apps.chat.list.searchControl
 import studio.apps.chat.list.sessionThreadList
-import studio.apps.chat.live.TypingSpeaker
 import studio.apps.chat.live.rememberDirectorTyping
+import studio.apps.chat.live.typingSpeaker
 import studio.apps.chat.thread.HEADER_AVATAR_DP
 import studio.apps.chat.thread.sessionHeader
 import studio.apps.chat.timeline.messengerTimeline
 import studio.kernel.ThreadId
-import studio.script.model.ContactKind
 import studio.script.model.LexKeys
 import studio.script.model.ThreadKind
 import studio.ui.kit.Studio
@@ -109,11 +108,13 @@ private fun ChatPlugin.messengerThread(
         }
     val shared =
         playback?.takeIf { kind == ThreadKind.CHAT || kind == ThreadKind.GROUP }?.let {
-            rememberDirectorTyping(it, route.threadId, kind == ThreadKind.GROUP, host.lex) { id ->
-                host.title.cast.contacts
-                    .firstOrNull { person -> person.id == id && person.kind == ContactKind.PERSON }
-                    ?.let { person -> TypingSpeaker(id, person.name, person.typing) }
-            }
+            rememberDirectorTyping(
+                it,
+                route.threadId,
+                kind == ThreadKind.GROUP,
+                host.lex,
+                host.title.cast::typingSpeaker,
+            )
         }
     sessionHeader(local, route.threadId, style, shared)
     messengerTimeline(host, route, covered, shared)
