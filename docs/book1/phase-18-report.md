@@ -177,13 +177,30 @@ The ten ratings in `tools/device/feel-check-chat.md` remain pending-device.
 An emulator cannot rate the timing of a touch, the comfort of one-handed
 replies or the emotional effect of a disappearing draft.
 
+### Joined checks on 25 December
+
+At `d86fdae0`, 26 engine tests passed across six suites. The generated API
+keeps the previous constructor and copy method. The six additions expose
+an optional second sender. Both API inventory tests passed. Dropping the
+first sender failed the group test. Reusing the raw typing map through a
+pause failed the preview test. Both passed again with the original code.
+
+The nine chat checks for P18.06 on `fa17fabe` include the installed inbox and
+thread with two authored starts and a stop. The playback lifecycle check
+passed separately. A primary-only collection lost the paired heading.
+Painting only the first bubble lost the second speaker’s label. The mounted
+test caught both changes and passed on restoration. Removing the ringing
+pill in P18.13 changed the expected count from one to zero. It returned to
+one on restoration. The three call checks passed together.
+
 ### Files and results by pocket
 
 Kotlin names omit the file extension. The changed files cover this
 integration and include shared code when two pockets depend on it.
-Across the focused runs, 161 distinct test methods passed in 67 suites.
+In the 24 December baseline, 161 distinct test methods passed in 67 suites.
 A method can cover several scenarios or images. Suites shared by two
-pockets count once in the total. The last column gives the passing
+pockets count once in that total. Later targeted checks are recorded
+separately above. The last column gives the passing
 method count and an observation from that pocket. The phase gate
 and final reference comparisons are recorded separately.
 
@@ -191,10 +208,10 @@ and final reference comparisons are recorded separately.
 | --- | --- | --- | --- |
 | P18.01 | `Composer`, `ComposerState`, `ComposerFixtures`, `ComposerA11yTest` | `ComposerTest`, `ComposerShotsTest`, `ComposerA11yTest`, `DirectorComposerTest`, `LocalizedComposerTest` | 11 passed. 10 images cover 5 states in 2 themes. A burst of 30 messages caused 0 extra compositions. |
 | P18.02 | `LiveSending`, `LiveFlight`, `SendFlightLayer`, `SessionControls`, `SendFlowShotsTest`, `InstalledChatTest`, `HeldControlTest` | `SendFlowTest`, `SendFlowShotsTest`, `InstalledChatTest`, `SessionControlsTest`, `HeldControlTest` | 23 passed. The first 16 ms frame showed the press. The 4 sampled flight positions span 0 to 220 ms. |
-| P18.03 | `AutoSend`, `AutoSendProgress`, `LiveConversation`, `SendPlayback`, `PlaybackControls`, `AutoSendTest`, `AutoSendProgressTest` | `AutoSendTest`, `ConversationTapTest`, `AutoSendProgressTest` | 6 passed. The 500 ms timer sent once. An early tap sent once and the cancelled timer sent 0 more. |
+| P18.03 | `AutoSend`, `AutoSendProgress`, `LiveConversation`, `SendPlayback`, `PlaybackControls`, `AutoSendTest`, `AutoSendProgressTest` | `AutoSendTest`, `AutoSendProgressTest` | 6 passed. The 500 ms timer sent once. An early tap sent once and the cancelled timer sent 0 more. |
 | P18.04 | `OpenInteraction`, `LiveConversation`, `WaitingActionsTest`, `OptionTray`, `ReplyChips`, `LocalizedReplyChips`, `OptionTrayTest`, `OptionTrayShotsTest`, `LocalizedReplyChipsTest` | `OptionTrayTest`, `OptionTrayShotsTest`, `OptionRetryTest`, `OptionTrayLineTest`, `LocalizedReplyChipsTest`, `OpenInteractionTest`, `WaitingActionsTest` | 20 passed. Both the shared-thread controls and a waiting line in another chat preserved the proof. 3 tray images cover 2 to 4 options. The 45-word test reached the fourth option at 1.3× type. |
 | P18.05 | `LiveScenes` | `DraftGhostShotsTest`, `DraftKeyboardTest` | 3 passed. 4 draft images cover entry through deletion. All 91 samples in the tap test kept send disabled. |
-| P18.06 | `TypingPresence`, `DirectorTypingPresence`, `DirectorTyping`, `ChatPlayback`, `PlaybackFixture` | `TypingPresenceTest`, `TypingSwapTest`, `ChatPlaybackTest`, `DirectorTypingTest` | 8 passed. 3 observers agreed within one frame for 1 sender, 2 senders and no sender. |
+| P18.06 | `Typing`, `Director`, `Selectors`, `RevealedRows`, `TypingPresence`, `SessionHeader`, `MessengerTimeline`, `TypingSwap` | `TypingPresenceTest`, `DirectorTypingTest`, `TypingSwapTest`, `MountedTypingPairTest` | 9 passed. Two group senders appear in start order. One frame after the stop the installed header, both bubbles and the inbox preview have cleared. |
 | P18.07 | `Receipts`, `SessionReceiptTest` | `ReceiptsUiTest`, `SessionReceiptTest`, `DirectorReceiptsTest` | 6 passed. The preview switched to read as typing appeared. A second off-screen update left the row at 1 composition. |
 | P18.08 | `ArrivalRouting`, `VisitViewport`, `VisitPauseTest`, `VisitViewportTest`, `ViewerCoverage`, `LiveAttachment`, `LiveConversation`, `FollowLatest`, `DisplayTracker`, `MessengerTimeline`, `FollowLatestTest` | `ArrivalRoutingTest`, `VisitPauseTest`, `VisitViewportTest`, `FollowLatestTest` | 9 passed. 5 arrival routes. A 24-row history kept its previous anchor under a sheet. A single-row history counted 2 arrivals under cover. |
 | P18.09 | `SwipeLayer`, `ReplyBubble`, `QuoteGestures`, `QuotePreview`, `SwipeLayerTest` | `SwipeReplyTest`, `SwipeLayerTest`, `ReplyBubbleTest`, `LocalizedReplyBubbleTest` | 8 passed. A 60 dp drag fired once. A 40 dp drag and a diagonal drag fired 0 times. The moving bubble composed once. |

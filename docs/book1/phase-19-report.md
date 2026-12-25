@@ -148,21 +148,41 @@ figures above come from the current merged code. The three episode voice
 entries are placeholders even though the test envelope has measured peaks.
 That envelope belongs only to the one-second test fixture.
 
+### Joined checks on 25 December
+
+At `fa17fabe`, 51 chat tests in 18 suites passed without skips, including
+the conversation and typing checks reported in Phases 17 and 18. Two sizing
+checks passed and the three unchanged WebP cases retain their prior results.
+P19.02 now exercises the actual prefetch path in place of a test-only
+prefetch model. Removing either the thumbnail or viewer cache guard failed
+its own request count. Restoring both passed the same two-row check.
+
+The earlier P19.03 run covered 21 cases. The latest 15 cover the resolver,
+replay fixture, retries and four placeholder images. Bypassing the pack hash
+check let a foreign pack resolve artwork. Both session artwork methods passed
+again with the hash check restored. The release brief check remains in the
+earlier component run.
+
+The installed document check caught a copied message used as the visible
+instance. The text preview check caught a leaked third line. All three
+document identity checks and both line-limit checks passed after restoration.
+
 ### Files and results by pocket
 
 Kotlin names omit the file extension. The changed files cover this
 integration and include shared code when two pockets depend on it.
-Across the focused runs, 201 distinct test methods passed in 88 suites.
+In the 24 December baseline, 201 distinct test methods passed in 88 suites.
 A method can cover several scenarios or images. Suites shared by two
-pockets count once in the total. The last column gives the passing
+pockets count once in that total. Later targeted checks are recorded
+separately above. The last column gives the passing
 method count and an observation from that pocket. The phase gate
 and final reference comparisons are recorded separately.
 
 | Pocket | Changed files | Checks | Results |
 | --- | --- | --- | --- |
 | P19.01 | `ImageSlot`, `AppImages`, `SessionAvatars`, `AvatarSessionThreadListTest`, `ChatImageErrors`, `ImageFailureCallbackTest`, `SessionPhotoBubbleTest` | `PackFetcherTest`, `PackImageDecodeTest`, `PackImageRetentionTest`, `PackSourceImageTest`, `ImageFailureCallbackTest`, `SessionPhotoBubbleTest` | 18 passed. 32 × 24 decode. The second open hit memory. Disk caching was off. |
-| P19.02 | No source change | `SizingTest`, `WebpBoundsTest` | 6 passed. 2 thumbnail requests used 1 bucket at 320 × 224. The 36 dp avatar requested 72 × 72. |
-| P19.03 | `ArtPlaceholder`, `ArtPlaceholderView`, `PackArtwork`, `SessionArtwork`, `RevealedArtwork` test support, `ArtPlaceholderGoldenTest` | `ArtPlaceholderShotsTest`, `ArtPlaceholderGoldenTest`, `ArtPlaceholderCompositionTest`, `SessionArtworkTest`, `ArtPlaceholderTest`, `PackArtworkTest`, `RetryArtworkTest`, `RevealedArtworkTest` | 21 passed in the recorded phase checks. 4 images cover 2 aspect ratios and 2 themes. The release path composes 0 brief labels. The mounted resolver and the VM test adapter share the same artwork lookup. |
+| P19.02 | `Sizing`, `SessionPhotoPrefetchTest` | `SizingTest`, `WebpBoundsTest`, `SessionPhotoPrefetchTest` | 6 passed. Two revealed rows sharing an image requested one 320 × 224 thumbnail and one viewer decode. A 36 dp avatar used 72 × 72 pixels. |
+| P19.03 | `ArtPlaceholder`, `ArtPlaceholderView`, `PackArtwork`, `SessionArtwork`, `RevealedArtwork` test support | `ArtPlaceholderShotsTest`, `SessionArtworkTest`, `RetryArtworkTest`, `RevealedArtworkTest` | 15 passed. The registered session and the replay fixture share the same resolver. Four references cover two ratios and two themes. Release renders zero brief labels. |
 | P19.04 | `PhotoBubble`, `PhotoBubbleView`, `SessionPhotos`, `PhotoPage`, `PhotoBubbleShotsTest`, `SessionPhotosTest`, `SessionPhotoBubbleTest` | `PhotoBubbleShotsTest`, `PhotoBubbleTest`, `SessionPhotosTest`, `SessionPhotoBubbleTest`, `PhotoReceiptTest`, `PhotoLateReceiptTest` | 18 passed. 5 images cover loaded and pending photos. The corrected time backing measured 7.81 to 1. |
 | P19.05 | `PhotoViewer`, `ViewerGestures`, `ViewerCoverage`, `LiveAttachment`, `PhotoViewerShotsTest`, `PhotoCompositionTest` | `ZoomStateTest`, `PhotoViewerShotsTest`, `PhotoCompositionTest` | 10 passed. 3 viewer images. Opening and closing the overlay caused 0 extra bubble compositions. Replacing a viewer kept the conversation covered until the last viewer closed. |
 | P19.06 | `AlbumView`, `AlbumControls`, `LiveAttachment`, `PictureRead`, `AlbumShotsTest`, `AlbumDetailsTest` | `AlbumShotsTest`, `AlbumTest`, `AlbumDetailsTest` | 4 passed. 6 images cover 2, 3, 4 and 6 tiles plus a scan and a screenshot. In a 2-page album, only the second page matched the offered file. A retained tap after a swipe made 0 changes. |
