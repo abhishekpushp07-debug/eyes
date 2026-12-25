@@ -12,5 +12,9 @@ REPAIR B, PART 2 READY · 9eed5b8d0f120a77fe03bb07b7d743a6d9db9da4 under B11. Pl
 Part 3 · Put the waiting message on the right row, tell a group's history in order and keep every part of the lock reachable.
 Checks · B11 points 89–96, Phase 14–16 reports, independent reversals, reference review, module tests, ktlint, detekt, apiCheck and mounting. E owns the joined gate and whole-app pictures.
 W1 · 89 on query and Notice. W2 checks, W3 watches. W2 · 90 and 91 on group names, compiler and chat. W3 checks 90, W4 checks 91 and watches 90.
-W3 · 93–94 on lock and final message. W4 checks, W1 watches. W4 · 92, 95–96 on group dates, calls and indicators. W1 checks.
+W3 · 93–94 on lock and final message. W1 checks 93, W4 watches. W2 checks 94, W1 watches. W4 · 92, 95–96 on group dates, calls and indicators. W1 checks.
+89 · Waiting chats lead the list with the notice time and badge. Six practice episodes, 16 projection checks, 4 chat checks. W2 broke the count, order, privacy, clock and preview. W3 reviewed.
+90 · Resolve membership once and keep the empty header. 32 checks, 2 reversals, 6 readable membership pills. W3 checked and W4 watched.
+93 · Swipe anywhere or use Unlock. 10 movement frames, 162 px travelled, 2 broken behaviours caught. W1 checked and W4 watched.
+
 Part 4 · After E's JOINED 1, W1 handles episode opening time for C. List, badge and motion changes follow C and D's Part 4.
