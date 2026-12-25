@@ -53,21 +53,21 @@ Divider timing is pending a physical device. The phase gate remains open.
 
 | Pocket | Work | Awaiting |
 | --- | --- | --- |
-| P22.01 | Two target forms an argument needs | P21.25 |
+| P22.01 | Two target forms an argument needs | Final review |
 | P22.02 | The compare surface: one picture over another | P22.01 |
-| P22.03 | Touching what changed | P22.02, P21.06 |
+| P22.03 | Touching what changed | P22.02 |
 | P22.04 | Compare by choosing the second thing | P22.02 |
 | P22.05 | Two papers, side by side | P22.04 |
 | P22.06 | Binding a compare question | P22.01 |
 | P22.07 | Comparing before the art exists | P22.03 |
 | P22.08 | The cross-examination board | P22.01 |
-| P22.09 | Evidence comes from the whole phone | P22.08, P21.06, P21.17 |
+| P22.09 | Evidence comes from the whole phone | P22.08 |
 | P22.10 | Putting things in order | P22.08 |
 | P22.11 | Binding a cross-examination | P22.01 |
 | P22.12 | The mini title exercises every form | P22.06, P22.11 |
-| P22.19 | Showing a gesture once | P22.02, P22.08, P21.04 |
-| P22.20 | Misses, limits and the way back to the list | P22.03, P22.08, P21.08 |
-| P22.21 | Episode 1, first notification to last line | P22.06, P21.22 |
+| P22.19 | Showing a gesture once | P22.02, P22.08 |
+| P22.20 | Misses, limits and the way back to the list | P22.03, P22.08 |
+| P22.21 | Episode 1, first notification to last line | P22.06 |
 | P22.22 | Goldens for the kit's second half | P22.02, P22.04, P22.08 |
 | P22.23 | The second half for screen readers | P22.03, P22.08 |
 | P22.24 | The divider on a device | P22.02 |
