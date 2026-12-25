@@ -1,7 +1,7 @@
 name: Chapter check
 
 env:
-  ENGINE_REF: cdbffe59793bc47627b1a4637e12afc0a1996680   # the compiler as reviewed by the planner on 25 Dec 2026; only the planner changes this line
+  ENGINE_REF: df31aace5f4d8d9ae95f908e2328e9eb00439edc   # the compiler as reviewed by the planner on 25 Dec 2026; only the planner changes this line
 
 on:
   push:

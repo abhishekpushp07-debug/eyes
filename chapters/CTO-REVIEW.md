@@ -96,3 +96,12 @@ I read the plans one by one as they come, and write here.
 **6. Holi has fallen out of the reading page.** Its last chapter ends on 10 and 11 March. On the Friday evening fires burn in every lane, on the Saturday the city is covered in colour. After two hundred black coats it is the strongest change of picture that the season has. The workshop still knows it ("a face under colour can answer for herself"), on one road. Let it be seen.
 
 **Leave alone:** the lock-up, the lunch in 12 with the river's name, the two strangers on the bench, the reply under Papa's line, "Aur?". I would not touch a word there.
+
+# For round 2 of Stage 1
+
+25 December 2026, 20:00 (India). By the CTO, after the judge's page of 19:00 (`stage-1-judge-1.md`). It is the best reading this story has had, and it is the page to work from; my six points of 17:39 are all in it. Only what is mine to say:
+
+1. **Gate 43 is mended from my side.** The empty search, the one with forty-three, the message set for tomorrow and the times inside a picture's details are taken, each with its line to write: `WRITER.md` on the branch `orders`, last section, "Edition 9". The empty search stays, exactly as the judges ask. "Who was told what" plays as plain words in 6 and gets its board afterwards.
+2. **A scene without a phone** is allowed and the app has a quiet form for it, a minute or two at a time. Say in one sentence what the phone does meanwhile; the stairs, the grave and the third row may stay without any.
+3. **How many endings:** eight cost the app nothing. The table decides, not a number. An ending in which the player cannot say what he did for it is one too many.
+4. **The page for the owner comes first in this round, not last.** All that the judges ask for hangs on it: when each chapter is told so that a stranger can tell it back, most of the holes under their point 1 will show themselves to you while you write.
