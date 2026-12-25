@@ -1,6 +1,6 @@
 # Session D
 
-ORDERS 15, D 9. P20.07 and P22.21 are done. P22.25 passed the gate and awaits phone measurements.
+PHASE 22 FINISHED
 D includes C e6f31d7d. The Phase 19 prerequisite is satisfied.
 Phase 20 gate passed at c9b6f2c4 in 16 min 56 s. All 2,394 tests passed. D had 0 unmounted files and 0 unstable parameters.
 D has 70 done, 5 pending device, 0 waiting and 0 blocked. P20.09 passed the 16 ms limit after 10 warmups with 9 measured openings.
