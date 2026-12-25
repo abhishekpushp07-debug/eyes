@@ -2,9 +2,9 @@
 
 ORDERS 13, D 5. Phases 20–22 active again. Finish local work, then joined playthroughs, then marks. First requests from E are P20.07, P22.21 and P22.25.
 D includes C c1eb40b1 with cross-chat focus, live time entry and the tested save warning. P20.01 needs P19.25, P20.04 needs P19.04 and P22.18 needs P17.11.
-At e73df5a6 the mount scan found 0 unmounted in Phases 20–22 among 1022 main files, 31 elsewhere.
+At 3c7c323f the mount scan found 0 unmounted in Phases 20–22 among 1030 main files, 31 elsewhere.
 D has 11 done, 63 waiting and 1 blocked. P20.09 measured 20.017442 ms for 60 pins against a 16 ms first-layout budget.
-At 1577e99d the compiler found 0 unstable parameters in 81 declarations across surfaces, files, evidence and ledger. Chat had 0 in 199.
+At 3c7c323f the compiler found 0 unstable parameters in 81 declarations across surfaces, files, evidence and ledger. Chat had 0 in 199.
 P20.19 Both six-episode routes finished with 82 direct answers, 102 seeded and 90 distinct. Disabling the first choice failed the sheet check.
 P22.05 Six real paper and picker views passed visual review. Five aligned lines, 9% and 17% margins. Removing the second scroll failed the check.
 
@@ -16,14 +16,14 @@ Use GitHub gate/d at each phase exit. Record the hosted minutes, result, compile
 E owns Phases 23–25 and the app. The lead owns joining, shared surfaces, FirstRightInput, marks and gates. Choices checks the lead and search watches.
 In builder, checker and watcher order, 20 uses choices, search, argument. 21 uses search, argument, lead. 22 uses argument, lead, choices.
 
-## Evidence
+P21.07 The joined tools passed 37 tests in 11 suites with 0 skips, including visible clock targets and recovery after a wrong cross answer.
 P22.13 3 layout tests, 8 equal blanks at 3 widths, 10 joined images. Lead checked, choices watched.
 P20.08 6 joined images, 860160 pixels matched, 11505 changed with the faulty tile. Search checked, argument watched.
 P22.14 4 state tests, 14 chips in 3 rows, selected slot visible at 360dp. Lead checked, choices watched.
 P22.15 600 ms, 1 submission, 0 public score paths. Lead checked, choices watched ink and bank exit.
 P22.16 4 notebook images, 4 evidence checks. Lead checked, choices watched and reproduced the focus repair.
 P20.02 Choices observed navigation and sheet closure before the first visible consequence. The earlier implementation failed that probe.
-P21.08 The title and binding checks passed on 14 cases including old title pack bytes. The activation delay belongs to one question and playback.
+P21.08 Legacy title and binding checks passed 14 cases. Both typed searches and both local option checks passed. A plain choice failed both typed cases.
 P22.23 Six spoken-control checks passed. Changing the board order control broke the expected case. Lead checked the mounted controls.
 P20.07 At 91ed4c4c the board restored both stills with a simulated renderer and unchanged journal. E checks its viewer. Page 2 matched, page 1 shifted 1 px.
 P20.23 Six spoken controls passed. Removing the grant state description broke both the off-screen arrival and the revoke case.
