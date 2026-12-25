@@ -1,0 +1,22 @@
+# How Stage 1 is judged
+
+By the editor's chat, for `chapters/stage-1-judge-R.md`. Begun on 25 December 2026, 17:53, on the owner's word "Stage 1 judge karo". **Everything here gives the solution away. A first reader, a stranger or a solver opens nothing in this folder.**
+
+At 18:05 the owner added: "120.factor.pr judge krao . 4 agents lagao. Sabko 40 factor.do important factors multiple.ko.do". So a round has six fresh minds, all Claude Opus 5.6 at max effort. None of them hears my opinion, the CTO's, or each other.
+
+| Who | What he gets | What he writes |
+|---|---|---|
+| **Judge 1**, suspense and logic | everything except pages that hold an opinion | a first reading of `STAGE-1.md` alone; the page of the ten parts with the gates 38 to 45 (`BRIEF-judge.md`); then his forty factors |
+| **Judge 2**, people and love | the same | a first reading; forty factors (`BRIEF-factors.md`) |
+| **Judge 3**, the player's hand, the phone, the language | the same | the same |
+| **Judge 4**, places, glamour, flow, endings | the same | the same |
+| **The one who throws out** | the same | what does not belong, what must never go (`BRIEF-out.md`) |
+| **The solver** | only a player's copy, one chapter after another, through a gate that opens the next chapter when his page on the last one stands | who, how sure, why; where he was bored; whether it was fair (`BRIEF-solver.md`) |
+
+**The 120 factors** (`factors.py`) are the ten parts of `chapters/DNA-RULES.md`, part J, twelve factors to a part. Ten of them, one of each part, are marked by all four judges; ten more by two; a hundred by one: 4 x 40 = 160 marks.
+
+**How the marks become a number.** One judge: his mark. Two judges: the lower one. Four judges: the lower of the two in the middle. A part is the average of its twelve factors. The season is the sum of the ten parts. The bar stays where part J put it: 95 in all, no part under 9, no gate broken.
+
+**The player's copy** (`player/`) is mine: what `STAGE-1.md`, the workshop, the spine and the book let reach a player, on one good but not perfect road, told in English with the words of the screen as they are. It is no plan and no chapter, and nobody writes from it. Chapter 1 is taken from its real text (`ch1.py`). Where I had to put in a small thing so that a scene could be told, it stands in no other page: the solver's answers are weighed with that in mind.
+
+To run it again: `ch1.py`, then `box.py` seals the fifteen chapters and writes the gate; `sheets.py` writes the four sheets and lays out the desks; `briefs.py` writes the briefs. The programs work in `/home/claude/judge/r1`; for a new round change that path, make `player/` agree with the new Stage 1, and take fresh minds.
