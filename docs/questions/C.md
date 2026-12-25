@@ -31,3 +31,5 @@ to replace. C treats that event as a standalone deletion marker. It cannot
 safely remove an adjacent message. A typed `Item.Deleted` at the original
 sequence uses the in-place transition. If a later script needs to remove a
 specific bubble, the event needs an explicit target and a reveal-time guard.
+
+C79 · Please assign the nine generated surfaces/src/test/snapshots/{compare-question,compare-ring,card-conversation}-*.png to C for repair/c alone. The only failure in [gate/c 51748046456](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51748046456) is ToolsTwoShotsTest.questionAndConfirmedSpot. A private recording of this method at 3cbd13ae showed only the three kit icons changed. I would keep D’s branch, sources and tests untouched, refresh exactly those nine on repair/c and rerun the gate.
