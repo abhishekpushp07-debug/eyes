@@ -75,14 +75,22 @@ internal class DirectorLockTest {
     fun aMaskedSenderKeepsTheWrittenLabelAndSilhouetteEvenWhenAnAssetExists() {
         val id = ContactId("hidden")
         val photo = AssetId("private")
-        val hidden = Contact(id, "•••• 001", kind = ContactKind.UNKNOWN_NUMBER, avatar = photo)
+        val safe = "•••• 001"
+        val aliases = listOf("•••• 12345", "Guest", safe)
+        val hidden = Contact(id, "+001234567", aliases, ContactKind.UNKNOWN_NUMBER, avatar = photo)
         val title = arrivalTitle.copy(cast = Cast(listOf(hidden)), assets = mapOf(photo.value to "digest"))
-        val state = DirectorState(ending = EpisodeEnding("•••• 001: Last"))
-        val ending = assertNotNull(state.beginEnding(0L, SleepWake(false), "Phone", minute, title)).state
-        assertEquals("•••• 001", ending.finalLine.sender)
-        assertEquals("Last", ending.finalLine.preview)
-        assertEquals(hidden, ending.lock.contact)
-        assertNull(ending.lock.photo)
+        for (name in aliases + hidden.name) {
+            val state = DirectorState(ending = EpisodeEnding("$name: Last"))
+            val ending = assertNotNull(state.beginEnding(0L, SleepWake(false), "Phone", minute, title)).state
+            val label = if (name == safe) safe else "••••"
+            assertEquals(label, ending.finalLine.sender)
+            assertEquals("Last", ending.finalLine.preview)
+            val silhouette = assertNotNull(ending.lock.contact)
+            assertEquals(label, silhouette.name)
+            assertEquals(ContactKind.UNKNOWN_NUMBER, silhouette.kind)
+            assertNull(silhouette.avatar)
+            assertNull(ending.lock.photo)
+        }
     }
 
     @Test

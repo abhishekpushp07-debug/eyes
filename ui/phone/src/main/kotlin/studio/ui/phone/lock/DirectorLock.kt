@@ -5,6 +5,7 @@ import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
 import studio.engine.director.RevealedWorld
 import studio.kernel.StoryInstant
+import studio.script.model.Contact
 import studio.script.model.ContactKind
 import studio.script.model.ir.AssetRef
 import studio.script.model.pack.TitlePack
@@ -13,6 +14,7 @@ import studio.ui.phone.notify.NoticeSelection
 import studio.ui.phone.notify.NoticeTarget
 import studio.ui.phone.notify.NotificationCenter
 import studio.ui.phone.plugin.PhoneImage
+import studio.ui.phone.plugin.maskedNumber
 
 /** The first incoming time is public on the lock. No unrevealed item is read to obtain it. */
 internal fun DirectorState.opening(
@@ -47,7 +49,8 @@ internal fun DirectorState.beginEnding(
         if (lock.contact == null) {
             Arrival(revealed.toLong(), Unit, sender, end.text)
         } else {
-            Arrival(revealed.toLong(), Unit, name, end.text.substringAfter(": "))
+            val label = if (lock.contact.kind == ContactKind.UNKNOWN_NUMBER) lock.contact.name else name
+            Arrival(revealed.toLong(), Unit, label, end.text.substringAfter(": "))
         }
     val timing = EndingTiming(nowMs, sleep.sleepMs, sleep.arrivalMs)
     return EpisodeEnding(line, timing, lock = lock).advance(nowMs)
@@ -58,7 +61,9 @@ private fun TitlePack.endingLock(
     minute: StoryInstant?,
 ): EndingLock {
     val contact = cast.resolve(name) ?: return EndingLock(minute)
-    if (contact.kind == ContactKind.UNKNOWN_NUMBER) return EndingLock(minute, contact)
+    if (contact.kind == ContactKind.UNKNOWN_NUMBER) {
+        return EndingLock(minute, Contact(contact.id, maskedNumber(name), kind = contact.kind))
+    }
     val photo =
         contact.avatar?.let { id ->
             val hash = assets[id.value]
