@@ -119,7 +119,7 @@ private fun TitleLayer(
             Box(Modifier.fillMaxSize().graphicsLayer { translationX = size.width * progress }) {
                 val active = route as? RootState.InTitle
                 val title = pack
-                val leave = { host.exit { if (soloTitle != null) finish() } }
+                val leave = { host.leaveTitle(finish) }
                 SessionContent(active?.session, host.graph.clock, leave) {
                     if (active != null && title != null && active.titleId == title.manifest.id) {
                         val source = remember(active.session, title) { PhonePlayback(active.session, title) }

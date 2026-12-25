@@ -29,14 +29,35 @@ internal class SessionHolder(
 
     suspend fun open(
         id: TitleId,
+        advance: Boolean = false,
         preview: (TitlePack) -> Unit = {},
     ): BootResult =
         writer.withLock {
             release()
             val result = load(id, preview)
-            if (foreground && result is BootResult.Ready) result.session.intent(Intent.Resume)
+            if (result is BootResult.Ready) {
+                val failure = if (advance) result.continueSeason() else null
+                if (failure != null) {
+                    release()
+                    return@withLock failure
+                }
+                if (foreground) result.session.intent(Intent.Resume)
+            }
             result
         }
+
+    /** The mailbox barrier includes the pack read and the first save of the next episode. */
+    private suspend fun BootResult.Ready.continueSeason(): BootResult.Failure? {
+        val number = pack.nextEpisode(session.state.value) ?: return null
+        session.intent(Intent.StartEpisode(number))
+        session.intent(Intent.Pause)
+        val saved = session.flush()
+        return when {
+            session.state.value.episode.episode != number -> BootResult.Failure.PackMissing
+            !saved -> BootResult.Failure.Storage
+            else -> null
+        }
+    }
 
     /** A hub action must never clear or close a newly opened reader. */
     suspend fun reset(id: TitleId): Boolean =

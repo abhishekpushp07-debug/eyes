@@ -38,9 +38,10 @@ internal class RootHost(
     val graph: AppGraph,
     val scope: CoroutineScope,
     savedId: String?,
+    private val solo: TitleId? = soloTitle,
 ) {
     private val holder = SessionHolder(graph, scope)
-    private val current = MutableStateFlow(initialRoot(soloTitle, savedId))
+    private val current = MutableStateFlow(initialRoot(solo, savedId))
     private val loaded = MutableStateFlow<StartupData?>(null)
     private val display = MutableStateFlow<TitlePack?>(null)
     private var exiting = false
@@ -95,8 +96,8 @@ internal class RootHost(
         restore: TitleId?,
     ) {
         when {
-            data.catalog.getOrNull() == null -> current.value = unavailableLibrary(soloTitle)
-            link != null && soloTitle == null -> selectPage(link, data)
+            data.catalog.getOrNull() == null -> current.value = unavailableLibrary(solo)
+            link != null && solo == null -> selectPage(link, data)
             restore != null && data.restored == null -> current.value = RootState.Hub("Title not installed")
             restore != null -> boot(restore)
         }
@@ -104,7 +105,7 @@ internal class RootHost(
 
     /** Keep only the latest request while the catalog opens or a writer closes. */
     fun follow(link: TitleLink) {
-        if (soloTitle != null || graph.recovery.prompt.value != null) return
+        if (solo != null || graph.recovery.prompt.value != null) return
         pendingLink = link
         val data = loaded.value ?: return
         if (exiting || data.catalog.getOrNull() == null) return
@@ -128,7 +129,17 @@ internal class RootHost(
         if (current.value !is RootState.Hub || exiting) return
         resetPrompt.value = null
         current.value = current.value.next(RootEvent.Open(id))
-        boot(id)
+        boot(id, advance = true)
+    }
+
+    fun leaveTitle(finish: () -> Unit) {
+        val frame = (current.value as? RootState.InTitle)?.session?.state?.value
+        val next = frame?.let { display.value?.nextEpisode(it) }
+        exit {
+            if (solo != null) {
+                if (next == null) finish() else open(solo)
+            }
+        }
     }
 
     // Compose may retain an equal failure from before a retry. Bind consent to the current attempt.
@@ -154,6 +165,7 @@ internal class RootHost(
     private fun boot(
         id: TitleId,
         clear: Boolean = false,
+        advance: Boolean = solo != null,
     ) {
         graph.recovery.enter(id)
         scope.launch {
@@ -161,7 +173,7 @@ internal class RootHost(
                 if (clear && !clearSave(id)) {
                     BootResult.Failure.SaveDamaged
                 } else {
-                    holder.open(id) { display.value = it }
+                    holder.open(id, advance) { display.value = it }
                 }
             if (exiting) return@launch
             when (result) {
