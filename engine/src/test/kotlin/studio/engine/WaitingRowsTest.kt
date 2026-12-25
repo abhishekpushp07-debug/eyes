@@ -107,6 +107,29 @@ internal class WaitingRowsTest {
     }
 
     @Test
+    fun aPromptOrSilentActionKeepsTheLastDeliveredPreview() {
+        val history = world.copy(threads = persistentMapOf(chat.id to ThreadState(persistentListOf(first, next))))
+        val delivered = RevealedWorld(history, 1)
+        val prompt = notice.copy(sender = null, seq = null, preview = "Destination only")
+        val silent = notice.copy(sender = null, preview = "", kind = NoticeKind.SYSTEM)
+        for (attention in listOf(prompt, silent)) {
+            val state = screen.copy(notices = persistentListOf(attention))
+            val row = delivered.threadRows(title, state, emptyMap()).single()
+            assertEquals("Earlier", row.activity.preview?.text)
+            assertEquals(2, row.activity.unread)
+            assertEquals(2L, row.activity.seq)
+            assertEquals(if (attention.seq == null) delivered.storyClock else next.at, row.at)
+        }
+        val opening = screen.copy(notices = persistentListOf(prompt))
+        assertNull(
+            view
+                .threadRows(title, opening, emptyMap())
+                .first()
+                .activity.preview,
+        )
+    }
+
+    @Test
     fun aWaitingDirectorRetainsTypingOnlyForTheOpenThread() {
         val state =
             screen.copy(

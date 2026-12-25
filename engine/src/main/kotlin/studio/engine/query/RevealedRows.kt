@@ -57,11 +57,12 @@ internal fun RevealedWorld.threadRows(
             val notice = state.waitingIn(thread.id)?.takeIf { thread.kind.acceptsNotices() }
             if (thread.id !in raw.threads && notice == null) return@mapNotNull null
             val context = OpContext.InThread(thread.id)
+            val waiting = notice?.let { waitingActivity(thread, it, contacts) }
             val activities =
-                if (notice == null) {
-                    activities(thread, state, media)
-                } else {
-                    listOf(waitingActivity(thread, notice, contacts))
+                when {
+                    waiting == null -> activities(thread, state, media)
+                    waiting.preview != null -> listOf(waiting)
+                    else -> listOf(waiting) + activities(thread, state, media)
                 }
             val peer = thread.members.firstOrNull { it != raw.player }
             val avatar =
@@ -117,8 +118,11 @@ private fun RevealedWorld.waitingActivity(
             thread.kind == ThreadKind.UNKNOWN_NUMBER ||
                 it.kind == ContactKind.UNKNOWN_NUMBER
         }
-    val text = if (seq == null) "" else notice.preview
-    val preview = ThreadPreview(ListPreviewKind.TEXT, text, sender?.name)
+    // A request for focus or a silent event moves the chat without erasing its last visible message.
+    val preview =
+        notice.preview
+            .takeIf { seq != null && it.isNotBlank() }
+            ?.let { ThreadPreview(ListPreviewKind.TEXT, it, sender?.name) }
     return RevealedActivity(seq?.toLong() ?: revealed.toLong().inc(), at, preview, true)
 }
 
