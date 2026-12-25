@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -148,7 +149,7 @@ private fun SessionContent(
     val state = session.state.collectAsState()
     val fault by remember(state) { derivedStateOf { state.value.faultCode() } }
     val notice by remember(state) { derivedStateOf { state.value.notice } }
-    val health by remember(state) { derivedStateOf { state.value.saveHealth } }
+    val health = remember(state) { derivedStateOf { state.value.saveHealth } }
     val code = fault
     if (code != null) {
         Box(Modifier.fillMaxSize().safeTop().safeBottom()) {
@@ -167,12 +168,12 @@ private fun SessionContent(
 
 @Composable
 internal fun SaveWarning(
-    health: SaveHealth,
+    health: State<SaveHealth>,
     clock: WallClock,
 ) {
-    if (health !is SaveHealth.FAILING) return
-    val visible by produceState(false, health, clock) {
-        while (!health.showWarning(clock.epochMs())) delay(WARNING_CHECK_MS)
+    val failure = health.value as? SaveHealth.FAILING ?: return
+    val visible by produceState(false, failure, clock) {
+        while (!failure.showWarning(clock.epochMs())) delay(WARNING_CHECK_MS)
         value = true
     }
     if (visible) {
