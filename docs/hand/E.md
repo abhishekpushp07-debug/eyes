@@ -11,7 +11,9 @@ After B’s 18:15 amendment the chat check reproduced all 24 references unchange
 
 [First joined check](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51797325512) failed on 87c5d4cc. Twelve tasks reported failure, including 14 named cases. No phase marks were granted. There was no rerun of this head.
 
-### Preparing the second join
+### Second join
+
+JOINED 2 00f0c05247d13a4df9ac43e8a73e0b91ac46f724
 
 - C part 3 at 1a5f485d · 49/49 tests, 7/7 broken connections detected, 0/1,096 unconnected. Phone feedback and wallpaper stay mounted.
 - D part 3 at d60751bc · 47 distinct tests passed, 9 deliberately broken connections detected, 0/1,096 unconnected. One of the first 42 tests read a notice before typing finished. All six affected cases passed after waiting for the delivered peer notice.
@@ -25,9 +27,15 @@ Scoped checks after fixes passed 30 engine, 4 CLI, 6 model, 7 native rules, 15 c
 
 The integrated phone passed E1SliceTest.firstRight and SecondTitleTest.shippedCatalogAndSaves after the player learned to find a persistent notification, wait for enabled confirmation and take Back from the completed title. All world and storage assertions remain. The first path opened one chat through the launcher at input 33. These are focused checks, separate from the two owner journeys.
 
-Before the 20:55 amendment was retrieved, 21/21 picture tests ran and one sheet of 103 differences was inspected against JOINED 1. The nine comparison references still match ae49bb36. The watcher flagged the floating date during a drag and light scene contrast. Six measured light scenes had at least 5.02:1 contrast. The floating label temporarily overlays scrolling content. Unconnected 0/1,105. The first-app changes on fix/claude and their affected screens remain due.
+Before the 20:55 amendment was retrieved, 21/21 picture tests ran and one sheet of 103 differences was inspected against JOINED 1. The nine comparison references still match ae49bb36. The watcher flagged the floating date during a drag and light scene contrast. Six measured light scenes had at least 5.02:1 contrast. The floating label temporarily overlays scrolling content. Unconnected 0/1,105.
 
 The local reproduction of the first run’s static analysis found six issues. Three functions were split and three test reports retained their output using the test stream. Scoped analysis passed in all five files. The app, volume and reporting checks passed 22/22, with the affected volume action also passing after preserving lazy reads. The second joined gate will run full static analysis.
+
+The E page at 23:50 specified b17a4efc. The integration at 58a57c3c retains E’s ten overlapping files and the later photo description correction. It removes one duplicated test constant. The four new lexicon keys are in the API and seam inventory. The joined checks passed 76/76, with 20 seams, 38 files, three JVM signatures and 0/1,106 unconnected sources.
+
+The first-screen repairs passed 26/26. Two additional tests reproduced a second thumbnail flight and a lost close on resize. The corrections passed 14/14 checks including placeholder restrictions. A thumbnail reserves the timestamp band. Opening it exposes the full note. On a 360 × 640 screen with 1.3× type the last glyph of each of the six opening photographs changed the rendered pixels.
+
+The first recorder pass after the pin passed eight of nine methods. The short thread correctly had no pending shortcut. A thread with more history now proves the same two-arrival assertion and keeps the shortcut out of the text. After the shortcut received its own space, two tests caught a one-frame jump during arrivals. Suppressing the shortcut during automatic scrolling restored steady motion. All 11 related checks passed. The watcher checked only new changes and corrections. The final set differs from JOINED 1 in 136 images. All nine comparison references still match ae49bb36.
 
 Builder/checker/watcher rotate 1/2/3, 2/3/4, 3/4/1, 4/1/2. The last slot applies to U and picture or sound checks. [Waiting](E-waiting.csv) · [Questions](../questions/E.md)
 - P23.02 · waiting · cue_tests=5, independent_cases=14, mute_failures_caught=6 · check 3 · watch 4
