@@ -7,6 +7,8 @@
 
 package studio.script.model.ir
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
@@ -27,11 +29,16 @@ public data class PinnedEntry(
 )
 
 @Serializable
+@OptIn(ExperimentalSerializationApi::class)
 public data class PastMember(
     val row: String,
     val member: ContactId,
-    val added: StoryInstant,
+    val added: StoryInstant?,
     val removed: StoryInstant,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val addedDated: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val removedDated: Boolean = false,
 )
 
 @Serializable
@@ -43,6 +50,7 @@ public data class InfoTarget(
 
 /** Authored information is immutable. Only a projection at the current reveal index may reach a screen. */
 @Serializable
+@OptIn(ExperimentalSerializationApi::class, ExperimentalVersionOverloading::class)
 @ConsistentCopyVisibility
 @Suppress("LongParameterList")
 public data class InfoPage private constructor(
@@ -55,6 +63,8 @@ public data class InfoPage private constructor(
     @Serializable(with = FrozenListSerializer::class)
     val pastMembers: List<PastMember>,
     val visibleFrom: Long,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val createdDated: Boolean = false,
 ) {
     public constructor(
         thread: ThreadId,
@@ -64,6 +74,8 @@ public data class InfoPage private constructor(
         pinnedEntries: Collection<PinnedEntry>,
         pastMembers: Collection<PastMember>,
         visibleFrom: Long,
+        @IntroducedAt("1.1")
+        createdDated: Boolean = false,
     ) : this(
         thread,
         createdBy,
@@ -72,6 +84,7 @@ public data class InfoPage private constructor(
         pinnedEntries.frozenList(),
         pastMembers.frozenList(),
         visibleFrom,
+        createdDated,
     )
 
     public fun target(

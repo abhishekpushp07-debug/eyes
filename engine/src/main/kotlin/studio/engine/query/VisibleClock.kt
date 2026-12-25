@@ -60,11 +60,12 @@ private fun SessionState.visibleInfoTarget(
 
 private fun VisibleInfo.dots(): List<StoryInstant> =
     buildList {
-        add(page.createdOn)
+        if (!page.createdDated) add(page.createdOn)
         addAll(members.values.filterNotNull())
         for (entry in previous) {
-            add(entry.added)
-            add(entry.removed)
+            val added = entry.added ?: continue
+            if (!entry.addedDated) add(added)
+            if (!entry.removedDated) add(entry.removed)
         }
     }
 

@@ -53,7 +53,8 @@ private fun InfoPage.checkedRows(
 
 private fun PinnedEntry.valid(pins: Set<PinId>): Boolean = text.isNotBlank() && (pin == null || pin in pins)
 
-private fun PastMember.valid(contacts: Set<ContactId>): Boolean = member in contacts && removed >= added
+private fun PastMember.valid(contacts: Set<ContactId>): Boolean =
+    member in contacts && (added?.let { it <= removed } ?: !addedDated)
 
 private fun MutableSet<String>.register(row: String): Boolean =
     !row.startsWith("event-") && address.matches(row) && add(row)

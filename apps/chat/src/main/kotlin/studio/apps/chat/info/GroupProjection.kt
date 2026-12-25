@@ -16,6 +16,7 @@ internal interface GroupWords {
     val current: String
     val past: String
     val you: String
+    val removed: String
 
     fun pin(text: String): String
 
@@ -24,11 +25,18 @@ internal interface GroupWords {
     fun created(
         name: String,
         at: StoryInstant,
+        dated: Boolean = false,
     ): String
 
-    fun added(at: StoryInstant): String
+    fun added(
+        at: StoryInstant,
+        dated: Boolean = false,
+    ): String
 
-    fun removed(at: StoryInstant): String
+    fun removed(
+        at: StoryInstant,
+        dated: Boolean = false,
+    ): String
 }
 
 @Stable
@@ -58,12 +66,21 @@ internal class GroupProjection(
             }
         val past =
             info.previous.map { member ->
-                val dates = listOf(words.added(member.added), words.removed(member.removed))
+                val added = member.added
+                val dates =
+                    if (added == null) {
+                        listOf(words.removed)
+                    } else {
+                        listOf(
+                            words.added(added, member.addedDated),
+                            words.removed(member.removed, member.removedDated),
+                        )
+                    }
                 InfoLine(label(member.member), dates, InfoTarget(member.row))
             }
         return GroupInfo(
             group,
-            words.created(label(page.createdBy), page.createdOn),
+            words.created(label(page.createdBy), page.createdOn, page.createdDated),
             page.description.takeIf { it.isNotBlank() },
             listOf(InfoSection(words.pins, pinned), InfoSection(words.current, members), InfoSection(words.past, past)),
             HeaderTargets(

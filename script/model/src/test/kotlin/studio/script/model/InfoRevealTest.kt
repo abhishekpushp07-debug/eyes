@@ -64,7 +64,10 @@ internal class InfoRevealTest {
         val exit = Membership(thread, member, StoryInstant(8), 3, false)
         val result = assertNotNull(page.reveal(3, mapOf(member to null), listOf(exit)))
         assertTrue(result.members.isEmpty())
-        assertEquals(former, result.previous)
+        assertEquals(former + PastMember("event-3", member, null, exit.at), result.previous)
+        assertEquals(InfoTarget(thread, "event-3"), result.target("event-3"))
+        val stranger = assertNotNull(page.reveal(3, emptyMap(), listOf(exit)))
+        assertEquals(former, stranger.previous)
         assertEquals(listOf(exit), result.changes)
     }
 }

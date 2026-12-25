@@ -147,6 +147,7 @@ public object Lexicons {
             LexKeys.CHAT_YOU to "You",
             LexKeys.CHAT_PAST to "Past members",
             LexKeys.CHAT_ADDED_AT to "Added {when}",
+            LexKeys.CHAT_REMOVED to "Removed",
             LexKeys.CHAT_REMOVED_AT to "Removed {when}",
             LexKeys.CHAT_COMMON to "Groups in common",
             LexKeys.CHAT_UNKNOWN to "Not in your contacts",

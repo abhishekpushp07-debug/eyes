@@ -153,7 +153,7 @@ internal class HistoryPackTest {
         val page = episode("s1/e01.pack").infoPages.single()
         assertEquals(2, page.pinnedEntries.size)
         assertEquals(2, page.pastMembers.size)
-        assertTrue(page.pastMembers.all { it.removed > it.added })
+        assertTrue(page.pastMembers.all { it.removed > assertNotNull(it.added) })
         assertTrue(episode("s1/e02.pack").infoPages.isEmpty())
         val file = assertNotNull(BindingFile.read(binding).getOrNull())
         val target = InfoTarget(ThreadId("desk"), "b")

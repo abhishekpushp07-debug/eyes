@@ -41,6 +41,7 @@ import studio.script.model.ir.reveal
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -85,11 +86,18 @@ internal class InfoPagesTest {
         val page = assertNotNull(read().getOrNull()?.get(thread))
         assertEquals(author, page.createdBy)
         assertEquals("1 Feb 2025", page.createdOn.date.format())
+        assertTrue(page.createdDated)
         assertEquals(2, page.pinnedEntries.size)
         assertEquals(2, page.pastMembers.size)
         val removed = page.pastMembers.first().removed
         assertEquals("14:19", removed.clock.format())
-        assertTrue(page.pastMembers.all { it.added < it.removed })
+        assertTrue(page.pastMembers.all { assertNotNull(it.added) < it.removed })
+        assertTrue(page.pastMembers.first().addedDated)
+        assertFalse(page.pastMembers.first().removedDated)
+        assertTrue(page.pastMembers.last().removedDated)
+        val midnight = assertNotNull(read(source.replace("1 Feb 2025", "1 Feb 2025 · 00:00")).getOrNull()?.get(thread))
+        assertEquals(page.createdOn, midnight.createdOn)
+        assertFalse(midnight.createdDated)
         for (row in listOf("created", "description", "one", "two", "past-b", "past-c")) {
             assertNull(page.target(row, 3))
             assertEquals(InfoTarget(thread, row), page.target(row, 4))
