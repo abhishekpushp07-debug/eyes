@@ -38,9 +38,16 @@ public object Replayer {
     ): ReplayResult {
         var current = Vm.run(pack, start).also(accepted)
         for ((index, input) in journal.inputs.withIndex()) {
-            when (val result = Vm.apply(pack, current.world, input)) {
-                is Outcome.Ok -> current = result.value.also(accepted)
-                is Outcome.Err -> return ReplayResult.Rejected(index, current, result.problems.toPersistentList())
+            when (val result = Vm.applyRecorded(pack, current.world, input)) {
+                is Outcome.Ok -> {
+                    // Closing bookmarks update the carry without replacing the director's last reveal queue.
+                    val next = result.value.also(accepted)
+                    current = if (current.block == Block.Ended) current.copy(world = next.world) else next
+                }
+
+                is Outcome.Err -> {
+                    return ReplayResult.Rejected(index, current, result.problems.toPersistentList())
+                }
             }
         }
         return ReplayResult.Finished(current)
@@ -57,7 +64,7 @@ internal fun Replayer.history(
     return try {
         run.drive()
         for (input in journal.inputs) {
-            if (run.world.status != Status.RUNNING) return null
+            if (run.world.status != Status.RUNNING && !run.world.endingBookmark(input)) return null
             run.block = null
             run.origin = null
             run.emits.clear()

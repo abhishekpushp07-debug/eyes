@@ -1,6 +1,6 @@
 # Session C · Book 1
-Edition 13. Joined 91176b5f with B’s original tests. GitHub runs each phase gate on gate/c.
-Phase 14 has 24 reviewed rows. The B join passed 46 checks. The pinned sheet kept its draft through both return paths.
+Edition 13. Both B joins through 12b0c945, including save repairs 40–49. GitHub runs each phase on gate/c.
+Phase 14 · 24 reviewed rows. The API boundary and 20 joined checks passed on 1f7081f8, including all 40 saved inputs.
 At 4fdb5390, 0 unmounted in P14, 12 of 761 remaining in P15–19. Compose total/skippable/unstable · chat 176/137/0, phone 69/60/0, app 21/21/0.
 P14.04 · 12 checks, 2 return paths, 1 saved message · 2 checked
 Keep fixtures and practice scripts unchanged. No story branches, keys, builders or LFS. One Gradle build at a time.

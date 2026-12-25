@@ -85,7 +85,8 @@ internal class OpeningPlan {
                     }
 
                     is Block.NeedsChoice -> {
-                        firstChoice(step.world, block.interaction)
+                        val index = block.interaction
+                        firstChoice(checkNotNull(step.world.interactionView(pack, index)).context, index)
                     }
 
                     else -> {
@@ -106,10 +107,9 @@ internal class OpeningPlan {
 
     /** A question can change chats before the first item there. Only its destination is public. */
     private fun firstChoice(
-        source: World,
+        context: Ctx,
         index: Int,
     ): Input.Choose {
-        val context = checkNotNull(source.interactionView(pack, index)).context
         if (context != routes.lastOrNull()?.row?.context && context is OpContext.InThread) {
             val through = events.last().item.seq
             val key = (through.toLong() shl Int.SIZE_BITS) + Int.MAX_VALUE
