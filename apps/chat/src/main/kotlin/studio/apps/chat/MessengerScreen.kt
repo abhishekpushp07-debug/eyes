@@ -204,13 +204,21 @@ private fun ChatPlugin.messengerList(
             }
         }
     Column(Modifier.fillMaxSize().pullToSearch(search)) {
-        val title = if (kind == ChatKind.CHAT) LexKeys.CHAT_TITLE else LexKeys.CHAT_MESSAGES
-        messengerListHeader(host.lex.text(title), host.lex.text(LexKeys.CHAT_SEARCH), search)
+        val title = remember(host, appId) { listTitle(host) }
+        messengerListHeader(title, host.lex.text(LexKeys.CHAT_SEARCH), search)
         sessionThreadList(host, scroll, style, hold) { id ->
             val active = menu
             if (active?.thread == id) rowMenu(active, strings::option, style.row) { menu = null }
         }
     }
+}
+
+private fun ChatPlugin.listTitle(host: ChatHost): String {
+    val app =
+        host.title.manifest.apps
+            .firstOrNull { it.id == appId }
+    if (app?.kind == RECORDER_KIND) return app.label
+    return host.lex.text(if (kind == ChatKind.CHAT) LexKeys.CHAT_TITLE else LexKeys.CHAT_MESSAGES)
 }
 
 @Composable

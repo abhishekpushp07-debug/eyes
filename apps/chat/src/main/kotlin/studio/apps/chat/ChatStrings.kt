@@ -5,8 +5,6 @@ import studio.apps.chat.list.RowOption
 import studio.apps.chat.list.ThreadKinds
 import studio.apps.chat.list.ThreadRowData
 import studio.apps.chat.thread.HeaderWords
-import studio.apps.chat.thread.MembershipKind
-import studio.apps.chat.thread.MembershipWords
 import studio.kernel.Lexicon
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
@@ -97,16 +95,6 @@ internal class ChatStrings(
         when (option) {
             RowOption.INFO -> lexicon.text(LexKeys.CHAT_INFO)
             RowOption.SEARCH -> lexicon.text(LexKeys.CHAT_SEARCH_THREAD)
-        }
-
-    private fun membershipKey(kind: MembershipKind): String =
-        when (kind) {
-            MembershipKind.CREATED -> LexKeys.CHAT_MEMBER_CREATED
-            MembershipKind.ADDED -> LexKeys.CHAT_MEMBER_ADDED
-            MembershipKind.ADDED_YOU -> LexKeys.CHAT_MEMBER_ADDED_YOU
-            MembershipKind.REMOVED -> LexKeys.CHAT_MEMBER_REMOVED
-            MembershipKind.LEFT -> LexKeys.CHAT_MEMBER_LEFT
-            MembershipKind.JOINED -> LexKeys.CHAT_MEMBER_JOINED
         }
 
     private fun joinNames(names: List<String>): String =

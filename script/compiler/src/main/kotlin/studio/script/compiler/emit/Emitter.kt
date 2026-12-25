@@ -13,6 +13,7 @@ import studio.script.compiler.bindSeason
 import studio.script.compiler.checkBoundSeason
 import studio.script.compiler.read.LexiconReader
 import studio.script.compiler.read.TitleSource
+import studio.script.model.Cast
 import studio.script.model.CatalogEntry
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.SeedHistory
@@ -59,6 +60,7 @@ public object Emitter {
         val problems = seasons.flatMap { it.problems }.toMutableList()
         problems.addAll(lexicon.problemsOrEmpty())
         problems.addAll(seeds.problemsOrEmpty())
+        val cast = initialGroupCast(source, seasons, problems)
         val episodes =
             seasons.flatMap {
                 val result = Placeholders.resolve(source, it, assets, options.release)
@@ -72,7 +74,7 @@ public object Emitter {
         if (problems.none { it.severity == Severity.ERROR }) {
             val words = checkNotNull(lexicon.getOrNull()).snapshot()
             val history = seeds.getOrNull()?.takeUnless { it.entries.isEmpty() && it.earlier.isEmpty() }
-            val title = titlePack(source, words, episodes, assets, options.release, history)
+            val title = titlePack(source, cast, words, episodes, assets, options.release, history)
             files["title.pack"] = title.copy(files = directory.getOrNull()).encode()
             episodes.forEach { files[episodeName(it)] = PackCodec.V1.encode(it) }
         }
@@ -105,6 +107,7 @@ public object Emitter {
     @Suppress("LongParameterList")
     private fun titlePack(
         source: TitleSource,
+        cast: Cast,
         words: Map<String, String>,
         episodes: List<EpisodePack>,
         assets: AssetManifest,
@@ -115,7 +118,7 @@ public object Emitter {
         val media = assets.files.associate { it.id to it.sha256 }
         return TitlePack(
             source.manifest,
-            source.cast,
+            cast,
             words,
             CatalogEntry.from(source.manifest),
             places,

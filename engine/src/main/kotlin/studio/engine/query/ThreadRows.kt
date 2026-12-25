@@ -55,6 +55,7 @@ internal data class ThreadRowData(
     val thread: ThreadDef,
     val avatar: AssetId?,
     val activity: ListActivity,
+    val at: StoryInstant? = null,
 ) {
     val id: ThreadId get() = thread.id
 }
@@ -80,7 +81,7 @@ internal object ThreadRows {
         val stamp =
             when {
                 time == null -> ""
-                !last.dated && time.date == now?.date -> time.clock.format()
+                !last.dated && (now == null || time.date == now.date) -> time.clock.format()
                 else -> time.date.format()
             }
         val archive = state.definition.kind == ThreadKind.ARCHIVE
@@ -93,6 +94,6 @@ internal object ThreadRows {
                 ?.preview
         val preview = latest?.copy(text = latest.text.previewLine())
         val activity = ListActivity(last?.seq, stamp, preview, unread, state.typing && !archive)
-        return ThreadRowData(state.definition, state.avatar, activity)
+        return ThreadRowData(state.definition, state.avatar, activity, time)
     }
 }

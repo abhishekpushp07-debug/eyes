@@ -49,3 +49,5 @@ C84 · In app/InstalledProof.kt switch the OverlayHost import to studio.ui.phone
 D on JOINED 1 · The new demo-two manifest makes checkGenericity reject ordinary Kotlin and UI names already present at aba857b0, including Icons.Check, ChatEvent.CHOOSE and DrawScope.mark. Please scope the demo fixture vocabulary or allow only confirmed shared terms with reasons. D keeps title data and configuration unchanged.
 
 D · Practice Episode 2 on JOINED 1 at 09:20. The Crime Branch notice and the home shortcut both open only “Recorder” after 4 saved replies. PluginWiring.install mounts PlaceholderApp for recorder, leaving no way to read or answer. Please bind the thread to the installed conversation and proof controls, preserving the recorder identity and route, until its dedicated screen is available.
+
+B91 at the join · With D stopped, please keep the player’s identity in group mention recognition even when first added later. W4 rejected the two tall group references without it. The isolated correction passed four checks and reverting it broke one. Leave the trimmed opening roster intact.

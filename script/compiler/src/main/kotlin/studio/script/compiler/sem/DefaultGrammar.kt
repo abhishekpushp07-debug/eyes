@@ -79,6 +79,12 @@ private val conversationRules =
         ),
     )
 
+internal val missedCallRule =
+    EventRule(
+        EventKinds.CALL_MISSED,
+        "^Missed voice call · (?<who>.+) · (?<at>[\\d.]+)$|^(?<n>\\d+) missed voice calls · (?<who2>.+)$",
+    )
+
 private val messageRules =
     listOf(
         EventRule(
@@ -97,10 +103,7 @@ private val messageRules =
             EventKinds.MSG_DELAYED,
             "^(?<n>\\d+) message · typed (?<typed>[\\d.]+) · sent now, (?<why>.+)$",
         ),
-        EventRule(
-            EventKinds.CALL_MISSED,
-            "^Missed voice call · (?<who>.+) · (?<at>[\\d.]+)$|^(?<n>\\d+) missed voice calls · (?<who2>.+)$",
-        ),
+        missedCallRule,
         EventRule(
             EventKinds.CALL_DIALING,
             "^Calling · (?<who>.+) · ringing$",

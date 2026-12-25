@@ -91,6 +91,17 @@ internal class SeedProofAnchorTest {
     }
 
     @Test
+    fun aGroupWithOneOtherMemberRequiresAMatchingIncomingQuote() {
+        val members = listOf(player, sender)
+        val pair = ThreadDef(group.id, group.written, group.kind, group.title, group.host, members, preexisting = true)
+        val threads = title.cast.threads.map { if (it.id == pair.id) pair else it }
+        val world = World.start(title.copy(cast = Cast(cast.contacts, threads)), base)
+        assertEquals(members.toSet(), world.threads.getValue(pair.id).members)
+        assertNull(world.proofAnchor(Anchor.ByText(pair.id, "missing")))
+        assertEquals(seedAnchor, world.proofAnchor(quoted))
+    }
+
+    @Test
     fun voiceSearchUsesTheSameCaptionDurationAndTranscriptAtTheRevealBoundary() {
         val media = Body.Media("voice", seconds = 65, caption = "Shared cue", transcript = "Transcribed phrase")
         val ops = listOf(Op.Enter(OpContext.InThread(group.id)), Op.Say(sender, media), Op.Lock("End", true))

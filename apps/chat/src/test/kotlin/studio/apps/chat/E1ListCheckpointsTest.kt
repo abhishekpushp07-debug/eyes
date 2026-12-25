@@ -16,7 +16,9 @@ import studio.kernel.Graphemes
 import studio.kernel.ThreadId
 import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
+import studio.script.model.membershipText
 import studio.ui.kit.StudioTheme
+import studio.ui.phone.notify.callLabel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -104,13 +106,10 @@ internal class E1ListCheckpointsTest {
                 }
 
                 is Item.Pill -> {
-                    PreviewCategory.PILL.takeIf {
-                        "label" in row.event.fields || "text" in row.event.fields ||
-                            state.view.mediaPreview(id, row, route.words) != null
-                    }
+                    PreviewCategory.PILL.takeIf { displaysPill(id, row) }
                 }
 
-                is Item.Deleted -> {
+                is Item.Deleted, is Item.PinDrop, is Item.CardEarned -> {
                     PreviewCategory.PILL
                 }
 
@@ -119,6 +118,17 @@ internal class E1ListCheckpointsTest {
                 }
             }
         }
+
+    private fun MomentFrame.displaysPill(
+        id: ThreadId,
+        row: Item.Pill,
+    ): Boolean {
+        val event = row.event
+        if (event.kind in setOf("reminder", "app.notice", "banners")) return false
+        if ("label" in event.fields || "text" in event.fields) return true
+        return cast.membershipText(event, route.words) != null ||
+            row.callLabel(id) != null || state.view.mediaPreview(id, row, route.words) != null
+    }
 
     /** Local-only expectations and observations. Never include title text, thread IDs or counts in failure logs. */
     companion object {

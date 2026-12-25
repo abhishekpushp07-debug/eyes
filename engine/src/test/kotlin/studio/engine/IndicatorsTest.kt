@@ -2,6 +2,8 @@ package studio.engine
 
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import studio.engine.director.Pace
+import studio.engine.query.selectors
 import studio.engine.save.AtomicStore
 import studio.engine.session.Intent
 import studio.engine.session.indicator
@@ -18,6 +20,7 @@ import studio.script.model.ir.Resolution
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 internal class IndicatorsTest {
@@ -46,6 +49,44 @@ internal class IndicatorsTest {
             assertTrue(runBlocking { reopened.state.indicator(link).first() })
             assertFalse(runBlocking { reopened.indicator(Int.MAX_VALUE).first() })
             rig.close(reopened)
+        }
+    }
+
+    @Test
+    fun theDeclaredPermissionFollowsTheRealDialogChoiceAndRestoresTheAnswer() {
+        val (title, episode) = sample(referenceId)
+        val indicator =
+            title.manifest.phone.indicators
+                .single { it.icon == StatusIndicator.microphone }
+        val choice = assertNotNull(indicator.afterDialog)
+        assertEquals("Allow.", choice.option)
+        val dialog = episode.interactions.single { it.present == Presentation.DIALOG && it.prompt == choice.prompt }
+        val pack = EpisodePack(episode.header, listOf(Op.Ask(FIRST), Op.Lock("End", true)), listOf(dialog)).withHashes()
+        val source = SamplePacks { _, _ -> title to pack }
+        for ((index, option) in dialog.options.withIndex()) {
+            val granted = option.label == choice.option
+            SaveRig(AtomicStore(MemoryFileSpace()), title.manifest.id, source).use { rig ->
+                val session = rig.open()
+                session.intent(Intent.SetPace(Pace.INSTANT))
+                session.intent(Intent.Unlock())
+                rig.time.advanceUntilIdle()
+                assertFalse(runBlocking { session.selectors.permissionIndicator(choice).first() })
+                session.intent(Intent.Play(Input.Choose(FIRST, index)))
+                rig.time.advanceUntilIdle()
+                assertEquals(granted, runBlocking { session.selectors.permissionIndicator(choice).first() })
+                assertFalse(
+                    runBlocking {
+                        session.selectors
+                            .permissionIndicator(
+                                choice.copy(episode = choice.episode.inc()),
+                            ).first()
+                    },
+                )
+                rig.close(session)
+                val reopened = rig.open()
+                assertEquals(granted, runBlocking { reopened.selectors.permissionIndicator(choice).first() })
+                rig.close(reopened)
+            }
         }
     }
 

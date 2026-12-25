@@ -30,6 +30,7 @@ internal fun Flow<SessionState>.conversationRows(): Flow<PersistentList<Conversa
     val incoming = IncomingCursor()
     return distinctUntilChanged { previous, next ->
         previous.view === next.view && previous.playback == next.playback && previous.readThrough == next.readThrough &&
+            previous.director.notices == next.director.notices &&
             previous.director.visibleTyping == next.director.visibleTyping &&
             previous.director.receipts == next.director.receipts
     }.map { state ->
@@ -67,7 +68,7 @@ private fun SessionState.conversation(entry: ThreadRowData): ConversationRow {
             entry.thread.kind,
             preview?.text.orEmpty(),
             activity.unread,
-            items.lastOrNull()?.at,
+            entry.at,
             activity.typing,
             sent?.let { director.receipts[it.seq] },
         )

@@ -15,7 +15,9 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toPersistentList
+import studio.engine.query.selectors
 import studio.kernel.AssetId
+import studio.script.model.StatusIndicator
 import studio.script.model.ir.AssetRef
 import studio.ui.kit.components.Icon
 import studio.ui.kit.icons.Icons
@@ -54,16 +56,23 @@ internal fun titleIndicators(
 ) {
     val images = source()
     val title = installation.title
+    val owner = installation.owner
     val entries =
         title.manifest.phone.indicators.mapIndexed { index, item ->
-            val updates = remember(installation, index) { installation.owner.indicator(index) }
-            Indicator(item.icon, item.label, updates.collectAsState(item.condition == "always"))
+            val choice = item.afterDialog
+            val updates =
+                remember(installation, index) {
+                    choice?.let { owner.selectors.permissionIndicator(it) } ?: owner.indicator(index)
+                }
+            Indicator(item.icon, item.label, updates.collectAsState(item.condition == "always" && choice == null))
         }
     indicators(entries.toPersistentList()) { id ->
         val hash = title.assets[id.value]
         val symbol = INDICATOR_DP.dp
         val modifier = Modifier.size(symbol)
-        if (hash == null || images == null) {
+        if (id == StatusIndicator.microphone) {
+            Icon(Icons.Mic, null, modifier)
+        } else if (hash == null || images == null) {
             Icon(Icons.Pin, null, modifier)
         } else {
             val asset = remember(id, hash) { AssetRef(id.value, "image", false, hash = hash) }

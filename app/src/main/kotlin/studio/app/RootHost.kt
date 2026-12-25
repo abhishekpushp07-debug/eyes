@@ -13,6 +13,7 @@ import kotlinx.coroutines.withContext
 import studio.engine.director.Pace
 import studio.engine.session.Intent
 import studio.engine.session.SaveHealth
+import studio.engine.session.SessionStatus
 import studio.kernel.TitleId
 import studio.platform.Settings
 import studio.script.model.pack.TitlePack
@@ -163,10 +164,15 @@ internal class RootHost(
     }
 
     fun leaveTitle(finish: () -> Unit) {
-        val id = solo ?: return exit()
         val frame = (current.value as? RootState.InTitle)?.session?.state?.value
         val next = frame?.let { display.value?.nextEpisode(it) }
-        exit { if (next == null) finish() else open(id) }
+        exit {
+            if (solo != null) {
+                if (next == null) finish() else open(solo)
+            } else if (frame?.status == SessionStatus.EPISODE_ENDED) {
+                detail.value = frame.episode.title
+            }
+        }
     }
 
     // Compose may retain an equal failure from before a retry. Bind consent to the current attempt.

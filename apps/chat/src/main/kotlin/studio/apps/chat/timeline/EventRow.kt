@@ -11,7 +11,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import studio.apps.chat.ChatServices
-import studio.apps.chat.ChatStrings
 import studio.apps.chat.LocalChatSkin
 import studio.apps.chat.chatPlayback
 import studio.apps.chat.composer.LocalInventory
@@ -22,7 +21,6 @@ import studio.apps.chat.media.RIDE_UPDATE
 import studio.apps.chat.media.attachmentBody
 import studio.apps.chat.media.liveRide
 import studio.apps.chat.media.messageDocument
-import studio.apps.chat.thread.membership
 import studio.engine.query.mediaPreview
 import studio.engine.session.Intent
 import studio.engine.world.Item
@@ -30,6 +28,7 @@ import studio.kernel.ThreadId
 import studio.script.model.LexKeys
 import studio.script.model.ir.ActionGlyph
 import studio.script.model.ir.Body
+import studio.script.model.membershipText
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Pill
 import studio.ui.kit.icons.Icons
@@ -174,9 +173,10 @@ private fun Item.Pill.message(
 ): PillContent {
     if (event.kind == "msg.media") return PillContent(host.mediaEventLabel(thread, this))
     val raw = event.fields["label"] ?: event.fields["text"].orEmpty()
-    val membership = host.title.cast.membership(event)
-    if (membership != null) return PillContent(ChatStrings(host.lex).membership.text(membership))
-    return events.format(PillEvent(event.kind, raw, event.fields))
+    val membership = host.title.cast.membershipText(event, host.lex)
+    if (membership != null) return PillContent(membership)
+    val kind = if (event.kind == "msg.private") PillKind.PRIVATE_MESSAGE.wire else event.kind
+    return events.format(PillEvent(kind, raw, event.fields))
 }
 
 @Composable

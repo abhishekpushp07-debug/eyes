@@ -15,6 +15,7 @@ import studio.script.compiler.resolve.SeasonEpisode
 import studio.script.compiler.resolve.SeasonTree
 import studio.script.model.Cast
 import studio.script.model.ir.InfoPage
+import studio.script.model.ir.MemberDatePrecision
 import studio.script.model.ir.PastMember
 import studio.script.model.ir.PinnedEntry
 import java.nio.file.Path
@@ -31,18 +32,23 @@ private val longMonths =
 private val rowKey = Regex("[a-z0-9]+(-[a-z0-9]+)*")
 private val typedKeys = setOf("createdBy", "createdOn", "description", "visibleFrom", "pinnedEntries", "pastMembers")
 
+internal data class InfoStamp(
+    val at: StoryInstant,
+    val dated: Boolean,
+)
+
 /** The block retains names for legacy members until the title cast is available. */
 internal data class MemberStamp(
     val row: String,
     val speaker: String,
     val byName: Boolean,
-    val added: StoryInstant,
-    val removed: StoryInstant,
+    val added: InfoStamp,
+    val removed: InfoStamp,
 )
 
 internal data class InfoLayout(
     val creator: ContactId,
-    val created: StoryInstant,
+    val created: InfoStamp,
     val pinned: List<PinnedEntry>,
     val members: List<MemberStamp>,
     val visibleFrom: Long,
@@ -104,7 +110,7 @@ private fun BindingBlock.past(): List<MemberStamp>? {
         val speaker = child[if (legacy) "name" else "member"] ?: return null
         val added = child["added"]?.stamp(legacy) ?: return null
         val removed = child["removed"]?.stamp(legacy) ?: return null
-        if (removed < added) return null
+        if (removed.at < added.at) return null
         MemberStamp(row, speaker, legacy, added, removed)
     }
 }
@@ -112,20 +118,21 @@ private fun BindingBlock.past(): List<MemberStamp>? {
 private fun BindingBlock.address(fallback: String? = null): String? =
     (this["row"] ?: fallback)?.takeIf { rowKey.matches(it) && !it.startsWith("event-") }
 
-private fun String.stamp(legacy: Boolean): StoryInstant? {
+private fun String.stamp(legacy: Boolean): InfoStamp? {
     val raw = trim()
     val day = raw.substringBefore(" · ")
     val month = day.substringAfter(' ').substringBefore(' ')
     val short = if (legacy) longMonths[month] else null
     val date =
         StoryDate.parse(if (short == null) day else day.replace(" $month ", " $short ")).getOrNull() ?: return null
+    val dated = " · " !in raw
     val clock =
-        if (" · " in raw) {
-            StoryClock.parse(raw.substringAfter(" · ")).getOrNull() ?: return null
-        } else {
+        if (dated) {
             StoryClock(MIDNIGHT)
+        } else {
+            StoryClock.parse(raw.substringAfter(" · ")).getOrNull() ?: return null
         }
-    return StoryInstant(date, clock)
+    return InfoStamp(StoryInstant(date, clock), dated)
 }
 
 /** Project validated document blocks. Each episode owns its own thread map and diagnostics. */
@@ -183,16 +190,23 @@ internal class InfoPages(
             layout.members.map { entry ->
                 val id = if (entry.byName) cast.resolve(entry.speaker)?.id else ContactId(entry.speaker)
                 if (id == null || id !in contacts) return null
-                PastMember(entry.row, id, entry.added, entry.removed)
+                PastMember(
+                    entry.row,
+                    id,
+                    entry.added.at,
+                    entry.removed.at,
+                    MemberDatePrecision(added = entry.added.dated, removed = entry.removed.dated),
+                )
             }
         return InfoPage(
             thread,
             layout.creator,
-            layout.created,
+            layout.created.at,
             document.block["description"].orEmpty(),
             layout.pinned,
             previous,
             layout.visibleFrom,
+            layout.created.dated,
         )
     }
 

@@ -10,6 +10,7 @@ import studio.kernel.PinId
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.Cast
+import studio.script.model.groupContact
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.GrantMode
 import studio.script.model.ir.InfoTarget
@@ -136,10 +137,7 @@ private class MemberHistory(
         people.forEach { initial[it] = at }
     }
 
-    private fun resolve(value: String): ContactId? {
-        val name = value.trim()
-        return cast.resolve(name)?.id ?: cast.contacts.firstOrNull { it.id.value == name }?.id
-    }
+    private fun resolve(value: String): ContactId? = cast.groupContact(value)?.id
 }
 
 internal fun sameGroupInfo(

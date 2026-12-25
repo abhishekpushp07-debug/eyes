@@ -36,6 +36,7 @@ import studio.surfaces.search.SearchFeedback
 import studio.ui.kit.LocalOpenSettings
 import studio.ui.kit.effects.DeviceTier
 import studio.ui.kit.effects.LocalDeviceTier
+import studio.ui.phone.lock.EpisodePhone
 import studio.ui.phone.plugin.LocalDirectedCues
 import studio.ui.phone.plugin.LocalEvidenceAnchors
 import studio.ui.phone.shell.LocalLockWallpaperImage
@@ -43,7 +44,6 @@ import studio.ui.phone.shell.LocalLockWallpaperMotion
 import studio.ui.phone.shell.MessageLinks
 import studio.ui.phone.shell.PhoneInstallation
 import studio.ui.phone.shell.PhoneTools
-import studio.ui.phone.shell.StoryPhone
 import kotlin.coroutines.ContinuationInterceptor
 
 private const val INITIAL_ATTEMPT = 0
@@ -123,7 +123,7 @@ private fun MountedPhone(
                     LocalOpenSettings provides host::openPlayerSettings,
                     LocalEvidenceAnchors provides dock.anchors,
                 ) {
-                    StoryPhone(
+                    EpisodePhone(
                         phone,
                         { background()?.home },
                         remember(feedback) { feedback.router::signal },
