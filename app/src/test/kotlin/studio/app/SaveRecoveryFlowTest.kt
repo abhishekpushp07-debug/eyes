@@ -68,7 +68,7 @@ internal class SaveRecoveryFlowTest {
     fun warningShortensOnlyWhenTheFullMessageWouldTruncate() {
         val compact = mutableStateOf(false)
         val clock = app.fixture.graph.clock
-        val failed = SaveHealth.FAILING(clock.epochMs() - BEFORE_WARNING_MS - RETRY_MS)
+        val failed = mutableStateOf<SaveHealth>(SaveHealth.FAILING(clock.epochMs() - BEFORE_WARNING_MS - RETRY_MS))
         var layout: TextLayoutResult? = null
         Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
             owner.get().setContent {
