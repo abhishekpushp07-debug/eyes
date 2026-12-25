@@ -35,4 +35,4 @@ P07.17 for the join. All 200 replayed journals matched live play across 2,100 in
 
 P12.11 for B. On D’s prepared picker, dragging the handle down 671 px on a 733 px sheet did nothing. The parent scroll container consumed every move. With only scrolling removed for diagnosis, the handle received nine moves and dismissed once. Toggling the tap handler made no difference. Keep the content scrollable and give its handle a separate drag target. On the prepared picker this now passes all four gesture tests, including a 25% return, 60% dismissal and independent content scrolling. Please check the ordinary sheet with the same gesture before making any shared change.
 
-C79 · gate/c 51748046456 caught only ToolsTwoShotsTest.questionAndConfirmedSpot. On the C join the nine P22.18/P22.22 header references need regeneration. Please keep D’s gates unchanged and coordinate the nine PNGs on the join with the planner.
+C79 · Resolved in the 13:55 update to edition 14. C owns the nine Inspector reference changes on repair/c alone. D’s references stay unchanged.
