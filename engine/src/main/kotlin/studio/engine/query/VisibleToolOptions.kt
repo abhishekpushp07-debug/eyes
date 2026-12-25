@@ -1,0 +1,153 @@
+package studio.engine.query
+
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
+import kotlinx.serialization.json.JsonPrimitive
+import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
+import studio.engine.vm.Input
+import studio.engine.vm.choiceDirection
+import studio.engine.vm.matches
+import studio.engine.vm.matchingOption
+import studio.engine.vm.selection
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Target
+
+internal fun SessionState.delayedToolRows(elapsedMs: Long): PersistentList<OptionView> {
+    val delay = toolOptionDelayMs ?: return persistentListOf()
+    if (elapsedMs < delay) return persistentListOf()
+    val prompt = interaction ?: return persistentListOf()
+    if (prompt.present != Presentation.TOOL || prompt.tool == "search") return persistentListOf()
+    val pack = view.pack ?: return persistentListOf()
+    val index = prompt.index
+    val form = pack.choiceDirection(index)?.get("form")
+    if (prompt.tool == "compare" && form == JsonPrimitive("overlay")) return persistentListOf()
+    val tried =
+        view.raw.pending
+            .attempt(index)
+            .tried
+    return pack.comparisonOptions(index, NONE, tried, elapsedMs)
+}
+
+/** The labels and their concrete targets must belong to the same active, revealed question. */
+internal fun TitleSession.visibleToolRows(
+    frame: SessionState,
+    misses: Int,
+    elapsedMs: Long,
+): PersistentList<OptionView> {
+    if (state.value !== frame || frame.decisionContext == null) return persistentListOf()
+    val prompt = frame.interaction ?: return persistentListOf()
+    val offered = frame.candidates(prompt, misses, elapsedMs)
+    if (offered.isEmpty()) return persistentListOf()
+    return offered.filter { namedInput(frame, prompt, it.index) != null }.toPersistentList()
+}
+
+private fun SessionState.candidates(
+    prompt: InteractionView,
+    misses: Int,
+    elapsedMs: Long,
+): PersistentList<OptionView> {
+    if (toolOptionDelayMs != null) return delayedOptions(elapsedMs)
+    if (prompt.present != Presentation.TOOL || prompt.tool !in COUNTED) return persistentListOf()
+    val pack = view.pack ?: return persistentListOf()
+    val tried =
+        view.raw.pending
+            .attempt(prompt.index)
+            .tried
+    return pack.comparisonOptions(prompt.index, misses, tried)
+}
+
+/** MountedControls accepts only published option numbers. Extra labels need a real, still-visible submission. */
+internal fun TitleSession.confirmToolRow(
+    frame: SessionState,
+    option: OptionView,
+    misses: Int,
+    elapsedMs: Long,
+    completed: (Boolean) -> Unit,
+): Boolean {
+    if (option.tried || option !in visibleToolRows(frame, misses, elapsedMs)) return false
+    val prompt = frame.interaction ?: return false
+    val input = namedInput(frame, prompt, option.index) ?: return false
+    if (state.value !== frame) return false
+    playFrom(frame, input) { accepted, _ -> completed(accepted) }
+    return true
+}
+
+private fun TitleSession.namedInput(
+    frame: SessionState,
+    prompt: InteractionView,
+    option: Int,
+): Input.Submit? {
+    val pack = frame.view.pack ?: return null
+    val definition = pack.interactions[prompt.index]
+    for (pattern in definition.options[option].targets) {
+        val value = concrete(frame, pattern) ?: continue
+        val input = Input.Submit(prompt.index, value)
+        if (!visibleInput(frame, prompt, input)) continue
+        val selected = frame.view.raw.selection(value) ?: continue
+        if (definition.matchingOption(selected) == option) return input
+    }
+    return null
+}
+
+private fun TitleSession.concrete(
+    frame: SessionState,
+    pattern: Target,
+): Target? =
+    when (pattern) {
+        is Target.Against -> {
+            concrete(frame, pattern.target)?.let { Target.Against(pattern.claim, it) }
+        }
+
+        is Target.Sequence -> {
+            Target
+                .Sequence(pattern.items.mapNotNull { concrete(frame, it) })
+                .takeIf { it.items.size == pattern.items.size }
+        }
+
+        is Target.Message -> {
+            visibleMessage(frame, pattern)
+        }
+
+        else -> {
+            pattern
+        }
+    }
+
+private fun TitleSession.visibleMessage(
+    frame: SessionState,
+    message: Target.Message,
+): Target? {
+    val prompt = frame.interaction ?: return null
+    val board = argumentView(frame, prompt) ?: return null
+    val live = board.evidence.firstOrNull { message.matches(it.first) }?.first
+    return live ?: argumentFiles(frame).firstNotNullOfOrNull { page ->
+        page.passages.firstOrNull { message.matches(it.first) }?.first
+    }
+}
+
+private fun TitleSession.visibleInput(
+    frame: SessionState,
+    prompt: InteractionView,
+    input: Input.Submit,
+): Boolean =
+    when (prompt.tool) {
+        "cross" -> visibleCrossSubmission(frame, input)
+        "clock" -> visibleClockTarget(frame, input)
+        "compare" -> frame.pickerRow(this, input.target)
+        else -> false
+    }
+
+private fun SessionState.pickerRow(
+    owner: TitleSession,
+    target: Target,
+): Boolean =
+    when (target) {
+        is Target.Pin -> target.id in visiblePins().held
+        is Target.File -> owner.revealedFiles(this)?.files?.any { it.id == target.id } == true
+        else -> false
+    }
+
+private val COUNTED = setOf("clock", "cross")
+private const val NONE = 0

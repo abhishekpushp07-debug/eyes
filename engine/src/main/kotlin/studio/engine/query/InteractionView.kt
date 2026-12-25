@@ -11,14 +11,12 @@ import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.engine.vm.actTargets
-import studio.engine.vm.choiceDirection
 import studio.engine.vm.dismissible
 import studio.engine.vm.matchingOption
 import studio.engine.vm.offerOptions
 import studio.engine.vm.selection
 import studio.engine.world.Attempt
 import studio.engine.world.Ctx
-import studio.engine.world.Item
 import studio.engine.world.World
 import studio.kernel.PinId
 import studio.kernel.ThreadId
@@ -181,26 +179,21 @@ public fun TitleSession.argumentView(
 }
 
 /** Search and overlay comparisons require a fresh target lookup, never a plain numbered answer. */
-public fun SessionState.delayedOptions(elapsedMs: Long): PersistentList<OptionView> {
-    val prompt = interaction ?: return persistentListOf()
-    val delay = toolOptionDelayMs ?: return persistentListOf()
-    val pack = view.pack ?: return persistentListOf()
-    if (elapsedMs < delay || prompt.present != Present.TOOL || prompt.tool == "search") return persistentListOf()
-    val index = prompt.index
-    if (prompt.tool == "compare" && pack.overlayComparison(index)) return persistentListOf()
-    val tried =
-        view.raw.pending
-            .attempt(index)
-            .tried
-    return pack.interactions[index]
-        .options
-        .mapIndexed { number, option ->
-            OptionView(number, option.label, number in tried)
-        }.toPersistentList()
-}
+public fun SessionState.delayedOptions(elapsedMs: Long): PersistentList<OptionView> = delayedToolRows(elapsedMs)
 
-private fun EpisodePack.overlayComparison(index: Int): Boolean =
-    choiceDirection(index)?.get("form") == kotlinx.serialization.json.JsonPrimitive("overlay")
+public fun TitleSession.localToolOptions(
+    frame: SessionState,
+    misses: Int,
+    elapsedMs: Long,
+): PersistentList<OptionView> = visibleToolRows(frame, misses, elapsedMs)
+
+public fun TitleSession.confirmLocalToolOption(
+    frame: SessionState,
+    option: OptionView,
+    misses: Int,
+    elapsedMs: Long,
+    completed: (Boolean) -> Unit,
+): Boolean = confirmToolRow(frame, option, misses, elapsedMs, completed)
 
 /** Shows only currently usable pins, in acquisition order, when the title allows this hint. */
 public fun SessionState.proofOptions(
@@ -271,29 +264,27 @@ public fun TitleSession.submitAnswer(
     frame: SessionState,
     input: Input.Submit,
     miss: (SessionState) -> Unit,
+): Boolean = routeAnswer(frame, input, miss) { answer -> playFrom(frame, answer) { _, _ -> } }
+
+/** Keep the mounted surface's delivery receipt while handling unnamed visible targets locally. */
+public fun TitleSession.routeAnswer(
+    frame: SessionState,
+    input: Input.Submit,
+    miss: (SessionState) -> Unit,
+    send: (Input.Submit) -> Unit,
 ): Boolean {
     val targets = activeTargets(frame) ?: return false
-    if (input.interaction != frame.interaction?.index || targets.none { it::class == input.target::class }) return false
+    val question = frame.interaction ?: return false
+    if (question.index != input.interaction || !permitsAnswer(frame, input, targets)) return false
     val pack = frame.view.pack ?: return false
     val target = input.target
-    if (!frame.view.raw.allowsInfo(pack, target) || !validMessage(frame, input)) return false
+    if (!frame.view.raw.allowsInfo(pack, target)) return false
     val selected = frame.view.raw.selection(target, input.seq) ?: return false
     if (state.value !== frame) return false
     if (pack.interactions[input.interaction].matchingOption(selected) == null) {
         miss(frame)
     } else {
-        playFrom(frame, input) { _, _ -> }
+        send(input)
     }
     return true
-}
-
-private fun TitleSession.validMessage(
-    frame: SessionState,
-    input: Input.Submit,
-): Boolean {
-    val target = input.target as? Target.Message ?: return !input.saved
-    val seq = input.seq ?: return false
-    val rows = frame.view.items(OpContext.InThread(target.thread))
-    val row = rows.getOrNull(rows.binarySearchBy(seq) { it.seq }) as? Item.Bubble ?: return false
-    return seq >= FIRST_ARGUMENT_ROW || archiveFragment(frame, target.thread, row) != null
 }

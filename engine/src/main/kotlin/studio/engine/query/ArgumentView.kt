@@ -11,6 +11,7 @@ import studio.engine.files.RevealedFiles
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
+import studio.engine.vm.Input
 import studio.engine.vm.choiceDirection
 import studio.engine.vm.searchableText
 import studio.engine.world.Item
@@ -166,3 +167,45 @@ internal fun TitleSession.visibleArgumentMessage(
 }
 
 internal const val FIRST_ARGUMENT_ROW = 0
+
+/** A claim, its shape and each attached item must still be visible at the explicit board press. */
+internal fun TitleSession.visibleCrossSubmission(
+    frame: SessionState,
+    input: Input.Submit,
+): Boolean {
+    if (input.saved || input.seq != null || input.episode != null) return false
+    val prompt = frame.interaction ?: return false
+    if (prompt.tool != "cross" || prompt.index != input.interaction) return false
+    val board = argumentView(frame, prompt) ?: return false
+    val items = board.submittedItems(input.target) ?: return false
+    if (items.size !in board.lengths) return false
+    return containsSources(frame, board, items)
+}
+
+private fun TitleSession.containsSources(
+    frame: SessionState,
+    board: ArgumentView,
+    items: List<Target>,
+): Boolean {
+    val sources = board.evidence.mapTo(mutableSetOf()) { it.first }
+    if (items.all(sources::contains)) return state.value === frame
+    for (file in argumentFiles(frame)) {
+        sources.add(Target.File(file.file.id))
+        file.passages.mapTo(sources) { it.first }
+    }
+    return state.value === frame && items.all { it in sources }
+}
+
+private fun ArgumentView.submittedItems(answer: Target): List<Target>? {
+    val claims = fields["claim"] as? JsonArray
+    val target =
+        if (claims.isNullOrEmpty()) {
+            answer
+        } else {
+            val choice = answer as? Target.Against ?: return null
+            if (claims.none { (it as? JsonObject)?.get("id") == JsonPrimitive(choice.claim.value) }) return null
+            choice.target
+        }
+    if (target !is Target.Sequence) return listOf(target)
+    return target.items.takeUnless { target.openTail || it.size <= SINGLE }
+}

@@ -7,8 +7,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.engine.query.routeAnswer
 import studio.engine.session.SessionState
 import studio.engine.vm.Input
+import studio.kernel.PinId
 import studio.script.model.LexKeys
 import studio.script.model.Lexicons
 import studio.script.model.ir.Body
@@ -25,37 +27,69 @@ import studio.surfaces.search.SearchFeedback
 import studio.ui.phone.plugin.ArgumentOffers
 import studio.ui.phone.plugin.LocalArgumentLinks
 import studio.ui.phone.plugin.SurfaceRequest
+import studio.ui.phone.shell.LocalAnswerMiss
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class CrossFeedbackTest {
     @Test
-    fun theBoardReturnsWithTheSubmittedPinAndAQuestionSpecificMissAfterEachReply() {
+    fun unmatchedEvidenceStaysEditableAndOnlyNamedAnswersEnterTheJournal() {
         ToolSession(::crossFeedbackFixture).use { phone ->
             val controls = SearchFeedback(phone.session).choices
             val host = SpokenTarget()
             val plugin = CrossPlugin(phone.session, host)
+            val before = phone.state
+            val request = SurfaceRequest(plugin.kind, checkNotNull(before.interaction))
             val pin = phone.pack.pins.first()
-            repeat(LIMIT) { count ->
-                phone.mountBoard(plugin, host, count)
-                val expected = Input.Submit(phone.index, Target.Pin(pin.id))
-                phone.play(expected) {
-                    val selected = host.sent.single()
-                    check(selected == expected.target)
-                    phone.session.playFrom(
-                        phone.state,
-                        Input.Submit(phone.index, selected),
-                    ) { accepted, reason ->
-                        check(accepted) {
-                            reason.orEmpty()
-                        }
-                    }
-                    host.sent.clear()
-                }
-                check(controls.statistics(phone.state) == mapOf(phone.index to count.inc()))
-                check(controls.costs(phone.state) == mapOf(phone.index to COST.toLong() * count.inc()))
+            val attach = Lexicons.defaults.text(LexKeys.EVIDENCE_ATTACH)
+            val confirm = Lexicons.defaults.text(LexKeys.DECISION_CONFIRM)
+            val report = { frame: SessionState ->
+                check(frame === before && frame.toolMissLine == MESSAGE)
+                controls.missed(frame)
             }
-            check(checkNotNull(phone.state.interaction).options.single().label == OPTION)
+            spokenScreen({
+                CompositionLocalProvider(LocalAnswerMiss provides report) { plugin.Surface(request, host) }
+            }) {
+                nodes().first { it.clickable && attach in it.label }.activate()
+                pick(pin.title)
+                repeat(LIMIT) { count ->
+                    check(controls.options(before).isEmpty())
+                    pick(confirm)
+                    check(nodes().any { it.clickable && pin.title in it.label })
+                    check(controls.statistics(before) == mapOf(phone.index to count.inc()))
+                    check(controls.costs(before) == mapOf(phone.index to COST.toLong() * count.inc()))
+                    check(phone.state === before && host.sent.isEmpty())
+                }
+                check(controls.options(before).single().label == OPTION)
+                nodes().first { it.clickable && pin.title in it.label }.activate()
+                val named = phone.pack.pins.last()
+                pick(named.title)
+                pick(confirm)
+                check(host.sent.single() == Target.Pin(named.id))
+            }
+            phone.verify()
+        }
+    }
+
+    @Test
+    fun anUnseenPinAndRetiredViewCannotCountAsMissesOrSendAnswers() {
+        ToolSession(::crossFeedbackFixture).use { phone ->
+            val before = phone.state
+            val pin =
+                Target.Pin(
+                    phone.pack.pins
+                        .last()
+                        .id,
+                )
+            val hidden = Target.Pin(PinId("P99"))
+            check(phone.pack.pins.none { it.id == hidden.id })
+            val visible = Input.Submit(phone.index, pin)
+            val invalid = listOf(visible.copy(target = hidden), visible.copy(saved = true), visible.copy(seq = FIRST))
+            for (input in invalid) {
+                check(!phone.session.routeAnswer(before, input, { error("Miss") }) { error("Sent") })
+            }
+            check(!phone.session.routeAnswer(before.copy(), visible, { error("Miss") }) { error("Sent") })
+            phone.verify()
         }
     }
 
@@ -65,7 +99,7 @@ internal class CrossFeedbackTest {
             val host = SpokenTarget()
             val plugin = CrossPlugin(phone.session, host)
             val request = SurfaceRequest(plugin.kind, checkNotNull(phone.state.interaction))
-            val pin = phone.pack.pins.first()
+            val pin = phone.pack.pins.last()
             val selected = Target.Pin(pin.id)
             val links = WaitingSlot()
             val before = phone.state.committedInputs
@@ -95,7 +129,7 @@ internal class CrossFeedbackTest {
             val host = SpokenTarget()
             val plugin = CrossPlugin(phone.session, host)
             val request = SurfaceRequest(plugin.kind, checkNotNull(phone.state.interaction))
-            val pin = phone.pack.pins.first()
+            val pin = phone.pack.pins.last()
             val links = WaitingSlot()
             val attach = Lexicons.defaults.text(LexKeys.EVIDENCE_ATTACH)
             spokenScreen({
@@ -163,29 +197,6 @@ internal class CrossFeedbackTest {
             return AutoCloseable { if (receiver === attach) receiver = null }
         }
     }
-
-    private fun ToolSession.mountBoard(
-        plugin: CrossPlugin,
-        host: SpokenTarget,
-        count: Int,
-    ) {
-        val request = SurfaceRequest(plugin.kind, checkNotNull(state.interaction))
-        check(request.interaction.options.isEmpty())
-        val attach = Lexicons.defaults.text(LexKeys.EVIDENCE_ATTACH)
-        val name = pack.pins.first().title
-        spokenScreen({ plugin.Surface(request, host) }) {
-            if (count == FIRST) {
-                nodes().first { it.clickable && attach in it.label }.activate()
-                pick(name)
-            } else {
-                check(nodes().any { it.label == MESSAGE })
-                check(nodes().any { name in it.label })
-                advance(PAST_MISS)
-                check(nodes().none { it.label == MESSAGE })
-            }
-            pick(Lexicons.defaults.text(LexKeys.DECISION_CONFIRM))
-        }
-    }
 }
 
 internal fun crossFeedbackFixture(source: EpisodePack): EpisodePack {
@@ -203,6 +214,5 @@ private const val FIRST = 0
 private const val PINS = 2
 private const val LIMIT = 3
 private const val COST = 2
-private const val PAST_MISS = 2_100L
 private const val MESSAGE = "Try a different note."
 private const val OPTION = "Check note"

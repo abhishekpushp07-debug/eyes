@@ -1,5 +1,6 @@
 package studio.surfaces
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.semantics.Role
@@ -21,6 +22,7 @@ import studio.surfaces.tool.MountedTool
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
+import studio.ui.phone.shell.LocalAnswerMiss
 
 private const val WIDTH = 120
 private const val HEIGHT = 90
@@ -54,7 +56,10 @@ internal fun ToolSession.selectSpot(target: Target.Hotspot): Input.Submit {
     return mounted.submitted()
 }
 
-internal fun ToolSession.attachClaim(target: Target.Against): Input.Submit {
+internal fun ToolSession.attachClaim(
+    target: Target.Against,
+    miss: Target?,
+): Input.Submit {
     val prompt = checkNotNull(state.interaction)
     val view = checkNotNull(session.argumentView(state, prompt))
     val claims =
@@ -72,22 +77,42 @@ internal fun ToolSession.attachClaim(target: Target.Against): Input.Submit {
         val cards = nodes().filter { it.config.getOrNull(SemanticsProperties.Role) == Role.RadioButton }
         check(cards.size == claims.size)
         cards[claims.indexOf(target.claim.value)].activate()
-        val incomplete = nodes().single { it.label == confirm }
-        check(incomplete.config.contains(SemanticsProperties.Disabled))
-        if (incomplete.clickable) incomplete.activate()
-        mounted.unchanged()
-        val attach = Lexicons.defaults.text(LexKeys.EVIDENCE_ATTACH)
-        for (item in target.target.items()) {
-            nodes().first { it.clickable && attach in it.label }.activate()
-            pick(visible.getValue(item))
-            mounted.unchanged()
-        }
         val selection = target.target
+        completeSlots(mounted, visible, selection, miss)
         // An open tail belongs to the writer's matcher. A player always sends the concrete items.
         val answer = if (selection is Target.Sequence) Target.Sequence(selection.items) else selection
         mounted.commit(Target.Against(target.claim, answer)) { pick(confirm) }
     }
     return mounted.submitted()
+}
+
+private fun SpokenScreen.completeSlots(
+    mounted: MiniControls,
+    visible: Map<Target, String>,
+    selection: Target,
+    miss: Target?,
+) {
+    val incomplete = nodes().single { it.label == confirm }
+    check(incomplete.config.contains(SemanticsProperties.Disabled))
+    if (incomplete.clickable) incomplete.activate()
+    mounted.unchanged()
+    val attach = Lexicons.defaults.text(LexKeys.EVIDENCE_ATTACH)
+    if (miss != null) {
+        nodes().first { it.clickable && attach in it.label }.activate()
+        val wrong = visible.getValue(miss)
+        pick(wrong)
+        pick(confirm)
+        mounted.checkMiss()
+        nodes().first { it.clickable && wrong in it.label }.activate()
+        pick(visible.getValue(selection))
+        mounted.unchanged()
+    } else {
+        for (item in selection.items()) {
+            nodes().first { it.clickable && attach in it.label }.activate()
+            pick(visible.getValue(item))
+            mounted.unchanged()
+        }
+    }
 }
 
 private fun Target.items(): List<Target> = (this as? Target.Sequence)?.items ?: listOf(this)
@@ -98,6 +123,7 @@ private class MiniControls(
     private val inputs = mutableListOf<Input>()
     private val before = phone.state.committedInputs
     private val prompt = checkNotNull(phone.state.interaction)
+    private val feedback = SearchFeedback(phone.session).choices
 
     fun open(allow: (Target) -> Boolean): SurfaceHost<Target> {
         val mounted =
@@ -117,13 +143,20 @@ private class MiniControls(
         exercise: SpokenScreen.() -> Unit,
     ) {
         val request = SurfaceRequest(plugin.kind, prompt)
-        spokenScreen({ plugin.Surface(request, host) }, exercise)
+        spokenScreen({
+            CompositionLocalProvider(LocalAnswerMiss provides feedback::missed) { plugin.Surface(request, host) }
+        }, exercise)
     }
 
     fun unchanged() {
         phone.time.advanceUntilIdle()
         phone.verify()
         check(inputs.isEmpty() && phone.state.committedInputs == before)
+    }
+
+    fun checkMiss() {
+        unchanged()
+        check(feedback.statistics(phone.state) == mapOf(prompt.index to ONE_MISS))
     }
 
     fun commit(

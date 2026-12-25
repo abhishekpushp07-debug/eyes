@@ -13,7 +13,6 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -34,8 +33,10 @@ import studio.engine.query.ArgumentView
 import studio.engine.query.argumentFiles
 import studio.engine.query.argumentView
 import studio.engine.query.recordedToolMisses
+import studio.engine.query.routeAnswer
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.engine.vm.Input
 import studio.kernel.Lexicon
 import studio.script.model.LexKeys
 import studio.script.model.ir.ClaimId
@@ -46,6 +47,7 @@ import studio.ui.phone.plugin.LocalArgumentLinks
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
+import studio.ui.phone.shell.LocalAnswerMiss
 
 public class CrossPlugin(
     private val session: TitleSession,
@@ -59,7 +61,7 @@ public class CrossPlugin(
         request: SurfaceRequest,
         host: SurfaceHost<Target>,
     ) {
-        val state by session.state.collectAsState()
+        val state = session.state.collectAsState().value
         val view = remember(session, state, request) { session.argumentView(state, request.interaction) }
         if (view == null) {
             fallback.Surface(request, host)
@@ -69,30 +71,31 @@ public class CrossPlugin(
         val separator = Studio.lexicon.text(LexKeys.MEDIA_SEPARATOR)
         val evidence = remember(view, state, separator) { view.sources(session, state, separator) }
         val index = request.interaction.index
-        val attempt =
-            remember(state.view, index) {
-                CrossAttempt(state.playback, index, state.recordedToolMisses()[index] ?: NO_MISSES)
-            }
+        val attempt = CrossAttempt(state.playback, index, state.recordedToolMisses()[index] ?: NO_MISSES)
         val draft = remember(session, request.interaction, attempt) { CrossRetry.Draft(attempt) }
         val board =
             remember(state.view, draft, claims, evidence) {
                 CrossState<ClaimId, Target>(claims.keys.toList(), view.lengths)
             }
         val current = remember(board) { BoardEditor(board, retry.restore(attempt, board, evidence, draft)) }
-        SideEffect { draft.current = board }
+        val missed = LocalAnswerMiss.current
+        DisposableEffect(draft, board) {
+            draft.current = board
+            onDispose { if (draft.current === board) draft.current = null }
+        }
         current.roam { state }
         Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
-            if (current.reportMiss) {
-                crossMiss(state.toolMissLine) {
-                    current.reportMiss = false
-                    retry.reported(attempt)
-                }
-            }
+            current.previousMiss(state.toolMissLine) { retry.reported(attempt) }
             argumentBoard(request.interaction.prompt, claims, current, evidence) {
-                if (session.state.value === state) {
-                    retry.sent(attempt, board)
-                    host.submit(it)
+                var sent = false
+                if (draft.current === board) {
+                    session.routeAnswer(state, Input.Submit(index, it), missed) { answer ->
+                        retry.sent(attempt, board)
+                        sent = true
+                        host.submit(answer.target)
+                    }
                 }
+                if (!sent) board.retry()
             }
         }
     }
@@ -110,14 +113,16 @@ private fun BoardEditor.roam(frame: () -> SessionState) {
 }
 
 @Composable
-private fun crossMiss(
+private fun BoardEditor.previousMiss(
     authored: String?,
     dismiss: () -> Unit,
 ) {
+    if (!reportMiss) return
     val line = authored ?: Studio.lexicon.text(LexKeys.TOOL_MISS_DEFAULT)
     BasicText(line, Modifier.padding(INSET.dp), Studio.type.body.copy(color = Studio.colors.onSurfaceHigh))
     LaunchedEffect(dismiss) {
         delay(MISS_DURATION)
+        reportMiss = false
         dismiss()
     }
 }
@@ -174,7 +179,7 @@ internal fun argumentBoard(
     val summary = listOfNotNull(board.selected?.let(claims::get)) + board.filled.mapNotNull(names::get)
     val button =
         BoardCommit(confirm, board.canCommit, summary.joinToString(lex.text(LexKeys.MEDIA_SEPARATOR))) {
-            editor.commit(submit)
+            if (editor.current === board && editor.request == null) editor.commit(submit)
         }
     val palette = Studio.colors
     val body = Studio.type.body.copy(color = palette.onSurfaceHigh)

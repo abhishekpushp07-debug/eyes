@@ -134,6 +134,10 @@ internal class MiniToolsTest {
     @Test
     fun mountedArgumentChecksEveryClaimAndOrderBeforeSubmission() {
         val question = second.interactions.single { it.tool == "cross" }
+        val answers = question.options.flatMap { it.targets }.filterIsInstance<Target.Against>()
+        val pins = answers.filter { it.target is Target.Pin }
+        val wrong = pins.last().target
+        check(Target.Against(pins.first().claim, wrong) !in answers)
         question.options.forEachIndexed { option, row ->
             for (target in row.targets) {
                 ToolSession("mini").use { phone ->
@@ -141,7 +145,8 @@ internal class MiniToolsTest {
                     phone.nextEpisode()
                     phone.reach("cross")
                     val baseline = phone.step
-                    val input = phone.attachClaim(target as Target.Against)
+                    val miss = wrong.takeIf { target == pins.first() }
+                    val input = phone.attachClaim(target as Target.Against, miss)
                     assertPicked(second, baseline, input, option)
                 }
             }
