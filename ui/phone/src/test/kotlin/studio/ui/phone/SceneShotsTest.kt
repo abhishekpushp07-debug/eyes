@@ -48,7 +48,10 @@ internal class SceneShotsTest {
             assertEquals(listOf("One"), view.shellText())
             val beat =
                 view.shellNodes(unmerged = true).single { node ->
-                    node.config.getOrNull(SemanticsProperties.Text)?.singleOrNull()?.text == "One"
+                    node.config
+                        .getOrNull(SemanticsProperties.Text)
+                        ?.singleOrNull()
+                        ?.text == "One"
                 }
             assertEquals(BEAT_TOP, beat.boundsInRoot.top)
         }
