@@ -46,7 +46,7 @@ The current writing brief lists 59 requests. There are no outstanding file conte
 
 | Pocket | Work | Awaiting |
 | --- | --- | --- |
-| P21.01 | The search index | P20.25 |
+| P21.01 | The search index | Final review |
 | P21.02 | Queries and ranking | P21.01 |
 | P21.03 | Fast, and blind to the future | P21.02 |
 | P21.04 | The search surface | P21.02 |
