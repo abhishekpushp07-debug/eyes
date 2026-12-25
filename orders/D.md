@@ -1,8 +1,15 @@
 # Session D: the line. Phases 20, 21 and 22, branch `studio/d-20-25`
 
-Edition 7, 25 December 2026, 13:55 (India); new is only the next paragraph. What holds for everybody is in `ORDERS.md` (edition 14); this page holds only for you.
+Edition 8, 25 December 2026, 14:40 (India); new is only the next part. What holds for everybody is in `ORDERS.md` (edition 14); this page holds only for you.
 
-**New at 13:55.** C79: as you say, your nine pictures stay as they are during your gates; C records its own on `repair/c`, and E the whole app once at the end. One small thing of yours: in `docs/ledger.csv` the note of P21.13 holds a comma and makes seven fields of six; put the whole note into quotation marks.
+**New at 14:40: the gate of Phase 20 in one go.** Nine red runs, and each showed one fault only, because Gradle stops at the first. That ends now.
+
+1. **One run shows everything.** In `.github/workflows/gate.yml` the one line becomes, letter for letter, `if ! ./gradlew --no-daemon --continue gate :app:checkNativeLibsRelease \`. B and C make the same change, so the merges stay clean.
+2. **Two steps would have been red after the one you see.** Claude's computer has run the whole gate with `--continue` on `bf81b865` (`git show origin/check/gate:docs/checks/gate.md`, first section): 2,387 tests green, all pictures match, three red steps. The benchmark: repaired by you. `:ledgerCheck`: repaired by you at 14:29; but it had stopped at that row before it looked at any other, so run `./gradlew :ledgerCheck` once on your machine now. **`:engine:koverVerify`: 89.29 of 90 percent.** No test of `:engine` names `VisibleClock` or `VisibleToolOptions`. One test for each, in `:engine`, closes it; both carry answers of the player, so let them be tests that notice.
+3. **P20.09.** The 16 ms stay, and your change of 14:30 is better code; keep it. But `PickerFrameTest` measures in the middle of all the other tests, after three warm-ups. Put `PickerFrameTest.measureSixtyPinsFromPreparedOwnerToFirstLayout` into `clockMethods` in `StudioClocks.kt`, under `:apps:evidence` (its base task is `testDebugUnitTest`, as for `:app`), and warm up ten times, as the eight other budgets are measured.
+4. Then one push to `gate/d`. All that is still red stands in that one answer.
+
+**From 13:55.** C79: as you say, your nine pictures stay as they are during your gates; C records its own on `repair/c`, and E the whole app once at the end. One small thing of yours: in `docs/ledger.csv` the note of P21.13 holds a comma and makes seven fields of six; put the whole note into quotation marks.
 
 You have carried the project alone since nine this morning: thank you. 101 pockets are open in Book 1, and every one of them hangs on a single pocket of yours: **P20.25, the gate of Phase 20.** Behind it 39 of your own wait, most of them proven already in your hand note.
 

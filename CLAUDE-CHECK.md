@@ -79,6 +79,8 @@ The code for this round is on `origin/studio/d-20-25`: it holds everything of Ph
 
 One branch and one report for each phase, `check/phase-14` to `check/phase-19`, as before.
 
-**Then the second look, `docs/checks/recheck-2.md` on `check/recheck-2`:** repairs 40 to 49 (the saves; the list is `orders/archive/B-repairs-40-49.md`), with your model that plays thousands of lives, on `origin/studio/d-20-25`; and, as soon as `docs/hand/B.md` on `repair/b` and `docs/hand/C.md` on `repair/c` say `PART 1 READY`, the breaks and the way of the player for repairs 50 to 60, 73 and 75 to 79. That second half is the most important hour of this round: the owner gets his first app from exactly these branches.
+**The whole gate, again and again (new on 25 December, 14:40).** Your run of 13:52 was the best help of the day: it showed three red steps at once, where GitHub's machine had shown them one after another, nine times. So do it between two reports: when `studio/d-20-25`, `repair/b` or `repair/c` has a new head since your last run, `./gradlew gate --continue` on it, at most one run an hour, D's branch first. The red steps with their numbers and the smallest cure go on top of `docs/checks/gate.md` on `check/gate`.
+
+**Then the second look, `docs/checks/recheck-2.md` on `check/recheck-2`:** repairs 40 to 49 (the saves; the list is `orders/archive/B-repairs-40-49.md`), with your model that plays thousands of lives, on `origin/studio/d-20-25`; and, as soon as `docs/hand/B.md` on `repair/b` and `docs/hand/C.md` on `repair/c` say `PART 1 READY`, the breaks and the way of the player for repairs 50 to 60, 73 and 75 to 79, and 86: it was a scene that never ended, twice in Episode 4. That second half is the most important hour of this round: the owner gets his first app from exactly these branches.
 
 At the end again three lines for the owner, then stop.
