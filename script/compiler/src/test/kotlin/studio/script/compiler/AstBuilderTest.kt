@@ -77,7 +77,7 @@ internal class AstBuilderTest {
     private companion object {
         const val HEADER = "= EP 1 | One | 1 Jan 2028 | Test\n"
         const val OPTION_LINE = 3
-        const val MESSAGES = 19
+        const val MESSAGES = 23
         const val EVENTS = 35
         const val NOTES = 1
         const val PINS = 4

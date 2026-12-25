@@ -28,8 +28,8 @@ internal class SimReportTest {
         assertEquals(EPISODES, episodes.size)
         assertTrue("Shortest 1.30, typical 1.39, longest 1.49 minutes (259 to 297 words)" in episodes.first())
         assertTrue("58/58 instructions, 4/4 branch sides, 13/13 options" in episodes.first())
-        assertTrue("Shortest 0.40, typical 0.47, longest 0.52 minutes (79 to 104 words)" in episodes.last())
-        assertTrue("30/30 instructions, 10/10 branch sides, 5/5 options" in episodes.last())
+        assertTrue("Shortest 0.44, typical 0.51, longest 0.56 minutes (87 to 112 words)" in episodes.last())
+        assertTrue("33/33 instructions, 10/10 branch sides, 5/5 options" in episodes.last())
         for ((index, page) in episodes.withIndex()) {
             assertTrue(page.startsWith(index.inc().toString()))
             assertTrue("**$RUNS runs** $RUNS ended, 0 faults, 0 soft locks, 0 hit the input limit" in page)

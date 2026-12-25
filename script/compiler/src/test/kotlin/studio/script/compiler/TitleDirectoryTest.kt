@@ -95,7 +95,9 @@ internal class TitleDirectoryTest {
     private fun fixture(): TitleSource {
         val base = Fixtures.repoRoot().resolve("titles/_fixtures/mini")
         val root = temporary.newFolder().toPath()
-        for (file in TitleWalker.files(base)) {
+        // Each test installs the only picture or sound of its title.
+        val media = listOf("img", "audio").map { base.resolve("assets/$it") }
+        for (file in TitleWalker.files(base).filter { media.none(it::startsWith) }) {
             val dest = root.resolve(base.relativize(file))
             Files.createDirectories(dest.parent)
             Files.copy(file, dest)

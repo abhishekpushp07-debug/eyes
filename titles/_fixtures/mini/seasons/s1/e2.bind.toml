@@ -18,3 +18,17 @@ targets = ["against(recorder, pin(P04))", "against(machine, sequence(pin(P03), p
 [[choice.option]]
 at = "A bell"
 targets = ["against(gate, pin(P02))", "against(machine, sequence(pin(P04), pin(P03), *))"]
+
+[[art]]
+at = 'message(nell,00:09,"[photo]")'
+assets = ["corners-52"]
+aspect = "4:3"
+alt = "Four colored squares, one in each corner."
+
+[[art]]
+at = 'message(nell,00:09,"[2 photos]")'
+assets = ["corners-52", "corners-44"]
+
+[[art]]
+at = 'message(nell,00:09,"[voice note")'
+assets = ["tone"]

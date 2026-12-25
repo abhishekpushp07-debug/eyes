@@ -34,4 +34,8 @@
 * You are typing…
 00:08 ME: Read the last loan, please.
 00:09 Nell: It says you borrowed it tomorrow.
+00:09 Nell: [photo] The label on the hatch.
+00:09 Nell: [2 photos]
+00:09 Nell: [voice note, 0.01]
+00:09 Nell: "One short tone."
 ! 00:10 · Catalogue · Renew The Record of Names?
