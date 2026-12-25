@@ -131,6 +131,7 @@ internal class GlassLayerTest {
         val side = MeasureSpec.makeMeasureSpec(SIDE, MeasureSpec.EXACTLY)
         measure(side, side)
         layout(NONE, NONE, SIDE, SIDE)
+        frame.eraseColor(android.graphics.Color.TRANSPARENT)
         draw(Canvas(frame))
         assertEquals(expected, layers.held.size)
         return frame.getPixel(ONE, ONE)
