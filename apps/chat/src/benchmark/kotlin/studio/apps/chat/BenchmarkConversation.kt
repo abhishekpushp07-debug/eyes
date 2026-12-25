@@ -24,12 +24,12 @@ import studio.apps.chat.timeline.BubbleInk
 import studio.apps.chat.timeline.BubbleInput
 import studio.apps.chat.timeline.BubbleSpec
 import studio.apps.chat.timeline.BubbleStyle
-import studio.apps.chat.timeline.RowCacheBudget
 import studio.apps.chat.timeline.RowKind
 import studio.apps.chat.timeline.TextRole
 import studio.apps.chat.timeline.Timeline
 import studio.apps.chat.timeline.TimelineAnchor
 import studio.apps.chat.timeline.conversationBubble
+import studio.apps.chat.timeline.conversationBudget
 import studio.apps.chat.timeline.conversationTimeline
 import studio.apps.chat.timeline.rememberBubblePaths
 import studio.apps.chat.timeline.rememberEmojiTypography
@@ -47,8 +47,6 @@ private const val PLAIN = 0L
 private const val MEDIA_WIDTH = 640
 private const val MEDIA_HEIGHT = 360
 private const val MEDIA_FRACTION = 0.72f
-private const val LAYOUTS = 36
-private const val TEXTS = 128
 
 /** Synthetic data only. No account, title loading, network or saved state participates in this run. */
 internal class ScrollSample(
@@ -114,7 +112,7 @@ private fun scrollingRows(
     val type = Studio.type
     val emoji = rememberEmojiTypography(ForkJoinPool.commonPool()::execute)
     val cache =
-        rememberRowLayouts(width, PLAIN, RowCacheBudget(LAYOUTS, TEXTS), style = { key ->
+        rememberRowLayouts(width, PLAIN, conversationBudget, style = { key ->
             if (key.role == TextRole.META) type.meta else emoji.measurement(key, type.body)
         })
     val incoming = benchmarkStyle(false)

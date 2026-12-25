@@ -13,6 +13,7 @@ import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -29,6 +30,8 @@ import studio.apps.chat.list.singleLine
 import studio.apps.chat.proof.PatienceIndicator
 import studio.apps.chat.proof.PatiencePips
 import studio.script.model.ThreadKind
+import studio.ui.kit.components.Icon
+import studio.ui.kit.icons.Icons
 
 private const val TARGET = 48
 internal const val HEADER_AVATAR_DP = 40
@@ -94,7 +97,7 @@ internal fun HeaderActions.threadHeader(
     val data = selector.value
     val subtitle = data.subtitle(LocalChatSkin.current, words, style.typing)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        control("‹", backLabel, style, this@threadHeader.back)
+        control(Icons.Back, backLabel, style, this@threadHeader.back)
         val area =
             Modifier
                 .weight(WEIGHT)
@@ -117,15 +120,15 @@ internal fun HeaderActions.threadHeader(
             }
             PatienceIndicator(pips)
         }
-        control("☎︎", callDisabled, style, null)
-        control("▸", videoDisabled, style, null)
+        control(Icons.Phone, callDisabled, style, null)
+        control(Icons.Video, videoDisabled, style, null)
         options()
     }
 }
 
 @Composable
 private fun control(
-    glyph: String,
+    glyph: ImageVector,
     label: String,
     style: RowStyle,
     click: (() -> Unit)?,
@@ -144,5 +147,5 @@ private fun control(
                 }
             }
         }
-    Box(icon, contentAlignment = Alignment.Center) { singleLine(glyph, style.palette.title) }
+    Box(icon, contentAlignment = Alignment.Center) { Icon(glyph, null, tint = style.palette.title.color) }
 }

@@ -21,12 +21,14 @@ internal data class TextBounds(
     val lastHeight: Int,
 )
 
+@Suppress("LongParameterList") // Keep the resolved coordinates together for painting.
 internal data class BubbleLayout(
     val size: PixelSize,
     val name: PixelOffset,
     val body: PixelOffset,
     val meta: PixelOffset,
     val sharedLine: Boolean,
+    val clock: PixelOffset? = null,
 )
 
 internal data class BubbleCorners(

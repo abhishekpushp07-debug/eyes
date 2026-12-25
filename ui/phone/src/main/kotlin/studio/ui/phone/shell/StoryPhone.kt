@@ -27,7 +27,6 @@ import studio.script.model.Lexicons
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
 import studio.ui.kit.icons.Icons
-import studio.ui.kit.layout.PhoneFrame
 import studio.ui.phone.cards.LocalCardReveals
 import studio.ui.phone.cards.cardReveals
 import studio.ui.phone.lock.EndingPresentation
@@ -117,7 +116,7 @@ private fun installedFrame(
         LocalArgumentLinks provides surfaces.arguments,
         LocalNoticeIcons provides (surfaces.mount.host.services as? ImageServices)?.images,
     ) {
-        PhoneFrame(wallpaper = backdrop) { content() }
+        storyFrame(backdrop, content)
     }
 }
 
@@ -167,6 +166,7 @@ private fun installedPages(
     val pull = rememberShadePull { sheet }
     val minute = storyMinutes(installation.session, installation.start)
     val date by remember(minute) { derivedStateOf { minute.value.shadeDate() } }
+    val seenIntros = rememberSeenIntros(installation)
     shellSignals(mount, installation.tools.clock, pull, overrides)
     installedEnding(installation, mount, theme) {
         sessionRecap(notices, theme) {
@@ -175,6 +175,7 @@ private fun installedPages(
                 installedQuestion(
                     installation,
                     surfaces,
+                    seenIntros,
                     status = {
                         installedStatus(installation, minute, pull, mount.host.services as? ImageServices)
                         if (state.overlay?.pinned == true) surfaces.promptBar()
@@ -267,7 +268,7 @@ private fun installedScene(installation: PhoneInstallation) {
             title.lexicon[LexKeys.SCENE_ADVANCE] ?: Lexicons.defaults.text(LexKeys.SCENE_ADVANCE),
         )
     installation.session.sceneLayer(
-        { title.places[it.value] ?: it.value },
+        { title.places[it.value] },
         style,
         SceneBackdrop {
             Box(Modifier.fillMaxSize().background(Studio.colors.surface0))

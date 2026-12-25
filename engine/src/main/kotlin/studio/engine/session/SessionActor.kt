@@ -269,7 +269,7 @@ internal class SessionActor(
         if (world !== before && before.result == null) {
             beforeReveal?.invoke()
             if (outcome != null && outcome != OpContext.InScene) loop.focus(outcome)
-            loop.onStep(step)
+            if (input.bookmarkSeq == null) loop.onStep(step)
             loop.sync()
         }
         publish(accepted = true)
@@ -288,7 +288,6 @@ internal class SessionActor(
         output.offer(next, journal.inputs.size)
         save(replacement || storage?.boot?.notice == SessionNotice.RESTORED_FROM_BACKUP)
         if (replacement || next.justEnded(previous)) saving?.flush()
-        for (bookmark in checkNotNull(active).takeBookmarks(world.seq)) apply(bookmark)
     }
 
     private fun save(replacement: Boolean = false) {

@@ -194,7 +194,7 @@ private fun InteractionView.acceptsTarget(input: Input.Submit): Boolean =
     index == input.interaction && input.target !is Target.Pick &&
         (present == Presentation.TOOL || present == Presentation.ACTION)
 
-private fun DirectorState.interactive(): Boolean =
+internal fun DirectorState.interactive(): Boolean =
     !locked && gate == null && mode != DirectorMode.PAUSED && mode != DirectorMode.ENDED
 
 private fun DirectorState.sendContextMatches(): Boolean =

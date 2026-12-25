@@ -3,6 +3,7 @@ package studio.apps.chat
 import studio.apps.chat.media.VoiceBars
 import studio.apps.chat.media.VoicePlayhead
 import studio.apps.chat.media.VoiceRate
+import studio.apps.chat.media.voiceTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -24,14 +25,16 @@ class VoiceBubbleTest {
         assertEquals(0, reads)
         repeat(60) {
             position = it * 1000L
-            assertEquals(it / 60f, head.fraction, 0.0001f)
+            val sample = head.position
+            assertEquals(it / 60f, head.fraction(sample), 0.0001f)
+            assertEquals(60L - it, head.secondsLeft(sample))
         }
         assertEquals(60, reads)
-        assertEquals("0:01", head.remaining)
+        assertEquals("0:01", voiceTime(head.secondsLeft()))
         position = 61_000L
-        assertEquals("0:00", head.remaining)
+        assertEquals("0:00", voiceTime(head.secondsLeft()))
         position = -1L
-        assertEquals("1:00", head.remaining)
+        assertEquals("1:00", voiceTime(head.secondsLeft()))
     }
 
     @Test

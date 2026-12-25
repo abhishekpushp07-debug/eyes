@@ -33,6 +33,7 @@ import studio.ui.phone.shell.GhostKeys
 import studio.ui.phone.shell.WallpaperLayer
 import studio.ui.phone.shell.WindowMotion
 import studio.ui.phone.shell.ghostKeyboard
+import studio.ui.phone.shell.storyFrame
 import studio.ui.phone.shell.windowLayer
 import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
@@ -51,7 +52,9 @@ internal class InstalledShellShotsTest {
         val configs = listOf(tall, tall.copy(dark = true), small.copy(fontScale = ShotConfig.LARGE_FONT))
         for (config in configs) {
             for (page in GalleryPage.entries) {
-                frame("page-${page.name}", config) { shell.page(page) }
+                phone("page-${page.name}", config, camera = page == GalleryPage.HOME && config == tall) {
+                    shell.page(page)
+                }
             }
         }
     }
@@ -60,7 +63,7 @@ internal class InstalledShellShotsTest {
     fun largeScreenBounds() {
         for (config in listOf(fold, tablet)) {
             for (page in listOf(GalleryPage.HOME, GalleryPage.SHADE, GalleryPage.SCENE)) {
-                frame("large-${page.name}", config) { shell.page(page) }
+                phone("large-${page.name}", config) { shell.page(page) }
             }
         }
     }
@@ -70,8 +73,8 @@ internal class InstalledShellShotsTest {
         for (dark in listOf(false, true)) {
             for (base in listOf(tall, small)) {
                 val config = base.copy(dark = dark)
-                frame("home-primary", config) { shell.page(GalleryPage.HOME) }
-                frame("home-mini", config) { shell.page(GalleryPage.HOME, shell.mini) }
+                phone("home-primary", config) { shell.page(GalleryPage.HOME) }
+                phone("home-mini", config) { shell.page(GalleryPage.HOME, shell.mini) }
             }
             frame("clocks", small.copy(dark = dark)) {
                 Column {
@@ -180,6 +183,20 @@ internal class InstalledShellShotsTest {
                         shell.app()
                     }
                 }
+            }
+        }
+    }
+
+    private fun phone(
+        name: String,
+        config: ShotConfig,
+        camera: Boolean = false,
+        render: @Composable () -> Unit,
+    ) {
+        Shot.capture("shell-$name", config) {
+            StudioTheme(dark = config.dark) {
+                storyFrame({ shell.backdrop() }, render)
+                phoneInsets(camera)
             }
         }
     }

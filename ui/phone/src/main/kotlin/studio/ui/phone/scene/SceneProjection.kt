@@ -12,6 +12,7 @@ import studio.engine.world.Item
 import studio.kernel.PinId
 import studio.kernel.PlaceId
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.SysEvent
 import studio.ui.phone.shell.PhoneAction
 import studio.ui.phone.shell.PhoneReducer
 import studio.ui.phone.shell.PhoneUiState
@@ -19,25 +20,25 @@ import studio.ui.phone.shell.PhoneUiState
 /** Never join two visits to the same place or use a future story time for the current scene. */
 internal fun DirectorState.sceneUi(
     view: RevealedWorld,
-    heading: (PlaceId) -> String,
+    heading: (PlaceId) -> String?,
 ): SceneUi? {
     val current = scene ?: return null
     if (locked || revealed != view.revealed) return null
     val items = view.items(OpContext.InScene)
     val start = current.opening(items, revealed) ?: return null
-    val implicit = items.getOrNull(start) !is Item.SceneHeader
-    val label = heading(current.place)
+    val header = items.getOrNull(start) as? Item.SceneHeader
+    val label = header?.let { heading(it.place) }?.takeIf { it.isNotBlank() }
     val beats = mutableListOf<String>()
     val pins = linkedSetOf<PinId>()
     for (index in start until items.size) {
         val row = items[index]
         if (row is Item.PinDrop) pins.add(row.pin)
-        beats.appendSceneText(row, implicit)
+        beats.appendSceneText(row)
     }
     beats.addAll(current.partialBeats)
     return SceneUi(
         current.place,
-        if (implicit && label == current.place.value) "" else label,
+        label,
         view.storyClock?.clock,
         beats.toPersistentList(),
         pins.toPersistentList(),
@@ -69,14 +70,22 @@ internal fun TitleSession.advanceScene(frame: SessionState) {
     if (screen.scene === frame.director.scene && screen.revealed == frame.director.revealed) intent(Intent.Hurry)
 }
 
-private fun MutableList<String>.appendSceneText(
-    row: Item,
-    implicit: Boolean,
-) {
-    when {
-        row is Item.Narration -> addAll(row.beats)
-        implicit && row is Item.Pill -> (row.event.fields["label"] ?: row.event.fields["text"])?.let { add(it) }
+private fun MutableList<String>.appendSceneText(row: Item) {
+    when (row) {
+        is Item.Narration -> addAll(row.beats)
+        is Item.Pill -> row.event.sceneText()?.let { add(it) }
+        else -> Unit
     }
+}
+
+private fun SysEvent.sceneText(): String? {
+    val label = fields["label"]?.takeIf { it.isNotBlank() }
+    if (kind == "call.ended" && label != null) {
+        return listOfNotNull("$label ended", fields["who"], fields["dur"], fields["note"])
+            .filter { it.isNotBlank() }
+            .joinToString(" · ")
+    }
+    return label ?: listOf(fields["text"], fields["body"], fields["desc"]).firstOrNull { !it.isNullOrBlank() }
 }
 
 /** For a visit without a header the director records the sequence of the first scene item itself. */

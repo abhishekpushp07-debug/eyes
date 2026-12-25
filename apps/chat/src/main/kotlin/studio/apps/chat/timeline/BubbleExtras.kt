@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -38,11 +39,14 @@ import androidx.compose.ui.unit.dp
 import studio.apps.chat.composer.CHAT_TARGET_DP
 import studio.apps.chat.rememberControlAction
 import studio.engine.world.Item
+import studio.ui.kit.components.Icon
+import studio.ui.kit.icons.Icons
 import studio.ui.kit.tokens.MotionTokens
 
 private const val DELETE_MS = 150
 private const val BAR = 3
 private const val INSET = 6
+private const val CLOSE_ICON_DP = 14
 private const val SINGLE = 1
 
 @Immutable
@@ -104,11 +108,13 @@ internal fun messageDecoration(
     deleted: Boolean,
     glyph: (@Composable () -> Unit)? = null,
 ) {
-    Row {
+    Row(verticalAlignment = Alignment.CenterVertically) {
         if (glyph != null) {
             glyph()
+        } else if (deleted) {
+            Icon(Icons.Close, null, Modifier.size(CLOSE_ICON_DP.dp), style.color)
         } else {
-            BasicText(if (deleted) "×" else "→", Modifier.clearAndSetSemantics {}, style = style)
+            BasicText("→", Modifier.clearAndSetSemantics {}, style = style)
         }
         BasicText(
             label,

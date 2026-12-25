@@ -38,19 +38,29 @@ import studio.apps.chat.LocalChatSkin
 import studio.kernel.AssetId
 import studio.kernel.ThreadId
 import studio.script.model.ThreadKind
+import studio.ui.kit.components.Icon
+import studio.ui.kit.icons.Icons
 
 internal const val ROW_HEIGHT_DP = 84
 internal const val AVATAR_DP = 48
 private const val SIDE = 16
 private const val GAP = 12
 private const val DETAIL_GAP = 4
+private const val RECEIPT_ICON_DP = 16
 private const val BADGE = 22
 private const val BADGE_PAD = 6
 private const val ONE = 1
 private const val ZERO = 0
 private const val WEIGHT = 1f
 
-internal enum class Receipt { SENT, DELIVERED, READ }
+internal enum class Receipt {
+    SENT,
+    DELIVERED,
+    READ,
+    ;
+
+    val icon get() = if (this == SENT) Icons.Check else Icons.DoubleCheck
+}
 
 @Immutable
 internal data class ThreadLabel(
@@ -163,21 +173,13 @@ private fun preview(
     if (typing?.value == true) {
         LocalPreviewLine.current(data.label.id, style.typing, palette.detail.copy(color = palette.accent))
     } else {
-        Row(horizontalArrangement = Arrangement.spacedBy(DETAIL_GAP.dp)) {
-            when (data.receipt) {
-                Receipt.SENT -> {
-                    singleLine("✓", palette.detail)
-                }
-
-                Receipt.DELIVERED -> {
-                    singleLine("✓✓", palette.detail)
-                }
-
-                Receipt.READ -> {
-                    singleLine("✓✓", palette.detail.copy(color = palette.accent))
-                }
-
-                null -> {}
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(DETAIL_GAP.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            data.receipt?.let { receipt ->
+                val tint = if (receipt == Receipt.READ) palette.accent else palette.detail.color
+                Icon(receipt.icon, null, Modifier.size(RECEIPT_ICON_DP.dp), tint)
             }
             LocalPreviewLine.current(data.label.id, data.preview, palette.detail)
         }

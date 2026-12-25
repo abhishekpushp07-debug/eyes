@@ -6,6 +6,7 @@ import studio.engine.world.World
 import studio.engine.world.current
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.Presentation
 
 /** A generation invalidates the single outstanding continuation on a tap or focus change. */
 internal class ComposerTrack {
@@ -21,11 +22,14 @@ internal fun Playback.enqueueInput(step: Step) {
         }
 
         is Block.NeedsChoice -> {
-            enqueueFocus(
-                step.world.pending
-                    .attempt(block.interaction)
-                    .context,
-            )
+            val question = step.world.pending.attempt(block.interaction)
+            if (question.context == OpContext.InScene && question.presentation == Presentation.TOOL) {
+                // The phone hosts the tool. Keep its current app focus on a retry or a later restore.
+                queue.add { readScene() }
+                queue.add { if (current.scene != null) current = current.copy(scene = null, focus = null) }
+            } else {
+                enqueueFocus(question.context)
+            }
         }
 
         is Block.NeedsPage -> {

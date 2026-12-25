@@ -17,6 +17,7 @@ import studio.apps.chat.media.photoBubbleView
 import studio.apps.chat.timeline.ThreadTicks
 import studio.apps.chat.timeline.TickLayer
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -29,21 +30,33 @@ class PhotoReceiptTest {
         val ticks = ThreadTicks()
         val layer = mutableStateOf<TickLayer?>(ticks.attach(id, Receipt.DELIVERED))
         val skin = mutableStateOf(ChatKind.CHAT)
-        val data = PhotoBubble("12.30", true, receipt = "Sent")
+        val data = PhotoBubble("12.30", true, receipt = Receipt.SENT)
+        val outgoing = mutableStateOf(true)
         withConversation(content = {
             CompositionLocalProvider(LocalChatSkin provides Skin.forKind(skin.value)) {
                 val actions = PhotoActions({}, {}, layer.value)
-                photoBubbleView(data, DpSize(240.dp, 180.dp), actions) { Box(Modifier.fillMaxSize()) }
+                photoBubbleView(data.copy(outgoing = outgoing.value), DpSize(240.dp, 180.dp), actions) {
+                    Box(Modifier.fillMaxSize())
+                }
             }
         }) { view ->
-            assertTrue("12.30" in view.mediaLabels())
+            val live = view.captureChat()
             ticks.detach(id)
             layer.value = null
             view.layoutChat()
-            assertTrue("12.30 Sent" in view.mediaLabels())
+            val stored = view.captureChat()
+            assertFalse(live.sameAs(stored))
+            assertTrue("12.30" in view.mediaLabels())
             skin.value = ChatKind.MESSAGES
             view.layoutChat()
-            assertTrue("12.30" in view.mediaLabels())
+            val plain = view.captureChat()
+            assertFalse(stored.sameAs(plain))
+            skin.value = ChatKind.CHAT
+            outgoing.value = false
+            view.layoutChat()
+            val incoming = view.captureChat()
+            assertTrue(plain.sameAs(incoming))
+            listOf(live, stored, plain, incoming).forEach { it.recycle() }
         }
     }
 }

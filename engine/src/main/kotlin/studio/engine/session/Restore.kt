@@ -7,6 +7,7 @@ import studio.engine.director.DirectorSnapshot
 import studio.engine.director.EpisodeEnding
 import studio.engine.director.Notice
 import studio.engine.director.banners
+import studio.engine.director.displayedLockIndex
 import studio.engine.director.notice
 import studio.engine.files.FileTimeline
 import studio.engine.save.SaveFile
@@ -23,6 +24,7 @@ import studio.kernel.Outcome
 import studio.kernel.ProblemCode
 import studio.script.model.AttentionMode
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
 
@@ -57,7 +59,7 @@ internal fun rebuild(
     val boot =
         when {
             current != null -> restoreCurrent(title, pack, file, start)
-            done != null -> Restored(pack, file, carry, origin, start.finished(done), DirectorSnapshot(ended = true))
+            done != null -> Restored(pack, file, carry, origin, start.finished(done), pack.finishedPoint())
             else -> Restored(pack, file, carry, origin, Vm.run(pack, start), null)
         }
     return boot.checked()
@@ -82,12 +84,17 @@ internal fun DirectorSnapshot.valid(step: Step): Boolean =
 private fun World.finished(result: EpisodeResult): Step =
     Step(copy(status = Status.ENDED, result = result, stats = result.stats), persistentListOf(), Block.Ended)
 
+private fun EpisodePack.finishedPoint(): DirectorSnapshot {
+    val text = (ops.lastOrNull { it is Op.Lock && it.endsEpisode } as? Op.Lock)?.text
+    return DirectorSnapshot(lockText = text, ending = text?.let(::EpisodeEnding), ended = true)
+}
+
 /** Preview and lock text are deliberately absent on disk. Resolve them from the installed script. */
 internal fun DirectorSnapshot.wording(
     title: TitlePack,
     step: Step,
 ): DirectorSnapshot {
-    val lock = step.emits.filterIsInstance<Emit.Locked>().lastOrNull { it.endsEpisode == (ending != null) }
+    val lock = displayedLockIndex(step.emits)?.let { step.emits[it] as Emit.Locked }
     return copy(
         notices = previews(title, step.world),
         lockText = lock?.text.takeIf { lockText != null },

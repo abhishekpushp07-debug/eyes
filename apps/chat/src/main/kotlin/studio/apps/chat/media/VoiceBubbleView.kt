@@ -4,11 +4,13 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -32,11 +34,17 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import kotlinx.collections.immutable.toPersistentList
 import studio.apps.chat.timeline.PixelSize
 import studio.apps.chat.timeline.attachmentSlot
+import studio.ui.kit.components.Icon
+import studio.ui.kit.icons.Icons
+import studio.ui.kit.text.TextCache
+import studio.ui.kit.text.rememberTextCache
 
 @Immutable
 internal class VoiceNote(
@@ -60,7 +68,9 @@ private const val CENTER = 0.5f
 private const val BAR_HEIGHT = 0.28f
 private const val BAR_WIDTH = 0.64f
 private const val MIN_AMPLITUDE = 0.12f
+private const val ZERO_MS = 0L
 private const val START_FRAME = 0L
+internal const val COUNTDOWN_LABELS = 2
 
 @Composable
 internal fun voiceBubbleView(
@@ -113,15 +123,15 @@ private fun voiceRow(
     key(head) {
         Row(modifier, verticalAlignment = Alignment.CenterVertically) {
             val description = if (note.playing) "Pause" else "Play"
-            mediaText(
-                if (note.playing) "Ⅱ" else "▶",
+            Box(
                 touch
                     .semantics { contentDescription = description }
-                    .mediaAction(note.playable, note.current, actions.toggle)
-                    .padding(MediaTokens.inset),
-                MediaTokens.title,
-                palette.accent,
-            )
+                    .mediaAction(note.playable, note.current, actions.toggle),
+                contentAlignment = Alignment.Center,
+            ) {
+                val glyph = if (note.playing) Icons.Pause else Icons.Play
+                Icon(glyph, null, Modifier.size(MediaTokens.icon), palette.accent)
+            }
             waveform(note, head, Modifier.weight(FULL))
             mediaText(
                 note.rate.label,
@@ -135,6 +145,27 @@ private fun voiceRow(
     }
 }
 
+/** Resolve the fixed slot once, then share one layout across all frames within a second. */
+internal class VoiceLabels(
+    private val cache: TextCache,
+    private val time: TextStyle,
+    private val head: VoicePlayhead,
+) {
+    private val minimum = cache.layout("00:00", time, Constraints.Infinity).size
+    private var second = head.secondsLeft(ZERO_MS)
+    private var displayed = cache.layout(voiceTime(second), time, Constraints.Infinity)
+    val size = if (displayed.size.width > minimum.width) displayed.size else minimum
+
+    fun remaining(position: Long): TextLayoutResult {
+        val next = head.secondsLeft(position)
+        if (second != next) {
+            displayed = cache.layout(voiceTime(next), time, Constraints.Infinity)
+            second = next
+        }
+        return displayed
+    }
+}
+
 @Composable
 private fun waveform(
     note: VoiceNote,
@@ -142,9 +173,10 @@ private fun waveform(
     modifier: Modifier,
 ) {
     val palette = LocalMediaPalette.current
-    val measure = rememberTextMeasurer()
+    val cache = rememberTextCache(COUNTDOWN_LABELS)
     val time = MediaTokens.detail.copy(color = palette.ink)
-    val timeSize = remember(measure, time) { measure.measure("00:00", time).size }
+    val labels = remember(cache, time, head) { VoiceLabels(cache, time, head) }
+    val timeSize = labels.size
     val pulse = remember(head) { mutableLongStateOf(START_FRAME) }
     val advancing = note.playing && !LocalInspectionMode.current
     LaunchedEffect(head, advancing) {
@@ -156,9 +188,10 @@ private fun waveform(
         // Read the frame only in draw, keeping both the time and bars out of composition.
         if (pulse.longValue >= START_FRAME) {
             val width = (size.width - labelWidth).coerceAtLeast(START)
-            bars(note.bars, width, head.fraction, palette)
+            val position = head.position
+            bars(note.bars, width, head.fraction(position), palette)
             val origin = Offset(size.width - timeSize.width, (size.height - timeSize.height) * CENTER)
-            drawText(measure, head.remaining, topLeft = origin, style = time)
+            drawText(labels.remaining(position), topLeft = origin)
         }
     }
 }
@@ -175,7 +208,7 @@ private fun Modifier.seek(
     }
     return semantics {
         contentDescription = "Seek"
-        progressBarRangeInfo = ProgressBarRangeInfo(head.fraction, START..FULL)
+        progressBarRangeInfo = ProgressBarRangeInfo(head.fraction(), START..FULL)
         setProgress { current() && target.value?.seek(it, FULL) == true }
     }.pointerInput(head, labelWidth) {
         detectTapGestures { head.seek(it.x, size.width - labelWidth) }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
@@ -18,6 +19,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -40,6 +42,7 @@ import studio.script.model.ir.SayMeta
 import studio.script.model.ir.SysEvent
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
+import studio.ui.kit.components.Icon
 import studio.ui.kit.components.Pill
 import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
@@ -54,16 +57,19 @@ import kotlin.test.assertTrue
 @Suppress("MagicNumber")
 class BubbleExtrasShotsTest {
     @Test
-    fun builtInMarksMatchTheReferenceGlyphsWithoutRepeatingTheLabels() {
+    fun builtInMarksMatchTheReferencesWithoutRepeatingTheLabels() {
         val reference = mutableStateOf(true)
+        val labelStyle = TextStyle(color = Color.DarkGray)
         withConversation(content = {
             Column {
                 if (reference.value) {
-                    messageDecoration("Forwarded", TextStyle.Default, false) { BasicText("→") }
-                    messageDecoration("Deleted", TextStyle.Default, true) { BasicText("×") }
+                    messageDecoration("Forwarded", labelStyle, false) { BasicText("→", style = labelStyle) }
+                    messageDecoration("Deleted", labelStyle, true) {
+                        Icon(Icons.Close, null, Modifier.size(14.dp), labelStyle.color)
+                    }
                 } else {
-                    messageDecoration("Forwarded", TextStyle.Default, false)
-                    messageDecoration("Deleted", TextStyle.Default, true)
+                    messageDecoration("Forwarded", labelStyle, false)
+                    messageDecoration("Deleted", labelStyle, true)
                 }
             }
         }) { view ->
@@ -141,7 +147,7 @@ class BubbleExtrasShotsTest {
                 deletionFade(deleted.value) { removed ->
                     if (removed) {
                         displayed = true
-                        messageDecoration("Deleted", TextStyle.Default, true) { BasicText("×") }
+                        messageDecoration("Deleted", TextStyle(color = Color.Black), true)
                     } else {
                         BasicText("Sample")
                     }

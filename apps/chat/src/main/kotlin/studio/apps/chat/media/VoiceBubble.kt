@@ -19,6 +19,12 @@ internal enum class VoiceRate(
         }
 }
 
+private const val MINUTE = 60L
+private const val DIGITS = 2
+
+internal fun voiceTime(seconds: Long): String =
+    "${seconds / MINUTE}:${(seconds % MINUTE).toString().padStart(DIGITS, '0')}"
+
 /** Supply a position getter for the selected note only. Neither sampling nor dragging edits the row. */
 @Stable
 internal class VoicePlayhead(
@@ -28,13 +34,13 @@ internal class VoicePlayhead(
 ) {
     val duration = durationMs.coerceAtLeast(START)
     val position: Long get() = readPosition().coerceIn(START, duration)
-    val fraction: Float get() = if (duration == START) LEFT else position.toFloat() / duration
-    val remaining: String
-        get() {
-            val ms = duration - position
-            val seconds = if (ms == START) START else (ms - ONE) / MILLIS + ONE
-            return "${seconds / MINUTE}:${(seconds % MINUTE).toString().padStart(DIGITS, '0')}"
-        }
+
+    fun fraction(at: Long = position): Float = if (duration == START) LEFT else at.toFloat() / duration
+
+    fun secondsLeft(at: Long = position): Long {
+        val ms = duration - at
+        return if (ms == START) START else (ms - ONE) / MILLIS + ONE
+    }
 
     fun seek(
         x: Float,
@@ -50,8 +56,6 @@ internal class VoicePlayhead(
         const val START = 0L
         const val ONE = 1L
         const val MILLIS = 1000L
-        const val MINUTE = 60L
-        const val DIGITS = 2
         const val LEFT = 0f
         const val RIGHT = 1f
     }
