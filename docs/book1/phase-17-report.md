@@ -156,3 +156,12 @@ The table groups the changes by pocket. Chat source names are relative to `studi
 | P17.23 | `TimelineRobustShotsTest.kt`, `timeline-robust-*.png`, `timeline/MessageGraphics.kt` |
 | P17.24 | `TimelineShotsTest.kt`, `EpisodeShotHost.kt`, `timeline-*.png` |
 | P17.25 | `docs/book1/phase-17-report.md` |
+
+## Independent review record
+- P17.01 · 5 passed, 1 suites, 0 skipped · 4 checked, 1 watched
+- P17.02 · 5 passed, 2 suites, 0 skipped · 4 checked, 1 watched
+
+## Source integration inventory
+
+On `8364a14d`, 0 of 762 production files were unreferenced by other production files. None belonged to Phase 17.
+The compiler counted total, skippable and unstable composables in that order. The results were app 23/23/0, chat 173/133/0, files 2/2/0, phone 65/56/0.

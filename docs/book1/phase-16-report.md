@@ -174,3 +174,30 @@ split run with guide verification. With both local work queues reserved,
 `:script:compiler:clockTest` alone measured 14.046, 13.328, 4.621, 7.833,
 4.569 and 2.640 ms for Episodes 1–6. All six passed the unchanged 15 ms
 limit. No reader, fixtures, JVM settings or timing tests changed.
+
+## Integrated phase check
+
+[GitHub run 51705319934](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51705319934) passed on `7f0e4c11` in 26 min 16 s. The ledger check, compiler checks,
+reference comparisons and title simulations passed. Worker 4 checked and worker 1 watched.
+
+## Independent review record
+- P16.01 · 9 passed, 4 suites, 0 skipped · 4 checked, 1 watched
+- P16.16 · 8 passed, 3 suites, 0 skipped · 4 checked, 1 watched
+- P16.03 · 1 passed, 1 suites, 0 skipped · 4 checked, 1 watched
+- P16.05 · 4 passed, 2 suites, 0 skipped · 4 checked, 1 watched
+- P16.08 · 6 passed, 2 suites, 0 skipped · 4 checked, 1 watched
+- P16.13 · 3 passed, 1 suites, 0 skipped · 4 checked, 1 watched
+- P16.14 · 2 passed, 1 suites, 0 skipped · 4 checked, 1 watched
+- P16.21 · 3 passed, 2 suites, 0 skipped · 4 checked, 1 watched
+- P16.04 · 1 passed, 1 suites, 0 skipped · 4 checked, 1 watched
+- P16.11 · 11 passed, 4 suites, 0 skipped · 4 checked, 1 watched
+- P16.15 · 1 passed, 1 suites, 0 skipped · 4 checked, 1 watched
+- P16.18 · 1 passed, 1 suites, 0 skipped · 4 checked, 1 watched
+- P16.22 · 3 passed, 2 suites, 0 skipped · 4 checked, 1 watched
+- P16.23 · 54 labels, 5 passed, 0 missing · 4 checked, 1 watched
+- P16.12 · 6 passed, 4 suites, 0 skipped · 4 checked, 1 watched
+- P16.17 · 4 passed, 2 suites, 0 skipped · 4 checked, 1 watched
+- P16.20 · 3 passed, 1 suites, 0 skipped · 4 checked, 1 watched
+- P16.19 · 1 passed, 1 suites, 0 skipped · 4 checked, 1 watched
+- P16.24 · 3 passed, 1 suites, 0 skipped · 4 checked, 1 watched
+- P16.25 · 26 min 16 s, 3 inbox checkpoints · 4 checked, 1 watched
