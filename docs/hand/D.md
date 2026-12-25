@@ -4,15 +4,15 @@ ORDERS 13, D 5. Phases 20–22 active again. Finish local work, then joined play
 D includes C 4922a95d. P17.11 and P17.21 cleared. P20.01 needs P19.25 and P20.04 needs P19.04.
 At e5627849 the mount scan found 0 unmounted in Phases 20–22 among 1030 main files, 21 elsewhere.
 D has 12 done, 63 waiting and 0 blocked. P20.09 passed with 60 pins in 13.540693 ms median. Seven of nine openings took less than 16 ms.
-At e5627849 the compiler found 0 unstable parameters in 83 declarations across surfaces, files, evidence and ledger. Chat had 0 in 201 and the kit 0 in 49.
+After P21.05 the compiler check found 0 unstable parameters in 83 declarations across surfaces, files, evidence and ledger. Chat had 0 in 201 and the kit 0 in 49.
 P20.19 Both six-episode routes finished with 82 direct answers, 102 seeded and 90 distinct. Disabling the first choice failed the sheet check.
 P22.05 Six real paper and picker views passed visual review. Five aligned lines, 9% and 17% margins. Removing the second scroll failed the check.
-
+P21.05 Three adjustments kept one text lookup. Using dates as a search key caused four. Argument checked the fault.
 ## Scope and checks
 
 P22.21 The routes matched after 36, 33 and 37 inputs. Both changed search paths still match at 3c7c323f. Dropping comparison broke all three.
 P20.04 The installed thread showed 1 title and added 0 inputs. The dock settled at 420 ms. Search caught the source fault and Argument watched.
-Use GitHub gate/d at each phase exit. Record the hosted minutes, result, compiler findings and mount count. Keep local tests to changed pockets.
+Use GitHub gate/d at phase exit. Record the minutes, result, compiler findings and mount count.
 E owns Phases 23–25 and the app. The lead owns joins, shared surfaces, FirstRightInput, marks and gates. Choices checks the lead and search watches.
 In builder, checker and watcher order, 20 uses choices, search, argument. 21 uses search, argument, lead. 22 uses argument, lead, choices.
 P21.04 Search opens in the active thread. Covering the chat pauses reads, minimizing resumes. The broken cover failed 1 of 2 checks.

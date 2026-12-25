@@ -18,6 +18,8 @@ Jo pehle dekh chuke hain, use shabd ya waqt se dhoondh kar jawab de sakte hain. 
 
 ## Measurements
 
+P21.05 issued one text lookup while the player moved the end handle once and the start handle twice. With the previous behavior the same sequence ran four lookups. The time strip counted 2, 3, 2 and 3 messages, including a message without the search term. The results kept the newest equal-ranked hit first. Clearing the text showed all three messages in time order.
+
 The synthetic index held 5,000 messages averaging 14 words. The retained heap sample measured 2,859,672 bytes against a 3,000,000 byte limit. The joined search test used 15 warmups and 31 measurements per operation.
 
 | Operation | Median | Budget |

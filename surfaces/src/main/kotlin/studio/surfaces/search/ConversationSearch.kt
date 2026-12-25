@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -34,6 +35,7 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.ImeAction
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
 import studio.engine.search.PhoneSearch
 import studio.engine.session.SessionState
@@ -67,7 +69,7 @@ internal class SearchAnswer(
 
 @Stable
 internal class SearchActions(
-    private val index: PhoneSearch,
+    val index: PhoneSearch,
     private val background: CoroutineContext,
     val avatar: @Composable (ThreadId) -> Unit,
     val chips: ImmutableList<FilterChip>,
@@ -90,6 +92,33 @@ internal class SearchActions(
     }
 }
 
+/** A date window only removes ranked hits. Its endpoints cannot change their scores or order. */
+@Composable
+private fun SearchActions.ObserveWindow(
+    page: SearchResults,
+    frame: SessionState,
+    query: String,
+    scope: SearchScope,
+) {
+    val current by rememberUpdatedState(scope)
+    val search = if (query.isBlank()) scope else scope.copy(from = null, to = null)
+    LaunchedEffect(page, frame, index, query, search) {
+        page.change(query, current, START)
+        delay(SearchState.DEBOUNCE_MS)
+        if (!page.visible(frame) || page.frames.value !== frame) return@LaunchedEffect
+        if (query.isBlank()) {
+            page.refresh(SearchState.DEBOUNCE_MS) { lookup(it, frame) }
+            return@LaunchedEffect
+        }
+        val ranked = lookup(SearchRequest(query, search, START), frame)
+        snapshotFlow { current }.collectLatest { window ->
+            if (page.frames.value !== frame) return@collectLatest
+            page.change(query, window, START)
+            page.refresh(SearchState.DEBOUNCE_MS) { ranked }
+        }
+    }
+}
+
 @Composable
 internal fun ConversationSearch(
     page: SearchResults,
@@ -109,14 +138,7 @@ internal fun ConversationSearch(
         return
     }
     val query = input.text.toString()
-    val latest by rememberUpdatedState(actions)
-    LaunchedEffect(page, frame, query, scope) {
-        page.change(query, scope, START)
-        delay(SearchState.DEBOUNCE_MS)
-        page.refresh(SearchState.DEBOUNCE_MS) { request ->
-            latest.lookup(request, frame)
-        }
-    }
+    actions.ObserveWindow(page, frame, query, scope)
     Column(Modifier.semantics { testTagsAsResourceId = true }) {
         SearchInput(input, words, page::minimize)
         Row(Modifier.horizontalScroll(rememberScrollState())) {
