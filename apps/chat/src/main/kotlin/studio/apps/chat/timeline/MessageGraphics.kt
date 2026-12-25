@@ -2,7 +2,6 @@ package studio.apps.chat.timeline
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -138,7 +137,6 @@ internal class MessageGraphics(
             if (ticks == null) {
                 conversationBubble(ready, style, paths, placed) { selection.tint(input.key) }
             } else {
-                item.messageTime?.let { time -> SideEffect { ticks.owner.sent(input.key, time) } }
                 receiptBubble(ready, style, paths, ticks, placed)
             }
         }

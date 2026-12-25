@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -88,7 +89,7 @@ class TimelinePerfTest {
                     val prepared = checkNotNull(layouts.cached(item)) { missing }
                     conversationBubble(prepared, style, paths)
                     DisposableEffect(item.key) { onDispose { ticks.detach(item.key) } }
-                    receiptTicks(ticks.attach(item.key, Receipt.SENT), receipt, true)
+                    receiptTicks(remember(item.key) { ticks.replace(item.key, Receipt.SENT) }, receipt, true)
                 }
             }
         }

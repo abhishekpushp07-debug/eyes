@@ -67,8 +67,7 @@ class SessionPhotoBubbleTest :
             val changed = frames.filter { it.revealed >= item.seq && it.receipts[item.seq] != null }
             assertTrue(changed.distinctBy { it.receipts[item.seq] }.size >= 2)
             val receipts = Receipts(ThreadTicks(), changed.first())
-            receipts.sent(seq, assertNotNull(item.at))
-            val prior = assertNotNull(receipts.attach(seq))
+            val prior = receipts.observe(seq)
             val host = SessionPhoneHost(time.director, episode.title, this, this) {}
             val photos = assertNotNull(host.sessionPhotos(time.director, episode.pack))
             var scope: CoroutineScope? = null
@@ -80,7 +79,6 @@ class SessionPhotoBubbleTest :
                 assertTrue("Forwarded" in view.mediaLabels())
                 assertTrue("outgoing" in view.mediaLabels())
                 assertFalse(prior.hasReceipt)
-                assertNull(receipts.attach(seq))
                 val before = draws
                 checkNotNull(scope).launch { receipts.update(changed.last()) }
                 view.settleChat(15)
@@ -90,8 +88,6 @@ class SessionPhotoBubbleTest :
                 view.layoutChat()
                 assertFalse("Shared frame" in view.mediaLabels())
                 assertFalse("outgoing" in view.mediaLabels())
-                assertNotSame(prior, assertNotNull(receipts.attach(seq)))
-                receipts.detach(seq)
             }
         }
     }

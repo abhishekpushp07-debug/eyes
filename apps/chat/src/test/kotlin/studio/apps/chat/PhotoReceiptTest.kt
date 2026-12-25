@@ -28,7 +28,7 @@ class PhotoReceiptTest {
     fun layerSupersedesTheStoredStampAndMessagesOmitsReceipts() {
         val id = 1L
         val ticks = ThreadTicks()
-        val layer = mutableStateOf<TickLayer?>(ticks.attach(id, Receipt.DELIVERED))
+        val layer = mutableStateOf<TickLayer?>(ticks.replace(id, Receipt.DELIVERED))
         val skin = mutableStateOf(ChatKind.CHAT)
         val data = PhotoBubble("12.30", true, receipt = Receipt.SENT)
         val outgoing = mutableStateOf(true)

@@ -78,8 +78,9 @@ class SessionReceiptTest {
     private val sent = StoryInstant(50)
     private val observed = mutableListOf<Receipt?>()
     private val dots =
-        TypingStyle(PillStyle(Color.Gray, TextStyle.Default), Color.White, "") { observed.add(owner.preview.value) }
+        TypingStyle(PillStyle(Color.Gray, TextStyle.Default), Color.White, "") { observed.add(owner.status(shown)) }
     private lateinit var owner: Receipts
+    private var shown = 0L
     private var compositions = 0
     private val referenceVisible = mutableStateOf(true)
     private lateinit var glyphBounds: Rect
@@ -98,7 +99,7 @@ class SessionReceiptTest {
             )
             withConversation(content = { conversation(playback, outgoing) }) { view ->
                 assertTrue(observed.isEmpty())
-                assertNotEquals(Receipt.READ, assertNotNull(owner.preview.value))
+                assertNotEquals(Receipt.READ, assertNotNull(owner.status(key.toLong())))
                 val count = compositions
                 run.until { it.director.typing[ctx]?.contact == peer.id }
                 val frame = run.timeline().first { ctx in it.state.director.typing }.state
@@ -112,7 +113,7 @@ class SessionReceiptTest {
                 run.until { it.view.items(ctx).size == 2 }
                 view.layoutChat()
                 assertFalse(view.chatNodes().any { it.chatLabel() == Lexicons.defaults.text(LexKeys.CHAT_TYPING) })
-                assertEquals(Receipt.READ, owner.preview.value)
+                assertEquals(Receipt.READ, owner.status(key.toLong()))
                 assertEquals(count, compositions)
             }
         }
@@ -170,7 +171,6 @@ class SessionReceiptTest {
         val reference = remember { TickLayer(Receipt.READ) }
         val live =
             remember(owner, key) {
-                owner.sent(key, sent)
                 owner.observe(key)
             }
         DisposableEffect(owner, key) {
@@ -193,11 +193,7 @@ class SessionReceiptTest {
                 TypingSpeaker(peer.id, peer.name, peer.typing).takeIf { id == peer.id }
             }
         val key = item.seq.toLong()
-        DisposableEffect(owner, key) {
-            owner.sent(key, checkNotNull(item.at))
-            owner.showPreview(key)
-            onDispose { owner.showPreview(null) }
-        }
+        shown = key
         val ink = BubbleInk(Color.White.value.toLong(), 0, Color.Black.value.toLong(), Color.Black.value.toLong(), 0)
         val body = (item.body as Body.Text).text
         val style = BubbleStyle(BubbleSpec.corners(true, true, 1f), ink, body, onComposed = { compositions++ })

@@ -6,9 +6,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.chat.gesture.MessageTarget
+import studio.apps.chat.list.Receipt
 import studio.apps.chat.live.FileInfo
 import studio.apps.chat.live.MessageInfo
-import studio.apps.chat.live.ReceiptTimes
 import studio.apps.chat.live.messageInfo
 import studio.kernel.Lexicon
 import studio.kernel.StoryInstant
@@ -16,28 +16,28 @@ import studio.kernel.ThreadId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-// Distinct story minutes exercise the typed, sent, delivered, read and photo timestamps.
+// Distinct story minutes exercise the typed, sent and photo timestamps.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 @Suppress("MagicNumber")
 class MessageInfoShotsTest {
     private val words =
         Lexicon(
-            listOf("sent", "delivered", "read", "typed", "taken", "fileSent").associate {
-                "chat.info.$it" to "$it {time}"
-            } + ("chat.info.device" to "{device}"),
+            listOf("sent", "typed", "taken", "fileSent").associate { "chat.info.$it" to "$it {time}" } +
+                listOf("delivered", "read").associateBy { "chat.info.$it" } + ("chat.info.device" to "{device}"),
         )
 
     @Test
     fun metadataChangesDoNotRepeatTheOpenAct() {
         val target = MessageTarget(ThreadId("here"), 6)
-        val plain = MessageInfo("Guest", ReceiptTimes(StoryInstant(20), StoryInstant(21), StoryInstant(22)), false)
+        val plain = MessageInfo("Guest", StoryInstant(20))
         val delayed = plain.copy(typed = StoryInstant(12))
         val file = FileInfo(StoryInstant(7), StoryInstant(19), "Device")
         val photo = plain.copy(details = MessageInfo.Details(file))
         assertEquals(listOf("sent 00:20"), plain.lines(words))
         assertEquals(listOf("typed 00:12", "sent 00:20"), delayed.lines(words))
-        assertEquals(3, plain.copy(outgoing = true).lines(words).size)
+        val states = Receipt.entries.map { plain.copy(receipt = it).lines(words).drop(1) }
+        assertEquals(listOf(emptyList(), listOf("delivered"), listOf("delivered", "read")), states)
         assertEquals(listOf("sent 00:20", "taken 00:07", "fileSent 00:19", "Device"), photo.lines(words))
         val events = mutableListOf<MessageTarget>()
         val data = mutableStateOf(plain)

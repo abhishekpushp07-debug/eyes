@@ -23,7 +23,6 @@ import studio.apps.chat.media.rememberPhotoTicks
 import studio.apps.chat.timeline.ThreadTicks
 import studio.engine.director.DirectorState
 import studio.engine.director.Receipt
-import studio.kernel.StoryInstant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -37,37 +36,21 @@ import studio.apps.chat.list.Receipt as StoredReceipt
 @Suppress("MagicNumber") // Single synthetic photo with a one-message reveal boundary.
 class PhotoLateReceiptTest {
     private val id = 1L
-    private val sent = StoryInstant(50)
     private val shown = DirectorState(locked = false, revealed = 1, receipts = persistentMapOf(1 to Receipt.SENT))
     private val hidden = shown.copy(revealed = 0)
     private lateinit var scope: CoroutineScope
     private var draws = 0
 
     @Test
-    fun lateRegistrationReplacesTheStoredStampWithTheSameTickAsAnEarlyMount() {
-        val owner = Receipts(ThreadTicks(), shown)
-        verify(owner) { owner.sent(id, sent) }
-    }
-
-    @Test
     fun lateDirectorStatusArrivesWithoutRemountingThePhotograph() {
         val owner = Receipts(ThreadTicks(), hidden)
-        owner.sent(id, sent)
-        verify(owner) { scope.launch { owner.update(shown) } }
-    }
-
-    private fun verify(
-        owner: Receipts,
-        publish: () -> Unit,
-    ) {
         val expected = registeredFrame()
         withConversation(content = { picture(owner) }) { view ->
             val before = view.captureChat()
             val mounted = draws
-            publish()
+            scope.launch { owner.update(shown) }
             view.layoutChat()
             assertTrue("12.30" in view.mediaLabels())
-            assertNull(owner.attach(id))
             val live = view.captureChat()
             assertFalse(live.sameAs(before))
             assertTrue(live.sameAs(expected))
@@ -79,13 +62,10 @@ class PhotoLateReceiptTest {
             assertTrue(expected.sameAs(view.captureChat()))
             assertEquals(mounted, draws)
         }
-        assertTrue(assertNotNull(owner.attach(id)).hasReceipt)
-        owner.detach(id)
     }
 
     private fun registeredFrame(): Bitmap {
         val owner = Receipts(ThreadTicks(), shown)
-        owner.sent(id, sent)
         lateinit var frame: Bitmap
         withConversation(content = { picture(owner) }) { view ->
             assertTrue("12.30" in view.mediaLabels())

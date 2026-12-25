@@ -27,7 +27,6 @@ import studio.apps.chat.live.ChatCues
 import studio.apps.chat.live.ChatEvent
 import studio.apps.chat.live.LocalSenderOrder
 import studio.apps.chat.live.MessageInfo
-import studio.apps.chat.live.ReceiptTimes
 import studio.apps.chat.live.messageInfo
 import studio.apps.chat.live.messageTime
 import studio.apps.chat.live.rememberChatCues
@@ -114,11 +113,11 @@ private fun MessageGraphics.details(
     typed: StoryInstant?,
 ) {
     val sender = cast.sender(row.from)
-    val times = row.messageTime?.let { receipts?.owner?.info(target.seq) ?: ReceiptTimes(it) }
+    val receipt = if (row.from == cast.player) receipts?.owner?.status(target.seq) else null
     val file = if (row.body is Body.Media) host.pictureInfo(target.thread, row) else null
     val date = if (row.meta.dated) row.at?.date?.format() else null
     val details = MessageInfo.Details(file, date)
-    val info = MessageInfo(sender, times, row.from == cast.player, typed, details)
+    val info = MessageInfo(sender, row.messageTime, receipt, typed, details)
     val style = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
     messageInfo(target, info, host.lex, style) { host.readPicture(it.thread, row) }
 }
