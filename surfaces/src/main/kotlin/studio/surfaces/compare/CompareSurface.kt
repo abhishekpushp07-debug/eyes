@@ -229,17 +229,20 @@ private fun holdEarlier(
                         wipe.held = false
                     }
                 }.focusable()
-                .pointerInput(wipe) {
-                    detectTapGestures(
-                        onPress = {
-                            wipe.held = true
-                            try {
-                                tryAwaitRelease()
-                            } finally {
-                                wipe.held = false
-                            }
-                        },
-                    )
-                },
+                .holdWhilePressed(wipe),
     )
 }
+
+private fun Modifier.holdWhilePressed(wipe: Wipe): Modifier =
+    pointerInput(wipe) {
+        detectTapGestures(
+            onPress = {
+                wipe.held = true
+                try {
+                    tryAwaitRelease()
+                } finally {
+                    wipe.held = false
+                }
+            },
+        )
+    }

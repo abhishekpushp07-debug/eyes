@@ -73,7 +73,7 @@ private class CoachedSurface(
         }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             surface.Surface(request, host)
-            when (val hint = showing) {
+            when (val hint = showing ?: return@Box) {
                 is CoachHint.Demo -> {
                     if (!still) showGestureCoach(hint, Studio.colors.onSurfaceHigh, Studio.type.label)
                 }
@@ -86,10 +86,6 @@ private class CoachedSurface(
                         Studio.type.label.copy(color = colors.onSurfaceHigh),
                         maxLines = SINGLE,
                     )
-                }
-
-                null -> {
-                    Unit
                 }
             }
         }

@@ -41,7 +41,7 @@ class CompareStateTest {
         val transform = SharedTransform(RIGHT, ImagePoint(LEFT, LEFT))
         val images = CompareImages(layer(Color.RED), layer(Color.BLUE), mutableStateOf(transform), mutableStateOf(null))
         val labels = CompareLabels("Wipe", "Hold", "Before", "Both")
-        var compositions = 0
+        var compositions = NO_COMPOSITIONS
         val existing = Recomposer.runningRecomposers.value
         Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
             val view = ComposeView(owner.get())
@@ -65,7 +65,7 @@ class CompareStateTest {
             val recomposer = (Recomposer.runningRecomposers.value - existing).single()
             val before = recomposer.changeCount
             val mounts = compositions
-            check(mounts > FIRST)
+            check(mounts > NO_COMPOSITIONS)
             repeat(MOVES) { index ->
                 val left = index % PAIR == FIRST
                 root.moveTo(if (left) PAN else RIGHT - PAN)
@@ -126,6 +126,7 @@ class CompareStateTest {
         const val PAIR = 2
         const val FIRST = 0
         const val FRAME_MS = 32L
+        const val NO_COMPOSITIONS = 0
         const val MOVES = 60
         const val LEFT = 0f
         const val RIGHT = 1f
