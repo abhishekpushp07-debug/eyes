@@ -54,7 +54,7 @@ The current writing brief lists 59 requests. There are no outstanding file conte
 | P21.08 | Falling back to the option list | P21.07, P20.01 |
 | P21.13 | The clock surface | P21.07 |
 | P21.14 | Binding a clock question | P21.13 |
-| P21.15 | The info page as an artifact | P21.13, P16.11 |
+| P21.15 | The info page as an artifact | P21.13 |
 | P21.16 | The time axis | P21.13 |
 | P21.17 | A question travels with the player | P21.07 |
 | P21.18 | Episode 1's tools, bound and played | P21.08, P21.14 |

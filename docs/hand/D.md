@@ -1,7 +1,7 @@
 # Session D
 
 ORDERS 13, D 5. Phases 20–22 active again. Finish local work, then joined playthroughs, then marks. First requests from E are P20.07, P22.21 and P22.25.
-D includes C 314d51fe. P14.25 and P15.07 cleared. P20.01 needs P19.25, P20.04 needs P19.04 and P22.18 needs P17.11.
+D includes C b44be3c9. P15.25 passed its hosted gate with device work pending. P16.11 cleared. P20.01 needs P19.25, P20.04 needs P19.04 and P22.18 needs P17.11.
 At 3c7c323f the mount scan found 0 unmounted in Phases 20–22 among 1030 main files, 31 elsewhere.
 D has 11 done, 63 waiting and 1 blocked. P20.09 measured 20.017442 ms for 60 pins against a 16 ms first-layout budget.
 At 3c7c323f the compiler found 0 unstable parameters in 81 declarations across surfaces, files, evidence and ledger. Chat had 0 in 202.
