@@ -254,3 +254,12 @@ Physical playback remains pending-device. Use the
 on a phone. Check play, pause, seek, replacement and pitch at 1×, 1.5×
 and 2×. Record focus loss, headphone removal and background playback
 separately, with the phone model and Android version.
+
+## Independent review record
+- P19.01 · 18 passed, 32 × 24 px, disk cache off · 1 checked, 2 watched
+- P19.12 · 8 passed, 3 images, 2 directions · 1 checked, 2 watched
+
+## Source integration inventory
+
+On `bb08c778`, 0 of 762 production files were unreferenced by other production files. None belonged to Phase 19.
+The compiler counted total, skippable and unstable composables in that order. The results were app 23/23/0, chat 173/133/0, files 2/2/0, phone 65/56/0.

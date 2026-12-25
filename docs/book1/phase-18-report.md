@@ -271,6 +271,28 @@ The [motion sheet](../chat-motion.md) lists the timings to review.
 - P18.19 · 6 events, 8 channels, 2 overrides, 1 mutation caught. Checker 1. No audio files changed.
 - P18.01 · 11 passed, 10 images, 5 states · 1 checked, 2 watched
 - P18.06 · 9 passed, 3 observers, 1 frame · 3 checked UI, U pair checked director
+- P18.07 · 6 passed, 1 off-screen update, 1 composition · 1 checked, 2 watched
+- P18.08 · 9 passed, 5 routes, 24 rows · 1 checked, 2 watched
+- P18.09 · 8 passed, 60 dp triggers, 40 dp cancels · 1 checked, 2 watched
+- P18.10 · 2 passed, 1 save, 1 answer · 1 checked, 2 watched
+- P18.12 · 2 passed, 1 image, 2 clocks · 1 checked, 2 watched
+- P18.13 · 3 passed, 3 missed, 1 ended · 1 checked, 3 watched ringing
+- P18.15 · 2 passed, 2 images, 2 themes · 1 checked, 2 watched
+- P18.16 · 4 passed, 4 senders, 3 avatars · 1 checked, 2 watched
+- P18.17 · 1 passed, 3 glyphs, 2 forwards · 1 checked, 2 watched
+- P18.02 · 23 passed, 16 ms, 4 positions · 1 checked, 2 watched
+- P18.04 · 20 passed, 2 contexts, 0 lost actions · 1 checked, 2 watched
+- P18.05 · 3 passed, 4 images, 91 samples · 1 checked, 2 watched
+- P18.11 · 15 passed, 9 pack checks, 3 images · 1 checked, 2 watched
+- P18.03 · 6 passed, 500 ms, 1 send · 1 checked, 2 watched
+- P18.14 · 3 passed, 6 controls, 3 height changes · 1 checked, 2 watched
+- P18.18 · 23 passed, 500 taps, 145 saved · 1 checked, 2 watched
+- P18.20 · 7 passed, 48 dp, 1 announcement · 1 checked, 2 watched
+- P18.23 · 2 passed, 22 timings, 7 kit references · 1 checked, 2 watched
+- P18.21 · 7 passed, 10 checkpoints, 40 inputs · 1 checked, 2 watched
+- P18.22 · 5 passed, 52 images, 24 conversations · 1 checked, 2 watched
+- P18.24 · 5 passed, 800 ms, 2 hints · 1 checked, 2 watched
+- P18.25 · 23 min 53 s, 40 saved inputs and 10 checkpoints · 1 checked, 2 watched
 
 ## Source integration inventory
 
