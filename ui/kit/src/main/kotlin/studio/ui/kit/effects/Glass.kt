@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalGraphicsContext
 import androidx.compose.ui.unit.dp
 import studio.ui.kit.Studio
+import studio.ui.kit.layout.toEdges
 
 public enum class DeviceTier { LOW, STANDARD, HIGH }
 
@@ -120,7 +121,7 @@ public fun GlassWallpaper(
     content: @Composable () -> Unit,
 ) {
     val still = image()
-    BackdropLayer(Modifier, false, still, { background(still) }, content)
+    BackdropLayer(Modifier.toEdges(), false, still, { background(still) }, content)
 }
 
 @Composable

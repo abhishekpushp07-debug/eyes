@@ -36,6 +36,7 @@ import studio.ui.kit.components.BottomSheet
 import studio.ui.kit.components.PreparedSheetHost
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.icons.Icons
+import studio.ui.kit.layout.toEdges
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.ArgumentLinks
 import studio.ui.phone.plugin.SurfaceStyle
@@ -164,7 +165,7 @@ internal class InstalledSurfaces(
         if (request.interaction.index.toString() != overlay.key) return
         key(receiver) {
             val pulse = if (overlay.required) questionPulse(pulseRevision) else Modifier
-            toolVisibility(overlay.pinned) { content(request, receiver, overlay, pulse) }
+            toolVisibility(overlay.pinned) { Box { content(request, receiver, overlay, pulse) } }
             BackHandler(enabled = !overlay.pinned) {
                 val state = mount.controller.state
                 if (state.modal === overlay) back(PhoneReducer.backTarget(state))
@@ -180,7 +181,8 @@ internal class InstalledSurfaces(
         pulse: Modifier,
     ) {
         if (overlay.coversContext) {
-            Box(Modifier.fillMaxSize().background(Studio.colors.surface0).then(pulse)) {
+            Box(Modifier.toEdges().fillMaxSize().background(Studio.colors.surface0))
+            Box(Modifier.fillMaxSize().then(pulse)) {
                 plugins.surface(request.kind).Surface(request, receiver)
             }
             return
@@ -190,10 +192,10 @@ internal class InstalledSurfaces(
             return
         }
         val colors = Studio.colors
+        Box(Modifier.toEdges().fillMaxSize().background(colors.scrim))
         Box(
             Modifier
                 .fillMaxSize()
-                .background(colors.scrim)
                 .then(dialogFocus())
                 .pointerInput(receiver) {
                     detectTapGestures { if (!overlay.required) receiver.dismiss() }

@@ -43,10 +43,13 @@ public fun PreparedSheetHost(
             }
             val guard = panelFocus(visible).onFocusChanged { focus.held = it.hasFocus }
             Box(
-                guard.fillMaxSize().clipToBounds().layout { measurable, constraints ->
+                guard.fillMaxSize().layout { measurable, constraints ->
                     val child = measurable.measure(constraints)
                     layout(child.width, child.height) {
-                        child.placeRelativeWithLayer(ORIGIN, if (visible) ORIGIN else child.height)
+                        // A scrim that extends past its top must stay offscreen with its parked sheet.
+                        child.placeRelativeWithLayer(ORIGIN, if (visible) ORIGIN else child.height) {
+                            clip = !visible
+                        }
                     }
                 },
             ) {
@@ -64,7 +67,7 @@ private class PanelFocus {
 
 private fun panelFocus(visible: Boolean): Modifier {
     if (visible) return Modifier
-    return Modifier.clearAndSetSemantics {}.focusProperties {
+    return Modifier.clipToBounds().clearAndSetSemantics {}.focusProperties {
         canFocus = false
         onEnter = { cancelFocusChange() }
     }

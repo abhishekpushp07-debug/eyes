@@ -13,7 +13,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -75,7 +74,7 @@ internal fun <R> shellLayers(
     var behind by remember(state) { mutableStateOf<PhoneUiState<R>?>(null) }
     val drag = remember(state) { mutableFloatStateOf(REST) }
     shellBackHandler(readState, { behind = it }, { drag.floatValue = it }, commit)
-    Box(Modifier.fillMaxSize().clipToBounds()) {
+    Box(Modifier.fillMaxSize()) {
         behind?.let { page -> shellPreview({ page }, slots) }
         Box(
             Modifier.fillMaxSize().graphicsLayer {

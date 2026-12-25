@@ -1,5 +1,7 @@
 package studio.ui.phone
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Insets
 import android.graphics.Rect
 import android.view.DisplayCutout
@@ -8,9 +10,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalView
+import kotlin.test.assertEquals
+import android.graphics.Color as AndroidColor
 
 internal const val STATUS = 48
 internal const val NAVIGATION = 120
+private const val NEXT = 1
+private const val SHADE = 2f
 internal const val CUTOUT = 32
 internal const val NOTCH = 64
 private const val EDGE = 0
@@ -46,5 +52,37 @@ internal fun phoneInsets(
         host.setOnApplyWindowInsetsListener { _, _ -> insets }
         host.dispatchApplyWindowInsets(insets)
         onDispose { host.setOnApplyWindowInsetsListener(null) }
+    }
+}
+
+internal fun ComposeView.checkOpening(frames: Int) {
+    repeat(frames) {
+        settleShell(NEXT)
+        checkGround()
+    }
+}
+
+/** Compare adjacent rows at each edge, away from text and controls. */
+internal fun ComposeView.checkGround(
+    navigation: Int = NAVIGATION,
+    top: Int = STATUS,
+    vararg more: Int,
+) {
+    val frame = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+
+    fun checkEdge(edge: Int) {
+        val before = frame.getPixel(NEXT, edge - NEXT)
+        val after = frame.getPixel(NEXT, edge)
+        for (part in listOf<(Int) -> Int>(AndroidColor::red, AndroidColor::green, AndroidColor::blue)) {
+            assertEquals(part(before).toFloat(), part(after).toFloat(), SHADE, "at $edge of $height")
+        }
+    }
+    try {
+        draw(Canvas(frame))
+        checkEdge(top)
+        checkEdge(height - navigation)
+        more.forEach(::checkEdge)
+    } finally {
+        frame.recycle()
     }
 }

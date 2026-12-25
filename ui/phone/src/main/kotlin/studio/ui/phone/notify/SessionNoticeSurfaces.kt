@@ -104,7 +104,7 @@ internal fun SessionNotices.sessionLock(
     }
 }
 
-/** Drive only the lock's graphics layer. Arrival, nudge and clock changes must not restart the fade. */
+/** Drive only the darkness in front of the lock. Arrival, nudge and clock changes must not restart the fade. */
 @Composable
 private fun openingTime(opening: ColdOpen<NoticeTarget>): State<Long> {
     val elapsed = remember { mutableLongStateOf(START) }

@@ -16,11 +16,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import studio.kernel.StoryInstant
 import studio.kernel.WallClock
 import studio.ui.kit.Studio
+import studio.ui.kit.layout.toEdges
 import studio.ui.phone.lock.EndingPresentation
 import studio.ui.phone.lock.EndingStage
 import studio.ui.phone.lock.SleepWake
@@ -152,6 +152,7 @@ private fun InstalledSurfaces.installedPages(
             val shadeStatus: @Composable () -> Unit = { installedStatus(installation, minute, null, images) }
             val page: @Composable () -> Unit = {
                 val state = mount.controller.state
+                if (state.scene == null) Box(Modifier.toEdges().fillMaxSize().background(Studio.colors.surface0))
                 installedQuestion(
                     installation,
                     this,
@@ -181,7 +182,6 @@ private fun pageLayers(
 ) {
     val mount = surfaces.mount
     val state = mount.controller.state
-    val colors = Studio.colors
     val title = installation.title
     val alerts =
         if (state.allowsAlerts) {
@@ -189,8 +189,7 @@ private fun pageLayers(
         } else {
             AlertContents()
         }
-    val background = if (state.scene == null) colors.surface0 else Color.Transparent
-    Column(Modifier.fillMaxSize().background(background)) {
+    Column(Modifier.fillMaxSize()) {
         alerts.pill()
         // A scene can stop on a question in another chat. Keep its final beat readable until the tap.
         if (state.scene != null) alerts.transient()
@@ -204,7 +203,7 @@ private fun pageLayers(
         if (!state.locked && state.scene == null) {
             val label = title.lexicon["phone.home"] ?: "Home"
             val waiting = title.lexicon["notice.waiting"] ?: "Story waiting"
-            homePill(label, colors.onSurfaceHigh, waiting.takeIf { alerts.homeDot }, mount.host.nav::home)
+            homePill(label, Studio.colors.onSurfaceHigh, waiting.takeIf { alerts.homeDot }, mount.host.nav::home)
         }
     }
 }

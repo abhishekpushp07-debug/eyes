@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.onConsumedWindowInsetsChanged
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeGesturesPadding
 import androidx.compose.foundation.layout.systemBars
@@ -16,8 +17,17 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.offset
+
+private const val NONE = 0
 
 /** Include the side edges for corner cutouts and landscape navigation. Nested padding consumes overlaps. */
 private fun Modifier.safeEdge(edge: WindowInsetsSides): Modifier =
@@ -29,6 +39,23 @@ private fun Modifier.safeEdge(edge: WindowInsetsSides): Modifier =
 public fun Modifier.safeTop(): Modifier = safeEdge(WindowInsetsSides.Top)
 
 public fun Modifier.safeBottom(): Modifier = safeEdge(WindowInsetsSides.Bottom)
+
+/** Extend the background through the insets consumed by the page. Controls keep their original bounds. */
+public fun Modifier.toEdges(
+    sides: WindowInsetsSides = WindowInsetsSides.Horizontal + WindowInsetsSides.Vertical,
+): Modifier =
+    composed {
+        val direction = LocalLayoutDirection.current
+        var clear by remember { mutableStateOf(WindowInsets(NONE, NONE, NONE, NONE)) }
+        onConsumedWindowInsetsChanged { clear = it.only(sides) }.layout { ground, page ->
+            val left = clear.getLeft(this, direction)
+            val top = clear.getTop(this)
+            val across = left + clear.getRight(this, direction)
+            val down = top + clear.getBottom(this)
+            val glass = ground.measure(page.offset(across, down))
+            layout(glass.width - across, glass.height - down) { glass.place(-left, -top) }
+        }
+    }
 
 public fun Modifier.safeGestures(): Modifier = safeGesturesPadding()
 

@@ -82,6 +82,7 @@ internal class StoryPhoneTest {
                 StudioTheme(reduceMotion = true) { StoryPhone(installed, { null }, {}, {}) }
                 phoneInsets(camera, navigation)
             }) { view ->
+                view.checkGround(navigation, if (camera) NOTCH else STATUS)
                 val sheet = view.shellNodes()
                 val button = sheet.single { it.config.contains(SemanticsActions.OnClick) }
                 assertFalse(button.boundsInRoot.isEmpty)
@@ -90,6 +91,7 @@ internal class StoryPhoneTest {
                 assertTrue(dismiss.config[SemanticsActions.Dismiss].action?.invoke() == true)
                 view.settleShell()
                 view.checkClearance(camera, navigation)
+                view.checkGround(navigation, if (camera) NOTCH else STATUS)
             }
         }
     }
@@ -153,16 +155,15 @@ internal class StoryPhoneTest {
     }
 
     @Test
+    @Config(qualifiers = "mdpi")
     fun permissionDialogNamesTheRequestingAppAndShowsItsPermission() {
         val request = Op.Sys(SysEvent("perm.request", mapOf("app" to "Messages", "perms" to "Read notifications")))
         val script = NoticeProgram(listOf(Op.Enter(chat), request, Op.Ask(QUESTION)), follow = true)
         script.session().use { time ->
             val owner = time.director
             time.advanceUntilIdle()
-            val notice =
-                owner.state.value.director.notices
-                    .single()
-            owner.intent(Intent.Unlock(notice))
+            val notices = owner.state.value.director.notices
+            owner.intent(Intent.Unlock(notices.single()))
             time.advanceUntilIdle()
             val plugins = Plugins(listOf(Inbox), listOf(Fallback))
             val installed = PhoneInstallation(owner, script.title, plugins, time.clock) { Handle() }
@@ -171,7 +172,9 @@ internal class StoryPhoneTest {
                 CompositionLocalProvider(LocalPhoneFrame provides { if (it != null) frames += it }) {
                     StudioTheme(reduceMotion = true) { StoryPhone(installed, { null }, {}, {}) }
                 }
+                phoneInsets(camera = false)
             }) { view ->
+                view.checkGround()
                 assertEquals(PhoneFrameTag.Surface.DIALOG, frames.first().surface)
                 val nodes = view.shellNodes()
                 assertTrue(nodes.any { it.config.getOrNull(SemanticsProperties.PaneTitle) == "Messages" })
@@ -217,6 +220,7 @@ internal class StoryPhoneTest {
     }
 
     @Test
+    @Config(qualifiers = "mdpi")
     fun lockHidesRestoredThreadUntilUnlockAndReleasesItsServicesOnce() {
         program.session().use { time ->
             val owner = time.director
@@ -224,7 +228,11 @@ internal class StoryPhoneTest {
             time.advanceUntilIdle()
             val plugins = Plugins(listOf(Inbox), listOf(Fallback))
             val installed = PhoneInstallation(owner, program.title, plugins, time.clock) { Handle() }
-            withShell({ StoryPhone(installed, { null }, {}, {}) }) { view ->
+            withShell({
+                StoryPhone(installed, { null }, {}, {})
+                phoneInsets(camera = false)
+            }) { view ->
+                view.checkOpening(SETTLE)
                 assertFalse(THREAD in view.shellText())
                 owner.intent(
                     Intent.Unlock(
