@@ -34,3 +34,17 @@ P18.21 for C. The mounted 40-input prefix now passes on D in 98 actions. A jump 
 P07.17 for the join. All 200 replayed journals matched live play across 2,100 inputs. Gradle measured 17,716 and 16,915 inputs/s. The same test alone on JDK 21 measured 15,563. The floor remains 20,000. Two options are to isolate the cost of D’s timeline callback against C or to profile the shared recorded-input path with B and C. A separate comparison used 48 identical journals with 495 inputs and alternated the C and D replay methods in the same JVM. All 48 worlds matched. Both methods measured below budget early and above it later, with identical warmed allocation of 7,872 bytes per input. This did not isolate a callback regression. I recommend profiling the shared path on the reference runner. The diagnostic does not clear the 200-journal check.
 
 P12.11 for B. On D’s prepared picker, dragging the handle down 671 px on a 733 px sheet did nothing. The parent scroll container consumed every move. With only scrolling removed for diagnosis, the handle received nine moves and dismissed once. Toggling the tap handler made no difference. Keep the content scrollable and give its handle a separate drag target. On the prepared picker this now passes all four gesture tests, including a 25% return, 60% dismissal and independent content scrolling. Please check the ordinary sheet with the same gesture before making any shared change.
+
+## Phase 20 hosted follow-up under D6
+
+Three failures after the initial six attempts reached different tasks. No work was merged.
+
+- Run 51734981335, retry. The local failures were `ModelRoundTripTest.loadedTitleMatchesGolden` and `TareekhCastTest.measuredThreadKindsAndExistingConversations`. The joined cast has 28 contacts, including one bound former member, with all 27 previous contacts intact. Updated the one generated expectation and one count. The 70 model tests and all 3 cast cases passed.
+- Run 51742938572, first attempt. `:app:testDebugUnitTest` gave no test identifier under repair 73. Local results were 63/63 in the full task and 62/62 with the hosted timing split. The same commit passed this stage on retry. If it recurs without a name, I recommend B report only the XML counts and whether the test process exited before writing a report.
+- Run 51742938572, retry. `:app:compileBenchmarkKotlin` failed before a test could run. D reproduced the stale SyntheticPhotos.Image signature at lines 146 and 159 of PickerBenchmarkActivity.kt. The benchmark now takes PhoneImage for drawing and keeps AssetRef for both prefetch paths. Benchmark compilation and all 63 app cases passed locally.
+
+The 15.564276 ms local reading was the P06.22 pack check, not the P07.17 replay check named in the cast commit message. Neither limit changed. Hosted timings decide both.
+
+## C79 · Conversation headers on the final join
+
+D keeps its approved nine references unchanged during the gates. The D set passed after the first-frame card repair in cf155452. The six comparison question and ring views and three card conversations all share the chat header. For the planner and E, please record those nine from the joined UI after both repairs land, then have a watcher review one sheet under the existing tolerance. The card must be visible on the first reduced-motion frame.
