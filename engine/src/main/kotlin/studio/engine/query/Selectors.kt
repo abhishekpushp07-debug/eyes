@@ -117,7 +117,7 @@ private fun sameGroupInfo(
 private fun SessionState.timeline(ctx: Ctx): Timeline =
     Timeline(
         view.items(ctx),
-        director.typing[ctx],
+        director.visibleTyping[ctx]?.takeIf { it.context == ctx },
         director.composing?.takeIf { it.context == ctx },
         director.ready?.takeIf { it.context == ctx },
         director.draft?.takeIf { it.context == ctx },

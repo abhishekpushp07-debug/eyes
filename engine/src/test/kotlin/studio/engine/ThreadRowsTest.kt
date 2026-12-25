@@ -21,6 +21,7 @@ import studio.engine.world.World
 import studio.kernel.AppId
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
+import studio.script.model.ContactKind
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.ir.Body
@@ -117,10 +118,11 @@ class ThreadRowsTest {
                 }
             assertTrue(text.isNotEmpty())
             for ((id, preview) in text) assertTrue(rows.single { it.row.id == id }.row.preview == preview)
-            val target = rows.first { it.row.kind != ThreadKind.ARCHIVE }.row.id
+            val target = rows.first { it.row.kind == ThreadKind.CHAT }.row.id
             val context = OpContext.InThread(target)
-            val typing = persistentMapOf<studio.engine.world.Ctx, Typing>(context to Typing(context, completed.player))
-            state.value = state.value.copy(director = director.copy(typing = typing))
+            val peer = title.cast.contacts.first { it.kind == ContactKind.PERSON && it.typing.indicator }
+            val typing = persistentMapOf<studio.engine.world.Ctx, Typing>(context to Typing(context, peer.id))
+            state.value = state.value.copy(director = director.copy(locked = false, typing = typing))
             val changed = selector.conversationRows.first()
             assertEquals(listOf(target), changed.filter { it.row.typing }.map { it.row.id })
             assertEquals(rows.filterNot { it.row.id == target }, changed.filterNot { it.row.id == target })

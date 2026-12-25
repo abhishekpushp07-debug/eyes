@@ -33,9 +33,12 @@ public enum class Pace { NORMAL, FAST, INSTANT }
 
 public enum class Receipt { SENT, DELIVERED, READ }
 
+@OptIn(ExperimentalVersionOverloading::class)
 public data class Typing(
     val context: Ctx,
     val contact: ContactId,
+    @IntroducedAt("1.1")
+    val second: ContactId? = null,
 )
 
 public data class Silence(
