@@ -125,16 +125,20 @@ private class ContextCursor(
             }
 
             else -> {
-                val event = grammar.classify(text)
-                if (event.kind.startsWith("group.")) checkNames(event.fields, item.ref)
-                val name = event.fields["thread"] ?: return current
-                val thread = cast.thread(name) ?: cast.threads.singleOrNull { it.title == name }
-                return thread?.let { Context.InThread(it.id) } ?: current
+                return eventDestination(item)
             }
         }
         inherited = false
         inferredFrom = null
         return current
+    }
+
+    private fun eventDestination(item: Item.Event): Context {
+        val event = grammar.classify(item.text)
+        if (event.kind.startsWith("group.")) checkNames(event.fields, item.ref)
+        val name = event.fields["thread"] ?: return current
+        val thread = cast.thread(name) ?: cast.threads.singleOrNull { it.title == name }
+        return thread?.let { Context.InThread(it.id) } ?: current
     }
 
     private fun checkNames(

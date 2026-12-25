@@ -33,6 +33,16 @@ private fun Contact?.displayName(): String =
         else -> MASK
     }
 
+private fun SysEvent.membershipKey(player: Boolean): String? =
+    when (kind) {
+        "group.created" -> LexKeys.CHAT_MEMBER_CREATED
+        "group.added" -> if (player) LexKeys.CHAT_MEMBER_ADDED_YOU else LexKeys.CHAT_MEMBER_ADDED
+        "group.removed" -> LexKeys.CHAT_MEMBER_REMOVED
+        "group.left" -> LexKeys.CHAT_MEMBER_LEFT
+        "group.joined" -> LexKeys.CHAT_MEMBER_JOINED
+        else -> null
+    }
+
 /** Render only structured contacts, never the raw event or an unrecognised label. */
 public fun Cast.membershipText(
     event: SysEvent,
@@ -40,16 +50,7 @@ public fun Cast.membershipText(
 ): String? {
     val fields = event.fields
     val target = (fields["target"] ?: fields["member"] ?: fields["contact"])?.let(::groupContact)
-    val player = target?.kind == ContactKind.ME
-    val key =
-        when (event.kind) {
-            "group.created" -> LexKeys.CHAT_MEMBER_CREATED
-            "group.added" -> if (player) LexKeys.CHAT_MEMBER_ADDED_YOU else LexKeys.CHAT_MEMBER_ADDED
-            "group.removed" -> LexKeys.CHAT_MEMBER_REMOVED
-            "group.left" -> LexKeys.CHAT_MEMBER_LEFT
-            "group.joined" -> LexKeys.CHAT_MEMBER_JOINED
-            else -> return null
-        }
+    val key = event.membershipKey(target?.kind == ContactKind.ME) ?: return null
     val actor = (fields["actor"] ?: fields["who"])?.let(::groupContact)
     return lexicon.text(key, "actor" to actor.displayName(), "target" to target.displayName())
 }
