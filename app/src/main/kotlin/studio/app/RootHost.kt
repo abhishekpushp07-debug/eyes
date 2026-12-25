@@ -45,7 +45,6 @@ internal class RootHost(
     val settingsVisible = MutableStateFlow(false)
     val editor: SettingsEditor by lazy { SettingsEditor(this) }
     val preferences = MutableStateFlow(PhonePreferences())
-
     val forcedTier = MutableStateFlow<String?>(null)
     val previews = kotlinx.coroutines.flow.MutableSharedFlow<Pair<String, Float?>>(extraBufferCapacity = PREVIEW_BUFFER)
     var tensionGain = NO_TENSION
@@ -56,13 +55,11 @@ internal class RootHost(
         if (BuildConfig.DEBUG) forcedTier.value = name
     }
 
-    fun previewCue(id: String) {
-        previews.tryEmit(id to null)
-    }
+    fun previewCue(id: String) = sample(id, null)
 
     fun sample(
         id: String,
-        volume: Float,
+        volume: Float?,
     ) {
         previews.tryEmit(id to volume)
     }
@@ -165,14 +162,14 @@ internal class RootHost(
 
     fun leaveTitle(finish: () -> Unit) {
         val frame = (current.value as? RootState.InTitle)?.session?.state?.value
-        val next = frame?.let { display.value?.nextEpisode(it) }
-        exit {
-            if (solo != null) {
-                if (next == null) finish() else open(solo)
-            } else if (frame?.status == SessionStatus.EPISODE_ENDED) {
-                detail.value = frame.episode.title
-            }
+        val id = solo
+        if (id ==
+            null
+        ) {
+            return exit { if (frame?.status == SessionStatus.EPISODE_ENDED) detail.value = frame.episode.title }
         }
+        val next = frame?.let { display.value?.nextEpisode(it) }
+        exit { if (next == null) finish() else open(id) }
     }
 
     // Compose may retain an equal failure from before a retry. Bind consent to the current attempt.

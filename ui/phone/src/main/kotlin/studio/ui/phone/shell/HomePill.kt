@@ -48,8 +48,7 @@ internal fun homePill(
             .semantics {
                 contentDescription = label
                 if (waiting != null) stateDescription = waiting
-            }
-            .clickable(onClickLabel = label, onClick = home)
+            }.clickable(onClickLabel = label, onClick = home)
             .pointerInput(home) {
                 var movement = Offset.Zero
                 detectDragGestures(

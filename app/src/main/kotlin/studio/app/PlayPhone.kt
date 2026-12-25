@@ -115,10 +115,9 @@ private fun MountedPhone(
                         val audio = AppAudio(lifecycle, host.graph.packs, images, feedback.audio)
                         host.installPhone(source, pack, audio, images, dock)
                     }
-                val motion = rememberLockMotion(background())
                 CompositionLocalProvider(
                     LocalLockWallpaperImage provides { background()?.image },
-                    LocalLockWallpaperMotion provides motion,
+                    LocalLockWallpaperMotion provides rememberLockMotion(background()),
                     LocalDirectedCues provides true,
                     LocalOpenSettings provides host::openPlayerSettings,
                     LocalEvidenceAnchors provides dock.anchors,

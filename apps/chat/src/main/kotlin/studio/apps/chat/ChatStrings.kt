@@ -26,7 +26,6 @@ internal class ChatStrings(
     val typing: String get() = lexicon.text(LexKeys.CHAT_TYPING)
     val searchHint: String get() = lexicon.text(LexKeys.CHAT_SEARCH_LATER)
     val latest: String get() = lexicon.text(LexKeys.CHAT_LATEST)
-    val membership = MembershipWords(lexicon, ::membershipKey)
     val header =
         HeaderWords(
             online = lexicon.text(LexKeys.CHAT_ONLINE),
