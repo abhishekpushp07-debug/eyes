@@ -10,7 +10,6 @@ import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.ReplayResult
 import studio.engine.vm.Replayer
-import studio.engine.vm.Step
 import studio.engine.vm.Vm
 import studio.engine.vm.WorldHash
 import studio.engine.world.Ctx
@@ -86,7 +85,8 @@ internal class OpeningPlan {
                     }
 
                     is Block.NeedsChoice -> {
-                        firstChoice(step, block.interaction)
+                        val index = block.interaction
+                        firstChoice(checkNotNull(step.world.interactionView(pack, index)).context, index)
                     }
 
                     else -> {
@@ -107,10 +107,9 @@ internal class OpeningPlan {
 
     /** A question can change chats before the first item there. Only its destination is public. */
     private fun firstChoice(
-        step: Step,
+        context: Ctx,
         index: Int,
     ): Input.Choose {
-        val context = checkNotNull(step.world.interactionView(pack, index)).context
         if (context != routes.lastOrNull()?.row?.context && context is OpContext.InThread) {
             val through = events.last().item.seq
             val key = (through.toLong() shl Int.SIZE_BITS) + Int.MAX_VALUE
