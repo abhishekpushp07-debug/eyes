@@ -68,6 +68,7 @@ private const val CENTER = 0.5f
 private const val BAR_HEIGHT = 0.28f
 private const val BAR_WIDTH = 0.64f
 private const val MIN_AMPLITUDE = 0.12f
+private const val START_MS = 0L
 private const val START_FRAME = 0L
 internal const val COUNTDOWN_LABELS = 2
 
@@ -148,10 +149,21 @@ private fun voiceRow(
 internal class VoiceLabels(
     private val cache: TextCache,
     private val time: TextStyle,
+    private val head: VoicePlayhead,
 ) {
-    val size = cache.layout("00:00", time, Constraints.Infinity).size
+    private val minimum = cache.layout("00:00", time, Constraints.Infinity).size
+    private var second = head.secondsLeft(START_MS)
+    private var displayed = cache.layout(voiceTime(second), time, Constraints.Infinity)
+    val size = if (displayed.size.width > minimum.width) displayed.size else minimum
 
-    fun remaining(head: VoicePlayhead): TextLayoutResult = cache.layout(head.remaining, time, size.width)
+    fun remaining(position: Long): TextLayoutResult {
+        val next = head.secondsLeft(position)
+        if (second != next) {
+            displayed = cache.layout(voiceTime(next), time, Constraints.Infinity)
+            second = next
+        }
+        return displayed
+    }
 }
 
 @Composable
@@ -163,7 +175,7 @@ private fun waveform(
     val palette = LocalMediaPalette.current
     val cache = rememberTextCache(COUNTDOWN_LABELS)
     val time = MediaTokens.detail.copy(color = palette.ink)
-    val labels = remember(cache, time) { VoiceLabels(cache, time) }
+    val labels = remember(cache, time, head) { VoiceLabels(cache, time, head) }
     val timeSize = labels.size
     val pulse = remember(head) { mutableLongStateOf(START_FRAME) }
     val advancing = note.playing && !LocalInspectionMode.current
@@ -176,9 +188,10 @@ private fun waveform(
         // Read the frame only in draw, keeping both the time and bars out of composition.
         if (pulse.longValue >= START_FRAME) {
             val width = (size.width - labelWidth).coerceAtLeast(START)
-            bars(note.bars, width, head.fraction, palette)
+            val position = head.position
+            bars(note.bars, width, head.fraction(position), palette)
             val origin = Offset(size.width - timeSize.width, (size.height - timeSize.height) * CENTER)
-            drawText(labels.remaining(head), topLeft = origin)
+            drawText(labels.remaining(position), topLeft = origin)
         }
     }
 }
@@ -195,7 +208,7 @@ private fun Modifier.seek(
     }
     return semantics {
         contentDescription = "Seek"
-        progressBarRangeInfo = ProgressBarRangeInfo(head.fraction, START..FULL)
+        progressBarRangeInfo = ProgressBarRangeInfo(head.fraction(), START..FULL)
         setProgress { current() && target.value?.seek(it, FULL) == true }
     }.pointerInput(head, labelWidth) {
         detectTapGestures { head.seek(it.x, size.width - labelWidth) }

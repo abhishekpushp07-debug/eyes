@@ -98,7 +98,12 @@ class RowLayoutsTest {
             val styled = cache.prepare(input.copy(style = 2))
             assertEquals(regular.fontSize, plain.body.layoutInput.style.fontSize)
             assertEquals(large.fontSize, sized.body.layoutInput.style.fontSize)
-            assertEquals(bold, styled.body.layoutInput.text.spanStyles.single().item)
+            assertEquals(
+                bold,
+                styled.body.layoutInput.text.spanStyles
+                    .single()
+                    .item,
+            )
             assertSame(plain.meta, styled.meta)
             assertEquals(4, cache.textMisses)
             (1..298).forEach { cache.prepare(row(it)) }
@@ -147,7 +152,12 @@ class RowLayoutsTest {
             view.layoutChat()
             assertEquals(0, cache.retainedRows)
             assertEquals(0, cache.retainedTexts)
-            assertEquals(1.5f, cache.prepare(arriving).body.layoutInput.density.fontScale)
+            assertEquals(
+                1.5f,
+                cache
+                    .prepare(arriving)
+                    .body.layoutInput.density.fontScale,
+            )
         }
     }
 }

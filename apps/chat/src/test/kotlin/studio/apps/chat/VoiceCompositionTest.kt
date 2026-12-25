@@ -35,21 +35,44 @@ class VoiceCompositionTest {
         lateinit var labels: VoiceLabels
         withConversation(content = {
             cache = rememberTextCache(COUNTDOWN_LABELS)
-            labels = VoiceLabels(cache, MediaTokens.detail)
+            labels = VoiceLabels(cache, MediaTokens.detail, head)
         }) {
             val misses = cache.misses
             val hits = cache.hits
-            val first = labels.remaining(head)
+            val first = labels.remaining(head.position)
             repeat(60) {
                 position = it * 16L
-                assertSame(first, labels.remaining(head))
+                assertSame(first, labels.remaining(head.position))
             }
+            assertEquals(hits, cache.hits)
+            assertEquals(misses, cache.misses)
             position = 1_000L
-            val next = labels.remaining(head)
+            val next = labels.remaining(head.position)
             assertEquals("0:59", next.layoutInput.text.text)
-            assertEquals(labels.size.width, next.layoutInput.constraints.maxWidth)
-            assertEquals(60, cache.hits - hits)
-            assertEquals(2, cache.misses - misses)
+            assertEquals(1, cache.misses - misses)
+            assertTrue(head.seek(0f, 1f))
+            assertSame(first, labels.remaining(head.position))
+            assertEquals(1, cache.hits - hits)
+        }
+    }
+
+    @Test
+    fun longestScriptDurationHasOneLineAndSeeksToBothEnds() {
+        var position = 0L
+        val head = VoicePlayhead(Int.MAX_VALUE * 1_000L, { position }) { position = it }
+        lateinit var labels: VoiceLabels
+        withConversation(content = {
+            labels = VoiceLabels(rememberTextCache(COUNTDOWN_LABELS), MediaTokens.detail, head)
+        }) {
+            val full = labels.remaining(head.position)
+            assertEquals("35791394:07", full.layoutInput.text.text)
+            assertEquals(1, full.lineCount)
+            assertTrue(full.size.width <= labels.size.width)
+            assertTrue(head.seek(1f, 1f))
+            val end = labels.remaining(head.position)
+            assertEquals("0:00", end.layoutInput.text.text)
+            assertTrue(head.seek(0f, 1f))
+            assertSame(full, labels.remaining(head.position))
         }
     }
 
