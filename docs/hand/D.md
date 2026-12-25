@@ -4,7 +4,7 @@ ORDERS 13, D 5. Phases 20–22 active again. Finish local work, then joined play
 D includes C c1eb40b1 with cross-chat focus, live time entry and the tested save warning. P20.01 needs P19.25, P20.04 needs P19.04 and P22.18 needs P17.11.
 At 3c7c323f the mount scan found 0 unmounted in Phases 20–22 among 1030 main files, 31 elsewhere.
 D has 11 done, 63 waiting and 1 blocked. P20.09 measured 20.017442 ms for 60 pins against a 16 ms first-layout budget.
-At 3c7c323f the compiler found 0 unstable parameters in 81 declarations across surfaces, files, evidence and ledger. Chat had 0 in 199.
+At 3c7c323f the compiler found 0 unstable parameters in 81 declarations across surfaces, files, evidence and ledger. Chat had 0 in 202.
 P20.19 Both six-episode routes finished with 82 direct answers, 102 seeded and 90 distinct. Disabling the first choice failed the sheet check.
 P22.05 Six real paper and picker views passed visual review. Five aligned lines, 9% and 17% margins. Removing the second scroll failed the check.
 
