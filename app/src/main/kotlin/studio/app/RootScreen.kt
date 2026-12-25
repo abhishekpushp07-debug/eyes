@@ -148,7 +148,7 @@ private fun SessionContent(
     val state = session.state.collectAsState()
     val fault by remember(state) { derivedStateOf { state.value.faultCode() } }
     val notice by remember(state) { derivedStateOf { state.value.notice } }
-    val health by remember(state) { derivedStateOf { state.value.saveHealth } }
+    val failureSince by remember(state) { derivedStateOf { (state.value.saveHealth as? SaveHealth.FAILING)?.since } }
     val code = fault
     if (code != null) {
         Box(Modifier.fillMaxSize().safeTop().safeBottom()) {
@@ -162,16 +162,16 @@ private fun SessionContent(
             }
         }
     }
-    SaveWarning(health, clock)
+    failureSince?.let { since -> key(since) { SaveWarning(since, clock) } }
 }
 
 @Composable
 internal fun SaveWarning(
-    health: SaveHealth,
+    since: Long,
     clock: WallClock,
 ) {
-    if (health !is SaveHealth.FAILING) return
-    val visible by produceState(false, health, clock) {
+    val visible by produceState(false, since, clock) {
+        val health = SaveHealth.FAILING(since)
         while (!health.showWarning(clock.epochMs())) delay(WARNING_CHECK_MS)
         value = true
     }
