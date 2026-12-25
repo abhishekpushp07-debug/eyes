@@ -3,22 +3,26 @@ package studio.script.cli
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import studio.kernel.ProblemCode
+import studio.kernel.Severity
 import studio.script.compiler.Compiler
 import studio.script.compiler.checkSeason
 import studio.script.compiler.emit.AssetManifest
 import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.report.EmojiAudit
+import studio.script.model.ThreadKind
 import studio.testkit.Fixtures
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 private val primary = Fixtures.read("script/model/src/test/fixtures/catalog-ids.txt").lineSequence().first()
 private val practice = Fixtures.repoRoot().resolve("titles").resolve(primary)
 private const val EPISODES = 6
+private const val OPENING_CAST_WARNINGS = 3
 private const val FIRST = 1
 private const val TWO = 2
 private const val THREE = 3
@@ -59,8 +63,24 @@ class LooseCheckTest {
             )
         val scripts = source.manifest.seasons.flatMap { checkSeason(source, it).problems }
         val packaging = AssetManifest.collect(source).problems
-        // Account separately for every package-only diagnostic from the real title's asset bindings.
-        assertEquals((scripts + packaging).toSet(), Compiler.compile(source).problems.toSet())
+        val openingCastMessages =
+            source.cast.threads
+                .filter { it.kind == ThreadKind.GROUP }
+                .flatMap { thread ->
+                    thread.members.map {
+                        "Group '${thread.written}' lists '$it' as an initial member before their first join."
+                    }
+                }.toSet()
+        val (openingCast, remaining) = Compiler.compile(source).problems.partition { it.message in openingCastMessages }
+        assertEquals(OPENING_CAST_WARNINGS, openingCast.size)
+        for (warning in openingCast) {
+            assertEquals(ProblemCode.BIND_INVALID, warning.code)
+            assertEquals(Severity.WARNING, warning.severity)
+            val ref = assertNotNull(warning.ref)
+            assertEquals("cast.toml", ref.file)
+            assertTrue(ref.line >= FIRST)
+        }
+        assertEquals((scripts + packaging).toSet(), remaining.toSet())
         val audit = EmojiAudit.write(practice, temporary.newFolder().toPath())
         val expected = (scripts + audit.problemsOrEmpty()).filterNot { it.code in castOnly }.map { it.code.name }
         val chapters = checkLoose(folder)
