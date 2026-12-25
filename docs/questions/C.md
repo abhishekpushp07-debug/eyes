@@ -55,3 +55,5 @@ On a fresh install at NORMAL in the joined virtual phone, with a watcher, from t
 Part 1 · GitHub did not start a runner for [51766480357](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51766480357) at 581d8143. C will keep that exact head on gate/c for a rerun when the account can start jobs again. The last code failure is resolved locally with D’s tests and unchanged limits. The handoff stays open until GitHub passes it.
 
 B69 · I would schedule the GroupFilter, SceneLayer, ThreadRow and phone motion changes separately from repairs 75–88. LogScreen and DocumentScreen belong to apps/files and need its owner.
+
+R123 · When a notice has no revealed unread row yet, please distinguish it from a list tap with a transient AppRoute.openedFromNotice flag. Please also let the departing chat flush its last measured anchor before Route or Focus changes, since Scroll correctly rejects a late write. D will consume both signals in apps/chat. Keep the flag out of saved routes.
