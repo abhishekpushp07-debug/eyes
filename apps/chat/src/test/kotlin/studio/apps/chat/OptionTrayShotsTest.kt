@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -22,6 +24,7 @@ import studio.apps.chat.composer.ReplyOption
 import studio.apps.chat.composer.replyChips
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 // PhoneSmall, large text, 45-word choice and a disabled retry option.
@@ -59,6 +62,33 @@ class OptionTrayShotsTest {
                 )
             }
         }
+    }
+
+    @Test
+    fun anAnswerBelowTheEdgeAnnouncesItselfUntilItIsReached() {
+        val style = sampleComposer(false)
+        val options = mutableStateOf(List(4) { ReplyOption("Answer $it " + "word ".repeat(15), "line") })
+        withConversation(ChatViewport(360, 640, 1.3f), content = {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                replyChips(options.value.toPersistentList(), style, "Replies", "Already said") {}
+            }
+        }) { view ->
+            val tray = view.chatNodes().single { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }
+            assertTrue(view.marked(style.accent.toArgb()))
+            assertTrue(checkNotNull(tray.config[SemanticsActions.ScrollBy].action)(0f, 1_000f))
+            view.settleChat(60)
+            assertFalse(view.marked(style.accent.toArgb()))
+            options.value = options.value.take(2)
+            view.layoutChat()
+            assertFalse(view.marked(style.accent.toArgb()))
+        }
+    }
+
+    /** The arrow in the middle of the lower edge. */
+    private fun ComposeView.marked(color: Int): Boolean {
+        val shot = captureChat()
+        val edge = (shot.height - 20 until shot.height - 2).flatMap { y -> (170..190).map { shot.getPixel(it, y) } }
+        return edge.any { pixel -> near(pixel, color) }
     }
 
     @Test
