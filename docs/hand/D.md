@@ -2,9 +2,9 @@
 
 ORDERS 13, D 5. Phases 20–22 active again. Finish local work, then joined playthroughs, then marks. First requests from E are P20.07, P22.21 and P22.25.
 D includes C b44be3c9. P15.25 passed its hosted gate with device work pending. P16.11 cleared. P20.01 needs P19.25, P20.04 needs P19.04 and P22.18 needs P17.11.
-At 4cfac51c the mount scan found 0 unmounted in Phases 20–22 among 1029 main files, 21 elsewhere.
+At 9e872f26 the mount scan found 0 unmounted in Phases 20–22 among 1030 main files, 21 elsewhere.
 D has 11 done, 63 waiting and 1 blocked. P20.09 measured 24.027931 ms for 60 pins against a 16 ms first-layout budget.
-At 4cfac51c the compiler found 0 unstable parameters in 83 declarations across surfaces, files, evidence and ledger. Chat had 0 in 200.
+At 9e872f26 the compiler found 0 unstable parameters in 83 declarations across surfaces, files, evidence and ledger. Chat had 0 in 201.
 P20.19 Both six-episode routes finished with 82 direct answers, 102 seeded and 90 distinct. Disabling the first choice failed the sheet check.
 P22.05 Six real paper and picker views passed visual review. Five aligned lines, 9% and 17% margins. Removing the second scroll failed the check.
 
@@ -15,7 +15,7 @@ P20.04 Four live dock frames end on badge 1 after 420 ms. Flipping the visible s
 Use GitHub gate/d at each phase exit. Record the hosted minutes, result, compiler findings and mount count. Keep local tests to changed pockets.
 E owns Phases 23–25 and the app. The lead owns joins, shared surfaces, FirstRightInput, marks and gates. Choices checks the lead and search watches.
 In builder, checker and watcher order, 20 uses choices, search, argument. 21 uses search, argument, lead. 22 uses argument, lead, choices.
-
+P21.04 Search opens in the active thread. Covering the chat pauses reads, minimizing resumes. The broken cover failed 1 of 2 checks.
 P21.07 The joined tools passed 37 tests in 11 suites with 0 skips, including visible clock targets and recovery after a wrong cross answer.
 P22.13 3 layout tests, 8 equal blanks at 3 widths, 10 joined images. Lead checked, choices watched.
 P20.08 6 joined images, 860160 pixels matched, 11505 changed with the faulty tile. Search checked, argument watched.
