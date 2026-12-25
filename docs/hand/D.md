@@ -1,9 +1,9 @@
 # Session D
 
 ORDERS 13, D 5. Phases 20–22 active again. Finish local work, then joined playthroughs, then marks. First requests from E are P20.07, P22.21 and P22.25.
-D includes C 7f0e4c11. P16.23 cleared. The joined chat has 55 labels including Earlier message. P20.01 needs P19.25, P20.04 needs P19.04 and P22.18 needs P17.11.
+D includes C 4922a95d. P17.11 and P17.21 cleared. P20.01 needs P19.25 and P20.04 needs P19.04.
 At e5627849 the mount scan found 0 unmounted in Phases 20–22 among 1030 main files, 21 elsewhere.
-D has 11 done, 64 waiting and 0 blocked. P20.09 passed with 60 pins in 13.540693 ms median. Seven of nine openings took less than 16 ms.
+D has 12 done, 63 waiting and 0 blocked. P20.09 passed with 60 pins in 13.540693 ms median. Seven of nine openings took less than 16 ms.
 At e5627849 the compiler found 0 unstable parameters in 83 declarations across surfaces, files, evidence and ledger. Chat had 0 in 201 and the kit 0 in 49.
 P20.19 Both six-episode routes finished with 82 direct answers, 102 seeded and 90 distinct. Disabling the first choice failed the sheet check.
 P22.05 Six real paper and picker views passed visual review. Five aligned lines, 9% and 17% margins. Removing the second scroll failed the check.
@@ -37,4 +37,4 @@ P21.10 Argument ran 11 binding tests. Ignoring an unresolved document broke both
 P20.05 Save survives a read or scroll on the same grant and question. The 40-input prefix passed in 98 actions after both jumps waited for layout.
 P20.20 Five mounted proof routes matched the reference worlds and inventories in 13 to 35 inputs. Delaying the send failed the first proof.
 P22.17 Two taps sent 1 choice on the Episode 3 page. Removing the inline guard opened a second card. The lead caught it in the mounted phone.
-P22.18–19 Six card and gesture tests passed. Three isolated changes broke six checks on repeat visits, reduced motion and flip replay.
+P22.18 The second award left 2 cards, 1 flip and 0 replays. The lead caught a replay on restore. Choices confirmed the watched row, shelf and conversation images.

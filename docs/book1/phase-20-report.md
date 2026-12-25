@@ -59,7 +59,7 @@ These timings use normal playback. Reduced motion skips the entrance and flight.
 | P20.19 | Every choice in six episodes is answerable | P20.01, P20.02 |
 | P20.20 | Episode 1's proofs through the interface | P20.10, P20.11, P18.21 |
 | P20.21 | Goldens | P20.06, P20.07, P20.09, P20.10 |
-| P20.22 | Picker and sheet on a device | P20.09, P17.21 |
+| P20.22 | Picker and sheet on a device | P20.09 |
 | P20.23 | Evidence for screen readers | P20.10 |
 | P20.25 | Phase 20 gate | P20.19, P20.20, P20.21 |
 

@@ -62,7 +62,7 @@ The current writing brief lists 59 requests. There are no outstanding file conte
 | P21.21 | Goldens for the instruments | P21.04, P21.05, P21.13 |
 | P21.22 | Episode 1 solved with real tools | P21.18, P20.20 |
 | P21.23 | Instruments for screen readers | P21.13, P21.04 |
-| P21.24 | Typing into search on a device | P21.04, P17.21 |
+| P21.24 | Typing into search on a device | P21.04 |
 | P21.25 | Phase 21 gate | P21.20, P21.21, P21.22 |
 
 The named source and test files are present. A waiting row can include individual results. It still needs its prerequisites and final review. Older notes in `docs/blockers` describe the pre-integration snapshot. Use the ledger for current status.
