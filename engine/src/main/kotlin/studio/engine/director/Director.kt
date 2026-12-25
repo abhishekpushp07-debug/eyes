@@ -54,7 +54,11 @@ public data class Gate(
 
 public data class Recap(
     val lastNotices: PersistentList<Notice>,
-)
+) {
+    public companion object {
+        public const val RETURN_AFTER_MS: Long = 21_600_000L
+    }
+}
 
 @OptIn(ExperimentalVersionOverloading::class)
 @Suppress("LongParameterList")

@@ -75,6 +75,17 @@ private suspend fun SessionActor.tapMounted(expected: DirectorState): Boolean {
     return true
 }
 
+/** A tap and a timer can race. Only the director can authorize a send, once per ready line. */
+internal suspend fun SessionActor.commitSend(): Boolean {
+    if (!checkNotNull(active).sends.tryReceive().isSuccess) return false
+    if (output.current.status == SessionStatus.FAULTED) {
+        loop.restoreSend(world)
+        return false
+    }
+    apply(Input.Send)
+    return true
+}
+
 internal suspend fun SessionActor.play(input: Input) {
     if (output.current.status == SessionStatus.FAULTED) return
     val screen = loop.state.value
@@ -91,6 +102,16 @@ internal suspend fun SessionActor.play(input: Input) {
 
 internal suspend fun SessionActor.handleDirectorOrRecovery(intent: Intent) {
     if (intent == Intent.AcknowledgeNotice) return output.offer(output.current.copy(notice = null))
+    if (intent is Intent.DismissRecap) {
+        val frame = output.current
+        if (frame.playback == intent.playback && frame.restoredRecap != null) {
+            output.offer(frame.copy(restoredRecap = null))
+            loop.dismissRecap()
+            loop.sync()
+            publish()
+        }
+        return
+    }
     if (intent == Intent.RetryStep) return output.retryStep()
     loop.navigate(intent)
     loop.sync()

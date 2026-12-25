@@ -139,6 +139,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.director.Pace` | Selects normal, accelerated or immediate presentation. |
 | `studio.engine.director.ReadyToSend` | Identifies a completed line awaiting the send action. |
 | `studio.engine.director.Recap` | Carries notices worth revisiting after a long interruption. |
+| `studio.engine.director.Recap$Companion` | Defines the time away that qualifies for a recap. |
 | `studio.engine.director.Receipt` | Describes delivery progress of an outgoing message. |
 | `studio.engine.director.SceneStarts` | Marks the start of a scene that takes focus directly. |
 | `studio.engine.director.Silence` | Represents a deliberate interval without new items. |
@@ -155,6 +156,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.session.Intent$Close` | Ends the current session and cancels playback. |
 | `studio.engine.session.Intent$CoachSeen` | Records the visible tool demonstration once in the title's view state. |
 | `studio.engine.session.Intent$DismissNotice` | Dismisses a revealed app alert or reminder in the current playback without changing the story. |
+| `studio.engine.session.Intent$DismissRecap` | Resumes a saved story after the player leaves the recap for this playback. |
 | `studio.engine.session.Intent$Focus` | Reports the visible conversation or home screen. |
 | `studio.engine.session.Intent$Hurry` | Completes at most one skippable reveal. |
 | `studio.engine.session.Intent$Pause` | Suspends playback for the application lifecycle. |

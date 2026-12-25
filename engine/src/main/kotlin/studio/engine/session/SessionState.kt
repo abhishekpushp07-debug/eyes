@@ -7,6 +7,7 @@ import kotlinx.serialization.json.intOrNull
 import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
 import studio.engine.director.ItemsPrefix
+import studio.engine.director.Recap
 import studio.engine.director.RevealedWorld
 import studio.engine.query.InteractionView
 import studio.engine.query.visibleArrival
@@ -43,6 +44,9 @@ public data class SessionState(
     /** Notices already present in the saved playback remain in the shade without ringing again. */
     @IntroducedAt("1.2")
     val restoredThrough: Int = 0,
+    /** A long absence from a saved episode. This is cleared when the player resumes their route. */
+    @IntroducedAt("1.3")
+    val restoredRecap: Recap? = null,
 ) {
     public val episode: EpisodeKey get() = view.raw.episode
     public val interaction: InteractionView? get() = view.interaction
@@ -129,6 +133,7 @@ internal fun SessionState.advance(
         viewState = activeView,
         playback = if (restart) playback.inc() else playback,
         restoredThrough = if (restart) INITIAL else restoredThrough,
+        restoredRecap = restoredRecap.takeUnless { restart },
         lastRejection = this.lastRejection.takeUnless { accepted || restart },
         committedInputs = if (restart) INITIAL else this.committedInputs,
     )

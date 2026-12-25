@@ -165,13 +165,12 @@ internal class DirectorNotices(
                 if (it.coveredByArrival(state)) return@mapNotNull null
                 val item = prefix.item(it)
                 val deleted = item as? Item.Deleted
-                val media = prefix.media(it, item, words)
-                val row = arrival(it, state.revealed, media, deleted) ?: return@mapNotNull null
+                val row = revealedArrival(it, prefix, item) ?: return@mapNotNull null
                 if (deleted?.lockKeeps == true) {
                     val original = arrival(it, state.revealed, null, deleted, PreviewSurface.LOCK)
                     if (original != null) retained[row.seq] = original.preview
                 }
-                decorated(it, prefix, row)
+                row
             }
         val passive = prefix.passive.filterNot { (it.seq shr Int.SIZE_BITS) in dismissed }
         return NoticeSelection(
@@ -181,6 +180,16 @@ internal class DirectorNotices(
             state.locked,
             NoticePresentation(prefix.batches, retained),
         )
+    }
+
+    fun revealedArrival(
+        notice: Notice,
+        prefix: NoticePrefix,
+        item: Item? = prefix.item(notice),
+    ): Arrival<NoticeTarget>? {
+        val media = prefix.media(notice, item, words)
+        val row = arrival(notice, prefix.through, media, item as? Item.Deleted) ?: return null
+        return decorated(notice, prefix, row)
     }
 
     private fun decorated(

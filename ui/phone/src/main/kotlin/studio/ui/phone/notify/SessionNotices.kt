@@ -65,7 +65,16 @@ internal class SessionNotices(
     private val cues =
         merge(
             state.mapNotNull { arrivals.visible(it) },
-            session.cues.mapNotNull { arrivals.focused(it, session.state.value) },
+            session.cues.mapNotNull {
+                val snapshot = session.state.value
+                if (frames.value.recap == null &&
+                    snapshot.restoredRecap == null
+                ) {
+                    arrivals.focused(it, snapshot)
+                } else {
+                    null
+                }
+            },
         )
 
     /** Ignore rows already revealed before this installation or resume. The session owns ordinary arrivals. */
@@ -153,7 +162,10 @@ internal class SessionNotices(
         current.copy(window = next, scrolling = scrollingHistory)
     }
 
-    fun leaveRecap(playback: Long) = change(playback) { it.copy(resume = clock.monotonicMs()) }
+    fun leaveRecap(playback: Long) {
+        change(playback) { it.copy(resume = clock.monotonicMs()) }
+        session.intent(Intent.DismissRecap(playback))
+    }
 
     fun unlockHome(
         playback: Long,

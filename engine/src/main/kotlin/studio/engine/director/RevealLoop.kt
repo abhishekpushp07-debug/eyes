@@ -62,6 +62,20 @@ public class RevealLoop(
         mailbox.trySend { enqueue(step) }
     }
 
+    internal fun beginStep(
+        step: Step,
+        recap: Boolean,
+    ) {
+        mailbox.trySend {
+            waitingForRecap = recap
+            enqueue(step)
+        }
+    }
+
+    internal fun dismissRecap() {
+        mailbox.trySend { waitingForRecap = false }
+    }
+
     override fun focus(ctx: Ctx?) {
         mailbox.trySend {
             if (current.locked) return@trySend

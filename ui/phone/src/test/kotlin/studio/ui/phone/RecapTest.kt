@@ -32,4 +32,12 @@ class RecapTest {
         assertFalse(recap.rows.first().earlier)
         assertTrue(recap.rows.drop(1).all { it.earlier })
     }
+
+    @Test
+    fun theWaitingPlayerInputDoesNotTakeAnEarlierOrOutstandingSlot() {
+        val unsent = Arrival(6L, "thread", "You", "", yourTurn = true)
+        val recap = assertNotNull(Recap.after(21_600_001L, minute, seen + unsent, unsent))
+        assertEquals(listOf(5L, 4L, 3L), recap.rows.map { it.row.seq })
+        assertTrue(recap.rows.all { it.earlier })
+    }
 }

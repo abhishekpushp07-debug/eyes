@@ -1,17 +1,25 @@
 package studio.ui.phone
 
 import studio.engine.session.Intent
+import studio.engine.session.TitleSession
 import studio.kernel.StoryInstant
+import studio.script.model.ir.Body
 import studio.script.model.ir.Op
 import studio.script.model.ir.SysEvent
 import studio.ui.phone.NoticePlayback.Companion.chat
+import studio.ui.phone.NoticePlayback.Companion.group
+import studio.ui.phone.NoticePlayback.Companion.player
+import studio.ui.phone.NoticePlayback.Companion.sender
+import studio.ui.phone.NoticePlayback.Companion.sms
 import studio.ui.phone.notify.ArrivalCues
+import studio.ui.phone.notify.CueKey
 import studio.ui.phone.notify.NoticeTarget
 import studio.ui.phone.notify.SessionNotices
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -68,6 +76,139 @@ internal class NoticeRestoreTest {
         }
     }
 
+    @Test
+    fun nextDayRestoreShowsThreeEarlierRowsAndNoUnsentInputOrSound() {
+        val story = recapStory()
+        OpeningSlot(story.title, story.episode).use { slot ->
+            val time = slot.timer
+            val before = saveBeforeRecap(slot)
+            time.setEpochMs(time.clock.epochMs() + SEVEN_HOURS)
+            val next = slot.open()
+            assertNotSame(before, next)
+            val restored = SessionNotices(next, story.title, time.clock, time.scope)
+            val cues = mutableListOf<CueKey>()
+            time.observe(restored.cues(directed = false)) { cues.add(it) }
+            time.observe(restored.cues(directed = true)) { cues.add(it) }
+            time.advance(NOW)
+            val frame = restored.state.value
+            val recap = assertNotNull(frame.recap)
+            assertEquals(listOf("Elsewhere", "Fourth", "Third", "Second"), recap.rows.map { it.row.preview })
+            assertEquals(listOf(false, true, true, true), recap.rows.map { it.earlier })
+            assertEquals("app/chat", next.state.value.viewState.route)
+            assertEquals(chat.id, next.state.value.viewState.openThread)
+            assertNull(frame.center.banner)
+            assertTrue(cues.isEmpty())
+            restored.leaveRecap(frame.playback)
+            time.advance(NOW)
+            val remounted = SessionNotices(next, story.title, time.clock, time.scope)
+            time.advance(NOW)
+            assertNull(remounted.state.value.recap)
+            assertNull(remounted.state.value.center.banner)
+            assertTrue(cues.isEmpty())
+            assertEquals(chat.id, next.state.value.viewState.openThread)
+            next.intent(Intent.Route("title", null, frame.playback))
+            next.intent(Intent.RestartEpisode)
+            time.advance(NOW)
+            assertNull(next.state.value.restoredRecap)
+            assertNull(remounted.state.value.recap)
+            slot.release(next)
+        }
+    }
+
+    @Test
+    fun reopeningAfterExactlySixHoursDoesNotCoverTheRestoredRoute() {
+        val story = recapStory()
+        OpeningSlot(story.title, story.episode).use { slot ->
+            val time = slot.timer
+            saveBeforeRecap(slot)
+            time.setEpochMs(time.clock.epochMs() + SIX_HOURS)
+            val next = slot.open()
+            val restored = SessionNotices(next, story.title, time.clock, time.scope)
+            time.advance(NOW)
+            assertNull(restored.state.value.recap)
+            assertNull(restored.state.value.center.banner)
+            assertEquals(chat.id, next.state.value.viewState.openThread)
+            slot.release(next)
+        }
+    }
+
+    @Test
+    fun aFreeModeGapCannotRevealOrLoseItsBannerBehindTheRestoredRecap() {
+        val story =
+            NoticeProgram(
+                listOf(
+                    Op.Enter(chat),
+                    Op.Say(sender, Body.Text("First"), StoryInstant(START)),
+                    Op.Enter(group),
+                    Op.Say(sender, Body.Text("Pending"), StoryInstant(START + GAP_MINUTES)),
+                ),
+                follow = false,
+            )
+        OpeningSlot(story.title, story.episode).use { slot ->
+            saveMidGap(slot)
+            val time = slot.timer
+            time.setEpochMs(time.clock.epochMs() + SEVEN_HOURS)
+            val next = slot.open()
+            val restored = SessionNotices(next, story.title, time.clock, time.scope)
+            next.intent(Intent.Resume)
+            time.advance(TIMEOUT)
+            val playback = next.state.value.playback
+            assertNotNull(restored.state.value.recap)
+            assertEquals(1, next.state.value.view.revealed)
+            assertEquals(chat.id, next.state.value.viewState.openThread)
+            assertNull(restored.state.value.center.banner)
+            restored.leaveRecap(playback)
+            val deadline = time.nowMs + TIMEOUT
+            while (restored.state.value.center.banner == null && time.nowMs < deadline) time.advance(TICK)
+            assertNull(restored.state.value.recap)
+            val banner = assertNotNull(restored.state.value.center.banner)
+            assertEquals(NoticeTarget.Open(group), banner.context)
+            assertTrue(banner.preview.endsWith("Pending"))
+            slot.release(next)
+        }
+    }
+
+    private fun saveMidGap(slot: OpeningSlot) {
+        val time = slot.timer
+        time.setEpochMs(START_EPOCH)
+        val first = slot.open()
+        first.intent(Intent.Unlock())
+        first.intent(Intent.Focus(chat))
+        first.intent(Intent.Route("app/chat", chat.id, first.state.value.playback))
+        val deadline = time.nowMs + TIMEOUT
+        while (first.state.value.view.revealed == 0 && time.nowMs < deadline) time.advance(TICK)
+        assertEquals(1, first.state.value.view.revealed)
+        slot.flush(first)
+        slot.release(first)
+    }
+
+    private fun recapStory(): NoticeProgram {
+        val opening =
+            listOf("First", "Second", "Third", "Fourth").mapIndexed { offset, words ->
+                Op.Say(sender, Body.Text(words), StoryInstant(START + offset))
+            }
+        val next = listOf(Op.Enter(sms), Op.Say(sender, Body.Text("Elsewhere"), StoryInstant(START + opening.size)))
+        val draft = listOf(Op.Enter(group), Op.Say(player, Body.Text("Unsent")))
+        return NoticeProgram(listOf(Op.Enter(chat)) + opening + next + draft, follow = false)
+    }
+
+    private fun saveBeforeRecap(slot: OpeningSlot): TitleSession {
+        val time = slot.timer
+        time.setEpochMs(START_EPOCH)
+        val first = slot.open()
+        first.intent(Intent.Unlock())
+        first.intent(Intent.Focus(chat))
+        first.intent(Intent.Route("app/chat", chat.id, first.state.value.playback))
+        time.advanceUntilIdle()
+        assertTrue(
+            first.state.value.director.notices
+                .any { it.seq == null && it.context == group },
+        )
+        slot.flush(first)
+        slot.release(first)
+        return first
+    }
+
     private fun dismissFirstApp(slot: OpeningSlot) {
         val time = slot.timer
         val first = slot.open()
@@ -86,5 +227,9 @@ internal class NoticeRestoreTest {
         const val NOW = 0L
         const val TIMEOUT = 10_000L
         const val TICK = 10L
+        const val START_EPOCH = 1_000_000L
+        const val SIX_HOURS = 21_600_000L
+        const val SEVEN_HOURS = 25_200_000L
+        const val GAP_MINUTES = 60L
     }
 }

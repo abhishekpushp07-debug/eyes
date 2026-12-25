@@ -47,6 +47,7 @@ internal class Playback(
     var readingScene = false
     var skipping = false
     var paused: Interruption? = null
+    var waitingForRecap = false
     var typingMs = ZERO_MS
     var midLock = false
     val cueBus = CueBus()
@@ -230,7 +231,9 @@ internal class Playback(
         mailbox: Channel<Playback.() -> Unit>,
     ) {
         if (timer != null || current.mode == DirectorMode.PAUSED) return
-        if (!awaitingGate()) drain()
+        val gated = awaitingGate()
+        if (waitingForRecap && !gated) return
+        if (!gated) drain()
         skipping = false
         val delay = nextWait()
         val duration = minOf(delay, receipts.nextDelayMs ?: Long.MAX_VALUE, presence.nextDelayMs)

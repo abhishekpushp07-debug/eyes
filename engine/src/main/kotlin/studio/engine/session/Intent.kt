@@ -93,6 +93,10 @@ public sealed interface Intent {
 
     public data object AcknowledgeNotice : Intent
 
+    public data class DismissRecap(
+        val playback: Long,
+    ) : Intent
+
     public data object RetryStep : Intent
 
     public sealed interface Slot : Intent
