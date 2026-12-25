@@ -27,6 +27,8 @@ internal interface BubbleCanvas<P, T> {
         position: PixelOffset,
         color: Long,
     )
+
+    fun clock(position: PixelOffset)
 }
 
 /** Reuse identical outlines across rows. Include height and density-resolved corners to avoid distorted paths. */
@@ -55,6 +57,7 @@ internal class Bubble<P : Any, T : Any>(
         val positions = prepared.layout
         prepared.name?.let { canvas.text(it, positions.name, ink.name) }
         canvas.text(prepared.body, positions.body, ink.text)
+        positions.clock?.let { canvas.clock(it) }
         canvas.text(prepared.meta, positions.meta, ink.meta)
         if (tint > CLEAR) canvas.fill(outline, ink.tint, tint.coerceAtMost(OPAQUE))
     }

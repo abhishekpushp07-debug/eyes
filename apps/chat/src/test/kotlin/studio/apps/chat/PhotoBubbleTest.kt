@@ -1,19 +1,10 @@
 package studio.apps.chat
 
 import studio.apps.chat.media.PhotoBounds
-import studio.apps.chat.media.PhotoBubble
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class PhotoBubbleTest {
-    @Test
-    fun retainsCaptionAndForwardedFlagWithoutLeakingOutgoingReceipts() {
-        val sent = PhotoBubble("12.30", outgoing = true, "Caption", forwarded = true, "✓")
-        assertEquals("12.30 ✓", sent.stamp)
-        assertEquals("12.30", sent.copy(outgoing = false).stamp)
-        assertEquals("12.30", sent.copy(receipt = " ").stamp)
-    }
-
     @Test
     fun openingAndClosingShareTheSameBounds() {
         val bubble = PhotoBounds(SMALL, SMALL, SMALL, LARGE)

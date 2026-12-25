@@ -14,14 +14,20 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.unit.dp
 import studio.apps.chat.gesture.LocalMessageReply
+import studio.ui.kit.icons.Icons
 
 private const val PATHS = 64
 private const val CLEAR = 0f
@@ -47,7 +53,11 @@ private fun outline(shape: BubbleShape): Path {
 }
 
 /** Values are the packed bits of the active token colours. */
-private class DrawTarget : BubbleCanvas<Path, TextLayoutResult> {
+private class DrawTarget(
+    private val clock: Painter?,
+    private val clockSize: Size,
+    private val clockTint: ColorFilter?,
+) : BubbleCanvas<Path, TextLayoutResult> {
     var scope: DrawScope? = null
 
     override fun fill(
@@ -65,6 +75,13 @@ private class DrawTarget : BubbleCanvas<Path, TextLayoutResult> {
     ) {
         scope?.drawText(glyphs, Color(color.toULong()), Offset(position.x.toFloat(), position.y.toFloat()))
     }
+
+    override fun clock(position: PixelOffset) {
+        val painter = clock ?: return
+        scope?.translate(position.x.toFloat(), position.y.toFloat()) {
+            with(painter) { draw(clockSize, colorFilter = clockTint) }
+        }
+    }
 }
 
 @Composable
@@ -80,6 +97,7 @@ internal fun conversationBubble(
     val density = LocalDensity.current
     val width = with(density) { size.width.toDp() }
     val height = with(density) { size.height.toDp() }
+    val clock = if (prepared.layout.clock != null) rememberVectorPainter(Icons.Clock) else null
     Spacer(
         modifier
             .size(width, height)
@@ -88,7 +106,9 @@ internal fun conversationBubble(
             .drawWithCache {
                 val path = paths.outline(BubbleShape(size, style.corners))
                 val bubble = Bubble(prepared, path, style.ink)
-                val target = DrawTarget()
+                val clockSide = META_CLOCK_DP.dp.roundToPx().toFloat()
+                val clockTint = clock?.let { ColorFilter.tint(Color(style.ink.meta.toULong())) }
+                val target = DrawTarget(clock, Size(clockSide, clockSide), clockTint)
                 onDrawBehind {
                     target.scope = this
                     bubble.draw(target, tint(), style.background)

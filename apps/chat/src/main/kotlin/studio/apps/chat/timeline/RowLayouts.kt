@@ -7,6 +7,9 @@ import kotlin.math.roundToInt
 private const val EMPTY = 0
 private const val INITIAL_CAPACITY = 16
 private const val LOAD_FACTOR = 0.75f
+internal const val META_CLOCK_DP = 12
+private const val META_CLOCK_GAP_DP = 2
+private const val CENTER_DIVISOR = 2
 
 internal object TickBounds {
     const val WIDTH_DP = 18
@@ -28,12 +31,14 @@ internal data class LayoutWindow(
 )
 
 @Immutable
+@Suppress("LongParameterList") // Preserve distinct message text, style and delivery metadata.
 internal data class BubbleInput(
     val key: Long,
     val body: String,
     val name: String?,
     val meta: String,
     val style: Int = EMPTY,
+    val delayed: Boolean = false,
 )
 
 internal enum class TextRole { BODY, NAME, META }
@@ -43,6 +48,7 @@ internal data class TextKey(
     val role: TextRole,
     val style: Int,
     val ticks: Boolean = false,
+    val clock: Boolean = false,
 )
 
 internal data class MeasuredText<T>(
@@ -134,16 +140,32 @@ internal class RowLayouts<T : Any>(
         val name = input.name?.let { glyphs(TextKey(it, TextRole.NAME, input.style), inner) }
         val tick = if (ticks) TickBounds.reserve(window.density) else absent
         val available = (inner - tick.width).coerceAtLeast(EMPTY)
-        val meta = glyphs(TextKey(input.meta, TextRole.META, input.style, ticks), available)
+        val iconWidth =
+            if (input.delayed) ((META_CLOCK_DP + META_CLOCK_GAP_DP) * window.density).roundToInt() else EMPTY
+        val clock = iconWidth > EMPTY && iconWidth < available
+        val leading = if (clock) iconWidth else EMPTY
+        val icon = if (clock) (META_CLOCK_DP * window.density).roundToInt() else EMPTY
+        val meta = glyphs(TextKey(input.meta, TextRole.META, input.style, ticks, clock), available - leading)
         val stamp = meta.bounds.size
-        val layout =
+        val height = maxOf(stamp.height, tick.height, icon)
+        val measured =
             BubbleSpec.measure(
                 body.bounds,
                 name?.bounds?.size ?: absent,
-                PixelSize(stamp.width + tick.width, maxOf(stamp.height, tick.height)),
+                PixelSize(leading + stamp.width + tick.width, height),
                 width,
                 window.density,
             )
+        val layout =
+            if (clock) {
+                val origin = measured.meta
+                measured.copy(
+                    meta = origin.copy(x = origin.x + leading),
+                    clock = origin.copy(y = origin.y + (height - icon) / CENTER_DIVISOR),
+                )
+            } else {
+                measured
+            }
         val result = PreparedBubble(input, layout, body.glyphs, name?.glyphs, meta.glyphs)
         rows[input.key] = Entry(result, ticks)
         return result

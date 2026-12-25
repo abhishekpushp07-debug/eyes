@@ -1,6 +1,7 @@
 package studio.apps.chat.media
 
 import androidx.compose.runtime.Immutable
+import studio.apps.chat.list.Receipt
 
 /** A screen-space rectangle shared by the opening and closing transitions. */
 internal data class PhotoBounds(
@@ -42,8 +43,5 @@ internal data class PhotoBubble(
     val outgoing: Boolean,
     val caption: String? = null,
     val forwarded: Boolean = false,
-    val receipt: String? = null,
-) {
-    val stamp: String
-        get() = if (outgoing && !receipt.isNullOrBlank()) "$time $receipt" else time
-}
+    val receipt: Receipt? = null,
+)

@@ -4,11 +4,13 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -37,6 +39,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import kotlinx.collections.immutable.toPersistentList
 import studio.apps.chat.timeline.PixelSize
 import studio.apps.chat.timeline.attachmentSlot
+import studio.ui.kit.components.Icon
+import studio.ui.kit.icons.Icons
 
 @Immutable
 internal class VoiceNote(
@@ -113,15 +117,15 @@ private fun voiceRow(
     key(head) {
         Row(modifier, verticalAlignment = Alignment.CenterVertically) {
             val description = if (note.playing) "Pause" else "Play"
-            mediaText(
-                if (note.playing) "Ⅱ" else "▶",
+            Box(
                 touch
                     .semantics { contentDescription = description }
-                    .mediaAction(note.playable, note.current, actions.toggle)
-                    .padding(MediaTokens.inset),
-                MediaTokens.title,
-                palette.accent,
-            )
+                    .mediaAction(note.playable, note.current, actions.toggle),
+                contentAlignment = Alignment.Center,
+            ) {
+                val glyph = if (note.playing) Icons.Pause else Icons.Play
+                Icon(glyph, null, Modifier.size(MediaTokens.icon), palette.accent)
+            }
             waveform(note, head, Modifier.weight(FULL))
             mediaText(
                 note.rate.label,

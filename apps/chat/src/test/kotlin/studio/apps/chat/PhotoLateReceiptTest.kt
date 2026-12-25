@@ -30,6 +30,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import studio.apps.chat.list.Receipt as StoredReceipt
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
@@ -61,13 +62,11 @@ class PhotoLateReceiptTest {
     ) {
         val expected = registeredFrame()
         withConversation(content = { picture(owner) }) { view ->
-            assertTrue("12.30 Stored" in view.mediaLabels())
             val before = view.captureChat()
             val mounted = draws
             publish()
             view.layoutChat()
             assertTrue("12.30" in view.mediaLabels())
-            assertFalse("12.30 Stored" in view.mediaLabels())
             assertNull(owner.attach(id))
             val live = view.captureChat()
             assertFalse(live.sameAs(before))
@@ -75,7 +74,6 @@ class PhotoLateReceiptTest {
             scope.launch { owner.update(hidden) }
             view.layoutChat()
             assertTrue(before.sameAs(view.captureChat()))
-            assertTrue("12.30 Stored" in view.mediaLabels())
             scope.launch { owner.update(shown) }
             view.layoutChat()
             assertTrue(expected.sameAs(view.captureChat()))
@@ -100,7 +98,7 @@ class PhotoLateReceiptTest {
     private fun picture(owner: Receipts) {
         scope = rememberCoroutineScope()
         val ticks = rememberPhotoTicks(owner, id, outgoing = true)
-        val bubble = PhotoBubble("12.30", true, receipt = "Stored")
+        val bubble = PhotoBubble("12.30", true, receipt = StoredReceipt.READ)
         photoBubbleView(bubble, DpSize(240.dp, 180.dp), PhotoActions({}, {}, ticks)) {
             SideEffect { draws++ }
             Box(Modifier.fillMaxSize())

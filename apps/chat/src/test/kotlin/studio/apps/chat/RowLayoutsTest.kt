@@ -48,6 +48,21 @@ class RowLayoutsTest {
     }
 
     @Test
+    fun delayedTimeReservesSpaceBeforeTheTimeAndReceipt() {
+        val plain = BubbleInput(1L, "Message", null, "14:23")
+        val ordinary = cache.prepare(plain, ticks = true)
+        val delayed = cache.prepare(plain.copy(delayed = true), ticks = true)
+        val clock = assertNotNull(delayed.layout.clock)
+        assertNull(ordinary.layout.clock)
+        assertEquals(14, delayed.layout.meta.x - clock.x)
+        assertEquals(14, delayed.layout.size.width - ordinary.layout.size.width)
+        assertEquals(ordinary.layout.size.height, delayed.layout.size.height)
+        assertEquals(ordinary.meta, delayed.meta)
+        cache.resize(window.copy(width = 50))
+        assertNull(cache.prepare(plain.copy(delayed = true), ticks = true).layout.clock)
+    }
+
+    @Test
     fun uniqueRowsAreBoundedAndTheTypingRevealDoesNoFreshWork() {
         repeat(2000) { cache.prepare(BubbleInput(it.toLong(), "Unique $it", null, "14:23")) }
         assertEquals(256, cache.retainedTexts)

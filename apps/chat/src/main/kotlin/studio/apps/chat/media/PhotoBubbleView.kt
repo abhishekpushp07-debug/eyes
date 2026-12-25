@@ -28,12 +28,16 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import studio.apps.chat.LocalChatSkin
+import studio.apps.chat.list.Receipt
 import studio.apps.chat.live.Receipts
 import studio.apps.chat.rememberControlAction
+import studio.apps.chat.timeline.TickBounds
 import studio.apps.chat.timeline.TickLayer
 import studio.apps.chat.timeline.TickStyle
 import studio.apps.chat.timeline.receiptTicks
+import studio.ui.kit.components.Icon
 
 @Stable
 internal data class PhotoActions(
@@ -142,13 +146,15 @@ private fun photoStamp(
 ) {
     val show = bubble.outgoing && LocalChatSkin.current.ticks
     // Only a stored fallback needs to recompose when the first live status appears.
-    val useStored = show && !bubble.receipt.isNullOrBlank() && (layer == null || !layer.hasLiveStamp())
-    val stamp = if (useStored) bubble.stamp else bubble.time
+    val stored = bubble.receipt?.takeIf { show && layer?.hasLiveStamp() != true }
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        mediaText(stamp, style = MediaTokens.detail, color = Color.White)
-        if (show && !useStored && layer != null) {
-            val style = TickStyle(Color.White, Color.Cyan)
-            receiptTicks(layer, style, show, Modifier.padding(start = MediaTokens.small))
+        mediaText(bubble.time, style = MediaTokens.detail, color = Color.White)
+        val gap = Modifier.padding(start = MediaTokens.small)
+        if (stored != null) {
+            val tint = if (stored == Receipt.READ) Color.Cyan else Color.White
+            Icon(stored.icon, null, gap.size(TickBounds.WIDTH_DP.dp, TickBounds.HEIGHT_DP.dp), tint)
+        } else if (show && layer != null) {
+            receiptTicks(layer, TickStyle(Color.White, Color.Cyan), show, gap)
         }
     }
 }

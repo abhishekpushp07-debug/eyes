@@ -180,10 +180,8 @@ internal class MessageCast(
             item.seq.toLong(),
             (item.body as Body.Text).text,
             name,
-            typed?.let { "◷ ${it.clock.format()}" } ?: item.messageTime
-                ?.clock
-                ?.format()
-                .orEmpty(),
+            (typed ?: item.messageTime)?.clock?.format().orEmpty(),
+            delayed = typed != null,
         )
     }
 }

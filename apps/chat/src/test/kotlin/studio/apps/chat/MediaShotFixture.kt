@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import studio.apps.chat.list.Receipt
 import studio.apps.chat.media.ArtPlaceholder
 import studio.apps.chat.media.MediaTokens
 import studio.apps.chat.media.PhotoActions
@@ -89,7 +90,7 @@ internal fun samplePhoto(
 ) {
     val size = if (portrait) DpSize(180.dp, 240.dp) else DpSize(240.dp, 180.dp)
     val caption = if (outgoing) CORNERS else null
-    val bubble = PhotoBubble("13.05", outgoing, caption, forwarded, "✓✓")
+    val bubble = PhotoBubble("13.05", outgoing, caption, forwarded, Receipt.READ)
     photoBubbleView(bubble, size, PhotoActions({}, {})) {
         if (placeholder) artPlaceholderView(ArtPlaceholder("sample", 4, 3, "Sender", "13.05"), true)
         if (!loading && !placeholder) {
