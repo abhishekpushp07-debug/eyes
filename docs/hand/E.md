@@ -1,5 +1,5 @@
 # E · studio/e-23-24 · edition 14 · D 20c3c2f6 · [23](../book1/phase-23-report.md) · [24](../book1/phase-24-report.md) · [25](../book1/phase-25-report.md)
-D join at 75f0a61c · 229/229 Android checks across six modules, 104/104 engine and compiler checks, unconnected 0/1,087. Two extra viewer routes passed. Closing the restored viewer exposes a repeated introduction. The first app awaits both repair notes. Phase marks await D.
+D join at 75f0a61c · 460/460 tracked tests across 11 modules, unconnected 0/1,087. The combined run failed on three extra probes. Two passed on retry. Close still shows the introduction again. The first app awaits both repair notes. Phase marks await D.
 Builder/checker/watcher rotate 1/2/3, 2/3/4, 3/4/1, 4/1/2. The last slot applies to U and picture or sound checks. [Waiting](E-waiting.csv) · [Questions](../questions/E.md)
 - P23.09 · done · haptic_tests=5, capability_sets=4, permission_modes=2 · check 2 · watch 3
 - P23.12 · done · tier_tests=1, descriptions=12, override=1 · check 2 · watch —

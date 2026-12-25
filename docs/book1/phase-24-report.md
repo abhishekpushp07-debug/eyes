@@ -170,9 +170,11 @@ A selection on the back of an object could reappear above its front photo after 
 
 A tap while loading could also outlive the double-tap delay and change a restored choice. The viewer now arms a tap only after the first frame. Removing that guard replaced the back with the front in the focused check. Restoring it preserved the back.
 
+The joined run passed 460 tracked tests across 11 modules and failed three temporary probes. The first probe stalled on a scene-local question. The other two failed to open the title after that interruption. The retry entered Evidence before granting the object and closed the activity on every exit. The scene case remains in [E's findings](../questions/E.md).
+
 The joined activity loaded a synthetic box through the real Evidence launcher, opened a held pin and restored its pending choice after recreation. Two restore routes passed with a fake renderer. The high-tier route waited for a new first frame. Forcing the LOW tier opened the second photo without a second renderer. It showed 2/2 and carried the back choice. In each case the old confirmation was ignored, Cancel cleared the answer and only a new explicit confirmation submitted it. Disabling selection restoration broke both routes. The third route failed after Close when the dismissed introduction covered the detail. See [E's findings](../questions/E.md).
 
-Automatic renderer loss after the first frame now carries an unconfirmed choice to its own photo only if the question is unchanged. All nine isolated cases passed. Bypassing this transfer lost the back choice. Testing only for the presence of a question leaked the choice to a replacement question during teardown. The old confirmation submitted nothing. Repeating the fresh confirmation submitted once.
+Automatic renderer loss after the first frame now carries an unconfirmed choice to its own photo only if the question is unchanged. All nine isolated cases passed. Bypassing this transfer lost the back choice. Testing only for the presence of a question leaked the choice to a replacement question during teardown. The old confirmation submitted nothing. Repeating the fresh confirmation submitted once. After this change the six binding tests passed on the joined classes. The first runner stayed open after reporting results, so the JUnit command line confirmed six passes and exited cleanly.
 
 ## Open items
 
