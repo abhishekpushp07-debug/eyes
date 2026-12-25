@@ -1,12 +1,23 @@
 package studio.engine
 
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.DirectorMode
+import studio.engine.director.DirectorSnapshot
+import studio.engine.director.Notice
+import studio.engine.director.NoticeKind
 import studio.engine.director.Nudge
 import studio.engine.director.PacingMath
 import studio.engine.director.RevealLoop
 import studio.engine.director.attention
 import studio.engine.director.banners
 import studio.engine.director.nudgeMs
+import studio.engine.save.CurrentEpisode
+import studio.engine.save.SaveCodec
+import studio.engine.save.SaveFile
+import studio.engine.session.rebuild
+import studio.engine.session.wording
+import studio.engine.vm.Emit
 import studio.engine.world.Item
 import studio.engine.world.World
 import studio.kernel.ThreadId
@@ -18,8 +29,10 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
 import studio.testkit.VirtualDirector
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 internal class InterleaveTest {
@@ -97,6 +110,68 @@ internal class InterleaveTest {
         val batch = title.banners(b, pill)
         assertEquals(listOf("Desk: one, two", "Room: three"), batch.map { it.preview })
         assertTrue(title.banners(b, pill.copy(event = SysEvent("reminder"))).isEmpty())
+    }
+
+    @Test
+    fun savingAMixedBurstKeepsLegacyWireKindsAndRebuildsBothParts() {
+        val list = "\"Unaddressed detail\" \"${b.id.value}: Addressed detail\""
+        val event = SysEvent("banners", mapOf("list" to list))
+        val pack = EpisodePack(fixture.second.header, listOf(Op.Enter(b), Op.Sys(event), Op.Lock("End", true)))
+        val step = CheckedVm.run(pack, World.start(title, pack))
+        val item =
+            step.emits
+                .filterIsInstance<Emit.ItemAdded>()
+                .single()
+                .item
+        val notices = title.banners(b, item).toPersistentList()
+        val snapshot = DirectorSnapshot(revealed = item.seq, notices = notices)
+        val current =
+            CurrentEpisode(
+                step.world.episode,
+                pack.header.contentHash,
+                pack.header.structureHash,
+                director = snapshot,
+            )
+        val file = SaveFile(title.manifest.id, title.manifest.version, current = current)
+
+        val (passive, addressed) = notices
+        assertEquals(NoticeKind.BURST, passive.kind)
+        assertEquals(b, addressed.context)
+        val legacy = snapshot.copy(notices = persistentListOf(passive.copy(kind = NoticeKind.SYSTEM), addressed))
+        val bytes = SaveCodec.encode(file)
+        assertContentEquals(SaveCodec.encode(file.copy(current = current.copy(director = legacy))), bytes)
+
+        val decoded = assertNotNull(SaveCodec.decode(bytes).getOrNull())
+        val saved = assertNotNull(decoded.current?.director?.notices)
+        assertEquals(legacy.notices.map { it.copy(preview = "") }, saved.toList())
+        val restored = assertNotNull(rebuild(title, pack, decoded, current.seed).getOrNull()?.point)
+        assertEquals(notices, restored.notices)
+    }
+
+    @Test
+    fun restoringABurstReplacesItsLegacyChatAttributionByOccurrence() {
+        val event = SysEvent("banners", mapOf("list" to "\"Unaddressed detail\""))
+        val pack = EpisodePack(fixture.second.header, listOf(Op.Enter(b), Op.Sys(event), Op.Lock("End", true)))
+        val step = CheckedVm.run(pack, World.start(title, pack))
+        val seq =
+            step.emits
+                .filterIsInstance<Emit.ItemAdded>()
+                .single()
+                .item.seq
+        val saved = Notice(b, null, "", NoticeKind.SYSTEM, seq)
+        val snapshot = DirectorSnapshot(revealed = seq, notices = persistentListOf(saved))
+        val restored = snapshot.wording(title, step).notices.single()
+
+        assertEquals(NoticeKind.BURST, restored.kind)
+        assertEquals(
+            OpContext.InApp(
+                title.cast.threads
+                    .first()
+                    .host,
+            ),
+            restored.context,
+        )
+        assertEquals("Unaddressed detail", restored.preview)
     }
 
     @Test

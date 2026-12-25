@@ -5,8 +5,8 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import studio.kernel.StoryInstant
 import studio.ui.phone.notify.Arrival
+import studio.engine.director.Recap as DirectorRecap
 
-private const val SIX_HOURS_MS = 21_600_000L
 private const val HISTORY = 3
 
 internal data class RecapRow<C : Any>(
@@ -16,29 +16,35 @@ internal data class RecapRow<C : Any>(
 
 @Immutable
 internal data class Recap<C : Any>(
-    val minute: StoryInstant,
+    val minute: StoryInstant?,
     val rows: PersistentList<RecapRow<C>>,
 ) {
     companion object {
         /** The caller owns the previous route and resumes it unchanged after unlocking. */
         fun <C : Any> after(
             awayMs: Long,
-            minute: StoryInstant,
+            minute: StoryInstant?,
             seen: List<Arrival<C>>,
             outstanding: Arrival<C>?,
-        ): Recap<C>? {
-            if (awayMs <= SIX_HOURS_MS) return null
+        ): Recap<C>? = if (awayMs > DirectorRecap.RETURN_AFTER_MS) returning(minute, seen, outstanding) else null
+
+        fun <C : Any> returning(
+            minute: StoryInstant?,
+            seen: List<Arrival<C>>,
+            outstanding: Arrival<C>?,
+        ): Recap<C> {
+            val current = outstanding?.takeUnless { it.yourTurn }
             val earlier =
                 seen
                     .asSequence()
-                    .filterNot { it.seq == outstanding?.seq }
+                    .filterNot { it.yourTurn || it.seq == current?.seq }
                     .sortedByDescending { it.seq }
                     .distinctBy { it.seq }
                     .take(HISTORY)
                     .map { RecapRow(it, earlier = true) }
             val rows =
                 buildList {
-                    if (outstanding != null) add(RecapRow(outstanding, earlier = false))
+                    if (current != null) add(RecapRow(current, earlier = false))
                     addAll(earlier)
                 }
             return Recap(minute, rows.toPersistentList())

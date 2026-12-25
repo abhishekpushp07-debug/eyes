@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,6 +20,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
@@ -37,6 +39,7 @@ internal data class SceneText(
     val heading: TextStyle,
     val body: TextStyle,
     val advanceLabel: String,
+    val heightFraction: Float = FILL,
 )
 
 private const val FILL = 1f
@@ -52,14 +55,18 @@ internal fun sceneLayer(
     pin: @Composable (PinId) -> Unit,
 ) {
     val list = rememberLazyListState()
-    LaunchedEffect(scene.place, scene.beats.size) {
-        if (scene.beats.isNotEmpty()) list.scrollToItem(scene.beats.lastIndex)
+    LaunchedEffect(scene.place, scene.beats.size, style.heightFraction) {
+        if (scene.beats.isNotEmpty()) {
+            // The sheet or a window resize can move the final line below the viewport.
+            snapshotFlow { list.layoutInfo.viewportSize }.collect { list.scrollToItem(scene.beats.lastIndex) }
+        }
     }
     Box(Modifier.fillMaxSize()) {
         backdrop.draw(scene.place)
         Column(
             Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
+                .fillMaxHeight(style.heightFraction)
                 .clickable(onClickLabel = style.advanceLabel, onClick = hurry)
                 .padding(GUTTER_DP.dp),
         ) {
@@ -69,7 +76,7 @@ internal fun sceneLayer(
                     scene.time?.let { BasicText(it.format(), style = style.heading) }
                 }
             }
-            LazyColumn(Modifier.weight(FILL), state = list) {
+            LazyColumn(Modifier.fillMaxWidth().weight(FILL), state = list) {
                 items(scene.beats) { text ->
                     BasicText(text, Modifier.padding(vertical = BEAT_GAP_DP.dp), style = style.body)
                 }
@@ -85,14 +92,12 @@ internal fun sceneLayer(
 @Composable
 internal fun PhoneSession.sceneLayer(
     heading: (PlaceId) -> String?,
-    style: SceneText,
-    backdrop: SceneBackdrop,
-    pin: @Composable (PinId) -> Unit,
+    content: @Composable (SceneUi, () -> Unit) -> Unit,
 ) {
     val frame by owner.state.collectAsState()
     if (frame.status != SessionStatus.PLAYING) return
     val visible = frame.director.sceneUi(frame.view, heading) ?: return
     key(frame.playback, frame.director.scene?.headerSeq) {
-        sceneLayer(visible, style, backdrop, { owner.advanceScene(frame) }, pin)
+        content(visible) { owner.advanceScene(frame) }
     }
 }

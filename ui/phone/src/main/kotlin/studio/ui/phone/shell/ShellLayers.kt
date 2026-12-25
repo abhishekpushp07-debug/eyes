@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
@@ -30,11 +31,15 @@ import studio.ui.phone.scene.withDirector
 @Composable
 internal fun storyFrame(
     backdrop: @Composable () -> Unit,
+    underlay: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     PhoneFrame(wallpaper = backdrop) {
-        // Keep the frame painted to the edge. All pages and their overlays share the same safe area.
-        Box(Modifier.fillMaxSize().safeTop().safeBottom()) { content() }
+        // The still extends under the system bars. Controls and their overlays share the same safe area.
+        underlay()
+        privatePhoneInput {
+            Box(Modifier.fillMaxSize().safeTop().safeBottom()) { content() }
+        }
     }
 }
 
@@ -52,6 +57,8 @@ internal class ShellSlots<R>(
         overlay: @Composable (Overlay) -> Unit,
     ) : this(lock, { route -> if (route == null) home() else app(route) }, scene, overlay)
 }
+
+internal val LocalPhonePreview = staticCompositionLocalOf { false }
 
 private const val REST = 0f
 private const val NORMAL = 1f
@@ -89,7 +96,7 @@ private fun <R> shellPreview(
     slots: ShellSlots<R>,
 ) {
     val owner = rememberLifecycleOwner(Lifecycle.State.CREATED)
-    CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+    CompositionLocalProvider(LocalLifecycleOwner provides owner, LocalPhonePreview provides true) {
         Box(
             Modifier
                 .fillMaxSize()

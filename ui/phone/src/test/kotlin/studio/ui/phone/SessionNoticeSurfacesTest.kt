@@ -5,8 +5,12 @@ import android.view.MotionEvent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -17,6 +21,7 @@ import studio.engine.world.Ctx
 import studio.kernel.StoryInstant
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
+import studio.script.model.ir.SysEvent
 import studio.testkit.VirtualDirector
 import studio.ui.phone.NoticePlayback.Companion.chat
 import studio.ui.phone.NoticePlayback.Companion.group
@@ -76,11 +81,11 @@ internal class SessionNoticeSurfacesTest {
         }
 
         @Composable
-        fun content() {
+        fun content(minute: State<StoryInstant?>? = null) {
             SideEffect { draws++ }
             Box {
                 sessionAlerts(notices, card, BannerMotion(0, true), "New", ::open)
-                sessionLock(notices, style, "Earlier", ::open) { routes.add(null) }
+                notices.sessionLock(style, "Earlier", ::open, minute) { routes.add(null) }
             }
         }
 
@@ -90,6 +95,35 @@ internal class SessionNoticeSurfacesTest {
     private fun ComposeView.tapNotice(label: String) {
         val row = shellNodes().single { it.noticeDescription()?.contains(label) == true }
         assertTrue(row.config[SemanticsActions.OnClick].action?.invoke() == true)
+    }
+
+    @Test
+    fun tappingTheBurstOverAnOpenConversationDismissesItInPlace() {
+        val batch = SysEvent("banners", mapOf("list" to "\"Desk: Notice\""))
+        val script = ops.take(2) + Op.Sys(batch)
+        Phone(script).use { phone ->
+            phone.time.advance(phone.gap)
+            withShell({ phone.content() }) { view ->
+                view.tapNotice("First")
+                phone.time.advance(0L)
+                val deadline = phone.time.nowMs + 2_000L
+                while (phone.notices.state.value.burst == null && phone.time.nowMs < deadline) phone.time.advance(10L)
+                assertNotNull(phone.notices.state.value.burst)
+                view.settleShell()
+                val row =
+                    view.shellNodes().single {
+                        val text = it.config.getOrNull(SemanticsProperties.Text).orEmpty()
+                        it.config.getOrNull(SemanticsActions.OnClick) != null &&
+                            text.any { line -> line.text == "Desk: Notice" }
+                    }
+                assertTrue(row.config[SemanticsActions.OnClick].action?.invoke() == true)
+                phone.time.advance(0L)
+                view.settleShell()
+                assertNull(phone.notices.state.value.burst)
+                assertEquals(listOf<Ctx?>(chat), phone.routes)
+                assertEquals(chat, phone.session.state.value.director.focus)
+            }
+        }
     }
 
     @Test
@@ -186,6 +220,24 @@ internal class SessionNoticeSurfacesTest {
                 view.settleShell()
                 assertFalse(phone.session.state.value.director.locked)
                 assertEquals(listOf<Ctx?>(null), phone.routes)
+            }
+        }
+
+    @Test
+    fun theMountedLockUsesTheSharedPhoneMinute() =
+        Phone(ops).use { phone ->
+            val before = StoryInstant(1_439L)
+            val minute = mutableStateOf<StoryInstant?>(before)
+            withShell({ phone.content(minute) }) { view ->
+                phone.time.advance(phone.gap)
+                view.settleShell(42)
+                assertTrue("23:59" in view.shellText())
+                assertTrue(before.date.format() in view.shellText())
+                minute.value = before + 1L
+                view.settleShell()
+                assertTrue("00:00" in view.shellText())
+                assertTrue((before + 1L).date.format() in view.shellText())
+                assertTrue(view.shellNodes().any { it.noticeDescription()?.contains("First") == true })
             }
         }
 

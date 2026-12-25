@@ -2,6 +2,7 @@ package studio.ui.phone
 
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -33,6 +34,8 @@ import studio.ui.phone.plugin.Plugins
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
+import studio.ui.phone.shell.LocalPhoneFrame
+import studio.ui.phone.shell.PhoneFrameTag
 import studio.ui.phone.shell.PhoneInstallation
 import studio.ui.phone.shell.StoryPhone
 import kotlin.test.Test
@@ -45,7 +48,9 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class StoryPhoneTest {
-    private val program = NoticeProgram(listOf(Op.Enter(chat), Op.Say(sender, Body.Text("Incoming"))), true)
+    // Keep the conversation uncovered during the gap before its next delivery.
+    private val firstDelivery = Op.Say(sender, Body.Text("Incoming"))
+    private val program = NoticeProgram(listOf(Op.Enter(chat), firstDelivery, firstDelivery), true)
     private val released = mutableListOf<Int>()
 
     @Test
@@ -118,7 +123,9 @@ internal class StoryPhoneTest {
         val place = PlaceId("unknown-place")
         val event = Op.Sys(SysEvent("note", mapOf("text" to "", "body" to "Footsteps")))
         val call = Op.Sys(SysEvent("call.ended", mapOf("label" to "Call", "who" to "Jo", "dur" to " ", "note" to "")))
-        val source = NoticeProgram(listOf(Op.Scene(place, listOf(BEAT)), event, call), follow = true)
+        // A waiting chat leaves the scene readable. The fixture's default terminal dialog would cover it.
+        val rows = listOf(Op.Scene(place, listOf(BEAT)), event, call, Op.Enter(chat), Op.Ask(QUESTION))
+        val source = NoticeProgram(rows, follow = true)
         source.session().use { time ->
             time.advanceUntilIdle()
             val plugins = Plugins(listOf(Inbox), listOf(Fallback))
@@ -159,7 +166,13 @@ internal class StoryPhoneTest {
             time.advanceUntilIdle()
             val plugins = Plugins(listOf(Inbox), listOf(Fallback))
             val installed = PhoneInstallation(owner, script.title, plugins, time.clock) { Handle() }
-            withShell({ StudioTheme(reduceMotion = true) { StoryPhone(installed, { null }, {}, {}) } }) { view ->
+            val frames = mutableListOf<PhoneFrameTag>()
+            withShell({
+                CompositionLocalProvider(LocalPhoneFrame provides { if (it != null) frames += it }) {
+                    StudioTheme(reduceMotion = true) { StoryPhone(installed, { null }, {}, {}) }
+                }
+            }) { view ->
+                assertEquals(PhoneFrameTag.Surface.DIALOG, frames.first().surface)
                 val nodes = view.shellNodes()
                 assertTrue(nodes.any { it.config.getOrNull(SemanticsProperties.PaneTitle) == "Messages" })
                 assertTrue(view.shellText().any { "Read notifications" in it && "Wait" in it })

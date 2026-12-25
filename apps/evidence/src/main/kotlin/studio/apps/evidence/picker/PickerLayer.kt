@@ -15,7 +15,7 @@ import kotlinx.coroutines.isActive
 import studio.script.model.LexKeys
 import studio.ui.kit.Studio
 import studio.ui.kit.components.BottomSheet
-import studio.ui.kit.components.PreparedSheetHost
+import studio.ui.phone.shell.PhonePreparedSheetHost
 
 /** The host supplies only the current authorized interaction. Clear it on revoke, submit or playback change. */
 @Composable
@@ -52,7 +52,7 @@ internal fun Picker?.layerWithQuote(
             }
         }
     Box(viewport.host) {
-        PreparedSheetHost(sheet, open, dismiss, onOpened = onOpened, content = content)
+        PhonePreparedSheetHost(sheet, open, dismiss, onOpened = onOpened, content = content)
     }
 }
 

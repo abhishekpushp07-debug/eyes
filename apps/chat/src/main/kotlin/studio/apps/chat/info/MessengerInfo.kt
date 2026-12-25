@@ -71,7 +71,7 @@ internal fun ChatPlugin.messengerInfo(
         definition.kind == ThreadKind.GROUP -> {
             Column {
                 Box(Modifier.weight(REMAINING, fill = false)) {
-                    groupSaves(host, id) { groupDetails(host, header.label, header.members, rowStyle) }
+                    groupDetails(host, header.label, header.members, rowStyle)
                 }
                 val open =
                     Modifier

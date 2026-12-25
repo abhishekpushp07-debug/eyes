@@ -54,7 +54,11 @@ public data class Gate(
 
 public data class Recap(
     val lastNotices: PersistentList<Notice>,
-)
+) {
+    public companion object {
+        public const val RETURN_AFTER_MS: Long = 21_600_000L
+    }
+}
 
 @OptIn(ExperimentalVersionOverloading::class)
 @Suppress("LongParameterList")
@@ -83,6 +87,9 @@ public data class DirectorState(
     val threadBeats: ThreadBeats? = null,
     @IntroducedAt("1.2")
     val presence: PersistentMap<ThreadId, PeerStatus> = persistentMapOf(),
+    /** Monotonic deadline for the current wait that can advance the visible clock. */
+    @IntroducedAt("1.3")
+    val clockWaitUntilMs: Long? = null,
 ) {
     public data class PeerStatus(
         public val online: Boolean,

@@ -87,6 +87,43 @@ internal class TypingTest {
     }
 
     @Test
+    fun eachLiveGroupMessageClearsOnlyItsSendersDots() {
+        val local = title.copy(cast = cast)
+        val profile = PacingProfile()
+        val ops =
+            listOf(
+                Op.Enter(group),
+                Op.Sys(start(first)),
+                Op.Sys(start(other)),
+                Op.Say(third.id, Body.Text("Another line")),
+                Op.Say(other.id, Body.Text("Second replies")),
+                Op.Sys(start(other)),
+                Op.Say(first.id, Body.Text("First replies")),
+                Op.Say(other.id, Body.Text("One more line")),
+                Op.Lock("End", true),
+            )
+        val pack = EpisodePack(source.header, ops)
+        val step = CheckedVm.run(pack, World.start(local, pack))
+        VirtualDirector(
+            { scope, clock -> RevealLoop(scope, local, pack, clock, locked = false, profile = profile) },
+            { it.state },
+        ).use { time ->
+            val loop = time.director
+            loop.focus(group)
+            loop.onStep(step)
+            val pair = Typing(group, first.id, other.id)
+            val gap = profile.bubbleGapMs
+            val firstAlone = Typing(group, first.id)
+            val expected = listOf(firstAlone, pair, pair, firstAlone, pair, Typing(group, other.id), null)
+            expected.forEachIndexed { index, dots ->
+                time.advance(gap)
+                assertEquals(index.inc(), loop.state.value.revealed)
+                assertEquals(dots, loop.state.value.typing[group])
+            }
+        }
+    }
+
+    @Test
     fun repeatedAndIneligibleStartsCannotOccupyOrReplaceASlot() {
         val dots = TypingTrack(cast, PacingMath(pacing.profile, cast))
 
@@ -159,8 +196,7 @@ internal class TypingTest {
         track.reveal(context, Item.Pill(SEQ, null, event))
         assertEquals(NONE, track.begin(context, line))
         track.reveal(context, line)
-        assertEquals(sender.id, track.active.getValue(context).contact)
-        track.reveal(context, Item.Pill(SEQ, null, SysEvent("typing.stop")))
+        assertTrue(track.active.isEmpty())
         track.reveal(context, Item.Pill(SEQ, null, SysEvent("typing.start", mapOf("me" to "true"))))
         assertEquals(NONE, track.begin(context, line.copy(from = start.player)))
         assertTrue(track.active.isEmpty())

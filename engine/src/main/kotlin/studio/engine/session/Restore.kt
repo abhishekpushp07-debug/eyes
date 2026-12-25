@@ -7,6 +7,9 @@ import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.DirectorSnapshot
 import studio.engine.director.EpisodeEnding
 import studio.engine.director.Notice
+import studio.engine.director.NoticeKind
+import studio.engine.director.Recap
+import studio.engine.director.attention
 import studio.engine.director.banners
 import studio.engine.director.displayedLockIndex
 import studio.engine.director.notice
@@ -24,6 +27,7 @@ import studio.engine.world.Status
 import studio.engine.world.World
 import studio.kernel.Outcome
 import studio.kernel.ProblemCode
+import studio.kernel.WallClock
 import studio.script.model.AttentionMode
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
@@ -121,12 +125,21 @@ private fun DirectorSnapshot.previews(
 ): PersistentList<Notice> {
     if (notices.isEmpty()) return notices
     val candidates = mutableMapOf<Notice, ArrayDeque<Notice>>()
+    val unaddressed = mutableMapOf<Pair<Int?, Int>, Notice>()
     for (event in world.noticeEvents(revealed.inc())) {
         for (notice in event.previews(title, revealed)) {
-            candidates.getOrPut(notice.copy(preview = "")) { ArrayDeque() }.addLast(notice)
+            if (notice.kind == NoticeKind.BURST) {
+                unaddressed[notice.seq to notice.part] = notice
+            } else {
+                candidates.getOrPut(notice.copy(preview = "")) { ArrayDeque() }.addLast(notice)
+            }
         }
     }
-    val restored = notices.asReversed().map { candidates[it.copy(preview = "")]?.removeLastOrNull() ?: it }
+    // Older saves may have assigned these parts to the chat where the event ran.
+    val restored =
+        notices.asReversed().map {
+            unaddressed[it.seq to it.part] ?: candidates[it.copy(preview = "")]?.removeLastOrNull() ?: it
+        }
     return restored.asReversed().toPersistentList()
 }
 
@@ -156,7 +169,10 @@ private fun Emit.ItemAdded.previews(
 
 private const val ZERO_MS = 0L
 
-internal fun SessionState.restoring(boot: Restored?): SessionState {
+internal fun SessionState.restoring(
+    boot: Restored?,
+    restoredRecap: Recap?,
+): SessionState {
     val file = boot?.file ?: return this
     val saved = boot.point
     val notified = saved?.notices?.maxOfOrNull { it.seq ?: INITIAL } ?: INITIAL
@@ -165,6 +181,7 @@ internal fun SessionState.restoring(boot: Restored?): SessionState {
         viewState = file.view,
         notice = boot.notice,
         restoredThrough = maxOf(saved?.revealed ?: INITIAL, notified),
+        restoredRecap = restoredRecap,
         committedInputs =
             file.current
                 ?.journal
@@ -172,3 +189,41 @@ internal fun SessionState.restoring(boot: Restored?): SessionState {
                 ?.size ?: INITIAL,
     )
 }
+
+internal fun Restored.recap(
+    title: TitlePack,
+    clock: WallClock,
+): Recap? {
+    val saved = point ?: return null
+    val through = saved.revealed
+    if (saved.ended || saved.ending != null) return null
+    val save = file ?: return null
+    val now = clock.epochMs()
+    if (through <= INITIAL || !save.returningAfterBreak(now)) return null
+    val earlier =
+        step.world
+            .noticeEvents(through)
+            .asReversed()
+            .asSequence()
+            .filter { it.item.seq > INITIAL }
+            .flatMap { event -> event.recapNotices(title) }
+            .filterNot {
+                it.context == OpContext.InScene ||
+                    (it.kind == NoticeKind.BURST && it.seq in save.view.player.dismissedNotices)
+            }.take(RECAP_CANDIDATES)
+            .toList()
+    return Recap(earlier.toPersistentList())
+}
+
+private fun SaveFile.returningAfterBreak(now: Long): Boolean =
+    updatedMs > ZERO_MS && now >= updatedMs && now - updatedMs > Recap.RETURN_AFTER_MS
+
+private fun Emit.ItemAdded.recapNotices(title: TitlePack): List<Notice> {
+    val batch = title.banners(context, item)
+    if (batch.isNotEmpty()) return batch.asReversed()
+    if (!title.attention(context, item, focus = null).notify) return emptyList()
+    return listOf(title.notice(context, item))
+}
+
+// Allow a historic row to be discarded if it also appears as the outstanding notice.
+private const val RECAP_CANDIDATES = 4
