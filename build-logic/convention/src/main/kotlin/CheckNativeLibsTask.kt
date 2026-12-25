@@ -12,6 +12,7 @@ import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.work.DisableCachingByDefault
+import studio.build.releaseNativePaths
 import java.io.File
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
@@ -81,7 +82,7 @@ abstract class CheckNativeLibsTask : DefaultTask() {
 }
 
 internal fun nativeInventoryProblems(paths: List<String>): Set<String> {
-    val expected = setOf("arm64-v8a/libandroidx.graphics.path.so", "armeabi-v7a/libandroidx.graphics.path.so")
+    val expected = releaseNativePaths()
     val counts = paths.groupingBy { it }.eachCount()
     val problems = sortedSetOf<String>()
     for (path in expected - counts.keys) problems.add("Missing release library $path")

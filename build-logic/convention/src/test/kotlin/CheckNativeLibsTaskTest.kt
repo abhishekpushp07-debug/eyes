@@ -1,3 +1,4 @@
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -12,21 +13,25 @@ class CheckNativeLibsTaskTest {
     val temporary = TemporaryFolder()
 
     @Test
-    fun requiresExactlyOnePathLibraryForEachArmAbi() {
-        val arm64 = "arm64-v8a/libandroidx.graphics.path.so"
-        val arm32 = "armeabi-v7a/libandroidx.graphics.path.so"
-        val pair = listOf(arm64, arm32)
-        assertTrue(nativeInventoryProblems(pair.reversed()).isEmpty())
-        for (invalid in listOf(
-            emptyList(),
-            listOf(arm64),
-            listOf(arm32),
-            listOf(arm64, arm64),
-            pair + arm32,
-            pair + "x86/libandroidx.graphics.path.so",
-            pair + "arm64-v8a/libother.so",
-        )) {
-            assertTrue(invalid.toString(), nativeInventoryProblems(invalid).isNotEmpty())
+    fun requiresEachReviewedLibraryExactlyOnceOnBothArmAbis() {
+        val paths =
+            listOf(
+                "arm64-v8a/libandroidx.graphics.path.so",
+                "armeabi-v7a/libandroidx.graphics.path.so",
+                "arm64-v8a/libfilament-jni.so",
+                "armeabi-v7a/libfilament-jni.so",
+                "arm64-v8a/libfilament-utils-jni.so",
+                "armeabi-v7a/libfilament-utils-jni.so",
+                "arm64-v8a/libgltfio-jni.so",
+                "armeabi-v7a/libgltfio-jni.so",
+            )
+        assertTrue(nativeInventoryProblems(paths.reversed()).isEmpty())
+        for (path in paths) {
+            assertEquals(setOf("Missing release library $path"), nativeInventoryProblems(paths - path))
+            assertEquals(setOf("Duplicate release library $path"), nativeInventoryProblems(paths + path))
+        }
+        for (extra in listOf("x86/libandroidx.graphics.path.so", "x86_64/libgltfio-jni.so", "arm64-v8a/libother.so")) {
+            assertEquals(setOf("Unexpected release library $extra"), nativeInventoryProblems(paths + extra))
         }
     }
 

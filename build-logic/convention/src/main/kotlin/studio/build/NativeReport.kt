@@ -22,6 +22,13 @@ internal enum class ReleaseAbi(
     ARM32("armeabi-v7a"),
 }
 
+/** Require the same ARM libraries before stripping and in the packaged base module. */
+internal fun releaseNativePaths(): Set<String> {
+    val names =
+        setOf("libandroidx.graphics.path.so", "libfilament-jni.so", "libfilament-utils-jni.so", "libgltfio-jni.so")
+    return ReleaseAbi.entries.flatMap { abi -> names.map { "${abi.id}/$it" } }.toSet()
+}
+
 /** Both measurements must use the same bundletool device configuration and title inputs. */
 internal data class MeasuredDownload(
     val beforeBytes: Long,
@@ -127,9 +134,10 @@ abstract class NativeReportTask : DefaultTask() {
         val input = bundle.get().asFile
         val base = temporaryDir.resolve("base.aab")
         stripTitles(input, base)
-        val initial = previous.orNull?.asFile?.let { old ->
-            temporaryDir.resolve("before.aab").also { stripTitles(old, it) }
-        }
+        val initial =
+            previous.orNull?.asFile?.let { old ->
+                temporaryDir.resolve("before.aab").also { stripTitles(old, it) }
+            }
         val measurements =
             ReleaseAbi.entries.associateWith { abi ->
                 val device = Device(abi.id, temporaryDir, aapt2.get().asFile)
@@ -152,7 +160,7 @@ abstract class NativeReportTask : DefaultTask() {
         input: File,
         entries: Set<String>,
     ) {
-        val required = ReleaseAbi.entries.flatMap { abi -> names.map { "base/lib/${abi.id}/$it" } }.toSet()
+        val required = releaseNativePaths().mapTo(mutableSetOf()) { "base/lib/$it" }
         check(entries == required) { "Native inventory missing=${required - entries}, extra=${entries - required}" }
         val binary = temporaryDir.resolve("packaged.so")
         ZipFile(input).use { zip ->
@@ -170,8 +178,7 @@ abstract class NativeReportTask : DefaultTask() {
 
     private companion object {
         const val ABI_INDEX = 2
-        val names =
-            setOf("libandroidx.graphics.path.so", "libfilament-jni.so", "libfilament-utils-jni.so", "libgltfio-jni.so")
+
         // Pre-3D :app:sizeReport base downloads. See docs/size.md for the precise build and device specs.
         val before = mapOf(ReleaseAbi.ARM64 to 1_979_526L, ReleaseAbi.ARM32 to 1_979_274L)
     }
