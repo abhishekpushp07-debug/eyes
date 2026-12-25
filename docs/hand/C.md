@@ -1,8 +1,7 @@
 # Session C · Book 1
 Edition 13. Both B joins through 12b0c945, including save repairs 40–49. GitHub runs each phase on gate/c.
-Phase 14 · 24 reviewed rows. The API boundary and 20 joined checks passed on 1f7081f8, including all 40 saved inputs.
+Phase 14 · GitHub 51693398074 passed on c1eb40b1 in 16 min 24 s. Review the six installed notifications and the lock screen in Phase 15.
 At d9c74ad7, 0 unmounted in P14, 12 of 763 remaining in P15–19. Compose total/skippable/unstable · chat 176/137/0, phone 69/60/0, app 23/23/0.
-P14.04 · 12 checks, 2 return paths, 1 saved message · 2 checked
 Keep fixtures and practice scripts unchanged. No story branches, keys, builders or LFS. One Gradle build at a time.
 Lead owns shared bindings, ledger and push. Worker 3 owns four scroll fixes. E now delivers the first app.
 ## Plan
@@ -38,3 +37,4 @@ P14.14 · 2 live prompts, action index caught · 2 checked, 3 watched
 P14.18 · 3 insets, 2 Back actions · 2 checked, 3 watched
 P14.22 · 9 gallery tests, 18 pages and 75 references · 2 checked, 3 watched
 P14.24 · 6 images and 2 taps across 3 windows · 2 checked, 3 watched
+P14.25 · 16 min 24 s, 15 navigation checkpoints and 75 images · 2 checked, 3 watched
