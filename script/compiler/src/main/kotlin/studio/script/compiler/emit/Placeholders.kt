@@ -100,7 +100,12 @@ private class MediaRefs(
         val kind =
             when (body.kind) {
                 "voice" -> "voice"
-                "photo", "screenshot", "scan" -> "image"
+
+                "photo", "screenshot", "scan", "video.loop" -> "image"
+
+                // Without a picture of its own a place keeps the drawn map.
+                "location.pin" -> if (ref in overrides.art) "image" else return
+
                 else -> return
             }
         val art = overrides.art[ref]

@@ -6,6 +6,11 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.chat.media.PhotoPage
+import studio.script.model.ContactKind
+import studio.script.model.ir.AssetRef
+import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -54,6 +59,35 @@ internal class ImageFailureCallbackTest {
             assertNull(slot.onImageUnavailable)
             report(assets.first())
             assertEquals(1, graph.services.unavailableAssets)
+        }
+    }
+
+    @Test
+    fun aBrokenPictureOfAPlaceLeavesTheDrawnMap() {
+        val sender =
+            album.cast.contacts
+                .first { it.kind == ContactKind.PERSON }
+                .id
+        val place = Op.Say(sender, Body.Media("location.pin", caption = "Back gate"))
+        val picture = AssetRef("real", "image", false, hash = album.title.assets["real"], op = 1)
+        val pack =
+            EpisodePack(album.pack.header, listOf(Op.Enter(album.context), place, Op.Lock("Done", true)))
+                .withAssets(false, listOf(picture))
+                .withHashes()
+        album.playing(pack).use { time ->
+            val visit = TimelinePassage(album, time, pack)
+            time.advance(0L)
+            visit.open()
+            visit.reveal(1)
+            visit.mount { view, graph ->
+                view.settleChat(24)
+                assertTrue("real" in view.mediaLabels())
+                assertNotNull((graph.images as ChatImageErrors).onImageUnavailable)(picture)
+                view.settleChat(4)
+                val labels = view.mediaLabels()
+                assertTrue("Back gate" in labels)
+                assertFalse("real" in labels || "Unavailable" in labels, labels.toString())
+            }
         }
     }
 }

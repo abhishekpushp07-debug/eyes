@@ -3,6 +3,8 @@ package studio.script.compiler
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
 import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.EpisodeId
@@ -41,9 +43,13 @@ import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.TitleManifest
 import studio.script.model.ir.AssetRef
+import studio.script.model.ir.Body
 import studio.script.model.ir.GrantMode
+import studio.script.model.ir.Op
 import studio.testkit.Fixtures
+import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardOpenOption
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -52,6 +58,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 internal class PlaceholdersTest {
+    @get:Rule
+    val temporary = TemporaryFolder()
+
     @Test fun partialArtIsPlayableOnlyInDevelopment() {
         val source = assertNotNull(ManifestReader.read(Fixtures.repoRoot().resolve("titles/tareekh")).getOrNull())
         val all = checkSeason(source, source.manifest.seasons.single())
@@ -100,6 +109,35 @@ internal class PlaceholdersTest {
         val images = pairedImages(PAIRING.replace("[photo] Separate", "[photo]"))
         assertEquals("Photo · 09:02", images[DIRECT].brief)
         assertTrue(images.none { it.brief?.contains("A lamp") == true })
+    }
+
+    @Test
+    fun aBoundLoopAndMapHaveTheirPicturesAndAnUnboundMapStaysDrawn() {
+        val root = temporary.root.toPath().resolve("mini")
+        val mini = Fixtures.repoRoot().resolve("titles/_fixtures/mini")
+        assertTrue(mini.toFile().copyRecursively(root.toFile()))
+        val story = root.resolve("seasons/s1/e2.story")
+        val media = listOf("[video loop the hatch]", "[location pin]", "[location pin] Bridge")
+        val lines = media.joinToString("") { "00:09 Nell: $it\n" }
+        val last = "! 00:10"
+        Files.writeString(story, Files.readString(story).replaceFirst(last, lines + last))
+        val bound =
+            listOf(media.first(), media.last()).joinToString("") {
+                "\n[[art]]\nat='message(nell,00:09,\"$it\")'\nassets=[\"corners-44\"]\n"
+            }
+        Files.writeString(root.resolve("seasons/s1/e2.bind.toml"), bound, StandardOpenOption.APPEND)
+        val source = assertNotNull(ManifestReader.read(root).getOrNull())
+        val season = checkSeason(source, source.manifest.seasons.single())
+        val packs = assertNotNull(Placeholders.resolve(source, season, AssetManifest.collect(source)).getOrNull())
+        val pack = packs.last()
+        val kinds = pack.ops.map { ((it as? Op.Say)?.body as? Body.Media)?.kind }
+        val (loop, drawn, map) =
+            kinds.indices
+                .filter { kinds[it] == "video.loop" || kinds[it] == "location.pin" }
+                .map { pc -> pack.header.assetRefs.filter { it.op == pc } }
+        assertTrue(drawn.isEmpty())
+        assertTrue((loop + map).all { it.id == "corners-44" && it.kind == "image" && it.hash != null })
+        assertEquals(listOf(ONE, ONE), listOf(loop.size, map.size))
     }
 
     private fun pairedImages(fixture: String = PAIRING): List<AssetRef> {

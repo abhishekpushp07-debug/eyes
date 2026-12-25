@@ -268,7 +268,7 @@ private fun mountedLocation(row: Attachment) {
     val body = row.body as? Body.Media ?: return unavailable(row)
     val label = body.caption.ifBlank { row.host.lex.text(LexKeys.CHAT_LOCATION) }
     val photos = row.media.photos
-    val asset = photos.pages(row.thread, row.item).firstOrNull()?.takeUnless { it.placeholder }
+    val asset = photos.pages(row.thread, row.item).firstOrNull()?.takeIf(row.media::drawable)
     val tile = remember(label, asset) { LocationCard.tile(label, asset?.id) }
     locationCardView(label, tile) { photos.thumbnail(row.page, row.size) }
 }

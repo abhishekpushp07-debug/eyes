@@ -21,6 +21,7 @@ import studio.engine.query.selectors
 import studio.engine.session.TitleSession
 import studio.kernel.ThreadId
 import studio.script.model.ThreadKind
+import studio.script.model.ir.AssetRef
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
 import studio.ui.phone.plugin.AppPluginHost
@@ -72,6 +73,9 @@ public class ChatServices(
         }
     internal val loops = (photos.images as? ChatLoopAssets)?.let { SessionLoops(it, pictures) }
     override val images: PhotoSlot get() = pictures
+
+    internal fun broken(asset: AssetRef): Boolean = pictures.unavailable(asset)
+
     public val unavailableAssets: Int get() = failures.count
 
     override fun close() {
@@ -133,6 +137,8 @@ internal class ChatMedia(
     val bodies get() = service.bodies
     val loops: SessionLoops? get() = service.loops
     val transcripts: Boolean get() = service.transcripts
+
+    fun drawable(asset: AssetRef): Boolean = !asset.placeholder && !service.broken(asset)
 }
 
 internal fun AppPluginHost.chatPlayback(): ChatPlayback? = (services as? ChatServices)?.playback(this)
