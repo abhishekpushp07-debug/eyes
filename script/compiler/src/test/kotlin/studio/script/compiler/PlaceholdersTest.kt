@@ -70,10 +70,21 @@ internal class PlaceholdersTest {
     }
 
     @Test
+    fun noCardOfAPhotographSpeaksOfTheWork() {
+        val source = assertNotNull(ManifestReader.read(Fixtures.repoRoot().resolve("titles/tareekh")).getOrNull())
+        val season = checkSeason(source, source.manifest.seasons.single())
+        val packs = assertNotNull(Placeholders.resolve(source, season, AssetManifest.collect(source)).getOrNull())
+        val notes = season.tree.episodes.flatMap { it.notes.art }.map { it.text }
+        val cards = packs.flatMap { it.header.assetRefs }.mapNotNull { it.brief }
+        assertTrue(notes.any(work::containsMatchIn) && cards.isNotEmpty())
+        assertEquals(NONE, cards.count(work::containsMatchIn), "Cards with a note to the artist")
+    }
+
+    @Test
     fun onlyTheMatchingNeighboringCardSuppliesAnImageBrief() {
         val images = pairedImages()
         assertEquals(
-            listOf("Inherited", "Direct", null, null, "Explicit", null, null),
+            listOf("First", "Has its own note", "Direct. A lamp!", null, "Names the adjacent picture", null, null),
             images.map { it.brief },
         )
         assertTrue(images.dropLast(ONE).all { it.placeholder })
@@ -106,8 +117,8 @@ internal class PlaceholdersTest {
     private fun pairingBindings(episode: SeasonEpisode): EpisodeBindings {
         val items = assertNotNull(episode.ast).items
         val cards = items.filterIsInstance<Item.Pin>().associateBy { it.id }
-        val direct = items.filterIsInstance<Item.Message>().single { it.time == "09:01" }
-        val art = ArtBrief("Direct", items.last().ref, direct.ref)
+        val direct = items.filterIsInstance<Item.Message>().single { it.time == "09:02" }
+        val art = ArtBrief("Direct. A lamp! Nobody in the game sees it. It burns.", items.last().ref, direct.ref)
         val wrong = pinSource(cards.getValue(PinId("P04")), """message(practice, 09:00, "[photo] First")""")
         val exact = pinSource(cards.getValue(PinId("P05")), """message(practice, 09:04, "[photo] Bound")""")
         val modeled = cards.getValue(PinId("P06"))
@@ -145,6 +156,7 @@ internal class PlaceholdersTest {
         const val ZERO = 0.0
         const val UNIT = 1.0
         val STILL = AssetId("fixture-still")
+        val work = Regex("""\b(episode|game)""", RegexOption.IGNORE_CASE)
         val PAIRING =
             """
             = EP 1 | Fixture | 1 Jan 2028 | Practice
