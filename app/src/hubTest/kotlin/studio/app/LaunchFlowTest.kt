@@ -60,9 +60,16 @@ internal class LaunchFlowTest {
                 awaitFrame { activity.shows("The app closed unexpectedly") }
                 assertIs<RootState.Hub>(activity.host?.state?.value)
                 assertTrue(activity.shows("Continue"))
-                assertTrue(activity.shows("Stay in library"))
+                assertTrue(activity.shows("Details"))
+                activity.tap("Details")
+                awaitFrame { activity.shows("Stay in library") }
+                assertTrue(activity.shows("Continue"))
                 activity.tap("Stay in library")
-                awaitFrame { !activity.shows("The app closed unexpectedly") }
+                awaitFrame {
+                    !activity.shows("Stay in library") && !activity.shows("The app closed unexpectedly") &&
+                        checkNotNull(activity.host)
+                            .graph.recovery.prompt.value == null
+                }
                 assertIs<RootState.Hub>(activity.host?.state?.value)
             }
         } finally {
