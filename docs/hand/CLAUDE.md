@@ -2,6 +2,10 @@
 
 26 December 2026, 02:30. Session E has given the owner his first app (built from `088cc012`) and handed over: `OVER TO CLAUDE 088cc012`, 65 open pieces listed in `docs/hand/E.md`. `fix/claude` holds all of `studio/e-23-24` at `de1d644d`; that branch rests until JOINED 3.
 
+## For the planner, 26 December, 03:15: a wall in the owner's first app
+
+Episode 1, 09:10: two things are lit at once, his line to Zarine and the pencil "Your turn" (to Yash). Whoever sends first, or follows the pencil, never gets P03; later Ratan's proof (`e1.txt:137`, after "Pehle poochho") wants P03, everything he holds ends as "Already shown", and nothing on the phone moves the story any more. The work order P08.08 has the way out ("a proof is an opportunity, not a wall"), the engine too, no page offers it. In work now: 169 (a proof can be left) and 170 (the pencil does what the row does). Until his next app: at 09:10 open the list of chats and tap Yash Bhatia before sending anything, or take the other answer to Ratan (not tried).
+
 ## Where it stands
 
 - **Landed and checked:** 140, 144, 146, 147, the card of a photograph without the maker's notes (`P06.11`).
