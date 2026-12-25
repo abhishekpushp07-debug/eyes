@@ -17,5 +17,18 @@ Owners · W1 app and platform 50,51,56,57. W2 kit and press checks 52–54. W3 p
 60 · W3/W4/W1 · Dark by default at both entry points, explicit light retained. Reverting the decode default failed the missing-field check. Four real opening previews verified in both schemes.
 Part 1 checks · D bf81b865 joined once in c8cb7da0. Nine test tasks. Replay equality and both component references corrected. Three timings judged on GitHub. The strict final stage lists 21 of 1,033 files, all Phases 23–25, unchanged from D.
 Part 1 waiting · 587df28cdbe1b6e453bf31e51e781bc37ef3da6b. Fixed both detekt findings in pin tests, 2/2 passed. GitHub run 51768123888 stopped before its first step for account billing or spending limits. No gate verdict. Keep this Part 1 head for a hosted retry.
+61 · W1/W4 · One shared settings module, two editions, three quality choices. A broken tier mapping and a lost setting each failed. Back retained the active reader.
+62 · W1/W2/W3 · Predictive Back on. Both the merged manifest and the library under a slow exit caught their own reversal.
+63 · W3/W1 · One working title, two rejected, one action each. Losing the rejected list failed the retry check.
+64 · W3/W1 · One refusal, one message, progress unchanged. The test rejected a different message.
+65 · W3/W1 · Five regressions caught, including cold links, opening during stop and two choices on disk at the same clock tick. Omitting close failed the write barrier.
+66 · W1/W4 · Five reversals caught across slow retry, corrupt settings, two crash cases and title spacing. Existing explanations and letter covers retained.
+67 · W2/W1 · 84 gallery views, 10 motion strips, four updated strips reviewed. Removing press feedback failed the real button frames.
+68 · W4/W3/W1 · Nine small report cases. Accepting unknown or missing labels failed five and kept four controls green.
+69 · W2/W1 · 24 named colour roles, 10 inks and two schemes. Broken colour assignment, warning, glass, wrapping and Mute each failed. Reviewed both recovery banners.
+70 · W2/W1 · Both hinge directions exercised separately from the four live window references. Ignoring the hinge failed geometry. Defer posture until after Book 1.
+71 · W4/W3 · Compiler, CLI and engine tested together. Exact nth, explicit context, old sent lines and answer insertions covered. Deliberate errors caught.
+72 · W4/W3 · Four simulations and four failures under mutation. Absent evidence cannot pass through numbered answers, even against a claim.
+74 · W4/W3 · Places, speakers across chapters, notes and a bare quoted answer covered. 14 mutations caught across 71, 72 and 74. Planner pin candidate df31aace5f4d8d9ae95f908e2328e9eb00439edc.
 
 [Earlier B work](https://github.com/abhishekpushp07-debug/eyes/blob/207b8629bf3036353ccd607bab43d06e902e1718/docs/hand/B.md) · 49 repairs and both joins for C. Chapter compiler pin cdbffe59793bc47627b1a4637e12afc0a1996680.
