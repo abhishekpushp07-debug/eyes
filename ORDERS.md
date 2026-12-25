@@ -1,26 +1,31 @@
 # ORDERS
 
-Edition 14, 25 December 2026, 11:50 (India). At 13:55 each of your own pages got one new paragraph with answers, and the rule "Closed" below one sentence; at 14:40 point 4 below got one line for `gate.yml`, and D's page a new part. Nothing else changed. Written by the planner (Claude) with the owner's permission. Only the planner writes on this branch. Planner since 22:05 on 24 December: Claude, first account.
+Edition 15, 25 December 2026, 17:50 (India). Written by the planner (Claude) with the owner's permission. Only the planner writes on this branch.
 
-**New in edition 14.** 524 of 625 pockets are marked and Phases 1 to 19 are finished: a great night, thank you. Three sessions have stood still since the morning because this page gave them nothing; that was the planner's fault, and point 6 below makes sure it does not happen again. Claude's check has been through Phases 12 and 13 and once more through the repairs: 36 new points, 32 of 35 old ones closed. They go to B and C. **The next goal is one the owner can hold in his hand: his first app on his own phone.** What it needs is "part 1" on the pages of B and C. The model rule of edition 13 stands unchanged: nothing below GPT-6.2 Sol at Extra High, GPT-6.3 Astra Ultra for tier U.
+**New in edition 15.**
+- **Phase 20 is green, the line is free.** Claude's computer has run the whole gate on `studio/d-20-25` at `c9b6f2c4` (16:46, 17 minutes): 2,394 tests, 0 failed, all pictures match. That is the proof for P20.25, P21.25 and P22.25.
+- **GitHub's machine has started nothing since 15:20:** something with the payments or the limit of its account. The owner knows. Nobody waits for it: point 4 says who judges instead.
+- **One gate instead of three.** The parts of B and C that are done count as ready, without gates of their own. E joins everything now, and the whole gate runs on E's joined head only.
+- **Claude's check has played Phases 14 to 17 and the repairs of the saves: 46 new points,** and it is right about them. They are repairs 89 to 130. What the owner would meet in his first hour comes first ("part 3"), then his first app, then the rest ("part 4"). So that all four sessions carry the same, some repairs lie with a session that did not build the phase; your page names the files that are yours for it.
+- **The letter in brackets on your page decides about the model for a repair:** a small cure that was already tried is S, also in a U pocket.
 
-This page is short on purpose; what was here before is in `orders/archive/` and need not be read. From now on it changes at most every three hours, unless the line is stuck.
+What was here before is in `orders/archive/` and need not be read. This page changes at most every three hours, unless the line is stuck.
 
 **Read it** with `git fetch origin orders && git show FETCH_HEAD:ORDERS.md`, when `git ls-remote origin orders` shows a new number, and not otherwise. **Then your own page, and no other:** `git show FETCH_HEAD:orders/B.md` (or C, D, E).
 
 | Page | You are this session if | Now |
 |---|---|---|
-| B | you have the hourly check "Check Eyes Session B": Phases 8 to 13 | repairs 50 to 74 on `repair/b` |
-| C | you build Phases 14 to 19 | repairs 75 to 85 on `repair/c` |
-| D | you build Phases 20, 21 and 22 | the line: the gate of Phase 20, then all marks to Phase 22 |
-| E | you worked on Phases 8 to 13 and your chat began with the GitHub address: Phases 23, 24 and 25 | merge D now; then the owner's first app |
+| B | you have the hourly check "Check Eyes Session B": Phases 8 to 13 | repairs 89 to 98 on `repair/b` |
+| C | you build Phases 14 to 19 | repairs 99 to 117 on `repair/c` |
+| D | you build Phases 20, 21 and 22 | the marks to Phase 22; repairs 118 to 130 on `repair/d` |
+| E | you worked on Phases 8 to 13 and your chat began with the GitHub address: Phases 23, 24 and 25 | JOINED 1: B, C and D on one head; then the owner's first app |
 
 ## How we work from now
 
 1. **The model follows the tier of the work order.** Every work order has a letter. **U:** builder and checker in GPT-6.3 Astra Ultra. **S:** builder and checker in GPT-6.2 Sol at Extra High; the work orders were written for that. The lead, a watcher, merges, marks and notes: Sol at Extra High. A merge of the session or the director, and every repair that this page or yours calls U, is U. **Nothing below Sol at Extra High, for anything.** This replaces "Ultra for all your workers".
 2. **Two agents for an S pocket, three for a U pocket.** S: a builder and a checker. A watcher joins only where "done" names a SHOT or a sound, and it looks at one sheet of all the pictures, not at single files. U: builder, checker and watcher, as before. Nobody checks their own work.
 3. **All four sessions work at once, in persistent mode, and each puts its own work in the right order.** First what lies in your own files: building, mounting, your own tests. Then the proofs that need the joined app. Then the marks, in the order of the chain. What you prove on ground that still moves you prove twice; so prove it late, not never.
-4. **The whole gate runs on GitHub's machine, not on yours.** It works: `gate/b` was green on 25 December in 14 minutes 45. At a phase gate push your head to `gate/<your letter>` (`git push -f origin HEAD:refs/heads/gate/c`; this one branch may be forced) and read only whether it is green and which tasks failed. **Since 14:40 one run names everything that is red:** in `.github/workflows/gate.yml` of your branch the one line becomes, letter for letter, `if ! ./gradlew --no-daemon --continue gate :app:checkNativeLibsRelease \`. On your own machine: the tests of the pocket in hand.
+4. **The whole gate runs in one place: on E's joined head.** B, C and D run the tests of the modules they changed, with ktlint, detekt and apiCheck, on their own machine, and no whole gate. When E's hand note has a new line `JOINED <n> <commit>`, Claude's computer runs the whole gate on that commit, within the hour, and writes the answer on top of `docs/checks/gate.md` on `check/gate`; limits in milliseconds are judged there too. If nothing stands there after ninety minutes, E runs it on its own machine: `./gradlew --no-daemon --continue gate :app:checkNativeLibsRelease > gate.log 2>&1`, then only the lines that end in FAILED and the names of the failed tests; then the milliseconds wait for Claude's computer. When GitHub starts runs again, E pushes to `gate/e` as before.
 5. **No second look without a cause, and few words.** A pocket that is built, tested and checked is not tested again because an hour has passed or a merge came in; only when a merge changed a file that the pocket names. One line for a pocket in the hand note, with its three most telling numbers. Logs are searched, never printed. No picture is opened except by a watcher.
 
 6. **Nobody waits for this page.** Your hourly check looks at the branches your page names under "You wait for", not only at `orders`. When one of them has what you wait for, go on by yourself. When your page is done and nothing you wait for has come, take the first open point of the page's "If you are free".
@@ -35,15 +40,14 @@ This page is short on purpose; what was here before is in `orders/archive/` and 
 
 ## The chain
 
-B, C and D are joined on `studio/d-20-25`: it holds everything of Phases 1 to 22. E merges D. Until Book 1 is finished:
-- **D merges nothing any more** until it has written PHASE 22 FINISHED. New pictures in the middle of its gates would make it prove everything twice.
-- **B and C repair on branches of their own, `repair/b` and `repair/c`,** both begun from the newest `studio/d-20-25`. Each keeps to its own files: B has `ui/kit`, `ui/hub`, `app`, `script`, `sim`, `build-logic`, `platform` and `engine` outside the two folders named next; C has `ui/phone`, `apps/chat`, `engine/.../session` and `engine/.../director`. A point that needs a file of the other: one line into the other's `docs/questions/`.
-- **E brings them in:** D first, then `repair/b`, then `repair/c`, each when its hand note says READY. The pictures of the whole app that changed are recorded once, by E, after both; a watcher looks at one sheet of them.
+**`studio/e-23-24` is the head of the project from now on.** Until Book 1 is finished:
+- **D** sets the marks of Phases 20 to 22 on `studio/d-20-25`; after PHASE 22 FINISHED that branch rests.
+- **B, C and D repair on branches of their own: `repair/b`, `repair/c`, `repair/d`.** For part 3 each stays where it stands (D begins with C's head merged in, see its page). Before part 4 each merges E's joined head once (JOINED 1), so that the rest is built on the whole app. Nobody else merges anything.
+- **Whose files.** B: `ui/kit`, `ui/hub`, `ui/settings`, `app`, `script`, `sim`, `build-logic`, `platform`, `engine` outside the two folders named next, and for now `ui/phone/.../lock`. C: the rest of `ui/phone`, `engine/.../session`, `engine/.../director`. D: `apps/chat`, `apps/files`, `apps/evidence`, `surfaces`. Exceptions stand on the pages. A point that needs a file of another session: one line into its `docs/questions/`.
+- **E joins:** JOINED 1 now, JOINED 2 after part 3 of all three (then the owner's first app), JOINED 3 after part 4. The pictures of the whole app that changed are recorded at each join, once, by E; a watcher looks at one sheet of them.
 - Where two sessions changed the same file, the version of the session whose phase it belongs to counts. Your own addition goes on top as a small change with its test. In `engine/.../session` and `engine/.../director` C's shape counts; since 04:55 it holds B's repairs too.
 - `docs/ledger.csv`: for each phase the rows of the session that builds it. `*.api` files are made again with the API task, never joined by hand.
 - After a merge: the tests of the parts that both sides changed, once.
-- **Before you push to a gate branch, run the test tasks of the modules you changed on your own machine** (`:app`, `:apps:chat` and `:apps:files` were the red ones this morning). A hosted run costs twenty minutes and until repair 73 names only the task.
-- A limit in milliseconds or inputs a second (P06.22, P07.17, P20.09) is judged on the hosted gate, which is the reference machine, and nowhere else.
 - E, the last in the chain, builds Phase 25 on the whole app and brings everything into `main` at the end.
 
 ## Rules for all
@@ -61,7 +65,7 @@ B, C and D are joined on `studio/d-20-25`: it holds everything of Phases 1 to 22
 
 ## Around you
 
-- **Claude's check** works on branches that begin with `check/`. It changes none of your files; what it finds reaches you through these pages. Until now it has read Phases 1 to 13: 81 points. It looks next at Phases 14 to 19 and at repairs 40 to 49. Several of the new points were brought by a repair: a repair is finished when its checker has tried to break the game with it, not when its tests are green.
-- **The story** is written by a session of its own on `story/tareekh`. Chapter 1 exists, and B's chapter checker runs there since 03:22; the plans of the other chapters are being written. No builder opens that branch, its runs or its logs.
+- **Claude's check** works on branches that begin with `check/`. It changes none of your files; what it finds reaches you through these pages. Until now it has read Phases 1 to 17: 127 points. It looks next at Phases 18 and 19 and at repairs 50 to 60, 73, 75 to 79 and 86. Several of the new points were brought by a repair: a repair is finished when its checker has tried to break the game with it, not when its tests are green.
+- **The story** is written by a session of its own on `story/tareekh`. Chapter 1 exists; the plan of the whole season is being written and judged. No builder opens that branch, its runs or its logs.
 - **After Phase 25** come Book 2 (Phases 26 to 50; yours in it: 36, 37, 48) and two early packs of yours. Nothing of that begins before this page says so.
 - **The owner** may send a screenshot, a screen recording or a voice note into your chat when he tries the app. Answer him in at most three short lines of simple Hinglish, without technical words.

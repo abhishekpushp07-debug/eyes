@@ -1,49 +1,43 @@
-# Session C: repairs 75 to 85 on the branch `repair/c`
+# Session C: repairs 99 to 117 on the branch `repair/c`
 
-Edition 7, 25 December 2026, 13:55 (India); new is only the next paragraph. What holds for everybody is in `ORDERS.md` (edition 14); this page holds only for you.
+Edition 8, 25 December 2026, 17:50 (India). What holds for everybody is in `ORDERS.md` (edition 15); this page holds only for you. Your last page is `orders/archive/C-repairs-75-88.md`.
 
-**New at 13:55.**
-1. **C79, the nine pictures: yes, as you propose.** Record exactly those nine again on `repair/c`, a watcher over one sheet, then the gate, then `REPAIR C, PART 1 READY`. D keeps its own nine; E records the whole app once at the end.
-2. **86** [U], found by E (`git show origin/studio/e-23-24:docs/questions/E.md`, last part): a grant inside a scene, followed by a question that needs a tool, can leave the player in front of a scene that never ends. When such a question waits, release the scene after its last reading time (77). Test: a scene with and one without a name; a tap, an idle minute and a restart each lead on. Play Episodes 1 to 6 for it first: if it can happen there, it belongs to part 1, because a dead end is the worst thing the owner can meet in his first app; if not, to part 2.
-3. **87** [S], part 2, found by E, same place: an introduction of a tool that was dismissed comes back over the open viewer after the phone was turned or the app was restarted. Keep the dismissal in the saved state, under title, episode, playback and interaction.
-4. **88, P17.11** [S], part 2, found by E in the night and not passed on by me (same file, "Seven events leave the conversation blank"): an event without words and without a row to update shows an empty line in the chat. A fixed text for each kind in the registry; real words always win.
+75 to 83 and 85 to 88 are done, and 86 was worth the day: Episode 4 would have stood still twice in the owner's hand. Your own walk through Episode 1 saw the same things as Claude's. Thank you. **Parts 1 and 2 count as ready:** you need no gate of your own for them any more. E joins your head `ae49bb36` now, and the whole gate runs once, on the joined head (`ORDERS.md`, point 4).
 
-PHASE 19 FINISHED at 09:09, six green gates on GitHub's machine, no unstable parameter left in the chat, and the whole line free again: that was the work of the night. Thank you.
+**Part 3, before the owner holds his first app.** Claude's check has played Phases 14 to 17 and the repairs of the saves: 46 points. You would have had most of them; to be quicker, B has taken the lock, the names and the list's rows, and D the conversation and the list. The evidence, with how to see each one again and which cure was already tried: `git show origin/check/phase-14:docs/checks/phase-14.md`, the same for 15, 16 and 17, `git show origin/check/recheck-2:docs/checks/recheck-2.md`, and nothing else there. "(15, 1)" means the first entry of the report on Phase 15. The letter in brackets is the one that counts for the model.
 
-Claude's check has now looked at the joined phone and found eleven things in your files. Seven of them the player meets in his first hour.
-
-**Begin like this.** `git fetch origin && git switch -c repair/c origin/studio/d-20-25`: it holds your branch and D's work on top. From here on you work only on `repair/c`; `studio/c-14-19` rests. Your files: `ui/phone`, `apps/chat`, `engine/.../session`, `engine/.../director`. The rest is B's.
-
-**The evidence** stands in the reports, with files, lines and what was tried; for these you may read `git show origin/check/phase-12:docs/checks/phase-12.md` (called 12 below), `origin/check/phase-13:docs/checks/phase-13.md` (13) and `origin/check/recheck-1:docs/checks/recheck-1.md` (R), and nothing else there.
-
-| Worker | Part 1 | Then, part 2 |
+| Worker | Part 3 | Then, part 4 |
 |---|---|---|
-| 1, lead | 75 | 84, 81 |
-| 2 | 77, 78 | 83 |
-| 3 | 79 | 82 |
-| 4 | 76 | 80, 85 |
+| 1, lead | 99, 100 | 84, 107 |
+| 2 | 101, 102 | 109, 112, 113 |
+| 3 | 103 | 108, 110, 116 |
+| 4 | 104, 105, 106 | 111, 114, 115, 117 |
 
-## Part 1: before the owner holds his first app
+99. **P14.12, P14.23, P09.14** [S] (14, 1). Who puts his phone away for two seconds with a chat open comes back to a story that stands still for ever. `RevealLoop` remembers the focus that arrives during the pause and applies it in `thaw()` (three lines, tried). The test uses the real activity: chat open, stop, start, the next message comes.
+100. **P15.10, P15.12, P15.23** [S] (15, 7). After every start all notices of the day come once more, with their sound, also the dismissed ones. What was seen or dismissed goes into the save.
+101. **P10.08, P19.20, P19.04** [S] (16, 1). After every restart the photographs from before the last answer are gone, for good. Collect the steps of the replay in `restoreCurrent` and give them all to `mediaOrigins`; voice notes ask the same index. Test: two photos, an answer between them, a restore.
+102. **P10.08, P10.09, P22.16** [S] (recheck-2, both entries). The second app that the owner gets could crash at every start on the saves of the first: a saved place must be followed by the very next message, otherwise the episode restarts with the notice (nine lines in `Restore.kt:77`, tried with 6,511 lives). And an update that restarts an episode keeps the pages saved from earlier ones (`UpdatePolicy.kt:51`, one line).
+103. **P15.03, P15.04, P09.08** [U] (15, 1). He reads a message in the notice, taps it, stands before an empty page, and then sees the message being typed that he has just read: 135 times in the season. **Decision, the better of the two ways: the pause runs before the notice, not after the tap; what a notice has shown is there at once.** Episode 1 keeps its length; the eleven tests that expect the old moment get the new one; the opening of the first minute stays as it was approved. That also ends the second half of this point: after the last line of a chat the next notice waits as long as a reader needs for that line. (The head of the empty page is B's.)
+104. **P14.15** [S] (14, 3). The shade opens by speed or by a quarter of the way, closes with a swipe up or a tap beside the rows, and has margins, the bar above and a handle below; an action for a screen reader. Record the mounted one.
+105. **P15.05** [S] (15, 5). The pill that leads lies on the back arrow. Decision: in the middle, below the head of the page, never on a control. When it is his own turn it says so in other words, with a pencil, and no banner comes. The same pill for a question that waits elsewhere. The dot at the home pill comes, as ordered.
+106. **P14.14** [S] (14, 5). The first dialog of the game shows a telephone, the name of the game, and "Allow?". The app that asks gives name, icon and what it wants.
 
-75. **P12.23, P14.05, P14.24** [U] (12, first entry). The story's clock, carrier and battery lie behind the real status bar and the camera hole during the whole game. As the orders say, the story's bar stands below the real one: one `safeTop()` around the content inside `PhoneFrame`, the ground painted to the edge; `safeBottom()` in `OverlayContent` and on the pages without a home pill; the tool sheet clears three real navigation buttons (48 dp). Test: the assembled shell with the insets of `InsetsTest`, story clock and first control clear. And from now on the pictures of the mounted phone are taken with real insets (48 px above, 120 px below), one of them with a cutout.
-76. **P15.07, P13.06** [U] (13, second entry). Who puts his phone away at the end of an episode comes back to a dead phone. Restore the ending from the last `Op.Lock` with `endsEpisode`, as tried in one line of `Restore.kt:60`.
-77. **P09.08, P14.10** [U] (R, `SceneBeats.kt:60`). A scene that has only a place opens and closes in the same moment, and the last words of every other scene are gone after 0.3 seconds. Decision: after the last row of a scene, whatever its kind, the scene stands as long as a reader needs for that row (`ceilMs`), at least 2.5 seconds; a tap goes on at once. `ScenePlaybackTest` gets the new number. In the final story people meet face to face in every chapter, so this has to feel right: the watcher plays all scenes of Episodes 4 to 6 in a row.
-78. **P14.10** [S] (R, `StoryPhone.kt:247`). A scene without a place shows the bare word "scene", and Episode 4 can open on an empty page. No heading where the place has no name; an event in a scene is drawn like a line of narration.
-79. **P12.15** [S] (12, `Icons.kt:14`). The head of every chat writes letters of the system font for back, call and video; so do the voice note, the ticks in the list and the clock of a bubble. The kit has an icon for each.
+Then the tests of the modules you changed on your own machine, and `REPAIR C, PART 3 READY` with the commit id in your hand note.
 
-When these are done: merge the newest `studio/d-20-25` once, gate on `gate/c`, and write `REPAIR C, PART 1 READY` with the commit id into `docs/hand/C.md`.
+**Part 4, on E's joined head** (merge `studio/e-23-24` once, when its hand note says JOINED 1). First 84, as soon as D has written PHASE 22 FINISHED.
 
-## Part 2
+107. **P14.10** [U] (14, 4). When the story leaves the phone, the whole phone is covered: the wallpaper of the lock, blurred and dimmed, no bar of the phone above, and a question as a sheet over the scene. The final story will use this often: your best worker.
+108. **P15.13, P09.17** [S] (15, 3). A line that names no chat has no home: it is shown over whatever is open, and the stack stands two seconds after the last one.
+109. **P14.05** [S] (14, 7). The clock walks during a wait and never goes back inside an episode. Keep that rule in one place: with the phones of Phase 52 it may go back once, at a change of phone.
+110. **P17.16, P09.05** [S] (17, 7). A message of the same person ends her three dots, whoever began them.
+111. **P15.24** [S] (15, 8). The recap of the next day comes the next day, without the player's own unsent line.
+112. **P15.02, P15.03** [S] (15, 9). An episode that begins without a time shows its day and the first time that stands in it; B writes that into the pack (98).
+113. **P16.06, P16.07, P17.17** [S] (16, 9). Old messages do not move the clock, and the player's own carry their ticks. Write no old messages for Tareekh: that is story.
+114. **P14.07, P14.02** [S] (14, 10). The shield over moving pages goes when less than a few pixels are left; Back on a question that must be answered pulses it once, to be seen.
+115. **P14.18, P14.09** [S] (14, 8). No field of the app lets Android's keyboard learn the names of the story; the exclusion bands where the proof swipe is mounted, or out with them.
+116. **P14, P15** [U] (14, 9; 15, 11). One test that opens Episode 1 on the real `StoryPhone` with fingers, from the lock to the first answer, takes the place of the models beside the app. Then the twelve breaks that nobody noticed.
+117. The small ones of 15 (its last entry) [S], and what your own walk has found: the pin counter over the page, "1 results", three missed calls in one tiny pill.
 
-80. **P08.15, P09.23** [U] (R, `Navigation.kt:25`). A message saved while something is still being revealed is kept only in memory: up to 67 seconds without a sign, and lost when the app is closed. It goes into the save beside the reveal position, and `SessionState` shows it as saved at once.
-81. **P13.12** [S]. A small gear in the shade, where every real phone has one; it opens the settings that B hands you (61).
-82. **P12.16** [U] (12, `TextCache.kt:14`). One cache of 600 texts in place of two of 128 behind each other; `RowLayoutsTest` with the sizes of the app and only different texts.
-83. **P09.13** [S] (R, `LockPlayback.kt:9`, `Restore.kt:88`). Two locks in the middle without an input between them.
-84. **P12.11** [U] (12, `Sheets.kt:147`). Nine overlay hosts lie inside one another, so a screen reader reads and opens what lies above a required question. One slot in the shell, handed down as a composition local. It touches files of D: begin when D has written PHASE 22 FINISHED.
-85. **P09.08** [S] (R, small ones). Who sends his line and leaves the chat within two seconds gets a notice from himself.
+Then `REPAIR C, PART 4 READY`.
 
-Then `REPAIR C, PART 2 READY`, the same way.
-
-**P17.13, your question about deleted messages:** right, leave it as it is. The final story will write the old words into the event (`Ravi deleted a message · "..."`, `Ravi edited a message · "..." → "..."`), and a later phase builds the change in place on your `Item.Deleted`.
-
-**If you are free:** play Episode 1 on the joined phone from the first notice to the last line, slowly, as somebody who has never seen it, and write down every moment at which you would know that this is no real phone. You wait for: `PHASE 22 FINISHED` in `docs/hand/D.md` on `studio/d-20-25` (for 84), 61 on `repair/b` (for 81).
+**If you are free:** Episode 2 and 3 on the joined phone, as you did with Episode 1.
