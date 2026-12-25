@@ -38,6 +38,7 @@ internal class Playback(
     val pacing = PacingMath(profile, title.cast)
     val holds = Holds(pacing)
     var fixed = false
+    var readingScene = false
     var skipping = false
     var paused: Interruption? = null
     var typingMs = ZERO_MS

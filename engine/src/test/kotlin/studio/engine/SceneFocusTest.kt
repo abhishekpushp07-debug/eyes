@@ -2,6 +2,8 @@ package studio.engine
 
 import studio.engine.director.Pace
 import studio.engine.session.Intent
+import studio.engine.session.SessionStatus
+import studio.engine.vm.Input
 import studio.engine.world.Carry
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
@@ -12,6 +14,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 internal class SceneFocusTest {
     @Test
@@ -61,7 +64,66 @@ internal class SceneFocusTest {
         }
     }
 
+    @Test
+    fun everySceneInTheLastThreeEpisodesLeavesTimeForItsFinalRow() {
+        val route = mutableListOf<Input>()
+        val driver = EngineDriver.forTitle(referenceId) { _, input -> input?.let(route::add) }
+        for (episode in FIRST until FOURTH) {
+            driver.start(episode)
+            driver.runPolicy(FirstRight)
+        }
+        var carry = assertNotNull(driver.world.result).carry
+        for (episode in FOURTH..LAST) {
+            route.clear()
+            driver.start(episode)
+            driver.runPolicy(FirstRight)
+            driver.fixture.sessionClock(carry).use { time ->
+                time.perform(Intent.SetPace(Pace.NORMAL))
+                time.followNotices()
+                for (input in route) {
+                    time.perform(Intent.Play(input))
+                    time.followNotices()
+                }
+                assertEquals(SessionStatus.EPISODE_ENDED, time.director.state.value.status)
+                val expected = driver.world.timelines[OpContext.InScene].orEmpty().map { it.seq }
+                assertTrue(expected.isNotEmpty())
+                assertEquals(expected, time.sceneRows(episode, driver.fixture.first.manifest.pacing.ceilMs))
+                carry = assertNotNull(time.director.world.result).carry
+            }
+        }
+    }
+
+    private fun SessionClock.sceneRows(
+        episode: Int,
+        minimumMs: Long,
+    ): List<Int> {
+        val rows = mutableListOf<Int>()
+        var start: Int? = null
+        var lastRowMs = 0L
+        for ((at, frame) in timeline()) {
+            val screen = frame.director
+            val header = screen.scene?.headerSeq
+            if (start != null && start != header) {
+                val duration = at - lastRowMs
+                val visit = "E$episode scene $start through ${rows.last()}: ${duration}ms"
+                assertTrue(duration >= minimumMs, visit)
+                System.out.appendLine(visit)
+            }
+            start = header
+            if (header != null && screen.revealed >= header && screen.revealed != rows.lastOrNull()) {
+                assertFalse(screen.locked)
+                val row = frame.view.items(OpContext.InScene).last()
+                assertEquals(screen.revealed, row.seq)
+                rows.add(row.seq)
+                lastRowMs = at
+            }
+        }
+        assertNull(start)
+        return rows
+    }
+
     private companion object {
+        const val LAST = 6
         const val FIRST = 1
         const val FOURTH = 4
         const val SEEDS = 40

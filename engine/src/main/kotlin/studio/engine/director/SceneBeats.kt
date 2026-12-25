@@ -50,16 +50,23 @@ internal fun SceneStarts.completeBeats(): SceneStarts =
 
 private const val FIRST_BEAT = 0
 
-/** Keep the last beat visible for a real interval before another location takes over. */
+private const val MIN_SCENE_MS = 2_500L
+
+internal fun Playback.sceneExitMs(pace: Pace): Long =
+    if (pace == Pace.INSTANT) ZERO_MS else pacing.scale(profile.ceilMs, pace).coerceAtLeast(MIN_SCENE_MS)
+
+/** Give the last row its own reading time, even when the place or a pin is all there is. */
 internal fun Playback.enqueueSceneExit(
     context: Ctx,
     item: Item,
 ) {
     if (context == OpContext.InScene && item !is Item.SceneHeader) return
     queue.add {
-        if (current.scene != null && previous is Item.Narration) {
+        if (current.scene != null) {
             current = current.copy(mode = DirectorMode.REVEALING)
-            waitMs = pacing.scale(profile.bubbleGapMs, current.pace)
+            readingScene = true
+            waitMs = sceneExitMs(current.pace)
+            queue.addFirst { readingScene = false }
         }
     }
 }

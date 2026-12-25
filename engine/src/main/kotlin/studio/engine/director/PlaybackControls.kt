@@ -49,10 +49,12 @@ private fun Playback.multiplier(
     pace: Pace,
     typing: Boolean,
 ): Double =
-    when (pace) {
-        Pace.NORMAL -> FULL
-        Pace.FAST -> if (typing) profile.fastTypingMultiplier else profile.fastMultiplier
-        Pace.INSTANT -> NONE
+    when {
+        readingScene -> sceneExitMs(pace).toDouble() / sceneExitMs(Pace.NORMAL)
+        pace == Pace.NORMAL -> FULL
+        pace == Pace.INSTANT -> NONE
+        typing -> profile.fastTypingMultiplier
+        else -> profile.fastMultiplier
     }
 
 internal fun Playback.skipOne() {
