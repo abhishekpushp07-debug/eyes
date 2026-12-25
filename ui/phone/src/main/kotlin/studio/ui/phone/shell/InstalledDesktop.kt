@@ -98,7 +98,7 @@ internal fun rememberDesktop(
     }
     return remember(apps, host, icons, owner, controller) {
         InstalledDesktop(apps, host, host.title.launcher(apps.keys, icons), icons) {
-            homeAnswer(owner) { controller.state.canAnswerAtHome() }
+            homeAnswer(installation.session) { controller.state.canAnswerAtHome() }
         }
     }
 }

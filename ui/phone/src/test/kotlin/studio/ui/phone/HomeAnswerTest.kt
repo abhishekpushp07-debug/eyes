@@ -2,6 +2,7 @@ package studio.ui.phone
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
@@ -30,11 +31,13 @@ import studio.script.model.ir.Target
 import studio.testkit.VirtualDirector
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.shell.AnswerMiss
+import studio.ui.phone.shell.HomeAnswer
 import studio.ui.phone.shell.HomeApp
 import studio.ui.phone.shell.HomeLayout
 import studio.ui.phone.shell.IconContent
 import studio.ui.phone.shell.LocalAnswerMiss
 import studio.ui.phone.shell.LocalHomeAnswer
+import studio.ui.phone.shell.PhoneSession
 import studio.ui.phone.shell.homeAnswer
 import studio.ui.phone.shell.homeScreen
 import kotlin.coroutines.ContinuationInterceptor
@@ -56,25 +59,25 @@ internal class HomeAnswerTest {
     fun bothIconsOfferTheActionAndOnlyAnExplicitCurrentConfirmationCanAnswer() {
         val atHome = mutableStateOf(true)
         var misses = 0
-        val opens = mutableListOf<AppId>()
+        var displayed: HomeAnswer? = null
         session().use { run ->
             val owner = run.director
-            run.advance(0L)
-            owner.intent(Intent.SetPace(Pace.INSTANT))
-            owner.intent(Intent.Unlock())
-            run.advanceUntilIdle()
+            val phone = PhoneSession(owner)
+            run.unlock()
             val before = owner.state.value.committedInputs
             withShell({
                 StudioTheme(dark = false) {
                     CompositionLocalProvider(LocalAnswerMiss provides { misses++ }) {
-                        val answer = homeAnswer(owner) { atHome.value }
+                        val answer = homeAnswer(phone) { atHome.value }
+                        SideEffect { displayed = answer }
                         CompositionLocalProvider(LocalHomeAnswer provides answer) {
-                            homeScreen(layout, TextStyle.Default, { opens += it }, {}) {}
+                            homeScreen(layout, TextStyle.Default, { error("Unexpected open") }, {}) {}
                         }
                     }
                 }
             }) { view ->
-                view.retireFirstOffer(atHome)
+                view.retireFirstOffer(atHome, checkNotNull(displayed))
+                run.advanceUntilIdle()
                 assertEquals(before, owner.state.value.committedInputs)
                 val unrelated = view.confirmation(1, dock)
                 assertTrue(unrelated())
@@ -83,7 +86,6 @@ internal class HomeAnswerTest {
                 assertEquals(1, misses)
                 assertEquals(before, owner.state.value.committedInputs)
                 val confirm = view.confirmation(0, grid)
-                assertTrue(opens.isEmpty())
                 assertTrue(confirm())
                 assertTrue(confirm())
                 run.advanceUntilIdle()
@@ -99,16 +101,14 @@ internal class HomeAnswerTest {
         val line = "Look at the name above the message"
         session(line).use { run ->
             val owner = run.director
-            run.advance(0L)
-            owner.intent(Intent.SetPace(Pace.INSTANT))
-            owner.intent(Intent.Unlock())
-            run.advanceUntilIdle()
+            val phone = PhoneSession(owner)
+            run.unlock()
             val before = owner.state.value
             val feedback = AnswerMiss(owner, null)
             withShell({
                 StudioTheme(dark = false) {
                     feedback.Provide {
-                        val answer = homeAnswer(owner) { true }
+                        val answer = homeAnswer(phone) { true }
                         CompositionLocalProvider(LocalHomeAnswer provides answer) {
                             homeScreen(layout, TextStyle.Default, { error("Unexpected open") }, {}) {}
                         }
@@ -130,7 +130,17 @@ internal class HomeAnswerTest {
         }
     }
 
-    private fun ComposeView.retireFirstOffer(atHome: MutableState<Boolean>) {
+    private fun VirtualDirector<TitleSession, SessionState>.unlock() {
+        advance(0L)
+        director.intent(Intent.SetPace(Pace.INSTANT))
+        director.intent(Intent.Unlock())
+        advanceUntilIdle()
+    }
+
+    private fun ComposeView.retireFirstOffer(
+        atHome: MutableState<Boolean>,
+        initial: HomeAnswer,
+    ) {
         val offers = offers()
         assertEquals(apps.map { "Use as answer" }, offers.map { it.label })
         val first = confirmation(0, grid)
@@ -140,7 +150,12 @@ internal class HomeAnswerTest {
         assertTrue(offers().isEmpty())
         atHome.value = true
         settleShell()
-        assertTrue(first())
+        // A removed Android action belongs to a detached node. Only the application callback can outlive it.
+        initial.select(grid)
+        settleShell()
+        assertTrue(!initial.prompt.visible)
+        assertTrue("Confirm" !in shellText())
+        assertEquals(apps.size, offers().size)
     }
 
     private fun ComposeView.offers() = shellNodes().mapNotNull { it.config.getOrNull(SemanticsActions.OnLongClick) }

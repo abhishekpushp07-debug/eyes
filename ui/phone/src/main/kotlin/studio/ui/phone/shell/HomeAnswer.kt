@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import studio.engine.query.acceptsAppAnswer
 import studio.engine.query.submitAnswer
-import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.script.model.ir.Target
 import studio.ui.phone.plugin.AnswerPrompt
@@ -28,10 +27,11 @@ internal class HomeAnswer(
 
 @Composable
 internal fun homeAnswer(
-    owner: TitleSession,
+    session: PhoneSession,
     onHome: () -> Boolean,
 ): HomeAnswer? {
     if (!onHome()) return null
+    val owner = session.owner
     val changes =
         remember(owner) {
             owner.state.map { it.takeIf(owner::acceptsAppAnswer) }.distinctUntilChanged()
