@@ -54,3 +54,9 @@ D keeps its approved nine references unchanged during the gates. The D set passe
 Run 51751853875 passed the app step on retry and reached `PickerFrameTest.measureSixtyPinsFromPreparedOwnerToFirstLayout`. The picker in 35e68c62 measures the grid in the same layout pass. All 102 local evidence checks passed. The hosted 16 ms limit stands.
 
 Run 51759495605 reached `:engine:koverVerify`. The engine alone covered 5,829 of 6,528 lines. Seven session tests now exercise the argument board, clock and search through visible choices and recorded answers. Independent changes to attachment length and clock membership each failed the intended case. All 444 engine cases in the coverage task passed, covering 6,124 lines (93.81%). Timing cases run separately on GitHub. No limit or exclusion changed.
+
+## Phase 20 · Hosted runner unavailable
+
+[Run 51769547185](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51769547185) on 7311302c stopped before step one on both attempts. GitHub reported an account-level limit. The earlier run 51764852554 had reached `:app:testDebugUnitTest` without a failing test name. I recommend keeping the same hosted gate and resuming when the runner is available.
+
+D8 is in place. The workflow continues through independent failures. The local ledger task parsed all 625 rows and flagged only 63 absent reports from earlier phases and the existing P06.22 local timing. The 101 ordinary evidence cases passed. The separate clock worker ran one case with 10 warmups and 9 scored measurements. Its local median was 36.109618 ms against 16 ms. No hosted timing is claimed.
