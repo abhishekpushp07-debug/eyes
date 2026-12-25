@@ -1,9 +1,9 @@
 # Session C · Book 1
 Edition 13. Both B joins through 12b0c945, including save repairs 40–49. GitHub runs each phase on gate/c.
-Phase 19 · 24 reviewed rows. GitHub phase check next. Phase 18 · GitHub 51712028164 passed on a694fbc3 in 23 min 53 s.
+PHASE 19 FINISHED. GitHub 51715257982 passed on b861f6dd in 24 min 26 s. D can merge studio/c-14-19. E delivers the first app.
 bb08c778 · Unmounted 0 in P19, 0/762 across the tree. Compose total/skippable/unstable · app 23/23/0, chat 173/133/0, files 2/2/0, phone 65/56/0.
 Keep fixtures and practice scripts unchanged. No story branches, keys, builders or LFS. One Gradle build at a time.
-Lead owns shared bindings, ledger and push. E now delivers the first app.
+143 done, 7 pending-device, 0 waiting. Phone checks remain for opening, haptics, scrolling, player ratings and voice playback.
 ## Plan
 Per phase use every Done when and the exit gate in docs/book1/phase-NN.md, then the After this phase player walk.
 Each row lists builder, independent checker and watcher. The last column defines the edit area.
@@ -16,7 +16,6 @@ Each row lists builder, independent checker and watcher. The last column defines
 | 18 | Play the first exchange in chat. Check journal parity, first-frame response, repeated taps and images. | 4 / 1 / 2 | apps/chat composer and live events |
 | 19 | Open photos, documents and voice notes. Check viewer reuse, faults, controls, media layout and audio. | 4 / 1 / 2 | apps/chat media, apps/files typed pages |
 ## Reviewed
-P19.13 · 8 passed, 3 images, 2 directions · 1 checked, 2 watched
 P19.14 · 10 passed, 4 images, 2 templates · 1 checked, 2 watched
 P19.15 · 3 passed, 3 images, 2 labels · 1 checked, 2 watched
 P19.16 · 8 passed, 3 images, 2 updates · 1 checked, 2 watched
@@ -38,3 +37,4 @@ P19.11 · 3 passed, 2 images, 3 lines · 1 checked, 2 watched
 P19.20 · 8 passed, 9 kinds, 1 fallback · 1 checked, 2 watched
 P19.21 · 5 passed, 200 opens, 491520 bytes · 1 checked, 2 watched
 P19.24 · 3 passed, 22 images, 6 picture slots · 1 checked, 2 watched
+P19.25 · 24 min 26 s, 200 image actions · 1 checked, 2 watched
