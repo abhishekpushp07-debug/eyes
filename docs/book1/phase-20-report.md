@@ -1,6 +1,6 @@
 # Phase 20 progress
 
-Two of 25 pockets are done. Twenty-two await earlier marks and review. P20.09 still exceeds its first-frame budget. The phase gate remains open.
+Two of 25 pockets are done. Twenty-three await earlier marks and review. The evidence picker now meets its first-frame budget. The phase gate remains open.
 
 ## Reviewed results
 
@@ -23,7 +23,7 @@ P20.19 reached all 90 authored decisions across six episodes. The two paths took
 
 P20.07 restored a pending selection on the second photograph without changing the journal. A retained tile action previously crashed after the detail opened. The same failure occurred on Back and on a message source after leaving the detail. The first guard still accepted Remove immediately after Back on a message, document line and signed page. Opening a source exposed the same gap on the line, page and group introduction. Both paths now check whether the detail is still visible before changing a bookmark. E checks the final viewer.
 
-P20.09 measured 24.027931 ms to first layout at 4cfac51c, compared with an earlier 20.017442 ms for 60 prepared pins on SDK 37 after three warmups and nine measured openings. Three experiments missed 16 ms. The last reused the panel without changing its controls or pictures, passed all eight checks and measured 26.668154 ms. None shipped. A separate repair retired stale actions and focus on dismissal or replacement. Its five new controls and 14 existing checks passed. Touch to full draw on a physical phone remains pending.
+P20.09 passed the [16 ms first-layout check](../blockers/P20.09.md) at e5627849. With 60 prepared pins and three warmups, the median was 13.540693 ms across nine measured openings on SDK 37. Seven took less than 16 ms. Both motion settings showed the correct heading, count, search and active and disabled tiles on the first fully visible frame. A second tap did not send a second answer. Touch to full draw on a phone remains pending.
 
 The 62 reference images cover evidence (26), conversation proofs and patience (16), and choices and retries (20).
 
@@ -44,7 +44,7 @@ These timings use normal playback. Reduced motion skips the entrance and flight.
 | P20.05 | Pins the player must take | P20.04 |
 | P20.06 | The evidence app | P20.04 |
 | P20.07 | Pin detail | P20.06 |
-| P20.09 | The evidence picker | P20.06 and the [16 ms first-frame check](../blockers/P20.09.md) |
+| P20.09 | The evidence picker | P20.06 |
 | P20.10 | Swipe, attach, send | P20.09, P18.09, P18.14 |
 | P20.11 | What the answer feels like | P20.10 |
 | P20.12 | Patience, shown quietly | P20.11 |
