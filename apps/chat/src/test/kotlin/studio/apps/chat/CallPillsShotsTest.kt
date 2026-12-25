@@ -61,6 +61,41 @@ class CallPillsShotsTest {
     }
 
     @Test
+    fun aRingingCallDoesNotShowItsFutureEndingOrNote() {
+        val source = MediaSessionFixture()
+        val author =
+            source.cast.contacts
+                .single { it.kind != ContactKind.ME }
+                .id
+        val player =
+            source.cast.contacts
+                .single { it.kind == ContactKind.ME }
+                .id
+        val sent = StoryInstant(source.pack.header.date, StoryClock(541))
+        val who = mapOf("who" to "Guest")
+        val ring = SysEvent("call.dialing", who)
+        val end = SysEvent("call.ended", who + mapOf("dur" to "1 min 10 sec", "note" to "A pause"))
+        val ops =
+            listOf(
+                Op.Enter(source.context),
+                Op.Say(author, Body.Text("Can you hear me?")),
+                Op.Sys(ring, sent),
+                Op.Say(player, Body.Text("That is clearer."), sent),
+                Op.Sys(end, sent),
+                Op.Lock("End", true),
+            )
+        val pack = EpisodePack(source.pack.header, ops).withAssets(false, emptyList()).withHashes()
+        source.capturePassage(pack, "live-callpills-ringing", 1) { view ->
+            val labels = view.chatTexts()
+            val dialing = checkNotNull(Item.Pill(1, sent, ring).callLabel(source.thread))
+            val ended = checkNotNull(Item.Pill(1, sent, end).callLabel(source.thread))
+            assertEquals(1, labels.count { it == dialing })
+            assertFalse(ended in labels)
+            assertFalse("A pause" in labels)
+        }
+    }
+
+    @Test
     fun aFinishedCallLeavesOneDurationNoDialingAndTheFollowupNote() {
         val source = MediaSessionFixture()
         val author =
