@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -81,6 +82,38 @@ internal class PhoneOverlayTest {
         assertFalse(inbox.picking)
     }
 
+    @Test
+    fun backingOutOfARequiredDialogPulsesOnceAndKeepsItsAction() = pulse(Presentation.DIALOG)
+
+    @Test
+    fun backingOutOfARequiredSheetPulsesOnceAndKeepsItsAction() = pulse(Presentation.CARD)
+
+    private fun pulse(presentation: Presentation) {
+        mounted(presentation, reduceMotion = false) { view, arrive ->
+            arrive()
+            val rest = view.answerWidth()
+            (view.context as ComponentActivity).onBackPressedDispatcher.onBackPressed()
+            val widths =
+                List(PULSE_FRAMES) {
+                    view.settleShell(ONE)
+                    view.answerWidth()
+                }
+            assertTrue(widths.any { it < rest })
+            assertEquals(rest, widths.last())
+            assertTrue(QUESTION in view.shellText())
+            view.tapShell(ANSWER)
+        }
+    }
+
+    private fun ComposeView.answerWidth(): Float =
+        shellNodes()
+            .single { node ->
+                node.config
+                    .getOrNull(SemanticsProperties.Text)
+                    .orEmpty()
+                    .any { it.text == ANSWER }
+            }.boundsInRoot.width
+
     private fun question(presentation: Presentation) {
         mounted(presentation) { view, arrive ->
             val first = if (inbox.picking) PICKER else MENU
@@ -130,6 +163,7 @@ internal class PhoneOverlayTest {
 
     private fun mounted(
         presentation: Presentation,
+        reduceMotion: Boolean = true,
         check: (ComposeView, () -> Unit) -> Unit,
     ) {
         val answer = OptionDef(ANSWER, outcome = listOf(incoming))
@@ -147,7 +181,9 @@ internal class PhoneOverlayTest {
             assertNull(owner.state.value.interaction)
             val plugins = Plugins(listOf(inbox), listOf(Card))
             val installation = PhoneInstallation(owner, script.title, plugins, time.clock) { Services }
-            withShell({ StudioTheme(reduceMotion = true) { StoryPhone(installation, { null }, {}, {}) } }) { view ->
+            withShell({
+                StudioTheme(reduceMotion = reduceMotion) { StoryPhone(installation, { null }, {}, {}) }
+            }) { view ->
                 view.settleShell(SETTLE)
                 check(view) {
                     time.advanceUntilIdle()
@@ -256,6 +292,7 @@ internal class PhoneOverlayTest {
         const val ONE = 1
         const val EDGE = 100f
         const val SETTLE = 32
+        const val PULSE_FRAMES = 20
         const val POST_FRAMES = 3
     }
 }

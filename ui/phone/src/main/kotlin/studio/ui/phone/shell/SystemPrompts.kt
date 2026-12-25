@@ -1,5 +1,6 @@
 package studio.ui.phone.shell
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,9 +15,15 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
@@ -49,6 +56,29 @@ private const val CORNER_DP = 22
 private const val PADDING_DP = 20
 private const val ACTION_DP = 48
 private const val FLEX = 1f
+private const val RESTING_SCALE = 1f
+
+@Composable
+internal fun questionPulse(revision: Int): Modifier {
+    val press = Studio.motion.press
+    val scale = remember { Animatable(RESTING_SCALE) }
+    var seen by remember { mutableIntStateOf(revision) }
+    LaunchedEffect(revision, press) {
+        if (revision == seen) {
+            scale.snapTo(RESTING_SCALE)
+            return@LaunchedEffect
+        }
+        seen = revision
+        scale.animateTo(press.fromScale, press.spec)
+        scale.animateTo(RESTING_SCALE, press.spec)
+    }
+    return remember(scale) {
+        Modifier.graphicsLayer {
+            scaleX = scale.value
+            scaleY = scale.value
+        }
+    }
+}
 
 /** The installed overlay and its references share all typography, colors and the leading icon. */
 @Composable

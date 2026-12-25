@@ -13,6 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -42,6 +43,8 @@ import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
 
 internal typealias InstalledMount = PhoneMount<AppRoute, PluginRequest, studio.ui.phone.plugin.PlaybackServices>
 
+private const val INITIAL_PULSE = 0
+
 @Stable
 internal class InstalledSurfaces(
     val installation: PhoneInstallation,
@@ -60,6 +63,7 @@ internal class InstalledSurfaces(
 
     private var shown by mutableStateOf<PluginRequest?>(null)
     private var host: SurfaceLayer<Target, InteractionView>? = null
+    private var pulseRevision by mutableIntStateOf(INITIAL_PULSE)
 
     val showingSheet: Boolean get() = mount.controller.state.modal != null && shown?.usesSheet == true
 
@@ -101,6 +105,7 @@ internal class InstalledSurfaces(
         val state = mount.controller.state
         if (target != PhoneReducer.backTarget(state)) return
         if (!state.locked && state.scene == null && arguments.resume()) return
+        if (target == BackTarget.Pulse) pulseRevision++
         if (target == BackTarget.DismissOverlay && host != null) host?.dismiss() else mount.controller.back(target)
     }
 
@@ -158,11 +163,12 @@ internal class InstalledSurfaces(
         val receiver = host ?: return
         if (request.interaction.index.toString() != overlay.key) return
         key(receiver) {
+            val pulse = if (overlay.required) questionPulse(pulseRevision) else Modifier
+            toolVisibility(overlay.pinned) { content(request, receiver, overlay, pulse) }
             BackHandler(enabled = !overlay.pinned) {
                 val state = mount.controller.state
                 if (state.modal === overlay) back(PhoneReducer.backTarget(state))
             }
-            toolVisibility(overlay.pinned) { content(request, receiver, overlay) }
         }
     }
 
@@ -171,15 +177,16 @@ internal class InstalledSurfaces(
         request: PluginRequest,
         receiver: SurfaceLayer<Target, InteractionView>,
         overlay: Overlay,
+        pulse: Modifier,
     ) {
         if (overlay.coversContext) {
-            Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
+            Box(Modifier.fillMaxSize().background(Studio.colors.surface0).then(pulse)) {
                 plugins.surface(request.kind).Surface(request, receiver)
             }
             return
         }
         if (request.usesSheet) {
-            decisionSheet(request, receiver, overlay)
+            decisionSheet(request, receiver, overlay, pulse)
             return
         }
         val colors = Studio.colors
@@ -194,9 +201,9 @@ internal class InstalledSurfaces(
             contentAlignment = Alignment.Center,
         ) {
             if (request.interaction.present == Presentation.DIALOG) {
-                dialog(request.interaction, receiver::choose)
+                Box(pulse) { dialog(request.interaction, receiver::choose) }
             } else {
-                Column(Modifier.background(colors.surface1, Studio.shapes.card).padding(Studio.dimens.space24)) {
+                Column(pulse.background(colors.surface1, Studio.shapes.card).padding(Studio.dimens.space24)) {
                     controls(request, receiver)
                 }
             }
@@ -208,11 +215,14 @@ internal class InstalledSurfaces(
         request: PluginRequest,
         receiver: SurfaceLayer<Target, InteractionView>,
         overlay: Overlay,
+        pulse: Modifier,
     ) {
         val heading = Studio.lexicon.text(LexKeys.DECISION_TITLE)
         val sheet =
-            remember(heading, receiver, overlay.required) {
-                BottomSheet(heading, required = overlay.required) { controls(request, receiver) }
+            remember(heading, receiver, overlay.required, pulse) {
+                BottomSheet(heading, required = overlay.required) {
+                    Column(pulse) { controls(request, receiver) }
+                }
             }
         if (request.canPin()) {
             // A minimized instrument keeps its input state but yields Back, focus and the menu slot.
