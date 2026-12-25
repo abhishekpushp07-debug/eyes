@@ -53,6 +53,7 @@ import studio.ui.phone.shell.StoryPhone
 import studio.ui.phone.shell.installedScene
 import studio.ui.phone.shell.sceneWallpaper
 import studio.ui.phone.shell.storyFrame
+import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -173,15 +174,18 @@ internal class SceneShotsTest {
             val plugins = Plugins(emptyList(), listOf(Card))
             val phone = PhoneInstallation(time.director, story.title, plugins, time.clock) { Services }
             var tag: PhoneFrameTag? = null
+            // On a dark still a scrim that lies over the words twice cannot be measured.
+            val paper = Bitmap.createBitmap(SINGLE, SINGLE, Bitmap.Config.ARGB_8888)
+            paper.eraseColor(android.graphics.Color.WHITE)
             withShell({
                 CompositionLocalProvider(LocalPhoneFrame provides { tag = it }) {
-                    StudioTheme(reduceMotion = true) { StoryPhone(phone, { null }, {}, {}) }
+                    StudioTheme(reduceMotion = true) { StoryPhone(phone, { paper.asImageBitmap() }, {}, {}) }
                 }
                 phoneInsets(camera = false)
             }) { view ->
                 view.resizeShell(WIDTH, HEIGHT)
                 // The scrim must meet the reading area without dimming the last lines twice.
-                val seam = STATUS + ((HEIGHT - STATUS - NAVIGATION) * TEXT_PART).toInt()
+                val seam = STATUS + ((HEIGHT - STATUS - NAVIGATION) * TEXT_PART).roundToInt()
                 view.checkGround(more = intArrayOf(seam - STATUS, seam))
                 view.settleShell(SETTLE)
                 assertEquals(PhoneFrameTag(PhoneFrameTag.Screen.SCENE, PhoneFrameTag.Surface.SHEET), tag)
