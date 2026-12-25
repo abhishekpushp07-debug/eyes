@@ -148,7 +148,7 @@ private fun InstalledSurfaces.installedPages(
     shellSignals(mount, installation.tools.clock, pull, overrides)
     installedEnding(installation, mount, theme) {
         sessionRecap(notices, theme) {
-            val images = mount.host.services as? ImageServices
+            val images = { mount.host.services as? ImageServices }
             val shadeStatus: @Composable () -> Unit = { installedStatus(installation, minute, null, images) }
             val page: @Composable () -> Unit = {
                 val state = mount.controller.state

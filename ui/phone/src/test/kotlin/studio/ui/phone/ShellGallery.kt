@@ -203,7 +203,7 @@ internal object ShellGallery {
                 )
             }
         CompositionLocalProvider(LocalOpenSettings provides {}) {
-            noticeShade(style, groups, { fraction }, { clock() }) {}
+            noticeShade(style, { groups }, { fraction }, { clock() }) {}
         }
     }
 

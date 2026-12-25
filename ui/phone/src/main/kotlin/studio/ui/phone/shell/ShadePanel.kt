@@ -94,7 +94,7 @@ internal fun <N> shadePanel(
                 if (content.groups.isEmpty()) {
                     BasicText(content.empty, Modifier.padding(top = Dimens.space8), style = content.style)
                 } else {
-                    shadeRows(content.groups, key, open, pull, banner)
+                    shadeRows({ content.groups }, key, open, pull, banner)
                 }
             }
             Box(Modifier.fillMaxWidth().height(HANDLE_TARGET.dp), contentAlignment = Alignment.Center) {
@@ -106,12 +106,13 @@ internal fun <N> shadePanel(
 
 @Composable
 private fun <N> shadeRows(
-    groups: List<List<N>>,
+    readGroups: () -> List<List<N>>,
     key: (N) -> Long,
     open: (N) -> Unit,
     pull: ShadePull?,
     banner: @Composable (N) -> Unit,
 ) {
+    val groups = readGroups()
     val list = rememberLazyListState()
     LazyColumn(
         Modifier.fillMaxWidth().padding(top = Dimens.space8),

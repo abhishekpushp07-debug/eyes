@@ -14,13 +14,13 @@ internal val LocalTimelineObservation = staticCompositionLocalOf<Counters?> { nu
 
 /** Sample before draw can fill a cold row. Later redraws must not hide the original miss. */
 @Composable
-internal fun <T : Any> RowLayouts<T>.observePreparation(
-    input: BubbleInput,
-    ticks: Boolean,
+internal fun observePreparation(
+    key: Long,
+    isPrepared: () -> Boolean,
 ) {
     val counters = LocalTimelineObservation.current ?: return
-    val ready = cached(input, ticks) != null
-    SideEffect { counters.prepared.putIfAbsent(input.key, ready) }
+    val ready = isPrepared()
+    SideEffect { counters.prepared.putIfAbsent(key, ready) }
 }
 
 /** Count the row body itself. A wrapper around a stable content lambda can skip when that lambda invalidates. */

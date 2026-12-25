@@ -76,3 +76,16 @@ evidence.studio.apps.evidence.drop.OfferHints.hint | Returns a source modifier f
 phone.studio.ui.phone.plugin.EvidenceAnchors.anchor | Returns a placement modifier and unregisters that source when its row leaves the screen.
 phone.studio.ui.phone.plugin.evidenceSource | Returns a modifier using the current evidence anchor provider for a message or group.
 chat.studio.apps.chat.info.focusSource | Returns the highlighted modifier and brings the saved group row into view for the current source.
+app.studio.app.playtest.rememberPlaytest | Returns the debug recording action bound to the session and lifecycle.
+chat.studio.apps.chat.info.groupSaves | Returns the selected group save menu or null outside a live group.
+chat.studio.apps.chat.rememberEarlierEpisodes | Returns loaded historical rows or null while the episode archive is loading.
+chat.studio.apps.chat.timeline.InlineDates.track | Returns a placement modifier that tracks the date separator while it is visible.
+chat.studio.apps.chat.timeline.growFromDots | Returns the transition modifier for a typing row replaced by a message.
+chat.studio.apps.chat.timeline.observedRow | Returns the measurement modifier for the current debug observation.
+chat.studio.apps.chat.timeline.rememberFollowLatest | Returns the scroll controller for this list and its unread anchor.
+chat.studio.apps.chat.timeline.rowAlignment | Returns the follow-bottom flag and pixel gap for the visible rows.
+phone.studio.ui.phone.notify.sessionAlertContents | Returns the current alert slots and home indicator for a shared notice frame.
+phone.studio.ui.phone.shell.dialogFocus | Returns the focus modifier owned by this dialog.
+phone.studio.ui.phone.shell.phoneWallpaperPalette | Returns wallpaper colours and blur from the current theme.
+phone.studio.ui.phone.shell.questionPulse | Returns a highlight modifier for the current question revision.
+phone.studio.ui.phone.shell.rememberSeenIntros | Returns the introduction state for this phone installation.

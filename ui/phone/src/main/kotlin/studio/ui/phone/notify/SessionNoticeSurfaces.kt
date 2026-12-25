@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -128,6 +129,7 @@ internal fun sessionAlerts(
     sessionAlerts(notices, style, motion, AlertLabel(leadingLabel, style.description), open)
 }
 
+@Stable
 internal class AlertLabel(
     val text: String,
     val description: (Arrival<NoticeTarget>) -> String,

@@ -1,5 +1,7 @@
 package studio.apps.chat.timeline
 
+import androidx.compose.runtime.Immutable
+
 private const val NONE = 0
 internal const val FOLLOW_LATEST_DP = 120f
 
@@ -15,6 +17,7 @@ internal sealed interface ScrollRequest {
 
 internal enum class ArrivalKind { INCOMING, SENT, TYPING }
 
+@Immutable
 internal data class NewRows(
     val first: Long,
     val count: Int,
