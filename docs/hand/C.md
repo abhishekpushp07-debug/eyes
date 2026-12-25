@@ -39,3 +39,6 @@ R113 · Old messages leave the clock alone. One fault caught, one restored and 1
 R107 · A scene now covers the phone through both insets. Two faults caught and restored, 9 of 28 pictures changed and reviewed.
 R109 · Lock, shade and status share a forward clock. Engine 11/11 and phone 8/8. Removing the deadline failed one check, green again on restore.
 R111 · Recap holds the saved route without the unsent line. Removing the hold let a second message through, green on restore. Engine 13/13, phone 30/30, 0 unmounted among 1098. API and style passed.
+R108 · Unaddressed notices stay over the current page in order. A 350 ms hold failed, two seconds passed. Eight engine checks include byte-identical legacy save kinds and current replay.
+R114 · The last three pixels pass taps both ways. Both required questions pulse on Back. One broken threshold caught and restored.
+R115 · Both keyboard types keep their actions. Dropping the privacy flag failed, restored green. Removed unused exclusion bands. Phone 29/29 with the focused window fix, 0 unmounted among 1099. Style and API passed.
