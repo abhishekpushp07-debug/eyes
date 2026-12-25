@@ -11,6 +11,7 @@ import kotlinx.coroutines.withContext
 import studio.engine.director.Pace
 import studio.engine.session.Intent
 import studio.engine.session.SaveHealth
+import studio.engine.session.SessionStatus
 import studio.kernel.TitleId
 import studio.script.model.pack.TitlePack
 import java.io.IOException
@@ -122,6 +123,8 @@ internal class RootHost(
         exit {
             if (solo != null) {
                 if (next == null) finish() else open(solo)
+            } else if (frame?.status == SessionStatus.EPISODE_ENDED) {
+                detail.value = frame.episode.title
             }
         }
     }

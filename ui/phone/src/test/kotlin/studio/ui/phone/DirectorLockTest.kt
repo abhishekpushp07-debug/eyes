@@ -1,7 +1,14 @@
 package studio.ui.phone
 
 import studio.engine.director.DirectorMode
+import studio.engine.director.DirectorState
+import studio.engine.director.EpisodeEnding
+import studio.kernel.AssetId
+import studio.kernel.ContactId
 import studio.kernel.StoryInstant
+import studio.script.model.Cast
+import studio.script.model.Contact
+import studio.script.model.ContactKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
 import studio.ui.phone.NoticePlayback.Companion.chat
@@ -28,6 +35,55 @@ import kotlin.test.assertTrue
 internal class DirectorLockTest {
     private val minute = StoryInstant(360L)
     private val line = Op.Say(sender, Body.Text("Earlier"), minute)
+
+    @Test
+    fun aPublicNameOrAliasGetsItsOwnAvatarWithoutEatingAnUnrecognizedPrefix() {
+        val photo = AssetId("profile")
+        val person = Contact(sender, "Jo Carter", aliases = listOf("Jo"), avatar = photo)
+        val cast = Cast(listOf(person), emptyList())
+        val title = arrivalTitle.copy(cast = cast, assets = mapOf(photo.value to "digest"))
+
+        fun arrival(text: String) =
+            assertNotNull(
+                DirectorState(ending = EpisodeEnding(text)).beginEnding(0L, SleepWake(false), "Phone", minute, title),
+            ).state
+
+        for (name in listOf("Jo Carter", "Jo")) {
+            val ending = arrival("$name: Meet me at 10:30.")
+            assertEquals(name, ending.finalLine.sender)
+            assertEquals("Meet me at 10:30.", ending.finalLine.preview)
+            assertEquals(person, ending.lock.contact)
+            assertEquals(
+                "digest",
+                ending.lock
+                    .photo
+                    ?.ref
+                    ?.hash,
+            )
+            assertEquals(minute, ending.lock.minute)
+        }
+        for (line in listOf("Unknown: Keep this", "A quiet morning")) {
+            val ending = arrival(line)
+            assertEquals("Phone", ending.finalLine.sender)
+            assertEquals(line, ending.finalLine.preview)
+            assertNull(ending.lock.contact)
+            assertNull(ending.lock.photo)
+        }
+    }
+
+    @Test
+    fun aMaskedSenderKeepsTheWrittenLabelAndSilhouetteEvenWhenAnAssetExists() {
+        val id = ContactId("hidden")
+        val photo = AssetId("private")
+        val hidden = Contact(id, "•••• 001", kind = ContactKind.UNKNOWN_NUMBER, avatar = photo)
+        val title = arrivalTitle.copy(cast = Cast(listOf(hidden)), assets = mapOf(photo.value to "digest"))
+        val state = DirectorState(ending = EpisodeEnding("•••• 001: Last"))
+        val ending = assertNotNull(state.beginEnding(0L, SleepWake(false), "Phone", minute, title)).state
+        assertEquals("•••• 001", ending.finalLine.sender)
+        assertEquals("Last", ending.finalLine.preview)
+        assertEquals(hidden, ending.lock.contact)
+        assertNull(ending.lock.photo)
+    }
 
     @Test
     fun onlyTheDirectorEndingStartsSleepAndReleasesContinueAfterTheVisibleHold() {

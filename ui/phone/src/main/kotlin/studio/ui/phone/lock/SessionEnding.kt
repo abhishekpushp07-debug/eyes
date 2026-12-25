@@ -30,6 +30,7 @@ import studio.engine.director.DirectorMode
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
+import studio.script.model.pack.TitlePack
 import studio.ui.phone.shell.PhoneSession
 
 private const val START = 0L
@@ -40,7 +41,11 @@ internal class EndingPresentation(
     val sender: String,
     val continueLabel: String,
     val motion: SleepWake,
-)
+    val title: TitlePack? = null,
+) {
+    fun begin(snapshot: SessionState): EndingStep<Unit>? =
+        snapshot.director.beginEnding(START, motion, sender, snapshot.view.storyClock, title)
+}
 
 private data class EndingWindow(
     val playback: Long?,
@@ -143,9 +148,7 @@ internal fun sessionEnding(
         remember(session, playback) {
             val snapshot = session.state.value
             if (playback != null && snapshot.endingRun() == playback) {
-                snapshot.director.beginEnding(START, presentation.motion, presentation.sender)?.let {
-                    VisibleEnding(snapshot.playback, it, presentation.motion)
-                }
+                presentation.begin(snapshot)?.let { VisibleEnding(snapshot.playback, it, presentation.motion) }
             } else {
                 null
             }

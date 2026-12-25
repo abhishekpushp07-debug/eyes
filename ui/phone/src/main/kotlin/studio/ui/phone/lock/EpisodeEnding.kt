@@ -2,8 +2,11 @@ package studio.ui.phone.lock
 
 import androidx.compose.runtime.Immutable
 import studio.engine.world.EpisodeKey
+import studio.kernel.StoryInstant
+import studio.script.model.Contact
 import studio.script.model.pack.TitlePack
 import studio.ui.phone.notify.Arrival
+import studio.ui.phone.plugin.PhoneImage
 
 private const val BLACK_MS = 1_000L
 private const val HOLD_MS = 2_500L
@@ -38,6 +41,13 @@ internal data class EndingTiming(
     val rowDelayMs: Long,
 )
 
+@Immutable
+internal data class EndingLock(
+    val minute: StoryInstant? = null,
+    val contact: Contact? = null,
+    val photo: PhoneImage? = null,
+)
+
 /** Time starts on the frame actually displayed. A delayed frame must never shorten the final hold. */
 @Immutable
 internal data class EpisodeEnding<C : Any>(
@@ -45,6 +55,7 @@ internal data class EpisodeEnding<C : Any>(
     val timing: EndingTiming,
     val stage: EndingStage = EndingStage.READING,
     val enteredMs: Long = timing.directorEndMs,
+    val lock: EndingLock = EndingLock(),
 ) {
     val row: Arrival<C>?
         get() = finalLine.takeIf { stage == EndingStage.HELD || stage == EndingStage.CONTINUE }
