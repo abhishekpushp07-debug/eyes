@@ -143,7 +143,7 @@ internal class SessionActor(
         run++
         opening = world
         val step = boot?.step ?: Vm.run(episode, world)
-        mediaOrigins.begin(output.current.playback.inc(), step)
+        mediaOrigins.begin(output.current.playback.inc(), step, boot?.media)
         files.begin(output.current.playback.inc(), step, boot?.files)
         world = step.world
         journal = boot?.file?.current?.journal ?: Journal()

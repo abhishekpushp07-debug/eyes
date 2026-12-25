@@ -54,6 +54,7 @@ private const val FLEX = 1f
 @Composable
 internal fun installedDialog(
     prompt: SystemPrompt,
+    icon: @Composable () -> Unit = { Icon(Icons.Lock, null) },
     choose: (Int) -> Unit,
 ) {
     val colors = Studio.colors
@@ -65,7 +66,7 @@ internal fun installedDialog(
             type.body.copy(color = colors.onSurfaceHigh),
             type.body.copy(color = colors.accent),
         )
-    systemPrompt(prompt, style, { Icon(Icons.Phone, null) }, choose)
+    systemPrompt(prompt, style, icon, choose)
 }
 
 /** Modal presentation and Back ownership live in the overlay host. */

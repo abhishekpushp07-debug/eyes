@@ -12,6 +12,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -108,10 +109,13 @@ private fun mountedArea(
     holdChosenLine(sender, flightDuration(host, state), scroll)
     val bottom = rememberUpdatedState(current)
     val proof = rememberLiveProof(host, rememberUpdatedState(sender), bottom, scroll)
+    // The picker changes the timeline's parent, but the unread position belongs to the whole visit.
+    val latest = rememberUpdatedState(timeline)
+    val conversation = remember(sender) { movableContentOf { latest.value() } }
     if (proof != null) {
-        return proof.Conversation(host, sender.service.nudgesEnabled, frame, bottom, timeline)
+        return proof.Conversation(host, sender.service.nudgesEnabled, frame, bottom, conversation)
     }
-    val rows: @Composable () -> Unit = { mountedTimeline(current.readOnly, host, sender, frame, timeline) }
+    val rows: @Composable () -> Unit = { mountedTimeline(current.readOnly, host, sender, frame, conversation) }
     sender.liveBottomArea(current, frame, rows) { kind ->
         val style = studioComposerStyle()
         val token = sender.drawn()

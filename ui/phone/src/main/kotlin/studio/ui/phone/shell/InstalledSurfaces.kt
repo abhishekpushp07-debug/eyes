@@ -23,13 +23,16 @@ import kotlinx.coroutines.flow.map
 import studio.engine.query.InteractionView
 import studio.engine.query.NotebookReader
 import studio.engine.session.SessionState
+import studio.engine.world.Item
 import studio.script.model.LexKeys
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import studio.ui.kit.Studio
 import studio.ui.kit.components.BottomSheet
 import studio.ui.kit.components.OverlayHost
 import studio.ui.kit.components.QuietButton
+import studio.ui.kit.icons.Icons
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.ArgumentLinks
 import studio.ui.phone.plugin.SurfaceStyle
@@ -182,15 +185,34 @@ internal class InstalledSurfaces(
             contentAlignment = Alignment.Center,
         ) {
             if (request.interaction.present == Presentation.DIALOG) {
-                val prompt = request.interaction
-                val words = prompt.options.map { it.label }
-                installedDialog(SystemPrompt(mount.host.title.manifest.name, prompt.prompt, words), receiver::choose)
+                dialog(request.interaction, receiver::choose)
             } else {
                 Column(Modifier.background(colors.surface1, Studio.shapes.card).padding(Studio.dimens.space24)) {
                     controls(request, receiver)
                 }
             }
         }
+    }
+
+    @Composable
+    private fun dialog(
+        interaction: InteractionView,
+        choose: (Int) -> Unit,
+    ) {
+        val title = mount.host.title
+        val view = session.state.value.view
+        val last = view.items(interaction.context).lastOrNull() as? Item.Pill
+        val permission = last?.takeIf { it.seq == view.revealed && it.event.kind == "perm.request" }?.event
+        val caller = permission?.fields?.get("app")
+        val context = interaction.context as? OpContext.InApp
+        val app = title.manifest.apps.firstOrNull { if (caller == null) it.id == context?.id else it.label == caller }
+        val phone = title.manifest.phone.owner
+        val name = app?.label ?: caller ?: (if (phone.isBlank()) "Phone" else "$phone’s phone")
+        val permissions = permission?.fields?.get("perms")
+        val question = listOfNotNull(permissions, interaction.prompt).filter(String::isNotBlank).joinToString("\n\n")
+        val fallback = app?.let { plugins.app(it.kind)?.defaultIcon } ?: if (caller == null) Icons.Lock else Icons.Grid
+        val prompt = SystemPrompt(name, question, interaction.options.map { it.label })
+        installedDialog(prompt, { installedAppIcon(mount.host, app?.icon, fallback, Studio.colors.accent) }, choose)
     }
 
     @Composable

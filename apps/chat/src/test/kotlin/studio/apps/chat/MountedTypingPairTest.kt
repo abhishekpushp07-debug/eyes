@@ -64,7 +64,7 @@ class MountedTypingPairTest {
     fun bothAuthoredSendersAppearAndClearInTheInstalledListAndThread() {
         playing().use { time ->
             val session = time.director
-            time.advance(0L)
+            time.advanceUntilIdle()
             session.intent(
                 Intent.Unlock(
                     session.state.value.director.notices

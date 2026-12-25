@@ -25,6 +25,20 @@ internal class PhoneProfileTest {
     }
 
     @Test
+    fun onlineLingerDefaultsToTwentyFiveSecondsAndCanBeOverridden() {
+        val format = Json { encodeDefaults = true }
+        val codec = PhoneProfile.serializer()
+        val original = format.decodeFromString(codec, "{}")
+        assertEquals(DEFAULT_LINGER, original.onlineLingerMs)
+        assertTrue("onlineLingerMs" !in format.encodeToString(codec, original))
+        val configured = format.decodeFromString(codec, """{"onlineLingerMs":6000}""")
+        assertEquals(PhoneProfile(onlineLingerMs = CUSTOM_LINGER), configured)
+        assertEquals(configured, format.decodeFromString(codec, format.encodeToString(codec, configured)))
+        val invalid = PhoneProfile(onlineLingerMs = INVALID_LINGER).validate(AppDef.defaults).problemsOrEmpty().single()
+        assertEquals("phone.onlineLingerMs", invalid.ref?.file)
+    }
+
+    @Test
     fun gestureHintsCanBeDisabledWithoutChangingExistingPhoneRecords() {
         val format = Json { encodeDefaults = true }
         val codec = PhoneProfile.serializer()
@@ -97,5 +111,8 @@ internal class PhoneProfileTest {
     private companion object {
         const val VERSION = 1
         const val OVERCHARGE = 101
+        const val DEFAULT_LINGER = 25_000L
+        const val INVALID_LINGER = -1L
+        const val CUSTOM_LINGER = 6_000L
     }
 }

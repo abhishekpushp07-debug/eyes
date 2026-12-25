@@ -93,7 +93,7 @@ internal class SessionPhoneHostTest {
         play().use { time ->
             val session = time.director
             val notices = SessionNotices(session, fixture.title, time.clock, time.scope)
-            time.advance(fixture.title.manifest.pacing.bubbleGapMs)
+            time.advanceUntilIdle()
             val routes =
                 SessionNavigation(controller, session) { ctx ->
                     (ctx as? OpContext.InThread)?.let { PhoneRoute.App(app, it.id) }

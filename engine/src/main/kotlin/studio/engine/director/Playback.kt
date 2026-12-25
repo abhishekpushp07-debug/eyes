@@ -47,7 +47,7 @@ internal class Playback(
     var lastContext: Ctx? = null
     val composer = ComposerTrack()
     val receipts = ReceiptTrack(title.cast, pacing, initial.receipts)
-    val presence = PresenceTrack(title.cast, pacing)
+    val presence = PresenceTrack(title.cast, pacing, title.manifest.phone.onlineLingerMs)
     val dots = TypingTrack(title.cast, pacing)
     var target: Ctx? = null
     var watching: Emit.ItemAdded? = null
@@ -102,25 +102,40 @@ internal class Playback(
     ) {
         val (ctx, item) = event
         if (ctx != OpContext.InScene || item is Item.SceneHeader) queue.add { readScene() }
-        if (ctx != OpContext.InScene) queue.add { attend(event) }
-        event.pc?.let { pc -> enqueueHold(holds.before(pack, pc)) }
+        if (ctx != OpContext.InScene) queue.add { if (current.scene != null) current = current.copy(scene = null) }
+        // A saved preview has already paid the hold, gap and typing time. It still counts against the hold budget.
+        val hold = event.pc?.let { holds.before(pack, it) }
+        if (current.notices.none { it.seq == item.seq && it.context == ctx }) {
+            hold?.let(::enqueueHold)
+            enqueueDelay(ctx, item, reply)
+        }
+        // Check the focus at delivery. The reader may have moved during the gap.
+        queue.add {
+            typingMs = ZERO_MS
+            attend(event)
+        }
+        enqueueDraft(ctx, item)
+        enqueueSceneBeats(ctx, item)
+        enqueueThreadBeats(ctx, item)
+        queue.add { revealItem(event, reply) }
+    }
+
+    private fun enqueueDelay(
+        ctx: Ctx,
+        item: Item,
+        reply: ProofReply?,
+    ) {
         queue.add {
             current = current.copy(mode = DirectorMode.REVEALING)
             val ordinary = pacing.gapBefore(item, previous, current.pace)
             waitMs = reply?.delay(ordinary, current.pace, pacing) ?: ordinary
         }
-        // Let the previous line stay on its own screen for the gap before a scene cut.
-        if (ctx == OpContext.InScene) queue.add { attend(event) }
-        enqueueDraft(ctx, item)
         queue.add {
             waitMs = pacing.scale(dots.begin(ctx, item), current.pace, typing = true)
             typingMs = waitMs
             dots.active[ctx]?.let { receipts.typing(ctx, it.contact) }
             current = current.copy(typing = dots.active, receipts = receipts.states)
         }
-        enqueueSceneBeats(ctx, item)
-        enqueueThreadBeats(ctx, item)
-        queue.add { revealItem(event, reply) }
     }
 
     private fun revealItem(
@@ -129,7 +144,6 @@ internal class Playback(
     ) {
         val (ctx, item) = event
         check(item.seq == current.revealed.inc())
-        typingMs = ZERO_MS
         dots.reveal(ctx, item)
         receipts.reveal(ctx, item, current.pace)
         presence.reveal(ctx, item, current.pace)

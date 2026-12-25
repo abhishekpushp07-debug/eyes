@@ -1,10 +1,13 @@
 package studio.engine.session
 
+import kotlinx.collections.immutable.PersistentMap
+import kotlinx.collections.immutable.persistentHashMapOf
 import studio.engine.director.DirectorSnapshot
 import studio.engine.files.FileTimeline
 import studio.engine.save.CurrentEpisode
 import studio.engine.save.SaveFile
 import studio.engine.vm.Journal
+import studio.engine.vm.MediaOrigin
 import studio.engine.vm.ReplayResult
 import studio.engine.vm.Replayer
 import studio.engine.vm.Step
@@ -39,17 +42,22 @@ internal fun restoreCurrent(
     val current = checkNotNull(file.current)
     if (current.update(pack) != Update.RESTART) {
         var files = FileTimeline(title)
-        val replay = current.replay(pack, start) { files = files.record(it) }
+        var media: PersistentMap<Int, MediaOrigin> = persistentHashMapOf()
+        val replay =
+            current.replay(pack, start) { step ->
+                files = files.record(step)
+                media = media.recordMediaOrigins(step)
+            }
         val step = replay.step
         if (replay is ReplayResult.Finished && step.world.status != Status.FAULTED && current.director.valid(step)) {
             val point = current.director.wording(title, step)
-            return Restored(pack, file, current.carry, current.seed, step, point, files = files)
+            return Restored(pack, file, current.carry, current.seed, step, point, files = files, media = media)
         }
     }
 
     val point = DirectorSnapshot(gate = current.director.gate)
     val fresh = current.copy(journal = Journal(), director = point, opIndex = INITIAL)
-    val reset = file.copy(current = fresh, view = ViewState(player = ViewState.Player(file.view.coached)))
+    val reset = file.copy(current = fresh, view = file.view.starting(current.key))
     return Restored(
         pack,
         reset,

@@ -286,6 +286,7 @@ private class OpeningBot(
         check(now.clock.format() in text)
         val labels = view.shellNodes().mapNotNull { it.noticeDescription() }.filter { it.startsWith("notice-") }
         check(labels == listOf("notice-${row.seq}")) { "Mounted row at checkpoint ${actual.size}" }
+        if (route.source == null) notices.checkTurn(view, row)
         val actualBadges = notices.badges().filterValues { it > 0 }
         checkBadges(through)
         actual += OpeningCheckpoint(state.director.focus, notices.lockRows(), notices.banner(), actualBadges, now.clock)

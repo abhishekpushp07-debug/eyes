@@ -200,8 +200,10 @@ private fun ChatPlugin.messengerList(
     Column(Modifier.fillMaxSize().pullToSearch(search)) {
         val title = if (kind == ChatKind.CHAT) LexKeys.CHAT_TITLE else LexKeys.CHAT_MESSAGES
         messengerListHeader(host.lex.text(title), host.lex.text(LexKeys.CHAT_SEARCH), search)
-        sessionThreadList(host, scroll, style, hold)
-        menu?.let { rowMenu(it, strings::option, style.row, Studio.colors.surface3) { menu = null } }
+        sessionThreadList(host, scroll, style, hold) { id ->
+            val active = menu
+            if (active?.thread == id) rowMenu(active, strings::option, style.row) { menu = null }
+        }
     }
 }
 

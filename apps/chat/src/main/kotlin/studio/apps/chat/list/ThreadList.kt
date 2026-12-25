@@ -43,7 +43,7 @@ internal fun threadList(
 ) {
     val cells = order.value
     val first = cells.firstOrNull()?.id
-    val previous = remember(scroll) { mutableStateOf(first) }
+    val previous = remember(scroll) { mutableStateOf<ThreadId?>(null) }
     SideEffect {
         if (first != previous.value && scroll.firstVisibleItemIndex == TOP &&
             scroll.firstVisibleItemScrollOffset == TOP

@@ -1,5 +1,27 @@
 # Session D
 
+REPAIR D, PART 3 READY 26bf22120eb011785b6d5c3df6919c8797e95105
+
+## Repairs on repair/d
+
+The Phase 22 hand is at 3ae8ec05. The repairs start with C ae49bb36 on c9b6f2c4. No D repair file is unmounted. E records the changed references together on the joined phone.
+
+- R118 · 0f6efd70. Back at the top shows row 3 in slot 0. Restoring the stale key brought back row 0 instead.
+- R119 · 61bfa4cb. Both link sources use 1 route through the app list and reach home after 2 Back presses. Omitting the parent skipped the list.
+- R120 · b08b483e. First frame moved 0 px. Snapping moved 36 px. Passing the whole arrival batch composed 16 rows instead of 1.
+- R121 · ac92c76d. In a 640 px view the first of 8 new messages lands at 213 px. The count stays until the bottom and an older view can jump back down.
+- R122 · afcdef5e. Across 36 rows and 22 unread messages, starting and finishing proof kept the reading place. Remounting moved it by 7,019 px.
+- R123 · 8ae62f39. A target beats restoration. The departing list reported row 11 at 21 px instead of 13. C still needs to distinguish notices without a target and accept the position before navigation, as requested in docs/questions/C.md.
+- R124 · 9abff3f0. Online lasts 25 seconds by default. The name stayed at 311 px. Removing the reserved line moved it to 303 px.
+- R125 · 0213c1ed. The parser left 2 dates and 2 filenames plain, recognized 3 real links and rendered delayed delivery as one sentence.
+- R126 · 4d7a1575. The 360 × 640 menu picture shows the installed list. Moving the popup away from its row failed the 216 px edge check.
+
+The phone passed 251 tests across 107 suites, including a fresh run of the last 3 suites after a worker stalled. The model passed 72 tests. The engine ran 468 tests. One file test passed in isolation after a jar changed mid-run. Three time limits await the joined runner.
+Chat ran 526 tests. Both the kit motion table and the key-count checks passed after correction. All 18 remaining differences were pictures against C’s references before joining B’s kit. The watcher reviewed one sheet. The date and bottom chip cover text in the scrolling view. R130 takes the date, R129 the live conversation. E records the joined view.
+Ktlint and detekt passed for the changed files. Model and engine API checks and genericity passed. The notice cases still needing C are listed under R123.
+
+## Earlier phase hand
+
 PHASE 22 FINISHED
 D includes C e6f31d7d. The Phase 19 prerequisite is satisfied.
 Phase 20 gate passed at c9b6f2c4 in 16 min 56 s. All 2,394 tests passed. D had 0 unmounted files and 0 unstable parameters.

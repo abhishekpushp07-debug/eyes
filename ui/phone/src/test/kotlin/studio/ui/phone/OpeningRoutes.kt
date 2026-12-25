@@ -53,7 +53,7 @@ internal class OpeningRoutes(
         val current = controller.state
         if (!current.locked && current.scene == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                homePill("opening-home", Color.Black, host.nav::home)
+                homePill("opening-home", Color.Black, home = host.nav::home)
             }
         }
     }

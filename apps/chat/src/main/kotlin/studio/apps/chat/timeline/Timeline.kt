@@ -6,6 +6,7 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.Typing
 import studio.engine.world.Item
+import studio.kernel.StoryDate
 import studio.engine.query.Timeline as Frame
 
 /** A selector frame exposes a fixed prefix over persistent engine items, never the unrevealed history. */
@@ -14,7 +15,24 @@ internal class RevealedRows(
     frame: Frame,
 ) {
     val items = frame.items
+
+    /** Only a continuation by the same author can change the tail of an existing bubble. */
+    fun row(index: Int): MessageRow {
+        val item = items[index]
+        val next = items.getOrNull(index.inc())
+        val neighbour = if (item is Item.Bubble && (next as? Item.Bubble)?.from != item.from) null else next
+        return MessageRow(index, item, items.getOrNull(index.dec()), neighbour, items.dayBreak(index))
+    }
 }
+
+@Immutable
+internal data class MessageRow(
+    val index: Int,
+    val item: Item,
+    val previous: Item?,
+    val next: Item?,
+    val date: StoryDate?,
+)
 
 /** Only the two immutable values that can occupy the transient row. */
 @Immutable

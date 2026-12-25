@@ -248,7 +248,6 @@ internal class MountedControlsTest {
             },
             { it.state },
         ).also { time ->
-            time.advance(ZERO_MS)
             enter(time, instant)
         }
     }
@@ -259,6 +258,7 @@ internal class MountedControlsTest {
     ) {
         val session = time.director
         if (instant) session.intent(Intent.SetPace(Pace.INSTANT))
+        time.advance(ZERO_MS)
         session.intent(
             Intent.Unlock(
                 session.state.value.director.notices

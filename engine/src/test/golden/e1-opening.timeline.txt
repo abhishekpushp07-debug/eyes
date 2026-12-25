@@ -1,9 +1,9 @@
-0	notice	judge-sahab
-2300	typing	judge-sahab
+300	typing	judge-sahab
+3578	notice	judge-sahab
 5578	reveal	judge-sahab
 5578	cue	judge-sahab
-5578	notice	maa
-9457	typing	maa
+8457	typing	maa
+8807	notice	maa
 9807	reveal	maa
 9807	cue	maa
 10107	typing	maa
@@ -38,8 +38,8 @@
 21784	typing	maa
 24984	reveal	maa
 24984	cue	maa
-24984	notice	philomena
-28623	typing	philomena
+27623	typing	philomena
+31223	notice	philomena
 32223	reveal	philomena
 32223	cue	philomena
 32223	composing	philomena
@@ -91,7 +91,7 @@
 39736	reveal	philomena
 42036	reveal	philomena
 42336	reveal	philomena
-42336	notice	group-court-room-6
+44665	notice	group-court-room-6
 45665	reveal	group-court-room-6
 45965	reveal	group-court-room-6
 45965	cue	group-court-room-6

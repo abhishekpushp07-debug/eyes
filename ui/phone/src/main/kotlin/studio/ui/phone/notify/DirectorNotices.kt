@@ -247,8 +247,13 @@ internal class DirectorNotices(
                 lockKeeps = deleted?.lockKeeps == true,
             )
         val text = Previews.text(source, surface)
-        return Arrival(id, NoticeTarget.Open(notice.context), label, text, media?.glyph)
+        return Arrival(id, NoticeTarget.Open(notice.context), label, text, media?.glyph, yourTurn = notice.seq == null)
     }
+
+    fun waiting(
+        context: Ctx,
+        revealed: Int,
+    ): Arrival<NoticeTarget>? = arrival(Notice(context, null, "", SourceKind.MESSAGE), revealed)
 }
 
 /** Input can follow a message in free mode. Its route already exists on the message card. */

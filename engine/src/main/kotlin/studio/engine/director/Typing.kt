@@ -37,14 +37,18 @@ internal class TypingTrack(
         return duration
     }
 
+    fun finishAutomatic(context: Ctx) {
+        if (automatic == context) {
+            automatic = null
+            active = active.removing(context)
+        }
+    }
+
     fun reveal(
         context: Ctx,
         item: Item,
     ) {
-        if (automatic == context && item is Item.Bubble) {
-            automatic = null
-            active = active.removing(context)
-        }
+        if (item is Item.Bubble) finishAutomatic(context)
         val event = (item as? Item.Pill)?.event ?: return
         when (event.kind) {
             START -> start(context, event)

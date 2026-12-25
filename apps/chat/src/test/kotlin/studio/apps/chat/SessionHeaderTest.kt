@@ -81,7 +81,7 @@ internal class SessionHeaderTest {
     @Test
     fun fiftyRevealsKeepOneLiveHeaderAndPresenceChangesWaitForTheirPills() =
         session().use { time ->
-            time.advance(0L)
+            time.advanceUntilIdle()
             val owner = time.director
             val notice =
                 owner.state.value.director.notices
@@ -109,7 +109,7 @@ internal class SessionHeaderTest {
     @Test
     fun installedHeaderRetainsTheWrittenLastSeenPunctuation() =
         session("20.52").use { time ->
-            time.advance(0L)
+            time.advanceUntilIdle()
             val owner = time.director
             SessionPhoneHost(owner, title, actions, Unit) {}.use { host ->
                 withConversation(content = { plugin.sessionHeader(host, thread, header) }) { view ->

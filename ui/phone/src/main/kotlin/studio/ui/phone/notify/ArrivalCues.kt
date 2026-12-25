@@ -52,10 +52,13 @@ internal class ArrivalCues(
         if (projectedAfter != null) {
             if (row.context !is NoticeTarget.External || row.sourceSequence <= projectedAfter) return null
         }
-        if (row.seq <= last) return null
+        if (row.seq <= last || frame.alreadyPlayed(row)) return null
         last = row.seq
         return CueKey(kind(row), if (locked) Situation.LOCKED else Situation.ELSEWHERE)
     }
+
+    private fun NoticeFrame.alreadyPlayed(row: Arrival<NoticeTarget>): Boolean =
+        restoredThrough > NO_SAVED_ROWS && row.sourceSequence <= restoredThrough
 
     private fun tick(burst: BurstFrame): CueKey? {
         val index = burst.lines.firstOrNull()?.index ?: return null
@@ -121,3 +124,5 @@ internal class NoticeKinds(
             else -> null
         }
 }
+
+private const val NO_SAVED_ROWS = 0

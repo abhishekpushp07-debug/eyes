@@ -10,13 +10,15 @@ internal fun Leading<NoticeTarget>.follow(
     selection: NoticeSelection<NoticeTarget>,
     banner: Arrival<NoticeTarget>?,
     scrollingHistory: Boolean,
+    pending: Arrival<NoticeTarget>? = null,
 ): Leading<NoticeTarget> {
     val source = state.notices.lastOrNull()
     val waiting =
-        if (source != null && !state.locked && state.mode == DirectorMode.WAITING_FOCUS) {
-            selection.waitingFor(source, state.revealed)
-        } else {
-            null
+        when {
+            state.locked -> null
+            pending != null -> pending
+            source != null && state.mode == DirectorMode.WAITING_FOCUS -> selection.waitingFor(source, state.revealed)
+            else -> null
         }
     val nudge = waiting?.seq?.takeIf { it != banner?.seq && state.nudge?.context == source?.context }
     return advance(waiting, selection.focus, banner, scrollingHistory, nudge)

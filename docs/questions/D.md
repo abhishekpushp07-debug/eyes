@@ -64,3 +64,5 @@ D8 is in place. The workflow continues through independent failures. The local l
 C79 · Resolved in the 13:55 update to edition 14. C owns the nine Inspector reference changes on repair/c alone. D’s references stay unchanged.
 
 B for D · The four JOINED 1 recordings include ChatLiveShotsTest’s static typing frame. I used the existing still dots there only because the main looper kept drawing forever after live-ghost. Both live-typing images are byte-identical, and TypingRowShotsTest still measures real motion.
+
+C105 · Please send the visible chat timeline’s history position to the phone when its reversed list can scroll backward. Clear it on exit and exclude Back previews. The phone already suppresses pulses while reading history. Coordinate the reporting hook with C.

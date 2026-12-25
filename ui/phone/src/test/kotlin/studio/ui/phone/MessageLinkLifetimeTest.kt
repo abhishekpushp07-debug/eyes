@@ -47,9 +47,9 @@ internal class MessageLinkLifetimeTest {
     @Test
     fun retiringTheOldMountKeepsTheReplacementUntilItsOwnDisposal() {
         program.session().use { time ->
-            time.advance(START)
             val owner = time.director
             owner.intent(Intent.SetPace(Pace.INSTANT))
+            time.advanceUntilIdle()
             val notices = owner.state.value.director.notices
             owner.intent(Intent.Unlock(notices.single()))
             time.advanceUntilIdle()
@@ -75,7 +75,7 @@ internal class MessageLinkLifetimeTest {
                     original = false
                     view.settleShell()
                     assertTrue(links.openEvidence(chat.id, seq))
-                    assertEquals(destination, next.mount.controller.state.current)
+                    next.checkReturnPath(phone, destination, seq)
                 }
                 next.checkDisposal(phone, seq)
             } finally {
@@ -83,6 +83,24 @@ internal class MessageLinkLifetimeTest {
                 first.mount.host.close()
             }
         }
+    }
+
+    private fun InstalledSurfaces.checkReturnPath(
+        phone: PhoneInstallation,
+        destination: PhoneRoute.App<AppRoute>,
+        seq: Int,
+    ) {
+        val inbox = PhoneRoute.App(app, AppRoute(app))
+        val controller = mount.controller
+        assertEquals(destination, controller.state.current)
+        controller.back()
+        assertEquals(inbox, controller.state.current)
+        phone.tools.links.openFromChat(chat.id, seq)
+        assertEquals(destination, controller.state.current)
+        controller.back()
+        assertEquals(inbox, controller.state.current)
+        controller.back()
+        assertEquals(PhoneRoute.Home, controller.state.current)
     }
 
     private fun InstalledSurfaces.checkDisposal(
@@ -133,9 +151,5 @@ internal class MessageLinkLifetimeTest {
 
     private object Services : PlaybackServices {
         override fun close() = Unit
-    }
-
-    private companion object {
-        const val START = 0L
     }
 }

@@ -20,6 +20,7 @@ import studio.script.model.CatalogEntry
 import studio.script.model.Contact
 import studio.script.model.ContactKind
 import studio.script.model.EpisodeRef
+import studio.script.model.PacingProfile
 import studio.script.model.SeasonDef
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
@@ -49,6 +50,17 @@ private const val DAY = 1
 private const val VERSION = 1
 private const val PAGE = 0
 private val sender = ContactId("a")
+
+/** Stop at the one-letter message, before FREE playback can reveal the reward. */
+internal fun Playback.advanceToFirstNotice() {
+    advance(PacingProfile().run { bubbleGapMs + minTypingMs })
+}
+
+internal fun Playback.unlockFirstNotice() {
+    advanceToFirstNotice()
+    val notices = director.state.value.director.notices
+    director.intent(Intent.Unlock(notices.single()))
+}
 
 /** A synthetic incoming message and a reward followed by a stable player stop. */
 internal fun withPlayback(

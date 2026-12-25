@@ -19,12 +19,7 @@ internal class CardRevealsTest {
             val first = EarnedCard(series, AWARD, "A")
             val second = EarnedCard(series, AWARD.inc(), "B")
             assertFalse(binding.claim(chat.id, first, CUE))
-            actor.intent(
-                Intent.Unlock(
-                    actor.state.value.director.notices
-                        .first(),
-                ),
-            )
+            clock.unlockFirstNotice()
             clock.advanceUntilIdle()
             assertFalse(binding.claim(ThreadId("other"), first, CUE))
             assertFalse(binding.claim(chat.id, first.copy(text = "B"), CUE))
@@ -51,13 +46,7 @@ internal class CardRevealsTest {
             clock.advanceUntilIdle()
             assertFalse(binding.claim(chat.id, card, CUE))
             actor.intent(Intent.StartEpisode(EPISODE))
-            clock.advance(START_MS)
-            actor.intent(
-                Intent.Unlock(
-                    actor.state.value.director.notices
-                        .first(),
-                ),
-            )
+            clock.unlockFirstNotice()
             clock.advanceUntilIdle()
             assertFalse(binding.claim(chat.id, card, CUE))
         }
@@ -68,10 +57,10 @@ internal class CardRevealsTest {
         withPlayback { clock ->
             val source = DirectorNotices(sampleTitle())
             val session = clock.director
-            clock.advance(START_MS)
+            clock.advanceToFirstNotice()
             val earlier = session.state.value
             val waiting = source.select(earlier.director, source.prefix(earlier.view))
-            assertTrue(waiting.notices.none { "Reward" in it.preview })
+            assertFalse("Reward" in waiting.notices.single().preview)
             session.intent(Intent.Unlock())
             clock.advanceUntilIdle()
             val visible = session.state.value

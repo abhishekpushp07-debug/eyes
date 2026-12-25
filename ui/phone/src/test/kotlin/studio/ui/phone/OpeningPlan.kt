@@ -114,7 +114,7 @@ internal class OpeningPlan {
             val through = events.last().item.seq
             val key = (through.toLong() shl Int.SIZE_BITS) + Int.MAX_VALUE
             val thread = title.cast.threads.single { it.id == context.id }
-            routes += OpeningRoute(through, null, Arrival(key, context, thread.title, ""))
+            routes += OpeningRoute(through, null, Arrival(key, context, thread.title, "", yourTurn = true))
         }
         return Input.Choose(index, 0)
     }
@@ -132,7 +132,7 @@ internal class OpeningPlan {
         return OpeningCheckpoint(
             focus,
             locked,
-            route.row.takeUnless { onLock },
+            route.row.takeUnless { onLock || route.source == null },
             unread(route.through, marks),
             minute(route.through).clock,
         )

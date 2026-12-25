@@ -60,8 +60,9 @@ internal data class BurstFrame(
     val lines: PersistentList<BurstLine>,
 )
 
-internal class BurstPlayback {
-    private var through = Int.MIN_VALUE
+internal class BurstPlayback(
+    private var through: Int = Int.MIN_VALUE,
+) {
     private var current: BannerBurst? = null
     private var start = Long.MIN_VALUE
     var deadlineMs: Long? = null
