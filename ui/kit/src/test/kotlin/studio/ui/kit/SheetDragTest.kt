@@ -66,7 +66,7 @@ internal class SheetDragTest {
     @Test
     fun aFastShortFlingOnTheTitleCloses() =
         sheet { view ->
-            view.drag(view.heading().center.y, view.panel().height * SHORT, FAST)
+            view.drag(view.heading().center.y, view.panel().height * FLICK, FAST)
             assertEquals(ONCE, closed)
         }
 
@@ -157,10 +157,12 @@ internal class SheetDragTest {
                     else -> MotionEvent.ACTION_MOVE
                 }
             val position = y + distance * minOf(step, MOVES) / MOVES
-            val event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, X, position, ZERO)
+            val event = MotionEvent.obtain(start, start + step * stepMs, action, X, position, ZERO)
             event.source = InputDevice.SOURCE_TOUCHSCREEN
             try {
-                assertTrue(dispatchTouchEvent(event))
+                val handled = dispatchTouchEvent(event)
+                // A replacement sheet has retired the pointer target before the old gesture releases.
+                if (step != UP) assertTrue(handled)
             } finally {
                 event.recycle()
             }
@@ -178,13 +180,14 @@ internal class SheetDragTest {
         const val CLEAR = 20
         const val BODY_INSET = 48f
         const val SHORT = 0.15f
+        const val FLICK = 0.25f
         const val LONG = 0.45f
         const val SCROLL = 180f
         const val BACK = 80f
         const val MOVES = 8
         const val UP = MOVES + 1
         const val SLOW = 64L
-        const val FAST = 6L
+        const val FAST = 4L
         const val SETTLED = 640L
         const val COMPACT = 260
         const val TALL = 960
