@@ -1,12 +1,28 @@
 # Phase 20 progress
 
-Two of 25 pockets are done. Twenty-three await earlier marks and review. The evidence picker now meets its first-frame budget. The phase gate remains open.
+Of 25 pockets, 17 are done. P20.22 needs measurements on both phones. Seven await earlier marks or the hosted gate.
 
 ## Reviewed results
 
 | Pocket | Verified checks |
 | --- | --- |
+| P20.04 | SHOT#1=1 installed conversation, 4 flight frames and 2 dock counts, JVM#1=2 drop cases and 3 mounted dock checks |
+| P20.05 | JVM#1=2 offer tests, glint=8000 ms, glints without hints=0 |
+| P20.06 | SHOT#1=6 images with 0, 1, 6 and 30 pins and two filters, JVM#1=2 board tests and 1 new composition per grant |
+| P20.07 | SHOT#1=4 images covering text, a photo, 2 prior contacts and a player pin, 21 distinct board checks, 3 saved sources protected, 0 automatic confirmations |
 | P20.08 | PinCardShotsTest=6, verified_pixels=860160, pixel_changes=0, font=1.3, mutation_delta=11505 |
+| P20.09 | JVM#1=60 pins, 13.540693 ms median over 9 openings, 16 ms budget, SHOT#1=3 picker images |
+| P20.10 | JVM#1=3 flow cases, 1 send after 250 ms, SHOT#1=12 chat images |
+| P20.11 | JVM#1=4 feedback tests and 3 timed paths, chat labels=127, verdicts=0 |
+| P20.12 | SHOT#1=4 headers with pips hidden, 3, 2 and 0 lit, JVM#1=1 policy case and 5 header checks |
+| P20.13 | JVM#1=3 modes, idle boundary=25000 ms, before=24999 ms |
+| P20.14 | JVM#1=2 player pin cases, capacity=60, dispatches on save 61=0 |
+| P20.15 | JVM#1=1 dock test, pulses per new grant=1 |
+| P20.16 | JVM#1=3 destination cases and 2 action cases, proof presentations=1 |
+| P20.20 | JVM#1=5 matching proof worlds and inventories, accepted=13, declined=13, unlisted=14, later=19, bypass=35 |
+| P20.21 | SHOT#1=4 Episode 1 board and detail captures, phase references=63 |
+| P20.22 | Pending phone measurements. BUILD#1=1 picker benchmark compiled, setup calls=4, DEV#1=pending-device |
+| P20.23 | JVM#1=6 spoken control checks, queued announcements per grant=1 |
 | P20.24 | JVM#1=5, regression_cases=6, failures=0, skipped=0, new_keys=31, group_overrides=1, API_checks=1 |
 
 ## Joined evidence
@@ -42,25 +58,9 @@ These timings use normal playback. Reduced motion skips the entrance and flight.
 | P20.01 | The decision sheet | P19.25 |
 | P20.02 | Where an outcome plays | P20.01 |
 | P20.03 | Weighty choices | P20.01 |
-| P20.04 | A pin arrives | P19.04 |
-| P20.05 | Pins the player must take | P20.04 |
-| P20.06 | The evidence app | P20.04 |
-| P20.07 | Pin detail | P20.06 |
-| P20.09 | The evidence picker | P20.06 |
-| P20.10 | Swipe, attach, send | P20.09 |
-| P20.11 | What the answer feels like | P20.10 |
-| P20.12 | Patience, shown quietly | P20.11 |
-| P20.13 | Knowing that a line can be challenged | P20.10 |
-| P20.14 | Saving anything the player finds | P20.06 |
-| P20.15 | The dock and badges | P20.04 |
-| P20.16 | Using a pin from where it lives | P20.07, P20.10 |
 | P20.17 | Wrong answers on a retry question | P20.01 |
 | P20.18 | Hints | P20.17 |
 | P20.19 | Every choice in six episodes is answerable | P20.01, P20.02 |
-| P20.20 | Episode 1's proofs through the interface | P20.10, P20.11 |
-| P20.21 | Goldens | P20.06, P20.07, P20.09, P20.10 |
-| P20.22 | Picker and sheet on a device | P20.09 |
-| P20.23 | Evidence for screen readers | P20.10 |
-| P20.25 | Phase 20 gate | P20.19, P20.20, P20.21 |
+| P20.25 | Phase 20 gate | P20.19 |
 
 The named source and test files are present. A waiting row can include individual results. It still needs its prerequisites and final review. Older notes in `docs/blockers` describe the pre-integration snapshot. Use the ledger for current status.
