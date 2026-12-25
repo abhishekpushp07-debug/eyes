@@ -41,12 +41,27 @@ internal fun typedPageView(
     page: TypedPage,
     paper: Color,
     ink: Color,
+    modifier: Modifier = Modifier,
     zoom: Float = NORMAL,
-    lineContent: @Composable (DocumentLine, TextStyle) -> Unit = { line, style -> selectableLine(line, style) },
 ) {
+    page.drawTypedPage(paper, ink, modifier, zoom) { line, style -> selectableLine(line, style) }
+}
+
+@Composable
+internal fun TypedPage.drawTypedPage(
+    paper: Color,
+    ink: Color,
+    modifier: Modifier = Modifier,
+    zoom: Float = NORMAL,
+    lineContent: @Composable (DocumentLine, TextStyle) -> Unit,
+) {
+    val page = this
     val visibleZoom = if (zoom.isFinite()) zoom.coerceIn(NORMAL, MAXIMUM) else NORMAL
+    // A filename sheet has unbounded vertical space. Measure the excerpt by its text
+    // without reserving the unseen rest of the A4 page or drawing a false footer.
+    val paperSize = if (page.excerpt) modifier.fillMaxWidth() else modifier.fillMaxWidth().aspectRatio(TypedPage.ASPECT)
     val layer =
-        Modifier.fillMaxWidth().aspectRatio(TypedPage.ASPECT).graphicsLayer {
+        paperSize.graphicsLayer {
             transformOrigin = TransformOrigin(TOP_LEFT, TOP_LEFT)
             scaleX = visibleZoom
             scaleY = visibleZoom
@@ -58,15 +73,16 @@ internal fun typedPageView(
         val typeSize = maxWidth * TEXT_SCALE
         val size = with(LocalDensity.current) { typeSize.toSp() }
         val style = TextStyle(color = ink, fontFamily = font, fontSize = size, lineHeight = size * LEADING)
+        val height = if (page.excerpt) maxWidth else maxHeight
         val inset =
             Modifier.padding(
                 start = maxWidth * margins.left,
                 end = maxWidth * margins.right,
-                top = maxHeight * margins.top,
-                bottom = maxHeight * margins.bottom,
+                top = height * margins.top,
+                bottom = height * margins.bottom,
             )
         Column(inset) { pageBody(page, style, typeSize, lineContent) }
-        if (page.template.footerLine) {
+        if (!page.excerpt && page.template.footerLine) {
             Spacer(
                 Modifier
                     .align(Alignment.BottomCenter)

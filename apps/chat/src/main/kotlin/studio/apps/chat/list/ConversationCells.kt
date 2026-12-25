@@ -10,11 +10,14 @@ import studio.kernel.ThreadId
 import studio.script.model.ThreadKind
 import studio.engine.director.Receipt as Delivery
 
+private const val NO_UNREAD = 0
+
 /** One owner per mounted app. Reordering reuses cells, and a typing change only updates its preview. */
 internal class ConversationCells(
     private val plugin: ChatPlugin,
     private val kinds: ThreadKinds,
     private val anonymous: Set<ThreadId> = emptySet(),
+    private val mentions: GroupMentions? = null,
 ) {
     private val active = mutableMapOf<ThreadId, Entry>()
     private val visible = mutableStateOf<List<ThreadCell>>(emptyList())
@@ -41,7 +44,8 @@ internal class ConversationCells(
 
     private fun ConversationRow.display(): ThreadRowData {
         val kind = if (row.id in anonymous) ThreadKind.UNKNOWN_NUMBER else row.kind
-        val label = ThreadLabel(row.id, kind, row.title, avatar)
+        val mention = if (kind == ThreadKind.GROUP && row.unread > NO_UNREAD) mentions?.player(row.id) else null
+        val label = ThreadLabel(row.id, kind, row.title, avatar, mention)
         val ticks =
             when (previewReceipt) {
                 Delivery.SENT -> Receipt.SENT

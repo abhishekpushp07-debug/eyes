@@ -8,20 +8,29 @@ import studio.apps.chat.list.RowStyle
 import studio.apps.chat.thread.HeaderState
 import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
+import studio.engine.director.Typing
 import studio.kernel.ContactId
 import studio.kernel.Lexicon
 import studio.kernel.ThreadId
+import studio.script.model.Cast
+import studio.script.model.ContactKind
 import studio.script.model.LexKeys
 import studio.script.model.TypingProfile
 import studio.script.model.ir.OpContext
 
 private const val LIMIT = 2
+private const val DIRECT_LIMIT = 1
 
 internal data class TypingSpeaker(
     val id: ContactId,
     val name: String,
     val profile: TypingProfile,
 )
+
+internal fun Cast.typingSpeaker(id: ContactId): TypingSpeaker? =
+    contacts
+        .firstOrNull { it.id == id && it.kind == ContactKind.PERSON && it.typing.indicator }
+        ?.let { TypingSpeaker(id, it.name, it.typing) }
 
 internal data class TypingFrame(
     val speakers: List<TypingSpeaker>,
@@ -53,14 +62,25 @@ internal class TypingPresence(
         enabled: Boolean,
         speaker: (ContactId) -> TypingSpeaker?,
     ) {
-        val active = if (enabled) visibleContact(state)?.let { id -> speaker(id)?.takeIf { it.id == id } } else null
-        update(thread, listOfNotNull(active), enabled)
+        update(if (enabled) visibleTyping(state) else null, speaker)
     }
 
-    fun visibleContact(state: DirectorState): ContactId? {
+    fun update(
+        typing: Typing?,
+        speaker: (ContactId) -> TypingSpeaker?,
+    ) {
+        val active = typing?.takeIf { it.context == owner }
+        val speakers =
+            listOfNotNull(active?.contact, active?.second?.takeIf { group })
+                .distinct()
+                .mapNotNull { id -> speaker(id)?.takeIf { it.id == id } }
+        update(thread, speakers, true)
+    }
+
+    fun visibleTyping(state: DirectorState): Typing? {
         if (state.gate != null || state.ending != null) return null
         if (state.locked || state.mode == DirectorMode.PAUSED || state.mode == DirectorMode.ENDED) return null
-        return state.typing[owner]?.takeIf { it.context == owner }?.contact
+        return state.typing[owner]?.takeIf { it.context == owner }
     }
 
     /** An external frame may still contain an unknown caller. Rebuild its subtitle from the visible speaker. */
@@ -86,7 +106,7 @@ internal class TypingPresence(
                     .asSequence()
                     .filter { it.profile.indicator }
                     .distinctBy { it.id }
-                    .take(LIMIT)
+                    .take(if (group) LIMIT else DIRECT_LIMIT)
                     .toList()
             } else {
                 emptyList()

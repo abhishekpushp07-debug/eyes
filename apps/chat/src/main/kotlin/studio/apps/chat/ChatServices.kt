@@ -34,6 +34,7 @@ public class ChatTools(
     internal val autoSend: Boolean = false,
     internal val proof: ProofPresentation? = null,
     internal val background: CoroutineContext? = null,
+    internal val pagePreview: (@Composable (template: String, firstLines: String) -> Unit)? = null,
     internal val search: (@Composable (ThreadId?, () -> Unit) -> Unit)? = null,
 )
 
@@ -43,9 +44,18 @@ public class ChatServices(
     private val pack: EpisodePack,
     photos: PhotoServices,
     private val voices: AudioServices,
-    tools: ChatTools = ChatTools(),
+    tools: ChatTools,
 ) : PhotoServices,
     AudioServices by voices {
+    public constructor(
+        owner: TitleSession,
+        pack: EpisodePack,
+        photos: PhotoServices,
+        voices: AudioServices,
+        pagePreview: (@Composable (template: String, firstLines: String) -> Unit)? = null,
+    ) : this(owner, pack, photos, voices, ChatTools(pagePreview = pagePreview))
+
+    internal val pagePreview = tools.pagePreview
     internal val autoSend = tools.autoSend
     internal val proof = tools.proof
     internal val search = tools.search

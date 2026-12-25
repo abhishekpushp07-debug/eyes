@@ -4,7 +4,7 @@ Android sends intents to `TitleSession` and observes `SessionState`, selectors a
 
 The simulator and writer tools use the VM for coverage, diagnostics and replay. The app and platform import only `world.EpisodeKey` from the VM and world packages. Chat and phone have exact per-source lists for inputs, revealed items and verified media. New presentation code uses selectors and visible rows. Debug and test sources have separate permissions for their current replay tools. `checkPurity` rejects additional names, wildcard imports and unapproved fully qualified references. [ADR-0015](decisions/ADR-0006-engine-api-v1.md) records the compatibility rule.
 
-The public API contains **90 hand-written top-level types** against a limit of 90. The full JVM inventory has 274 entries including nested types, serialization helpers and eight Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
+The public API contains **90 hand-written top-level types** against a limit of 90. The full JVM inventory has 276 entries including nested types, serialization helpers and eight Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
 
 Files and evidence read revealed rows. The notebook also identifies the episode of a signed page. Tools select a visible context and submit only inputs authorized for that playback. Their replay and full world access is confined to tests.
 
@@ -127,6 +127,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.director.DirectorMode` | Identifies the current presentation phase. |
 | `studio.engine.director.DirectorState` | Captures the visible prefix, attention, typing and outstanding events. |
 | `studio.engine.director.DirectorState$ThreadBeats` | Shows the revealed narration prefix for the focused conversation while playback is advancing. |
+| `studio.engine.director.DirectorState$PeerStatus` | Carries the current peer status with its authored expiry on the story clock. |
 | `studio.engine.director.DraftGhost` | Gives the text and progress of a scripted deleted draft. |
 | `studio.engine.director.DraftPhase` | Distinguishes typing, resting and deleting a draft. |
 | `studio.engine.director.EpisodeEnding` | Holds the final text during the ending interval. |
@@ -142,9 +143,10 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.director.SceneStarts` | Marks the start of a scene that takes focus directly. |
 | `studio.engine.director.Silence` | Represents a deliberate interval without new items. |
 | `studio.engine.director.Tension` | Carries a requested change to the tension level. |
-| `studio.engine.director.Typing` | Identifies the speaker whose dots are visible in a context. |
+| `studio.engine.director.Typing` | Identifies the active speaker and an optional second group speaker in start order. A direct chat has one slot. |
 | `studio.engine.director.ItemsPrefix` | Provides indexed access limited to the revealed items of one context. |
 | `studio.engine.director.RevealedWorld` | Provides the visible portion of story state at a particular sequence. |
+| `studio.engine.director.RevealedWorld$DocumentPreview` | Returns a validated template, page count and at most two lines of a revealed attachment. |
 | `studio.engine.director.RevealLoop` | Publishes ordered state changes while serializing timed work and player controls. |
 | `studio.engine.director.Sleeper` | Suspends the director for the requested elapsed duration. |
 | `studio.engine.director.DirectorSnapshot` | Captures the durable part of presentation progress. |

@@ -1,5 +1,6 @@
 package studio.apps.chat.live
 
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.setValue
@@ -73,6 +74,7 @@ private const val ZERO = 0L
 private val DEADLINES = longArrayOf(FIRST_NUDGE_MS, LAST_NUDGE_MS)
 
 /** Cancellation pauses active time. A touch clears elapsed time without replenishing emitted hints. */
+@Stable
 internal class IdleTimer {
     private val nudges = IdleNudge()
     private var owner: Long? = null

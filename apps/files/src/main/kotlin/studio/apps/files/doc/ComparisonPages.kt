@@ -62,7 +62,7 @@ private fun papers(
 ) {
     Column(Modifier.fillMaxWidth()) {
         for (page in pages) {
-            typedPageView(page, Studio.colors.paper, Studio.colors.onPaper) { line, style ->
+            page.drawTypedPage(Studio.colors.paper, Studio.colors.onPaper) { line, style ->
                 val serif = page.template.face == DocumentFace.SERIF
                 val ink = if (serif) style.copy(fontStyle = FontStyle.Italic) else style
                 BasicText(line.prefix + line.text, Modifier.fillMaxWidth(), ink)

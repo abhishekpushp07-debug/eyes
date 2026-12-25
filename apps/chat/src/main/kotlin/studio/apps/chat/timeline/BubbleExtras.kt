@@ -11,6 +11,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -33,6 +35,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import studio.apps.chat.composer.CHAT_TARGET_DP
 import studio.apps.chat.rememberControlAction
 import studio.engine.world.Item
 import studio.ui.kit.tokens.MotionTokens
@@ -130,6 +133,8 @@ internal fun quoteBlock(
         }
     Column(
         Modifier
+            .fillMaxWidth()
+            .heightIn(min = CHAT_TARGET_DP.dp)
             .semantics { onClick(action = active) }
             .clickable(role = Role.Button) { if (!active()) return@clickable }
             .background(quote.accent)

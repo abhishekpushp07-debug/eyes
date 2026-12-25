@@ -28,6 +28,11 @@ internal class ChatListFlowTest {
     private val selected = mutableStateOf<ChatRoute>(ChatRoute.List)
 
     @Test
+    fun mountedListAndShadePreserveTheSavedInputJournal() {
+        ListShadeWalk().run()
+    }
+
+    @Test
     fun revealedRowRisesAndTappingItsBadgeRoutesToThatThread() {
         val target = cells[3]
         val style = sampleStyle()

@@ -1,15 +1,19 @@
 package studio.apps.chat
 
 import androidx.compose.runtime.SideEffect
+import kotlinx.collections.immutable.persistentMapOf
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.chat.live.TypingPresence
 import studio.apps.chat.live.TypingSpeaker
+import studio.engine.director.DirectorState
+import studio.engine.director.Typing
 import studio.kernel.ContactId
 import studio.kernel.Lexicon
 import studio.kernel.ThreadId
 import studio.script.model.TypingProfile
+import studio.script.model.ir.OpContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -27,6 +31,27 @@ class TypingPresenceTest {
             ),
         )
     private val thread = ThreadId("group")
+
+    @Test
+    fun liveDirectorSignalHonorsTheToggleBeforeLookingUpTheSender() {
+        val presence = TypingPresence(thread, true, words)
+        val speaker = TypingSpeaker(ContactId("peer"), "Peer", TypingProfile())
+        val chat = OpContext.InThread(thread)
+        val signal =
+            DirectorState(
+                locked = false,
+                focus = chat,
+                typing =
+                    persistentMapOf(chat to Typing(chat, speaker.id)),
+            )
+        presence.update(signal, enabled = true) { speaker }
+        assertTrue(presence.preview.value)
+        presence.update(signal, enabled = false) { error("A disabled indicator must not resolve the sender") }
+        assertTrue(
+            presence.frame.value.speakers
+                .isEmpty(),
+        )
+    }
 
     @Test
     fun allThreeObserversReceiveTheSameFrame() {

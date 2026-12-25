@@ -183,8 +183,34 @@ are counted separately from the methods that verify them.
 
 ## Independent review record
 - P15.01 · 15 passed, 6 notices, 3 chats · 3 checked, 4 watched
+- P15.02 · 8 passed, 32 layouts, 2 times · 3 checked, 4 watched
+- P15.04 · 12 passed, 360 and 840 dp · 3 checked, 4 watched
+- P15.06 · 8 passed, 3 read, 2 unread · 3 checked, 4 watched
+- P15.09 · 7 passed, 9 events, 3 situations · 3 checked, 4 watched
+- P15.14 · 10 passed, 2 lines, 0 exposed answers · 3 checked, 4 watched
+- P15.03 · 3 passed, 60 s held, 0 extra arrivals · 3 checked, 4 watched
+- P15.05 · 2 passed, 1 prompt, 0 duplicates · 3 checked, 4 watched
+- P15.07 · 8 passed, 2,500 ms, 1 Continue · 3 checked, 4 watched
+- P15.08 · 3 passed, 350 ms sleep, 800 ms wake · 3 checked, 4 watched
+- P15.10 · 3 phone and 1 chat check, 2 dismissal paths · 3 checked, 4 watched
+- P15.11 · 4 passed, 4 lock presentations · 3 checked, 4 watched
+- P15.12 · 3 passed, 36 dp, 1 fallback · 3 checked, 4 watched
+- P15.13 · 3 phone and 4 engine checks, 4 arrivals, 3 visible · 3 checked, 4 watched
+- P15.15 · 9 passed, 50 deliveries, 12 read changes · 3 checked, 4 watched
+- P15.16 · 4 passed, 1 midnight, 1 invalid index · 3 checked, 4 watched
+- P15.19 · 4 passed, 0 duplicate announcements · 3 checked, 4 watched
+- P15.20 · 1 passed, 0 extra compositions, 0 remeasures · 3 checked, 4 watched
+- P15.22 · 10 documented patterns, 0 ratings, phone pending · 3 checked, 4 watched
+- P15.23 · 6 passed, 1 Home fallback, 0 raw routes · 3 checked, 4 watched
+- P15.24 · 2 passed, 7 hours, 3 prior rows · 3 checked, 4 watched
 
 ## Source integration inventory
 
 On `8f462ee8`, 12 of 761 production files were unreferenced by other production files. None belonged to Phase 15.
 The compiler counted total, skippable and unstable composables in that order. The results were app 23/23/0, chat 176/137/0, files 1/1/0, phone 65/56/0.
+
+## Integrated phase check
+
+[GitHub run 51695694703](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51695694703) passed on `314d51fe` in 18 min 58 s. The ledger check, compiler checks,
+reference comparisons and title simulations passed. Worker 3 checked and worker 4 watched.
+Phone feedback on the recorded opening and haptics remains pending.

@@ -20,10 +20,8 @@ import studio.apps.chat.list.ListMotion
 import studio.apps.chat.list.SessionListStyle
 import studio.apps.chat.list.sessionThreadList
 import studio.apps.chat.live.ConversationFocus
-import studio.apps.chat.live.VisitRows
 import studio.apps.chat.live.VisitViewport
 import studio.apps.chat.live.observeVisitViewport
-import studio.apps.chat.thread.ReadTracking
 import studio.engine.session.Intent
 import studio.engine.session.TitleSession
 import studio.engine.world.Item
@@ -104,12 +102,12 @@ internal class LiveSessionThreadListTest {
             val playback = session.state.value.playback
             val reader = time.scope.launch { session.trackReadExposure(next, playback, time.clock, display) }
             val visit =
-                VisitViewport(
-                    next,
-                    ReadTracking(next, listOf(2L), setOf(2L), null, true),
-                    { time.nowMs },
-                ) { _, shown, _ ->
-                    display.value = shown
+                VisitViewport(next) { rows ->
+                    try {
+                        rows.collect { display.value = it }
+                    } finally {
+                        display.value = emptySet()
+                    }
                 }
             SessionPhoneHost(session, title, routes, Unit) {}.use { host ->
                 host.intent(Intent.Unlock())
@@ -188,7 +186,7 @@ internal class LiveSessionThreadListTest {
         val shown = remember { mutableStateOf(emptySet<Long>()) }
         val key = setOf(row.seq.toLong())
         BasicText((row.body as Body.Text).text, Modifier.onGloballyPositioned { shown.value = key })
-        observeVisitViewport(visit, ConversationFocus(next, false, 0f)) { VisitRows(shown.value, key) }
+        observeVisitViewport(visit, ConversationFocus(next, false)) { shown.value }
     }
 
     private class Routes : PhoneNavigator<ChatRoute, String> {

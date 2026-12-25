@@ -6,7 +6,10 @@ import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.kernel.ContactId
 import studio.script.model.Cast
+import studio.script.model.Contact
 import studio.script.model.ContactKind
+import studio.script.model.ThreadKind
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
 
 /** Owned by the reveal loop. Scripted dots survive intervening items until the matching stop. */
@@ -44,15 +47,28 @@ internal class TypingTrack(
         }
         val event = (item as? Item.Pill)?.event ?: return
         when (event.kind) {
-            START -> {
-                val sender = cast.eventContact(event) ?: return
-                active = active.putting(context, Typing(context, sender))
-            }
-
-            STOP -> {
-                active = active.removing(context)
-            }
+            START -> start(context, event)
+            STOP -> active = active.removing(context)
         }
+    }
+
+    private fun start(
+        context: Ctx,
+        event: SysEvent,
+    ) {
+        val sender = cast.eventSpeaker(event)?.takeIf { it.canShowTyping() }?.id ?: return
+        val previous = active[context]
+        if (previous?.contact == sender || previous?.second == sender) return
+        val group =
+            context is OpContext.InThread && cast.threads.any { it.id == context.id && it.kind == ThreadKind.GROUP }
+        // Keep the two latest distinct starts in order. A direct conversation has only one slot.
+        val next =
+            if (group && previous != null) {
+                Typing(context, previous.second ?: previous.contact, sender)
+            } else {
+                Typing(context, sender)
+            }
+        active = active.putting(context, next)
     }
 
     private companion object {
@@ -62,9 +78,13 @@ internal class TypingTrack(
     }
 }
 
-internal fun Cast.eventContact(event: SysEvent): ContactId? {
+internal fun Contact.canShowTyping(): Boolean = kind == ContactKind.PERSON && typing.indicator
+
+internal fun Cast.eventContact(event: SysEvent): ContactId? = eventSpeaker(event)?.id
+
+private fun Cast.eventSpeaker(event: SysEvent): Contact? {
     val fields = event.fields
     val name = fields["target"] ?: fields["member"] ?: fields["contact"] ?: fields["who"] ?: return null
     val sender = resolve(name.trim()) ?: contacts.firstOrNull { it.id.value == name.trim() }
-    return sender?.takeUnless { it.kind == ContactKind.ME }?.id
+    return sender?.takeUnless { it.kind == ContactKind.ME }
 }

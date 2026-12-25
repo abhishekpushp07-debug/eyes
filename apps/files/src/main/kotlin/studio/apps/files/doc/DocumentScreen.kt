@@ -180,7 +180,7 @@ private fun pageLayer(
                 translationY = zoom.layer.offset.y
             },
     ) {
-        typedPageView(page, Studio.colors.paper, Studio.colors.onPaper) { line, style ->
+        page.drawTypedPage(Studio.colors.paper, Studio.colors.onPaper) { line, style ->
             val writing =
                 if (page.template.face ==
                     DocumentFace.SERIF

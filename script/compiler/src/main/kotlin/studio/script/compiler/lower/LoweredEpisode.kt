@@ -2,8 +2,10 @@ package studio.script.compiler.lower
 
 import studio.kernel.SourceRef
 import studio.script.compiler.resolve.Context
+import studio.script.compiler.sem.Present
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.Presentation
 
 public data class OpSourceMap(
     val refs: List<SourceRef>,
@@ -19,4 +21,12 @@ internal fun Context.toIr(): OpContext =
         is Context.InThread -> OpContext.InThread(id)
         is Context.InApp -> OpContext.InApp(id)
         Context.InScene -> OpContext.InScene
+    }
+
+internal fun Present.toIr(): Presentation =
+    when (this) {
+        Present.Card -> Presentation.CARD
+        Present.Reply -> Presentation.REPLY
+        Present.Proof -> Presentation.PROOF
+        is Present.Tool -> Presentation.TOOL
     }

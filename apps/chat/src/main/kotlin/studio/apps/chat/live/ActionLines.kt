@@ -1,71 +1,89 @@
 package studio.apps.chat.live
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import studio.apps.chat.timeline.PillStyle
+import studio.apps.chat.timeline.storyAction
 import studio.kernel.Lexicon
 import studio.script.model.LexKeys
+import studio.script.model.ir.ActionGlyph
+import studio.ui.kit.Studio
+import studio.ui.kit.icons.Icons
 
-private const val AIR = 12
-private const val INSET = 8
-private const val RADIUS = 14
 private const val NONE = 0
 
-internal enum class ActionKind { OPENED, FORWARDED, CALLED, VISITED }
-
-internal data class BoundAction(
-    val kind: ActionKind,
-    val glyph: String?,
-    val forwardedCount: Int? = null,
-)
-
+@Immutable
 internal data class ActionLine(
     val text: String,
-    val glyph: String?,
+    val glyph: ActionGlyph?,
     val compact: Boolean,
 )
 
 /** Counts and icons come only from the binding. Never infer an action by parsing prose. */
 internal fun actionLine(
     text: String,
-    bound: BoundAction?,
-    enabled: Boolean,
+    glyph: ActionGlyph?,
+    count: Int?,
     words: Lexicon,
-): ActionLine? {
-    if (!enabled) return null
-    val count = bound?.forwardedCount ?: NONE
-    if (bound?.kind == ActionKind.FORWARDED && count > NONE) {
+): ActionLine {
+    if (glyph == ActionGlyph.FORWARDED && count != null && count > NONE) {
         val label = words.text(LexKeys.LIVE_FORWARDED, "count" to count.toString())
-        return ActionLine(label, bound.glyph, true)
+        return ActionLine(label, glyph, true)
     }
-    return ActionLine(text, bound?.glyph, false)
+    return ActionLine(text, glyph, false)
 }
 
+/** The engine has already applied TitleManifest.showActions. */
 @Composable
-internal fun playerAction(
-    line: ActionLine,
-    style: PillStyle,
-    icon: @Composable (String) -> Unit,
+internal fun boundAction(
+    text: String,
+    glyph: ActionGlyph?,
+    count: Int?,
+    words: Lexicon,
 ) {
+    val line = actionLine(text, glyph, count, words)
+    val palette = Studio.colors
+    val label = Studio.type.bodySmall.copy(color = palette.onSurfaceMedium)
+    if (!line.compact && line.glyph == null) {
+        storyAction(line.text, label)
+        return
+    }
+    val size = Studio.dimens
     val tone =
         if (line.compact) {
-            Modifier.background(style.background, RoundedCornerShape(RADIUS.dp)).padding(INSET.dp)
+            Modifier.background(palette.surface1, RoundedCornerShape(size.space12)).padding(size.space8)
         } else {
             Modifier
         }
-    Row(Modifier.fillMaxWidth().padding(AIR.dp), horizontalArrangement = Arrangement.End) {
-        Row(tone) {
-            line.glyph?.let { icon(it) }
-            BasicText(line.text, style = style.text.copy(textAlign = TextAlign.End))
+    Row(Modifier.fillMaxWidth().padding(size.space12), horizontalArrangement = Arrangement.End) {
+        Row(
+            tone,
+            horizontalArrangement = Arrangement.spacedBy(size.space8),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            line.glyph?.let { symbol ->
+                val mark =
+                    when (symbol) {
+                        ActionGlyph.OPENED -> Icons.Folder
+                        ActionGlyph.FORWARDED -> Icons.Send
+                        ActionGlyph.CALLED -> Icons.Phone
+                        ActionGlyph.VISITED -> Icons.Pin
+                    }
+                Image(mark, null, Modifier.size(size.space16), colorFilter = ColorFilter.tint(label.color))
+            }
+            BasicText(line.text, style = label.copy(textAlign = TextAlign.End))
         }
     }
 }

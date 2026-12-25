@@ -88,7 +88,7 @@ internal class MessageGraphics(
             remember(cast, item.from, first, last, colors) {
                 val color = cast.nameColor(item.from, colors)
                 val member = GroupMember(item.from, cast.sender(item.from), color, contact?.avatar)
-                groupAppearance(member, cast.player, first, last, emptyList())
+                groupAppearance(member, cast.player, first, last)
             }
         groupBubble(appearance, avatar = {
             val side = Studio.dimens.space24
@@ -152,14 +152,7 @@ internal class MessageCast(
             .associateBy { it.id }
     private val group = thread.kind == ThreadKind.GROUP
     private val styled = BoundedCache<String, StyledBody>(CACHE_TEXTS)
-    private val members =
-        buildMap {
-            for (id in thread.members) {
-                val contact = people[id]?.takeUnless { it.kind == ContactKind.UNKNOWN_NUMBER } ?: continue
-                put(contact.name, id)
-                for (alias in contact.aliases) put(alias, id)
-            }
-        }
+    private val members = thread.mentionNames(people)
     private val spans = Spans(members, player, group, host.lex.text(LexKeys.CHAT_LINK_DISABLED))
 
     fun style(text: String): StyledBody = styled.getOrPut(text) { styleBody(text, spans.collect(text), accent) }
@@ -234,7 +227,7 @@ internal fun rememberMessageGraphics(
     return remember(cast, layouts, paths, emoji, receipts) { MessageGraphics(layouts, paths, emoji, receipts, cast) }
 }
 
-private fun ColorTokens.messageInk(outgoing: Boolean): BubbleInk =
+internal fun ColorTokens.messageInk(outgoing: Boolean): BubbleInk =
     BubbleInk(
         (if (outgoing) bubbleOut else bubbleIn).value.toLong(),
         accent.value.toLong(),

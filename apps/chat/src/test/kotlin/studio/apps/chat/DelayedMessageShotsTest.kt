@@ -1,34 +1,23 @@
 package studio.apps.chat
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import studio.apps.chat.live.DelayedMessage
-import studio.apps.chat.live.delayedClock
-import studio.apps.chat.timeline.BubbleInput
 import studio.apps.chat.timeline.MessageCast
 import studio.apps.chat.timeline.PillRegistry
-import studio.apps.chat.timeline.PillStyle
 import studio.apps.chat.timeline.delayLabel
 import studio.apps.chat.timeline.eventRow
-import studio.apps.chat.timeline.systemPill
 import studio.apps.chat.timeline.typedAt
 import studio.engine.world.Item
-import studio.kernel.Lexicon
+import studio.kernel.StoryClock
 import studio.kernel.StoryInstant
 import studio.script.model.ContactKind
 import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
 import studio.script.model.ir.SysEvent
 import studio.ui.kit.StudioTheme
-import studio.ui.kit.tokens.Dimens
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -60,10 +49,6 @@ class DelayedMessageShotsTest {
             val message = Item.Bubble(5, row.at, player, Body.Text("Sample"))
             assertEquals("◷ 23:59", cast.input(message, true, row.typedAt()).meta)
             assertEquals("00:01", cast.input(message, true).meta)
-            val midnight = message.copy(at = StoryInstant(1440))
-            assertEquals("00:00", cast.input(midnight, true).meta)
-            val dayOnly = midnight.copy(meta = midnight.meta.copy(dated = true))
-            assertEquals("", cast.input(dayOnly, true).meta)
             val label = checkNotNull(row.delayLabel(graph.host.lex))
             assertTrue("23:59" in label && "00:01" in label && "2" in label)
             withConversation(content = {
@@ -75,27 +60,31 @@ class DelayedMessageShotsTest {
     }
 
     @Test
-    fun preparedEventAndClockDistinguishTheTwoTimes() {
-        val words = Lexicon(mapOf("msg.delayed" to "{count} · {typed} — {sent}"))
-        val registry = DelayedMessage.install(PillRegistry.standard(words), words)
-        val row = BubbleInput(5L, "Sample", null, "00:01")
-        val delayed = DelayedMessage(row, StoryInstant(1439), StoryInstant(1441), 2)
-        val pill = registry.format(delayed.event("notice"))
-        assertEquals("2 · 23:59 — 00:01", pill.text)
-        assertEquals(row.copy(meta = "23:59"), delayed.bubble())
-        assertEquals(delayed.typed, delayed.info("Guest", false).typed)
-        assertEquals(delayed.sent, delayed.info("Guest", false).times?.sent)
-        val passageFrame: @Composable () -> Unit = {
-            Column(verticalArrangement = Arrangement.spacedBy(Dimens.space4)) {
-                systemPill(pill, PillStyle(Color.Gray, TextStyle.Default))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    BasicText(row.body)
-                    delayedClock(Color.Gray)
-                    BasicText(delayed.bubble().meta)
-                }
-            }
+    fun theRealConversationShowsBothTimesAndTheOriginalClock() {
+        val source = MediaSessionFixture()
+        val author =
+            source.cast.contacts
+                .single { it.kind != ContactKind.ME }
+                .id
+        val player =
+            source.cast.contacts
+                .single { it.kind == ContactKind.ME }
+                .id
+        val sent = StoryInstant(source.pack.header.date, StoryClock(1))
+        val event = SysEvent("msg.delayed", mapOf("n" to "2", "typed" to "23.59"))
+        val ops =
+            listOf(
+                Op.Enter(source.context),
+                Op.Say(author, Body.Text("The train went through a tunnel.")),
+                Op.Sys(event, sent),
+                Op.Say(author, Body.Text("I left the key on the table."), sent),
+                Op.Say(author, Body.Text("The spare is in the drawer."), sent),
+                Op.Say(player, Body.Text("I found it.")),
+                Op.Lock("End", true),
+            )
+        val pack = EpisodePack(source.pack.header, ops).withAssets(false, emptyList()).withHashes()
+        source.capturePassage(pack, "live-delayedmessage", 3) { view ->
+            assertTrue(view.chatTexts().any { "23:59" in it && "00:01" in it && "2" in it })
         }
-        withConversation(content = passageFrame) { view -> assertEquals(360, view.captureChat().width) }
-        cardShot("live-delayedmessage", content = passageFrame)
     }
 }

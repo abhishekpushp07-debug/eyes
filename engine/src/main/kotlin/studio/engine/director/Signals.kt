@@ -51,9 +51,12 @@ public data class Composing(
     val typedGraphemes: Int,
 )
 
+@OptIn(ExperimentalVersionOverloading::class)
 public data class ReadyToSend(
     val context: Ctx,
     val text: String,
+    @IntroducedAt("1.1")
+    val autoSendRemainingMs: Long? = null,
 )
 
 public enum class DraftPhase { TYPE, REST, DELETE }

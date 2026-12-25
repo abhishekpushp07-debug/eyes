@@ -48,6 +48,7 @@ chat.studio.apps.chat.composer.rememberSessionControls | Returns the control bin
 chat.studio.apps.chat.composer.replyAction | Returns a modifier with the current reply accessibility action.
 chat.studio.apps.chat.composer.sendLanding | Returns a placement modifier bound to the current outgoing flight.
 chat.studio.apps.chat.composer.studioComposerStyle | Returns the current theme's field, ink and button style.
+chat.studio.apps.chat.live.nudgeGlow | Returns the hint Modifier with the current reduced-motion policy and reads animation time only while drawing.
 chat.studio.apps.chat.live.rememberChatCues | Returns the current host's cue router.
 chat.studio.apps.chat.live.rememberDirectorReceipts | Returns the receipt projection for the mounted playback and thread.
 chat.studio.apps.chat.live.rememberDirectorTyping | Returns the per-thread typing projection for the active speaker and lexicon.
@@ -61,6 +62,7 @@ chat.studio.apps.chat.media.forPicture | Returns photo actions with the active p
 chat.studio.apps.chat.media.mediaAction | Returns a modifier with a current accessible click target.
 chat.studio.apps.chat.media.photoDescription | Returns a localized photo semantics modifier.
 chat.studio.apps.chat.media.photoGestures | Returns the current tap and hold modifier tied to image placement.
+chat.studio.apps.chat.media.regionListener | Returns the active page callback or null and disposes the callback when focus or the revealed interaction changes.
 chat.studio.apps.chat.media.rememberChatMedia | Returns the composition-local binding for the current playback and thread.
 chat.studio.apps.chat.media.rememberPhotoTicks | Returns the mounted receipt layer for an outgoing photo.
 chat.studio.apps.chat.media.seek | Returns the seek modifier bound to the current voice playhead.

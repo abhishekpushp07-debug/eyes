@@ -69,7 +69,9 @@ internal class TypingSwap(
         size: PixelSize,
         state: SessionState,
     ) {
-        if (hidden(state.director) || presence.visibleContact(state.director) != speaker.id) return
+        if (hidden(state.director)) return
+        val active = presence.visibleTyping(state.director) ?: return
+        if (speaker.id != active.contact && speaker.id != active.second) return
         measured = MeasuredDots(speaker, size, state.view.revealed)
     }
 
@@ -85,9 +87,10 @@ internal class TypingSwap(
     fun update(state: SessionState) {
         val signal = state.director
         if (hidden(signal)) return clear()
-        val active = presence.visibleContact(signal)
+        val active = presence.visibleTyping(signal)
         if (active != null) {
-            if (active != measured?.speaker?.id) measured = null
+            val previous = measured?.speaker?.id
+            if (previous != active.contact && previous != active.second) measured = null
             exit = null
             return
         }

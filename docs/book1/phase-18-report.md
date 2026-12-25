@@ -26,7 +26,7 @@ still needs a release build on a phone.
 
 ### Reviewed images
 
-A second worker inspected all 52 reference images from the joined chat and
+A second worker inspected the original 52 reference images from the joined chat and
 kit modules. The 24 full conversation views include ten states in both
 themes and four small-screen views at 1.3× type. There are also ten composer
 views, three reply trays, four disappearing drafts, four flight samples and
@@ -42,6 +42,22 @@ the control when the bounds change. The flow also registers the four
 temporary app destinations so an app notice can take focus while a
 conversation is waiting.
 
+The reply tray belongs to the thread named by the question. Switching
+threads cannot move it. A pending proof stays attached to its revealed
+message when the next player line becomes ready. Two controls can
+coexist in one thread. A line waiting in a different thread leaves
+the original prompt available with an empty, disabled composer.
+
+The director owns the send deadline. Its remaining delay controls the
+thin indicator. Pausing removes the bar. The resumed bar starts from
+elapsed time, including a pace change made during the pause. Drawing
+the bar cannot dispatch a send.
+
+Seven captures measured 100, 200, 0, 100, 200, 100 and 200 painted
+pixels on a 200 px track. The bar disappeared during the pause and
+returned to half width on resume. Only the first two rows of pixels
+changed across the seven frames.
+
 The flight review found stretched type in the frames at 0, 70 and
 140 ms. At 220 ms the travelling message covered the preceding row.
 The revised flight uses the measured bubble width and reserves its
@@ -51,7 +67,7 @@ before the label.
 The watcher also inspected 85 additional motion frames across sending
 and attachments, including 11 flight and 11 draft samples. The revised
 flight keeps its type legible throughout the 220 ms movement. The final
-frame leaves the previous row clear. The joined build matched all 45
+frame leaves the previous row clear. The earlier joined build matched all 45
 conversation and detail references in the live suite, plus the two call
 and delay images. Those 47 comparisons include the six corrected images.
 
@@ -64,7 +80,11 @@ boundaries separately against an independent engine replay.
 | Stop | Saved inputs | Semantic actions | Virtual time | Checkpoints | World hash |
 | --- | ---: | ---: | ---: | ---: | --- |
 | First proof | 12 | 27 | 142,900 ms | 10 of 10 | Matched |
-| Longer practice walk | 40 | 98 | 538,400 ms | 10 of 10 | Matched |
+| Longer practice walk | 40 | 102 | 542,000 ms | 10 of 10 | Matched |
+
+The longer walk uses the joined shell at `f765dac1`. On the Phase 14
+shell, it took 541,000 ms with the same action and checkpoint counts,
+and its final world hash matched the engine replay.
 
 Each checkpoint compares the active conversation, the types
 and senders of its last three rows, the bottom control, status time and
@@ -103,6 +123,10 @@ A revealed delay notice supplies the original typing time to the next
 message and its details. The test uses a typing time of 23:59 before
 a 00:01 delivery. Calls use the same wording as the notice layer.
 An ending replaces the adjacent ringing row only for the same caller.
+The tests now inspect the installed timeline and its measured messages.
+They use the same kit pills, event labels and message metadata as play.
+An action receives an icon or a forwarding count only when the script
+provides the matching typed values.
 
 Opening details on a single revealed photograph can resolve its active
 file action once. Reopening after the action has advanced, selecting an
@@ -123,6 +147,25 @@ cannot supply a date for either clock. The reviewer checked the two
 dates and device in the installed 360 dp viewer. Three taps through the
 open viewer made no change to the underlying session.
 
+### Checks on the installed conversation
+
+The sender’s colour now follows their contact identity. The first
+incoming message in a group run shows the name and the last one has a
+small avatar. The watcher compared the three revised group views with
+the previous captures. At that point, the direct conversation kept all three references.
+The list checks revealed unread text against the same member names and
+aliases used in each bubble. A player mention can remain on an earlier
+unread line while a newer line supplies the preview. The list shows
+an at-sign beside the count until the read mark reaches that mention.
+The unknown contact strip sits inside the oldest message row and leaves
+the screen with it.
+
+The accessible Reply action and a swipe now open the same quoted preview.
+With touch exploration active, only a focused, uncovered conversation
+queues incoming messages. The first visible frame is history. A voice
+note contributes its transcript when available. The queue rechecks
+that each message is still visible before the one-second batch is spoken.
+
 ### Cue checks
 
 The six default events map to three sound requests and five haptic
@@ -134,13 +177,30 @@ The ten ratings in `tools/device/feel-check-chat.md` remain pending-device.
 An emulator cannot rate the timing of a touch, the comfort of one-handed
 replies or the emotional effect of a disappearing draft.
 
+### Joined checks on 25 December
+
+At `d86fdae0`, 26 engine tests passed across six suites. The generated API
+keeps the previous constructor and copy method. The six additions expose
+an optional second sender. Both API inventory tests passed. Dropping the
+first sender failed the group test. Reusing the raw typing map through a
+pause failed the preview test. Both passed again with the original code.
+
+The nine chat checks for P18.06 on `fa17fabe` include the installed inbox and
+thread with two authored starts and a stop. The playback lifecycle check
+passed separately. A primary-only collection lost the paired heading.
+Painting only the first bubble lost the second speaker’s label. The mounted
+test caught both changes and passed on restoration. Removing the ringing
+pill in P18.13 changed the expected count from one to zero. It returned to
+one on restoration. The three call checks passed together.
+
 ### Files and results by pocket
 
 Kotlin names omit the file extension. The changed files cover this
 integration and include shared code when two pockets depend on it.
-Across the focused runs, 148 distinct test methods passed in 61 suites.
+In the 24 December baseline, 161 distinct test methods passed in 67 suites.
 A method can cover several scenarios or images. Suites shared by two
-pockets count once in the total. The last column gives the passing
+pockets count once in that total. Later targeted checks are recorded
+separately above. The last column gives the passing
 method count and an observation from that pocket. The phase gate
 and final reference comparisons are recorded separately.
 
@@ -148,28 +208,28 @@ and final reference comparisons are recorded separately.
 | --- | --- | --- | --- |
 | P18.01 | `Composer`, `ComposerState`, `ComposerFixtures`, `ComposerA11yTest` | `ComposerTest`, `ComposerShotsTest`, `ComposerA11yTest`, `DirectorComposerTest`, `LocalizedComposerTest` | 11 passed. 10 images cover 5 states in 2 themes. A burst of 30 messages caused 0 extra compositions. |
 | P18.02 | `LiveSending`, `LiveFlight`, `SendFlightLayer`, `SessionControls`, `SendFlowShotsTest`, `InstalledChatTest`, `HeldControlTest` | `SendFlowTest`, `SendFlowShotsTest`, `InstalledChatTest`, `SessionControlsTest`, `HeldControlTest` | 23 passed. The first 16 ms frame showed the press. The 4 sampled flight positions span 0 to 220 ms. |
-| P18.03 | `AutoSend` | `AutoSendTest`, `ConversationTapTest` | 5 passed. The 500 ms timer sent once. An early tap sent once and the cancelled timer sent 0 more. |
-| P18.04 | `OptionTray`, `ReplyChips`, `LocalizedReplyChips`, `OptionTrayTest`, `OptionTrayShotsTest`, `LocalizedReplyChipsTest` | `OptionTrayTest`, `OptionTrayShotsTest`, `OptionRetryTest`, `OptionTrayLineTest`, `LocalizedReplyChipsTest`, `OpenInteractionTest` | 17 passed. 3 tray images cover 2 to 4 options. The 45-word test reached the fourth option at 1.3× type. |
+| P18.03 | `AutoSend`, `AutoSendProgress`, `LiveConversation`, `SendPlayback`, `PlaybackControls`, `AutoSendTest`, `AutoSendProgressTest` | `AutoSendTest`, `AutoSendProgressTest` | 6 passed. The 500 ms timer sent once. An early tap sent once and the cancelled timer sent 0 more. |
+| P18.04 | `OpenInteraction`, `LiveConversation`, `WaitingActionsTest`, `OptionTray`, `ReplyChips`, `LocalizedReplyChips`, `OptionTrayTest`, `OptionTrayShotsTest`, `LocalizedReplyChipsTest` | `OptionTrayTest`, `OptionTrayShotsTest`, `OptionRetryTest`, `OptionTrayLineTest`, `LocalizedReplyChipsTest`, `OpenInteractionTest`, `WaitingActionsTest` | 20 passed. Both the shared-thread controls and a waiting line in another chat preserved the proof. 3 tray images cover 2 to 4 options. The 45-word test reached the fourth option at 1.3× type. |
 | P18.05 | `LiveScenes` | `DraftGhostShotsTest`, `DraftKeyboardTest` | 3 passed. 4 draft images cover entry through deletion. All 91 samples in the tap test kept send disabled. |
-| P18.06 | `TypingPresence`, `ChatPlayback`, `PlaybackFixture` | `TypingPresenceTest`, `TypingSwapTest`, `ChatPlaybackTest`, `DirectorTypingTest` | 8 passed. 3 observers agreed within one frame for 1 sender, 2 senders and no sender. |
-| P18.07 | `Receipts`, `SessionReceiptTest` | `ReceiptsUiTest`, `SessionReceiptTest`, `DirectorReceiptsTest` | 5 passed. The preview switched to read as typing appeared. A second off-screen update left the row at 1 composition. |
-| P18.08 | `ArrivalRouting`, `VisitViewport`, `ViewerCoverage`, `LiveAttachment`, `LiveConversation`, `FollowLatest`, `DisplayTracker`, `MessengerTimeline`, `FollowLatestTest` | `ArrivalRoutingTest`, `VisitPauseTest`, `VisitViewportTest`, `FollowLatestTest` | 9 passed. 5 arrival routes. A 24-row history kept its previous anchor under a sheet. A single-row history counted 2 arrivals under cover. |
-| P18.09 | `SwipeLayer`, `ReplyBubble`, `QuoteGestures`, `QuotePreview`, `SwipeLayerTest` | `SwipeReplyTest`, `SwipeLayerTest`, `ReplyBubbleTest`, `LocalizedReplyBubbleTest` | 7 passed. A 60 dp drag fired once. A 40 dp drag and a diagonal drag fired 0 times. The moving bubble composed once. |
+| P18.06 | `Typing`, `Director`, `Selectors`, `RevealedRows`, `TypingPresence`, `SessionHeader`, `MessengerTimeline`, `TypingSwap` | `TypingPresenceTest`, `DirectorTypingTest`, `TypingSwapTest`, `MountedTypingPairTest` | 9 passed. Two group senders appear in start order. One frame after the stop the installed header, both bubbles and the inbox preview have cleared. |
+| P18.07 | `Receipts`, `SessionReceiptTest` | `ReceiptsUiTest`, `SessionReceiptTest`, `DirectorReceiptsTest` | 6 passed. The preview switched to read as typing appeared. A second off-screen update left the row at 1 composition. |
+| P18.08 | `ArrivalRouting`, `VisitViewport`, `VisitPauseTest`, `VisitViewportTest`, `ViewerCoverage`, `LiveAttachment`, `LiveConversation`, `FollowLatest`, `DisplayTracker`, `MessengerTimeline`, `FollowLatestTest` | `ArrivalRoutingTest`, `VisitPauseTest`, `VisitViewportTest`, `FollowLatestTest` | 9 passed. 5 arrival routes. A 24-row history kept its previous anchor under a sheet. A single-row history counted 2 arrivals under cover. |
+| P18.09 | `SwipeLayer`, `ReplyBubble`, `QuoteGestures`, `QuotePreview`, `SwipeLayerTest` | `SwipeReplyTest`, `SwipeLayerTest`, `ReplyBubbleTest`, `LocalizedReplyBubbleTest` | 8 passed. A 60 dp drag fired once. A 40 dp drag and a diagonal drag fired 0 times. The moving bubble composed once. |
 | P18.10 | `MessageMenu`, `MessageActions`, `MessengerTimeline`, `LiveConversation`, `ViewerCoverage`, `MessageSheetGuardTest` | `MessageMenuTest`, `MessageSheetGuardTest` | 2 passed. 1 save, 1 confirmation cue and 1 valid answer. Stale selections produced 0 extra submissions. The retained Send action and a physical tap through the sheet produced 0 send cues. |
-| P18.11 | `AssetRef`, `PackReader`, `Placeholders`, `MessageInfo`, `MessageActions`, `PictureRead`, `PhotoViewer`, `ArtPlaceholderView`, `LiveAttachment`, `MessageInfoShotsTest`, `PictureReadTest`, `PictureDetailsTest`, `PictureDetailsBindingTest`, `PictureDetailsUiTest` | `MessageInfoShotsTest`, `PictureReadTest`, `PictureDetailsTest`, `PictureMetadataTest`, `PictureDetailsBindingTest`, `PictureBindingTest`, `PictureDetailsUiTest` | 14 passed. 9 binding and pack checks, 5 chat checks and 3 images. The matching file action resolved once. Unrelated and stale actions resolved 0 times. |
-| P18.12 | `DelayedClock`, `Delivery`, `MessageGraphics`, `MessengerTimeline`, `EventRow`, `MessageActions`, `DelayedMessageShotsTest` | `DelayedMessageShotsTest` | 2 passed. 1 image shows the delay pill and clock marker. The mounted row used the previous day for 23:59 and retained 00:01 for delivery. |
-| P18.13 | `CallPills`, `ConversationCalls`, `CallRows`, `EventRow`, `MessengerTimeline`, `CallPillsShotsTest` | `CallPillsShotsTest` | 2 passed. 1 image compares 4 call states. The ended call retains its original row key. 3 mounted labels matched the notice layer and 1 ending showed narration. |
+| P18.11 | `AssetRef`, `PackReader`, `Placeholders`, `MessageInfo`, `MessageActions`, `PictureRead`, `PhotoViewer`, `ArtPlaceholderView`, `LiveAttachment`, `MessageInfoShotsTest`, `PictureReadTest`, `PictureDetailsTest`, `PictureDetailsBindingTest`, `PictureDetailsUiTest` | `MessageInfoShotsTest`, `PictureReadTest`, `PictureDetailsTest`, `PictureMetadataTest`, `PictureDetailsBindingTest`, `PictureBindingTest`, `PictureDetailsUiTest` | 15 passed. 9 binding and pack checks, 6 chat checks and 3 images. An explicit midnight kept its time while a date alone showed no clock. The matching file action resolved once. Unrelated and stale actions resolved 0 times. |
+| P18.12 | `Delivery`, `InstalledPassage`, `MessageGraphics`, `MessengerTimeline`, `EventRow`, `MessageActions`, `DelayedMessageShotsTest` | `DelayedMessageShotsTest` | 2 passed. 1 image shows the delay pill and clock marker. The mounted row used the previous day for 23:59 and retained 00:01 for delivery. |
+| P18.13 | `InstalledPassage`, `ConversationCalls`, `CallRows`, `EventRow`, `MessengerTimeline`, `CallPillsShotsTest` | `CallPillsShotsTest` | 3 passed. The ringing reference captures the installed call while the player send is pending. The completed reference shows a missed call, 3 missed calls, the 1:10 duration replacing ringing on the same row, and the follow-up note. Both references were verified and reviewed. |
 | P18.14 | `BottomArea`, `LiveConversation`, `ChatServices` | `BottomAreaTest`, `BottomInsetsTest` | 3 passed. 6 exclusive controls. The list retained the same position through 3 height checks. |
-| P18.15 | `LiveScenes` | `UnknownNumberShotsTest` | 1 passed. 2 full conversation images cover the unknown number in both themes. |
-| P18.16 | `GroupBehaviourShotsTest` | `GroupBehaviourShotsTest`, `GroupLexiconTest` | 2 passed. 1 group image covers 4 senders, a mention and a removed member. |
-| P18.17 | `ActionLinesShotsTest` | `ActionLinesShotsTest` | 1 passed. 1 image includes 3 distinct action glyphs and a forwarding count. |
+| P18.15 | `LiveScenes`, `UnknownStrip`, `MessengerTimeline`, `InstalledUnknownTest` | `UnknownNumberShotsTest`, `InstalledUnknownTest` | 2 passed. 2 full conversation images cover the unknown number in both themes. The installed thread shows the strip once. Both actions are disabled and reveal no sender name. |
+| P18.16 | `GroupBehaviourShotsTest`, `InstalledPassage`, `GroupBehaviour`, `GroupMentions`, `Spans`, `ThreadRow`, `ConversationCells`, `SessionThreadList`, `RouteHost`, `MessengerTimeline`, `MessageGraphics`, `GroupSenderColorTest` | `GroupBehaviourShotsTest`, `GroupLexiconTest`, `GroupSenderColorTest` | 4 passed. The installed group image shows 4 senders, 3 terminal avatars, a mention and a removed member. 12 sender colours were checked against both themes at a minimum contrast of 4.5 to 1. Three group references show the installed sender runs. |
+| P18.17 | `ActionLines`, `EventRow`, `ActionLinesShotsTest` | `ActionLinesShotsTest` | 1 passed. 1 image includes 3 distinct action glyphs and a card for 2 forwarded messages. |
 | P18.18 | `InputGuard`, `InputGuardTest`, `InstalledChatTest`, `HeldControlTest` | `InputGuardTest`, `InstalledChatTest`, `HeldControlTest`, `GuardedMessageTest`, `RewindGuardTest` | 23 passed. 500 presses yielded 145 accepted versions and exactly 145 saved sends. |
 | P18.19 | `ChatCues`, `InstalledCues`, `QuoteGestures`, `MessageActions`, `MessengerTimeline` | `ChatCuesTest` | 1 passed. 6 events issued 3 sound and 5 touch requests. A custom override sent once and a silent one sent 0. |
-| P18.20 | `ComposerA11yTest` | `ComposerA11yTest`, `IncomingAnnouncementsTest` | 5 passed. 3 controls measured at least 48 dp on each side. 3 arrivals yielded 1 announcement. |
+| P18.20 | `ComposerA11yTest`, `ComposerA11y`, `LiveConversation`, `SpeakerWords`, `AnnounceArrivals`, `DisplayTracker`, `QuoteGestures`, `SpokenRowsTest` | `ComposerA11yTest`, `IncomingAnnouncementsTest`, `SpokenRowsTest` | 7 passed. 3 controls measured at least 48 dp on each side. 3 arrivals yielded 1 announcement. The installed Reply action opens one photo preview without sending anything. A replay or a retreat of the visible message list produced no extra announcement. |
 | P18.21 | `ExchangePlan`, `ExchangeWalk`, `ExchangeSlot`, `ExchangePlaceholders`, `EpisodeUiTrace`, `PracticePrefix`, `PracticeControls`, `PracticePanel`, `E1ChatFlowTest` | `E1ChatFlowTest` | 7 passed. 10 checkpoints per walk. Independent world hashes matched after 12 and 40 saved inputs. |
-| P18.22 | `LiveScenes`, `ChatLiveShotsTest` | `ChatLiveShotsTest` | 5 passed. 52 images in all. This suite covers 24 conversation views and 21 details. Other suites cover the remaining 7. |
+| P18.22 | `LiveScenes`, `ChatLiveShotsTest` | `ChatLiveShotsTest` | 5 passed. 53 images in all. This suite covers 24 conversation views and 21 details. Other suites cover the remaining 8, including the ringing call. |
 | P18.23 | `docs/chat-motion.md`, `ChatMotionTest` | `ChatMotionTest` | 2 passed. 22 local timings and 7 kit references matched the tuning sheet. |
-| P18.24 | `IdleNudge`, `MountedIdle`, `IdleNudgeTest` | `IdleNudgeTest` | 4 passed. 2 active deadlines at 20 and 60 seconds. Paused and disabled states emitted 0 nudges. |
+| P18.24 | `IdleNudge`, `MountedIdle`, `IdleNudgeTest`, `MountedNudgeTest` | `IdleNudgeTest`, `MountedNudgeTest` | 5 passed. The 800 ms effect crossed the options and lit the full proof control. 2 active deadlines at 20 and 60 seconds. Paused and disabled states emitted 0 nudges. |
 | P18.25 | `docs/book1/phase-18-report.md` | Phase gate | Awaiting gate |
 
 ## Earlier component measurements

@@ -6,7 +6,7 @@ Accepted on 24 December 2026. The filename follows P11.24. ADR-0006 already cove
 
 Use the session, intents, visible rows, cues and storage ports for gameplay. Let simulation, the writer CLI and replay tests use full worlds and journals. Keep execution frames internal and keep unseen outcomes out of presentation types.
 
-The version 1 ceiling is 90 hand-written top-level public types. This inventory contains 90. `EngineApiTest` excludes nested and generated classes and the eight known Kotlin file facades from the ceiling. It compares all 274 JVM entries with this list and the [API guide](../engine-api.md). The engine's unfiltered binary dump remains the compatibility baseline.
+The version 1 ceiling is 90 hand-written top-level public types. This inventory contains 90. `EngineApiTest` excludes nested and generated classes and the eight known Kotlin file facades from the ceiling. It compares all 276 JVM entries with this list and the [API guide](../engine-api.md). The engine's unfiltered binary dump remains the compatibility baseline.
 
 The app and platform use only `studio.engine.world.EpisodeKey` in shipping Android sources. Chat and phone keep their existing named inputs, visible row and media types. Replay is restricted to tests in both modules. `checkPurity` freezes the current imports and fully qualified names in `studio.engine.vm` and `studio.engine.world` by module and source set. Debug replay and tests receive their own smaller lists. New Android modules start with no access to these packages.
 
@@ -16,7 +16,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 
 ## Public JVM inventory
 
-### director (42)
+### director (44)
 
 - `studio.engine.director.Ambient`
 - `studio.engine.director.Ambient$$serializer`
@@ -29,6 +29,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.director.DirectorSnapshot$$serializer`
 - `studio.engine.director.DirectorSnapshot$Companion`
 - `studio.engine.director.DirectorState`
+- `studio.engine.director.DirectorState$PeerStatus`
 - `studio.engine.director.DirectorState$ThreadBeats`
 - `studio.engine.director.DraftGhost`
 - `studio.engine.director.DraftPhase`
@@ -51,6 +52,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.director.Receipt`
 - `studio.engine.director.RevealLoop`
 - `studio.engine.director.RevealedWorld`
+- `studio.engine.director.RevealedWorld$DocumentPreview`
 - `studio.engine.director.SceneStarts`
 - `studio.engine.director.SceneStarts$$serializer`
 - `studio.engine.director.SceneStarts$Companion`
@@ -81,6 +83,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.query.RevealedMessagesKt`
 - `studio.engine.query.Selectors`
 - `studio.engine.query.Selectors$ArgumentFile`
+- `studio.engine.query.Selectors$Conversation`
 - `studio.engine.query.Selectors$FileSearch`
 - `studio.engine.query.Selectors$FileSearch$Companion`
 - `studio.engine.query.Selectors$MediaPreview`
@@ -94,7 +97,6 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.query.Selectors$PinFacts`
 - `studio.engine.query.Selectors$PinOrigin`
 - `studio.engine.query.Selectors$ProofChoice`
-- `studio.engine.query.Selectors$Conversation`
 - `studio.engine.query.SelectorsKt`
 - `studio.engine.query.ThreadRow`
 - `studio.engine.query.Timeline`
@@ -135,8 +137,8 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.session.Intent$RestartEpisode`
 - `studio.engine.session.Intent$Resume`
 - `studio.engine.session.Intent$RetryStep`
-- `studio.engine.session.Intent$Scroll`
 - `studio.engine.session.Intent$Route`
+- `studio.engine.session.Intent$Scroll`
 - `studio.engine.session.Intent$SetPace`
 - `studio.engine.session.Intent$Slot`
 - `studio.engine.session.Intent$StartEpisode`

@@ -3,7 +3,12 @@ Edition 2 distinguishes waiting from blocked. C uses waiting for outstanding pre
 The older P14–19 notes under docs/blockers record the pre-integration build. Only a current blocked ledger entry denotes three failed attempts.
 P19.01 · The ImageSlot.Image composable takes PhoneImage, a read-only wrapper around the frozen AssetRef. Prefetch keeps AssetRef. This leaves the compiler checks on and avoids making every script model stable.
 
-P19.14 · TypedPageView has no production caller before D mounts the document viewer. P19.13 explicitly requires a file-name sheet until then. A document description is not a stable page ID. C keeps that sheet and P19.14 waiting. The proposed handoff is for D to open the typed renderer from an authorized document ID in Phase 21, with the original page and line indices. No guessed links or test-only exemption.
+P19.14 · Chat now uses the typed page renderer inside the filename sheet. A visible
+Body.Doc with an explicit asset can show the first two lines of its matching doc.<id>
+in the current episode. A named pin must already be held and revealed. The practice
+compiler does not infer this binding from a media description, so ordinary unbound
+cards still show the filename. Keep the explicit link for authored documents and
+leave navigation through the full document to Phase 21.
 
 Edition 10 · B through 1a2d73ae was integrated before the handoff order. The current
 tree preserves the newer session and director layout, with B's original SessionRouteTest
@@ -20,3 +25,9 @@ JVM settings and application memory settings are unchanged.
 P14.04 · B’s saved-message finding reproduced. Reopening the same pinned sheet
 now refreshes its binding and keeps the draft. Both installed return paths passed.
 The 2 GiB analysis worker also finished all 1,493 files without changing the rules.
+
+P17.13 · The grammar for `msg.deleted` supplies neither a sender nor a sequence
+to replace. C treats that event as a standalone deletion marker. It cannot
+safely remove an adjacent message. A typed `Item.Deleted` at the original
+sequence uses the in-place transition. If a later script needs to remove a
+specific bubble, the event needs an explicit target and a reveal-time guard.

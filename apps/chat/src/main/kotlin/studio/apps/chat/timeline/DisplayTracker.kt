@@ -3,17 +3,18 @@ package studio.apps.chat.timeline
 import android.os.SystemClock
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import studio.apps.chat.ChatRoute
 import studio.apps.chat.live.ChatPlayback
+import studio.apps.chat.live.ConversationFocus
+import studio.apps.chat.live.VisitViewport
+import studio.apps.chat.live.observeVisitViewport
 import studio.apps.chat.thread.UnreadDivider
+import studio.apps.chat.thread.unreadAfter
 import studio.engine.director.DirectorMode
 import studio.engine.query.incomingMessages
 import studio.kernel.ContactId
@@ -24,7 +25,6 @@ import studio.ui.kit.Studio
 import studio.ui.phone.notify.trackReadExposure
 
 private const val ZERO = 0L
-private const val BOTTOM = 0
 
 /** Each visit captures its original unread boundary and commits only successfully displayed arrivals. */
 @Stable
@@ -45,9 +45,9 @@ internal class ConversationVisit(
         content: @Composable (ArrivalBatch) -> Unit,
     ) {
         val lifecycle = LocalLifecycleOwner.current.lifecycle
-        if (playback != null && !covered) {
-            observeViewport(playback, state, route.threadId)
-            announceArrivals(playback, route.threadId, messages, player)
+        if (playback != null) {
+            observeViewport(playback, state, route.threadId, covered)
+            if (!covered) announceArrivals(playback, route.threadId, messages, player)
         }
         val reduced = Studio.reduceMotion
         val batch =
@@ -73,12 +73,8 @@ internal fun ChatPlayback.visibleHere(thread: ThreadId): Boolean {
 private fun ChatPlayback.divider(thread: ThreadId): UnreadDivider? {
     val state = session.state.value
     if (!owns(state)) return null
-    val through = state.readThrough[thread] ?: BOTTOM
-    val ids = state.view.incomingMessages()[thread].orEmpty()
-    val index = ids.binarySearch(through)
-    val start = if (index < BOTTOM) index.inv() else index.inc()
-    val first = ids.getOrNull(start) ?: return null
-    return UnreadDivider(first.toLong(), ids.size - start)
+    val incoming = state.view.incomingMessages()[thread].orEmpty()
+    return unreadAfter(incoming, state.readThrough[thread])
 }
 
 internal object DisplayClock : WallClock {
@@ -92,19 +88,20 @@ private fun observeViewport(
     playback: ChatPlayback,
     state: LazyListState,
     thread: ThreadId,
+    covered: Boolean,
 ) {
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(playback, state, thread, lifecycle) {
-        val frame = playback.session.state.value
-        if (!playback.owns(frame)) return@LaunchedEffect
-        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            val visible =
-                snapshotFlow {
-                    state.layoutInfo.visibleItemsInfo.mapNotNullTo(mutableSetOf()) { row ->
-                        (row.key as? Long)?.takeIf { it > ZERO }
-                    }
+    val viewport =
+        remember(playback, state, thread) {
+            VisitViewport(thread) { visible ->
+                val frame = playback.session.state.value
+                if (playback.owns(frame)) {
+                    playback.session.trackReadExposure(thread, frame.playback, DisplayClock, visible)
                 }
-            playback.session.trackReadExposure(thread, frame.playback, DisplayClock, visible)
+            }
+        }
+    observeVisitViewport(viewport, ConversationFocus(thread, covered)) {
+        state.layoutInfo.visibleItemsInfo.mapNotNullTo(mutableSetOf()) { row ->
+            (row.key as? Long)?.takeIf { it > ZERO }
         }
     }
 }

@@ -5,6 +5,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import studio.apps.chat.chatLinks
 import studio.apps.chat.chatPlayback
 import studio.engine.director.RevealedWorld
 import studio.engine.query.mediaPreview
@@ -59,7 +60,8 @@ private fun SessionState.source(
     val rows = view.items(OpContext.InThread(origin.id))
     if (rows.isEmpty()) return null
     val lines = view.preview(origin.id, rows, item.seq, count, lex)
-    return Source(AppRoute(origin.host, origin.id, rows.last().seq.toLong()), lines)
+    val route = origin.chatLinks(view).route(origin.id, rows.last().seq.toLong()) ?: return null
+    return Source(route.asRoute(), lines)
 }
 
 /** With no explicit range, older messages are only attributable when the whole prefix matches. */

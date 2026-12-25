@@ -4,23 +4,21 @@ import android.graphics.Bitmap
 import android.graphics.Rect
 import android.graphics.Region
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.sp
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import studio.apps.chat.timeline.BubbleInk
 import studio.apps.chat.timeline.BubbleInput
 import studio.apps.chat.timeline.BubbleShape
 import studio.apps.chat.timeline.BubbleSpec
@@ -29,8 +27,11 @@ import studio.apps.chat.timeline.PreparedBubble
 import studio.apps.chat.timeline.RowCacheBudget
 import studio.apps.chat.timeline.TextRole
 import studio.apps.chat.timeline.conversationBubble
+import studio.apps.chat.timeline.messageInk
 import studio.apps.chat.timeline.rememberBubblePaths
 import studio.apps.chat.timeline.rememberRowLayouts
+import studio.ui.kit.Studio
+import studio.ui.kit.StudioTheme
 import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
 import kotlin.test.Test
@@ -56,18 +57,29 @@ class TimelineRobustShotsTest {
             split,
         )
     private val active = mutableStateOf(sample)
-    private val black = Color.Black.value.toLong()
-    private val ink = BubbleInk(Color.White.value.toLong(), black, black, black, black)
     private var current: PreparedBubble<TextLayoutResult>? = null
     private var scroll: ScrollState? = null
     private var outline = Region()
 
     @Composable
     private fun display() {
+        StudioTheme(dark = false, reduceMotion = true) {
+            Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) { sampleBubble() }
+        }
+    }
+
+    @Composable
+    private fun sampleBubble() {
+        val ink = Studio.colors.messageInk(outgoing = false)
+        val type = Studio.type
         val row = active.value
         val cache =
             rememberRowLayouts(width(row), 0, RowCacheBudget(2, 8), style = {
-                TextStyle(fontSize = if (it.role == TextRole.BODY) 16.sp else 13.sp)
+                when (it.role) {
+                    TextRole.BODY -> type.body
+                    TextRole.META -> type.meta
+                    TextRole.NAME -> type.label
+                }
             })
         val prepared = cache.prepare(row)
         val shapes = rememberBubblePaths()

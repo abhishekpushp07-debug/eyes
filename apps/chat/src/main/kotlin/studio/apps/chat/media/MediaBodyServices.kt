@@ -8,7 +8,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import studio.apps.chat.timeline.PixelSize
-import studio.ui.phone.plugin.PhoneHost
 
 /** The host owns a single immutable registry for the lifetime of its installed title. */
 internal interface MediaBodyServices<Row> {
@@ -16,9 +15,6 @@ internal interface MediaBodyServices<Row> {
 
     fun rendererKey(row: Row): String
 }
-
-internal fun <Row> PhoneHost<*, *, *, *, *, MediaBodyServices<Row>>.mediaSlot(row: Row): MediaSlot<Row> =
-    services.resolve(row)
 
 internal fun <Row> MediaBodyServices<Row>.resolve(row: Row): MediaSlot<Row> =
     MediaSlot(row, bodyRenderers[rendererKey(row)])

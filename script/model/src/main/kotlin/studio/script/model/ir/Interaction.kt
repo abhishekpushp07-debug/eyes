@@ -2,6 +2,8 @@
 
 package studio.script.model.ir
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
@@ -13,6 +15,8 @@ import studio.script.model.FrozenListSerializer
 import studio.script.model.MeterIdSerializer
 import studio.script.model.ThreadIdSerializer
 import studio.script.model.frozenList
+
+@Serializable public enum class ActionGlyph { OPENED, FORWARDED, CALLED, VISITED }
 
 @Serializable public enum class Presentation { CARD, REPLY, PROOF, TOOL, ACTION, DIALOG }
 
@@ -63,6 +67,7 @@ public data class InteractionDef private constructor(
 @Serializable
 @Suppress("LongParameterList")
 @ConsistentCopyVisibility
+@OptIn(ExperimentalVersionOverloading::class, ExperimentalSerializationApi::class)
 public data class OptionDef private constructor(
     val label: String,
     val say: String? = null,
@@ -77,6 +82,8 @@ public data class OptionDef private constructor(
     val meters: List<MeterChange> = emptyList(),
     @Serializable(with = FrozenListSerializer::class)
     val outcome: List<Op> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val glyph: ActionGlyph? = null,
 ) {
     public constructor(
         label: String,
@@ -87,6 +94,8 @@ public data class OptionDef private constructor(
         flags: Collection<FlagId> = emptyList(),
         meters: Collection<MeterChange> = emptyList(),
         outcome: Collection<Op> = emptyList(),
+        @IntroducedAt("1.1")
+        glyph: ActionGlyph? = null,
     ) : this(
         label,
         say,
@@ -96,6 +105,7 @@ public data class OptionDef private constructor(
         flags.frozenList(),
         meters.frozenList(),
         outcome.frozenList(),
+        glyph,
     )
 }
 

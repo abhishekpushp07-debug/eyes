@@ -74,7 +74,7 @@ class SessionMediaLinesTest {
                 assertEquals(old.items.single(), fresh.items.single())
                 assertNotSame(old.items.single(), fresh.items.single())
                 val after = checkNotNull(current.value)
-                assertNull(after.mediaLines(episode.thread, old, episode.cast, episode.words))
+                assertNull(after.mediaLines(episode.thread, old.items.single(), episode.cast, episode.words))
                 assertTrue(caption in view.mediaLabels())
             }
         }
@@ -84,12 +84,13 @@ class SessionMediaLinesTest {
     private fun content() {
         val state = current.value ?: return
         val rows = timeline.value ?: return
-        val lines = state.mediaLines(episode.thread, rows, episode.cast, episode.words) ?: return
+        val item = rows.items.singleOrNull() ?: return
+        val lines = state.mediaLines(episode.thread, item, episode.cast, episode.words) ?: return
         Column {
             cells.order.value
                 .singleOrNull()
                 ?.let { threadRow(it.row.value, it.typing, style, RowActions({})) }
-            val quote = lines.quote(episode.thread, rows.items.single(), Color.Blue)
+            val quote = lines.quote(episode.thread, item, Color.Blue)
             if (quote != null) quoteBlock(quote.model, TextStyle.Default, Color.White, {})
         }
     }

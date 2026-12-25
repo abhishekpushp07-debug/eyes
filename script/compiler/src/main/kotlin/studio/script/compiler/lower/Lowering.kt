@@ -8,6 +8,8 @@ import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
 import studio.script.compiler.ast.Option
 import studio.script.compiler.bind.SeedBinding
+import studio.script.compiler.bind.actionGlyph
+import studio.script.compiler.bind.forwardedCount
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.Context
 import studio.script.compiler.resolve.SeasonEpisode
@@ -32,7 +34,6 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.PageDef
-import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.SeedHistory
 import studio.script.model.ir.SysEvent
@@ -45,7 +46,9 @@ public object Lowering {
         season: SeasonTree,
         episode: SeasonEpisode,
     ): Outcome<LoweredEpisode> =
-        SeedBinding.compileTitle(source, listOf(season)).flatMap { lower(source, season, episode, it) }
+        SeedBinding.compileTitle(source, listOf(season)).flatMap {
+            lower(source, season, episode, it)
+        }
 
     internal fun lower(
         source: TitleSource,
@@ -177,9 +180,10 @@ private class LoweringRun(
     private fun lowerEvent(item: Item.Event): List<Op> {
         val at = season.resolved.times[item.ref]
         val event = grammar.classify(item.text)
+        val count = overrides.forwardedCount(item.ref, event.kind, contexts[item.ref]?.toIr(), problems)
         return when (event.kind) {
             EventKinds.NARRATION -> {
-                listOf(Op.Narrate(narration.read(event).beats, at))
+                listOf(Op.Narrate(narration.read(event).beats, at, count))
             }
 
             EventKinds.LOCATION -> {
@@ -220,7 +224,7 @@ private class LoweringRun(
             }
         val interaction =
             InteractionDef(
-                binding?.present ?: presentation(present),
+                binding?.present ?: present.toIr(),
                 binding?.block?.get("tool") ?: (present as? Present.Tool)?.kind,
                 binding?.resolve ?: Resolution.valueOf(resolution.name),
                 item.prompt,
@@ -230,14 +234,6 @@ private class LoweringRun(
         IrVerifier.retryProblem(interaction, item.ref)?.let(problems::add)
         return interaction
     }
-
-    private fun presentation(present: Present): Presentation =
-        when (present) {
-            Present.Card -> Presentation.CARD
-            Present.Reply -> Presentation.REPLY
-            Present.Proof -> Presentation.PROOF
-            is Present.Tool -> Presentation.TOOL
-        }
 
     private fun option(
         option: Option,
@@ -267,6 +263,7 @@ private class LoweringRun(
             effects?.flags.orEmpty(),
             effects?.meters.orEmpty().map { MeterChange(it.meterId, it.delta) },
             outcome = outcomes.lower(beats.split(option.outcome, context), player, say),
+            glyph = settings?.actionGlyph(say, option.ref, problems),
         )
     }
 

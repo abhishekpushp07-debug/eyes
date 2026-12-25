@@ -60,6 +60,13 @@ public class RevealedWorld(
         require(revealed in START..raw.seq)
     }
 
+    /** Only a preview of the first typed page can leave the revealed projection. */
+    public data class DocumentPreview(
+        public val template: String,
+        public val pageCount: Int,
+        public val firstLines: String,
+    )
+
     public fun items(ctx: Ctx): ItemsPrefix {
         val source = if (ctx is OpContext.InThread) raw.threads[ctx.id]?.items else raw.timelines[ctx]
         return ItemsPrefix(source ?: persistentListOf(), revealed)

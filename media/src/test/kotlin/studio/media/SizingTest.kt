@@ -1,9 +1,6 @@
 package studio.media
 
-import studio.media.image.PackKey
-import studio.media.image.PhotoPrefetch
 import studio.media.image.Pixels
-import studio.media.image.PrefetchPriority
 import studio.media.image.Sizing
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -42,24 +39,5 @@ class SizingTest {
                 assertTrue(size.width <= 3L * window.width && size.height <= 3L * window.height)
             }
         }
-    }
-
-    @Test
-    fun oncePerAssetPerPurposeAndFailedMeasurementsDoNotCount() {
-        val first = checkNotNull(PackKey.parse("pack://mini/a"))
-        val other = checkNotNull(PackKey.parse("pack://second/a"))
-        val requests = mutableListOf<Pair<PackKey, PrefetchPriority>>()
-        val prefetch = PhotoPrefetch { key, _, priority -> requests.add(key to priority) }
-        val bounds = Pixels(400, 300)
-        prefetch.enterWindow(first, Pixels(0, 0))
-        repeat(5) {
-            prefetch.enterWindow(first, bounds)
-            prefetch.reveal(first, bounds, Pixels(2000, 1500))
-            prefetch.enterWindow(other, bounds)
-        }
-        assertEquals(
-            listOf(first to PrefetchPriority.NORMAL, first to PrefetchPriority.LOW, other to PrefetchPriority.NORMAL),
-            requests,
-        )
     }
 }

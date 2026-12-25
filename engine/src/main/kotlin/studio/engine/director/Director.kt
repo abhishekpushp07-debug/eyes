@@ -33,9 +33,12 @@ public enum class Pace { NORMAL, FAST, INSTANT }
 
 public enum class Receipt { SENT, DELIVERED, READ }
 
+@OptIn(ExperimentalVersionOverloading::class)
 public data class Typing(
     val context: Ctx,
     val contact: ContactId,
+    @IntroducedAt("1.1")
+    val second: ContactId? = null,
 )
 
 public data class Silence(
@@ -78,7 +81,14 @@ public data class DirectorState(
     val recap: Recap? = null,
     @IntroducedAt("1.1")
     val threadBeats: ThreadBeats? = null,
+    @IntroducedAt("1.2")
+    val presence: PersistentMap<ThreadId, PeerStatus> = persistentMapOf(),
 ) {
+    public data class PeerStatus(
+        public val online: Boolean,
+        public val lastSeen: String?,
+    )
+
     /** A transient prefix only. The final beat publishes the complete narration as one revealed item. */
     public class ThreadBeats internal constructor(
         public val thread: ThreadId,

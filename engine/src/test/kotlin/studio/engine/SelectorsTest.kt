@@ -5,7 +5,10 @@ import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
+import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
+import studio.engine.director.EpisodeEnding
+import studio.engine.director.Gate
 import studio.engine.director.Pace
 import studio.engine.director.Receipt
 import studio.engine.director.RevealedWorld
@@ -171,11 +174,45 @@ internal class SelectorsTest {
             val visible = state(world, TWO)
             val receipts = persistentMapOf(ONE to Receipt.READ)
             val typing = persistentMapOf<studio.engine.world.Ctx, Typing>(chat to Typing(chat, ContactId("nell")))
-            v.director.value = visible.copy(director = visible.director.copy(receipts = receipts, typing = typing))
+            val active = visible.director.copy(locked = false, receipts = receipts, typing = typing)
+            v.director.value = visible.copy(director = active)
             val row = rows.last().single()
             assertTrue(row.typing)
             assertEquals(Receipt.READ, row.receipt)
             assertEquals("Item $TWO", row.preview)
+        }
+    }
+
+    @Test
+    fun listAndTimelineClearTogetherAcrossVisibilityChangesWithoutNewRows() {
+        val items = listOf(message(ONE)).toPersistentList()
+        val world = base.copy(threads = persistentMapOf(chat.id to ThreadState(items)), seq = ONE)
+        val visible = state(world, ONE)
+        val signal = Typing(chat, ContactId("nell"))
+        val active = visible.director.copy(locked = false, typing = persistentMapOf(chat to signal))
+        virtual(world).use { v ->
+            val selectors = Selectors(v.director)
+            val list = mutableListOf<Boolean>()
+            val timeline = mutableListOf<Typing?>()
+            v.observe(selectors.threadRows) { rows -> list.add(rows.singleOrNull()?.typing == true) }
+            v.observe(selectors.timeline(chat)) { timeline.add(it.typing) }
+            val hidden =
+                listOf(
+                    active.copy(locked = true),
+                    active.copy(mode = DirectorMode.PAUSED),
+                    active.copy(mode = DirectorMode.ENDED),
+                    active.copy(gate = Gate(ONE.toLong(), "Wait")),
+                    active.copy(ending = EpisodeEnding("End")),
+                    active.copy(typing = persistentMapOf()),
+                )
+            for (screen in hidden) {
+                v.director.value = visible.copy(director = active)
+                assertTrue(list.last())
+                assertEquals(signal, timeline.last())
+                v.director.value = visible.copy(director = screen)
+                assertEquals(false, list.last())
+                assertEquals(null, timeline.last())
+            }
         }
     }
 
