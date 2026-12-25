@@ -282,7 +282,9 @@ private class EpisodeFiles(
         frame: SessionState,
         input: Input,
     ) {
-        if (session.revealedFiles(frame) != null) session.playFrom(frame, input) { _, _ -> }
+        if (session.revealedFiles(frame) == null) return
+        if (input is Input.Submit && !session.canSubmitFile(frame, input)) return
+        session.playFrom(frame, input) { _, _ -> }
     }
 
     private fun log(source: FileContent.Log): LogTable {

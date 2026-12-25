@@ -17,6 +17,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -37,6 +38,7 @@ import studio.apps.chat.list.ThreadLabel
 import studio.script.model.LexKeys
 import studio.ui.kit.Studio
 import studio.ui.phone.plugin.evidenceSource
+import studio.ui.phone.plugin.rememberAnswerPrompt
 
 internal const val INFO_AVATAR_DP = 88
 private const val INSET = 20
@@ -117,7 +119,39 @@ internal fun groupInfoScreen(
             .first { it }
         read()
     }
-    groupInfoContent(page, style, actions, Modifier.verticalScroll(scroll), search)
+    key(page) {
+        confirmedInfo(actions.answer, page::preview) { answer ->
+            groupInfoContent(page, style, InfoActions(actions.read, answer), Modifier.verticalScroll(scroll), search)
+        }
+    }
+}
+
+private fun GroupInfo.preview(target: InfoTarget): String? {
+    if (target == targets?.creation) return creation
+    if (target == targets?.description) return description
+    return sections.firstNotNullOfOrNull { section -> section.rows.firstOrNull { it.target == target }?.text }
+}
+
+/** The read-only clock does not install a selection. A filter or question change retires an open one. */
+@Composable
+internal fun confirmedInfo(
+    submit: ((InfoTarget) -> Unit)?,
+    preview: (InfoTarget) -> String?,
+    content: @Composable (((InfoTarget) -> Unit)?) -> Unit,
+) {
+    if (submit == null) {
+        content(null)
+        return
+    }
+    key(submit) {
+        val prompt = rememberAnswerPrompt()
+        Column {
+            prompt.Show()
+            content { target ->
+                preview(target)?.let { text -> prompt.select(text) { submit(target) } }
+            }
+        }
+    }
 }
 
 @Composable
@@ -181,17 +215,19 @@ private fun Modifier.answerable(
     bookmark: InfoTarget? = target,
 ): Modifier {
     val save = LocalInfoSave.current
+    val use = if (answer != null && target != null) Studio.lexicon.text(LexKeys.EVIDENCE_USE) else null
     val button = defaultMinSize(minHeight = TOUCH.dp)
     if (save != null && bookmark != null) {
         return button.combinedClickable(
             role = Role.Button,
+            onClickLabel = use,
             onLongClickLabel = Studio.lexicon.text(LexKeys.EVIDENCE_SAVE),
             onLongClick = { save(bookmark) },
             onClick = { if (answer != null && target != null) answer(target) else save(bookmark) },
         )
     }
     return if (answer != null && target != null) {
-        button.clickable(role = Role.Button) { answer(target) }
+        button.clickable(role = Role.Button, onClickLabel = use) { answer(target) }
     } else {
         focusSource(bookmark)
     }

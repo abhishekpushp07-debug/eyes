@@ -170,7 +170,7 @@ private fun selectionBar(
     Row(Modifier.fillMaxWidth().background(Studio.colors.surface2).padding(Studio.dimens.space12)) {
         Text(value, Modifier.weight(FILL), Studio.type.mono)
         val attach = if (gap == null) LocalArgumentLinks.current?.offer(target) else null
-        evidenceButton(attach, submit?.let { send -> { send(target) } })
+        evidenceButton(attach, submit?.let { send -> { send(target) } }, if (gap == null) entry.text else value)
     }
 }
 

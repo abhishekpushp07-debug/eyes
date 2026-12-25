@@ -111,7 +111,7 @@ private fun archiveSelection(
     Row(Modifier.fillMaxWidth().background(Studio.colors.surface2)) {
         QuietButton(Studio.lexicon.text(LexKeys.EVIDENCE_SAVE), { actions.save(seq) })
         val attach = LocalArgumentLinks.current?.message(entry.thread, seq.toInt())
-        evidenceButton(attach, actions.answer?.let { send -> { send(seq) } })
+        evidenceButton(attach, actions.answer?.let { send -> { send(seq) } }, entry.text)
     }
 }
 

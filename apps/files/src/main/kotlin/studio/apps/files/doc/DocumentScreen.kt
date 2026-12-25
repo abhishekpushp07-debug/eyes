@@ -141,17 +141,16 @@ private fun lineActions(
         if (line.number !in actions.saved) {
             actions.save?.let { save -> QuietButton(Studio.lexicon.text(LexKeys.EVIDENCE_SAVE), { save(line) }) }
         }
+        val preview = checkNotNull(viewer.answer(null) { it })
         val answer =
             actions.answer?.let { use ->
                 {
-                    if (actions.acceptsLine) {
-                        use(line)
-                    } else {
-                        use(checkNotNull(viewer.answer(null) { Target.Text(Fold.normalize(it)) }))
+                    if (viewer.selected == line.number) {
+                        use(if (actions.acceptsLine) line else Target.Text(Fold.normalize(preview)))
                     }
                 }
             }
-        evidenceButton(LocalArgumentLinks.current?.offer(line), answer)
+        evidenceButton(LocalArgumentLinks.current?.offer(line), answer, preview)
     }
 }
 

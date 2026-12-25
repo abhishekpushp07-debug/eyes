@@ -2,6 +2,7 @@ package studio.apps.chat
 
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -27,6 +28,7 @@ import studio.kernel.ThreadId
 import studio.script.model.Cast
 import studio.script.model.Contact
 import studio.script.model.ContactKind
+import studio.script.model.LexKeys
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.ir.InfoPage
@@ -59,8 +61,10 @@ internal class GroupInfoArtifactTest {
         var reads = QUESTION
         val actions = answerable.actions({ reads++ }, submissions::add)
         var expected = emptyList<String>()
+        var confirm = ""
         withConversation(content = {
             StudioTheme(dark = false) {
+                confirm = Studio.lexicon.text(LexKeys.DECISION_CONFIRM)
                 val projection = checkNotNull(cast.groupProjection(Studio.lexicon))
                 val source = checkNotNull(projection.render(groupLabel, visible, emptySet()))
                 val style = rememberChatStyle(cast, Studio.lexicon, INFO_AVATAR_DP)
@@ -70,14 +74,12 @@ internal class GroupInfoArtifactTest {
             view.settleChat()
             expected = view.chatTexts()
             assertTrue(page.description in expected && group.title in expected)
-            val row =
-                view.chatNodes().single { node ->
-                    node.config
-                        .getOrNull(SemanticsProperties.Text)
-                        .orEmpty()
-                        .any { it.text.contains(pin.text) }
-                }
-            assertTrue(row.config[SemanticsActions.OnClick].action?.invoke() == true)
+            view.clickText(pin.text)
+            view.settleChat()
+            assertTrue(submissions.isEmpty())
+            assertTrue(confirm in view.chatTexts())
+            view.settleChat(AFTER_DOUBLE_TAP)
+            view.clickText(confirm)
         }
         withConversation(content = { StudioTheme(dark = false) { artifact(visible) } }) { view ->
             assertEquals(expected, view.chatTexts())
@@ -118,8 +120,20 @@ internal class GroupInfoArtifactTest {
         }
     }
 
+    private fun ComposeView.clickText(text: String) {
+        val row =
+            chatNodes().single { node ->
+                node.config
+                    .getOrNull(SemanticsProperties.Text)
+                    .orEmpty()
+                    .any { it.text.contains(text) }
+            }
+        assertTrue(row.config[SemanticsActions.OnClick].action?.invoke() == true)
+    }
+
     private companion object {
         const val FIRST = 1L
         const val QUESTION = 0
+        const val AFTER_DOUBLE_TAP = 24
     }
 }
