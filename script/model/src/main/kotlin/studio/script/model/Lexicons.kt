@@ -32,6 +32,9 @@ public object Lexicons {
                 "pass,passes",
             LexKeys.PACING_SILENCE to
                 "nothing for,nobody types for",
+            "chat.event.private" to "Private message",
+            "chat.event.recorder.on" to "Recording started",
+            "chat.event.recorder.off" to "Recording stopped",
             LexKeys.CHAT_TYPING to "typing…",
             LexKeys.CHAT_LAST_SEEN to "last seen {when}",
             LexKeys.CHAT_ONLINE to "online",

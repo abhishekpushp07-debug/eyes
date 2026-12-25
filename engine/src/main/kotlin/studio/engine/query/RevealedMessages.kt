@@ -4,6 +4,9 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentHashMapOf
 import kotlinx.collections.immutable.persistentListOf
+import studio.engine.director.DirectorState
+import studio.engine.director.Notice
+import studio.engine.director.NoticeKind
 import studio.engine.director.RevealedWorld
 import studio.engine.search.GroupLabelIndex
 import studio.engine.search.allowedSearchOptions
@@ -23,6 +26,36 @@ import java.lang.ref.WeakReference
 
 /** Identifiers only. Seeds, archive conversations, player output and control events never raise a badge. */
 public fun RevealedWorld.incomingMessages(): PersistentMap<ThreadId, PersistentList<Int>> = incoming
+
+/** A notification can precede disclosure. Keep its badge out of incomingMessages and search. */
+public fun SessionState.unreadCount(thread: ThreadId): Int {
+    val waiting = director.waitingIn(thread)
+    val active =
+        waiting != null &&
+            view.raw.cast.threads
+                .any { it.id == thread && it.kind.acceptsNotices() }
+    return view.incomingMessages().unread(thread, readThrough[thread]?.toLong() ?: Long.MIN_VALUE, active)
+}
+
+internal fun ThreadKind.acceptsNotices(): Boolean = this != ThreadKind.ARCHIVE && this != ThreadKind.APP
+
+internal fun DirectorState.waitingIn(thread: ThreadId): Notice? =
+    notices.lastOrNull { notice ->
+        (notice.context as? OpContext.InThread)?.id == thread &&
+            notice.kind != NoticeKind.APP && notice.kind != NoticeKind.REMINDER &&
+            (notice.seq?.let { it > revealed } ?: (notice.sender == null && notice.kind == NoticeKind.MESSAGE))
+    }
+
+internal fun IncomingIds.unread(
+    thread: ThreadId,
+    through: Long,
+    waiting: Boolean,
+): Int {
+    val ids = this[thread].orEmpty()
+    val index = ids.binarySearchBy(through) { it.toLong() }
+    val revealed = ids.size - if (index >= FIRST_LIVE) index.inc() else index.inv()
+    return if (waiting) revealed.inc() else revealed
+}
 
 /** Search only rendered group labels. Returned positions belong to this page, never to a timeline. */
 public fun displayedGroupRows(

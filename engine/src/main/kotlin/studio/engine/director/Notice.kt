@@ -1,6 +1,7 @@
 package studio.engine.director
 
 import kotlinx.collections.immutable.PersistentList
+import studio.engine.query.eventText
 import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.kernel.AppId
@@ -29,7 +30,7 @@ internal fun TitlePack.notice(
         when {
             app != null -> manifest.apps.firstOrNull { it.id == app }?.label ?: app.value
             bubble != null -> preview(bubble.body)
-            else -> eventPreview(event, thread?.title)
+            else -> cast.eventText(item, lexicon).orEmpty()
         }
     return Notice(context, sender, Graphemes.take(preview, PREVIEW_LIMIT), kind, item.seq)
 }
@@ -64,12 +65,10 @@ private fun noticeKind(
     }
 
 private fun TitlePack.eventSender(event: SysEvent?) =
-    (event?.fields?.get("who") ?: event?.fields?.get("who2"))?.let { cast.resolve(it)?.id }
-
-private fun eventPreview(
-    event: SysEvent?,
-    title: String?,
-): String = event?.fields?.get("label") ?: event?.fields?.get("text") ?: title.orEmpty()
+    event
+        ?.takeUnless { it.kind.startsWith("group.") }
+        ?.let { it.fields["who"] ?: it.fields["who2"] }
+        ?.let { cast.resolve(it)?.id }
 
 internal fun PersistentList<Notice>.clearing(context: Ctx?): PersistentList<Notice> =
     if (context == null || isEmpty()) this else removingAll { it.context == context }

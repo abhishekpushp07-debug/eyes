@@ -346,6 +346,11 @@ public final class studio/script/model/EventPatternDef$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class studio/script/model/GroupContactKt {
+	public static final fun groupContact (Lstudio/script/model/Cast;Ljava/lang/String;)Lstudio/script/model/Contact;
+	public static final fun membershipText (Lstudio/script/model/Cast;Lstudio/script/model/ir/SysEvent;Lstudio/kernel/Lexicon;)Ljava/lang/String;
+}
+
 public final class studio/script/model/LexKeys {
 	public static final field ANSWER_WITH_ITEM Ljava/lang/String;
 	public static final field ARGUMENT_NUMBERED Ljava/lang/String;

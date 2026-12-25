@@ -2,6 +2,7 @@ package studio.engine.query
 
 import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
+import studio.engine.director.Notice
 import studio.engine.director.Receipt
 import studio.engine.director.RevealedWorld
 import studio.engine.director.Typing
@@ -14,6 +15,7 @@ import studio.script.model.Contact
 import studio.script.model.ContactKind
 import studio.script.model.LexKeys
 import studio.script.model.Lexicons
+import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
@@ -25,6 +27,7 @@ internal val DirectorState.visibleTyping: Map<Ctx, Typing>
         when {
             locked || gate != null || ending != null -> emptyMap()
             mode == DirectorMode.PAUSED || mode == DirectorMode.ENDED -> emptyMap()
+            mode == DirectorMode.WAITING_FOCUS -> typing.filterKeys { it == focus }
             else -> typing
         }
 
@@ -51,16 +54,14 @@ internal fun RevealedWorld.threadRows(
     val typing = state.visibleTyping
     val selections =
         raw.cast.threads.mapNotNull { thread ->
-            if (thread.id !in raw.threads) return@mapNotNull null
+            val notice = state.waitingIn(thread.id)?.takeIf { thread.kind.acceptsNotices() }
+            if (thread.id !in raw.threads && notice == null) return@mapNotNull null
             val context = OpContext.InThread(thread.id)
             val activities =
-                items(context).recentActivities { item ->
-                    val attachment =
-                        when (item) {
-                            is Item.Bubble, is Item.Pill -> media?.invoke(thread.id, item)
-                            else -> null
-                        }
-                    preview(item, state.receipts[item.seq], attachment, thread.kind)
+                if (notice == null) {
+                    activities(thread, state, media)
+                } else {
+                    listOf(waitingActivity(thread, notice, contacts))
                 }
             val peer = thread.members.firstOrNull { it != raw.player }
             val avatar =
@@ -73,21 +74,60 @@ internal fun RevealedWorld.threadRows(
                 avatar,
                 activities,
                 readThrough[thread.id] ?: Long.MIN_VALUE,
-                typing[context]?.takeIf { it.context == context }?.shownIn(thread.kind, contacts) == true,
+                notice == null &&
+                    typing[context]?.takeIf { it.context == context }?.shownIn(thread.kind, contacts) == true,
             )
         }
     return ThreadRows.project(selections, storyClock) { row ->
-        val ids = incoming[row.definition.id].orEmpty()
-        val index = ids.binarySearchBy(row.readThrough) { it.toLong() }
-        ids.size - if (index >= FOUND) index.inc() else index.inv()
+        val waiting = row.activities.firstOrNull()?.let { it.seq > revealed } == true
+        incoming.unread(row.definition.id, row.readThrough, waiting)
     }
 }
 
-/** Keep latest activity time, but skip over narration and actions when choosing a preview. */
+private fun RevealedWorld.activities(
+    thread: ThreadDef,
+    state: DirectorState,
+    media: ((ThreadId, Item) -> MediaPreview?)?,
+): List<RevealedActivity> =
+    items(OpContext.InThread(thread.id)).recentActivities { item ->
+        val attachment =
+            when (item) {
+                is Item.Bubble, is Item.Pill -> media?.invoke(thread.id, item)
+                else -> null
+            }
+        preview(item, state.receipts[item.seq], attachment, thread.kind)
+    }
+
+/** Only the announced sequence may supply a timestamp. Text always comes from the director, never the queue. */
+private fun RevealedWorld.waitingActivity(
+    thread: ThreadDef,
+    notice: Notice,
+    contacts: Map<ContactId, Contact>,
+): RevealedActivity {
+    val seq = notice.seq
+    val timeline = raw.threads[thread.id]?.items
+    val at =
+        if (seq == null || timeline == null) {
+            storyClock
+        } else {
+            timeline.getOrNull(timeline.binarySearchBy(seq) { it.seq })?.at ?: storyClock
+        }
+    val sender =
+        contacts[notice.sender]?.takeUnless {
+            thread.kind == ThreadKind.UNKNOWN_NUMBER ||
+                it.kind == ContactKind.UNKNOWN_NUMBER
+        }
+    val text = if (seq == null) "" else notice.preview
+    val preview = ThreadPreview(ListPreviewKind.TEXT, text, sender?.name)
+    return RevealedActivity(seq?.toLong() ?: revealed.toLong().inc(), at, preview, true)
+}
+
+/** Keep latest activity time, but skip over narration when choosing a preview. */
 private inline fun List<Item>.recentActivities(preview: (Item) -> ThreadPreview?): List<RevealedActivity> =
     buildList {
         for (index in this@recentActivities.indices.reversed()) {
             val item = this@recentActivities[index]
+            if (item is Item.Pill && item.event.kind in passiveAlerts) continue
             val text = preview(item)
             if (isEmpty() || text != null) {
                 val dated = item is Item.Bubble && item.meta.dated
@@ -118,26 +158,22 @@ private fun RevealedWorld.preview(
             ThreadPreview(kind, text, sender, ticks, attachment?.glyph, mine)
         }
 
-        is Item.Deleted -> {
-            val text = phrase(LexKeys.CHAT_DELETED)
-            ThreadPreview(ListPreviewKind.PILL, text)
-        }
-
-        is Item.Pill -> {
-            item.pillPreview(attachment)
-        }
-
         else -> {
-            null
+            pillPreview(item, attachment)
         }
     }
 
+private fun RevealedWorld.pillPreview(
+    item: Item,
+    attachment: MediaPreview?,
+): ThreadPreview? {
+    val text = attachment?.text ?: raw.cast.eventText(item, raw.lexicon) ?: return null
+    return ThreadPreview(ListPreviewKind.PILL, text, glyph = attachment?.glyph)
+}
+
 private fun RevealedWorld.phrase(key: String): String = raw.lexicon[key] ?: Lexicons.defaults.text(key)
 
-private fun Item.Pill.pillPreview(attachment: MediaPreview?): ThreadPreview? {
-    val text = attachment?.text ?: event.fields["label"] ?: event.fields["text"]
-    return text?.let { ThreadPreview(ListPreviewKind.PILL, it, glyph = attachment?.glyph) }
-}
+private val passiveAlerts = setOf("reminder", "app.notice", "banners")
 
 private fun Receipt.toListReceipt(): ListReceipt =
     when (this) {
@@ -145,5 +181,3 @@ private fun Receipt.toListReceipt(): ListReceipt =
         Receipt.DELIVERED -> ListReceipt.DELIVERED
         Receipt.READ -> ListReceipt.READ
     }
-
-private const val FOUND = 0

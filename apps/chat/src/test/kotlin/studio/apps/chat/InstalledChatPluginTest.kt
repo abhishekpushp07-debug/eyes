@@ -74,6 +74,18 @@ internal class InstalledChatPluginTest {
     }
 
     @Test
+    fun aWaitingNoticeCountsOnTheHostBeforeItsFirstBubbleIsRevealed() =
+        playing().use { time ->
+            time.director.intent(Intent.SetPace(Pace.INSTANT))
+            time.advance(0L)
+            val state = time.director.state.value
+            assertEquals(0, state.view.revealed)
+            assertEquals(1, state.director.notices.size)
+            assertEquals(1, plugin.badge(state))
+            assertEquals(0, plugins.single { it.kind == "messages" }.badge(state))
+        }
+
+    @Test
     fun registryRoutesThroughTheShellAndKeepsFutureRowsHidden() =
         playing().use { time ->
             val session = time.director

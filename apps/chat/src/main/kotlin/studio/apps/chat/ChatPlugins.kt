@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import studio.apps.chat.composer.LocalInventory
 import studio.apps.chat.proof.LocalSubmittedProofs
-import studio.engine.query.incomingMessages
+import studio.engine.query.unreadCount
 import studio.engine.session.SessionState
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
@@ -17,8 +17,6 @@ import studio.ui.kit.icons.Icons
 import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
-
-private const val NONE = 0
 
 /** The registry is keyed by kind. Ownership and badge membership come from the loaded title. */
 public object ChatPlugins {
@@ -50,16 +48,7 @@ private class Messenger(
             .filter { it.host in owners }
             .mapTo(hashSetOf()) { it.id }
 
-    override fun badge(state: SessionState): Int {
-        if (threads.isEmpty()) return NONE
-        val messages = state.view.incomingMessages()
-        return threads.sumOf { id ->
-            val rows = messages[id].orEmpty()
-            val seen = state.readThrough[id] ?: return@sumOf rows.size
-            val index = rows.binarySearch(seen)
-            rows.size - if (index < NONE) index.inv() else index.inc()
-        }
-    }
+    override fun badge(state: SessionState): Int = threads.sumOf { state.unreadCount(it) }
 
     @Composable
     override fun Screen(
