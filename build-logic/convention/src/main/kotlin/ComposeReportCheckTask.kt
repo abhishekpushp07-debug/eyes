@@ -108,9 +108,9 @@ private val composableDeclaration = Regex("""@Composable\s+(?:[\w@.<>]+\s+)*fun\
 private const val DECLARATION_FLAGS = 1
 private val declaration = Regex("""(?m)^([^\n]*?\bfun\s+)([\w.<>-]+)\(""")
 
-// Kotlin 2.5 can omit the stability label for unresolved collection stability.
-// A bare parameter needs review just like a parameter explicitly marked unstable.
-private val parameter = Regex("""(?m)^[ \t]+(?:unused +)?(?:(?:unstable|runtime|uncertain) +)?([\w$<>-]+) *:""")
+// Kotlin 2.5 can omit the label. Only an explicit stable parameter may pass, even as reports evolve.
+private val parameter = Regex("""(?m)^[ \t]+((?:[^:\s]+[ \t]+)*)([\w$<>-]+)[ \t]*:""")
+private val stableFlags = Regex("""(?:unused[ \t]+)?stable[ \t]+""")
 
 private fun parseComposeReport(file: File): List<Component> {
     val text = file.readText()
@@ -118,7 +118,13 @@ private fun parseComposeReport(file: File): List<Component> {
     return starts.mapIndexed { index, match ->
         val end = starts.getOrNull(index.inc())?.range?.first ?: text.length
         val arguments = text.substring(match.range.last, end)
-        val names = parameter.findAll(arguments).map { it.groupValues.last() }.toList()
+        val names =
+            parameter
+                .findAll(arguments)
+                .mapNotNull {
+                    val (flags, name) = it.destructured
+                    if (stableFlags.matches(flags)) null else name
+                }.toList()
         Component(match.groupValues.last(), "skippable" in match.groupValues[DECLARATION_FLAGS], names)
     }
 }
