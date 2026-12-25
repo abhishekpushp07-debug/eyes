@@ -117,10 +117,12 @@ internal class SlicePlayer(
             nodes().lastOrNull { node ->
                 val semantics = node.config
                 val live = semantics.contains(SemanticsProperties.LiveRegion)
-                val lockCard = locked && semantics.contains(SemanticsProperties.ContentDescription)
-                (live || lockCard) && node.action() != null
+                val descriptions = semantics.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                val lockCard = locked && descriptions.isNotEmpty()
+                val pill = !locked && descriptions.any { title.isLeadingAlert(it) }
+                (live || lockCard || pill) && node.action() != null
             }
-        advanceUntil(stage) { findNotice() != null }
+        advanceUntil("$stage at input ${state.committedInputs}, reveal ${before.revealed}") { findNotice() != null }
         settle(ARRIVAL_FRAMES)
         press(stage, checkNotNull(findNotice()))
         openUnchangedThread(before)
@@ -179,8 +181,27 @@ internal class SlicePlayer(
     }
 }
 
-internal fun SemanticsNode.action() =
-    generateSequence(this) { it.parent }.firstNotNullOfOrNull { it.config.getOrNull(SemanticsActions.OnClick)?.action }
+// The persistent pill stays actionable after a banner leaves. It must not announce the message twice.
+private fun TitlePack.isLeadingAlert(label: String): Boolean {
+    val turn = lexicon["notice.yourTurn"] ?: "Your turn"
+    if (label.startsWith("$turn, ")) return true
+    val pattern = lexicon["notice.from"] ?: "New message from {sender}"
+    val prefix = pattern.substringBefore("{sender}")
+    val suffix = pattern.substringAfter("{sender}", "")
+    return label.startsWith(prefix) && label.endsWith(suffix) && label.length > prefix.length + suffix.length
+}
+
+// Compose still publishes OnClick while the double-tap guard has disabled confirmation.
+internal fun SemanticsNode.action(): (() -> Boolean)? {
+    for (node in generateSequence(this) { it.parent }) {
+        if (node.config.contains(SemanticsProperties.Disabled)) return null
+        node.config
+            .getOrNull(SemanticsActions.OnClick)
+            ?.action
+            ?.let { return it }
+    }
+    return null
+}
 
 internal fun SemanticsNode.labels(): List<String> =
     config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
