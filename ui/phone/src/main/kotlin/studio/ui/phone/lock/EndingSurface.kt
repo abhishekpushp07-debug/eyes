@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import studio.ui.kit.components.Avatar
 import studio.ui.phone.notify.LocalNoticeIcons
 import studio.ui.phone.notify.NoticeGroup
+import studio.ui.phone.notify.NoticeLayout
 import studio.ui.phone.notify.NoticeStyle
 import studio.ui.phone.notify.noticeCard
 
@@ -94,8 +95,9 @@ private fun <C : Any> endingPage(
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             state.row?.let { row ->
+                val layout = if (state.lock.contact == null) NoticeLayout.ENDING else NoticeLayout.ENDING_WITH_AVATAR
                 val card =
-                    NoticeStyle<C>(style.card.palette.copy(fullText = true), {
+                    NoticeStyle<C>(style.card.palette.copy(layout = layout), {
                         if (state.lock.contact == null) style.card.icon(row) else endingAvatar(state.lock)
                     }) { "${it.sender}, ${it.preview}" }
                 noticeCard(NoticeGroup(row, SINGLE), card, announce = true, onTap = null)

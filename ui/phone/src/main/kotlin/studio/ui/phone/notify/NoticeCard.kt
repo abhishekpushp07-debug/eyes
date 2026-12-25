@@ -43,17 +43,19 @@ private const val FILL = 1f
 private const val SINGLE = 1
 private const val PREVIEW_LINES = 2
 
+internal enum class NoticeLayout { PREVIEW, ENDING, ENDING_WITH_AVATAR }
+
 @Immutable
 internal data class NoticePalette(
     val surface: Color,
     val title: TextStyle,
     val detail: TextStyle,
     val count: TextStyle,
-    val fullText: Boolean = false,
+    val layout: NoticeLayout = NoticeLayout.PREVIEW,
 ) {
     @Composable
     fun message(row: Arrival<*>) {
-        if (fullText) {
+        if (layout != NoticeLayout.PREVIEW) {
             BasicText(row.sender, style = title)
             BasicText(row.preview, style = detail)
         } else {
@@ -110,7 +112,7 @@ internal fun <C : Any> noticeCard(
                 }
             }.then(action)
             .padding(horizontal = CARD_INSET.dp, vertical = verticalInset(floating))
-    val alignment = if (palette.fullText) Alignment.Top else Alignment.CenterVertically
+    val alignment = if (palette.layout == NoticeLayout.ENDING_WITH_AVATAR) Alignment.Top else Alignment.CenterVertically
     Row(card, Arrangement.spacedBy(GAP.dp), alignment) {
         Box { style.icon(row) }
         Column(Modifier.weight(FILL)) { palette.message(row) }
