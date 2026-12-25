@@ -1,5 +1,6 @@
 package studio.app
 
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
@@ -27,6 +28,7 @@ import studio.script.model.pack.PackExpectation
 import studio.script.model.pack.PackReader
 import studio.testkit.TestDispatchers
 import studio.ui.hub.HubState
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -37,6 +39,34 @@ import kotlin.test.assertNull
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], application = StudioApp::class)
 internal class RootRecoveryTest {
+    @Test
+    fun backDuringRestoreStillDrawsTheLibraryWhenTheCatalogWinsTheRace() =
+        runTest {
+            val disk = QueuedDisk()
+            val dispatchers = TestDispatchers(testScheduler).dispatchers.copy(io = disk)
+            val fixture = TestGraph(dispatchers, TestPacks())
+            val owner = CoroutineScope(coroutineContext + SupervisorJob(coroutineContext.job))
+            val host = RootHost(fixture.graph, owner, MINI_ID.value)
+            try {
+                host.start(null)
+                testScheduler.runCurrent()
+                host.exit()
+                testScheduler.runCurrent()
+                // Complete startup first, while the exit's disk write is still pending.
+                val closing = disk.jobs.removeLast()
+                disk.drain { testScheduler.runCurrent() }
+                assertNotNull(host.startup.value)
+                closing.run()
+                disk.drain { testScheduler.runCurrent() }
+                assertIs<RootState.Hub>(host.state.value)
+                assertIs<HubState.Ready>(assertNotNull(host.library).state.value)
+            } finally {
+                host.destroy()
+                disk.drain { testScheduler.runCurrent() }
+                owner.coroutineContext.job.join()
+            }
+        }
+
     @Test
     fun aDamagedPackCanBeRetriedFromTheSameShelf() =
         inLibrary(ProblemPacks()) { host, _, source ->
@@ -138,6 +168,25 @@ internal class RootRecoveryTest {
         } finally {
             host.destroy()
             owner.coroutineContext.job.join()
+        }
+    }
+}
+
+private class QueuedDisk : CoroutineDispatcher() {
+    val jobs = ArrayDeque<Runnable>()
+
+    override fun dispatch(
+        context: CoroutineContext,
+        block: Runnable,
+    ) {
+        jobs.addLast(block)
+    }
+
+    fun drain(runMain: () -> Unit) {
+        runMain()
+        while (jobs.isNotEmpty()) {
+            jobs.removeFirst().run()
+            runMain()
         }
     }
 }

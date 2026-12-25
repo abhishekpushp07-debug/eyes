@@ -82,7 +82,8 @@ internal class RootHost(
             scope.launch {
                 graph.settings.state.collect { preferences.value = it.phone(hardware, graph.recovery.rendering) }
             }
-            if (!exiting) library = createLibrary(data)
+            // An exit can wait for disk while the catalog finishes. Back still needs its shelf.
+            library = createLibrary(data)
             if (!exiting && current.value === selection && previous == null) {
                 routeStartup(pendingLink ?: link, data, restore)
             }
