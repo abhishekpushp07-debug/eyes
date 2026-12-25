@@ -21,6 +21,7 @@ import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.TitleManifest
 import studio.script.model.ir.Body
+import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
@@ -94,10 +95,21 @@ internal class VmSequenceTest {
         assertTrue(VmMoves.valid(missing, blocked, Rng(SEED)).isEmpty())
     }
 
+    @Test
+    fun anUnboundOptionDoesNotTurnMissingEvidenceIntoANumberedAnswer() {
+        val fallback = OptionDef("Not now", result = ChoiceResult.WRONG)
+        val pack = episode(message = true, held = false, fallback = listOf(fallback))
+        val waiting = Vm.run(pack, World.start(title, pack))
+        assertEquals(Block.NeedsChoice(FIRST), waiting.block)
+        val inputs = VmMoves.valid(pack, waiting, Rng(SEED)).map { it.input }
+        assertEquals(listOf(Input.Choose(FIRST, ONE)), inputs)
+    }
+
     private fun episode(
         message: Boolean,
         held: Boolean,
         target: Target = sequence,
+        fallback: List<OptionDef> = emptyList(),
     ): EpisodePack {
         val header = PackHeader(manifest.id, SeasonId("s1"), ONE, "Demo", StoryDate(YEAR, ONE, ONE), "Demo")
         val ops =
@@ -108,7 +120,7 @@ internal class VmSequenceTest {
                 add(Op.Ask(FIRST))
                 add(Op.Lock("Done", true))
             }
-        val answers = listOf(OptionDef("Show the receipt", targets = listOf(target)))
+        val answers = listOf(OptionDef("Show the receipt", targets = listOf(target))) + fallback
         val question = InteractionDef(Presentation.TOOL, "cross", Resolution.COMMIT, "Show the evidence", null, answers)
         return EpisodePack(header, ops, listOf(question), pins = listOf(PinDef(pin, "Receipt", "A receipt")))
     }

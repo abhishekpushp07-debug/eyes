@@ -103,7 +103,7 @@ internal object VmMoves {
                 Input.Submit(index, target).takeIf { target.id in inventory.pins }
             }
 
-            target is Target.Sequence || (target is Target.Against && target.target is Target.Sequence) -> {
+            target.isSequence() -> {
                 sequenceItem(target)?.let { Input.Submit(index, it) }
             }
 
@@ -128,7 +128,12 @@ internal object VmMoves {
         builder: InteractionMoves,
     ) {
         if (definition.options.any { it.targets.isEmpty() }) {
-            builder.options(this) { Input.Choose(index, it) }
+            builder.options(this) { option ->
+                Input.Choose(index, option).takeUnless { definition.options[option].targets.any { it.isSequence() } }
+            }
         }
     }
+
+    private fun Target.isSequence(): Boolean =
+        this is Target.Sequence || (this is Target.Against && target is Target.Sequence)
 }
