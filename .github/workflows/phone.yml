@@ -44,8 +44,8 @@ jobs:
             disk.dataPartition.size=4G >>"$config"
           bash tools/phone/start.sh
           "$ANDROID_HOME/platform-tools/adb" emu kill
-      - name: Keep what was compiled
-        uses: actions/cache@v4
+      - name: Take what was compiled before
+        uses: actions/cache/restore@v4
         with:
           path: ~/.gradle/caches/build-cache-1
           key: phone-${{ github.sha }}
@@ -55,6 +55,11 @@ jobs:
           ./gradlew --no-daemon -q :app:assembleDebug \
             -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64
           pkill -f KotlinCompileDaemon || true
+      - name: Keep what was compiled
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: phone-${{ github.sha }}
       - name: Play it from afar
         env:
           GITHUB_TOKEN: ${{ github.token }}

@@ -94,7 +94,7 @@ def answer(number):
     git(OUT, "commit", "-q", "--amend", "--allow-empty", "-m", f"phone {number}")
     sent = git(OUT, "push", "-q", "-f", REMOTE, "HEAD:refs/heads/phone/out").returncode
     print("answered", number, "sent" if sent == 0 else "NOT sent", flush=True)
-    for old in OUT.glob("*.*"):
+    for old in filter(Path.is_file, OUT.iterdir()):
         old.unlink()
 
 
