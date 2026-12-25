@@ -34,7 +34,9 @@ internal fun TitlePack.attention(
 private fun TitlePack.alertsFor(item: Item): Boolean =
     when (item) {
         is Item.Bubble -> cast.contacts.none { it.id == item.from && it.kind == ContactKind.ME }
+
         // Reminders, external alerts and banner batches can be dismissed without navigating.
         is Item.Pill -> item.event.kind != "banners" && item.event.kind != "reminder" && item.event.kind != "app.notice"
+
         else -> true
     }

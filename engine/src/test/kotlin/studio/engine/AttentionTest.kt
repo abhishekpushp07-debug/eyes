@@ -1,6 +1,7 @@
 package studio.engine
 
 import studio.engine.director.DirectorMode
+import studio.engine.director.DirectorState
 import studio.engine.director.RevealLoop
 import studio.engine.director.SceneStarts
 import studio.engine.director.attention
@@ -8,6 +9,7 @@ import studio.engine.vm.Emit
 import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.engine.world.World
+import studio.kernel.ContactId
 import studio.kernel.PlaceId
 import studio.script.model.ContactKind
 import studio.script.model.ThreadKind
@@ -57,43 +59,20 @@ internal class AttentionTest {
 
     @Test
     fun leavingAfterSendOnlyNotifiesForTheReply() {
-        val player = title.cast.contacts.first { it.kind == ContactKind.ME }.id
+        val player =
+            title.cast.contacts
+                .first { it.kind == ContactKind.ME }
+                .id
         val thread = title.cast.threads.first { it.kind == ThreadKind.CHAT && player in it.members }
         val contact = thread.members.first { it != player }
         val chat = OpContext.InThread(thread.id)
-        val ops =
-            listOf(
-                Op.Enter(chat),
-                Op.Say(player, Body.Text("Sent")),
-                Op.Say(contact, Body.Text("Reply")),
-                Op.Lock("End", true),
-            )
-        val episode = EpisodePack(pack.header, ops)
-        val draft = CheckedVm.run(episode, World.start(title, episode))
-        val sent = validStep(episode, draft.world, Input.Send)
-        val profile = title.manifest.pacing.copy(bubbleGapMs = GAP_MS)
-        lateinit var loop: RevealLoop
-        VirtualDirector(
-            { scope, clock ->
-                RevealLoop(
-                    scope,
-                    title,
-                    episode,
-                    clock,
-                    locked = false,
-                    send = { loop.onStep(sent) },
-                    profile = profile,
-                )
-            },
-            { it.state },
-        ).use { time ->
-            loop = time.director
+        openComposer(replyEpisode(chat, player, contact), chat).use { time ->
+            val loop = time.director
             val cues = mutableListOf<String>()
             time.observe(loop.cues) { cues.add(it.id) }
-            loop.focus(chat)
-            loop.onStep(draft)
             time.advanceUntilIdle()
-            assertEquals("Sent", loop.state.value.ready?.text)
+            val ready = loop.state.value.ready
+            assertEquals("Sent", ready?.text)
 
             loop.tapSend()
             time.advance(ZERO)
@@ -112,9 +91,47 @@ internal class AttentionTest {
 
             loop.focus(chat)
             time.advanceUntilIdle()
-            assertEquals(FIRST.inc(), loop.state.value.revealed)
-            assertTrue(loop.state.value.notices.isEmpty())
+            val final = loop.state.value
+            assertEquals(FIRST.inc(), final.revealed)
+            assertTrue(final.notices.isEmpty())
         }
+    }
+
+    private fun replyEpisode(
+        chat: OpContext.InThread,
+        player: ContactId,
+        contact: ContactId,
+    ): EpisodePack =
+        EpisodePack(
+            pack.header,
+            listOf(
+                Op.Enter(chat),
+                Op.Say(player, Body.Text("Sent")),
+                Op.Say(contact, Body.Text("Reply")),
+                Op.Lock("End", true),
+            ),
+        )
+
+    private fun openComposer(
+        episode: EpisodePack,
+        chat: OpContext.InThread,
+    ): VirtualDirector<RevealLoop, DirectorState> {
+        val draft = CheckedVm.run(episode, World.start(title, episode))
+        val sent = validStep(episode, draft.world, Input.Send)
+        val profile = title.manifest.pacing.copy(bubbleGapMs = GAP_MS)
+        var onSend: () -> Unit = { error("Send before the loop is ready") }
+        val time =
+            VirtualDirector(
+                { scope, clock ->
+                    RevealLoop(scope, title, episode, clock, locked = false, send = { onSend() }, profile = profile)
+                },
+                { it.state },
+            )
+        val loop = time.director
+        onSend = { loop.onStep(sent) }
+        loop.focus(chat)
+        loop.onStep(draft)
+        return time
     }
 
     @Test
