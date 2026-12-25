@@ -1,6 +1,7 @@
 package studio.surfaces
 
 import android.view.View.MeasureSpec
+import android.view.ViewConfiguration
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
@@ -169,6 +170,7 @@ internal class MountedReason(
         val restored = nodes()
         val bounds = restored.result(fragment).boundsInRoot
         restored.single { it.hasText(use) && it.boundsInRoot.center.y in bounds.top..bounds.bottom }.click()
+        frames.advance(ViewConfiguration.getDoubleTapTimeout().toLong())
         return nodes().single { it.hasText(confirm) }
     }
 

@@ -19,10 +19,8 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -44,8 +42,6 @@ import studio.kernel.Lexicon
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
 import studio.surfaces.answer.Answerable
-import studio.surfaces.answer.Confirmation
-import studio.surfaces.answer.answerBar
 import studio.surfaces.resultCount
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
@@ -55,6 +51,7 @@ import studio.ui.kit.components.StudioLazyColumn
 import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
 import studio.ui.kit.tokens.minimumTouchTarget
+import studio.ui.phone.plugin.rememberAnswerPrompt
 import kotlin.coroutines.CoroutineContext
 
 internal class FilterChip(
@@ -132,7 +129,7 @@ internal fun ConversationSearch(
         if (recent) {
             Recent(page.recent, input)
         } else if (!page.emptyResponse) {
-            Results(page, frame, actions)
+            Results(page, frame, actions, input, scope)
         }
     }
 }
@@ -189,29 +186,29 @@ private fun Results(
     page: SearchResults,
     frame: SessionState,
     actions: SearchActions,
+    input: TextFieldState,
+    scope: SearchScope,
 ) {
-    val rows = page.rows
     val words = Studio.lexicon
-    val control = remember(frame, rows) { Answerable<SessionState, SearchKind, FoundRow> { it.address.kind } }
-    var pending by remember(control) { mutableStateOf<Confirmation<SessionState, FoundRow>?>(null) }
-    val enabled = actions.canAnswer(frame)
-    control.update(frame, if (enabled) MESSAGE_KINDS else emptySet())
-    pending?.let { ticket ->
-        val item = ticket.target.current(frame) ?: return@let
-        answerBar(
-            item.body.previewText(words, ticket.target.address.text(item)),
-            words.text(LexKeys.DECISION_CONFIRM),
-            Studio.type.body.copy(color = Studio.colors.onSurfaceHigh),
-        ) {
-            pending = null
-            control.confirm(ticket, actions::confirm)
+    val rows = page.rows
+    val enabled = actions.canAnswer(frame) && page.accepting(frame, input.text, scope)
+    val control =
+        remember(frame, rows, enabled, input, scope) {
+            Answerable<SessionState, SearchKind, FoundRow> { it.address.kind }.apply {
+                update(frame, if (enabled) MESSAGE_KINDS else emptySet())
+            }
         }
-    }
-    ResultRows(page, frame, actions) { row ->
-        if (enabled && row.address.earlier == null && control.offers(row) &&
-            control.select(row)
-        ) {
-            pending = control.pending
+    val prompt = key(control) { rememberAnswerPrompt() }
+    prompt.Show()
+    ResultRows(page, frame, actions, enabled) { row ->
+        val item = row.current(frame) ?: return@ResultRows
+        if (row.address.earlier != null || !control.select(row)) return@ResultRows
+        val ticket = checkNotNull(control.pending)
+        val preview = item.body.previewText(words, row.address.text(item))
+        prompt.select(preview) {
+            if (page.rows === rows && page.accepting(frame, input.text, scope) && actions.canAnswer(frame)) {
+                control.confirm(ticket, actions::confirm)
+            }
         }
     }
 }
@@ -221,10 +218,10 @@ private fun ResultRows(
     page: SearchResults,
     frame: SessionState,
     actions: SearchActions,
+    enabled: Boolean,
     select: (FoundRow) -> Unit,
 ) {
     val rows = page.rows
-    val enabled = actions.canAnswer(frame)
     StudioLazyColumn(
         rows.size,
         key = { rows[it].address.key },

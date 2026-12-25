@@ -1,5 +1,6 @@
 package studio.surfaces.search
 
+import android.view.ViewConfiguration
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.mutableStateOf
 import kotlinx.collections.immutable.persistentListOf
@@ -8,6 +9,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.engine.search.PhoneSearch
 import studio.script.model.LexKeys
+import studio.surfaces.SpokenScreen
 import studio.surfaces.label
 import studio.surfaces.spokenScreen
 import studio.ui.kit.Studio
@@ -42,16 +44,11 @@ internal class DocumentMessageTest : ConversationFixture() {
                     confirm = Studio.lexicon.text(LexKeys.DECISION_CONFIRM)
                     ConversationSearch(page, scope, if (canAnswer.value) actions else readOnly, input)
                 }) {
-                    nodes()
-                    advance(SearchState.DEBOUNCE_MS)
-                    assertTrue(nodes().any { RECEIPT in it.label })
-                    assertTrue(nodes().none { it.label == use })
-                    canAnswer.value = true
-                    pick(use)
-                    assertTrue(nodes().any { it.label == RECEIPT })
+                    selectDocument({ use }) { canAnswer.value = true }
                     run.advanceUntilIdle()
                     assertSame(before, session.state.value)
                     assertTrue(outcome.isEmpty())
+                    advance(ViewConfiguration.getDoubleTapTimeout().toLong())
                     pick(confirm)
                     run.advanceUntilIdle()
                     assertEquals(listOf(true), outcome)
@@ -60,5 +57,18 @@ internal class DocumentMessageTest : ConversationFixture() {
             }
             page.close()
         }
+    }
+
+    private fun SpokenScreen.selectDocument(
+        label: () -> String,
+        enable: () -> Unit,
+    ) {
+        nodes()
+        advance(SearchState.DEBOUNCE_MS)
+        assertTrue(nodes().any { RECEIPT in it.label })
+        assertTrue(nodes().none { it.label == label() })
+        enable()
+        pick(label())
+        assertTrue(nodes().any { it.label.endsWith(RECEIPT) })
     }
 }
