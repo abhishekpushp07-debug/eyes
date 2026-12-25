@@ -50,7 +50,11 @@ internal class LockResumeTest {
             middle.intent(Intent.Unlock())
             middle.intent(Intent.Focus(chat))
             rig.time.advanceUntilIdle()
-            assertEquals("Final", middle.state.value.director.ending?.text)
+            assertEquals(
+                "Final",
+                middle.state.value.director.ending
+                    ?.text,
+            )
             rig.close(middle)
             assertNull(assertNotNull(store.load().getOrNull()).current)
 
