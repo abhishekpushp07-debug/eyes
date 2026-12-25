@@ -160,8 +160,37 @@ The table groups the changes by pocket. Chat source names are relative to `studi
 ## Independent review record
 - P17.01 · 5 passed, 1 suites, 0 skipped · 4 checked, 1 watched
 - P17.02 · 5 passed, 2 suites, 0 skipped · 4 checked, 1 watched
+- P17.03 · 2 passed, 1 suites, 0 skipped · 4 checked, 1 watched
+- P17.04 · 2 passed, 1 suites, 0 skipped · 4 checked, 1 watched
+- P17.05 · 3 passed, 3 suites, 0 skipped · 4 checked, 1 watched
+- P17.06 · 3 passed, 2 suites, 0 skipped · 4 checked, 1 watched
+- P17.07 · 3 passed, 1 suites, 0 skipped · 4 checked, 1 watched
+- P17.08 · 12 passed, 6 suites, 0 skipped · 4 checked, 1 watched
+- P17.13 · 8 passed, 2 suites, 0 skipped · 4 checked, 1 watched
+- P17.14 · 2 passed, 1 suites, 0 skipped · 4 checked, 1 watched
+- P17.17 · 8 passed, 2 suites, 0 skipped · 4 checked, 1 watched
+- P17.18 · 15 passed, 8 suites, 0 skipped · 4 checked, 1 watched
+- P17.23 · 2 passed, 1 suites, 0 skipped · 4 checked, 1 watched
+- P17.09 · 6 passed, 2 suites, 0 skipped · 4 checked, 1 watched
+- P17.10 · 2 passed, 2 suites, 0 skipped · 4 checked, 1 watched
+- P17.11 · 3 passed, 2 suites, 0 skipped · 4 checked, 1 watched
+- P17.12 · 5 passed, 3 suites, 0 skipped · 4 checked, 1 watched
+- P17.15 · 6 passed, 4 suites, 0 skipped · 4 checked, 1 watched
+- P17.16 · 12 passed, 5 suites, 0 skipped · 4 checked, 1 watched
+- P17.19 · 8 passed, 3 suites, 0 skipped · 4 checked, 1 watched
+- P17.20 · 2 passed, 1 suites, 0 skipped · 4 checked, 1 watched
+- P17.24 · 2 passed, 1 suites, 0 skipped · 4 checked, 1 watched
+- P17.21 · 8 passed, 3 suites, 0 skipped · U pair checked midpoint, 3 watched
+- P17.22 · 1 passed, 1 suites, 0 skipped · 4 checked, 1 watched
+- P17.25 · 23 min 11 s, 2,000-row replay · 4 checked, 1 watched
 
 ## Source integration inventory
 
 On `8364a14d`, 0 of 762 production files were unreferenced by other production files. None belonged to Phase 17.
 The compiler counted total, skippable and unstable composables in that order. The results were app 23/23/0, chat 173/133/0, files 2/2/0, phone 65/56/0.
+
+## Integrated phase check
+
+[GitHub run 51708868842](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51708868842) passed on `4922a95d` in 23 min 11 s. The ledger check, compiler checks,
+reference comparisons and title simulations passed. Worker 4 checked and worker 1 watched.
+Device scrolling measurements remain pending.

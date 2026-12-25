@@ -1,7 +1,7 @@
 # Session C · Book 1
 Edition 13. Both B joins through 12b0c945, including save repairs 40–49. GitHub runs each phase on gate/c.
-Phase 17 · 24 reviewed rows. GitHub phase check next. Phase 16 · GitHub 51705319934 passed on 7f0e4c11 in 26 min 16 s.
-8364a14d · Unmounted 0 in P17, 0/762 across the tree. Compose total/skippable/unstable · app 23/23/0, chat 173/133/0, files 2/2/0, phone 65/56/0.
+Phase 18 · 24 reviewed rows. GitHub phase check next. Phase 17 · GitHub 51708868842 passed on 4922a95d in 23 min 11 s.
+baa9309c · Unmounted 0 in P18, 0/762 across the tree. Compose total/skippable/unstable · app 23/23/0, chat 173/133/0, files 2/2/0, phone 65/56/0.
 Keep fixtures and practice scripts unchanged. No story branches, keys, builders or LFS. One Gradle build at a time.
 Lead owns shared bindings, ledger and push. E now delivers the first app.
 ## Plan
@@ -16,25 +16,25 @@ Each row lists builder, independent checker and watcher. The last column defines
 | 18 | Play the first exchange in chat. Check journal parity, first-frame response, repeated taps and images. | 4 / 1 / 2 | apps/chat composer and live events |
 | 19 | Open photos, documents and voice notes. Check viewer reuse, faults, controls, media layout and audio. | 4 / 1 / 2 | apps/chat media, apps/files typed pages |
 ## Reviewed
-P17.03 · 2 passed, 1 suites, 0 skipped · 4 checked, 1 watched
-P17.04 · 2 passed, 1 suites, 0 skipped · 4 checked, 1 watched
-P17.05 · 3 passed, 3 suites, 0 skipped · 4 checked, 1 watched
-P17.06 · 3 passed, 2 suites, 0 skipped · 4 checked, 1 watched
-P17.07 · 3 passed, 1 suites, 0 skipped · 4 checked, 1 watched
-P17.08 · 12 passed, 6 suites, 0 skipped · 4 checked, 1 watched
-P17.13 · 8 passed, 2 suites, 0 skipped · 4 checked, 1 watched
-P17.14 · 2 passed, 1 suites, 0 skipped · 4 checked, 1 watched
-P17.17 · 8 passed, 2 suites, 0 skipped · 4 checked, 1 watched
-P17.18 · 15 passed, 8 suites, 0 skipped · 4 checked, 1 watched
-P17.23 · 2 passed, 1 suites, 0 skipped · 4 checked, 1 watched
-P17.09 · 6 passed, 2 suites, 0 skipped · 4 checked, 1 watched
-P17.10 · 2 passed, 2 suites, 0 skipped · 4 checked, 1 watched
-P17.11 · 3 passed, 2 suites, 0 skipped · 4 checked, 1 watched
-P17.12 · 5 passed, 3 suites, 0 skipped · 4 checked, 1 watched
-P17.15 · 6 passed, 4 suites, 0 skipped · 4 checked, 1 watched
-P17.16 · 12 passed, 5 suites, 0 skipped · 4 checked, 1 watched
-P17.19 · 8 passed, 3 suites, 0 skipped · 4 checked, 1 watched
-P17.20 · 2 passed, 1 suites, 0 skipped · 4 checked, 1 watched
-P17.24 · 2 passed, 1 suites, 0 skipped · 4 checked, 1 watched
-P17.21 · 8 passed, 3 suites, 0 skipped · 4 checked, 1 watched
-P17.22 · 1 passed, 1 suites, 0 skipped · 4 checked, 1 watched
+P18.06 · 9 passed, 3 observers, 1 frame · 3 checked UI, U pair checked director
+P18.07 · 6 passed, 1 off-screen update, 1 composition · 1 checked, 2 watched
+P18.08 · 9 passed, 5 routes, 24 rows · 1 checked, 2 watched
+P18.09 · 8 passed, 60 dp triggers, 40 dp cancels · 1 checked, 2 watched
+P18.10 · 2 passed, 1 save, 1 answer · 1 checked, 2 watched
+P18.12 · 2 passed, 1 image, 2 clocks · 1 checked, 2 watched
+P18.13 · 3 passed, 3 missed, 1 ended · 1 checked, 3 watched ringing
+P18.15 · 2 passed, 2 images, 2 themes · 1 checked, 2 watched
+P18.16 · 4 passed, 4 senders, 3 avatars · 1 checked, 2 watched
+P18.17 · 1 passed, 3 glyphs, 2 forwards · 1 checked, 2 watched
+P18.02 · 23 passed, 16 ms, 4 positions · 1 checked, 2 watched
+P18.04 · 20 passed, 2 contexts, 0 lost actions · 1 checked, 2 watched
+P18.05 · 3 passed, 4 images, 91 samples · 1 checked, 2 watched
+P18.11 · 15 passed, 9 pack checks, 3 images · 1 checked, 2 watched
+P18.03 · 6 passed, 500 ms, 1 send · 1 checked, 2 watched
+P18.14 · 3 passed, 6 controls, 3 height changes · 1 checked, 2 watched
+P18.18 · 23 passed, 500 taps, 145 saved · 1 checked, 2 watched
+P18.20 · 7 passed, 48 dp, 1 announcement · 1 checked, 2 watched
+P18.23 · 2 passed, 22 timings, 7 kit references · 1 checked, 2 watched
+P18.21 · 7 passed, 10 checkpoints, 40 inputs · 1 checked, 2 watched
+P18.22 · 5 passed, 52 images, 24 conversations · 1 checked, 2 watched
+P18.24 · 5 passed, 800 ms, 2 hints · 1 checked, 2 watched
