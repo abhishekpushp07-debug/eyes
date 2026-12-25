@@ -141,7 +141,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.director.SceneStarts` | Marks the start of a scene that takes focus directly. |
 | `studio.engine.director.Silence` | Represents a deliberate interval without new items. |
 | `studio.engine.director.Tension` | Carries a requested change to the tension level. |
-| `studio.engine.director.Typing` | Identifies the speaker whose dots are visible in a context. |
+| `studio.engine.director.Typing` | Identifies the active speaker and an optional second group speaker in start order. A direct chat has one slot. |
 | `studio.engine.director.ItemsPrefix` | Provides indexed access limited to the revealed items of one context. |
 | `studio.engine.director.RevealedWorld` | Provides the visible portion of story state at a particular sequence. |
 | `studio.engine.director.RevealedWorld$DocumentPreview` | Returns a validated template, page count and at most two lines of a revealed attachment. |
