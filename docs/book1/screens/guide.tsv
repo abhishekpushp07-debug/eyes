@@ -56,5 +56,5 @@ Day	:ui:phone	card-row-w412dp-h915dp-notnight-1.0.png	single	Read a collected ca
 Day	:ui:phone	notice-continue-w412dp-h915dp-notnight-1.0.png	single	Continue after the final notice
 Library	:ui:hub	hub-pair-w412dp-h915dp-notnight-1.0.png	pair	Browse the library
 Library	:ui:hub	title-current-w412dp-h915dp-night-1.0.png	single	Return to a title in progress
-Library	:ui:hub	settings-w412dp-h1420dp-notnight-1.0.png	single	Set reading and motion preferences
-Library	:ui:hub	sound-settings-w412dp-h780dp-notnight-1.0.png	single	Adjust sound and vibration
+Library	:ui:settings	settings-w412dp-h1420dp-notnight-1.0.png	single	Set reading and motion preferences
+Library	:ui:settings	sound-settings-w412dp-h780dp-notnight-1.0.png	single	Adjust sound and vibration
