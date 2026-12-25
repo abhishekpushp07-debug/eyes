@@ -35,6 +35,8 @@ The reduced-motion column is the playback target. Thread entrances, badge change
 | `JumpTo.FLASH_MS` | 450 ms | Brighten then clear a located message | Steady highlight |
 | `JumpTo.HIGHLIGHT_MS` | 900 ms | End the highlight after two flashes | Clear the steady tint |
 | `NewMessageChip.returning` | spring | Settle a short scroll to the newest row | Scroll directly |
+| `ComposeTimeline.returning` | spring | Grow a new row into the spare space in a short chat | Set the full height immediately |
+| `RowMenu.pillIn` | 150 ms | Fade and scale the menu into place at the pressed row | Show the menu immediately |
 | `SwipeLayer.bubbleIn` | kit spring | Return to rest after release or cancellation | Reset translation immediately |
 | `DraftGhost.perClusterMs` | director | Type complete grapheme clusters with a matching ghost key | Keep text timing, omit key flashes |
 | `DraftGhost.restMs` | director | Leave the full draft legible | Keep the pause |
