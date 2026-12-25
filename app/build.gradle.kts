@@ -97,6 +97,7 @@ tasks.withType<Test>().configureEach {
     dependsOn(":compileTitles")
     inputs.dir(rootProject.layout.buildDirectory.dir("titles"))
     inputs.file(rootProject.file("script/model/src/test/fixtures/catalog-ids.txt"))
+    inputs.file(layout.projectDirectory.file("src/test/fixtures/second-title.id"))
     inputs.file(rootProject.file("titles/_template/title.toml"))
 }
 

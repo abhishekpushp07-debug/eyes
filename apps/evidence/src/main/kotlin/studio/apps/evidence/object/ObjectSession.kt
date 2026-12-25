@@ -124,7 +124,7 @@ internal class ObjectSession(
         state.picked(token, selected)
     }
 
-    // Changing photos clears the selection. Choose the matching side before restoring the answer.
+    // Changing photos clears the selection. Restore the matching side first, then the selection.
     fun restorePart(part: String) {
         if (state.phase == ViewerPhase.STILLS && part != pin.miss) photos.reveal(part)
         state.select(part)
