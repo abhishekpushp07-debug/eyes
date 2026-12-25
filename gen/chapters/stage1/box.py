@@ -1,8 +1,20 @@
 import json,zlib,base64,pathlib,itertools
 D=pathlib.Path('/home/claude/judge/r2/sealed'); S=pathlib.Path('/home/claude/judge/r2/solver')
-Q=["List sach hai?","Ira ke khilaaf humne saabit kya kiya?","Har manch tak kaun pahunch sakta hai?","21.15 hi kyun?","Paise kisne diye?",
-"Jo sirf bola tha, woh bhi lauta?","Sheeshe par aadmi kya gin raha hai?","Kiski jeb?","Kaali lakeer waali bottle kisne uthaayi?","Darwaaze se mez tak kya pahuncha?",
-"Abhishek ke haath kahan the?","Kisko kitna pata tha?","Daksh ko bachaane ki baat kis kis ne suni thi?","Meri tareekh par nau hi kyun?","Ab kya poochh sakti hai?"]
+Q=['Kya is list pe likha hua sach ho jaata hai?',
+'Ira ke khilaaf humne saabit kya kiya?',
+'Abhishek jo kaat ke bhejta hai, usmein kya reh jaata hai?',
+'Har baat pe hansne waala Kunal aaj chup kyun hai?',
+'Us din meri fees kisne di thi?',
+'Jiski maa andar hai woh khud kahaan hai?',
+'Bachchon ke kamre ke sheeshe pe woh aadmi kya gin raha hai?',
+'Police ka bandobast Datta ko kaun bataata hai?',
+'Revaa ki jaan bachaane ke liye use ghar mein rakh sakte hain?',
+'Revaa ki poori baat sunne denge?',
+'Jab batti jhapki, Abhishek ke haath kahaan the?',
+'Jis ladki ko maine ghar mein sulaaya, use aur kaun pehchaanta tha?',
+'Aaj raat kiski chuppi tootegi?',
+'Mujhe nau hi baje kyun bolna hai?',
+'Ab kisko jawab doon?']
 X={7:"One more: of the people who work in her office, who could still be reading along, and why? Name each, with what speaks for and against."}
 K=b'pehle padho, phir likho, phir agla'
 d=[]
