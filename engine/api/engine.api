@@ -656,16 +656,19 @@ public final class studio/engine/query/InteractionViewKt {
 	public static final fun argumentView (Lstudio/engine/session/SessionState;Lstudio/engine/query/InteractionView;)Lstudio/engine/query/InteractionView$ArgumentView;
 	public static final fun argumentView (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;Lstudio/engine/query/InteractionView;)Lstudio/engine/query/InteractionView$ArgumentView;
 	public static final fun clockInputs (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;)Lstudio/engine/query/InteractionView$ClockInputs;
+	public static final fun confirmLocalToolOption (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;Lstudio/engine/query/OptionView;IJLkotlin/jvm/functions/Function1;)Z
 	public static final fun decisionInfo (Lstudio/engine/session/SessionState;Lstudio/engine/query/InteractionView;)Lstudio/engine/query/InteractionView$DecisionInfo;
 	public static final fun delayedOptions (Lstudio/engine/session/SessionState;J)Lkotlinx/collections/immutable/PersistentList;
 	public static final fun earlierMessageGrant-qchNYvw (Lstudio/engine/session/SessionState;Ljava/lang/String;)Ljava/lang/String;
 	public static final fun fileAnswers (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;)Lstudio/engine/query/InteractionView$FileAnswers;
 	public static final fun infoGrant (Lstudio/engine/session/SessionState;Lstudio/script/model/ir/InfoTarget;)Ljava/lang/String;
 	public static final fun interactionView (Lstudio/engine/world/World;Lstudio/script/model/ir/EpisodePack;I)Lstudio/engine/query/InteractionView;
+	public static final fun localToolOptions (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;IJ)Lkotlinx/collections/immutable/PersistentList;
 	public static final fun proofOptionDelayMs (Lstudio/engine/session/SessionState;I)Ljava/lang/Long;
 	public static final fun proofOptions (Lstudio/engine/session/SessionState;IJ)Lkotlinx/collections/immutable/PersistentList;
 	public static synthetic fun proofOptions$default (Lstudio/engine/session/SessionState;IJILjava/lang/Object;)Lkotlinx/collections/immutable/PersistentList;
 	public static final fun recordedToolMisses (Lstudio/engine/session/SessionState;)Lkotlinx/collections/immutable/PersistentMap;
+	public static final fun routeAnswer (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;Lstudio/engine/vm/Input$Submit;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Z
 	public static final fun submitAnswer (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;Lstudio/engine/vm/Input$Submit;Lkotlin/jvm/functions/Function1;)Z
 }
 
