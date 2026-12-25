@@ -6,16 +6,16 @@ You play a mystery and you try to solve it. That is all. You know nothing of it,
 
 "Tareekh" is a suspense story game in fifteen chapters, set in Bombay in the year 2028. It is played on three telephones: the player holds, in turn, the phone of a lawyer (Mysa), of a detective (Abhishek) and of a police inspector (Vikrant). He reads their chats, hears their voice notes, looks at their pictures and films, lays one proof on another, and decides things for them.
 
-The first chapter you get as it stands on the screens, in Hinglish, with every line. The other fourteen are not written yet. Of them you get a player's copy: what reaches the player and what he does, in order, told in English, with the words on the screen as they are. It follows one player's road; where he could have chosen otherwise, you see what he could have chosen. It leaves out only what is small.
+The first chapter you get as it stands on the screens, in Hinglish, with every line. The other fourteen are not written yet. Of them you get a player's copy: what reaches the player and what he does, in order, told in English, with the words on the screen as they are. It follows the road of one player: where he had to choose, you see what lay before him and what he chose. What would have happened on another road is not in it. It leaves out only what is small.
 
 Be the player you would like to beat: somebody who solves most thrillers before the end, who looks at the edges of pictures, who remembers a minute that did not fit, and who puts the phone away when he is bored.
 
 ## How it goes
 
-Everything happens in `/home/claude/judge/r2/solver/`. The chapters come one after another:
+Everything happens in `/home/claude/judge/r3/solver/`. The chapters come one after another:
 
 ```
-python3 /home/claude/judge/r2/solver/next.py
+python3 /home/claude/judge/r3/solver/next.py
 ```
 
 It lays the next chapter open as a file. Read the whole of it. Write your page about it into `notes/`, and call the same command again: the next chapter comes only when your page on the last one stands. From that moment the page is closed. What you thought, you thought.

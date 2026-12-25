@@ -127,7 +127,7 @@ add(9,[
 ("Chapter 12: Ira ka sach","The kitchen, the landing, the seven minutes with her phone: is it the scene of which everybody will talk?"),
 ("Papa ki list","The page in the father's hand, the minute of her own message, the woman at the desk: do these truths arrive in the right order, with the right weight?"),
 ("Aakhri ghanta","The last hour: is it clear what waits at nine, who prepared it, which deed of the day takes it away, and what she chooses between?"),
-("Aath ant","Has each of the eight endings its own meaning, its own price and its own last picture? Which two are the same?"),
+("Aath ant","Has each of the endings (the page says how many there are, and what gives each its second face) its own meaning, its own price and its own last picture? Which two are the same?"),
 ("Khatam hone ke baad","What stays in the player when the screen is dark? Does he want to play it again, and does the second time give him something new?"),
 ])
 add(10,[

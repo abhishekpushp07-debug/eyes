@@ -73,5 +73,5 @@ head=['# Chapter 1 · Tareekh · Tuesday, 22 February 2028','',
 'This is the chapter as it stands on the three phones, on one road: the answers another player gave are marked. Questions show all their answers.','',
 '## Before it begins: five seconds']+[re.sub(r'^\*\s*','· ',x) for x in opl]+['','## The chapter']
 t='\n'.join(head+out)+'\n'
-pathlib.Path('/home/claude/judge/r2/sealed/ch01.md').write_text(t,encoding='utf-8')
+pathlib.Path('/home/claude/judge/r3/sealed/ch01.md').write_text(t,encoding='utf-8')
 print(len(t.split()),'words; flags',sorted(flags)); print('unused picks',set(PICK)-used)

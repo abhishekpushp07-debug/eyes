@@ -1,6 +1,6 @@
 import pathlib, shutil
 from factors import *
-R=pathlib.Path('/home/claude/judge/r2')
+R=pathlib.Path('/home/claude/judge/r3')
 HOW='''## How to fill it
 
 One block for each factor, in the order of the numbers, into `out/factors.md`:
@@ -24,6 +24,7 @@ The heading line has exactly this form, with a whole number from 0 to 10 at its 
 - You judge the season as both pages hold it. What stands only in the workshop counts for the logic of the plan. For F120 only the page itself counts, as you met it at your first reading.
 - A mark of 9 or 10 needs its proof as much as a 4 does.
 - **The owner's word for this round is "be brutal".** No point for intention, for effort or for what the workshop promises. A doubt that the page leaves costs the page the point. And no invented fault: every fault has its line.
+- **His second word: "Ekdum Sherlock Holmes ke level ka suspense chahiye aur Agatha Christie ke level ka."** For everything that concerns suspense, clues, suspects and the fairness of the mystery, that is the measure. A 9 says: it stands beside them.
 '''
 def write_sheet(j,path):
     s=['# The factor sheet · forty factors','',
@@ -38,6 +39,5 @@ def write_sheet(j,path):
 write_sheet(1,R/'judge'/'FACTORS.md')
 for j in (2,3,4):
     d=R/f'judge{j}'; (d/'out').mkdir(parents=True,exist_ok=True)
-    shutil.copytree(R/'judge'/'first',d/'first',dirs_exist_ok=True); shutil.copytree(R/'judge'/'then',d/'then',dirs_exist_ok=True)
     write_sheet(j,d/'FACTORS.md')
 print(sum(1 for _ in open(R/'judge2'/'FACTORS.md')))
