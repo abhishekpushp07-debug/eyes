@@ -12,6 +12,7 @@ import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.engine.world.storyTime
 import studio.kernel.WallClock
+import studio.script.model.ContactKind
 import studio.script.model.PacingProfile
 import studio.script.model.ThreadKind
 import studio.script.model.ir.EpisodePack
@@ -41,6 +42,10 @@ internal class Playback(
         title.cast.threads
             .filter { it.kind == ThreadKind.ARCHIVE }
             .mapTo(mutableSetOf()) { OpContext.InThread(it.id) }
+    private val player =
+        title.cast.contacts
+            .first { it.kind == ContactKind.ME }
+            .id
     val pacing = PacingMath(profile, title.cast)
     val holds = Holds(pacing)
     var fixed = false
@@ -138,8 +143,13 @@ internal class Playback(
         reply: ProofReply?,
     ) {
         queue.add {
-            val ordinary = pacing.gapBefore(item, previous, current.pace)
-            waitMs = reply?.delay(ordinary, current.pace, pacing) ?: ordinary
+            waitMs =
+                if (item is Item.Bubble && item.from == player) {
+                    ZERO_MS
+                } else {
+                    val ordinary = pacing.gapBefore(item, previous, current.pace)
+                    reply?.delay(ordinary, current.pace, pacing) ?: ordinary
+                }
             val timed = item.storyTime != null && ctx !in archives
             current =
                 current.copy(
