@@ -28,7 +28,8 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import studio.engine.session.Intent
@@ -178,7 +179,14 @@ internal fun SaveWarning(
     }
     if (visible) {
         Box(Modifier.fillMaxSize().safeTop().padding(Studio.dimens.space8), contentAlignment = Alignment.TopCenter) {
-            Toast("Progress isn’t saving", Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            Toast(
+                SAVE_WARNING,
+                Modifier.clearAndSetSemantics {
+                    text = AnnotatedString(SAVE_WARNING)
+                    liveRegion = LiveRegionMode.Polite
+                },
+                compactText = "Can’t save",
+            )
         }
     }
 }
@@ -189,4 +197,5 @@ internal fun SessionState.faultCode(): String? {
 }
 
 private const val WARNING_CHECK_MS = 1_000L
+private const val SAVE_WARNING = "Progress isn’t saving"
 private const val REST = 0f

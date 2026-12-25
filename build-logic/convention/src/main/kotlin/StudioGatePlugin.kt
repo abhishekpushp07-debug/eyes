@@ -25,6 +25,30 @@ class StudioGatePlugin
     ) : Plugin<Project> {
         override fun apply(root: Project) {
             root.installComposeCheck()
+            root.tasks.register("mountCheck", CheckMountTask::class.java) {
+                group = "verification"
+                description = "Check that production Kotlin files are referenced outside their own file."
+                val checkout =
+                    root.fileTree(root.layout.projectDirectory) {
+                        exclude(
+                            "**/build/**",
+                            "**/.git/**",
+                            "**/.gradle/**",
+                            "**/.kotlin/**",
+                            "**/.idea/**",
+                            "**/builders/**",
+                        )
+                    }
+                sourceRoot.set(root.layout.projectDirectory)
+                allow.set(sourceRoot.file("config/unmounted-allow.txt"))
+                sources.from(checkout.matching { include("**/src/main/**/*.kt") })
+                wiring.from(
+                    checkout.matching {
+                        include("**/*.xml", "**/*.kts", "**/META-INF/**")
+                        exclude("**/src/test*/**", "**/src/androidTest*/**", "**/src/*Test/**")
+                    },
+                )
+            }
             val requested =
                 root.gradle.startParameter.taskNames
                     .map { it.trimStart(':') }
@@ -65,7 +89,9 @@ class StudioGatePlugin
             verifying: Boolean,
         ): List<TaskProvider<Task>> {
             val stages = linkedMapOf<String, List<TaskProvider<Task>>>()
-            for (name in listOf("ktlintCheck", "detekt", "checkModuleGraph", "checkPurity", "checkGenericity")) {
+            val guards =
+                listOf("ktlintCheck", "detekt", "checkModuleGraph", "checkPurity", "checkGenericity", "mountCheck")
+            for (name in guards) {
                 stages[name] = listOf(tasks.named(name))
             }
             if ("checkSecrets" in tasks.names) stages["checkSecrets"] = listOf(tasks.named("checkSecrets"))

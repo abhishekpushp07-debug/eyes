@@ -22,7 +22,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +41,7 @@ import studio.ui.kit.components.OverlayHost
 import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
+import studio.ui.kit.components.rememberStableCallback
 import studio.ui.kit.icons.Icons
 import studio.ui.kit.tokens.minimumTouchTarget
 import kotlin.math.roundToInt
@@ -227,14 +227,13 @@ private fun Volume(
 ) {
     val colors = Studio.colors
     val d = Studio.dimens
-    val latest by rememberUpdatedState(update)
     var width by remember { mutableFloatStateOf(FULL) }
     var drag by remember(value) { mutableFloatStateOf(value) }
-    val assign = { raw: Float ->
-        drag = raw.coerceIn(EMPTY, FULL)
-        latest(drag)
-    }
-    val action by rememberUpdatedState(assign)
+    val assign =
+        rememberStableCallback<Float> { raw ->
+            drag = raw.coerceIn(EMPTY, FULL)
+            update(drag)
+        }
     val slider = rememberDraggableState { delta -> assign(drag + delta / width) }
     SettingLabel(name, explanation, "${(value * PERCENT).roundToInt()}%")
     Box(
@@ -249,7 +248,7 @@ private fun Volume(
                     assign(it)
                     true
                 }
-            }.pointerInput(Unit) { detectTapGestures { action(it.x / width) } }
+            }.pointerInput(Unit) { detectTapGestures { assign(it.x / width) } }
             .draggable(slider, Orientation.Horizontal),
         contentAlignment = Alignment.CenterStart,
     ) {
