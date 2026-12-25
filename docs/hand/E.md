@@ -45,5 +45,5 @@ Builder/checker/watcher rotate 1/2/3, 2/3/4, 3/4/1, 4/1/2. The last slot applies
 - P25.21 · waiting · profile_tests=1, tuning_changes=0, owner_observations=0 · builder 4
 - P25.22 · waiting · events=29, bodies=4, missing=7 · with C · builder 2
 - P25.23 · waiting · contracts=20, sources=38, refreshed_dumps=2 · builder 1
-- P25.24 · waiting · rows=625, audit_tests=20, findings=985 · audit red · builder 1
+- P25.24 · waiting · rows=625, findings=578, phase_20_to_22_findings=0 · audit red · builder 1
 - P25.25 · waiting · links=21, owner_runs=0, tags=0 · interim reports only · builder 1
