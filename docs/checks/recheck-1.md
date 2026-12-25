@@ -40,7 +40,7 @@ Checked on `1a2d73ae`. Two of the open ones are small (one line of code, one lin
 
 Recordings: of the 2,520 lines of the 18 routes only 20 really changed, the others only got a new number for their chat. All 20 belong to a repair: quotes (P05.15), the act in the old chat (P08.11), photos and a question that moved (P05.13). `e1-opening.timeline.txt` lost one line, the sent sign of the bubble that is narration now. `sim/expected-hash.txt` was written once, before the changes to the robot, and holds after them.
 
-Session E: `710b6188` is not in `origin/studio/e-23-24` (`924d04dd`) yet, so the faults of Phases 8 and 9 were not repeated there.
+Session E: the repairs have reached `studio/e-23-24`; what they do there stands in the section "On studio/e-23-24, `6f8bc3c3`".
 
 # New, brought by a repair
 
@@ -55,7 +55,7 @@ Seen by: a player at NORMAL in all six episodes, 620 bookmarks in the middle of 
 Smallest repair: the waiting bookmarks go into the save beside the reveal position and are put back at the start; `SessionState` shows them as saved at once. Not tried.
 
 ## P09.08 · engine/src/main/kotlin/studio/engine/director/Attention.kt:26
-What is wrong: when a running scene loses the screen for a moment, its next line opens it again, but with the invented place `scene` in place of its own. On this branch nothing draws a scene. On `e-23-24` (read, not run) the phone reports "no chat" also when the app goes to the background or a sheet covers it (`FocusReporter.kt`), and its scene layer draws only when the place and the header fit (`SceneProjection.kt`): after the join such a scene would be empty. Good to know for the join: lines of a scene without any header (`e4.txt:6`, `e5.txt:135`, `150`) have no place at all.
+What is wrong: when a running scene loses the screen for a moment, its next line opens it again, but with the invented place `scene` in place of its own. On this branch nothing draws a scene. Session C's shape has solved this: there a scene stays open while the focus is lost. Whoever joins keeps C's `Focus.kt`.
 Seen by: 60 seasons with wandering players: 231 lines of a running scene at the place `scene`.
 Smallest repair: the playback remembers the place of the last header until the story enters a chat, also after a restart. Tried (15 lines): 231 becomes 0, all 269 engine tests green.
 
@@ -77,5 +77,52 @@ Smallest repair: skip only the lock that is on the screen, the first one after `
 - `Diff.kt:68`: a new answer in front, or a new question with the same labels before an old one, is `BREAKING`, although the phone starts the episode again by itself.
 - Who sends his line and leaves the chat within the next 0.3 to 2 seconds gets a notice from himself; it was so before the repairs.
 - `OpsSend.kt:6`: an old dated line of the player himself still waits for his tap on send.
+
+# On studio/e-23-24, `6f8bc3c3`
+
+7 of the 8 faults of Phases 8 and 9 repaired, 1 open. Played here: 1,440 episodes with the same players, 1,120 of them through `playFrom`, the door that the screens use and that has rules of its own. Session C's shape was kept; the repairs were carried over whole.
+
+- P08.05 goodbye before the reply · repaired · the six proofs with a patience of 1, five on carried seasons, the one at `e5.txt:144` on the route of the report: action, reply, last line, closed.
+- P08.11 late answer in the wrong chat · repaired · 55 acts in the old chat, and once more the way the screens go (tap in the list of chats, then the chat): both lines there, the story goes on in its own. The pin: second entry below.
+- P08.21 the last message of this contact · repaired · first in place of last (`world/ProofAnchor.kt` now): 6 tests red.
+- P09.23 everything refused while the line waits · repaired · every act accepted, also from the list of chats; bookmarks leave the line alone. While the line still grows, `playFrom` waits (`MountedControls.kt:133`): a proof set aside can be answered again after 3.5 to 5 seconds. The screens offer nothing in that time, so nobody taps in vain.
+- P09.08 question in another chat without a notice · repaired · the follower was in the right chat at every question of 480 episodes; Episode 3 begins with a notice.
+- P09.08 a scene line to nobody · open · every line opens its scene now, but three scenes are still never seen: first entry below.
+- P09.13 the last line is lost after a restart · repaired · closed at 25 moments. Two locks: fifth entry below.
+- P09.02 to P09.24 rules without a test · repaired · all 14 breaks again: red each time.
+
+Also repeated, because they show through the session: P05.15 repaired and P05.13 as on B (the six packs hold the same instructions; only the clock question at `e1.txt:85` is answered on the info page of the group now; the unknown number is still open). P07.20: 18,000 carried pins, none hidden; bookmarks right in the game, the change of the save as on B.
+
+The red tests: in none of them the engine is wrong.
+- `ApplyTest`: the test. The first chat of mini now brings two old messages of its own; the test expects a single row. The bookmark is refused as it should be.
+- `InteractionViewTest`: the test. Since Session D a search never lists its answers there, on purpose; the test wants the list after one miss.
+- `CrossJvmTest`: the recorded number. With B's title this engine gives exactly B's number; the new contact in `titles/tareekh/cast.toml` changes it. Write it again.
+- `TareekhCastTest`, `ModelRoundTripTest`: the same contact, 28 in place of 27. `LiveLexiconTest`, `MediaLexiconTest`: two words and one word more than the counted ones. `FilesBindingTest`: a paper named twice is now `BIND_DUPLICATE_KEY` (repair 19), the test wants the older code.
+
+## P09.08, P14.10 · engine/src/main/kotlin/studio/engine/director/SceneBeats.kt:60
+What is wrong: a scene closes by itself as soon as the story goes back to a chat, and the pause before that exists only after a text, and is 0.3 seconds. A scene that has only a place is opened and closed in the same moment: the player never sees that the story left the phone (`e1.txt:204`, `e2.txt:45`, `54`). The last text of every other scene is gone after 0.3 seconds, before anybody can read it (`e4.txt`, `e5.txt:11`, `36`, `e6.txt:51`); a pin that ends a scene is not seen at all (mini, Episode 2). In B's shape the scene stayed until the player followed the notice.
+Seen by: a follower at NORMAL through all episodes, the time between each line of a scene and the end of the scene: 0 ms for these three, 300 ms for the last text of the others.
+Smallest repair: pause after any row of a scene, and long enough to read; a tap goes on at once. Tried with `ceilMs` (2 lines): every scene stands at least 4.2 seconds after its last row; one test more is red, `ScenePlaybackTest`, which counts the 300 ms.
+
+## P08.11, P09.23 · engine/src/main/kotlin/studio/engine/vm/OpsPins.kt:57
+What is wrong: the pin of the old chat, as in the entry above, now with a screen. The player taps the chat in the list, presses the button for the earlier message and saves. The button disappears, and neither the chat nor the evidence shows anything until he goes back to the other person, where the pin then stands.
+Seen by: the same way through `playFrom` in the real Episode 1; 15 seconds later `pinArrival` is empty and the board has P01 and P02.
+Smallest repair: the same 5 lines. Tried here: the pin stands in the old chat and on the board at once; nothing new is red except three tests that were not compiled again and call the old constructor.
+
+## P08.15, P09.23 · engine/src/main/kotlin/studio/engine/session/Navigation.kt:25
+What is wrong: the kept-back bookmark is here too: median 8.5 seconds, the longest 67, lost in 196 of 196 cases when the app is closed meanwhile. The screen says nothing until then: the sound of saving comes only when the bookmark is really held (`MessageActions.kt:195`, read).
+Seen by: the same test as on B.
+Smallest repair: as above.
+
+## P09.08, P14.10 · ui/phone/src/main/kotlin/studio/ui/phone/shell/StoryPhone.kt:247
+What is wrong: a scene without a header has the invented place `scene`. No title gives this a name, so the page would show the bare word "scene" as its heading (`e4.txt:6`, `e5.txt:135`, `150`). At `e4.txt:6` there is nothing else on the page: the line is an event, and the page draws only texts and pins (`SceneProjection.kt:34`). So Episode 4 can open with an almost empty page for 2.6 seconds.
+Seen by: the names of both titles and the times in the engine; the page itself was read, not run.
+Smallest repair: no heading when the place has no name; draw events in a scene, or open no page for a line that it cannot draw. Not tried.
+
+## P09.13 · engine/src/main/kotlin/studio/engine/director/LockPlayback.kt:9 and engine/src/main/kotlin/studio/engine/session/Restore.kt:90
+What is wrong: two locks in the middle, as on B: closed at the first, the lock screen shows the words of the second, and the second never comes. No episode has this yet.
+Seen by: the same small pack. Smallest repair: as above.
+
+The place of a running scene (third entry of "New, brought by a repair") is not a fault here: 1,440 episodes, not once.
 
 Not run here: `./gradlew gate`, the Android modules and their tests (`ColorsTest`), the workflow on GitHub (only its result was read), `StudioLintTaskTest`, a phone.
