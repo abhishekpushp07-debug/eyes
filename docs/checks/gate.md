@@ -1,4 +1,28 @@
-GREEN: the whole gate passes at `c9b6f2c4` of `studio/d-20-25`
+# `repair/b` at `9eed5b8d` (Parts 1 and 2): 5 red steps, all small
+
+25 December 2026, 18:00. `./gradlew gate --continue` in two pieces (this computer ran out of memory once), 2,464 tests in the debug and pure modules, 4 failed, 0 skipped. Everything else passes: `test`, coverage, ktlint, `composeReportCheck`, `apiCheck`, `simTitles`, the Android checks.
+
+**These hold back Part 1 (`08e1a48e`) too:**
+
+- `:checkPurity`: `app/src/test/kotlin/studio/app/SoloEpisodeTest.kt:14` to `17`: `engine API v1 does not allow studio.engine.world.Carry`, `EpisodeResult`, `SeasonState`, `Stats`. In Part 2 the same four in `NextEpisodeRetryTest.kt:15` to `19`. Smallest cure: `build-logic/convention/src/main/kotlin/CheckPurityTask.kt:286`, the line `"app/src/test"` gets `"world.Carry"`, `"world.EpisodeResult"`, `"world.SeasonState"`, `"world.Stats"`. The app's own code stays as strict as it is.
+- `:surfaces:testDebugUnitTest` and `:apps:chat:testDebugUnitTest`: four pictures are older than repair 55. I looked at all four: only the choice that was already tried has changed, from pale to readable, exactly as ordered. Smallest cure: record these four again, nothing else:
+  - `surfaces/src/test/snapshots/choices-retry-w412dp-h915dp-notnight-1.0.png` (`DecisionSheetShotsTest.chipCountsLongPromptAndSceneInBothThemes`)
+  - `surfaces/src/test/snapshots/retry-first-w360dp-h640dp-notnight-1.3.png` (`RetryFeedbackShotsTest.hintLinkAppearsAfterTheSecondAttemptWithoutChoosingTheLastRow`)
+  - `apps/chat/src/test/snapshots/live-choices-2-w360dp-h640dp-notnight-1.3.png` (`ChatLiveShotsTest.replyCountsWithDisabledAndLongChoices`)
+  - `apps/chat/src/test/snapshots/live-retry-w412dp-h915dp-notnight-1.0.png` (`ChatLiveShotsTest.compareBothTallPalettesAndSmallLargeTypeStates`)
+
+  Each of these tests stops at its first picture that differs, so others of the same four tests may be old as well: record all that these four tests write.
+- `:ledgerCheck`: `P18.22`, `P20.01`, `P20.17` only repeat the pictures above. `P13.12: missing JUnit result for SettingsShotsTest in :ui:hub` (Part 2): the test has moved to `:ui:settings`. Smallest cure: `"module"` of P13.12 in `docs/book1/pockets.json`.
+
+**Only Part 2:**
+
+- `:detekt`, 3 points: `script/cli/src/test/kotlin/studio/script/cli/LooseBoundaryTest.kt:87` (46 lines, 41 allowed), `engine/src/test/kotlin/studio/engine/OpsSendTest.kt:50` (a bare number), `script/cli/src/main/kotlin/studio/script/cli/Diff.kt:167` (a bare number).
+
+**As decided:** `:mountCheck` names 21 files, all of Phases 23 to 25 and nothing more.
+
+**No fault:** `:script:compiler:clockTest` was red once (Episode 1: 17.7 ms) while another program was running here. Repeated alone at 18:03 it is green.
+
+# GREEN: the whole gate passes at `c9b6f2c4` of `studio/d-20-25`
 
 25 December 2026, 16:46. `./gradlew gate --continue`, 16 min 56 s, `BUILD SUCCESSFUL`, 2,394 tests in the debug and pure modules, 0 failed, 0 skipped, all pictures match. `:engine:koverVerify` (red at `35e68c62`), `:ledgerCheck` and `:app:compileBenchmarkKotlin` (red at `bf81b865`) pass now.
 
