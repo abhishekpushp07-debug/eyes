@@ -40,7 +40,6 @@ import studio.script.model.LexKeys
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.ir.Presentation
-import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
 import studio.ui.kit.icons.Icons
 
@@ -103,7 +102,7 @@ private fun HeaderHost.chatOptions(
                 remember(this, thread, search) {
                     RowMenu(thread, search ?: SearchEntry(false, null, words.searchHint), nav::push)
                 }
-            rowMenu(menu, words::option, style, Studio.colors.surface3) { opened = false }
+            rowMenu(menu, words::option, style) { opened = false }
         }
     }
 }

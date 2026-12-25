@@ -1,6 +1,7 @@
 package studio.apps.chat.timeline
 
 private const val NONE = 0
+internal const val FOLLOW_LATEST_DP = 120f
 
 internal sealed interface ScrollRequest {
     data object Stay : ScrollRequest
@@ -20,8 +21,10 @@ internal data class NewRows(
 )
 
 /** Hoist alongside the list state. Distances include any active typing bubble. */
-internal class AutoScroll {
-    var chip: NewRows? = null
+internal class AutoScroll(
+    initial: NewRows? = null,
+) {
+    var chip: NewRows? = initial
         private set
     private var touching = false
     private var sentDuringTouch = false
@@ -33,10 +36,10 @@ internal class AutoScroll {
 
     fun release(distanceDp: Float): ScrollRequest {
         touching = false
-        val follow = sentDuringTouch || (arrivedDuringTouch && distanceDp <= FOLLOW_DP)
+        val follow = sentDuringTouch || (arrivedDuringTouch && distanceDp <= FOLLOW_LATEST_DP)
         sentDuringTouch = false
         arrivedDuringTouch = false
-        return if (follow) bottom() else ScrollRequest.Stay
+        return if (follow) ScrollRequest.SpringToBottom else ScrollRequest.Stay
     }
 
     fun reveal(
@@ -44,7 +47,9 @@ internal class AutoScroll {
         kind: ArrivalKind,
         distanceDp: Float,
     ): ScrollRequest {
-        if (!touching && (kind == ArrivalKind.SENT || distanceDp <= FOLLOW_DP)) return bottom()
+        if (!touching && (kind == ArrivalKind.SENT || distanceDp <= FOLLOW_LATEST_DP)) {
+            return ScrollRequest.SpringToBottom
+        }
         if (touching) {
             arrivedDuringTouch = true
             if (kind == ArrivalKind.SENT) sentDuringTouch = true
@@ -58,21 +63,11 @@ internal class AutoScroll {
 
     fun tapChip(): ScrollRequest {
         if (touching) return ScrollRequest.Stay
-        val first = chip?.first ?: return ScrollRequest.Stay
-        chip = null
+        val first = chip?.first ?: return ScrollRequest.SpringToBottom
         return ScrollRequest.FirstNew(first)
     }
 
     fun reachedBottom() {
         chip = null
-    }
-
-    private fun bottom(): ScrollRequest {
-        reachedBottom()
-        return ScrollRequest.SpringToBottom
-    }
-
-    private companion object {
-        const val FOLLOW_DP = 120f
     }
 }

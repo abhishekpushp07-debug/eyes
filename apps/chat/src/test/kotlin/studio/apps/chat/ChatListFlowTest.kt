@@ -62,6 +62,40 @@ internal class ChatListFlowTest {
     }
 
     @Test
+    fun returningFromTheNewlyLatestChatKeepsTheListAtTheTop() {
+        val target = cells[3]
+        withConversation(content = {
+            val style = remember { sampleStyle() }
+            val open = remember { RowActions({ selected.value = ChatRoute.Thread(it) }) }
+            if (selected.value == ChatRoute.List) {
+                threadList(order, scroll) { row, typing, placement -> threadRow(row, typing, style, open, placement) }
+            }
+        }) { view ->
+            assertEquals(
+                cells.first().id.value,
+                scroll.layoutInfo.visibleItemsInfo
+                    .first()
+                    .key,
+            )
+            val row = view.chatNodes().single { it.chatLabel()?.startsWith("Contact 3,") == true }
+            assertTrue(row.config[SemanticsActions.OnClick].action?.invoke() == true)
+            assertEquals(ChatRoute.Thread(target.id), selected.value)
+            view.settleChat()
+            order.value = listOf(target) + cells.filterNot { it == target }
+            view.settleChat()
+            selected.value = ChatRoute.List
+            view.settleChat()
+            assertEquals(
+                target.id.value,
+                scroll.layoutInfo.visibleItemsInfo
+                    .first()
+                    .key,
+            )
+            assertEquals(0, scroll.firstVisibleItemScrollOffset)
+        }
+    }
+
+    @Test
     fun keyedAnchorSurvivesNewlyVisibleThreadAndReturnFromRoute() {
         val retained = LazyListState(5, 8)
         withConversation(content = {

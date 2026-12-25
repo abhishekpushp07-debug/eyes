@@ -6,7 +6,6 @@ import studio.kernel.ThreadId
 import studio.script.model.ThreadDef
 import studio.script.model.ir.OpContext
 import studio.ui.phone.plugin.AppRoute
-import studio.ui.phone.shell.PhoneNavigator
 
 private const val FIRST_INDEX = 0
 
@@ -24,17 +23,6 @@ internal class ChatLinks(
     private val revealed: (ThreadId) -> Collection<Long>,
 ) {
     private val owners = hosts.toMap()
-
-    /** Use the same list-first stack for a shade tap and an external jump. */
-    fun open(
-        navigator: PhoneNavigator<ChatRoute, *>,
-        threadId: ThreadId,
-        seq: Long? = null,
-    ) {
-        val destination = route(threadId, seq) ?: return
-        navigator.open(destination.app, ChatRoute.List)
-        navigator.push(destination.route)
-    }
 
     fun route(
         threadId: ThreadId,

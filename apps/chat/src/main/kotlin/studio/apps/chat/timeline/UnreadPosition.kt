@@ -8,7 +8,6 @@ import androidx.compose.runtime.rememberUpdatedState
 private const val START = 0
 private const val THIRDS = 3
 
-/** A reversed column measures from the bottom. Position the top of the divider one third down. */
 @Composable
 internal fun <R> openAtUnread(
     first: Long?,
@@ -19,14 +18,23 @@ internal fun <R> openAtUnread(
     val current = rememberUpdatedState(rows)
     LaunchedEffect(first, state) {
         if (rows.indexOf(first) == null) return@LaunchedEffect
-        val initial = state.placedLayout()
-        val index = current.value.indexOf(first) ?: return@LaunchedEffect
-        val visible = initial.visibleItemsInfo.firstOrNull { it.key == first }
-        if (visible != null && visible.offset + visible.size <= initial.viewportEndOffset) return@LaunchedEffect
-        if (visible == null) state.scrollToItem(index)
-        val layout = state.layoutInfo
-        val item = layout.visibleItemsInfo.firstOrNull { it.key == first } ?: return@LaunchedEffect
-        val height = layout.viewportSize.height
-        state.scrollToItem(item.index, item.size - (height - height / THIRDS))
+        state.positionUnread(first, { current.value }, keepVisible = true)
     }
+}
+
+/** A reversed column measures from the bottom. Position the first unread row one third down. */
+internal suspend fun LazyListState.positionUnread(
+    first: Long,
+    rows: () -> Timeline<*>,
+    keepVisible: Boolean = false,
+) {
+    val initial = placedLayout()
+    val index = rows().indexOf(first) ?: return
+    val visible = initial.visibleItemsInfo.firstOrNull { it.key == first }
+    if (keepVisible && visible != null && visible.offset + visible.size <= initial.viewportEndOffset) return
+    if (visible == null) scrollToItem(index)
+    val layout = layoutInfo
+    val item = layout.visibleItemsInfo.firstOrNull { it.key == first } ?: return
+    val height = layout.viewportSize.height
+    scrollToItem(item.index, item.size - (height - height / THIRDS))
 }

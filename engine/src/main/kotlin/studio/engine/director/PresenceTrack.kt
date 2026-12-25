@@ -17,6 +17,7 @@ import studio.script.model.ir.OpContext
 internal class PresenceTrack(
     private val cast: Cast,
     private val pacing: PacingMath,
+    private val lingerMs: Long,
 ) {
     private val peers = cast.directPeers()
     private val cursors = mutableMapOf<ThreadId, ThreadPresence>()
@@ -47,9 +48,8 @@ internal class PresenceTrack(
         pace: Pace,
     ) {
         val contact = peers[id] ?: return
-        val gap = pacing.profile.bubbleGapMs
-        val cursor = cursors[id] ?: ThreadPresence(id, contact, gap)
-        val duration = pacing.scale(gap, pace)
+        val cursor = cursors[id] ?: ThreadPresence(id, contact, lingerMs)
+        val duration = pacing.scale(lingerMs, pace).coerceAtMost(Long.MAX_VALUE - now)
         val next = cursor.fold(cast, item, now, duration)
         if (next === cursor) return
         cursors[id] = next

@@ -15,12 +15,13 @@ internal fun typingRows(
     presence: TypingPresence,
     style: TypingStyle,
     still: Boolean = false,
+    modifier: Modifier = Modifier,
     measure: (TypingSpeaker) -> Modifier = { Modifier },
 ) {
     if (!LocalChatSkin.current.typing) return
     val frame = presence.frame.value
     if (!frame.active) return
-    Column {
+    Column(modifier) {
         for (speaker in frame.speakers) {
             key(speaker.id) {
                 val row = remember(presence, speaker, style) { style.copy(description = presence.description(speaker)) }

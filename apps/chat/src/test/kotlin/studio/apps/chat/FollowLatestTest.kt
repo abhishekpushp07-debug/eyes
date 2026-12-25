@@ -13,11 +13,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.apps.chat.timeline.NewRows
 import studio.apps.chat.timeline.RowKind
 import studio.apps.chat.timeline.Timeline
 import studio.apps.chat.timeline.conversationTimeline
@@ -40,6 +44,7 @@ class FollowLatestTest {
     private val words = ChatStrings(Lexicons.defaults)
     private val state = LazyListState()
     private val covered = mutableStateOf(false)
+    private var restoredUnread: NewRows? = null
     private var compositions = 0
     private val feed = mutableStateOf(rows(24))
 
@@ -61,16 +66,16 @@ class FollowLatestTest {
             .key
 
     private fun conversation(check: (ComposeView) -> Unit) {
-        withConversation(content = {
+        withConversation(ChatViewport(height = 640), content = {
             StudioTheme(reduceMotion = true) {
                 val rows = feed.value
                 val blocked = covered.value
-                val follow = rememberFollowLatest(state, rows, player, blocked)
+                val follow = rememberFollowLatest(state, rows, player, blocked, restoredUnread)
                 val draw: @Composable (Item?) -> Unit =
                     remember(rows) {
-                        {
+                        { item ->
                             SideEffect { compositions++ }
-                            Box(Modifier.fillMaxWidth().height(80.dp))
+                            Box(Modifier.fillMaxWidth().height(80.dp).semantics { testTag = "row-${item?.seq}" })
                         }
                     }
                 Box(Modifier.fillMaxSize()) {
@@ -104,6 +109,7 @@ class FollowLatestTest {
             assertTrue(view.chatTexts().single().contains(words.divider(1)))
             tapChip(view)
             assertEquals(25L, key())
+            assertTrue(view.chatTexts().isEmpty())
         }
     }
 
@@ -130,7 +136,6 @@ class FollowLatestTest {
         val click = view.chatNodes().firstNotNullOf { it.config.getOrNull(SemanticsActions.OnClick)?.action }
         assertTrue(click())
         view.layoutChat()
-        assertTrue(view.chatTexts().isEmpty())
     }
 
     @Test
@@ -159,17 +164,40 @@ class FollowLatestTest {
             state.requestScrollToItem(9)
             view.layoutChat()
             val anchor = key()
-            feed.value = rows(26)
+            feed.value = rows(32)
             view.layoutChat()
             assertEquals(anchor, key())
-            assertTrue(view.chatTexts().single().contains(words.divider(2)))
+            assertTrue(view.chatTexts().single().contains(words.divider(8)))
             tapChip(view)
-            assertEquals(25L, key())
+            val firstNew = view.chatNodes().single { it.config.getOrNull(SemanticsProperties.TestTag) == "row-25" }
+            assertEquals(view.height / 3, firstNew.boundsInRoot.top.toInt())
+            assertTrue(29L in state.layoutInfo.visibleItemsInfo.map { it.key })
+            assertTrue(view.chatTexts().single().contains(words.divider(8)))
             state.requestScrollToItem(10)
             view.layoutChat()
-            feed.value = rows(27, mine = true)
+            feed.value = rows(33, mine = true)
             view.layoutChat()
             assertEquals(0, state.firstVisibleItemIndex)
+            assertTrue(view.chatTexts().isEmpty())
+        }
+    }
+
+    @Test
+    fun anOlderSavedViewportRecoversItsUnreadChipAndItsLatestShortcut() {
+        feed.value = rows(32)
+        restoredUnread = NewRows(25, 8)
+        state.requestScrollToItem(10)
+        conversation { view ->
+            assertTrue(view.chatTexts().single().contains(words.divider(8)))
+            state.requestScrollToItem(0)
+            view.layoutChat()
+            assertTrue(view.chatTexts().isEmpty())
+            state.requestScrollToItem(10)
+            view.layoutChat()
+            assertTrue(view.chatTexts().single().contains(words.latest))
+            tapChip(view)
+            assertEquals(32L, key())
+            assertTrue(view.chatTexts().isEmpty())
         }
     }
 }

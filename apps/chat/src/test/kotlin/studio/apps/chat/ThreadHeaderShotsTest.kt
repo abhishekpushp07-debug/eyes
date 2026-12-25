@@ -5,6 +5,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import org.junit.runner.RunWith
@@ -41,6 +42,33 @@ internal class ThreadHeaderShotsTest {
         val group = base.copy(label = base.label.copy(kind = ThreadKind.GROUP), members = listOf("One A", "Two B"))
         assertEquals("One, Two", group.subtitle(chat, words, "typing"))
     }
+
+    @Test
+    fun nameStaysAtTheSameHeightAsPresenceAppearsAndExpires() {
+        val state = mutableStateOf(base)
+        val style = sampleStyle()
+        val actions = HeaderActions("Back", {}, {}, "Call unavailable", "Video unavailable")
+        withConversation(content = { threadHeader(state, style, words, actions) }) { view ->
+            val top = view.titleTop()
+            state.value = base.copy(online = true)
+            view.settleChat()
+            assertTrue(view.chatNodes().any { it.chatLabel() == "Contact 1 online" })
+            assertEquals(top, view.titleTop())
+            state.value = base
+            view.settleChat()
+            assertTrue(view.chatNodes().none { it.chatLabel() == "Contact 1 online" })
+            assertEquals(top, view.titleTop())
+        }
+    }
+
+    private fun ComposeView.titleTop(): Float =
+        mediaNodes()
+            .single {
+                it.config
+                    .getOrNull(SemanticsProperties.Text)
+                    ?.singleOrNull()
+                    ?.text == base.label.title
+            }.boundsInRoot.top
 
     @Test
     fun fiftyRevealsDoNotTouchHeader() {

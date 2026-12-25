@@ -13,8 +13,10 @@ import studio.script.model.Cast
 import studio.script.model.Contact
 import studio.script.model.ContactKind
 import studio.script.model.PacingProfile
+import studio.script.model.PhoneProfile
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
+import studio.script.model.TitleManifest
 import studio.script.model.TypingProfile
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
@@ -33,14 +35,25 @@ internal class PresenceTrackTest {
     private val members = listOf(player.id, peer.id)
     private val direct = ThreadDef(chat.id, "Direct", ThreadKind.CHAT, "Chat", AppId("chat"), members)
     private val cast = Cast(listOf(player, peer), listOf(direct))
-    private val profile = PacingProfile(bubbleGapMs = LINGER)
+    private val profile = PacingProfile(bubbleGapMs = BUBBLE_GAP)
     private val reply = Body.Text("Here")
-    private val track = PresenceTrack(cast, PacingMath(profile, cast))
+    private val track = PresenceTrack(cast, PacingMath(profile, cast), LINGER)
 
     @Test
     fun theLastIncomingLineExpiresExactlyOnTheDirectorClockIncludingPause() {
         val (source, base) = sample()
-        val title = source.copy(cast = cast)
+        val manifest =
+            with(source.manifest) {
+                TitleManifest(
+                    id,
+                    name,
+                    version,
+                    engineApi,
+                    seasons = seasons,
+                    phone = PhoneProfile(onlineLingerMs = LINGER),
+                )
+            }
+        val title = source.copy(manifest = manifest, cast = cast)
         val pack = EpisodePack(base.header, listOf(Op.Enter(chat), Op.Say(peer.id, reply), Op.Say(player.id, reply)))
         val pending = CheckedVm.run(pack, World.start(title, pack))
         VirtualDirector(
@@ -51,7 +64,7 @@ internal class PresenceTrackTest {
             val status = { loop.state.value.presence[chat.id] }
             loop.focus(chat)
             loop.onStep(pending)
-            time.advance(LINGER.dec())
+            time.advance(BUBBLE_GAP.dec())
             assertNull(status())
             time.advance(ONE)
             assertEquals(true, status()?.online)
@@ -91,6 +104,7 @@ internal class PresenceTrackTest {
         const val FOURTH = 4
         const val FIFTH = 5
         const val ONE = 1L
-        const val LINGER = 257L
+        const val BUBBLE_GAP = 257L
+        const val LINGER = 1_257L
     }
 }

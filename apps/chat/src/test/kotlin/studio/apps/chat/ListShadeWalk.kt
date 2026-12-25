@@ -119,11 +119,12 @@ internal class ListShadeWalk {
         session: TitleSession,
     ) {
         val clock = slot.timer
-        clock.advance(NOW)
+        // The first notice is delivered after the opening typing interval.
+        clock.advanceUntilIdle()
         session.intent(
             Intent.Unlock(
                 session.state.value.director.notices
-                    .single(),
+                    .single { it.seq != null && it.sender == peer.id },
             ),
         )
         clock.advanceUntilIdle()

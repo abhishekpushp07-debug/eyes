@@ -90,7 +90,7 @@ class ArrivalRoutingTest {
         context: OpContext.InThread,
     ) {
         val session = time.director
-        time.advance(0L)
+        time.advanceUntilIdle()
         val notice =
             session.state.value.director.notices
                 .last()

@@ -82,7 +82,7 @@ class TimelinePerfTest {
             prefetch(0)
         }
         val paths = rememberBubblePaths()
-        CompositionLocalProvider(LocalTimelineObservation provides counters.observe) {
+        CompositionLocalProvider(LocalTimelineObservation provides counters) {
             conversationTimeline(rows, list) { item ->
                 countedRow(item) {
                     val prepared = checkNotNull(layouts.cached(item)) { missing }

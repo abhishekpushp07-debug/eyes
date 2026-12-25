@@ -8,17 +8,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import studio.apps.chat.ChatStrings
 import studio.apps.chat.live.arrivalDistance
@@ -37,16 +40,26 @@ internal class FollowLatest(
     private val scope: CoroutineScope,
     private val density: Float,
     private val reduced: Boolean,
-    initial: Timeline<Item?>,
+    initial: Opening,
 ) {
-    private val motion = AutoScroll()
-    private var rows = initial
-    private var pending by mutableStateOf<NewRows?>(null)
+    class Opening(
+        val rows: Timeline<Item?>,
+        val unread: NewRows?,
+    )
+
+    private val motion = AutoScroll(initial.unread)
+    private var rows = initial.rows
+    private var pending by mutableStateOf(initial.unread)
     private var holding by mutableStateOf(false)
     private var awaitingReturn = false
     private var measuredKey: Any? = null
     private var measuredOffsets = IntArray(AT_BOTTOM)
-    val followBottom get() = !holding && pending == null
+    private var spring: Job? = null
+    private var obscured = false
+    private val far by derivedStateOf { distancePx() / density > FOLLOW_LATEST_DP }
+
+    // With motion, retain the existing key until the appended rows have their first layout.
+    val followBottom get() = reduced && !holding && pending == null
 
     private fun distancePx(): Float {
         if (!list.canScrollBackward) return NO_DISTANCE
@@ -60,29 +73,47 @@ internal class FollowLatest(
     }
 
     private fun followDistance(covered: Boolean): Float =
-        arrivalDistance(covered, awaitingReturn) { distancePx() / density }
+        arrivalDistance(covered, awaitingReturn) {
+            if (spring?.isActive == true) NO_DISTANCE else distancePx() / density
+        }
 
     fun published(
         next: Timeline<Item?>,
         player: ContactId,
         covered: Boolean,
     ) {
+        obscured = covered
+        if (covered) spring?.cancel()
         if (rows === next) return
         val before = rows
         val distance = followDistance(covered)
         rows = next
         val count = next.messageCount() - before.messageCount()
         val typing = next.hasTyping()
-        var request: ScrollRequest = ScrollRequest.Stay
-        for (i in count.dec() downTo AT_BOTTOM) {
-            val item = next[if (typing) i.inc() else i] as? Item.Bubble ?: continue
-            val kind = if (item.from == player) ArrivalKind.SENT else ArrivalKind.INCOMING
-            request = motion.reveal(item.seq.toLong(), kind, distance)
-        }
+        var request = revealMessages(count, player, distance, typing)
         if (typing && !before.hasTyping() && request == ScrollRequest.Stay) {
             request = motion.reveal(next.key(AT_BOTTOM), ArrivalKind.TYPING, distance)
         }
+        if (count > AT_BOTTOM && request == ScrollRequest.Stay && !holding && distance == NO_DISTANCE) {
+            // A visible event or pin also belongs at the bottom, but never adds to the unread count.
+            request = ScrollRequest.SpringToBottom
+        }
         issue(request, covered)
+    }
+
+    private fun revealMessages(
+        count: Int,
+        player: ContactId,
+        distance: Float,
+        typing: Boolean,
+    ): ScrollRequest {
+        var request: ScrollRequest = ScrollRequest.Stay
+        for (i in count.dec() downTo AT_BOTTOM) {
+            val item = rows[if (typing) i.inc() else i] as? Item.Bubble ?: continue
+            val kind = if (item.from == player) ArrivalKind.SENT else ArrivalKind.INCOMING
+            request = motion.reveal(item.seq.toLong(), kind, distance)
+        }
+        return request
     }
 
     /** Short messages can disappear entirely within the 120 dp follow range. Keep only measured offsets. */
@@ -105,13 +136,16 @@ internal class FollowLatest(
         pending = motion.chip
         awaitingReturn = pending != null && (covered || awaitingReturn)
         if (request == ScrollRequest.Stay) return
-        scope.launch {
-            if (reduced && request == ScrollRequest.SpringToBottom) {
-                list.scrollToItem(AT_BOTTOM)
-            } else {
-                list.applyScroll(request, rows, distancePx())
-            }
+        spring?.cancel()
+        if (request != ScrollRequest.SpringToBottom || reduced) {
+            scope.launch { list.applyScroll(request, { rows }, reduced) }
+            return
         }
+        spring =
+            scope.launch {
+                withFrameNanos { }
+                if (!holding && !obscured) list.applyScroll(request, { rows }, reduced)
+            }
     }
 
     /** Watch without consuming any input. The lazy list owns scrolling and the row owns the click. */
@@ -121,15 +155,21 @@ internal class FollowLatest(
         Modifier.pointerInput(this) {
             awaitEachGesture {
                 awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                val interrupted = spring?.isActive == true
+                spring?.cancel()
+                var dragged = false
                 holding = true
                 motion.touchDown()
                 try {
                     do {
                         val event = awaitPointerEvent(PointerEventPass.Final)
+                        if (list.isScrollInProgress) dragged = true
                     } while (event.changes.any { it.pressed })
                 } finally {
                     holding = false
-                    issue(motion.release(followDistance(covered = false)))
+                    val request = motion.release(followDistance(obscured))
+                    val resume = interrupted && !dragged && !obscured && pending == null
+                    issue(if (resume) ScrollRequest.SpringToBottom else request, obscured)
                 }
             }
         }
@@ -139,9 +179,20 @@ internal class FollowLatest(
         words: ChatStrings,
         modifier: Modifier,
     ) {
-        val count = pending?.count ?: return
+        val count = pending?.count
+        if (count == null && !far) return
+        val label = if (count == null) words.latest else words.divider(count)
         val style = PillStyle(Studio.colors.surface3, Studio.type.label.copy(color = Studio.colors.accent))
-        newMessagesChip(DOWN + words.divider(count), style, { issue(motion.tapChip()) }, modifier)
+        newMessagesChip(DOWN + label, style, ::tapChip, modifier)
+    }
+
+    private fun tapChip() {
+        awaitingReturn = false
+        if (!list.canScrollBackward) {
+            reachedBottom(list.layoutInfo)
+        } else {
+            issue(motion.tapChip())
+        }
     }
 }
 
@@ -155,13 +206,18 @@ internal fun rememberFollowLatest(
     rows: Timeline<Item?>,
     player: ContactId,
     covered: Boolean = false,
+    unread: NewRows? = null,
 ): FollowLatest {
     val density = LocalDensity.current.density
     val scope = rememberCoroutineScope()
     val reduced = Studio.reduceMotion
-    val follow = remember(state, density, reduced) { FollowLatest(state, scope, density, reduced, rows) }
+    val follow =
+        remember(state, density, reduced, unread) {
+            FollowLatest(state, scope, density, reduced, FollowLatest.Opening(rows, unread))
+        }
     SideEffect { follow.published(rows, player, covered) }
     LaunchedEffect(follow) {
+        if (unread != null) state.placedLayout()
         snapshotFlow { if (state.canScrollBackward) null else state.layoutInfo }.collect { layout ->
             if (layout != null) follow.reachedBottom(layout)
         }

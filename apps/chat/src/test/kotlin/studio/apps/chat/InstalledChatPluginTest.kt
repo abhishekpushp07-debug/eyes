@@ -111,7 +111,7 @@ internal class InstalledChatPluginTest {
     fun departingChatDoesNotClearTheShellsFilesFocus() =
         playing().use { time ->
             val session = time.director
-            time.advance(0L)
+            time.advanceUntilIdle()
             val files = OpContext.InApp(AppId("files"))
             SessionPhoneHost(session, title, routes, Unit) {}.use { host ->
                 host.intent(

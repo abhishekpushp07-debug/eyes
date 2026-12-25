@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.runner.RunWith
@@ -37,12 +38,66 @@ internal class MountedPositionTest {
     private val episode = MediaSessionFixture()
     private val thread = episode.thread
     private val list = LazyListState()
+    private val visiting = mutableStateOf(true)
     private val gesture = mutableStateOf(false)
     private val release = CompletableDeferred<Unit>()
     private val jump = JumpMotion()
 
     @Test
     fun restoringUsesTheRevealedSequenceAndSavesOnlyTheSettledPixelOffset() {
+        withSavedPosition { view, time, initial ->
+            assertEquals(
+                initial.seq.toLong(),
+                list.layoutInfo.visibleItemsInfo
+                    .first()
+                    .key,
+            )
+            assertEquals(initial.offset, list.firstVisibleItemScrollOffset)
+            gesture.value = true
+            view.settleChat(6)
+            time.advanceUntilIdle()
+            assertTrue(list.isScrollInProgress)
+            assertEquals(initial, time.director.state.value.viewState.scroll[thread])
+            release.complete(Unit)
+            view.settleChat(6)
+            time.advanceUntilIdle()
+            assertEquals(initial.copy(offset = 21), time.director.state.value.viewState.scroll[thread])
+        }
+    }
+
+    @Test
+    fun leavingTheMountedTimelineSavesItsPositionBeforeTheDragSettles() {
+        withSavedPosition { view, time, initial ->
+            gesture.value = true
+            view.settleChat(6)
+            time.advanceUntilIdle()
+            assertTrue(list.isScrollInProgress)
+            assertEquals(initial, time.director.state.value.viewState.scroll[thread])
+            visiting.value = false
+            view.settleChat(6)
+            time.advanceUntilIdle()
+            assertEquals(initial.copy(offset = 21), time.director.state.value.viewState.scroll[thread])
+        }
+    }
+
+    @Test
+    fun aNoticeTargetTakesPrecedenceOverTheSavedReadingPlace() {
+        withSavedPosition(noticeIndex = 25) { _, time, initial ->
+            val notice =
+                time.director.state.value.view
+                    .items(episode.context)[25]
+                    .seq
+                    .toLong()
+            val visible = list.layoutInfo.visibleItemsInfo.map { it.key }
+            assertTrue(notice in visible)
+            assertTrue(initial.seq.toLong() !in visible)
+        }
+    }
+
+    private fun withSavedPosition(
+        noticeIndex: Int? = null,
+        check: (ComposeView, MediaSession, ScrollAnchor) -> Unit,
+    ) {
         episode.playing(conversation()).use { time ->
             val session = time.director
             val owner = open(time)
@@ -53,29 +108,17 @@ internal class MountedPositionTest {
             session.intent(Intent.Scroll(thread, initial, owner, 40))
             time.advanceUntilIdle()
             val rows = Timeline(items.map { it.seq.toLong() }, { it }, { RowKind.BUBBLE })
-            val visit = ConversationVisit(ChatRoute.Thread(thread), ChatPlayback(session, owner), null, list)
+            val route = ChatRoute.Thread(thread, noticeIndex?.let { items[it].seq.toLong() })
+            val visit = ConversationVisit(route, ChatPlayback(session, owner), null, list)
             withConversation(ChatViewport(height = 240), content = {
-                visit.position(rows, jump, reduced = true)
-                conversationTimeline(rows, list) { Spacer(Modifier.fillMaxWidth().height(40.dp)) }
-                dragUntilReleased()
+                if (visiting.value) {
+                    visit.position(rows, jump, reduced = true)
+                    conversationTimeline(rows, list) { Spacer(Modifier.fillMaxWidth().height(40.dp)) }
+                    dragUntilReleased()
+                }
             }) { view ->
                 view.settleChat(6)
-                assertEquals(
-                    initial.seq.toLong(),
-                    list.layoutInfo.visibleItemsInfo
-                        .first()
-                        .key,
-                )
-                assertEquals(initial.offset, list.firstVisibleItemScrollOffset)
-                gesture.value = true
-                view.settleChat(6)
-                time.advanceUntilIdle()
-                assertTrue(list.isScrollInProgress)
-                assertEquals(initial, session.state.value.viewState.scroll[thread])
-                release.complete(Unit)
-                view.settleChat(6)
-                time.advanceUntilIdle()
-                assertEquals(initial.copy(offset = 21), session.state.value.viewState.scroll[thread])
+                check(view, time, initial)
             }
         }
     }
