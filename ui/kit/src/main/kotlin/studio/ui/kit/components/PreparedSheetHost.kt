@@ -99,3 +99,13 @@ internal class SheetDismissal(
         active = false
     }
 }
+
+/** Measure the whole sheet, even when just its prepared heading handles a pull. */
+internal class SheetDrag(
+    measure: Modifier,
+    drag: Modifier = Modifier,
+    prepared: Boolean = false,
+) {
+    val panel: Modifier = if (prepared) measure else measure.then(drag)
+    val grip: Modifier = if (prepared) drag else Modifier
+}
