@@ -60,9 +60,12 @@ internal class LaunchFlowTest {
                 awaitFrame { activity.shows("The app closed unexpectedly") }
                 assertIs<RootState.Hub>(activity.host?.state?.value)
                 assertTrue(activity.shows("Continue"))
-                assertTrue(activity.shows("Stay in library"))
+                // A test build keeps the technical record behind a button. The way out stands on that page.
+                activity.tap("Details")
+                awaitFrame { activity.shows("Stay in library") }
+                assertTrue(activity.shows("Continue"))
                 activity.tap("Stay in library")
-                awaitFrame { !activity.shows("The app closed unexpectedly") }
+                awaitFrame { !activity.shows("Stay in library") }
                 assertIs<RootState.Hub>(activity.host?.state?.value)
             }
         } finally {

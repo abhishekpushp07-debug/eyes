@@ -47,6 +47,7 @@ internal class ShellSlots<R>(
     val desktop: @Composable (PhoneRoute.App<R>?) -> Unit,
     val scene: @Composable (PlaceId) -> Unit,
     val overlay: @Composable (Overlay) -> Unit,
+    val ground: @Composable () -> Unit = {},
 ) {
     constructor(
         lock: @Composable () -> Unit,

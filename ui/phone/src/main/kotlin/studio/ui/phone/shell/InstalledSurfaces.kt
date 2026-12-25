@@ -165,7 +165,8 @@ internal class InstalledSurfaces(
         if (request.interaction.index.toString() != overlay.key) return
         key(receiver) {
             val pulse = if (overlay.required) questionPulse(pulseRevision) else Modifier
-            toolVisibility(overlay.pinned) { Box { content(request, receiver, overlay, pulse) } }
+            val rest = if (request.interaction.automaticRequest() == null) Modifier else Modifier.afterTapping()
+            toolVisibility(overlay.pinned) { Box(rest) { content(request, receiver, overlay, pulse) } }
             BackHandler(enabled = !overlay.pinned) {
                 val state = mount.controller.state
                 if (state.modal === overlay) back(PhoneReducer.backTarget(state))

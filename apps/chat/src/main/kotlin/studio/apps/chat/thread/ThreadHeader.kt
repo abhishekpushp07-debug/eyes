@@ -1,5 +1,6 @@
 package studio.apps.chat.thread
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,10 +11,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -24,12 +31,14 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
 import studio.apps.chat.LocalChatSkin
 import studio.apps.chat.Skin
+import studio.apps.chat.list.RowPalette
 import studio.apps.chat.list.RowStyle
 import studio.apps.chat.list.ThreadLabel
 import studio.apps.chat.list.singleLine
 import studio.apps.chat.proof.PatienceIndicator
 import studio.apps.chat.proof.PatiencePips
 import studio.script.model.ThreadKind
+import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
 import studio.ui.kit.icons.Icons
 
@@ -37,6 +46,10 @@ private const val TARGET = 48
 internal const val HEADER_AVATAR_DP = 40
 private const val GAP = 10
 private const val WEIGHT = 1f
+private const val ALONE = 0f
+private const val BOTH = 1f
+private const val HALVES = 2
+private const val NONE = 0
 
 internal data class HeaderState(
     val label: ThreadLabel,
@@ -116,17 +129,42 @@ internal fun HeaderActions.threadHeader(
                 }
         Row(area, verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(HEADER_AVATAR_DP.dp).clip(style.shape)) { style.avatar(data.label) }
-            Column(Modifier.weight(WEIGHT, fill = false).padding(horizontal = GAP.dp)) {
-                singleLine(data.label.title, style.palette.title)
-                if (keepsPresenceLine || subtitle.isNotEmpty()) {
-                    singleLine(subtitle, style.palette.detail)
-                }
-            }
+            HeaderLines(
+                data.label.title,
+                subtitle,
+                keepsPresenceLine,
+                style.palette,
+                Modifier.weight(WEIGHT, fill = false).padding(horizontal = GAP.dp),
+            )
             PatienceIndicator(pips)
         }
         control(Icons.Phone, callDisabled, style, null)
         control(Icons.Video, videoDisabled, style, null)
         options()
+    }
+}
+
+/** The second line keeps its room. Until it comes, the name stands in the middle, then it makes way softly. */
+@Composable
+private fun HeaderLines(
+    title: String,
+    subtitle: String,
+    keepsRoom: Boolean,
+    palette: RowPalette,
+    modifier: Modifier,
+) {
+    val room = keepsRoom || subtitle.isNotEmpty()
+    val shown by animateFloatAsState(if (subtitle.isEmpty()) ALONE else BOTH, Studio.motion.pillIn.spec)
+    var line by remember { mutableIntStateOf(NONE) }
+    Column(modifier) {
+        Box(Modifier.graphicsLayer { if (room) translationY = (BOTH - shown) * line / HALVES }) {
+            singleLine(title, palette.title)
+        }
+        if (room) {
+            Box(Modifier.onSizeChanged { line = it.height }.graphicsLayer { alpha = shown }) {
+                singleLine(subtitle, palette.detail)
+            }
+        }
     }
 }
 
