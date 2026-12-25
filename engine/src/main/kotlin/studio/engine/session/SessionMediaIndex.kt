@@ -19,13 +19,15 @@ internal class SessionMediaIndex {
     fun begin(
         playback: Long,
         step: Step,
+        restored: PersistentMap<Int, MediaOrigin>?,
     ) {
-        published = Index(playback).record(step)
+        published = Index(playback, restored ?: persistentHashMapOf<Int, MediaOrigin>().recordMediaOrigins(step))
     }
 
     fun append(step: Step) {
         val active = published ?: return
-        published = active.record(step)
+        val next = active.addresses.recordMediaOrigins(step)
+        if (next !== active.addresses) published = Index(active.playback, next)
     }
 
     fun clear() {
@@ -49,20 +51,8 @@ internal class SessionMediaIndex {
 
     private class Index(
         val playback: Long,
-        private val addresses: PersistentMap<Int, MediaOrigin> = persistentHashMapOf(),
+        val addresses: PersistentMap<Int, MediaOrigin>,
     ) {
-        fun record(step: Step): Index {
-            var next = addresses
-            for (event in step.emits) {
-                if (event !is Emit.ItemAdded || event.context !is OpContext.InThread) continue
-                val origin = event.mediaOrigin ?: continue
-                if (origin.operation == event.pc && origin.episode == step.world.episode) {
-                    next = next.putting(event.item.seq, origin)
-                }
-            }
-            return if (next === addresses) this else Index(playback, next)
-        }
-
         fun lookup(
             view: RevealedWorld,
             thread: ThreadId,
@@ -78,4 +68,16 @@ internal class SessionMediaIndex {
             return origin.takeIf { op.from == item.from && op.body === item.body }
         }
     }
+}
+
+internal fun PersistentMap<Int, MediaOrigin>.recordMediaOrigins(step: Step): PersistentMap<Int, MediaOrigin> {
+    var next = this
+    for (event in step.emits) {
+        if (event !is Emit.ItemAdded || event.context !is OpContext.InThread) continue
+        val origin = event.mediaOrigin ?: continue
+        if (origin.operation == event.pc && origin.episode == step.world.episode) {
+            next = next.putting(event.item.seq, origin)
+        }
+    }
+    return next
 }

@@ -1,6 +1,7 @@
 package studio.engine.session
 
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.DirectorSnapshot
@@ -14,6 +15,7 @@ import studio.engine.save.SaveFile
 import studio.engine.vm.Block
 import studio.engine.vm.Emit
 import studio.engine.vm.Invariants
+import studio.engine.vm.MediaOrigin
 import studio.engine.vm.Step
 import studio.engine.vm.Vm
 import studio.engine.world.Carry
@@ -38,6 +40,7 @@ internal data class Restored(
     val point: DirectorSnapshot?,
     val notice: SessionNotice? = null,
     val files: FileTimeline? = null,
+    val media: PersistentMap<Int, MediaOrigin>? = null,
 )
 
 internal fun rebuild(
