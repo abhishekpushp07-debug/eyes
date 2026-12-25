@@ -14,9 +14,9 @@ internal class EpisodeClockTest {
     }
 
     @Test
-    fun smallReversalsArePreservedAndUntimedItemsInheritTheAssignedTime() {
+    fun smallReversalsArePreservedAndUntimedItemsNeverClaimATimeThatIsNotWritten() {
         val result = assign(null, "10:12", null, "10:08", null)
-        assertEquals(listOf("00:00", "10:12", "10:12", "10:08", "10:08"), result.value.map { it.clock.format() })
+        assertEquals(listOf("10:12", "10:12", "10:12", "10:08", "10:08"), result.value.map { it.clock.format() })
         val warning = result.warnings.single()
         assertEquals(ProblemCode.SEMANTIC_CLOCK_BACK, warning.code)
         assertEquals(Severity.WARNING, warning.severity)

@@ -476,6 +476,8 @@ public final class studio/engine/director/RevealedWorld {
 	public final fun getInteraction ()Lstudio/engine/query/InteractionView;
 	public final fun getNextTimed-zJeHqNA ()Lstudio/kernel/StoryInstant;
 	public final fun getOffers ()Lkotlinx/collections/immutable/PersistentMap;
+	public final fun getOpeningDate ()Lstudio/kernel/StoryDate;
+	public final fun getOpeningMinute-zJeHqNA ()Lstudio/kernel/StoryInstant;
 	public final fun getRevealed ()I
 	public final fun getStoryClock-zJeHqNA ()Lstudio/kernel/StoryInstant;
 	public final fun getStoryDate ()Lstudio/kernel/StoryDate;

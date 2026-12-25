@@ -22,7 +22,7 @@ internal fun DirectorState.opening(
     selection: NoticeSelection<NoticeTarget>,
 ): ColdOpen<NoticeTarget>? {
     if (!locked || ending != null || lockText != null || revealed != view.revealed) return null
-    val minute = view.storyClock ?: view.nextTimed
+    val minute = view.storyClock ?: view.nextTimed ?: view.openingMinute
     val center = NotificationCenter<NoticeTarget>().advance(selection, START_MS)
     val first =
         center.lockStack
@@ -30,7 +30,7 @@ internal fun DirectorState.opening(
             ?.newest
             ?.context as? NoticeTarget.Open
     val nudged = first != null && nudge?.context == first.context
-    return ColdOpen(minute, center.lockStack.toPersistentList(), nudged)
+    return ColdOpen(minute, center.lockStack.toPersistentList(), nudged, day = view.openingDate)
 }
 
 /** Start the UI sequence once, on the frame where the director completes its own end hold. */

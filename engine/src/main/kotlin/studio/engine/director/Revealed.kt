@@ -17,6 +17,7 @@ import studio.kernel.PinId
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 
 private const val START = 0
@@ -93,7 +94,31 @@ public class RevealedWorld(
         if (time.clock == null) null else RevealedWorld(raw, START).nextTimed
     }
 
+    /** The day stands in the head of the episode, also before any line has a time. */
+    public val openingDate: StoryDate? get() = pack?.header?.date
+
+    /** The first time written in the script, for an episode that begins with a question. Midnight stands for none. */
+    public val openingMinute: StoryInstant? by lazy {
+        pack
+            ?.ops
+            ?.asSequence()
+            ?.mapNotNull { it.writtenAt() }
+            ?.firstOrNull { it.clock.minuteOfDay != MIDNIGHT }
+    }
+
     public val storyClock: StoryInstant? get() = time.clock
     public val storyDate: StoryDate? get() = time.clock?.date
     public val nextTimed: StoryInstant? get() = time.nextTimed
 }
+
+private fun Op.writtenAt(): StoryInstant? =
+    when (this) {
+        is Op.Say -> at
+        is Op.Sys -> at
+        is Op.Narrate -> at
+        is Op.Scene -> at
+        is Op.Lock -> at
+        else -> null
+    }
+
+private const val MIDNIGHT = 0

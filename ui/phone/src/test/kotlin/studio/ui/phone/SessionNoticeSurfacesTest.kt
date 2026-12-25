@@ -206,21 +206,32 @@ internal class SessionNoticeSurfacesTest {
         }
 
     @Test
-    fun anUntimedOpeningHasAnUnlockButtonWithoutInventingAClockOrDate() =
+    fun anOpeningWithoutAnyTimeShowsItsDayAndAnUnlockButtonButNoInventedClock() =
         Phone(listOf(Op.Enter(chat), Op.Say(sender, Body.Text("First")))).use { phone ->
             phone.time.advance(phone.gap - 1L)
             val screen = assertNotNull(phone.notices.state.value.opening).screen
             assertNull(screen.clock)
-            assertNull(screen.date)
+            val day = assertNotNull(phone.session.state.value.view.openingDate).format()
+            assertEquals(day, screen.date)
             withShell({ phone.content() }) { view ->
                 view.settleShell(42)
-                assertTrue("Unlock" in view.shellText())
+                assertTrue(view.shellText().containsAll(listOf("Unlock", day)))
                 view.tapShell("Unlock")
                 phone.time.advance(0L)
                 view.settleShell()
                 assertFalse(phone.session.state.value.director.locked)
                 assertEquals(listOf<Ctx?>(null), phone.routes)
             }
+        }
+
+    @Test
+    fun anOpeningWithAQuestionShowsTheFirstWrittenTimeBeforeAnyLineHasOne() =
+        Phone(listOf(Op.Enter(chat), Op.Ask(0), Op.Say(sender, Body.Text("First"), StoryInstant(694L)))).use { phone ->
+            phone.time.advanceUntilIdle()
+            assertNull(phone.session.state.value.view.nextTimed)
+            val screen = assertNotNull(phone.notices.state.value.opening).screen
+            assertEquals("11:34", screen.clock)
+            assertEquals(StoryInstant(694L).date.format(), screen.date)
         }
 
     @Test

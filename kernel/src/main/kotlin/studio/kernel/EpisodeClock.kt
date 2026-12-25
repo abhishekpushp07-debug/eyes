@@ -6,14 +6,15 @@ public object EpisodeClock {
     private const val MAX_BACK_MINUTES = 600
     private const val MIDNIGHT = 0
 
-    /** Untimed items inherit the last assigned instant, or midnight before the first timed item. */
+    /** Untimed items inherit the last assigned instant, or the first time of the episode before it. */
     public fun assign(
         date: StoryDate,
         clocks: List<StoryClock?>,
     ): Checked<List<StoryInstant>> {
         val start = StoryInstant(date, StoryClock(MIDNIGHT))
         var latest = start
-        var lastAssigned = start
+        // Minutes are evidence. An item before every written time must not claim midnight.
+        var lastAssigned = StoryInstant(date, clocks.firstNotNullOfOrNull { it } ?: StoryClock(MIDNIGHT))
         val warnings = mutableListOf<Problem>()
         val instants =
             buildList(clocks.size) {

@@ -38,7 +38,7 @@ public class PhoneInstallation(
     internal val book = PhoneTitle(title)
     internal val start =
         owner.state.value.view
-            .let { it.firstStoryTime ?: it.nextTimed }
+            .let { it.firstStoryTime ?: it.nextTimed ?: it.openingMinute }
     internal val apps =
         title.manifest.apps
             .mapNotNull { app -> plugins.app(app.kind)?.let { app to it } }
