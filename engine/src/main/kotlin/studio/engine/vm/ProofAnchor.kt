@@ -5,6 +5,7 @@ import studio.engine.world.Item
 import studio.engine.world.ProofAnchor
 import studio.engine.world.World
 import studio.script.model.Lexicons
+import studio.script.model.ThreadKind
 import studio.script.model.ir.Anchor
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
@@ -15,8 +16,18 @@ internal fun World.proofAnchor(anchor: Anchor?): ProofAnchor? {
     val target = anchor ?: Anchor.LastFromContact((context as? OpContext.InThread)?.id ?: return null)
     val query = AnchorLookup.parse(target) ?: return null
     val line = query.latest(this, seq, contactsOnly = true)
-    val sender = line?.from ?: threads[query.thread]?.members?.singleOrNull { it != player } ?: return null
-    return ProofAnchor(query.thread, line?.seq, sender)
+    if (line != null) return ProofAnchor(query.thread, line.seq, line.from)
+    val sender =
+        when (cast.threads.firstOrNull { it.id == query.thread }?.kind) {
+            ThreadKind.CHAT, ThreadKind.SMS, ThreadKind.UNKNOWN_NUMBER -> {
+                threads[query.thread]?.members?.singleOrNull { it != player }
+            }
+
+            else -> {
+                null
+            }
+        } ?: return null
+    return ProofAnchor(query.thread, null, sender)
 }
 
 internal fun Item.Bubble.searchableText(): String =
