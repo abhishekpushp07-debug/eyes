@@ -48,3 +48,9 @@ The 15.564276 ms local reading was the P06.22 pack check, not the P07.17 replay 
 ## C79 · Conversation headers on the final join
 
 D keeps its approved nine references unchanged during the gates. The D set passed after the first-frame card repair in cf155452. The six comparison question and ring views and three card conversations all share the chat header. For the planner and E, please record those nine from the joined UI after both repairs land, then have a watcher review one sheet under the existing tolerance. The card must be visible on the first reduced-motion frame.
+
+## Phase 20 follow-up
+
+Run 51751853875 passed the app step on retry and reached `PickerFrameTest.measureSixtyPinsFromPreparedOwnerToFirstLayout`. The picker in 35e68c62 measures the grid in the same layout pass. All 102 local evidence checks passed. The hosted 16 ms limit stands.
+
+Run 51759495605 reached `:engine:koverVerify`. The engine alone covered 5,829 of 6,528 lines. Seven session tests now exercise the argument board, clock and search through visible choices and recorded answers. Independent changes to attachment length and clock membership each failed the intended case. All 444 engine cases in the coverage task passed, covering 6,124 lines (93.81%). Timing cases run separately on GitHub. No limit or exclusion changed.
