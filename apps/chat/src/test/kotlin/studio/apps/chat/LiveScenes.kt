@@ -208,7 +208,13 @@ internal class LiveScenes(
                     val side = if (index == 1) Alignment.End else Alignment.Start
                     Box(Modifier.align(side)) { line(index, scene == LiveScene.SELECTED && index == 1) }
                     if (index == replies.lastIndex && scene == LiveScene.TYPING) {
-                        typingRow(null, TypingStyle(pill, bar.accent, list.typing), Modifier.padding(top = 10.dp))
+                        // Capture the first frame so the static screenshot can reach an idle main looper.
+                        typingRow(
+                            null,
+                            TypingStyle(pill, bar.accent, list.typing),
+                            Modifier.padding(top = 10.dp),
+                            still = true,
+                        )
                     }
                 }
             }

@@ -257,7 +257,16 @@ private val androidNames =
         "apps/ledger/src/main" to setOf("vm.Input", "world.EpisodeKey"),
         // Only the notebook test replays two prior episodes to verify the signed page and its inline choice.
         "apps/ledger/src/test" to
-            setOf("vm.Block", "vm.Emit", "vm.Input", "vm.Step", "vm.Vm", "world.Carry", "world.EpisodeKey", "world.World"),
+            setOf(
+                "vm.Block",
+                "vm.Emit",
+                "vm.Input",
+                "vm.Step",
+                "vm.Vm",
+                "world.Carry",
+                "world.EpisodeKey",
+                "world.World",
+            ),
         // The benchmark scrolls synthetic revealed rows only.
         "surfaces/src/benchmark" to setOf("world.Item"),
         // Tools submit an input against a visible context and its revealed items.
@@ -285,7 +294,8 @@ private val androidNames =
         "app/src/main" to packKey,
         "app/src/hubTest" to packKey,
         "app/src/debug" to replay + setOf("vm.Replayer", "vm.ReplayResult", "world.Carry"),
-        "app/src/test" to replay + "vm.Journal",
+        "app/src/test" to
+            replay + setOf("vm.Journal", "world.Carry", "world.EpisodeResult", "world.SeasonState", "world.Stats"),
         "app/src/testDebug" to packKey + setOf("vm.Vm", "world.World", "world.Status"),
     )
 
