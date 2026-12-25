@@ -36,5 +36,5 @@ P21.19 Argument checked the shifted historical answer. Lead watched eight messag
 P21.10 Argument ran 11 binding tests. Ignoring an unresolved document broke both missing-document and ambiguous-directory checks.
 P20.05 Save survives a read or scroll on the same grant and question. The 40-input prefix passed in 98 actions after both jumps waited for layout.
 P20.20 Five mounted proof routes matched the reference worlds and inventories in 13 to 35 inputs. Delaying the send failed the first proof.
-P22.17 Four inline choice tests passed. Removing one-shot submission broke both the Episode 3 choice and the second tap. Lead checked.
+P22.17 Two taps sent 1 choice on the Episode 3 page. Removing the inline guard opened a second card. The lead caught it in the mounted phone.
 P22.18–19 Six card and gesture tests passed. Three isolated changes broke six checks on repeat visits, reduced motion and flip replay.
