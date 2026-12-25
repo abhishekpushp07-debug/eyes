@@ -113,6 +113,29 @@ internal class ObjectViewerShotsTest {
     }
 
     @Test
+    fun aTapPassesOverRegionsThatTheQuestionNeverOffered() {
+        fun region(
+            id: String,
+            radius: Double,
+        ) = ImageRegion(id, "circle", listOf(INTERIOR, INTERIOR, radius), id)
+        val images = boxImages().toMutableList()
+        val regions = listOf(region("label", RADIUS / HALF), region("back", RADIUS))
+        images[FRONT] = images[FRONT].copy(metadata = PictureMetadata("Front", regions))
+        images[BACK] = images[BACK].copy(metadata = PictureMetadata("Back", regions.take(BACK)))
+        val sample = SampleObject(Availability.Unavailable("test"), images)
+        sample.state.question(sample.question)
+        val photos = sample.opening.photos
+        photos.viewport = IntSize(WIDTH, WIDTH)
+        val middle = (WIDTH * INTERIOR).toFloat()
+        photos.tap(FRONT, Offset(middle, middle))
+        // A wrong part of the object is an answer all the same.
+        assertEquals("back", sample.state.answer)
+        photos.page(BACK)
+        photos.tap(BACK, Offset(middle, middle))
+        assertNull(sample.state.answer)
+    }
+
+    @Test
     fun aPannedRegionStaysVisibleAfterLeavingTheCameraAndRotating() {
         val images = boxImages().toMutableList()
         val corner = ImageRegion("front", "circle", listOf(INTERIOR, INTERIOR, RADIUS), "Front")
