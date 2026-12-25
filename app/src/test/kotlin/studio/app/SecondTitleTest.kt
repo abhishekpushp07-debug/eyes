@@ -81,6 +81,10 @@ internal class SecondTitleTest {
         )
         assertFalse(reference.exists())
         val before = checkNotNull(slot.files.read(AtomicStore.MAIN))
+        assertEquals(DEMO, host.detail.value)
+        activity.onBackPressedDispatcher.onBackPressed()
+        advanceUntil("catalog after ending") { host.detail.value == null }
+        assertFalse(activity.isFinishing)
         boot()
         reachDecision()
         tap("first title", "Send")
