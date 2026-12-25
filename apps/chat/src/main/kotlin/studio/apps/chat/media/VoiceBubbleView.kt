@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
@@ -91,6 +92,7 @@ private const val BAR_WIDTH = 0.64f
 private const val MIN_AMPLITUDE = 0.12f
 private const val ZERO_MS = 0L
 private const val START_FRAME = 0L
+private const val NEXT_FRAME = 1L
 internal const val COUNTDOWN_LABELS = 2
 
 @Composable
@@ -160,7 +162,7 @@ private fun voiceRow(
                 note.rate.label,
                 touch
                     .mediaAction(note.playable, note.current) { actions.rate(note.rate.next()) }
-                    .padding(MediaTokens.gap),
+                    .wrapContentSize(),
                 MediaTokens.detail,
                 palette.accent,
             )
@@ -209,7 +211,9 @@ private fun waveform(
         while (advancing) withFrameNanos { pulse.longValue = it }
     }
     val labelWidth = timeSize.width + with(LocalDensity.current) { MediaTokens.gap.toPx() }
-    val actions = if (note.playable && !note.muted) Modifier.seek(head, labelWidth, note.current) else Modifier
+    // A note that stands still has no frames of its own. The finger that moves its place draws one.
+    val moved = remember(pulse) { { pulse.longValue += NEXT_FRAME } }
+    val actions = if (note.playable && !note.muted) Modifier.seek(head, labelWidth, note.current, moved) else Modifier
     val rate = modifier.motionRate(FrameRateIntent.WAVEFORM, advancing && !Studio.reduceMotion)
     Canvas(rate.height(MediaTokens.touch).then(actions)) {
         // Read the frame only in draw, keeping both the time and bars out of composition.
@@ -228,6 +232,7 @@ private fun Modifier.seek(
     head: VoicePlayhead,
     labelWidth: Float,
     current: () -> Boolean,
+    moved: () -> Unit,
 ): Modifier {
     val target = remember(head) { mutableStateOf<VoicePlayhead?>(head) }
     DisposableEffect(target) {
@@ -236,13 +241,17 @@ private fun Modifier.seek(
     return semantics {
         contentDescription = "Seek"
         progressBarRangeInfo = ProgressBarRangeInfo(head.fraction(), START..FULL)
-        setProgress { current() && target.value?.seek(it, FULL) == true }
+        setProgress { (current() && target.value?.seek(it, FULL) == true).also { moved() } }
     }.pointerInput(head, labelWidth) {
-        detectTapGestures { head.seek(it.x, size.width - labelWidth) }
+        detectTapGestures {
+            head.seek(it.x, size.width - labelWidth)
+            moved()
+        }
     }.pointerInput(head, labelWidth) {
         detectHorizontalDragGestures { change, _ ->
             change.consume()
             head.seek(change.position.x, size.width - labelWidth)
+            moved()
         }
     }
 }

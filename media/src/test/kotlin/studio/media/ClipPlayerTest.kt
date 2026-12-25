@@ -117,6 +117,7 @@ class ClipPlayerTest {
         assertEquals(1, transport.resumes)
         transport.event(ClipPhase.ENDED)
         assertEquals(ClipPhase.ENDED, player.state.value.phase)
+        assertEquals(0L, player.positionMs)
         player.play(first)
         transport.event(ClipPhase.ERROR)
         transport.event(ClipPhase.PLAYING)

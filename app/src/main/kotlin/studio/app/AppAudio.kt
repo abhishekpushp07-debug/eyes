@@ -126,6 +126,7 @@ internal class SessionMedia(
     private class Selection(
         val id: AssetId,
         val target: VoiceTarget,
+        val startMs: Long? = null,
     ) {
         fun matches(other: VoiceTarget): Boolean =
             target.item === other.item && target.asset === other.asset && target.thread == other.thread
@@ -181,7 +182,7 @@ internal class SessionMedia(
         val state = session.state.value
         if (!active.matches(target) || state.playback != playback || state.status != SessionStatus.PLAYING) return START
         if (state.audioBlocked()) return START
-        return player.positionMs(active.id)
+        return active.startMs ?: player.positionMs(active.id)
     }
 
     override fun toggle(
@@ -191,8 +192,10 @@ internal class SessionMedia(
         val id = resolve(target) ?: return
         val current = selected.value
         val restart = current?.id == id && !current.matches(target)
-        if (current?.matches(target) != true) selected.value = Selection(id, target)
+        val start = current?.takeIf { it.matches(target) }?.startMs
+        if (current?.matches(target) != true || start != null) selected.value = Selection(id, target)
         player.toggle(id, rate, restart)
+        if (start != null) player.seek(id, start)
     }
 
     override fun speed(
@@ -202,11 +205,16 @@ internal class SessionMedia(
         if (selected.value?.matches(target) == true) resolve(target)?.let { player.speed(it, rate) }
     }
 
+    /** A finger on the wave of a note that does not play yet chooses where it will begin. */
     override fun seek(
         target: VoiceTarget,
         positionMs: Long,
     ) {
-        if (selected.value?.matches(target) == true) resolve(target)?.let { player.seek(it, positionMs) }
+        val id = resolve(target) ?: return
+        val current = selected.value
+        if (current?.matches(target) == true && current.startMs == null) return player.seek(id, positionMs)
+        player.pause()
+        selected.value = Selection(id, target, positionMs)
     }
 
     override fun close() {

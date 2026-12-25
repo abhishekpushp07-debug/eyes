@@ -41,8 +41,10 @@ internal class ClipPlayer(
     private val changes = MutableStateFlow(ClipState())
     override val state: StateFlow<ClipState> = changes.asStateFlow()
     private val current: ClipState get() = changes.value
+
+    /** A clip that was heard to its end stands at its beginning again. */
     override val positionMs: Long
-        get() = transport?.positionMs?.coerceAtLeast(START) ?: START
+        get() = if (current.phase == ClipPhase.ENDED) START else transport?.positionMs?.coerceAtLeast(START) ?: START
 
     override fun play(clip: PackKey) {
         if (closed) return

@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import studio.apps.chat.media.COUNTDOWN_LABELS
@@ -53,6 +54,23 @@ class VoiceCompositionTest {
             assertTrue(head.seek(0f, 1f))
             assertSame(first, labels.remaining(head.position))
             assertEquals(1, cache.hits - hits)
+        }
+    }
+
+    @Test
+    fun aFingerMovesTheWaveOfANoteThatStandsStill() {
+        var position = 0L
+        val head = VoicePlayhead(4_000L, { position }) { position = it }
+        val note = VoiceNote(playing = false, playable = true, VoiceRate.NORMAL, List(40) { 1f })
+        withConversation(content = { voiceBubbleView(note, head, VoiceControls({}, {})) {} }) { view ->
+            val wave = view.chatNodes().single { it.chatLabel() == "Seek" }.boundsInRoot
+            view.captureChat().recycle()
+            val glass = shadowOf(view.getChildAt(0))
+            val finger = TimelineFinger(view, wave.center)
+            glass.clearWasInvalidated()
+            finger.lift()
+            assertTrue(position in 1L until 4_000L)
+            assertTrue(glass.wasInvalidated(), "The new place is not drawn")
         }
     }
 
