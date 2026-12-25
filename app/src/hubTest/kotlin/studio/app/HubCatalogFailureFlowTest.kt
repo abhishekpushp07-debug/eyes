@@ -34,19 +34,19 @@ internal class HubCatalogFailureFlowTest {
                         ?.value,
                 )
             assertEquals(listOf(referenceId()), initial.titles.map { it.id })
-            assertEquals(ONCE, activity.nodes().count { it.hasText(MINI_ID.value) })
+            assertEquals(MINI_ID, initial.unavailable.single().id)
+            assertEquals(ONCE, activity.nodes().count { it.hasText("Mini") })
+            assertFalse(activity.shows(MINI_ID.value))
             assertEquals(ONCE, activity.nodes().count { it.hasText("Try again") })
             assertTrue(activity.shows("The story couldn’t open."))
 
             app.rejectedTitle = null
             activity.tap("Try again")
-            framesUntil {
-                activity.shows(
-                    app.packs
-                        .installed(MINI_ID)
-                        .manifest.name,
-                )
-            }
+            val installedName =
+                app.packs
+                    .installed(MINI_ID)
+                    .manifest.name
+            framesUntil { activity.shows(installedName) && !activity.shows("Try again") }
             val repaired =
                 assertIs<HubState.Ready>(
                     activity.host
@@ -55,7 +55,7 @@ internal class HubCatalogFailureFlowTest {
                         ?.value,
                 )
             assertEquals(setOf(MINI_ID, referenceId()), repaired.titles.map { it.id }.toSet())
-            assertFalse(activity.shows("Try again"))
+            assertTrue(repaired.unavailable.isEmpty())
         }
     }
 

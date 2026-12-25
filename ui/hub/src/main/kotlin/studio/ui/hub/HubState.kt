@@ -59,7 +59,10 @@ public data class HubTitle(
 public data class UnavailableTitle(
     val id: TitleId,
     val problem: BootProblem,
-)
+) {
+    internal val displayName: String =
+        id.value.split('-').joinToString(" ") { it.replaceFirstChar(Char::uppercaseChar) }
+}
 
 @Immutable
 public sealed interface HubState {

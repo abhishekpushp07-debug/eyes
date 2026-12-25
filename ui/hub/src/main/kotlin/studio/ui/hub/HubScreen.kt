@@ -120,7 +120,7 @@ private fun UnavailableShelfItem(
     card: @Composable (UnavailableTitle) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Studio.dimens.space8)) {
-        Text(title.id.value, style = Studio.type.header)
+        Text(title.displayName, style = Studio.type.header)
         card(title)
     }
 }
