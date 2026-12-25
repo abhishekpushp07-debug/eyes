@@ -19,6 +19,7 @@ import studio.script.model.TypingProfile
 import studio.script.model.ir.OpContext
 
 private const val LIMIT = 2
+private const val DIRECT_LIMIT = 1
 
 internal data class TypingSpeaker(
     val id: ContactId,
@@ -27,7 +28,8 @@ internal data class TypingSpeaker(
 )
 
 internal fun Cast.typingSpeaker(id: ContactId): TypingSpeaker? =
-    contacts.firstOrNull { it.id == id && it.kind == ContactKind.PERSON && it.typing.indicator }
+    contacts
+        .firstOrNull { it.id == id && it.kind == ContactKind.PERSON && it.typing.indicator }
         ?.let { TypingSpeaker(id, it.name, it.typing) }
 
 internal data class TypingFrame(
@@ -104,7 +106,7 @@ internal class TypingPresence(
                     .asSequence()
                     .filter { it.profile.indicator }
                     .distinctBy { it.id }
-                    .take(if (group) LIMIT else 1)
+                    .take(if (group) LIMIT else DIRECT_LIMIT)
                     .toList()
             } else {
                 emptyList()

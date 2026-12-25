@@ -14,6 +14,7 @@ import studio.engine.session.TitleSession
 import studio.engine.world.Item
 import studio.kernel.AppId
 import studio.kernel.ContactId
+import studio.kernel.Lexicon
 import studio.script.model.Cast
 import studio.script.model.Contact
 import studio.script.model.ContactKind
@@ -64,14 +65,15 @@ class MountedTypingPairTest {
         playing().use { time ->
             val session = time.director
             time.advance(0L)
-            session.intent(Intent.Unlock(session.state.value.director.notices.last()))
+            session.intent(
+                Intent.Unlock(
+                    session.state.value.director.notices
+                        .last(),
+                ),
+            )
             session.intent(Intent.Focus(context))
             val plugin = ChatPlugins.forTitle(title).single { it.kind == "chat" }
             InstalledChat(session, title, pack).host.use { host ->
-                val labels =
-                    listOf(first, second).map { host.lex.text(LexKeys.LIVE_TYPING_ONE, "name" to it.name) }
-                val both = host.lex.text(LexKeys.LIVE_TYPING_PAIR, "first" to first.name, "second" to second.name)
-                val preview = host.lex.text(LexKeys.CHAT_TYPING)
                 withConversation(ChatViewport(height = 800), content = {
                     StudioTheme(reduceMotion = true) {
                         Column(Modifier.fillMaxSize()) {
@@ -79,25 +81,39 @@ class MountedTypingPairTest {
                             Box(Modifier.weight(1f)) { plugin.Screen(AppRoute(app, thread.id), host) }
                         }
                     }
-                }) { view ->
-                    advanceTo(time) { session.state.value.director.typing[context]?.second == second.id }
-                    view.settleChat(1)
-                    val (list, conversation) = view.labelsByPane()
-                    assertTrue(list.any { preview in it })
-                    assertTrue(conversation.any { both in it })
-                    assertTrue(labels.all { it in conversation })
-
-                    advanceTo(time) {
-                        val rows = session.state.value.view.items(context)
-                        rows.any { it is Item.Pill && it.event.kind == "typing.stop" }
-                    }
-                    view.settleChat(1)
-                    val (idleList, idleConversation) = view.labelsByPane()
-                    assertTrue(idleList.none { preview in it })
-                    assertTrue(idleConversation.none { both in it || it in labels })
-                }
+                }) { view -> view.assertTypingSequence(time, host.lex) }
             }
         }
+    }
+
+    private fun ComposeView.assertTypingSequence(
+        time: MediaSession,
+        words: Lexicon,
+    ) {
+        val labels = listOf(first, second).map { words.text(LexKeys.LIVE_TYPING_ONE, "name" to it.name) }
+        val both = words.text(LexKeys.LIVE_TYPING_PAIR, "first" to first.name, "second" to second.name)
+        val preview = words.text(LexKeys.CHAT_TYPING)
+        val session = time.director
+        advanceTo(time) {
+            session.state.value.director.typing[context]
+                ?.second == second.id
+        }
+        settleChat(1)
+        val (list, conversation) = labelsByPane()
+        assertTrue(list.any { preview in it })
+        assertTrue(conversation.any { both in it })
+        assertTrue(labels.all { it in conversation })
+
+        advanceTo(time) {
+            val rows =
+                session.state.value.view
+                    .items(context)
+            rows.any { it is Item.Pill && it.event.kind == "typing.stop" }
+        }
+        settleChat(1)
+        val (idleList, idleConversation) = labelsByPane()
+        assertTrue(idleList.none { preview in it })
+        assertTrue(idleConversation.none { both in it || it in labels })
     }
 
     private fun ComposeView.labelsByPane(): Pair<List<String>, List<String>> {
@@ -105,7 +121,10 @@ class MountedTypingPairTest {
         return list.mapNotNull { it.chatLabel() } to conversation.mapNotNull { it.chatLabel() }
     }
 
-    private fun advanceTo(time: MediaSession, ready: () -> Boolean) {
+    private fun advanceTo(
+        time: MediaSession,
+        ready: () -> Boolean,
+    ) {
         repeat(200) {
             if (ready()) return
             time.advance(25L)
