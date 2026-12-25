@@ -72,17 +72,10 @@ abstract class ComposeReportCheckTask : DefaultTask() {
                         it.path.contains("AndroidTest", ignoreCase = true)
                 }
             val entries = main.flatMap(::parseComposeReport).filterNot { it.privateOnly(src) }
-            if (main.none { it.length() > 0L } &&
-                composableDeclaration.containsMatchIn(src)
-            ) {
+            if (main.all { it.length() == EMPTY_REPORT_BYTES } && composableDeclaration.containsMatchIn(src)) {
                 failures.add("${module.name} has no composable report")
             }
-            for (item in entries) {
-                val key = "${module.name}.${item.name}"
-                if (key in allowed && item.unstable.isEmpty()) continue
-                for (parameter in item.unstable) failures.add("$key unstable parameter $parameter")
-                if (!item.skippable) failures.add("$key cannot be skipped")
-            }
+            for (item in entries) item.check(module.name, allowed, failures)
             val skipped = entries.count { it.skippable }
             val unstable = entries.sumOf { it.unstable.size }
             logger.lifecycle("Compose ${module.name} composables=${entries.size} skippable=$skipped unstable=$unstable")
@@ -96,6 +89,17 @@ private data class Component(
     val skippable: Boolean,
     val unstable: List<String>,
 ) {
+    fun check(
+        module: String,
+        allowed: Set<String>,
+        failures: MutableSet<String>,
+    ) {
+        val key = "$module.$name"
+        if (key in allowed && unstable.isEmpty()) return
+        for (parameter in unstable) failures.add("$key unstable parameter $parameter")
+        if (!skippable) failures.add("$key cannot be skipped")
+    }
+
     fun privateOnly(source: String): Boolean {
         val symbol = Regex.escape(name.substringAfterLast('.'))
         val visible = Regex("""(?m)^\s*(?:public |internal )?fun (?:[\w.<>]+\.)?$symbol\s*\(""")
@@ -105,6 +109,7 @@ private data class Component(
 }
 
 private val composableDeclaration = Regex("""@Composable\s+(?:[\w@.<>]+\s+)*fun\s+""")
+private const val EMPTY_REPORT_BYTES = 0L
 private const val DECLARATION_FLAGS = 1
 private val declaration = Regex("""(?m)^([^\n]*?\bfun\s+)([\w.<>-]+)\(""")
 
