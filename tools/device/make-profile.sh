@@ -27,6 +27,10 @@ mkdir -p build/reports
 work=$(mktemp -d build/reports/profiles-XXXXXX)
 # Keep the old report for diagnosis, away from the result of this attempt.
 report=build/reports/profiles.json
+if [[ -L "$report" || ( -e "$report" && ! -f "$report" ) ]]; then
+    echo "Expected a regular profile report" >&2
+    exit 1
+fi
 if [[ -f "$report" ]]; then mv "$report" "$work/previous.json"; fi
 outputs=benchmark/build/outputs
 collect() {
@@ -44,13 +48,14 @@ marker = (work / 'marker').stat().st_mtime_ns
 for mode in ('startup', 'baseline'):
     files = [f for f in output.rglob('*' + mode + '-prof*.txt') if f.stat().st_mtime_ns > marker]
     required = ['startup', 'player'] if mode=='baseline' else ['startup']
+    rules = set()
     for journey in required:
-        if not any(('ProfileGenerator_'+journey) in f.name and f.stat().st_size>0 for f in files):
-            sys.exit('Missing fresh ' + journey + ' ' + mode + ' report')
-    rules = {line for f in files for line in f.read_text().splitlines()
-             if line and not line.startswith('#') and 'BenchmarkActivity;' not in line}
-    if not rules or not any('Lstudio/' in line for line in rules):
-        sys.exit('Missing fresh ' + mode + ' rules')
+        reports = [f for f in files if 'ProfileGenerator_' + journey in f.name and f.is_file()]
+        lines = (line.strip() for f in reports for line in f.read_text().splitlines())
+        usable = {line for line in lines if line and not line.startswith('#') and 'BenchmarkActivity;' not in line}
+        if not any('Lstudio/' in line for line in usable):
+            sys.exit('Missing fresh ' + journey + ' ' + mode + ' rules')
+        rules.update(usable)
     dest = work / (mode + '-prof.txt')
     dest.write_text('\n'.join(sorted(rules)) + '\n')
     print(mode, 'rules', len(rules))
@@ -93,5 +98,6 @@ report = json.dumps(summary, indent=2,allow_nan=False)
 (work / 'profiles.json').write_text(report+'\n')
 print(report)
 PY
+[[ ! -e "$report" && ! -L "$report" ]] || { echo "Profile report destination occupied" >&2; exit 1; }
 mv "$work/profiles.json" "$report"
 trap - EXIT

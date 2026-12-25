@@ -15,10 +15,14 @@ case "$*" in
         for kind in startup-startup startup-baseline player-baseline; do
             echo "Lstudio/$kind;" > "$out/ProfileGenerator_$kind-prof.txt"
         done
+        if [[ "$FAIL" == partial ]]; then
+            echo "# no player rules" > "$out/ProfileGenerator_player-baseline-prof.txt"
+        fi
         ;;
     *ProfileStartupBenchmark*)
         grep -q 'Lstudio/startup-startup' app/src/main/baselineProfiles/startup-prof.txt
-        grep -q 'Lstudio/player-baseline' app/src/main/baseline-prof.txt
+        if [[ "$FAIL" != partial ]]; then grep -q 'Lstudio/player-baseline' app/src/main/baseline-prof.txt; fi
+        if [[ "$FAIL" == appeared ]]; then mkdir build/reports/profiles.json; fi
         if [[ "$FAIL" == timing ]]; then exit 17; fi
         cp samples.json benchmark/build/outputs/benchmarkData.json
         ;;
@@ -49,7 +53,10 @@ class ProfilePublication(unittest.TestCase):
                     p.write_text(p.name)
             report = root / 'build/reports/profiles.json'
             report.parent.mkdir(parents=True)
-            report.write_text('old')
+            if fail == 'occupied':
+                report.mkdir()
+            else:
+                report.write_text('old')
             samples = [
                 dict(className='studio.benchmark.ProfileStartupBenchmark', name=label,
                      metrics={'timeToInitialDisplayMs': {'runs': [ms] * 10}})
@@ -65,10 +72,17 @@ class ProfilePublication(unittest.TestCase):
                 self.assertEqual(result.returncode, 17 if fail == 'timing' else 1, result.stderr)
                 if fail == 'bad':
                     self.assertIn('Invalid cold startup samples', result.stderr)
-                self.assertFalse(report.exists())
+                if fail == 'partial':
+                    self.assertIn('Missing fresh player baseline rules', result.stderr)
+                if fail in ('occupied', 'appeared'):
+                    self.assertTrue(report.is_dir())
+                    self.assertEqual(list(report.iterdir()), [])
+                else:
+                    self.assertFalse(report.exists())
                 for p in profiles:
                     self.assertEqual(p.read_text() if p.exists() else None, p.name if seeds else None)
-                self.assertEqual(next(report.parent.glob('profiles-*/previous.json')).read_text(), 'old')
+                if fail != 'occupied':
+                    self.assertEqual(next(report.parent.glob('profiles-*/previous.json')).read_text(), 'old')
             else:
                 self.assertEqual(result.returncode, 0, result.stderr)
                 expected = dict(startupRules=1, baselineRules=2, withProfileMs=20, withoutProfileMs=30)
@@ -78,6 +92,15 @@ class ProfilePublication(unittest.TestCase):
 
     def test_publish_after_both_measurements(self):
         self.trial()
+
+    def test_comment_only_player_report_cannot_borrow_startup_rules(self):
+        self.trial('partial')
+
+    def test_report_path_must_not_be_a_directory(self):
+        self.trial('occupied')
+
+    def test_rollback_when_report_path_becomes_occupied(self):
+        self.trial('appeared')
 
     def test_rollback_on_instrumentation_failure(self):
         self.trial('timing')
