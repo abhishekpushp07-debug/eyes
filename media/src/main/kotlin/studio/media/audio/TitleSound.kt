@@ -70,6 +70,7 @@ public class TitleSound(
         if (released || mix?.sameLevels(settings) == true) return
         val wasOn = layersOn
         mix = settings
+        if (!settings.soundEnabled) cues.pause()
         if (!voiceOn) voice.pause(false)
         mixer.applyVolumes(settings)
         rampUntil = SystemClock.elapsedRealtime() + MIX_RAMP_MS
@@ -111,6 +112,7 @@ public class TitleSound(
     }
 
     private fun applyPolicy(transient: Boolean = false) {
+        if (released) return
         wake()
         val plan = policy.plan(Bus.AMBIENT)
         val now = SystemClock.elapsedRealtime()
@@ -120,6 +122,7 @@ public class TitleSound(
                 rampUntil = now + plan.rampMs
                 if (!busy || requestFocus()) {
                     mixer.resumeAll()
+                    cues.resume()
                     restoreLayers(BED_FADE_MS)
                 }
             }
@@ -128,6 +131,7 @@ public class TitleSound(
                 duck.initialize(SILENT)
                 beds.setVolume(SILENT)
                 atmosphere.setVolume(SILENT)
+                cues.pause(transient)
                 mixer.pauseAll()
                 voice.pause(transient)
                 if (!layersOn || plan.transport == Transport.STOP) releaseBeds()
@@ -275,13 +279,11 @@ public class TitleSound(
         }
 
         override fun pauseAll() {
-            cues.pause()
             beds.pause(true, SystemClock.elapsedRealtime())
             atmosphere.pause(true, SystemClock.elapsedRealtime())
         }
 
         override fun resumeAll() {
-            cues.resume()
             beds.pause(false, SystemClock.elapsedRealtime())
             atmosphere.pause(false, SystemClock.elapsedRealtime())
         }

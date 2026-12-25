@@ -4,6 +4,7 @@ import android.content.res.AssetManager
 import android.media.AudioAttributes
 import android.media.SoundPool
 import android.os.SystemClock
+import android.util.SparseArray
 import java.io.IOException
 
 /** Construct on the title loader. Never open an asset on the UI thread. */
@@ -23,9 +24,14 @@ internal class AndroidCues(
                     .build(),
             ).build()
     private val cues = CuePool(this, report)
+    private val samples = SparseArray<Recent>()
+    private var interrupted = false
 
     init {
-        pool.setOnLoadCompleteListener { _, id, status -> cues.completed(id, status == SUCCESS) }
+        pool.setOnLoadCompleteListener { _, id, status ->
+            cues.completed(id, status == SUCCESS)
+            if (status != SUCCESS) synchronized(this) { samples.remove(id) }
+        }
     }
 
     fun preload(overrides: Map<String, SoundFile>) {
@@ -46,13 +52,37 @@ internal class AndroidCues(
         cues.play(id, SystemClock.elapsedRealtime(), gain)
     }
 
-    fun pause() = pool.autoPause()
+    @Synchronized
+    fun pause(transient: Boolean = false) {
+        pool.autoPause()
+        interrupted = transient
+        if (transient) return
+        repeat(samples.size()) { index ->
+            val ids = samples.valueAt(index).ids
+            for (id in ids) if (id != INVALID_ID) pool.stop(id)
+            ids.fill(INVALID_ID)
+        }
+    }
 
-    fun resume() = pool.autoResume()
+    @Synchronized
+    fun resume() {
+        // Auto-resume could resurrect an old tap after a mute or a trip to the launcher.
+        if (!interrupted) return
+        interrupted = false
+        repeat(samples.size()) { index ->
+            for (id in samples.valueAt(index).ids) if (id != INVALID_ID) pool.resume(id)
+        }
+    }
 
     fun close() = cues.release()
 
-    override fun load(file: String): Int =
+    override fun load(file: String): Int {
+        val sample = loadSample(file)
+        if (sample != INVALID_ID) synchronized(this) { samples.put(sample, Recent()) }
+        return sample
+    }
+
+    private fun loadSample(file: String): Int =
         try {
             if (file.startsWith('/')) {
                 pool.load(file, PRIORITY)
@@ -63,15 +93,31 @@ internal class AndroidCues(
             INVALID_ID
         }
 
+    @Synchronized
     override fun play(
         sample: Int,
         gain: Float,
         rate: Float,
-    ): Boolean = pool.play(sample, gain, gain, PRIORITY, PLAY_ONCE, rate) != INVALID_ID
+    ): Boolean {
+        val recent = samples[sample] ?: return false
+        val stream = pool.play(sample, gain, gain, PRIORITY, PLAY_ONCE, rate)
+        if (stream == INVALID_ID) return false
+        recent.ids[recent.next] = stream
+        recent.next = recent.next.inc() % STREAMS
+        return true
+    }
 
+    @Synchronized
     override fun release() {
         pool.setOnLoadCompleteListener(null)
+        samples.clear()
         pool.release()
+    }
+
+    // A long tap can outlive many other samples while only two streams overlap.
+    private class Recent {
+        val ids = IntArray(STREAMS)
+        var next = ids.indices.first
     }
 
     private companion object {
