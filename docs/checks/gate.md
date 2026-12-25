@@ -1,4 +1,28 @@
-RED · `repair/b` at `9eed5b8d` (Parts 1 and 2) · 25 December, 18:00 · 5 red steps, all small
+RED · JOINED 1 `87c5d4cc` · 25 December, 21:05 · what stands behind GitHub's twelve red steps, with the cures I have tried
+
+GitHub names the tests, not the reasons; here they are. (My own run on `aba857b0`, 19:51: 2,674 tests, 12 red, the same names.)
+
+**1. Episode 1 "stands still at the 30th answer": it does not, the test taps too early.** `E1SliceTest` (both), `SecondTitleTest`, and the first stop of `SeasonUiSmokeTest` and `A11yAuditTest`: "Timeout at commit 29". The word "Confirm" under a search result is asleep for 300 ms so that a double tap does not send (`AnswerPrompt.kt:65`), and `SlicePlayer.tap` presses after 80 ms and never again. With the finger on the phone the answer is taken. Smallest cure, tried: `app/src/test/kotlin/studio/app/SlicePlayer.kt:154`, one condition more: `&& !it.config.contains(SemanticsProperties.Disabled)`. All four tests of `E1SliceTest` and `SecondTitleTest` are green with it.
+
+**2. Real, and known:** `SeasonUiSmokeTest` (both) then stops in Episode 2 at "send": that is 131, the empty Recorder. Green only with B's repair.
+
+**3. `A11yAuditTest`** (all three) then plays to the end and lists what it finds: touch targets that are too small (`notice`, `send`, `conversation`, `decision`) and words that are cut (`picker` already at 1.0; `lock`, `decision`, `conversation` at 1.3 and 2.0). It is P25.12 doing its work; the points are for Claude, not for the first app. Until then the gate should not run it.
+
+**4. `AbuseRunTest`:** `AbuseRunTest.kt:191`, after the activity is made anew at the photo the names of the open panes are not the same as before. Not yet looked into; P25.05, Claude's.
+
+**5. `:sim:finalCampaign`:** `FinalCampaignTest.kt:38` needs `build/releaseTitles`, which only a release build makes; its own comment says that the ordinary gate cannot run it. Cure: the gate takes every task of type Test; leave this one out by name.
+
+**6. `:checkGenericity`, 1,939 places:** `titles/demo-two/title.toml:23`, `actionWords = ["mark", "check", "choose", "open"]`: every word of a title becomes a forbidden word of the engine. Cure: other words in the demo title, or skip the demo titles in the scan. (B and D have asked for the same.)
+
+**7. Small:** `:checkSecrets`: `ScanBundleTest.kt:101`, the constant named SECRET with a sentence in it; another name. `:composeReportCheck`: `rememberPlaytest` and `rememberSeenIntros` "cannot be skipped", `installedFrame` "unstable parameter palette". `:detekt`: `PhoneFeedback.kt:43`, complexity 12, 11 allowed. `:ledgerCheck`: `P13.12`, module `:ui:settings` in `pockets.json`.
+
+**8. `GlassLayerTest.sameRadiusSharesOneLayerAndAReplacementWallpaperCannotLeaveStalePixels`:** two layers expected, one is there. B and E both changed `Glass.kt`; look which of the two was lost in the join.
+
+**9. Milliseconds:** `PickerFrameTest` 16.2 ms here on a quiet computer (16 allowed), red on GitHub too: a real, small point. `PackBudgetTest` red on GitHub, green here alone.
+
+Not reproduced here: `DefaultCuesTest` and `:app:checkNativeLibsRelease` (new in `87c5d4cc`).
+
+# Before: RED · `repair/b` at `9eed5b8d` (Parts 1 and 2) · 25 December, 18:00 · 5 red steps, all small
 
 25 December 2026, 18:00. `./gradlew gate --continue` in two pieces (this computer ran out of memory once), 2,464 tests in the debug and pure modules, 4 failed, 0 skipped. Everything else passes: `test`, coverage, ktlint, `composeReportCheck`, `apiCheck`, `simTitles`, the Android checks.
 
