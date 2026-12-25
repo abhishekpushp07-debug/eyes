@@ -11,6 +11,10 @@ Reviewed 4 of 25 pockets. The other 21 await prerequisite marks and remaining re
 | P22.15 | JVM#1=3 signing checks, JVM#2=1 reflection walk from 4 public roots, hold=600 ms |
 | P22.16 | 4 notebook images, 5 privacy and history tests and 4 mounted evidence tests |
 
+## Pack compatibility
+
+P22.01 decoded and re-encoded the same 18,319-byte Episode 1 archive through the model before and after the target change (94378236 and 3e65b923). Both outputs matched the input byte for byte. All three SHA-256 values were `c251bb622f9fc02416213525910e3bd0c7518f688c7ebe8f6afda1380847c9ca`. The current episode also passed its own round trip. Later changes to bindings and structural hashes make that a separate check.
+
 ## Episode 1 routes
 
 At the receipt repair in `b4bad303`, each mounted route matched the independent simulation after every committed input. The rows below record the final world hash. The later joined run also matched on all three routes.
@@ -59,4 +63,4 @@ The photo briefs still need six photographs and one voice note from the producti
 | P22.24 | The divider on a device | P22.02, P17.21 |
 | P22.25 | Phase 22 gate | P22.21, P22.22, P22.23 |
 
-The named source and test files are present. A waiting row carries no claim that the checks have passed. Older notes in `docs/blockers` describe the pre-integration snapshot. Use the ledger for current status.
+The named source and test files are present. A waiting row can include individual results. It still needs its prerequisites and final review. Older notes in `docs/blockers` describe the pre-integration snapshot. Use the ledger for current status.

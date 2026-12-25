@@ -65,4 +65,4 @@ The current writing brief lists 59 requests. There are no outstanding file conte
 | P21.24 | Typing into search on a device | P21.04, P17.21 |
 | P21.25 | Phase 21 gate | P21.20, P21.21, P21.22 |
 
-The named source and test files are present. A waiting row carries no claim that the checks have passed. Older notes in `docs/blockers` describe the pre-integration snapshot. Use the ledger for current status.
+The named source and test files are present. A waiting row can include individual results. It still needs its prerequisites and final review. Older notes in `docs/blockers` describe the pre-integration snapshot. Use the ledger for current status.

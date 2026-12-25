@@ -63,4 +63,4 @@ These timings use normal playback. Reduced motion skips the entrance and flight.
 | P20.23 | Evidence for screen readers | P20.10 |
 | P20.25 | Phase 20 gate | P20.19, P20.20, P20.21 |
 
-The named source and test files are present. A waiting row carries no claim that the checks have passed. Older notes in `docs/blockers` describe the pre-integration snapshot. Use the ledger for current status.
+The named source and test files are present. A waiting row can include individual results. It still needs its prerequisites and final review. Older notes in `docs/blockers` describe the pre-integration snapshot. Use the ledger for current status.
