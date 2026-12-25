@@ -23,3 +23,10 @@ At that head 0 unmounted in C, 21 elsewhere among 1031 main files. The live gear
 100 · Reopened a real save. One dismissed app alert stayed gone and one reminder returned silently. Both faults failed the test. Built 1, checked 2.
 101 · Restored 2 photos and 1 voice note across a reply. Removing the replay index lost the first photo. Built 2, checked 1.
 102 · Both invalid cursors restarted the episode and one earlier page survived. All 3 regressions caught. Built 2, checked 1.
+103 · All 124 taps gave an immediate first beat. Across 6 episodes all 836 reveals matched. Early notice and blank restore faults caught. Built and checked by separate U workers, watched 1.
+104 · A fast flick or 25% pull opens, a swipe or margin tap closes. All 6 gesture tests passed and all 8 shade views reviewed. Removing speed failed. Built 4, checked 2, watched 1.
+105 · 1 waiting question, 1 home dot, 0 self banners. Losing the dot failed the mounted return trip. Built 4, checked 2, watched 1.
+106 · E1 reached the requesting app after 2 inputs, with 3 permissions and both actions. Substituting the phone name failed. Built 4, checked 2, watched 1.
+Checks · Phone 259 passed after the 29 focused reruns. Engine 474 ran, the notebook fix and the new restore case passed in 17 focused checks. HistoryTest and LoaderTest exceeded local time limits. E judges both on the joined gate. Thresholds unchanged.
+Checks · ktlint, detekt, engine API, purity and genericity passed. No unmounted C files, 21 elsewhere among 1031. One sheet reviewed with 17 changed references and the live E1 dialog.
+REPAIR C, PART 3 READY · 30fb431cf2576ecdaaab71c0665970fa0cead081
