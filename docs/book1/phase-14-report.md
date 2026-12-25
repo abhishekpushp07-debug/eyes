@@ -285,3 +285,11 @@ Two more checks targeted bookmark acceptance after the join. Saving a message
 while a sheet was pinned retained its draft. The 40-input walk again used 102
 semantic actions in 541,000 virtual milliseconds and matched the final world.
 Both passed without skips in 2 min 52 s.
+
+[Run 51691746092](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51691746092)
+stopped at `:composeReportCheck` after 9 min 57 s. The new warning received a
+raw save-health value. The joined compiler found one unstable app parameter.
+At `d9c74ad7` the warning observes derived state itself. No exception was added.
+The same check reported 23 app components, 23 skippable and zero unstable.
+The focused full-disk check passed in the same 2 min run. It saw no warning at
+29 seconds, saw one after the 30-second threshold and cleared it on retry.
