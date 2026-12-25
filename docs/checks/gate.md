@@ -1,4 +1,10 @@
-3 red steps at `bf81b865` of `studio/d-20-25`; one of them is repaired in `0e3a1a1d`
+1 red step at `35e68c62` of `studio/d-20-25`
+
+25 December 2026, 15:13. `./gradlew gate --continue`, 14 min 46 s, 2,388 tests in the debug and pure modules, 0 failed, 0 skipped, all pictures match.
+
+- `:engine:koverVerify`: `lines covered percentage is 89.292300, but expected minimum is 90`. The same number as before: 698 of 6,528 lines are not reached, 46 must go. Smallest cure: one test in `:engine` for `VisibleClock.kt` (58 lines) or for `VisibleToolOptions.kt` (65). They are reached today only by tests of `:app` and `:surfaces`.
+
+# Before: 3 red steps at `bf81b865` of `studio/d-20-25`; one of them is repaired in `0e3a1a1d`
 
 25 December 2026, 13:52. The sites are open since this noon: `machine.sh` answers `machine: READY`, so the whole gate has run on a Claude computer for the first time (`./gradlew gate --continue`, 2 cores, 8 GB, Java 17 and 21, `platforms;android-37.2`): 15 min 52 s after the libraries were there. Maven Central answers "too many requests" (429) from here; repeating with pauses is enough.
 
