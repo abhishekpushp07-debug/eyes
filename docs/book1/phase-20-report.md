@@ -1,6 +1,6 @@
 # Phase 20 progress
 
-Reviewed 2 of 25 pockets. The other 23 await prerequisite marks and remaining review. The phase gate is still open.
+Two of 25 pockets are done. Twenty-two await earlier marks and review. P20.09 still exceeds its first-frame budget. The phase gate remains open.
 
 ## Reviewed results
 
@@ -8,6 +8,12 @@ Reviewed 2 of 25 pockets. The other 23 await prerequisite marks and remaining re
 | --- | --- |
 | P20.08 | PinCardShotsTest=6, verified_pixels=860160, pixel_changes=0, font=1.3, mutation_delta=11505 |
 | P20.24 | JVM#1=5, regression_cases=6, failures=0, skipped=0, new_keys=31, group_overrides=1, API_checks=1 |
+
+## Joined evidence
+
+P20.19 reached all 90 authored decisions across six episodes. The two paths took 82 direct and 102 seeded inputs. P20.20 matched the expected world and pin inventory on all five Episode 1 journeys. The first three took 13, 13 and 14 inputs. The last two took 19 and 35.
+
+P20.09 measured 20.017442 ms to first layout for 60 prepared pins on SDK 37 after three warmups and nine measured openings. Touch to full draw on a physical phone remains pending.
 
 ## Remaining work
 
@@ -20,7 +26,7 @@ Reviewed 2 of 25 pockets. The other 23 await prerequisite marks and remaining re
 | P20.05 | Pins the player must take | P20.04 |
 | P20.06 | The evidence app | P20.04 |
 | P20.07 | Pin detail | P20.06 |
-| P20.09 | The evidence picker | P20.06 |
+| P20.09 | The evidence picker | P20.06 and the [16 ms first-frame check](../blockers/P20.09.md) |
 | P20.10 | Swipe, attach, send | P20.09, P18.09, P18.14 |
 | P20.11 | What the answer feels like | P20.10 |
 | P20.12 | Patience, shown quietly | P20.11 |
