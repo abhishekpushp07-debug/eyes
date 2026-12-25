@@ -22,7 +22,7 @@ The book of the season already fixes the plot of your chapter: who does what, wh
 
 The repository is at `/home/claude/eyes-story`. **Read there. Never write there, and never use git.** Write only inside your own folder, `/home/claude/dna/eNN/`. Do not open the folder of another chapter. Do not start other agents. There is no network to use.
 
-Read in this order. "In full" means in full.
+Read in this order. "In full" means in full. The owner, on being offered a shorter reading list to save money (25 December, 11:54): "Mai shortcut nahi lena chahta kyuki story line hi game.ki soul hai. Kuch paise bachakar pura game barbad krna bevakufi hai". So nothing here is optional and nothing is skimmed.
 
 | # | File | What it is | How much |
 |---|---|---|---|
@@ -32,11 +32,11 @@ Read in this order. "In full" means in full.
 | 4 | `/home/claude/eyes-story/chapters/DNA-FORM.md` | The one form of a plan, and what the check script counts | in full |
 | 5 | `/home/claude/eyes-story/plan_v6/v6.md` | **The book**, sixth pass, 2,712 lines. The law of the plot | in full, once, in order; then again the parts that touch your chapter |
 | 6 | `/home/claude/eyes-story/chapters/e01/plan.md` | Chapter 1's final plan: the measure of depth and manner (its layout is older than `DNA-FORM.md`) | in full |
-| 7 | `/home/claude/eyes-story/chapters/e01/e01.txt` | Chapter 1 as written, in the game's notation: how these people type, how a choice and a proof are built, how a minute feels | in full if you can; at least lines 1 to 320 and 540 to the end |
+| 7 | `/home/claude/eyes-story/chapters/e01/e01.txt` | Chapter 1 as written, in the game's notation: how these people type, how a choice and a proof are built, how a minute feels | in full |
 | 8 | `/home/claude/eyes-story/chapters/CAST.md`, `RULES.md`, `TITLE.md`, `e01/carry.md` | The people (ages, looks, voices, typing, saved names); what repeats every day; the look; what Chapter 1 leaves on each phone | in full |
 | 9 | `/home/claude/eyes-story/plan/eNN.md` for your chapter, and the "Pull" parts of the one before and the one after; `plan/05_people.md`; `plan/06_pull.md`; `plan/02_cast.md` | **Stage one of the DNA**, written for one phone before the sixth pass. The owner asks that you follow it: its beats, its kept lines, its side people, its voices. Where it differs from the book or from `SEASON.md`, it loses | your chapter and the two people pages in full |
 | 10 | `/home/claude/dna/WRITER.md` | The CTO's page for the writer: how the story enters the app, the table of what the app can do by which phase, its limits, what it can show beyond chats, the lines it stages by itself (edition 6) | the parts named here, in full |
-| 11 | `/home/claude/eyes-story/script/eN.txt` for your chapter | The old script, one phone, old names | skim, for a line worth keeping |
+| 11 | `/home/claude/eyes-story/script/eN.txt` for your chapter | The old script, one phone, old names | in full, quickly, for lines worth keeping |
 | 12 | `/home/claude/eyes-story/chapters/e01/media.md` (its first section, "The look") | How pictures are briefed | the first section |
 
 Mark for yourself, as you read the book, the lines it fixes word for word for your chapter, with their line numbers, so that you can find them again without reading twice.
