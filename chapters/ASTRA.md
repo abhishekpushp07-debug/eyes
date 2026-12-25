@@ -44,7 +44,7 @@ Before every push `git pull --rebase origin story/tareekh`, then `git push origi
 
 All of them GPT-6.3 Astra at Max. A helper that is started without a model takes yours; if you name the model, name Max as well, or it falls back to the default.
 
-**One chapter at a time.** Each writer reads the finished plans before its own. So the seams close by themselves, the voice stays one voice, and what the owner changes in one plan reaches all the later ones.
+**One chapter at a time,** until Chapter 2 has passed; from Chapter 3 on in groups of four (part 8). Each writer reads the finished plans before its own. So the seams close by themselves, the voice stays one voice, and what the owner changes in one plan reaches all the later ones.
 
 **Never hand a helper your summary in place of a file.** Somebody who writes novels with your model found its prose flat; the brief it had been given left out the inner lives of the people. When they were put in, the prose came alive. So a writer's message holds the number of the chapter, its folder, and: "Read `chapters/ASTRA.md`, parts 1 to 6, then `gen/chapters/dna/BRIEF.md`, and do what they say."
 
@@ -99,7 +99,7 @@ These come from public tests and from users in December 2026, most of them on En
 7. **Lead:** read the plan once as a player and once against `SEASON.md`. Push with the message `dna: chapter N, round R, ready for the judge [skip ci]`.
 8. **To the owner,** at most three lines of simple Hinglish: that it is ready, and that he should write "Chapter N judge karo" into his Claude story chat. Not the plan itself: he sees a plan when it has passed, from the editor. No marks for your own work.
 9. **Then stop.** No hourly check and no waiting: each time you wake, everything is read again, at his cost. When he writes that the judge's page is there, pull, read `judge-R.md` and `cold-R.md`, and the writer repairs. At most four rounds.
-10. When Chapter 2 has passed and he has said yes, go on with Chapter 3 at once if this session runs on a ChatGPT account of its own. If it shares the credit of the four sessions that build the app, he says when. From then on one chapter after another, by the same way; a plan that comes back from the judge goes first.
+10. When Chapter 2 has passed and he has said yes, go on with Chapter 3 at once if this session runs on a ChatGPT account of its own. If it shares the credit of the four sessions that build the app, he says when. From Chapter 3 on it goes in groups of four, part 8; a plan that comes back from the judge goes first.
 
 What he says about the story is a suggestion, by his own word: decide, and tell him in one line what you decided and why.
 
@@ -114,3 +114,18 @@ You made the spine and Chapter 1, and you know the book best; so you keep it. Yo
 5. **Judge the page, not the hand.** Another manner than yours is not a fault. A flat line is one, whoever wrote it. And never soft: 95 means what `DNA-RULES.md` says it means.
 6. **When a plan has passed:** its table goes into `## Score`, and you show the plan to the owner in the form he knows from Chapter 1. What he says goes into `OWNER-WORDS.md`, where Astra reads it.
 7. The season solver (rule 56) and `SEASON-CHECK.md` stay with you.
+
+## 8. After Chapter 2: four rooms, one head
+
+Decided on 25 December, 21:05 (India), after a word of the owner's ("spine final ho jaye fir chapters ek baar me 4"). It is how good series are written: the season is found by one mind, the episodes are written side by side, and one hand goes over all of them at the end. Until Stage 1 has his yes nothing of this begins.
+
+- **Chapter 2 alone,** by part 6, until the judge's 95 and the owner's yes. It is the measure for all that follow.
+- **Then four at a time,** each chapter in a ChatGPT session of its own on this account, each with its own lead, writer, critic and first reader: 3 to 6, then 7 to 10, then 11 to 13. This session makes one chapter of every group and is the head of the four.
+- **14 and 15 are one evening:** one session, one hand, one after the other.
+- **The block of the chapter in Stage 1 is the contract:** who holds which phone and when, what is planted and what is paid, what each choice changes, the kind of the last moment. Whoever wants to leave it writes that into `ASTRA-NOTES.md` first; the head decides, changes the block and tells the others.
+- **When the four plans of a group stand, the head reads them in one go,** in order, as a player: a trick that comes twice, two last moments of one kind, a seam that gapes, somebody who speaks in another's voice. The four rooms repair that before the judge sees anything.
+- A group begins when the one before has passed and what it leaves behind is written down.
+- The text of the chapters goes the same way. There the head also reads each finished chapter aloud against Chapters 1 and 2 and makes the voice one.
+
+When it is time, the planner writes the start text for the three new rooms.
+
