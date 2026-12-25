@@ -2,16 +2,21 @@ package studio.script.cli
 
 import studio.kernel.ContactId
 import studio.kernel.EpisodeId
+import studio.kernel.Fold
 import studio.kernel.ProblemCode
+import studio.kernel.TitleId
 import studio.script.compiler.ast.AstBuilder
 import studio.script.compiler.ast.Item
 import studio.script.compiler.checkDraft
 import studio.script.compiler.lex.RawLine
 import studio.script.compiler.parse.EpisodeParser
 import studio.script.compiler.resolve.SeasonEpisode
+import studio.script.compiler.sem.EventGrammar
+import studio.script.compiler.sem.EventKinds
 import studio.script.model.Contact
 import studio.script.model.ContactKind
 import studio.script.model.EpisodeRef
+import studio.script.model.TitleManifest
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
@@ -47,6 +52,12 @@ internal data class LooseCounts(
 
 private const val PREFIX = 1
 private val chapterName = Regex("e[0-9]{2}")
+private val boundary = Regex("""^(?:\d{1,2}:\d{2} · )?(?:(?:Scene|Page) · .+|.+ · your day page)$""")
+private val eventTime = Regex("""^\d{1,2}:\d{2} · """)
+private val spoken = Regex("""([^:]+):\s*"[^"]*".*""")
+private const val DRAFT_VERSION = 1
+private val events =
+    EventGrammar(TitleManifest(TitleId("draft"), "Draft", DRAFT_VERSION, DRAFT_VERSION, seasons = emptyList()))
 
 /** Only numbers and diagnostic keys can leave the in-memory checker. */
 internal fun checkLoose(folder: Path): List<LooseChapter> {
@@ -67,8 +78,21 @@ internal fun checkLoose(folder: Path): List<LooseChapter> {
     return drafts.map { it.report() }
 }
 
+internal fun leavesPhone(
+    body: String,
+    places: Set<String>,
+    chats: Set<String>,
+): Boolean {
+    if (boundary.matches(body) || events.classify(body).kind == EventKinds.CALL_ENDED) return true
+    val event = body.replaceFirst(eventTime, "")
+    val place = event.substringBefore(" · ", "")
+    val speaker = spoken.matchEntire(event)?.groupValues?.get(PREFIX)
+    return Fold.normalize(place) in places || (speaker != null && Fold.normalize(speaker.trim()) !in chats)
+}
+
 private fun readDrafts(folder: Path): List<LooseDraft> {
     require(Files.isDirectory(folder, NOFOLLOW_LINKS))
+    val places = declaredPlaces(folder.resolve("RULES.md"))
     val paths =
         Files.newDirectoryStream(folder).use { entries ->
             entries.filter { chapterName.matches(it.fileName.toString()) }.sorted()
@@ -86,7 +110,25 @@ private fun readDrafts(folder: Path): List<LooseDraft> {
                 .drop(PREFIX)
                 .toInt(),
             marks,
+            places,
         ).apply { read(bytes) }
+    }
+}
+
+private fun declaredPlaces(rules: Path): Set<String> {
+    if (Files.notExists(rules, NOFOLLOW_LINKS)) return emptySet()
+    require(Files.isRegularFile(rules, NOFOLLOW_LINKS))
+    return Files.newInputStream(rules, NOFOLLOW_LINKS).bufferedReader().use { reader ->
+        reader
+            .lineSequence()
+            .map(String::trim)
+            .firstOrNull { it.startsWith("Places:") }
+            ?.substringAfter(':')
+            ?.split(',')
+            .orEmpty()
+            .map { Fold.normalize(it.trim()) }
+            .filter(String::isNotEmpty)
+            .toSet()
     }
 }
 
