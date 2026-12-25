@@ -9,6 +9,7 @@ import studio.script.compiler.lex.Lexer
 import studio.script.compiler.parse.EpisodeParser
 import studio.script.compiler.resolve.Context
 import studio.script.compiler.resolve.ContextResolver
+import studio.script.compiler.resolve.ResolveEpisodes
 import studio.script.compiler.sem.ChoiceContext
 import studio.script.model.Cast
 import studio.script.model.Contact
@@ -55,6 +56,33 @@ internal class ContextResolverTest {
         val raw = Fixtures.read("titles/tareekh/${scene.key.file}")
         val parsed = assertNotNull(EpisodeParser.parse(Lexer.lines(raw), scene.key.file).getOrNull())
         assertNotNull(parsed.items.single { it.line == TRANSITION_MESSAGE }.thread)
+    }
+
+    @Test
+    fun unresolvedGroupContactsPointToTheAuthoredEvent() {
+        val manifest = AstFixture.load("titles/_fixtures/mini").source.manifest
+        val player = Contact(ContactId("self"), "ME", kind = ContactKind.ME)
+        val host = Contact(ContactId("host"), "Rae Hill", aliases = listOf("~Host"))
+        val cast = Cast(listOf(player, host, Contact(ContactId("guest"), "Rae Ong")))
+        val text =
+            """
+            = EP 1 | One | 1 Jan 2028 | Test
+            * 07:31 · +91 ••••• ••001 ~Host added you
+            * Rae Hill created this group · You, host, Rae, Stranger
+            * Missing added guest
+            * ~Host removed Unknown
+            * Nobody joined using this group's invite link
+            * Absent left
+            * NotInCast · online
+            """.trimIndent()
+        val ast = assertNotNull(AstFixture.parse(text).getOrNull())
+        val resolved = ResolveEpisodes.resolve(listOf(ast), manifest, cast)
+        val unknown = resolved.problems.filter { it.code == ProblemCode.SEMANTIC_CONTACT_UNKNOWN }
+        val events = ast.items.filterIsInstance<Item.Event>()
+        val expected = listOf("Rae", "Stranger", "Missing", "Unknown", "Nobody", "Absent")
+        assertEquals(expected, unknown.map { it.message.substringAfter("'").substringBefore("'") })
+        val refs = expected.map { name -> events.single { name in it.text }.ref }
+        assertEquals(refs, unknown.map { it.ref })
     }
 
     @Test

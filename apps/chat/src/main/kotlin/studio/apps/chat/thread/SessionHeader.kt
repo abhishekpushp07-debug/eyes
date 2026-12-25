@@ -119,7 +119,7 @@ private fun HeaderHost.headerData(
     val cursor = remember(this, thread) { HeaderProjection(thread, title.cast) }
     val data =
         remember(cursor) {
-            mutableStateOf(cursor.project(session.currentConversation(thread.id).timeline.items))
+            mutableStateOf(cursor.project(session.currentConversation(thread.id).timeline.items, open = true))
         }
     val enabled = LocalChatSkin.current.typing && thread.kind.indicator()
     LaunchedEffect(this, lifecycle, thread, typing, enabled) {
@@ -127,7 +127,7 @@ private fun HeaderHost.headerData(
             var source: Typing? = null
             try {
                 session.header(thread.id).collect { (timeline, presence) ->
-                    data.value = cursor.project(timeline.items, presence)
+                    data.value = cursor.project(timeline.items, presence, open = true)
                     if (typing != null && enabled && source != timeline.typing) {
                         source = timeline.typing
                         typing.update(source, title.cast::typingSpeaker)

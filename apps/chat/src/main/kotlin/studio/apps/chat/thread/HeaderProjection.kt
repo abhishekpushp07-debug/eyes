@@ -9,6 +9,7 @@ import studio.script.model.Cast
 import studio.script.model.ContactKind
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
+import studio.script.model.groupContact
 import studio.script.model.ir.SysEvent
 import studio.ui.phone.plugin.isAnonymousNumber
 import studio.ui.phone.plugin.maskedNumber
@@ -57,10 +58,11 @@ internal class HeaderProjection(
     fun project(
         items: List<Item>,
         presence: DirectorState.PeerStatus? = null,
+        open: Boolean = false,
     ): HeaderState? {
         val kind = base.label.kind
         if (kind == ThreadKind.GROUP) updateMembers(items)
-        if (!thread.preexisting && items.isEmpty()) return null
+        if (!open && !thread.preexisting && items.isEmpty()) return null
         if (kind != ThreadKind.CHAT || peer?.kind != ContactKind.PERSON) return current
         if (presence == null) return base
         if (current.online != presence.online || current.lastSeen != presence.lastSeen) {
@@ -123,8 +125,5 @@ internal class HeaderProjection(
         return label?.let(::resolve)
     }
 
-    private fun resolve(name: String): ContactId? {
-        val label = name.trim()
-        return cast.resolve(label)?.id ?: contacts.keys.firstOrNull { it.value == label }
-    }
+    private fun resolve(name: String): ContactId? = cast.groupContact(name)?.id
 }

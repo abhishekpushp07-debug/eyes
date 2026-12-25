@@ -14,6 +14,7 @@ import studio.script.compiler.sem.EventGrammar
 import studio.script.model.Cast
 import studio.script.model.ContactKind
 import studio.script.model.TitleManifest
+import studio.script.model.groupContact
 
 public sealed interface Context {
     public data class InThread(
@@ -70,7 +71,7 @@ private class ContextCursor(
             is Item.BranchOpen -> inside = true
             is Item.BranchClose -> closeBranch()
             is Item.ThreadSwitch -> switch(item.name.trim())
-            is Item.Event -> return event(item.text)
+            is Item.Event -> return event(item)
             is Item.Message, is Item.Choice, is Item.Pin -> playable(item)
             is Item.Note, is Item.Notif, is Item.LedgerLine -> Unit
         }
@@ -111,7 +112,8 @@ private class ContextCursor(
         }
     }
 
-    private fun event(text: String): Context {
+    private fun event(item: Item.Event): Context {
+        val text = item.text
         val kind = openings.firstOrNull { it.second.matches(text) }?.first
         when {
             kind == "scene.open" -> {
@@ -123,7 +125,9 @@ private class ContextCursor(
             }
 
             else -> {
-                val name = grammar.classify(text).fields["thread"] ?: return current
+                val event = grammar.classify(text)
+                if (event.kind.startsWith("group.")) checkNames(event.fields, item.ref)
+                val name = event.fields["thread"] ?: return current
                 val thread = cast.thread(name) ?: cast.threads.singleOrNull { it.title == name }
                 return thread?.let { Context.InThread(it.id) } ?: current
             }
@@ -131,6 +135,27 @@ private class ContextCursor(
         inherited = false
         inferredFrom = null
         return current
+    }
+
+    private fun checkNames(
+        fields: Map<String, String>,
+        ref: SourceRef,
+    ) {
+        for ((field, value) in fields) {
+            if (field !in groupNames) continue
+            val labels = if (field == "members") value.split(',') else listOf(value)
+            for (label in labels) {
+                if (cast.groupContact(label) != null) continue
+                warnings.add(
+                    Problem(
+                        ProblemCode.SEMANTIC_CONTACT_UNKNOWN,
+                        Severity.WARNING,
+                        "Unknown or ambiguous group contact '${label.trim()}'. Use a full name or declare an alias.",
+                        ref,
+                    ),
+                )
+            }
+        }
     }
 
     private fun warn(
@@ -149,5 +174,6 @@ private class ContextCursor(
 
     private companion object {
         const val PAIR = 2
+        val groupNames = setOf("who", "actor", "target", "members", "member", "contact")
     }
 }

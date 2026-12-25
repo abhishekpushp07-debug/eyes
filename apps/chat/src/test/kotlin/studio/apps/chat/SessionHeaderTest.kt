@@ -45,7 +45,7 @@ internal class SessionHeaderTest {
     private val sample = ArtworkEpisode()
     private val thread = sample.thread
     private val app = AppId("chat")
-    private val peer = Contact(ContactId("visitor"), "Visitor", typing = TypingProfile(indicator = false))
+    private val peer = Contact(ContactId("visitor"), "Visitor Lane", typing = TypingProfile(indicator = false))
     private val me = Contact(ContactId("player"), "Player", kind = ContactKind.ME)
     private val third = Contact(ContactId("other"), "Other")
     private val definition = ThreadDef(thread, "Demo", ThreadKind.CHAT, "Demo", app, listOf(me.id, peer.id))
@@ -88,7 +88,12 @@ internal class SessionHeaderTest {
                     .single()
             SessionPhoneHost(owner, title, actions, Unit) {}.use { host ->
                 withConversation(content = { plugin.sessionHeader(host, thread, header) }) { view ->
-                    assertEquals(0, draws)
+                    assertEquals(0, owner.state.value.view.revealed)
+                    val nodes = view.chatNodes()
+                    assertTrue(nodes.any { it.chatLabel() == definition.title })
+                    val back = nodes.single { it.chatLabel() == host.lex.text(LexKeys.CHAT_BACK) }
+                    assertTrue(back.config[SemanticsActions.OnClick].action?.invoke() == true)
+                    assertTrue(actions.wentBack)
                     host.intent(Intent.Unlock(notice))
                     reveal(time, view, 1)
                     assertTrue(view.chatNodes().any { it.chatLabel()?.contains("Available") == true })
@@ -138,9 +143,10 @@ internal class SessionHeaderTest {
     fun groupChangesUseTheVisibleMembershipAndDoNotSurviveAnOlderPrefix() {
         val group = ThreadDef(thread, "Group", ThreadKind.GROUP, "Team", app, listOf(me.id))
         val cursor = HeaderProjection(group, cast)
-        val created = pill(1, "group.created", "members" to "Player,Visitor")
+        val created = pill(1, "group.created", "members" to "You,Visitor")
         val added = pill(2, "group.added", "target" to third.name)
-        val left = pill(3, "group.left", "who" to peer.name)
+        val left = pill(3, "group.left", "who" to "+91 ••••• ••001 Visitor")
+        assertEquals(group.title, cursor.project(emptyList(), open = true)?.label?.title)
         assertNull(cursor.project(emptyList()))
         assertEquals(listOf(me.name, peer.name), cursor.project(listOf(created))?.members)
         assertEquals(listOf(me.name, peer.name, third.name), cursor.project(listOf(created, added))?.members)
@@ -171,12 +177,15 @@ internal class SessionHeaderTest {
 
     private class HeaderRoutes : PhoneNavigator<ChatRoute, String> {
         var info: ChatRoute? = null
+        var wentBack = false
 
         override fun push(route: ChatRoute) {
             info = route
         }
 
-        override fun back() = Unit
+        override fun back() {
+            wentBack = true
+        }
 
         override fun home() = Unit
 

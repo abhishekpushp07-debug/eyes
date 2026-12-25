@@ -13,7 +13,7 @@ private fun Char.phonePart(): Boolean = isDigit() || this in MARKS || this in SE
 /** Only a masked number followed by a name is decoration. A number alone can itself be a contact. */
 private fun String.withoutNumber(): String {
     val start = indexOfFirst { !it.phonePart() }
-    val masked = start > 0 && this[start - 1].isWhitespace() && take(start).any { it in MARKS }
+    val masked = start > indices.first && this[start.dec()].isWhitespace() && take(start).any { it in MARKS }
     return if (masked) substring(start) else this
 }
 
