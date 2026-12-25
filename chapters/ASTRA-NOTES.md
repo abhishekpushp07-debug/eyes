@@ -1,9 +1,22 @@
-# Stage 1 · for the editor after the owner’s yes
+# Stage 1 · Round 2 · for the editor after the owner’s yes
 
-Please bring SEASON into line with the two Stage 1 pages. These are the decisions most likely to be lost at a seam.
+Please keep the first day and its carry exactly as written. The two Stage 1 pages agree on the story. The longer one names the changes to SEASON and the dates, evidence and permission behind them.
 
-- Keep CAST’s first posting and present age for Gawde. The pre-ritual service film in 9 is separate from both stills in 1. Change no first-day picture or word. Use the first day’s 20.40 play, 21.17 reply and 21.18 call. The 2016 file says PSI.
-- In 2 use four phone changes. The cold send is at 13.51. In 6 both callers hear the instruction about the stairs. The linked desk is shared. In 7 the velvet case has left the store before the key goes back.
-- Revaa’s daughter is ten months old. In 10 the juniors work in front. Keep the sisters apart until the Live. Sai leaves after her test. Tambe is a man. In 11 use 37 missed calls and leave the forty-three to the ledger.
-- Keep the four personal pages separate from what Tambe already holds. One charge is heard on the night of 7 to 8 March. In 14 both receipts by day earn the duplicate sixth page. They are never a price for identifying the keeper.
-- Keep all eight endings and the separate conditions for the heart. The scarce minute belongs to the Bar’s last record. Anyone can go to the police later. Please carry the book’s open legal and physical checks forward, especially consent and the two camera positions.
+## A first phone test for the editor
+
+The new direction of 25 December replaces the old prohibition in EDITOR-NOTES, part 1. Please try one substitution on a phone first. Do not add a message, a choice or a second picture to the written day.
+
+- Try Daksh’s **11.21, A0105, nine seconds** where he is already replying from the vanity. Keep the 11.20 photograph and both his existing lines. His face starts too close to the front camera. He tilts down to show how a forty-six-year-old goes out to dance for his EMI. His mother’s dabba on one knee, a wedding shoe in the other hand. No other person in the van. One upright take. Keep the blower and what he actually says.
+- The ring fills. His existing words are readable underneath in the player’s language. Mysa’s 11.22 answer and his two typing pauses stay where they are. It must still feel like a man trying to laugh his lawyer out of cancelling a show. No new information rides on his appearance. If the face feels made, play the nine-second voice note instead, with its words. Nothing else changes. The present 73 seconds of film would become 82 only in that trial.
+- Twelve more personal turns are listed with senders, replies, voice alternatives and total seconds in the workshop. No quota. In 2 keep the poster as a public film. In 13 the book passes from hand to hand. Do not turn the protected mirror test in 10 into a disposable message. Sai’s own little film from next door can always become audio. Read the proof with both sound and personal videos off.
+
+## Seams to keep
+
+- 1 has permission by 07.20 and a possible restoration at 07.52. The copied invite is separate. Mysa heard the 20.39 note at 20.40. We hear it at 21.16. Reply at 21.17, call at 21.18. The 2016 police file says PSI. Gawde’s first posting and age follow CAST.
+- In 2 the four phone changes include a return to 08.40. The contract film is the assistant’s own. The cold reply begins at 13.40 and travels at 13.51. The local recording stays in 2 and the protected account opens in 5. The office photograph is gone. Keep the taped folder in all three wordless pictures.
+- In 5 the plate is covered. Only in 11 does it fail to arrive. In 6 his phone stays in the locker on either road. In 7 keep the Sunday correction before the Monday handover and the case closed until presented. The inspector takes Datta’s phone on arrest and rings the number from the known minute in 8.
+- In 9 keep the service shot separate from both old stills. Revaa’s daughter is ten months old. In 10 the juniors stay behind the kitchen glass. Tambe is a man. Sai leaves before the Live. The condolence line is the only handwriting sample before 12. No writing sample from the request or the kitchen. In 11 he gets 37 missed calls. The 43 belong to “Aunty”.
+- Keep the protected interview, the private four pages and the evidence already with Tambe separate. One hearing on the night of 7 to 8 March. No extra day given to the seventh line. In 14 two early receipts buy the actual second print of page six. Both questions remain open to the player who missed it.
+- Two warnings, two independent ways to remove a danger. Never lose an earlier removal. The signed police statement, its public correction and permission to name the witness are separate. Keep all eight endings, the separate answer at the table, and the last minute of the third row after the street.
+- Keep the restricted wide test for 11. The mirror overturns a second reach, never the first slide. All visual finds get at least a full second inside the film. The spoken correction and its written alternative both require personal recognition in the Bar’s last minute. Keep Maa’s 21.00 habit outside the programme. Even when the Inspector escorts Ira himself, Mysa can still decline the usual check before accepting the honours.
+- Carry forward the book’s open checks with local counsel on the custody times, the status of a witness, confidentiality and permission, the police review, the register and the family’s protection. Rehearse both angles in a real room before filming. The first tumbler position must be out of reach. The wide test and wardrobe together must settle where both hands were while leaving actual contact uncertain. The camera check also has to work without hearing a word.
