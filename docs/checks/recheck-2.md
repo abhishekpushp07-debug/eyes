@@ -1,4 +1,17 @@
-9 repaired, 1 open
+Repairs 50 to 86 on JOINED 1: interim (19:35), 86 repaired, 77 open, the others follow
+
+Repairs 50 to 60, 73, 75 to 79, 86, checked on aba857b0:
+- 77 · P09.08, P14.10 · open · `engine/src/main/kotlin/studio/engine/director/SendPlayback.kt:31`. When a scene ends by itself, its last row stands 4.2 s in all episodes: right. When it ends in a question of its own, the reading time is missing: the last line is never on the screen, and the card takes the whole page. First entry below.
+- 86 · P09.08 · repaired · all three titles through the real loader and `playFrom` at NORMAL, with the focus rules of the phone: tapping every 100 ms (480 episodes), Home and back once before every input (480), a kill once before every input (1,200), an idle minute at each (10): every episode reaches its end. Two thirds of these players wander and answer wrong. With the finger on the phone so far 13 questions that need a tool or lie in a scene (Episode 4 all three, 5, 6, 1, mini, demo): arrive, an idle minute, Home, a kill: each time the question is there and can be answered. Both lines of the repair taken out: `SceneToolTest` red.
+
+New, brought by a repair or the join
+
+## P09.08, P14.10 (77) · engine/src/main/kotlin/studio/engine/director/SendPlayback.kt:31 [U]
+What is wrong: a scene that ends in a question is gone before anybody can read it. The lines come 0.3 s apart, the last one is replaced by the card in the same moment in which it arrives, and the card fills the page: what it asks about cannot be read any more, nor called back. In Episode 4 (question at `e4.txt:28`) these are 146 words in 2.4 s, and the last line, 18 words more, is shown for 0 ms. In Episode 5 (`e5.txt:137`) 17 words in 0.6 s, and 7 words for 0 ms. "The Return Slot" opens like this: its whole first page, 26 words, is gone after 1.5 s; it is one of the three stories in the owner's library. Repair 107 will put the question above the scene, but only in part 4, after his first app. `SceneFocusTest` does not see it: it takes the time from the last row to the end of the scene, and the question lies in between.
+Seen by: all scenes with a watch, first right answers, NORMAL. And on the phone: `at tareekh 4 1+`, `film q 10 400`: the ninth picture has six of seven lines, the tenth only the question. For the opening: `start --fresh`, `tap The Return Slot`, `tap Play`, `until 23:48 20000`, `film s 8 400`.
+Smallest repair: the reading time also before a question in the scene. In the `else` of `enqueueInput`, before `enqueueFocus`: `if (question.context == OpContext.InScene) queue.add { readScene() }`. Tried (one line): the last line stands 4.2 s in all three places, a tap goes on at once, 472 engine tests green. It does not cure the second half: the time counts for the last line only, and all lines before it follow each other in 0.3 s. The rest of that scene in Episode 4 brings 80 new words in 1.5 s and closes 4.2 s later; a reader needs 24. For that the gap before each line of a scene has to be the reading time of the line before it (a tap skips it already); not tried, it lengthens Episode 4 by about half a minute.
+
+# Repairs 40 to 49: 9 repaired, 1 open
 
 Interim (17:23): what stands here is certain; the rest of the lives follows. Checked at `c9b6f2c4` of `studio/d-20-25`.
 
