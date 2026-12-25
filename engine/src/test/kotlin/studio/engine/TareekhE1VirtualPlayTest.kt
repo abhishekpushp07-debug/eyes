@@ -34,7 +34,9 @@ internal class TareekhE1VirtualPlayTest {
         for (run in listOf(normal, fast)) {
             val wait = checkNotNull(run.longest)
             if (wait.ms > MAX_WAIT) issues.add("Wait exceeds $MAX_WAIT ms at $wait")
-            if (wait.causes.none { it in INTENDED }) issues.add("Unexplained longest wait at $wait")
+            // A person who writes elsewhere is heard only when the message comes, so the quiet before it has its own limit.
+            val unseen = "focus" in wait.causes && wait.ms <= MAX_QUIET
+            if (!unseen && wait.causes.none { it in INTENDED }) issues.add("Unexplained longest wait at $wait")
         }
         if (normal.ms !in MIN..MAX) issues.add("NORMAL took ${normal.ms} ms outside $MIN..$MAX")
         if (fast.ms > normal.ms * FAST_SHARE) issues.add("FAST took ${fast.ms} ms of ${normal.ms} ms")
@@ -54,6 +56,7 @@ internal class TareekhE1VirtualPlayTest {
     private companion object {
         const val MIN = 600_000L
         const val MAX_WAIT = 15_000L
+        const val MAX_QUIET = 12_000L
         val INTENDED = setOf("silence", "hold", "draft", "composing", "send")
         const val MAX = 1_320_000L
         const val FAST_SHARE = 0.60

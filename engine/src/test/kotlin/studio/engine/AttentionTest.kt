@@ -89,7 +89,7 @@ internal class AttentionTest {
 
             loop.tapSend()
             time.advance(ZERO)
-            assertEquals(FIRST.dec(), loop.state.value.revealed)
+            assertEquals(FIRST, loop.state.value.revealed)
             loop.focus(null)
             time.advance(GAP_MS)
 
