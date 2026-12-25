@@ -78,11 +78,20 @@ private fun Restored.checked(): Outcome<Restored> {
     }
 }
 
-internal fun DirectorSnapshot.valid(step: Step): Boolean =
-    revealed in INITIAL..step.world.seq &&
-        completedEmits in INITIAL..step.emits.size &&
-        elapsedHoldMs >= ZERO_MS &&
-        (!ended || step.world.status == Status.ENDED)
+internal fun DirectorSnapshot.valid(step: Step): Boolean {
+    if (revealed !in INITIAL..step.world.seq ||
+        completedEmits !in INITIAL..step.emits.size ||
+        elapsedHoldMs < ZERO_MS ||
+        (ended && step.world.status != Status.ENDED)
+    ) {
+        return false
+    }
+    for (index in completedEmits until step.emits.size) {
+        val event = step.emits[index]
+        if (event is Emit.ItemAdded && event.item.seq > revealed) return event.item.seq == revealed.inc()
+    }
+    return revealed == step.world.seq
+}
 
 private fun World.finished(result: EpisodeResult): Step =
     Step(copy(status = Status.ENDED, result = result, stats = result.stats), persistentListOf(), Block.Ended)
