@@ -134,7 +134,13 @@ internal class HomeAnswerTest {
 
     private fun ComposeView.checkHintAboveIcons(line: String) {
         val nodes = shellNodes()
-        val hint = nodes.single { it.config.getOrNull(SemanticsProperties.Text)?.singleOrNull()?.text == line }
+        val hint =
+            nodes.single {
+                it.config
+                    .getOrNull(SemanticsProperties.Text)
+                    ?.singleOrNull()
+                    ?.text == line
+            }
         val icons = nodes.filter { it.config.contains(SemanticsActions.OnLongClick) }
         assertEquals(apps.size, icons.size)
         assertTrue(hint.boundsInRoot.height > 0f)
