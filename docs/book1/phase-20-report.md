@@ -1,6 +1,6 @@
-# Phase 20 progress
+# Phase 20 report
 
-23 of 25 pockets are done. P20.22 needs phone measurements. The hosted gate remains.
+The phase gate passed. 23 of 25 pockets are done. P20.22 needs phone measurements and P20.25 needs the owner’s playtest.
 
 ## Reviewed results
 
@@ -14,7 +14,7 @@
 | P20.06 | SHOT#1=6 images with 0, 1, 6 and 30 pins and two filters, JVM#1=2 board tests and 1 new composition per grant |
 | P20.07 | SHOT#1=4 images covering text, a photo, 2 prior contacts and a player pin, 21 distinct board checks, 3 saved sources protected, 0 automatic confirmations |
 | P20.08 | PinCardShotsTest=6, verified_pixels=860160, pixel_changes=0, font=1.3, mutation_delta=11505 |
-| P20.09 | JVM#1=60 pins, 13.540693 ms median over 9 openings, 16 ms budget, SHOT#1=3 picker images |
+| P20.09 | JVM#1=60 pins, 10 warmups, 9 openings, 16 ms median limit passed at c9b6f2c4, SHOT#1=3 picker images |
 | P20.10 | JVM#1=3 flow cases, 1 send after 250 ms, SHOT#1=12 chat images |
 | P20.11 | JVM#1=4 feedback tests and 3 timed paths, chat labels=127, verdicts=0 |
 | P20.12 | SHOT#1=4 headers with pips hidden, 3, 2 and 0 lit, JVM#1=1 policy case and 5 header checks |
@@ -30,6 +30,7 @@
 | P20.22 | Pending phone measurements. BUILD#1=1 picker benchmark compiled, setup calls=4, DEV#1=pending-device |
 | P20.23 | JVM#1=6 spoken control checks, queued announcements per grant=1 |
 | P20.24 | JVM#1=5, regression_cases=6, failures=0, skipped=0, new_keys=31, group_overrides=1, API_checks=1 |
+| P20.25 | Owner playtest pending. BUILD#1=1 green gate at c9b6f2c4, 2394 passed, 0 failed, 0 skipped, DOC#1=5 matched routes, 90 answerable choices and 63 images, DEV#1=pending-device |
 
 ## Joined evidence
 
@@ -53,7 +54,7 @@ P20.19 reached all 90 authored decisions across six episodes. The two paths took
 
 P20.07 restored a pending selection on the second photograph without changing the journal. A retained tile action previously crashed after the detail opened. The same failure occurred on Back and on a message source after leaving the detail. The first guard still accepted Remove immediately after Back on a message, document line and signed page. Opening a source exposed the same gap on the line, page and group introduction. Both paths now check whether the detail is still visible before changing a bookmark. E checks the final viewer.
 
-P20.09 passed the [16 ms first-layout check](../blockers/P20.09.md) at e5627849. With 60 prepared pins and three warmups, the median was 13.540693 ms across nine measured openings on SDK 37. Seven took less than 16 ms. Both motion settings showed the correct heading, count, search and active and disabled tiles on the first fully visible frame. A second tap did not send a second answer. Touch to full draw on a phone remains pending.
+P20.09 passed the [16 ms first-layout check](../blockers/P20.09.md) in the approved run at c9b6f2c4. The separate worker measured nine openings with 60 prepared pins after ten warmups. The report confirms the budget without publishing a median. Both motion settings showed the correct heading, count, search and active and disabled tiles on the first fully visible frame. A second tap did not send a second answer. Touch to full draw on a phone remains pending.
 
 The 63 reference images cover evidence (26), the chat pin row, proofs and patience (17), and choices and retries (20). The installed Episode 1 conversation showed the granted title once and added no story input. The watcher reviewed it alongside the four frames of the trip to the dock.
 
@@ -63,10 +64,6 @@ Inspector ki baat aate hi us par ungli pheriye. Unki baat saamne rehti hai aur 4
 
 These timings use normal playback. Reduced motion skips the entrance and flight. The confirmation sound and vibration requests coincide with the first reply. The phone playtest is pending. On the first phone build, play this exchange and judge whether catching the Inspector feels satisfying. If it falls flat, adjust the pause and the volume of the confirmation cue, then play the same exchange again.
 
-## Remaining work
+## Full gate
 
-| Pocket | Work | Awaiting |
-| --- | --- | --- |
-| P20.25 | Phase 20 gate | Hosted gate |
-
-The named source and test files are present. A waiting row can include individual results. It still needs its prerequisites and final review. Older notes in `docs/blockers` describe the pre-integration snapshot. Use the ledger for current status.
+[Full gate at c9b6f2c4](https://github.com/abhishekpushp07-debug/eyes/blob/10de158ff40ee0f9962f1c7362825547bcd4a2b2/docs/checks/gate.md) passed on 25 December at 16:46 IST in 16 min 56 s. All 2,394 tests passed with 0 skipped. All reference images matched. Coverage, ledger and timing checks passed. Edition 15 accepts this run for Phases 20–22. The mount scan found 0 unmounted files in Phases 20–22. The Compose inventory found 0 unstable parameters across 83 declarations in the four D areas. The owner still needs to judge the first exchange on a phone.

@@ -1,10 +1,11 @@
 # Session D
 
-ORDERS 14, D 8. P20.07 is ready for E. P22.21 and P22.25 still wait.
+PHASE 22 FINISHED
 D includes C e6f31d7d. The Phase 19 prerequisite is satisfied.
-Phase 20 gate at 7311302c. Run 51769547185 stopped before the first job step. The scan found 0 unmounted in D and 21 elsewhere across 1,030 main files.
-D has 34 done, 1 pending device, 40 waiting and 0 blocked. P20.09 has 10 warmups, 9 measurements and a 16 ms hosted limit. The hosted result is pending.
-After P21.05 the compiler check found 0 unstable parameters in 83 declarations across surfaces, files, evidence and ledger. Chat had 0 in 201 and the kit 0 in 49.
+Phase 20 gate passed at c9b6f2c4 in 16 min 56 s. All 2,394 tests passed. D had 0 unmounted files and 0 unstable parameters.
+D has 70 done, 5 pending device, 0 waiting and 0 blocked. P20.09 passed the 16 ms limit after 10 warmups with 9 measured openings.
+Phase 21 gate passed at c9b6f2c4 in 16 min 56 s. All 2,394 tests passed. D had 0 unmounted files and 0 unstable parameters.
+Phase 22 gate passed at c9b6f2c4 in 16 min 56 s. All 2,394 tests passed. D had 0 unmounted files and 0 unstable parameters.
 P20.19 Both six-episode routes finished with 82 direct answers, 102 seeded and 90 distinct. Disabling the first choice failed the sheet check.
 P22.05 Six real paper and picker views passed visual review. Five aligned lines, 9% and 17% margins. Removing the second scroll failed the check.
 P21.05 Three adjustments kept one text lookup. Using dates as a search key caused four. Argument checked the fault.
@@ -12,7 +13,6 @@ P22.09 Both offers returned 1 chip with 0 inputs. The lead caught the folded boa
 
 P22.21 The routes matched after 36, 33 and 37 inputs. Both changed search paths still match at 3c7c323f. Dropping comparison broke all three.
 P20.04 The installed thread showed 1 title and added 0 inputs. The dock settled at 420 ms. Search caught the source fault and Argument watched.
-Use GitHub gate/d at phase exit. Record the minutes, result, compiler findings and mount count.
 E owns Phases 23–25 and the app. The lead owns joins, shared surfaces, FirstRightInput, marks and gates. Choices checks the lead and search watches.
 In builder, checker and watcher order, 20 uses choices, search, argument. 21 uses search, argument, lead. 22 uses argument, lead, choices.
 P21.04 Search opens in the active thread. Covering the chat pauses reads, minimizing resumes. The broken cover failed 1 of 2 checks.
