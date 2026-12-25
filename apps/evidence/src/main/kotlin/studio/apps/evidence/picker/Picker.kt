@@ -32,7 +32,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.toPersistentList
 import studio.apps.evidence.board.HeldPin
@@ -74,16 +73,16 @@ internal class Picker(
 
     @Composable
     fun Body(
-        windowHeight: Dp,
+        gridBounds: Modifier,
         active: () -> Boolean,
     ) {
         SearchField(searchBox)
-        Results(windowHeight, active)
+        Results(gridBounds, active)
     }
 
     @Composable
     private fun Results(
-        windowHeight: Dp,
+        gridBounds: Modifier,
         active: () -> Boolean,
     ) {
         val term = query.trim()
@@ -105,11 +104,10 @@ internal class Picker(
             return
         }
         Text(lexicon.text(LexKeys.EVIDENCE_PICKER_COUNT, COUNT to rows.size.toString()), style = Studio.type.label)
-        // The kit sheet has its own vertical scroll. Bound this grid to the viewport, even with a large font.
         key(term) {
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(MIN_TILE.dp),
-                modifier = Modifier.fillMaxWidth().heightIn(max = windowHeight * GRID_FRACTION),
+                modifier = Modifier.fillMaxWidth().then(gridBounds),
                 verticalArrangement = Arrangement.spacedBy(gap),
                 horizontalArrangement = Arrangement.spacedBy(gap),
             ) {
@@ -193,7 +191,6 @@ private fun SearchField(searchBox: TextFieldState) {
     }
 }
 
-private const val GRID_FRACTION = 0.5f
 private const val MIN_TILE = 132
 private const val RECENT_WIDTH = 164
 private const val COUNT = "count"
