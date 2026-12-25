@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,12 +36,15 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import studio.script.model.LexKeys
 import studio.surfaces.card.HeavyChoice
 import studio.surfaces.card.RetryFeedback
 import studio.ui.kit.Studio
+import studio.ui.kit.components.LocalSheetRoom
+import studio.ui.kit.components.MoreBelow
 import studio.ui.kit.components.OptionChip
 import studio.ui.kit.components.QuietButton
 import studio.ui.phone.plugin.SurfaceStyle
@@ -74,6 +78,7 @@ private const val TOP = -90f
 private const val TURN = 360f
 private const val STROKE = 2
 private const val ONE_COLUMN = 1
+private const val HALVES = 2
 
 /** Presented inside the host's sheet or scene. The enclosing scope changes with the pending interaction. */
 @Composable
@@ -91,7 +96,7 @@ internal fun mountedCardView(
         val scroll = if (style == SurfaceStyle.Full) size.verticalScroll(rememberScrollState()) else size
         Column(scroll.padding(INSET.dp), Arrangement.spacedBy(GAP.dp)) {
             card.prompt.label?.let { BasicText(it, style = appearance.quiet) }
-            BasicText(card.prompt.text, Modifier.semantics { heading() }, style = appearance.heading)
+            question(card.prompt.text, appearance.heading)
             Column(
                 Modifier.semantics { collectionInfo = CollectionInfo(rows.size, ONE_COLUMN) },
                 verticalArrangement = Arrangement.spacedBy(GAP.dp),
@@ -118,6 +123,22 @@ internal fun mountedCardView(
             }
             hintLink(input, card)
         }
+    }
+}
+
+/** In a sheet a long question scrolls by itself, so that the first answer is always in sight. */
+@Composable
+private fun question(
+    text: String,
+    style: TextStyle,
+) {
+    val words = Modifier.semantics { heading() }
+    val room = LocalSheetRoom.current
+    if (!room.isSpecified) return BasicText(text, words, style = style)
+    val scroll = rememberScrollState()
+    Box {
+        BasicText(text, words.heightIn(max = room / HALVES).verticalScroll(scroll), style = style)
+        MoreBelow(scroll, Modifier.align(Alignment.BottomCenter))
     }
 }
 

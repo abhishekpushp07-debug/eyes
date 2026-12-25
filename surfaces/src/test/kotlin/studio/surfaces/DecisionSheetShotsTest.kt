@@ -6,8 +6,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toPersistentList
 import org.junit.Test
@@ -29,6 +36,7 @@ import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.plugin.SurfaceStyle
 import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
+import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
@@ -54,10 +62,39 @@ internal class DecisionSheetShotsTest {
             renderDecisionShot("choices-scene", dark, scene = true)
         }
     }
+
+    /** The part of a small phone that a question over a scene has, with large text. */
+    @Test
+    fun aLongQuestionLeavesTheFirstAnswerInSight() {
+        val card = decision("Search · " + "Which of these places was it? ".repeat(LONG_LINES))
+        spokenScreen({
+            val large = Density(LocalDensity.current.density, ShotConfig.LARGE_FONT)
+            CompositionLocalProvider(LocalDensity provides large) {
+                // The outermost box always fills the screen. The one inside keeps its size.
+                Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.size(SHEET_WIDTH.dp, SHEET_HEIGHT.dp)) {
+                        OverlayHost(BottomSheet("Options", required = true, content = card), {}) {}
+                    }
+                }
+            }
+        }) {
+            // What is scrolled out of sight has no height here.
+            val heights =
+                nodes().associate { node ->
+                    val words = node.config.getOrNull(SemanticsProperties.Text).orEmpty()
+                    words.joinToString { it.text } to node.boundsInRoot.height
+                }
+            assertTrue(heights.getValue(choices.first()) >= LINE, "$heights")
+        }
+    }
 }
 
 private val choices = listOf("Station entrance", "Museum steps", "Clock tower", "River crossing")
 private const val MIN_ROWS = 2
+private const val LONG_LINES = 12
+private const val SHEET_WIDTH = 360
+private const val SHEET_HEIGHT = 384
+private const val LINE = 24f
 private const val MAX_ROWS = 4
 private const val DECISION_SHOT_FIRST = 1
 private const val DEFAULT_ROWS = 3
@@ -84,6 +121,30 @@ internal fun renderDecisionShot(
     config: ShotConfig = ShotConfig.PhoneTall,
     background: @Composable () -> Unit = {},
 ) {
+    val render = decision(prompt, count, tried, scene)
+    Shot.capture(name, config.copy(dark = dark)) {
+        StudioTheme(dark = dark, reduceMotion = true) {
+            Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
+                if (scene) {
+                    render()
+                } else {
+                    OverlayHost(
+                        BottomSheet(Studio.lexicon.text(LexKeys.DECISION_TITLE), required = true, content = render),
+                        {},
+                        content = background,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun decision(
+    prompt: String,
+    count: Int = DEFAULT_ROWS,
+    tried: Int = 0,
+    scene: Boolean = false,
+): @Composable () -> Unit {
     val options = choices.take(count).mapIndexed { index, label -> OptionView(index, label, index < tried) }
     val view =
         InteractionView(
@@ -100,22 +161,7 @@ internal fun renderDecisionShot(
         )
     val plugin = cardSurface(setOf("Search"), hint = { error("No automatic hint") })
     val request = SurfaceRequest(plugin.kind, view, if (scene) SurfaceStyle.Full else SurfaceStyle.Sheet)
-    val render: @Composable () -> Unit = { plugin.Surface(request, NoSelection) }
-    Shot.capture(name, config.copy(dark = dark)) {
-        StudioTheme(dark = dark, reduceMotion = true) {
-            Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
-                if (scene) {
-                    render()
-                } else {
-                    OverlayHost(
-                        BottomSheet(Studio.lexicon.text(LexKeys.DECISION_TITLE), required = true, content = render),
-                        {},
-                        content = background,
-                    )
-                }
-            }
-        }
-    }
+    return { plugin.Surface(request, NoSelection) }
 }
 
 @Composable

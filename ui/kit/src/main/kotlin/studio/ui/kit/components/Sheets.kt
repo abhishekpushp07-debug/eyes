@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.WindowInsets
@@ -25,7 +26,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -43,6 +47,7 @@ import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.CancellationException
 import studio.ui.kit.Studio
 import studio.ui.kit.a11y.heading
@@ -182,6 +187,9 @@ private fun BoxScope.OverlayLayer(
     focus.SheetHeadingFocus(title, visible)
 }
 
+/** The height in which a sheet shows its content before it scrolls. Unspecified outside a sheet. */
+public val LocalSheetRoom: ProvidableCompositionLocal<Dp> = compositionLocalOf { Dp.Unspecified }
+
 @Composable
 private fun OverlayContent(
     overlay: Overlay,
@@ -190,7 +198,8 @@ private fun OverlayContent(
 ) {
     val gap = Arrangement.spacedBy(Studio.dimens.space12)
     val edge = Studio.dimens.space24
-    val scroll = Modifier.verticalScroll(rememberScrollState())
+    val position = rememberScrollState()
+    val scroll = Modifier.verticalScroll(position)
     val title = Modifier.focusRequester(focus).focusable()
     when (overlay) {
         is SystemDialog -> {
@@ -209,11 +218,15 @@ private fun OverlayContent(
             val bar = safe.only(WindowInsetsSides.Bottom).asPaddingValues()
             Column(Modifier.fillMaxWidth().padding(bar)) {
                 SheetHeader(overlay, title, grip)
-                Column(
-                    scroll.fillMaxWidth().padding(start = edge, end = edge, bottom = edge),
-                    verticalArrangement = gap,
-                ) {
-                    overlay.content()
+                BoxWithConstraints {
+                    val room = maxHeight
+                    Column(
+                        scroll.fillMaxWidth().padding(start = edge, end = edge, bottom = edge),
+                        verticalArrangement = gap,
+                    ) {
+                        CompositionLocalProvider(LocalSheetRoom provides room) { overlay.content() }
+                    }
+                    MoreBelow(position, Modifier.align(Alignment.BottomCenter))
                 }
             }
         }
