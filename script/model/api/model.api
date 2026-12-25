@@ -507,6 +507,7 @@ public final class studio/script/model/LexKeys {
 	public static final field LIVE_MESSAGE Ljava/lang/String;
 	public static final field LIVE_PLACEHOLDER Ljava/lang/String;
 	public static final field LIVE_REPLY_ACTION Ljava/lang/String;
+	public static final field LIVE_QUOTE_DISMISS Ljava/lang/String;
 	public static final field LIVE_SEND Ljava/lang/String;
 	public static final field LIVE_TRAY_COUNT Ljava/lang/String;
 	public static final field LIVE_TRAY_ONE Ljava/lang/String;

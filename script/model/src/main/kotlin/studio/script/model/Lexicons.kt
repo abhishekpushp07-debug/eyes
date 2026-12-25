@@ -64,6 +64,7 @@ public object Lexicons {
             LexKeys.SCENE_ADVANCE to "Continue",
             LexKeys.LIVE_MESSAGE to "Your message, {body}",
             LexKeys.LIVE_REPLY_ACTION to "Reply to this message",
+            LexKeys.LIVE_QUOTE_DISMISS to "Dismiss quote",
             LexKeys.LIVE_BLOCK to "Block",
             LexKeys.LIVE_ADD to "Add",
             LexKeys.LIVE_TRAY_ONE to "Choose a reply, 1 option",

@@ -11,6 +11,9 @@ import androidx.compose.ui.unit.dp
 /** All paths share the same optical grid. A cold icon incurs no parsing or vector construction. */
 public object Icons {
     public val Back: ImageVector by lazy { line("Back", "M20 12H4M11 5L4 12L11 19", mirror = true) }
+    public val Reply: ImageVector by lazy {
+        line("Reply", "M10 5L4 11L10 17M4 11H15A5 5 0 0 1 20 16V20", mirror = true)
+    }
     public val Search: ImageVector by lazy {
         line("Search", "M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10ZM15 15L21 21")
     }
