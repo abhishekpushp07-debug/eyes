@@ -153,6 +153,27 @@ Check the [ledger](../ledger.csv) for prerequisite and phase-gate status.
 - P14.03 · 5/5 JVM · 2 checked, 3 watched
 - P14.04 · 8/8 JVM · 2 checked, 3 watched
 - P14.04 · 12 checks, 2 return paths, 1 saved message · 2 checked
+- P14.05 · 3/3 JVM, 8 images · 2 checked, 3 watched
+- P14.08 · 6/6 decisions · 2 checked
+- P14.10 · 4/4 JVM, 4 images · 2 checked, 3 watched
+- P14.11 · 1/1 JVM, 1 images · 2 checked, 3 watched
+- P14.12 · 2/2 JVM · 2 checked
+- P14.15 · 4/4 JVM, 3 images · 2 checked, 3 watched
+- P14.16 · 1/1 JVM · 2 checked, 3 watched
+- P14.17 · 1/1 JVM, 1 images · 2 checked, 3 watched
+- P14.19 · 2/2 JVM · 2 checked
+- P14.20 · 4/4 JVM · 2 checked, 3 watched
+- P14.23 · 3/3 JVM · 2 checked, 3 watched
+- P14.09 · 2 tests, 3 drags and 1 Home event. Checker 2, watcher 3.
+- P14.06 · 2 tests, 8 images, 1 badge changed, 0 icon redraws · 2 checked, 3 watched
+- P14.07 · 4 tests, 22 images and 1 reversal · 2 checked, 3 watched
+- P14.21 · 4 counters flat across 18 updates, 10 rules · 2 checked, 3 watched
+- P14.13 · 3 tests, 8 images, 2 faults detected · 2 checked, 3 watched
+- P14.14 · 2 live prompts, action index caught · 2 checked, 3 watched
+- P14.18 · 3 insets, 2 Back actions · 2 checked, 3 watched
+- P14.22 · 9 gallery tests, 18 pages and 75 references · 2 checked, 3 watched
+- P14.24 · 6 images and 2 taps across 3 windows · 2 checked, 3 watched
+- P14.25 · 16 min 24 s, 15 navigation checkpoints and 75 images · 2 checked, 3 watched
 
 ## Reading time on the shared build machine
 

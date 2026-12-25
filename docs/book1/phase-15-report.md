@@ -180,3 +180,11 @@ are counted separately from the methods that verify them.
 | P15.23 | NoticeRouting, shell/SessionNavigation | NotifyEdge | 6 passed. Missing routes show a redacted warning and return Home. |
 | P15.24 | Recap, RecapSurface, SeenNotices | Recap | 2 passed. Seven hours away, three earlier rows and a safe return. |
 | P15.25 | record-opening.sh, test_record_opening.py, phase-15-report.md | Script syntax and simulated device flows | Syntax and six simulations passed. The phase gate is tracked in the ledger. Device verdicts pending. |
+
+## Independent review record
+- P15.01 · 15 passed, 6 notices, 3 chats · 3 checked, 4 watched
+
+## Source integration inventory
+
+On `8f462ee8`, 12 of 761 production files were unreferenced by other production files. None belonged to Phase 15.
+The compiler counted total, skippable and unstable composables in that order. The results were app 23/23/0, chat 176/137/0, files 1/1/0, phone 65/56/0.

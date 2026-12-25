@@ -1,9 +1,9 @@
 # Session C · Book 1
 Edition 13. Both B joins through 12b0c945, including save repairs 40–49. GitHub runs each phase on gate/c.
-Phase 14 · GitHub 51693398074 passed on c1eb40b1 in 16 min 24 s. Review the six installed notifications and the lock screen in Phase 15.
-At d9c74ad7, 0 unmounted in P14, 12 of 763 remaining in P15–19. Compose total/skippable/unstable · chat 176/137/0, phone 69/60/0, app 23/23/0.
+Phase 15 · 24 reviewed rows. GitHub phase check next. Phase 14 · GitHub 51693398074 passed on c1eb40b1 in 16 min 24 s.
+8f462ee8 · Unmounted 0 in P15, 12/761 across the tree. Compose total/skippable/unstable · app 23/23/0, chat 176/137/0, files 1/1/0, phone 65/56/0.
 Keep fixtures and practice scripts unchanged. No story branches, keys, builders or LFS. One Gradle build at a time.
-Lead owns shared bindings, ledger and push. Worker 3 owns four scroll fixes. E now delivers the first app.
+Lead owns shared bindings, ledger and push. E now delivers the first app.
 ## Plan
 Per phase use every Done when and the exit gate in docs/book1/phase-NN.md, then the After this phase player walk.
 Each row lists builder, independent checker and watcher. The last column defines the edit area.
@@ -16,25 +16,25 @@ Each row lists builder, independent checker and watcher. The last column defines
 | 18 | Play the first exchange in chat. Check journal parity, first-frame response, repeated taps and images. | 4 / 1 / 2 | apps/chat composer and live events |
 | 19 | Open photos, documents and voice notes. Check viewer reuse, faults, controls, media layout and audio. | 4 / 1 / 2 | apps/chat media, apps/files typed pages |
 ## Reviewed
-P14.05 · 3/3 JVM, 8 images · 2 checked, 3 watched
-P14.08 · 6/6 decisions · 2 checked
-P14.10 · 4/4 JVM, 4 images · 2 checked, 3 watched
-P14.11 · 1/1 JVM, 1 images · 2 checked, 3 watched
-P14.12 · 2/2 JVM · 2 checked
-P14.15 · 4/4 JVM, 3 images · 2 checked, 3 watched
-P14.16 · 1/1 JVM · 2 checked, 3 watched
-P14.17 · 1/1 JVM, 1 images · 2 checked, 3 watched
-P14.19 · 2/2 JVM · 2 checked
-P14.20 · 4/4 JVM · 2 checked, 3 watched
-P14.23 · 3/3 JVM · 2 checked, 3 watched
-P18.19 · 6 events, 8 channels, 2 overrides, 1 mutation caught. Checker 1. No audio files changed.
-P14.09 · 2 tests, 3 drags and 1 Home event. Checker 2, watcher 3.
-P14.06 · 2 tests, 8 images, 1 badge changed, 0 icon redraws · 2 checked, 3 watched
-P14.07 · 4 tests, 22 images and 1 reversal · 2 checked, 3 watched
-P14.21 · 4 counters flat across 18 updates, 10 rules · 2 checked, 3 watched
-P14.13 · 3 tests, 8 images, 2 faults detected · 2 checked, 3 watched
-P14.14 · 2 live prompts, action index caught · 2 checked, 3 watched
-P14.18 · 3 insets, 2 Back actions · 2 checked, 3 watched
-P14.22 · 9 gallery tests, 18 pages and 75 references · 2 checked, 3 watched
-P14.24 · 6 images and 2 taps across 3 windows · 2 checked, 3 watched
-P14.25 · 16 min 24 s, 15 navigation checkpoints and 75 images · 2 checked, 3 watched
+P15.02 · 8 passed, 32 layouts, 2 times · 3 checked, 4 watched
+P15.04 · 12 passed, 360 and 840 dp · 3 checked, 4 watched
+P15.06 · 8 passed, 3 read, 2 unread · 3 checked, 4 watched
+P15.09 · 7 passed, 9 events, 3 situations · 3 checked, 4 watched
+P15.14 · 10 passed, 2 lines, 0 exposed answers · 3 checked, 4 watched
+P15.03 · 3 passed, 60 s held, 0 extra arrivals · 3 checked, 4 watched
+P15.05 · 2 passed, 1 prompt, 0 duplicates · 3 checked, 4 watched
+P15.07 · 8 passed, 2,500 ms, 1 Continue · 3 checked, 4 watched
+P15.08 · 3 passed, 350 ms sleep, 800 ms wake · 3 checked, 4 watched
+P15.10 · 3 phone and 1 chat check, 2 dismissal paths · 3 checked, 4 watched
+P15.11 · 4 passed, 4 lock presentations · 3 checked, 4 watched
+P15.12 · 3 passed, 36 dp, 1 fallback · 3 checked, 4 watched
+P15.13 · 3 phone and 4 engine checks, 4 arrivals, 3 visible · 3 checked, 4 watched
+P15.15 · 9 passed, 50 deliveries, 12 read changes · 3 checked, 4 watched
+P15.16 · 4 passed, 1 midnight, 1 invalid index · 3 checked, 4 watched
+P15.19 · 4 passed, 0 duplicate announcements · 3 checked, 4 watched
+P15.20 · 1 passed, 0 extra compositions, 0 remeasures · 3 checked, 4 watched
+P15.22 · 10 documented patterns, 0 ratings, phone pending · 3 checked, 4 watched
+P15.23 · 6 passed, 1 Home fallback, 0 raw routes · 3 checked, 4 watched
+P15.24 · 2 passed, 7 hours, 3 prior rows · 3 checked, 4 watched
+P15.18 · 3 passed, 6 checkpoints, 4 inputs · 3 checked, 4 watched
+P15.21 · 5 passed, 68 images, 0 differences · 3 checked, 4 watched
