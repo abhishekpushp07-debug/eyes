@@ -90,7 +90,7 @@ class StudioGatePlugin
         ): List<TaskProvider<Task>> {
             val stages = linkedMapOf<String, List<TaskProvider<Task>>>()
             val guards =
-                listOf("ktlintCheck", "detekt", "checkModuleGraph", "checkPurity", "checkGenericity", "mountCheck")
+                listOf("ktlintCheck", "detekt", "checkModuleGraph", "checkPurity", "checkGenericity")
             for (name in guards) {
                 stages[name] = listOf(tasks.named(name))
             }
@@ -127,6 +127,10 @@ class StudioGatePlugin
                 stages[name] = if (name in tasks.names) listOf(tasks.named(name)) else emptyList()
             }
 
+            // Keep this strict check last, including the separately requested release check on CI.
+            val mounts = tasks.named("mountCheck")
+            mounts.configure { mustRunAfter(":app:checkNativeLibsRelease") }
+            stages["mountCheck"] = listOf(mounts)
             return planChecks(modules, stages)
         }
 
