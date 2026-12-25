@@ -15,14 +15,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.unit.dp
 import studio.kernel.WallClock
-import studio.script.model.LexKeys
-import studio.script.model.Lexicons
 import studio.ui.kit.Studio
-import studio.ui.kit.components.Icon
-import studio.ui.kit.icons.Icons
 import studio.ui.phone.lock.EndingPresentation
 import studio.ui.phone.lock.EndingStage
 import studio.ui.phone.lock.SleepWake
@@ -40,13 +36,10 @@ import studio.ui.phone.notify.sessionRecap
 import studio.ui.phone.notify.sessionShade
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.ImageServices
-import studio.ui.phone.scene.SceneBackdrop
-import studio.ui.phone.scene.SceneText
-import studio.ui.phone.scene.sceneLayer
+import studio.ui.phone.scene.withDirector
 
 private const val FULL = 1f
 private const val STILL = 0f
-private const val BLUR = 20
 private val defaultOverrides = ShellCueOverrides()
 
 /** The app recreates the installation on a playback change, including a restart of the same episode. */
@@ -73,8 +66,7 @@ public fun StoryPhone(
         surfaces.observe()
         noticeWindow(notices, travel.isRunning || mount.controller.state.modal != null)
         noticeCues(notices, emit, overrides.notifications)
-        val colors = Studio.colors
-        val palette = WallpaperPalette(colors.surface3, colors.surface0, colors.scrim, BLUR.dp)
+        val palette = phoneWallpaperPalette()
         val theme = rememberNoticeTheme(installation.book) { wallpaper(image, palette, WallpaperLayer.Locked) }
         val desktop = rememberDesktop(installation, mount.host, mount.controller)
         val backdrop: @Composable () -> Unit = { wallpaper(image, palette, WallpaperLayer.Home) }
@@ -83,7 +75,7 @@ public fun StoryPhone(
                 lock = {
                     sessionLock(notices, theme.lock, theme.earlier, mount.navigation::open, mount.navigation::home)
                 },
-                scene = { installedScene(installation) },
+                scene = { installation.installedScene(surfaces.showingSheet) },
                 overlay = {}, // Installed surfaces share the slot above the shade, including during Back preview.
                 desktop = { desktop.desktop(it?.route, { travel }, backdrop) },
             )
@@ -105,7 +97,10 @@ private fun rememberMount(
     return remember(installation, surfaces) {
         val frame = session.state.value
         val routes = installation.routes
-        val initial = routes.restore(frame.viewState, frame.director.locked, frame.director.ready?.context)
+        val initial =
+            routes
+                .restore(frame.viewState, frame.director.locked, frame.director.ready?.context)
+                .withDirector(frame)
         val controller =
             ShellController(initial, { exit() }, { signal("tick") }) {
                 session.intent(it.route(frame.playback))
@@ -137,7 +132,7 @@ private fun installedPages(
     val installation = surfaces.installation
     val mount = surfaces.mount
     val sheet = Studio.motion.sheetUp.spec
-    val pull = rememberShadePull { sheet }
+    val pull = key(mount.controller.state.scene != null) { rememberShadePull { sheet } }
     val minute = storyMinutes(installation.session, installation.start)
     val date by remember(minute) { derivedStateOf { minute.value.shadeDate() } }
     val seenIntros = rememberSeenIntros(installation)
@@ -185,7 +180,8 @@ private fun pageLayers(
         } else {
             AlertContents()
         }
-    Column(Modifier.fillMaxSize().background(colors.surface0)) {
+    val background = if (state.scene == null) colors.surface0 else Color.Transparent
+    Column(Modifier.fillMaxSize().background(background)) {
         alerts.pill()
         // A scene can stop on a question in another chat. Keep its final beat readable until the tap.
         if (state.scene != null) alerts.transient()
@@ -223,25 +219,6 @@ private fun installedEnding(
         if (stage == EndingStage.SLEEP) mount.host.cue("ui.lock")
         if (stage == EndingStage.HELD) mount.host.cue("soft")
     }, mount.controller::leave, content)
-}
-
-@Composable
-private fun installedScene(installation: PhoneInstallation) {
-    val title = installation.title
-    val ink = Studio.colors.onSurfaceHigh
-    val style =
-        SceneText(
-            Studio.type.header.copy(color = ink),
-            Studio.type.body.copy(color = ink),
-            title.lexicon[LexKeys.SCENE_ADVANCE] ?: Lexicons.defaults.text(LexKeys.SCENE_ADVANCE),
-        )
-    installation.session.sceneLayer(
-        { title.places[it.value] },
-        style,
-        SceneBackdrop {
-            Box(Modifier.fillMaxSize().background(Studio.colors.surface0))
-        },
-    ) { Icon(Icons.Pin, null) }
 }
 
 @Composable

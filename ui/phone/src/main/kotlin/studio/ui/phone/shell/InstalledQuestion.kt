@@ -30,6 +30,9 @@ import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
 
+private val PhoneUiState<*>.showsPhoneStatus: Boolean
+    get() = !locked && scene == null
+
 /** The question belongs to this playback. Opening a file or putting the phone to sleep does not answer it. */
 @Composable
 internal fun installedQuestion(
@@ -40,7 +43,7 @@ internal fun installedQuestion(
     content: @Composable () -> Unit,
 ) {
     val state = surfaces.mount.controller.state
-    val prompt = installation.currentTool()?.takeIf { !state.locked && state.scene == null }
+    val prompt = installation.currentTool()?.takeIf { state.showsPhoneStatus }
     val kind = prompt?.tool.orEmpty()
     val bar = QuestionBar.visible(prompt?.prompt, kind, state.locked)
     val options = Studio.lexicon.text(LexKeys.DECISION_SHOW_OPTIONS)
@@ -62,7 +65,7 @@ internal fun installedQuestion(
     PhoneOverlayHost(intro, dismiss) {
         Column {
             CompositionLocalProvider(LocalQuestion provides (bar != null)) {
-                if (!state.locked) status()
+                if (state.showsPhoneStatus) status()
             }
             val actions: @Composable () -> Unit = {
                 Row(Modifier.fillMaxWidth().background(Studio.colors.surface2)) {

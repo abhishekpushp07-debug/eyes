@@ -15,6 +15,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
@@ -23,6 +24,7 @@ import studio.kernel.PinId
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
+import studio.script.model.LexKeys
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.PackCodec
@@ -40,10 +42,7 @@ import studio.ui.phone.notify.NoticeTarget
 import studio.ui.phone.notify.noticeCard
 import studio.ui.phone.notify.noticeShade
 import studio.ui.phone.notify.rememberNoticeTheme
-import studio.ui.phone.scene.SceneBackdrop
-import studio.ui.phone.scene.SceneText
 import studio.ui.phone.scene.SceneUi
-import studio.ui.phone.scene.sceneLayer
 import studio.ui.phone.shell.HomeLayout
 import studio.ui.phone.shell.IconContent
 import studio.ui.phone.shell.PhoneTitle
@@ -55,6 +54,7 @@ import studio.ui.phone.shell.homeBadge
 import studio.ui.phone.shell.homePill
 import studio.ui.phone.shell.homeScreen
 import studio.ui.phone.shell.installedDialog
+import studio.ui.phone.shell.installedScene
 import studio.ui.phone.shell.launcher
 import studio.ui.phone.shell.statusBar
 import studio.ui.phone.shell.tileTints
@@ -157,9 +157,8 @@ internal object ShellGallery {
                 scene.beats.take(beats).toPersistentList(),
                 pins,
             )
-        val ink = Studio.colors.onSurfaceHigh
-        val text = SceneText(Studio.type.title.copy(color = ink), Studio.type.body.copy(color = ink), "Continue")
-        sceneLayer(state, text, SceneBackdrop { backdrop() }, {}) { Icon(Icons.Pin, null) }
+        val advance = primary.lexicon[LexKeys.SCENE_ADVANCE] ?: Studio.lexicon.text(LexKeys.SCENE_ADVANCE)
+        installedScene(state, advance, sheet = false) {}
     }
 
     @Composable
@@ -255,8 +254,9 @@ internal object ShellGallery {
         page: GalleryPage,
         title: TitlePack = primary,
     ) {
-        Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
-            clock()
+        val background = if (page == GalleryPage.SCENE) Color.Transparent else Studio.colors.surface0
+        Column(Modifier.fillMaxSize().background(background)) {
+            if (page != GalleryPage.SCENE) clock()
             Box(Modifier.weight(1f)) {
                 when (page) {
                     GalleryPage.APP, GalleryPage.DIALOG -> app()

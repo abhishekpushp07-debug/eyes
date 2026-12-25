@@ -15,6 +15,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import studio.ui.kit.Studio
 
 /** The launcher and the lock surface can have distinct verified stills. */
 public val LocalLockWallpaperImage: ProvidableCompositionLocal<(() -> ImageBitmap?)?> =
@@ -30,6 +32,14 @@ internal data class WallpaperPalette(
     val blur: Dp,
 )
 
+private const val BLUR = 20
+
+@Composable
+internal fun phoneWallpaperPalette(dim: Color = Studio.colors.scrim): WallpaperPalette {
+    val colors = Studio.colors
+    return WallpaperPalette(colors.surface3, colors.surface0, dim, BLUR.dp)
+}
+
 internal enum class WallpaperLayer { Home, Locked, Surround }
 
 /** The image slot owns one window-sized decode, shared by all three presentations. */
@@ -40,7 +50,7 @@ internal fun wallpaper(
     layer: WallpaperLayer,
     depth: @Composable () -> Unit = {},
 ) {
-    val picture = if (layer == WallpaperLayer.Locked) LocalLockWallpaperImage.current ?: image else image
+    val picture = if (layer == WallpaperLayer.Home) image else LocalLockWallpaperImage.current ?: image
     val bitmap = picture()
     val full = Modifier.fillMaxSize()
     val background =

@@ -217,6 +217,8 @@ internal class InstalledSurfaces(
         if (request.canPin()) {
             // A minimized instrument keeps its input state but yields Back, focus and the menu slot.
             PreparedSheetHost(sheet, !overlay.pinned, receiver::dismiss) {}
+        } else if (mount.controller.state.scene != null) {
+            sceneQuestion(sheet, receiver::dismiss)
         } else {
             phoneSheet(sheet, receiver::dismiss)
         }
@@ -265,7 +267,7 @@ private fun InteractionView.automaticRequest(): PluginRequest? =
 
 /** Choose from the published director frame. Shell navigation may receive the scene one frame later. */
 internal fun PluginRequest.forScene(active: Boolean): PluginRequest =
-    if (active && kind == "card" && style != SurfaceStyle.Full) copy(style = SurfaceStyle.Full) else this
+    if (active && usesSheet && style != SurfaceStyle.Sheet) copy(style = SurfaceStyle.Sheet) else this
 
 private val PluginRequest.usesSheet: Boolean get() = kind == "card" && interaction.present != Presentation.DIALOG
 

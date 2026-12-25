@@ -80,19 +80,13 @@ internal class WallpaperShotsTest {
         }) { view ->
             val frame = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
             val target = Canvas(frame)
-            for (surface in listOf(WallpaperLayer.Locked, WallpaperLayer.Home, WallpaperLayer.Locked)) {
+            val lockSurfaces = listOf(WallpaperLayer.Locked, WallpaperLayer.Surround)
+            for (surface in lockSurfaces + WallpaperLayer.Home + lockSurfaces) {
                 layer.value = surface
                 view.settleShell()
                 view.shellNodes()
                 view.draw(target)
-                val expected =
-                    if (surface ==
-                        WallpaperLayer.Locked
-                    ) {
-                        android.graphics.Color.BLUE
-                    } else {
-                        android.graphics.Color.RED
-                    }
+                val expected = if (surface in lockSurfaces) android.graphics.Color.BLUE else android.graphics.Color.RED
                 assertEquals(expected, frame.getPixel(20, 20))
             }
         }

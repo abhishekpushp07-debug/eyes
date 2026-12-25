@@ -31,10 +31,12 @@ import studio.ui.phone.scene.withDirector
 @Composable
 internal fun storyFrame(
     backdrop: @Composable () -> Unit,
+    underlay: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     PhoneFrame(wallpaper = backdrop) {
-        // Keep the frame painted to the edge. All pages and their overlays share the same safe area.
+        // The still extends under the system bars. Controls and their overlays share the same safe area.
+        underlay()
         Box(Modifier.fillMaxSize().safeTop().safeBottom()) { content() }
     }
 }
