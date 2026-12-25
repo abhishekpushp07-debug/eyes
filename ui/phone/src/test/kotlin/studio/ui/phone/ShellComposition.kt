@@ -94,7 +94,7 @@ internal fun ComposeView.resizeShell(
     check(width == w && height == h) { "Requested ${w}x$h but laid out ${width}x$height" }
 }
 
-internal fun ComposeView.shellNodes(): List<SemanticsNode> {
+internal fun ComposeView.shellNodes(unmerged: Boolean = false): List<SemanticsNode> {
     val owner = getChildAt(ORIGIN) as RootForTest
     owner.measureAndLayoutForTest()
     val nodes = mutableListOf<SemanticsNode>()
@@ -103,7 +103,8 @@ internal fun ComposeView.shellNodes(): List<SemanticsNode> {
         nodes.add(node)
         node.children.forEach(::visit)
     }
-    visit(owner.semanticsOwner.rootSemanticsNode)
+    val semantics = owner.semanticsOwner
+    visit(if (unmerged) semantics.unmergedRootSemanticsNode else semantics.rootSemanticsNode)
     return nodes
 }
 

@@ -46,7 +46,10 @@ internal class SceneShotsTest {
         val text = SceneText(TextStyle.Default, TextStyle.Default, "Continue")
         withShell({ sceneLayer(scene, text, SceneBackdrop {}, {}) {} }) { view ->
             assertEquals(listOf("One"), view.shellText())
-            val beat = view.shellNodes().single { it.config.getOrNull(SemanticsProperties.Text) != null }
+            val beat =
+                view.shellNodes(unmerged = true).single { node ->
+                    node.config.getOrNull(SemanticsProperties.Text)?.singleOrNull()?.text == "One"
+                }
             assertEquals(BEAT_TOP, beat.boundsInRoot.top)
         }
     }
