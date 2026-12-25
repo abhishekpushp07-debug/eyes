@@ -21,6 +21,7 @@ internal fun SessionState.viewAfter(
 ): ViewState? =
     when (intent) {
         is Intent.View -> intent.state.copy(player = viewState.player)
+        is Intent.DismissNotice -> withDismissedNotice(intent)
         is Intent.EditPage -> withDraft(intent, manifest)
         is Intent.CoachSeen -> withCoachSeen(intent)
         is Intent.Read -> withReadMark(intent, screen).viewState
@@ -28,6 +29,13 @@ internal fun SessionState.viewAfter(
         is Intent.Scroll -> withScroll(intent, screen)
         else -> null
     }
+
+private fun SessionState.withDismissedNotice(intent: Intent.DismissNotice): ViewState {
+    val player = viewState.player
+    if (intent.playback != playback || status != SessionStatus.PLAYING) return viewState
+    if (intent.seq <= START || intent.seq > view.revealed || intent.seq in player.dismissedNotices) return viewState
+    return viewState.copy(player = player.copy(dismissedNotices = player.dismissedNotices.adding(intent.seq)))
+}
 
 internal fun SessionState.withCoachSeen(intent: Intent.CoachSeen): ViewState {
     val prompt = interaction ?: return viewState

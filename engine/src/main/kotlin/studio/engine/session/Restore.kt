@@ -158,10 +158,13 @@ private const val ZERO_MS = 0L
 
 internal fun SessionState.restoring(boot: Restored?): SessionState {
     val file = boot?.file ?: return this
+    val saved = boot.point
+    val notified = saved?.notices?.maxOfOrNull { it.seq ?: INITIAL } ?: INITIAL
     return copy(
         readThrough = file.view.readThrough,
         viewState = file.view,
         notice = boot.notice,
+        restoredThrough = maxOf(saved?.revealed ?: INITIAL, notified),
         committedInputs =
             file.current
                 ?.journal

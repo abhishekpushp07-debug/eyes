@@ -22,7 +22,7 @@ internal class PlaybackNotices(
     private val pacing = title.manifest.pacing
     private var lastView: RevealedWorld? = null
     private lateinit var prefix: NoticePrefix
-    private val bursts = BurstPlayback()
+    private var bursts = BurstPlayback()
     private var center = NotificationCenter<NoticeTarget>()
     private var lead = Leading<NoticeTarget>()
     private var seen = SeenNotices()
@@ -41,13 +41,12 @@ internal class PlaybackNotices(
         nextDeadline = null
         if (snapshot.status != SessionStatus.PLAYING) return NoticeFrame(playback)
         val state = snapshot.director
-        if (snapshot.view !== lastView) {
-            prefix = source.prefix(snapshot.view)
-            lastView = snapshot.view
-        }
+        updatePrefix(snapshot)
         resume(snapshot, input, now)
         val marks = snapshot.readThrough.mapValues { it.value.toLong() }
-        val selected = source.select(state, prefix, marks, input.dismissed)
+        val dismissed = snapshot.viewState.player.dismissedNotices
+        val ids = if (dismissed.isEmpty()) emptySet() else dismissed.mapTo(mutableSetOf()) { it.toLong() }
+        val selected = source.select(state, prefix, marks, ids)
         val notices = afterGap(snapshot, selected, now)
         val active = input.window.foreground && pausedAt == null && recap == null
         val window = input.window.copy(foreground = active)
@@ -69,7 +68,21 @@ internal class PlaybackNotices(
             lead,
             recap,
             burst,
+            snapshot.restoredThrough,
         )
+    }
+
+    private fun updatePrefix(snapshot: SessionState) {
+        if (lastView == null && snapshot.restoredThrough > START) {
+            // Parts of a batch share the same source sequence. Cover every part of the saved row.
+            val through = (snapshot.restoredThrough.toLong() shl Int.SIZE_BITS) + Int.MAX_VALUE
+            center = NotificationCenter(queue = BannerQueue(seenThrough = through))
+            bursts = BurstPlayback(snapshot.restoredThrough)
+        }
+        if (snapshot.view !== lastView) {
+            prefix = source.prefix(snapshot.view)
+            lastView = snapshot.view
+        }
     }
 
     /** The recap can be shown while unlocked. Do not carry any lock-only text into it. */

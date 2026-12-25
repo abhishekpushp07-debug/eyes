@@ -15,15 +15,20 @@ import studio.engine.world.EpisodeKey
 import studio.kernel.AssetId
 import studio.kernel.Outcome
 import studio.kernel.TitleId
+import studio.script.model.ir.EpisodePack
+import studio.script.model.pack.TitlePack
 import studio.testkit.VirtualDirector
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.assertTrue
 
 /** Real atomic save, codec and loader, with a fresh virtual disk for each attempt. */
 internal class OpeningSlot(
-    private val plan: OpeningPlan,
+    private val title: TitlePack,
+    private val pack: EpisodePack,
 ) : AutoCloseable,
     PackSource {
+    constructor(plan: OpeningPlan) : this(plan.title, plan.pack)
+
     private val disk = AtomicStore(OpeningDisk())
     val timer =
         VirtualDirector(
@@ -34,12 +39,11 @@ internal class OpeningSlot(
             { MutableStateFlow(Unit) },
         )
 
-    override suspend fun titles() = listOf(plan.title.manifest.id)
+    override suspend fun titles() = listOf(title.manifest.id)
 
-    override suspend fun title(id: TitleId) = Outcome.Ok(plan.title.also { check(it.manifest.id == id) })
+    override suspend fun title(id: TitleId) = Outcome.Ok(title.also { check(it.manifest.id == id) })
 
-    override suspend fun episode(key: EpisodeKey) =
-        Outcome.Ok(plan.pack.also { check(it.header.episode == key.episode) })
+    override suspend fun episode(key: EpisodeKey) = Outcome.Ok(pack.also { check(it.header.episode == key.episode) })
 
     override fun openAsset(
         title: TitleId,
@@ -48,7 +52,7 @@ internal class OpeningSlot(
 
     fun open(): TitleSession {
         var next: TitleSession? = null
-        timer.scope.launch { next = timer.director.open(plan.title.manifest.id).getOrNull() }
+        timer.scope.launch { next = timer.director.open(title.manifest.id).getOrNull() }
         timer.advance(NOW)
         return checkNotNull(next)
     }

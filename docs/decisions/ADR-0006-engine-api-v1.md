@@ -125,6 +125,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.session.Intent$ClearGate`
 - `studio.engine.session.Intent$Close`
 - `studio.engine.session.Intent$CoachSeen`
+- `studio.engine.session.Intent$DismissNotice`
 - `studio.engine.session.Intent$EditPage`
 - `studio.engine.session.Intent$ExportSave`
 - `studio.engine.session.Intent$Focus`

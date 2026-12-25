@@ -13,6 +13,12 @@ public sealed interface Intent {
         val input: Input,
     ) : Intent
 
+    /** Dismiss a passive app or reminder row for this playback only. */
+    public data class DismissNotice(
+        val playback: Long,
+        val seq: Int,
+    ) : Intent
+
     public data class Focus(
         val ctx: Ctx?,
     ) : Intent
