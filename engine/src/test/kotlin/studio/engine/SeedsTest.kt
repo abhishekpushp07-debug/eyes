@@ -1,5 +1,6 @@
 package studio.engine
 
+import studio.engine.director.RevealedWorld
 import studio.engine.query.ThreadRows
 import studio.engine.query.ThreadSelection
 import studio.engine.vm.Block
@@ -98,6 +99,7 @@ class SeedsTest {
         val items = world.threads.getValue(chat.id).items
         assertEquals(listOf(-3, -2, -1), items.map { it.seq })
         assertNull(world.clock)
+        assertNull(RevealedWorld(world, 0).storyClock)
         assertEquals(1, world.nextSeq)
         val activity = assertNotNull(Seeds.from(title)).activities(chat.id)
         val row = ThreadSelection(chat, null, activity, Long.MIN_VALUE)
@@ -151,6 +153,10 @@ class SeedsTest {
         )
         assertEquals(listOf(1), step.emits.filterIsInstance<Emit.ItemAdded>().map { it.item.seq })
         assertEquals(live, world.clock)
+        val beforeReveal = RevealedWorld(world, 0)
+        assertNull(beforeReveal.storyClock)
+        assertEquals(live, beforeReveal.nextTimed)
+        assertEquals(live, RevealedWorld(world, 1).storyClock)
         val anchor = Anchor.ByText(thread, line.text)
         assertEquals(-2, world.resolveAnchor(anchor, revealedThrough = 0)?.seq)
         assertEquals(1, world.resolveAnchor(anchor)?.seq)
@@ -158,6 +164,7 @@ class SeedsTest {
         val next = World.start(title, sample(episode = 2).second, assertNotNull(world.result).carry)
         assertEquals(setOf(PlayerPin(thread, -2, pack.header.episode)), next.inventory.playerPins)
         assertEquals(start.threads, next.threads)
+        assertNull(RevealedWorld(next, 0).storyClock)
         assertEquals(-2, next.resolveAnchor(anchor)?.seq)
     }
 

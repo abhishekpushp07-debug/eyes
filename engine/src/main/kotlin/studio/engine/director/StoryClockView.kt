@@ -6,12 +6,14 @@ import studio.engine.world.storyTime
 import studio.kernel.StoryInstant
 import studio.script.model.ThreadKind
 
+private const val FIRST_LIVE = 1
+
 internal data class StoryClockView(
     val clock: StoryInstant?,
     val nextTimed: StoryInstant?,
 )
 
-/** Inspect only the two sides of each reveal boundary. Archive dates are never phone time. */
+/** Inspect only the two sides of each reveal boundary. Seed and archive dates are excluded from phone time. */
 internal fun RevealedWorld.clockView(): StoryClockView {
     val bounds = TimedBoundary(revealed)
     for ((id, thread) in raw.threads) {
@@ -31,10 +33,19 @@ private class TimedBoundary(
     fun include(items: PersistentList<Item>) {
         if (items.isEmpty()) return
         val prefix = ItemsPrefix(items, revealed)
-        val last = prefix.lastOrNull { it.storyTime != null }
+        val last = previousTimed(prefix)
         if (last != null && last.seq > (previous?.seq ?: Int.MIN_VALUE)) previous = last
         val first = nextTimed(items, prefix.size)
         if (first != null && first.seq < (next?.seq ?: Int.MAX_VALUE)) next = first
+    }
+
+    private fun previousTimed(items: ItemsPrefix): Item? {
+        for (index in items.indices.reversed()) {
+            val item = items[index]
+            if (item.seq < FIRST_LIVE) break
+            if (item.storyTime != null) return item
+        }
+        return null
     }
 
     private fun nextTimed(
