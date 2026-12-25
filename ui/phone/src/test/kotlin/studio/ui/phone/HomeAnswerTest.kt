@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextStyle
 import kotlinx.coroutines.CoroutineDispatcher
@@ -47,7 +48,7 @@ import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
-// Initial clock, icon positions and expected input counts belong to this fixture.
+// Initial clock, icon positions and frame durations belong to this fixture.
 @Suppress("MagicNumber")
 internal class HomeAnswerTest {
     private val grid = HomeApp(AppId("chat"), "Chat", null, dock = false)
@@ -64,7 +65,7 @@ internal class HomeAnswerTest {
             val owner = run.director
             val phone = PhoneSession(owner)
             run.unlock()
-            val before = owner.state.value.committedInputs
+            val before = owner.state.value
             withShell({
                 StudioTheme(dark = false) {
                     CompositionLocalProvider(LocalAnswerMiss provides { misses++ }) {
@@ -78,19 +79,20 @@ internal class HomeAnswerTest {
             }) { view ->
                 view.retireFirstOffer(atHome, checkNotNull(displayed))
                 run.advanceUntilIdle()
-                assertEquals(before, owner.state.value.committedInputs)
+                assertTrue(before === owner.state.value)
                 val unrelated = view.confirmation(1, dock)
                 assertTrue(unrelated())
                 assertTrue(unrelated())
                 view.settleShell()
                 assertEquals(1, misses)
-                assertEquals(before, owner.state.value.committedInputs)
+                assertTrue(before === owner.state.value)
                 val confirm = view.confirmation(0, grid)
                 assertTrue(confirm())
                 assertTrue(confirm())
                 run.advanceUntilIdle()
                 view.settleShell()
-                assertEquals(before.inc(), owner.state.value.committedInputs)
+                assertTrue(owner.state.value.view.ended)
+                assertTrue(owner.state.value.lastRejection == null)
                 assertTrue(view.offers().isEmpty())
             }
         }
@@ -118,7 +120,7 @@ internal class HomeAnswerTest {
                 assertTrue(line !in view.shellText())
                 assertTrue(view.confirmation(1, dock)())
                 view.settleShell(HALF_HINT)
-                assertTrue(line in view.shellText())
+                view.checkHintAboveIcons(line)
                 assertTrue(view.confirmation(1, dock)())
                 view.settleShell(BEFORE_EXPIRY)
                 assertEquals(1, view.shellText().count { it == line })
@@ -128,6 +130,15 @@ internal class HomeAnswerTest {
                 assertTrue(before === owner.state.value)
             }
         }
+    }
+
+    private fun ComposeView.checkHintAboveIcons(line: String) {
+        val nodes = shellNodes()
+        val hint = nodes.single { it.config.getOrNull(SemanticsProperties.Text)?.singleOrNull()?.text == line }
+        val icons = nodes.filter { it.config.contains(SemanticsActions.OnLongClick) }
+        assertEquals(apps.size, icons.size)
+        assertTrue(hint.boundsInRoot.height > 0f)
+        assertTrue(hint.boundsInRoot.bottom <= icons.minOf { it.boundsInRoot.top })
     }
 
     private fun VirtualDirector<TitleSession, SessionState>.unlock() {
