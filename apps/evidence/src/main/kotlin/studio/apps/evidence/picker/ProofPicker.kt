@@ -75,6 +75,7 @@ public class ProofPicker(
             },
         )
     private var owner by mutableStateOf(prepare())
+    private var presented = false
 
     private fun prepare(): Picker =
         Picker(PickerState(board, shown, recent), current, submit) {
@@ -94,9 +95,13 @@ public class ProofPicker(
         content: @Composable () -> Unit,
     ) {
         val active = owner
-        // A non-anchor quote can consume a selection without changing the inventory or proof.
-        // Prepare a new one-shot picker while hidden so its next open has no inherited search or tap.
-        if (!open && active.used) SideEffect { if (owner === active) owner = prepare() }
+        // Rebuild while hidden even after an empty close. A previous card action must never become live again.
+        SideEffect {
+            if (owner === active) {
+                if (!open && (presented || active.used)) owner = prepare()
+                presented = open
+            }
+        }
         active.layerWithQuote(open, dismiss, quote, onOpened, content)
     }
 }

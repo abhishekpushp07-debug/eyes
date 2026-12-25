@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import kotlinx.coroutines.isActive
 import studio.script.model.LexKeys
 import studio.ui.kit.Studio
 import studio.ui.kit.components.BottomSheet
@@ -31,6 +33,7 @@ internal fun Picker?.layerWithQuote(
     content: @Composable () -> Unit,
 ) {
     val owner = this
+    val scope = rememberCoroutineScope()
     BoxWithConstraints {
         val active = rememberUpdatedState(owner.takeIf { open })
         val height = maxHeight
@@ -40,7 +43,7 @@ internal fun Picker?.layerWithQuote(
                 owner?.let { picker ->
                     BottomSheet(label) {
                         quote()
-                        key(picker) { picker.Body(height) { active.value === picker } }
+                        key(picker) { picker.Body(height) { scope.isActive && active.value === picker } }
                     }
                 }
             }

@@ -112,16 +112,6 @@ private class SheetMotion(
 
 private const val PREPARED_TRAVEL = 0.06f
 
-private class OpenSignal {
-    private var sent = false
-
-    fun deliver(callback: (() -> Unit)?) {
-        if (sent) return
-        sent = true
-        callback?.invoke()
-    }
-}
-
 private fun SheetMotion.enter(
     slide: Boolean,
     prepared: FiniteAnimationSpec<Float>?,
@@ -170,21 +160,21 @@ internal fun BoxScope.ActiveOverlay(
     val slide = overlay is BottomSheet && !Studio.reduceMotion
     val entry = if (prepared) Studio.motion.preparedEntry else null
     val scope = rememberCoroutineScope()
-    val motion = remember(slide, spec) { SheetMotion(scope, spec, slide) }
+    val owner = overlay.takeIf { prepared }
+    val ready = remember(visible) { SheetOpening() }
+    val intro = ready.animate(slide, prepared)
+    val motion = remember(slide, spec, owner) { SheetMotion(scope, spec, intro) }
     val close by rememberUpdatedState(onDismiss)
     val opened by rememberUpdatedState(onOpened)
-    val ready = remember(visible) { OpenSignal() }
     DisposableEffect(motion, visible) {
-        if (visible) {
-            motion.enter(slide, entry) { ready.deliver(opened) }
-        }
+        if (visible) motion.enter(intro, entry) { ready.deliver(opened) }
         onDispose { motion.stop() }
     }
-    val dismiss = {
-        if (overlay.canDismiss()) {
-            if (slide) motion.settle(CLOSED, done = close) else close()
-        }
-    }
+    val window = remember(owner, visible) { SheetDismissal(visible) }
+    DisposableEffect(window) { onDispose { window.retire() } }
+    val finish = { window.request(overlay, close) }
+    val settleOrClose = { if (slide) motion.settle(CLOSED, done = finish) else close() }
+    val dismiss = { window.request(overlay, settleOrClose) }
     PredictiveBackHandler(enabled = visible) { events ->
         try {
             events.collect { if (slide && overlay.canDismiss()) motion.follow(it.progress) }
@@ -200,7 +190,8 @@ internal fun BoxScope.ActiveOverlay(
             .draggable(
                 state = rememberDraggableState { motion.follow(motion.fraction + it / motion.height) },
                 orientation = Orientation.Vertical,
-                onDragStopped = { pixels -> motion.release(pixels, close) },
+                enabled = visible,
+                onDragStopped = { pixels -> window.request(overlay) { motion.release(pixels, finish) } },
             )
     OverlayLayer(overlay, { motion.fraction }, drag, visible, dismiss)
 }
