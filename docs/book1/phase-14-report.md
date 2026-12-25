@@ -152,6 +152,7 @@ Check the [ledger](../ledger.csv) for prerequisite and phase-gate status.
 - P14.02 · 5/5 JVM · 2 checked, 3 watched
 - P14.03 · 5/5 JVM · 2 checked, 3 watched
 - P14.04 · 8/8 JVM · 2 checked, 3 watched
+- P14.04 · 12 checks, 2 return paths, 1 saved message · 2 checked
 
 ## Reading time on the shared build machine
 
@@ -293,3 +294,8 @@ At `d9c74ad7` the warning observes derived state itself. No exception was added.
 The same check reported 23 app components, 23 skippable and zero unstable.
 The focused full-disk check passed in the same 2 min run. It saw no warning at
 29 seconds, saw one after the 30-second threshold and cleared it on retry.
+
+## Integrated phase check
+
+[GitHub run 51693398074](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51693398074) passed on `c1eb40b1` in 16 min 24 s. The ledger check, compiler checks,
+reference comparisons and title simulations passed. Worker 2 checked and worker 3 watched.
