@@ -33,3 +33,6 @@ REPAIR C, PART 3 READY · 30fb431cf2576ecdaaab71c0665970fa0cead081
 
 ## Part 4 · On JOINED 1
 Joined aba857b0 once at ad3b80c4. Phone 41/41, engine 4/4. Losing the restored cue guard failed one case, all 5 passed restored. API, ktlint and detekt passed. B notified of purity and genericity findings on the join.
+R84 · One phone overlay, both first-screen permission routes visible. Four faults caught across two probes, 7/7 restored, 17/17 phone checks passed. All 1097 sources mounted.
+R110 · Delivery clears either matching sender. Two senders exercised, one fault caught and one restored.
+R113 · Old messages leave the clock alone. One fault caught, one restored and 15 shared engine checks passed. Own-message ticks await D.
