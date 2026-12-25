@@ -4,6 +4,8 @@ import studio.engine.vm.Input
 import studio.engine.world.Ctx
 import studio.kernel.Graphemes
 import studio.script.model.ContactKind
+import studio.script.model.LexKeys
+import studio.script.model.Lexicons
 import studio.script.model.PacingProfile
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
@@ -27,15 +29,25 @@ internal class Composer(
 internal fun TitlePack.composer(
     context: Ctx,
     line: Op.Say,
-): Composer {
-    val text =
-        when (val body = line.body) {
-            is Body.Text -> body.text
-            is Body.Media -> body.caption
-            is Body.Doc, is Body.Forward -> ""
+): Composer =
+    when (val body = line.body) {
+        is Body.Text -> {
+            playerLine(context, body.text)
         }
-    return playerLine(context, text)
-}
+
+        is Body.Media -> {
+            playerLine(context, body.caption)
+        }
+
+        is Body.Doc -> {
+            playerLine(context, "")
+        }
+
+        is Body.Forward -> {
+            val label = lexicon[LexKeys.MEDIA_FORWARD_LABEL] ?: Lexicons.defaults.text(LexKeys.MEDIA_FORWARD_LABEL)
+            Composer(context, "$label ${body.what}", count = NONE, durationMs = ZERO)
+        }
+    }
 
 internal fun TitlePack.playerLine(
     context: Ctx,
@@ -59,3 +71,4 @@ internal val PacingProfile.autoSendMs: Long get() = maxReadMs
 
 private const val SECOND_MS = 1_000.0
 private const val ZERO = 0L
+private const val NONE = 0

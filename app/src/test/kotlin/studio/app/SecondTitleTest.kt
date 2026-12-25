@@ -12,6 +12,7 @@ import studio.engine.vm.Input
 import studio.kernel.PinId
 import studio.kernel.TitleId
 import studio.script.model.pack.PackCodec
+import studio.testkit.Fixtures
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -80,6 +81,10 @@ internal class SecondTitleTest {
         )
         assertFalse(reference.exists())
         val before = checkNotNull(slot.files.read(AtomicStore.MAIN))
+        assertEquals(DEMO, host.detail.value)
+        activity.onBackPressedDispatcher.onBackPressed()
+        advanceUntil("catalog after ending") { host.detail.value == null }
+        assertFalse(activity.isFinishing)
         boot()
         reachDecision()
         tap("first title", "Send")
@@ -120,7 +125,7 @@ internal class SecondTitleTest {
         const val CHOICE = 2
         const val SELECTED = 0
         const val SETTLE = 28
-        val DEMO = TitleId("demo-two")
+        val DEMO = TitleId(Fixtures.read("app/src/test/fixtures/second-title.id").trim())
 
         fun tool() = Input.Choose(TOOL, SELECTED)
 

@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -25,6 +26,7 @@ public val LocalLockWallpaperImage: ProvidableCompositionLocal<(() -> ImageBitma
 /** Only the image moves. Lock controls retain their original coordinates. */
 public val LocalLockWallpaperMotion: ProvidableCompositionLocal<Modifier> = staticCompositionLocalOf { Modifier }
 
+@Immutable
 internal data class WallpaperPalette(
     val top: Color,
     val bottom: Color,

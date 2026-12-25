@@ -70,7 +70,8 @@ internal class RecorderRouteTest {
                 withConversation(content = {
                     StudioTheme(reduceMotion = true) { plugin.Screen(current.value, host) }
                 }) { view ->
-                    view.settleChat()
+                    time.advanceUntilIdle()
+                    view.layoutChat()
                     assertTrue(app.label in view.chatTexts())
                     val row = view.visibleLabels().single { it.startsWith(thread.title + ",") }
                     SemanticDriver(view).tap(row)

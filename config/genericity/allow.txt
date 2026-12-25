@@ -64,3 +64,13 @@ with # Kotlin scope function
 you # English pronoun
 your # English possessive
 reply # shared choice presentation and its serialized enum value in P05.06 and P05.12
+
+# Shared vocabulary also used by the second catalog fixture.
+check # Kotlin precondition and check symbol
+choose # shared player action and accessibility prompt
+mark # reading progress operation
+track # media playback and progress controls
+we # English pronoun
+where # Kotlin type constraint and English adverb
+which # English relative pronoun
+tide # common noun in the synthetic hub screenshot shelf

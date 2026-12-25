@@ -47,14 +47,14 @@ internal fun installedStatus(
     installation: PhoneInstallation,
     now: State<StoryInstant?>,
     pull: ShadePull?,
-    images: ImageServices?,
+    images: () -> ImageServices?,
 ) {
     val phone = installation.title.manifest.phone
     val profile = remember { StatusProfile(phone.carrier, phone.battery, installation.start) }
     val style = Studio.type.meta.copy(color = Studio.colors.onSurfaceHigh)
     val label = installation.title.lexicon["notice.notifications"] ?: "Notifications"
     statusBar(now, profile, style, pull?.openHandle(label) ?: Modifier) {
-        titleIndicators(installation) { images }
+        titleIndicators(installation, images)
     }
 }
 

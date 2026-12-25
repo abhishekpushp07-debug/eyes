@@ -6,8 +6,12 @@ import studio.engine.session.SessionStatus
 import studio.engine.vm.Input
 import studio.engine.world.Carry
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
 import studio.testkit.EngineDriver
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -37,6 +41,33 @@ internal class SceneFocusTest {
             assertEquals(FIRST, screen.revealed)
             time.perform(Intent.Focus(chat))
             assertNull(time.director.state.value.director.scene)
+        }
+    }
+
+    @Test
+    fun aSceneCardWaitsForTheLastRowUntilItsReadingTimeOrATap() {
+        val (title, base) = sample()
+        val ops = listOf(Op.Narrate(listOf("Read this first")), Op.Ask(INDEX), Op.Lock("End", true))
+        val question = InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "Pick", null, listOf(OptionDef("Ok")))
+        val pack = EpisodePack(base.header, ops, listOf(question))
+        val timing = title.manifest.pacing
+        for (tap in listOf(false, true)) {
+            (title to pack).sessionClock().use { time ->
+                val session = time.director
+                time.advance(timing.bubbleGapMs)
+                assertEquals(FIRST, session.state.value.director.revealed)
+                assertNotNull(session.state.value.director.scene)
+                assertNull(session.state.value.decisionContext)
+                if (tap) {
+                    session.intent(Intent.Hurry)
+                    time.advance(ZERO_MS)
+                } else {
+                    time.advance(timing.ceilMs.coerceAtLeast(MIN_SCENE_MS).dec())
+                    assertNull(session.state.value.decisionContext)
+                    time.advance(TICK_MS)
+                }
+                assertEquals(OpContext.InScene, session.state.value.decisionContext)
+            }
         }
     }
 
@@ -127,6 +158,8 @@ internal class SceneFocusTest {
 
     private companion object {
         const val ZERO_MS = 0L
+        const val TICK_MS = 1L
+        const val MIN_SCENE_MS = 2_500L
         const val LAST = 6
         const val FIRST = 1
         const val FOURTH = 4

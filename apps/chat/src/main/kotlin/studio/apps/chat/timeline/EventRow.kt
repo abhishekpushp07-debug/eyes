@@ -24,6 +24,8 @@ import studio.apps.chat.media.messageDocument
 import studio.engine.query.mediaPreview
 import studio.engine.session.Intent
 import studio.engine.world.Item
+import studio.kernel.Lexicon
+import studio.kernel.StoryClock
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
 import studio.script.model.ir.ActionGlyph
@@ -36,6 +38,9 @@ import studio.ui.phone.cards.EarnedCardRow
 import studio.ui.phone.notify.callLabel
 import studio.ui.phone.notify.reminderLabel
 import studio.ui.phone.plugin.AppPluginHost
+
+private const val DELETED_DRAFT = "draft.deleted"
+private val deletionEvents = setOf("msg.deleted", DELETED_DRAFT)
 
 @Composable
 internal fun eventRow(
@@ -127,7 +132,7 @@ private fun eventPill(
         return
     }
     val line = remember(item, host, events, thread) { item.message(host, events, thread) }
-    if (event.kind == "msg.deleted") {
+    if (event.kind in deletionEvents) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { deletedEvent(line.text) }
     } else {
         systemPill(line)
@@ -172,11 +177,18 @@ private fun Item.Pill.message(
     thread: ThreadId,
 ): PillContent {
     if (event.kind == "msg.media") return PillContent(host.mediaEventLabel(thread, this))
+    if (event.kind == DELETED_DRAFT) return PillContent(draftLabel(host.lex))
     val raw = event.fields["label"] ?: event.fields["text"].orEmpty()
     val membership = host.title.cast.membershipText(event, host.lex)
     if (membership != null) return PillContent(membership)
     val kind = if (event.kind == "msg.private") PillKind.PRIVATE_MESSAGE.wire else event.kind
     return events.format(PillEvent(kind, raw, event.fields))
+}
+
+private fun Item.Pill.draftLabel(words: Lexicon): String {
+    val label = words.text(LexKeys.LIVE_DRAFT_DELETED, "body" to event.fields["text"].orEmpty())
+    val clock = StoryClock.parse(event.fields["at"].orEmpty()).getOrNull() ?: at?.clock ?: return label
+    return words.text(LexKeys.LIVE_DRAFT_DELETED_AT, "draft" to label, "time" to clock.format())
 }
 
 @Composable

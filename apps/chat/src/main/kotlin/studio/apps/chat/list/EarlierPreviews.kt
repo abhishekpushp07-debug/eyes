@@ -94,8 +94,20 @@ private fun ChatHost.preview(
 
 private fun ChatHost.previewText(item: Item): String? =
     when (item) {
-        is Item.Bubble -> item.body.earlierText(lex)
-        is Item.Deleted -> lex.text(LexKeys.CHAT_DELETED)
-        is Item.Pill -> item.event.fields["label"] ?: item.event.fields["text"]
-        else -> null
+        is Item.Bubble -> {
+            item.body.earlierText(lex)
+        }
+
+        is Item.Deleted -> {
+            lex.text(LexKeys.CHAT_DELETED)
+        }
+
+        is Item.Pill -> {
+            val event = item.event.takeUnless { it.kind == "draft.deleted" }
+            event?.fields?.let { it["label"] ?: it["text"] }
+        }
+
+        else -> {
+            null
+        }
     }

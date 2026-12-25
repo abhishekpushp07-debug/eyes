@@ -40,7 +40,7 @@ internal fun sessionShade(
         if (frame.playback != playback || frame.recap != null) {
             LaunchedEffect(pull) { pull.dismiss() }
         } else {
-            noticeShade(style, frame.shade, fraction, status) { row ->
+            noticeShade(style, { frame.shade }, fraction, status) { row ->
                 if (notices.state.value.shade
                         .any { row in it }
                 ) {
@@ -54,11 +54,12 @@ internal fun sessionShade(
 @Composable
 internal fun noticeShade(
     style: ShadePresentation,
-    groups: List<List<Arrival<NoticeTarget>>>,
+    readGroups: () -> List<List<Arrival<NoticeTarget>>>,
     fraction: () -> Float,
     status: @Composable () -> Unit,
     open: (Arrival<NoticeTarget>) -> Unit,
 ) {
+    val groups = readGroups()
     val content =
         remember(style, groups) {
             ShadeContent(style.date, style.empty, groups, style.background, style.text)

@@ -8,6 +8,7 @@ import studio.engine.vm.Emit
 import studio.engine.vm.Step
 import studio.engine.world.Item
 import studio.engine.world.World
+import studio.kernel.StoryInstant
 import studio.script.model.ContactKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
@@ -53,9 +54,42 @@ internal class RevealLoopTest {
         }
     }
 
+    @Test
+    fun thePlayerBubbleRevealsImmediatelyWhileTheNextIncomingBubbleWaits() {
+        val (title, pack) = sample()
+        val world = World.start(title, pack)
+        val context = OpContext.InThread(world.threads.keys.first())
+        val other =
+            title.cast.contacts
+                .first { it.kind == ContactKind.PERSON }
+                .id
+        val incoming = Item.Bubble(FIRST, StoryInstant(START), other, Body.Text("First"))
+        val outgoing = Item.Bubble(incoming.seq.inc(), StoryInstant(LATER), world.player, Body.Text("Reply"))
+        val reply = Item.Bubble(outgoing.seq.inc(), StoryInstant(LATER), other, Body.Text("Next"))
+        val pacing = PacingMath(title.manifest.pacing, title.cast)
+        VirtualDirector(
+            { scope, clock -> RevealLoop(scope, title, pack, clock, locked = false) },
+            { it.state },
+        ).use { time ->
+            val loop = time.director
+            loop.focus(context)
+            val first = listOf(Emit.ItemAdded(context, incoming)).toPersistentList()
+            loop.onStep(Step(world.copy(seq = incoming.seq), first, Block.NeedsChoice(COUNT)))
+            time.advance(pacing.gapBefore(incoming, null) + pacing.typingFor(incoming))
+            assertEquals(incoming.seq, loop.state.value.revealed)
+            val emits = listOf(Emit.ItemAdded(context, outgoing), Emit.ItemAdded(context, reply)).toPersistentList()
+            loop.onStep(Step(world.copy(seq = reply.seq), emits, Block.NeedsChoice(COUNT)))
+            time.advance(START)
+            assertEquals(outgoing.seq, loop.state.value.revealed)
+            time.advanceUntilIdle()
+            assertEquals(reply.seq, loop.state.value.revealed)
+        }
+    }
+
     private companion object {
         const val COUNT = 3
         const val START = 0L
+        const val LATER = 10L
         const val TEN_MINUTES = 600_000L
         const val FIRST = 1
     }

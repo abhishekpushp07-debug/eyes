@@ -49,3 +49,4 @@ and append one line with the reason below. The check never rewrites the baseline
 - B 9eed5b8d adds the source context of a pin offer and keeps the earlier constructors. Shared phone palette defaults and colour parsing now serve both validation and rendering.
 - C 30fb431c keeps saved alerts silent through the restored sequence. Dismissal records the playback and sequence, and a new episode resets that boundary. See `NoticeRestoreTest`.
 - R121 and R125. CHAT_LATEST gives the chat jump action a default label for older titles. The delayed-message default still shows typed and sent times, without the duplicate count.
+- In the second join, B shares one missed-call rule with the existing grammar and exposes the settled permission indicator. C restores the optional recap. Timeline projection moves to Rows.kt. The quote dismiss button and timestamped draft notice have two new default lexicon keys.

@@ -48,7 +48,7 @@ internal class QuoteGestures(
                 val action = SwipeReply(outgoing, tick) { quote(item) }
                 SwipeTarget(action, outgoing, reserved)
             }
-        swipe.showWithLexicon(LocalMediaWords.current, item.body is Body.Text, { Icon(Icons.Back, null) }, content)
+        swipe.showWithLexicon(LocalMediaWords.current, item.body is Body.Text, { Icon(Icons.Reply, null) }, content)
     }
 }
 

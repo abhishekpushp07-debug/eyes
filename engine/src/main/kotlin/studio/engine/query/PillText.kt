@@ -40,6 +40,10 @@ private fun Cast.pillText(
             item.delayText(words(labels))
         }
 
+        event.kind == "draft.deleted" -> {
+            null
+        }
+
         event.kind == "msg.deleted" -> {
             words(labels).text(LexKeys.CHAT_DELETED)
         }

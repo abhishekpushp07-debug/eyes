@@ -7,6 +7,7 @@ import studio.engine.vm.Block
 import studio.engine.vm.Input
 import studio.engine.world.World
 import studio.script.model.ContactKind
+import studio.script.model.LexKeys
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
@@ -90,11 +91,38 @@ internal class ComposerTest {
         }
     }
 
+    @Test
+    fun aForwardIsReadyInFullOnTheFirstFrameAndSendsOnTheFirstTap() {
+        val body = Body.Forward("Rosters · Map")
+        val forward = Op.Say(player.id, body)
+        val episode = EpisodePack(fixture.second.header, listOf(Op.Enter(context), forward, Op.Lock("End", true)))
+        val opening = CheckedVm.run(episode, World.start(title, episode))
+        var sends = NONE
+        loop(episode = episode, send = { sends++ }).use { time ->
+            val director = time.director
+            director.focus(context)
+            director.onStep(opening)
+            time.advance(ZERO)
+            assertNull(director.state.value.composing)
+            assertEquals(
+                "↪  Forwarded ${body.what}",
+                director.state.value.ready
+                    ?.text,
+            )
+            director.tapSend()
+            time.advance(ZERO)
+            assertEquals(NONE.inc(), sends)
+        }
+        val localized = title.copy(lexicon = mapOf(LexKeys.MEDIA_FORWARD_LABEL to "↪ Enviado"))
+        assertEquals("↪ Enviado ${body.what}", localized.composer(context, forward).ready.text)
+    }
+
     private fun loop(
+        episode: EpisodePack = pack,
         auto: Boolean = false,
         send: () -> Unit = {},
     ) = VirtualDirector(
-        { scope, clock -> RevealLoop(scope, title, pack, clock, locked = false, autoSend = auto, send = send) },
+        { scope, clock -> RevealLoop(scope, title, episode, clock, locked = false, autoSend = auto, send = send) },
         { it.state },
     )
 
