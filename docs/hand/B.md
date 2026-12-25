@@ -6,7 +6,12 @@ Owners · W1 app and platform 50,51,56,57. W2 kit and press checks 52–54. W3 p
 73 · W4/W1 · Published 5141ef0286a6c3b8aa2db4e8bd38bc471c74f2dd on studio/b-08-13. Four failed test identifiers, zero messages, three shell paths. Breaking failure selection failed the probe.
 50 · W1/W2/W3 · One launcher, one writer, two warm destinations. Discarding onNewIntent failed the live host test.
 51 · W1/W2/W3 · Episode 1 result retained, Episode 2 live and on disk, one solo save. Disabling advance failed SoloEpisodeTest.
+52 · W2/W3/W1 · Six sheet gestures, four picker gestures and eight reference images. Broken handoff, centering and drag retirement each failed.
+53 · W2/W3/W1 · A 24 dp icon stays inside a 48 dp target. Propagating the minimum enlarged the icon and failed the measurement.
+54 · W2/W3/W1 · Six press tests, eight detekt violations, four allowed cases. Bypassing the theme lost first-frame feedback.
+55 · W3/W1 · Mounted tried choices measured 9.07 dark and 7.56 light. Double dimming failed at 3.91. All 20 combined kit images reviewed.
 56 · W1/W2/W3 · One prompt, three counter fields, four platform checks. Reading without consuming failed the recreation test.
 57 · W1/W4 · The 412 and 360 dp short sides stay phones, the Fold stays resizable. Using current width failed the sideways case.
+58 · W4/W1 · Windows through 480 dp fill both axes. Three builder cases, two independent cases. Removing the rule broke the Fold test.
 
 [Earlier B work](https://github.com/abhishekpushp07-debug/eyes/blob/207b8629bf3036353ccd607bab43d06e902e1718/docs/hand/B.md) · 49 repairs and both joins for C. Chapter compiler pin cdbffe59793bc47627b1a4637e12afc0a1996680.
