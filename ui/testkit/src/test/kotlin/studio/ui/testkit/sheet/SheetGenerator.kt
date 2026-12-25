@@ -45,8 +45,10 @@ internal object SheetGenerator {
         } finally {
             Files.deleteIfExists(temporary)
         }
-        println("screens=${frames.size} pairs=${frames.count { it.dark != null }} episode=${journey.size}")
-        println("modules=${counts.size} goldens=${counts.values.sum()} file=${root.relativize(output)}")
+        System.out.appendLine(
+            "screens=${frames.size} pairs=${frames.count { it.dark != null }} episode=${journey.size}",
+        )
+        System.out.appendLine("modules=${counts.size} goldens=${counts.values.sum()} file=${root.relativize(output)}")
     }
 
     private fun reference(line: String): JourneyFrame {

@@ -60,7 +60,9 @@ public class JourneyAudit(
             checkPairs(palette)
             if (tokens.isNotEmpty()) checkPairs(palette.withOverrides(tokens).value)
         }
-        println("scale=$fontScale screens=$screens nodes=$nodes contrastPairs=$pairs issues=${issues.size}")
+        System.out.appendLine(
+            "scale=$fontScale screens=$screens nodes=$nodes contrastPairs=$pairs issues=${issues.size}",
+        )
         check(issues.isEmpty()) { issues.distinct().joinToString("\n") }
     }
 
