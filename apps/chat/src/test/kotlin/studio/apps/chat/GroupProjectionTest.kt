@@ -17,6 +17,7 @@ import studio.script.model.ContactKind
 import studio.script.model.Lexicons
 import studio.script.model.ThreadKind
 import studio.script.model.ir.InfoPage
+import studio.script.model.ir.MemberDatePrecision
 import studio.script.model.ir.Membership
 import studio.script.model.ir.PastMember
 import studio.script.model.ir.PinnedEntry
@@ -160,7 +161,7 @@ internal class GroupProjectionTest {
     @Test
     fun formerMembersKeepDatePrecisionAndInitialRemovalHasItsOwnLine() {
         val midnight = StoryInstant(0)
-        val authored = PastMember("past", guest, midnight, midnight, addedDated = true)
+        val authored = PastMember("past", guest, midnight, midnight, MemberDatePrecision(added = true))
         val evidence = InfoPage(label.id, player, midnight, "", emptyList(), listOf(authored), 0, createdDated = true)
         val visible = assertNotNull(evidence.reveal(3, mapOf(guest to null), listOf(left)))
         val cast = Cast(listOf(Contact(player, "Player", kind = ContactKind.ME), Contact(guest, "Guest")))

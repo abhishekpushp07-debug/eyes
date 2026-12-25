@@ -128,7 +128,7 @@ internal class TimeResolverTest {
                 instant(afterMidnight, "00:08"),
                 instant(afterMidnight, "00:08"),
             ),
-            events.dropLast(1).map { defaults[it.ref] },
+            events.dropLast(CUSTOM_EVENT_COUNT).map { defaults[it.ref] },
         )
         val manifest =
             TitleManifest(
@@ -162,6 +162,7 @@ internal class TimeResolverTest {
         )
 
     private companion object {
+        const val CUSTOM_EVENT_COUNT = 1
         const val FIRST = 1
         const val THIRD = 3
         const val FOURTH = 4

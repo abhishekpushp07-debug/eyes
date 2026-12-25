@@ -42,7 +42,7 @@ public data class StatusIndicator(
         val option: String,
     ) {
         init {
-            require(episode > 0 && prompt.isNotBlank() && option.isNotBlank())
+            require(episode >= FIRST_EPISODE && prompt.isNotBlank() && option.isNotBlank())
         }
     }
 
@@ -166,6 +166,7 @@ private fun ValidationScope.checkPlacement(
     }
 }
 
+private const val FIRST_EPISODE = 1
 private const val FULL_CHARGE = 100
 private const val EMPTY_CHARGE = 0
 

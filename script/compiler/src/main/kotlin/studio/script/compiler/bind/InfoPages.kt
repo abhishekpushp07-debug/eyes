@@ -15,6 +15,7 @@ import studio.script.compiler.resolve.SeasonEpisode
 import studio.script.compiler.resolve.SeasonTree
 import studio.script.model.Cast
 import studio.script.model.ir.InfoPage
+import studio.script.model.ir.MemberDatePrecision
 import studio.script.model.ir.PastMember
 import studio.script.model.ir.PinnedEntry
 import java.nio.file.Path
@@ -189,7 +190,13 @@ internal class InfoPages(
             layout.members.map { entry ->
                 val id = if (entry.byName) cast.resolve(entry.speaker)?.id else ContactId(entry.speaker)
                 if (id == null || id !in contacts) return null
-                PastMember(entry.row, id, entry.added.at, entry.removed.at, entry.added.dated, entry.removed.dated)
+                PastMember(
+                    entry.row,
+                    id,
+                    entry.added.at,
+                    entry.removed.at,
+                    MemberDatePrecision(added = entry.added.dated, removed = entry.removed.dated),
+                )
             }
         return InfoPage(
             thread,

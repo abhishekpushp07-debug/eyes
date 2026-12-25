@@ -28,6 +28,18 @@ public data class PinnedEntry(
     val pin: PinId? = null,
 )
 
+/** True flags describe dates authored without a clock. */
+@Serializable
+@OptIn(ExperimentalSerializationApi::class)
+public data class MemberDatePrecision(
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val added: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val removed: Boolean = false,
+)
+
+private val timedMemberDates = MemberDatePrecision()
+
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
 public data class PastMember(
@@ -36,10 +48,11 @@ public data class PastMember(
     val added: StoryInstant?,
     val removed: StoryInstant,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
-    val addedDated: Boolean = false,
-    @EncodeDefault(EncodeDefault.Mode.NEVER)
-    val removedDated: Boolean = false,
-)
+    val precision: MemberDatePrecision = timedMemberDates,
+) {
+    public val addedDated: Boolean get() = precision.added
+    public val removedDated: Boolean get() = precision.removed
+}
 
 @Serializable
 @SerialName("info")

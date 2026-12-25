@@ -188,12 +188,8 @@ internal class InfoPagesTest {
         assertTrue(result.problemsOrEmpty().isEmpty())
         val page = assertNotNull(result.getOrNull()?.get(thread))
         assertEquals(read().getOrNull()?.get(thread), page)
-        val keys =
-            InfoPages.rows(
-                first.bindings.overrides.documents
-                    .single()
-                    .block,
-            )
+        val documents = first.bindings.overrides.documents
+        val keys = InfoPages.rows(documents.single().block)
         assertEquals(setOf("created", "description", "one", "two", "past-b", "past-c"), keys)
         assertTrue(keys.all { page.target(it, 4) != null })
         val other = assertNotNull(InfoPages.forEpisode(contactsOnly, tree, second).getOrNull()?.get(thread))
@@ -217,9 +213,8 @@ internal class InfoPagesTest {
         val tree = bind(legacy)
         val episode = tree.episodes.single()
         assertTrue(tree.problems.isEmpty())
-        val document =
-            episode.bindings.overrides.documents
-                .single()
+        val documents = episode.bindings.overrides.documents
+        val document = documents.single()
         assertEquals(listOf("Schedule", "Rules"), document.block.strings("pinned"))
         assertTrue(InfoPages.rows(document.block).isEmpty())
         assertEquals(emptyMap(), InfoPages.forEpisode(contactsOnly, tree, episode).getOrNull())
@@ -268,12 +263,9 @@ internal class InfoPagesTest {
         for (case in invalidRows) {
             val tree = bind(case)
             assertEquals(ProblemCode.BIND_INVALID, tree.problems.single().code)
-            assertTrue(
-                tree.episodes
-                    .single()
-                    .bindings.overrides.documents
-                    .isEmpty(),
-            )
+            val episode = tree.episodes.single()
+            val documents = episode.bindings.overrides.documents
+            assertTrue(documents.isEmpty())
         }
     }
 
