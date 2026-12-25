@@ -47,7 +47,8 @@ internal class HubBridge(
     override suspend fun reset(id: TitleId): Boolean {
         if (!erase(id)) return false
         if (settings.state.value.lastTitle != id) return true
-        return settings.update { if (it.lastTitle == id) it.copy(lastTitle = null) else it }
+        settings.update { if (it.lastTitle == id) it.copy(lastTitle = null) else it }
+        return true
     }
 }
 

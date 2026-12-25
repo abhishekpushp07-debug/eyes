@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -23,6 +24,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import studio.ui.hub.BootProblem
 import studio.ui.hub.BootProblemCard
 import studio.ui.hub.HubController
@@ -68,6 +71,7 @@ internal fun Library(
         StudioTheme(textScale = settings.textScale, reduceMotion = settings.reduceMotion || preferences.reduceMotion) {
             Box(Modifier.librarySurface(Studio.colors.surface0)) {
                 LibraryPage(host, controller, settings, update, loaded.catalog.getOrNull() != null)
+                ProgressFailure(controller, Modifier.align(Alignment.BottomCenter))
             }
         }
     }
@@ -78,6 +82,35 @@ private fun Modifier.librarySurface(color: Color): Modifier =
         .background(color)
         .safeTop()
         .safeBottom()
+
+@Composable
+private fun ProgressFailure(
+    controller: HubController,
+    modifier: Modifier,
+) {
+    var notice by remember(controller) { mutableStateOf<String?>(null) }
+    LaunchedEffect(controller) {
+        controller.changeFailures.collectLatest { failure ->
+            notice = failure
+            delay(FAILURE_READ_MS)
+            notice = null
+        }
+    }
+    notice?.let { failure ->
+        Text(
+            failure,
+            modifier
+                .semantics { liveRegion = LiveRegionMode.Polite }
+                .padding(Studio.dimens.space16)
+                .background(Studio.colors.onSurfaceHigh, Studio.shapes.card)
+                .padding(Studio.dimens.space12),
+            Studio.type.bodySmall,
+            Studio.colors.surface0,
+        )
+    }
+}
+
+private const val FAILURE_READ_MS = 3_000L
 
 @Composable
 private fun LibraryPage(
