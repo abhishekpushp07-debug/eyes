@@ -4,6 +4,21 @@ import org.junit.Test
 
 class AndroidEngineBoundaryTest {
     @Test
+    fun episodeReplayTypesStayInTheAppUnitTests() {
+        val names = listOf("vm.Emit", "world.Item", "world.CardKey", "world.AttemptState")
+        val imports = names.joinToString("\n") { "import studio.engine.$it" }
+        val fixture = "app/src/test/kotlin/studio/app/SliceTwin.kt"
+        assertTrue(androidEngineViolations(fixture, imports).isEmpty())
+        for (source in listOf("main", "debug", "hubTest", "testDebug")) {
+            val path = "app/src/$source/kotlin/studio/app/SliceTwin.kt"
+            assertEquals(names.size, androidEngineViolations(path, imports).size)
+        }
+        for (name in listOf("vm.*", "world.*", "vm.firstMessageSequence")) {
+            assertEquals(1, androidEngineViolations(fixture, "import studio.engine.$name").size)
+        }
+    }
+
+    @Test
     fun mountedScreensMaySendInputButCannotReplayUnrevealedContent() {
         for (module in listOf("apps/chat", "ui/phone")) {
             val name = "import studio.engine.vm.Vm"

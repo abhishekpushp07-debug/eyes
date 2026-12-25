@@ -295,7 +295,8 @@ private val androidNames =
         "app/src/hubTest" to packKey,
         "app/src/debug" to replay + setOf("vm.Replayer", "vm.ReplayResult", "world.Carry"),
         "app/src/test" to
-            replay + setOf("vm.Journal", "world.Carry", "world.EpisodeResult", "world.SeasonState", "world.Stats"),
+            replay + setOf("vm.Emit", "world.Item", "world.CardKey", "world.AttemptState") +
+            setOf("vm.Journal", "world.Carry", "world.EpisodeResult", "world.SeasonState", "world.Stats"),
         "app/src/testDebug" to packKey + setOf("vm.Vm", "world.World", "world.Status"),
     )
 

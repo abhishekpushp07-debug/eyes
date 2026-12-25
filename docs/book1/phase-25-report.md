@@ -286,6 +286,21 @@ messages, seven media rows and five text fallback items. Actual screen
 counts still require the uninterrupted joined journey. The seeded plan’s
 108 submissions include retries.
 
+## App test imports at JOINED 1
+
+The joined replay fixtures use four types in `app/src/test` only.
+
+- `vm.Emit` lets SliceTwin compare locks and page commits with the session.
+- `world.Item` lets six fixtures inspect delivered bubbles and action pills.
+- `world.CardKey` identifies the cards carried forward in SliceTwin.
+- `world.AttemptState` lets SeasonUiSmokeTest count only settled, resolved answers.
+
+The other 19 import lists are unchanged. The staging check finds its message
+in the delivered thread, without the engine’s answer lookup. The boundary test
+rejects each addition in main, debug, hubTest and testDebug. It also rejects
+wildcards and the answer lookup in the unit tests. Removing just `world.Item`
+in a scratch copy broke the replay check and rejected the staging import.
+
 ## Differences from the work orders
 
 - P25.03 uses 90 definitions and the exact 82 reachable settled questions
