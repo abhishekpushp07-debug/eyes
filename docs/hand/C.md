@@ -10,7 +10,7 @@ The lead owns joins, verification, the watch on Episode 4–6, marks and pushes.
 78 · Episode 4 opens with the event. No invented heading, 28 dp to the first beat without a header. Built 2, checked 3 by hiding an explicit event.
 79 · Kit controls, receipts and clocks. 12 checks, 2 rejected icon faults and 129 changed views including photo dismissal. Built 3, checked and watched 1.
 80 · Saved 2 bookmarks mid-reveal through process death and another pause. 400 reopen comparisons, 200 with write failures. Built 4, checked 2, watched 1.
-81 · A separate shade draft passed 4 pull checks against the declared callback contract in 9f0032ee. Waiting for the actual B61 provider and an independent fault check.
+81 · A 48 dp gear dismisses the shade and calls settings once. Skipping the shared action broke settings and notices. All 4 checks passed after restoration. Built 1, checked 3.
 82 · One timeline cache for 36 rows and 600 measured texts. Heap increase at most 1,899,072 bytes in the sample. Built 3, checked 2, watched 1.
 83 · Reopened both consecutive locks. Reversing their order failed 1 check and restoring it passed all 4. Built 2, checked 1.
 84 · Waiting for PHASE 22 FINISHED on D.
@@ -28,7 +28,7 @@ P20.09 · 102 evidence checks, 60 pins, 14.658 ms local median. The hosted run d
 [Gate 51762431786](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51762431786) named only engine coverage in 1535 s. Took D’s 7 session cases from e048e171, including argument, clock and search. No threshold changes.
 464 engine cases passed with the 5 timing cases split out as on GitHub. Coverage reached 6150/6550 lines (93.89%). D’s checker caught both the attachment-length fault and the invalid clock choice.
 Part 1 · Waiting for a hosted run of 581d8143f466e52fd963d51648db6cca0e94c0b0. [Gate 51766480357](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51766480357) ended before any step started. No result for the new coverage cases on GitHub.
-Last mount scan · 0 in C, 21 elsewhere among 1030 production files.
+Last mount scan · 0 in C, 21 elsewhere among 1031 production files.
 
 Part 2 · All 11 targeted phone and chat tests passed on ccafe286. The joined 86 and 87 check exposed the tool after the grant, dismissed it and restored the question without a second introduction or input.
-Waiting for 61 on repair/b for 81, and PHASE 22 FINISHED on studio/d-20-25 for 84. No part 2 gate until both are joined.
+Part 2 · Six shade checks, purity and genericity passed on the code in a41b557a with B61’s unchanged declaration. Both editions still need a live gear check after E joins B and C. The gate waits for 84.

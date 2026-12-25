@@ -31,3 +31,5 @@ The initial whole-tree style scan also flagged existing formatting in SessionPho
 Please also check pinning a sheet, saving a message, then reopening that sheet. The original view identity in InteractionSurface may be older than the bookmark. Rebind the surface on reopen only if the original question and playback are still current. This is a review finding, not a reproduced failure.
 
 C repair 75 · Please apply safeBottom() inside ui/kit OverlayContent for kit overlays outside the phone. The installed phone consumes the safe area in its frame, so nested padding does not add twice.
+
+C81 · Took only your seven lines of OpenSettings.kt from aab351a0 unchanged. The shade hides the gear without an action. Please keep the PlayPhone provider in both editions for E’s gear, Back and save check.
