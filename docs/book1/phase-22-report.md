@@ -11,6 +11,28 @@ Reviewed 4 of 25 pockets. The other 21 await prerequisite marks and remaining re
 | P22.15 | JVM#1=3 signing checks, JVM#2=1 reflection walk from 4 public roots, hold=600 ms |
 | P22.16 | 4 notebook images, 5 privacy and history tests and 4 mounted evidence tests |
 
+## Episode 1 routes
+
+At the receipt repair in `b4bad303`, each mounted route matched the independent simulation after every committed input. The rows below record the final world hash. The later joined run also matched on all three routes.
+
+| Route | Send | Choose | Present | Act | PinIt | Fill | Submit | Total | World hash |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Console | 17 | 11 | 3 | 1 | 1 | 1 | 2 | 36 | `7c079d26985a31f8de6dae3768ecdb0edde09cf48691d90f771210b30bcb8899` |
+| Other spot | 16 | 11 | 2 | 1 | 1 | 1 | 1 | 33 | `8c2f0e5108c51c4c0e6d8b630c55fc4d4e7a08dd7a8cd346c878c6f95bce4027` |
+| Voice note | 17 | 12 | 3 | 1 | 1 | 1 | 2 | 37 | `a1b0346ea73febadff203ea46e14a03b4f76faa0c4a915c0ef73d5d887606d11` |
+
+## Coverage
+
+Episode 1 has 18 choice bindings. All three proof questions have targets. The three tools cover the group information clock, the photograph comparison and message search. The clock shows the group record and uses its three authored options. Comparison and search use targets.
+
+Episodes 2–6 remain playable through their option lists. Episode 5 has one route and wording override. It adds no tool or proof bindings. Their full bindings belong to Book 2.
+
+The repository holds 46 Phase 22 reference images. There are 20 comparison views, two document pairs, nine cross-examination views and 15 ledger views. The day page reflection check followed four public roots and found no path to a score.
+
+## Before release
+
+The photo briefs still need six photographs and one voice note from the production team. The owner can review the neutral wording in the lexicon during the phone playtest. Divider timing is pending a physical device. The phase gate remains open.
+
 ## Remaining work
 
 | Pocket | Work | Awaiting |
