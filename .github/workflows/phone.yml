@@ -1,0 +1,60 @@
+name: Test phone
+
+on:
+  push:
+    branches: [phone/play]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: test-phone
+  cancel-in-progress: true
+
+jobs:
+  phone:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+      - name: Install the Android platform, the emulator and a system
+        run: |
+          sdk="${ANDROID_HOME:?Android SDK location is missing}"
+          "$sdk/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0" "build-tools;37.0.0" \
+            platform-tools emulator "system-images;android-35;google_apis;x86_64" >/dev/null
+      - name: Build the debug app
+        run: |
+          ./gradlew --no-daemon -q :app:assembleDebug \
+            -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64
+          pkill -f KotlinCompileDaemon || true
+          ls -l app/build/outputs/apk/debug/*.apk | awk '{print $5}'
+      - name: Start a phone of 720 by 1600
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          export ANDROID_AVD_HOME="$HOME/avd" && mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n phone -d pixel_6 \
+            -k "system-images;android-35;google_apis;x86_64" >/dev/null
+          config="$ANDROID_AVD_HOME/phone.avd/config.ini"
+          sed -i -E '/^(hw\.lcd|hw\.ramSize|hw\.keyboard|disk\.dataPartition|skin\.|showDeviceFrame)/d' "$config"
+          printf '%s\n' hw.lcd.width=720 hw.lcd.height=1600 hw.lcd.density=320 hw.ramSize=3072 hw.keyboard=no \
+            disk.dataPartition.size=2G >>"$config"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -cores 2 >"$RUNNER_TEMP/emulator.log" 2>&1 &
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          timeout 300 adb wait-for-device
+          for _ in $(seq 150); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 2; done
+          adb shell getprop ro.build.version.release
+          adb install app/build/outputs/apk/debug/*.apk
+      - name: Play it from afar
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: PATH="$ANDROID_HOME/platform-tools:$PATH" python3 -I tools/phone/play.py app.placeholder.studio
