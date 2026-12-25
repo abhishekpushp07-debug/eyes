@@ -278,7 +278,9 @@ private class Display(
                 val input = remember(item, first, typed) { graphics.cast.input(item, first, typed) }
                 graphics.drawMessage(item, input, last, modifier, selection)
             } else {
-                Box(source) { liveAttachment(host, thread.id, item, width) { selection.state.longPress(key) } }
+                graphics.attachmentBubble(item, selection.state, menu, source) {
+                    liveAttachment(host, thread.id, item, width) { selection.state.longPress(key) }
+                }
             }
         }
     }
