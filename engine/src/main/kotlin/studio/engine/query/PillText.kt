@@ -15,7 +15,6 @@ internal fun Cast.eventText(
 ): String? =
     when (item) {
         is Item.Pill -> pillText(item, labels)
-        is Item.PlayerAction -> item.label
         is Item.Deleted -> words(labels).text(LexKeys.CHAT_DELETED)
         is Item.PinDrop -> words(labels).text(LexKeys.EVIDENCE_TITLE)
         is Item.CardEarned -> item.text

@@ -60,7 +60,7 @@ internal class QuestionFocusTest {
                 val thread = world.threads[context.id]
                 val item = thread?.items?.find { it.seq == notice.seq }
                 val kind = (item as? Item.Pill)?.event?.kind
-                if (item is Item.Narration || kind in controlEvents) {
+                if (item is Item.Narration || item is Item.PlayerAction || kind in controlEvents) {
                     assertEquals("", notice.preview)
                 } else {
                     assertTrue(notice.preview.isNotBlank(), "Empty notice at item ${screen.revealed}")

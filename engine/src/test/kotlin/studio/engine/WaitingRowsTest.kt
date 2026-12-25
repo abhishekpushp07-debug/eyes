@@ -137,6 +137,17 @@ internal class WaitingRowsTest {
     }
 
     @Test
+    fun aPlayerActionAdvancesTimeWithoutReplacingTheLastMessage() {
+        val action = Item.PlayerAction(2, next.at, "Chosen action")
+        val thread = ThreadState(persistentListOf(first, action))
+        val past = RevealedWorld(world.copy(threads = persistentMapOf(chat.id to thread)), 2)
+        val row = past.threadRows(title, screen.copy(revealed = 2), emptyMap()).single()
+        assertEquals("", title.notice(chat, action).preview)
+        assertEquals("Earlier", row.activity.preview?.text)
+        assertEquals(next.at, row.at)
+    }
+
+    @Test
     fun membershipAlreadyNamesTheActorSoTheWaitingLineNeedsNoPrefix() {
         val person =
             title.cast.contacts

@@ -122,7 +122,7 @@ private fun RevealedWorld.waitingActivity(
     return RevealedActivity(seq?.toLong() ?: revealed.toLong().inc(), at, preview, true)
 }
 
-/** Keep latest activity time, but skip over narration when choosing a preview. */
+/** Keep latest activity time, but skip over narration and player actions when choosing a preview. */
 private inline fun List<Item>.recentActivities(preview: (Item) -> ThreadPreview?): List<RevealedActivity> =
     buildList {
         for (index in this@recentActivities.indices.reversed()) {
