@@ -15,6 +15,10 @@ The three Episode 1 checkpoints come from a 36-input replay on the best route th
 Both the Phase 14 source (`36128056`) and the joined list (`1c703121`)
 passed the installed three-checkpoint test. The first and final records
 changed. The earlier second record still matched without edits.
+The numeric replay matched byte for byte on the frozen `6b82d6b8` and
+`a907f6c6` runtimes. The independent checker changed the first group’s second
+preview length and the mounted test failed at that row. Restoring the length
+passed all three checkpoints.
 
 In a 40-row list, revealing one message changed one row. Revealing another message and moving the row changed that row once more. All 100 typing changes updated just the preview, with no additional full-row compositions. The Compose performance review checked the lazy item keys and types, state reads, effects, drawing, and modifiers. Each list row now uses its known 48 dp portrait size directly. Header and info portraits keep their 40 dp and 88 dp sizes.
 
@@ -70,6 +74,9 @@ the registered app root before a thread. It publishes both routes in one change,
 so focus and the saved view never report an intermediate visit to the list.
 On `f765dac1` the installed walk and nine phone navigation, restoration and
 lifecycle checks passed. The six-notice opening still passed after the join.
+The independent checker reopened the shade destination without its list parent.
+Back then reached Home and the mounted test failed at the saved list anchor.
+Restoring the parent-aware route passed the walk.
 
 ## Checks by pocket
 

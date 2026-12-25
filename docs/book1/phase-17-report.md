@@ -14,9 +14,10 @@ The conversation reads the revealed prefix in reverse display order. It measures
 | Retained JVM heap, first integration | Median 507,992 bytes, maximum 527,384 bytes across five paired samples |
 | Retained JVM heap, independent run | Median 526,176 bytes, maximum 529,584 bytes across five new paired samples, against 6,000,000 bytes |
 | Engine references | 2,000 shared rows, 36 cached layouts and 128 cached texts |
-| Full conversations | 30 images, 597,498 bytes |
+| Full conversations | 30 images, 599,962 bytes |
 | Difficult layouts | 21 images, 175,361 bytes, across seven cases at 1.0×, 1.3× and 1.5×, including a 280 dp split window |
 | Event registry | Two images, 64,802 bytes, covering 15 registered kinds and the raw fallback in both themes |
+| Message decorations | Three images, 32,781 bytes, covering forwarded, deleted and quoted messages |
 
 The Compose performance review traced the hot list, draw and gesture paths. Each bubble keeps its own drawing state. The time and receipt layers can change independently. Swipes and photo taps now query current placement when the gesture starts. Albums measure each tile once. The loop player receives half-visibility changes directly and ranks clipped fractions only while two or more clips qualify. The viewport measures the available conversation width once for its rows.
 
@@ -39,6 +40,8 @@ The first six Episode 1 captures ran before the revealed rows arrived. The host 
 
 After the movement and overlay fixes, the independent checker passed 13 focused tests, including a second comparison of the six episode images. All three group images matched exactly. The direct images differed by seven pixels in day mode, eight at night and one at large text. All three passed the unchanged comparison settings.
 
+On the frozen `e29513c1` runtime, the two pre-fix decoration classes reproduced all six earlier Episode 1 references at zero pixel differences. The watcher approved the three updated direct panels. The changed bounds measure 224 × 57 px in both 412 dp themes and 203 × 53 px at 360 dp and 1.3× text size. The three group files are byte-identical.
+
 The installed walk opened a thread through the real plugin, read a contact sheet, checked message details and returned to the list. The shell now owns focus throughout a route change. The mounted walk showed that closing the conversation after opening Files cleared the new focus and halted playback. After removing the extra focus writer, the same tap entered Files and reached the next choice. The six passing controls included the opening through the first proof. The 40-input check exposed a cross-chat assumption in the test driver. It now visits the evidence conversation first, verifies the active playback and visible row, and returns to the question. The joined run matched all ten checkpoints and the independent final world after 102 semantic actions.
 
 The conversation movement review sampled 11 frames each for typing, arrival after typing, hesitation, delivery, read receipts, following the newest row, date fade, deletion, near and far jumps and the target highlight. From 96 to 176 ms a wide deletion label was cut off at the old bubble width. The replacement now keeps the original layout size for the 150 ms cross-fade and lets the new label draw across its measured width.
@@ -53,7 +56,9 @@ Seed history and midnight changes use the same date markers as new messages. A m
 
 The event renderer shows the original clock alongside the received time for a delayed message. A finished call leaves one duration, replaces the dialing indicator and preserves the follow-up note. The registry check uses the same renderer for the 15 registered event kinds and the raw fallback in both themes.
 
-The held-drag test verifies the floating date and both midnight divider rows in visual order. The reply preview shows its source sender and caption. Tapping the preview routes to the exact revealed message once and preserves the session state. The watcher approved both mounted captures, which add 63,216 and 19,171 bytes respectively. The attached-proof capture remains open on the Phase 20 path.
+The held-drag test verifies the floating date and both midnight divider rows in visual order. The reply preview shows its source sender and caption. Tapping the preview routes to the exact revealed message once and preserves the session state. The watcher approved both mounted captures, which add 63,216 and 19,171 bytes respectively.
+
+The quote component reference shows the actual kit pin chip in its attachment slot and a plain reply in the same style. Phase 20 supplies the selected proof in the live flow. The installed Forwarded mark now sits above its message in a measured column. At 1.0× and 1.5× the test confirmed separation from the bubble and painted pixels in both the arrow and label. The authored deletion marker has no target. It uses the same styling as the typed incoming and outgoing deletion rows, and the mounted test checks that the neighboring forwarded message stays visible.
 
 The installed narration test first ran against a host attached before playback started. Attaching to the active playback exposed a second fault. A screen reader could retain the Continue action and jump from the second line to the third. Replacing the underlying button caused a detached-node exception. The row now binds an explicit accessibility action to its displayed prefix and keeps ordinary tap and keyboard handling. The test reuses the old callback, requires it to return false, checks that the second line remains current, then advances with the new action. The third line appears without committing a story choice.
 
@@ -81,7 +86,7 @@ The [benchmark activity](../../app/src/benchmark/kotlin/studio/app/ChatScrollAct
 
 ## Checks by pocket
 
-121 of 121 tests passed across 58 suites. These totals count each method once across the focused runs. Some suites support more than one pocket. The final row lists supporting tests for the phase report.
+124 of 124 tests passed across 58 suites. These totals count each method once across the focused runs. Some suites support more than one pocket. The final row lists supporting tests for the phase report.
 
 P17.08 also checked that appending to the source lists left the visible row count, first key and revealed narration unchanged.
 
@@ -99,7 +104,7 @@ P17.08 also checked that appending to the source lists left the visible row coun
 | P17.10 | `DateChipShotsTest`, `ScrollingDateShotsTest` | 2/2 |
 | P17.11 | `PillsShotsTest`, `InstalledPillsShotsTest` | 3/3 |
 | P17.12 | `NarrationRowsShotsTest`, `ThreadNarrationTest`, `MountedNarrationTest` | 5/5 |
-| P17.13 | `BubbleExtrasShotsTest`, `QuotedSourceTest` | 5/5 |
+| P17.13 | `BubbleExtrasShotsTest`, `QuotedSourceTest` | 8/8 |
 | P17.14 | `MediaPlaceholdersTest` | 2/2 |
 | P17.15 | `ArrivalShotsTest`, `ArrivalRoutingTest`, `ArrivalLayerTest`, `ArrivalWindowTest` | 6/6 |
 | P17.16 | `TypingRowShotsTest`, `TypingPresenceTest`, `DirectorTypingTest`, `TypingSwapTest`, `TypingSwapShotsTest` | 12/12 |
@@ -129,7 +134,7 @@ The table groups the changes by pocket. Chat source names are relative to `studi
 | P17.09 | `timeline/FollowLatest.kt`, `timeline/NewMessageChip.kt`, `timeline/DisplayTracker.kt`, `timeline/MessengerTimeline.kt`, `FollowLatestTest.kt` |
 | P17.10 | `timeline/DateChip.kt`, `ScrollingDateShotsTest.kt`, `timeline-date-*.png` |
 | P17.11, P17.12 | `timeline/EventRow.kt`, `timeline/PillRegistry.kt`, `timeline/Pills.kt`, `InstalledPillsShotsTest.kt`, `timeline-pills-*.png`, `timeline/NarrationContent.kt`, `timeline/NarrationRows.kt`, `engine/director/Director.kt`, `engine/director/Playback.kt`, `engine/director/SceneBeats.kt`, `engine/query/Selectors.kt`, `ThreadNarrationTest.kt`, `MountedNarrationTest.kt` |
-| P17.13 | `timeline/BubbleExtras.kt`, `timeline/MessengerTimeline.kt`, `timeline/EventRow.kt`, `composer/QuotePreview.kt`, `BubbleExtrasShotsTest.kt`, `QuotedSourceTest.kt`, `InstalledPassage.kt`, `timeline-quote-*.png` |
+| P17.13 | `timeline/BubbleExtras.kt`, `timeline/MessengerTimeline.kt`, `timeline/EventRow.kt`, `composer/QuotePreview.kt`, `BubbleExtrasShotsTest.kt`, `ForwardingPixels.kt`, `QuotedSourceTest.kt`, `InstalledPassage.kt`, `timeline-quote-*.png`, `bubble-extras-*.png` |
 | P17.14, P19.04, P19.06, P19.17 | `media/AlbumView.kt`, `media/LoopClipView.kt`, `media/PhotoBubbleView.kt`, `PhotoCompositionTest.kt`, `LoopRuntimeReplacementTest.kt` and the Phase 19 attachment checks |
 | P17.15 | `timeline/Arrival.kt`, `timeline/IncomingRows.kt`, `timeline/DisplayTracker.kt`, `ArrivalWindowTest.kt`, `ArrivalLayerTest.kt` |
 | P17.16 | `MessengerScreen.kt`, `timeline/MessengerTimeline.kt`, `TypingSwapTest.kt`, `timeline/TypingRow.kt`, `timeline/TypingSwap.kt`, `TypingSwapShotsTest.kt`, `timeline/DirectorTyping.kt`, `timeline/TypingSlot.kt`, `DirectorTypingTest.kt`, `TypingPresenceTest.kt` |
