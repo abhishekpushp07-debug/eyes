@@ -2,9 +2,11 @@ package studio.ui.phone
 
 import kotlinx.coroutines.CoroutineDispatcher
 import studio.engine.query.selectors
+import studio.engine.query.unreadCount
 import studio.engine.session.Intent
 import studio.engine.session.TitleSession
 import studio.kernel.StoryInstant
+import studio.kernel.ThreadId
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
 import studio.testkit.VirtualDirector
@@ -51,8 +53,8 @@ internal class SessionNoticesTest {
         session().use { time ->
             val session = time.director
             val notices = SessionNotices(session, fixture.title, time.clock, time.scope)
-            val unread = mutableListOf<Int>()
-            time.observe(session.selectors.threadRows) { rows -> unread.add(rows.sumOf { it.unread }) }
+            val unread = mutableListOf<List<Pair<ThreadId, Int>>>()
+            time.observe(session.selectors.threadRows) { rows -> unread.add(rows.map { it.id to it.unread }) }
             time.advance(gap - 1L)
             assertTrue(
                 notices.state.value.center.lockStack
@@ -72,12 +74,16 @@ internal class SessionNoticesTest {
             assertNull(next.opening)
             assertNull(next.center.banner)
             assertTrue(next.leading.homeDot)
+            // The center counts revealed items. The list and launcher also count the waiting group notice.
+            val threads = listOf(group.id, chat.id)
             assertEquals(1, next.center.badges.apps[app])
-            assertEquals(1, unread.last())
+            assertEquals(listOf(group.id to 1, chat.id to 1), unread.last())
+            assertEquals(2, threads.sumOf { session.state.value.unreadCount(it) })
             session.intent(Intent.View(chat.id, 1, frame.playback))
             time.advanceUntilIdle()
             assertEquals(0, notices.state.value.center.badges.apps[app])
-            assertEquals(0, unread.last())
+            assertEquals(listOf(group.id to 1, chat.id to 0), unread.last())
+            assertEquals(1, threads.sumOf { session.state.value.unreadCount(it) })
         }
 
     @Test

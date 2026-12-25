@@ -155,18 +155,31 @@ internal class OpeningPlan {
             }.groupingBy { it }
             .eachCount()
 
-    private fun author(
-        body: Item.Bubble?,
-        fields: Map<String, String>,
-    ) = body?.let { line -> title.cast.contacts.find { it.id == line.from } }
-        ?: (fields["who"] ?: fields["who2"])?.let(title.cast::resolve)
+    // The opening has two membership announcements. Derive them without the notice or pill formatter.
+    private fun membership(item: Item.Pill): String {
+        val fields = item.event.fields
+        val (speaker, key) =
+            when (item.event.kind) {
+                "group.added" -> {
+                    check(fields.getValue("target").equals("you", ignoreCase = true))
+                    val alias = fields.getValue("actor").trimStart { it.isDigit() || it in "+•* " }
+                    alias to LexKeys.CHAT_MEMBER_ADDED_YOU
+                }
 
-    private fun message(body: Body?): String? =
-        when (body) {
-            null -> {
-                null
+                "group.created" -> {
+                    fields.getValue("who") to LexKeys.CHAT_MEMBER_CREATED
+                }
+
+                else -> {
+                    error("Unexpected opening announcement")
+                }
             }
+        val actor = checkNotNull(title.cast.resolve(speaker)).name
+        return (title.lexicon[key] ?: Lexicons.defaults.text(key)).replace("{actor}", actor)
+    }
 
+    private fun message(body: Body): String =
+        when (body) {
             is Body.Text -> {
                 body.text
             }
@@ -186,10 +199,9 @@ internal class OpeningPlan {
         val thread = title.cast.threads.single { it.id == ctx.id }
         val item = event.item
         val body = item as? Item.Bubble
-        val fields = (item as? Item.Pill)?.event?.fields.orEmpty()
-        val author = author(body, fields)
+        val author = body?.let { line -> title.cast.contacts.single { it.id == line.from } }
         val sender = if (thread.kind == ThreadKind.GROUP) thread.title else author?.name ?: thread.title
-        val text = message(body?.body) ?: fields["label"] ?: fields["text"] ?: thread.title
+        val text = if (item is Item.Pill) membership(item) else message(checkNotNull(body).body)
         val prefix =
             if (thread.kind == ThreadKind.GROUP && author != null) {
                 author.name.trim().substringBefore(" ") + ": "
