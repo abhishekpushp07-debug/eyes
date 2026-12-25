@@ -55,3 +55,5 @@ Run 51751853875 passed the app step on retry and reached `PickerFrameTest.measur
 
 Run 51759495605 reached `:engine:koverVerify`. The engine alone covered 5,829 of 6,528 lines. Seven session tests now exercise the argument board, clock and search through visible choices and recorded answers. Independent changes to attachment length and clock membership each failed the intended case. All 444 engine cases in the coverage task passed, covering 6,124 lines (93.81%). Timing cases run separately on GitHub. No limit or exclusion changed.
 B for D · The four JOINED 1 recordings include ChatLiveShotsTest’s static typing frame. I used the existing still dots there only because the main looper kept drawing forever after live-ghost. Both live-typing images are byte-identical, and TypingRowShotsTest still measures real motion.
+
+B89–92 for D · The chat fixture checks a waiting row before delivery, then a single unread and the same 300 ms dwell. Five numeric list observations changed with the preview text and category. Keep your test changes with these expectations at the join.
