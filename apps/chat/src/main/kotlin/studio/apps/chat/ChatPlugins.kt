@@ -18,21 +18,37 @@ import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
 
+internal const val RECORDER_KIND = "recorder"
+
 /** The registry is keyed by kind. Ownership and badge membership come from the loaded title. */
 public object ChatPlugins {
     public val chat: AppPlugin = Messenger(ChatKind.CHAT, null)
     public val messages: AppPlugin = Messenger(ChatKind.MESSAGES, null)
 
     public fun forTitle(title: TitlePack): List<AppPlugin> = ChatKind.entries.map { Messenger(it, title) }
+
+    /** The recorder has its own app and navigation stack but uses the installed conversation controls. */
+    public fun recorder(title: TitlePack?): AppPlugin = Messenger(ChatKind.CHAT, title, RECORDER_KIND)
 }
 
 private class Messenger(
     private val skin: ChatKind,
     title: TitlePack?,
+    override val kind: String = skin.name.lowercase(),
 ) : AppPlugin {
-    override val kind: String = skin.name.lowercase()
-    override val defaultIcon: ImageVector get() = if (skin == ChatKind.CHAT) Icons.ChatBubble else Icons.Send
-    override val labelKey: String = if (skin == ChatKind.CHAT) LexKeys.CHAT_TITLE else LexKeys.CHAT_MESSAGES
+    override val defaultIcon: ImageVector
+        get() =
+            when {
+                kind == RECORDER_KIND -> Icons.Mic
+                skin == ChatKind.CHAT -> Icons.ChatBubble
+                else -> Icons.Send
+            }
+    override val labelKey: String =
+        when {
+            kind == RECORDER_KIND -> "app.$kind"
+            skin == ChatKind.CHAT -> LexKeys.CHAT_TITLE
+            else -> LexKeys.CHAT_MESSAGES
+        }
     private val owners =
         title
             ?.manifest

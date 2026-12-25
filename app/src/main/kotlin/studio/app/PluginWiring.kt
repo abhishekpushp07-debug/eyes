@@ -83,7 +83,7 @@ internal object PluginWiring {
                         filesApp(owner, title, pack, tools.background),
                         LedgerPlugin.forTitle(owner, title),
                         inventory(title, pack, owner, tools),
-                        PlaceholderApp("recorder", "Recorder") { Icons.Mic },
+                        ChatPlugins.recorder(title),
                     ),
             tools =
                 listOf(
@@ -141,7 +141,7 @@ internal object PluginWiring {
                         PlaceholderApp("files", "Files") { Icons.Folder },
                         PlaceholderApp("ledger", "Ledger") { Icons.File },
                         evidenceApp(),
-                        PlaceholderApp("recorder", "Recorder") { Icons.Mic },
+                        ChatPlugins.recorder(title),
                     ),
             tools =
                 listOf(
@@ -158,7 +158,7 @@ internal object PluginWiring {
         )
 }
 
-private class PlaceholderApp(
+internal class PlaceholderApp(
     override val kind: String,
     private val label: String,
     private val icon: () -> ImageVector,
