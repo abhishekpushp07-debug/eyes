@@ -25,6 +25,9 @@ for key in open receive reply send day dayReady; do
 done
 mkdir -p build/reports
 work=$(mktemp -d build/reports/profiles-XXXXXX)
+# Keep the old report for diagnosis, away from the result of this attempt.
+report=build/reports/profiles.json
+if [[ -f "$report" ]]; then mv "$report" "$work/previous.json"; fi
 outputs=benchmark/build/outputs
 collect() {
     ./gradlew :app:installBenchmark "${args[@]}"
@@ -53,8 +56,23 @@ for mode in ('startup', 'baseline'):
     print(mode, 'rules', len(rules))
 PY
 mkdir -p app/src/main/baselineProfiles
-cp "$work/startup-prof.txt" app/src/main/baselineProfiles/startup-prof.txt
-cp "$work/baseline-prof.txt" app/src/main/baseline-prof.txt
+# The second install needs both new profiles. Restore the exact prior inputs if it or timing fails.
+profiles=(app/src/main/baselineProfiles/startup-prof.txt app/src/main/baseline-prof.txt)
+for path in "${profiles[@]}"; do
+    if [[ -f "$path" ]]; then cp -p "$path" "$work/old-${path##*/}"; fi
+done
+restore() {
+    for path in "${profiles[@]}"; do
+        backup="$work/old-${path##*/}"
+        if [[ -f "$backup" ]]; then
+            cp -p "$backup" "$path"
+        elif [[ -f "$path" ]]; then
+            unlink "$path"
+        fi
+    done
+}
+trap restore EXIT
+for path in "${profiles[@]}"; do cp "$work/${path##*/}" "$path"; done
 collect ProfileStartupBenchmark
 python3 - "$work" "$outputs" <<'PY'
 from pathlib import Path
@@ -68,10 +86,12 @@ summary = {k+'Rules': len((work / (k+'-prof.txt')).read_text().splitlines()) for
 for label in ('withProfile','withoutProfile'):
     point, = [b for b in measurements if b['name']==label]
     runs = point['metrics']['timeToInitialDisplayMs']['runs']
-    if len(runs)!=10 or not all(0 < ms < float('inf') for ms in runs):
+    if len(runs)!=10 or not all(type(ms) in (int, float) and 0 < ms < float('inf') for ms in runs):
         sys.exit('Invalid cold startup samples')
     summary[label+'Ms'] = statistics.median(runs)
 report = json.dumps(summary, indent=2,allow_nan=False)
-Path('build/reports/profiles.json').write_text(report+'\n')
+(work / 'profiles.json').write_text(report+'\n')
 print(report)
 PY
+mv "$work/profiles.json" "$report"
+trap - EXIT
