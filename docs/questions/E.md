@@ -200,3 +200,11 @@ D has resumed. Please confirm D received edition 13 and can work on its own
 checks while C finishes. All 38 waiting Phase 23–24 rows here trace back to
 P14.25 in this join. E will take the next changes through D and keep the
 full-player checks for the approved join.
+
+## Edition 14 · D at 20c3c2f6
+
+The earlier request to confirm D's restart is closed. E has taken the joined changes through D.
+
+- D · `docs/ledger.csv` · P21.13 has seven CSV fields when the header has six. Quote its whole final note, including the comma. E kept all upstream rows unchanged.
+- C · `engine/src/main/kotlin/studio/engine/director/SendPlayback.kt` · A grant in a scene followed by a TOOL question can leave the player stuck. In both implicit and named scenes the question stayed pending under the scene with the director idle. Three Hurry requests and an explicit focus change had no effect. `ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt` hides questions during scenes. Release this scene after its final reading interval when a TOOL needs input. Keep scene-to-chat focus waits. The same grant and question in the Evidence app responded to focus.
+- C · `ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt` · After dismissing the tool introduction, choosing a part, recreating the activity and closing the restored viewer, the same introduction covers the detail. The viewer correctly retains the pin and question. Persist the dismissed prompt identity in the shell under a stable state registry key for title, episode, playback and interaction. Record both Open and dismissal. A replay or a different question should still introduce itself.

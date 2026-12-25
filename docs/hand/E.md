@@ -1,10 +1,11 @@
-# E · studio/e-23-24 · edition 13 · D 30624c96 · [23](../book1/phase-23-report.md) · [24](../book1/phase-24-report.md) · [25](../book1/phase-25-report.md)
-Shared Android 52/52, compiler 35/35 after guide correction. Unconnected 10/1,073, E 0. Private hub 37,765,024 bytes. Owner delivery after repair 27 via C and D.
+# E · studio/e-23-24 · edition 14 · D 20c3c2f6 · [23](../book1/phase-23-report.md) · [24](../book1/phase-24-report.md) · [25](../book1/phase-25-report.md)
+D join at 75f0a61c · 229/229 Android checks across six modules, 104/104 engine and compiler checks, unconnected 0/1,087. Two extra viewer routes passed. Closing the restored viewer exposes a repeated introduction. The first app awaits both repair notes. Phase marks await D.
 Builder/checker/watcher rotate 1/2/3, 2/3/4, 3/4/1, 4/1/2. The last slot applies to U and picture or sound checks. [Waiting](E-waiting.csv) · [Questions](../questions/E.md)
 - P23.09 · done · haptic_tests=5, capability_sets=4, permission_modes=2 · check 2 · watch 3
 - P23.12 · done · tier_tests=1, descriptions=12, override=1 · check 2 · watch —
 - P23.13 · done · registry_tests=3, fallback_apis=2, graph_modules=22 · check 3 · watch —
 - P23.15 · done · glass_tests=3, capture_tests=1, captures=4 · check 3 · watch 4
+- P23.16 · done · angle_cases=121, tilt_px=6, guard_mutations_caught=1 · check 4 · watch 1
 - P23.17 · done · sensor_tests=2, purpose_mutations_caught=1, mutant_test_failures=1 · check 3 · watch 4
 - P23.18 · done · fault_tests=3, timing_checks=10, delayed_ms=1040 · check 3 · watch 4
 - P23.19 · done · frame_tests=2, ring_slots=600, ADR0009=1 · check 3 · watch 4
