@@ -10,14 +10,14 @@ The lead owns joins, verification, the watch on Episode 4–6, marks and pushes.
 78 · Episode 4 opens with the event. No invented heading, 28 dp to the first beat without a header. Built 2, checked 3 by hiding an explicit event.
 79 · Kit controls, receipts and clocks. 12 checks, 2 rejected icon faults and 129 changed views including photo dismissal. Built 3, checked and watched 1.
 80 · Saved 2 bookmarks mid-reveal through process death and another pause. 400 reopen comparisons, 200 with write failures. Built 4, checked 2, watched 1.
-81 · Waiting for B’s settings provider. Hide the shade gear until a parent supplies an action.
+81 · A separate shade draft passed 4 pull checks against the declared callback contract in 9f0032ee. Waiting for the actual B61 provider and an independent fault check.
 82 · One timeline cache for 36 rows and 600 measured texts. Heap increase at most 1,899,072 bytes in the sample. Built 3, checked 2, watched 1.
 83 · Reopened both consecutive locks. Reversing their order failed 1 check and restoring it passed all 4. Built 2, checked 1.
 84 · Waiting for PHASE 22 FINISHED on D.
 85 · Leaving after Send shows no self alert. The old behavior failed 1 check, and all 3 passed on restoration. Built 4, checked 1.
 86 · E4 stopped twice before the repair. All 139 inputs now lead through 6 endings with every tool reachable. Built and joined by U workers, independently checked by disabling release, watched by 1.
-87 · Prepared for part 2. Dismiss and Open passed across activity recreation and replay.
-88 · Prepared for part 2. Seven event defaults passed both mounted checks after the recorder fault was restored.
+87 · Dismiss and Open survive recreation. Two restore checks failed without the saved values, both passed restored. Optional A returns after B, replay starts fresh. Built 4, checked 1.
+88 · Seven defaults, 2 mounted checks. Removing the recorder-off default failed 1, restoring it passed both. Authored text wins, matched ride updates stay on the card. Built 4, checked 3.
 Part 2 checks to date · 47 engine, 13 chat, 10 mounted UI and 2 benchmark checks passed. E integrates both branches.
 
 Part 1 · D joined once at bf81b865. Took D’s later tested picker benchmark correction 0e3a1a1d intact, without any further D merge. No C changes in app.
@@ -27,3 +27,8 @@ R86 is in part 1. At rows 6 and 10 a tap now advances immediately, otherwise the
 P20.09 · 102 evidence checks, 60 pins, 14.658 ms local median. The hosted run decides against 16 ms.
 [Gate 51762431786](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51762431786) named only engine coverage in 1535 s. Took D’s 7 session cases from e048e171, including argument, clock and search. No threshold changes.
 464 engine cases passed with the 5 timing cases split out as on GitHub. Coverage reached 6150/6550 lines (93.89%). D’s checker caught both the attachment-length fault and the invalid clock choice.
+Part 1 · Waiting for a hosted run of 581d8143f466e52fd963d51648db6cca0e94c0b0. [Gate 51766480357](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51766480357) ended before any step started. No result for the new coverage cases on GitHub.
+Last mount scan · 0 in C, 21 elsewhere among 1030 production files.
+
+Part 2 · All 11 targeted phone and chat tests passed on ccafe286. The joined 86 and 87 check exposed the tool after the grant, dismissed it and restored the question without a second introduction or input.
+Waiting for 61 on repair/b for 81, and PHASE 22 FINISHED on studio/d-20-25 for 84. No part 2 gate until both are joined.
