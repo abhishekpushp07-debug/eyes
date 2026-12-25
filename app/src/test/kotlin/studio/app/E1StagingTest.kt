@@ -15,12 +15,12 @@ import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
-import studio.engine.vm.firstMessageSequence
 import studio.engine.world.EpisodeKey
 import studio.engine.world.Item
 import studio.engine.world.World
 import studio.kernel.AppDispatchers
 import studio.kernel.AssetId
+import studio.kernel.Fold
 import studio.kernel.Outcome
 import studio.kernel.TitleId
 import studio.script.model.ir.Body
@@ -155,14 +155,16 @@ private fun World.submission(
 
         "search" -> {
             val target = targets.single() as Target.Message
-            val seq =
+            val rows = threads.getValue(target.thread).items.filterIsInstance<Item.Bubble>()
+            val match =
                 if (input.option == FIRST) {
-                    assertNotNull(firstMessageSequence(target))
+                    val phrase = Fold.normalize(target.fragment)
+                    require(phrase.isNotEmpty())
+                    rows.single { phrase in Fold.normalize((it.body as? Body.Text)?.text.orEmpty()) }
                 } else {
-                    val rows = threads.getValue(target.thread).items.filterIsInstance<Item.Bubble>()
-                    rows.single { (it.body as? Body.Media)?.kind == "voice" }.seq
+                    rows.single { (it.body as? Body.Media)?.kind == "voice" }
                 }
-            Input.Submit(input.interaction, target.thread, seq)
+            Input.Submit(input.interaction, target.thread, match.seq)
         }
 
         else -> {
