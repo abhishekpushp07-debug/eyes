@@ -87,11 +87,13 @@ internal fun BoxScope.ActiveOverlay(
     val settleOrClose = { if (slide) motion.settle(CLOSED, done = finish) else close() }
     val dismiss = { window.request(overlay, settleOrClose) }
     motion.SheetBack(visible, slide && overlay.canDismiss(), dismiss)
-    val draggable = visible && overlay is BottomSheet && overlay.canDismiss()
+    val draggable = overlay is BottomSheet && overlay.canDismiss()
     val drag =
         remember(window, motion, draggable) {
             if (!draggable) return@remember SheetDrag()
-            motion.gestures { pixels -> window.request(overlay) { motion.release(pixels, !slide, finish) } }
+            motion.gestures(visible) { pixels ->
+                window.request(overlay) { motion.release(pixels, !slide, finish) }
+            }
         }
     OverlayLayer(overlay, { motion.fraction }, drag, visible, dismiss)
 }

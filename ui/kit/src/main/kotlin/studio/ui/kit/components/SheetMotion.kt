@@ -59,10 +59,14 @@ internal class SheetMotion(
         fraction = progress.coerceIn(OPEN, CLOSED)
     }
 
-    fun gestures(release: (Float) -> Unit): SheetDrag {
+    fun gestures(
+        visible: Boolean,
+        release: (Float) -> Unit,
+    ): SheetDrag {
         val panel = Modifier.onSizeChanged { height = it.height.toFloat().coerceAtLeast(CLOSED) }
         val state = DraggableState { shift(it) }
-        val grip = Modifier.draggable(state, Orientation.Vertical, onDragStopped = { release(it) })
+        // A hidden picker stays measured. Detaching a live drag would release it against the old window.
+        val grip = Modifier.draggable(state, Orientation.Vertical, enabled = visible, onDragStopped = { release(it) })
         return SheetDrag(panel.nestedScroll(SheetPull(this, release)), grip)
     }
 
