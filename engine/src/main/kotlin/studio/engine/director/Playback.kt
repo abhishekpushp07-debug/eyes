@@ -10,8 +10,10 @@ import studio.engine.vm.Emit
 import studio.engine.vm.Step
 import studio.engine.world.Ctx
 import studio.engine.world.Item
+import studio.engine.world.storyTime
 import studio.kernel.WallClock
 import studio.script.model.PacingProfile
+import studio.script.model.ThreadKind
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
@@ -35,6 +37,10 @@ internal class Playback(
             output.value = value
         }
 
+    private val archives: Set<Ctx> =
+        title.cast.threads
+            .filter { it.kind == ThreadKind.ARCHIVE }
+            .mapTo(mutableSetOf()) { OpContext.InThread(it.id) }
     val pacing = PacingMath(profile, title.cast)
     val holds = Holds(pacing)
     var fixed = false
@@ -78,9 +84,14 @@ internal class Playback(
     ) {
         queue.add {
             waitMs = holds.silence(minutes, current.pace)
-            current = current.copy(mode = DirectorMode.HOLDING, silence = Silence(ctx, waitMs))
+            current =
+                current.copy(
+                    mode = DirectorMode.HOLDING,
+                    silence = Silence(ctx, waitMs),
+                    clockWaitUntilMs = if (ctx !in archives) clockWaitDeadline() else null,
+                )
         }
-        queue.add { current = current.copy(silence = null) }
+        queue.add { current = current.copy(silence = null, clockWaitUntilMs = null) }
     }
 
     private fun enqueueHold(plan: HoldPlan) {
@@ -126,15 +137,20 @@ internal class Playback(
         reply: ProofReply?,
     ) {
         queue.add {
-            current = current.copy(mode = DirectorMode.REVEALING)
             val ordinary = pacing.gapBefore(item, previous, current.pace)
             waitMs = reply?.delay(ordinary, current.pace, pacing) ?: ordinary
+            val timed = item.storyTime != null && ctx !in archives
+            current =
+                current.copy(
+                    mode = DirectorMode.REVEALING,
+                    clockWaitUntilMs = if (timed) clockWaitDeadline() else null,
+                )
         }
         queue.add {
             waitMs = pacing.scale(dots.begin(ctx, item), current.pace, typing = true)
             typingMs = waitMs
             dots.active[ctx]?.let { receipts.typing(ctx, it.contact) }
-            current = current.copy(typing = dots.active, receipts = receipts.states)
+            current = current.copy(typing = dots.active, receipts = receipts.states, clockWaitUntilMs = null)
         }
     }
 
@@ -162,6 +178,8 @@ internal class Playback(
         publishItem(event, reply)
         skipping = false
     }
+
+    fun clockWaitDeadline(): Long? = waitMs.takeIf { it > ZERO_MS }?.let { clock.monotonicMs() + it }
 
     fun capture(): DirectorSnapshot {
         val elapsed = if (timer == null) ZERO_MS else clock.monotonicMs() - started

@@ -5,6 +5,8 @@ import android.view.MotionEvent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import kotlinx.coroutines.CoroutineDispatcher
@@ -76,11 +78,11 @@ internal class SessionNoticeSurfacesTest {
         }
 
         @Composable
-        fun content() {
+        fun content(minute: State<StoryInstant?>? = null) {
             SideEffect { draws++ }
             Box {
                 sessionAlerts(notices, card, BannerMotion(0, true), "New", ::open)
-                sessionLock(notices, style, "Earlier", ::open) { routes.add(null) }
+                notices.sessionLock(style, "Earlier", ::open, minute) { routes.add(null) }
             }
         }
 
@@ -186,6 +188,24 @@ internal class SessionNoticeSurfacesTest {
                 view.settleShell()
                 assertFalse(phone.session.state.value.director.locked)
                 assertEquals(listOf<Ctx?>(null), phone.routes)
+            }
+        }
+
+    @Test
+    fun theMountedLockUsesTheSharedPhoneMinute() =
+        Phone(ops).use { phone ->
+            val before = StoryInstant(1_439L)
+            val minute = mutableStateOf<StoryInstant?>(before)
+            withShell({ phone.content(minute) }) { view ->
+                phone.time.advance(phone.gap)
+                view.settleShell(42)
+                assertTrue("23:59" in view.shellText())
+                assertTrue(before.date.format() in view.shellText())
+                minute.value = before + 1L
+                view.settleShell()
+                assertTrue("00:00" in view.shellText())
+                assertTrue((before + 1L).date.format() in view.shellText())
+                assertTrue(view.shellNodes().any { it.noticeDescription()?.contains("First") == true })
             }
         }
 

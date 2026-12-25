@@ -83,6 +83,9 @@ public data class DirectorState(
     val threadBeats: ThreadBeats? = null,
     @IntroducedAt("1.2")
     val presence: PersistentMap<ThreadId, PeerStatus> = persistentMapOf(),
+    /** Monotonic deadline for the current wait that can advance the visible clock. */
+    @IntroducedAt("1.3")
+    val clockWaitUntilMs: Long? = null,
 ) {
     public data class PeerStatus(
         public val online: Boolean,

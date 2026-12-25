@@ -8,22 +8,35 @@ internal data class Interruption(
     val at: Long,
     val mode: DirectorMode,
     val focus: Ctx?,
+    val clockWaiting: Boolean,
 )
 
 internal fun Playback.freeze() {
     if (paused != null || current.mode == DirectorMode.ENDED) return
     interrupt()
     refreshAutoSend()
-    paused = Interruption(clock.monotonicMs(), current.mode, current.focus)
+    paused = Interruption(clock.monotonicMs(), current.mode, current.focus, current.clockWaitUntilMs != null)
     if (typingMs > ZERO_MS) waitMs = typingMs
-    current = current.copy(mode = DirectorMode.PAUSED, typing = persistentMapOf(), recap = null)
+    current =
+        current.copy(
+            mode = DirectorMode.PAUSED,
+            typing = persistentMapOf(),
+            recap = null,
+            clockWaitUntilMs = null,
+        )
 }
 
 internal fun Playback.thaw() {
     val pause = paused ?: return
     paused = null
     val recap = if (clock.monotonicMs() - pause.at > profile.ceilMs) Recap(current.notices) else null
-    current = current.copy(mode = pause.mode, typing = dots.active, recap = recap)
+    current =
+        current.copy(
+            mode = pause.mode,
+            typing = dots.active,
+            recap = recap,
+            clockWaitUntilMs = if (pause.clockWaiting) clockWaitDeadline() else null,
+        )
     if (pause.focus != current.focus) changeFocus(pause.focus)
 }
 
@@ -39,7 +52,12 @@ internal fun Playback.changePace(pace: Pace) {
     if (readingScene && progress.hold > ZERO_MS) progress.hold = pacing.scale(profile.endHoldMs, pace)
     refreshAutoSend()
     typingMs = (typingMs * factor).roundToLong()
-    current = current.copy(pace = pace, silence = current.silence?.copy(remainingMs = waitMs))
+    current =
+        current.copy(
+            pace = pace,
+            silence = current.silence?.copy(remainingMs = waitMs),
+            clockWaitUntilMs = current.clockWaitUntilMs?.let { clockWaitDeadline() },
+        )
 }
 
 // Keep the tap token stable across unrelated wakeups for receipts or presence.

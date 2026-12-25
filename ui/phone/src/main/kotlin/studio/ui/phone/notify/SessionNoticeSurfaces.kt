@@ -19,6 +19,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import studio.engine.world.Ctx
+import studio.kernel.StoryInstant
 import studio.ui.phone.lock.ColdOpen
 import studio.ui.phone.lock.LocalWidgetRows
 import studio.ui.phone.lock.LockScreen
@@ -55,8 +56,19 @@ internal fun sessionLock(
     open: (Ctx) -> Unit,
     home: () -> Unit,
 ) {
-    withLockWidgets(notices) {
-        val frame = notices.state.collectAsState()
+    notices.sessionLock(style, earlierLabel, open, null, home)
+}
+
+@Composable
+internal fun SessionNotices.sessionLock(
+    style: LockStyle<NoticeTarget>,
+    earlierLabel: String,
+    open: (Ctx) -> Unit,
+    minute: State<StoryInstant?>?,
+    home: () -> Unit,
+) {
+    withLockWidgets(this) {
+        val frame = state.collectAsState()
         val panel =
             remember {
                 derivedStateOf { frame.value.run { LockPanel(playback, opening, lock, recap) } }
@@ -64,23 +76,25 @@ internal fun sessionLock(
         val current = panel.value
         val playback = current.playback
         key(playback) {
-            val unlock = { notices.unlockHome(playback, home) }
+            val unlock = { unlockHome(playback, home) }
             when {
                 current.recap != null -> {
-                    recapSurface(current.recap, style, earlierLabel) { notices.leaveRecap(playback) }
+                    recapSurface(current.recap, style, earlierLabel) { leaveRecap(playback) }
                 }
 
                 current.opening != null -> {
-                    coldOpenSurface(current.opening, openingTime(current.opening), style, unlock) { step ->
-                        step.routeAndFocus?.let { notices.tap(playback, it, open) }
+                    val opening = current.opening.copy(firstMinute = minute?.value ?: current.opening.firstMinute)
+                    coldOpenSurface(opening, openingTime(opening), style, unlock) { step ->
+                        step.routeAndFocus?.let { tap(playback, it, open) }
                     }
                 }
 
                 current.lock != null -> {
-                    lockSurface(current.lock, style) { action ->
+                    val lock = current.lock.copy(minute = minute?.value ?: current.lock.minute)
+                    lockSurface(lock, style) { action ->
                         when (action) {
                             Unlock.Home -> unlock()
-                            is Unlock.Open -> notices.tap(playback, action.context, open)
+                            is Unlock.Open -> tap(playback, action.context, open)
                         }
                     }
                 }
