@@ -101,7 +101,15 @@ Since 25 December, 19:50 (India). **This part holds from the moment the owner ha
 - 145. (56, 66) [S] The message after a crash: his first app is a build that can be debugged, so he would get the long one. One plain sentence, "Continue" in sight at once, the record behind a second button.
 - 146. (54) [S] No press on the whole page of a scene; a gap between a long place name and the time.
 
-Begin by merging the newest `studio/e-23-24` into `fix/claude`: since 20:22 all of B, C and D is joined there, and B has rebuilt the lock and the ending that 143 touches. When the four stand and are checked, write `FOR THE FIRST APP <commit>` into `docs/hand/CLAUDE.md` and push: E takes exactly that commit and builds the app only then. The ticks in the list (79, last entry) go with 141.
+**Added at 21:50, from your report on Phase 19, which is right in every point.** In his first app all pictures are cards with words, so these belong to the first impression too. You have tried them and are sure of them; the same machine takes them from your trial:
+- 147. (19, 1) [S] The description of a photograph that is to be looked at, whole in the viewer. Without it he is asked for the difference between two empty cards.
+- 148. (19, 3) [U] The viewer glides on a double tap, a push and a pull.
+- 149. (19, 5) [S] "Info" says when the picture was sent; after saving the button says that it is saved, in the word of this title.
+- 150. (19, 2) [U] Time, ticks and the menu of a long press on every kind of message, and the player's own colour on what he forwards himself. With the stored ticks. If this one takes longer than the others, let the others go to E first and send it after.
+
+Entries 4, 6, 7, 8, 9 and 10 of that report are 151 to 156 and come after his app; the four files for the mini title (153) first, because the rest is tried with them.
+
+Begin by merging the newest `studio/e-23-24` into `fix/claude`: since 20:22 all of B, C and D is joined there, and B has rebuilt the lock and the ending that 143 touches. When they stand and are checked, write `FOR THE FIRST APP <commit>` into `docs/hand/CLAUDE.md` and push: E takes exactly that commit and builds the app only then. The ticks in the list (79, last entry) go with 141.
 
 **Now, beside B and E: a branch `fix/claude`,** begun from the newest `repair/d`, with the newest `repair/c` merged into it (both hold JOINED 1). Only you write there, and you write on no branch of B's or E's.
 
