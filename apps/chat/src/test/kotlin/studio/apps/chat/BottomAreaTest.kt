@@ -7,6 +7,8 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -50,6 +52,27 @@ class BottomAreaTest {
         assertEquals(BottomKind.COMPOSER, proof.copy(proofHints = false).resolve())
         assertEquals(BottomKind.COMPOSER, normal.copy(interaction = reply.copy(revealed = false)).resolve())
         assertEquals(BottomKind.COMPOSER, normal.copy(interaction = reply.copy(thread = ThreadId("other"))).resolve())
+    }
+
+    @Test
+    fun whatStandsAtTheBottomKeepsItsLowerEdgeWhileTheAreaGrowsAndShrinks() {
+        val request = mutableStateOf(normal)
+        var edge = 0f
+        withConversation(content = {
+            bottomArea(request.value, false, timeline = {}) { kind ->
+                val height = if (kind == BottomKind.COMPOSER) 52.dp else 210.dp
+                Spacer(Modifier.fillMaxWidth().height(height).onGloballyPositioned { edge = it.boundsInRoot().bottom })
+            }
+        }) { view ->
+            view.layoutChat()
+            for (interaction in listOf(reply, null)) {
+                request.value = normal.copy(interaction = interaction)
+                repeat(12) {
+                    view.settleChat(1)
+                    assertEquals(view.height.toFloat(), edge, "Frame $it of ${request.value.resolve()}")
+                }
+            }
+        }
     }
 
     @Test

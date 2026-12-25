@@ -114,7 +114,7 @@ class FollowLatestTest {
     }
 
     @Test
-    fun coveredShortHistoryStillShowsItsChipWhenEverythingFits() {
+    fun coveredShortHistoryNeedsNoChipWhenEverythingFits() {
         feed.value = rows(1)
         conversation { view ->
             covered.value = true
@@ -123,8 +123,7 @@ class FollowLatestTest {
             view.layoutChat()
             covered.value = false
             view.layoutChat()
-            assertTrue(view.chatTexts().single().contains(words.divider(2)))
-            tapChip(view)
+            assertTrue(view.chatTexts().isEmpty())
             feed.value = rows(4)
             view.layoutChat()
             assertTrue(view.chatTexts().isEmpty())

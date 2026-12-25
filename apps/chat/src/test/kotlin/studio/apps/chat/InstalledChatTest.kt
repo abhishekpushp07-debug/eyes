@@ -1,14 +1,17 @@
 package studio.apps.chat
 
+import android.graphics.Rect
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.launch
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -28,10 +31,19 @@ import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.kernel.AppId
+import studio.kernel.EngineApi
+import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
+import studio.script.model.ContactKind
+import studio.script.model.PacingProfile
+import studio.script.model.TitleManifest
+import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
 import studio.script.model.ir.SysEvent
 import studio.script.model.pack.TitlePack
+import studio.testkit.VirtualDirector
+import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.PhotoServices
@@ -39,6 +51,7 @@ import studio.ui.phone.plugin.PhotoSlot
 import studio.ui.phone.plugin.SessionPhoneHost
 import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.PhoneNavigator
+import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -156,6 +169,61 @@ class InstalledChatTest {
                 checkNext(time, graph)
             }
         }
+    }
+
+    @Test
+    fun theBubbleThatFliesIsTheOneThatLands() {
+        val fixture = MediaSessionFixture()
+        val me =
+            fixture.cast.contacts
+                .single { it.kind == ContactKind.ME }
+                .id
+        val mine = Op.Say(me, Body.Text("On my way to you"), StoryInstant(50))
+        val pack = EpisodePack(fixture.pack.header, listOf(Op.Enter(fixture.context), mine, Op.Lock("End", true)))
+        val chat = fixture.cast.threads.single()
+        val pace = PacingProfile(bubbleGapMs = 0)
+        val id = fixture.pack.header.title
+        val manifest = TitleManifest(id, "Demo", 1, EngineApi.CURRENT, seasons = emptyList(), pacing = pace)
+        val title = fixture.title.copy(manifest = manifest)
+        VirtualDirector(
+            { scope, clock ->
+                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                TitleSession(scope, title, pack, clock, dispatcher = dispatcher)
+            },
+            { it.state },
+        ).use { time: MediaSession ->
+            time.director.intent(Intent.Unlock())
+            time.director.intent(Intent.Focus(fixture.context))
+            time.advance(10_000)
+            val graph = InstalledChat(time.director, title, pack)
+            val plugin = ChatPlugins.forTitle(title).single { it.kind == "chat" }
+            var ink = 0
+            withConversation(content = {
+                StudioTheme(reduceMotion = false) {
+                    ink = Studio.colors.bubbleOut.toArgb()
+                    plugin.Screen(AppRoute(chat.host, chat.id), graph.host)
+                }
+            }) { view ->
+                assertTrue(view.sendAction()())
+                time.advance(0L)
+                view.settleChat(6)
+                val flying = view.extent(ink)
+                view.settleChat(60)
+                val landed = view.extent(ink)
+                assertTrue(landed.width() > 0 && flying.top > landed.top, "$flying to $landed")
+                // Between two pixels an edge may lose one of them.
+                assertEquals(landed.width().toFloat(), flying.width().toFloat(), 1f)
+                assertEquals(landed.height().toFloat(), flying.height().toFloat(), 1f)
+            }
+        }
+    }
+
+    /** Everything in the colour of an own bubble. */
+    private fun ComposeView.extent(ink: Int): Rect {
+        val shot = captureChat()
+        val all = Rect(shot.width, shot.height, 0, 0)
+        for (y in 0 until shot.height) for (x in 0 until shot.width) if (shot.getPixel(x, y) == ink) all.union(x, y)
+        return all
     }
 
     @Test

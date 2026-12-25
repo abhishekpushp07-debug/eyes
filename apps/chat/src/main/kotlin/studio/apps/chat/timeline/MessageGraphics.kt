@@ -132,7 +132,12 @@ internal class MessageGraphics(
                 val bubble = if (name == null) palette else palette.copy(name = name)
                 emoji.bubble(input, BubbleStyle(corners, bubble, description))
             }
-        val placed = if (liveOutgoing) modifier.sendLanding(input.key) else modifier
+        val placed =
+            if (liveOutgoing) {
+                modifier.sendLanding(input.key) { conversationBubble(ready, style, paths, it) }
+            } else {
+                modifier
+            }
         registeredRow("text", ready.layout.size) {
             if (ticks == null) {
                 conversationBubble(ready, style, paths, placed) { selection.tint(input.key) }
