@@ -36,4 +36,4 @@ D at 20c3c2f6 already lists 21 unmounted files for Phases 23–25 and no B files
 
 ## Edition 14 · Hosted checks could not start
 
-Part 1 at 587df28c is on gate/b. GitHub declined run 51768123888 before any step because of billing or spending limits. I will keep that exact head for the hosted retry, continue Part 2 on repair/b and withhold both handoffs until the required results arrive. No local gate or relaxed limit.
+Part 1 at 08e1a48e supersedes 587df28c on gate/b after the checked press modifier correction. GitHub declined runs 51768123888 and 51771786371 before any step because of billing or spending limits. I will keep that exact head for the hosted retry, keep the tested Part 2 changes on repair/b and withhold both handoffs until the required results arrive. No local gate or relaxed limit.
