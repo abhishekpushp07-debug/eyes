@@ -258,3 +258,30 @@ the fifth tap. The new route checks a destination-only question at prefix 32,
 before the reply at 33. It requires an empty preview and no message source.
 The opening passed on `0183ecc5` with the original six taps and world hash check.
 No practice script, save, threshold or engine behavior changed for these repairs.
+
+## API boundary and saved games
+
+[Run 51689183242](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51689183242)
+on `ef653fcc` stopped at `checkPurity` after 7 min 57 s (23:50:16–23:58:13 UTC).
+The local check reproduced one new Android reference to `studio.engine.vm.Step`
+in the opening test. The helper now receives only the public question context.
+The first choice, sequence, timing and preview checks are unchanged.
+The original boundary check passed. No name was added to the allowed API.
+
+B's second join `12b0c945` carries save repairs 40–49. The merged revision
+`1f7081f8` preserves all 47 joined paths and the five C changes, including
+the mounted walk. The comparison found no overlapping edits. All four historic
+save files and the original engine tests remain in place.
+
+The first integrated pass took 5 min 24 s. All 18 selected cases passed without
+skips. Five covered historic saves and recovery, five covered the lock, installed
+navigation and opening, and eight covered the boot flow, recovery and writer
+replacement. An independent copy with the next reply assigned as the question’s
+source failed at the fifth notice. Restoring the empty source passed all six
+taps, two Home visits and 32 read marks. Bypassing the evidence conversation
+failed at input 13. Restoring navigation passed all 40 inputs.
+
+Two more checks targeted bookmark acceptance after the join. Saving a message
+while a sheet was pinned retained its draft. The 40-input walk again used 102
+semantic actions in 541,000 virtual milliseconds and matched the final world.
+Both passed without skips in 2 min 52 s.
