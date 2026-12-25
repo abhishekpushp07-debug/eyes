@@ -13,6 +13,8 @@ import studio.engine.vm.matchingOption
 import studio.engine.vm.offerOptions
 import studio.engine.vm.selection
 import studio.engine.world.Item
+import studio.kernel.Fold
+import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
@@ -34,7 +36,7 @@ internal fun TitleSession.allowedSearchOptions(
             .tried
     return definition.options
         .mapIndexedNotNull { index, option ->
-            if (frame.answer(open.index, index) == null) null else OptionView(index, option.label, index in tried)
+            if (answer(frame, open.index, index) == null) null else OptionView(index, option.label, index in tried)
         }.toPersistentList()
 }
 
@@ -48,7 +50,8 @@ internal fun TitleSession.submitSearchOption(
 ): Boolean {
     if (option.tried || option !in allowedSearchOptions(frame, misses, elapsedMs)) return false
     val open = frame.interaction ?: return false
-    val input = frame.answer(open.index, option.index) ?: return false
+    val input = answer(frame, open.index, option.index) ?: return false
+    if (state.value !== frame) return false
     playFrom(frame, input) { accepted, _ -> completed(accepted) }
     return true
 }
@@ -59,22 +62,46 @@ private fun SessionState.searchable(): Boolean {
         director.mode == DirectorMode.IDLE && open.present == Presentation.TOOL && open.tool == "search"
 }
 
-private fun SessionState.answer(
+private fun TitleSession.answer(
+    frame: SessionState,
     interaction: Int,
     position: Int,
 ): Input.Submit? {
+    val view = frame.view
     val definition = view.pack?.interactions?.getOrNull(interaction) ?: return null
     val option = definition.options.getOrNull(position) ?: return null
+    if (definition.options.none { item -> item.targets.any { it is Target.Message } }) {
+        val target =
+            option.targets.firstOrNull {
+                available(it) && definition.matchingOption(it) == position
+            } ?: return null
+        return Input.Submit(interaction, target)
+    }
+    return frame.messageAnswer(interaction, definition, position)
+}
+
+private fun SessionState.messageAnswer(
+    interaction: Int,
+    definition: InteractionDef,
+    position: Int,
+): Input.Submit? {
+    val option = definition.options[position]
     for (target in option.targets.filterIsInstance<Target.Message>()) {
         for (row in view.items(OpContext.InThread(target.thread))) {
             if (row !is Item.Bubble) continue
             val selection = view.raw.selection(target, row.seq) ?: continue
-            if (definition.matchingOption(selection) ==
-                position
-            ) {
+            if (definition.matchingOption(selection) == position) {
                 return Input.Submit(interaction, target.thread, row.seq)
             }
         }
     }
     return null
 }
+
+/** A text or app choice can name a real target without publishing a hidden message or option number. */
+private fun TitleSession.available(target: Target): Boolean =
+    when (target) {
+        is Target.App -> hasApp(target)
+        is Target.Text -> Fold.tokens(target.folded).isNotEmpty()
+        else -> false
+    }

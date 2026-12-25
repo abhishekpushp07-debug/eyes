@@ -65,15 +65,20 @@ internal abstract class ConversationFixture {
                 Op.Ask(FIRST),
                 Op.Lock("", true),
             )
-        val episode = EpisodePack(header, ops, listOf(ask))
-        return VirtualDirector(
+        return playing(title, EpisodePack(header, ops, listOf(ask)))
+    }
+
+    protected fun playing(
+        title: TitlePack,
+        episode: EpisodePack,
+    ): VirtualDirector<TitleSession, SessionState> =
+        VirtualDirector(
             { scope, time ->
                 val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
                 TitleSession(scope, title, episode, time, dispatcher = dispatcher)
             },
             { it.state },
         ).also(::focus)
-    }
 
     protected fun focus(run: VirtualDirector<TitleSession, SessionState>) {
         run.director.intent(Intent.SetPace(Pace.INSTANT))
