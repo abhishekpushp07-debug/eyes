@@ -9,6 +9,7 @@ import studio.engine.director.Typing
 import studio.engine.director.canShowTyping
 import studio.engine.world.Ctx
 import studio.engine.world.Item
+import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.ThreadId
 import studio.script.model.Contact
@@ -58,22 +59,10 @@ internal fun RevealedWorld.threadRows(
             if (thread.id !in raw.threads && notice == null) return@mapNotNull null
             val context = OpContext.InThread(thread.id)
             val waiting = notice?.let { waitingActivity(thread, it, contacts) }
-            val activities =
-                when {
-                    waiting == null -> activities(thread, state, media)
-                    waiting.preview != null -> listOf(waiting)
-                    else -> listOf(waiting) + activities(thread, state, media)
-                }
-            val peer = thread.members.firstOrNull { it != raw.player }
-            val avatar =
-                when (thread.kind) {
-                    ThreadKind.GROUP, ThreadKind.UNKNOWN_NUMBER -> null
-                    else -> contacts[peer]?.takeUnless { it.kind == ContactKind.UNKNOWN_NUMBER }?.avatar
-                }
             ThreadSelection(
                 thread,
-                avatar,
-                activities,
+                thread.avatar(raw.player, contacts),
+                activities(thread, state, media, waiting),
                 readThrough[thread.id] ?: Long.MIN_VALUE,
                 notice == null &&
                     typing[context]?.takeIf { it.context == context }?.shownIn(thread.kind, contacts) == true,
@@ -85,19 +74,33 @@ internal fun RevealedWorld.threadRows(
     }
 }
 
+private fun ThreadDef.avatar(
+    player: ContactId,
+    contacts: Map<ContactId, Contact>,
+): AssetId? {
+    if (kind == ThreadKind.GROUP || kind == ThreadKind.UNKNOWN_NUMBER) return null
+    val peer = members.firstOrNull { it != player }
+    return contacts[peer]?.takeUnless { it.kind == ContactKind.UNKNOWN_NUMBER }?.avatar
+}
+
 private fun RevealedWorld.activities(
     thread: ThreadDef,
     state: DirectorState,
     media: ((ThreadId, Item) -> MediaPreview?)?,
-): List<RevealedActivity> =
-    items(OpContext.InThread(thread.id)).recentActivities { item ->
-        val attachment =
-            when (item) {
-                is Item.Bubble, is Item.Pill -> media?.invoke(thread.id, item)
-                else -> null
-            }
-        preview(item, state.receipts[item.seq], attachment, thread.kind)
-    }
+    waiting: RevealedActivity?,
+): List<RevealedActivity> {
+    if (waiting?.preview != null) return listOf(waiting)
+    val visible =
+        items(OpContext.InThread(thread.id)).recentActivities { item ->
+            val attachment =
+                when (item) {
+                    is Item.Bubble, is Item.Pill -> media?.invoke(thread.id, item)
+                    else -> null
+                }
+            preview(item, state.receipts[item.seq], attachment, thread.kind)
+        }
+    return if (waiting == null) visible else listOf(waiting) + visible
+}
 
 /** Only the announced sequence may supply a timestamp. Text always comes from the director, never the queue. */
 private fun RevealedWorld.waitingActivity(

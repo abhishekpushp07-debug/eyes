@@ -280,15 +280,6 @@ public class Selectors(
     }
 }
 
-private fun SessionState.timeline(ctx: Ctx): Timeline =
-    Timeline(
-        view.items(ctx),
-        director.visibleTyping[ctx]?.takeIf { it.context == ctx },
-        director.composing?.takeIf { it.context == ctx },
-        director.ready?.takeIf { it.context == ctx },
-        director.draft?.takeIf { it.context == ctx },
-    )
-
 public fun TitleSession.argumentFiles(frame: SessionState): PersistentList<ArgumentFile> = visibleArgumentFiles(frame)
 
 /** Only choices supported by a message already on this playback can be confirmed. */
