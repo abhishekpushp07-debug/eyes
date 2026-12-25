@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import studio.engine.world.Item
+import studio.ui.kit.layout.safeBottom
 import studio.ui.phone.plugin.AppPluginHost
 
 @Immutable
@@ -58,6 +59,7 @@ internal fun albumControls(
                         .align(Alignment.BottomStart)
                         .fillMaxWidth()
                         .background(Color.Black)
+                        .safeBottom()
                         .padding(inset, inset, inset, inset + MediaTokens.gap + inset)
                 mediaText(details.info, panel, color = Color.White)
             }

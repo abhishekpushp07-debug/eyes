@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
+import studio.ui.kit.layout.safeBottom
 import kotlin.math.roundToInt
 
 private const val NO_PAGES = 0
@@ -117,7 +118,7 @@ internal fun albumViewer(
         }
         controls(pager)
         Row(
-            Modifier.align(Alignment.BottomCenter).padding(MediaTokens.inset),
+            Modifier.align(Alignment.BottomCenter).safeBottom().padding(MediaTokens.inset),
             horizontalArrangement = Arrangement.spacedBy(MediaTokens.small),
         ) {
             repeat(count) { page ->
