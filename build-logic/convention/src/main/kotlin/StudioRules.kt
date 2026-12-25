@@ -11,6 +11,7 @@ import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtBinaryExpression
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtDeclaration
+import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtElement
 import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtFile
@@ -18,6 +19,7 @@ import org.jetbrains.kotlin.psi.KtParameter
 import org.jetbrains.kotlin.psi.KtPostfixExpression
 import org.jetbrains.kotlin.psi.KtPrimaryConstructor
 import org.jetbrains.kotlin.psi.KtProperty
+import org.jetbrains.kotlin.psi.KtPsiUtil
 import org.jetbrains.kotlin.psi.KtSimpleNameExpression
 import org.jetbrains.kotlin.psi.KtTypeParameter
 import org.jetbrains.kotlin.psi.KtUserType
@@ -218,18 +220,36 @@ private class PressIndication(
         super.visitCallExpression(expression)
         val callee = expression.calleeExpression as? KtSimpleNameExpression ?: return
         val name = callee.originalName()
+        if (name in providers) {
+            val access = expression.parent as? KtDotQualifiedExpression ?: return
+            checkProvider(access, access.receiverExpression)
+            return
+        }
         if (name !in targets) return
         val actual = expression.indicationArgument(name) ?: return
-        if (actual.text == "LocalIndication.current") return
+        val property = KtPsiUtil.deparenthesize(actual) as? KtDotQualifiedExpression
+        if (property?.selectorExpression?.text == "current" && property.receiverExpression.isLocalIndication()) return
         report(CodeSmell(issue, Entity.from(actual), "Remove the override to inherit StudioTheme's indication."))
     }
 
     override fun visitBinaryExpression(expression: KtBinaryExpression) {
         super.visitBinaryExpression(expression)
-        val local = expression.left as? KtSimpleNameExpression ?: return
-        if (expression.operationReference.text == "provides" && local.originalName() == "LocalIndication") {
+        if (expression.operationReference.text in providers) checkProvider(expression, expression.left)
+    }
+
+    private fun checkProvider(
+        expression: KtExpression,
+        local: KtExpression?,
+    ) {
+        if (local?.isLocalIndication() == true) {
             report(CodeSmell(issue, Entity.from(expression), "Only StudioTheme sets LocalIndication."))
         }
+    }
+
+    private fun KtExpression.isLocalIndication(): Boolean {
+        val current = KtPsiUtil.deparenthesize(this)
+        val selector = (current as? KtDotQualifiedExpression)?.selectorExpression ?: current
+        return (selector as? KtSimpleNameExpression)?.originalName() == "LocalIndication"
     }
 
     private fun KtCallExpression.indicationArgument(name: String): KtExpression? {
@@ -260,6 +280,7 @@ private class PressIndication(
     private companion object {
         const val CLICK = 1
         const val SELECTION = 2
+        val providers = setOf("provides", "providesDefault", "providesComputed")
         val targets = setOf("clickable", "combinedClickable", "selectable")
     }
 }
