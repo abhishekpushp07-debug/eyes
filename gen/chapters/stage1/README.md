@@ -19,4 +19,6 @@ At 18:05 the owner added: "120.factor.pr judge krao . 4 agents lagao. Sabko 40 f
 
 **The player's copy** (`player/`) is mine: what `STAGE-1.md`, the workshop, the spine and the book let reach a player, on one good but not perfect road, told in English with the words of the screen as they are. It is no plan and no chapter, and nobody writes from it. Chapter 1 is taken from its real text (`ch1.py`). Where I had to put in a small thing so that a scene could be told, it stands in no other page: the solver's answers are weighed with that in mind.
 
+**Putting it together.** `combine.py` checks that all four sheets are whole and joins the marks; `remarks.py` holds one plain line of Hinglish for each factor, for the owner; `table.py` prints the table that stands at the end of `chapters/stage-1-judge-1.md`. For a new round `remarks.py` is written anew: its lines belong to round 1.
+
 To run it again: `ch1.py`, then `box.py` seals the fifteen chapters and writes the gate; `sheets.py` writes the four sheets and lays out the desks; `briefs.py` writes the briefs. The programs work in `/home/claude/judge/r1`; for a new round change that path, make `player/` agree with the new Stage 1, and take fresh minds.
