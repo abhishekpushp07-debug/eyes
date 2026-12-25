@@ -177,7 +177,8 @@ internal class SessionActor(
         save()
         val ok = writer.flush()
         // Close may finish the actor before the worker's queued acknowledgement is read.
-        if (ok) output.acknowledge(output.current, journal.inputs.size, SaveHealth.OK)
+        val health = writer.health
+        if (ok || health is SaveHealth.FAILING) output.acknowledge(output.current, journal.inputs.size, health)
         return ok
     }
 
@@ -257,11 +258,11 @@ internal class SessionActor(
 
     suspend fun apply(input: Input) {
         val before = world
-        val step = output.accepted(Vm.apply(episode, before, input), input, loop) ?: return
+        val step = output.accepted(Vm.applyRecorded(episode, before, input), input, loop) ?: return
         mediaOrigins.append(step)
         journal = journal.append(input, before, step)
         world = step.world
-        if (world !== before) {
+        if (world !== before && before.result == null) {
             loop.onStep(step)
             loop.sync()
         }

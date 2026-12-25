@@ -10,6 +10,7 @@ import studio.kernel.Outcome
 import studio.kernel.ProblemCode
 import studio.kernel.TitleId
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
@@ -63,6 +64,37 @@ internal class AtomicStoreTest {
     }
 
     @Test
+    fun acknowledgedBytesSurvivePowerLossButUnsyncedOnesDoNot() {
+        assertIs<Outcome.Ok<Unit>>(store.save(first))
+        assertIs<Outcome.Ok<Unit>>(store.save(second))
+        files.writeTemp(AtomicStore.TEMP, SaveCodec.encode(first))
+        assertTrue(AtomicStore.TEMP in files.list())
+        files.kill()
+        assertFalse(AtomicStore.TEMP in files.list())
+        assertEquals(second, store.load().getOrNull())
+    }
+
+    @Test
+    fun failedInstallationAfterRotatingTheBackupIsReportedAsAWriteFailure() {
+        assertIs<Outcome.Ok<Unit>>(store.save(first))
+        val blocked =
+            object : FileSpace by files {
+                override fun rename(
+                    from: String,
+                    to: String,
+                ): Boolean {
+                    assertContentEquals(SaveCodec.encode(second), files.files[AtomicStore.TEMP])
+                    return from != AtomicStore.TEMP && files.rename(from, to)
+                }
+            }
+        val failure = assertIs<Outcome.Err>(AtomicStore(blocked).save(second))
+        assertEquals(ProblemCode.SAVE_WRITE_FAILED, failure.problems.single().code)
+        files.kill()
+        assertFalse(AtomicStore.MAIN in files.list())
+        assertEquals(first, store.load().getOrNull())
+    }
+
+    @Test
     fun failedRenameLeavesTheCommittedVersionReadable() {
         assertIs<Outcome.Ok<Unit>>(store.save(first))
         val blocked =
@@ -89,36 +121,49 @@ internal class MemoryFileSpace(
     private val prefix: String = "",
 ) : FileSpace {
     val paths = mutableListOf<String>()
+    private val unsynced = mutableMapOf<String, ByteArray>()
 
-    override fun read(name: String): ByteArray? = files[path(name)]?.copyOf()
+    fun kill() = unsynced.clear()
+
+    override fun read(name: String): ByteArray? = path(name).let { unsynced[it] ?: files[it] }?.copyOf()
 
     override fun writeTemp(
         name: String,
         bytes: ByteArray,
     ) {
-        files[path(name)] = bytes.copyOf()
+        unsynced[path(name)] = bytes.copyOf()
     }
 
     override fun sync(name: String) {
-        check(path(name) in files)
+        val target = path(name)
+        unsynced.remove(target)?.let { files[target] = it }
+        check(target in files)
     }
 
     override fun rename(
         from: String,
         to: String,
     ): Boolean {
-        val source = files.remove(path(from)) ?: return false
-        files[path(to)] = source
+        val source = path(from)
+        val target = path(to)
+        val dirty = unsynced.remove(source)
+        val stored = files.remove(source)
+        if (dirty == null && stored == null) return false
+        unsynced.remove(target)
+        files.remove(target)
+        if (dirty != null) unsynced[target] = dirty else files[target] = checkNotNull(stored)
         return true
     }
 
     override fun delete(name: String) {
-        files.remove(path(name))
+        val target = path(name)
+        unsynced.remove(target)
+        files.remove(target)
     }
 
     override fun list(): PersistentList<String> {
         paths.add(prefix)
-        return files.keys
+        return (files.keys + unsynced.keys)
             .filter { it.startsWith(prefix) }
             .map { it.removePrefix(prefix) }
             .sorted()

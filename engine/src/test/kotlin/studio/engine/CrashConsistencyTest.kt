@@ -50,6 +50,7 @@ internal class CrashConsistencyTest {
         val store = AtomicStore(faultyFiles(files, fault))
         if (crash) {
             assertFailsWith<FaultyFileSpace.Crash> { store.save(next) }
+            files.kill()
         } else {
             assertIs<Outcome.Err>(store.save(next))
         }
