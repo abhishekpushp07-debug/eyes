@@ -190,7 +190,7 @@ Steps 3, 9 and 13 are no steps between these two (S1:132, 138, 142). What 3 real
 ### 14. Places, light, and the city's own days
 (J1, J2, J3, J4, CTO. F070 has 4, F072 has 5, F061 and F069 have 6)
 
-In 2, 8, 10, 11, 13 and 14 the row "Jagah aur chamak" holds errands or talk: no hour, no light. The quarter in Worli, the most important room of the season, cannot be drawn from the page. Mysa's cabin, where most of the season is typed, is a basket and a door. Between the first five seconds and 9 March nobody sets foot in Court Room 6. Shivratri is "Court band"; Eid, Women's Day and Holi do not occur, although the heading of 15 promises Saturday 11 March and the season used to go dark there, in colour, with "Aam." (book:2282, SEASON:312). *The cure costs no plot:* place, hour, light, one sound and one thing that is wrong in every such row; one visit to the empty court room by day, for a small reason; two or three of the real days that change a scene; the last street back.
+In 2, 8, 10, 11, 13 and 14 the row "Jagah aur chamak" holds errands or talk: no hour, no light. The quarter in Worli, the most important room of the season, cannot be drawn from the page; the name Worli itself falls for the first time at S1:366, three chapters after the death there (J4). Mysa's cabin, where most of the season is typed, is a basket and a door. Between the first five seconds and 9 March nobody sets foot in Court Room 6. Shivratri is "Court band"; Eid, Women's Day and Holi do not occur, although the heading of 15 promises Saturday 11 March and the season used to go dark there, in colour, with "Aam." (book:2282, SEASON:312). *The cure costs no plot:* place, hour, light, one sound and one thing that is wrong in every such row; one visit to the empty court room by day, for a small reason; two or three of the real days that change a scene; the last street back.
 
 ### 15. Small debts to the thumb
 (J3, F025 to F035 and F118; nobody else looked here so closely)
@@ -288,7 +288,7 @@ Named by two or more of the six who did not know of each other, the most often n
 | **8** | the pocket and the drawer; the minute at the grave; the grey phone | open with the dead man's appointment (book:859); let the older question drive it, whose plan leaked; ask Datta, and let him refuse; they look for what is built and are wrongly content; what his thumb does for four minutes | the insurers' reason as an opening |
 | **9** | two women on a bench; "KYUN?"; the shawl | say why the airport, today: her date is two days off; the file against the woman he loves is the chapter's act; the second bag is put before Mysa; "Either marry or bill each other.", "Assistants ke chehre nahi hote." (SEASON:209); one comparison for the crate | Thane as proof; the nineteen minutes, the hotel list; the earlier film |
 | **10** | "Send the one who questioned that line."; the glare; "Tu?"; the carpet | the barrier; what Abhishek knows; for whom the chair was; empty the hour; show the quarter and the pavement with its candles | sweets or straw; the school; four of the five last moments |
-| **11** | the cell; Sai's step; the bolt; the man who only forwards types | why she is not held; Mysa does something for him that costs her; the question at the end (S1:301) | the handwriting as a scene; the half-warning, if 10 has the sign |
+| **11** | the cell; Sai's step; the bolt; the man who only forwards types | why she is not held; Mysa does something for him that costs her; in the film first his two hands alone, a breath, and only then hers behind the glass; the question at the end (S1:301) | the handwriting as a scene; the half-warning, if 10 has the sign |
 | **12** | tea, peas, stairs, the ledger without a blouse, why she killed | seven minutes for three things: what she kept, why, "sab"; "Maine bhi" alone in the room; her silence about the pill; he lays something on the table first; another line for the friend | gazette, unit list; the twelve squares away from the confession |
 | **13** | "Rahi."; the tape; Gawde's book; the lane | the threat first, a stake, a place, one end; what it changes is seen; not a word said twice | laboratory, the uncle's film, what was confessed on the sixth |
 | **14** | three plates; "Haan, Yash."; "Meri beti"; Maa on the lamp; "Mere pe daal do." | the old room being dressed; who prepared what; stillness around Papa's page, and that the court read a list of the wronged as a list of the guilty (S1:47, SPEC:184); the keeper by a gesture; end on the blue ticks | receipts and serials; the television |
@@ -310,17 +310,17 @@ What each factor asks stands in `gen/chapters/stage1/factors.py`; the lines that
 | # | Baat | Number | Kis judge ne | Kya rokta hai (9: kya achha hai) |
 |---|---|---|---|---|
 | 1 | Season ka ek sawaal | **7** | J1 7 | 9 March ka darr Chapter 2 se 11 tak yaad hi nahi dilaya jaata |
-| 2 | Har chapter ka apna sawaal | **7** | J1 7 | 6 aur 8 ka sawaal aadhi kahani ke baad hi samajh aata hai |
+| 2 | Har chapter ka apna sawaal | **7** | J1 7 | 6 aur 8 ka sawaal aadhe chapter ke baad hi samajh aata hai |
 | 3 | Har jawab ek bada sawaal kholta hai | **7** | J1 8, J2 7, J3 7, J4 8 | 3 aur 14 ka sawaal us din ki asli baat se chhota hai |
 | 4 | Har chapter kuch sach me batata hai | **9** | J1 9 | har chapter sach me kuch batata hai |
 | 5 | Khule sawaal ginti me | **5** | J1 5 | Chapter 2 se 10 tak 7 se 10 bade sawaal ek saath khule; aapki seema 4 thi |
 | 6 | Hamesha teen log shak me | **5** | J1 5 | Ira ka naam kai chapter me sabse upar aa jaata hai |
-| 7 | Palat khiladi ke haath se | **8** | J1 8 | kunji khiladi ghumata hai; par Ratan wali baat batayi gayi, dhoondhi nahi |
+| 7 | Palat khiladi ke haath se | **8** | J1 8 | zyadatar khiladi khud dhoondhta hai; par Ratan wali baat use bata di gayi |
 | 8 | Palat jo koi soch na sake | **8** | J1 8, J4 8 | chhe palat sach me naye; “junior hi katil” log pehle soch lete hain |
 | 9 | Khiladi ko pehle pata | **8** | J1 8 | Chapter 5 me aisa darr nahi jo sirf khiladi ko pata ho |
 | 10 | Khatra badalta hai | **9** | J1 9 | khatra har baar naye kism ka |
 | 11 | Saamne wala bhi chaal chalta hai | **8** | J1 8 | Chapter 3 me adalat kuch karti nahi, bas jhukti hai |
-| 12 | Ghadi jo dukhti hai | **8** | J1 8 | ghadi aksar sirf number hai, cheez nahi |
+| 12 | Ghadi jo dukhti hai | **8** | J1 8 | ghadi aksar sirf number hai; darr cheezon se lagta hai |
 
 **2. Logic aur imaandari · 6.7**
 
@@ -354,7 +354,7 @@ What each factor asks stands in `gen/chapters/stage1/factors.py`; the lines that
 | 33 | Khiladi hoshiyar mehsoos kare | **8** | J3 8 | Chapter 12 me khiladi pehle se jaanta hai, phir bhi use sirf sunna padta hai |
 | 34 | Teeno raaste poore | **6** | J3 6 | sabse achhe raaste par kahani apna hi doosra niyam tod deti hai |
 | 35 | Lambai aur saans | **6** | J3 6 | 2 aur 7 me 45 minute se zyada ka maal hai |
-| 36 | Ant usi ke haath ka | **8** | J2 8, J3 8 | do ant me pyaar ka faisla uske haath se nikal jaata hai |
+| 36 | Ant usi ke haath ka | **8** | J2 8, J3 8 | kuch ant me pyaar ka faisla uske haath se nikal jaata hai |
 
 **4. Log jinse pyaar ho · 7.8**
 
@@ -403,7 +403,7 @@ What each factor asks stands in `gen/chapters/stage1/factors.py`; the lines that
 | 67 | Awaaz, khushboo, chhoti cheezein | **7** | J4 7 | awaaz, khushboo, garmi lagbhag kahin nahi |
 | 68 | Ghar ke andar | **8** | J2 8 | rasoi aur seedhi shandaar; Vikrant ka ghar dikhaya nahi |
 | 69 | Court Room 6 | **6** | J4 6 | 9 March se pehle us kamre me koi jaata hi nahi |
-| 70 | Shehar ke asli din | **4** | J4 4 | Shivratri, Eid, Women's Day, Holi: sheher ke din panne par lagbhag nahi |
+| 70 | Shehar ke asli din | **4** | J4 4 | Shivratri, Eid, Women's Day, Holi: shehar ke din panne par lagbhag nahi |
 | 71 | Jagah jo laut ke aati hai | **8** | J4 8 | jagah laut kar naya matlab leti hai; Juhu ka lawn nahi lauta |
 | 72 | Tasveer ban sakti hai | **5** | J4 5 | chhe chapter me itna nahi likha ki tasveer ban sake |
 
@@ -411,11 +411,11 @@ What each factor asks stands in `gen/chapters/stage1/factors.py`; the lines that
 
 | # | Baat | Number | Kis judge ne | Kya rokta hai (9: kya achha hai) |
 |---|---|---|---|---|
-| 73 | Har chapter me woh duniya | **8** | J4 8 | superstar ki maut ke agle din sheher chup hai |
+| 73 | Har chapter me woh duniya | **8** | J4 8 | superstar ki maut ke agle din shehar chup hai |
 | 74 | Bada scene jahan kahani palte | **8** | J1 8, J2 8, J3 8, J4 7 | Live ke baad chaar chapter koi bada scene nahi |
 | 75 | Juhu ki shaadi ka hisaab | **8** | J4 8 | uncle wali baat Chapter 1 se poori nahi milti |
 | 76 | Beech ka naach | **6** | J4 6 | naach sundar hai, par kahani wahan palatti nahi |
-| 77 | Naach hi saboot | **8** | J4 8 | Sai ka naach hi saboot: bahut achha |
+| 77 | Naach hi saboot | **8** | J4 8 | Sai ka naach hi saboot hai: bahut achha; par usi pal par doosra saboot bhi rakha hai, bheed ho jaati hai |
 | 78 | Film ke andar suraag | **8** | J3 8 | film rok kar haath dekhna, teen baar |
 | 79 | Film line ke kaam wale log | **8** | J4 8 | Raju aur Anaya Chapter 9 ke baad gayab |
 | 80 | Chamak ki keemat | **9** | J2 9 | kisko dekha jaata hai, kisko nahi: chamak hi kahani hai |
@@ -437,7 +437,7 @@ What each factor asks stands in `gen/chapters/stage1/factors.py`; the lines that
 | 91 | Kuch bhi faltu nahi | **6** | J4 6 | kai cheezein hata do toh koi poochhega bhi nahi |
 | 92 | Saaf samajh aata hai | **5** | J1 5, J2 5, J3 5, J4 5 | 3, 9, 13, 14, 15 me kaun kya kar raha hai, saaf nahi |
 | 93 | Dhaage band hote hain | **6** | J1 6 | Raju ko paise kisne diye, daftar ki photo kisne li: jawab kahin nahi |
-| 94 | Chapter 1 ke vaade | **8** | J1 8 | lagbhag sab poore; do purani file aur dhakkan ki ungliyan chhoot gayin |
+| 94 | Chapter 1 ke vaade | **8** | J1 8 | lagbhag sab poore; do purani file aur dhakkan par ungliyon ke nishaan chhoot gaye |
 | 95 | Purani kahani se behtar | **7** | J4 7 | log behtar hue, saboot bhaari ho gaye |
 | 96 | Beech me chhodne ka mann | **6** | J4 6 | khiladi 13, 9, 6 ya 2 me phone rakh sakta hai |
 
@@ -463,7 +463,7 @@ What each factor asks stands in `gen/chapters/stage1/factors.py`; the lines that
 | # | Baat | Number | Kis judge ne | Kya rokta hai (9: kya achha hai) |
 |---|---|---|---|---|
 | 109 | Sirf phone se | **7** | J3 7 | bade scene me phone ki screen par kya dikhega, likha nahi |
-| 110 | Jo sirf phone kar sakta hai | **8** | J3 8 | har chapter me kuch jo sirf phone kar sakta hai |
+| 110 | Jo sirf phone kar sakta hai | **8** | J3 8 | lagbhag har chapter me hai; 4 aur 5 me kaam kaagaz karta hai |
 | 111 | Teen phone, teen aankhein | **7** | J3 7 | 7 se 12 tak Abhishek ka phone haath me lagbhag aata hi nahi |
 | 112 | Ek phone doosre se chhupata hai | **9** | J3 9 | ek phone jo doosre se chhupata hai: yahi game ki jaan |
 | 113 | Asli Hinglish | **8** | J3 8 | bolchaal asli; chaar-paanch line tarjuma lagti hain |
