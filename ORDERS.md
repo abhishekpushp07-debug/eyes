@@ -1,8 +1,8 @@
 # ORDERS
 
-Edition 13, 25 December 2026, 04:07 (India). Written by the planner (Claude) with the owner's permission. Only the planner writes on this branch. Planner since 22:05 on 24 December: Claude, first account.
+Edition 14, 25 December 2026, 11:50 (India). Written by the planner (Claude) with the owner's permission. Only the planner writes on this branch. Planner since 22:05 on 24 December: Claude, first account.
 
-**Edition 13 is the one that holds; forget 11 and 12.** The owner has decided, at 04:04: he is ready to invest, and he wants the game perfect. So: **all four sessions work at the same time again.** No compromise on quality, and no money thrown away either: **nothing runs below GPT-6.2 Sol at Extra High, and GPT-6.3 Astra Ultra is used where the work order says U.** Everything is in "How we work from now".
+**New in edition 14.** 524 of 625 pockets are marked and Phases 1 to 19 are finished: a great night, thank you. Three sessions have stood still since the morning because this page gave them nothing; that was the planner's fault, and point 6 below makes sure it does not happen again. Claude's check has been through Phases 12 and 13 and once more through the repairs: 36 new points, 32 of 35 old ones closed. They go to B and C. **The next goal is one the owner can hold in his hand: his first app on his own phone.** What it needs is "part 1" on the pages of B and C. The model rule of edition 13 stands unchanged: nothing below GPT-6.2 Sol at Extra High, GPT-6.3 Astra Ultra for tier U.
 
 This page is short on purpose; what was here before is in `orders/archive/` and need not be read. From now on it changes at most every three hours, unless the line is stuck.
 
@@ -10,10 +10,10 @@ This page is short on purpose; what was here before is in `orders/archive/` and 
 
 | Page | You are this session if | Now |
 |---|---|---|
-| B | you have the hourly check "Check Eyes Session B": Phases 8 to 13 | the join for C; ten new repairs from the check of Phase 10 |
-| C | you build Phases 14 to 19 | the line waits for your marks first |
-| D | you build Phases 20, 21 and 22 | work: your 64 waiting pockets |
-| E | you worked on Phases 8 to 13 and your chat began with the GitHub address: Phases 23, 24 and 25 | Phase 25 is yours after all: go on |
+| B | you have the hourly check "Check Eyes Session B": Phases 8 to 13 | repairs 50 to 74 on `repair/b` |
+| C | you build Phases 14 to 19 | repairs 75 to 85 on `repair/c` |
+| D | you build Phases 20, 21 and 22 | the line: the gate of Phase 20, then all marks to Phase 22 |
+| E | you worked on Phases 8 to 13 and your chat began with the GitHub address: Phases 23, 24 and 25 | merge D now; then the owner's first app |
 
 ## How we work from now
 
@@ -23,7 +23,9 @@ This page is short on purpose; what was here before is in `orders/archive/` and 
 4. **The whole gate runs on GitHub's machine, not on yours.** It works: `gate/b` was green on 25 December in 14 minutes 45. At a phase gate push your head to `gate/<your letter>` (`git push -f origin HEAD:refs/heads/gate/c`; this one branch may be forced) and read only whether it is green and which tasks failed. On your own machine: the tests of the pocket in hand.
 5. **No second look without a cause, and few words.** A pocket that is built, tested and checked is not tested again because an hour has passed or a merge came in; only when a merge changed a file that the pocket names. One line for a pocket in the hand note, with its three most telling numbers. Logs are searched, never printed. No picture is opened except by a watcher.
 
-**Give your very best inside these five.** This is to become a phone game that people cannot put down, built as if the best studio in the world would sign it. Beautiful, fast, calm code; no shortcut that somebody has to pay for later. Cheap means no waste; it never means less care.
+6. **Nobody waits for this page.** Your hourly check looks at the branches your page names under "You wait for", not only at `orders`. When one of them has what you wait for, go on by yourself. When your page is done and nothing you wait for has come, take the first open point of the page's "If you are free".
+
+**Give your very best inside these six.** This is to become a phone game that people cannot put down, built as if the best studio in the world would sign it. Beautiful, fast, calm code; no shortcut that somebody has to pay for later. Cheap means no waste; it never means less care.
 
 ## Three rules of quality (since edition 8)
 
@@ -33,10 +35,15 @@ This page is short on purpose; what was here before is in `orders/archive/` and 
 
 ## The chain
 
-B, then C, then D, then E. Everybody merges only the branch right before their own; it holds the ones before it already.
-- Where two sessions changed the same file, the version of the session whose phase it belongs to counts. Your own addition goes on top as a small change with its test. In `engine/.../session` and `engine/.../director` C's shape counts; B's repairs come into it through the branch `merge/b-into-c` that B prepares.
+B, C and D are joined on `studio/d-20-25`: it holds everything of Phases 1 to 22. E merges D. Until Book 1 is finished:
+- **D merges nothing any more** until it has written PHASE 22 FINISHED. New pictures in the middle of its gates would make it prove everything twice.
+- **B and C repair on branches of their own, `repair/b` and `repair/c`,** both begun from the newest `studio/d-20-25`. Each keeps to its own files: B has `ui/kit`, `ui/hub`, `app`, `script`, `sim`, `build-logic`, `platform` and `engine` outside the two folders named next; C has `ui/phone`, `apps/chat`, `engine/.../session` and `engine/.../director`. A point that needs a file of the other: one line into the other's `docs/questions/`.
+- **E brings them in:** D first, then `repair/b`, then `repair/c`, each when its hand note says READY. The pictures of the whole app that changed are recorded once, by E, after both; a watcher looks at one sheet of them.
+- Where two sessions changed the same file, the version of the session whose phase it belongs to counts. Your own addition goes on top as a small change with its test. In `engine/.../session` and `engine/.../director` C's shape counts; since 04:55 it holds B's repairs too.
 - `docs/ledger.csv`: for each phase the rows of the session that builds it. `*.api` files are made again with the API task, never joined by hand.
-- After a merge: the tests of the parts that both sides changed, once. After B's repairs 12, 13, 15 and 27 to 30 your recorded results change (the save, three recordings, the season digest, the order of notices): write yours again with the documented command; only what the repair names may differ.
+- After a merge: the tests of the parts that both sides changed, once.
+- **Before you push to a gate branch, run the test tasks of the modules you changed on your own machine** (`:app`, `:apps:chat` and `:apps:files` were the red ones this morning). A hosted run costs twenty minutes and until repair 73 names only the task.
+- A limit in milliseconds or inputs a second (P06.22, P07.17, P20.09) is judged on the hosted gate, which is the reference machine, and nowhere else.
 - E, the last in the chain, builds Phase 25 on the whole app and brings everything into `main` at the end.
 
 ## Rules for all
@@ -54,7 +61,7 @@ B, then C, then D, then E. Everybody merges only the branch right before their o
 
 ## Around you
 
-- **Claude's check** works on branches that begin with `check/`. It changes none of your files; what it finds reaches you through these pages. Until now: 45 faults in Phases 1 to 11. 35 are repaired; ten from Phase 10, the saves, are on B's page since 04:10, two of them in a repair of this night. It is the reason why a fast repair is not a finished one.
-- **The story** is written by another chat on `story/tareekh`. Chapter 1 exists, and B's chapter checker runs there since 03:22. No builder opens that branch, its runs or its logs.
+- **Claude's check** works on branches that begin with `check/`. It changes none of your files; what it finds reaches you through these pages. Until now it has read Phases 1 to 13: 81 points. It looks next at Phases 14 to 19 and at repairs 40 to 49. Several of the new points were brought by a repair: a repair is finished when its checker has tried to break the game with it, not when its tests are green.
+- **The story** is written by another chat on `story/tareekh`. Chapter 1 exists, and B's chapter checker runs there since 03:22; the plans of the other chapters are being written. No builder opens that branch, its runs or its logs.
 - **After Phase 25** come Book 2 (Phases 26 to 50; yours in it: 36, 37, 48) and two early packs of yours. Nothing of that begins before this page says so.
 - **The owner** may send a screenshot, a screen recording or a voice note into your chat when he tries the app. Answer him in at most three short lines of simple Hinglish, without technical words.

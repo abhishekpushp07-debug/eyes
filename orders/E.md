@@ -1,38 +1,32 @@
-# Session E: Phases 23 and 24, and Phase 25. Branch `studio/e-23-24`
+# Session E: Phases 23, 24 and 25, and the owner's first app. Branch `studio/e-23-24`
 
-Edition 5, 25 December 2026, 04:07 (India). What holds for everybody is in `ORDERS.md` (edition 13: read "How we work from now" first); this page holds only for you.
+Edition 6, 25 December 2026, 11:51 (India). What holds for everybody is in `ORDERS.md` (edition 14); this page holds only for you.
 
-**Phase 25 is yours after all: go on where you stood.** The page of 04:00 that took it back is withdrawn; the owner has decided that all four sessions work at once. You are the last in the chain and your branch holds the whole app, so you build Phase 25, you bring everything into `main` at the end, and you write PHASE 25 FINISHED. D does not touch its files. Its 25 rows of the ledger are yours.
+You waited for D to say that it was working again. It was; nobody told you. That was the planner's fault. From now on your page names what you wait for, and you look there yourself.
 
-Merge `studio/d-20-25` whenever it has something new.
+**1. Now: merge D.** `studio/d-20-25` is 367 commits ahead of you and holds everything of Phases 1 to 22: B's repairs of the session, the director and the saves, C's finished phases, D's proofs. Merge it once. Your viewer against D's restored pin (you check that, as agreed), `P23.16`, whose earlier pockets are all marked now, and the tests of Phases 23 and 24 on the joined phone. Push.
+
+**2. The owner's first app.** This is the next goal of all four sessions. Until now he has seen pictures.
+- You wait for `REPAIR B, PART 1 READY` in `docs/hand/B.md` on `repair/b` and for `REPAIR C, PART 1 READY` in `docs/hand/C.md` on `repair/c`. Without them the story's clock lies behind the real one, a second tap on the icon can lock him out, and a sheet cannot be pulled down: he would meet all three in his first ten minutes.
+- Then: merge `repair/b`, then `repair/c`. Record the pictures that changed once, for the whole app; a watcher looks at one sheet of them. `gate/e` on GitHub's machine; read only its result.
+- Build the debug app with the hub (`:app`). Before he gets it, one of you goes the way he will go, on whatever you have that comes nearest to a phone: install, open, play Episode 1 to its last line, leave in the middle, come back, turn the phone, press Home at the end and return.
+- Give it to him as a file in your chat, with three short lines of simple Hinglish: that this is an early look with placeholder pictures and sounds, how to install the file, and what to try first. Ask him for a screen recording of his first ten minutes. What he answers goes into `docs/questions/E.md` in his own words. The app goes to nobody else and nowhere else, and never into the repository.
+
+**3. The marks of Phases 23 and 24.** You wait for `PHASE 22 FINISHED` in `docs/hand/D.md` on `studio/d-20-25`. Then merge D, prove what the merge changed, set the marks, write PHASE 24 FINISHED. One hosted run may serve P23.25 and P24.25 together, when both stand on the same commit. Report P06.22 and P07.17 from it.
+
+**4. Phase 25** after that, with the workers as before:
 
 | Worker | Part |
 |---|---|
-| 1, lead | The merges; the marks of Phases 23 and 24 as they become possible; P25.01, P25.15, P25.23, P25.24, P25.25; the app file for the owner |
+| 1, lead | P25.01, P25.15, P25.23, P25.24, P25.25; all merges and marks |
 | 2 | Playing it: P25.02, P25.03, P25.05, P25.22 |
 | 3 | Measuring and packing it: P25.06 to P25.10, P25.18, P25.19 |
 | 4 | Looking at it: P25.12, P25.13, P25.14, P25.20, P25.21; then P25.04 and P25.11; the two books P25.16 and P25.17 last |
 
-How to work in it:
-- Slowly enough. Seven pockets of Phase 25 got their commit between 03:38 and 03:53, as sixteen did within one minute on 24 December. A pocket of this phase is a proof, and a proof is finished when its checker has tried to break it. Take the order of point 3 in `ORDERS.md`: now the tools and the tests of this phase, inside its own files; the runs that prove the whole app (Episode 1 with everything on, Episodes 2 to 6, killed and turned, every screen on one sheet) when C and D have marked, because they would have to be run again.
-- A fault in another session's phase is not yours to repair. Write it into `docs/questions/E.md` with the file, what you saw and the smallest repair; the planner routes it. Only a missing connection is yours: one small `chore: connect ...` commit with its test.
-- The three rules of quality hold here more than anywhere. In this phase the number of rule 2 is the number of the whole app: bring it to 0 together with the owners of the files.
-- One line for a pocket in the hand note.
+- Your probes of last night are a good beginning: the tools and tests of this phase are there. The runs that prove the whole app come when both parts of `repair/b` and `repair/c` are in, because they would have to be run again.
+- A fault in another session's phase goes into `docs/questions/E.md` with the file, what you saw and the smallest repair; the planner routes it. Only a missing connection is yours.
+- The number of rule 2 is the number of the whole app in this phase: 0, with B's `mountCheck` in the gate.
 
-## The owner's first app
+**5. The end of Book 1.** When Phases 1 to 25 are all `done` or `pending-device` on your branch: merge it into `main` so that every file of `main` is yours, remove the folder `.studio` from `main`, run the whole gate there once (the push to `main` also starts it on GitHub's machine), and put the link of the green run into P01.16 and P11.21. Then write into `docs/hand/E.md`: PHASE 25 FINISHED, and where the owner finds the newest app file.
 
-Until now he has seen pictures. The first app on his own Android phone comes from you, not from C.
-1. Now: build the debug app with the hub (`:app`) once, to know that it can be built from your branch and how big it is. Keep it; give it to nobody.
-2. When B's join has reached your branch through C and D (without repair 27 the one thing Episode 1 asks of the player cannot be done): build it again and give him the APK as a file in your chat, with three short lines of simple Hinglish: that this is an early look with placeholder pictures and sounds, how to install the file, and what to try first. Ask him for a screen recording of his first ten minutes.
-3. What he answers goes into `docs/questions/E.md` in his own words. Your watcher looks at his recording first.
-
-The app goes to nobody else and nowhere else, and never into the repository.
-
-## Your other points
-
-- Your design for restoring a held pin is approved and stands on D's page; you check it when D has built it.
-- P06.22 and P07.17: B has repaired how they are measured; report both numbers from your `gate/e` run.
-
-## The end of Book 1
-
-When Phases 1 to 25 are all `done` or `pending-device` on your branch: merge it into `main` so that every file of `main` is yours, remove the folder `.studio` from `main`, run the whole gate there once (the push to `main` also starts it on GitHub's machine), and put the link of the green run into P01.16 and P11.21. Then write into `docs/hand/E.md`: PHASE 25 FINISHED, and where the owner finds the newest app file.
+**If you are free** while you wait: the sounds and the 3D of Phases 23 and 24 on the joined phone, as a player would meet them; one line for each thing that a careful studio would not let pass.

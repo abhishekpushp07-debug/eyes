@@ -1,6 +1,6 @@
 # For Claude Code: check what ChatGPT has built
 
-Four ChatGPT sessions are building Phases 1 to 25 of the owner's game in this repository. Phases 1 to 13 are marked as done. You check them, while the others go on building. **State on 25 December, 02:08: parts 1 to 4 are finished** (reports for the gate and for Phases 1 to 9 and 11: 35 faults, all passed on; thank you, they were exactly what was needed). **Go on with part 5.** You are the boss: you open the machines below, keep them working, and tell the owner the result. The owner does not read code: at most three short lines of simple Hinglish, no technical words.
+Four ChatGPT sessions are building Phases 1 to 25 of the owner's game in this repository. Phases 1 to 19 are marked as done. You check them, while the others go on building. **State on 25 December, 11:51: parts 1 to 5 are finished** (reports for the gate, for Phases 1 to 13 and for the repairs 11 to 39: 81 points, all passed on). You found the one that would have locked out every player on his first evening, and the one that lost whole games: thank you. **Go on with part 6.** You are the boss: you open the machines below, keep them working, and tell the owner the result. The owner does not read code: at most three short lines of simple Hinglish, no technical words.
 
 **Limits.** Change no code, no test, no ledger row, and no branch but your own `check/...`. No pull requests. Do not open `titles/tareekh/builders/`, nor any branch that begins with `story/`. Never copy a line of the story into a report. Check exactly what is listed here, not more: the owner wants the highest quality at half the usual cost. How to read and print little stands in `.agents/skills/studio-lean/SKILL.md` on the branch `orders`; it holds for you and for every machine.
 
@@ -64,3 +64,21 @@ Your computer cannot build the Android modules. For a phase with screens two thi
 **D. The smaller model.** Since 25 December, 04:10, the builders use GPT-6.2 Sol at Extra High for the pockets of tier S (the letter in the heading of each work order) and GPT-6.3 Astra Ultra for tier U. You are the only reviewer here that is another model. So in every phase you check, break one line in at least five S pockets of your own choice as well, and say in the report which of the faults you found lie in S pockets.
 
 Your report on Phase 10 (ten faults) went to Session B at 04:10 as repairs 40 to 49. Phases 14 to 24 come when they are marked; this file will say so. At the end again three lines for the owner, then stop.
+
+## 6. The third round
+
+The code for this round is on `origin/studio/d-20-25`: it holds everything of Phases 1 to 22, joined. Write there which commit you looked at. Three checkers, by parts 3 and 5 (A mounted, B the pictures, D at least five S pockets for each phase), with the same limits.
+
+| Checker | Phases | Look at these first |
+|---|---|---|
+| 1 | 14, the phone · 15, lock screen and notices | P14.03, P14.07, P14.09, P14.10, P14.17, P14.20 · P15.03, P15.05, P15.07, P15.10, P15.18, P15.23, P15.24 |
+| 2 | 16, the list of chats · 17, the conversation | P16.02, P16.06, P16.10, P16.16, P16.24 · P17.05, P17.08, P17.09, P17.13, P17.15, P17.19, P17.23 |
+| 3 | 18, sending · 19, attachments | P18.02, P18.05, P18.08, P18.12, P18.16, P18.18, P18.21, P18.24 · P19.03, P19.05, P19.07, P19.09, P19.21, P19.22 |
+
+**Two things are different in this round.** These six phases are the phone that the player holds, so ask of everything first: *does this feel like a phone, and would he notice that it is not?* Follow what he does and sees, minute by minute, in the order he does it: the first notice, the swipe, the first chat, his first message, his first photo, putting the phone away, coming back the next day. And second: the points of your report on Phases 12 and 13 are being repaired on `repair/b` and `repair/c` (their pages are `orders/B.md` and `orders/C.md`, edition 14); do not report them again.
+
+One branch and one report for each phase, `check/phase-14` to `check/phase-19`, as before.
+
+**Then the second look, `docs/checks/recheck-2.md` on `check/recheck-2`:** repairs 40 to 49 (the saves; the list is `orders/archive/B-repairs-40-49.md`), with your model that plays thousands of lives, on `origin/studio/d-20-25`; and, as soon as `docs/hand/B.md` on `repair/b` and `docs/hand/C.md` on `repair/c` say `PART 1 READY`, the breaks and the way of the player for repairs 50 to 60, 73 and 75 to 79. That second half is the most important hour of this round: the owner gets his first app from exactly these branches.
+
+At the end again three lines for the owner, then stop.
