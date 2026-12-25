@@ -2,6 +2,7 @@ package studio.engine
 
 import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
+import studio.engine.query.visiblePins
 import studio.engine.session.Intent
 import studio.engine.vm.Input
 import studio.kernel.PinId
@@ -28,7 +29,7 @@ internal class MountedActionTest {
         val other = OpContext.InThread(target.id)
         fixture.sessionClock().use { time ->
             val session = time.director
-            time.perform(Intent.SetPace(Pace.INSTANT))
+            time.perform(Intent.SetPace(Pace.NORMAL))
             time.followNotices()
             for (input in route) {
                 if (index in session.world.pending.optional) break
@@ -50,9 +51,13 @@ internal class MountedActionTest {
             val pin = PinId("P03")
             assertTrue(pin in view.offers)
             time.perform(Intent.Play(Input.PinIt(pin)))
-            assertTrue(pin in session.world.inventory)
+            val saved = session.state.value
+            assertTrue(pin in saved.visiblePins().held)
+            val drop = assertNotNull(saved.pinArrival(pin)).row
+            assertEquals(drop, saved.view.items(other).last())
+            assertEquals(view.items(waiting).size, saved.view.items(waiting).size)
             time.perform(Intent.Focus(waiting))
-            assertNotNull(session.state.value.director.ready)
+            assertEquals(waiting, assertNotNull(session.state.value.director.ready).context)
         }
     }
 

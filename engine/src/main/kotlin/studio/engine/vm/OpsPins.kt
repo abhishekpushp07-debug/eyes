@@ -26,7 +26,7 @@ internal fun Execution.grantPin(
     val action = precedingAction(pc)
     if (action != null && !won(action)) return
     val until = (fields?.get("until") as? JsonPrimitive)?.intOrNull ?: action?.let { pack.interactions[it].closesAt }
-    val offers = world.pending.offers.putting(pin, PinOffer(source, until))
+    val offers = world.pending.offers.putting(pin, PinOffer(source, until, world.context))
     world = world.copy(pending = world.pending.copy(offers = offers))
     emits.add(Emit.PinOffered(pin))
 }
@@ -53,8 +53,10 @@ internal fun Execution.acceptPin(pin: PinId): String? {
     val pending = world.pending
     val offer = pending.offers[pin] ?: return "No open offer for pin $pin"
     if (offer.until != null && world.cursor.pc >= offer.until) return "The pin offer has expired"
-    world = world.copy(pending = pending.copy(offers = pending.offers.removing(pin)))
+    val remaining = pending.copy(offers = pending.offers.removing(pin))
+    world = world.copy(context = offer.context, pending = remaining)
     receive(pin, offer.source, GrantMode.MANUAL)
+    if (world.context != start.context) world = world.copy(context = start.context)
     return null
 }
 
