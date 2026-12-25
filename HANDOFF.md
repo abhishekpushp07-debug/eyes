@@ -20,6 +20,12 @@ Three things in it that change the plan: some of the new kinds of line that were
 
 Since 24 December, 23:12, a new chat is the writer. This block is its note. Nothing below it was changed.
 
+**Since 25 December, 15:39, this chat is the editor and the judge. It writes no plan and no chapter any more, and it starts no writers.** His words: "Mera pichhla message cancel. Final faisla: ab kahani GPT-6.3 Astra likhega, ChatGPT ke alag account me. Pehle DNA Stage 1 final hoga, phir 100-line DNA. Tum ab editor aur judge ho, likhna band. git pull karo, chapters/ASTRA.md ka Part 7 padho aur abhi uska point 1 karo."
+- Point 1 is done (16:00): `chapters/EDITOR-NOTES.md`. It is for the writer only. The judges, the solver and the readers whom this chat will start must not read it, and their briefs have to say so.
+- Mended with it: PC Gawde is 34 and not 26 (`chapters/CAST.md`). The book has her in uniform at Karjat in August 2013; at 26 she would have been a child. The writer of Stage 1 found it. The PDF of the assets in `book/` still says 26; it is made again with the next change.
+- Next, each only when he writes it: point 2 of that part (the quotation marks of Chapter 1 and the answers to Q16 to Q20); "Stage 1 judge karo"; "Chapter N judge karo".
+- `SEASON.md` stays as it is until Stage 1 is final. The fourteen writers named further down stopped in the morning and are not woken again; what is said of them is history.
+
 ### What the owner said to this chat, in order
 
 - 23:12. "eyes ka story/tareekh kholo aur HANDOFF.md padho. Phir Tareekh ka Chapter 1 likho: pehle 100-line plan, phir poora chapter game format me, Hinglish me. Mujhe dikhane ke baad hi Hindi aur English." And: "Only read and understand; once you are ready ask permission to write 100 line dna per chapter. Firstly we will write chapters then we will make the list to give to coding agents. Use the github repository eyes to contact with cto agent."

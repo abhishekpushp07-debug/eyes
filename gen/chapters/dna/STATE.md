@@ -1,5 +1,7 @@
 # DNA of chapters 2 to 15: the state of the work (the lead's own page; kept up to date after every step)
 
+**Closed on 25 December, 15:39.** GPT-6.3 Astra writes now (`chapters/ASTRA.md`); this chat edits and judges. No writer named below is woken again. What is still in use from this folder: `BRIEF.md` (the writer reads it through the table in `ASTRA.md`, part 4), `JUDGE.md` and `COLD.md` for the judges and first readers whom the editor starts on his word. Those must not open `chapters/EDITOR-NOTES.md`: say so in the message that starts them. The rest of this page is history.
+
 Owner, 25 Dec 2026, 04:48-04:49 IST: "git pull karo. Phir chapters/DNA-RULES.md padho: yeh mere aur CTO ke pakke niyam hain. Usi ke hisaab se baaki 14 chapter ka DNA banao. 14 agent khud chalu karo, sab Fable 5.2 max par. Yeh meri ijazat hai.ask everyone to use their maximum brilliance and maintain world most suspensful game and highly engaging personality of our game and be in coherency and be perfect. You too use your brilliance and check.all the agents that they are working exactly the way you want them to and following all rules. Give your best. Go" + "Sabko dna stage 1 bi de dena jo pura 15 chapter ka likha gya hai. Taki follow kr ske ."
 
 My reading of "DNA stage 1": the old plans of all 15 episodes (plan/e01.md to e15.md) and Part 04 of the book. Both go to every agent. Told him so at 04:52.
