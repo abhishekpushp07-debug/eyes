@@ -27,7 +27,7 @@ Episode 1 has 18 choice bindings. All three proof questions have targets. The th
 
 Episodes 2–6 remain playable through their option lists. Episode 5 has one route and wording override. It adds no tool or proof bindings. Their full bindings belong to Book 2.
 
-The repository holds 46 Phase 22 reference images. There are 20 comparison views, two document pairs, nine cross-examination views and 15 ledger views. The day page reflection check followed four public roots and found no path to a score.
+The 52 Phase 22 reference images cover 20 comparisons, two document pairs, nine cross-examinations, 15 ledger views, three card conversations and three card rows or shelves. `ToolsTwoShotsTest` verifies 17 of these images across the conversation, picker and cross-examination board. The day page reflection check followed four public roots and found no path to a score.
 
 ## Before release
 
@@ -41,7 +41,7 @@ The photo briefs still need six photographs and one voice note from the producti
 | P22.02 | The compare surface: one picture over another | P22.01, P19.05, P19.07 |
 | P22.03 | Touching what changed | P22.02, P21.06 |
 | P22.04 | Compare by choosing the second thing | P22.02 |
-| P22.05 | Two papers, side by side | P22.04 |
+| P22.05 | Two papers, side by side | P22.04, P19.14 |
 | P22.06 | Binding a compare question | P22.01 |
 | P22.07 | Comparing before the art exists | P22.03, P19.03 |
 | P22.08 | The cross-examination board | P22.01 |
