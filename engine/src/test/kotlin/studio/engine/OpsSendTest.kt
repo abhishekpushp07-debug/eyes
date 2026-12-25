@@ -47,7 +47,7 @@ internal class OpsSendTest {
 
     @Test
     fun aDatedPlayerMessageAppearsBeforeTheNextLiveSend() {
-        val old = first.copy(at = StoryInstant(0L), meta = SayMeta(dated = true))
+        val old = first.copy(at = StoryInstant(MIDNIGHT), meta = SayMeta(dated = true))
         val pack = EpisodePack(fixture.second.header, listOf(old, second, end))
         val step = CheckedVm.run(pack, start)
         val item = assertIs<Item.Bubble>(assertIs<Emit.ItemAdded>(step.emits.single()).item)
@@ -77,6 +77,7 @@ internal class OpsSendTest {
     }
 
     private companion object {
+        const val MIDNIGHT = 0L
         const val FIRST = 0
     }
 }

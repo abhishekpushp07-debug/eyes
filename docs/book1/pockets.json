@@ -7646,7 +7646,7 @@
   "phase": 13,
   "title": "Settings",
   "tier": "S",
-  "module": ":ui:hub",
+  "module": ":ui:settings",
   "deps": [
    "P13.09",
    "P10.12"
