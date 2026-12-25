@@ -3,17 +3,21 @@ package studio.ui.phone.lock
 import android.media.AudioManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.semantics.SemanticsActions
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import studio.engine.session.Intent
+import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.kernel.StoryInstant
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
 import studio.script.model.ir.Target
 import studio.ui.kit.components.LocalHapticPlayer
+import studio.ui.kit.icons.Icons
 import studio.ui.kit.tokens.HapticSpec
 import studio.ui.kit.tokens.Sounds
 import studio.ui.phone.NoticePlayback.Companion.chat
@@ -21,6 +25,9 @@ import studio.ui.phone.NoticePlayback.Companion.sender
 import studio.ui.phone.NoticeProgram
 import studio.ui.phone.noticeDescription
 import studio.ui.phone.notify.NotificationHaptics
+import studio.ui.phone.plugin.AppPlugin
+import studio.ui.phone.plugin.AppPluginHost
+import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.PlaybackServices
 import studio.ui.phone.plugin.Plugins
 import studio.ui.phone.plugin.SurfaceHost
@@ -93,6 +100,55 @@ internal class EpisodePhoneTest {
         }
     }
 
+    @Test
+    fun thePageFallsAsleepWithTheWordsThatStoodOnIt() {
+        val first = Op.Say(sender, Body.Text("Earlier"), StoryInstant(MORNING))
+        val source = NoticeProgram(listOf(Op.Enter(chat), first, Op.Lock("Jo Carter: Last", true)), true)
+        source.session().use { time ->
+            val owner = time.director
+            time.advanceUntilIdle()
+            val plugins = Plugins(listOf(Words()), listOf(Fallback))
+            val installed = PhoneInstallation(owner, source.title, plugins, time.clock) { Handle }
+            withShell({ EpisodePhone(installed, { null }, {}, {}, ShellCueOverrides()) }) { view ->
+                view.settleShell(OPENED)
+                val notice = view.shellNodes().single { it.noticeDescription()?.contains("Jo") == true }
+                assertTrue(notice.config[SemanticsActions.OnClick].action?.invoke() == true)
+                repeat(STEPS) {
+                    time.advance(NOW)
+                    view.settleShell(OPENED)
+                }
+                assertTrue(reading)
+                time.advanceUntilIdle()
+                assertEquals(SessionStatus.EPISODE_ENDED, owner.state.value.status)
+                view.settleShell(ASLEEP)
+                assertTrue(reading)
+                view.settleShell(ARRIVED)
+                assertFalse(reading)
+            }
+        }
+    }
+
+    private var reading = false
+
+    private inner class Words : AppPlugin {
+        override val kind = "chat"
+        override val defaultIcon get() = Icons.Phone
+        override val labelKey = "inbox"
+
+        override fun badge(state: SessionState): Int = 0
+
+        @Composable
+        override fun Screen(
+            route: AppRoute,
+            host: AppPluginHost,
+        ) {
+            DisposableEffect(Unit) {
+                reading = true
+                onDispose { reading = false }
+            }
+        }
+    }
+
     private object Handle : PlaybackServices {
         override fun close() = Unit
     }
@@ -110,6 +166,10 @@ internal class EpisodePhoneTest {
     private companion object {
         const val MORNING = 360L
         const val ARRIVED = 120
+        const val NOW = 0L
+        const val OPENED = 48
+        const val STEPS = 2
+        const val ASLEEP = 6
         const val AFTER_HOLD = 190
     }
 }

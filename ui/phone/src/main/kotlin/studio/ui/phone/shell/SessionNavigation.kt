@@ -97,7 +97,8 @@ internal class SessionNavigation<R>(
     }
 
     fun update(frame: SessionState) {
-        if (frame.playback != playback || frame.status != SessionStatus.PLAYING) {
+        val stopped = frame.status != SessionStatus.PLAYING && frame.director.ending == null
+        if (frame.playback != playback || stopped) {
             pending = null
             controller.dispatch(PhoneAction.Lock)
             return

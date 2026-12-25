@@ -47,7 +47,6 @@ internal class ShellSlots<R>(
     val desktop: @Composable (PhoneRoute.App<R>?) -> Unit,
     val scene: @Composable (PlaceId) -> Unit,
     val overlay: @Composable (Overlay) -> Unit,
-    val ground: @Composable () -> Unit = {},
 ) {
     constructor(
         lock: @Composable () -> Unit,
@@ -165,7 +164,10 @@ internal class ShellController<R>(
         if (base !== state) commit(PhoneReducer.reduce(base, PhoneAction.Push(child)))
     }
 
-    fun synchronize(frame: SessionState) = commit(state.withDirector(frame))
+    /** The page of the last line falls asleep with its words. The ending covers it from then on. */
+    fun synchronize(frame: SessionState) {
+        if (frame.director.ending == null) commit(state.withDirector(frame))
+    }
 
     private fun commit(next: PhoneUiState<R>) {
         val previous = state
