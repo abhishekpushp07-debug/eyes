@@ -25,3 +25,5 @@ Part 1 · D joined once at bf81b865. Took D’s later tested picker benchmark co
 R86 is in part 1. At rows 6 and 10 a tap now advances immediately, otherwise the last grant stands 4,200 ms. Retried and reopened questions accept answers.
 [Gate 51758769569](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51758769569) on 5f2959f7 named only PickerFrameTest in 1383 s. Took D’s 35e68c62 picker change and 6fdeca97 field quoting unchanged. All 625 rows have six columns.
 P20.09 · 102 evidence checks, 60 pins, 14.658 ms local median. The hosted run decides against 16 ms.
+[Gate 51762431786](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51762431786) named only engine coverage in 1535 s. Took D’s 7 session cases from e048e171, including argument, clock and search. No threshold changes.
+464 engine cases passed with the 5 timing cases split out as on GitHub. Coverage reached 6150/6550 lines (93.89%). D’s checker caught both the attachment-length fault and the invalid clock choice.
