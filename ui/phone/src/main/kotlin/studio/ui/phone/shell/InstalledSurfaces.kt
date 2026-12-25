@@ -1,5 +1,6 @@
 package studio.ui.phone.shell
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -13,6 +14,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,7 +32,7 @@ import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import studio.ui.kit.Studio
 import studio.ui.kit.components.BottomSheet
-import studio.ui.kit.components.OverlayHost
+import studio.ui.kit.components.PreparedSheetHost
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.icons.Icons
 import studio.ui.phone.plugin.AppRoute
@@ -67,6 +69,12 @@ internal class InstalledSurfaces(
                 ?.pinned == true
         }
 
+    /** A restored prompt must already own the first frame. The watcher starts only after commit. */
+    fun prepare(frame: SessionState) {
+        val request = visiblePrompt(frame)?.automaticRequest() ?: return
+        install(request.forScene(frame.director.scene != null))?.prepare()
+    }
+
     fun present(input: PluginRequest) {
         val request = input.forScene(session.state.value.director.scene != null)
         val prompt = request.interaction
@@ -77,12 +85,16 @@ internal class InstalledSurfaces(
             return
         }
         if (old?.required == true && old.key != key) return
-        val layer = request.layer(key)
+        install(request)?.present()
+    }
+
+    private fun install(request: PluginRequest): SurfaceLayer<Target, InteractionView>? {
+        val layer = request.layer(request.interaction.index.toString())
         val choices = if (request.kind == "card") installation.tools.choices else null
-        val next = mount.sessionSurface(session, layer, scope, choices) ?: return
+        val next = mount.sessionSurface(session, layer, scope, choices) ?: return null
         host = next
         shown = request
-        next.present()
+        return next
     }
 
     fun back(target: BackTarget) {
@@ -112,6 +124,7 @@ internal class InstalledSurfaces(
     @Composable
     fun observe() {
         LaunchedEffect(this) {
+            host?.observeOwner()
             session.state
                 .map(::visiblePrompt)
                 .distinctUntilChanged()
@@ -123,16 +136,9 @@ internal class InstalledSurfaces(
                         }
                         host = null
                         shown = null
-                        if (prompt != null) {
-                            val kind =
-                                when (prompt.present) {
-                                    Presentation.DIALOG -> "dialog"
-                                    Presentation.CARD -> "card"
-                                    else -> return@collect
-                                }
-                            mount.navigation.beforeModal()
-                            present(PluginRequest(kind, prompt))
-                        }
+                        val request = prompt?.automaticRequest() ?: return@collect
+                        mount.navigation.beforeModal()
+                        present(request)
                     }
                 }
         }
@@ -152,6 +158,10 @@ internal class InstalledSurfaces(
         val receiver = host ?: return
         if (request.interaction.index.toString() != overlay.key) return
         key(receiver) {
+            BackHandler(enabled = !overlay.pinned) {
+                val state = mount.controller.state
+                if (state.modal === overlay) back(PhoneReducer.backTarget(state))
+            }
             toolVisibility(overlay.pinned) { content(request, receiver, overlay) }
         }
     }
@@ -169,9 +179,7 @@ internal class InstalledSurfaces(
             return
         }
         if (request.usesSheet) {
-            val heading = Studio.lexicon.text(LexKeys.DECISION_TITLE)
-            val sheet = BottomSheet(heading, required = overlay.required) { controls(request, receiver) }
-            OverlayHost(sheet, receiver::dismiss) {}
+            decisionSheet(request, receiver, overlay)
             return
         }
         val colors = Studio.colors
@@ -179,6 +187,7 @@ internal class InstalledSurfaces(
             Modifier
                 .fillMaxSize()
                 .background(colors.scrim)
+                .then(dialogFocus())
                 .pointerInput(receiver) {
                     detectTapGestures { if (!overlay.required) receiver.dismiss() }
                 }.padding(Studio.dimens.space24),
@@ -191,6 +200,25 @@ internal class InstalledSurfaces(
                     controls(request, receiver)
                 }
             }
+        }
+    }
+
+    @Composable
+    private fun decisionSheet(
+        request: PluginRequest,
+        receiver: SurfaceLayer<Target, InteractionView>,
+        overlay: Overlay,
+    ) {
+        val heading = Studio.lexicon.text(LexKeys.DECISION_TITLE)
+        val sheet =
+            remember(heading, receiver, overlay.required) {
+                BottomSheet(heading, required = overlay.required) { controls(request, receiver) }
+            }
+        if (request.canPin()) {
+            // A minimized instrument keeps its input state but yields Back, focus and the menu slot.
+            PreparedSheetHost(sheet, !overlay.pinned, receiver::dismiss) {}
+        } else {
+            phoneSheet(sheet, receiver::dismiss)
         }
     }
 
@@ -227,6 +255,13 @@ internal class InstalledSurfaces(
         plugins.surface(request.kind).Surface(request, receiver)
     }
 }
+
+private fun InteractionView.automaticRequest(): PluginRequest? =
+    when (present) {
+        Presentation.DIALOG -> PluginRequest("dialog", this)
+        Presentation.CARD -> PluginRequest("card", this)
+        else -> null
+    }
 
 /** Choose from the published director frame. Shell navigation may receive the scene one frame later. */
 internal fun PluginRequest.forScene(active: Boolean): PluginRequest =

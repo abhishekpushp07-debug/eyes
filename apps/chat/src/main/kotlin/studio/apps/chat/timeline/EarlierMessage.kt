@@ -33,11 +33,11 @@ import studio.kernel.ThreadId
 import studio.script.model.LexKeys
 import studio.ui.kit.Studio
 import studio.ui.kit.components.BottomSheet
-import studio.ui.kit.components.OverlayHost
 import studio.ui.kit.components.PrimaryButton
 import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.evidenceSource
+import studio.ui.phone.shell.PhoneOverlayHost
 import studio.engine.query.Timeline as Frame
 
 private const val TOUCH_TARGET = 48
@@ -114,7 +114,7 @@ private fun earlierMenu(
         } else {
             null
         }
-    OverlayHost(menu, { selected = false }) {
+    PhoneOverlayHost(menu, { selected = false }) {
         earlierSource(thread, title, save) { selected = true }
     }
 }

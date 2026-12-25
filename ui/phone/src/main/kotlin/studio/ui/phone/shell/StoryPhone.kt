@@ -84,7 +84,7 @@ public fun StoryPhone(
                     sessionLock(notices, theme.lock, theme.earlier, mount.navigation::open, mount.navigation::home)
                 },
                 scene = { installedScene(installation) },
-                overlay = { surfaces.draw(it) },
+                overlay = {}, // Installed surfaces share the slot above the shade, including during Back preview.
                 desktop = { desktop.desktop(it?.route, { travel }, backdrop) },
             )
         installedFrame(surfaces, image, palette, { signal(it) }) {
@@ -118,6 +118,7 @@ private fun rememberMount(
             )
         controller.mount(session, title, links, installation.services()) { signal(it) }.also {
             surfaces.attach(it)
+            surfaces.prepare(frame)
         }
     }
 }
@@ -145,7 +146,7 @@ private fun installedPages(
         sessionRecap(notices, theme) {
             val images = mount.host.services as? ImageServices
             val shadeStatus: @Composable () -> Unit = { installedStatus(installation, minute, null, images) }
-            sessionShade(notices, pull, theme.shade(date), mount.navigation::open, shadeStatus) {
+            val page: @Composable () -> Unit = {
                 val state = mount.controller.state
                 installedQuestion(
                     installation,
@@ -158,6 +159,9 @@ private fun installedPages(
                 ) {
                     pageLayers(installation, surfaces, slots, notices, theme)
                 }
+            }
+            phoneOverlayLayer(surfaces) {
+                sessionShade(notices, pull, theme.shade(date), mount.navigation::open, shadeStatus, page)
             }
         }
     }

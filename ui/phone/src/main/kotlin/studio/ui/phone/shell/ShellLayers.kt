@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
@@ -53,6 +54,8 @@ internal class ShellSlots<R>(
     ) : this(lock, { route -> if (route == null) home() else app(route) }, scene, overlay)
 }
 
+internal val LocalPhonePreview = staticCompositionLocalOf { false }
+
 private const val REST = 0f
 private const val NORMAL = 1f
 private const val BACK_SHRINK = 0.08f
@@ -89,7 +92,7 @@ private fun <R> shellPreview(
     slots: ShellSlots<R>,
 ) {
     val owner = rememberLifecycleOwner(Lifecycle.State.CREATED)
-    CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+    CompositionLocalProvider(LocalLifecycleOwner provides owner, LocalPhonePreview provides true) {
         Box(
             Modifier
                 .fillMaxSize()

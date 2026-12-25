@@ -63,11 +63,20 @@ internal class SurfaceLayer<T, V> private constructor(
     }
 
     fun present() {
+        prepare()
+        observeOwner()
+    }
+
+    /** Install in the local controller without starting work for an uncommitted composition. */
+    fun prepare() {
+        if (finished || ui?.isActive == false) return
         val overlay = Overlay(request.key, request.required, request.style == SurfaceStyle.Full, owner = owner)
-        val scope = ui
-        if (finished || scope?.isActive == false) return
         dispatch(PhoneAction.ShowOverlay(overlay))
-        if (scope != null && lifetime?.isActive != true) lifetime = watchOwner(scope)
+    }
+
+    fun observeOwner() {
+        val scope = ui ?: return
+        if (scope.isActive && active()?.owner === owner && lifetime?.isActive != true) lifetime = watchOwner(scope)
     }
 
     // The UI dispatcher also owns disposal. A replacement must survive the previous scope's cancellation.

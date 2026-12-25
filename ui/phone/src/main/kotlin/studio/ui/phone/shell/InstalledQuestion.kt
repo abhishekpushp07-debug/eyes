@@ -25,7 +25,6 @@ import studio.engine.query.InteractionView
 import studio.script.model.LexKeys
 import studio.ui.kit.Studio
 import studio.ui.kit.components.BottomSheet
-import studio.ui.kit.components.OverlayHost
 import studio.ui.kit.components.PrimaryButton
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
@@ -41,7 +40,6 @@ internal fun installedQuestion(
     content: @Composable () -> Unit,
 ) {
     val state = surfaces.mount.controller.state
-    val feedback = remember(installation) { AnswerMiss(installation.owner, installation.tools.choices) }
     val prompt = installation.currentTool()?.takeIf { !state.locked && state.scene == null }
     val kind = prompt?.tool.orEmpty()
     val bar = QuestionBar.visible(prompt?.prompt, kind, state.locked)
@@ -61,7 +59,7 @@ internal fun installedQuestion(
     val offer = installation.hasOptions(prompt)
     val pulse = rememberOptionPulse(prompt?.index, offer, state.modal == null && intro == null)
     reportPhoneFrame(surfaces, intro != null, bar != null)
-    OverlayHost(intro, dismiss) {
+    PhoneOverlayHost(intro, dismiss) {
         Column {
             CompositionLocalProvider(LocalQuestion provides (bar != null)) {
                 if (!state.locked) status()
@@ -74,9 +72,7 @@ internal fun installedQuestion(
                     }
                 }
             }
-            questionFrame(bar?.takeIf { state.modal == null }, actions = actions) {
-                feedback.Provide(content)
-            }
+            questionFrame(bar?.takeIf { state.modal == null }, actions = actions, content = content)
         }
     }
 }
