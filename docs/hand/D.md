@@ -1,10 +1,33 @@
 # Session D
 
-ORDERS 14, D 8. P20.07 is ready for E. P22.21 and P22.25 still wait.
+REPAIR D, PART 3 READY 26bf22120eb011785b6d5c3df6919c8797e95105
+
+## Repairs on repair/d
+
+The Phase 22 hand is at 3ae8ec05. The repairs start with C ae49bb36 on c9b6f2c4. No D repair file is unmounted. E records the changed references together on the joined phone.
+
+- R118 · 0f6efd70. Back at the top shows row 3 in slot 0. Restoring the stale key brought back row 0 instead.
+- R119 · 61bfa4cb. Both link sources use 1 route through the app list and reach home after 2 Back presses. Omitting the parent skipped the list.
+- R120 · b08b483e. First frame moved 0 px. Snapping moved 36 px. Passing the whole arrival batch composed 16 rows instead of 1.
+- R121 · ac92c76d. In a 640 px view the first of 8 new messages lands at 213 px. The count stays until the bottom and an older view can jump back down.
+- R122 · afcdef5e. Across 36 rows and 22 unread messages, starting and finishing proof kept the reading place. Remounting moved it by 7,019 px.
+- R123 · 8ae62f39. A target beats restoration. The departing list reported row 11 at 21 px instead of 13. C still needs to distinguish notices without a target and accept the position before navigation, as requested in docs/questions/C.md.
+- R124 · 9abff3f0. Online lasts 25 seconds by default. The name stayed at 311 px. Removing the reserved line moved it to 303 px.
+- R125 · 0213c1ed. The parser left 2 dates and 2 filenames plain, recognized 3 real links and rendered delayed delivery as one sentence.
+- R126 · 4d7a1575. The 360 × 640 menu picture shows the installed list. Moving the popup away from its row failed the 216 px edge check.
+
+The phone passed 251 tests across 107 suites, including a fresh run of the last 3 suites after a worker stalled. The model passed 72 tests. The engine ran 468 tests. One file test passed in isolation after a jar changed mid-run. Three time limits await the joined runner.
+Chat ran 526 tests. Both the kit motion table and the key-count checks passed after correction. All 18 remaining differences were pictures against C’s references before joining B’s kit. The watcher reviewed one sheet. The date and bottom chip cover text in the scrolling view. R130 takes the date, R129 the live conversation. E records the joined view.
+Ktlint and detekt passed for the changed files. Model and engine API checks and genericity passed. The notice cases still needing C are listed under R123.
+
+## Earlier phase hand
+
+PHASE 22 FINISHED
 D includes C e6f31d7d. The Phase 19 prerequisite is satisfied.
-Phase 20 gate at 7311302c. Run 51769547185 stopped before the first job step. The scan found 0 unmounted in D and 21 elsewhere across 1,030 main files.
-D has 34 done, 1 pending device, 40 waiting and 0 blocked. P20.09 has 10 warmups, 9 measurements and a 16 ms hosted limit. The hosted result is pending.
-After P21.05 the compiler check found 0 unstable parameters in 83 declarations across surfaces, files, evidence and ledger. Chat had 0 in 201 and the kit 0 in 49.
+Phase 20 gate passed at c9b6f2c4 in 16 min 56 s. All 2,394 tests passed. D had 0 unmounted files and 0 unstable parameters.
+D has 70 done, 5 pending device, 0 waiting and 0 blocked. P20.09 passed the 16 ms limit after 10 warmups with 9 measured openings.
+Phase 21 gate passed at c9b6f2c4 in 16 min 56 s. All 2,394 tests passed. D had 0 unmounted files and 0 unstable parameters.
+Phase 22 gate passed at c9b6f2c4 in 16 min 56 s. All 2,394 tests passed. D had 0 unmounted files and 0 unstable parameters.
 P20.19 Both six-episode routes finished with 82 direct answers, 102 seeded and 90 distinct. Disabling the first choice failed the sheet check.
 P22.05 Six real paper and picker views passed visual review. Five aligned lines, 9% and 17% margins. Removing the second scroll failed the check.
 P21.05 Three adjustments kept one text lookup. Using dates as a search key caused four. Argument checked the fault.
@@ -12,7 +35,6 @@ P22.09 Both offers returned 1 chip with 0 inputs. The lead caught the folded boa
 
 P22.21 The routes matched after 36, 33 and 37 inputs. Both changed search paths still match at 3c7c323f. Dropping comparison broke all three.
 P20.04 The installed thread showed 1 title and added 0 inputs. The dock settled at 420 ms. Search caught the source fault and Argument watched.
-Use GitHub gate/d at phase exit. Record the minutes, result, compiler findings and mount count.
 E owns Phases 23–25 and the app. The lead owns joins, shared surfaces, FirstRightInput, marks and gates. Choices checks the lead and search watches.
 In builder, checker and watcher order, 20 uses choices, search, argument. 21 uses search, argument, lead. 22 uses argument, lead, choices.
 P21.04 Search opens in the active thread. Covering the chat pauses reads, minimizing resumes. The broken cover failed 1 of 2 checks.
