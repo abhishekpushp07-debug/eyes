@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.setProgress
 import kotlinx.collections.immutable.PersistentList
 import studio.kernel.TitleId
 import studio.ui.kit.Studio
+import studio.ui.kit.a11y.action
 import studio.ui.kit.components.Icon
 import studio.ui.kit.components.Overlay
 import studio.ui.kit.components.OverlayHost
@@ -242,6 +243,7 @@ private fun Volume(
             update(drag)
         }
     val slider = rememberDraggableState { delta -> assign(drag + delta / width) }
+    val muted = value == EMPTY
     SettingLabel(name, explanation, "${(value * PERCENT).roundToInt()}%")
     Box(
         Modifier
@@ -255,7 +257,8 @@ private fun Volume(
                     assign(it)
                     true
                 }
-            }.pointerInput(Unit) { detectTapGestures { assign(it.x / width) } }
+            }.action(if (muted) "Full volume" else "Mute") { assign(if (muted) FULL else EMPTY) }
+            .pointerInput(Unit) { detectTapGestures { assign(it.x / width) } }
             .draggable(slider, Orientation.Horizontal),
         contentAlignment = Alignment.CenterStart,
     ) {

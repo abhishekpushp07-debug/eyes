@@ -1,13 +1,14 @@
 package studio.app
 
 import android.app.Application
-import android.os.Looper
 import android.view.View.MeasureSpec
-import androidx.activity.ComponentActivity
-import androidx.compose.ui.platform.ComposeView
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsOwner
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import kotlinx.collections.immutable.persistentListOf
@@ -15,9 +16,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import studio.engine.director.Pace
 import studio.engine.session.Intent
@@ -38,6 +37,7 @@ import studio.ui.kit.StudioTheme
 import studio.ui.settings.HubQuality
 import studio.ui.settings.HubSettings
 import studio.ui.settings.SettingsScreen
+import studio.ui.testkit.ViewFrames
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -86,39 +86,87 @@ internal class SettingsSessionTest {
             time.advanceUntilIdle()
             assertNotNull(session.state.value.director.ready)
             val before = HubSettings()
-            tapAutoSend(before) { after -> session.applyReadingSettings(before, after) }
+            withSettings(before, { after -> session.applyReadingSettings(before, after) }) { semantics, _ ->
+                val node = assertNotNull(semantics.rootSemanticsNode.find { it.isAutoSendRow() })
+                val click = assertNotNull(node.config.getOrNull(SemanticsActions.OnClick)?.action)
+                assertTrue(click())
+            }
             time.advance(FRAME_MS)
             assertEquals(SessionStatus.EPISODE_ENDED, session.state.value.status)
         }
     }
 
-    private fun tapAutoSend(
+    @Test
+    fun volumeOffersMuteAndFullVolumeWhileKeepingTheAdjustableAction() {
+        val before = HubSettings(interfaceVolume = INTERFACE_LEVEL)
+        var current = before
+        withSettings(before, { current = it }) { semantics, frames ->
+            for ((label, volume) in listOf("Mute" to MUTED, "Full volume" to FULL_VOLUME)) {
+                val slider = semantics.interfaceSlider()
+                val action = assertNotNull(slider.config.getOrNull(SemanticsActions.CustomActions)).single()
+                assertEquals(label, action.label)
+                assertTrue(action.action())
+                assertEquals(before.copy(interfaceVolume = volume), current)
+                frames.advance(FRAME_MS)
+            }
+            val adjust =
+                assertNotNull(
+                    semantics
+                        .interfaceSlider()
+                        .config
+                        .getOrNull(SemanticsActions.SetProgress)
+                        ?.action,
+                )
+            assertTrue(adjust(INTERFACE_LEVEL))
+            assertEquals(before, current)
+        }
+    }
+
+    private fun withSettings(
         before: HubSettings,
         changed: (HubSettings) -> Unit,
+        check: (SemanticsOwner, ViewFrames) -> Unit,
     ) {
-        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
-            val view = ComposeView(owner.get())
-            owner.get().setContentView(view)
+        val frames = ViewFrames()
+        frames.mount { view ->
+            var current by mutableStateOf(before)
             view.setContent {
-                StudioTheme { SettingsScreen(before, persistentListOf(), changed, {}, {}) }
+                StudioTheme {
+                    SettingsScreen(current, persistentListOf(), { next ->
+                        current = next
+                        changed(next)
+                    }, {}, {})
+                }
             }
-            shadowOf(Looper.getMainLooper()).idle()
+            view.layoutParams =
+                view.layoutParams.apply {
+                    width = WIDTH
+                    height = HEIGHT
+                }
             view.measure(
                 MeasureSpec.makeMeasureSpec(WIDTH, MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(HEIGHT, MeasureSpec.EXACTLY),
             )
             view.layout(ZERO, ZERO, WIDTH, HEIGHT)
-            val root = (view.getChildAt(ZERO) as ViewRootForTest).semanticsOwner.rootSemanticsNode
-            val node = assertNotNull(root.autoSendRow())
-            val click = assertNotNull(node.config.getOrNull(SemanticsActions.OnClick)?.action)
-            assertTrue(click())
+            frames.advance(FRAME_MS)
+            check((view.getChildAt(ZERO) as ViewRootForTest).semanticsOwner, frames)
         }
     }
 
-    private fun SemanticsNode.autoSendRow(): SemanticsNode? {
+    private fun SemanticsOwner.interfaceSlider(): SemanticsNode =
+        assertNotNull(
+            rootSemanticsNode.find {
+                "Interface" in
+                    it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+            },
+        )
+
+    private fun SemanticsNode.find(predicate: (SemanticsNode) -> Boolean): SemanticsNode? =
+        if (predicate(this)) this else children.firstNotNullOfOrNull { it.find(predicate) }
+
+    private fun SemanticsNode.isAutoSendRow(): Boolean {
         val labels = config.getOrNull(SemanticsProperties.Text).orEmpty()
-        if (labels.any { it.text == "Auto-send" } && SemanticsActions.OnClick in config) return this
-        return children.firstNotNullOfOrNull { it.autoSendRow() }
+        return labels.any { it.text == "Auto-send" } && SemanticsActions.OnClick in config
     }
 
     private fun session(): VirtualDirector<TitleSession, SessionState> {
@@ -147,6 +195,8 @@ private const val FRAME_MS = 16L
 private const val WIDTH = 412
 private const val HEIGHT = 915
 private const val ZERO = 0
+private const val MUTED = 0f
+private const val FULL_VOLUME = 1f
 private const val INTERFACE_LEVEL = 0.2f
 private const val VOICE_LEVEL = 0.4f
 private const val AMBIENCE_LEVEL = 0.7f

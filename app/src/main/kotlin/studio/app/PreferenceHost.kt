@@ -57,7 +57,7 @@ internal fun PreferenceHost(
     val editor = host.editor
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         content(editor.local, editor::change)
-        if (editor.failed) Toast("Settings couldn’t be saved. Try again.")
+        if (editor.failed) Toast("Settings couldn’t be saved. Try again.", compactText = "Settings not saved")
     }
 }
 
