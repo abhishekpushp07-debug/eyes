@@ -162,10 +162,10 @@ One entry for each person who is seen or heard. Every face and every voice of th
 - **Picture**: none in Chapter 1.
 - **Typing**: ALL CAPITALS, two question marks at a time. From her father's phone she sends stickers.
 
-### Gawde · PC Gawde, a woman constable, 26
+### Gawde · PC Gawde, a woman constable, 34
 
 - **Saved as**: on the Inspector's phone "PC Gawde".
-- **Picture**: in uniform, cap straight, a sling bag across the chest. Middle height, an athlete's shoulders, strong hands, a calm young face.
+- **Picture**: in uniform, cap straight, a sling bag across the chest. Middle height, an athlete's shoulders, strong hands, a calm face.
 - **The one thing**: she watches things, not people.
 - **Voice**: low, quick, respectful: "saheb".
 - **Typing**: she does not type. She rings, or she sends a photograph without a word.
