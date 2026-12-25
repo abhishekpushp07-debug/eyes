@@ -43,12 +43,11 @@ private fun Execution.listed(
 ) {
     if (settles) return answer(index, position, retry = false)
     val option = pack.interactions[index].options[position]
-    if (option.result == ChoiceResult.PARTIAL) {
-        meterEffects(option)
-    } else {
-        val anchor = world.pending.attempt(index).anchor
-        if (anchor != null && spendPatience(anchor)) exhaustedProof = index
-    }
+    val anchor = world.pending.attempt(index).anchor
+    val partial = option.result == ChoiceResult.PARTIAL
+    if (partial) meterEffects(option)
+    val spent = !partial && anchor != null && spendPatience(anchor)
+    if (spent || wallsIn(index)) exhaustedProof = index
     playOutcome(index, position, retry = exhaustedProof == null)
 }
 
@@ -56,10 +55,10 @@ private fun Execution.unlisted(
     index: Int,
     commit: Boolean,
 ) {
-    val anchor = world.pending.attempt(index).anchor ?: return
-    val exhausted = !commit && world.proof.unlistedCostsPatience && spendPatience(anchor)
-    brushOff(anchor)
-    if (exhausted) {
+    val anchor = world.pending.attempt(index).anchor
+    val spent = anchor != null && !commit && world.proof.unlistedCostsPatience && spendPatience(anchor)
+    if (anchor != null) brushOff(anchor)
+    if (spent || wallsIn(index)) {
         val blocking = world.pending.interaction == index
         exhaust(index, anchor)
         if (blocking) advance()

@@ -121,6 +121,7 @@ internal fun bottomArea(
 internal fun storyStrip(
     label: String,
     style: TextStyle,
+    lines: Int = SINGLE,
     open: (() -> Unit)? = null,
 ) {
     val button = if (open != null) Modifier.clickable(role = Role.Button, onClick = open) else Modifier
@@ -132,6 +133,6 @@ internal fun storyStrip(
             .padding(horizontal = INSET.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
-        BasicText(label, style = style, maxLines = SINGLE, overflow = TextOverflow.Ellipsis)
+        BasicText(label, style = style, maxLines = lines, overflow = TextOverflow.Ellipsis)
     }
 }

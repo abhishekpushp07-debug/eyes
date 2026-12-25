@@ -171,6 +171,7 @@ public object LexKeys {
     public const val EVIDENCE_NO_MATCHES: String = "evidence.noMatches"
     public const val PROOF_NO_CHALLENGE: String = "proof.noChallenge"
     public const val PROOF_STRIP: String = "proof.strip"
+    public const val PROOF_LEAVE: String = "proof.leave"
     public const val DECISION_TITLE: String = "decision.title"
     public const val DECISION_SHOW_OPTIONS: String = "decision.showOptions"
     public const val DECISION_CONFIRM: String = "decision.confirm"

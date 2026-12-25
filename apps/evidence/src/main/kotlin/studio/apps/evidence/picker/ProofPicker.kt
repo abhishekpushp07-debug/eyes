@@ -46,6 +46,7 @@ public class ProofPicker(
     inventory: PickerInventory,
     shown: Set<String>,
     private val current: () -> Boolean,
+    private val leave: (() -> Unit)? = null,
     private val submit: (String) -> Unit,
 ) {
     public constructor(
@@ -54,7 +55,7 @@ public class ProofPicker(
         recent: List<String>,
         current: () -> Boolean,
         submit: (String) -> Unit,
-    ) : this(PickerInventory(newest, recent), shown, current, submit)
+    ) : this(PickerInventory(newest, recent), shown, current, submit = submit)
 
     private val shown = shown.toSet()
     private val recent = inventory.recent.toList()
@@ -78,7 +79,7 @@ public class ProofPicker(
     private var presented = false
 
     private fun prepare(): Picker =
-        Picker(PickerState(board, shown, recent), current, submit) {
+        Picker(PickerState(board, shown, recent), current, submit, leave) {
             images[it.key]
         }
 

@@ -50,7 +50,7 @@ internal class InstalledProof(
         val picker =
             remember(proof, rows) {
                 val current = rows.inventory(media.images, recent)
-                ProofPicker(current, rows.shown(proof.shown), proof::picking) { key ->
+                ProofPicker(current, rows.shown(proof.shown), proof::picking, proof.leave) { key ->
                     proof.choose(key, explain.value)
                 }
             }

@@ -81,6 +81,24 @@ public class ConversationProof internal constructor(
         useFromDetail(key)
     }
 
+    /** The quiet way past this proof. Null where the story waits for an answer. */
+    public val leave: (() -> Unit)? =
+        if (controller.dismissible) {
+            {
+                controller.leave()
+                refresh()
+            }
+        } else {
+            null
+        }
+
+    /** Nothing that the player holds is left to show, so there is nothing to wait for either. */
+    internal fun spent(inventory: Pins): Boolean = inventory.spent(controller.index, shown)
+
+    internal fun begin() {
+        if (controller.begin()) refresh()
+    }
+
     internal fun composer(): Modifier = Modifier.onPlaced { controller.composer = it.boundsInRoot() }
 
     internal val attached: ProofStage.Attached? get() = stage as? ProofStage.Attached

@@ -36,7 +36,7 @@ internal class ProofShotPicker(
         val picker =
             remember(proof, rows) {
                 val visible = rows.inventory(images, recent)
-                ProofPicker(visible, rows.shown(proof.shown), proof::picking) { key ->
+                ProofPicker(visible, rows.shown(proof.shown), proof::picking, proof.leave) { key ->
                     check(proof.choose(key, wrongLine.value))
                 }
             }

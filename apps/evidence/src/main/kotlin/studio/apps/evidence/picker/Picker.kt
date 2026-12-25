@@ -43,6 +43,7 @@ import studio.apps.evidence.tileDescription
 import studio.script.model.LexKeys
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
+import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
 
@@ -52,6 +53,7 @@ internal class Picker(
     private val state: PickerState,
     private val current: () -> Boolean,
     private val submit: (String) -> Unit,
+    private val leave: (() -> Unit)? = null,
     private val image: (HeldPin) -> PinThumbnail? = { null },
 ) {
     private val searchBox = TextFieldState()
@@ -78,6 +80,7 @@ internal class Picker(
     ) {
         SearchField(searchBox)
         Results(gridBounds, active)
+        if (leave != null) QuietButton(Studio.lexicon.text(LexKeys.PROOF_LEAVE), { if (active()) leave() })
     }
 
     @Composable

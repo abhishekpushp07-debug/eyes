@@ -8,6 +8,7 @@ internal data class ProofStrip(
     val glyph: Boolean,
     val strip: Boolean,
     val options: Boolean,
+    val leave: Boolean,
 ) {
     companion object {
         const val IDLE_MS = 25_000L
@@ -19,8 +20,10 @@ internal data class ProofStrip(
             mode: ProofMode = ProofMode.Subtle,
         ): ProofStrip {
             val glyph = open && mode == ProofMode.Explicit
-            val strip = open && mode == ProofMode.Subtle && idleMs >= IDLE_MS
-            return ProofStrip(glyph, strip, allowsOptions && (glyph || strip))
+            val waited = open && idleMs >= IDLE_MS
+            val strip = waited && mode == ProofMode.Subtle
+            // A title may keep quiet about a proof. It may not keep the player before it.
+            return ProofStrip(glyph, strip, allowsOptions && (glyph || strip), glyph || waited)
         }
     }
 }

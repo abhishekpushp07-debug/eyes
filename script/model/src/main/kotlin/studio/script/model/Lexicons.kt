@@ -167,6 +167,7 @@ public object Lexicons {
             LexKeys.EVIDENCE_NO_MATCHES to "No matching evidence.",
             LexKeys.PROOF_NO_CHALLENGE to "Nothing to challenge here.",
             LexKeys.PROOF_STRIP to "Something here does not add up",
+            LexKeys.PROOF_LEAVE to "Not now",
             LexKeys.DECISION_TITLE to "Options",
             LexKeys.DECISION_SHOW_OPTIONS to "Show options",
             LexKeys.DECISION_CONFIRM to "Confirm",

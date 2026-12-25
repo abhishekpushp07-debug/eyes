@@ -1,5 +1,6 @@
 package studio.ui.phone.shell
 
+import androidx.compose.runtime.Composable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -8,8 +9,11 @@ import studio.engine.query.OptionView
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
+import studio.script.model.LexKeys
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
+import studio.ui.kit.Studio
+import studio.ui.kit.components.QuietButton
 
 /**
  * Pass the originating view to the session so it can reject an obsolete request.
@@ -24,8 +28,9 @@ internal fun SurfaceRequest<InteractionView>.interactionSurface(
         returnsToQuestion(result) || (view.input(result)?.let { accept(view, it) } ?: false)
     }
 
+/** An instrument and the card of a proof are opened by the player. Closing them never answers for him. */
 private val SurfaceRequest<InteractionView>.roaming: Boolean
-    get() = canPin && view.present == Presentation.TOOL
+    get() = (canPin && view.present == Presentation.TOOL) || (view.present == Presentation.PROOF && !view.dismissible)
 
 private fun SurfaceRequest<InteractionView>.forDisplay() = copy(required = required || (!roaming && !view.dismissible))
 
@@ -169,3 +174,15 @@ private fun InteractionView.submission(target: Target): Input? =
         Presentation.TOOL, Presentation.ACTION -> if (target is Target.Pick) null else Input.Submit(index, target)
         Presentation.CARD, Presentation.REPLY, Presentation.DIALOG -> null
     }
+
+/** Only these keep the phone before them. A proof on a card was opened by the player and can always be closed. */
+internal val InteractionView.waits: Boolean get() = present != Presentation.PROOF && !dismissible
+
+@Composable
+internal fun proofExit(
+    prompt: InteractionView,
+    leave: () -> Unit,
+) {
+    if (prompt.present != Presentation.PROOF || !prompt.dismissible) return
+    QuietButton(Studio.lexicon.text(LexKeys.PROOF_LEAVE), leave)
+}

@@ -115,7 +115,7 @@ private fun Execution.waiting(): Block? {
     if (world.status == Status.FAULTED) return Block.Faulted
     if (world.cursor.frame != null) return null
     exhaustedProof?.let { index ->
-        exhaust(index, checkNotNull(world.pending.attempt(index).anchor))
+        exhaust(index, world.pending.attempt(index).anchor)
         exhaustedProof = null
     }
     resumeContext?.let {

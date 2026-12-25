@@ -268,6 +268,7 @@ internal class InstalledSurfaces(
             QuietButton(label, { receiver.pin(true) })
         }
         plugins.surface(request.kind).Surface(request, receiver)
+        proofExit(request.interaction, receiver::dismiss)
     }
 }
 
@@ -287,7 +288,7 @@ private val PluginRequest.usesSheet: Boolean get() = kind == "card" && interacti
 private fun PluginRequest.layer(key: String): SurfaceRequest<InteractionView> {
     val canRoam = interaction.present == Presentation.TOOL
     val layout = if (canRoam && kind != "card") SurfaceStyle.Full else style
-    return SurfaceRequest(key, interaction, layout, !canRoam && !interaction.dismissible, canPin = canPin())
+    return SurfaceRequest(key, interaction, layout, !canRoam && interaction.waits, canPin = canPin())
 }
 
 private fun PluginRequest.canPin(): Boolean =

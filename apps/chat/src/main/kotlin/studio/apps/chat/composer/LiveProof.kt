@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -11,12 +12,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import studio.apps.chat.ChatServices
 import studio.apps.chat.media.mediaSender
 import studio.apps.chat.proof.ConversationProof
@@ -27,6 +30,7 @@ import studio.apps.chat.proof.ProofStrip
 import studio.apps.chat.proof.rememberConversationProof
 import studio.apps.chat.timeline.QuotedLine
 import studio.engine.query.Pins
+import studio.engine.query.Selectors.ProofChoice
 import studio.engine.query.mediaPreview
 import studio.engine.session.SessionState
 import studio.engine.world.Item
@@ -72,6 +76,7 @@ internal fun rememberLiveProof(
     host: AppPluginHost,
     sending: State<LiveSending>,
     bottom: State<BottomRequest>,
+    again: MutableState<Boolean>,
     scroll: () -> Unit,
 ): LiveProof? {
     val sender = sending.value
@@ -90,7 +95,7 @@ internal fun rememberLiveProof(
     val frame = sender.playback.session.state.value
     sender.notifyReady(presentation, frame)
     val selection = remember(presentation, sender.thread, frame.view) { presentation.requestedProof(sender.thread) }
-    if (request.resolve() != BottomKind.PROOF && selection == null) return null
+    if (!request.showsProof(selection, again.value)) return null
     val inventory = LocalInventory.current?.value ?: return null
     val proof =
         rememberConversationProof(
@@ -102,8 +107,25 @@ internal fun rememberLiveProof(
             if (posted) scroll()
         } ?: return null
     if (!sender.visible() || proof.thread != sender.thread) return null
+    proof.openAgain(again)
     return remember(presentation, proof, inventory) { LiveProof(presentation, proof, inventory) }
 }
+
+/** The picker opens at once. Closed without a choice, the line that was ready comes back. */
+@Composable
+private fun ConversationProof.openAgain(again: MutableState<Boolean>) {
+    if (!again.value) return
+    LaunchedEffect(this) {
+        begin()
+        snapshotFlow { quote }.first { it == null }
+        again.value = false
+    }
+}
+
+private fun BottomRequest.showsProof(
+    selection: ProofChoice?,
+    again: Boolean,
+): Boolean = resolve() == BottomKind.PROOF || selection != null || again
 
 @Composable
 private fun LiveSending.notifyReady(
@@ -153,39 +175,15 @@ internal class LiveProof(
                         storyStrip(host.lex.text(LexKeys.PROOF_NO_CHALLENGE), studioComposerStyle().text)
                     }
 
-                    !picking && nudges -> {
-                        idleStrip(host)
+                    !picking -> {
+                        proofLine(host, proof, proof.spent(inventory), nudges)
                     }
                 }
             }
         }
     }
 
-    @Composable
-    private fun idleStrip(host: AppPluginHost) {
-        if (proof.mode == ProofMode.None) return
-        val revision = (host.services as? ChatServices)?.idle?.timer?.revision
-        var elapsed by remember(this) { mutableStateOf(false) }
-        val lifecycle = LocalLifecycleOwner.current.lifecycle
-        LaunchedEffect(this, revision, lifecycle) {
-            if (proof.mode != ProofMode.Subtle || elapsed) return@LaunchedEffect
-            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                delay(ProofStrip.IDLE_MS)
-                elapsed = true
-            }
-        }
-        val idle = if (elapsed) ProofStrip.IDLE_MS else NO_IDLE
-        val hint = ProofStrip.project(true, idle, proof.options.isNotEmpty(), proof.mode)
-        Column {
-            if (hint.strip) storyStrip(host.lex.text(LexKeys.PROOF_STRIP), studioComposerStyle().text)
-            if (hint.options) {
-                storyStrip(host.lex.text(LexKeys.DECISION_SHOW_OPTIONS), studioComposerStyle().text, proof::showOptions)
-            }
-        }
-    }
-
     private companion object {
-        const val NO_IDLE = 0L
         const val EXPLANATION_MS = 2_000L
     }
 }

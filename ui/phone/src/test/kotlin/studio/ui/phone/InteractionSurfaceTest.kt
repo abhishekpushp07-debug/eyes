@@ -107,6 +107,16 @@ internal class InteractionSurfaceTest {
         assertEquals(listOf<Input>(Input.Choose(ASK, AVAILABLE)), inputs)
     }
 
+    /** The player opened this card himself. The first time it sets the proof aside, afterwards it only closes. */
+    @Test
+    fun theCardOfAProofIsNeverAWall() {
+        for (left in listOf(false, true)) {
+            show(Presentation.PROOF, dismissible = !left).dismiss()
+            assertNull(state.modal)
+        }
+        assertEquals(listOf<Input>(Input.Dismiss(ASK)), inputs)
+    }
+
     @Test
     fun evidenceUsesThePinIdAndToolsUseTypedTargets() {
         val proof = show(Presentation.PROOF)

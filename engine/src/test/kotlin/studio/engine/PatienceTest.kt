@@ -111,7 +111,8 @@ internal class PatienceTest {
         assertExhausted(CheckedVm.run(pack, depleted), "Enough")
         val commit = InteractionDef(ask.present, null, Resolution.COMMIT, ask.prompt, ask.anchor, ask.options)
         val program = EpisodePack(source.header, ops, listOf(ask, commit), pins = source.pins)
-        val open = CheckedVm.run(program, depleted)
+        val piece = depleted.copy(inventory = start.inventory.grant(pins.first(), start.seq))
+        val open = CheckedVm.run(program, piece)
         assertEquals(Block.NeedsChoice(SECOND), open.block)
         assertEquals(
             AttemptState.OPEN,

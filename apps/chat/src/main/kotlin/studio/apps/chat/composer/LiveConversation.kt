@@ -108,7 +108,8 @@ private fun mountedArea(
     val current = if (sender.busy) request else projected.request
     holdChosenLine(sender, flightDuration(host, state), scroll)
     val bottom = rememberUpdatedState(current)
-    val proof = rememberLiveProof(host, rememberUpdatedState(sender), bottom, scroll)
+    val again = remember(sender, state.view) { mutableStateOf(false) }
+    val proof = rememberLiveProof(host, rememberUpdatedState(sender), bottom, again, scroll)
     // The picker changes the timeline's parent, but the unread position belongs to the whole visit.
     val latest = rememberUpdatedState(timeline)
     val conversation = remember(sender) { movableContentOf { latest.value() } }
@@ -121,7 +122,9 @@ private fun mountedArea(
         val token = sender.drawn()
         when (kind) {
             BottomKind.COMPOSER -> {
-                liveComposer(host, sender, state, token, scroll)
+                waitingProof(host, sender, state, { again.value = true }) {
+                    liveComposer(host, sender, state, token, scroll)
+                }
             }
 
             BottomKind.OPTIONS -> {
@@ -172,7 +175,7 @@ private fun holdChosenLine(
 }
 
 @Composable
-private fun pendingStrip(
+internal fun pendingStrip(
     host: AppPluginHost,
     state: SessionState,
     sender: LiveSending,
@@ -221,7 +224,6 @@ private fun liveComposer(
             )
         }
     Column {
-        if (!sender.busy && owner.showsDeferredProof(sender.thread)) pendingStrip(host, owner, sender)
         composer(visible, host.lex, style, actions)
         composerKeyboard(host.title.manifest.phone, visible, selector.keyboard, style, reduced)
         if (ready.value && !sender.busy) {

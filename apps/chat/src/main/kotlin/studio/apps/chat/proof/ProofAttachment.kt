@@ -4,7 +4,6 @@ import androidx.compose.ui.geometry.Rect
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import studio.engine.director.DirectorMode
 import studio.engine.director.RevealedWorld
 import studio.engine.query.AnchorView
 import studio.engine.query.Pins
@@ -12,7 +11,6 @@ import studio.engine.query.Selectors.ProofChoice
 import studio.engine.session.HistoryItem
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
-import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.engine.world.Item
@@ -41,6 +39,9 @@ internal class ProofAttachment private constructor(
     private var retired = false
     val stage: ProofStage get() = if (retired) ProofStage.Idle else flow.stage
 
+    /** Only a proof that the story does not wait for can be left. Taken up again, it is closed like any page. */
+    val dismissible: Boolean = source.interaction?.let { it.index == index && it.dismissible } == true
+
     /** Construct once per active episode. Retire synchronously before posting a restart or close. */
     internal class Owner(
         private val session: TitleSession,
@@ -50,7 +51,7 @@ internal class ProofAttachment private constructor(
         // Session callbacks never mutate UI state. Each receipt belongs to exactly one tap.
         private class Queued(
             val index: Int,
-            val key: String,
+            val key: String?,
         ) {
             @Volatile var accepted: Boolean? = null
         }
@@ -105,7 +106,7 @@ internal class ProofAttachment private constructor(
             val posted = queued ?: return true
             val accepted = posted.accepted ?: return false
             if (!accepted) {
-                sent[posted.index]?.remove(posted.key)
+                posted.key?.let { sent[posted.index]?.remove(it) }
                 current = null
             }
             queued = null
@@ -130,20 +131,12 @@ internal class ProofAttachment private constructor(
             if (active(controller) != null) session.intent(Intent.Focus(controller.context))
         }
 
-        /** Resolve only from currently visible IDs. No option table or private world access. */
         fun presentation(
             controller: ProofAttachment,
             key: String,
         ): Input.Present? {
             if (active(controller) == null || key in shown(controller.index)) return null
-            val available = pins()
-            val held = available.held.firstOrNull { it.value == key }
-            if (held != null) return Input.Present(controller.index, held)
-            for (saved in available.saved) {
-                val input = Input.Present(controller.index, saved)
-                if (input.pin.value == key) return input
-            }
-            return null
+            return pins().piece(controller.index, key)
         }
 
         private fun enqueue(
@@ -157,17 +150,33 @@ internal class ProofAttachment private constructor(
             // The inventory callback can synchronously retire the owner or navigate away.
             if (active(controller) !== control || controller.stage !is ProofStage.Idle) return false
             if (!sent.getOrPut(controller.index) { mutableSetOf() }.add(key)) return false
-            val receipt = Queued(controller.index, key)
+            post(controller, control, input, controller.publication(submitted, key, now))
+            return true
+        }
+
+        /** The story goes on. The engine keeps the proof open until its closing point. */
+        fun leave(controller: ProofAttachment): Boolean {
+            val control = active(controller) ?: return false
+            if (!controller.dismissible || control.director.focus != controller.context) return false
+            post(controller, control, Input.Dismiss(controller.index), null)
+            return true
+        }
+
+        private fun post(
+            controller: ProofAttachment,
+            control: SessionState,
+            input: Input,
+            publish: (() -> Unit)?,
+        ) {
+            val receipt = Queued(controller.index, (input as? Input.Present)?.pin?.value)
             queued = receipt
-            val post = controller.publication(submitted, key, now)
             controller.retire()
             val notifications = changes
             session.playFrom(control, input) { accepted, _ ->
-                if (accepted) post?.invoke()
+                if (accepted) publish?.invoke()
                 receipt.accepted = accepted
                 notifications.update { it.inc() }
             }
-            return true
         }
     }
 
@@ -261,6 +270,11 @@ internal class ProofAttachment private constructor(
         return stage is ProofStage.Attached
     }
 
+    /** The line of the proof itself, for a hand that did not find it and for a proof that was left before. */
+    fun begin(): Boolean = swipe(line)
+
+    fun leave(): Boolean = owner.leave(this)
+
     fun dismiss() {
         pending = null
         routed = false
@@ -282,9 +296,5 @@ internal class ProofAttachment private constructor(
 
     private fun focused() = owner.active(this)?.director?.focus == context
 }
-
-private fun SessionState.readyForProof(): Boolean =
-    status == SessionStatus.PLAYING && !director.locked && director.mode == DirectorMode.IDLE &&
-        director.gate == null && interaction != null
 
 private const val FIRST_LIVE = 0
