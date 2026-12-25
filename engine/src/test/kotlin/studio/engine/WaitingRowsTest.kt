@@ -2,6 +2,7 @@ package studio.engine
 
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.coroutines.flow.MutableStateFlow
 import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
@@ -24,6 +25,7 @@ import studio.engine.world.World
 import studio.kernel.ContactId
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
+import studio.script.model.LexKeys
 import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
@@ -202,6 +204,18 @@ internal class WaitingRowsTest {
         assertNull(announced.sender)
         assertNull(preview?.sender)
         assertEquals("$person left", preview?.text)
+    }
+
+    @Test
+    fun missedCallsSpeakTheWordsOfTheTitleInTheListAndInTheNotice() {
+        val words = title.lexicon + (LexKeys.CALL_MISSED_COUNT to "{count} calls you missed")
+        val own = title.copy(lexicon = words)
+        val calls = Item.Pill(2, next.at, SysEvent("call.missed", mapOf("n" to "3")))
+        val thread = ThreadState(persistentListOf(first, calls))
+        val past = world.copy(threads = persistentMapOf(chat.id to thread), lexicon = words.toPersistentMap())
+        val row = RevealedWorld(past, 2).threadRows(own, screen.copy(revealed = 2), emptyMap()).single()
+        assertEquals("3 calls you missed · 01:14", own.notice(chat, calls).preview)
+        assertEquals("3 calls you missed · 01:14", row.activity.preview?.text)
     }
 
     @Test

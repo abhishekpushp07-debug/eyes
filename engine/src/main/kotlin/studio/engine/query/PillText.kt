@@ -33,7 +33,7 @@ private fun Cast.pillText(
         }
 
         event.kind.startsWith("call.") -> {
-            item.callText()
+            item.callText(words(labels))
         }
 
         event.kind == LexKeys.LIVE_DELAYED -> {
@@ -84,17 +84,18 @@ private fun Item.Pill.delayText(lexicon: Lexicon): String? {
     )
 }
 
-private fun Item.Pill.callText(): String? {
+private fun Item.Pill.callText(lexicon: Lexicon): String? {
     val fields = event.fields
     val detail =
         when (event.kind) {
             "call.missed" -> {
                 val count = fields["n"]?.toIntOrNull() ?: ONE
-                if (count > ONE) "$count missed voice calls" else "Missed voice call"
+                val key = if (count > ONE) LexKeys.CALL_MISSED_COUNT else LexKeys.CALL_MISSED
+                lexicon.text(key, "count" to count.toString())
             }
 
             "call.dialing" -> {
-                "Calling…"
+                lexicon.text(LexKeys.CALL_DIALING)
             }
 
             "call.ended" -> {

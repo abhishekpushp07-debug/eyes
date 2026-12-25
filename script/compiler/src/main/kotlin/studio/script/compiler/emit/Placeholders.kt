@@ -19,6 +19,7 @@ import studio.script.model.ir.ImageRegion
 import studio.script.model.ir.Op
 import studio.script.model.ir.PictureDetails
 import studio.script.model.ir.PictureMetadata
+import studio.script.model.ir.PinDef
 
 public object Placeholders {
     public fun resolve(
@@ -128,10 +129,8 @@ private class MediaRefs(
         }
         val aspect = aspect(ref, asset)
         val brief =
-            if (!release && kind == "image" &&
-                asset == null
-            ) {
-                brief(ref) ?: cardUnder(pc, ref)?.let(::brief)
+            if (!release && kind == "image" && asset == null) {
+                cardUnder(pc, ref)?.description ?: brief(ref)
             } else {
                 null
             }
@@ -152,28 +151,34 @@ private class MediaRefs(
         )
     }
 
+    /** A note to the artist. From the first sentence about the work itself on, it can give a secret away. */
     private fun brief(ref: SourceRef): String? =
         episode.notes.art
             .firstOrNull { it.target == ref }
             ?.text
+            ?.split(SENTENCE)
+            ?.takeWhile { !ABOUT_THE_WORK.containsMatchIn(it) }
+            ?.joinToString(" ")
+            ?.ifBlank { null }
 
-    /** A neighboring card can describe its photo. A declared source takes precedence over proximity. */
+    /** The card under a photo: the player reads its words anyway. A declared source takes precedence over proximity. */
     private fun cardUnder(
         pc: Int,
         ref: SourceRef,
-    ): SourceRef? {
+    ): PinDef? {
         if (lowered.pack.ops[pc] !is Op.Say) return null
         val next = pc.inc()
-        if (lowered.pack.ops.getOrNull(next) !is Op.Grant) return null
+        val grant = lowered.pack.ops.getOrNull(next) as? Op.Grant ?: return null
+        val words = lowered.pack.pins.firstOrNull { it.id == grant.pin }
         val card = lowered.sources.refs[next]
         if (card.file != ref.file || card.line != ref.line.inc()) return null
         val pin = overrides.pins[card]
         val source = pin?.source
         if (source != null) {
             val target = anchors.at(source, card).getOrNull()
-            return card.takeIf { target?.ref == ref }
+            return words.takeIf { target?.ref == ref }
         }
-        return card.takeUnless { it in overrides.models || pin?.model != null }
+        return words.takeUnless { card in overrides.models || pin?.model != null }
     }
 
     private fun aspect(
@@ -188,6 +193,8 @@ private class MediaRefs(
     private companion object {
         const val MIN_COUNT = 1
         const val MAX_COUNT = 1024
+        val SENTENCE = Regex("""(?<=[.!?])\s+""")
+        val ABOUT_THE_WORK = Regex("""\b(episodes?|chapters?|seasons?|game|player|script)\b""", RegexOption.IGNORE_CASE)
     }
 }
 
