@@ -12,6 +12,34 @@ Reviewed 5 of 25 pockets. The other 20 await prerequisite marks and remaining re
 | P21.12 | SHOT#1=4 register images, adjacent selection checks=2, narrow register checks=1 |
 | P21.19 | SHOT#1=4 archive images, displayed messages=8, dated groups=2 |
 
+## Search on the phone
+
+Jo pehle dekh chuke hain, use shabd ya waqt se dhoondh kar jawab de sakte hain. Aage ki baat aur doosre raaste ke sandesh talaash mein nahi dikhenge.
+
+## Measurements
+
+The synthetic index held 5,000 messages averaging 14 words. The retained heap sample measured 2,859,672 bytes against a 3,000,000 byte limit. The joined search test used 15 warmups and 31 measurements per operation.
+
+| Operation | Median | Budget |
+| --- | ---: | ---: |
+| Three terms | 0.15801 ms | 10 ms |
+| One-letter prefix | 3.68645 ms | 15 ms |
+| Append one message | 0.02557 ms | 0.2 ms |
+
+Earlier prefix samples under load reached 30.37334 and 19.56960 ms. The isolated measurement above uses the original test and limits.
+
+The privacy checks found zero premature hits and zero alternate-branch hits. They used 300 seeded runs across the two mini episodes and 300 runs of the first reference episode, with two reveal points per episode. The screen check also covered 20 distinct reveal points with ungranted pin titles.
+
+## Episode 1 and reference images
+
+The three routes use the file list and group clock. Finding the intended line sets the reason flag. Choosing the voice note keeps the second chance. Trying an unrelated message leaves the input count and world hash unchanged.
+
+The 49 phone references cover search and time filters (13), the clock (10), the question bar (6), file listings (6), documents (6), archive views (4) and logs (4). Physical typing and frame measurements remain pending.
+
+## Writer handoff
+
+The current writing brief lists 59 requests. There are no outstanding file contents listed for Episodes 2, 3, 4, 5 or 6. The compiler adds document requests when episode pins reference those files.
+
 ## Remaining work
 
 | Pocket | Work | Awaiting |
