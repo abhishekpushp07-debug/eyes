@@ -11,9 +11,16 @@ JOINED 1 aba857b0 came in once at 3166ccdf. The mounting scan found 0 unreferenc
 
 Of 83 affected chat checks, 62 passed and 21 differed from the old pictures. The watcher reviewed all 21. The new-message button still overlaps the edge of a moving bubble. E owns recording and the joined gate. The shared vocabulary check flagged 1,955 uses, including existing Kotlin names at aba857b0. See docs/questions/B.md. R123 still needs C’s two navigation hooks.
 
-## First walk on the joined phone
+## Practice Episode 2 on a simulated phone
 
-Practice Episode 2 started with neutral carry and no previous save. Four responses saved. At 09:20, both routes to Recorder show a title with no conversation controls. No proof prompt reached. Reported to B. This is a simulated phone, with device checks still pending.
+With neutral carry and no Episode 1 save, the joined phone saved 4 responses. At 09:20 both the Crime Branch notice and home shortcut opened only “Recorder”. There was no conversation to answer. B has the reproduction in docs/questions/B.md. A repeat save check timed out.
+
+A private test connected Recorder to the existing conversation controls. That path reached the episode ending with 19 inputs and 8 evidence items. The final flush succeeded on retry. No proof request appeared on this route, so the check requiring a submitted proof failed. The adapter stays out of the app. The joined walk remains open.
+
+- At 09:36, finding Show options required minimizing search and reopening the prompt. The same question appeared twice on returning to chat.
+- At 09:53, searching Files for “Sethi” yielded no matches. The note was readable under Saboot as P11.
+- At 10:24, the Cooper search showed “1 results”. This run had no previous episode history.
+- At 10:53, the Send action announced an empty draft. After sending it announced a forward of three messages. The draft needs a source and count before sending.
 
 REPAIR D, PART 3 READY 26bf22120eb011785b6d5c3df6919c8797e95105
 
