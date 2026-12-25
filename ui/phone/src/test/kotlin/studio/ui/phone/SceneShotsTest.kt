@@ -56,6 +56,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
+private const val TEXT_PART = 0.4f
+
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class SceneShotsTest {
@@ -72,6 +74,30 @@ internal class SceneShotsTest {
                 initial.copy(beats = persistentListOf("One", "Two", "Three"), pins = persistentListOf(PinId("A")))
             view.settleShell()
             assertTrue(view.shellText().containsAll(listOf("One", "Two", "Three", "A")))
+        }
+    }
+
+    /** The question comes while the page is shown. Following the last line must not break off its rise. */
+    @Test
+    @Config(qualifiers = "mdpi")
+    fun theLastLineStaysInViewAndTheSceneGoesOnWhenItsSheetArrives() {
+        val lines = persistentListOf(*Array(SETTLE) { "Line $it" })
+        val scene = mutableStateOf(SceneUi(PlaceId("hall"), "Hall", StoryClock(DAWN), lines, persistentListOf()))
+        val sheet = mutableStateOf(false)
+        withShell({ StudioTheme { installedScene(scene.value, "Continue", sheet.value) {} } }) { view ->
+            view.settleShell(SETTLE)
+            sheet.value = true
+            view.settleShell(SETTLE)
+            val region =
+                view
+                    .shellNodes(
+                        unmerged = true,
+                    ).single { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }
+            assertTrue(region.boundsInRoot.bottom <= view.height * TEXT_PART)
+            assertTrue(lines.last() in view.shellText())
+            scene.value = scene.value.copy(beats = persistentListOf(LAST))
+            view.settleShell()
+            assertTrue(LAST in view.shellText())
         }
     }
 

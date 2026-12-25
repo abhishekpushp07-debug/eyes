@@ -58,7 +58,7 @@ internal fun sceneLayer(
     LaunchedEffect(scene.place, scene.beats.size, style.heightFraction) {
         if (scene.beats.isNotEmpty()) {
             // The sheet or a window resize can move the final line below the viewport.
-            snapshotFlow { list.layoutInfo.viewportSize }.collect { list.scrollToItem(scene.beats.lastIndex) }
+            snapshotFlow { list.layoutInfo.viewportSize }.collect { list.requestScrollToItem(scene.beats.lastIndex) }
         }
     }
     Box(Modifier.fillMaxSize()) {
