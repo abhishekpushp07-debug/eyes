@@ -18,10 +18,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 
 private const val NO_FLAGS = 0
 private const val SATURATION = 0.34f
@@ -29,8 +29,8 @@ private const val LIGHTNESS = 0.48f
 private const val TINT = 0.18f
 private const val HAIRLINE_ALPHA = 0.06f
 private const val TOP = 0f
-private const val BRIEF_LINES = 3
-private const val BRIEF_HEIGHT = 54
+private const val FULL = 1f
+private const val BRIEF_LINES = 7
 
 @Composable
 internal fun artPlaceholderView(
@@ -65,7 +65,7 @@ internal fun artPlaceholderView(
             mediaText("PHOTO", style = MediaTokens.title)
             val byline = LocalMediaWords.current.mediaByline(card.sender, card.time)
             if (byline.isNotBlank()) mediaText(byline, style = MediaTokens.detail)
-            if (brief != null) briefPixels(brief, palette.ink)
+            if (brief != null) briefPixels(brief, palette.ink, Modifier.weight(FULL, fill = false))
         }
     }
 }
@@ -87,10 +87,12 @@ private fun hatch(color: Color) {
 private fun briefPixels(
     brief: String,
     color: Color,
+    modifier: Modifier,
 ) {
     val measure = rememberTextMeasurer()
     val textStyle = MediaTokens.detail.copy(color = color)
-    Canvas(Modifier.fillMaxWidth().height(BRIEF_HEIGHT.dp)) {
+    val height = with(LocalDensity.current) { (textStyle.lineHeight * BRIEF_LINES).toDp() }
+    Canvas(modifier.fillMaxWidth().height(height)) {
         drawText(
             textMeasurer = measure,
             text = brief,

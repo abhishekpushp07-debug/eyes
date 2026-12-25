@@ -33,13 +33,13 @@ public object Placeholders {
                 val header = lowered.pack.header
                 require(header.title == source.manifest.id)
                 val episode = season.tree.episodes.first { it.number == header.episode }
-                val resolver = MediaRefs(episode, assets, release, problems)
+                val resolver = MediaRefs(lowered, episode, assets, release, problems)
                 val info = InfoPages.forEpisode(source.cast, season.tree, episode)
                 problems.addAll(info.problemsOrEmpty())
                 val pack =
                     lowered.pack
                         .withInfoPages(info.getOrNull().orEmpty().values)
-                        .withAssets(release, resolver.resolve(lowered))
+                        .withAssets(release, resolver.resolve())
                 pack.withContentHash(digest(pack.encode()))
             }
         return if (problems.any { it.severity == Severity.ERROR }) {
@@ -51,6 +51,7 @@ public object Placeholders {
 }
 
 private class MediaRefs(
+    val lowered: LoweredEpisode,
     val episode: SeasonEpisode,
     val assets: AssetManifest,
     val release: Boolean,
@@ -59,7 +60,7 @@ private class MediaRefs(
     private val overrides = episode.bindings.overrides
     private val refs = mutableListOf<AssetRef>()
 
-    fun resolve(lowered: LoweredEpisode): List<AssetRef> {
+    fun resolve(): List<AssetRef> {
         lowered.pack.ops.forEachIndexed { pc, op ->
             val ref = lowered.sources.refs[pc]
             when (op) {
@@ -129,9 +130,7 @@ private class MediaRefs(
             if (!release && kind == "image" &&
                 asset == null
             ) {
-                episode.notes.art
-                    .firstOrNull { it.target == ref }
-                    ?.text
+                brief(ref) ?: cardUnder(pc)?.let(::brief)
             } else {
                 null
             }
@@ -151,6 +150,15 @@ private class MediaRefs(
             ),
         )
     }
+
+    private fun brief(ref: SourceRef): String? =
+        episode.notes.art
+            .firstOrNull { it.target == ref }
+            ?.text
+
+    /** The writer describes a photo that becomes evidence under its card, one line further down. */
+    private fun cardUnder(pc: Int): SourceRef? =
+        (pc + 1).takeIf { lowered.pack.ops.getOrNull(it) is Op.Grant }?.let(lowered.sources.refs::get)
 
     private fun aspect(
         ref: SourceRef,

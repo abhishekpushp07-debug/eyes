@@ -24,6 +24,8 @@ internal class PlaceholdersTest {
         val refs = pack.header.assetRefs
         assertEquals(IMAGES, refs.count { it.placeholder && it.kind == "image" })
         assertEquals(ONE, refs.count { it.placeholder && it.kind == "voice" })
+        val silent = refs.filter { it.kind == "image" && it.brief.isNullOrBlank() }
+        assertTrue(silent.isEmpty(), "A photo has no description: $silent")
         val failure = assertIs<Outcome.Err>(Placeholders.resolve(source, season, assets, release = true))
         assertEquals(IMAGES + ONE, failure.problems.size)
         assertTrue(failure.problems.all { it.code == ProblemCode.ASSET_MISSING && it.ref != null })
