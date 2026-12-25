@@ -111,3 +111,4 @@ I read the plans one by one as they come, and write here.
    - As a phone films: upright, one take, a hand that shakes, the light that is there, the noise of the place. The best may have no word in them.
    - What is said stands below it as well, in the language of the player. Nothing that he needs hangs on a voice, on lips or on a face alone.
    - It arrives like a message, with a ring that fills, and somebody in the chat answers it.
+   - Each must work as a voice note as well. We make those of Chapter 1 first and look at them on a phone; whatever looks made is not shown, and the voice note takes its place. A false face costs more than ten good ones win.
