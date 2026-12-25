@@ -117,7 +117,17 @@ internal fun sessionAlerts(
 internal class AlertLabel(
     val text: String,
     val description: (Arrival<NoticeTarget>) -> String,
+    val turn: String = "Your turn",
 )
+
+internal class AlertContents(
+    val homeDot: Boolean = false,
+    val pill: @Composable () -> Unit = {},
+    val transient: @Composable () -> Unit = {},
+)
+
+private val AlertPanel.showsPill: Boolean
+    get() = leading.pill != null && banner == null && burst == null
 
 private fun NoticeFrame.alertPanel(): AlertPanel? =
     if (opening == null && lock == null && recap == null) AlertPanel(playback, center.banner, leading, burst) else null
@@ -131,39 +141,51 @@ internal fun sessionAlerts(
     pillLabel: AlertLabel,
     open: (Ctx) -> Unit,
 ) {
-    key(notices) {
-        val frame = notices.state.collectAsState()
-        val visible = remember(frame) { derivedStateOf { frame.value.alertPanel() } }
-        val current = visible.value
-        if (current != null) {
-            val playback = current.playback
+    val alerts = sessionAlertContents(notices, style, motion, pillLabel, open)
+    alerts.pill()
+    alerts.transient()
+}
+
+@Composable
+internal fun sessionAlertContents(
+    notices: SessionNotices,
+    style: NoticeStyle<NoticeTarget>,
+    motion: BannerMotion,
+    pillLabel: AlertLabel,
+    open: (Ctx) -> Unit,
+): AlertContents {
+    val frame = notices.state.collectAsState()
+    val visible = remember(frame) { derivedStateOf { frame.value.alertPanel() } }
+    val current = visible.value ?: return AlertContents()
+    val playback = current.playback
+    val showPill = current.showsPill
+    val pill: @Composable () -> Unit = {
+        if (showPill) {
             key(playback) {
-                burstSurface(current.burst?.lines ?: persistentListOf(), style.palette, motion)
-                when {
-                    current.burst != null -> {
-                        Unit
-                    }
-
-                    current.leading.pill != null && current.banner == null -> {
-                        val pill = NoticeStyle(style.palette, style.icon, pillLabel.description)
-                        leadingPill(current.leading, pill, pillLabel.text, motion.reduceMotion) {
-                            notices.tap(playback, it, open)
-                        }
-                    }
-
-                    else -> {
-                        val focus = bannerFocusModifier(notices, playback, current.banner?.seq)
-                        bannerOverlay(rememberUpdatedState(current.banner), style, motion, focus) { action ->
-                            when (action) {
-                                is BannerAction.Open -> notices.tap(playback, action.context, open)
-                                is BannerAction.DismissOverlay -> notices.dismissBanner(playback, action.seq)
-                            }
-                        }
+                mountedLeadingPill(
+                    current.leading,
+                    style,
+                    pillLabel,
+                    motion.reduceMotion,
+                ) { notices.tap(playback, it, open) }
+            }
+        }
+    }
+    val transient: @Composable () -> Unit = {
+        key(playback) {
+            burstSurface(current.burst?.lines ?: persistentListOf(), style.palette, motion)
+            if (current.burst == null && !showPill) {
+                val focus = bannerFocusModifier(notices, playback, current.banner?.seq)
+                bannerOverlay(rememberUpdatedState(current.banner), style, motion, focus) { action ->
+                    when (action) {
+                        is BannerAction.Open -> notices.tap(playback, action.context, open)
+                        is BannerAction.DismissOverlay -> notices.dismissBanner(playback, action.seq)
                     }
                 }
             }
         }
     }
+    return AlertContents(current.leading.homeDot, pill, transient)
 }
 
 @Composable

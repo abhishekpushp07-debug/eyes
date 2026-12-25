@@ -5,6 +5,7 @@ import studio.engine.director.Pace
 import studio.engine.director.RevealedWorld
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
+import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
 import studio.ui.phone.lock.Recap
 import studio.ui.phone.lock.SeenNotices
@@ -58,7 +59,7 @@ internal class PlaybackNotices(
             val shown = if (state.locked) standardRows(notices) else listOfNotNull(center.banner)
             seen = seen.showed(shown)
         }
-        lead = lead.follow(state, notices, center.banner, input.scrolling)
+        lead = lead.follow(state, notices, center.banner, input.scrolling, pendingInput(snapshot))
         return NoticeFrame(
             playback,
             center,
@@ -83,6 +84,21 @@ internal class PlaybackNotices(
             prefix = source.prefix(snapshot.view)
             lastView = snapshot.view
         }
+    }
+
+    private fun pendingInput(snapshot: SessionState): Arrival<NoticeTarget>? {
+        val state = snapshot.director
+        val waiting =
+            if (state.mode == DirectorMode.WAITING_FOCUS) {
+                state.notices
+                    .lastOrNull()
+                    ?.takeIf { it.seq == null }
+                    ?.context
+            } else {
+                snapshot.decisionContext
+            }
+        if (waiting == null || waiting == state.focus || waiting == OpContext.InScene) return null
+        return source.waiting(waiting, state.revealed)
     }
 
     /** The recap can be shown while unlocked. Do not carry any lock-only text into it. */

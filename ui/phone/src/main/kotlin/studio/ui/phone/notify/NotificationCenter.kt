@@ -13,12 +13,14 @@ private const val TIMEOUT_MS = 4_000L
 
 /** Only revealed, formatted text crosses this boundary. Sequence numbers are local to one session. */
 @Immutable
+@Suppress("LongParameterList") // One immutable projection for the lock, shade and leading pill.
 internal data class Arrival<C : Any>(
     val seq: Long,
     val context: C,
     val sender: String,
     val preview: String,
     val glyph: String? = null,
+    val yourTurn: Boolean = false,
 )
 
 @Immutable
@@ -110,6 +112,7 @@ internal data class NotificationCenter<C : Any>(
                 BannerQueue(through)
             } else {
                 val eligible = visible.keys.toMutableSet()
+                eligible.removeAll { visible[it]?.yourTurn == true }
                 if (selection.batches.isNotEmpty()) {
                     eligible.removeAll { (it shr Int.SIZE_BITS).toInt() in selection.batches }
                 }

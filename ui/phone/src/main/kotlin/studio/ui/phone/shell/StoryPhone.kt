@@ -32,13 +32,14 @@ import studio.ui.phone.lock.EndingStage
 import studio.ui.phone.lock.SleepWake
 import studio.ui.phone.lock.continueLabel
 import studio.ui.phone.lock.sessionEnding
+import studio.ui.phone.notify.AlertContents
 import studio.ui.phone.notify.LocalNoticeIcons
 import studio.ui.phone.notify.NoticeTheme
 import studio.ui.phone.notify.SessionNotices
 import studio.ui.phone.notify.noticeCues
 import studio.ui.phone.notify.noticeWindow
 import studio.ui.phone.notify.rememberNoticeTheme
-import studio.ui.phone.notify.sessionAlerts
+import studio.ui.phone.notify.sessionAlertContents
 import studio.ui.phone.notify.sessionLock
 import studio.ui.phone.notify.sessionRecap
 import studio.ui.phone.notify.sessionShade
@@ -200,23 +201,27 @@ private fun pageLayers(
     val state = mount.controller.state
     val colors = Studio.colors
     val title = installation.title
-    Column(Modifier.fillMaxSize().background(colors.surface0)) {
-        val alerts: @Composable () -> Unit = {
-            if (state.allowsAlerts) {
-                sessionAlerts(notices, theme.alert, theme.motion, theme.pill, mount.navigation::open)
-            }
+    val alerts =
+        if (state.allowsAlerts) {
+            sessionAlertContents(notices, theme.alert, theme.motion, theme.pill, mount.navigation::open)
+        } else {
+            AlertContents()
         }
+    Column(Modifier.fillMaxSize().background(colors.surface0)) {
+        alerts.pill()
         // A scene can stop on a question in another chat. Keep its final beat readable until the tap.
-        if (state.scene != null) alerts()
+        if (state.scene != null) alerts.transient()
         Box(Modifier.weight(FULL)) {
             shellLayers(mount.controller::state, slots, surfaces::back)
             if (state.scene == null) {
                 if (state.allowsAlerts) installation.tools.dock(this, mount.host)
-                alerts()
+                alerts.transient()
             }
         }
         if (!state.locked && state.scene == null) {
-            homePill(title.lexicon["phone.home"] ?: "Home", colors.onSurfaceHigh, mount.host.nav::home)
+            val label = title.lexicon["phone.home"] ?: "Home"
+            val waiting = title.lexicon["notice.waiting"] ?: "Story waiting"
+            homePill(label, colors.onSurfaceHigh, waiting.takeIf { alerts.homeDot }, mount.host.nav::home)
         }
     }
 }

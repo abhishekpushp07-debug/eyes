@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import org.junit.runner.RunWith
@@ -37,8 +38,11 @@ import studio.ui.phone.notify.NoticeTarget
 import studio.ui.phone.notify.NoticeTheme
 import studio.ui.phone.notify.ReminderRow
 import studio.ui.phone.notify.burstSurface
-import studio.ui.phone.notify.leadingPill
+import studio.ui.phone.notify.mountedLeadingPill
 import studio.ui.phone.notify.noticeCard
+import studio.ui.phone.shell.StatusProfile
+import studio.ui.phone.shell.homePill
+import studio.ui.phone.shell.statusBar
 import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
 import kotlin.test.Test
@@ -92,6 +96,13 @@ internal class ArrivalGoldensTest {
     }
 
     @Test
+    fun playerTurnKeepsTheConversationAndHomeControlClear() {
+        captureThemes("notice-your-turn", listOf(ShotConfig.PhoneSmall.copy(fontScale = ShotConfig.LARGE_FONT))) {
+            ArrivalExamples.guidance(arrivalTheme(), yourTurn = true)
+        }
+    }
+
+    @Test
     fun noticesInContext() {
         val files =
             listOf("banners", "calls", "reminders").flatMap { name ->
@@ -138,7 +149,29 @@ internal object ArrivalExamples {
             NoticeScene.STACK -> lockSurface(stack(1422L, listOf(1, 2, 1, 1, 1)), theme.lock) {}
             NoticeScene.HOLD -> arrivalEnding(EndingStage.HELD, theme)
             NoticeScene.CONTINUE -> arrivalEnding(EndingStage.CONTINUE, theme)
+            NoticeScene.LEADING -> guidance(theme)
             else -> overConversation { overlay(scene, theme) }
+        }
+    }
+
+    @Composable
+    fun guidance(
+        theme: NoticeTheme,
+        yourTurn: Boolean = false,
+    ) {
+        val colors = Studio.colors
+        val time = arrivalTime(360L)
+        Column(Modifier.fillMaxSize().background(colors.surface0)) {
+            val profile = StatusProfile("Network", 75, time)
+            statusBar(mutableStateOf(time), profile, Studio.type.meta.copy(color = colors.onSurfaceHigh), Modifier) {}
+            mountedLeadingPill(
+                Leading(direct.copy(yourTurn = yourTurn)),
+                theme.alert,
+                theme.pill,
+                reducedMotion = true,
+            ) {}
+            Column(Modifier.weight(1f)) { overConversation {} }
+            homePill("Home", colors.onSurfaceHigh, "Story waiting") {}
         }
     }
 
@@ -151,10 +184,6 @@ internal object ArrivalExamples {
         when (scene) {
             NoticeScene.BANNER -> {
                 noticeCard(NoticeGroup(direct, 1), style, announce = true) {}
-            }
-
-            NoticeScene.LEADING -> {
-                leadingPill(Leading(direct), style, theme.pill.text, false) {}
             }
 
             NoticeScene.BURST -> {
