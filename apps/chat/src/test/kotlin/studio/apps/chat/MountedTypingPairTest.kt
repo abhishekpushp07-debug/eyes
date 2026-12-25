@@ -45,12 +45,12 @@ class MountedTypingPairTest {
     private val members = listOf(player, first, second)
     private val thread = ThreadDef(base.thread, "Studio", ThreadKind.GROUP, "Studio", app, members.map { it.id })
     private val title = base.titlePack.copy(cast = Cast(members, listOf(thread)))
-    private val context = OpContext.InThread(thread.id)
+    private val threadContext = OpContext.InThread(thread.id)
     private val pack =
         EpisodePack(
             base.pack.header,
             listOf(
-                Op.Enter(context),
+                Op.Enter(threadContext),
                 Op.Say(first.id, Body.Text("Hello")),
                 Op.Sys(SysEvent("typing.start", mapOf("who" to first.name))),
                 Op.Sys(SysEvent("typing.start", mapOf("who" to second.name))),
@@ -71,7 +71,7 @@ class MountedTypingPairTest {
                         .last(),
                 ),
             )
-            session.intent(Intent.Focus(context))
+            session.intent(Intent.Focus(threadContext))
             val plugin = ChatPlugins.forTitle(title).single { it.kind == "chat" }
             InstalledChat(session, title, pack).host.use { host ->
                 withConversation(ChatViewport(height = 800), content = {
@@ -95,7 +95,7 @@ class MountedTypingPairTest {
         val preview = words.text(LexKeys.CHAT_TYPING)
         val session = time.director
         advanceTo(time) {
-            session.state.value.director.typing[context]
+            session.state.value.director.typing[threadContext]
                 ?.second == second.id
         }
         settleChat(1)
@@ -107,7 +107,7 @@ class MountedTypingPairTest {
         advanceTo(time) {
             val rows =
                 session.state.value.view
-                    .items(context)
+                    .items(threadContext)
             rows.any { it is Item.Pill && it.event.kind == "typing.stop" }
         }
         settleChat(1)
