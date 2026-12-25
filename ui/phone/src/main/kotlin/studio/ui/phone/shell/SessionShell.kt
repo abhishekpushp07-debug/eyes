@@ -14,6 +14,7 @@ import studio.engine.session.TitleSession
 import studio.engine.world.Ctx
 import studio.kernel.AppId
 import studio.kernel.ThreadId
+import studio.script.model.ThreadKind
 import studio.script.model.pack.TitlePack
 import studio.ui.phone.plugin.SessionPhoneHost
 
@@ -44,10 +45,26 @@ internal fun <R, Request, Services> ShellController<R>.mount(
     services: Services,
     cue: (String) -> Unit,
 ): PhoneMount<R, Request, Services> {
-    val navigator = ShellNavigator<R, Request>(::dispatch, { back() }, routes.present)
+    val chats = title.cast.threads.filter { it.kind == ThreadKind.CHAT }
+    val navigation = SessionNavigation(this, owner, chats.mapTo(hashSetOf()) { it.id }, routes.destination)
+    val go: (PhoneAction<R>) -> Unit = { action ->
+        navigation.answer(action.thread(state, routes.thread))
+        dispatch(action)
+    }
+    val navigator = ShellNavigator<R, Request>(go, { back() }, routes.present)
     val host = SessionPhoneHost(owner, title, navigator, services, cue)
-    return PhoneMount(this, host, SessionNavigation(this, owner, routes.destination), routes.thread)
+    return PhoneMount(this, host, navigation, routes.thread)
 }
+
+private fun <R> PhoneAction<R>.thread(
+    state: PhoneUiState<R>,
+    find: (AppId, R) -> ThreadId?,
+): ThreadId? =
+    when (this) {
+        is PhoneAction.OpenApp -> find(app, route)
+        is PhoneAction.Push -> (state.current as? PhoneRoute.App)?.let { find(it.app, route) }
+        else -> null
+    }
 
 private fun SessionState.visibleRun(): Long? =
     playback.takeIf { status == SessionStatus.PLAYING || status == SessionStatus.EPISODE_ENDED }

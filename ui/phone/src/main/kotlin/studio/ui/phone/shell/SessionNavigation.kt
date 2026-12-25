@@ -15,6 +15,7 @@ import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
+import studio.engine.vm.Input
 import studio.engine.world.Ctx
 import studio.kernel.AppId
 import studio.kernel.Log
@@ -22,6 +23,8 @@ import studio.kernel.LogEvent
 import studio.kernel.PlaceId
 import studio.kernel.ThreadId
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Target
 
 internal fun DirectorState.awaitingInput(context: Ctx): Boolean =
     mode == DirectorMode.WAITING_FOCUS && focus != context &&
@@ -32,6 +35,7 @@ internal fun DirectorState.awaitingInput(context: Ctx): Boolean =
 internal class SessionNavigation<R>(
     private val controller: ShellController<R>,
     private val owner: TitleSession,
+    private val chats: Set<ThreadId> = emptySet(),
     private val route: (Ctx) -> PhoneRoute.App<R>?,
 ) {
     private val playback = owner.state.value.playback
@@ -43,14 +47,32 @@ internal class SessionNavigation<R>(
             Log.w { LogEvent.PLUGIN_APP_UNAVAILABLE }
             return home()
         }
-        open(context, target)
+        open(context, target, answers = true)
+    }
+
+    /**
+     * Whoever leads the player into a chat does what its row in the list does: the waiting action comes first,
+     * then the page. Both go through the session's one mailbox, so the page cannot overtake the action.
+     * A group answers on its information page and not when it opens.
+     */
+    fun answer(thread: ThreadId?) {
+        if (thread == null || thread !in chats) return
+        val frame = owner.state.value
+        val prompt = frame.interaction ?: return
+        val target = Target.Thread(thread)
+        if (prompt.present != Presentation.ACTION || target !in prompt.actTargets) return
+        if (frame.playback == playback && frame.decisionContext != null) {
+            owner.playFrom(frame, Input.Act(target)) { _, _ -> }
+        }
     }
 
     private fun open(
         context: Ctx,
         target: PhoneRoute.App<R>,
+        answers: Boolean = false,
     ) {
         request(context) {
+            if (answers) answer((context as? OpContext.InThread)?.id)
             val parent = if (context is OpContext.InThread) route(OpContext.InApp(target.app)) else null
             if (parent != null && parent.app == target.app && parent != target) {
                 controller.openChild(parent, target.route)

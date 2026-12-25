@@ -33,6 +33,8 @@ public class MessageLinks {
             if (origin == Origin.EVIDENCE && route.thread != thread) return@follow
             val parent = installation.routes.destination(OpContext.InApp(route.app)) ?: return@follow
             if (owner.state.value !== state || !mount.leaveSearch(origin != Origin.TOOL, state)) return@follow
+            // Evidence on its way to a proof answers that proof and nothing else.
+            if (origin != Origin.EVIDENCE) mount.navigation.answer(route.thread)
             mount.controller.openChild(parent, route)
         }
     }
