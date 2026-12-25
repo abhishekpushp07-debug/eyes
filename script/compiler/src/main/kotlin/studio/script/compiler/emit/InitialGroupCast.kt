@@ -73,22 +73,13 @@ private fun firstGroupMemberships(
         for (episode in seasons.asSequence().flatMap { it.episodes }) {
             var group: ThreadId? = null
             for (op in episode.pack.ops) {
-                when (op) {
-                    is Op.Enter -> {
-                        group = (op.context as? OpContext.InThread)?.id?.takeIf { it in groups }
-                    }
-
-                    is Op.Sys -> {
-                        val thread = group ?: continue
-                        val joined = op.event.kind == EventKinds.GROUP_ADDED || op.event.kind == EventKinds.GROUP_JOINED
-                        for (label in op.event.memberLabels()) {
-                            val member = cast.groupContact(label)?.id ?: continue
-                            putIfAbsent(thread to member, joined)
-                        }
-                    }
-
-                    else -> {
-                        Unit
+                if (op is Op.Enter) {
+                    group = (op.context as? OpContext.InThread)?.id?.takeIf { it in groups }
+                } else if (op is Op.Sys && group != null) {
+                    val joined = op.event.kind == EventKinds.GROUP_ADDED || op.event.kind == EventKinds.GROUP_JOINED
+                    for (label in op.event.memberLabels()) {
+                        val member = cast.groupContact(label)?.id ?: continue
+                        putIfAbsent(group to member, joined)
                     }
                 }
             }
