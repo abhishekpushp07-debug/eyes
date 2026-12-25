@@ -39,6 +39,8 @@ import kotlinx.collections.immutable.toPersistentList
 import studio.ui.kit.LocalOpenSettings
 import studio.ui.kit.components.Icon
 import studio.ui.kit.effects.glass
+import studio.ui.kit.layout.fromEdges
+import studio.ui.kit.layout.toEdges
 import studio.ui.kit.tokens.Dimens
 import studio.ui.kit.tokens.minimumTouchTarget
 
@@ -72,6 +74,7 @@ internal fun <N> shadePanel(
     // The two layers move in opposite directions without measuring the list on every frame.
     Box(
         Modifier
+            .toEdges()
             .fillMaxSize()
             .then(pull?.closeHandle ?: Modifier)
             .pointerInput(pull) { detectTapGestures { if (pull?.ready == true) pull.dismiss() } }
@@ -84,7 +87,8 @@ internal fun <N> shadePanel(
             Modifier
                 .fillMaxSize()
                 .graphicsLayer { translationY = (COVERED - fraction().coerceIn(HIDDEN, COVERED)) * size.height }
-                .glass(SHADE_GLASS, content.background),
+                .glass(SHADE_GLASS, content.background)
+                .fromEdges(),
         ) {
             status()
             Column(

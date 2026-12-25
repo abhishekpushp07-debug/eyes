@@ -19,7 +19,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputChange
@@ -35,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import studio.ui.kit.layout.fromEdges
+import studio.ui.kit.layout.toEdges
 
 private const val CLOSED = 0f
 private const val UNMEASURED = 0
@@ -180,7 +181,14 @@ internal fun shadeLayer(
     page: @Composable () -> Unit,
     panel: @Composable (() -> Float) -> Unit,
 ) {
-    Box(Modifier.fillMaxSize().onSizeChanged { pull.measured(it.height) }) {
+    // The panel travels the whole glass, so the finger is measured against it.
+    Box(
+        Modifier
+            .toEdges()
+            .onSizeChanged { pull.measured(it.height) }
+            .fromEdges()
+            .fillMaxSize(),
+    ) {
         val behind = if (pull.shown) Modifier.clearAndSetSemantics {} else Modifier
         Box(behind.fillMaxSize()) {
             CompositionLocalProvider(LocalShadePull provides pull, content = page)
@@ -199,7 +207,7 @@ internal fun shadeLayer(
                         }
                     }
                 }
-            Box(barrier.fillMaxSize().clipToBounds()) {
+            Box(barrier.fillMaxSize()) {
                 CompositionLocalProvider(LocalShadePull provides pull) { panel { pull.fraction } }
             }
         }
