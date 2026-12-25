@@ -1,7 +1,7 @@
-# Session C · Repairs 75–85
+# Session C · Repairs 75–88
 Edition 14 · 20c3c2f6 from studio/d-20-25, work only on repair/c.
-Part 1 · Keep the real bars clear, return to episode endings, give every scene time and legible text, use kit icons.
-Part 2 · Keep bookmarks through playback, finish the overlay and shade work, share the text cache and fix locks and alerts.
+Part 1 · Keep the real bars clear, return to episode endings, give every scene time and legible text, use kit icons and release hidden questions.
+Part 2 · Keep bookmarks through playback, finish the overlay and shade work, share the text cache and fix locks, alerts, repeated introductions and empty event rows.
 Each part needs independent fault detection, restoration, a mount scan, module tests and GitHub gate/c.
 The lead owns joins, verification, the watch on Episode 4–6, marks and pushes. No changes to the titles.
 75 · Story bar and controls clear 48 px top, 120 px bottom and a corner cutout across 32 views. Built 4 with 1, checked 2 on both edges, watched 3.
@@ -15,9 +15,11 @@ The lead owns joins, verification, the watch on Episode 4–6, marks and pushes.
 83 · Reopened both consecutive locks. Reversing their order failed 1 check and restoring it passed all 4. Built 2, checked 1.
 84 · Waiting for PHASE 22 FINISHED on D.
 85 · Leaving after Send shows no self alert. The old behavior failed 1 check, and all 3 passed on restoration. Built 4, checked 1.
-Joined offline checks · 47 engine checks and 13 chat checks passed, followed by 10 device-view checks and 2 benchmark checks on a virtual phone. Full module tests and hosted verification remain.
-Wait for D’s Phase 22 finish before 84 and B’s repair 61 before 81. E integrates both branches.
+86 · E4 stopped twice before the repair. All 139 inputs now lead through 6 endings with every tool reachable. Built and joined by U workers, independently checked by disabling release, watched by 1.
+87 · Built separately for part 2. Checking dismissal and Open across activity recreation and replay.
+88 · In progress on 7 conversation events that show an empty line without supplied words or a matching row.
+Part 2 checks to date · 47 engine, 13 chat, 10 mounted UI and 2 benchmark checks passed. E integrates both branches.
 
-Part 1 · Waiting on the nine Inspector references after joining D bf81b865. [gate/c 51748046456](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51748046456) on 3cbd13ae failed only ToolsTwoShotsTest.questionAndConfirmedSpot after 1240 s.
-Local engine 448, phone 248, chat 509. Corrected the two failed chat checks and reran them successfully. P10.08 median 45.084 ms locally, passed on GitHub. Mount scan 0 in C and 21 elsewhere among 1030.
-A nine-pair sheet from the mounted chat shows only the new back, call and video controls changed. All pixel changes fall in 21 px high header strips. The unchanged comparison passed with privately refreshed references. See docs/questions/C.md.
+Part 1 · D joined once at bf81b865. Took D’s later tested picker benchmark correction 0e3a1a1d intact, without any further D merge. No C changes in app.
+[Gate 51748046456](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51748046456) first caught stale Inspector references. The 13:55 decision allowed 9 mounted views on C. The watcher saw only the new icons in 21 px strips.
+R86 is in part 1. At rows 6 and 10 a tap now advances immediately, otherwise the last grant stands 4,200 ms. Retried and reopened questions accept answers.

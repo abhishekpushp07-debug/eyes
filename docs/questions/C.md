@@ -33,3 +33,21 @@ sequence uses the in-place transition. If a later script needs to remove a
 specific bubble, the event needs an explicit target and a reveal-time guard.
 
 C79 · Resolved in the 13:55 update to edition 14. On repair/c only, the nine Inspector references now show the kit controls. The comparison test, production surfaces and D’s branch are unchanged.
+
+## First play of practice Episode 1 · 3cbd13ae
+
+At NORMAL in the joined virtual phone, from the first notice to the last lock, 225 reveals and 37 journal inputs in about 895 seconds. No physical device. These are observations for the planner.
+
+- Opening notice · After tapping, the launcher flashed at +64 ms, with faint icons behind the empty chat at +320 ms. The thread then appeared with its correct first message.
+- Early chat · Row 4 labels a photo as a placeholder and clips the description. Several early contacts share the same green avatar tint. The pin counter floats over every conversation.
+- First choice · The dialog dims the conversation but leaves the story clock and navigation bright. The reply floats as bare text. A banner repeats the permission request just after the answer.
+- Clock · At row 55 the same tool name appears in the pinned strip, the sheet heading, its prompt and the launch button. The other targets remain visible through the dim layer.
+- Proof picker · At row 62 the floating pin count covers the right edge of a forwarded card. The quoted excerpt is squeezed into a small single line.
+- New conversation · At 70 I saw a blank thread and an instruction to open the very contact already named in the header.
+- Ledger · The handwritten answers read clearly but Commit looks like plain printed text. The pin count floats over this page too. The shade after it shows a raw quoted policy notice, cut off.
+- Compare · At 145 an outline drawing with tiny object names stands in for a photograph. The selected ring looks like a radio button.
+- Search · One hit reads “1 results”. The prompt and result offer two separate ways to submit the same answer, and the chosen answer is clipped.
+- Late chat · At 217 the new-message chip covers Back and part of the thread title. Three missed calls appear in a single tiny pill, far smaller than a message.
+- Notification path · At 217 a tap where the new-message chip was drawn took me to the list. The same chip still showed. I had to recognise the avatar in the sixth row to reach the conversation.
+- Destination · At 219 a line of italic narrative sits on a white rectangle between chat bubbles. The pin counter still overlaps the reading area.
+- Ending · At 225 the first locked frame is nearly black, with a dim two-line notification clipped by an ellipsis. The accessibility tree held the full line. The capture came before the animation settled.
