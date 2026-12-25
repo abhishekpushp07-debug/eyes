@@ -1,5 +1,6 @@
 package studio.ui.phone
 
+import android.os.Bundle
 import android.os.Looper
 import android.view.View.MeasureSpec
 import androidx.activity.ComponentActivity
@@ -50,8 +51,17 @@ private const val ORIGIN = 0
 internal fun withShell(
     content: @Composable () -> Unit,
     check: (ComposeView) -> Unit,
+) = withShell(content, restore = null, save = null, check = check)
+
+internal fun withShell(
+    content: @Composable () -> Unit,
+    restore: Bundle?,
+    save: Bundle?,
+    check: (ComposeView) -> Unit,
 ) {
-    Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
+    val activity = Robolectric.buildActivity(ComponentActivity::class.java)
+    val started = if (restore == null) activity.setup() else activity.setup(restore)
+    started.use { owner ->
         val host = ShellClock()
         val scope = CoroutineScope(Dispatchers.Main.immediate + host.clock)
         val recomposer = Recomposer(scope.coroutineContext)
@@ -65,6 +75,7 @@ internal fun withShell(
             view.settleShell()
             view.resizeShell(DEFAULT_WIDTH, DEFAULT_HEIGHT)
             check(view)
+            if (save != null) owner.pause().saveInstanceState(save)
         } finally {
             view.disposeComposition()
             recomposer.cancel()

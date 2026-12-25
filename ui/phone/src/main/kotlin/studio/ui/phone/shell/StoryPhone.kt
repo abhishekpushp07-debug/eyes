@@ -166,6 +166,7 @@ private fun installedPages(
     val pull = rememberShadePull { sheet }
     val minute = storyMinutes(installation.session, installation.start)
     val date by remember(minute) { derivedStateOf { minute.value.shadeDate() } }
+    val seenIntros = rememberSeenIntros(installation)
     shellSignals(mount, installation.tools.clock, pull, overrides)
     installedEnding(installation, mount, theme) {
         sessionRecap(notices, theme) {
@@ -174,6 +175,7 @@ private fun installedPages(
                 installedQuestion(
                     installation,
                     surfaces,
+                    seenIntros,
                     status = {
                         installedStatus(installation, minute, pull, mount.host.services as? ImageServices)
                         if (state.overlay?.pinned == true) surfaces.promptBar()
