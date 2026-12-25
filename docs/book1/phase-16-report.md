@@ -174,3 +174,8 @@ split run with guide verification. With both local work queues reserved,
 `:script:compiler:clockTest` alone measured 14.046, 13.328, 4.621, 7.833,
 4.569 and 2.640 ms for Episodes 1–6. All six passed the unchanged 15 ms
 limit. No reader, fixtures, JVM settings or timing tests changed.
+
+## Integrated phase check
+
+[GitHub run 51705319934](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51705319934) passed on `7f0e4c11` in 26 min 16 s. The ledger check, compiler checks,
+reference comparisons and title simulations passed. Worker 4 checked and worker 1 watched.

@@ -203,6 +203,7 @@ are counted separately from the methods that verify them.
 - P15.22 · 10 documented patterns, 0 ratings, phone pending · 3 checked, 4 watched
 - P15.23 · 6 passed, 1 Home fallback, 0 raw routes · 3 checked, 4 watched
 - P15.24 · 2 passed, 7 hours, 3 prior rows · 3 checked, 4 watched
+- P15.18 · 3 passed, 6 checkpoints, 4 inputs · 3 checked, 4 watched
 
 ## Source integration inventory
 
