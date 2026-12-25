@@ -29,13 +29,7 @@ internal class MountedActionTest {
         val other = OpContext.InThread(target.id)
         fixture.sessionClock().use { time ->
             val session = time.director
-            time.perform(Intent.SetPace(Pace.NORMAL))
-            time.followNotices()
-            for (input in route) {
-                if (index in session.world.pending.optional) break
-                time.perform(Intent.Play(input))
-                time.followNotices()
-            }
+            time.playUntilAction(route, index)
             val waiting = assertNotNull(session.state.value.director.ready).context
             assertTrue(waiting != other)
             time.perform(Intent.Focus(null))
@@ -58,6 +52,19 @@ internal class MountedActionTest {
             assertEquals(view.items(waiting).size, saved.view.items(waiting).size)
             time.perform(Intent.Focus(waiting))
             assertEquals(waiting, assertNotNull(session.state.value.director.ready).context)
+        }
+    }
+
+    private fun SessionClock.playUntilAction(
+        route: List<Input>,
+        index: Int,
+    ) {
+        perform(Intent.SetPace(Pace.NORMAL))
+        followNotices()
+        for (input in route) {
+            if (index in director.world.pending.optional) break
+            perform(Intent.Play(input))
+            followNotices()
         }
     }
 
