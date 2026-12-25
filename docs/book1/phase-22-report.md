@@ -11,7 +11,7 @@
 | P22.15 | JVM#1=3 signing checks, JVM#2=1 reflection walk from 4 public roots, hold=600 ms |
 | P22.16 | 4 notebook images, 5 privacy and history tests and 4 mounted evidence tests |
 | P22.17 | JVM#1=4 page choice checks and 1 mounted overlay test, taps=2, choices sent=1 |
-| P22.18 | Episode 1 gave 2 cards, 1 flip and 0 replays on restore. The reviewer confirmed 3 row and shelf images and 3 installed conversations. |
+| P22.18 | Episode 1 gave 2 cards, 1 flip and 0 replays on restore. The 2 first-frame tests caught an invisible card in static and reduced motion views. The reviewer confirmed 3 row and shelf images and 3 installed conversations. |
 
 ## Pack compatibility
 

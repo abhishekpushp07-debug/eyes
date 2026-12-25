@@ -37,4 +37,4 @@ P21.10 Argument ran 11 binding tests. Ignoring an unresolved document broke both
 P20.05 Save survives a read or scroll on the same grant and question. The 40-input prefix passed in 98 actions after both jumps waited for layout.
 P20.20 Five mounted proof routes matched the reference worlds and inventories in 13 to 35 inputs. Delaying the send failed the first proof.
 P22.17 Two taps sent 1 choice on the Episode 3 page. Removing the inline guard opened a second card. The lead caught it in the mounted phone.
-P22.18 The second award left 2 cards, 1 flip and 0 replays. The lead caught a replay on restore. Choices confirmed the watched row, shelf and conversation images.
+P22.18 The second award left 2 cards, 1 flip and 0 replays. The old row failed both first-frame tests. Choices approved the nine joined conversation and comparison views.
