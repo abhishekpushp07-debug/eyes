@@ -4,6 +4,7 @@ import studio.kernel.ContactId
 import studio.script.model.Contact
 import studio.script.model.ContactKind
 import studio.script.model.ThreadDef
+import studio.script.model.ThreadKind
 
 internal sealed interface MessageSpan {
     val start: Int
@@ -108,10 +109,18 @@ internal fun ThreadDef.mentionNames(people: Map<ContactId, Contact>): Map<String
     buildMap {
         for (id in members) {
             val contact = people[id]?.takeUnless { it.kind == ContactKind.UNKNOWN_NUMBER } ?: continue
-            put(contact.name, id)
-            for (alias in contact.aliases) put(alias, id)
+            addNames(contact)
+        }
+        // Opening membership can omit the player until a later join event.
+        if (kind == ThreadKind.GROUP) {
+            people.values.singleOrNull { it.kind == ContactKind.ME }?.let { addNames(it) }
         }
     }
+
+private fun MutableMap<String, ContactId>.addNames(contact: Contact) {
+    put(contact.name, contact.id)
+    for (alias in contact.aliases) put(alias, contact.id)
+}
 
 internal fun List<MessageSpan>.mentions(player: ContactId): Boolean =
     any { it is MessageSpan.Mention && it.member == player && it.bold }

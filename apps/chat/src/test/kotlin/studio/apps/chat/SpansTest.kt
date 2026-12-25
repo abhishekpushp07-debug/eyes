@@ -2,7 +2,15 @@ package studio.apps.chat
 
 import studio.apps.chat.timeline.MessageSpan
 import studio.apps.chat.timeline.Spans
+import studio.apps.chat.timeline.mentionNames
+import studio.apps.chat.timeline.mentions
+import studio.kernel.AppId
 import studio.kernel.ContactId
+import studio.kernel.ThreadId
+import studio.script.model.Contact
+import studio.script.model.ContactKind
+import studio.script.model.ThreadDef
+import studio.script.model.ThreadKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -15,6 +23,24 @@ class SpansTest {
     private val other = ContactId("other")
     private val members = mapOf("Ari" to player, "Ari Lee" to other)
     private val parser = Spans(members, player, true, "link, not available")
+
+    @Test
+    fun laterPlayerIsMentionedInGroupsWithoutAddingUnrelatedContacts() {
+        val me = Contact(player, "Ari", listOf("Ari Lee"), ContactKind.ME)
+        val peer = Contact(other, "Kay")
+        val guest = Contact(ContactId("later"), "Sam", listOf("Sunny"))
+        val people = listOf(me, peer, guest).associateBy { it.id }
+
+        fun thread(kind: ThreadKind) = ThreadDef(ThreadId("room"), "Room", kind, "Room", AppId("chat"), listOf(other))
+
+        val group = thread(ThreadKind.GROUP)
+        val names = group.mentionNames(people)
+        assertEquals(mapOf("Kay" to other, "Ari" to player, "Ari Lee" to player), names)
+        val recognizer = Spans(names, player, true, "disabled")
+        assertTrue(recognizer.collect("@Ari Lee").mentions(player))
+        assertEquals(listOf(other), group.members)
+        assertEquals(mapOf("Kay" to other), thread(ThreadKind.CHAT).mentionNames(people))
+    }
 
     @Test
     fun groupPlayerAliasAndLongestExactName() {
