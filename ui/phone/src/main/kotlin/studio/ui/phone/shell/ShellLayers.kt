@@ -22,7 +22,21 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.rememberLifecycleOwner
 import studio.engine.session.SessionState
 import studio.kernel.PlaceId
+import studio.ui.kit.layout.PhoneFrame
+import studio.ui.kit.layout.safeBottom
+import studio.ui.kit.layout.safeTop
 import studio.ui.phone.scene.withDirector
+
+@Composable
+internal fun storyFrame(
+    backdrop: @Composable () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    PhoneFrame(wallpaper = backdrop) {
+        // Keep the frame painted to the edge. All pages and their overlays share the same safe area.
+        Box(Modifier.fillMaxSize().safeTop().safeBottom()) { content() }
+    }
+}
 
 internal class ShellSlots<R>(
     val lock: @Composable () -> Unit,

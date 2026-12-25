@@ -9,7 +9,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.graphics.ImageBitmap
 import studio.ui.kit.effects.GlassWallpaper
-import studio.ui.kit.layout.PhoneFrame
 import studio.ui.phone.cards.LocalCardReveals
 import studio.ui.phone.cards.cardReveals
 import studio.ui.phone.notify.LocalNoticeIcons
@@ -35,7 +34,7 @@ internal fun installedFrame(
     ) {
         val locked by remember(surfaces.mount) { derivedStateOf { surfaces.mount.controller.state.locked } }
         val picture = if (locked) LocalLockWallpaperImage.current ?: image else image
-        PhoneFrame(wallpaper = { wallpaper(image, palette, WallpaperLayer.Home) }) {
+        storyFrame(backdrop = { wallpaper(image, palette, WallpaperLayer.Home) }) {
             // Use the correct still, never the lock sensor transform or the scrolling page.
             GlassWallpaper(picture, { still -> wallpaper({ still }, palette, WallpaperLayer.Home) }, content)
         }

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -141,6 +140,7 @@ private fun installedPages(
     val pull = rememberShadePull { sheet }
     val minute = storyMinutes(installation.session, installation.start)
     val date by remember(minute) { derivedStateOf { minute.value.shadeDate() } }
+    val seenIntros = rememberSeenIntros(installation)
     shellSignals(mount, installation.tools.clock, pull, overrides)
     installedEnding(installation, mount, theme) {
         sessionRecap(notices, theme) {
@@ -149,6 +149,7 @@ private fun installedPages(
                 installedQuestion(
                     installation,
                     surfaces,
+                    seenIntros,
                     status = {
                         installedStatus(installation, minute, pull, mount.host.services as? ImageServices)
                         if (state.overlay?.pinned == true) surfaces.promptBar()
@@ -241,7 +242,7 @@ private fun installedScene(installation: PhoneInstallation) {
             title.lexicon[LexKeys.SCENE_ADVANCE] ?: Lexicons.defaults.text(LexKeys.SCENE_ADVANCE),
         )
     installation.session.sceneLayer(
-        { title.places[it.value] ?: it.value },
+        { title.places[it.value] },
         style,
         SceneBackdrop {
             Box(Modifier.fillMaxSize().background(Studio.colors.surface0))

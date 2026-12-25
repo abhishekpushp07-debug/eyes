@@ -8,13 +8,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -34,6 +36,7 @@ import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
 internal fun installedQuestion(
     installation: PhoneInstallation,
     surfaces: InstalledSurfaces,
+    seen: MutableState<Set<Int>>,
     status: @Composable () -> Unit,
     content: @Composable () -> Unit,
 ) {
@@ -44,19 +47,21 @@ internal fun installedQuestion(
     val bar = QuestionBar.visible(prompt?.prompt, kind, state.locked)
     val options = Studio.lexicon.text(LexKeys.DECISION_SHOW_OPTIONS)
     val tool = installation.toolLabel(kind, options)
-    var seen by remember(installation) { mutableStateOf<Int?>(null) }
+    val dismiss = { if (prompt != null) seen.value += prompt.index }
     val open = { selected: String ->
         if (prompt != null) {
-            seen = prompt.index
+            dismiss()
             surfaces.present(PluginRequest(selected, prompt))
         }
     }
-    val fresh = prompt?.takeIf { it.index != seen && state.modal == null }
-    val intro = fresh?.let { introSheet(it.prompt, tool) { open(kind) } }
+    val intro =
+        prompt
+            ?.takeIf { it.index !in seen.value && state.modal == null }
+            ?.let { introSheet(it.prompt, tool) { open(kind) } }
     val offer = installation.hasOptions(prompt)
     val pulse = rememberOptionPulse(prompt?.index, offer, state.modal == null && intro == null)
     reportPhoneFrame(surfaces, intro != null, bar != null)
-    OverlayHost(intro, { seen = prompt?.index }) {
+    OverlayHost(intro, dismiss) {
         Column {
             CompositionLocalProvider(LocalQuestion provides (bar != null)) {
                 if (!state.locked) status()
@@ -74,6 +79,27 @@ internal fun installedQuestion(
             }
         }
     }
+}
+
+@Composable
+internal fun rememberSeenIntros(installation: PhoneInstallation): MutableState<Set<Int>> {
+    val registry = LocalSaveableStateRegistry.current
+    val key =
+        remember(installation) {
+            val frame = installation.owner.state.value
+            val episode = frame.episode
+            "tool-intro:${episode.title.value}:${episode.season.value}:${episode.episode}:${frame.playback}"
+        }
+    // An outstanding optional question can return after another tool question takes priority.
+    val seen =
+        remember(installation, registry, key) {
+            mutableStateOf((registry?.consumeRestored(key) as? IntArray)?.toSet().orEmpty())
+        }
+    DisposableEffect(registry, key, seen) {
+        val entry = registry?.registerProvider(key) { seen.value.takeIf { it.isNotEmpty() }?.toIntArray() }
+        onDispose { entry?.unregister() }
+    }
+    return seen
 }
 
 @Composable

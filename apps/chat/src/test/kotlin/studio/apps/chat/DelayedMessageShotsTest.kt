@@ -20,6 +20,7 @@ import studio.script.model.ir.SysEvent
 import studio.ui.kit.StudioTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -47,8 +48,12 @@ class DelayedMessageShotsTest {
                     .id
             val cast = MessageCast(graph.host, photo.cast.threads.single(), player, Color.Blue)
             val message = Item.Bubble(5, row.at, player, Body.Text("Sample"))
-            assertEquals("◷ 23:59", cast.input(message, true, row.typedAt()).meta)
-            assertEquals("00:01", cast.input(message, true).meta)
+            val delayed = cast.input(message, true, row.typedAt())
+            val ordinary = cast.input(message, true)
+            assertEquals("23:59", delayed.meta)
+            assertTrue(delayed.delayed)
+            assertEquals("00:01", ordinary.meta)
+            assertFalse(ordinary.delayed)
             val label = checkNotNull(row.delayLabel(graph.host.lex))
             assertTrue("23:59" in label && "00:01" in label && "2" in label)
             withConversation(content = {

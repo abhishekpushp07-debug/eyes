@@ -151,7 +151,7 @@ internal object ShellGallery {
         val state =
             SceneUi(
                 place,
-                primary.places[place.value].orEmpty(),
+                primary.places[place.value],
                 scene.at?.clock,
                 scene.beats.take(beats).toPersistentList(),
                 pins,

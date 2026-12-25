@@ -20,15 +20,17 @@ import kotlin.test.assertSame
 class BubbleTest {
     @Test
     fun highlightOnlyAddsAnOverlayAndReusesTheOriginalOutline() {
-        val input = BubbleInput(1, "Text", "Name", "12:00")
+        val input = BubbleInput(1, "Text", "Name", "12:00", delayed = true)
+        val clock = PixelOffset(80, 32)
         val layout =
-            BubbleSpec.measure(
-                TextBounds(PixelSize(50, 20), 50, 20),
-                PixelSize(60, 16),
-                PixelSize(40, 14),
-                140,
-                1f,
-            )
+            BubbleSpec
+                .measure(
+                    TextBounds(PixelSize(50, 20), 50, 20),
+                    PixelSize(60, 16),
+                    PixelSize(40, 14),
+                    140,
+                    1f,
+                ).copy(clock = clock)
         val prepared = PreparedBubble(input, layout, input.body, input.name, input.meta)
         var builds = 0
         val paths =
@@ -42,7 +44,7 @@ class BubbleTest {
         val bubble = Bubble(prepared, path, BubbleInk(1, 2, 3, 4, 5))
         val canvas = Trace()
         bubble.draw(canvas, 0f)
-        val strokes = listOf("1 1.0", "Name 2", "Text 3", "12:00 4")
+        val strokes = listOf("1 1.0", "Name 2", "Text 3", "Clock $clock", "12:00 4")
         assertEquals(strokes, canvas.strokes.toList())
         canvas.strokes.clear()
         bubble.draw(canvas, 0.5f)
@@ -67,6 +69,10 @@ class BubbleTest {
             color: Long,
         ) {
             strokes.add("$glyphs $color")
+        }
+
+        override fun clock(position: PixelOffset) {
+            strokes.add("Clock $position")
         }
     }
 }

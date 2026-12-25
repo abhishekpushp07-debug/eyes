@@ -29,7 +29,6 @@ import studio.apps.chat.timeline.BubbleStyle
 import studio.apps.chat.timeline.Counters
 import studio.apps.chat.timeline.LocalTimelineObservation
 import studio.apps.chat.timeline.PillStyle
-import studio.apps.chat.timeline.RowCacheBudget
 import studio.apps.chat.timeline.RowKind
 import studio.apps.chat.timeline.RowLayouts
 import studio.apps.chat.timeline.ThreadTicks
@@ -37,6 +36,7 @@ import studio.apps.chat.timeline.TickStyle
 import studio.apps.chat.timeline.Timeline
 import studio.apps.chat.timeline.TypingStyle
 import studio.apps.chat.timeline.conversationBubble
+import studio.apps.chat.timeline.conversationBudget
 import studio.apps.chat.timeline.conversationTimeline
 import studio.apps.chat.timeline.receiptTicks
 import studio.apps.chat.timeline.rememberBubblePaths
@@ -76,7 +76,7 @@ class TimelinePerfTest {
         val list = rememberTimelineState(rows, null)
         state = list
         scope = rememberCoroutineScope()
-        val layouts = rememberRowLayouts(360, 0L, RowCacheBudget(40, 256), style = { TextStyle(fontSize = 16.sp) })
+        val layouts = rememberRowLayouts(360, 0L, conversationBudget, style = { TextStyle(fontSize = 16.sp) })
         if (cache !== layouts) {
             cache = layouts
             prefetch(0)

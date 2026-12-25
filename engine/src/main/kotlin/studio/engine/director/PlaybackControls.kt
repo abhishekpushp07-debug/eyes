@@ -32,6 +32,8 @@ internal fun Playback.changePace(pace: Pace) {
     val after = multiplier(pace, typing)
     val factor = if (before == NONE) NONE else after / before
     waitMs = (waitMs * factor).roundToLong()
+    if (fixed && current.scene != null) progress.hold = (progress.hold * factor).roundToLong()
+    if (readingScene && progress.hold > ZERO_MS) progress.hold = pacing.scale(profile.endHoldMs, pace)
     refreshAutoSend()
     typingMs = (typingMs * factor).roundToLong()
     current = current.copy(pace = pace, silence = current.silence?.copy(remainingMs = waitMs))
@@ -49,10 +51,12 @@ private fun Playback.multiplier(
     pace: Pace,
     typing: Boolean,
 ): Double =
-    when (pace) {
-        Pace.NORMAL -> FULL
-        Pace.FAST -> if (typing) profile.fastTypingMultiplier else profile.fastMultiplier
-        Pace.INSTANT -> NONE
+    when {
+        readingScene -> sceneExitMs(pace).toDouble()
+        pace == Pace.NORMAL -> FULL
+        pace == Pace.INSTANT -> NONE
+        typing -> profile.fastTypingMultiplier
+        else -> profile.fastMultiplier
     }
 
 internal fun Playback.skipOne() {

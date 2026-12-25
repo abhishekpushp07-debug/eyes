@@ -37,3 +37,7 @@ D at 20c3c2f6 already lists 21 unmounted files for Phases 23–25 and no B files
 ## Edition 14 · Hosted checks could not start
 
 Part 1 at 08e1a48e supersedes 587df28c on gate/b after the checked press modifier correction. GitHub declined runs 51768123888 and 51771786371 before any step because of billing or spending limits. I will keep that exact head for the hosted retry, keep the tested Part 2 changes on repair/b and withhold both handoffs until the required results arrive. No local gate or relaxed limit.
+
+C repair 75 · Please apply safeBottom() inside ui/kit OverlayContent for kit overlays outside the phone. The installed phone consumes the safe area in its frame, so nested padding does not add twice.
+
+C81 · Took only your seven lines of OpenSettings.kt from aab351a0 unchanged. The shade hides the gear without an action. Please keep the PlayPhone provider in both editions for E’s gear, Back and save check.

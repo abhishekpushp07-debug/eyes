@@ -38,6 +38,7 @@ internal class Playback(
     val pacing = PacingMath(profile, title.cast)
     val holds = Holds(pacing)
     var fixed = false
+    var readingScene = false
     var skipping = false
     var paused: Interruption? = null
     var typingMs = ZERO_MS
@@ -100,7 +101,7 @@ internal class Playback(
         reply: ProofReply?,
     ) {
         val (ctx, item) = event
-        enqueueSceneExit(ctx, item)
+        if (ctx != OpContext.InScene || item is Item.SceneHeader) queue.add { readScene() }
         if (ctx != OpContext.InScene) queue.add { attend(event) }
         event.pc?.let { pc -> enqueueHold(holds.before(pack, pc)) }
         queue.add {
@@ -151,7 +152,8 @@ internal class Playback(
     fun capture(): DirectorSnapshot {
         val elapsed = if (timer == null) ZERO_MS else clock.monotonicMs() - started
         val remaining = (waitMs - elapsed).coerceAtLeast(ZERO_MS)
-        val spent = (progress.hold - remaining).coerceAtLeast(ZERO_MS)
+        // A scene's skippable reading time can follow a completed, mandatory lock hold.
+        val spent = if (readingScene) progress.hold else (progress.hold - remaining).coerceAtLeast(ZERO_MS)
         return current.snapshot(spent, progress.completed)
     }
 

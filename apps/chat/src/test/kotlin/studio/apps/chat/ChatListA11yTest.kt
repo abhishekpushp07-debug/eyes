@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import org.junit.runner.RunWith
@@ -25,6 +26,8 @@ import studio.apps.chat.thread.unreadDivider
 import studio.script.model.Lexicons
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 // Numeric literals are scenario inputs and independently specified expected results.
@@ -62,7 +65,8 @@ internal class ChatListA11yTest {
     @Test
     fun headingAndDividerHaveOneAnnouncementEach() {
         val header = mutableStateOf(HeaderState(sampleRow(1).label, online = true))
-        val actions = HeaderActions("Back", {}, {}, "No call", "No video")
+        var back = 0
+        val actions = HeaderActions("Back", { back++ }, {}, "No call", "No video")
         withConversation(content = {
             Column {
                 threadHeader(header, style, words.header, actions)
@@ -72,6 +76,23 @@ internal class ChatListA11yTest {
             val nodes = view.chatNodes()
             val head = nodes.single { it.config.getOrNull(SemanticsProperties.Heading) != null }
             assertEquals("Contact 1, online", head.chatLabel())
+            val controls =
+                listOf("Back", "No call", "No video").map { label -> nodes.single { it.chatLabel() == label } }
+            assertTrue(controls.all { it.size.width == 48 && it.size.height == 48 })
+            val navigate =
+                assertNotNull(
+                    controls
+                        .first()
+                        .config
+                        .getOrNull(SemanticsActions.OnClick)
+                        ?.action,
+                )
+            assertTrue(navigate())
+            assertEquals(1, back)
+            controls.drop(1).forEach { control ->
+                assertNotNull(control.config.getOrNull(SemanticsProperties.Disabled))
+                assertNull(control.config.getOrNull(SemanticsActions.OnClick))
+            }
             val region = nodes.single { it.config.getOrNull(SemanticsProperties.LiveRegion) != null }
             assertEquals(LiveRegionMode.Polite, region.config[SemanticsProperties.LiveRegion])
             assertTrue("7 new messages" in view.chatTexts())

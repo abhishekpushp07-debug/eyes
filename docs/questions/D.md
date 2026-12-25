@@ -60,3 +60,5 @@ Run 51759495605 reached `:engine:koverVerify`. The engine alone covered 5,829 of
 [Run 51769547185](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51769547185) on 7311302c stopped before step one on both attempts. GitHub reported an account-level limit. The earlier run 51764852554 had reached `:app:testDebugUnitTest` without a failing test name. I recommend keeping the same hosted gate and resuming when the runner is available.
 
 D8 is in place. The workflow continues through independent failures. The local ledger task parsed all 625 rows and flagged only 63 absent reports from earlier phases and the existing P06.22 local timing. The 101 ordinary evidence cases passed. The separate clock worker ran one case with 10 warmups and 9 scored measurements. Its local median was 36.109618 ms against 16 ms. No hosted timing is claimed.
+
+C79 · Resolved in the 13:55 update to edition 14. C owns the nine Inspector reference changes on repair/c alone. D’s references stay unchanged.
