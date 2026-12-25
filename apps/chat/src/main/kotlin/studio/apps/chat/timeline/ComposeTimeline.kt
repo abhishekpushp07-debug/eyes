@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
@@ -33,6 +34,9 @@ internal fun saveTimelineAnchor(
     save: (TimelineAnchor?, Int) -> Unit,
 ) {
     val callback = rememberUpdatedState(save)
+    DisposableEffect(state) {
+        onDispose { state.reportAnchor(callback.value) }
+    }
     LaunchedEffect(state) {
         snapshotFlow { state.isScrollInProgress }.drop(INITIAL_POSITION).collect { moving ->
             if (!moving) state.reportAnchor(callback.value)
