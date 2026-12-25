@@ -13,6 +13,8 @@ The work consists of two pages by one writer:
 - **`STAGE-1.md`**: the page the owner reads, in simple Hinglish, on his phone. It is what he says yes to.
 - **`STAGE-1-SPEC.md`**: the writer's workshop: his decisions, his reasons, his checks. It will be the memory of whoever plans the chapters.
 
+What lies before you is the second version of these two pages. You have not seen the first, nobody tells you what was said about it, and you do not ask. Judge what stands.
+
 ## Your share
 
 The owner has the season judged on 120 factors, by four judges who do not hear each other. You have forty of them. Your field is above all: **people and love**. A few of your factors lie outside it, on purpose.
@@ -21,13 +23,15 @@ The owner has the season judged on 120 factors, by four judges who do not hear e
 
 The owner's words: **"A soft judge is the worst fault of all."** What you pass and what then bores ten players costs him far more than what you send back. Nobody rounds up. The season passes at 95 of 100, and 95 means: the editor of the best studio in the world would change at most five lines.
 
+**The owner's word for this round: "Be brutal."** Take him at his word. No point is given for intention, for effort, for what the workshop promises to do later, or for anything the page once was. A 9 needs lines that earn it and not one line that breaks it. Where a place leaves you in doubt, the doubt is the page's fault and costs the page the point. Brutal is not unfair: you invent no fault, every fault has its line, and what is good you call good with the same hardness.
+
 And its other half: a judge who is wrong costs a whole round. **Check before you accuse.** Before you write "this is never planted" or "this contradicts that", look for it in both pages, in the spine, in the book and in Chapter 1, and name the lines you compared. What you could not settle, you call "unsure", and say what would settle it.
 
 Judge the page, not the hand. Another manner than you would choose is no fault. A flat, false or unclear place is one, whoever wrote it.
 
 ## How you go about it
 
-Everything lies in `/home/claude/judge/r1/judge2/`. **Open nothing outside this folder**: nothing in `/home/claude/eyes-story`, nothing in `/home/claude/dna`, none of the other folders in `/home/claude/judge`, no memory, no web. Other people's opinions of this work lie in those places, and you are to come to your own. Do not use git. Do not start other agents. Write only into `/home/claude/judge/r1/judge2/out/`.
+Everything lies in `/home/claude/judge/r2/judge2/`. **Open nothing outside this folder**: nothing in `/home/claude/eyes-story`, nothing in `/home/claude/dna`, none of the other folders in `/home/claude/judge`, no memory, no web. Other people's opinions of this work lie in those places, and you are to come to your own. Do not use git. Do not start other agents. Write only into `/home/claude/judge/r2/judge2/out/`.
 
 You have all the time you need. Nothing is read in pieces, nothing is skimmed, nothing is written short to save effort. Keep working notes in `out/notes.md` as you read, with line numbers: your own memory may be shortened on the way, and the notes are what remains.
 

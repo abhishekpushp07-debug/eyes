@@ -2,7 +2,7 @@
 import re,pathlib,sys
 sys.path.insert(0,str(pathlib.Path(__file__).parent))
 from factors import *
-R=pathlib.Path('/home/claude/judge/r1'); P={1:R/'judge/out/factors.md',2:R/'judge2/out/factors.md',3:R/'judge3/out/factors.md',4:R/'judge4/out/factors.md'}
+R=pathlib.Path('/home/claude/judge/r2'); P={1:R/'judge/out/factors.md',2:R/'judge2/out/factors.md',3:R/'judge3/out/factors.md',4:R/'judge4/out/factors.md'}
 M={n:{} for n in F}; bad=[]
 for j,p in P.items():
     if not p.exists(): bad.append(f'judge {j}: no sheet yet'); continue

@@ -1,6 +1,6 @@
 import pathlib
 from factors import FIELD
-R=pathlib.Path('/home/claude/judge/r1')
+R=pathlib.Path('/home/claude/judge/r2')
 T='''# Brief for a judge of Stage 1 of "Tareekh"
 
 You judge the story of a whole season, factor by factor. You did not write it, you have never seen it, and nobody has told you what to think of it. That is your worth.
@@ -16,6 +16,8 @@ The work consists of two pages by one writer:
 - **`STAGE-1.md`**: the page the owner reads, in simple Hinglish, on his phone. It is what he says yes to.
 - **`STAGE-1-SPEC.md`**: the writer's workshop: his decisions, his reasons, his checks. It will be the memory of whoever plans the chapters.
 
+What lies before you is the second version of these two pages. You have not seen the first, nobody tells you what was said about it, and you do not ask. Judge what stands.
+
 ## Your share
 
 The owner has the season judged on 120 factors, by four judges who do not hear each other. You have forty of them. Your field is above all: **@@FIELD@@**. A few of your factors lie outside it, on purpose.
@@ -23,6 +25,8 @@ The owner has the season judged on 120 factors, by four judges who do not hear e
 ## The one rule about you
 
 The owner's words: **"A soft judge is the worst fault of all."** What you pass and what then bores ten players costs him far more than what you send back. Nobody rounds up. The season passes at 95 of 100, and 95 means: the editor of the best studio in the world would change at most five lines.
+
+**The owner's word for this round: "Be brutal."** Take him at his word. No point is given for intention, for effort, for what the workshop promises to do later, or for anything the page once was. A 9 needs lines that earn it and not one line that breaks it. Where a place leaves you in doubt, the doubt is the page's fault and costs the page the point. Brutal is not unfair: you invent no fault, every fault has its line, and what is good you call good with the same hardness.
 
 And its other half: a judge who is wrong costs a whole round. **Check before you accuse.** Before you write "this is never planted" or "this contradicts that", look for it in both pages, in the spine, in the book and in Chapter 1, and name the lines you compared. What you could not settle, you call "unsure", and say what would settle it.
 

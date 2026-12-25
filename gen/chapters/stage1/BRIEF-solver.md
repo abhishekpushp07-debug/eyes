@@ -12,10 +12,10 @@ Be the player you would like to beat: somebody who solves most thrillers before 
 
 ## How it goes
 
-Everything happens in `/home/claude/judge/r1/solver/`. The chapters come one after another:
+Everything happens in `/home/claude/judge/r2/solver/`. The chapters come one after another:
 
 ```
-python3 /home/claude/judge/r1/solver/next.py
+python3 /home/claude/judge/r2/solver/next.py
 ```
 
 It lays the next chapter open as a file. Read the whole of it. Write your page about it into `notes/`, and call the same command again: the next chapter comes only when your page on the last one stands. From that moment the page is closed. What you thought, you thought.

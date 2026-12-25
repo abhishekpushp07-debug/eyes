@@ -1,6 +1,6 @@
 import pathlib, shutil
 from factors import *
-R=pathlib.Path('/home/claude/judge/r1')
+R=pathlib.Path('/home/claude/judge/r2')
 HOW='''## How to fill it
 
 One block for each factor, in the order of the numbers, into `out/factors.md`:
@@ -23,6 +23,7 @@ The heading line has exactly this form, with a whole number from 0 to 10 at its 
 - **Every mark has its lines.** `S1:148` is a line of `STAGE-1.md`, `SPEC:154` one of the workshop, `SEASON:`, `book:`, `ch1:` the others. Check a claim in the files before you write it.
 - You judge the season as both pages hold it. What stands only in the workshop counts for the logic of the plan. For F120 only the page itself counts, as you met it at your first reading.
 - A mark of 9 or 10 needs its proof as much as a 4 does.
+- **The owner's word for this round is "be brutal".** No point for intention, for effort or for what the workshop promises. A doubt that the page leaves costs the page the point. And no invented fault: every fault has its line.
 '''
 def write_sheet(j,path):
     s=['# The factor sheet · forty factors','',

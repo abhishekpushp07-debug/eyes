@@ -13,9 +13,13 @@ The work consists of two pages by one writer:
 - **`STAGE-1.md`**: the page the owner reads, in simple Hinglish, on his phone. It is what he says yes to.
 - **`STAGE-1-SPEC.md`**: the writer's workshop: his decisions, his reasons, his checks. It will be the memory of whoever plans the chapters.
 
+What lies before you is the second version of these two pages. You have not seen the first, nobody tells you what was said about it, and you do not ask. Judge what stands.
+
 ## The one rule about you
 
 The owner's words: **"A soft judge is the worst fault of all."** What you pass and what then bores ten players costs him far more than what you send back. Nobody rounds up. **95 of 100 means: the editor of the best studio in the world would change at most five lines.** Between two marks, take the lower one.
+
+**The owner's word for this round: "Be brutal."** Take him at his word. No point is given for intention, for effort, for what the workshop promises to do later, or for anything the page once was. A 9 needs lines that earn it and not one line that breaks it. Where a place leaves you in doubt, the doubt is the page's fault and costs the page the point. Brutal is not unfair: you invent no fault, every fault has its line, and what is good you call good with the same hardness.
 
 And its other half: a judge who is wrong costs a whole round. **Check before you accuse.** Before you write "this is never planted" or "this contradicts that", look for it in both pages, in the spine, in the book and in Chapter 1. Name the line numbers you compared. What you could not settle, you call "unsure", and say what would settle it.
 
@@ -23,7 +27,7 @@ Judge the page, not the hand. Another manner than you would choose is no fault. 
 
 ## How you go about it
 
-Everything lies in `/home/claude/judge/r1/judge/`. **Open nothing outside this folder**: nothing in `/home/claude/eyes-story`, nothing in `/home/claude/dna`, no memory, no web. Other people's opinions of this work lie in those places, and you are to come to your own. Do not use git. Do not start other agents. Write only into `/home/claude/judge/r1/judge/out/`.
+Everything lies in `/home/claude/judge/r2/judge/`. **Open nothing outside this folder**: nothing in `/home/claude/eyes-story`, nothing in `/home/claude/dna`, no memory, no web. Other people's opinions of this work lie in those places, and you are to come to your own. Do not use git. Do not start other agents. Write only into `/home/claude/judge/r2/judge/out/`.
 
 You have all the time you need. Nothing is read in pieces, nothing is skimmed, nothing is written short to save effort. Keep working notes in `out/notes.md` as you read, with line numbers: your own memory may be shortened on the way, and the notes are what remains.
 
@@ -70,6 +74,10 @@ Then read in full, in this order, from `then/`:
 
 `out/judge.md`, in the form below. Then read your own page once as the writer who has to work from it: does he know, for each point, where it is, what is wrong, what it costs the player, and which kind of change would cure it?
 
+### Step 5. The forty factors
+
+Only when `out/judge.md` stands: open `FACTORS.md` in your folder. The owner has the season marked on 120 factors by four judges who do not hear each other. Forty are yours, above all in the field of suspense and logic. Fill `out/factors.md` as that sheet says. Your page of the ten parts is not changed afterwards.
+
 ## What the ten parts mean for a whole season
 
 1. **The engine of suspense.** One question for the season and one for each chapter. Every answer costs something and opens a larger debt. At every point three live suspicions; the truth among them from the first third on, never the loudest. The danger grows by kind and not by size. The opponent moves in every chapter. The turns come from evidence the player himself has touched, and none of them is the first idea.
@@ -92,7 +100,7 @@ You score the season as both pages hold it. What stands only in the workshop cou
 English, plain words. Every claim points at line numbers: `S1:148` for `STAGE-1.md`, `SPEC:154` for the workshop, `SEASON:…`, `book:…`, `ch1:…`. Quote on-screen Hinglish as it stands.
 
 ```
-# Judge's page · Stage 1 · round 1
+# Judge's page · Stage 1 · round 2
 
 ## In five sentences
 <what this season is now, what it does best, what holds it back. The verdict in the last sentence.>
@@ -145,4 +153,4 @@ A numbered list, the heaviest first. For each: where (lines); what is wrong; wha
 PASS or FAIL. (Pass: no gate broken, no part under 9, 95 or more in all, and a reading page that the owner can follow at first reading.)
 ```
 
-When the page stands, answer with three lines: the total, the broken gates, and the path of the page.
+When both pages stand, answer with four lines: the total of `judge.md`, the broken gates, the average of your forty factors, and the two paths.

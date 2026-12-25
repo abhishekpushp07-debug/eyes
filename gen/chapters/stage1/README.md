@@ -22,3 +22,7 @@ At 18:05 the owner added: "120.factor.pr judge krao . 4 agents lagao. Sabko 40 f
 **Putting it together.** `combine.py` checks that all four sheets are whole and joins the marks; `remarks.py` holds one plain line of Hinglish for each factor, for the owner; `table.py` prints the table that stands at the end of `chapters/stage-1-judge-1.md`. For a new round `remarks.py` is written anew: its lines belong to round 1.
 
 To run it again: `ch1.py`, then `box.py` seals the fifteen chapters and writes the gate; `sheets.py` writes the four sheets and lays out the desks; `briefs.py` writes the briefs. The programs work in `/home/claude/judge/r1`; for a new round change that path, make `player/` agree with the new Stage 1, and take fresh minds.
+
+## Round 2 (25 December, 22:56)
+
+The owner: "Stage 1 judge karo. Be brutal on 120.factors distributed among 4 agents 40 each and 10.most important judged by all". The same 120 factors, the same deal and the same way of joining the marks as in round 1, so that the two totals can be laid side by side. New: his word "be brutal" stands in every judge's brief and at the foot of every sheet's rules, and each brief says that this is the second version and that nobody tells what was said about the first. Judge 1's brief now has the forty factors as its step 5. The programs and briefs in this folder are those of round 2 (the desk is `/home/claude/judge/r2`); round 1's stand in the history of this branch at `3a760f4`. The player's copy of round 1 is kept as `player-1/`; `player/` is made anew from the new pages.
