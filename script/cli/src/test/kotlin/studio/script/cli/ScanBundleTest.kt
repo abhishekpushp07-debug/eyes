@@ -24,19 +24,24 @@ internal class ScanBundleTest {
     @Test
     fun locationsOnlyAcrossAssetsResourcesAndCode() {
         val folder = work.newFolder("titles", "fixture", "builders")
-        folder.resolve("case.txt").writeText(SECRET)
-        verify("classes2.dex", "abc\t${SECRET.uppercase()}".encodeToByteArray(), CONTENT_ERROR, "classes2.dex byte 4")
-        verify("resources.arsc", SECRET.toByteArray(Charsets.UTF_16LE), CONTENT_ERROR, "resources.arsc byte 0")
-        verify(SECRET, byteArrayOf(), CONTENT_ERROR, "entry-0 byte 0")
+        folder.resolve("case.txt").writeText(REVIEW_SENTINEL)
+        verify(
+            "classes2.dex",
+            "abc\t${REVIEW_SENTINEL.uppercase()}".encodeToByteArray(),
+            CONTENT_ERROR,
+            "classes2.dex byte 4",
+        )
+        verify("resources.arsc", REVIEW_SENTINEL.toByteArray(Charsets.UTF_16LE), CONTENT_ERROR, "resources.arsc byte 0")
+        verify(REVIEW_SENTINEL, byteArrayOf(), CONTENT_ERROR, "entry-0 byte 0")
         verify("assets/image.webp", "An ordinary caption".encodeToByteArray(), SUCCESS, "passed")
     }
 
     @Test
     fun releaseNotesCannotHideInsideCompressedEpisodes() {
         val chapter = work.newFolder("titles", "fixture", "seasons", "s1")
-        chapter.resolve("e1.txt").writeText("# ART: $SECRET")
-        verify("base/assets/titles/fixture/s1/e01.pack", pack(SECRET), CONTENT_ERROR, "decoded byte")
-        verify("assets/renamed", pack(SECRET), CONTENT_ERROR, "decoded byte")
+        chapter.resolve("e1.txt").writeText("# ART: $REVIEW_SENTINEL")
+        verify("base/assets/titles/fixture/s1/e01.pack", pack(REVIEW_SENTINEL), CONTENT_ERROR, "decoded byte")
+        verify("assets/renamed", pack(REVIEW_SENTINEL), CONTENT_ERROR, "decoded byte")
         verify("assets/clean.pack", pack("Done"), SUCCESS, "passed")
         verify("assets/invalid.pack", byteArrayOf(), CONTENT_ERROR, "Cannot verify")
     }
@@ -44,9 +49,12 @@ internal class ScanBundleTest {
     @Test
     fun regionDescriptionsStayPublicWhileLabelsAndBriefsDoNot() {
         val source = work.newFolder("titles", "fixture", "seasons", "s1")
-        source.resolve("e1.bind.toml").writeText("[[art.regions]]\nid='area'\nlabel='$SECRET'\naltLabel='$PUBLIC'")
+        source
+            .resolve(
+                "e1.bind.toml",
+            ).writeText("[[art.regions]]\nid='area'\nlabel='$REVIEW_SENTINEL'\naltLabel='$PUBLIC'")
         verify("assets/index", PUBLIC.encodeToByteArray(), SUCCESS, "passed")
-        verify("assets/index", SECRET.encodeToByteArray(), CONTENT_ERROR, "byte 0")
+        verify("assets/index", REVIEW_SENTINEL.encodeToByteArray(), CONTENT_ERROR, "byte 0")
         val docs = work.newFolder("docs")
         docs.resolve("model-brief.md").writeText(PRIVATE)
         verify("classes.dex", PRIVATE.encodeToByteArray(), CONTENT_ERROR, "byte 0")
@@ -81,7 +89,7 @@ internal class ScanBundleTest {
         val report = bytes.toString(Charsets.UTF_8)
         assertEquals(expected, result)
         assertTrue(report.contains(location))
-        assertFalse(report.contains(SECRET, ignoreCase = true))
+        assertFalse(report.contains(REVIEW_SENTINEL, ignoreCase = true))
         assertFalse(report.contains(PRIVATE, ignoreCase = true))
     }
 
@@ -98,7 +106,7 @@ internal class ScanBundleTest {
     )
 
     private companion object {
-        const val SECRET = "Private explanation for the lower shelf"
+        const val REVIEW_SENTINEL = "Private explanation for the lower shelf"
         const val PRIVATE = "The second paragraph is for the sculptor"
         const val PUBLIC = "A closed envelope resting on a shelf"
         const val YEAR = 2026
