@@ -35,10 +35,15 @@ REPAIR C, PART 3 READY · 30fb431cf2576ecdaaab71c0665970fa0cead081
 Joined aba857b0 once at ad3b80c4. Phone 41/41, engine 4/4. Losing the restored cue guard failed one case, all 5 passed restored. API, ktlint and detekt passed. B notified of purity and genericity findings on the join.
 R84 · One phone overlay, both first-screen permission routes visible. Four faults caught across two probes, 7/7 restored, 17/17 phone checks passed. All 1097 sources mounted.
 R110 · Delivery clears either matching sender. Two senders exercised, one fault caught and one restored.
-R113 · Old messages leave the clock alone. One fault caught, one restored and 15 shared engine checks passed. Own-message ticks await D.
+R113 · Old messages leave the clock alone. One fault caught, one restored and 15 shared engine checks passed. Own-message ticks still need DirectorReceipts.get in apps/chat, see C113 in docs/questions/D.md.
 R107 · A scene now covers the phone through both insets. Two faults caught and restored, 9 of 28 pictures changed and reviewed.
 R109 · Lock, shade and status share a forward clock. Engine 11/11 and phone 8/8. Removing the deadline failed one check, green again on restore.
-R111 · Recap holds the saved route without the unsent line. Removing the hold let a second message through, green on restore. Engine 13/13, phone 30/30, 0 unmounted among 1098. API and style passed.
-R108 · Unaddressed notices stay over the current page in order. A 350 ms hold failed, two seconds passed. Eight engine checks include byte-identical legacy save kinds and current replay.
-R114 · The last three pixels pass taps both ways. Both required questions pulse on Back. One broken threshold caught and restored.
-R115 · Both keyboard types keep their actions. Dropping the privacy flag failed, restored green. Removed unused exclusion bands. Phone 29/29 with the focused window fix, 0 unmounted among 1099. Style and API passed.
+
+## Edition 16 · Handoff to Claude
+R108 · Done at 8fd86be2. BannerBurst.kt holds each batch for two seconds in order. A 350 ms fault failed and restored green. Eight engine checks cover legacy save bytes in DirectorSnapshot.kt and replay in Restore.kt.
+R111 · Done at f746133b. Restore.kt excludes unsent input and Playback.kt holds the next reveal until recap dismissal. Removing that hold advanced the cursor from 1 to 2. Restored green, engine 13/13, phone 30/30.
+R112 · Open. JOINED 1 has the day only. Use B98’s first authored time in StoryMinutes.kt and SessionNoticeSurfaces.kt when available. Keep the day without inventing a clock for untimed older packs. See docs/questions/B.md.
+R114 · Done at f16df10a. AppTransitions.kt releases taps within three pixels in both directions. Zero failed and three passed. InstalledSurfaces.kt pulses both required prompts on Back.
+R115 · Done at fc0f5410. ImeSupport.kt protects both keyboard types. Removing the privacy flag failed, restored green. Dropped unused gesture bands. Phone 29/29 after window focus, 0 unmounted among 1099. Style and API passed.
+R116 · Open. E1OpeningUiTest.kt uses synthetic controls for six checkpoints. Keep that oracle and drive StoryPhone with ChatPlugins and real touches from lock to first answer. The local EpisodeOneTouchTest.kt draft hit an unused Unit at line 157 before tests ran. The twelve regressions still need joined proof.
+R117 · Open. SessionNoticeSurfaces.kt listens for keyboard focus, so track Android accessibility focus and clear the real header in StoryPhone.kt. CallRows.kt needs localized labels wired into EventRow.kt. See docs/questions/D.md for PlaybackDock and singular search results. No new overload shipped.
