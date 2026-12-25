@@ -2,6 +2,7 @@ package studio.apps.chat
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -17,8 +18,11 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
+import studio.ui.phone.shell.HistoryPlace
+import studio.ui.phone.shell.LocalHistoryPlace
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -38,6 +42,7 @@ internal class MessengerTimelineTest {
     private val response = Op.Say(sender, Body.Text("A reply with enough text to fill several lines. ".repeat(PAIR)))
     private val tail = listOf(response, Op.Say(player, Body.Text("Continue")), Op.Lock("End", true))
     private val counters = Counters()
+    private val place = HistoryPlace()
 
     @Test
     fun typingAndItsReplacementMoveOlderMessagesAcrossFrames() =
@@ -84,6 +89,25 @@ internal class MessengerTimelineTest {
             view.glide(dots)
             verifyAppend(time)
         }
+
+    @Test
+    fun readingOlderMessagesIsReportedUntilTheReturnToTheNewest() {
+        conversation { _, view ->
+            assertFalse(place.reading)
+            view.scroll(HISTORY_PX)
+            assertTrue(place.reading)
+            view.scroll(-HISTORY_PX)
+            assertFalse(place.reading)
+            view.scroll(HISTORY_PX)
+        }
+        assertFalse(place.reading, "A closed conversation still counts as read")
+    }
+
+    private fun ComposeView.scroll(pixels: Float) {
+        val list = chatNodes().single { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }
+        assertTrue(list.config[SemanticsActions.ScrollBy].action?.invoke(START.toFloat(), pixels) == true)
+        settleChat(FRAMES)
+    }
 
     private fun verifyAppend(time: MediaSession) {
         val rows =
@@ -142,7 +166,10 @@ internal class MessengerTimelineTest {
             graph.host.use {
                 withConversation(content = {
                     StudioTheme(reduceMotion = false) {
-                        CompositionLocalProvider(LocalTimelineObservation provides counters) {
+                        CompositionLocalProvider(
+                            LocalTimelineObservation provides counters,
+                            LocalHistoryPlace provides place,
+                        ) {
                             plugin.Screen(route, graph.host)
                         }
                     }
@@ -171,6 +198,7 @@ internal class MessengerTimelineTest {
         const val ONE = 1
         const val PAIR = 2
         const val FRAMES = 30
+        const val HISTORY_PX = 400f
         const val MIN_POSITIONS = 5
         const val TIMEOUT_MS = 120_000L
         const val STEP_MS = 10L

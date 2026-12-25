@@ -29,6 +29,7 @@ import studio.ui.kit.StudioTheme
 import studio.ui.kit.icons.Icons
 import studio.ui.phone.NoticePlayback.Companion.app
 import studio.ui.phone.NoticePlayback.Companion.chat
+import studio.ui.phone.NoticePlayback.Companion.group
 import studio.ui.phone.NoticePlayback.Companion.sender
 import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.AppPluginHost
@@ -40,6 +41,7 @@ import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.PhoneInstallation
 import studio.ui.phone.shell.StoryPhone
+import studio.ui.phone.shell.reportHistory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -56,32 +58,66 @@ internal class MountedGuidanceTest {
         val reply =
             InteractionDef(Presentation.REPLY, null, Resolution.COMMIT, "Ready?", null, listOf(OptionDef("Yes")))
         val episode = EpisodePack(script.episode.header, script.episode.ops, listOf(reply))
-        script.session(episode).use { time ->
+        openChat(script, episode, Inbox()) { time, view ->
             val owner = time.director
-            time.advanceUntilIdle()
-            owner.intent(Intent.View(ViewState(route = "app/${app.value}", openThread = chat.id)))
-            owner.intent(
-                Intent.Unlock(
-                    owner.state.value.director.notices
-                        .single(),
-                ),
-            )
-            time.advanceUntilIdle()
             assertEquals(chat, owner.state.value.decisionContext)
-            val plugins = Plugins(listOf(Inbox), listOf(Fallback))
-            val installed = PhoneInstallation(owner, script.title, plugins, time.clock) { Services }
-            withShell({ StudioTheme(reduceMotion = true) { StoryPhone(installed, { null }, {}, {}) } }) { view ->
-                view.update(time)
-                assertTrue("Conversation" in view.shellText())
-                assertFalse(view.homeWaiting())
-                view.tapShell("Back to inbox")
-                view.update(time)
-                view.openWaitingQuestion()
-                view.update(time)
-                assertTrue("Conversation" in view.shellText())
-                assertEquals(chat, owner.state.value.director.focus)
-                assertFalse(view.homeWaiting())
+            assertFalse(view.homeWaiting())
+            view.tapShell("Back to inbox")
+            view.update(time)
+            view.openWaitingQuestion()
+            view.update(time)
+            assertTrue("Conversation" in view.shellText())
+            assertEquals(chat, owner.state.value.director.focus)
+            assertFalse(view.homeWaiting())
+        }
+    }
+
+    @Test
+    fun aMessageWaitingElsewherePulsesUnlessThePlayerReadsOlderOnesHere() {
+        val here = listOf(Op.Enter(chat), Op.Say(sender, Body.Text("Opened")))
+        val lines = here + listOf(Op.Enter(group), Op.Say(sender, Body.Text("Next")))
+        for (reading in listOf(false, true)) {
+            val script = NoticeProgram(lines, follow = true)
+            val widths = mutableListOf<Float>()
+            openChat(script, script.episode, Inbox(reading), reduceMotion = false) { time, view ->
+                repeat(NUDGE_STEPS) {
+                    time.advance(NUDGE_STEP_MS)
+                    repeat(SETTLE_FRAMES) {
+                        view.settleShell(1)
+                        val pill = view.shellNodes().lastOrNull { it.noticeDescription()?.contains("Work") == true }
+                        pill?.let { widths.add(it.boundsInRoot.width) }
+                    }
+                }
             }
+            // The banner fills the page. What remains of it is the small mark that may pulse.
+            val mark = widths.filter { it in 1f..HALF_A_PAGE }
+            assertEquals(!reading, mark.max() > mark.min(), "Reading older messages: $reading")
+        }
+    }
+
+    private fun openChat(
+        script: NoticeProgram,
+        episode: EpisodePack,
+        inbox: Inbox,
+        reduceMotion: Boolean = true,
+        check: (VirtualDirector<TitleSession, SessionState>, ComposeView) -> Unit,
+    ) = script.session(episode).use { time ->
+        val owner = time.director
+        time.advanceUntilIdle()
+        owner.intent(Intent.View(ViewState(route = "app/${app.value}", openThread = chat.id)))
+        owner.intent(
+            Intent.Unlock(
+                owner.state.value.director.notices
+                    .single(),
+            ),
+        )
+        if (reduceMotion) time.advanceUntilIdle() else time.advance(0L)
+        val plugins = Plugins(listOf(inbox), listOf(Fallback))
+        val installed = PhoneInstallation(owner, script.title, plugins, time.clock) { Services }
+        withShell({ StudioTheme(reduceMotion = reduceMotion) { StoryPhone(installed, { null }, {}, {}) } }) { view ->
+            view.update(time)
+            assertTrue("Conversation" in view.shellText())
+            check(time, view)
         }
     }
 
@@ -110,7 +146,9 @@ internal class MountedGuidanceTest {
         }
     }
 
-    private object Inbox : AppPlugin {
+    private class Inbox(
+        private val reading: Boolean = false,
+    ) : AppPlugin {
         override val kind = "chat"
         override val defaultIcon get() = Icons.Phone
         override val labelKey = "inbox"
@@ -125,6 +163,7 @@ internal class MountedGuidanceTest {
             if (route.thread == chat.id) {
                 Column {
                     BasicText("Conversation")
+                    if (reading) reportHistory { true }
                     BasicText("Back to inbox", Modifier.clickable { host.nav.open(app, AppRoute(app)) })
                 }
             } else {
@@ -150,5 +189,8 @@ internal class MountedGuidanceTest {
     private companion object {
         const val SETTLE_ITERATIONS = 3
         const val SETTLE_FRAMES = 32
+        const val NUDGE_STEP_MS = 1_000L
+        const val NUDGE_STEPS = 12
+        const val HALF_A_PAGE = 200f
     }
 }
