@@ -75,15 +75,16 @@ public fun StoryPhone(
         val theme = rememberNoticeTheme(installation.book) { wallpaper(image, palette, WallpaperLayer.Locked) }
         val desktop = rememberDesktop(installation, mount.host, mount.controller)
         val slots =
-            surfaces.phoneSlots(theme, notices, minute, {
-                phoneGround({ travel.value }) { wallpaper(image, palette, WallpaperLayer.Home) }
-            }) { route ->
+            surfaces.phoneSlots(theme, notices, minute) { route ->
                 desktop.desktop(route, { travel }) {
                     // Behind a page that a Back gesture draws aside, the ground still belongs to that page.
                     if (LocalPhonePreview.current) wallpaper(image, palette, WallpaperLayer.Home)
                 }
             }
-        CompositionLocalProvider(LocalHistoryPlace provides history) {
+        val ground: @Composable () -> Unit = {
+            phoneGround({ travel.value }) { wallpaper(image, palette, WallpaperLayer.Home) }
+        }
+        CompositionLocalProvider(LocalHistoryPlace provides history, LocalPhoneGround provides ground) {
             installedFrame(surfaces, image, palette, { signal(it) }) {
                 surfaces.installedPages(slots, notices, theme, overrides, minute)
             }
@@ -95,7 +96,6 @@ private fun InstalledSurfaces.phoneSlots(
     theme: NoticeTheme,
     notices: SessionNotices,
     minute: State<StoryInstant?>,
-    ground: @Composable () -> Unit,
     desktop: @Composable (AppRoute?) -> Unit,
 ): ShellSlots<AppRoute> =
     ShellSlots(
@@ -105,7 +105,6 @@ private fun InstalledSurfaces.phoneSlots(
         scene = { installation.installedScene(showingSheet) },
         overlay = {}, // Installed surfaces share the slot above the shade, including during Back preview.
         desktop = { desktop(it?.route) },
-        ground = ground,
     )
 
 @Composable
@@ -163,7 +162,7 @@ private fun InstalledSurfaces.installedPages(
             val shadeStatus: @Composable () -> Unit = { installedStatus(installation, minute, null, images) }
             val page: @Composable () -> Unit = {
                 val state = mount.controller.state
-                if (state.scene == null) slots.ground()
+                if (state.scene == null) LocalPhoneGround.current()
                 installedQuestion(
                     installation,
                     this,

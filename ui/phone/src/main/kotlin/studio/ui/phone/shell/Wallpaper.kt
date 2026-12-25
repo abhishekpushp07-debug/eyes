@@ -46,6 +46,9 @@ internal fun phoneWallpaperPalette(dim: Color = Studio.colors.scrim): WallpaperP
     return WallpaperPalette(colors.surface3, colors.surface0, dim, BLUR.dp)
 }
 
+/** What the whole page of the phone stands on. */
+internal val LocalPhoneGround = staticCompositionLocalOf<@Composable () -> Unit> { {} }
+
 /** The home wallpaper fills the glass, also behind the status line and the bars. An open app covers it. */
 @Composable
 internal fun phoneGround(

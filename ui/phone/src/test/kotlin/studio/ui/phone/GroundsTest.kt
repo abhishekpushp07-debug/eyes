@@ -8,6 +8,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.engine.session.Intent
+import studio.kernel.StoryInstant
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
 import studio.script.model.ir.Target
@@ -28,6 +29,8 @@ import kotlin.test.assertTrue
 
 private const val SETTLE = 48
 private const val NOW = 0L
+private const val FIRST_ROW = 1
+private const val MORNING = 360L
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], qualifiers = "mdpi")
@@ -44,6 +47,33 @@ internal class GroundsTest {
             request: SurfaceRequest,
             host: SurfaceHost<Target>,
         ) = Unit
+    }
+
+    /** No line crosses the home screen: its wallpaper goes on behind the status line and both bars. */
+    @Test
+    fun theHomeScreenIsOneGroundFromEdgeToEdge() {
+        val message = Op.Say(sender, Body.Text("Incoming"), StoryInstant(MORNING))
+        val script = NoticeProgram(listOf(Op.Enter(chat), message), follow = true)
+        script.session().use { time ->
+            val owner = time.director
+            time.advanceUntilIdle()
+            val phone =
+                PhoneInstallation(owner, script.title, Plugins(emptyList(), listOf(Card)), time.clock) { Services }
+            withShell({
+                StudioTheme(reduceMotion = true) { StoryPhone(phone, { null }, {}, {}) }
+                phoneInsets(camera = false)
+            }) { view ->
+                val unlock =
+                    view.shellNodes().firstNotNullOf { node ->
+                        node.config.getOrNull(SemanticsActions.OnClick)?.takeIf { it.label == "Unlock" }
+                    }
+                assertTrue(unlock.action?.invoke() == true)
+                time.advance(NOW)
+                view.settleShell(SETTLE)
+                assertTrue(view.shellNodes().any { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Home" })
+                view.checkGround(more = (FIRST_ROW until view.height).toList().toIntArray())
+            }
+        }
     }
 
     /** Only a phone that can blur gives the shade a brightness of its own. */
