@@ -63,7 +63,7 @@ internal class VmSequenceTest {
         val pack = episode(message = true, held = true)
         val waiting = Vm.run(pack, World.start(title, pack))
         assertEquals(Block.NeedsChoice(FIRST), waiting.block)
-        val answer = VmMoves.valid(pack, waiting, Rng(SEED)).single { it.right }
+        val answer = VmMoves.valid(pack, waiting, Rng(SEED)).single { it.right == true }
         assertEquals(Input.Submit(FIRST, sequence), answer.input)
         val done = assertNotNull(Vm.apply(pack, waiting.world, answer.input).getOrNull())
         assertEquals(Block.Ended, done.block)
@@ -84,7 +84,7 @@ internal class VmSequenceTest {
         val target = Target.Against(ClaimId("desk"), sequence)
         val full = episode(message = true, held = true, target = target)
         val waiting = Vm.run(full, World.start(title, full))
-        val answer = VmMoves.valid(full, waiting, Rng(SEED)).single { it.right }
+        val answer = VmMoves.valid(full, waiting, Rng(SEED)).single { it.right == true }
         assertEquals(Input.Submit(FIRST, target), answer.input)
         assertEquals(Block.Ended, Vm.apply(full, waiting.world, answer.input).getOrNull()?.block)
 
@@ -99,7 +99,7 @@ internal class VmSequenceTest {
         held: Boolean,
         target: Target = sequence,
     ): EpisodePack {
-        val header = PackHeader(manifest.id, SeasonId("s1"), ONE, "Demo", StoryDate(2030, ONE, ONE), "Demo")
+        val header = PackHeader(manifest.id, SeasonId("s1"), ONE, "Demo", StoryDate(YEAR, ONE, ONE), "Demo")
         val ops =
             buildList {
                 add(Op.Enter(OpContext.InThread(thread)))
@@ -117,5 +117,6 @@ internal class VmSequenceTest {
         const val FIRST = 0
         const val ONE = 1
         const val SEED = 1L
+        const val YEAR = 2030
     }
 }
