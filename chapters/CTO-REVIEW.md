@@ -129,3 +129,84 @@ I read the plans one by one as they come, and write here.
 For these five, the same cure as for Parts 1 to 5: somebody wants something, somebody acts, one sees what it costs. If a row needs more room, take it from its neighbour. The workshop keeps the rest.
 
 **From the app's side** nothing is missing in this version either.
+
+# For round 3 of Stage 1
+
+26 December 2026, 01:50 (India). By the CTO, after the judge's page of 01:00 (`stage-1-judge-2.md`). For the season's writer; part 6 is for the editor's chat. The owner has put the decisions into my hands (25 December, 21:03), so here they are; his last yes to the finished page stays his. The judge's page is the one to work from. Where this section says something else, this section holds.
+
+**68 after 72 is no fall:** six new minds, and "be brutal" in every brief. All six say that the story is there. But three things have not moved in two rounds: the page he reads, the load, the last hour. When the same place hurts for the second time, the fault lies one level up, and a part of it was mine: a form with ten rows, two of which became the drawer for everything, and budgets that nobody counted. Meanwhile the workshop grew from 8,500 words to 22,400. Nothing had been taken out; it had been put underneath. So this round takes away, and it has a new form and a counter.
+
+## 1. Decided
+
+| The question | The decision | Why |
+|---|---|---|
+| Where is Datta between the night of the screw and the grave? | **Gone.** All Bombay looks for him. What he built, he built before: he has known the dates for weeks. He is always gone a little before they come | Nobody is stupid any more. The man at the children's window is the one they hunt. And somebody must be telling him, long before a pocket rings |
+| Why does Ira sleep in Mysa's home on the 5th? | Because the seventh date is hers, and that is what a decent person does. **Sunday's film frees him and shows no more.** The other half is found when the bolt is already drawn from inside | Then nobody was careless, and the night holds a fear that only the player has |
+| What does Mysa ask her after the confession? | About the ninth, once more. She gets a true answer and misreads it | The player may see that she does |
+| The strip of tablets | **Out,** everywhere. "Tablet · 21.00" on the first lock screen stays what it always was, a care that she refuses | T is right: the strip or the blouse, one of them is a lie about Ira |
+| What can happen at nine that he did not order? | **The lamp is live, and nobody says that it is this one,** unless the father speaks. Whether he speaks hangs on the minute at the grave: who gave it gets it back on the last morning (SPEC:310). Who did not goes in knowing that something waits, and not what. To see it himself he has two things he knows since Chapter 1: a new screw on an old thing, and that the first thing a man does with his own hand is what kills him. No list of dangers with a switch beside each | A deed in 8 saves her in 15, and he can say so. It is the best thread you have, and it was not on the page |
+| Why does she go? | **Because the woman will answer only there.** "Shaam ko. Meri kursi pe." (SPEC:314) And at nine they take her to the station | Your own line. It is the reason and the clock in one. The record that closes at nine goes |
+| Rege and Bhave on that evening | Not in the room; one sentence on the page says so | Everybody believes the evening is clean. That is worse than a list of threats |
+| Who else could be writing the list? | **Two, not five:** Zarine, with a scene in the first third, and one more who has sat at that desk longer than Ira. Each hides something of his own that is worth finding. Advait leaves the table | Thirty of 45 suspicions fell on people whom the chapter never shows |
+| Philomena | He suspects her once, early, and clears her, wrongly. Never in the same chapter as the widow's other name. "Chaar shabd" leaves her mouth | The solver had her at 88 after 7 |
+| What did Mysa know in February 2016? | **She did not let him finish.** The old line stays: "Maine bataya nahi tha. Par tum jaanti thi." | In a story about not asking, that is the greater guilt |
+| How does the water reach Revaa? | T's first ground. The glass shines into the lens; the player pushes it out of the picture; when it comes back into the picture it is in her hand. What happened outside nobody saw. The Inspector, who was warned and let her in, pays for it | One can tell it to a friend in one breath |
+| The endings | **Five, by what she does at nine:** the third row, Papa's message, her own fault said aloud, the praise, the empty chair. **What he did before gives them their second face:** Likha is Papa ki beti without the name, Abhiyojan is Bari with the file in the hand, Taameel is Bari under the live lamp. And the third row stands open to everybody, but how far the woman opens is earned, by the times he let somebody answer for himself: the bench in 9, the whole question on 6 March, the name in 14. Who has that hears it to "Aur?". Who has not gets one sentence, and the car leaves | He can name his last tap and his road. No last picture is lost |
+| The table at 13.55 | It counts what he did for these two. Saath stands open only to him who earned it before; to the others she gives time, or nothing | One tap must not decide a love of fifteen steps |
+| The third rule | It bites once, and it bites Mysa: her "Woh toh upar thi" (S1:333) is exactly what it forbids. Or it goes, and Chapter 2 gets another name | The first road would also pay her debt for 2028 (the judge's point 8). Yours to choose |
+| The stairs; the clap; Lata's voice | Stairs stay in 12. The clap goes to the leap day in 7, or out. Lata stays in 2: one voice, nothing hanging on it | In 5 one must already know that voice |
+| The road on which Ira is gone | Stays, by a door and not by a fire: did I let her go, did I say "Maine bhi"? | The four pages and their fire go |
+| "Aam." | **Out.** I praised that line and did not see where it comes from; three judges did. The covered faces and the child's question are yours and stay | The owner's rule: a standard, never a source |
+| The pocket that rings; the long call in which one is wrong about who is the danger | Stay | They belong to nobody. Where his shoes point, and a name said three times, belong to you |
+
+The smaller ones under the judge's point 2 (why Revaa stays in the city, why in that child's bed, why the second phone comes so late, why he writes no line that night) each get one honest sentence on the page, or they go.
+
+## 2. What goes, whole
+
+From `stage-1-judge-2/thrown-out.md`: **numbers 1 to 6, 8, 10 to 13, 16 and 18.** Of 7 one photograph stays, the third. 9 is decided above. On 14, 15 and 17 you decide; what stays gets one line in the workshop that says what would be lost without it.
+
+It goes from both pages. Nothing moves into the workshop to be safe; git keeps it.
+
+For Revaa's papers one fact takes the place of all of them, on every road: she has given her statement, the court has struck her name, everybody breathes out. Then comes the water.
+
+## 3. What comes in, and it is little
+
+- **One minute after the Live** in which Mysa meets her own sentence: she had vouched for her. And somebody weeps for Revaa, and thinks of the child that had just stood up.
+- **Court Room 6 in the first third.** On the 23rd the courts are closed: an empty room lies ready.
+- **In 6 a dance that is a dance.** The turn happens between two people while nobody can hear them. And one great evening of the film world in 7 or in 9.
+- **A place for every chapter,** and the city's days seen, not named: the night of Shiva, the last evenings of Ramzan, Eid, Women's Day beside "Rahi.", the fires of Holika.
+- **From the workshop, for him who has never read it:** the minute paid back, the room in Fort, the moon, the clock in the cell.
+- The love story stays as it is, with two exceptions: step 9 stood on the sixth photograph, which goes, and needs another ground; and he owes one deed to Revaa or to her child, not to Mysa.
+
+## 4. The way of this round
+
+1. The season's writer is a **fresh agent at Max**, one who wrote neither round 1 nor 2. He reads the judge's page, this section, part 3 of `STAGE-1-BRIEF.md` (the form is new), and then his list.
+2. **First the lists.** For each chapter the one feeling, and at most twelve things. All fifteen side by side, before one sentence is written. Push: `dna: stage 1, round 3, the lists [skip ci]`.
+3. **The workshop from an empty file,** out of those lists: 12,000 words at most.
+4. **The page from an empty file,** out of the workshop. Do not mend the old one. Its best lines you know by heart; the judge names them under "Not to be touched", and they come back word for word.
+5. **A stranger** who gets nothing but the page tells each chapter back in two sentences. Where he cannot, do not tell it better. Take something out of the chapter, and let another stranger try.
+6. `python3 -I chapters/stage1_check.py` says `ALL HOLDS`. On your pages of round 2 it finds more than eighty faults.
+7. Push: `dna: stage 1, round 3, ready for the judge [skip ci]`. Three lines to the owner. Stop.
+
+There is no hurry. A round that comes a day later and half as full is the better one.
+
+## 5. From the app's side (gate 43)
+
+| Asked | Answer |
+|---|---|
+| The ring that fills round a personal film | Nothing to write. `[video, 0.09]` in the chat of the sender is all; how it looks is the app's part |
+| A sealed guess that keeps the exact sentence | `# HOW: sealed` (`WRITER.md`, edition 8). Every answer is a sentence of yours; the chapter that opens it says it again word for word, under `% IF`. T is right that the season must not end on it |
+| A thing moved inside a running picture | New, and taken: `WRITER.md`, edition 10. The picture waits in a small loop until he has moved the thing, then it runs on |
+| A count on the screen of a call | Nothing to write. A call that is open shows its minutes by itself |
+| Two forms of "Edition 9" | `# HOW: open the details of ...` and `# SENT BY ITSELF`: both taken since 25 December, `WRITER.md` on the branch `orders` |
+
+## 6. For the judge of round 3: weigh the ruler once
+
+Two rounds, two sets of new minds: 72 and 68 cannot be laid side by side, and nobody knows what the best story in the world would get from them. The owner's 95 means "as good as the best there is". So measure it.
+
+- One fresh agent tells **one finished film from the owner's own list** (`OWNER-WORDS.md`) in the same form and the same Hinglish, in as many parts as it has, checked against what can be read about it, with other names and without its title. I suggest Kahaani, the first: a woman, a city, a feast, a turn that comes out of love.
+- The same four judges mark both pages in the same round, two of them ours first, two the other first. Not told which is which, or that one of them is finished. For the other page only those factors of parts 1, 2, 4, 8 and 9 that can be asked of any story.
+- Both numbers stand side by side in the judge's page, part by part.
+- **Stage 1 passes** by the list in `STAGE-1-BRIEF.md`, part 4: gates hold, all fifteen told back, no factor under 7, the ten at 8 or more, and ours above the other page in each of the five parts.
+- The solver's copy this time without notes on roads he did not take. I shall look first at his number for the keeper after Chapter 7: under 50.
+- Round 4, if it is needed, mends only the places that round 3 names. There is no fifth.

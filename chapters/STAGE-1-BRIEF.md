@@ -20,6 +20,8 @@ A first form exists: Part 04 of the book, `plan/e01.md` to `plan/e15.md`, and th
 
 ## 2. The way
 
+**Round 3 goes a way of its own:** `CTO-REVIEW.md`, "For round 3 of Stage 1", part 4. What follows is how rounds 1 and 2 went.
+
 Skills in `.agents/skills/`. Whoever does a job reads the skills named for it, in full, before he begins.
 
 1. **Lead:** `story-clean-desk`, `story-spec`. Reads what part 3 of `ASTRA.md` names for the lead, and `CTO-REVIEW.md` with its new tenth point, the real days of 2028.
@@ -37,9 +39,9 @@ Skills in `.agents/skills/`. Whoever does a job reads the skills named for it, i
 8. He mends at the root and writes once more. Push with the message `dna: stage 1, round R, ready for the judge [skip ci]`.
 9. **To the owner,** three short lines of simple Hinglish: that Stage 1 is ready, and that he should write "Stage 1 judge karo" into his Claude story chat. Then stop. The judge's pages come as `chapters/stage-1-judge-R.md`. At most four rounds.
 
-## 3. The form of `chapters/STAGE-1.md`
+## 3. The form of `chapters/STAGE-1.md` (new on 26 December, for round 3)
 
-For the owner, on a phone: simple Hinglish, short paragraphs, no codes, no numbers of clues, 5,500 to 7,500 words. A line that he cannot follow at first reading has failed. The heading says that the page gives everything away.
+For the owner, on a phone: simple Hinglish, short paragraphs, no codes, no numbers of clues, 8,000 words at most. A line that he cannot follow at first reading has failed. The heading says that the page gives everything away.
 
 ```
 # Tareekh · DNA Stage 1 · pandrah chapter ki poori kahani
@@ -52,30 +54,40 @@ For the owner, on a phone: simple Hinglish, short paragraphs, no codes, no numbe
 ## 6. Pandrah chapter
 ### Chapter N · naam · din
 - **Ek line jo dost ko bataoge:**
-- **Sawaal:**
-- **Kya hota hai:**
-- **Jhatka:**
+- **Kahani:**
 - **Dil:**
-- **Jagah aur chamak:**
-- **Khiladi ki jeet:**
-- **Kya boya, kya kaata:**
+- **Jagah:**
 - **Aakhri pal:**
-- **Kal kyun kholega:**
 ## 7. Kis par shak, kab
 ## 8. Har bade sach ke teen suraag
 ## 9. Ant, aur uski keemat
 ## 10. Kya badla, aur kyun
 ```
 
-- **4, Log:** five lines each for Mysa, Abhishek, Vikrant, Ira and Maa: chahat, darr, woh jhooth jis par jeete hain, raaz, aur kyun pyaare lagte hain. One line each for the others who matter.
+Until round 2 a chapter had ten rows, and two of them had become the drawer for everything. Now it has five.
+
+- **4, Log:** everybody who is named on this page stands here once, his name in bold, with what he is. One name for one person, from the first line of the page to the last. Five lines each for Mysa, Abhishek, Vikrant, Ira and Maa: chahat, darr, woh jhooth jis par jeete hain, raaz, aur kyun pyaare lagte hain. One line each for the others: `- **Name**, what he is: ...`
 - **5:** each step with its chapter, and who pays for it.
-- **6:** about 230 words for each chapter. The first line is what a player tells a friend the next day; a chapter without such a line is not ready. At most two clock times and four names in "Kya hota hai". Chapter 1 as it is written. "Kya hota hai" tells it in cause and effect, not as a list.
-- **7:** one small table: chapter, and the three names a player would say.
-- **8:** for each great truth its three clues and their chapters, in plain words.
-- **10:** at most fifteen lines, the largest change first. What did not change needs no line.
+- **6, before Chapter 1:** one short paragraph on what comes back every day, and the rules of the court. No chapter has to explain them again.
+- **Ek line:** somebody who has never played understands it.
+- **Kahani:** 150 to 230 words, told as one tells it to a friend at night. Who wants what today; what stands in the way; what I do; what goes wrong because of it; where it leaves me. Every sentence has a person in it and follows from the one before with a "isliye" or a "magar", never with an "aur phir". At most six people by name and three numbers. Chapter 1 as it is written.
+- **Dil:** the one feeling the chapter is for, and the one deed or line that makes it.
+- **Jagah:** one place that one can walk into on that day: its light, a colour, a sound or a smell, one beautiful thing, and one that is wrong.
+- **Aakhri pal:** the last picture, and the question he takes to bed.
+- **7:** one small table: chapter, and the three names a player would say. Nobody stands in a row whom the player does not meet in that chapter.
+- **8:** for each great truth its three clues and their chapters, in plain words. Each of them is told in its chapter too.
+- **9:** first, in plain words: what waits at nine, who knows of it, and which deeds of the season decide. Then the table: what she does at nine; what earlier deed gives it its face; what it costs; the last picture.
+- **10:** at most ten lines, for somebody who knows the book, what he would miss first at the top.
 
-## 4. When it is done
+**The workshop, `STAGE-1-SPEC.md`:** 12,000 words at most. For each chapter a block `### N · name · day` of at most 700 words. It begins with the one feeling, and then a list under the line `**Things.**`, one line each, at most twelve: every deed of the player, every fact he learns, every thing he has to keep in mind. What is not on that list is not in the chapter.
 
-- The solver, the stranger and the judge have each read it fresh. The judge gives 95 or more by the ten parts of `DNA-RULES.md`, part J, taken for the season, with no part under 9.
+**The counter:** `python3 -I chapters/stage1_check.py` counts what can be counted: words, people, numbers, things, and suspects whom nobody meets. It judges no story. Before every push it says `ALL HOLDS`.
+
+## 4. When it is done (new on 26 December)
+
+- The counter says `ALL HOLDS`. The gates 38 to 45 hold.
+- A stranger who has read nothing but this page tells each of the fifteen chapters back in two sentences.
+- Of the 120 factors none stands under 7, and the ten that every judge marks stand at 8 or more.
+- **The bar of 95 means "as good as the best there is". So it is measured against the best there is:** the same judges, in the same round and the same mood, also mark one finished, famous story told in the same form. Ours stands above it in suspense, in logic, in its people, in its flow and in its last moments. How that is done stands in `CTO-REVIEW.md`, "For round 3 of Stage 1", part 6.
 - Every great truth has its three clues. Every promise of Chapter 1 names the chapter that keeps it. No two neighbouring chapters have the same shape. Every day agrees with the real calendar.
 - The owner has read it and said yes. Then the commit `stage 1 final`, and the editor brings `SEASON.md` into line with it. Then Chapter 2.
