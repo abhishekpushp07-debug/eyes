@@ -120,6 +120,57 @@ internal class ScenePlaybackTest {
     }
 
     @Test
+    fun everyLineCanBeReadBeforeTheNextOneJoinsIt() {
+        lines().use { time ->
+            time.advance(title.manifest.pacing.bubbleGapMs + title.manifest.pacing.bubbleGapMs)
+            for (shown in HEADER until LINES) {
+                assertEquals(shown, time.shownLines())
+                time.advance(LINE_MS.dec())
+                assertEquals(shown, time.shownLines(), "Line ${shown.inc()} came before line $shown could be read")
+                time.advance(TICK)
+            }
+            assertEquals(LINES, time.shownLines())
+        }
+    }
+
+    @Test
+    fun aTapSkipsTheReadingOfOneLineAndARestoredLineIsReadAgain() {
+        val point =
+            lines().use { time ->
+                time.advance(title.manifest.pacing.bubbleGapMs + title.manifest.pacing.bubbleGapMs)
+                for (shown in HEADER until LINES.dec()) {
+                    assertEquals(shown, time.shownLines())
+                    time.director.hurry()
+                    time.advance(ZERO_MS)
+                }
+                assertEquals(LINES.dec(), time.shownLines())
+                time.advance(LINE_MS.dec())
+                time.director.snapshot()
+            }
+        lines(point).use { time ->
+            time.advance(LINE_MS.dec())
+            assertEquals(LINES.dec(), time.shownLines())
+            time.advance(TICK)
+            assertEquals(LINES, time.shownLines())
+        }
+    }
+
+    /** The lines lie in one narration, across two and in a call. All take the same time to read. */
+    private fun lines(restored: DirectorSnapshot? = null): VirtualDirector<RevealLoop, DirectorState> {
+        val line = "w".repeat((LINE_MS / SECOND_MS * title.manifest.pacing.maxCps).toInt())
+        val call = Op.Sys(SysEvent("call.missed", mapOf("text" to line)))
+        val rows = listOf(Op.Narrate(listOf(line, line)), Op.Narrate(listOf(line)), call, Op.Narrate(listOf("End")))
+        return play(EpisodePack(source.header, listOf(Op.Scene(place, emptyList())) + rows), restored)
+    }
+
+    private fun VirtualDirector<RevealLoop, DirectorState>.shownLines(): Int {
+        val screen = director.state.value
+        // Rows: the place, two lines in one, one, the call, the end.
+        val rows = listOf(ZERO, ZERO, TWO, THREE, FOUR, LINES)[screen.revealed]
+        return rows + (screen.scene?.partialBeats?.size ?: ZERO)
+    }
+
+    @Test
     fun aPlacePinOrEventGetsTheWholeReadingIntervalBeforeTheNotice() {
         val profile = title.manifest.pacing
         val rows = listOf(Op.Scene(place, emptyList()), Op.Grant(source.pins.first().id), Op.Sys(SysEvent("message")))
@@ -151,7 +202,7 @@ internal class ScenePlaybackTest {
     fun aShortProfileOrFasterPlaybackStillLeavesTimeToRead() {
         val row = Op.Scene(place, emptyList())
         val profile = title.manifest.pacing
-        for (timing in listOf(profile, profile.copy(ceilMs = SHORT_MS))) {
+        for (timing in listOf(profile, profile.copy(ceilMs = SECOND_MS))) {
             singleRow(row, timing).use { time ->
                 time.advance(timing.bubbleGapMs)
                 if (timing == profile) time.director.setPace(Pace.FAST)
@@ -205,9 +256,19 @@ internal class ScenePlaybackTest {
 
     private fun beforeLock(restored: DirectorSnapshot? = null): VirtualDirector<RevealLoop, DirectorState> {
         val episode = EpisodePack(source.header, listOf(Op.Scene(place, emptyList()), Op.Lock("End", true)))
+        return play(episode, restored)
+    }
+
+    private fun play(
+        episode: EpisodePack,
+        restored: DirectorSnapshot? = null,
+        profile: PacingProfile = title.manifest.pacing,
+    ): VirtualDirector<RevealLoop, DirectorState> {
         val time =
             VirtualDirector(
-                { scope, clock -> RevealLoop(scope, title, episode, clock, locked = false, restored = restored) },
+                { scope, clock ->
+                    RevealLoop(scope, title, episode, clock, locked = false, restored = restored, profile = profile)
+                },
                 { it.state },
             )
         time.director.onStep(CheckedVm.run(episode, World.start(title, episode)))
@@ -219,20 +280,20 @@ internal class ScenePlaybackTest {
         profile: PacingProfile,
     ): VirtualDirector<RevealLoop, DirectorState> {
         val episode = EpisodePack(source.header, listOf(row) + ops.drop(HEADER), pins = source.pins)
-        val time =
-            VirtualDirector(
-                { scope, clock -> RevealLoop(scope, title, episode, clock, locked = false, profile = profile) },
-                { it.state },
-            )
-        time.director.onStep(CheckedVm.run(episode, World.start(title, episode)))
-        return time
+        return play(episode, profile = profile)
     }
 
     private companion object {
         const val TICK = 1L
         const val MIN_READ_MS = 2_500L
-        const val SHORT_MS = 1_000L
         const val HEADER = 1
         const val ZERO_MS = 0L
+        const val LINE_MS = 5_000L
+        const val SECOND_MS = 1_000L
+        const val ZERO = 0
+        const val TWO = 2
+        const val THREE = 3
+        const val FOUR = 4
+        const val LINES = 5
     }
 }

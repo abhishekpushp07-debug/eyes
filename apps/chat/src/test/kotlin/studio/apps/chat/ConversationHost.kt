@@ -2,6 +2,7 @@ package studio.apps.chat
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.os.Looper
 import android.view.View.MeasureSpec
 import androidx.activity.ComponentActivity
@@ -20,12 +21,14 @@ import kotlinx.coroutines.launch
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import java.time.Duration
+import kotlin.math.abs
 
 private const val FRAME_MS = 16L
 private const val FRAME_NS = 16_000_000L
 private const val START_NS = 0L
 private const val FRAMES = 4
 private const val ORIGIN = 0
+private const val SHADE = 40
 private const val UNIT = 1f
 private const val WIDTH = 360
 private const val HEIGHT = 640
@@ -54,6 +57,12 @@ private class ChatClock(
 internal fun ComposeView.settleChat(frames: Int = FRAMES) {
     repeat(frames) { (tag as ChatClock).frame() }
 }
+
+/** The edge of a thin line is blended with what lies below it. */
+internal fun near(
+    a: Int,
+    b: Int,
+): Boolean = listOf(Color::red, Color::green, Color::blue).all { part -> abs(part(a) - part(b)) <= SHADE }
 
 internal fun ComposeView.layoutChat() {
     settleChat()

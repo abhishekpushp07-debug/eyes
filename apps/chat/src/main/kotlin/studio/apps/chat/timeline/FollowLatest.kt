@@ -82,8 +82,7 @@ internal class FollowLatest(
         player: ContactId,
         covered: Boolean,
     ) {
-        obscured = covered
-        if (covered) spring?.cancel()
+        updateCoverage(covered)
         if (rows === next) return
         val before = rows
         val distance = followDistance(covered)
@@ -99,6 +98,17 @@ internal class FollowLatest(
             request = ScrollRequest.SpringToBottom
         }
         issue(request, covered)
+    }
+
+    private fun updateCoverage(covered: Boolean) {
+        val returned = obscured && !covered
+        obscured = covered
+        if (covered) spring?.cancel()
+        if (returned && !list.canScrollBackward) {
+            // Every message fits on the screen. A button to the new ones would only lie over the last.
+            awaitingReturn = false
+            reachedBottom(list.layoutInfo)
+        }
     }
 
     private fun revealMessages(

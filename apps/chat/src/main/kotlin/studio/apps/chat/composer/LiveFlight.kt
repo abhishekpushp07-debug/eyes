@@ -22,6 +22,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import studio.apps.chat.timeline.BubbleSpec
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Text
 
@@ -38,17 +39,24 @@ internal class FlightBounds(
     var destination by mutableStateOf<LayoutCoordinates?>(null)
     var sequence by mutableStateOf<Long?>(null)
     var layer by mutableStateOf<LayoutCoordinates?>(null)
+
+    /** The row's own bubble, so that its words, margins and time land exactly on themselves. */
+    var bubble by mutableStateOf<(@Composable (Modifier) -> Unit)?>(null)
 }
 
 internal val LocalFlight = staticCompositionLocalOf<FlightBounds?> { null }
 
 /** Read the travelling sequence only on the row layer. Existing bubbles do not subscribe to frame time. */
 @Composable
-internal fun Modifier.sendLanding(sequence: Long): Modifier {
+internal fun Modifier.sendLanding(
+    sequence: Long,
+    bubble: @Composable (Modifier) -> Unit,
+): Modifier {
     val bounds = LocalFlight.current ?: return this
     return onPlaced {
         if (bounds.sender.sequence == sequence) {
             bounds.destination = it
+            bounds.bubble = bubble
             bounds.sequence = sequence
         }
     }.graphicsLayer {
@@ -64,18 +72,17 @@ internal fun liveFlight(bounds: FlightBounds) {
         while (sender.path === path) withFrameNanos { sender.advance(SystemClock.uptimeMillis()) }
     }
     if (Studio.reduceMotion || path.text.isEmpty()) return
-    val style = Studio.type.body
+    val row = bounds.bubble.takeIf { bounds.sequence == sender.sequence }
     Box(Modifier.fillMaxSize().padding(bottom = BOTTOM.dp, end = Studio.dimens.space12), Alignment.BottomEnd) {
+        val moving = Modifier.clearAndSetSemantics {}.onPlaced { bounds.layer = it }.travel(bounds, path)
+        if (row != null) return@Box row(moving)
         Text(
             path.text,
-            Modifier
-                .clearAndSetSemantics {}
+            moving
                 .widthIn(max = LIMIT.dp)
-                .onPlaced { bounds.layer = it }
-                .travel(bounds, path)
                 .background(Studio.colors.bubbleOut, Studio.shapes.bubble)
-                .padding(Studio.dimens.space12),
-            style,
+                .padding(BubbleSpec.HORIZONTAL_DP.dp, BubbleSpec.VERTICAL_DP.dp),
+            Studio.type.body,
             Studio.colors.onBubbleOut,
         )
     }

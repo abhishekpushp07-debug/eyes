@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -67,7 +68,8 @@ public fun StoryPhone(
         val travel = remember { Animatable(if (mount.controller.state.current is PhoneRoute.App) FULL else STILL) }
         bindNavigation(installation.session, mount.controller, mount.navigation, mount.thread) { travel.value }
         surfaces.observe()
-        noticeWindow(notices, travel.isRunning || mount.controller.state.modal != null)
+        val history = remember { HistoryPlace() }
+        noticeWindow(notices, travel.isRunning || mount.controller.state.modal != null, history.reading)
         noticeCues(notices, emit, overrides.notifications)
         val palette = phoneWallpaperPalette()
         val theme = rememberNoticeTheme(installation.book) { wallpaper(image, palette, WallpaperLayer.Locked) }
@@ -76,8 +78,10 @@ public fun StoryPhone(
             surfaces.phoneSlots(theme, notices, minute) { route ->
                 desktop.desktop(route, { travel }) { wallpaper(image, palette, WallpaperLayer.Home) }
             }
-        installedFrame(surfaces, image, palette, { signal(it) }) {
-            surfaces.installedPages(slots, notices, theme, overrides, minute)
+        CompositionLocalProvider(LocalHistoryPlace provides history) {
+            installedFrame(surfaces, image, palette, { signal(it) }) {
+                surfaces.installedPages(slots, notices, theme, overrides, minute)
+            }
         }
     }
 }

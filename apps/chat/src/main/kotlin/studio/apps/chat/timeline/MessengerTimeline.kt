@@ -40,6 +40,7 @@ import studio.ui.kit.Studio
 import studio.ui.kit.components.Pill
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.evidenceSource
+import studio.ui.phone.shell.reportHistory
 
 private const val BOTTOM = 0
 
@@ -60,6 +61,7 @@ internal fun messengerTimeline(
     val definition = cast.threads.firstOrNull { it.id == thread } ?: return
     val player = cast.contacts.singleOrNull { it.kind == ContactKind.ME } ?: return
     val state = rememberLazyListState()
+    reportHistory(remember(state) { state::canScrollBackward })
     val playback = host.chatPlayback()
     val earlier = rememberEarlierEpisodes(playback, thread) ?: return
     val swap =

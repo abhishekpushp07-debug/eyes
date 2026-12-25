@@ -49,6 +49,7 @@ private const val UNIT = 1.0
 
 internal class StillPages(
     val images: List<ObjectStill>,
+    private val parts: Set<String>,
     private val state: ObjectViewerState<AssetId, String, HotspotQuestion>,
 ) {
     private val stills =
@@ -150,6 +151,7 @@ internal class StillPages(
         val image = images[page]
         val region =
             image.metadata.regions
+                .filter { it.id in parts }
                 .mapNotNull { part -> part.hit(x, y, extent)?.let { area -> part.id to area } }
                 .minByOrNull { it.second }
         state.dismissAnswer()

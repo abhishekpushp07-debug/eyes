@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import studio.apps.chat.gesture.MessageTarget
+import studio.apps.chat.list.Receipt
 import studio.engine.world.Item
 import studio.kernel.Lexicon
 import studio.kernel.StoryInstant
@@ -36,8 +37,8 @@ internal data class FileInfo(
 @Immutable
 internal data class MessageInfo(
     val sender: String,
-    val times: ReceiptTimes?,
-    val outgoing: Boolean,
+    val sent: StoryInstant?,
+    val receipt: Receipt? = null,
     val typed: StoryInstant? = null,
     val details: Details = Details(),
 ) {
@@ -50,12 +51,10 @@ internal data class MessageInfo(
         buildList {
             details.dateOnly?.let { add(it) }
             typed?.let { add(words.time(LexKeys.LIVE_INFO_TYPED, it)) }
-            times?.let { add(words.time(LexKeys.LIVE_INFO_SENT, it.sent)) }
-            if (outgoing && times != null) {
-                times.delivered?.let { add(words.time(LexKeys.LIVE_INFO_DELIVERED, it)) }
-                times.read?.let { add(words.time(LexKeys.LIVE_INFO_READ, it)) }
-            }
-            details.file?.let { addAll(it.lines(words, times?.sent)) }
+            sent?.let { add(words.time(LexKeys.LIVE_INFO_SENT, it)) }
+            if (receipt != null && receipt != Receipt.SENT) add(words.text(LexKeys.LIVE_INFO_DELIVERED))
+            if (receipt == Receipt.READ) add(words.text(LexKeys.LIVE_INFO_READ))
+            details.file?.let { addAll(it.lines(words, sent)) }
         }
 }
 

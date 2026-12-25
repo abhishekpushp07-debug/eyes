@@ -3,6 +3,7 @@ package studio.apps.chat
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.CoroutineScope
@@ -33,10 +34,10 @@ class TicksShotsTest {
             scope = rememberCoroutineScope()
             SideEffect { compositions++ }
             Row {
-                receiptTicks(ticks.attach(1, Receipt.SENT), style, true)
-                receiptTicks(ticks.attach(2, Receipt.SENT), style, true)
+                receiptTicks(remember { ticks.replace(1, Receipt.SENT) }, style, true)
+                receiptTicks(remember { ticks.replace(2, Receipt.SENT) }, style, true)
                 CompositionLocalProvider(LocalChatSkin provides Skin.forKind(ChatKind.MESSAGES)) {
-                    receiptTicks(ticks.attach(3, Receipt.READ), style, true)
+                    receiptTicks(remember { ticks.replace(3, Receipt.READ) }, style, true)
                 }
             }
         }) { view ->

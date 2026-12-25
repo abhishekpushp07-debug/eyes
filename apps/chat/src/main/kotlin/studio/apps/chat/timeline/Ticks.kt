@@ -104,11 +104,6 @@ internal class TickLayer(
 internal class ThreadTicks {
     private val layers = mutableMapOf<Long, TickLayer>()
 
-    fun attach(
-        key: Long,
-        current: Receipt?,
-    ): TickLayer = layers.getOrPut(key) { TickLayer(current) }
-
     /** Retire the displaced draw state even when the old node disposes after the new node enters. */
     fun replace(
         key: Long,
@@ -117,13 +112,6 @@ internal class ThreadTicks {
         val next = TickLayer(current)
         layers.put(key, next)?.reset(null)
         return next
-    }
-
-    fun registered(
-        key: Long,
-        receipt: Receipt?,
-    ) {
-        layers[key]?.reset(receipt)
     }
 
     fun detach(key: Long) {

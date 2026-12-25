@@ -141,12 +141,9 @@ class ChatPlaybackTest {
         )
         loop.playFrom(loop.state.value, Input.Send) { accepted, body -> check(accepted && body == null) }
         run.advance(0)
-        ticks.sent(1, time)
-        ticks.showPreview(1)
         while (ctx !in loop.state.value.director.typing && run.nowMs < 10_000) run.advance(10)
         view.settleChat()
-        check(typing.preview.value && ticks.preview.value == Receipt.READ)
-        check(ticks.info(1)?.read == null)
+        check(typing.preview.value && ticks.status(1) == Receipt.READ)
         pause(view)
         restart(run, view)
     }
@@ -178,6 +175,6 @@ class ChatPlaybackTest {
         loop.intent(Intent.StartEpisode(pack.header.episode))
         run.advance(0)
         view.settleChat()
-        check(old !== ticks && ticks.preview.value == null && ticks.info(1) == null)
+        check(old !== ticks && ticks.status(1) == null)
     }
 }

@@ -1,6 +1,10 @@
 package studio.apps.chat
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -12,6 +16,7 @@ import studio.engine.world.Item
 import studio.kernel.StoryClock
 import studio.kernel.StoryInstant
 import studio.script.model.ContactKind
+import studio.script.model.LexKeys
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
@@ -59,6 +64,38 @@ class CallPillsShotsTest {
             }
         }
     }
+
+    @Test
+    fun threeMissedCallsAreARowAsLargeAsAMessageInTheTitlesOwnWords() {
+        val fixture = MediaSessionFixture()
+        val words = fixture.title.lexicon + (LexKeys.CALL_MISSED_COUNT to "{count} calls you missed")
+        val title = fixture.title.copy(lexicon = words)
+        val missed = Item.Pill(10, StoryInstant(601), SysEvent("call.missed", mapOf("n" to "3")))
+        val rows = listOf(missed, Item.Pill(11, StoryInstant(602), SysEvent("call.dialing")))
+        fixture.playing().use { time ->
+            fixture.unlock(time)
+            val graph = InstalledChat(time.director, title, fixture.pack)
+            val registry = PillRegistry.standard(graph.host.lex)
+            withConversation(content = {
+                StudioTheme {
+                    Column { for (row in rows) eventRow(row, graph.host, registry, fixture.thread) }
+                }
+            }) { view ->
+                val row = view.textBounds("3 calls you missed · 10:01")
+                val pill = view.textBounds("Calling… · 10:02")
+                assertTrue(row.height > pill.height, "$row beside $pill")
+                assertTrue(row.left < view.width / 5f, "$row")
+            }
+        }
+    }
+
+    private fun ComposeView.textBounds(text: String): Rect =
+        chatNodes()
+            .single { node ->
+                node.config
+                    .getOrNull(SemanticsProperties.Text)
+                    ?.any { it.text == text } == true
+            }.boundsInRoot
 
     @Test
     fun aRingingCallDoesNotShowItsFutureEndingOrNote() {

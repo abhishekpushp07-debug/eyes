@@ -2,8 +2,11 @@ package studio.ui.phone.notify
 
 import androidx.compose.runtime.Immutable
 import studio.engine.world.Item
+import studio.kernel.Lexicon
 import studio.kernel.StoryClock
 import studio.kernel.ThreadId
+import studio.script.model.LexKeys
+import studio.script.model.Lexicons
 
 private const val SINGLE_CALL = 1
 private const val MIN_SECONDS = 0L
@@ -29,23 +32,26 @@ internal data class CallRow(
     val time: StoryClock,
     val status: CallStatus,
 ) {
-    val detail: String
-        get() =
-            when (status) {
-                is CallStatus.Missed -> {
-                    if (status.count > SINGLE_CALL) "${status.count} missed voice calls" else "Missed voice call"
-                }
-
-                CallStatus.Dialing -> {
-                    "Calling…"
-                }
-
-                is CallStatus.Ended -> {
-                    duration(status.durationSeconds.coerceAtLeast(MIN_SECONDS))
-                }
+    fun detail(words: Lexicon): String =
+        when (status) {
+            is CallStatus.Missed -> {
+                val key = if (status.count > SINGLE_CALL) LexKeys.CALL_MISSED_COUNT else LexKeys.CALL_MISSED
+                words.text(key, "count" to status.count.toString())
             }
 
-    fun pill(target: ThreadId): String? = if (thread == target) "$detail · ${time.format()}" else null
+            CallStatus.Dialing -> {
+                words.text(LexKeys.CALL_DIALING)
+            }
+
+            is CallStatus.Ended -> {
+                duration(status.durationSeconds.coerceAtLeast(MIN_SECONDS))
+            }
+        }
+
+    fun pill(
+        target: ThreadId,
+        words: Lexicon,
+    ): String? = if (thread == target) "${detail(words)} · ${time.format()}" else null
 
     private fun duration(total: Long): String {
         val minutes = total / SECONDS_PER_MINUTE
@@ -55,7 +61,10 @@ internal data class CallRow(
 }
 
 /** Format a revealed event in its owning thread with the same wording and clock as the lock screen. */
-public fun Item.Pill.callLabel(thread: ThreadId): String? = callRow(thread, "")?.pill(thread)
+public fun Item.Pill.callLabel(
+    thread: ThreadId,
+    words: Lexicon = Lexicons.defaults,
+): String? = callRow(thread, "")?.pill(thread, words)
 
 internal fun Item.Pill.callRow(
     thread: ThreadId,

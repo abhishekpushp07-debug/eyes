@@ -38,7 +38,6 @@ import studio.apps.chat.timeline.receiptTicks
 import studio.apps.chat.timeline.rememberBubblePaths
 import studio.apps.chat.timeline.rememberRowLayouts
 import studio.engine.director.DirectorState
-import studio.kernel.StoryInstant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -67,8 +66,6 @@ class ReceiptBubbleTest {
 
     @Test
     fun visibleAndOffscreenChangesAffectOnlyTheActiveGlyphPixels() {
-        for (key in 1L..3L) owner.sent(key, StoryInstant(50))
-        owner.showPreview(3)
         withConversation(content = { rows() }) { view ->
             val before = view.captureChat()
             val count = compositions
@@ -81,8 +78,7 @@ class ReceiptBubbleTest {
             assertEquals(38, glyphChanges(before, delivered))
             assertEquals(76, glyphChanges(delivered, read))
             assertEquals(Receipt.READ, owner.status(1))
-            assertEquals(Receipt.READ, owner.preview.value)
-            assertNull(owner.info(3)?.read)
+            assertEquals(Receipt.READ, owner.status(3))
             assertEquals(count, compositions)
             assertEquals(measured, glyphMeasures)
             assertTrue(counters.measurements.isEmpty())
@@ -90,12 +86,10 @@ class ReceiptBubbleTest {
     }
 
     @Test
-    fun lateRegistrationAndRewindNeverLeaveTheOldTickBehind() {
+    fun lateStatusAndRewindNeverLeaveTheOldTickBehind() {
         withConversation(ChatViewport(scale = 1.5f), content = { rows() }) { view ->
-            val empty = view.captureChat()
-            owner.sent(3, StoryInstant(50))
-            view.settleChat()
-            val registered = view.captureChat()
+            val empty = view.advance(initial.copy(revealed = 2))
+            val registered = view.advance(initial)
             glyphChanges(empty, registered)
             val rewound = view.advance(initial.copy(revealed = 2))
             assertTrue(empty.sameAs(rewound))
@@ -110,7 +104,6 @@ class ReceiptBubbleTest {
             CompositionLocalProvider(LocalChatSkin provides Skin.forKind(ChatKind.MESSAGES)) { rows() }
         }) { view ->
             val empty = view.captureChat()
-            owner.sent(3, StoryInstant(50))
             val read = view.advance(initial.copy(receipts = sent.putting(3, SignalReceipt.READ)))
             assertTrue(empty.sameAs(read))
         }
@@ -118,12 +111,9 @@ class ReceiptBubbleTest {
 
     @Test
     fun retiringAnOldNodeCannotDetachAReplacementWithTheSameSequence() {
-        owner.sent(3, StoryInstant(50))
         val retired = owner.observe(3)
         val current = owner.observe(3)
         owner.release(3, retired)
-        owner.detach(3)
-        assertNull(owner.attach(3))
         withConversation(content = {
             scope = rememberCoroutineScope()
             Row {
@@ -168,7 +158,6 @@ class ReceiptBubbleTest {
 
     @Test
     fun interruptedFadesCannotSettleAnotherTransitionOrReviveTheRetiredLayer() {
-        owner.sent(3, StoryInstant(50))
         val retired = owner.observe(3)
         val reference = TickLayer(Receipt.READ)
         val replacement = mutableStateOf(TickLayer(null))

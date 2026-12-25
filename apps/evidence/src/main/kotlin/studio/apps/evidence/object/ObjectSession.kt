@@ -74,7 +74,7 @@ internal class ObjectSession(
     val state = ObjectViewerState(pin.model.asset, viewer != null, { viewer?.close() }, submit)
     val visibleViewer: Viewer3d?
         get() = if (state.phase == ViewerPhase.STILLS || state.phase == ViewerPhase.CLOSED) null else viewer
-    val photos = StillPages(pin.stills, state)
+    val photos = StillPages(pin.stills, pin.parts.keys, state)
 
     // A tap waits for the double-tap timeout before the renderer can begin its own pick.
     val pickForQuestion: suspend (Float, Float) -> Unit by computedStateOf {

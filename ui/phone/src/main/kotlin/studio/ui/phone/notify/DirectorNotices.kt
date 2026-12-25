@@ -149,7 +149,7 @@ internal class DirectorNotices(
         row: Arrival<NoticeTarget>,
     ): Arrival<NoticeTarget> =
         when {
-            notice.kind == SourceKind.CALL -> prefix.call(notice, row)
+            notice.kind == SourceKind.CALL -> prefix.call(notice, row, words)
             cards.isEmpty() -> row
             else -> prefix.card(notice)?.let { cardPreview(row, it) } ?: row
         }

@@ -44,8 +44,8 @@ internal object BubbleSpec {
     private const val WIDTH_PART = 4L
     private const val WIDTH_TOTAL = 5L
     private const val CAP_DP = 420
-    private const val HORIZONTAL_DP = 10
-    private const val VERTICAL_DP = 7
+    const val HORIZONTAL_DP = 10
+    const val VERTICAL_DP = 7
     private const val META_GAP_DP = 6
     private const val RADIUS_DP = 18
     private const val TAIL_DP = 6

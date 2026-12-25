@@ -16,12 +16,14 @@ import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import studio.kernel.StoryDate
+import studio.ui.kit.Studio
 import studio.ui.kit.tokens.MotionTokens
 
 private const val HOLD_MS = 800L
@@ -30,6 +32,8 @@ private const val CLEAR = 0f
 private const val OPAQUE = 1f
 private const val PAD_X = 12
 private const val PAD_Y = 5
+private const val SOLID = 0.6f
+private const val ROOM = 16
 
 @Composable
 internal fun dateChip(
@@ -97,5 +101,9 @@ internal fun floatingDateChip(
         }
     }
     val visible = remember(opacity) { derivedStateOf { opacity.value > CLEAR } }
-    if (day != null && visible.value) Box(modifier.graphicsLayer { alpha = opacity.value }) { content(day) }
+    if (day == null || !visible.value) return
+    val paper = Studio.colors.surface0
+    val room = remember(paper) { Brush.verticalGradient(SOLID to paper, OPAQUE to paper.copy(alpha = CLEAR)) }
+    // The messages end below the date instead of running under its letters.
+    Box(modifier.graphicsLayer { alpha = opacity.value }.background(room).padding(bottom = ROOM.dp)) { content(day) }
 }

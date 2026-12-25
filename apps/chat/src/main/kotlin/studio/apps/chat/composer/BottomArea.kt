@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import studio.apps.chat.live.idleHints
 import studio.engine.director.DirectorMode
@@ -67,11 +68,15 @@ internal data class BottomRequest(
     }
 }
 
-/** Compose requires an IntSize spec for measurement. Keep its timing on the shared pill token. */
+/**
+ * Compose requires an IntSize spec for measurement. Keep its timing on the shared pill token.
+ * The lower edge stays where it is, so what stands at the bottom is in place from the first frame.
+ */
 @Composable
 internal fun composerResize(reduceMotion: Boolean): Modifier {
     if (reduceMotion) return Modifier
-    return Modifier.animateContentSize(MotionTokens.timed(checkNotNull(Studio.motion.pillIn.durationMs)))
+    val spec = MotionTokens.timed<IntSize>(checkNotNull(Studio.motion.pillIn.durationMs))
+    return Modifier.animateContentSize(spec, Alignment.BottomStart)
 }
 
 @Composable

@@ -2,7 +2,6 @@ package studio.apps.chat.timeline
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -118,7 +117,7 @@ internal class MessageGraphics(
         val skin = LocalChatSkin.current
         val outgoing = item.from == cast.player
         val liveOutgoing = outgoing && input.key > PLAIN
-        val ticks = receipts.takeIf { liveOutgoing && skin.ticks }
+        val ticks = receipts.takeIf { outgoing && input.key != PLAIN && skin.ticks }
         if (TimelineBuild.COUNTERS) observePreparation(input.key) { layouts.cached(input, ticks != null) != null }
         val ready = layouts.prepare(input, ticks != null)
         val ink = Studio.colors
@@ -133,12 +132,16 @@ internal class MessageGraphics(
                 val bubble = if (name == null) palette else palette.copy(name = name)
                 emoji.bubble(input, BubbleStyle(corners, bubble, description))
             }
-        val placed = if (liveOutgoing) modifier.sendLanding(input.key) else modifier
+        val placed =
+            if (liveOutgoing) {
+                modifier.sendLanding(input.key) { conversationBubble(ready, style, paths, it) }
+            } else {
+                modifier
+            }
         registeredRow("text", ready.layout.size) {
             if (ticks == null) {
                 conversationBubble(ready, style, paths, placed) { selection.tint(input.key) }
             } else {
-                item.messageTime?.let { time -> SideEffect { ticks.owner.sent(input.key, time) } }
                 receiptBubble(ready, style, paths, ticks, placed)
             }
         }

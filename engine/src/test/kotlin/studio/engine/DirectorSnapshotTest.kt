@@ -94,7 +94,9 @@ internal class DirectorSnapshotTest {
             val dots = state.typing.filter { (ctx, active) -> previous?.state?.typing?.get(ctx) != active }
             // An already active typing indicator is transient and is not stored in a save.
             val starts = if (previous == null) emptyMap() else dots
-            TimedState(delay, state.copy(typing = starts.toPersistentMap()))
+            // Each walk has a clock of its own. What is left of the wait is the same.
+            val wait = state.clockWaitUntilMs?.minus(event.atMs)
+            TimedState(delay, state.copy(typing = starts.toPersistentMap(), clockWaitUntilMs = wait))
         }
     }
 
