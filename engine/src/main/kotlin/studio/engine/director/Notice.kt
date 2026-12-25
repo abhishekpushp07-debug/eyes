@@ -72,7 +72,7 @@ private fun eventPreview(
 ): String = event?.fields?.get("label") ?: event?.fields?.get("text") ?: title.orEmpty()
 
 internal fun PersistentList<Notice>.clearing(context: Ctx?): PersistentList<Notice> =
-    if (context == null || isEmpty()) this else removingAll { it.context == context }
+    if (context == null || isEmpty()) this else removingAll { it.kind != NoticeKind.BURST && it.context == context }
 
 private fun TitlePack.phrase(key: String) = lexicon[key] ?: Lexicons.defaults.text(key)
 

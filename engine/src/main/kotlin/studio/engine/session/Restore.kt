@@ -7,6 +7,7 @@ import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.DirectorSnapshot
 import studio.engine.director.EpisodeEnding
 import studio.engine.director.Notice
+import studio.engine.director.NoticeKind
 import studio.engine.director.Recap
 import studio.engine.director.attention
 import studio.engine.director.banners
@@ -124,12 +125,21 @@ private fun DirectorSnapshot.previews(
 ): PersistentList<Notice> {
     if (notices.isEmpty()) return notices
     val candidates = mutableMapOf<Notice, ArrayDeque<Notice>>()
+    val unaddressed = mutableMapOf<Pair<Int?, Int>, Notice>()
     for (event in world.noticeEvents(revealed.inc())) {
         for (notice in event.previews(title, revealed)) {
-            candidates.getOrPut(notice.copy(preview = "")) { ArrayDeque() }.addLast(notice)
+            if (notice.kind == NoticeKind.BURST) {
+                unaddressed[notice.seq to notice.part] = notice
+            } else {
+                candidates.getOrPut(notice.copy(preview = "")) { ArrayDeque() }.addLast(notice)
+            }
         }
     }
-    val restored = notices.asReversed().map { candidates[it.copy(preview = "")]?.removeLastOrNull() ?: it }
+    // Older saves may have assigned these parts to the chat where the event ran.
+    val restored =
+        notices.asReversed().map {
+            unaddressed[it.seq to it.part] ?: candidates[it.copy(preview = "")]?.removeLastOrNull() ?: it
+        }
     return restored.asReversed().toPersistentList()
 }
 
@@ -187,9 +197,9 @@ internal fun Restored.recap(
     val saved = point ?: return null
     val through = saved.revealed
     if (saved.ended || saved.ending != null) return null
-    val written = file?.updatedMs ?: return null
+    val save = file ?: return null
     val now = clock.epochMs()
-    if (through <= INITIAL || written <= ZERO_MS || now < written || now - written <= Recap.RETURN_AFTER_MS) return null
+    if (through <= INITIAL || !save.returningAfterBreak(now)) return null
     val earlier =
         step.world
             .noticeEvents(through)
@@ -197,11 +207,16 @@ internal fun Restored.recap(
             .asSequence()
             .filter { it.item.seq > INITIAL }
             .flatMap { event -> event.recapNotices(title) }
-            .filterNot { it.context == OpContext.InScene }
-            .take(RECAP_CANDIDATES)
+            .filterNot {
+                it.context == OpContext.InScene ||
+                    (it.kind == NoticeKind.BURST && it.seq in save.view.player.dismissedNotices)
+            }.take(RECAP_CANDIDATES)
             .toList()
     return Recap(earlier.toPersistentList())
 }
+
+private fun SaveFile.returningAfterBreak(now: Long): Boolean =
+    updatedMs > ZERO_MS && now >= updatedMs && now - updatedMs > Recap.RETURN_AFTER_MS
 
 private fun Emit.ItemAdded.recapNotices(title: TitlePack): List<Notice> {
     val batch = title.banners(context, item)

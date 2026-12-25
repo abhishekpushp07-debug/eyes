@@ -374,6 +374,7 @@ public final class studio/engine/director/Notice$Companion {
 
 public final class studio/engine/director/NoticeKind : java/lang/Enum {
 	public static final field APP Lstudio/engine/director/NoticeKind;
+	public static final field BURST Lstudio/engine/director/NoticeKind;
 	public static final field CALL Lstudio/engine/director/NoticeKind;
 	public static final field GROUP Lstudio/engine/director/NoticeKind;
 	public static final field MESSAGE Lstudio/engine/director/NoticeKind;

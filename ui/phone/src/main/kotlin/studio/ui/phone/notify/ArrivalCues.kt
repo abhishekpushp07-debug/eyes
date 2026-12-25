@@ -99,6 +99,7 @@ internal class ArrivalCues(
         when (val target = row.context) {
             is NoticeTarget.Reminder -> NoticeKind.REMINDER
             is NoticeTarget.External -> NoticeKind.APP
+            is NoticeTarget.DismissBurst -> NoticeKind.BURST
             is NoticeTarget.Open -> kinds.callKind(row.glyph) ?: kinds.conversation(target.context)
         }
 }

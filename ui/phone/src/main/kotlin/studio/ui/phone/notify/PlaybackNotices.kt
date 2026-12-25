@@ -44,17 +44,17 @@ internal class PlaybackNotices(
         if (snapshot.status != SessionStatus.PLAYING) return NoticeFrame(playback)
         val state = snapshot.director
         updatePrefix(snapshot)
-        resume(snapshot, input, now)
         val marks = snapshot.readThrough.mapValues { it.value.toLong() }
         val dismissed = snapshot.viewState.player.dismissedNotices
         val ids = if (dismissed.isEmpty()) emptySet() else dismissed.mapTo(mutableSetOf()) { it.toLong() }
+        resume(snapshot, now, ids)
         val selected = source.select(state, prefix, marks, ids)
         restoreRecap(snapshot, selected, now)
         if (input.resume >= resumedAt || state.ending != null) recap = null
         val notices = afterGap(snapshot, selected, now)
         val active = input.window.foreground && pausedAt == null && recap == null
         val window = input.window.copy(foreground = active)
-        val burst = bursts.advance(notices, window, now)
+        val burst = bursts.advance(notices, window, now, ids)
         center = center.advance(notices, now, window.copy(openingApp = window.openingApp || burst != null))
         val timeout = center.queue.deadlineMs()?.takeUnless { center.queue.active == window.accessibilityFocus }
         nextDeadline = listOfNotNull(nextDeadline, timeout, bursts.deadlineMs).minOrNull()
@@ -133,8 +133,8 @@ internal class PlaybackNotices(
 
     private fun resume(
         snapshot: SessionState,
-        input: NoticeControls,
         now: Long,
+        dismissed: Set<Long>,
     ) {
         val state = snapshot.director
         if (state.mode == DirectorMode.PAUSED) {
@@ -144,6 +144,7 @@ internal class PlaybackNotices(
         pausedAt?.let { paused ->
             pausedAt = null
             resumedAt = now
+            seen = seen.dismissBursts(dismissed)
             recap = snapshot.storyClock?.let { seen.recap(state, source, now - paused, it, prefix) }
         }
     }

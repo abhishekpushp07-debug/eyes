@@ -1,6 +1,7 @@
 package studio.ui.phone.lock
 
 import studio.engine.director.DirectorState
+import studio.engine.director.NoticeKind
 import studio.engine.world.Item
 import studio.kernel.StoryInstant
 import studio.ui.phone.notify.Arrival
@@ -18,6 +19,12 @@ internal data class SeenNotices(
         return SeenNotices(latest.take(CAPACITY))
     }
 
+    fun dismissBursts(sequences: Set<Long>): SeenNotices {
+        if (sequences.isEmpty()) return this
+        val remaining = recent.filterNot { (it.context as? NoticeTarget.DismissBurst)?.sequence?.toLong() in sequences }
+        return SeenNotices(remaining)
+    }
+
     fun recap(
         state: DirectorState,
         source: DirectorNotices,
@@ -27,9 +34,9 @@ internal data class SeenNotices(
     ): Recap<NoticeTarget>? {
         val recap = state.recap ?: return null
         val waiting =
-            recap.lastNotices.lastOrNull()?.let {
-                source.arrival(it, state.revealed, deleted = prefix?.item(it) as? Item.Deleted)
-            }
+            recap.lastNotices
+                .lastOrNull { it.kind != NoticeKind.BURST }
+                ?.let { source.arrival(it, state.revealed, deleted = prefix?.item(it) as? Item.Deleted) }
         return Recap.after(awayMs, minute, recent, waiting)
     }
 

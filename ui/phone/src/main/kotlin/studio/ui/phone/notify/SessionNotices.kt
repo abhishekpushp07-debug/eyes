@@ -205,7 +205,8 @@ internal class SessionNotices(
         val frame = frames.value
         val current = session.state.value
         if (!interactive(playback, frame, current)) return
-        if (frame.leading.pill?.context != target && frame.shade.none { it.first().context == target }) return
+        val burst = target is NoticeTarget.DismissBurst && frame.burst?.sequence == target.sequence
+        if (!burst && frame.leading.pill?.context != target && frame.shade.none { it.first().context == target }) return
         target.tap(
             open = route@{ context ->
                 val notice = current.director.notices.lastOrNull { it.context == context }

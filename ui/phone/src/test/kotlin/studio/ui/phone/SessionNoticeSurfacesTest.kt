@@ -9,6 +9,8 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -19,6 +21,7 @@ import studio.engine.world.Ctx
 import studio.kernel.StoryInstant
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
+import studio.script.model.ir.SysEvent
 import studio.testkit.VirtualDirector
 import studio.ui.phone.NoticePlayback.Companion.chat
 import studio.ui.phone.NoticePlayback.Companion.group
@@ -92,6 +95,35 @@ internal class SessionNoticeSurfacesTest {
     private fun ComposeView.tapNotice(label: String) {
         val row = shellNodes().single { it.noticeDescription()?.contains(label) == true }
         assertTrue(row.config[SemanticsActions.OnClick].action?.invoke() == true)
+    }
+
+    @Test
+    fun tappingTheBurstOverAnOpenConversationDismissesItInPlace() {
+        val batch = SysEvent("banners", mapOf("list" to "\"Desk: Notice\""))
+        val script = ops.take(2) + Op.Sys(batch)
+        Phone(script).use { phone ->
+            phone.time.advance(phone.gap)
+            withShell({ phone.content() }) { view ->
+                view.tapNotice("First")
+                phone.time.advance(0L)
+                val deadline = phone.time.nowMs + 2_000L
+                while (phone.notices.state.value.burst == null && phone.time.nowMs < deadline) phone.time.advance(10L)
+                assertNotNull(phone.notices.state.value.burst)
+                view.settleShell()
+                val row =
+                    view.shellNodes().single {
+                        val text = it.config.getOrNull(SemanticsProperties.Text).orEmpty()
+                        it.config.getOrNull(SemanticsActions.OnClick) != null &&
+                            text.any { line -> line.text == "Desk: Notice" }
+                    }
+                assertTrue(row.config[SemanticsActions.OnClick].action?.invoke() == true)
+                phone.time.advance(0L)
+                view.settleShell()
+                assertNull(phone.notices.state.value.burst)
+                assertEquals(listOf<Ctx?>(chat), phone.routes)
+                assertEquals(chat, phone.session.state.value.director.focus)
+            }
+        }
     }
 
     @Test

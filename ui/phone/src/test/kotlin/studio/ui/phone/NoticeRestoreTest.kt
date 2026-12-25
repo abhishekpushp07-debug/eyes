@@ -77,6 +77,50 @@ internal class NoticeRestoreTest {
     }
 
     @Test
+    fun dismissingAnUnaddressedBurstKeepsItsTargetedRowAfterRestore() {
+        val list = "\"Desk: one\" \"Work: keep\" \"Desk: one\""
+        val batch = SysEvent("banners", mapOf("list" to list))
+        val story = NoticeProgram(listOf(Op.Enter(chat), Op.Sys(batch, StoryInstant(START))), follow = true)
+        OpeningSlot(story.title, story.episode).use { slot ->
+            val time = slot.timer
+            val first = slot.open()
+            val feed = SessionNotices(first, story.title, time.clock, time.scope)
+            first.intent(Intent.Unlock())
+            first.intent(Intent.Focus(chat))
+            val deadline = time.nowMs + TIMEOUT
+            while (feed.state.value.burst == null && time.nowMs < deadline) time.advance(TICK)
+            val frame = feed.state.value
+            val active = assertNotNull(frame.burst)
+            assertEquals("Chats", active.lines.single().label)
+            val target = NoticeTarget.DismissBurst(active.sequence)
+            val passive = frame.shade.flatten().filter { it.context == target }
+            assertEquals(2, passive.map { it.seq }.distinct().size)
+            assertTrue(passive.all { it.sender == "Chats" })
+
+            feed.tap(frame.playback, target) { error("Burst cannot navigate") }
+            time.advance(NOW)
+            assertNull(feed.state.value.burst)
+            assertEquals(chat, first.state.value.director.focus)
+            assertEquals(listOf(active.sequence), first.state.value.viewState.player.dismissedNotices)
+            slot.flush(first)
+            slot.release(first)
+
+            val next = slot.open()
+            val restored = SessionNotices(next, story.title, time.clock, time.scope)
+            time.advance(NOW)
+            val row =
+                restored.state.value.shade
+                    .flatten()
+                    .single()
+            assertEquals(NoticeTarget.Open(group), row.context)
+            assertEquals("Work: keep", row.preview)
+            assertNull(restored.state.value.burst)
+            assertNull(restored.state.value.center.banner)
+            slot.release(next)
+        }
+    }
+
+    @Test
     fun nextDayRestoreShowsThreeEarlierRowsAndNoUnsentInputOrSound() {
         val story = recapStory()
         OpeningSlot(story.title, story.episode).use { slot ->

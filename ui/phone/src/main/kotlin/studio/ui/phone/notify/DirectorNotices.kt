@@ -5,7 +5,6 @@ import studio.engine.director.Notice
 import studio.engine.director.RevealedWorld
 import studio.engine.query.MediaPreview
 import studio.engine.query.incomingMessages
-import studio.engine.query.mediaPreview
 import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.kernel.Lexicon
@@ -35,6 +34,10 @@ internal sealed interface NoticeTarget {
         val app: AppNotice,
     ) : NoticeTarget
 
+    data class DismissBurst(
+        val sequence: Int,
+    ) : NoticeTarget
+
     fun tap(
         open: (Ctx) -> Unit,
         dismiss: (Long) -> Unit,
@@ -43,69 +46,16 @@ internal sealed interface NoticeTarget {
             is Open -> open(context)
             is Reminder -> dismiss(row.seq)
             is External -> dismiss(seq)
+            is DismissBurst -> dismiss(sequence.toLong())
         }
     }
-}
-
-/** Keep this projection for the lifetime of the revealed prefix, including focus and typing changes. */
-internal class NoticePrefix(
-    private val view: RevealedWorld,
-    private val threads: List<ThreadReadState>,
-    val passive: List<Arrival<NoticeTarget>>,
-    val batches: Set<Int>,
-    private val history: (OpContext.InThread) -> List<Item> = view::items,
-) {
-    val through: Int get() = view.revealed
-
-    /** A director can request attention before delivery. Never inspect beyond the paired prefix. */
-    fun item(notice: Notice): Item? {
-        val thread = notice.context as? OpContext.InThread ?: return null
-        val seq = notice.seq ?: return null
-        if (seq > through || notice.part != FIRST) return null
-        val items = history(thread)
-        val item = items.getOrNull(items.binarySearchBy(seq) { it.seq }) ?: return null
-        if (item is Item.Bubble && item.from != notice.sender) return null
-        if (item is Item.Deleted && item.from != notice.sender) return null
-        return item
-    }
-
-    fun media(
-        notice: Notice,
-        item: Item?,
-        words: Lexicon,
-    ): MediaPreview? {
-        if (item == null || item is Item.Deleted) return null
-        val thread = notice.context as? OpContext.InThread ?: return null
-        return view.mediaPreview(thread.id, item, words)
-    }
-
-    fun card(notice: Notice): Item.CardEarned? {
-        val seq = notice.seq ?: return null
-        if (seq > through || notice.part != FIRST) return null
-        val rows = view.items(notice.context)
-        return rows.getOrNull(rows.binarySearchBy(seq) { it.seq }) as? Item.CardEarned
-    }
-
-    fun call(
-        notice: Notice,
-        original: Arrival<NoticeTarget>,
-    ): Arrival<NoticeTarget> {
-        val thread = notice.context as? OpContext.InThread ?: return original
-        val seq = notice.seq ?: return original
-        if (seq > through) return original
-        val items = view.items(thread)
-        val pill = items.getOrNull(items.binarySearchBy(seq) { it.seq }) as? Item.Pill ?: return original
-        val call = pill.callRow(thread.id, original.sender) ?: return original
-        return original.copy(preview = checkNotNull(call.pill(thread.id)), glyph = pill.event.kind)
-    }
-
-    fun badges(marks: Map<ThreadId, Long>): BadgeCounts = Badges.fromPrefix(threads, marks)
 }
 
 /** Create a fresh center and read/dismissal state with each playback. Notice ids are episode-local. */
 internal class DirectorNotices(
     title: TitlePack,
 ) {
+    private val titleName = title.manifest.name
     private val words = Lexicon.layered(Lexicons.defaults, Lexicon(title.lexicon))
     private val cards = title.manifest.cardSeries.associate { it.id to it.label }
     private val contacts = title.cast.contacts.associateBy { it.id }
@@ -163,6 +113,7 @@ internal class DirectorNotices(
         val notices =
             state.notices.mapNotNull {
                 if (it.coveredByArrival(state)) return@mapNotNull null
+                if (it.kind == SourceKind.BURST && it.seq?.toLong() in dismissed) return@mapNotNull null
                 val item = prefix.item(it)
                 val deleted = item as? Item.Deleted
                 val row = revealedArrival(it, prefix, item) ?: return@mapNotNull null
@@ -243,6 +194,7 @@ internal class DirectorNotices(
     ): Arrival<NoticeTarget>? {
         val id = notice.occurrence(revealed) ?: return null
         if (notice.kind == SourceKind.REMINDER) return null
+        if (notice.kind == SourceKind.BURST) return burstArrival(notice, id, surface)
         val thread = (notice.context as? OpContext.InThread)?.id?.let(threads::get)
         val hidden = thread?.hidden(notice) == true
         val sender = notice.displaySender(hidden)
@@ -259,6 +211,17 @@ internal class DirectorNotices(
         return Arrival(id, NoticeTarget.Open(notice.context), label, text, media?.glyph, yourTurn = notice.seq == null)
     }
 
+    private fun burstArrival(
+        notice: Notice,
+        order: Long,
+        surface: PreviewSurface,
+    ): Arrival<NoticeTarget>? {
+        val sequence = notice.seq ?: return null
+        val app = (notice.context as? OpContext.InApp)?.id
+        val text = Previews.text(PreviewSource(notice.preview), surface)
+        return Arrival(order, NoticeTarget.DismissBurst(sequence), apps[app] ?: titleName, text)
+    }
+
     fun waiting(
         context: Ctx,
         revealed: Int,
@@ -267,7 +230,10 @@ internal class DirectorNotices(
 
 /** Input can follow a message in free mode. Its route already exists on the message card. */
 private fun Notice.coveredByArrival(state: DirectorState): Boolean =
-    seq == null && state.notices.any { it.context == context && it.seq != null && it.kind != SourceKind.REMINDER }
+    seq == null &&
+        state.notices.any {
+            it.context == context && it.seq != null && it.kind != SourceKind.REMINDER && it.kind != SourceKind.BURST
+        }
 
 private fun Item.Pill.reminder(context: Ctx): Arrival<NoticeTarget>? {
     val row = reminderRow((context as? OpContext.InThread)?.id) ?: return null

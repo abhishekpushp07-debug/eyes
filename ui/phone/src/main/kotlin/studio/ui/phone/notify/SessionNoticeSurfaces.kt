@@ -187,7 +187,10 @@ internal fun sessionAlertContents(
     }
     val transient: @Composable () -> Unit = {
         key(playback) {
-            burstSurface(current.burst?.lines ?: persistentListOf(), style.palette, motion)
+            val burst = current.burst
+            burstSurface(burst?.lines ?: persistentListOf(), style.palette, motion) {
+                if (burst != null) notices.tap(playback, NoticeTarget.DismissBurst(burst.sequence), open)
+            }
             if (current.burst == null && !showPill) {
                 val focus = bannerFocusModifier(notices, playback, current.banner?.seq)
                 bannerOverlay(rememberUpdatedState(current.banner), style, motion, focus) { action ->
