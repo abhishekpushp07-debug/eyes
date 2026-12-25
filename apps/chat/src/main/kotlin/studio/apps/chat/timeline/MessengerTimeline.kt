@@ -104,6 +104,7 @@ private class Display(
     val words = ChatStrings(host.lex)
     val events = PillRegistry.standard(host.lex)
     val menu = host.lex.text(LexKeys.LIVE_MENU_INFO)
+    private val dates = InlineDates()
     private val earlier = words.earlier(host.title.seeds, thread.id)
 
     @Composable
@@ -120,7 +121,7 @@ private class Display(
         val narrating = frame.releasing != null
         val rows =
             remember(graphics, messages, dots, narrating) {
-                graphics.warm(messages.items)
+                graphics.warm(messages)
                 messages.stream(dots, narrating, earlier)
             }
         visit.position(rows, selection.jump, Studio.reduceMotion)
@@ -147,7 +148,7 @@ private class Display(
                 }
             }
             if (!covered) follow.chip(words, Modifier.align(Alignment.BottomCenter))
-            floatingDateChip(state, messages::dateFor, Modifier.align(Alignment.TopCenter)) {
+            floatingDateChip(state, messages::dateFor, Modifier.align(Alignment.TopCenter), dates) {
                 Pill(words.dateLabel(it, day))
             }
         }
@@ -202,10 +203,8 @@ private class Display(
         ) {
             graphics.unknownStrip(host, index)
             if (date != null) {
-                Pill(
-                    words.dateLabel(date, day),
-                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = Studio.dimens.space8),
-                )
+                val marker = Modifier.align(Alignment.CenterHorizontally).padding(vertical = Studio.dimens.space8)
+                Pill(words.dateLabel(date, day), modifier = marker.then(dates.track(key)))
             }
             if (archived) return@Column earlierRow(row, key)
             if (divider?.first == key) {
@@ -236,7 +235,9 @@ private class Display(
         graphics.groupRow(shown, row.first, row.last) {
             val input =
                 remember(row, key) { graphics.cast.input(shown, row.first, row.previous.typedAt()).copy(key = key) }
-            graphics.drawMessage(shown, input, row.last, Modifier, selection)
+            forwardedPanel(shown, Modifier) { body ->
+                graphics.drawMessage(shown, input, row.last, body, selection)
+            }
         }
     }
 
@@ -268,9 +269,8 @@ private class Display(
         layer: Modifier,
         typed: StoryInstant?,
     ) {
-        val message: @Composable () -> Unit = {
-            val key = item.seq.toLong()
-            val source = layer.evidenceSource(thread.id, item.seq)
+        val key = item.seq.toLong()
+        forwardedPanel(item, layer.evidenceSource(thread.id, item.seq)) { source ->
             if (item.body is Body.Text) {
                 val modifier = source.selectMessage(key, selection.state, menu)
                 val input = remember(item, first, typed) { graphics.cast.input(item, first, typed) }
@@ -279,11 +279,16 @@ private class Display(
                 Box(source) { liveAttachment(host, thread.id, item, width) { selection.state.longPress(key) } }
             }
         }
-        if (!item.meta.forwarded) return message()
-        Column {
-            val label = host.lex.text(LexKeys.CHAT_FORWARDED)
-            messageDecoration(label, Studio.type.meta.copy(color = Studio.colors.onSurfaceLow), false)
-            message()
-        }
+    }
+
+    @Composable
+    private fun forwardedPanel(
+        item: Item.Bubble,
+        source: Modifier,
+        draw: @Composable (Modifier) -> Unit,
+    ) {
+        if (!item.meta.forwarded) return draw(source)
+        val label = host.lex.text(LexKeys.CHAT_FORWARDED)
+        forwardedMessage(label, item.from == graphics.cast.player, source) { draw(Modifier) }
     }
 }

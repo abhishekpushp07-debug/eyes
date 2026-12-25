@@ -25,6 +25,7 @@ import studio.apps.chat.gesture.MessageMenu
 import studio.apps.chat.gesture.MessageTarget
 import studio.apps.chat.live.ChatCues
 import studio.apps.chat.live.ChatEvent
+import studio.apps.chat.live.LocalSenderOrder
 import studio.apps.chat.live.MessageInfo
 import studio.apps.chat.live.ReceiptTimes
 import studio.apps.chat.live.messageInfo
@@ -91,7 +92,7 @@ internal fun messageActions(
     val overlay = if (full) limitSheet(host) else actions
     val cover = remember(selection) { ViewerCoverage() }
     if (overlay != null) cover.cover()
-    CompositionLocalProvider(LocalViewerCoverage provides cover) {
+    CompositionLocalProvider(LocalViewerCoverage provides cover, LocalSenderOrder provides graphics.cast.order) {
         OverlayHost(overlay, onDismiss = {
             full = false
             details = null

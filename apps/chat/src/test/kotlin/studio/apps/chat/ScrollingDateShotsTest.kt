@@ -131,10 +131,19 @@ class ScrollingDateShotsTest {
         }
         send(MotionEvent.ACTION_DOWN, START_Y)
         send(MotionEvent.ACTION_MOVE, START_Y - SLOP)
+        // The inline date is partly clipped here. A floating copy would cover it.
+        assertDays(timelineNode().boundsInRoot.top)
         send(MotionEvent.ACTION_MOVE, END_Y)
         layoutChat()
+        // The first row has left the list. Only the floating label can supply its date.
+        assertDays()
+        return captureChat().also { send(MotionEvent.ACTION_CANCEL, END_Y) }
+    }
+
+    private fun ComposeView.assertDays(clippedAt: Float? = null) {
         val dates =
             chatNodes()
+                .filter { it.layoutInfo.isPlaced }
                 .mapNotNull { node ->
                     val label =
                         node.config
@@ -143,9 +152,9 @@ class ScrollingDateShotsTest {
                             ?.text
                     if (label == "Yesterday" || label == "Today") label to node.boundsInRoot.top else null
                 }.sortedBy { it.second }
-        assertEquals(listOf("Yesterday", "Yesterday", "Today"), dates.map { it.first })
+        assertEquals(listOf("Yesterday", "Today"), dates.map { it.first })
+        if (clippedAt != null) assertEquals(clippedAt, dates.first().second)
         assertTrue(dates.zipWithNext().all { (a, b) -> a.second < b.second })
-        return captureChat().also { send(MotionEvent.ACTION_CANCEL, END_Y) }
     }
 
     private companion object {

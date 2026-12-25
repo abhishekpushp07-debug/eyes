@@ -40,8 +40,6 @@ internal class RevealedRows(
             else -> items[index - earlier.size]
         }
 
-    fun beginsDay(index: Int): Boolean = index in START until size && dateAt(index) != null
-
     private fun dateAt(index: Int): StoryDate? {
         if (earlier.isEmpty()) return items.dayBreak(index)
         val previous = if (index > START) get(index.dec()).at?.date else null

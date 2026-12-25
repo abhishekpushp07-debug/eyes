@@ -122,10 +122,18 @@ internal class EpisodeListSession(
     private var reader: Job? = null
     private val shown = MutableStateFlow(emptySet<Long>())
 
+    var firstTyping: SessionState? = null
+        private set
+
     fun play(): Map<ListMoment, MomentFrame> =
         time.use {
             val frames = linkedMapOf<ListMoment, MomentFrame>()
-            time.observe(session.selectors.conversationRows) { latest = it }
+            time.observe(session.selectors.conversationRows) { rows ->
+                latest = rows
+                if (firstTyping == null && rows.firstOrNull()?.row?.typing == true) {
+                    firstTyping = session.state.value.takeIf { it.director.typing.isNotEmpty() }
+                }
+            }
             time.observe(session.state) { state ->
                 check(state.lastRejection == null) { "Rejected action at $next" }
                 val pos = route.milestones.values.indexOf(state.view.revealed)

@@ -35,9 +35,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import studio.apps.chat.LocalChatSkin
+import studio.apps.chat.timeline.readTick
 import studio.kernel.AssetId
 import studio.kernel.ThreadId
 import studio.script.model.ThreadKind
+import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
 import studio.ui.kit.icons.Icons
 
@@ -178,7 +180,14 @@ private fun preview(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             data.receipt?.let { receipt ->
-                val tint = if (receipt == Receipt.READ) palette.accent else palette.detail.color
+                val tint =
+                    if (receipt ==
+                        Receipt.READ
+                    ) {
+                        Studio.colors.readTick(Studio.colors.surface0)
+                    } else {
+                        palette.detail.color
+                    }
                 Icon(receipt.icon, null, Modifier.size(RECEIPT_ICON_DP.dp), tint)
             }
             LocalPreviewLine.current(data.label.id, data.preview, palette.detail)

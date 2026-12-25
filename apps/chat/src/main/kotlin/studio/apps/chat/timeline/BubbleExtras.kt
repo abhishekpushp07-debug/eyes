@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -39,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import studio.apps.chat.composer.CHAT_TARGET_DP
 import studio.apps.chat.rememberControlAction
 import studio.engine.world.Item
+import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
 import studio.ui.kit.icons.Icons
 import studio.ui.kit.tokens.MotionTokens
@@ -98,6 +100,25 @@ internal fun visibleReplacement(
             DisposableEffect(Unit) { onDispose { previous = null } }
             Box(Modifier.clearAndSetSemantics {}) { draw(before) }
         }
+    }
+}
+
+/** The label, arrow and message share a surface and move as one source when the row animates. */
+@Composable
+internal fun forwardedMessage(
+    label: String,
+    outgoing: Boolean,
+    modifier: Modifier,
+    message: @Composable () -> Unit,
+) {
+    val colors = Studio.colors
+    val surface = if (outgoing) colors.bubbleOut else colors.bubbleIn
+    val ink = if (outgoing) colors.onBubbleOut else colors.onBubbleIn
+    Column(modifier.background(surface, Studio.shapes.card).semantics { isTraversalGroup = true }) {
+        Box(Modifier.padding(horizontal = Studio.dimens.space8).padding(top = Studio.dimens.space4)) {
+            messageDecoration(label, Studio.type.meta.copy(color = ink), false)
+        }
+        message()
     }
 }
 
