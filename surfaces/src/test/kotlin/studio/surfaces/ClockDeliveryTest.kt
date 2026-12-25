@@ -9,6 +9,7 @@ import kotlinx.serialization.json.put
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.vm.Input
 import studio.script.model.ir.Target
@@ -17,6 +18,7 @@ import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.LocalAnswerMiss
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -57,12 +59,52 @@ internal class ClockDeliveryTest {
                 assertEquals(HINT, lines.single())
                 assertEquals(mapOf(ZERO to ONE), feedback.statistics(first))
                 assertEquals(ONE, feedback.options(first).size)
+                run.session.intent(Intent.CoachSeen(first.playback, ZERO, plugin.kind))
+                run.drain()
+                assertFalse(action(TO.format(), "Select as end")())
                 interval(correct = true)
                 run.assertOnly(Input.Submit(ZERO, answer))
                 assertEquals(ONE, lines.size)
             }
         }
     }
+
+    @Test
+    fun visibleCoachPublicationPreservesOnlyTheCurrentIntervalStart() {
+        val answer = Target.Time(FROM, TO)
+        ClockFixture(answer, policy = ClockPolicy(binding = binding)).use { run ->
+            val first = run.session.state.value
+            val plugin = run.plugin()
+            val mounted = run.mount()
+            mounted.start()
+            val receiver = checkNotNull(mounted.present { it is Target.Time })
+            val request = SurfaceRequest(plugin.kind, checkNotNull(first.interaction))
+            spokenScreen({ plugin.Surface(request, receiver) }) {
+                val previousEnd = action(TO.format(), "Select as end")
+                assertTrue(action(FROM.format(), "Select as start")())
+                run.session.intent(Intent.CoachSeen(first.playback, ZERO, plugin.kind))
+                run.drain()
+                val current = run.session.state.value
+                assertTrue(plugin.kind in current.viewState.coached)
+                assertSame(first.view, current.view)
+                val end = action(TO.format(), "Select as end")
+                assertFalse(previousEnd())
+                assertTrue(run.inputs.isEmpty())
+                assertTrue(end())
+                run.assertOnly(Input.Submit(ZERO, answer))
+            }
+        }
+    }
+
+    private fun SpokenScreen.action(
+        time: String,
+        label: String,
+    ): () -> Boolean =
+        nodes()
+            .single { it.label == time && it.config.getOrNull(SemanticsActions.CustomActions) != null }
+            .config[SemanticsActions.CustomActions]
+            .single { it.label == label }
+            .action
 
     private fun SpokenScreen.interval(correct: Boolean) {
         val controls = nodes().filter { it.config.getOrNull(SemanticsActions.CustomActions) != null }
