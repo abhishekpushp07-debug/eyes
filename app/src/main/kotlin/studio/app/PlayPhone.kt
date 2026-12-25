@@ -107,9 +107,8 @@ internal fun PlayPhone(
                         val audio = AppAudio(context, lifecycle, graph.packs, images)
                         host.installPhone(source, pack, audio, images, dock)
                     }
-                val openSettings = remember(host) { { host.settingsVisible.value = true } }
                 CompositionLocalProvider(
-                    LocalOpenSettings provides openSettings,
+                    LocalOpenSettings provides host::openPlayerSettings,
                     LocalEvidenceAnchors provides dock.anchors,
                 ) {
                     StoryPhone(phone, wallpaper, rememberSignals(), leave, loaded.overrides)

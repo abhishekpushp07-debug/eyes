@@ -112,6 +112,10 @@ internal class RootHost(
         boot(id, advance = true)
     }
 
+    fun openPlayerSettings() {
+        if (!exiting && current.value is RootState.InTitle) settingsVisible.value = true
+    }
+
     fun leaveTitle(finish: () -> Unit) {
         val frame = (current.value as? RootState.InTitle)?.session?.state?.value
         val next = frame?.let { display.value?.nextEpisode(it) }
