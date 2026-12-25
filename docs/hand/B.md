@@ -14,6 +14,7 @@ Owners · W1 app and platform 50,51,56,57. W2 kit and press checks 52–54. W3 p
 57 · W1/W4 · The 412 and 360 dp short sides stay phones, the Fold stays resizable. Using current width failed the sideways case.
 58 · W4/W1 · Windows through 480 dp fill both axes. Three builder cases, two independent cases. Removing the rule broke the Fold test.
 59 · W3/W2/W4 · The board and both chats retain the grant context. 21 engine tests and 24 transcripts, one changed hash. Dropping the context broke the mounted grant. Restoring the episode start broke compact replay. Both fixed and checked.
-60 · W3/W4 · Dark by default at both entry points, explicit light retained. Reverting the decode default failed the missing-field check.
+60 · W3/W4/W1 · Dark by default at both entry points, explicit light retained. Reverting the decode default failed the missing-field check. Four real opening previews verified in both schemes.
+Part 1 checks · D bf81b865 joined once in c8cb7da0. Nine test tasks. Replay equality and both component references corrected. Three timings judged on GitHub. The strict final stage lists 21 of 1,033 files, all Phases 23–25, unchanged from D.
 
 [Earlier B work](https://github.com/abhishekpushp07-debug/eyes/blob/207b8629bf3036353ccd607bab43d06e902e1718/docs/hand/B.md) · 49 repairs and both joins for C. Chapter compiler pin cdbffe59793bc47627b1a4637e12afc0a1996680.
