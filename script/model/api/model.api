@@ -538,7 +538,7 @@ public final class studio/script/model/LexKeys {
 	public static final field MEDIA_RIDE_SHARED Ljava/lang/String;
 	public static final field MEDIA_RIDE_STATUS Ljava/lang/String;
 	public static final field MEDIA_RIDE_UPDATE Ljava/lang/String;
-	public static final field MEDIA_SAVE Ljava/lang/String;
+	public static final field MEDIA_SAVED Ljava/lang/String;
 	public static final field MEDIA_SCAN Ljava/lang/String;
 	public static final field MEDIA_SCREENSHOT Ljava/lang/String;
 	public static final field MEDIA_SEPARATOR Ljava/lang/String;

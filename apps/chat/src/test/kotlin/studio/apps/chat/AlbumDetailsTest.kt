@@ -4,7 +4,6 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -75,10 +74,10 @@ class AlbumDetailsTest {
         val expected = assertNotNull(time.director.state.value.interaction)
         val first =
             chatNodes().firstNotNullOf { node ->
-                val labels = node.config.getOrNull(SemanticsProperties.Text)
-                node.config.getOrNull(SemanticsActions.OnClick)?.action?.takeIf {
-                    labels?.singleOrNull()?.text == "Info"
-                }
+                node.config
+                    .getOrNull(SemanticsActions.OnClick)
+                    ?.action
+                    ?.takeIf { node.chatLabel() == "Info" }
             }
         assertTrue(first())
         layoutChat()

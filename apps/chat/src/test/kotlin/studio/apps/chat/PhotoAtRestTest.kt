@@ -215,9 +215,8 @@ class PhotoAtRestTest {
         val close =
             mediaNodes(merged = true).single {
                 it.config
-                    .getOrNull(SemanticsProperties.Text)
-                    ?.singleOrNull()
-                    ?.text == "Close"
+                    .getOrNull(SemanticsProperties.ContentDescription)
+                    ?.singleOrNull() == "Close"
             }
         assertTrue(checkNotNull(close.config.getOrNull(SemanticsActions.OnClick)?.action)())
     }

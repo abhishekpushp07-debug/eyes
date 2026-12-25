@@ -114,11 +114,8 @@ class BottomInsetsTest {
 
             fun find(words: String) =
                 view.chatNodes().single { node ->
-                    words in
-                        node.config
-                            .getOrNull(SemanticsProperties.Text)
-                            .orEmpty()
-                            .map { it.text }
+                    val texts = node.config.getOrNull(SemanticsProperties.Text).orEmpty()
+                    words == node.chatLabel() || words in texts.map { it.text }
                 }
             assertTrue(find("Jo · 12.30").boundsInRoot.top >= STATUS)
             for (label in listOf("Close", "Info")) assertTrue(find(label).boundsInRoot.top >= STATUS)

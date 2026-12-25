@@ -24,6 +24,7 @@ import studio.ui.phone.plugin.AppPluginHost
 internal class AlbumActions(
     val close: () -> Unit,
     val save: (PhotoPage) -> Unit,
+    val saving: Saving = Saving.OPEN,
 )
 
 /** An action belongs to the settled picture. A retained tap cannot act on a later swipe. */
@@ -46,7 +47,7 @@ internal fun albumControls(
         var info by remember { mutableStateOf(false) }
         val active = { !pager.isScrollInProgress && pager.settledPage == index }
         Box(Modifier.fillMaxSize()) {
-            viewerToolbar(details, actions.close, { if (active()) actions.save(page) }) {
+            viewerToolbar(details, actions.close, actions.saving, { if (active()) actions.save(page) }) {
                 if (active()) {
                     info = !info
                     if (info) host.readPicture(thread, item, index)

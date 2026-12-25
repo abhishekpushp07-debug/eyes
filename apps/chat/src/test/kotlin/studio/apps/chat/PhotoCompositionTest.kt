@@ -139,7 +139,7 @@ class PhotoCompositionTest {
             val click = view.mediaNodes().firstNotNullOf { it.config.getOrNull(SemanticsActions.OnClick)?.action }
             assertTrue(click())
             view.layoutChat()
-            assertTrue("Save as evidence" in view.mediaLabels())
+            assertTrue("Save as Evidence" in view.mediaLabels())
             overlay.close()
             view.layoutChat()
             assertEquals(start, calls)

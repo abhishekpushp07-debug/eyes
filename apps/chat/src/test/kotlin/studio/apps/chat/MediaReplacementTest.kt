@@ -106,7 +106,7 @@ class MediaReplacementTest {
                     node.config
                         .getOrNull(SemanticsActions.OnClick)
                         ?.action
-                        ?.takeIf { text == "Save as evidence" }
+                        ?.takeIf { text == "Save as Evidence" }
                 }
             val prior = save()
             current.value = zoom()

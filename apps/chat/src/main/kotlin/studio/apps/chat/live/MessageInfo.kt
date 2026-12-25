@@ -68,7 +68,7 @@ internal fun FileInfo.lines(
         device?.takeIf { it.isNotBlank() }?.let { add(words.text(LexKeys.LIVE_INFO_DEVICE, "device" to it)) }
     }
 
-private fun Lexicon.time(
+internal fun Lexicon.time(
     key: String,
     at: StoryInstant,
 ): String = text(key, "date" to at.date.format(), "time" to at.clock.format())

@@ -3,7 +3,6 @@ package studio.apps.chat.media
 import android.os.Debug
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,6 +24,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.toPersistentList
@@ -31,6 +32,8 @@ import studio.kernel.Lexicon
 import studio.script.model.LexKeys
 import studio.script.model.ir.PictureMetadata
 import studio.ui.kit.Studio
+import studio.ui.kit.components.Icon
+import studio.ui.kit.icons.Icons
 import studio.ui.kit.layout.safeBottom
 import studio.ui.kit.layout.safeTop
 import studio.ui.kit.tokens.minimumTouchTarget
@@ -48,10 +51,19 @@ internal data class ViewerDetails(
 internal data class ViewerActions(
     val close: () -> Unit,
     val save: () -> Unit,
-    val tap: (Offset) -> Unit = {},
     val onRegionTap: ((String) -> Unit)? = null,
     val readInfo: () -> Unit = {},
+    val saving: Saving = Saving.OPEN,
 )
+
+/** The evidence can take the picture, holds it already, or has no room for one more. */
+internal enum class Saving(
+    val words: String,
+) {
+    OPEN(LexKeys.LIVE_MENU_SAVE),
+    SAVED(LexKeys.MEDIA_SAVED),
+    FULL(LexKeys.EVIDENCE_LIMIT),
+}
 
 private const val CHOICES_HEIGHT = 180
 private const val OPEN = 1f
@@ -96,7 +108,7 @@ internal fun photoViewer(
                 contentAlignment = Alignment.Center,
             ) { photoAtRest(actions.onRegionTap == null, idle, image) }
             regionOverlay(state, comparison.regions, enabled = info.value && Debug.isDebuggerConnected())
-            viewerToolbar(details, dismiss, actions.save) {
+            viewerToolbar(details, dismiss, actions.saving, actions.save) {
                 info.value = !info.value
                 if (info.value) actions.readInfo()
             }
@@ -158,7 +170,7 @@ internal class ViewerComparison(
     val regions = picture?.activeRegions(actions.onRegionTap != null).orEmpty().toPersistentList()
     val tap: (Offset) -> Unit =
         if (actions.onRegionTap == null) {
-            actions.tap
+            {}
         } else {
             regionTapHandler(state, density, regions, actions.onRegionTap)
         }
@@ -201,34 +213,37 @@ private fun GraphicsLayerScope.viewerTransform(
 internal fun viewerToolbar(
     details: ViewerDetails,
     dismiss: () -> Unit,
+    saving: Saving,
     save: () -> Unit,
     info: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().background(Color.Black.copy(alpha = BAR_ALPHA)).safeTop()) {
-        val byline = LocalMediaWords.current.mediaByline(details.sender, details.time)
+        val words = LocalMediaWords.current
+        val byline = words.mediaByline(details.sender, details.time)
         if (byline.isNotBlank()) {
             mediaText(byline, Modifier.padding(MediaTokens.inset), MediaTokens.title, Color.White)
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            viewerAction("Close", dismiss)
-            viewerAction(LocalMediaWords.current.text(LexKeys.MEDIA_SAVE), save)
-            viewerAction("Info", info)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            viewerIcon(Icons.Close, "Close", dismiss)
+            Box(Modifier.weight(OPEN), contentAlignment = Alignment.Center) {
+                val label = words.text(saving.words, "evidence" to words.text(LexKeys.EVIDENCE_TITLE))
+                val touch = Modifier.minimumTouchTarget().mediaAction(saving == Saving.OPEN, action = save)
+                mediaText(label, touch.padding(MediaTokens.inset), MediaTokens.detail, Color.White)
+            }
+            viewerIcon(Icons.Info, "Info", info)
         }
         showInChatControl()
     }
 }
 
 @Composable
-private fun viewerAction(
+private fun viewerIcon(
+    icon: ImageVector,
     label: String,
     action: () -> Unit,
 ) {
-    mediaText(
-        label,
-        Modifier.minimumTouchTarget().mediaAction(action = action).padding(MediaTokens.inset),
-        MediaTokens.detail,
-        Color.White,
-    )
+    val touch = Modifier.minimumTouchTarget().mediaAction(action = action).padding(MediaTokens.inset)
+    Icon(icon, label, touch.size(MediaTokens.icon), Color.White)
 }
 
 /** Read overlay visibility in this restartable scope, never in the lazy conversation or its row. */

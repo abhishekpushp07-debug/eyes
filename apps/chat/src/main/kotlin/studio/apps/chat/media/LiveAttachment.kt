@@ -212,17 +212,18 @@ internal fun openedPicture(
             val save: (PhotoPage) -> Unit = { selected ->
                 scope.launch(start = CoroutineStart.UNDISPATCHED) { host.savePhoto(photos, selected, cues) }
             }
+            val actions = AlbumActions(close, save, host.saving(target))
             if (assets.size > FIRST) {
                 albumViewer(
                     assets.size,
                     target.page,
                     item.albumKind(),
-                    controls = { albumControls(host, photos, target, it, AlbumActions(close, save)) },
+                    controls = { albumControls(host, photos, target, it, actions) },
                 ) { index ->
                     photos.fullImage(PhotoPage(target.thread, item, index), window, Modifier.fillMaxSize())
                 }
             } else {
-                host.singlePicture(photos, page, window, AlbumActions(close, save))
+                host.singlePicture(photos, page, window, actions)
             }
         }
     }

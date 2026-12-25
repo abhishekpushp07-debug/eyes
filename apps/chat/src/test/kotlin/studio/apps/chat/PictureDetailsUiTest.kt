@@ -16,6 +16,7 @@ import studio.apps.chat.media.pictureInfo
 import studio.engine.world.Item
 import studio.kernel.StoryClock
 import studio.kernel.StoryInstant
+import studio.script.model.LexKeys
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.PictureDetails
@@ -72,6 +73,10 @@ class PictureDetailsUiTest {
                 view.layoutChat()
                 val visible = view.chatTexts().joinToString()
                 assertTrue("23:58" in visible && "00:01" in visible && "Rear camera" in visible)
+                val at = assertNotNull(row.at)
+                val moment = arrayOf("date" to at.date.format(), "time" to at.clock.format())
+                assertTrue(host.lex.text(LexKeys.LIVE_INFO_SENT, *moment) in visible)
+                assertFalse(asset.aspect in visible)
                 zoom.value = ZoomState(size, IntSize(360, 650))
                 view.layoutChat()
                 assertTrue(view.chatTexts().any { "Rear camera" in it })
