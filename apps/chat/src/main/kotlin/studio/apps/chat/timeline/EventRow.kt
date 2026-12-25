@@ -16,7 +16,9 @@ import studio.apps.chat.LocalChatSkin
 import studio.apps.chat.chatPlayback
 import studio.apps.chat.composer.LocalInventory
 import studio.apps.chat.live.boundAction
+import studio.apps.chat.media.LocalMedia
 import studio.apps.chat.media.RIDE_SHARE
+import studio.apps.chat.media.RIDE_UPDATE
 import studio.apps.chat.media.attachmentBody
 import studio.apps.chat.media.liveRide
 import studio.apps.chat.media.messageDocument
@@ -52,7 +54,7 @@ internal fun eventRow(
         is Item.CardEarned -> earnedCard(item, host, thread)
         is Item.PinDrop -> grantedPin(item, host)
         is Item.SceneHeader -> sceneHeader(item, host)
-        is Item.Deleted -> deletedEvent(host)
+        is Item.Deleted -> deletedEvent(host.lex.text(LexKeys.CHAT_DELETED))
         is Item.Pill -> eventPill(item, host, thread, events)
         is Item.Bubble -> return
     }
@@ -67,13 +69,13 @@ private fun sceneHeader(
 }
 
 @Composable
-private fun deletedEvent(host: AppPluginHost) {
+private fun deletedEvent(text: String) {
     val ink = Studio.colors
     val label = Studio.type.bodySmall.copy(color = ink.onSurfaceMedium)
     val radius = LocalChatSkin.current.radiusDp.dp
     val inset = Studio.dimens.space8 + Studio.dimens.space2
     Box(Modifier.background(ink.surface1, RoundedCornerShape(radius)).padding(inset)) {
-        messageDecoration(host.lex.text(LexKeys.CHAT_DELETED), label, true)
+        messageDecoration(text, label, true)
     }
 }
 
@@ -102,14 +104,7 @@ private fun eventPill(
     events: PillRegistry,
 ) {
     val event = item.event
-    if (event.kind == "msg.deleted") {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { deletedEvent(host) }
-        return
-    }
-    if (event.kind == RIDE_SHARE) {
-        liveRide(item)
-        return
-    }
+    if (handlesRide(item)) return
     if (event.kind.startsWith("call.")) {
         val label = remember(item, thread) { item.callLabel(thread) }
         if (label != null) {
@@ -132,8 +127,32 @@ private fun eventPill(
         messageDocument(document.name, host.lex)
         return
     }
-    val line = remember(item, host, thread) { item.message(host, events, thread) }
-    systemPill(line)
+    val line = remember(item, host, events, thread) { item.message(host, events, thread) }
+    if (event.kind == "msg.deleted") {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { deletedEvent(line.text) }
+    } else {
+        systemPill(line)
+    }
+}
+
+@Composable
+private fun handlesRide(item: Item.Pill): Boolean {
+    val event = item.event
+    return when (event.kind) {
+        RIDE_SHARE -> {
+            liveRide(item)
+            true
+        }
+
+        RIDE_UPDATE -> {
+            LocalMedia.current?.rides?.updated(item) == true &&
+                event.fields["label"].isNullOrBlank() && event.fields["text"].isNullOrBlank()
+        }
+
+        else -> {
+            false
+        }
+    }
 }
 
 private fun AppPluginHost.mediaEventLabel(
