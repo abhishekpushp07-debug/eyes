@@ -29,11 +29,18 @@ internal class WindowPolicyTest {
             host.open(TitleId("mini"))
             pumpUntil { host.state.value is RootState.InTitle }
             val route = assertIs<RootState.InTitle>(host.state.value)
-            for ((width, height) in listOf(FOLD_WIDTH to FOLD_HEIGHT, PHONE_WIDTH to PHONE_HEIGHT)) {
+            val windows =
+                listOf(
+                    FOLD_WIDTH to FOLD_HEIGHT,
+                    PHONE_HEIGHT to PHONE_WIDTH,
+                    SHORT_HEIGHT to SHORT_WIDTH,
+                    PHONE_WIDTH to PHONE_HEIGHT,
+                )
+            for ((width, height) in windows) {
                 val config = Configuration(activity.resources.configuration)
                 config.screenWidthDp = width
                 config.screenHeightDp = height
-                config.smallestScreenWidthDp = width
+                config.smallestScreenWidthDp = minOf(width, height)
                 controller.configurationChange(config)
                 val visible = controller.get()
                 assertSame(activity, visible)
@@ -63,6 +70,8 @@ internal class WindowPolicyTest {
     private companion object {
         const val PHONE_WIDTH = 412
         const val PHONE_HEIGHT = 915
+        const val SHORT_WIDTH = 360
+        const val SHORT_HEIGHT = 640
         const val FOLD_WIDTH = 840
         const val FOLD_HEIGHT = 900
         const val TIMEOUT = 30L
