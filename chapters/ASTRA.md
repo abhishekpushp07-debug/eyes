@@ -125,7 +125,7 @@ Decided on 25 December, 21:05 (India), after a word of the owner's ("spine final
 - **The block of the chapter in Stage 1 is the contract:** who holds which phone and when, what is planted and what is paid, what each choice changes, the kind of the last moment. Whoever wants to leave it writes that into `ASTRA-NOTES.md` first; the head decides, changes the block and tells the others.
 - **When the four plans of a group stand, the head reads them in one go,** in order, as a player: a trick that comes twice, two last moments of one kind, a seam that gapes, somebody who speaks in another's voice. The four rooms repair that before the judge sees anything.
 - A group begins when the one before has passed and what it leaves behind is written down.
-- The text of the chapters goes the same way. There the head also reads each finished chapter aloud against Chapters 1 and 2 and makes the voice one.
+- All this is for the plans. **The text** begins again with Chapter 2 alone. Then the planner decides, with Chapters 1 and 2 before him, whether the others are written side by side or one after the other. The voice alone decides that; time does not.
 
 When it is time, the planner writes the start text for the three new rooms.
 
