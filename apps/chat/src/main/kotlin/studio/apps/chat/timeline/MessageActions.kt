@@ -48,6 +48,7 @@ import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.LocalArgumentLinks
 import studio.ui.phone.plugin.rememberAnswerPrompt
+import studio.ui.phone.shell.LocalAnswerMiss
 
 private const val NO_SELECTION = -1
 private const val EMPTY_WIDTH = 0
@@ -135,11 +136,12 @@ internal fun ConversationSelection.messageOptions(
             ?.collectAsStateWithLifecycle()
             ?.value
     val answer = frame?.let { MessageAnswer(host, it, thread, row) }
+    val miss = LocalAnswerMiss.current
     val actions =
         MessageActions(
             save = save,
             pinCue = {},
-            submit = { answer?.submit(it) },
+            submit = { answer?.submit(it, miss) },
             info = info,
             acceptsMessage = { answer?.available() == true },
         )

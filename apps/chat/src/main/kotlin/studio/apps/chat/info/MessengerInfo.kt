@@ -17,6 +17,7 @@ import studio.apps.chat.ChatPlugin
 import studio.apps.chat.ChatRoute
 import studio.apps.chat.ChatServices
 import studio.apps.chat.anonymousContacts
+import studio.apps.chat.chatPlayback
 import studio.apps.chat.list.RowStyle
 import studio.apps.chat.list.ThreadLabel
 import studio.apps.chat.media.gridKind
@@ -25,6 +26,7 @@ import studio.apps.chat.media.mediaAction
 import studio.apps.chat.sessionAvatarStyle
 import studio.apps.chat.thread.HeaderProjection
 import studio.apps.chat.threadOrNull
+import studio.engine.query.submitAnswer
 import studio.engine.session.Intent
 import studio.engine.vm.Input
 import studio.engine.world.Item
@@ -39,6 +41,7 @@ import studio.ui.kit.tokens.minimumTouchTarget
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.isAnonymousNumber
 import studio.ui.phone.plugin.maskedNumber
+import studio.ui.phone.shell.LocalAnswerMiss
 
 private const val GRID = 0L
 private const val REMAINING = 1f
@@ -68,7 +71,7 @@ internal fun ChatPlugin.messengerInfo(
         definition.kind == ThreadKind.GROUP -> {
             Column {
                 Box(Modifier.weight(REMAINING, fill = false)) {
-                    groupSaves(host, id) { groupDetails(local, header.label, header.members, rowStyle) }
+                    groupSaves(host, id) { groupDetails(host, header.label, header.members, rowStyle) }
                 }
                 val open =
                     Modifier
@@ -90,7 +93,7 @@ internal fun ChatPlugin.messengerInfo(
 
 @Composable
 private fun ChatPlugin.groupDetails(
-    host: ChatHost,
+    host: AppPluginHost,
     group: ThreadLabel,
     members: List<String>,
     style: RowStyle,
@@ -103,7 +106,10 @@ private fun ChatPlugin.groupDetails(
             val roster = InfoSection(lex.text(LexKeys.CHAT_MEMBERS), members.map { InfoLine(it) })
             GroupProfile(group, emptySet(), GroupInfo(group, "", null, listOf(roster)))
         }
+    val owner = host.chatPlayback()?.session
+    val frame = owner?.state?.collectAsStateWithLifecycle()?.value
     val interaction by host.session.interaction.collectAsStateWithLifecycle(initialValue = null)
+    val miss = LocalAnswerMiss.current
     val filter = (host.services as? ChatServices)?.groupFilter
     CompositionLocalProvider(LocalGroupFilter provides filter) {
         sessionGroupInfo(host.session, profile, projection, style) { source ->
@@ -112,14 +118,18 @@ private fun ChatPlugin.groupDetails(
             val read = {
                 if (choice?.actTargets?.contains(thread) == true) host.intent(Intent.Play(Input.Act(thread)))
             }
-            if (choice == null || !host.session.canAnswerInfo(choice, source)) {
+            if (choice == null || owner == null || frame == null || frame.interaction != choice ||
+                !host.session.canAnswerInfo(choice, source)
+            ) {
                 InfoActions(read)
             } else {
                 val answer =
                     InfoAnswerable(source, choice.index) {
                         source.takeIf { interaction === choice && host.session.canAnswerInfo(choice, source) }
                     }
-                answer.actions(read) { host.intent(Intent.Play(it)) }
+                answer.actions(read) { input ->
+                    if (host.chatPlayback()?.session === owner) owner.submitAnswer(frame, input, miss)
+                }
             }
         }
     }

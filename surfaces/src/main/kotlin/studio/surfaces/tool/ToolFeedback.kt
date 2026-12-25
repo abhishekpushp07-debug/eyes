@@ -14,13 +14,14 @@ import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.script.model.ir.Target
+import studio.surfaces.search.SearchFeedback
 import studio.ui.phone.shell.ToolChoices
 
 /** The instrument and its question bar must consult the same counter for this playback. */
 @Stable
 public class ToolFeedback internal constructor(
     private val owner: TitleSession,
-    private val search: ToolChoices,
+    private val search: SearchFeedback,
 ) : ToolChoices {
     private val playback = owner.state.value.playback
     private val durations = mutableStateMapOf<Int, Long>()
@@ -30,6 +31,16 @@ public class ToolFeedback internal constructor(
     public fun statistics(frame: SessionState): PersistentMap<Int, Int> = misses.statistics(frame)
 
     public fun costs(frame: SessionState): PersistentMap<Int, Long> = misses.costs(frame)
+
+    override fun missed(frame: SessionState) {
+        val prompt = frame.interaction ?: return
+        if (owner.state.value !== frame || frame.playback != playback || frame.decisionContext == null) return
+        when (prompt.tool) {
+            SEARCH -> search.record(frame)
+            COMPARE -> comparison.record(frame)
+            else -> misses.next(frame, prompt.index)
+        }
+    }
 
     internal fun recordSearch(frame: SessionState): Int {
         val prompt = frame.interaction ?: return ZERO

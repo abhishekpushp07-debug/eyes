@@ -3,6 +3,7 @@ package studio.apps.chat.timeline
 import studio.apps.chat.chatPlayback
 import studio.apps.chat.gesture.MessageTarget
 import studio.engine.query.fileAnswers
+import studio.engine.query.submitAnswer
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
@@ -30,11 +31,14 @@ internal class MessageAnswer(
             is Body.Media -> body.caption.ifBlank { host.lex.text(LexKeys.SEARCH_MEDIA) }
         }
 
-    fun submit(target: MessageTarget) {
+    fun submit(
+        target: MessageTarget,
+        miss: (SessionState) -> Unit,
+    ) {
         if (target.thread != thread || target.seq != row.seq.toLong()) return
         val owner = current() ?: return
         val question = frame.interaction ?: return
-        owner.playFrom(frame, Input.Submit(question.index, thread, row.seq)) { _, _ -> }
+        owner.submitAnswer(frame, Input.Submit(question.index, thread, row.seq), miss)
     }
 
     private fun current(): TitleSession? {

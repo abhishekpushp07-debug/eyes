@@ -11,6 +11,8 @@ import studio.engine.session.SessionState
 
 /** A tool may authorize additional labels after local misses, without revealing the hidden target. */
 public interface ToolChoices {
+    public fun missed(frame: SessionState): Unit = Unit
+
     public fun elapsed(
         frame: SessionState,
         elapsedMs: Long,

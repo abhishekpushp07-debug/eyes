@@ -37,11 +37,9 @@ internal fun installedQuestion(
     status: @Composable () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val owner = installation.owner
     val state = surfaces.mount.controller.state
-    val questions = remember(owner) { owner.state.map { it.visibleTool() }.distinctUntilChanged() }
-    val current by questions.collectAsState(owner.state.value.visibleTool())
-    val prompt = current?.takeIf { !state.locked && state.scene == null }
+    val feedback = remember(installation) { AnswerMiss(installation.owner, installation.tools.choices) }
+    val prompt = installation.currentTool()?.takeIf { !state.locked && state.scene == null }
     val kind = prompt?.tool.orEmpty()
     val bar = QuestionBar.visible(prompt?.prompt, kind, state.locked)
     val options = Studio.lexicon.text(LexKeys.DECISION_SHOW_OPTIONS)
@@ -72,9 +70,18 @@ internal fun installedQuestion(
                     }
                 }
             }
-            questionFrame(bar?.takeIf { state.modal == null }, actions = actions, content = content)
+            questionFrame(bar?.takeIf { state.modal == null }, actions = actions) {
+                feedback.Provide(content)
+            }
         }
     }
+}
+
+@Composable
+private fun PhoneInstallation.currentTool(): InteractionView? {
+    val questions = remember(owner) { owner.state.map { it.visibleTool() }.distinctUntilChanged() }
+    val current by questions.collectAsState(owner.state.value.visibleTool())
+    return current
 }
 
 @Composable

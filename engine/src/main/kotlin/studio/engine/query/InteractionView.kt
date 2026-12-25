@@ -9,12 +9,16 @@ import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.serialization.json.JsonObject
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.engine.vm.Input
 import studio.engine.vm.actTargets
 import studio.engine.vm.choiceDirection
 import studio.engine.vm.dismissible
+import studio.engine.vm.matchingOption
 import studio.engine.vm.offerOptions
+import studio.engine.vm.selection
 import studio.engine.world.Attempt
 import studio.engine.world.Ctx
+import studio.engine.world.Item
 import studio.engine.world.World
 import studio.kernel.PinId
 import studio.kernel.ThreadId
@@ -258,3 +262,38 @@ public fun SessionState.infoGrant(target: InfoTarget): PinId? = matchingInfoGran
 
 /** A granted action can name an earlier message whose history is absent from this build. */
 public fun SessionState.earlierMessageGrant(thread: ThreadId): PinId? = matchingEarlierGrant(thread)
+
+public fun TitleSession.acceptsAppAnswer(frame: SessionState): Boolean =
+    activeTargets(frame)?.any { it is Target.App } == true
+
+/** A confirmed, displayed answer enters the journal only if a writer named it, including retry replies. */
+public fun TitleSession.submitAnswer(
+    frame: SessionState,
+    input: Input.Submit,
+    miss: (SessionState) -> Unit,
+): Boolean {
+    val targets = activeTargets(frame) ?: return false
+    if (input.interaction != frame.interaction?.index || targets.none { it::class == input.target::class }) return false
+    val pack = frame.view.pack ?: return false
+    val target = input.target
+    if (!frame.view.raw.allowsInfo(pack, target) || !validMessage(frame, input)) return false
+    val selected = frame.view.raw.selection(target, input.seq) ?: return false
+    if (state.value !== frame) return false
+    if (pack.interactions[input.interaction].matchingOption(selected) == null) {
+        miss(frame)
+    } else {
+        playFrom(frame, input) { _, _ -> }
+    }
+    return true
+}
+
+private fun TitleSession.validMessage(
+    frame: SessionState,
+    input: Input.Submit,
+): Boolean {
+    val target = input.target as? Target.Message ?: return !input.saved
+    val seq = input.seq ?: return false
+    val rows = frame.view.items(OpContext.InThread(target.thread))
+    val row = rows.getOrNull(rows.binarySearchBy(seq) { it.seq }) as? Item.Bubble ?: return false
+    return seq >= FIRST_ARGUMENT_ROW || archiveFragment(frame, target.thread, row) != null
+}
