@@ -4,6 +4,7 @@ import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.kernel.PlaceId
 import studio.script.model.AttentionMode
+import studio.script.model.ContactKind
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
 
@@ -26,11 +27,14 @@ internal fun TitlePack.attention(
             context == OpContext.InScene && activeScene == null -> SceneStarts(PlaceId("scene"), item.seq)
             else -> null
         }
-    val elsewhere = !item.isPassiveNotice() && context != OpContext.InScene && focus != context
-    return Attention(elsewhere && manifest.attention == AttentionMode.FOLLOW, elsewhere, scene)
+    val notify = context != OpContext.InScene && focus != context && alertsFor(item)
+    return Attention(notify && manifest.attention == AttentionMode.FOLLOW, notify, scene)
 }
 
-// Reminders, external alerts and banner batches can be dismissed without navigating.
-private fun Item.isPassiveNotice(): Boolean =
-    this is Item.Pill &&
-        (event.kind == "banners" || event.kind == "reminder" || event.kind == "app.notice")
+private fun TitlePack.alertsFor(item: Item): Boolean =
+    when (item) {
+        is Item.Bubble -> cast.contacts.none { it.id == item.from && it.kind == ContactKind.ME }
+        // Reminders, external alerts and banner batches can be dismissed without navigating.
+        is Item.Pill -> item.event.kind != "banners" && item.event.kind != "reminder" && item.event.kind != "app.notice"
+        else -> true
+    }

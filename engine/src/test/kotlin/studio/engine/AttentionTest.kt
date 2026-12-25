@@ -5,9 +5,15 @@ import studio.engine.director.RevealLoop
 import studio.engine.director.SceneStarts
 import studio.engine.director.attention
 import studio.engine.vm.Emit
+import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.engine.world.World
 import studio.kernel.PlaceId
+import studio.script.model.ContactKind
+import studio.script.model.ThreadKind
+import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.testkit.VirtualDirector
 import kotlin.test.Test
@@ -50,6 +56,68 @@ internal class AttentionTest {
     }
 
     @Test
+    fun leavingAfterSendOnlyNotifiesForTheReply() {
+        val player = title.cast.contacts.first { it.kind == ContactKind.ME }.id
+        val thread = title.cast.threads.first { it.kind == ThreadKind.CHAT && player in it.members }
+        val contact = thread.members.first { it != player }
+        val chat = OpContext.InThread(thread.id)
+        val ops =
+            listOf(
+                Op.Enter(chat),
+                Op.Say(player, Body.Text("Sent")),
+                Op.Say(contact, Body.Text("Reply")),
+                Op.Lock("End", true),
+            )
+        val episode = EpisodePack(pack.header, ops)
+        val draft = CheckedVm.run(episode, World.start(title, episode))
+        val sent = validStep(episode, draft.world, Input.Send)
+        val profile = title.manifest.pacing.copy(bubbleGapMs = GAP_MS)
+        lateinit var loop: RevealLoop
+        VirtualDirector(
+            { scope, clock ->
+                RevealLoop(
+                    scope,
+                    title,
+                    episode,
+                    clock,
+                    locked = false,
+                    send = { loop.onStep(sent) },
+                    profile = profile,
+                )
+            },
+            { it.state },
+        ).use { time ->
+            loop = time.director
+            val cues = mutableListOf<String>()
+            time.observe(loop.cues) { cues.add(it.id) }
+            loop.focus(chat)
+            loop.onStep(draft)
+            time.advanceUntilIdle()
+            assertEquals("Sent", loop.state.value.ready?.text)
+
+            loop.tapSend()
+            time.advance(ZERO)
+            assertEquals(FIRST.dec(), loop.state.value.revealed)
+            loop.focus(null)
+            time.advance(GAP_MS)
+
+            val waiting = loop.state.value
+            assertEquals(FIRST, waiting.revealed)
+            assertEquals(listOf("message.sent"), cues)
+            assertEquals(DirectorMode.WAITING_FOCUS, waiting.mode)
+            val notice = waiting.notices.single()
+            assertEquals(contact, notice.sender)
+            assertEquals(chat, notice.context)
+            assertEquals("Reply", notice.preview)
+
+            loop.focus(chat)
+            time.advanceUntilIdle()
+            assertEquals(FIRST.inc(), loop.state.value.revealed)
+            assertTrue(loop.state.value.notices.isEmpty())
+        }
+    }
+
+    @Test
     fun scenesStartWithoutNotifyingOrWaiting() {
         val place = PlaceId("desk")
         val scene = Item.SceneHeader(FIRST, null, place)
@@ -62,5 +130,6 @@ internal class AttentionTest {
     private companion object {
         const val FIRST = 1
         const val ZERO = 0L
+        const val GAP_MS = 500L
     }
 }
