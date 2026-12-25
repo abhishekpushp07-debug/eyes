@@ -13,6 +13,7 @@ import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.DialogAction
 import studio.ui.kit.components.OverlayHost
 import studio.ui.kit.components.SystemDialog
+import studio.ui.kit.components.resetProgressDialog
 import studio.ui.kit.layout.SystemBars
 
 /** Restrict this launch without rewriting the reader's preferences. */
@@ -97,9 +98,23 @@ internal fun RecoveryHost(
                 secondary = close.takeIf { resume != null },
             )
         }
+    val cancel = { host.resetPrompt.value = null }
+    val reset = host.resetConfirmation(loaded, cancel)
     StudioTheme(dark = dark, reduceMotion = !recovery.rendering.effectsEnabled) {
-        OverlayHost(dialog, dismiss, content = content)
+        OverlayHost(dialog ?: reset, if (dialog != null) dismiss else cancel, content = content)
     }
+}
+
+@Composable
+private fun RootHost.resetConfirmation(
+    loaded: StartupData?,
+    cancel: () -> Unit,
+): SystemDialog? {
+    val requested by resetPrompt.collectAsState()
+    val failure = requested ?: return null
+    val titles = loaded?.catalog?.getOrNull()
+    val name = titles?.firstOrNull { it.entry.id == failure.failedTitle }?.entry?.name ?: "this story"
+    return resetProgressDialog(name, cancel) { startOver(failure) }
 }
 
 private fun CrashReport.explanation(

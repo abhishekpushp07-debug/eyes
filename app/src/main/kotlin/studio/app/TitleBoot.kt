@@ -26,6 +26,7 @@ internal sealed interface BootResult {
     ) : BootResult {
         PackMissing("A required episode is missing."),
         PackDamaged("This title could not be read."),
+        SaveDamaged("Your saved progress couldn’t be read."),
         AlreadyOpen("This story is already open. Close it before trying again."),
         NeedsNewerApp("This title needs a newer version of the app."),
         Storage("There’s too little space to save this story."),
@@ -91,6 +92,8 @@ internal class TitleBoot(
             ProblemCode.SAVE_SESSION_OPEN -> BootResult.Failure.AlreadyOpen
 
             ProblemCode.ASSET_MISSING, ProblemCode.PACK_WRONG_EPISODE -> BootResult.Failure.PackMissing
+
+            ProblemCode.SAVE_CORRUPT, ProblemCode.SAVE_UNRECOVERABLE -> BootResult.Failure.SaveDamaged
 
             ProblemCode.SAVE_WRITE_FAILED -> BootResult.Failure.Storage
 

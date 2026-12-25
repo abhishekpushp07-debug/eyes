@@ -31,6 +31,7 @@ import studio.ui.kit.components.PrimaryButton
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.SystemDialog
 import studio.ui.kit.components.Text
+import studio.ui.kit.components.resetProgressDialog
 import studio.ui.kit.icons.Icons
 
 @Composable
@@ -65,17 +66,7 @@ internal fun resetDialog(
     title: HubTitle,
     dismiss: () -> Unit,
     confirm: () -> Unit,
-): SystemDialog =
-    SystemDialog(
-        title = "Reset all progress?",
-        body = "This deletes every choice and save for ${title.entry.name}. You’ll start again at episode 1.",
-        confirm =
-            DialogAction("Reset") {
-                dismiss()
-                confirm()
-            },
-        secondary = DialogAction("Cancel", dismiss),
-    )
+): SystemDialog = resetProgressDialog(title.entry.name, dismiss, confirm)
 
 internal fun restartDialog(
     title: HubTitle,
