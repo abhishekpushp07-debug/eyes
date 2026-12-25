@@ -37,10 +37,9 @@ internal class A11yAuditTest {
                 player.boot()
                 val profile = player.title.manifest.phone
                 dark = profile.dark
-                player.playEpisodeOne()
-                check(player.state.status == SessionStatus.EPISODE_ENDED)
-                pictures?.finish()
+                player.playEpisodeOne { check(state.status == SessionStatus.EPISODE_ENDED) }
                 audit.verify(profile.tokens)
+                pictures?.finish()
             }
         } finally {
             RuntimeEnvironment.setFontScale(previous)
