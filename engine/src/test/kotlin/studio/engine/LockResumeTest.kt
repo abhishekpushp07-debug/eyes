@@ -4,6 +4,9 @@ import kotlinx.serialization.json.Json
 import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorSnapshot
 import studio.engine.director.RevealLoop
+import studio.engine.save.AtomicStore
+import studio.engine.session.Intent
+import studio.engine.session.SessionStatus
 import studio.engine.world.World
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
@@ -12,6 +15,7 @@ import studio.script.model.ir.SysEvent
 import studio.testkit.VirtualDirector
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -25,10 +29,43 @@ internal class LockResumeTest {
                 .id,
         )
     private val message = Op.Sys(SysEvent("message"))
+    private val ops = listOf(Op.Enter(chat), message, Op.Lock("Break", false), message, Op.Lock("Final", true))
+
+    @Test
+    fun onlyTheCompactedSaveReopensAtTheEnding() {
+        val pack = EpisodePack(sample.second.header, ops + Op.Lock("Other", false)).withHashes()
+        val store = AtomicStore(MemoryFileSpace())
+        SaveRig(store, source = SamplePacks { _, _ -> title to pack }).use { rig ->
+            val first = rig.open()
+            first.intent(Intent.Unlock())
+            first.intent(Intent.Focus(chat))
+            rig.time.advanceUntilIdle()
+            assertEquals("Break", first.state.value.director.lockText)
+            rig.close(first)
+
+            val middle = rig.open()
+            assertEquals(SessionStatus.PLAYING, middle.state.value.status)
+            assertEquals("Break", middle.state.value.director.lockText)
+            assertNull(middle.state.value.director.ending)
+            middle.intent(Intent.Unlock())
+            middle.intent(Intent.Focus(chat))
+            rig.time.advanceUntilIdle()
+            assertEquals("Final", middle.state.value.director.ending?.text)
+            rig.close(middle)
+            assertNull(assertNotNull(store.load().getOrNull()).current)
+
+            val finished = rig.open()
+            val state = finished.state.value
+            assertEquals(SessionStatus.EPISODE_ENDED, state.status)
+            assertTrue(state.director.locked)
+            assertEquals("Final", state.director.lockText)
+            assertEquals("Final", state.director.ending?.text)
+            rig.close(finished)
+        }
+    }
 
     @Test
     fun restoringAnIntermediateLockNeverSwallowsTheCliffhanger() {
-        val ops = listOf(Op.Enter(chat), message, Op.Lock("Break", false), message, Op.Lock("Final", true))
         val pack = EpisodePack(sample.second.header, ops)
         val saved =
             start(pack).use { time ->
