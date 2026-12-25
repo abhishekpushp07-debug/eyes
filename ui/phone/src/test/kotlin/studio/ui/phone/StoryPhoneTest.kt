@@ -82,6 +82,7 @@ internal class StoryPhoneTest {
                 StudioTheme(reduceMotion = true) { StoryPhone(installed, { null }, {}, {}) }
                 phoneInsets(camera, navigation)
             }) { view ->
+                view.checkGround(navigation, if (camera) NOTCH else STATUS)
                 val sheet = view.shellNodes()
                 val button = sheet.single { it.config.contains(SemanticsActions.OnClick) }
                 assertFalse(button.boundsInRoot.isEmpty)
@@ -90,6 +91,7 @@ internal class StoryPhoneTest {
                 assertTrue(dismiss.config[SemanticsActions.Dismiss].action?.invoke() == true)
                 view.settleShell()
                 view.checkClearance(camera, navigation)
+                view.checkGround(navigation, if (camera) NOTCH else STATUS)
             }
         }
     }
@@ -212,6 +214,39 @@ internal class StoryPhoneTest {
                 assertEquals(chat.id, arrived.viewState.openThread)
                 assertTrue(arrived.director.notices.isEmpty())
                 assertTrue("Wait" in view.shellText())
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "mdpi")
+    fun theOpeningAndThePermissionDialogReachTheEdgesOfTheGlass() {
+        val request = Op.Sys(SysEvent("perm.request", mapOf("app" to "Messages")))
+        NoticeProgram(listOf(Op.Enter(chat), request, Op.Ask(QUESTION)), follow = true).run {
+            session().use { time ->
+                val owner = time.director
+                time.advanceUntilIdle()
+                val plugins = Plugins(listOf(Inbox), listOf(Fallback))
+                val installed = PhoneInstallation(owner, title, plugins, time.clock) { Handle() }
+                withShell({
+                    StudioTheme { StoryPhone(installed, { null }, {}, {}) }
+                    phoneInsets(camera = false)
+                }) { view ->
+                    repeat(SETTLE) {
+                        view.settleShell(1)
+                        view.checkGround()
+                    }
+                    owner.intent(
+                        Intent.Unlock(
+                            owner.state.value.director.notices
+                                .single(),
+                        ),
+                    )
+                    time.advanceUntilIdle()
+                    view.settleShell(SETTLE)
+                    assertTrue(view.shellText().any { "Wait" in it })
+                    view.checkGround()
+                }
             }
         }
     }

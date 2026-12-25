@@ -180,7 +180,7 @@ internal fun shadeLayer(
     page: @Composable () -> Unit,
     panel: @Composable (() -> Float) -> Unit,
 ) {
-    Box(Modifier.fillMaxSize().clipToBounds().onSizeChanged { pull.measured(it.height) }) {
+    Box(Modifier.fillMaxSize().onSizeChanged { pull.measured(it.height) }) {
         val behind = if (pull.shown) Modifier.clearAndSetSemantics {} else Modifier
         Box(behind.fillMaxSize()) {
             CompositionLocalProvider(LocalShadePull provides pull, content = page)
@@ -199,7 +199,7 @@ internal fun shadeLayer(
                         }
                     }
                 }
-            Box(barrier.fillMaxSize()) {
+            Box(barrier.fillMaxSize().clipToBounds()) {
                 CompositionLocalProvider(LocalShadePull provides pull) { panel { pull.fraction } }
             }
         }

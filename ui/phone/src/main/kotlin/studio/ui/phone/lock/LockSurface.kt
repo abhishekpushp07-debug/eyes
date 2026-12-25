@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import studio.ui.kit.Studio
+import studio.ui.kit.layout.toEdges
 import studio.ui.phone.notify.NoticeGroup
 import studio.ui.phone.notify.NoticeStyle
 import studio.ui.phone.notify.lockCard
@@ -81,10 +82,9 @@ internal fun <C : Any> lockSurface(
     val home: () -> Unit = { if (shade?.shown != true) onUnlock(Unlock.Home) }
     var travel by remember { mutableFloatStateOf(NO_TRAVEL) }
     val latest by rememberUpdatedState(home)
-    val page = Modifier.fillMaxSize().background(Color.Black).unlockSwipe({ travel = it }) { latest() }
+    val page = Modifier.fillMaxSize().unlockSwipe({ travel = it }) { latest() }
     Box(page) {
-        style.wallpaper()
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = LOCK_DIM)))
+        lockGround(style.wallpaper)
         val content =
             Modifier
                 .fillMaxSize()
@@ -100,6 +100,14 @@ internal fun <C : Any> lockSurface(
                 }
             }
         }
+    }
+}
+
+@Composable
+internal fun lockGround(wallpaper: @Composable () -> Unit) {
+    Box(Modifier.toEdges().fillMaxSize().background(Color.Black)) {
+        wallpaper()
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = LOCK_DIM)))
     }
 }
 

@@ -4,9 +4,12 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
@@ -27,6 +30,9 @@ import studio.engine.session.TitleSession
 import studio.script.model.PacingProfile
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
+import studio.ui.kit.Studio
+import studio.ui.kit.StudioTheme
+import studio.ui.kit.layout.toEdges
 import studio.ui.phone.NoticePlayback.Companion.chat
 import studio.ui.phone.NoticePlayback.Companion.sender
 import studio.ui.phone.lock.EndingPresentation
@@ -36,12 +42,15 @@ import studio.ui.phone.lock.SleepWake
 import studio.ui.phone.lock.sessionEnding
 import studio.ui.phone.notify.NoticeStyle
 import studio.ui.phone.shell.PhoneSession
+import studio.ui.phone.shell.storyFrame
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 @Suppress("MagicNumber") // The test frame clock advances exactly 16 ms on each frame.
+private const val ENDING_FRAMES = 160
+
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class SessionEndingTest {
@@ -144,6 +153,39 @@ internal class SessionEndingTest {
                     waitForHeld(view)
                     view.tryNavigation()
                     assertEquals(listOf("tap", "back"), calls)
+                }
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "mdpi")
+    fun thePageTheBlackSecondAndTheLastLockReachTheEdgesOfTheGlass() {
+        NoticePlayback(script, ending = true).use { fixture ->
+            fixture.session().use { time ->
+                val session = time.director
+                time.advance(firstNoticeMs)
+                session.intent(
+                    Intent.Unlock(
+                        session.state.value.director.notices
+                            .single(),
+                    ),
+                )
+                time.advanceUntilIdle()
+                val page: @Composable () -> Unit = {
+                    Box(Modifier.toEdges().fillMaxSize().background(Studio.colors.surface0))
+                }
+                withShell({
+                    StudioTheme {
+                        storyFrame({}) { sessionEnding(PhoneSession(session), presentation(false), {}, {}, page) }
+                    }
+                    phoneInsets(camera = false)
+                }) { view ->
+                    repeat(ENDING_FRAMES) {
+                        view.settleShell(1)
+                        view.checkGround()
+                    }
+                    assertTrue(view.shellNodes().any { it.noticeDescription() == "Phone, End" })
                 }
             }
         }

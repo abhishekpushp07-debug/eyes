@@ -38,6 +38,7 @@ import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.script.model.pack.TitlePack
 import studio.ui.kit.components.LocalHapticPlayer
+import studio.ui.kit.layout.toEdges
 import studio.ui.phone.notify.NoticeKind
 import studio.ui.phone.notify.Ringer
 import studio.ui.phone.notify.Situation
@@ -223,8 +224,9 @@ internal fun sessionEnding(
         run.drive(session) { stage ->
             if (stage == EndingStage.HELD && host != null) host.arrived() else transition(stage)
         }
-        Box(Modifier.fillMaxSize().background(Color.Black)) {
-            Box(Modifier.fillMaxSize().screenMotion(run.layer)) {
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.toEdges().fillMaxSize().background(Color.Black))
+            screenMotion(run.layer) {
                 endingSurface(run.current, presentation.style, presentation.continueLabel, {
                     frozenScreen(screen)
                 }) { run.finish(session.state.value, returnToTitle) }

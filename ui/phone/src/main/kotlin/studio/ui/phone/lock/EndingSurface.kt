@@ -64,8 +64,7 @@ internal fun <C : Any> endingSurface(
             }
 
             EndingStage.WAKE, EndingStage.HELD, EndingStage.CONTINUE -> {
-                style.wallpaper()
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = LOCK_DIM)))
+                lockGround(style.wallpaper)
                 endingPage(state, style, continueLabel, onContinue)
             }
         }

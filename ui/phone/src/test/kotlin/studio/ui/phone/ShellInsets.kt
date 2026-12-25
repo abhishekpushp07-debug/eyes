@@ -1,5 +1,7 @@
 package studio.ui.phone
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Insets
 import android.graphics.Rect
 import android.view.DisplayCutout
@@ -8,9 +10,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalView
+import kotlin.test.assertEquals
+import android.graphics.Color as AndroidColor
 
 internal const val STATUS = 48
 internal const val NAVIGATION = 120
+private const val NEXT = 1
+private const val SHADE = 2f
 internal const val CUTOUT = 32
 internal const val NOTCH = 64
 private const val EDGE = 0
@@ -47,4 +53,21 @@ internal fun phoneInsets(
         host.dispatchApplyWindowInsets(insets)
         onDispose { host.setOnApplyWindowInsetsListener(null) }
     }
+}
+
+/** A ground that ends at a bar leaves a line there. The rows on both sides of the edge look the same. */
+internal fun ComposeView.checkGround(
+    navigation: Int = NAVIGATION,
+    top: Int = STATUS,
+    vararg more: Int,
+) {
+    val frame = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    draw(Canvas(frame))
+    for (edge in listOf(top, height - navigation, *more.toTypedArray())) {
+        val (bar, page) = listOf(edge - NEXT, edge).map { frame.getPixel(NEXT, it) }
+        for (part in listOf(AndroidColor::red, AndroidColor::green, AndroidColor::blue)) {
+            assertEquals(part(page).toFloat(), part(bar).toFloat(), SHADE, "at $edge of $height")
+        }
+    }
+    frame.recycle()
 }

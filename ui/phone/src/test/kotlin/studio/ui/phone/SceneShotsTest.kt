@@ -161,8 +161,12 @@ internal class SceneShotsTest {
                 CompositionLocalProvider(LocalPhoneFrame provides { tag = it }) {
                     StudioTheme(reduceMotion = true) { StoryPhone(phone, { null }, {}, {}) }
                 }
+                phoneInsets(camera = false)
             }) { view ->
                 view.resizeShell(WIDTH, HEIGHT)
+                // The sheet dims only its own part. Its scrim must not lie over the last lines a second time.
+                val seam = STATUS + ((HEIGHT - STATUS - NAVIGATION) * TEXT_PART).toInt()
+                view.checkGround(more = intArrayOf(seam - STATUS, seam))
                 view.settleShell(SETTLE)
                 assertEquals(PhoneFrameTag(PhoneFrameTag.Screen.SCENE, PhoneFrameTag.Surface.SHEET), tag)
                 val sheet = view.shellNodes().single { it.config.contains(SemanticsProperties.PaneTitle) }

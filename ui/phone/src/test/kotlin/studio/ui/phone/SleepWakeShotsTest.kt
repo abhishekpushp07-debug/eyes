@@ -28,7 +28,7 @@ internal class SleepWakeShotsTest {
         var compositions = 0
         withShell({
             Box(Modifier.fillMaxSize().background(Color.Black)) {
-                Box(Modifier.fillMaxSize().screenMotion(frame).background(Color.White))
+                screenMotion(frame) { Box(Modifier.fillMaxSize().background(Color.White)) }
                 SideEffect { compositions++ }
             }
         }) { view ->

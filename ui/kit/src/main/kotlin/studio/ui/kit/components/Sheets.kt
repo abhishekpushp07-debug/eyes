@@ -10,10 +10,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -42,6 +47,9 @@ import studio.ui.kit.a11y.heading
 import studio.ui.kit.components.SheetMotion.Companion.CLOSED
 import studio.ui.kit.components.SheetMotion.Companion.OPEN
 import studio.ui.kit.effects.OverlaySurface
+import studio.ui.kit.layout.safeBottom
+import studio.ui.kit.layout.safeTop
+import studio.ui.kit.layout.toEdges
 
 /** One shell-owned slot. While it is occupied, the phone underneath leaves the accessibility tree. */
 @Composable
@@ -140,18 +148,20 @@ private fun BoxScope.OverlayLayer(
     val title = overlay.heading()
     Box(
         Modifier
+            .toEdges()
             .fillMaxSize()
             .graphicsLayer { alpha = CLOSED - progress() }
             .background(Studio.colors.scrim)
             .pointerInput(overlay, onDismiss) { detectTapGestures { if (overlay.canDismiss()) onDismiss() } },
     )
-    val edge = if (sheet) Modifier else Modifier.padding(horizontal = Studio.dimens.space24)
+    val edge = if (sheet) Modifier else Modifier.safeTop().safeBottom().padding(horizontal = Studio.dimens.space24)
     val surface =
         Modifier
             .align(if (sheet) Alignment.BottomCenter else Alignment.Center)
             .then(edge)
             .widthIn(max = Studio.dimens.maxContentWidth)
             .fillMaxWidth()
+            .then(if (sheet) Modifier.toEdges(WindowInsetsSides.Bottom) else Modifier)
             .graphicsLayer { if (sheet) translationY = size.height * progress() }
             .then(if (sheet && overlay.canDismiss()) drag.panel else Modifier)
             .pointerInput(Unit) { detectTapGestures {} }
@@ -182,14 +192,19 @@ private fun OverlayContent(
     val title = Modifier.focusRequester(focus).focusable()
     when (overlay) {
         is SystemDialog -> {
-            Column(scroll.padding(edge), verticalArrangement = gap) {
-                Text(overlay.title, title, style = Studio.type.header)
-                DialogBody(overlay)
+            Column(Modifier.padding(edge), verticalArrangement = gap) {
+                Column(Modifier.weight(REST, fill = false).then(scroll), verticalArrangement = gap) {
+                    Text(overlay.title, title, style = Studio.type.header)
+                    Text(overlay.body, color = Studio.colors.onSurfaceMedium)
+                }
+                DialogActions(overlay)
             }
         }
 
         is BottomSheet -> {
-            Column(Modifier.fillMaxWidth()) {
+            // The sheet goes on behind the navigation bar. Its last row stays above.
+            val bar = WindowInsets.systemBars.only(WindowInsetsSides.Bottom).asPaddingValues()
+            Column(Modifier.fillMaxWidth().padding(bar)) {
                 SheetHeader(overlay, title, grip)
                 Column(
                     scroll.fillMaxWidth().padding(start = edge, end = edge, bottom = edge),
@@ -229,10 +244,10 @@ private fun SheetHeader(
 }
 
 private const val PANEL_TIER = 2
+private const val REST = 1f
 
 @Composable
-private fun DialogBody(dialog: SystemDialog) {
-    Text(dialog.body, color = Studio.colors.onSurfaceMedium)
+private fun DialogActions(dialog: SystemDialog) {
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
         dialog.secondary?.let { QuietButton(it.label, it.onClick) }
         QuietButton(dialog.confirm.label, dialog.confirm.onClick)

@@ -8,7 +8,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
@@ -17,8 +16,9 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
 
 /**
- * Keep one authorized interaction's lazy viewport measured. The closed sheet stays outside the clipped
- * window, without hit testing, accessibility, focus or Back ownership. Forget it on revocation.
+ * Keep one authorized interaction's lazy viewport measured. The closed sheet waits a page
+ * below the window, clear of the bar that an open one covers, without hit testing, accessibility, focus or
+ * Back ownership. Forget it on revocation.
  */
 @Composable
 public fun PreparedSheetHost(
@@ -43,10 +43,10 @@ public fun PreparedSheetHost(
             }
             val guard = panelFocus(visible).onFocusChanged { focus.held = it.hasFocus }
             Box(
-                guard.fillMaxSize().clipToBounds().layout { measurable, constraints ->
+                guard.fillMaxSize().layout { measurable, constraints ->
                     val child = measurable.measure(constraints)
                     layout(child.width, child.height) {
-                        child.placeRelativeWithLayer(ORIGIN, if (visible) ORIGIN else child.height)
+                        child.placeRelativeWithLayer(ORIGIN, if (visible) ORIGIN else child.height * BELOW)
                     }
                 },
             ) {
@@ -57,6 +57,7 @@ public fun PreparedSheetHost(
 }
 
 private const val ORIGIN = 0
+private const val BELOW = 2
 
 private class PanelFocus {
     var held = false

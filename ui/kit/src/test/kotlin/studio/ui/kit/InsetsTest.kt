@@ -13,19 +13,28 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import studio.ui.kit.components.DialogAction
+import studio.ui.kit.components.OverlayHost
+import studio.ui.kit.components.SystemDialog
 import studio.ui.kit.layout.SystemBars
 import studio.ui.kit.layout.imeAware
 import studio.ui.kit.layout.safeBottom
 import studio.ui.kit.layout.safeGestures
 import studio.ui.kit.layout.safeTop
+import studio.ui.kit.layout.toEdges
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import androidx.compose.ui.geometry.Rect as ComposeRect
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], qualifiers = "mdpi")
@@ -62,6 +71,52 @@ internal class InsetsTest {
             assertEquals(Rect(CUTOUT, NOTCH, WIDTH - GESTURE, HEIGHT - NAV), actual)
             view.applyInsets(camera = true, keyboard = IME)
             assertEquals(Rect(CUTOUT, NOTCH, WIDTH - GESTURE, HEIGHT - IME), actual)
+        }
+    }
+
+    @Test
+    fun aGroundReachesTheGlassFromAPageBetweenTheBarsAndNeverLeavesIt() {
+        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { controller ->
+            val view = ComposeView(controller.get())
+            controller.get().setContentView(view)
+            val grounds = mutableMapOf<Boolean, ComposeRect>()
+            view.setContent {
+                for (safe in listOf(true, false)) {
+                    Box(if (safe) Modifier.fillMaxSize().safeTop().safeBottom() else Modifier.fillMaxSize()) {
+                        val place = Modifier.onGloballyPositioned { grounds[safe] = it.boundsInRoot() }
+                        Box(Modifier.toEdges().fillMaxSize().then(place))
+                    }
+                }
+            }
+            shadowOf(Looper.getMainLooper()).idle()
+            view.applyInsets(camera = true, keyboard = ZERO)
+            val glass = ComposeRect(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat())
+            assertEquals(mapOf(true to glass, false to glass), grounds.toMap())
+        }
+    }
+
+    @Test
+    fun aLongDialogScrollsBetweenTheBarsAndKeepsItsButtonsInSight() {
+        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { controller ->
+            val view = ComposeView(controller.get())
+            controller.get().setContentView(view)
+            val dialog =
+                SystemDialog("Title", "Line\n".repeat(HEIGHT), DialogAction("Continue") {}, DialogAction("Close") {})
+            view.setContent { StudioTheme(reduceMotion = true) { OverlayHost(dialog, {}) {} } }
+            shadowOf(Looper.getMainLooper()).idle()
+            view.applyInsets(camera = false, keyboard = ZERO)
+            val root = view.getChildAt(ZERO) as RootForTest
+            root.measureAndLayoutForTest()
+            val panel =
+                root.semanticsOwner.rootSemanticsNode.children.single {
+                    it.config.contains(
+                        SemanticsProperties.PaneTitle,
+                    )
+                }
+            val buttons = panel.children.filter { it.config.contains(SemanticsActions.OnClick) }
+            assertEquals(2, buttons.size)
+            assertTrue(panel.boundsInRoot.top >= STATUS)
+            assertTrue(buttons.all { !it.boundsInRoot.isEmpty && it.boundsInRoot.bottom <= HEIGHT - NAV })
         }
     }
 

@@ -94,7 +94,7 @@ internal class NoticeMotionGoldensTest {
         content: @Composable () -> Unit,
     ) {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
-            Box(Modifier.fillMaxSize().screenMotion(rememberUpdatedState(sample))) { content() }
+            screenMotion(rememberUpdatedState(sample), content)
         }
     }
 }
