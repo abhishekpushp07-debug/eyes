@@ -60,6 +60,7 @@ internal class SettingsSessionTest {
                     soundEnabled = !host.editor.local.soundEnabled,
                     lightHaptics = !host.editor.local.lightHaptics,
                     objects3d = !host.editor.local.objects3d,
+                    hints = !host.editor.local.hints,
                     interfaceVolume = INTERFACE_LEVEL,
                     voiceVolume = VOICE_LEVEL,
                     ambienceVolume = AMBIENCE_LEVEL,

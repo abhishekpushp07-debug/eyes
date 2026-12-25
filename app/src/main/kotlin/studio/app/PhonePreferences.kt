@@ -17,6 +17,7 @@ internal data class PhonePreferences(
     val fast: Boolean get() = settings.fast
     val autoSend: Boolean get() = settings.autoSend
     val haptics: Boolean get() = settings.haptics
+    val hints: Boolean get() = settings.hints
     val textScale: Float get() = settings.textScale
 }
 

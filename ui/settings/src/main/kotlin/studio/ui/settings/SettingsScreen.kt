@@ -54,6 +54,7 @@ public data class HubSettings(
     val soundEnabled: Boolean = true,
     val lightHaptics: Boolean = false,
     val objects3d: Boolean = true,
+    val hints: Boolean = true,
 ) {
     public val textScale: Float
         get() =
@@ -116,6 +117,9 @@ private fun ReadingSettings(
     Setting("Reading pace", "Change how quickly messages arrive.", speed) { change(value.copy(fast = !value.fast)) }
     Setting("Auto-send", "Send replies once typing finishes.", label(value.autoSend)) {
         change(value.copy(autoSend = !value.autoSend))
+    }
+    Setting("Hints", "Point to the next step after a pause.", label(value.hints)) {
+        change(value.copy(hints = !value.hints))
     }
 }
 

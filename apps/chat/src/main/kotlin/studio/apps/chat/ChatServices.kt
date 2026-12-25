@@ -62,7 +62,10 @@ public class ChatServices(
     internal val search = tools.search
     internal val groupFilter = tools.background?.let(::GroupFilter)
     public var transcripts: Boolean by mutableStateOf(false)
-    public var nudgesEnabled: Boolean by mutableStateOf(true)
+
+    /** The setting of the app. It is asked each time, so a change reaches the open chat. */
+    public var hints: () -> Boolean = { true }
+    internal val nudgesEnabled: Boolean get() = hints()
     internal val idle = MountedIdle()
     internal val bodies = InstalledBodies
     private val active = ChatPlayback(owner, owner.state.value.playback)

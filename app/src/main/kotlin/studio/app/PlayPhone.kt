@@ -212,6 +212,6 @@ private fun RootHost.installPhone(
             ) { thread, close ->
                 search.Show(thread, close)
             }
-        ChatServices(owner, pack, media, media, chatTools)
+        ChatServices(owner, pack, media, media, chatTools).apply { hints = { preferences.value.hints } }
     }
 }

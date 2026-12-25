@@ -32,6 +32,7 @@ public data class Settings(
     val soundEnabled: Boolean = true,
     val lightHaptics: Boolean = false,
     val objects3d: Boolean = true,
+    val hints: Boolean = true,
 ) {
     init {
         require(interfaceVolume in MUTED..FULL && voiceVolume in MUTED..FULL && ambienceVolume in MUTED..FULL)
@@ -46,6 +47,7 @@ public data class Settings(
             put("soundEnabled", soundEnabled)
             put("lightHaptics", lightHaptics)
             put("objects3d", objects3d)
+            put("hints", hints)
             put("interfaceVolume", interfaceVolume)
             put("voiceVolume", voiceVolume)
             put("ambienceVolume", ambienceVolume)
@@ -64,6 +66,7 @@ internal fun JsonObject.settings(): Settings =
         soundEnabled = optionalFlag("soundEnabled", true),
         lightHaptics = optionalFlag("lightHaptics", false),
         objects3d = optionalFlag("objects3d", true),
+        hints = optionalFlag("hints", true),
         interfaceVolume = value("interfaceVolume").float,
         voiceVolume = value("voiceVolume").float,
         ambienceVolume = value("ambienceVolume").float,
