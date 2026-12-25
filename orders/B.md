@@ -13,5 +13,6 @@ Edition 12, 25 December 2026, 19:50 (India). **The ChatGPT credit is at 7 percen
 
 The words of 91, 92, 94, 95 and 96 stand in `orders/archive/B-edition-11.md`, part 3; you have them.
 
-- Push after every finished repair, so that nothing is lost if the credit ends.
+- **The owner, 19:49: "quality se 1% bi compromise nahin".** Behind the 7 percent stand credits of his; they begin by themselves. Do not hurry and leave nothing out: E builds his app only when all six are ready.
+- Push after every finished repair, so that nothing is ever lost.
 - Then the tests of the modules you changed, `REPAIR B, PART 3 READY <commit>` in your hand note, and **end your goal and cancel your hourly check.** Part 4 (97 and 98) goes to Claude. Do not read this branch again until the owner writes to you.
