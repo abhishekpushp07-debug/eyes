@@ -125,11 +125,9 @@ private fun MutableList<Pair<Target, String>>.addMessages(
 }
 
 private fun SessionState.pinSources(pack: EpisodePack): List<Pair<Target, String>> =
-    buildList {
-        for ((id, pin) in view.raw.inventory.pins) {
-            val def = pack.pins.firstOrNull { it.id == id }
-            if (def == null || pin.grantedSeq <= view.revealed) add(Target.Pin(id) to (def?.title ?: id.value))
-        }
+    visiblePins().held.map { id ->
+        val title = pack.pins.firstOrNull { it.id == id }?.title
+        Target.Pin(id) to (title ?: id.value)
     }
 
 private val TOOLS = setOf("compare", "cross")

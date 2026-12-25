@@ -31,12 +31,16 @@ import studio.testkit.VirtualDirector
 import kotlin.coroutines.ContinuationInterceptor
 
 /** The real loader and private save store share virtual time. Only the oracle sees unrevealed state. */
-internal class ToolSession(
-    fixture: (EpisodePack) -> EpisodePack = { it },
+internal class ToolSession private constructor(
+    private val packs: ToolPacks,
 ) : AutoCloseable {
-    private val packs = ToolPacks(fixture)
+    constructor(fixture: (EpisodePack) -> EpisodePack = { it }) : this(ToolPacks(fixture))
+
+    constructor(id: String) : this(ToolPacks({ it }, id))
+
     val title = packs.title
-    val pack = packs.pack
+    var pack = packs.pack
+        private set
     var step = Vm.run(pack, World.start(title, pack))
         private set
     val index get() = (step.block as Block.NeedsChoice).interaction
@@ -58,6 +62,17 @@ internal class ToolSession(
         time.advance(INITIAL_TICK)
         session = checkNotNull(opened)
         session.intent(Intent.SetPace(Pace.INSTANT))
+        session.intent(Intent.Unlock())
+        settle()
+    }
+
+    fun nextEpisode() {
+        val carry = checkNotNull(step.world.result).carry
+        val next = pack.header.episode.inc()
+        pack = packs.read(next)
+        step = Vm.run(pack, World.start(title, pack, carry))
+        session.intent(Intent.StartEpisode(next))
+        time.advance(INITIAL_TICK)
         session.intent(Intent.Unlock())
         settle()
     }
@@ -122,8 +137,8 @@ internal class ToolSession(
 
 private class ToolPacks(
     fixture: (EpisodePack) -> EpisodePack,
+    id: String = Fixtures.read("script/model/src/test/fixtures/catalog-ids.txt").lineSequence().first(),
 ) : PackSource {
-    private val id = Fixtures.read("script/model/src/test/fixtures/catalog-ids.txt").lineSequence().first()
     private val root = "build/titles/$id"
     val title = checkNotNull(TitlePack.decode(Fixtures.bytes("$root/title.pack")).getOrNull())
     val pack = fixture(checkNotNull(PackCodec.V1.decode(Fixtures.bytes("$root/s1/e01.pack")).getOrNull()))
@@ -132,13 +147,27 @@ private class ToolPacks(
 
     override suspend fun title(id: TitleId) = Outcome.Ok(title.also { check(id == it.manifest.id) })
 
+    fun read(number: Int): EpisodePack {
+        if (number == pack.header.episode) return pack
+        val name = number.toString().padStart(DIGITS, '0')
+        return checkNotNull(PackCodec.V1.decode(Fixtures.bytes("$root/s1/e$name.pack")).getOrNull())
+    }
+
     override suspend fun episode(key: EpisodeKey) =
-        Outcome.Ok(pack.also { check(key == EpisodeKey(it.header.title, it.header.season, it.header.episode)) })
+        Outcome.Ok(
+            read(key.episode).also {
+                check(key == EpisodeKey(it.header.title, it.header.season, it.header.episode))
+            },
+        )
 
     override fun openAsset(
         title: TitleId,
         asset: AssetId,
     ): Nothing = error("Tool selections do not require raw assets")
+
+    private companion object {
+        const val DIGITS = 2
+    }
 }
 
 private class ToolStorage : FileSpace {
