@@ -1,5 +1,6 @@
 package studio.script.compiler.bind
 
+import kotlinx.serialization.json.JsonObject
 import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
@@ -19,6 +20,8 @@ public data class Overrides(
     val stage: Map<SourceRef, StagingBinding> = emptyMap(),
     val documents: List<DocBinding> = emptyList(),
     val banks: Map<Int, List<String>> = emptyMap(),
+    val models: Map<SourceRef, BoundModel> = emptyMap(),
+    val sounds: JsonObject? = null,
 ) {
     internal val options: Map<SourceRef, OptionBinding> =
         buildMap {
@@ -74,20 +77,37 @@ public object Binder {
         val result = read(source, tree)
         val checked = tree.copy(problems = tree.problems + result.problemsOrEmpty())
         val files = result.getOrNull() ?: return checked
+        val audio =
+            SoundsBinding.read(
+                source.titleDir,
+                files.values.flatMap { file ->
+                    file.blocks("stage").mapNotNull { it["cue"] }
+                },
+            )
+        if (audio is Outcome.Err) return checked.copy(problems = checked.problems + audio.problems)
         val directory = source.fileDeclarations()
         if (directory is Outcome.Err) return checked.copy(problems = checked.problems + directory.problems)
-        return apply(checked, files, directory.getOrNull())
+        val bound = apply(checked, files, directory.getOrNull(), ModelFiles(source.titleDir))
+        val sounds = audio.getOrNull()?.overrides ?: return bound
+        return bound.copy(
+            episodes =
+                bound.episodes.map { episode ->
+                    val bindings = episode.bindings
+                    episode.copy(bindings = bindings.copy(overrides = bindings.overrides.copy(sounds = sounds)))
+                },
+        )
     }
 
     public fun apply(
         tree: SeasonTree,
         bindings: Map<Int, BindingFile>,
-    ): SeasonTree = apply(tree, bindings, null)
+    ): SeasonTree = apply(tree, bindings, null, null)
 
     private fun apply(
         tree: SeasonTree,
         bindings: Map<Int, BindingFile>,
         directory: FileDeclarations?,
+        assets: ModelFiles?,
     ): SeasonTree {
         if (bindings.isEmpty()) return tree
         val errors = tree.problems.toMutableList()
@@ -97,7 +117,7 @@ public object Binder {
                 if (file == null || episode.ast == null) {
                     episode
                 } else {
-                    val data = EpisodeBinder(Anchors(tree, episode, directory), file, errors).resolve()
+                    val data = EpisodeBinder(Anchors(tree, episode, directory), file, errors).resolve(assets)
                     episode.copy(bindings = episode.bindings.copy(overrides = data))
                 }
             }
@@ -138,7 +158,7 @@ private class EpisodeBinder(
         const val FIRST_PAGE = 1
     }
 
-    fun resolve(): Overrides {
+    fun resolve(assets: ModelFiles?): Overrides {
         val choices = entries("choice") { InteractionBinding.read(anchors, it).checked()?.let { b -> b.item.ref to b } }
         val pins = entries("pin") { PinBinding.read(anchors, it).checked()?.let { b -> b.pin.ref to b } }
         val art = entries("art") { ArtBinding.read(anchors, it).checked()?.let { b -> b.item.ref to b } }
@@ -149,9 +169,29 @@ private class EpisodeBinder(
         val documents = listOf("doc", "log", "info").flatMap(::readDocuments)
         val banks = pageBanks()
         val checked = targets(choices.values, documents)
-        val data = Overrides(checked.choices, checked.targets, pins, art, stages, documents, banks)
+        val models = models(pins, assets)
+        val data = Overrides(checked.choices, checked.targets, pins, art, stages, documents, banks, models)
         problems.addAll(data.comparisons())
         return data
+    }
+
+    private fun models(
+        pins: Map<SourceRef, PinBinding>,
+        assets: ModelFiles?,
+    ): Map<SourceRef, BoundModel> {
+        val models = entries("model") { bindModel(anchors, it, assets).checked() }
+        for ((ref, pin) in pins) {
+            val asset = pin.model ?: continue
+            if (models[ref]
+                    ?.binding
+                    ?.source
+                    ?.asset
+                    ?.value != asset
+            ) {
+                problems.add(invalid(pin.block.ref, ModelIssue.BIND_MODEL_NO_STILLS.name))
+            }
+        }
+        return models
     }
 
     // Keep every source block so independent page projection can also reject duplicate threads.

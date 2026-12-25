@@ -1,0 +1,113 @@
+"""Exercise profile publication with synthetic reports and no Android installation."""
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+DRIVER = '''#!/usr/bin/env bash
+set -eu
+case "$*" in
+    *:app:installBenchmark*) exit 0 ;;
+    *ProfileGenerator*)
+        out=benchmark/build/outputs
+        mkdir -p "$out"
+        for kind in startup-startup startup-baseline player-baseline; do
+            echo "Lstudio/$kind;" > "$out/ProfileGenerator_$kind-prof.txt"
+        done
+        if [[ "$FAIL" == partial ]]; then
+            echo "# no player rules" > "$out/ProfileGenerator_player-baseline-prof.txt"
+        fi
+        ;;
+    *ProfileStartupBenchmark*)
+        grep -q 'Lstudio/startup-startup' app/src/main/baselineProfiles/startup-prof.txt
+        if [[ "$FAIL" != partial ]]; then grep -q 'Lstudio/player-baseline' app/src/main/baseline-prof.txt; fi
+        if [[ "$FAIL" == appeared ]]; then mkdir build/reports/profiles.json; fi
+        if [[ "$FAIL" == timing ]]; then exit 17; fi
+        cp samples.json benchmark/build/outputs/benchmarkData.json
+        ;;
+    *) exit 99 ;;
+esac
+touch -d '+2 seconds' benchmark/build/outputs/*
+'''
+
+
+class ProfilePublication(unittest.TestCase):
+    def trial(self, fail='', seeds=True):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            script = root / 'tools/device/make-profile.sh'
+            script.parent.mkdir(parents=True)
+            script.write_bytes(Path(__file__).with_name(script.name).read_bytes())
+            for name, source in [('adb', '#!/bin/sh\necho device\n'), ('gradlew', DRIVER)]:
+                (root / name).write_text(source)
+                (root / name).chmod(0o700)
+            route = root / 'route'
+            keys = ('open', 'receive', 'reply', 'send', 'day', 'dayReady')
+            route.write_text(''.join(k + '=button\n' for k in keys))
+            main = root / 'app/src/main'
+            profiles = [main / 'baselineProfiles/startup-prof.txt', main / 'baseline-prof.txt']
+            if seeds:
+                profiles[0].parent.mkdir(parents=True)
+                for p in profiles:
+                    p.write_text(p.name)
+            report = root / 'build/reports/profiles.json'
+            report.parent.mkdir(parents=True)
+            if fail == 'occupied':
+                report.mkdir()
+            else:
+                report.write_text('old')
+            samples = [
+                dict(className='studio.benchmark.ProfileStartupBenchmark', name=label,
+                     metrics={'timeToInitialDisplayMs': {'runs': [ms] * 10}})
+                for label, ms in [('withProfile', 20), ('withoutProfile', 30)]
+            ]
+            if fail == 'bad':
+                samples[1]['metrics']['timeToInitialDisplayMs']['runs'][0] = True
+            (root / 'samples.json').write_text(json.dumps({'benchmarks': samples}))
+            env = dict(PATH=f'{root}:/usr/bin:/bin', APP_ID='test.profile', PROFILE_ROUTE=str(route),
+                       ANDROID_SERIAL='test', FAIL=fail)
+            result = subprocess.run(['bash', script], cwd=root, env=env, capture_output=True, text=True)
+            if fail:
+                self.assertEqual(result.returncode, 17 if fail == 'timing' else 1, result.stderr)
+                if fail == 'bad':
+                    self.assertIn('Invalid cold startup samples', result.stderr)
+                if fail == 'partial':
+                    self.assertIn('Missing fresh player baseline rules', result.stderr)
+                if fail in ('occupied', 'appeared'):
+                    self.assertTrue(report.is_dir())
+                    self.assertEqual(list(report.iterdir()), [])
+                else:
+                    self.assertFalse(report.exists())
+                for p in profiles:
+                    self.assertEqual(p.read_text() if p.exists() else None, p.name if seeds else None)
+                if fail != 'occupied':
+                    self.assertEqual(next(report.parent.glob('profiles-*/previous.json')).read_text(), 'old')
+            else:
+                self.assertEqual(result.returncode, 0, result.stderr)
+                expected = dict(startupRules=1, baselineRules=2, withProfileMs=20, withoutProfileMs=30)
+                self.assertEqual(json.loads(report.read_text()), expected)
+                self.assertIn('Lstudio/startup-startup', profiles[0].read_text())
+                self.assertIn('Lstudio/player-baseline', profiles[1].read_text())
+
+    def test_publish_after_both_measurements(self):
+        self.trial()
+
+    def test_comment_only_player_report_cannot_borrow_startup_rules(self):
+        self.trial('partial')
+
+    def test_report_path_must_not_be_a_directory(self):
+        self.trial('occupied')
+
+    def test_rollback_when_report_path_becomes_occupied(self):
+        self.trial('appeared')
+
+    def test_rollback_on_instrumentation_failure(self):
+        self.trial('timing')
+
+    def test_rollback_on_bad_measurement(self):
+        self.trial('bad', seeds=False)
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -42,7 +42,11 @@ public fun Modifier.action(
     }
 
 private const val NO_FLAGS = 0
-private val owner = SemanticsPropertyKey<Any>("StudioPressable")
+private val owner = SemanticsPropertyKey<PressableOwner>("StudioPressable")
+
+private class PressableOwner(
+    val location: String,
+)
 
 /** Read the actual merged label, including BasicText in third-party content. Debug builds only. */
 @Composable
@@ -53,16 +57,29 @@ internal fun Modifier.validatePressable(description: String?): Modifier {
     ) {
         return this
     }
-    val identity = remember { Any() }
+    val identity = remember { PressableOwner(pressableLocation()) }
     DisposableEffect(view, identity) {
         val verify =
             Runnable {
                 val root = view as? RootForTest ?: return@Runnable
                 val nodes = root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
                 val node = nodes.firstOrNull { it.config.getOrNull(owner) === identity } ?: return@Runnable
-                val text = node.config.getOrNull(SemanticsProperties.Text)
-                if (text.isNullOrEmpty() || text.all { it.isBlank() }) {
-                    Log.e("StudioA11y", "Pressable needs a description when it has no visible text")
+                val visible =
+                    node.config
+                        .getOrNull(SemanticsProperties.Text)
+                        .orEmpty()
+                        .any { it.isNotBlank() }
+                val spoken =
+                    node.config
+                        .getOrNull(
+                            SemanticsProperties.ContentDescription,
+                        ).orEmpty()
+                        .any { it.isNotBlank() }
+                if (!visible && !spoken) {
+                    Log.e(
+                        "StudioA11y",
+                        "Pressable in ${identity.location} needs a description when it has no visible text",
+                    )
                 }
             }
         view.post(verify)
@@ -70,3 +87,15 @@ internal fun Modifier.validatePressable(description: String?): Modifier {
     }
     return semantics { this[owner] = identity }
 }
+
+private fun pressableLocation(): String =
+    Throwable()
+        .stackTrace
+        .firstOrNull { frame ->
+            !frame.className.startsWith("androidx.") &&
+                !frame.className.startsWith("studio.ui.kit.a11y.SemanticsKt") &&
+                frame.className !in pressableImplementation
+        }?.toString() ?: "Pressable"
+
+private val pressableImplementation =
+    setOf("studio.ui.kit.components.PressableKt", "studio.ui.kit.components.ButtonsKt")

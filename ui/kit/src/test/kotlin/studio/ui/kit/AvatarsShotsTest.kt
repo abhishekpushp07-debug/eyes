@@ -20,7 +20,7 @@ import studio.script.model.ContactKind
 import studio.testkit.Fixtures
 import studio.ui.kit.components.Avatar
 import studio.ui.kit.components.GroupAvatar
-import studio.ui.kit.components.avatarInitial
+import studio.ui.kit.components.nameInitial
 import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
 import kotlin.test.assertEquals
@@ -54,10 +54,14 @@ internal class AvatarsShotsTest {
 
     @Test
     fun initialsSkipPunctuationAndKeepTheWholeFirstCluster() {
-        assertEquals(listOf("I", "K", "9", "M"), examples.map { avatarInitial(it.name) })
-        assertEquals("A\u030A", avatarInitial("~~ a\u030Asha"))
-        assertEquals(SINGLE, Graphemes.count(avatarInitial("…मीर")))
-        assertEquals("", avatarInitial("…"))
+        assertEquals(listOf("I", "K", "9", "M"), examples.map { nameInitial(it.name, skipNonAlphanumeric = true) })
+        assertEquals("A\u030A", nameInitial("~~ a\u030Asha", skipNonAlphanumeric = true))
+        assertEquals(SINGLE, Graphemes.count(nameInitial("…मीर", skipNonAlphanumeric = true)))
+        assertEquals("", nameInitial("…", skipNonAlphanumeric = true))
+        assertEquals("M", nameInitial("👩🏽‍🚀Mira", skipNonAlphanumeric = true))
+        assertEquals("👩🏽‍🚀", nameInitial("👩🏽‍🚀Mira", skipNonAlphanumeric = false))
+        assertEquals("…", nameInitial("…Mira", skipNonAlphanumeric = false))
+        assertEquals("S", nameInitial("ßara", skipNonAlphanumeric = false))
     }
 
     private companion object {

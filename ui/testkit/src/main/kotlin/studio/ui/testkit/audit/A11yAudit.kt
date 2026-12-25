@@ -66,6 +66,7 @@ internal data class ContentSemantics(
     val label: String?,
     val actionable: Boolean,
     val image: ImageRole,
+    val lines: List<Bounds> = emptyList(),
 )
 
 internal data class AuditNode(
@@ -74,7 +75,9 @@ internal data class AuditNode(
     val content: ContentSemantics,
     val text: TextInk?,
     val clipped: Boolean,
-)
+) {
+    val lines = if (text == null) content.lines else listOf(bounds)
+}
 
 internal data class AuditScreen(
     val key: String,
@@ -113,11 +116,11 @@ internal object A11yAudit {
         for (node in screen.nodes) {
             val id = "$scope ${node.tag}"
             issues += labels(id, node)
-            val ink = node.text ?: continue
-            if (!ink.sufficient()) issues += "$id contrast"
+            if (node.text?.sufficient() == false) issues += "$id contrast"
+            if (node.lines.isEmpty()) continue
             if (node.clipped) issues += "$id clipped"
             for (other in visible) {
-                if (node.bounds.overlaps(other.bounds)) issues += "$id overlaps ${other.tag}"
+                if (node.lines.any { other.lines.any(it::overlaps) }) issues += "$id overlaps ${other.tag}"
             }
             visible += node
         }

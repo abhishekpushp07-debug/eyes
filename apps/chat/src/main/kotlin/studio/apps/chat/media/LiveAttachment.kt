@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.window.Dialog
@@ -203,10 +204,11 @@ internal fun openedPicture(
     val scope = rememberCoroutineScope()
     val cues = rememberChatCues(host)
     val properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    val container = LocalWindowInfo.current.containerSize
     LocalViewerCoverage.current?.cover()
     Dialog(close, properties) {
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
-            val window = IntSize(constraints.maxWidth, constraints.maxHeight)
+            val window = IntSize(constraints.maxWidth, constraints.maxHeight).photoWindow(container)
             val save: (PhotoPage) -> Unit = { selected ->
                 scope.launch(start = CoroutineStart.UNDISPATCHED) { host.savePhoto(photos, selected, cues) }
             }
@@ -226,7 +228,7 @@ internal fun openedPicture(
     }
 }
 
-private fun Item.Bubble.albumKind() =
+internal fun Item.Bubble.albumKind() =
     when ((body as? Body.Media)?.kind) {
         "scan" -> AlbumKind.SCAN
         "screenshot" -> AlbumKind.SCREENSHOT

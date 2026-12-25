@@ -64,11 +64,27 @@ private class MediaRefs(
             val ref = lowered.sources.refs[pc]
             when (op) {
                 is Op.Say -> (op.body as? Body.Media)?.let { message(it, pc, ref) }
-                is Op.Grant -> overrides.pins[ref]?.model?.let { add(it, "model", pc, ref) }
+                is Op.Grant -> objectAssets(ref, pc)
                 else -> Unit
             }
         }
         return refs.toList()
+    }
+
+    private fun objectAssets(
+        ref: SourceRef,
+        pc: Int,
+    ) {
+        val model = overrides.models[ref]
+        val id =
+            model
+                ?.binding
+                ?.source
+                ?.asset
+                ?.value ?: overrides.pins[ref]?.model ?: return
+        add(id, "model", pc, ref)
+        // Grant regions live in model.<pc>. Only a bound media message can own picture metadata or details.
+        model?.regions?.keys?.forEach { add(it.value, "image", pc, ref) }
     }
 
     private fun message(
@@ -108,7 +124,7 @@ private class MediaRefs(
                 Problem(ProblemCode.ASSET_MISSING, Severity.ERROR, "Episode ${episode.number} requires $kind $id", ref),
             )
         }
-        val aspect = overrides.art[ref]?.aspect ?: "4:3"
+        val aspect = aspect(ref, asset)
         val brief =
             if (!release && kind == "image" &&
                 asset == null
@@ -134,6 +150,15 @@ private class MediaRefs(
                 details = image?.pictureDetails(id),
             ),
         )
+    }
+
+    private fun aspect(
+        ref: SourceRef,
+        asset: AssetFile?,
+    ): String {
+        if (ref !in overrides.models) return overrides.art[ref]?.aspect ?: "4:3"
+        if (asset?.kind != "image") return "1:1"
+        return "${asset.facts.width}:${asset.facts.height}"
     }
 
     private companion object {

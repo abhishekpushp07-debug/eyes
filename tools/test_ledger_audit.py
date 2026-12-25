@@ -18,11 +18,63 @@ class LedgerAuditTest(unittest.TestCase):
     def errors(self):
         return audit(self.root, self.rows, self.index, self.commits)[0]
 
+    def test_wait_counts_are_not_measurements(self):
+        self.rows[-1]["checks"] = "open dependencies=2 | named files present=3/3 | unverified"
+        self.assertIn("P25.25 lacks measured JVM evidence", self.errors())
+        self.rows[-1]["checks"] = "JVM#1=unverified, 3 sources"
+        self.assertIn("P25.25 unverified JVM#1", self.errors())
+
     def test_complete_then_missing_measurement(self):
         self.assertEqual([], self.errors())
         self.rows[-1]["checks"] = "ok"
         self.assertIn("P25.25 lacks measured JVM evidence", self.errors())
         self.assertFalse(measured("see P25.25", self.root))
+
+    def test_waiting_fails_exit_without_conflating_waits_and_faults(self):
+        self.rows[0].update(status="waiting")
+        self.index[1]["deps"] = [IDS[0]]
+        self.index[1]["checks"].append({"kind": "DEV"})
+        self.rows[1].update(status="pending-device")
+        path = self.root / "docs/book1/pending-device.md"
+        path.parent.mkdir(parents=True)
+        path.write_text("| P01.02 | device | pending-device |")
+        self.assertEqual(["P01.01 awaiting acceptance"], self.errors())
+        self.rows[1].update(status="done", checks="tests=1; device=Phone-A")
+        self.assertIn("P01.02 requires P01.01", self.errors())
+
+    def test_only_the_first_github_run_can_wait_and_the_local_check_stays_required(self):
+        file = self.root / "docs/book1/pending-device.md"
+        file.parent.mkdir(parents=True)
+        file.write_text("| P01.16 | GitHub | pending-device |")
+        i = IDS.index("P01.16")
+        self.index[i]["checks"] = [{"kind": "BUILD"}, {"kind": "DOC"}]
+        self.rows[i].update(status="pending-device", checks="workflows=2",
+                            notes="waits for the first green run on GitHub")
+        self.assertEqual([], self.errors())
+        self.rows[i]["checks"] = "ok"
+        self.assertIn("P01.16 lacks measured BUILD evidence", self.errors())
+        self.rows[i]["notes"] = "pending"
+        self.assertIn("P01.16 has no DEV check", self.errors())
+
+    def test_physical_installation_is_pending_but_manifest_still_required(self):
+        i = IDS.index("P13.01")
+        self.index[i]["checks"].append({"kind": "BUILD", "text": "debug build installs and shows the hub placeholder"})
+        self.rows[i].update(status="pending-device", checks="tests=1")
+        file = self.root / "docs/book1/pending-device.md"
+        file.parent.mkdir(parents=True)
+        file.write_text("| P13.01 | handset | pending-device |")
+        self.assertEqual([], self.errors())
+        self.rows[i].update(checks="ok")
+        self.assertIn("P13.01 lacks measured JVM evidence", self.errors())
+
+    def test_named_decision_requires_the_file_in_the_decisions_directory(self):
+        name = "ADR-0005-save-integrity.md"
+        self.assertFalse(measured(name, self.root))
+        file = self.root / "docs/decisions" / name
+        file.parent.mkdir(parents=True)
+        file.write_text("Reviewed")
+        self.assertTrue(measured(name, self.root))
+        self.assertFalse(measured("missing/" + name, self.root))
 
     def test_duplicate_and_gap_and_bad_commit(self):
         self.rows[0] = self.rows[1].copy()

@@ -39,6 +39,7 @@ internal fun PackTimeline.direct(
     player: ContactId,
 ): PackTimeline {
     val extra = mutableMapOf<String, JsonObject>()
+    data.sounds?.let { extra["sounds"] = it }
     data.documents.forEach { extra[it.kind + "." + it.id] = it.block.data }
     val updated = interactions.toMutableList()
     val result =
@@ -84,6 +85,11 @@ private fun MutableMap<String, JsonObject>.record(
     data.stage[ref]?.let { this["stage.$pc"] = JsonObject(it.block.data - "at") }
     data.art[ref]?.let { this["art.$pc"] = JsonObject(it.block.data - "at") }
     data.pins[ref]?.let { this["pin.$pc"] = it.block.data }
+    data.models[ref]?.let {
+        this["model.$pc"] = it.block.data
+        val model = "model" to JsonPrimitive(it.binding.source.asset.value)
+        this["pin.$pc"] = JsonObject(this["pin.$pc"].orEmpty() + model)
+    }
 }
 
 private fun PackTimeline.closeIndex(

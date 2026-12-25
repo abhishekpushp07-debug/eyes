@@ -70,7 +70,8 @@ The Session B reviewer applied the Jetpack Compose performance checklist to 26 K
 - The compiler marked all four primitives restartable and skippable. A press left the label at one composition. Press, badge and sheet animations read changing values in graphics layers.
 - The list requires keys and content types. Moving 20 rows in a 1,000-row list preserved the overlapping rows. Editing a single row recomposed only that row.
 - Measuring 300 messages twice produced 300 misses followed by 300 hits. The width change missed the cache. Icons are lazy and the avatar draws its silhouette with primitive shapes.
-- The frame measures the phone column against the current window and hinge. The inset test cleared bars, a corner cutout and the keyboard without summing overlapping insets.
+- The frame measures the phone column against the current window. The inset test cleared bars, a corner cutout and the keyboard without summing overlapping insets.
+- Detection of a half-open phone is deferred beyond Book 1. Tests for both hinge orientations cover the pure geometry.
 - The reviewer checked all 120 kit images and all 8 helper images. The 84 gallery captures passed layout and touch checks through 1.5× text. The interactive samples expose 22 targets of at least 48 dp in both directions.
 
 These JVM checks measure recomposition and layout. Device testing is still needed to measure frame times.

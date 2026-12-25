@@ -30,7 +30,10 @@ private fun Project.configureAppVariants() {
     val storePassword = providers.environmentVariable("STUDIO_KEYSTORE_PASSWORD").orNull
     val alias = providers.environmentVariable("STUDIO_KEY_ALIAS").orNull
     val keyPassword = providers.environmentVariable("STUDIO_KEY_PASSWORD").orNull
-    val configured = listOf(store, storePassword, alias, keyPassword).none { it.isNullOrBlank() }
+    val credentials = listOf(store, storePassword, alias, keyPassword)
+    val configured = credentials.none { it.isNullOrBlank() }
+    val internalUnsigned = providers.gradleProperty("studio.internalUnsigned").orNull == "true"
+    val allowUnsigned = internalUnsigned && credentials.all { it.isNullOrEmpty() }
     extensions.configure<ApplicationExtension> {
         defaultConfig.targetSdk = sdk
         if (configured) {
@@ -47,7 +50,10 @@ private fun Project.configureAppVariants() {
         tasks.register("checkReleaseSigning") {
             group = "verification"
             doLast {
-                if (!configured) throw GradleException("release signing not configured")
+                if (internalUnsigned && !allowUnsigned) {
+                    throw GradleException("unsigned export requires an empty signing configuration")
+                }
+                if (!configured && !allowUnsigned) throw GradleException("release signing not configured")
             }
         }
     tasks.configureEach {

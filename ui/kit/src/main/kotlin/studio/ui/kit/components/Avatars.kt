@@ -44,17 +44,19 @@ private val palette =
 
 internal fun avatarColor(id: String): Color = palette[(Hash.fnv1a64(id) and MASK).toInt()]
 
-internal fun avatarInitial(name: String): String {
+/** Uppercase one grapheme, optionally starting at the first letter or digit. */
+public fun nameInitial(
+    name: String,
+    skipNonAlphanumeric: Boolean,
+): String {
     var index = FIRST
-    while (index < name.length) {
+    while (skipNonAlphanumeric && index < name.length) {
         val point = name.codePointAt(index)
-        if (Character.isLetterOrDigit(point)) {
-            val initial = Graphemes.take(name.substring(index), SINGLE)
-            return Graphemes.take(initial.uppercase(), SINGLE)
-        }
+        if (Character.isLetterOrDigit(point)) break
         index += Character.charCount(point)
     }
-    return ""
+    val initial = Graphemes.take(name.substring(index), SINGLE)
+    return Graphemes.take(initial.uppercase(), SINGLE)
 }
 
 /** Place the loaded image above the placeholder. The circle clips the image and owns its accessible name. */
@@ -65,7 +67,7 @@ public fun Avatar(
     modifier: Modifier = Modifier,
     image: (@Composable BoxScope.(AssetId) -> Unit)? = null,
 ) {
-    val initial = remember(contact.name) { avatarInitial(contact.name) }
+    val initial = remember(contact.name) { nameInitial(contact.name, skipNonAlphanumeric = true) }
     val unknown = contact.kind == ContactKind.UNKNOWN_NUMBER || initial.isBlank()
     val background = if (unknown) Studio.colors.surface3 else remember(contact.id) { avatarColor(contact.id.value) }
     Box(

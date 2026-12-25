@@ -36,6 +36,7 @@ include(
     ":ui:testkit",
     ":ui:phone",
     ":ui:hub",
+    ":ui:settings",
     ":apps:chat",
     ":apps:evidence",
     ":apps:files",

@@ -80,6 +80,16 @@ internal class Faults(
         }
     }
 
+    /** Retire an unsafe engine even when an earlier model fault owns the terminal event. */
+    fun teardownFailed() {
+        val original = failure
+        if (original == null) {
+            fail(SceneFault.ENGINE)
+        } else if (!original.processWide) {
+            safely { sink.disableEngine() }
+        }
+    }
+
     fun fail(reason: SceneFault) {
         if (failure != null) return
         failure = reason

@@ -1,6 +1,17 @@
 package studio.app
 
 import android.os.Looper
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.junit.Rule
 import org.junit.Test
@@ -17,6 +28,8 @@ import studio.engine.session.Intent
 import studio.engine.session.SaveHealth
 import studio.engine.session.TitleSession
 import studio.engine.session.ViewState
+import studio.ui.kit.StudioTheme
+import studio.ui.kit.components.LocalTextLayoutAudit
 import java.time.Duration
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -48,6 +61,34 @@ internal class SaveRecoveryFlowTest {
             activity.host?.exit()
             await { activity.host?.state?.value is RootState.Hub }
             assertEquals(RootState.Hub(), activity.host?.state?.value)
+        }
+    }
+
+    @Test
+    fun warningShortensOnlyWhenTheFullMessageWouldTruncate() {
+        val compact = mutableStateOf(false)
+        val clock = app.fixture.graph.clock
+        val failed = mutableStateOf<SaveHealth>(SaveHealth.FAILING(clock.epochMs() - BEFORE_WARNING_MS - RETRY_MS))
+        var layout: TextLayoutResult? = null
+        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
+            owner.get().setContent {
+                val density = LocalDensity.current
+                val fontScale = if (compact.value) LARGE_SCALE else NORMAL_SCALE
+                val width = if (compact.value) NARROW_WIDTH else NORMAL_WIDTH
+                CompositionLocalProvider(
+                    LocalDensity provides Density(density.density, fontScale),
+                    LocalTextLayoutAudit provides { layout = it },
+                ) {
+                    StudioTheme(textScale = fontScale) {
+                        Box(Modifier.width(width.dp)) { SaveWarning(failed, clock) }
+                    }
+                }
+            }
+            await { layout?.layoutInput?.text?.text == WARNING }
+            assertFalse(checkNotNull(layout).hasVisualOverflow)
+            compact.value = true
+            await { layout.layoutInput.text.text == COMPACT_WARNING }
+            assertFalse(layout.hasVisualOverflow)
         }
     }
 
@@ -142,6 +183,11 @@ internal class SaveFlowApp : FrameApp() {
 
 private const val VERSION = 1
 private const val WARNING = "Progress isn’t saving"
+private const val COMPACT_WARNING = "Can’t save"
+private const val NORMAL_SCALE = 1f
+private const val LARGE_SCALE = 1.5f
+private const val NORMAL_WIDTH = 360
+private const val NARROW_WIDTH = 240
 private const val MAX_FRAMES = 200
 private const val BEFORE_WARNING_MS = 29_000L
 private const val RETRY_MS = 10_000L

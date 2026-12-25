@@ -28,24 +28,28 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import studio.apps.chat.media.LocalVoiceMuted
+import studio.apps.evidence.objectviewer.LocalObjectAllowance
+import studio.apps.evidence.objectviewer.LocalObjects3dEnabled
 import studio.engine.session.Intent
 import studio.engine.session.SaveHealth
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
-import studio.engine.session.TitleSession
 import studio.kernel.WallClock
+import studio.platform.Settings
+import studio.render.fx.LocalFxAllowance
 import studio.script.model.Lexicons
+import studio.script.model.pack.TitlePack
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
-import studio.ui.kit.components.LocalHapticPlayer
 import studio.ui.kit.components.Toast
 import studio.ui.kit.layout.safeBottom
 import studio.ui.kit.layout.safeTop
-import studio.ui.kit.tokens.HapticSpec
 
 @Composable
 internal fun RootScreen(
@@ -55,24 +59,25 @@ internal fun RootScreen(
     finish: () -> Unit,
 ) {
     DeferredStartup { host.start(link) }
-    val route by host.state.collectAsState()
+    val route = host.state.collectAsState()
     val settings by host.settingsVisible.collectAsState()
     val preferences by host.preferences.collectAsState()
-    val phone = route !is RootState.Hub && !settings
-    val haptics: ((HapticSpec) -> Unit)? = if (preferences.haptics) null else { _ -> }
-    CompositionLocalProvider(LocalHapticPlayer provides haptics) {
-        VariantTools(host) {
-            HostMotion {
-                Box(Modifier.fillMaxSize()) {
-                    Box(if (phone) Modifier.clearAndSetSemantics { } else Modifier) {
-                        if (soloTitle == null || !phone) Library(host, report)
-                    }
-                    if (phone) {
-                        // The library stays composed for predictive back. Keep empty phone space inert.
-                        Spacer(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures {} })
-                        StudioTheme(textScale = preferences.textScale, reduceMotion = preferences.reduceMotion) {
-                            PhoneMotion {
-                                TitleLayer(host, route, preferences, finish)
+    val phone = route.value !is RootState.Hub && !settings
+    PhoneFeedback(host) {
+        WindowEffects(host) {
+            VariantTools(host) {
+                HostMotion {
+                    Box(Modifier.fillMaxSize()) {
+                        Box(if (phone) Modifier.clearAndSetSemantics { } else Modifier) {
+                            if (soloTitle == null || !phone) Library(host, report)
+                        }
+                        if (phone) {
+                            // The library stays composed for predictive back. Keep empty phone space inert.
+                            Spacer(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures {} })
+                            StudioTheme(textScale = preferences.textScale, reduceMotion = preferences.reduceMotion) {
+                                PhoneMotion {
+                                    TitleLayer(host, route, preferences, finish)
+                                }
                             }
                         }
                     }
@@ -80,7 +85,7 @@ internal fun RootScreen(
             }
         }
     }
-    if (soloTitle != null && route is RootState.InTitle) {
+    if (soloTitle != null && route.value is RootState.InTitle) {
         LaunchedEffect(host) {
             withFrameNanos { }
             report()
@@ -91,7 +96,7 @@ internal fun RootScreen(
 @Composable
 private fun TitleLayer(
     host: RootHost,
-    route: RootState,
+    route: State<RootState>,
     preferences: PhonePreferences,
     finish: () -> Unit,
 ) {
@@ -105,28 +110,25 @@ private fun TitleLayer(
             throw cancelled
         }
     }
-    val pack by host.title.collectAsState()
+    val selection = host.title.collectAsState()
+    val pack by selection
+    val settings = host.loadedSettings()
+    val rendering = host.graph.recovery.rendering
     val profile = pack?.manifest?.phone
     val lexicon = remember(pack) { pack?.let { Lexicons.layered(it.lexicon).value } ?: Lexicons.defaults }
-    val window = LocalWindowInfo.current.containerSize
-    // A resize may keep displaying the last decode. A title switch must clear it immediately.
-    val wallpaper by key(host, pack?.manifest?.id, profile?.wallpaper) {
-        produceState<ImageBitmap?>(null, window) { value = loadWallpaper(host, pack, window) }
-    }
+    val wallpaper = rememberWallpaper(host, selection, preferences.reduceMotion)
     StudioTheme(profile, profile?.dark ?: true, preferences.textScale, preferences.reduceMotion) {
-        CompositionLocalProvider(LocalStudioLexicon provides lexicon) {
+        CompositionLocalProvider(
+            LocalStudioLexicon provides lexicon,
+            LocalVoiceMuted provides (settings?.soundEnabled != true || settings.voiceVolume == MUTED_VOLUME),
+            LocalObjects3dEnabled provides rendering.allows3d(settings),
+            LocalObjectAllowance provides LocalFxAllowance.current,
+        ) {
             Box(Modifier.fillMaxSize().graphicsLayer { translationX = size.width * progress }) {
-                val active = route as? RootState.InTitle
-                val title = pack
-                val leave = { host.exit { if (soloTitle != null) finish() } }
-                SessionContent(active?.session, host.graph.clock, leave) {
-                    if (active != null && title != null && active.titleId == title.manifest.id) {
-                        val source = remember(active.session, title) { PhonePlayback(active.session, title) }
-                        PlayPhone(host, source, { wallpaper }, leave)
-                    } else {
-                        PhonePreview(title?.manifest?.name.orEmpty(), true, { wallpaper }) {
-                            host.settingsVisible.value = true
-                        }
+                val leave = { host.leaveTitle(finish) }
+                SessionContent(route, host.graph.clock, leave) {
+                    PhoneEffects(host, { host.tension.level.floatValue }) {
+                        PlayPhone(host, route, selection, wallpaper, leave)
                     }
                 }
             }
@@ -134,14 +136,62 @@ private fun TitleLayer(
     }
 }
 
-/** Ordinary director updates do not recompose the phone. */
+/** Retain the current still on resize. A title switch clears both layers before decoding. */
+@Composable
+private fun rememberWallpaper(
+    host: RootHost,
+    selection: State<TitlePack?>,
+    reduceMotion: Boolean,
+): State<LockWallpaper?> {
+    val pack = selection.value
+    val manifest = pack?.manifest
+    val home = manifest?.phone?.wallpaper
+    val locked = manifest?.phone?.lockWallpaper ?: home
+    val window = LocalWindowInfo.current.containerSize
+    val graph = host.graph
+    return key(host, manifest?.id, locked, home) {
+        val images =
+            produceState<Wallpapers?>(null, window) {
+                if (manifest != null && locked != null && window.width > EMPTY_SIZE && window.height > EMPTY_SIZE) {
+                    value = graph.wallpapers(manifest.id, locked, home, window)
+                }
+            }
+        val ready by remember(images) { derivedStateOf { images.value?.locked != null } }
+        val depth =
+            if (ready && !reduceMotion) {
+                produceState<ImageBitmap?>(null) { value = graph.depthFor(pack, locked) }
+            } else {
+                null
+            }
+        remember(images, depth) {
+            derivedStateOf { images.value?.let { LockWallpaper(it.locked, depth?.value, it.home) } }
+        }
+    }
+}
+
+// Solo and restored titles can show their opening frame before settings have loaded.
+@Composable
+private fun RootHost.loadedSettings(): Settings? {
+    val loaded by startup.collectAsState()
+    if (loaded == null) return null
+    val settings by graph.settings.state.collectAsState()
+    return settings
+}
+
+private const val MUTED_VOLUME = 0f
+
+/** A recovery launch can require stills without persisting a change to the player's preference. */
+internal fun RenderPolicy.allows3d(settings: Settings?): Boolean = scene3dEnabled && settings?.objects3d == true
+
+/** Read only the two presentation signals. Ordinary director updates do not recompose the phone. */
 @Composable
 private fun SessionContent(
-    session: TitleSession?,
+    route: State<RootState>,
     clock: WallClock,
     leave: () -> Unit,
     content: @Composable () -> Unit,
 ) {
+    val session = (route.value as? RootState.InTitle)?.session
     if (session == null) {
         content()
         return
@@ -178,7 +228,14 @@ internal fun SaveWarning(
     }
     if (visible) {
         Box(Modifier.fillMaxSize().safeTop().padding(Studio.dimens.space8), contentAlignment = Alignment.TopCenter) {
-            Toast("Progress isn’t saving", Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            Toast(
+                SAVE_WARNING,
+                Modifier.clearAndSetSemantics {
+                    text = AnnotatedString(SAVE_WARNING)
+                    liveRegion = LiveRegionMode.Polite
+                },
+                compactText = "Can’t save",
+            )
         }
     }
 }
@@ -188,5 +245,7 @@ internal fun SessionState.faultCode(): String? {
     return lastRejection?.code?.name?.removePrefix("ENGINE_") ?: "STORY"
 }
 
+private const val EMPTY_SIZE = 0
 private const val WARNING_CHECK_MS = 1_000L
+private const val SAVE_WARNING = "Progress isn’t saving"
 private const val REST = 0f

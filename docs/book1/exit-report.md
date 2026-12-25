@@ -1,94 +1,70 @@
-# Book 1 exit pending · Owner decision pending
+# Owner decision pending · Book 1 remains open
 
-## Measured on the D branch
+## Measured on the joined branch
 
-0 complete and 25 blocked. The scoped checks passed
-25 JVM cases and 22 Python cases. The counts exclude unrelated regressions
-and private staging checks. See the named test classes below.
+At `e71580d665de9b4e5b43443ad814c1f8475a782d` the ledger contained 625 unique rows.
+There were 365 done, 16 pending-device, 244 waiting and 0 marked blocked.
+Of the 75 rows assigned to E, 9 were done, 5 pending-device and 61 waiting.
+The audit still rejects this ledger. The counts describe recorded states only.
 
-| Pocket | Status | Verified cases | Test classes |
-| --- | --- | ---: | --- |
-| P25.01 | blocked | 0 | — |
-| P25.02 | blocked | 0 | — |
-| P25.03 | blocked | 0 | — |
-| P25.04 | blocked | 0 | — |
-| P25.05 | blocked | 2 | DisturbancePlanTest |
-| P25.06 | blocked | 0 | — |
-| P25.07 | blocked | 0 | — |
-| P25.08 | blocked | 0 | — |
-| P25.09 | blocked | 4 | SizeBudgetTest |
-| P25.10 | blocked | 4 | ReleaseManifestAuditTest |
-| P25.11 | blocked | 4 | BundleTextScanTest |
-| P25.12 | blocked | 2 | A11yAuditTest |
-| P25.13 | blocked | 6 | ContactSheetTest |
-| P25.14 | blocked | 0 | — |
-| P25.15 | blocked | 7 | LocReportTest |
-| P25.16 | blocked | 0 | — |
-| P25.17 | blocked | 0 | — |
-| P25.18 | blocked | 0 | — |
-| P25.19 | blocked | 0 | — |
-| P25.20 | blocked | 0 | — |
-| P25.21 | blocked | 0 | — |
-| P25.22 | blocked | 0 | — |
-| P25.23 | blocked | 3 | SeamCheckTest |
-| P25.24 | blocked | 15 | LedgerAuditTest |
-| P25.25 | blocked | 0 | — |
+| Evidence | Measured result | Scope |
+| --- | --- | --- |
+| [Phase 23](phase-23-report.md) | 1,504 of 1,517 passed | Historical joined gate, 13 failures |
+| [Phase 24](phase-24-report.md) | 1,765 of 1,789 passed | Historical joined gate, 24 failures |
+| [Binding and pack checks](phase-25-report.md) | Four coverage measures at 100%, 6 packs, 0 compiler errors | Practice episodes |
+| TareekhE1BindingTest | 1 passed | First episode binding |
+| EarlierMessageGrantTest and PinFactsTest | 9 passed | Engine grant checks after D at `80adb489` |
+| ContactSheetTest | 7 passed | 60 reference screens, 6 theme pairs, complete journey outstanding |
+| D 30624c96 integration | 52/52 Android checks, 35/35 compiler checks after the guide correction | 16 Android suites, no skips |
+| Debug hub | 37,765,024 bytes, three catalog entries, zero requested permissions | Private APK, archive and signature checked |
+| PlaytestLogTest and HurryObserverTest | Earlier 2/2 joined, later 2/2 export checks | Local recording only, no owner data |
+| A11yAuditTest | 2 rule tests passed, 5 truncations in a bounded double-size probe | 291 nodes, 34 checkpoints |
+| DeferredFeaturesTest | 7 event kinds with no additional visible label | Four message kinds checked |
+| SizeBudgetTest | 6 passed | Archive limits and comparison identity |
+| Seam check | 20 contracts, 38 files, 3 JVM signatures | Both selector mutations detected |
+| [Ledger audit](ledger-audit.md) | 985 diagnostics on the measured revision | Open obligations included |
+| [Simplicity review](simplicity-report.md) | 24 module paths, 667 unchanged reference images at the earlier review | Refresh after D changed references |
 
-## Pending
+## Measured budgets and outstanding evidence
 
-Release checks need a combined revision with the real application, approved private inputs, physical phones and an owner decision. No tag or release was created.
+| [Budget](../budgets.md) | Earlier evidence | Joined release status |
+| --- | --- | --- |
+| Base and 3D | [5,161,409 / 15,000,000 bytes and 3,181,883 / 6,500,000](../size.md), packs excluded | Final paired size pending |
+| Episode pack and media | Staged maximum 20,206 / 60,000 bytes | Mean media against 8 MB and final asset limits pending |
+| Decode and replay | [P06.22](../questions/E.md) took 28.133 ms joined and 23.867 ms alone, both above 15 ms. P07.17 replayed 35,123.03 inputs/s in isolation | Both new measurements await `gate/e` |
+| Apply input and season search | P95 limit 2 ms per input, 10 ms per search | Both pending. Replay throughput cannot establish latency |
+| Mid-episode save | [LoaderTest](phase-10-report.md) measured 11.301 ms median over 11 opens against 40 ms | Joined run and 80 ms phone check pending |
+| Phone budgets | [Floor and reference limits](device-report.md) include cold start, lock, response, scroll, memory, decode and save | All [hardware observations](pending-device.md) pending |
+| Robot campaign | 24,000 runs, zero faults or dead ends, under 90 s | Final packs pending |
 
-## Measured across phases 20–25
+The first-right model settled 82 of 90 questions. Eight belong to other
+branches. The joined test sources compiled. Interface counts remain open.
+The earlier continuous test of the Episode 1 player matched 14 inputs and
+then stopped while opening the earlier conversation. The previous result does
+not prove the ending. Separate checkpoint probes are diagnostic only.
+See [integration questions](../questions/E.md) for the focus transition and
+the display review at double text size.
 
-The D ledger has 2 completed and 148 blocked pockets.
-The six report tables account for 248 scoped JVM cases and 22 Python
-cases. EvidenceStringsTest covers the vocabulary and override.
-FilesBindingTest and FilesReaderTest cover the file directory.
-FileDirectoryInputsTest covers title input discovery. See the phase reports
-for the remaining component tests, and the [base audit](ledger-audit.md)
-for the incomplete imported ledger.
+P13.21 rejected two required metadata fields in an unsigned 15,995,739-byte
+trial bundle with 16 stand-ins. The later P25.11 scanner passed 11 fixture
+checks. Its scan of the real release is pending. Download size remains open.
 
-## Measured budget miss
+## Inferred risks and deviations
 
-PackBudgetTest failed the first episode's read-time check on both the
-unmodified imported revision and the D compiler and model changes.
-Each isolated invocation ran only that class with one Gradle worker.
-The unchanged test takes 25 warmups and 25 timed reads per episode.
-The limit is below 15 ms. Every size was within 61,440 bytes. The earlier
-combined run also missed timings. No threshold was changed.
+P24.10 remains open for hardware verification. The standalone selector supports
+ASTC. [Filament 1.82.0](../questions/E.md) chooses ETC2, BC3 or RGBA8 in its
+native loader and exposes no ASTC override through the Android API.
 
-| Episode | Bytes | Imported median ms | D median ms |
-| --- | ---: | ---: | ---: |
-| 1 | 18309 | 43.164 | 39.140 |
-| 2 | 14985 | 10.390 | 13.960 |
-| 3 | 14476 | 11.899 | 12.310 |
-| 4 | 17652 | 12.805 | 12.201 |
-| 5 | 17434 | 10.911 | 10.859 |
-| 6 | 15714 | 11.605 | 8.513 |
+The missing focus transition may prevent other conversations from reopening.
+Verify it on each uninterrupted route after the upstream change arrives.
+The preview omits unreached journey frames. Internal staging adds clearly marked
+photo and card placeholders and reuses existing ambience for three missing
+voice slots. Neither stand-in playback nor a reference image measures suspense.
 
-The upstream media-header regression also needed three test resources
-absent from the imported history. AssetManifestTest and TitleDirectoryTest
-passed with locally generated WebP, Opus and glTF samples. The replacement
-fixtures are outside this branch. Restore the approved samples for release.
+## Pending evidence and owner decision
 
-## Pending budgets and decisions
-
-| Budget or decision | Status |
-| --- | --- |
-| Startup, picker latency, search typing and frame timing | Pending device |
-| Memory, battery, thermal behavior and scroll stability | Pending device |
-| Renderer fallback, interaction latency and GPU output | Pending device |
-| Final compressed download, installation size and runtime audio | Pending integrated build |
-| Source coverage, screenshot comparisons, schema and ledger sign-off | Pending integration |
-| Art, audio, models, accessibility walkthrough and playtest | Pending owner or reviewer |
-| Release identity, distribution and approval | Pending owner |
-
-The [device register](pending-device.md) lists all 18 D obligations. No
-physical measurement is inferred from unit tests. Each open item has an
-individual blocker note that describes its scope and follow-up options.
-
-## Measured in the isolated title directory
-Adding this title required zero Kotlin changes. The isolated demo added five data files. We counted the paths from `git diff --no-index --name-only -- empty-directory titles/demo-two` in a private scratch area. Both packs decoded and matched a repeat build. The engine traversed 3,468 demo states with invariant checks and 1,800 page submissions. Hub, save and solo packaging tests remain open.
-
-Device obligations are still open for P25.06, P25.07, P25.08, P25.12, P25.18, P25.19, P25.20, P25.25.
-No phase closure gate ran. For each open item, see its matching file in `docs/blockers/`. The table covers the last phase only.
+Final season playback, interruption recovery, the second game, campaign, release
+audit, complete coverage and the fresh-clone checks remain open. Obtain the
+owner's decision after an uninterrupted session and review the remaining
+[art and sound work](../sound-brief.md) and [model brief](../model-brief.md).
+There is no completion tag or distribution approval.

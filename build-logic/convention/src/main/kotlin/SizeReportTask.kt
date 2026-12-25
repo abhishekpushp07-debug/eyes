@@ -53,7 +53,7 @@ abstract class SizeReportTask : DefaultTask() {
     }
 }
 
-private class Device(
+internal class Device(
     abi: String,
     private val directory: File,
     private val executable: File,

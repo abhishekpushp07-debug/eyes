@@ -1,0 +1,63 @@
+# Run gate and :sim:finalCampaign before sliceCheck on the same checkout.
+[story]
+report = "build/reports/slice/episodes.json"
+coverage = 100
+fields = ["choices", "targets", "pins", "assets"]
+episodes = [1, 2, 3, 4, 5, 6]
+errors = 0
+packBytes = 60000
+
+[ledger]
+path = "docs/ledger.csv"
+count = 625
+
+# Each fully qualified suite must still exist and have a nonempty result with no skips.
+[suites]
+"script/compiler" = ["studio.script.compiler.TareekhE1BindingTest"]
+"app" = [
+  "studio.app.E1SliceTest", "studio.app.SeasonUiSmokeTest", "studio.app.AbuseRunTest",
+  "studio.app.LeakTest", "studio.app.ReleaseAuditTest", "studio.app.A11yAuditTest",
+  "studio.app.SecondTitleTest", "studio.app.ContinueTest", "studio.app.StrictJourneyTest",
+  "studio.app.PlaytestLogTest", "studio.app.DeferredFeaturesTest",
+]
+"engine" = ["studio.engine.director.PacingTuneTest", "studio.engine.HurryObserverTest"]
+"sim" = ["studio.sim.FinalCampaignTest"]
+"script/cli" = ["studio.script.cli.ScanBundleTest"]
+
+[documents]
+required = [
+  "docs/book1/campaign-final.md", "docs/book1/device-report.md", "docs/size.md",
+  "tools/device/talkback-script.md", "docs/book1/screens/README.md",
+  "docs/book1/simplicity-report.md", "docs/handbook/add-a-title.md",
+  "docs/handbook/add-an-episode.md", "docs/handbook/add-a-surface.md",
+  "docs/handbook/add-an-app.md", "docs/handbook/writers-guide.md",
+  "docs/handbook/owner-guide-hinglish.md", "docs/release.md", "docs/book1/pending-device.md",
+  "docs/book1/playtest-sheet.md", "docs/book1/pacing-tune.md", "docs/book1/not-in-book1.md",
+  "docs/seams.md", "docs/book1/ledger-audit.md", "docs/book1/exit-report.md", "docs/book2-handoff.md",
+]
+
+[budgets.release]
+report = "build/reports/size-budget.json"
+maximum = { baseBytes = 15000000, stackBytes = 6500000, largestEpisodeBytes = 60000 }
+minimum = { episodeCount = 6, baselineRules = 1, profileBytes = 1 }
+
+[budgets.campaign]
+report = "build/reports/campaign-final.json"
+exact = { runs = 24000, faults = 0, deadEnds = 0, ruleViolations = 0 }
+below = { elapsedMs = 90000 }
+
+[budgets.floor]
+device = true
+report = "build/reports/device/floor.json"
+maximum = { coldMs = 700, lockMs = 900, scrollP95Ms = 16.6, jankPercent = 1, touchFrames = 1, chatPssMb = 180, viewerPssMb = 260, decodeMs = 30, loadMs = 80, returnMb = 10 }
+exact = { driverFailures = 0 }
+
+[budgets.reference]
+device = true
+report = "build/reports/device/reference.json"
+maximum = { coldMs = 400, lockMs = 500, scrollP95Ms = 8.3, jankPercent = 0.5, touchFrames = 1, chatPssMb = 220, viewerPssMb = 320, returnMb = 10 }
+exact = { driverFailures = 0 }
+
+[budgets.releaseAudit]
+report = "build/reports/release-audit.json"
+exact = { manifestFindings = 0, shrinkerFindings = 0, apkFindings = 0 }

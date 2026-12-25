@@ -21,7 +21,7 @@ external = [
 
 [":script:cli"]
 projects = [":script:compiler", ":sim", ":engine"]
-external = ["org.jetbrains.kotlin:kotlin-stdlib"]
+external = ["org.jetbrains.kotlin:kotlin-stdlib", "org.tomlj:tomlj"]
 
 [":engine"]
 projects = [":kernel", ":script:model"]
@@ -57,15 +57,30 @@ external = [
 
 [":media"]
 projects = [":kernel", ":platform"]
-external = ["org.jetbrains.kotlin:kotlin-stdlib", "io.coil-kt.coil3:coil-compose", "androidx.media3:media3-exoplayer"]
+external = ["org.jetbrains.kotlin:kotlin-stdlib", "io.coil-kt.coil3:coil-compose", "androidx.media3:media3-exoplayer", "androidx.compose:compose-bom", "androidx.compose.runtime:runtime", "org.jetbrains.kotlinx:kotlinx-coroutines-core"]
 
 [":render:fx"]
-projects = []
-external = ["org.jetbrains.kotlin:kotlin-stdlib"]
+projects = [":kernel", ":ui:kit"]
+external = [
+    "org.jetbrains.kotlin:kotlin-stdlib",
+    "androidx.compose:compose-bom",
+    "androidx.compose.runtime:runtime",
+    "androidx.compose.ui:ui",
+    "androidx.compose.foundation:foundation",
+    "androidx.compose.animation:animation",
+    "androidx.metrics:metrics-performance",
+]
 
 [":render:scene3d"]
-projects = []
+projects = [":kernel"]
 external = [
+    "androidx.compose:compose-bom",
+    "androidx.compose.runtime:runtime",
+    "androidx.compose.ui:ui",
+    "androidx.compose.foundation:foundation",
+    "androidx.compose.animation:animation",
+    "org.jetbrains.kotlinx:kotlinx-coroutines-core",
+    "org.jetbrains.kotlinx:kotlinx-serialization-json",
     "org.jetbrains.kotlin:kotlin-stdlib",
     "com.google.android.filament:filament-android",
     "com.google.android.filament:gltfio-android",
@@ -114,6 +129,18 @@ external = [
 [":ui:hub"]
 projects = [":ui:kit", ":engine"]
 external = [
+    "org.jetbrains.kotlin:kotlin-stdlib",
+    "androidx.compose:compose-bom",
+    "androidx.compose.runtime:runtime",
+    "androidx.compose.ui:ui",
+    "androidx.compose.foundation:foundation",
+    "androidx.compose.animation:animation",
+]
+
+[":ui:settings"]
+projects = [":ui:kit"]
+external = [
+    "org.jetbrains.kotlinx:kotlinx-collections-immutable",
     "org.jetbrains.kotlin:kotlin-stdlib",
     "androidx.compose:compose-bom",
     "androidx.compose.runtime:runtime",
@@ -184,6 +211,7 @@ projects = [
     ":script:model",
     ":platform",
     ":ui:hub",
+    ":ui:settings",
     ":ui:kit",
     ":ui:phone",
     ":engine",

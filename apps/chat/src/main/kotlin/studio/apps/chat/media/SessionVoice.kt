@@ -1,8 +1,10 @@
 package studio.apps.chat.media
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -25,6 +27,9 @@ import studio.ui.phone.plugin.AudioServices
 import studio.ui.phone.plugin.SessionPhoneHost
 import studio.ui.phone.plugin.VoicePlayback
 import studio.ui.phone.plugin.VoiceTarget
+
+/** Voice defaults follow the live app preference without recreating the playback or its player. */
+public val LocalVoiceMuted: ProvidableCompositionLocal<Boolean> = compositionLocalOf { false }
 
 internal fun SessionPhoneHost<*, *, AudioServices>.sessionVoice(
     owner: TitleSession,
@@ -82,7 +87,8 @@ internal class SessionVoice(
         if (!active(target)) return
         val duration = (body.seconds ?: ZERO).coerceAtLeast(ZERO) * MILLIS
         controls(target, duration, status, modifier) {
-            val expanded = transcript.initiallyExpanded(expandedByDefault, false, status.unavailable)
+            val showText = expandedByDefault || LocalVoiceMuted.current
+            val expanded = transcript.initiallyExpanded(showText, false, status.unavailable)
             key(status.unavailable) {
                 transcriptView(transcript, expanded) { line ->
                     active(target) && owner.transcriptShown(owner.state.value, target.item, line)

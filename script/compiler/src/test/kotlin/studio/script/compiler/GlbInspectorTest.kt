@@ -6,11 +6,24 @@ import org.junit.Test
 import studio.script.compiler.assets.GlbInspector
 import studio.script.compiler.assets.Inspection
 import studio.script.compiler.assets.TextureInfo
+import studio.testkit.Fixtures
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.nio.file.Files
 import java.util.HexFormat
 
 internal class GlbInspectorTest {
+    @Test
+    fun committedMiniObjectHasTwoNamedFacesAndTrueMetreBounds() {
+        val path = Fixtures.repoRoot().resolve("titles/_fixtures/mini/assets/models/box.glb")
+        val model = GlbInspector.inspect(Files.readAllBytes(path)) as Inspection.Model
+        assertEquals(TRIANGLES.toLong(), model.mesh.triangles)
+        assertEquals(VERTICES.toLong(), model.mesh.vertices)
+        assertEquals(listOf("box", "front", "back"), model.nodes.names)
+        assertEquals(listOf(-SIDE, -SIDE, -SIDE), model.mesh.minimum)
+        assertEquals(listOf(SIDE, SIDE, SIDE), model.mesh.maximum)
+    }
+
     @Test
     fun indexedBoundsCountsAndTextureHeaders() {
         val bytes = modelBytes()
@@ -41,7 +54,8 @@ internal class GlbInspectorTest {
 
     @Test
     fun requiredExtensionsAreReportedByName() {
-        val result = GlbInspector.inspect(modelBytes(extension = "VENDOR_unknown")) as Inspection.Model
+        val bytes = modelBytes(extensions = ModelExtensions(required = "VENDOR_unknown"))
+        val result = GlbInspector.inspect(bytes) as Inspection.Model
         assertEquals(setOf("VENDOR_unknown"), result.unsupported(setOf("KHR_texture_basisu")))
     }
 
@@ -75,6 +89,7 @@ internal class GlbInspectorTest {
     }
 
     private companion object {
+        const val SIDE = 0.1
         const val MATERIALS = 1
         const val X = 1.0
         const val Y = 2.0
@@ -111,16 +126,26 @@ private const val BIN_CHUNK = 0x004e4942
 private const val KTX_FORMAT = 0
 private const val KTX_TYPE_SIZE = 1
 
+internal data class ModelExtensions(
+    val required: String = "KHR_texture_basisu",
+    val optional: String? = null,
+    val selected: Boolean = false,
+    val vkFormat: Int = KTX_FORMAT,
+)
+
 internal fun modelBytes(
     triangles: Int = TRIANGLES,
     width: Int = WIDTH,
-    extension: String = "KHR_texture_basisu",
+    extensions: ModelExtensions = ModelExtensions(),
     positionCount: Int = VERTICES,
     indices: Int = INDEX_ACCESSOR,
 ): ByteArray {
     val indexBytes = triangles * INDEX_BYTES_PER_TRIANGLE
     val imageOffset = (POSITION_BYTES + indexBytes + CHUNK_PADDING) and ALIGN_MASK
     val dataLength = imageOffset + IMAGE_HEADER
+    val extension = extensions.required
+    val declared = extensions.optional?.let { ""","$it"""" }.orEmpty()
+    val selected = if (extensions.selected) """$declared:{"source":0}""" else ""
     val metadata =
         """
         {"asset":{"version":"2.0"},"buffers":[{"byteLength":$dataLength}],
@@ -132,9 +157,9 @@ internal fun modelBytes(
           {"bufferView":1,"componentType":5123,"count":${triangles * CORNERS},"type":"SCALAR"}],
          "materials":[{}],"nodes":[{"name":"box","mesh":0},{"name":"front"},{"name":"back"}],
          "images":[{"bufferView":2,"mimeType":"image/ktx2"}],
-         "textures":[{"extensions":{"KHR_texture_basisu":{"source":0}}}],
+         "textures":[{"extensions":{"KHR_texture_basisu":{"source":0}$selected}}],
          "meshes":[{"primitives":[{"indices":$indices,"attributes":{"POSITION":0},"material":0}]}],
-         "extensionsUsed":["$extension"],"extensionsRequired":["$extension"],
+         "extensionsUsed":["$extension"$declared],"extensionsRequired":["$extension"],
          "animations":[{}],"skins":[{}]}
         """.trimIndent().encodeToByteArray()
     val length = (metadata.size + CHUNK_PADDING) and ALIGN_MASK
@@ -146,7 +171,7 @@ internal fun modelBytes(
     out.position(out.position() + imageOffset)
     out.put(HexFormat.of().parseHex("ab4b5458203230bb0d0a1a0a"))
     out
-        .putInt(KTX_FORMAT)
+        .putInt(extensions.vkFormat)
         .putInt(KTX_TYPE_SIZE)
         .putInt(width)
         .putInt(HEIGHT)

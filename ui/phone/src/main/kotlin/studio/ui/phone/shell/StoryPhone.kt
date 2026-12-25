@@ -6,10 +6,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -27,14 +25,11 @@ import studio.script.model.Lexicons
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
 import studio.ui.kit.icons.Icons
-import studio.ui.phone.cards.LocalCardReveals
-import studio.ui.phone.cards.cardReveals
 import studio.ui.phone.lock.EndingPresentation
 import studio.ui.phone.lock.EndingStage
 import studio.ui.phone.lock.SleepWake
 import studio.ui.phone.lock.continueLabel
 import studio.ui.phone.lock.sessionEnding
-import studio.ui.phone.notify.LocalNoticeIcons
 import studio.ui.phone.notify.NoticeTheme
 import studio.ui.phone.notify.SessionNotices
 import studio.ui.phone.notify.noticeCues
@@ -46,7 +41,6 @@ import studio.ui.phone.notify.sessionRecap
 import studio.ui.phone.notify.sessionShade
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.ImageServices
-import studio.ui.phone.plugin.LocalArgumentLinks
 import studio.ui.phone.scene.SceneBackdrop
 import studio.ui.phone.scene.SceneText
 import studio.ui.phone.scene.sceneLayer
@@ -94,29 +88,9 @@ public fun StoryPhone(
                 overlay = { surfaces.draw(it) },
                 desktop = { desktop.desktop(it?.route, { travel }, backdrop) },
             )
-        installedFrame(surfaces, backdrop, { signal(it) }) {
+        installedFrame(surfaces, image, palette, { signal(it) }) {
             installedPages(surfaces, slots, notices, theme, overrides)
         }
-    }
-}
-
-@Composable
-private fun installedFrame(
-    surfaces: InstalledSurfaces,
-    backdrop: @Composable () -> Unit,
-    signal: (String) -> Unit,
-    content: @Composable () -> Unit,
-) {
-    val installation = surfaces.installation
-    val emit by rememberUpdatedState(signal)
-    val rewards = remember(installation) { installation.cardReveals { emit(it) } }
-    LaunchedEffect(rewards) { rewards?.observe() }
-    CompositionLocalProvider(
-        LocalCardReveals provides rewards,
-        LocalArgumentLinks provides surfaces.arguments,
-        LocalNoticeIcons provides (surfaces.mount.host.services as? ImageServices)?.images,
-    ) {
-        storyFrame(backdrop, content)
     }
 }
 

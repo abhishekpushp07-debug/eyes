@@ -158,6 +158,28 @@ public class AssetPackSourceRoboTest {
             assertEquals(bundled, source.title(MINI).getOrNull())
         }
 
+    @Test
+    public fun depthSidecarRequiresTheBaseSlugAndMatchingEdition(): Unit =
+        runTest {
+            val app = RuntimeEnvironment.getApplication()
+            val source = AssetPackSource(app, TestDispatchers(testScheduler).dispatchers, release = false)
+            val bundled = assertNotNull(source.title(MINI).getOrNull())
+            val data = install(app, bundled)
+            data.writeBytes(DATA)
+            val task =
+                FutureTask(
+                    Callable {
+                        val hash = Hash.sha256(DATA)
+                        assertIs<Outcome.Err>(source.openAsset(MINI, AssetId("${CLIP.value}.depth")))
+                        assertIs<Outcome.Err>(source.openDepth(MINI, AssetId("../wall"), hash))
+                        assertIs<Outcome.Err>(source.openDepth(MINI, CLIP, Hash.sha256(DATA.reversedArray())))
+                        source.openDepth(MINI, CLIP, hash).map { it.use { input -> input.readBytes() } }
+                    },
+                )
+            Thread(task).start()
+            assertContentEquals(DATA, task.get().getOrNull())
+        }
+
     private fun firstEpisode(pack: TitlePack): EpisodeKey =
         EpisodeKey(
             pack.manifest.id,
@@ -186,7 +208,7 @@ public class AssetPackSourceRoboTest {
             bundled.copy(
                 manifest = manifest,
                 catalog = CatalogEntry.from(manifest),
-                assets = mapOf(CLIP.value to hash),
+                assets = mapOf(CLIP.value to hash, "${CLIP.value}.depth" to hash),
             )
         val destination = File(app.filesDir, "titles/mini")
         File(destination, "assets").mkdirs()

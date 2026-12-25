@@ -21,6 +21,7 @@ okio = "3.19.0"
 composeBom = "2026.12.00"
 activity = "1.13.1"
 emoji2 = "1.7.0"
+metrics = "1.0.0"
 macrobenchmark = "1.5.0"
 uiautomator = "2.4.1"
 androidTestRunner = "1.7.0"
@@ -56,6 +57,7 @@ compose-foundation = { module = "androidx.compose.foundation:foundation" }
 compose-animation = { module = "androidx.compose.animation:animation" }
 activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
 emoji2 = { module = "androidx.emoji2:emoji2", version.ref = "emoji2" }
+metrics-performance = { module = "androidx.metrics:metrics-performance", version.ref = "metrics" }
 macrobenchmark = { module = "androidx.benchmark:benchmark-macro-junit4", version.ref = "macrobenchmark" }
 uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "uiautomator" }
 android-test-runner = { module = "androidx.test:runner", version.ref = "androidTestRunner" }

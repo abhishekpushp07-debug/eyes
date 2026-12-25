@@ -74,6 +74,7 @@ internal class ViewerGestures(
     private var pendingTap = false
     private var secondTap = false
 
+    val awaitingTap: Boolean get() = pendingTap && !secondTap
     val idleTurnAllowed: Boolean get() = !reduceMotion && state == State.IDLE
 
     fun down(

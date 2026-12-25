@@ -1,0 +1,22 @@
+# Absent entries inherit the studio UI effects. All files are relative to assets/.
+# [cue."ui.send"]
+# file = "audio/send.ogg"
+# gain = 0.8
+#
+# [bed.corridor]
+# file = "audio/corridor.ogg"
+# gain = 0.3
+# loopStartMs = 0
+# loopEndMs = 28000
+# overlapMs = 2000
+#
+# [tension]
+# rampMs = 900  # optional even without a sound file, otherwise rise 4s and fall 8s
+# file = "audio/pressure.ogg"
+# gain = 0.25
+#
+# [heartbeat]
+# mode = "auto"   # auto at peak tension, bound for cue requests only, off for neither
+#
+# [contact]
+# visitor = "ui.notify"

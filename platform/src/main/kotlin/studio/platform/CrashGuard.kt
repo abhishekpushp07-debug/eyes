@@ -66,7 +66,21 @@ public class CrashGuard(
     }
 
     public fun previous(): CrashReport? {
-        val record = read() ?: return null
+        val record = read()?.takeIf { "exception" in it } ?: return null
+        return record.asReport()
+    }
+
+    /** Consume the prompt on IO, retaining only the launch counter for a possible second crash. */
+    @Synchronized
+    public fun takePrevious(): CrashReport? {
+        val record = read()?.takeIf { "exception" in it } ?: return null
+        val history = JsonObject(record.filterKeys { it == "time" || it == "version" || it == "streak" })
+        if (!replace(history)) normalExit()
+        return record.asReport()
+    }
+
+    private fun JsonObject.asReport(): CrashReport {
+        val record = this
         val title = record["title"]?.jsonPrimitive?.contentOrNull?.let { TitleId.of(it).getOrNull() }
         val episode = record["episode"]?.jsonPrimitive?.intOrNull
         val safe = record.streak() >= LIMIT && record["version"]?.jsonPrimitive?.content == version
@@ -74,8 +88,22 @@ public class CrashGuard(
     }
 
     /** The root calls this on IO after a normal exit, never on transient loss of focus. */
+    @Synchronized
     public fun normalExit() {
-        file.delete()
+        try {
+            file.delete()
+        } catch (_: SecurityException) {
+            // Diagnostics must never prevent leaving a title.
+            return
+        }
+    }
+
+    /** Forget only an acknowledged counter. A new crash racing this timer must survive. */
+    @Synchronized
+    public fun clearStableLaunch() {
+        if (clock.monotonicMs() - start < WINDOW_MS) return
+        val record = read() ?: return
+        if ("exception" !in record) normalExit()
     }
 
     override fun uncaughtException(
@@ -127,35 +155,41 @@ public class CrashGuard(
         }
     }
 
+    @Synchronized
     private fun write(error: Throwable) {
-        try {
-            val now = clock.epochMs()
-            val streak = nextStreak(now)
-            val record = report(error, location, now, streak)
-            val target = file
-            val dir = checkNotNull(target.parentFile)
-            if (!dir.isDirectory && !dir.mkdirs()) return
-            val temp = File(dir, "last.tmp")
-            temp.writeText(record.toString())
-            Files.move(
-                temp.toPath(),
-                target.toPath(),
-                StandardCopyOption.ATOMIC_MOVE,
-                StandardCopyOption.REPLACE_EXISTING,
-            )
-        } catch (_: IOException) {
-            return
-        } catch (_: SecurityException) {
-            return
-        }
+        val now = clock.epochMs()
+        replace(report(error, location, now, nextStreak()))
     }
 
-    private fun nextStreak(now: Long): Int {
+    private fun replace(record: JsonObject): Boolean =
+        try {
+            val target = file
+            val dir = checkNotNull(target.parentFile)
+            if (dir.isDirectory || dir.mkdirs()) {
+                val temp = File(dir, "last.tmp")
+                temp.writeText(record.toString())
+                Files.move(
+                    temp.toPath(),
+                    target.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING,
+                )
+                true
+            } else {
+                false
+            }
+        } catch (_: IOException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
+
+    // Only time spent in each launch matters. The reader may wait hours between attempts.
+    private fun nextStreak(): Int {
         if (clock.monotonicMs() - start !in ZERO_MS..WINDOW_MS) return NONE
         val last = read() ?: return FIRST
-        val time = last["time"]?.jsonPrimitive?.longOrNull ?: return FIRST
         val sameBuild = last["version"]?.jsonPrimitive?.content == version
-        return if (sameBuild && now - time in ZERO_MS..WINDOW_MS && last.streak() >= FIRST) LIMIT else FIRST
+        return if (sameBuild && last.streak() >= FIRST) LIMIT else FIRST
     }
 
     private fun report(
@@ -174,7 +208,7 @@ public class CrashGuard(
             putJsonArray("frames") {
                 error.stackTrace
                     .asSequence()
-                    .filter { it.className.startsWith("studio.") }
+                    .filterNot { frame -> SYSTEM_PACKAGES.any(frame.className::startsWith) }
                     .take(FRAMES)
                     .forEach { add(JsonPrimitive("${it.className}.${it.methodName}:${it.lineNumber}")) }
             }
@@ -203,8 +237,11 @@ public class CrashGuard(
     private fun JsonObject.valid(): Boolean =
         this["time"]?.jsonPrimitive?.longOrNull != null &&
             this["version"]?.jsonPrimitive?.isString == true &&
-            this["exception"]?.jsonPrimitive?.isString == true &&
             this["streak"]?.jsonPrimitive?.intOrNull?.let { it in NONE..LIMIT } == true &&
+            (size == COUNTER_FIELDS || hasDetails())
+
+    private fun JsonObject.hasDetails(): Boolean =
+        this["exception"]?.jsonPrimitive?.isString == true &&
             this["title"] is JsonPrimitive &&
             this["episode"] is JsonPrimitive
 
@@ -216,8 +253,10 @@ public class CrashGuard(
     )
 }
 
+private val SYSTEM_PACKAGES = listOf("android.", "androidx.", "java.", "kotlin.", "kotlinx.", "dalvik.")
 private const val WRITE_TIMEOUT_MS = 2_000L
 private const val HISTORY = 20
+private const val COUNTER_FIELDS = 3
 private const val FRAMES = 10
 private const val ZERO_MS = 0L
 private const val WINDOW_MS = 60_000L

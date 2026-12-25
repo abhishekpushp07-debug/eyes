@@ -1,17 +1,14 @@
 package studio.app
 
+import android.net.Uri
 import android.os.Bundle
-import android.os.Looper
-import android.os.SystemClock
-import android.view.MotionEvent
-import androidx.compose.ui.geometry.Offset
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import studio.engine.director.Pace
 import studio.engine.save.AtomicStore
@@ -20,11 +17,11 @@ import studio.engine.session.Intent
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.kernel.Outcome
-import java.time.Duration
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotSame
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -34,10 +31,41 @@ internal class BootFlowTest {
     val frames = ActivityFrames()
 
     @Test
+    fun libraryToLockedPhoneAndBack() {
+        Robolectric.buildActivity(StudioActivity::class.java).setup().use { owner ->
+            val session = open(owner.get(), reference = true)
+            assertTrue(session.state.value.director.locked)
+            owner.get().swipeToUnlock(frames)
+            awaitFrame { !session.state.value.director.locked }
+            leave(owner.get())
+        }
+    }
+
+    @Test
     fun libraryToInstalledPhoneAndBack() {
         Robolectric.buildActivity(StudioActivity::class.java).setup().use { owner ->
             open(owner.get())
             leave(owner.get())
+        }
+    }
+
+    @Test
+    fun aWarmLinkClosesTheWriterAndShowsItsPageInTheSameHost() {
+        Robolectric.buildActivity(StudioActivity::class.java).setup().use { owner ->
+            val activity = owner.get()
+            val session = open(activity)
+            val host = checkNotNull(activity.host)
+            val link = android.content.Intent(activity, StudioActivity::class.java)
+            owner.newIntent(link.setAction(android.content.Intent.ACTION_MAIN))
+            assertTrue(assertIs<RootState.InTitle>(host.state.value).session === session)
+            link.action = android.content.Intent.ACTION_VIEW
+            owner.newIntent(link.setData(Uri.parse("studio://title/${referenceId().value}")))
+            awaitFrame { session.state.value.status == SessionStatus.CLOSED && activity.shows("Play") }
+            assertTrue(activity.host === host)
+            assertEquals(referenceId(), host.detail.value)
+            owner.newIntent(link.setData(Uri.parse("studio://title/absent")))
+            awaitFrame { activity.shows("Title not installed") }
+            assertEquals(null, host.detail.value)
         }
     }
 
@@ -121,6 +149,31 @@ internal class BootFlowTest {
     }
 
     @Test
+    fun coldRestoreShowsProgressWhileThePreviousReaderCloses() {
+        val closing = CompletableDeferred<Unit>()
+        val app = RuntimeEnvironment.getApplication() as FlowApp
+        app.graph.closingHost = closing
+        val saved = Bundle().apply { putString("studio.title", MINI_ID.value) }
+        Robolectric.buildActivity(StudioActivity::class.java).setup(saved).use { owner ->
+            val activity = owner.get()
+            val host = requireNotNull(activity.host)
+            try {
+                frames.step()
+                assertFalse(activity.shows("Opening…"))
+                awaitFrame { activity.shows("Opening…") }
+                assertEquals(RootState.Booting(MINI_ID), host.state.value)
+                assertNull(host.startup.value)
+            } finally {
+                closing.complete(Unit)
+                app.allowEpisode.complete(Unit)
+            }
+            awaitFrame { activity.hasPhone() }
+            assertEquals(MINI_ID, assertIs<RootState.InTitle>(host.state.value).titleId)
+            leave(activity)
+        }
+    }
+
+    @Test
     fun savedSelectionRebuildsAnIndependentReader() {
         val saved = Bundle()
         val first = Robolectric.buildActivity(StudioActivity::class.java).setup()
@@ -141,15 +194,20 @@ internal class BootFlowTest {
         }
     }
 
-    private fun open(activity: StudioActivity): TitleSession {
+    private fun open(
+        activity: StudioActivity,
+        reference: Boolean = false,
+    ): TitleSession {
+        val chosen = if (reference) referenceId() else MINI_ID
+        val alternate = if (reference) MINI_ID else referenceId()
         val app = activity.application as FlowApp
         val name =
             app.packs
-                .installed(MINI_ID)
+                .installed(chosen)
                 .catalog.name
         val other =
             app.packs
-                .installed(referenceId())
+                .installed(alternate)
                 .catalog.name
         awaitFrame { activity.shows(name) && activity.shows(other) }
         val librarySettings =
@@ -161,7 +219,7 @@ internal class BootFlowTest {
         awaitFrame { activity.shows("Play") }
         activity.tap("Play")
         awaitFrame { activity.host?.state?.value is RootState.Booting && activity.shows(name) }
-        assertEquals(MINI_ID, activity.host?.detail?.value)
+        assertEquals(chosen, activity.host?.detail?.value)
         app.allowEpisode.complete(Unit)
         awaitFrame { activity.hasPhone() }
         assertFalse(activity.shows(other))
@@ -169,7 +227,7 @@ internal class BootFlowTest {
         assertEquals(false, activity.host?.settingsVisible?.value)
         assertTrue(activity.hasPhone())
         val route = assertIs<RootState.InTitle>(activity.host?.state?.value)
-        assertEquals(MINI_ID, route.titleId)
+        assertEquals(chosen, route.titleId)
         return route.session
     }
 
@@ -205,12 +263,13 @@ internal class BootFlowTest {
     }
 
     private fun leave(activity: StudioActivity) {
-        val session = assertIs<RootState.InTitle>(activity.host?.state?.value).session
+        val route = assertIs<RootState.InTitle>(activity.host?.state?.value)
+        val session = route.session
         if (session.state.value.director.scene != null) finishOpeningScene(activity, session)
         val name =
             (activity.application as FlowApp)
                 .packs
-                .installed(MINI_ID)
+                .installed(route.titleId)
                 .catalog.name
         activity.onBackPressedDispatcher.onBackPressed()
         awaitFrame {
@@ -222,32 +281,4 @@ internal class BootFlowTest {
     }
 }
 
-private fun StudioActivity.hasPhone(): Boolean {
-    val session = (host?.state?.value as? RootState.InTitle)?.session ?: return false
-    val state = session.state.value
-    val minute = state.view.storyClock ?: state.view.nextTimed ?: return false
-    if (!shows(minute.clock.format())) return false
-    if (state.director.locked) return shows(minute.date.format())
-    val place = state.director.scene?.place ?: return true
-    val title = host?.title?.value ?: return false
-    return shows(title.places[place.value] ?: place.value)
-}
-
-/** Send a physical tap where an underlying control would still be clickable through plain wallpaper. */
-private fun StudioActivity.tapAt(position: Offset) {
-    val start = SystemClock.uptimeMillis()
-    for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
-        val event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, position.x, position.y, FIRST)
-        try {
-            assertTrue(dispatchTouchEvent(event))
-        } finally {
-            event.recycle()
-        }
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FRAME_MS))
-    }
-}
-
-// Bound each wait to twelve seconds on the test clock, independent of host load.
 private const val MAX_FRAMES = 750
-private const val FRAME_MS = 16L
-private const val FIRST = 0

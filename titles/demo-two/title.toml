@@ -1,0 +1,51 @@
+id = "demo-two"
+name = "Last Light · Demo"
+version = 1
+engineApi = 1
+locale = "en"
+attention = "FOLLOW"
+blurb = "Builder demonstration. Guide a lost shearwater home over two evenings at the island observatory."
+
+[[seasons]]
+id = "s1"
+name = "The crossing"
+episodes = [
+  { id = "e1", number = 1, file = "e1.txt", name = "The paper boat" },
+  { id = "e2", number = 2, file = "e2.txt", name = "A door made of dark" },
+]
+
+[vocab]
+me = "ME"
+tools = { TIDE = "clock", TRACK = "search" }
+unknownToken = "unlogged"
+replyPrompts = ["Signal back"]
+saidWords = ["we", "you", "where", "which", "I"]
+actionWords = ["mark", "check", "choose", "open"]
+appNames = ["Field cards"]
+
+[[apps]]
+id = "chat"
+kind = "chat"
+label = "Radio"
+[[apps]]
+id = "evidence"
+kind = "evidence"
+label = "Field cards"
+
+[phone]
+owner = "Kit"
+carrier = "Gull Island"
+dark = true
+gestureCoach = false
+grid = ["chat", "evidence"]
+tokens = { accent = "#8CE6CB", onAccent = "#062B2E", surface0 = "#092027", surface1 = "#10282C" }
+
+[pacing]
+minCps = 22.0
+maxCps = 38.0
+minTypingMs = 280
+maxTypingMs = 1800
+floorMs = 260
+ceilMs = 1600
+bubbleGapMs = 190
+lockHoldMs = 1200

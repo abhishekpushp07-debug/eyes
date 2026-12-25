@@ -32,6 +32,10 @@ safely remove an adjacent message. A typed `Item.Deleted` at the original
 sequence uses the in-place transition. If a later script needs to remove a
 specific bubble, the event needs an explicit target and a reveal-time guard.
 
+B61 for C81 · The shade gear can call `studio.ui.kit.LocalOpenSettings.current` (a nullable `() -> Unit`, read in composition). B provides it around the phone in both editions. Hide the gear when null. B handles settings, Back and saving.
+
+B69 for C · Please use the keyed kit list for LogScreen, DocumentScreen, GroupFilter and SceneLayer, Badge for 99+ in ThreadRow, and the named motion specs for phone, chat and surface transitions. The close and screen-off paths should use appClose and screenSleep. The kit keeps the existing timed calls compatible during migration.
+
 C79 · Resolved in the 13:55 update to edition 14. On repair/c only, the nine Inspector references now show the kit controls. The comparison test, production surfaces and D’s branch are unchanged.
 
 ## First play of practice Episode 1 · 3cbd13ae

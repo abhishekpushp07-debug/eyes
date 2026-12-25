@@ -2,9 +2,12 @@ package studio.ui.hub
 
 import androidx.compose.runtime.Stable
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -30,7 +33,9 @@ public class HubController(
     private val opening = AtomicBoolean()
     private val writer = Mutex()
     private val current = MutableStateFlow<HubState>(HubState.Loading)
+    private val failures = Channel<String>(Channel.BUFFERED)
     public val state: StateFlow<HubState> = current.asStateFlow()
+    public val changeFailures: Flow<String> = failures.receiveAsFlow()
 
     init {
         refresh()
@@ -48,37 +53,52 @@ public class HubController(
 
     /** Keep the phone visible until the first library frame can show the flushed save. */
     public suspend fun returnToLibrary() {
-        update { true }
+        update { null }
         opening.set(false)
     }
 
     public fun refresh() {
-        load { true }
+        load { null }
     }
 
     public fun restartEpisode(title: TitleId) {
-        if (installed(title)) load { source.restartEpisode(title) }
+        if (installed(title)) load { refused(RESTART_FAILED) { source.restartEpisode(title) } }
     }
 
     public fun reset(title: TitleId) {
-        if (installed(title)) load { source.reset(title) }
+        if (installed(title)) load { refused(RESET_FAILED) { source.reset(title) } }
     }
 
     private fun installed(id: TitleId): Boolean =
         (current.value as? HubState.Ready)?.titles?.any { it.id == id } == true
 
-    private fun load(change: suspend () -> Boolean) {
+    private fun load(change: suspend () -> String?) {
         scope.launch { update(change) }
     }
 
-    private suspend fun update(change: suspend () -> Boolean) {
+    private suspend fun update(change: suspend () -> String?) {
         writer.withLock {
+            val failure = change()
             current.value =
                 try {
-                    if (change()) source.load() else HubState.Error
+                    source.load()
                 } catch (_: IOException) {
                     HubState.Error
                 }
+            if (failure != null) failures.trySend(failure)
         }
     }
+
+    private suspend fun refused(
+        notice: String,
+        change: suspend () -> Boolean,
+    ): String? =
+        try {
+            notice.takeUnless { change() }
+        } catch (_: IOException) {
+            notice
+        }
 }
+
+private const val RESTART_FAILED = "The episode couldn't be restarted. Nothing was changed."
+private const val RESET_FAILED = "Progress couldn't be reset. Nothing was changed."

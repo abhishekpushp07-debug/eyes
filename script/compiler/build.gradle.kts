@@ -106,3 +106,29 @@ tasks.register<JavaExec>("engineTraceFixture") {
     mainClass.set("studio.script.compiler.EngineSourceMapKt")
     args(title.absolutePath, dest.get().asFile.absolutePath)
 }
+
+tasks.register<JavaExec>("inspectGlb") {
+    description = "Report binary glTF mesh, surface, node and extension metadata."
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("studio.script.compiler.assets.GlbInspectorKt")
+    args(providers.gradleProperty("modelFile").orElse("").get())
+}
+
+tasks.withType<Test>().configureEach {
+    inputs.files(rootProject.fileTree("titles/_fixtures/mini/assets/models") { include("*.glb", "*.webp") })
+}
+
+tasks.register<JavaExec>("sliceFacts") {
+    description = "Measure binding coverage and the compiled episode inventory for sliceCheck."
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("studio.script.compiler.SliceFacts")
+    val report = rootProject.layout.buildDirectory.file("reports/slice/episodes.json")
+    args(report.get().asFile.absolutePath)
+    outputs.file(report)
+    // Include changes to optional title files without treating unrelated generated reports as inputs.
+    inputs.files(
+        rootProject.fileTree("titles/tareekh") {
+            exclude("builders/**")
+        },
+    )
+}

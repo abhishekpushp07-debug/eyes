@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -24,6 +25,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import studio.ui.kit.Studio
+import studio.ui.kit.text.rememberTextCache
 
 private const val CAP = 99
 private const val EMPTY = 0
@@ -32,6 +34,7 @@ private const val POP = 1.18f
 private const val LINE = 1
 private const val PREVIEW_LINES = 2
 private const val PILL_WIDTH = 0.84f
+private const val TOAST_LAYOUTS = 4
 
 internal fun badgeLabel(count: Int): String = if (count > CAP) "99+" else count.toString()
 
@@ -129,14 +132,22 @@ public fun Banner(
 public fun Toast(
     text: String,
     modifier: Modifier = Modifier,
+    compactText: String? = null,
 ) {
-    Text(
-        text,
+    val surface =
         modifier
             .background(Studio.colors.onSurfaceHigh, Studio.shapes.pill)
-            .padding(horizontal = Studio.dimens.space16, vertical = Studio.dimens.space8),
-        style = Studio.type.bodySmall,
-        color = Studio.colors.surface0,
-        maxLines = LINE,
-    )
+            .padding(horizontal = Studio.dimens.space16, vertical = Studio.dimens.space8)
+    val style = Studio.type.bodySmall
+    val color = Studio.colors.surface0
+    if (compactText == null) {
+        Text(text, surface, style, color)
+    } else {
+        val layouts = rememberTextCache(TOAST_LAYOUTS)
+        BoxWithConstraints(surface) {
+            val full = layouts.layout(text, style, constraints.maxWidth)
+            val fits = full.lineCount == LINE && !full.didOverflowWidth
+            Text(if (fits) text else compactText, style = style, color = color)
+        }
+    }
 }

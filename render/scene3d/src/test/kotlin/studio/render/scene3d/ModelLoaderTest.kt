@@ -134,6 +134,22 @@ internal class ModelLoaderTest {
     }
 
     @Test
+    fun directCloseExposesNativeFailureOnceEvenAfterPublication() {
+        loader.load(FIRST)
+        io.drain()
+        main.drain()
+        repeat(EXTRA_PUMPS) { loader.pump() }
+        assertEquals(LoadState.Ready(FIRST), states.last())
+        driver.destroyFails = true
+        states.clear()
+        loader.close()
+        loader.close()
+        assertTrue(loader.teardownFailed)
+        assertEquals(listOf(LoadState.Failed(FIRST)), states)
+        assertEquals(SINGLE, driver.calls.count { it == "destroy1" })
+    }
+
+    @Test
     fun secondaryLoadCannotProceedAfterNativeDestroyFails() {
         loader.load(FIRST)
         io.drain()
@@ -217,6 +233,7 @@ internal class ModelLoaderTest {
 
     private companion object {
         const val IDLE = 0
+        const val SINGLE = 1
         const val RECEIVED = 2
         const val REQUESTED = 7
         const val EXTRA_PUMPS = 8

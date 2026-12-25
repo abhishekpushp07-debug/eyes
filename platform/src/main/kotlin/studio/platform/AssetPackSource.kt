@@ -141,14 +141,23 @@ public class AssetPackSource(
         expected: ContentHash,
     ): Outcome<InputStream> = readAsset(title, asset, expected)
 
+    /** The compiler gives a paired map a dotted key. Only the verified base id comes from the caller. */
+    public fun openDepth(
+        title: TitleId,
+        image: AssetId,
+        expected: ContentHash,
+    ): Outcome<InputStream> = readAsset(title, image, expected, depth = true)
+
     private fun readAsset(
         title: TitleId,
         asset: AssetId,
         expected: ContentHash?,
+        depth: Boolean = false,
     ): Outcome<InputStream> {
         if (Looper.myLooper() == Looper.getMainLooper() || AssetId.of(asset.value).getOrNull() == null) return missing()
         return select(title).flatMap { source ->
-            val name = source.title.assets[asset.value] ?: return@flatMap missing()
+            val key = if (depth) "${asset.value}.depth" else asset.value
+            val name = source.title.assets[key] ?: return@flatMap missing()
             if (expected != null && expected.hex != name) return@flatMap mismatch()
             checked { source.stream(ContentHash(name)) }
         }
@@ -190,9 +199,18 @@ public class AssetPackSource(
         val local = installed.getOrNull()
         val apk = bundled.getOrNull()
         return when {
+            local == null && apk == null &&
+                bundled.problemsOrEmpty().all {
+                    it.code == ProblemCode.ASSET_MISSING
+                }
+            -> installed
+
             local == null -> bundled
+
             apk == null -> installed
+
             apk.index.version > local.index.version -> bundled
+
             else -> installed
         }
     }

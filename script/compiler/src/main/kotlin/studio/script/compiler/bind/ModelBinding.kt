@@ -1,8 +1,16 @@
 package studio.script.compiler.bind
 
 import studio.kernel.AssetId
+import studio.kernel.Outcome
 import studio.kernel.PinId
+import studio.kernel.SourceRef
+import studio.script.compiler.assets.GlbInspector
 import studio.script.compiler.assets.Inspection
+import studio.script.compiler.emit.AssetHeaders
+import studio.script.compiler.read.TitleWalker
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.Path
 
 private const val BOTTOM = -10.0
 private const val TOP = 80.0
@@ -15,32 +23,32 @@ private const val MAX_MATERIALS = 3
 private const val MAX_BYTES = 700_000
 private const val MAX_SIDE = 1024
 
-internal data class CameraBinding(
+public data class CameraBinding(
     val yaw: Double,
     val pitch: Double,
     val distance: Double,
     val zoomRange: ClosedFloatingPointRange<Double>,
     val pitchRange: ClosedFloatingPointRange<Double> = BOTTOM..TOP,
 ) {
-    fun valid(): Boolean =
+    internal fun valid(): Boolean =
         yaw.isFinite() && pitchRange.start > -POLE && pitchRange.endInclusive < POLE && pitch in pitchRange &&
             zoomRange.start > MIN_LENGTH && zoomRange.endInclusive.isFinite() && distance in zoomRange
 }
 
-internal data class ModelPart<R : Any>(
+public data class ModelPart<R : Any>(
     val node: String,
     val region: R,
     val radiusMm: Double,
     val altLabel: String,
 )
 
-internal data class ModelSource(
+public data class ModelSource(
     val pin: PinId,
     val asset: AssetId,
     val rig: String,
 )
 
-internal data class ModelBinding<R : Any>(
+public data class ModelBinding<R : Any>(
     val source: ModelSource,
     val camera: CameraBinding,
     val parts: List<ModelPart<R>>,
@@ -76,6 +84,9 @@ internal fun <R : Any> ModelBinding<R>.validate(
             return@buildSet
         }
         if (inspection.unsupported(supported).isNotEmpty()) add(ModelIssue.ASSET_MODEL_EXTENSION)
+        if (inspection.surface.textures.any { it.mimeType != "image/ktx2" || it.hasVkFormat }) {
+            add(ModelIssue.ASSET_MODEL_INVALID)
+        }
         if (inspection.exceedsBudget()) add(ModelIssue.ASSET_MODEL_BUDGET)
         val names =
             inspection.nodes.names
@@ -103,3 +114,136 @@ private fun <R : Any> ModelBinding<R>.partIssues(
 private fun Inspection.Model.exceedsBudget(): Boolean =
     mesh.triangles > MAX_TRIANGLES || surface.materials > MAX_MATERIALS || size.bytes > MAX_BYTES ||
         surface.textures.any { maxOf(it.width, it.height) > MAX_SIDE }
+
+public data class BoundModel(
+    val binding: ModelBinding<String>,
+    val regions: Map<AssetId, List<Region>>,
+    val block: BindingBlock,
+)
+
+private val extensions = setOf("KHR_texture_basisu", "KHR_mesh_quantization", "EXT_meshopt_compression")
+private const val MAX_STILL = 450 * 1024
+private const val FILE_START = 0
+private const val ZERO_ANGLE = 0.0
+
+/** Access only files selected by the title walker. Never follow a binding into another directory. */
+internal class ModelFiles(
+    private val root: Path,
+) {
+    private val files by lazy { TitleWalker.files(root).toSet() }
+
+    fun overBudget(id: AssetId): Boolean {
+        val path = root.resolve("assets/model/$id.glb")
+        return path in files && Files.size(path) > MAX_BYTES
+    }
+
+    fun inspect(id: AssetId): Inspection {
+        val path = root.resolve("assets/model/$id.glb")
+        return if (path !in files) {
+            Inspection.Invalid(FILE_START, "Missing model")
+        } else {
+            GlbInspector.inspect(Files.newInputStream(path).use { it.readNBytes(MAX_BYTES.inc()) })
+        }
+    }
+
+    fun still(
+        episode: Int,
+        id: AssetId,
+    ): Boolean {
+        val path = root.resolve("assets/img/e$episode/$id.webp")
+        if (path !in files || Files.size(path) > MAX_STILL) return false
+        AssetHeaders.inspect("image", Files.newInputStream(path).use { it.readNBytes(MAX_STILL) })
+        return true
+    }
+}
+
+private fun ModelIssue.diagnostic(inspection: Inspection): String {
+    if (this != ModelIssue.ASSET_MODEL_EXTENSION || inspection !is Inspection.Model) return name
+    val overrides = inspection.extensions.textureOverrides
+    return if (overrides.isEmpty()) name else "$name (${overrides.joinToString()})"
+}
+
+internal fun bindModel(
+    anchors: Anchors,
+    block: BindingBlock,
+    files: ModelFiles?,
+): Outcome<Pair<SourceRef, BoundModel>> {
+    val source = block.source() ?: return Outcome.Err(listOf(invalid(block.ref, "Expected pin and model asset")))
+    val found = anchors.resolve(AnchorRef.Pin(source.pin), block.ref)
+    val item = found.getOrNull() ?: return Outcome.Err(found.problemsOrEmpty())
+    return try {
+        val model = block.model(source)
+        val regions = block.stills(files, anchors.episode.number)
+        if (files?.overBudget(source.asset) == true) {
+            return Outcome.Err(listOf(invalid(block.ref, ModelIssue.ASSET_MODEL_BUDGET.name)))
+        }
+        val inspection = files?.inspect(source.asset) ?: Inspection.Invalid(FILE_START, "Missing model")
+        val coverage = regions.mapValues { it.value.map(Region::id).toSet() }
+        val issues = model.validate(inspection, coverage, extensions)
+        if (issues.isEmpty()) {
+            Outcome.Ok(item.ref to BoundModel(model, regions, block))
+        } else {
+            Outcome.Err(issues.map { invalid(block.ref, it.diagnostic(inspection)) })
+        }
+    } catch (_: IOException) {
+        Outcome.Err(listOf(invalid(block.ref, ModelIssue.ASSET_MODEL_INVALID.name)))
+    } catch (_: IllegalArgumentException) {
+        Outcome.Err(listOf(invalid(block.ref, ModelIssue.BIND_MODEL_NO_STILLS.name)))
+    } catch (_: IndexOutOfBoundsException) {
+        Outcome.Err(listOf(invalid(block.ref, ModelIssue.BIND_MODEL_NO_STILLS.name)))
+    }
+}
+
+private fun BindingBlock.source(): ModelSource? {
+    val pin = PinId.of(this["pin"].orEmpty()).getOrNull() ?: return null
+    val asset = AssetId.of(this["asset"].orEmpty()).getOrNull() ?: return null
+    return ModelSource(pin, asset, this["rig"] ?: "desk")
+}
+
+private fun BindingBlock.model(source: ModelSource): ModelBinding<String> {
+    val camera =
+        CameraBinding(
+            number("yaw", ZERO_ANGLE),
+            number("pitch", ZERO_ANGLE),
+            number("distance"),
+            number("nearest")..number("farthest"),
+            number("bottom", BOTTOM)..number("top", TOP),
+        )
+    val parts =
+        children("hotspots").map {
+            ModelPart(it["node"].orEmpty(), it["region"].orEmpty(), it.number("radiusMm"), it["altLabel"].orEmpty())
+        }
+    return ModelBinding(
+        source,
+        camera,
+        parts,
+        children("stills").map { AssetId(it["asset"].orEmpty()) },
+        this["idleTurn"].toBoolean(),
+    )
+}
+
+private fun BindingBlock.number(
+    key: String,
+    default: Double = Double.NaN,
+): Double = this[key]?.toDoubleOrNull() ?: default
+
+private fun BindingBlock.stills(
+    files: ModelFiles?,
+    episode: Int,
+): Map<AssetId, List<Region>> =
+    children("stills")
+        .mapNotNull { still ->
+            val id = AssetId.of(still["asset"].orEmpty()).getOrNull() ?: return@mapNotNull null
+            if (files?.still(episode, id) != true) return@mapNotNull null
+            val regions =
+                still.children("regions").map {
+                    Region(
+                        it["id"].orEmpty(),
+                        it["shape"] ?: "rect",
+                        it.strings("coords").map(String::toDouble),
+                        it["altLabel"],
+                    )
+                }
+            require(Geometry.validate(regions) == null)
+            id to regions
+        }.toMap()

@@ -1,6 +1,19 @@
 package studio.build
 
+import groovy.json.JsonOutput
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.tasks.InputDirectory
+import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.OutputFile
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
+import org.gradle.work.DisableCachingByDefault
 import java.io.File
+import java.io.InputStream
+import java.security.MessageDigest
 import java.util.zip.ZipFile
 
 internal enum class ReleasePart { CODE, RESOURCES, NATIVE, STUDIO_ASSETS, TITLE_PACKS }
@@ -9,6 +22,7 @@ internal data class CompressedFile(
     val path: String,
     val kind: ReleasePart,
     val bytes: Long,
+    val payloadBytes: Long,
 )
 
 /**
@@ -30,20 +44,22 @@ internal class SizeBudget private constructor(
             files.filter { it.kind == part }.sumOf { it.bytes }
         }
 
+    val episodes = files.filter { it.kind == ReleasePart.TITLE_PACKS && !it.path.endsWith("/title.pack") }
+
     fun failures(): List<String> =
         buildList {
             if (arm64.afterBytes > BASE) add("Base exceeds budget by ${arm64.afterBytes - BASE} bytes")
             if (arm64.delta > STACK) add("3D exceeds budget by ${arm64.delta - STACK} bytes")
-            for (file in files) {
-                if (file.kind == ReleasePart.TITLE_PACKS && file.bytes > SCRIPT) {
-                    add("${file.path} exceeds script budget by ${file.bytes - SCRIPT} bytes")
+            for (file in episodes) {
+                if (file.payloadBytes > SCRIPT) {
+                    add("${file.path} exceeds script budget by ${file.payloadBytes - SCRIPT} bytes")
                 }
             }
         }
 
     fun report(): String =
         buildString {
-            appendLine("arm64 download bytes ${arm64.afterBytes}")
+            appendLine("arm64 base download bytes ${arm64.afterBytes}")
             appendLine("3D added bytes ${arm64.delta}")
             for ((part, size) in parts) appendLine("$part compressed bytes $size")
             for (item in largest) appendLine("${item.bytes} ${item.path}")
@@ -77,8 +93,8 @@ internal class SizeBudget private constructor(
                     val path = entry.name
                     require(paths.add(path)) { "Duplicate release entry" }
                     val kind = classify(path, expected) ?: continue
-                    require(entry.compressedSize >= 0)
-                    files += CompressedFile(path, kind, entry.compressedSize)
+                    require(entry.compressedSize >= 0 && entry.size >= 0)
+                    files += CompressedFile(path, kind, entry.compressedSize, entry.size)
                 }
             }
             val found = paths.filterTo(mutableSetOf(), isScriptPack)
@@ -110,4 +126,123 @@ internal class SizeBudget private constructor(
             }
         }
     }
+}
+
+/** Pack files already contain their own compression. The outer ZIP must not hide a different or larger episode. */
+internal fun inspectStaged(
+    release: File,
+    metrics: MeasuredDownload,
+    directory: File,
+): SizeBudget {
+    val packs =
+        directory
+            .resolve("titles")
+            .walkTopDown()
+            .filter { it.isFile && it.extension == "pack" }
+            .associateBy { "base/assets/" + it.relativeTo(directory).invariantSeparatorsPath }
+    val result = SizeBudget.inspect(release, metrics, packs.keys) { it.endsWith(".pack") }
+    ZipFile(release).use { archive ->
+        for ((name, file) in packs) {
+            val entry = requireNotNull(archive.getEntry(name))
+            require(
+                entry.size == file.length() &&
+                    archive.getInputStream(entry).use(::packHash).contentEquals(file.inputStream().use(::packHash)),
+            ) { "Pack differs from release staging: $name" }
+        }
+    }
+    return result
+}
+
+private fun packHash(input: InputStream): ByteArray {
+    val digest = MessageDigest.getInstance("SHA-256")
+    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+    while (true) {
+        val n = input.read(buffer)
+        if (n < 0) return digest.digest()
+        digest.update(buffer, 0, n)
+    }
+}
+
+/** Use the measurements of this very bundle from nativeReport, including its packaged ELF checks. */
+@DisableCachingByDefault(because = "The measurements and top ten should print on each invocation")
+abstract class SizeBudgetTask : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val bundle: RegularFileProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val nativeReport: RegularFileProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val profile: RegularFileProperty
+
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val staged: DirectoryProperty
+
+    @get:OutputFile
+    abstract val report: RegularFileProperty
+
+    @TaskAction
+    fun measure() {
+        val release = bundle.get().asFile
+        val metrics = arm64Measurement(nativeReport.get().asFile.readText())
+        val result = inspectStaged(release, metrics, staged.get().asFile)
+        logger.lifecycle(result.report())
+        val rules = profile.get().asFile.useLines { lines -> lines.count { it.isNotBlank() && !it.startsWith('#') } }
+        val bytes = packagedProfile(release)
+        val summary = result.facts(metrics, rules, bytes)
+        logger.lifecycle("Release size and profile {}", summary)
+        report.get().asFile.apply {
+            parentFile?.mkdirs()
+            writeText(JsonOutput.toJson(summary) + "\n")
+        }
+        check(result.failures().isEmpty()) { result.failures().joinToString("\n") }
+    }
+}
+
+private val arm64 = Regex("""arm64-v8a download bytes before=(\d+) after=(\d+) delta=(-?\d+)""")
+
+internal fun arm64Measurement(report: String): MeasuredDownload {
+    val line = report.lineSequence().filter { it.startsWith("arm64-v8a ") }.single()
+    val (before, after, delta) = requireNotNull(arm64.matchEntire(line)).destructured
+    return MeasuredDownload(before.toLong(), after.toLong()).also { require(it.delta == delta.toLong()) }
+}
+
+private val profileFiles =
+    setOf("BUNDLE-METADATA/com.android.tools.build.profiles/baseline.prof", "base/assets/dexopt/baseline.prof")
+
+internal fun packagedProfile(bundle: File): Long =
+    ZipFile(bundle).use { archive ->
+        val entry = requireNotNull(profileFiles.firstNotNullOfOrNull(archive::getEntry)) { "Missing baseline profile" }
+        archive.getInputStream(entry).use { input ->
+            val magic = "pro\u0000".toByteArray()
+            require(input.readNBytes(magic.size).contentEquals(magic)) { "Invalid profile header" }
+            val version = input.readNBytes(magic.size).decodeToString()
+            val count = input.read()
+            require(
+                version == "010\u0000" && count > 0 && entry.size > PROFILE_HEADER,
+            ) { "Missing ART profile records" }
+        }
+        entry.size
+    }
+
+private const val PROFILE_HEADER = 17L
+
+internal fun SizeBudget.facts(
+    download: MeasuredDownload,
+    rules: Int,
+    bytes: Long,
+): Map<String, Number> {
+    require(episodes.isNotEmpty() && rules > 0 && bytes > 0) { "Missing episode or baseline profile" }
+    return mapOf(
+        "baseBytes" to download.afterBytes,
+        "stackBytes" to download.delta,
+        "largestEpisodeBytes" to episodes.maxOf { it.payloadBytes },
+        "episodeCount" to episodes.size,
+        "baselineRules" to rules,
+        "profileBytes" to bytes,
+    ) + parts.mapKeys { (part, _) -> part.name.lowercase() + "Bytes" }
 }

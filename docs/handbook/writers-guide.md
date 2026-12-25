@@ -1,0 +1,82 @@
+# A writer’s first episode
+
+## 1 · Write what the player sees
+
+Use a plain text file. One line does one job. Keep the exact spaces, middle
+dot, vertical bars and brackets. These are separate examples from
+[Mini, episode one](../../titles/_fixtures/mini/seasons/s1/e1.story).
+The numbers are the original line numbers.
+
+- **1 · Header.** Give the episode number, title, date and short hook.
+  `= EP 1 | Due Tonight | 28 Feb 2028 | An overdue book comes back ten minutes early.`
+- **11 · Conversation.** Change where the following messages appear.
+  `@ Nell`
+- **66 · Message.** Give the time, a known speaker and their words.
+  `23:58 ME: The first receipt is gone.`
+- **4 · Private note.** Tell the team something the player should never see.
+  Begin an art request with `# ART:`.
+  `# Fixture note. The first choice is outside every thread.`
+- **14 · Event.** Show an action, status or narration.
+  `* Nell · online`
+- **23 · Pin.** Give evidence a unique, permanent name and a description.
+  `+ P02 | Gate clock | The clock in the photo reads 23.48.`
+- **18 · Question.** Ask for a decision. A tool keyword followed by
+  ` · ` can open a special panel.
+  `? Reply`
+- **52 · Option.** Put each answer on a separate line below its question.
+  The text after `=>` gives the result. A flag in braces remembers a choice.
+  `- [x] Cart B => That's a letter.`
+- **65 · Branch.** Only players who meet the condition see the next lines.
+  `% IF -KEPT | Paper was left behind`
+- **67 · End branch.** Return to the shared path. Close a branch before
+  starting another.
+  `% END`
+- **71 · Ledger.** Put the answer to a blank in square brackets.
+  `K | The slot was [ten minutes fast]. The card belonged to [the hatch].`
+- **73 · Lock notification.** The last one closes the episode.
+  `! 23:59 · Catalogue · Your reservation is ready.`
+
+For dates, media tags, answer types and conditions see the
+[full language reference](../dsl.md). Keep the episode readable with the
+ordinary list of choices. Check that the player can already hold every
+piece of evidence you require.
+
+## 2 · Check what can happen
+
+The compiler reads the script and makes a playable copy. Ask the studio
+to [set up studioc](add-a-title.md). Run these examples in that same window
+from the project folder. Use the agreed title ID instead of `mini` for your
+own story.
+
+```sh
+studioc check mini
+studioc compile mini
+studioc doctor mini
+studioc sim mini --runs 8 --seed 1
+studioc writing-brief mini
+studioc explain PARSE_LINE
+```
+
+Start with the first error. The file and line tell you where to look.
+`PARSE_LINE` means the reader could not recognize a line. Check its first
+symbol, time and speaker. `SEMANTIC_SCRIPT_MISSING` means the episode list
+points to a missing file. Have the studio check the filename. Fix errors
+before continuing and review warnings even when the check passes.
+
+**Doctor** counts compiled episodes, failed story rules and missing media.
+Open `checks.md` beside the writing brief to find the episode behind a
+failed row. The **simulation** tries different choices. In
+`build/reports/sim/mini/index.md`, compare planned runs to endings in
+every episode. A fault or a player with no way forward needs investigation.
+A missed option may simply need another run. Reading times are estimates.
+
+A **binding** is the studio’s companion file, such as `e2.bind.toml`.
+It connects your prompt to a clue, a picture or a delay. The writer supplies
+the words. The studio adds the connection and rechecks it after a rewrite.
+
+**Current writing list.** The practice story’s local brief lists 59 items.
+Twenty-six contacts need their own brush-off or final patience responses,
+14 proof moments need a reply to unexpected evidence, 13 pictures need
+descriptions and six questions about bindings need a decision. Read the
+fresh `build/reports/titles/<id>/writing-brief.md` for exact locations.
+Keep that list private.

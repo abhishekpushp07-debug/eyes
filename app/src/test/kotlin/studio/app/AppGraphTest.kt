@@ -100,6 +100,7 @@ internal class AppGraphTest {
                 MINI_ID,
                 graph.catalog
                     .load()
+                    .entries
                     .getOrNull()
                     ?.single()
                     ?.entry

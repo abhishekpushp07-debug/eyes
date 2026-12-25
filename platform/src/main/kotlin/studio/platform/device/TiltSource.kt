@@ -1,5 +1,9 @@
 package studio.platform.device
 
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import kotlin.math.exp
 
 /** Visible observer count and lifecycle determine whether we ever sample the sensor. */
@@ -80,5 +84,75 @@ internal class TiltSource(
         const val FULL_TURN = 6.2831855f
         const val MAX_RADIANS = 0.35f
         const val NS_PER_MS = 1_000_000f
+    }
+}
+
+/** UI-thread bridge. One game-vector listener is shared by the visible consumers. */
+public class DeviceTilt(
+    private val manager: SensorManager,
+    private val changed: (Float, Float) -> Unit,
+) : SensorEventListener {
+    private val matrix = FloatArray(MATRIX_SIZE)
+    private val angles = FloatArray(ANGLE_COUNT)
+    private var count = NONE
+    private var resumed = false
+    private var reduced = false
+    private val source = TiltSource(::listen)
+
+    public fun subscribe(): () -> Unit {
+        count++
+        update()
+        var attached = true
+        return {
+            if (attached) {
+                count--
+                attached = false
+                update()
+            }
+        }
+    }
+
+    public fun lifecycle(
+        resumed: Boolean,
+        reduceMotion: Boolean,
+    ) {
+        this.resumed = resumed
+        reduced = reduceMotion
+        update()
+    }
+
+    private fun update() {
+        source.observe(count, resumed, reduced)
+        changed(source.x, source.y)
+    }
+
+    private fun listen(active: Boolean): Boolean {
+        if (!active) {
+            manager.unregisterListener(this)
+            return false
+        }
+        val vector = manager.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR) ?: return false
+        return manager.registerListener(this, vector, INTERVAL_US)
+    }
+
+    override fun onSensorChanged(event: SensorEvent) {
+        SensorManager.getRotationMatrixFromVector(matrix, event.values)
+        SensorManager.getOrientation(matrix, angles)
+        source.sample(event.timestamp, angles[ROLL], angles[PITCH])
+        changed(source.x, source.y)
+    }
+
+    override fun onAccuracyChanged(
+        sensor: Sensor?,
+        accuracy: Int,
+    ): Unit = Unit
+
+    private companion object {
+        const val MATRIX_SIZE = 9
+        const val ANGLE_COUNT = 3
+        const val ROLL = 2
+        const val PITCH = 1
+        const val INTERVAL_US = 33_333
+        const val NONE = 0
     }
 }

@@ -1,5 +1,6 @@
 package studio.app
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,12 +16,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import kotlinx.collections.immutable.persistentListOf
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.PrimaryButton
 import studio.ui.kit.components.Text
 import studio.ui.kit.layout.safeBottom
 import studio.ui.kit.layout.safeTop
+import studio.ui.settings.SettingsScreen
 
 /** A solo build has no shelf, refresh operations or dependency on the hub module. */
 internal interface LibraryOwner {
@@ -39,6 +42,11 @@ internal fun Library(
     report: () -> Unit,
 ) {
     val route by host.state.collectAsState()
+    val settings by host.settingsVisible.collectAsState()
+    if (settings && route is RootState.InTitle) {
+        SoloSettings(host)
+        return
+    }
     val hub = route as? RootState.Hub ?: return
     val failure = hub.message ?: return
     val target = hub.failedTitle ?: soloTitle ?: return
@@ -62,6 +70,26 @@ internal fun Library(
     LaunchedEffect(failure) {
         withFrameNanos { }
         report()
+    }
+}
+
+@Composable
+private fun SoloSettings(host: RootHost) {
+    val preferences by host.preferences.collectAsState()
+    val close = { host.settingsVisible.value = false }
+    BackHandler(onBack = close)
+    PreferenceHost(host) { settings, update ->
+        StudioTheme(textScale = settings.textScale, reduceMotion = settings.reduceMotion || preferences.reduceMotion) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .background(Studio.colors.surface0)
+                    .safeTop()
+                    .safeBottom(),
+            ) {
+                SettingsScreen(settings, persistentListOf(), update, {}, close)
+            }
+        }
     }
 }
 

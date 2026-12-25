@@ -1,0 +1,13 @@
+uniform float2 size;
+uniform float2 strength;
+uniform float frame;
+layout(color) uniform half4 tint;
+
+half4 main(float2 p) {
+    float2 halfSize = size * 0.5;
+    float distance = length(p - halfSize) / length(halfSize);
+    float falloff = clamp((distance - 0.70) / 0.30, 0.0, 1.0);
+    float noise = fract(52.982 * fract(dot(floor(p) + frame, float2(0.06711056, 0.00583715))));
+    half alpha = half(falloff * (strength.x - strength.y * noise));
+    return half4(tint.rgb * alpha, alpha);
+}

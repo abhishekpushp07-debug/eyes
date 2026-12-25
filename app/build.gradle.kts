@@ -4,13 +4,23 @@ plugins {
 
 val solo = providers.gradleProperty("studio.solo").orNull
 val library = if (solo == null) "main/hub" else "solo"
+val reviewMedia = providers.gradleProperty("studio.internalReviewMedia").isPresent
 val publicId = providers.gradleProperty("studio.applicationId")
+val identityRoot = if (reviewMedia) "src/internalReview/res" else "src/main/res"
 
 // Audition builds are private measuring tools. The ordinary debug hub requests no permissions.
 val hapticAudition = providers.gradleProperty("studio.hapticAudition").orNull == "true"
 
 android {
     namespace = "studio.app"
+    if (reviewMedia) {
+        require(publicId.get().endsWith(".review")) { "Internal review media requires a separate .review identity" }
+        sourceSets
+            .getByName("release")
+            .res.directories
+            .add(identityRoot)
+        buildTypes.getByName("release").manifestPlaceholders["studioAppName"] = "Studio Review"
+    }
     buildFeatures.buildConfig = true
     if (hapticAudition) {
         sourceSets.getByName("debug").manifest.srcFile("src/audition/AndroidManifest.xml")
@@ -19,6 +29,12 @@ android {
     buildTypes.forEach { variant ->
         val audition = variant.name == "debug" && hapticAudition
         variant.buildConfigField("boolean", "HAPTIC_AUDITION", audition.toString())
+    }
+    // This synthetic screen and the mini fixture are absent from both customer variants.
+    sourceSets.getByName("benchmark") {
+        val fixture = rootProject.file("render/scene3d/src/benchmark")
+        kotlin.directories.add(fixture.resolve("kotlin").path)
+        assets.directories.add(rootProject.file("titles/_fixtures/mini/assets/models").path)
     }
     if (solo == null) {
         sourceSets
@@ -41,7 +57,7 @@ android {
 
 val checkIdentity =
     tasks.register<CheckIdentityTask>("checkIdentity") {
-        identityStrings.set(layout.projectDirectory.file("src/main/res/values/strings.xml"))
+        identityStrings.set(layout.projectDirectory.file("$identityRoot/values/strings.xml"))
         applicationId.set(publicId)
     }
 
@@ -55,6 +71,7 @@ dependencies {
     implementation(project(":platform"))
     if (solo == null) implementation(project(":ui:hub"))
     implementation(project(":ui:kit"))
+    implementation(project(":ui:settings"))
     implementation(project(":ui:phone"))
     implementation(project(":engine"))
     implementation(project(":media"))
@@ -88,6 +105,42 @@ androidComponents {
     val destination = rootProject.layout.buildDirectory.file("reports/size.md")
     onVariants(selector().withBuildType("release")) { variant ->
         val releaseBundle = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.BUNDLE)
+        // The merge runs before ABI filtering. Only remove emulator variants of the three reviewed libraries.
+        for (arch in listOf("x86", "x86_64")) {
+            for (lib in listOf("libfilament-jni.so", "libfilament-utils-jni.so", "libgltfio-jni.so")) {
+                variant.packaging.jniLibs.excludes
+                    .add("**/$arch/$lib")
+            }
+        }
+        val supplied = providers.gradleProperty("studio.nativeBundle").orNull?.let(rootProject::file)
+        val baseline = providers.gradleProperty("studio.baselineBundle").orNull?.let(rootProject::file)
+        val nativeOutput = rootProject.layout.buildDirectory.file("reports/native.txt")
+        val native =
+            tasks.register<studio.build.NativeReportTask>("nativeReport") {
+                group = "reporting"
+                description = "Check the signed ARM bundle and measure download growth against the pre-3D release."
+                if (supplied != null) {
+                    bundle.set(supplied)
+                } else {
+                    dependsOn("bundleRelease")
+                    bundle.set(releaseBundle)
+                }
+                if (baseline != null) previous.set(baseline)
+                aapt2.set(executable)
+                report.set(nativeOutput)
+            }
+        val releaseTitles = rootProject.tasks.named<StudioTitleAssets>("stageReleaseTitleAssets")
+        val budgetOutput = rootProject.layout.buildDirectory.file("reports/size-budget.json")
+        tasks.register<studio.build.SizeBudgetTask>("sizeBudget") {
+            group = "verification"
+            description = "Verify the arm64 base, 3D, episode and baseline profile budgets."
+            bundle.set(native.flatMap { it.bundle })
+            nativeReport.set(native.flatMap { it.report })
+            profile.set(layout.projectDirectory.file("src/main/baseline-prof.txt"))
+            staged.set(releaseTitles.flatMap { it.assets })
+            report.set(budgetOutput)
+            outputs.upToDateWhen { false }
+        }
         tasks.register<SizeReportTask>("sizeReport") {
             group = "reporting"
             description = "Measure the release bundle on both ARM devices."
@@ -95,6 +148,40 @@ androidComponents {
             bundle.set(releaseBundle)
             aapt2.set(executable)
             report.set(destination)
+        }
+    }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        val manifest = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST)
+        val mapping = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.OBFUSCATION_MAPPING_FILE)
+        val packages = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.APK)
+        val destination = rootProject.layout.buildDirectory.file("reports/release-audit.json")
+        val sources = rootProject.layout.projectDirectory
+        val logs =
+            rootProject.fileTree(sources) {
+                include("**/src/main/kotlin/**/*.kt", "**/src/release/kotlin/**/*.kt")
+                include("app/src/main/hub/kotlin/**/*.kt", "app/src/solo/kotlin/**/*.kt")
+                exclude("**/build/**", "titles/**", "docs/**", "tools/**", "build-logic/**")
+            }
+        tasks.register<Test>("releaseAudit") {
+            group = "verification"
+            description = "Inspect the packaged release, merged manifest and shrinker reports."
+            dependsOn("assembleRelease")
+            val debug = tasks.named<Test>("testDebugUnitTest").get()
+            testClassesDirs = debug.testClassesDirs
+            classpath = debug.classpath
+            include("studio/app/ReleaseAuditTest.class")
+            val usage = mapping.get().asFile.resolveSibling("usage.txt")
+            inputs.files(manifest, mapping, usage, packages, logs)
+            outputs.file(destination)
+            outputs.upToDateWhen { false }
+            systemProperty("audit.manifest", manifest.get().asFile.absolutePath)
+            systemProperty("audit.mapping", mapping.get().asFile.absolutePath)
+            systemProperty("audit.packages", packages.get().asFile.absolutePath)
+            systemProperty("audit.output", destination.get().asFile.absolutePath)
+            systemProperty("audit.sources", sources.asFile.absolutePath)
         }
     }
 }

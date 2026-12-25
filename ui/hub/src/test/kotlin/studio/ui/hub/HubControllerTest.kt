@@ -94,8 +94,34 @@ internal class HubControllerTest {
             assertEquals(source.item, loaded.resume)
         }
 
+    @Test
+    fun aRefusedProgressChangeReloadsTheShelfAndReportsOnce() =
+        runTest {
+            val source = Shelf().apply { refuseChanges = true }
+            val hub = HubController(this, source) {}
+            testScheduler.runCurrent()
+            val ready = assertIs<HubState.Ready>(hub.state.value)
+            val failures = mutableListOf<String>()
+            backgroundScope.launch { hub.changeFailures.collect { failures += it } }
+            var rereads = NO_READS
+            source.beforeRead = { rereads++ }
+
+            hub.restartEpisode(source.item.id)
+            testScheduler.runCurrent()
+            assertEquals(ready, hub.state.value)
+            assertEquals(listOf("The episode couldn't be restarted. Nothing was changed."), failures)
+
+            hub.reset(source.item.id)
+            testScheduler.runCurrent()
+            assertEquals(ready, hub.state.value)
+            assertEquals("Progress couldn't be reset. Nothing was changed.", failures.last())
+            assertEquals(RESET_AND_RETURN_READS, rereads)
+            assertEquals(RESET_AND_RETURN_READS, failures.size)
+        }
+
     private class Shelf : HubSource {
         var unavailable = false
+        var refuseChanges = false
         var beforeRead: suspend () -> Unit = {}
         var item = sampleTitle(progress = ongoing)
         val other = sampleTitle("Weather")
@@ -107,12 +133,13 @@ internal class HubControllerTest {
         }
 
         override suspend fun restartEpisode(id: TitleId): Boolean {
-            if (id != item.id) return false
+            if (refuseChanges || id != item.id) return false
             item = item.copy(progress = item.progress.copy(fraction = EMPTY))
             return true
         }
 
         override suspend fun reset(id: TitleId): Boolean {
+            if (refuseChanges) throw IOException()
             if (id != item.id) return false
             item = item.copy(progress = HubProgress())
             return true

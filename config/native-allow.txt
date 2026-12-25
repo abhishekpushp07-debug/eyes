@@ -1,3 +1,7 @@
 # One reviewed native library per line, followed by its supplying group:artifact.
 # Compose UI Graphics 1.13.1 uses this path iterator on pre-34 Android.
 libandroidx.graphics.path.so androidx.graphics:graphics-path
+# ADR-0010, P24.21. Both ARM variants must be 16 KB aligned.
+libfilament-jni.so com.google.android.filament:filament-android
+libfilament-utils-jni.so com.google.android.filament:filament-utils-android
+libgltfio-jni.so com.google.android.filament:gltfio-android

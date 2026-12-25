@@ -1,0 +1,294 @@
+# Phase 25 · Joined checks
+
+## Checks prepared for the first join
+
+These checks use synthetic inputs or source paths. The joined campaign, device
+measurements, accessibility journey and release proofs are still open.
+
+| Pocket | Control | Result |
+| --- | --- | --- |
+| P25.02 | Tool entry and early subscription | Both entry paths resolved. Two invalid targets were refused. Early collection received two cues, late collection zero. |
+| P25.05 | Delivery at each interruption | Two correct prefixes accepted. Four wrong prefixes rejected. Both second-resize rewinds detected. |
+| P25.06 | Profile generation and rollback | Six host cases passed, including three new regressions. A failed run preserves prior input profiles. |
+| P25.12 | Exit before the activity closes | The synthetic check passed at three text scales. A failed audit published zero completion markers. The earlier five truncations still need verification on the joined app. |
+| P25.13 | Moved settings screens | All 60 guide references and six theme pairs resolve. Reverting the move breaks two references. |
+| P25.18 | Synthetic archives | One accepted export and two scan rejections. The three extra controls reject failed verification, changed inputs and unequal title packs. |
+| P25.23 | Shared API changes | Two dumps regenerated and compared. All 38 guarded source fingerprints stayed unchanged. |
+
+## First local build
+
+At `2d4fb70c` the debug hub assembled in 148 s. The private copy is 37,624,985 bytes
+with 2 title packs, 24 DEX files, 12 native entries across ABIs and 0 requested
+permissions. Archive and signature verification passed. This measures buildability.
+Owner delivery awaits the joined input repairs and a new build from that revision.
+
+## P25.01 · Slice evidence
+
+The compiler reported 0 compilation and 0 binding errors. Choices, targets, pins and
+assets in Episode 1 each measured 100% binding coverage. The six practice packs
+measured 20,082, 15,053, 14,551, 17,728, 17,513 and 15,784 bytes in episode order.
+Binding coverage does not show that the release contains every asset.
+
+The binding suite passed 1/1 and the fact reader passed 4/4. A scratch checkout
+retained the passing XML and removed the required binding test source. The Gradle
+task exited 1 and named the missing class. Restoration recovered identical facts.
+An independent change to 99% pin coverage also failed.
+
+At this checkpoint `sliceCheck` printed 77 facts. It exited 1 with 26 met,
+35 missing and 16 pending device measurements. Completion still requires all
+named journeys and release evidence. This run establishes the guard only.
+
+## P25.06 · Profile generation
+
+The instrumentation generator compiled. Shell parsing and the dry run passed.
+The harness rejected a missing player trace, nine cold samples and an unsuccessful
+device query. The initial 17 baseline and 7 startup rules are seeds. Regenerate on
+hardware before reporting generated counts or the two ten-launch medians.
+The unsigned trial below checks packaging only. Device-generated profiles remain open.
+
+## P25.09 · Size budgets
+
+Six release budget tests passed. Changing an archive size or substituting
+an equal-length pack failed the guard. Initially, strict staging stopped at
+20 missing assets. Isolated review staging later supplied 16 stand-ins and
+six episode packs. The earlier paired native measurements in
+[the size report](../size.md) exclude packs. Final size remains open.
+
+## P25.10 · Release contents
+
+Six audit rules passed on fixtures, covering both hosts and secondary DEX
+files. The earlier diagnostic inputs had zero manifest, shrinker or APK
+findings. The disk-read listener caught the deliberate read in one test.
+The strict journey and the final release inspection still need the joined app.
+
+## P25.13 · Screen review
+
+The generated preview has 60 captions and 6 paired themes, drawn from 667
+reference images in 11 modules. The watcher reviewed widths 388 and 1,360.
+The seven tests passed. Omitting journey frames caused one failure, and restoring
+the line returned 7/7. The full contact sheet still needs the six Episode 1
+captures from the joined player. The preview is separate and cannot fill that gap.
+
+## P25.07 · Phone budgets
+
+Dry run enumerated eight measurement scripts, both tiers and the host-only
+checks. Three tests passed. A rounded limit comparison missed an overrun
+and was rejected. A ready signal in the log precedes the visible lock screen.
+Lock time requires a visual observation. No phone readings have been supplied.
+
+## P25.19 · Physical checks
+
+The inventory matched 36 rows including 33 DEV checks. Removing P24.23 failed
+the worker's inventory check. The two launch parser tests and the complete
+device dry run passed. Zero phone launches are claimed. Perform the real
+sequence only with the signed build on a dedicated device.
+
+### Profile packaging check
+
+The first unsigned review archives both contained an 11,416-byte version 010
+baseline profile. All 17 seed rules appeared in the merged profile. The startup
+merge was initially empty. Moving the startup file to the input directory
+consumed by the Android plugin produced 7/7 startup matches. Rebuild with the
+device-generated rules and check the two medians before reporting startup gains.
+
+## P25.18 · Private unsigned trial
+
+The isolated review application used a distinct ID, display name and vector
+launcher. No signing material was supplied. The original title inputs and
+the default release identity guard were unchanged. The APK measured 16,359,651
+bytes and the bundle 15,995,739 bytes. Neither is a device download estimate.
+The seven pack hashes matched in both archives and the staged directory.
+All 16 stand-ins were present (1,101,316 bytes). The six episode payloads
+totalled 100,998 bytes with a maximum of 20,206.
+
+The combined task exited 1 in 986 s. P13.21 rejected the mandatory title ID
+in the catalog and title index. See [the two positions](../questions/E.md).
+The artifacts remain private diagnostic inputs. No delivery was made.
+
+## Integration checkpoint · D 30624c96
+
+The joined code at `d9681abe` assembled the debug hub and checked its contracts
+in 210 seconds. The new private APK has 37,765,024 bytes, three catalog entries,
+24 DEX files, 12 native entries and zero requested permissions. Its signature
+and archive integrity passed. No build has been sent out. The owner build awaits
+the earlier-message repair through C and D.
+
+The 16 suites for the shared app, chat, evidence and phone paths passed 52/52
+with zero skips. Compiler tests passed 34/35 initially. The combined guide was
+missing the lock preview option. Restoring the row made the single failing
+reference check pass. The wiring scan reported 11 of 1,071 files, down from 31.
+Ten belonged to the phone and chat. The eleventh was E’s bundle scanner,
+connected below in P25.11.
+
+## Player and display checks
+
+- P25.02. A checkpoint entered after 32 setup inputs exercised eight stages
+  and three confirmations. This isolated probe does not cover the full routes.
+- P25.03. Two model plans matched the per-episode hashes through six endings,
+  with 82 and 108 replies and choices. The later five episodes used 18 and 33
+  tools and 9 and 13 proofs. Removing carry broke the third episode. Interface
+  runs are still due after the preceding phases.
+- P25.08. A component test released the watched objects on all ten journeys.
+  The merged phone still needs the final lifetime check and both memory tables.
+- P25.12. A bounded double-size probe reached 13 inputs, 34 checkpoints and
+  291 nodes. It checked 148 contrast pairs and found five truncations. Removing
+  the label rule reduced the six expected findings to five and failed the test.
+  The full journey and human screen-reader pass are open.
+- P25.14. The two-episode demonstration used 53 and 56 lines. The model scan
+  found 128 and 25,948 states with zero dead ends or faults. ContinueTest
+  passed on the joined hub. Forcing every restore to advance failed it.
+  The complete two-title interaction and solo exclusion still need proof.
+- P25.22. An equal-time control exposed seven event kinds with no extra
+  accessible label. Four bodies, the generic fallback and the missed-call
+  check passed. See [the cases for C](../questions/E.md).
+- P25.23. The guard passed on 20 contracts, 38 source fingerprints and three
+  JVM signatures. Changing a selector return type in the scratch checkout
+  failed both the selector and JVM checks. A separate checker changed the
+  notice collection type and correctly isolated the selector mismatch.
+
+## P25.20 · Local playtest tools
+
+The merged debug build passed the scripted log and listener tests, one each.
+Changing the recorded hurry event failed the comparison. The strict disk
+listener passed one test and both accessibility rule tests passed. The build
+also rechecked all 20 contract groups. No performance or owner rating is
+inferred. The final release inspection and the 15 owner answers remain open.
+The log and test use the debug variant to keep the export out of ordinary
+sources. The evidence reader accepts exactly one matching test source and
+refuses stale debug results when only a release source exists.
+
+## Interruption and release tools · 6da19222
+
+- P25.05. Seed 2505 picked 40 of 43 opportunities including seven mandatory
+  states. Two isolated tests rebuilt the application and measured the window.
+  The original 412 × 915 dp window rotated to 915 × 412 and narrowed to
+  206 × 915. Font scale went from 1 to 1.5. A control that removed the width
+  change failed. No claim is made about restored game state yet.
+- P25.11. The scan command passed four archive tests, four folding tests
+  and three command tests. Disabling decoded payload inspection failed two
+  tests. The command is now connected. Ten of 1,073 main files remain
+  unconnected, all outside E. The final package has yet to be inspected.
+- P25.20. Both log tests passed after adding the empty-file check. An
+  isolated version that forgot a failed write let the picker open and
+  failed one test. No log was collected from the owner.
+- P25.01. Five reader tests passed. A control that accepted an ordinary
+  simulation result in place of the final-pack campaign failed the new test.
+
+## Campaign, timing and measurement controls · a5a54528
+
+- P25.04. Three miniature seasons finished. An impossible deadline reported
+  three violations. Omitting the check reported zero and failed the test.
+  The release task plan puts campaign evidence before the reader. No final
+  campaign ran. See [the remaining measurements](campaign-final.md).
+- P25.07. Four benchmark checks passed. Collection now distinguishes a
+  missing phone from a failed or interrupted run. A return delta of
+  10.000384 MB fails the 10 MB limit.
+- P25.15. Twelve review-tool checks passed. The two new checks cover
+  projected generic receivers and conditional bodies split over multiple
+  lines across three production paths. The inventory is still provisional.
+- P25.18. Simulated campaign failures prevented both ordinary and internal
+  review exports. The release selection is kept separate from the full debug
+  catalog. No signing or real release acceptance is claimed.
+- P25.21. The baseline profile test passed. An isolated change to its expected
+  fingerprint failed. No owner observations, pacing edits or time changes
+  were recorded.
+
+## P25.14 · Adding a title on the joined platform
+
+Kotlin files changed to add a title: 0 on the joined platform at `ba05f7c2`.
+A separate index held all code and tests fixed. Restoring only the demo
+changed six data files and added one manifest candidate. The unfiltered
+historical `git diff --numstat 1404eb3f af10390b` also shows five Kotlin
+files. Library, RootHost and SessionHolder added Continue for every title.
+ContinueTest and SecondTitleTest added coverage. The joined two-title
+interface journey and solo exclusion are pending.
+
+Reproduce the paired measurement from the repository root.
+
+```sh
+(
+  set -eu
+  scratch=$(mktemp -d)
+  export GIT_INDEX_FILE="$scratch/index"
+  export GIT_ALTERNATE_OBJECT_DIRECTORIES="$(git rev-parse --path-format=absolute --git-path objects)"
+  export GIT_OBJECT_DIRECTORY="$scratch/objects"
+  mkdir "$GIT_OBJECT_DIRECTORY"
+  git read-tree ba05f7c2
+  git ls-files -z -- titles/demo-two/ | git update-index --force-remove -z --stdin
+  before=$(git write-tree)
+  git read-tree --prefix=titles/demo-two/ ba05f7c2:titles/demo-two
+  after=$(git write-tree)
+  test "$after" = "$(git rev-parse 'ba05f7c2^{tree}')" &&
+    git diff --name-status "$before" "$after"
+)
+```
+
+The same compiled StudioTitlePackPlugin selected two entries before the
+demo and three afterwards, counting Mini in both. With Tareekh selected
+alone the result contained exactly one title. Removing the root ID line
+from the scratch manifest failed discovery. Restoration matched the joined
+catalog. This checks selection, leaving the actual solo archive to inspect.
+
+## P25.01 · Supporting tests and measurements
+
+All 16 declared suites resolved to unique sources. The seven reader tests
+passed. A disabled guard admitted 14 impossible zero readings on the two
+phone tiers. Zero jank and zero return delta remain valid. Six more cases
+reproduced false passes for zero or fractional base size, maximum pack size
+and elapsed campaign time. The reader now requires positive integers for
+those three values. The earlier 77 facts refer to the original slice only.
+
+## P25.16 and P25.17 · Handbook
+
+Four [how-to pages](../handbook/add-a-title.md) cover title, episode, tool
+and app setup. The starter layout was checked separately. Seven commands
+ran on the demo. Two omitted inputs each stopped the compiler. Both registry
+examples passed their checks and both failed when unregistered.
+
+All 20 links across the six pages resolved. The [writer’s guide](../handbook/writers-guide.md)
+matches 12 fixture lines. After installing the distribution, all six commands
+ran in order from the project root. Mini ended 8/8 runs in both episodes,
+with no faults, soft locks or failed rules. The current writing list has 59
+items across four categories. The [owner’s guide](../handbook/owner-guide-hinglish.md)
+explains that only the test copy offers playtest export. A scratch check
+rejected omissions on all six pages. Owner feedback remains outstanding.
+
+## P25.03 · How the questions are counted
+
+The six practice episodes define 90 questions. On the first-right path the
+model settled 82 distinct questions. Eight others sit behind conditional
+jumps. The [earlier coverage test](phase-08-report.md) used seven paths to
+reach all 90. The count below is a model result. Interface playback still
+has to match it on the joined app.
+
+| Episode | Defined | Settled | Skipped question indices, starting at zero |
+| --- | ---: | ---: | --- |
+| 1 | 18 | 17 | 15 |
+| 2 | 14 | 14 | None |
+| 3 | 16 | 15 | 7 |
+| 4 | 15 | 15 | None |
+| 5 | 15 | 9 | 9, 10, 11, 12, 13, 14 |
+| 6 | 12 | 12 | None |
+| Total | 90 | 82 | 8 |
+
+The model settled 26 replies, 21 cards, 21 tools, 12 proofs, one action
+and one dialog. The other branches contain two replies, four cards and
+two proofs. Keep attempts separate from settled questions. Retrying an
+option cannot replace a missing question.
+
+The season check compares the exact settled indices for each episode to
+the reachable set. It uses the first episode’s verified result for carry
+and includes its published fallback items before dismissing the ending.
+Removing a settlement and swapping Episode 5 index 8 for index 9 each
+failed, even though the number of inputs stayed the same. Restoring the
+original records passed. The Episode 1 model produced 26 events, 160
+messages, seven media rows and five text fallback items. Actual screen
+counts still require the uninterrupted joined journey. The seeded plan’s
+108 submissions include retries.
+
+## Differences from the work orders
+
+- P25.03 uses 90 definitions and the exact 82 reachable settled questions
+  on first-right. Counting retries would conceal a missing question.
+- The P25.14 paired comparison holds the hub constant. Its historical
+  implementation commit also changed five Kotlin files, detailed above.

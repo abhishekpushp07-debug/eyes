@@ -22,7 +22,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import studio.apps.chat.LocalChatSkin
+import studio.render.fx.rate.FrameRateIntent
+import studio.render.fx.rate.motionRate
+import studio.ui.kit.Studio
 import studio.ui.kit.tokens.MotionTokens
 import kotlin.math.PI
 import kotlin.math.sin
@@ -59,8 +65,12 @@ internal fun typingRow(
 ) {
     if (!LocalChatSkin.current.typing) return
     style.onComposed?.let { SideEffect(it) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val moving =
+        !still && !Studio.reduceMotion &&
+            lifecycle.currentStateAsState().value == Lifecycle.State.RESUMED
     val phase =
-        if (still) {
+        if (!moving) {
             null
         } else {
             rememberInfiniteTransition(label = "Typing").animateFloat(
@@ -72,6 +82,7 @@ internal fun typingRow(
         }
     Column(
         modifier
+            .motionRate(FrameRateIntent.TYPING_DOTS, moving)
             .background(style.pill.background, RoundedCornerShape(CORNER.dp))
             .padding(PADDING.dp)
             .semantics { contentDescription = style.description },

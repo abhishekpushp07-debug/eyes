@@ -39,6 +39,23 @@ internal class TextureChoiceTest {
     }
 
     @Test
+    fun providerBudgetUsesActualTransferAndGpuSupport() {
+        val linear = full.copy(providerFormat = all.providerFormat(srgb = false))
+        assertNull(TextureChoice.plan(all, true, listOf(linear)))
+        val small = linear.copy(width = RAW_LIMIT, height = SHORT_EDGE, levels = BASE_ONLY)
+        val raw = requireNotNull(TextureChoice.plan(all, true, listOf(small)))
+        assertEquals(RAW_LIMIT * SHORT_EDGE * TEXEL_BYTES, raw.bytes)
+
+        val bc3 = all.copy(bc3Linear = true, bc3Srgb = true)
+        assertEquals(TextureFormat.ETC2_RGBA, bc3.providerFormat(srgb = true))
+        assertEquals(TextureFormat.BC3, bc3.copy(etc2 = false).providerFormat(srgb = true))
+        val supported = full.copy(providerFormat = bc3.providerFormat(srgb = false))
+        val compressed = requireNotNull(TextureChoice.plan(bc3, true, listOf(supported)))
+        assertEquals(TextureFormat.BC3, compressed.formats.single())
+        assertEquals(RGBA_MIPS, compressed.bytes)
+    }
+
+    @Test
     fun oversizeAndInvalidMetadataRefusedBeforeUpload() {
         assertNull(TextureChoice.plan(all, true, List(OVER_BUDGET) { full }))
         assertNull(TextureChoice.plan(all, true, listOf(full.copy(levels = LEVELS.inc()))))

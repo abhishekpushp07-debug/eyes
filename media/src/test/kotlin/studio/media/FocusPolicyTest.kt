@@ -43,6 +43,15 @@ internal class FocusPolicyTest {
     }
 
     @Test
+    fun backgroundAbandonsTransientLossEvenWhenNoGainArrives() {
+        policy.focus(FocusChange.TRANSIENT_LOSS)
+        policy.foreground(false)
+        assertAll(Transport.PAUSE)
+        policy.foreground(true)
+        assertAll(Transport.PLAY)
+    }
+
+    @Test
     fun unplugAlwaysPausesSpeech() {
         policy.unplug(false)
         assertAll(Transport.PAUSE)

@@ -17,6 +17,7 @@ internal data class JourneyFrame(
     val caption: String,
     val light: Path,
     val dark: Path? = null,
+    val placement: Placement = Placement(),
 )
 
 /** Root is the checkout containing each module's test snapshots. The caller supplies story order. */
@@ -32,37 +33,45 @@ internal object ContactSheet {
         frames: List<JourneyFrame>,
         census: Map<String, Int>,
     ): String {
-        require(frames.size >= SCREENS && frames.count { it.dark != null } >= PAIRS)
-        require(frames.all { it.module in census && validCaption(it.caption) })
+        verify(frames, census)
         val images = Snapshots(root.toRealPath())
         return buildString {
-            append("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\">")
-            append(
-                "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Screen review</title>",
-            )
-            append("<style>body{max-width:60rem;margin:auto;font:1rem system-ui}figure{break-inside:avoid}")
-            append("img{max-width:48%;height:auto}td,th{text-align:left;padding:.4rem}</style>")
-            append("<h1>Episode review</h1><table><tr><th>Module</th><th>Goldens</th></tr>")
-            for ((module, count) in census.toSortedMap()) {
-                require(moduleName.matches(module) && count >= MINIMUM)
-                val required = frames.filter { it.module == module }.sumOf { listOfNotNull(it.light, it.dark).size }
-                require(count >= required)
-                append("<tr><td>${escape(module)}</td><td>$count</td></tr>")
-            }
-            append("</table>")
+            introduction(frames)
             for ((index, frame) in frames.withIndex()) {
-                append("<figure><figcaption>${index.inc()}. ${escape(frame.caption)}</figcaption>")
-                val light = images.read(frame.module, frame.light, "notnight")
-                append(light.image("Light"))
-                frame.dark?.let {
-                    val dark = images.read(frame.module, it, "night")
-                    require(light.profile == dark.profile)
+                val chapter = frame.placement.chapter
+                if (chapter != frames.getOrNull(index.dec())?.placement?.chapter) {
+                    append("<h2 id=\"${chapter.name}\">${chapter.label}</h2>")
+                }
+                val mode = if (frame.placement.night) "night" else "notnight"
+                val first = images.read(frame.module, frame.light, mode, frame.placement.episode)
+                val pair = frame.dark
+                val layout = if (pair == null) "single" else "pair"
+                append("<figure class=\"$layout\">")
+                val source = if (frame.placement.episode) "Episode 1" else frame.module.substringAfterLast(':')
+                append("<figcaption><small>${index.inc()} · $source</small>${escape(frame.caption)}</figcaption>")
+                append(first.image(if (frame.placement.night) "Dark" else "Light"))
+                if (pair != null) {
+                    val dark = images.read(frame.module, pair, "night")
+                    require(first.profile == dark.profile)
                     append(dark.image("Dark"))
                 }
                 append("</figure>")
                 require(length <= MAX_HTML)
             }
-            append("</html>")
+            totals(census)
+        }
+    }
+
+    private fun verify(
+        frames: List<JourneyFrame>,
+        census: Map<String, Int>,
+    ) {
+        require(frames.size >= SCREENS && frames.count { it.dark != null } >= PAIRS)
+        require(frames.all { it.module in census && validCaption(it.caption) })
+        for ((module, count) in census) {
+            require(moduleName.matches(module) && count >= MINIMUM)
+            val selected = frames.filter { it.module == module && !it.placement.episode }
+            require(count >= selected.sumOf { listOfNotNull(it.light, it.dark).size })
         }
     }
 
@@ -84,7 +93,8 @@ private data class Screenshot(
 ) {
     fun image(theme: String): String {
         val data = Base64.getEncoder().encodeToString(bytes)
-        return """<img loading="lazy" alt="$theme" src="data:image/png;base64,$data">"""
+        val image = """<img loading="lazy" alt="$theme theme" src="data:image/png;base64,$data">"""
+        return """<div class="phone">$image<span>$theme</span></div>"""
     }
 }
 
@@ -98,8 +108,15 @@ private class Snapshots(
         module: String,
         file: Path,
         theme: String,
+        episode: Boolean = false,
     ): Screenshot {
-        val directory = root.resolve(module.removePrefix(":").replace(':', '/')).resolve("src/test/snapshots")
+        val directory =
+            if (episode) {
+                require(module == ":app")
+                root.resolve(EPISODE_FOLDER)
+            } else {
+                root.resolve(module.removePrefix(":").replace(':', '/')).resolve("src/test/snapshots")
+            }
         val path = root.resolve(file)
         require(path.parent == directory && paths.add(path))
         require(Files.isRegularFile(path, NOFOLLOW_LINKS) && path.toRealPath() == path)

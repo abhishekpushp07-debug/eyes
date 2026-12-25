@@ -11,6 +11,7 @@ internal enum class TextureFormat(
     val blockBytes: Int,
 ) {
     ASTC_4X4(BLOCK_SIDE, RGBA_BLOCK_BYTES),
+    BC3(BLOCK_SIDE, RGBA_BLOCK_BYTES),
     ETC2_RGB(BLOCK_SIDE, RGB_BLOCK_BYTES),
     ETC2_RGBA(BLOCK_SIDE, RGBA_BLOCK_BYTES),
     RGBA8(TEXEL, RGBA_BYTES),
@@ -20,13 +21,24 @@ internal data class TextureCaps(
     val astc: Boolean,
     val etc2: Boolean,
     val maxAnisotropy: Int,
-)
+    val bc3Linear: Boolean = false,
+    val bc3Srgb: Boolean = false,
+) {
+    /** Match the fixed format order in gltfio 1.82 Ktx2Provider before allocation. */
+    fun providerFormat(srgb: Boolean): TextureFormat =
+        when {
+            srgb && etc2 -> TextureFormat.ETC2_RGBA
+            (if (srgb) bc3Srgb else bc3Linear) -> TextureFormat.BC3
+            else -> TextureFormat.RGBA8
+        }
+}
 
 internal data class TextureSpec(
     val width: Int,
     val height: Int,
     val levels: Int,
     val alpha: Boolean,
+    val providerFormat: TextureFormat? = null,
 )
 
 internal data class TexturePlan(
@@ -70,14 +82,20 @@ internal object TextureChoice {
         val side = maxOf(spec.width, spec.height)
         if (minOf(spec.width, spec.height) < TEXEL || side > MAX_SIDE) return null
         if (spec.levels !in BASE_LEVEL..(Int.SIZE_BITS - side.countLeadingZeroBits())) return null
-        return when {
-            caps.astc -> TextureFormat.ASTC_4X4
-            caps.etc2 && spec.alpha -> TextureFormat.ETC2_RGBA
-            caps.etc2 -> TextureFormat.ETC2_RGB
-            side <= MAX_RAW_SIDE -> TextureFormat.RGBA8
-            else -> null
-        }
+        val format = spec.providerFormat ?: preferred(caps, spec.alpha)
+        return format.takeUnless { it == TextureFormat.RGBA8 && side > MAX_RAW_SIDE }
     }
+
+    private fun preferred(
+        caps: TextureCaps,
+        alpha: Boolean,
+    ): TextureFormat =
+        when {
+            caps.astc -> TextureFormat.ASTC_4X4
+            caps.etc2 && alpha -> TextureFormat.ETC2_RGBA
+            caps.etc2 -> TextureFormat.ETC2_RGB
+            else -> TextureFormat.RGBA8
+        }
 
     private fun mipBytes(
         spec: TextureSpec,

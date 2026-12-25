@@ -29,6 +29,44 @@ internal class ContactSheetTest {
     }
 
     @Test
+    fun completeSheetRequiresAllSixJourneyFramesAndCountsOnlyReferences() {
+        val folder = Files.createDirectories(root.resolve("docs/book1/screens"))
+        val guide =
+            frames.map {
+                val kind = if (it.dark == null) "single" else "pair"
+                val suffix =
+                    it.light.fileName
+                        .toString()
+                        .replace(DAY, NIGHT)
+                it.dark?.let { path -> Files.move(path, path.resolveSibling(suffix)) }
+                "Open\t$MODULE\t${it.light.fileName}\t$kind\t${it.caption}"
+            }
+        Files.write(folder.resolve("guide.tsv"), guide)
+        Files.createDirectories(root.resolve("app/src/test/snapshots"))
+        val shots = Files.createDirectories(root.resolve(EPISODE_FOLDER))
+        val index = folder.resolve("index.html")
+        val args = arrayOf(root.toString(), "false")
+        val names =
+            listOf("lock", "conversation", "proof", "tool", "day", "ending").mapIndexed { offset, stage ->
+                val name = stage + NIGHT
+                Files.write(shots.resolve(name), png(UNUSED + offset))
+                name
+            }
+        Files.write(shots.resolve("complete.txt"), names.dropLast(ONE))
+        assertFailsWith<IllegalArgumentException> { SheetGenerator.main(args) }
+        assertFalse(Files.exists(index))
+        Files.write(shots.resolve("complete.txt"), names)
+        SheetGenerator.main(args)
+        val html = Files.readString(index)
+        assertTrue("<td>$MODULE</td><td>${SCREENS + PAIRS}</td>" in html)
+        assertEquals(SCREENS + names.size, Regex("<figcaption>").findAll(html).count())
+        assertEquals(PAIRS, Regex("class=\"pair\"").findAll(html).count())
+        assertFalse("run is pending" in html)
+        Files.delete(shots.resolve(names.first()))
+        assertFailsWith<IllegalArgumentException> { SheetGenerator.main(args) }
+    }
+
+    @Test
     fun realRgbAndRgbaStreamsProduceOnlyOfflineEscapedMarkup() {
         val first = frames.first()
         Files.write(first.light, png(ZERO, metadata = true))

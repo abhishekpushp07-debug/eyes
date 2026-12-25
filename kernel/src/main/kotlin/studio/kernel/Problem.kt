@@ -120,6 +120,8 @@ public enum class ProblemCode {
     BIND_COMPARE_WRONG_IMAGE,
     BIND_SEQUENCE_SHADOWED,
     BIND_CLAIM_NOT_IN_SCRIPT,
+    BIND_CUE_UNKNOWN,
+    ASSET_AUDIO_TOO_LARGE,
 }
 
 public enum class Severity {

@@ -22,6 +22,7 @@ internal class EngineHolder<E : Any>(
 ) {
     private var engine: E? = null
     private var generation = FIRST_GENERATION
+    private var criticalFor: Long? = null
     private var leases = NO_LEASES
     private var cancelIdle: (() -> Unit)? = null
     private var timerOwner: Lease? = null
@@ -55,7 +56,10 @@ internal class EngineHolder<E : Any>(
         }
     }
 
-    fun open(probe: Probe): Lease? {
+    fun open(
+        probe: Probe,
+        retirePrevious: () -> Unit = {},
+    ): Lease? {
         checkMain()
         if (opening || releasing) return null
         refusal = if (unavailable) Refusal.ENGINE else probe.refusal()
@@ -63,6 +67,8 @@ internal class EngineHolder<E : Any>(
         val expected = generation
         opening = true
         try {
+            // A failed teardown invalidates the generation before any replacement can borrow it.
+            guarded { retirePrevious() }
             disarm()
             if (generation != expected || unavailable) return null
             val instance = engine ?: guarded { driver.create() } ?: return null
@@ -81,6 +87,21 @@ internal class EngineHolder<E : Any>(
     fun trim() {
         checkMain()
         if (leases == NO_LEASES) release()
+    }
+
+    /** A replacement can borrow this engine before the posted safe point. Retire its current viewer. */
+    fun trimCritical(retireCurrent: () -> Unit) {
+        checkMain()
+        val expected = generation
+        if (engine == null || criticalFor == expected) return
+        criticalFor = expected
+        guarded {
+            schedule(NEXT_TURN) {
+                checkMain()
+                if (generation == expected) guarded(retireCurrent)
+                if (generation == expected) release()
+            }
+        }
     }
 
     fun fail() {
@@ -139,6 +160,7 @@ internal class EngineHolder<E : Any>(
 
     private companion object {
         const val FIRST_GENERATION = 0L
+        const val NEXT_TURN = 0L
         const val NO_LEASES = 0
         const val IDLE_MS = 60_000L
     }

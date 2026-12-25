@@ -35,3 +35,25 @@ tasks.withType<Test>().configureEach {
             },
         ).withPathSensitivity(PathSensitivity.RELATIVE)
 }
+
+val finalCampaignClass = "studio/sim/FinalCampaignTest.class"
+
+tasks.named<Test>("test") {
+    exclude(finalCampaignClass)
+}
+
+tasks.register<Test>("finalCampaign") {
+    group = "verification"
+    description = "Play 24,000 carried seasons from the selected release packs."
+    dependsOn(":compileReleaseTitles")
+    val tests = sourceSets.test.get()
+    testClassesDirs = tests.output.classesDirs
+    classpath = tests.runtimeClasspath
+    include(finalCampaignClass)
+    inputs.dir(rootProject.layout.buildDirectory.dir("releaseTitles"))
+    outputs.files(
+        rootProject.layout.buildDirectory.file("reports/campaign-final.json"),
+        rootProject.layout.buildDirectory.file("reports/campaign-final.md"),
+    )
+    outputs.upToDateWhen { false }
+}

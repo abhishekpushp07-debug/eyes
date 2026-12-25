@@ -3,18 +3,18 @@ package studio.render.fx.watch
 import java.util.LinkedHashMap
 import kotlin.math.ceil
 
-internal data class FrameTag(
+public data class FrameTag(
     val screen: String,
     val surface: String?,
 )
 
-internal data class Percentiles(
+public data class Percentiles(
     val p50Ns: Long,
     val p95Ns: Long,
     val worstNs: Long,
 )
 
-internal data class FrameSummary(
+public data class FrameSummary(
     val count: Int,
     val overOne: Int,
     val overTwo: Int,
@@ -23,7 +23,7 @@ internal data class FrameSummary(
 )
 
 /** Feed serially from the frame metrics worker. Snapshot allocations happen only on a debug query. */
-internal class FrameWatch {
+public class FrameWatch {
     private class Ring {
         val times = LongArray(CAPACITY)
         val budgets = LongArray(CAPACITY)
@@ -81,7 +81,8 @@ internal class FrameWatch {
         return next
     }
 
-    fun record(
+    @Synchronized
+    public fun record(
         tag: FrameTag,
         atMs: Long,
         frameNs: Long,
@@ -101,9 +102,11 @@ internal class FrameWatch {
         }
     }
 
-    fun summary(tag: FrameTag): FrameSummary? = rings[tag]?.summary()
+    @Synchronized
+    public fun summary(tag: FrameTag): FrameSummary? = rings[tag]?.summary()
 
-    fun jankRatio(nowMs: Long): Double {
+    @Synchronized
+    public fun jankRatio(nowMs: Long): Double {
         expire(nowMs)
         return if (recent.isEmpty()) CLEAN else late.toDouble() / total
     }

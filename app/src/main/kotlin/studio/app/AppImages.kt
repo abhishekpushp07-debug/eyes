@@ -2,14 +2,11 @@ package studio.app
 
 import android.content.Context
 import android.graphics.Bitmap
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -17,6 +14,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import studio.apps.chat.ChatImageErrors
 import studio.apps.chat.ChatLoopAssets
 import studio.apps.chat.media.LocalPhotoViewer
@@ -27,6 +25,7 @@ import studio.media.image.PackImageStore
 import studio.media.image.PackedImage
 import studio.media.image.Pixels
 import studio.media.image.Sizing
+import studio.platform.AssetPackSource
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
@@ -53,12 +52,9 @@ internal class AppImages(
         title: TitlePack,
         episode: EpisodePack,
     ): @Composable (String) -> ImageBitmap? {
-        val assets = episode.header.assetRefs.takeIf { episode.header.title == title.manifest.id }
+        val assets by lazy { title.comparisonImages(episode) }
         return layer@{ name ->
-            val source =
-                remember(assets, title, name) {
-                    assets?.singleOrNull { it.id == name }?.let { title.resolve(it) }
-                } ?: return@layer null
+            val source = assets[name] ?: return@layer null
             val size = Sizing.thumbnail(LocalWindowInfo.current.containerSize.pixels()) ?: return@layer null
             key(store, source, size) {
                 DisposableEffect(store, source, size) {
@@ -131,15 +127,26 @@ private class BoundImages(
                     onDispose(handle::close)
                 }
             }
-            val loaded by produceState<Bitmap?>(null) {
-                if (asset.ref.placeholder) return@produceState
-                val frame = image?.let { store.load(it, sizePx.width, sizePx.height) }
-                ensureActive()
-                if (frame == null) onImageUnavailable?.invoke(asset.ref)
-                value = frame
+            val loaded =
+                produceState<Bitmap?>(null) {
+                    if (asset.ref.placeholder) return@produceState
+                    val frame = image?.let { store.load(it, sizePx.width, sizePx.height) }
+                    ensureActive()
+                    if (frame == null) onImageUnavailable?.invoke(asset.ref)
+                    value = frame
+                }
+            LoadedPhoto(loaded, modifier, contentDescription) {
+                val map by produceState<Bitmap?>(null) { value = image?.let { loadDepth(it) } }
+                map
             }
-            val bitmap = loaded
-            if (bitmap == null) Box(modifier) else Image(bitmap.asImageBitmap(), contentDescription, modifier)
+        }
+    }
+
+    private suspend fun loadDepth(image: PackedImage): Bitmap? {
+        val source = packs as? AssetPackSource ?: return null
+        val hash = title.depthHash(image.asset) ?: return null
+        return withContext(loopWorker) {
+            sampledBitmap(MAP_LIMIT) { source.openDepth(image.title, image.asset, hash).getOrNull() }
         }
     }
 
@@ -149,6 +156,17 @@ private class BoundImages(
     ) {
         val image = title.resolve(asset) ?: return
         store.prefetch(image, sizePx.width, sizePx.height)
+    }
+}
+
+/** Reusing a verified still is valid. One conflicting or invalid reference rules out that name. */
+internal fun TitlePack.comparisonImages(episode: EpisodePack): Map<String, PackedImage?> {
+    if (episode.header.title != manifest.id) return emptyMap()
+    return buildMap {
+        for (ref in episode.header.assetRefs) {
+            val image = resolve(ref)
+            put(ref.id, if (containsKey(ref.id) && get(ref.id) != image) null else image)
+        }
     }
 }
 
@@ -169,6 +187,7 @@ private fun IntSize.pixels(): Pixels = Pixels(width, height)
 private fun Pixels.size(): IntSize = IntSize(width, height)
 
 private const val MIN_MEDIA_BYTES = 1
+private const val MAP_LIMIT = 768
 private const val MAX_LOOP_BYTES = 2_000_000
 private const val END_OF_STREAM = -1
 

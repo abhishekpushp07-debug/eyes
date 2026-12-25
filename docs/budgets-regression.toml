@@ -1,0 +1,5 @@
+# Add only accepted measurements from the corresponding phone. Units and keys match slice.toml.
+# Pair each change with the device model, Android version and build revision in device-report.md.
+[floor]
+
+[reference]

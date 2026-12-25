@@ -14,6 +14,8 @@ internal object ImageHeader {
     private const val PNG_HEIGHT = 20
     private const val KTX_MAGIC = -0x54b4aba7dfcdcf45L
     private const val KTX_SUFFIX = 0x0d0a1a0a
+    private const val KTX_FORMAT = 12
+    private const val VK_FORMAT_UNDEFINED = 0
     private const val KTX_WIDTH = 20
     private const val KTX_HEIGHT = 24
     private const val JPEG_MAGIC = 0xffd8
@@ -53,7 +55,8 @@ internal object ImageHeader {
                 }
             }
         require(width >= MIN_SIDE && height >= MIN_SIDE)
-        return TextureInfo(width, height, mime)
+        val hasVkFormat = mime == "image/ktx2" && data.getInt(KTX_FORMAT) != VK_FORMAT_UNDEFINED
+        return TextureInfo(width, height, mime, hasVkFormat)
     }
 
     private fun jpegSize(data: ByteBuffer): Pair<Int, Int> {

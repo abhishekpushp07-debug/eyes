@@ -21,6 +21,7 @@ tasks.withType<Test>().configureEach {
     inputs.dir(rootProject.file("script/compiler/build/fixtures/engine-level-zero"))
     inputs.file(rootProject.file("titles/_fixtures/branches.tsv"))
     inputs.file(rootProject.file("script/model/src/test/fixtures/catalog-ids.txt"))
+    inputs.file(rootProject.file("docs/book1/pacing-tune.md"))
     inputs.files(rootProject.fileTree("titles/_fixtures/golden") { include("**/*-first-right.tsv") })
 }
 

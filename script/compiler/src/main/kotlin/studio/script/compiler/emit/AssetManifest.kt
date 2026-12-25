@@ -4,7 +4,9 @@ import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.SourceRef
+import studio.script.compiler.bind.BindingBlock
 import studio.script.compiler.bind.BindingFile
+import studio.script.compiler.bind.SoundsBinding
 import studio.script.compiler.bind.fileDeclarations
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.read.TitleWalker
@@ -122,6 +124,7 @@ private fun references(
         for (file in directory.getOrNull()?.files.orEmpty()) {
             if (file.link.key == "image") add(file.link.value)
         }
+        val stages = mutableListOf<BindingBlock>()
         for (path in source.bindings) {
             val result = BindingFile.read(path)
             problems.addAll(result.problemsOrEmpty())
@@ -130,9 +133,14 @@ private fun references(
                 addAll(it.strings("assets"))
                 it["depth"]?.let(::add)
             }
+            file.blocks("model").forEach { model ->
+                model["asset"]?.let(::add)
+                model.children("stills").mapNotNullTo(this) { it["asset"] }
+            }
             file.blocks("pin").forEach { addAll(listOfNotNull(it["card"], it["model"])) }
-            file.blocks("stage").forEach { addAll(listOfNotNull(it["cue"], it["ambient"])) }
+            stages.addAll(file.blocks("stage"))
         }
+        addAll(SoundsBinding.titleFiles(source.titleDir, stages, problems))
     }
 
 private fun assetKind(path: String): String =

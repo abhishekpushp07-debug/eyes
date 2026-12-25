@@ -1,0 +1,229 @@
+package studio.app
+
+import android.view.View
+import android.view.ViewGroup
+import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import org.robolectric.Robolectric
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.shadows.ShadowDialog
+import org.robolectric.shadows.ShadowSystemClock
+import studio.engine.director.DirectorMode
+import studio.engine.director.DirectorState
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
+import studio.script.model.ir.OpContext
+import studio.script.model.pack.TitlePack
+import java.time.Duration
+
+internal class SlicePlayer(
+    private val frames: ActivityFrames,
+    private val inspect: (String, View) -> Unit = { _, _ -> },
+) : AutoCloseable {
+    internal var owner = Robolectric.buildActivity(StudioActivity::class.java).setup()
+    val activity: StudioActivity get() = owner.get()
+    val host: RootHost get() = checkNotNull(activity.host)
+    internal var progress: (() -> Unit)? = null
+    val session: TitleSession get() = (host.state.value as RootState.InTitle).session
+    val state get() = session.state.value
+    val title: TitlePack get() = checkNotNull(host.title.value)
+    val root: View
+        get() =
+            ShadowDialog
+                .getLatestDialog()
+                ?.takeIf { it.isShowing }
+                ?.window
+                ?.decorView ?: activity.window.decorView
+
+    private val reference = referenceId()
+    val episode by lazy { EpisodeOne() }
+
+    fun boot() {
+        advanceUntil("catalog") { host.startup.value != null }
+        if (host.state.value !is RootState.InTitle) {
+            val label =
+                host.startup.value
+                    ?.catalog
+                    ?.getOrNull()
+                    ?.single { it.entry.id == reference }
+                    ?.entry
+                    ?.name
+            tap("library", checkNotNull(label))
+            tap("play", "Play")
+        }
+        advanceUntil("player") { host.state.value is RootState.InTitle && host.title.value != null }
+    }
+
+    fun settle(count: Int = 5) = repeat(count) { frames.step() }
+
+    fun advanceUntil(
+        stage: String,
+        ready: () -> Boolean,
+    ) {
+        val deadline = System.nanoTime() + TIMEOUT.toNanos()
+        while (System.nanoTime() < deadline) {
+            frames.step()
+            if (ready()) return
+            Thread.yield()
+        }
+        error("Timeout at $stage")
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun reachDecision() {
+        val scheduler = (RuntimeEnvironment.getApplication() as FrameApp).tasks.scheduler
+        var deadline = scheduler.currentTime + MAX_REVEAL
+        while (scheduler.currentTime < deadline) {
+            val start = scheduler.currentTime
+            progress?.invoke()
+            deadline += scheduler.currentTime - start
+            val before = state
+            check(before.lastRejection == null && before.status != SessionStatus.FAULTED)
+            val director = before.director
+            when {
+                director.ready != null || before.status == SessionStatus.EPISODE_ENDED -> {
+                    return
+                }
+
+                director.mode == DirectorMode.WAITING_FOCUS -> {
+                    openNotice()
+                }
+
+                director.mode == DirectorMode.IDLE -> {
+                    return
+                }
+
+                else -> {
+                    ShadowSystemClock.advanceBy(Duration.ofMillis(INTERVAL))
+                    scheduler.advanceTimeBy(INTERVAL)
+                    frames.step()
+                }
+            }
+        }
+        error("No boundary at input ${state.committedInputs}")
+    }
+
+    private fun openNotice() {
+        val before = state.director
+        val locked = before.locked
+        val stage = if (locked) "lock" else "notice"
+
+        fun findNotice() =
+            nodes().lastOrNull { node ->
+                val semantics = node.config
+                val live = semantics.contains(SemanticsProperties.LiveRegion)
+                val lockCard = locked && semantics.contains(SemanticsProperties.ContentDescription)
+                (live || lockCard) && node.action() != null
+            }
+        advanceUntil(stage) { findNotice() != null }
+        settle(ARRIVAL_FRAMES)
+        press(stage, checkNotNull(findNotice()))
+        openUnchangedThread(before)
+        advanceUntil("focus at input ${state.committedInputs}, reveal ${before.revealed}") {
+            val after = state.director
+            after.mode != DirectorMode.WAITING_FOCUS || after.revealed != before.revealed || after.focus != before.focus
+        }
+    }
+
+    private fun openUnchangedThread(before: DirectorState) {
+        val target = before.notices.singleOrNull()?.context
+        if (!before.locked && target is OpContext.InThread && before.focus != target) {
+            settle(ARRIVAL_FRAMES)
+            val next = state.director
+            if (next.mode == DirectorMode.WAITING_FOCUS && next.revealed == before.revealed &&
+                next.focus == before.focus && next.notices == before.notices
+            ) {
+                System.out.appendLine("Opened via launcher at input ${state.committedInputs}")
+                chat(target.id)
+            }
+        }
+    }
+
+    fun mark(stage: String) = inspect(stage, root)
+
+    fun nodes() = root.sliceNodes()
+
+    fun tap(
+        stage: String,
+        label: String,
+    ) {
+        var button: SemanticsNode? = null
+        advanceUntil(stage) {
+            button = nodes().firstOrNull { label in it.labels() && it.action() != null }
+            button != null
+        }
+        press(stage, checkNotNull(button))
+    }
+
+    fun press(
+        stage: String,
+        target: SemanticsNode,
+    ) {
+        mark(stage)
+        check(target.action()?.invoke() == true) { "No action at $stage" }
+        settle()
+    }
+
+    override fun close() = owner.close()
+
+    private companion object {
+        const val ARRIVAL_FRAMES = 26
+        const val MAX_REVEAL = 360_000L
+        const val INTERVAL = 352L
+        val TIMEOUT: Duration = Duration.ofSeconds(DEADLINE_SECONDS)
+    }
+}
+
+internal fun SemanticsNode.action() =
+    generateSequence(this) { it.parent }.firstNotNullOfOrNull { it.config.getOrNull(SemanticsActions.OnClick)?.action }
+
+internal fun SemanticsNode.labels(): List<String> =
+    config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
+        config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
+        listOfNotNull(config.getOrNull(SemanticsActions.OnClick)?.label)
+
+private fun View.roots(): List<RootForTest> =
+    when (this) {
+        is RootForTest -> listOf(this)
+        is ViewGroup -> (FIRST_CHILD until childCount).flatMap { getChildAt(it).roots() }
+        else -> emptyList()
+    }
+
+internal fun SlicePlayer.scroll(delta: Float) {
+    val action = nodes().firstNotNullOfOrNull { it.config.getOrNull(SemanticsActions.ScrollBy)?.action }
+    check(action?.invoke(NO_SHIFT, delta) == true) { "No more rows" }
+    settle(SCROLL_SETTLE)
+}
+
+internal fun SlicePlayer.select(
+    stage: String,
+    option: String,
+) {
+    repeat(MAX_SCROLLS) {
+        val row = nodes().firstOrNull { option in it.labels() && it.action() != null }
+        if (row != null) {
+            press(stage, row)
+            return
+        }
+        scroll(LIST_STEP)
+    }
+    error("No matching option at $stage")
+}
+
+internal const val LIST_STEP = 420f
+private const val DEADLINE_SECONDS = 35L
+private const val FIRST_CHILD = 0
+internal const val NO_SHIFT = 0f
+private const val SCROLL_SETTLE = 24
+private const val MAX_SCROLLS = 20
+
+internal fun View.sliceNodes() =
+    roots().flatMap { view ->
+        view.measureAndLayoutForTest()
+        view.semanticsOwner.getAllSemanticsNodes(true)
+    }
