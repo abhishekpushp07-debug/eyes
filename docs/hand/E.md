@@ -1,10 +1,13 @@
 # E · studio/e-23-24 · edition 15 · [23](../book1/phase-23-report.md) · [24](../book1/phase-24-report.md) · [25](../book1/phase-25-report.md)
 
-JOINED 1 aba857b0b262eec927fafe7f7ea243f3e993b5bb
+JOINED 1 87c5d4cc83a3c3a65a40b0ae2e5544d1511062df
 
-The initial join used D c9b6f2c4, B 9eed5b8d and C ae49bb36. D’s signed marks at 3ae8ec05 are now included. Under the 18:15 update the single GitHub run awaits B’s FOR JOINED 1 commit. The app goes to the owner after JOINED 2 and a playthrough.
+D’s signed Phase 22 at 3ae8ec05, B 9eed5b8d plus c536e556, C ae49bb36. This replaces the pre-amendment aba857b0. One run on `gate/e` judges the joined head and all timing limits. The owner’s app follows JOINED 2 and a rehearsal.
+
 Core 19/19, overlap 114/115, picture checks 65/65. The only local miss was P20.09 at 39.236973 ms against 16 ms. The reference machine decides. The restored viewer close path passed 1/1 with simulated 3D.
 The watcher reviewed one sheet of 215 changed screens. All nine comparison files match C. Module graph 23/23 after ADR-0022. Seams 20/20. Unconnected 0/1,092 in mountCheck and 0/1,096 in the independent scan.
+
+After B’s 18:15 amendment the chat check reproduced all 24 references unchanged. The watcher approved the six changed surface captures on one sheet. All nine comparison images still match C. The first import check failed on the joined fixtures, then passed with 5/5 boundary tests after the scoped fix. Sound 22/22 and staging 3/3 routes. Unconnected 0/1,096.
 
 Builder/checker/watcher rotate 1/2/3, 2/3/4, 3/4/1, 4/1/2. The last slot applies to U and picture or sound checks. [Waiting](E-waiting.csv) · [Questions](../questions/E.md)
 - P23.07 · waiting · title_tests=8, independent_cases=12, mute_failures_caught=9 · check 3 · watch 4
