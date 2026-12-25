@@ -204,6 +204,8 @@ are counted separately from the methods that verify them.
 - P15.23 · 6 passed, 1 Home fallback, 0 raw routes · 3 checked, 4 watched
 - P15.24 · 2 passed, 7 hours, 3 prior rows · 3 checked, 4 watched
 - P15.18 · 3 passed, 6 checkpoints, 4 inputs · 3 checked, 4 watched
+- P15.21 · 5 passed, 68 images, 0 differences · 3 checked, 4 watched
+- P15.25 · 18 min 58 s, 6 arrivals, 32 read marks and 68 images · 3 checked, 4 watched
 
 ## Source integration inventory
 
