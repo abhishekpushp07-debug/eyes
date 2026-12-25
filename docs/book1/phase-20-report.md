@@ -1,11 +1,14 @@
 # Phase 20 progress
 
-Of 25 pockets, 17 are done. P20.22 needs measurements on both phones. Seven await earlier marks or the hosted gate.
+23 of 25 pockets are done. P20.22 needs phone measurements. The hosted gate remains.
 
 ## Reviewed results
 
 | Pocket | Verified checks |
 | --- | --- |
+| P20.01 | SHOT#1=16 images in 2 themes, JVM#1=6 decision and card tests |
+| P20.02 | JVM#1=3 routing tests, contexts=3, revealed items=2 |
+| P20.03 | JVM#1=2 tests, 300 ms=0 sends, 600 ms=1 send |
 | P20.04 | SHOT#1=1 installed conversation, 4 flight frames and 2 dock counts, JVM#1=2 drop cases and 3 mounted dock checks |
 | P20.05 | JVM#1=2 offer tests, glint=8000 ms, glints without hints=0 |
 | P20.06 | SHOT#1=6 images with 0, 1, 6 and 30 pins and two filters, JVM#1=2 board tests and 1 new composition per grant |
@@ -19,6 +22,9 @@ Of 25 pockets, 17 are done. P20.22 needs measurements on both phones. Seven awai
 | P20.14 | JVM#1=2 player pin cases, capacity=60, dispatches on save 61=0 |
 | P20.15 | JVM#1=1 dock test, pulses per new grant=1 |
 | P20.16 | JVM#1=3 destination cases and 2 action cases, proof presentations=1 |
+| P20.17 | SHOT#1=4 images in 2 themes, JVM#1=2 retry tests, automatic choices=0 |
+| P20.18 | JVM#1=3 hint tests, requests=2, revealed hints=2 |
+| P20.19 | JVM#1=6 episodes, direct=82, seeded=102, distinct=90 |
 | P20.20 | JVM#1=5 matching proof worlds and inventories, accepted=13, declined=13, unlisted=14, later=19, bypass=35 |
 | P20.21 | SHOT#1=4 Episode 1 board and detail captures, phase references=63 |
 | P20.22 | Pending phone measurements. BUILD#1=1 picker benchmark compiled, setup calls=4, DEV#1=pending-device |
@@ -55,12 +61,6 @@ These timings use normal playback. Reduced motion skips the entrance and flight.
 
 | Pocket | Work | Awaiting |
 | --- | --- | --- |
-| P20.01 | The decision sheet | P19.25 |
-| P20.02 | Where an outcome plays | P20.01 |
-| P20.03 | Weighty choices | P20.01 |
-| P20.17 | Wrong answers on a retry question | P20.01 |
-| P20.18 | Hints | P20.17 |
-| P20.19 | Every choice in six episodes is answerable | P20.01, P20.02 |
-| P20.25 | Phase 20 gate | P20.19 |
+| P20.25 | Phase 20 gate | Hosted gate |
 
 The named source and test files are present. A waiting row can include individual results. It still needs its prerequisites and final review. Older notes in `docs/blockers` describe the pre-integration snapshot. Use the ledger for current status.

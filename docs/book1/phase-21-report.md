@@ -53,7 +53,7 @@ The current writing brief lists 59 requests. There are no outstanding file conte
 | P21.05 | Search by time | P21.04 |
 | P21.06 | Using what was found as the answer | P21.04 |
 | P21.07 | A tool question in progress | P21.06 |
-| P21.08 | Falling back to the option list | P21.07, P20.01 |
+| P21.08 | Falling back to the option list | P21.07 |
 | P21.13 | The clock surface | P21.07 |
 | P21.14 | Binding a clock question | P21.13 |
 | P21.15 | The info page as an artifact | P21.13 |

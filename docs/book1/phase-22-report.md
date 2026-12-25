@@ -54,7 +54,7 @@ The photo briefs still need six photographs and one voice note from the producti
 | P22.10 | Putting things in order | P22.08 |
 | P22.11 | Binding a cross-examination | P22.01 |
 | P22.12 | The mini title exercises every form | P22.06, P22.11 |
-| P22.17 | A question asked on the page | P20.01 |
+| P22.17 | A question asked on the page | Final review |
 | P22.19 | Showing a gesture once | P22.02, P22.08, P21.04 |
 | P22.20 | Misses, limits and the way back to the list | P22.03, P22.08, P21.08 |
 | P22.21 | Episode 1, first notification to last line | P22.06, P21.22 |
