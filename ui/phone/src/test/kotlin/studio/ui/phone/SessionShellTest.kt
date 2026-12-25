@@ -107,7 +107,9 @@ internal class SessionShellTest {
         fixture.session().use { time ->
             val actor = time.director
             time.advance(START)
-            withShellActivity({ sessionShell(PhoneSession(actor), { create(actor, it) }, { OPEN }) { slots } }) { owner, view ->
+            withShellActivity(
+                { sessionShell(PhoneSession(actor), { create(actor, it) }, { OPEN }) { slots } },
+            ) { owner, view ->
                 unlock(time, view)
                 owner.pause().stop()
                 view.settleShell()
@@ -123,7 +125,12 @@ internal class SessionShellTest {
                 actor.intent(Intent.Resume)
                 time.advanceUntilIdle()
                 assertEquals(chat, actor.state.value.director.focus)
-                assertEquals(ops.size - 1, actor.state.value.view.items(chat).size)
+                assertEquals(
+                    EXPECTED_MESSAGES,
+                    actor.state.value.view
+                        .items(chat)
+                        .size,
+                )
             }
         }
     }
@@ -134,7 +141,11 @@ internal class SessionShellTest {
     ) {
         val actor = time.director
         val deadline = time.nowMs + OPEN_TIMEOUT
-        while (actor.state.value.director.notices.isEmpty() && time.nowMs < deadline) time.advance(TICK)
+        while (actor.state.value.director.notices
+                .isEmpty() && time.nowMs < deadline
+        ) {
+            time.advance(TICK)
+        }
         actor.intent(
             Intent.Unlock(
                 actor.state.value.director.notices
@@ -151,6 +162,7 @@ internal class SessionShellTest {
     private companion object {
         const val START = 0L
         const val OPEN = 1f
+        const val EXPECTED_MESSAGES = 2
         const val AWAY = 2_000L
         const val OPEN_TIMEOUT = 15_000L
         const val TICK = 10L

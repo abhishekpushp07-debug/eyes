@@ -185,7 +185,7 @@ internal class StoryPhoneTest {
         program.session().use { time ->
             val owner = time.director
             owner.intent(Intent.View(ViewState(route = "app/" + app.value, openThread = chat.id)))
-            time.advance(program.title.manifest.pacing.bubbleGapMs)
+            time.advanceUntilIdle()
             val plugins = Plugins(listOf(Inbox), listOf(Fallback))
             val installed = PhoneInstallation(owner, program.title, plugins, time.clock) { Handle() }
             withShell({ StoryPhone(installed, { null }, {}, {}) }) { view ->

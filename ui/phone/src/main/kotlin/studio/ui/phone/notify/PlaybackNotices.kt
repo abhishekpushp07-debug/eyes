@@ -110,7 +110,7 @@ internal class PlaybackNotices(
         if (input.resume >= resumedAt || state.ending != null) recap = null
     }
 
-    /** The director can report attention immediately. Keep the first lock row dark for the title's opening gap. */
+    /** Only a waiting input can open without a gap. Incoming items have already waited in the director. */
     private fun afterGap(
         snapshot: SessionState,
         selected: NoticeSelection<NoticeTarget>,
@@ -118,17 +118,20 @@ internal class PlaybackNotices(
     ): NoticeSelection<NoticeTarget> {
         val state = snapshot.director
         if (!state.locked || state.revealed != START || selected.notices.isEmpty()) return selected
+        if (state.notices.any { it.seq != null }) return selected
         val since = firstAt ?: now.also { firstAt = it }
-        val gap =
-            when (state.pace) {
-                Pace.NORMAL -> pacing.bubbleGapMs
-                Pace.FAST -> (pacing.bubbleGapMs * pacing.fastMultiplier).roundToLong()
-                Pace.INSTANT -> NO_GAP
-            }
+        val gap = openingDelay(state.pace)
         if (now >= since + gap) return selected
         nextDeadline = since + gap
         return selected.copy(notices = emptyList())
     }
+
+    private fun openingDelay(pace: Pace): Long =
+        when (pace) {
+            Pace.NORMAL -> pacing.bubbleGapMs
+            Pace.FAST -> (pacing.bubbleGapMs * pacing.fastMultiplier).roundToLong()
+            Pace.INSTANT -> NO_GAP
+        }
 
     private companion object {
         const val START = 0

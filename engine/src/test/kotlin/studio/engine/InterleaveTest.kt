@@ -2,6 +2,7 @@ package studio.engine
 
 import studio.engine.director.DirectorMode
 import studio.engine.director.Nudge
+import studio.engine.director.PacingMath
 import studio.engine.director.RevealLoop
 import studio.engine.director.attention
 import studio.engine.director.banners
@@ -47,10 +48,14 @@ internal class InterleaveTest {
             val loop = time.director
             loop.focus(a)
             loop.onStep(step)
-            time.advance(ZERO)
+            val timing = PacingMath(title.manifest.pacing, title.cast)
+            val line = Item.Bubble(ONE, null, sender, Body.Text("Ping"))
+            time.advance(timing.gapBefore(line, null) + timing.typingFor(line))
             val waiting = loop.state.value
             assertEquals(DirectorMode.WAITING_FOCUS, waiting.mode)
             assertEquals(b, waiting.notices.single().context)
+            assertTrue(waiting.typing.isEmpty())
+            assertEquals(null, waiting.nudge)
             val delay = title.manifest.pacing.nudgeMs
             loop.focus(c)
             time.advance(delay / HALF)
@@ -66,7 +71,7 @@ internal class InterleaveTest {
                 }
             assertEquals(ONE, nudges)
             loop.focus(b)
-            time.advanceUntilIdle()
+            time.advance(ZERO)
             assertEquals(ONE, loop.state.value.revealed)
         }
     }

@@ -35,7 +35,7 @@ internal class SessionNoticesTest {
             Op.Say(sender, Body.Text("Second"), StoryInstant(361L)),
         )
     private val fixture = NoticeProgram(ops, follow = true)
-    private val gap = fixture.title.manifest.pacing.bubbleGapMs
+    private val gap = with(fixture.title.manifest.pacing) { bubbleGapMs + minTypingMs }
 
     private fun session(program: NoticeProgram = fixture) =
         VirtualDirector(

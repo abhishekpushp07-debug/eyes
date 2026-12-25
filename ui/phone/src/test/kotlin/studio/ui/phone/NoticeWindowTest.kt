@@ -66,7 +66,7 @@ internal class NoticeWindowTest {
         session: TitleSession,
     ) {
         Box {
-            sessionAlerts(notices, card, BannerMotion(0, true), leading) { session.intent(Intent.Focus(it)) }
+            sessionAlerts(notices, card, BannerMotion(0, true), leading, open = { session.intent(Intent.Focus(it)) })
             sessionLock(notices, style, "Earlier", { session.intent(Intent.Focus(it)) }) { error("Unexpected home") }
         }
     }
@@ -92,7 +92,7 @@ internal class NoticeWindowTest {
             fixture.session().use { time ->
                 val program = NoticeProgram(pair, true)
                 val notices = SessionNotices(time.director, program.title, time.clock, time.scope)
-                time.advance(program.title.manifest.pacing.bubbleGapMs)
+                time.advance(with(program.title.manifest.pacing) { bubbleGapMs + minTypingMs })
                 withShell({ phone(notices, time.director) }) { view ->
                     val first =
                         notices.state.value.center.lockStack
