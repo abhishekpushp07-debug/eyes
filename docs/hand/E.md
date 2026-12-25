@@ -25,7 +25,9 @@ Scoped checks after fixes passed 30 engine, 4 CLI, 6 model, 7 native rules, 15 c
 
 The integrated phone passed E1SliceTest.firstRight and SecondTitleTest.shippedCatalogAndSaves after the player learned to find a persistent notification, wait for enabled confirmation and take Back from the completed title. All world and storage assertions remain. The first path opened one chat through the launcher at input 33. These are focused checks, separate from the two owner journeys.
 
-Before the 20:55 amendment was retrieved, 21/21 picture tests ran and one sheet of 103 differences was inspected against JOINED 1. The nine comparison references still match ae49bb36. The watcher flagged the floating date during a drag and light scene contrast. Six measured light scenes had at least 5.02:1 contrast. The floating label temporarily overlays scrolling content. Unconnected 0/1,105. The four first-app changes and their affected screens remain due.
+Before the 20:55 amendment was retrieved, 21/21 picture tests ran and one sheet of 103 differences was inspected against JOINED 1. The nine comparison references still match ae49bb36. The watcher flagged the floating date during a drag and light scene contrast. Six measured light scenes had at least 5.02:1 contrast. The floating label temporarily overlays scrolling content. Unconnected 0/1,105. The first-app changes on fix/claude and their affected screens remain due.
+
+The local reproduction of the first run’s static analysis found six issues. Three functions were split and three test reports retained their output using the test stream. Scoped analysis passed in all five files. The app, volume and reporting checks passed 22/22, with the affected volume action also passing after preserving lazy reads. The second joined gate will run full static analysis.
 
 Builder/checker/watcher rotate 1/2/3, 2/3/4, 3/4/1, 4/1/2. The last slot applies to U and picture or sound checks. [Waiting](E-waiting.csv) · [Questions](../questions/E.md)
 - P23.02 · waiting · cue_tests=5, independent_cases=14, mute_failures_caught=6 · check 3 · watch 4
