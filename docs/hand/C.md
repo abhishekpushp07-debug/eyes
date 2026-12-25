@@ -15,7 +15,7 @@ The lead owns joins, verification, the watch on Episode 4–6, marks and pushes.
 83 · Reopened both consecutive locks. Reversing their order failed 1 check and restoring it passed all 4. Built 2, checked 1.
 84 · Waiting for PHASE 22 FINISHED on D.
 85 · Leaving after Send shows no self alert. The old behavior failed 1 check, and all 3 passed on restoration. Built 4, checked 1.
-Joined offline checks · 47 session and director tests and 13 chat checks passed. Full module tests and hosted verification remain.
+Joined offline checks · 47 engine checks and 13 chat checks passed, followed by 10 device-view checks and 2 benchmark checks on a virtual phone. Full module tests and hosted verification remain.
 Wait for D’s Phase 22 finish before 84 and B’s repair 61 before 81. E integrates both branches.
 
 Part 1 · Waiting on the nine Inspector references after joining D bf81b865. [gate/c 51748046456](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51748046456) on 3cbd13ae failed only ToolsTwoShotsTest.questionAndConfirmedSpot after 1240 s.
