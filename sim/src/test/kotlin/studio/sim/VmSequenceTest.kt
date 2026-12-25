@@ -21,6 +21,7 @@ import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.TitleManifest
 import studio.script.model.ir.Body
+import studio.script.model.ir.ClaimId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
@@ -78,9 +79,25 @@ internal class VmSequenceTest {
         }
     }
 
+    @Test
+    fun aSequenceAgainstAClaimCannotUseAnAnswerNumber() {
+        val target = Target.Against(ClaimId("desk"), sequence)
+        val full = episode(message = true, held = true, target = target)
+        val waiting = Vm.run(full, World.start(title, full))
+        val answer = VmMoves.valid(full, waiting, Rng(SEED)).single { it.right }
+        assertEquals(Input.Submit(FIRST, target), answer.input)
+        assertEquals(Block.Ended, Vm.apply(full, waiting.world, answer.input).getOrNull()?.block)
+
+        val missing = episode(message = true, held = false, target = target)
+        val blocked = Vm.run(missing, World.start(title, missing))
+        assertEquals(Block.NeedsChoice(FIRST), blocked.block)
+        assertTrue(VmMoves.valid(missing, blocked, Rng(SEED)).isEmpty())
+    }
+
     private fun episode(
         message: Boolean,
         held: Boolean,
+        target: Target = sequence,
     ): EpisodePack {
         val header = PackHeader(manifest.id, SeasonId("s1"), ONE, "Demo", StoryDate(2030, ONE, ONE), "Demo")
         val ops =
@@ -91,7 +108,7 @@ internal class VmSequenceTest {
                 add(Op.Ask(FIRST))
                 add(Op.Lock("Done", true))
             }
-        val answers = listOf(OptionDef("Show the receipt", targets = listOf(sequence)))
+        val answers = listOf(OptionDef("Show the receipt", targets = listOf(target)))
         val question = InteractionDef(Presentation.TOOL, "cross", Resolution.COMMIT, "Show the evidence", null, answers)
         return EpisodePack(header, ops, listOf(question), pins = listOf(PinDef(pin, "Receipt", "A receipt")))
     }

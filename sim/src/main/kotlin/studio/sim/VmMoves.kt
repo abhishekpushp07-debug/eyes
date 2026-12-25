@@ -94,11 +94,22 @@ internal object VmMoves {
         target: Target,
         table: List<Target>,
     ): Input.Submit? =
-        when (target) {
-            is Target.Message -> firstMessageSequence(target)?.let { Input.Submit(index, target.thread, it) }
-            is Target.Pin -> Input.Submit(index, target).takeIf { target.id in inventory.pins }
-            is Target.Sequence -> sequenceItem(target)?.let { Input.Submit(index, it) }
-            else -> Input.Submit(index, table.indexOfFirst { it === target })
+        when {
+            target is Target.Message -> {
+                firstMessageSequence(target)?.let { Input.Submit(index, target.thread, it) }
+            }
+
+            target is Target.Pin -> {
+                Input.Submit(index, target).takeIf { target.id in inventory.pins }
+            }
+
+            target is Target.Sequence || (target is Target.Against && target.target is Target.Sequence) -> {
+                sequenceItem(target)?.let { Input.Submit(index, it) }
+            }
+
+            else -> {
+                Input.Submit(index, table.indexOfFirst { it === target })
+            }
         }
 
     private fun World.sequenceItem(target: Target): Target? {
