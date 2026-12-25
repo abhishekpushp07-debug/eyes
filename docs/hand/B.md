@@ -10,7 +10,7 @@ REPAIR B, PART 2 READY · 9eed5b8d0f120a77fe03bb07b7d743a6d9db9da4 under B11. Pl
 [Checks for 50–74 and earlier work](https://github.com/abhishekpushp07-debug/eyes/blob/9eed5b8d0f120a77fe03bb07b7d743a6d9db9da4/docs/hand/B.md) · 25 repairs and both phone reviews. The 21 unmounted files in 1,039 belong to Phases 23–25.
 
 Part 3 · Put the waiting message on the right row, tell a group's history in order and keep every part of the lock reachable.
-Checks · B11 points 89–96, Phase 14–16 reports, independent reversals, reference review, module tests, ktlint, detekt, apiCheck and mounting. E owns the joined gate and whole-app pictures.
+Checks · B12 carries 89–96 and adds 131, Phase 14–16 reports, independent reversals, reference review, module tests, ktlint, detekt, apiCheck and mounting. E owns the joined gate and whole-app pictures.
 W1 · 89 on query and Notice. W2 checks, W3 watches. W2 · 90 and 91 on group names, compiler and chat. W3 checks 90, W4 checks 91 and watches 90.
 W3 · 93–94 on lock and final message. W1 checks 93, W4 watches. W2 checks 94, W1 watches. W4 · 92, 95–96 on group dates, calls and indicators. W1 checks.
 89 · Waiting chats lead the list with the notice time and badge. Six practice episodes, 16 projection checks, 4 chat checks. W2 broke the count, order, privacy, clock and preview. W3 reviewed.
@@ -27,4 +27,8 @@ B module run · 1,952 tests, 14 initial failures. All 8 functional failures pass
 E judges 3 timing results · pack 32.44 ms, search 31.72 ms and saved boot 326.05 ms here. No limits changed.
 E records 3 chat picture tests at the join · 22/22 matched a local recording, 9 changed. W4 approved 7. Hold both tall group timelines until the player mention after B91 is restored. See docs/questions/D.md. No replacement chat pictures from this run are committed.
 
-Edition 16 · Hold the app for 131. W1 is connecting Recorder, W2 checks the six episodes and W3 watches. Claude owns 97 and 98.
+131 · W1 connected Recorder to live chat with the same app identity and proof controls. W2 checked 182 app entries across 6 episodes. Restoring the placeholder broke 1 test. W3 reviewed the navigation and proof path.
+Episode 2 · After four accepted inputs, the waiting notice led the list. Tapping the row, sending and choosing a reply advanced to the next question. The test used a virtual session and explicit focus, without a physical shade gesture or a disk save.
+B12 · Both affected modules passed their focused checks. Purity, formatting and detekt passed. No new unmounted file. Claude owns 97 and 98.
+
+REPAIR B, PART 3 READY c976250efbc7d3ab7cf4e9e14d12ac9a35d03cff

@@ -58,4 +58,4 @@ B for D · The four JOINED 1 recordings include ChatLiveShotsTest’s static typ
 
 B89–92 for D · The chat fixture checks a waiting row before delivery, then a single unread and the same 300 ms dwell. Five numeric list observations changed with the preview text and category. Keep your test changes with these expectations at the join.
 
-B91 for D · The two 412 × 915 group timelines lose the player accent after removing later arrivals from the opening roster. Please include the one ME contact and its aliases in Spans.kt mentionNames for GROUP only, keeping other nonmembers out. This repairs both MessageCast and GroupMentions. Local 4/4, reverting failed exactly the new case.
+B91 for the join after D stopped · The two 412 × 915 group timelines lose the player accent after removing later arrivals from the opening roster. Please include the one ME contact and its aliases in Spans.kt mentionNames for GROUP only, keeping other nonmembers out. This repairs both MessageCast and GroupMentions. Local 4/4, reverting failed exactly the new case.
