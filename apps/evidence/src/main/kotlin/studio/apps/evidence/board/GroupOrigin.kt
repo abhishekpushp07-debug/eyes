@@ -24,6 +24,9 @@ import studio.ui.kit.Studio
 import studio.ui.kit.components.QuietButton
 import studio.ui.phone.shell.PageBackHandler
 
+/** A source can cover the detail before Compose retires the detail's buttons. */
+internal typealias DetailContent = @Composable (source: ((PinSource) -> Unit)?, showing: () -> Boolean) -> Unit
+
 /** The grant names a group page. Only a player's own bookmark can name a row on that page. */
 private data class GroupAddress(
     val thread: ThreadId,
@@ -54,13 +57,14 @@ internal class GroupSources(
     @Composable
     fun Detail(
         pin: HeldPin,
-        content: @Composable (((PinSource) -> Unit)?) -> Unit,
+        content: DetailContent,
     ) {
         val frame = owner.state.collectAsState().value
-        val target = remember(frame, pin.key) { locate(frame, pin) } ?: return content(null)
+        val target = remember(frame, pin.key) { locate(frame, pin) } ?: return content(null) { true }
         var opened by remember(frame, target) { mutableStateOf(false) }
         if (!opened) {
-            content { if (owner.state.value === frame) opened = true }
+            val open: (PinSource) -> Unit = { if (owner.state.value === frame) opened = true }
+            content(open) { !opened }
             return
         }
         val pages = remember(target.thread) { owner.selectors.groupInfo(target.thread) }
@@ -80,11 +84,11 @@ internal class GroupSources(
 internal fun GroupOrigin(
     pin: HeldPin,
     bookmarks: EvidenceBookmarks?,
-    content: @Composable (((PinSource) -> Unit)?) -> Unit,
+    content: DetailContent,
 ) {
     val groups = bookmarks?.groups
     if (groups == null || pin.source.thread != null) {
-        content(null)
+        content(null) { true }
     } else {
         groups.Detail(pin, content)
     }

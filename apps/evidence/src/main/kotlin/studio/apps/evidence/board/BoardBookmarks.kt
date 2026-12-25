@@ -105,11 +105,12 @@ internal val NotebookPage.key: String get() = "$PAGE_KEY${episode.season.value}:
 internal val SavedLine.key: String get() = "$LINE_KEY${line.file.value}:${line.number}"
 
 internal val HeldPin.isDocument: Boolean get() = key.startsWith(LINE_KEY)
+private val HeldPin.isReadingBookmark: Boolean get() = isDocument || key.startsWith(PAGE_KEY)
 
 internal val HeldPin.isReadOnlyBookmark: Boolean
     get() =
         player && source.thread == null &&
-            (key.startsWith(PAGE_KEY) || isDocument || key.startsWith(INFO_KEY))
+            (isReadingBookmark || key.startsWith(INFO_KEY))
 
 private fun NotebookPage.bookmark(words: Lexicon): HeldPin? {
     if (written == null) return null
@@ -134,25 +135,23 @@ internal fun BookmarkDetail(
 ) {
     val scope = rememberCoroutineScope()
     var removing by remember(pin.key) { mutableStateOf(false) }
-    val actions =
-        DetailActions(
-            back = back,
-            active = active,
-            remove = {
-                if (!removing && active()) {
-                    removing = true
-                    scope.launch {
-                        if (active() && bookmarks.remove(pin) && active()) back()
-                        removing = false
-                    }
-                }
-            },
-        )
-    val detail: @Composable (((PinSource) -> Unit)?) -> Unit = { source ->
-        PinDetailView(PinDetail(pin, "", emptyList(), null), actions.copy(showSource = source))
+
+    fun remove(current: () -> Boolean) {
+        if (removing || !current()) return
+        removing = true
+        scope.launch {
+            if (current() && bookmarks.remove(pin) && current()) back()
+            removing = false
+        }
+    }
+
+    val detail: DetailContent = { source, showing ->
+        val current = { active() && showing() }
+        val actions = DetailActions(back = back, showSource = source, active = current, remove = { remove(current) })
+        PinDetailView(PinDetail(pin, "", emptyList(), null), actions)
     }
     val papers = bookmarks.papers
-    if (papers != null && (pin.isDocument || pin.key.startsWith(PAGE_KEY))) {
+    if (papers != null && pin.isReadingBookmark) {
         papers.Detail(pin, detail)
     } else {
         GroupOrigin(pin, bookmarks, detail)

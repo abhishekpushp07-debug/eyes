@@ -61,7 +61,7 @@ internal class ReadingSources(
     @Composable
     fun Detail(
         pin: HeldPin,
-        content: @Composable (((PinSource) -> Unit)?) -> Unit,
+        content: DetailContent,
     ) {
         val frame = owner.state.collectAsState().value
         var source by remember(frame, pin) { mutableStateOf<(@Composable () -> Unit)?>(null) }
@@ -70,9 +70,10 @@ internal class ReadingSources(
             val ready = resolve(frame, pin)
             if (owner.state.value === frame) source = ready
         }
-        val page = source ?: return content(null)
+        val page = source ?: return content(null) { true }
         if (!opened) {
-            content { if (owner.state.value === frame) opened = true }
+            val open: (PinSource) -> Unit = { if (owner.state.value === frame) opened = true }
+            content(open) { !opened }
             return
         }
         val close = { opened = false }
