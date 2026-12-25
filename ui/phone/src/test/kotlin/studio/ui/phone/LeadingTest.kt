@@ -1,7 +1,10 @@
 package studio.ui.phone
 
 import studio.ui.phone.notify.Arrival
+import studio.ui.phone.notify.BadgeCounts
 import studio.ui.phone.notify.Leading
+import studio.ui.phone.notify.NoticeSelection
+import studio.ui.phone.notify.NotificationCenter
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -36,5 +39,12 @@ class LeadingTest {
         assertFalse(reading.pulse)
         assertFalse(reading.advance(row, null, null, false, 11L).pulse)
         assertFalse(reading.advance(null, null, null, false, 12L).homeDot)
+    }
+
+    @Test
+    fun aPlayerTurnDoesNotAppearAsAnIncomingBanner() {
+        val input = row.copy(yourTurn = true)
+        val center = NotificationCenter<String>().advance(NoticeSelection(listOf(input), badges = BadgeCounts()), 0L)
+        assertNull(center.banner)
     }
 }

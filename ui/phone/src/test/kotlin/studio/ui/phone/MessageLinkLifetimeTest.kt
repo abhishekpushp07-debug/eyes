@@ -47,9 +47,9 @@ internal class MessageLinkLifetimeTest {
     @Test
     fun retiringTheOldMountKeepsTheReplacementUntilItsOwnDisposal() {
         program.session().use { time ->
-            time.advance(START)
             val owner = time.director
             owner.intent(Intent.SetPace(Pace.INSTANT))
+            time.advanceUntilIdle()
             val notices = owner.state.value.director.notices
             owner.intent(Intent.Unlock(notices.single()))
             time.advanceUntilIdle()
@@ -133,9 +133,5 @@ internal class MessageLinkLifetimeTest {
 
     private object Services : PlaybackServices {
         override fun close() = Unit
-    }
-
-    private companion object {
-        const val START = 0L
     }
 }

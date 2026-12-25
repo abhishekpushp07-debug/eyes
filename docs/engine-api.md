@@ -154,6 +154,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.session.Intent$ClearGate` | Clears an outstanding real-time gate for debugging. |
 | `studio.engine.session.Intent$Close` | Ends the current session and cancels playback. |
 | `studio.engine.session.Intent$CoachSeen` | Records the visible tool demonstration once in the title's view state. |
+| `studio.engine.session.Intent$DismissNotice` | Dismisses a revealed app alert or reminder in the current playback without changing the story. |
 | `studio.engine.session.Intent$Focus` | Reports the visible conversation or home screen. |
 | `studio.engine.session.Intent$Hurry` | Completes at most one skippable reveal. |
 | `studio.engine.session.Intent$Pause` | Suspends playback for the application lifecycle. |

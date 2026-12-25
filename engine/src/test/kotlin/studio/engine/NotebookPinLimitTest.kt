@@ -55,10 +55,11 @@ internal class NotebookPinLimitTest {
     private fun SaveRig.sign(): TitleSession {
         val owner = open()
         owner.intent(Intent.SetPace(Pace.INSTANT))
+        time.advance(NOW)
         owner.intent(
             Intent.Unlock(
                 owner.state.value.director.notices
-                    .firstOrNull(),
+                    .single(),
             ),
         )
         time.advanceUntilIdle()
@@ -117,6 +118,7 @@ internal class NotebookPinLimitTest {
     }
 
     private companion object {
+        const val NOW = 0L
         const val FIRST = 0
         const val ONE = 1
     }

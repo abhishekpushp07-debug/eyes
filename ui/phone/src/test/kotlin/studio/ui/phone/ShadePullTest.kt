@@ -95,14 +95,55 @@ internal class ShadePullTest {
         mounted { view ->
             for ((action, y) in listOf(MotionEvent.ACTION_CANCEL to 740f, MotionEvent.ACTION_UP to 190f)) {
                 view.send(MotionEvent.ACTION_DOWN, 8f)
-                view.send(MotionEvent.ACTION_MOVE, y)
+                view.send(MotionEvent.ACTION_MOVE, y, atMs = 300)
                 assertTrue(pull.shown)
-                view.send(action, y)
+                view.send(action, y, atMs = 450)
                 view.settleShell(50)
                 assertEquals(0f, pull.fraction)
                 assertFalse(pull.shown)
                 assertFalse("Today" in view.shellText())
             }
+        }
+    }
+
+    @Test
+    fun quarterPullOpensAndSwipeOrFreeSpaceCloses() {
+        mounted { view ->
+            view.send(MotionEvent.ACTION_DOWN, 8f)
+            view.send(MotionEvent.ACTION_MOVE, 270f, atMs = 300)
+            view.send(MotionEvent.ACTION_UP, 270f, atMs = 450)
+            view.settleShell(50)
+            assertTrue(pull.ready)
+            view.send(MotionEvent.ACTION_DOWN, 740f)
+            view.send(MotionEvent.ACTION_MOVE, 450f, atMs = 300)
+            view.send(MotionEvent.ACTION_UP, 450f, atMs = 450)
+            view.settleShell(50)
+            assertFalse(pull.shown)
+
+            val actions = view.shellNodes().single { it.config.contains(SemanticsActions.CustomActions) }
+            val notifications = actions.config[SemanticsActions.CustomActions].single { it.label == "Notifications" }
+            assertTrue(notifications.action())
+            view.settleShell(50)
+            assertTrue(pull.ready)
+            view.send(MotionEvent.ACTION_DOWN, 500f)
+            view.send(MotionEvent.ACTION_UP, 500f)
+            view.settleShell(50)
+            assertFalse(pull.shown)
+            assertTrue(opened.isEmpty())
+        }
+    }
+
+    @Test
+    fun fastFlickCanOpenWithoutReachingAQuarter() {
+        mounted { view ->
+            view.send(MotionEvent.ACTION_DOWN, 8f)
+            view.send(MotionEvent.ACTION_MOVE, 58f, atMs = 16)
+            view.send(MotionEvent.ACTION_MOVE, 118f, atMs = 32)
+            view.send(MotionEvent.ACTION_MOVE, 178f, atMs = 48)
+            assertTrue(pull.fraction < 0.25f)
+            view.send(MotionEvent.ACTION_UP, 190f, atMs = 52)
+            view.settleShell(50)
+            assertTrue(pull.ready)
         }
     }
 
@@ -171,9 +212,11 @@ internal class ShadePullTest {
     private fun ComposeView.send(
         action: Int,
         y: Float,
+        atMs: Long? = null,
     ) {
         if (action == MotionEvent.ACTION_DOWN) start = SystemClock.uptimeMillis()
-        val event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, width / 2f, y, 0)
+        val timestamp = if (atMs == null) SystemClock.uptimeMillis() else start + atMs
+        val event = MotionEvent.obtain(start, timestamp, action, width / 2f, y, 0)
         try {
             dispatchTouchEvent(event)
         } finally {

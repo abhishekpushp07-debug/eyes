@@ -62,3 +62,5 @@ Run 51759495605 reached `:engine:koverVerify`. The engine alone covered 5,829 of
 D8 is in place. The workflow continues through independent failures. The local ledger task parsed all 625 rows and flagged only 63 absent reports from earlier phases and the existing P06.22 local timing. The 101 ordinary evidence cases passed. The separate clock worker ran one case with 10 warmups and 9 scored measurements. Its local median was 36.109618 ms against 16 ms. No hosted timing is claimed.
 
 C79 · Resolved in the 13:55 update to edition 14. C owns the nine Inspector reference changes on repair/c alone. D’s references stay unchanged.
+
+C105 · Please send the visible chat timeline’s history position to the phone when its reversed list can scroll backward. Clear it on exit and exclude Back previews. The phone already suppresses pulses while reading history. Coordinate the reporting hook with C.

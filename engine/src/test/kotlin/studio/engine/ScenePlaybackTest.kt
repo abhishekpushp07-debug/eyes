@@ -132,6 +132,11 @@ internal class ScenePlaybackTest {
                 assertTrue(screen.notices.isEmpty())
                 time.advance(TICK)
                 assertNull(time.director.state.value.scene)
+                assertTrue(
+                    time.director.state.value.notices
+                        .isEmpty(),
+                )
+                time.advanceUntilIdle()
                 assertEquals(
                     OpContext.InThread(thread.id),
                     time.director.state.value.notices

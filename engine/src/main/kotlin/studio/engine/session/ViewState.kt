@@ -94,6 +94,7 @@ public class ViewState(
 
     @Serializable
     @OptIn(ExperimentalSerializationApi::class, ExperimentalVersionOverloading::class)
+    @Suppress("LongParameterList") // Append-only serialized fields preserve older player saves and callers.
     public data class Player(
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         @Serializable(with = SavedList::class)
@@ -110,6 +111,10 @@ public class ViewState(
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         @Serializable(with = SavedList::class)
         val infoPins: PersistentList<InfoTarget> = persistentListOf(),
+        @IntroducedAt("1.2")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @Serializable(with = SavedList::class)
+        val dismissedNotices: PersistentList<Int> = persistentListOf(),
     )
 
     public val coached: PersistentList<String> get() = player.coached

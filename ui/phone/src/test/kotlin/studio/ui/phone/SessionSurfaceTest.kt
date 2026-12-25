@@ -60,13 +60,14 @@ internal class SessionSurfaceTest {
             },
             { it.state },
         ).also { time ->
-            time.advance(START)
             val actor = time.director
             actor.intent(Intent.SetPace(Pace.INSTANT))
+            time.advanceUntilIdle()
+            // FREE playback can already be requesting a reply alongside the incoming message.
             actor.intent(
                 Intent.Unlock(
                     actor.state.value.director.notices
-                        .single(),
+                        .single { it.seq != null },
                 ),
             )
             time.advanceUntilIdle()
@@ -291,6 +292,5 @@ internal class SessionSurfaceTest {
         const val NO_PINS = 0
         const val ONE_PIN = 1
         const val FIRST = 0
-        const val START = 0L
     }
 }

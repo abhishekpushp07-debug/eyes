@@ -29,14 +29,12 @@ internal fun Playback.requireFocus(
     if (current.focus == ctx) return
     if (current.mode != DirectorMode.WAITING_FOCUS) nudgeIn = profile.nudgeMs
     val notices = if (notice in current.notices) current.notices else current.notices.adding(notice)
-    current = current.copy(mode = DirectorMode.WAITING_FOCUS, notices = notices)
+    current = current.copy(mode = DirectorMode.WAITING_FOCUS, notices = notices, typing = dots.active)
 }
 
 internal fun Playback.attend(event: Emit.ItemAdded) {
     val (ctx, item) = event
     target = null
-    // The prior app stack remains under the scene. Release it as the next phone item arrives.
-    if (ctx != OpContext.InScene && current.scene != null) current = current.copy(scene = null)
     val attention = title.attention(ctx, item, current.focus, current.scene)
     watching = event
     if (attention.scene != null) {
@@ -44,6 +42,7 @@ internal fun Playback.attend(event: Emit.ItemAdded) {
     } else if (attention.notify) {
         val notice = title.notice(ctx, item)
         if (attention.waitForFocus) {
+            dots.finishAutomatic(ctx)
             requireFocus(ctx, notice)
         } else {
             current = current.copy(notices = current.notices.adding(notice))

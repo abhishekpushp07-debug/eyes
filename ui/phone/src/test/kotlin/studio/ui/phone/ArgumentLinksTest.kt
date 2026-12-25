@@ -64,9 +64,9 @@ internal class ArgumentLinksTest {
             },
             { it.state },
         ).also { time ->
-            time.advance(START)
             val owner = time.director
             owner.intent(Intent.SetPace(Pace.INSTANT))
+            time.advanceUntilIdle()
             owner.intent(
                 Intent.Unlock(
                     owner.state.value.director.notices
@@ -286,7 +286,6 @@ internal class ArgumentLinksTest {
     private companion object {
         const val PRIVATE_WORDS = "Unopened transcript"
         const val MASK = "••••"
-        const val START = 0L
         const val TEXT = "At the station"
     }
 }

@@ -11,13 +11,7 @@ internal class PlaybackCardsTest {
         withPlayback(pair = true) { clock ->
             val actor = clock.director
             val cards = PlaybackCards(actor, listOf(chat))
-            clock.advance(START_MS)
-            actor.intent(
-                Intent.Unlock(
-                    actor.state.value.director.notices
-                        .first(),
-                ),
-            )
+            clock.unlockFirstNotice()
             clock.advanceUntilIdle()
             val delivered = mutableListOf<Int>()
             cards.refresh { card, _ ->
@@ -50,7 +44,7 @@ internal class PlaybackCardsTest {
             clock.advance(START_MS)
             val start = actor.state.value
             assertTrue(cards.shelf(series).isEmpty())
-            actor.intent(Intent.Unlock(start.director.notices.first()))
+            clock.unlockFirstNotice()
             clock.advanceUntilIdle()
             assertEquals(listOf(CardMoment.FLIP), moments)
             val restored = PlaybackCards(actor, listOf(chat))

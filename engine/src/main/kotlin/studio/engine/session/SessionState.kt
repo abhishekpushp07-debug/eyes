@@ -40,6 +40,9 @@ public data class SessionState(
     /** Different on each start, even when the same pack is replayed. */
     @IntroducedAt("1.1")
     val playback: Long = 0L,
+    /** Notices already present in the saved playback remain in the shade without ringing again. */
+    @IntroducedAt("1.2")
+    val restoredThrough: Int = 0,
 ) {
     public val episode: EpisodeKey get() = view.raw.episode
     public val interaction: InteractionView? get() = view.interaction
@@ -125,6 +128,7 @@ internal fun SessionState.advance(
         readThrough = activeView.readThrough,
         viewState = activeView,
         playback = if (restart) playback.inc() else playback,
+        restoredThrough = if (restart) INITIAL else restoredThrough,
         lastRejection = this.lastRejection.takeUnless { accepted || restart },
         committedInputs = if (restart) INITIAL else this.committedInputs,
     )

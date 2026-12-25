@@ -1,6 +1,7 @@
 package studio.engine.session
 
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.DirectorSnapshot
@@ -14,6 +15,7 @@ import studio.engine.save.SaveFile
 import studio.engine.vm.Block
 import studio.engine.vm.Emit
 import studio.engine.vm.Invariants
+import studio.engine.vm.MediaOrigin
 import studio.engine.vm.Step
 import studio.engine.vm.Vm
 import studio.engine.world.Carry
@@ -38,6 +40,7 @@ internal data class Restored(
     val point: DirectorSnapshot?,
     val notice: SessionNotice? = null,
     val files: FileTimeline? = null,
+    val media: PersistentMap<Int, MediaOrigin>? = null,
 )
 
 internal fun rebuild(
@@ -75,11 +78,20 @@ private fun Restored.checked(): Outcome<Restored> {
     }
 }
 
-internal fun DirectorSnapshot.valid(step: Step): Boolean =
-    revealed in INITIAL..step.world.seq &&
-        completedEmits in INITIAL..step.emits.size &&
-        elapsedHoldMs >= ZERO_MS &&
-        (!ended || step.world.status == Status.ENDED)
+internal fun DirectorSnapshot.valid(step: Step): Boolean {
+    if (revealed !in INITIAL..step.world.seq ||
+        completedEmits !in INITIAL..step.emits.size ||
+        elapsedHoldMs < ZERO_MS ||
+        (ended && step.world.status != Status.ENDED)
+    ) {
+        return false
+    }
+    for (index in completedEmits until step.emits.size) {
+        val event = step.emits[index]
+        if (event is Emit.ItemAdded && event.item.seq > revealed) return event.item.seq == revealed.inc()
+    }
+    return revealed == step.world.seq
+}
 
 private fun World.finished(result: EpisodeResult): Step =
     Step(copy(status = Status.ENDED, result = result, stats = result.stats), persistentListOf(), Block.Ended)
@@ -146,10 +158,13 @@ private const val ZERO_MS = 0L
 
 internal fun SessionState.restoring(boot: Restored?): SessionState {
     val file = boot?.file ?: return this
+    val saved = boot.point
+    val notified = saved?.notices?.maxOfOrNull { it.seq ?: INITIAL } ?: INITIAL
     return copy(
         readThrough = file.view.readThrough,
         viewState = file.view,
         notice = boot.notice,
+        restoredThrough = maxOf(saved?.revealed ?: INITIAL, notified),
         committedInputs =
             file.current
                 ?.journal

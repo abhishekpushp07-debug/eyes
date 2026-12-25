@@ -68,7 +68,13 @@ internal class NoticeTheme(
         }
 
     val earlier = words["notice.earlier"] ?: "Earlier"
-    val pill = AlertLabel(words["notice.new"] ?: "1 new", labels::pill)
+    private val turn = words["notice.yourTurn"] ?: "Your turn"
+    val pill =
+        AlertLabel(
+            words["notice.new"] ?: "1 new",
+            { if (it.yourTurn) "$turn, ${it.sender}" else labels.pill(it) },
+            turn,
+        )
     val alert = NoticeStyle(palette, card.icon, labels::banner)
     val motion = BannerMotion(movement.bannerIn.durationMs ?: OPEN_TIME_MS, movement.reduced, movement.bannerIn.spec)
     private val heading = LockHeading(clock, date, words["lock.unlock"]?.takeIf { it.isNotBlank() } ?: "Unlock")

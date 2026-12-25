@@ -38,13 +38,13 @@ internal data class NoticeFrame(
     val leading: Leading<NoticeTarget> = Leading(),
     val recap: Recap<NoticeTarget>? = null,
     val burst: BurstFrame? = null,
+    val restoredThrough: Int = 0,
 )
 
 internal data class NoticeControls(
     val playback: Long,
     val window: BannerWindow = BannerWindow(),
     val scrolling: Boolean = false,
-    val dismissed: Set<Long> = emptySet(),
     val resume: Long = Long.MIN_VALUE,
 )
 
@@ -193,14 +193,15 @@ internal class SessionNotices(
         val frame = frames.value
         val current = session.state.value
         if (!interactive(playback, frame, current)) return
-        if (frame.shade.none { it.first().context == target }) return
+        if (frame.leading.pill?.context != target && frame.shade.none { it.first().context == target }) return
         target.tap(
             open = route@{ context ->
-                val notice = current.director.notices.lastOrNull { it.context == context } ?: return@route
-                if (current.director.locked) session.intent(Intent.Unlock(notice))
+                val notice = current.director.notices.lastOrNull { it.context == context }
+                if (notice == null && current.decisionContext != context) return@route
+                if (current.director.locked) session.intent(Intent.Unlock(notice ?: return@route))
                 open(context)
             },
-            dismiss = { seq -> change(playback) { it.copy(dismissed = it.dismissed + seq) } },
+            dismiss = { seq -> session.intent(Intent.DismissNotice(playback, seq.toInt())) },
         )
     }
 

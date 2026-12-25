@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -18,7 +17,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
-import studio.kernel.StoryInstant
 import studio.kernel.WallClock
 import studio.script.model.LexKeys
 import studio.script.model.Lexicons
@@ -30,12 +28,13 @@ import studio.ui.phone.lock.EndingStage
 import studio.ui.phone.lock.SleepWake
 import studio.ui.phone.lock.continueLabel
 import studio.ui.phone.lock.sessionEnding
+import studio.ui.phone.notify.AlertContents
 import studio.ui.phone.notify.NoticeTheme
 import studio.ui.phone.notify.SessionNotices
 import studio.ui.phone.notify.noticeCues
 import studio.ui.phone.notify.noticeWindow
 import studio.ui.phone.notify.rememberNoticeTheme
-import studio.ui.phone.notify.sessionAlerts
+import studio.ui.phone.notify.sessionAlertContents
 import studio.ui.phone.notify.sessionLock
 import studio.ui.phone.notify.sessionRecap
 import studio.ui.phone.notify.sessionShade
@@ -144,14 +143,16 @@ private fun installedPages(
     shellSignals(mount, installation.tools.clock, pull, overrides)
     installedEnding(installation, mount, theme) {
         sessionRecap(notices, theme) {
-            sessionShade(notices, pull, theme.shade(date), mount.navigation::open) {
+            val images = mount.host.services as? ImageServices
+            val shadeStatus: @Composable () -> Unit = { installedStatus(installation, minute, null, images) }
+            sessionShade(notices, pull, theme.shade(date), mount.navigation::open, shadeStatus) {
                 val state = mount.controller.state
                 installedQuestion(
                     installation,
                     surfaces,
                     seenIntros,
                     status = {
-                        installedStatus(installation, minute, pull, mount.host.services as? ImageServices)
+                        installedStatus(installation, minute, pull, images)
                         if (state.overlay?.pinned == true) surfaces.promptBar()
                     },
                 ) {
@@ -174,23 +175,27 @@ private fun pageLayers(
     val state = mount.controller.state
     val colors = Studio.colors
     val title = installation.title
-    Column(Modifier.fillMaxSize().background(colors.surface0)) {
-        val alerts: @Composable () -> Unit = {
-            if (state.allowsAlerts) {
-                sessionAlerts(notices, theme.alert, theme.motion, theme.pill, mount.navigation::open)
-            }
+    val alerts =
+        if (state.allowsAlerts) {
+            sessionAlertContents(notices, theme.alert, theme.motion, theme.pill, mount.navigation::open)
+        } else {
+            AlertContents()
         }
+    Column(Modifier.fillMaxSize().background(colors.surface0)) {
+        alerts.pill()
         // A scene can stop on a question in another chat. Keep its final beat readable until the tap.
-        if (state.scene != null) alerts()
+        if (state.scene != null) alerts.transient()
         Box(Modifier.weight(FULL)) {
             shellLayers(mount.controller::state, slots, surfaces::back)
             if (state.scene == null) {
                 if (state.allowsAlerts) installation.tools.dock(this, mount.host)
-                alerts()
+                alerts.transient()
             }
         }
         if (!state.locked && state.scene == null) {
-            homePill(title.lexicon["phone.home"] ?: "Home", colors.onSurfaceHigh, mount.host.nav::home)
+            val label = title.lexicon["phone.home"] ?: "Home"
+            val waiting = title.lexicon["notice.waiting"] ?: "Story waiting"
+            homePill(label, colors.onSurfaceHigh, waiting.takeIf { alerts.homeDot }, mount.host.nav::home)
         }
     }
 }
@@ -214,21 +219,6 @@ private fun installedEnding(
         if (stage == EndingStage.SLEEP) mount.host.cue("ui.lock")
         if (stage == EndingStage.HELD) mount.host.cue("soft")
     }, mount.controller::leave, content)
-}
-
-@Composable
-private fun installedStatus(
-    installation: PhoneInstallation,
-    now: State<StoryInstant?>,
-    pull: ShadePull,
-    images: ImageServices?,
-) {
-    val phone = installation.title.manifest.phone
-    val profile = remember { StatusProfile(phone.carrier, phone.battery, installation.start) }
-    val style = Studio.type.meta.copy(color = Studio.colors.onSurfaceHigh)
-    statusBar(now, profile, style, pull.handle) {
-        titleIndicators(installation) { images }
-    }
 }
 
 @Composable
