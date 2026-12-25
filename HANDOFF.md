@@ -98,6 +98,13 @@ The owner asked for the plan of the 150 phases to be made twice as good. Phases 
 - **New:** a feel pass (83), small phones and little data before the first-story gate (84), Episode 1 on an iPhone (136), one scene wholly in 3D (137).
 - The source of the plan, its checks and the reasons are in the owner's source kit (`book/HANDOFF.md`, `plan/`, `scripts/replan2.py`); the edition before is kept there in `plan/_v1/`.
 
+### Three wishes of the owner, 25 December, 20:56, and what the planner decided
+
+He calls them suggestions; the decision was left to the planner.
+- **The app as small as possible, the rest arrives by itself.** Taken; it is what Phases 43 and 84 build. The base stays at 15 MB at most, the 3D stack inside it at 6.5 (`docs/size.md`: 5.2 MB with 3.2 of 3D, measured at Phase 24, no media in it). **Decision for the day Phase 43 is built:** the words and small pictures of Chapter 1 (2 MB at most) lie in the installation; its films and full pictures come as a fast-follow pack, which the store fetches right after installing, before the app is opened. Every next chapter comes ahead of time, on Wi-Fi by itself, on mobile data after the number of megabytes was shown. Never the whole season at once. A film that is not there yet shows the ring of a messenger, and the story waits at that line only.
+- **Film.** The 8 MB for the media of an episode (`docs/budgets.md`) were set for a story with hardly any film. For the final story reckon with 20 to 25 MB for a chapter, 300 to 350 for the season, finished chapters removable; Phase 56 sets the real number with Chapter 1. Video messages from people are wanted (they had been ruled out before): one or two in a chapter.
+- **3D only where it stays light:** things that the player turns in his hand, at most 1 MB each, always with stills in its place for weak phones (P24.18). No 3D world. A scene wholly in 3D stays the trial that Phase 137 is.
+
 ## What the final Chapter 1 asks of the app
 
 Read on 25 December from the writer's plan and questions, as needs only; no word of the story stands here or anywhere on this branch. The writer has its answers in `WRITER.md` (edition 5). For whoever writes the work orders after Book 2:

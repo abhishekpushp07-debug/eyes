@@ -370,4 +370,6 @@ The judges of the season's plan named four moments that nobody had told the app 
 
 **A scene that has no phone in it.** The app has a plain and quiet form for it: the whole screen belongs to the place, a few lines, faces when somebody speaks, a question there is answered face to face. It is good for a minute or two. If one lasts longer, say what lies on the phone meanwhile, or let the phone be what is missing. One sentence for each such scene in the plan is enough: "The phone: in her bag, it rings once." The strongest of them may stay without any.
 
+**Video messages from people** (25 December, 21:00, the owner's wish): yes, one or two in a chapter, 8 to 20 seconds, inside the two minutes named next. Write them like any film: `[video, 0.12]` in the chat of the person who sends it, a block in `media.md`, and under it the words that are spoken, for the line below the picture. They are spoken once, in the language of the person; the line below follows the language of the player.
+
 **Films.** One to two minutes of film in a chapter, all together, is what we can make as good as the rest. A list with the length of each film, once for the season, tells me in time where it is more.
