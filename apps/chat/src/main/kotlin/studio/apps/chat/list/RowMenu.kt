@@ -14,12 +14,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import studio.apps.chat.ChatRoute
+import studio.apps.chat.rememberControlAction
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
 import studio.script.model.ir.Target
@@ -76,10 +78,16 @@ internal fun rowMenu(
                 val item = Modifier.defaultMinSize(minHeight = TARGET.dp)
                 val target =
                     if (hint == null) {
-                        item.clickable(role = Role.Button) {
+                        val select = {
                             menu.select(option)
                             dismiss()
                         }
+                        val active =
+                            rememberControlAction {
+                                select()
+                                true
+                            }
+                        item.semantics { onClick(action = active) }.clickable(role = Role.Button, onClick = select)
                     } else {
                         item.semantics(mergeDescendants = true) {
                             role = Role.Button

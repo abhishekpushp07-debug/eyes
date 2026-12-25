@@ -53,6 +53,7 @@ internal fun ChatPlugin.sessionHeader(
     thread: ThreadId,
     style: RowStyle,
     shared: TypingPresence? = null,
+    search: SearchEntry? = null,
 ) {
     if (thread !in threads) return
     val definition =
@@ -78,7 +79,7 @@ internal fun ChatPlugin.sessionHeader(
             val value = rememberUpdatedState(frame?.header(visible) ?: visible)
             val pips = host.proofPips(definition)
             actions.threadHeader(value, frame?.style(base) ?: base, words.header, pips) {
-                host.chatOptions(thread, words, base)
+                host.chatOptions(thread, words, base, search)
             }
         }
     }
@@ -91,13 +92,17 @@ private fun HeaderHost.chatOptions(
     thread: ThreadId,
     words: ChatStrings,
     style: RowStyle,
+    search: SearchEntry?,
 ) {
     var opened by remember(this, thread) { mutableStateOf(false) }
     val target = Modifier.size(MENU_TARGET.dp).clickable(role = Role.Button) { opened = true }
     Box(target, contentAlignment = Alignment.Center) {
         Icon(Icons.More, lex.text(LexKeys.CHAT_MORE), tint = style.palette.title.color)
         if (opened) {
-            val menu = remember(this, thread) { RowMenu(thread, SearchEntry(false, null, words.searchHint), nav::push) }
+            val menu =
+                remember(this, thread, search) {
+                    RowMenu(thread, search ?: SearchEntry(false, null, words.searchHint), nav::push)
+                }
             rowMenu(menu, words::option, style, Studio.colors.surface3) { opened = false }
         }
     }
