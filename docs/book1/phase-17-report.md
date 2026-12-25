@@ -77,6 +77,15 @@ The required `:benchmark:assemble` task passed in 15 s on `29ca1f3e`,
 including the debug and release library variants. This build does not measure
 scrolling on physical screens.
 
+After the installed anchor lookup moved, the benchmark variant exposed
+a dependency on a test helper. The repair in `f296aa46` resolved the key
+in the real timeline. Assembly, variant compilation and both tests passed.
+The stronger check in `b76f61a5` moved the tagged list to 999, then 1,001,
+then back to 1,000. The last position matched the initial value exactly.
+A one-row start error failed the check. Both methods passed on restoration
+with zero skips. The actions verify list positioning. Physical flings and
+frame times still require the devices below.
+
 The [benchmark activity](../../app/src/benchmark/kotlin/studio/app/ChatScrollActivity.kt) mounts a synthetic 2,000-row conversation at the midpoint, leaving room for five flings each way. The activity and sample conversation use only the benchmark variant. The ordinary debug and release sources contain neither the action nor the list tag. The two benchmark fixture checks passed, along with the five frame-report parser cases. The benchmark now starts the app after each cold reset. `ColdStartOrderTest` failed against the earlier launch in setup and passed after the move into the measured block. The [device guide](../benchmarks.md) gives the installation and measurement steps.
 
 | Device | P95 budget | Jank budget | Measured result |

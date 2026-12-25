@@ -140,3 +140,15 @@ The table groups the changes by pocket. Chat source names are relative to `studi
 
 On `3b4a229b`, 0 of 762 production files were unreferenced by other production files. None belonged to Phase 16.
 The compiler counted total, skippable and unstable composables in that order. The results were app 23/23/0, chat 173/133/0, files 2/2/0, phone 65/56/0.
+
+## Benchmark source check
+
+[Run 51698295319](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51698295319)
+stopped at `:apps:chat:compileBenchmarkKotlin` after 14 min 52 s.
+The same task failed locally in 37 seconds. The chat benchmark called
+`rememberTimelineState`, which now belongs only to the test fixture.
+The benchmark in `f296aa46` uses the installed timeline’s key lookup.
+It requires the middle row to exist, so a missing key cannot silently
+change the measured start. The original 2,000 rows and counters are intact.
+The benchmark variant compiled, both mounted checks passed without skips,
+and `:benchmark:assemble` succeeded in the same 2 min 11 s run.
