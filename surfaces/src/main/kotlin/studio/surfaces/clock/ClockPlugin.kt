@@ -11,7 +11,10 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.query.clockInputs
+import studio.engine.query.routeAnswer
+import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.engine.vm.Input
 import studio.kernel.AssetId
 import studio.kernel.PinId
 import studio.kernel.ThreadId
@@ -28,6 +31,7 @@ import studio.ui.kit.Studio
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
+import studio.ui.phone.shell.LocalAnswerMiss
 
 public fun clockSurface(
     session: TitleSession,
@@ -60,11 +64,13 @@ private class ClockPlugin(
         if (request.kind != kind || request.interaction != frame.interaction) return
         val index = request.interaction.index
         val you = Studio.lexicon.text(LexKeys.CHAT_YOU)
-        key(frame.view, frame.playback, frame.director.focus, frame.decisionContext, host, you) {
+        val miss = LocalAnswerMiss.current
+        key(frame, host, you, miss) {
             val page by produceState<ClockAction?>(null) {
                 val allowed = session.clockInputs(frame) ?: return@produceState
                 val answers = ClockAnswers(allowed.rows, allowed.intervals)
-                val clock = ClockQuestion.open(ClockRequest(session, host, source(index, you), answers))
+                val receiver = ClockDelivery(session, frame, host, miss)
+                val clock = ClockQuestion.open(ClockRequest(session, receiver, source(index, you), answers))
                 value = clock?.let(::ClockAction)
                 awaitDispose { clock?.close() }
             }
@@ -126,5 +132,18 @@ private class ClockPlugin(
                 null
             }
         }
+    }
+}
+
+/** Keep the mounted host alive on a local miss so the same clock can accept a corrected interval. */
+private class ClockDelivery(
+    private val session: TitleSession,
+    private val frame: SessionState,
+    private val host: SurfaceHost<Target>,
+    private val miss: (SessionState) -> Unit,
+) : SurfaceHost<Target> by host {
+    override fun submit(target: Target) {
+        val index = frame.interaction?.index ?: return
+        session.routeAnswer(frame, Input.Submit(index, target), miss) { host.submit(it.target) }
     }
 }

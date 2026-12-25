@@ -85,7 +85,7 @@ internal class MountedToolTest {
 
     @Test
     fun aWrongRetryStaysPinnedThenTheAcceptedOptionClosesThePrompt() {
-        ClockFixture(retry = true).use { run ->
+        ClockFixture(policy = ClockPolicy(retry = true)).use { run ->
             val owner = run.mount()
             owner.start()
             val first = checkNotNull(owner.present())
