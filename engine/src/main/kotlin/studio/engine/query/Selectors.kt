@@ -25,6 +25,7 @@ import studio.kernel.PinId
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
+import studio.script.model.StatusIndicator
 import studio.script.model.TitleManifest
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.FileDef
@@ -49,6 +50,10 @@ public class Selectors(
     public val currentClock: StoryInstant? get() = states.value.view.storyClock
     public val pins: Flow<Pins> = select { it.visiblePins() }
     public val lock: Flow<LockState> = select { it.director.run { LockState(locked, lockText, ending) } }
+
+    /** Read the settled result of a permission dialog declared for this episode. */
+    public fun permissionIndicator(choice: StatusIndicator.DialogChoice): Flow<Boolean> =
+        states.permissionIndicator(choice)
 
     /** Typed, revealed rows only. A later VM publication cannot expose a grant ahead of the director. */
     public fun groupInfo(thread: ThreadId): Flow<VisibleInfo?> =

@@ -31,7 +31,7 @@ private class Messenger(
     title: TitlePack?,
 ) : AppPlugin {
     override val kind: String = skin.name.lowercase()
-    override val defaultIcon: ImageVector get() = if (skin == ChatKind.CHAT) Icons.Phone else Icons.Send
+    override val defaultIcon: ImageVector get() = if (skin == ChatKind.CHAT) Icons.ChatBubble else Icons.Send
     override val labelKey: String = if (skin == ChatKind.CHAT) LexKeys.CHAT_TITLE else LexKeys.CHAT_MESSAGES
     private val owners =
         title

@@ -8,6 +8,7 @@ import studio.script.compiler.bind.BindingFile
 import studio.script.compiler.bind.fileDeclarations
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.read.TitleWalker
+import studio.script.model.StatusIndicator
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -115,7 +116,7 @@ private fun references(
             it.value
         }
         source.cast.contacts.mapNotNullTo(this) { it.avatar?.value }
-        phone.indicators.mapTo(this) { it.icon.value }
+        phone.indicators.filterNot { it.icon == StatusIndicator.microphone }.mapTo(this) { it.icon.value }
         title.apps.mapNotNullTo(this) { it.icon?.value }
         val directory = source.fileDeclarations()
         problems.addAll(directory.problemsOrEmpty())

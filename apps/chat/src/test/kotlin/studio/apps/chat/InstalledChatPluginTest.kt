@@ -29,6 +29,7 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
 import studio.testkit.VirtualDirector
 import studio.ui.kit.StudioTheme
+import studio.ui.kit.icons.Icons
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.ArgumentOffers
 import studio.ui.phone.plugin.LocalArgumentLinks
@@ -39,6 +40,7 @@ import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 @Suppress("MagicNumber")
@@ -71,6 +73,11 @@ internal class InstalledChatPluginTest {
             },
             { it.state },
         )
+    }
+
+    @Test
+    fun chatsUseTheKitSpeechBubbleOnTheHomeScreen() {
+        assertSame(Icons.ChatBubble, plugin.defaultIcon)
     }
 
     @Test

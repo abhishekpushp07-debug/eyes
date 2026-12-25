@@ -1,4 +1,4 @@
-@file:UseSerializers(AssetIdSerializer::class, AppIdSerializer::class)
+@file:UseSerializers(AssetIdSerializer::class, AppIdSerializer::class, SeasonIdSerializer::class)
 
 package studio.script.model
 
@@ -11,6 +11,7 @@ import studio.kernel.AssetId
 import studio.kernel.FlagExpr
 import studio.kernel.Outcome
 import studio.kernel.ProblemCode
+import studio.kernel.SeasonId
 import studio.kernel.ValidationScope
 import studio.kernel.validate
 
@@ -18,14 +19,35 @@ import studio.kernel.validate
 public val phoneColorRoles: Set<String> = PhoneColors.defaults(dark = true).keys
 
 @Serializable
+@OptIn(ExperimentalSerializationApi::class, ExperimentalVersionOverloading::class)
 public data class StatusIndicator(
     val icon: AssetId,
     val label: String,
     val condition: String = "always",
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @IntroducedAt("1.1")
+    val afterDialog: DialogChoice? = null,
 ) {
     init {
         require(label.isNotBlank())
         require(condition == "always" || FlagExpr.parse(condition).getOrNull() != null)
+        require(afterDialog == null || condition == "always")
+    }
+
+    @Serializable
+    public data class DialogChoice(
+        val season: SeasonId,
+        val episode: Int,
+        val prompt: String,
+        val option: String,
+    ) {
+        init {
+            require(episode > 0 && prompt.isNotBlank() && option.isNotBlank())
+        }
+    }
+
+    public companion object {
+        public val microphone: AssetId = AssetId("status-microphone")
     }
 }
 

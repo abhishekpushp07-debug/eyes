@@ -26,6 +26,9 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import org.junit.runner.RunWith
@@ -135,6 +138,11 @@ internal class ShellInputTest {
                 }
             }
         }) { view ->
+            val pill =
+                view.shellNodes().single {
+                    it.config.getOrNull(SemanticsProperties.ContentDescription) == listOf("Home")
+                }
+            assertEquals("Home", pill.config[SemanticsActions.OnClick].label)
             view.dragPill(60f, -12f)
             view.dragPill(0f, 24f)
             assertSame(start, controller.state)
