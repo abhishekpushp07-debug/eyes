@@ -11,9 +11,25 @@ Two of 25 pockets are done. Twenty-two await earlier marks and review. P20.09 st
 
 ## Joined evidence
 
-P20.19 reached all 90 authored decisions across six episodes. The two paths took 82 direct and 102 seeded inputs. P20.20 matched the expected world and pin inventory on all five Episode 1 journeys. The first three took 13, 13 and 14 inputs. The last two took 19 and 35.
+P20.19 reached all 90 authored decisions across six episodes. The two paths took 82 direct and 102 seeded inputs. P20.20 matched the expected world and pin inventory on all five Episode 1 journeys. Each final world matched an independent replay.
+
+| Episode 1 proof route | Inputs | Final world hash |
+| --- | ---: | --- |
+| Inspector accepts the group information | 13 | `86d7549851682c15ec5102ad89df823a5b91b454d11d6dbea5094a13d18e14d3` |
+| Five names leave the question open with patience unchanged | 13 | `58bcc0ebdc41676078ed307046ef6d98b754874877e089c732facd658ee6f988` |
+| An unlisted message costs one pip | 14 | `3af39b1cf9a6c293d0b722c9a54966223b439b60be4e9ff2eb2d2d44554f37cb` |
+| Ask Father first, then show the last message | 19 | `33e04df0ed604725066e878f50fac06377bd1d335f0071fe154a85a08c1fbcde` |
+| Show Father immediately and reach the 10:28 message | 35 | `cc141cf547f0af8a512c8a3267f7f401581975c90455d9541e3a4c81158fa9fa` |
 
 P20.09 measured 20.017442 ms to first layout for 60 prepared pins on SDK 37 after three warmups and nine measured openings. Three experiments missed 16 ms. The last reused the panel without changing its controls or pictures, passed all eight checks and measured 26.668154 ms. None shipped. Touch to full draw on a physical phone remains pending.
+
+The 62 reference images cover evidence (26), conversation proofs and patience (16), and choices and retries (20).
+
+## Pehla saboot
+
+Inspector ki baat aate hi us par ungli pheriye. Unki baat saamne rehti hai aur 48 ms mein saboot ki suchi khulti hai. Group ki jaankari chunte hi unki baat ke saath card dikhta hai. Card lagne ke 250 ms baad khud bheja jaata hai. Use baatcheet mein pahunchne mein aur 220 ms lagte hain. Bhejne ke 950 ms baad Inspector likhna shuru karti hain. 1,300 ms par unka pehla jawaab aata hai. Is chhote se intezaar mein unki baat pakadne ka ehsaas aana chahiye.
+
+These timings use normal playback. Reduced motion skips the entrance and flight. The confirmation sound and vibration requests coincide with the first reply. The phone playtest is pending. On the first phone build, play this exchange and judge whether catching the Inspector feels satisfying.
 
 ## Remaining work
 
