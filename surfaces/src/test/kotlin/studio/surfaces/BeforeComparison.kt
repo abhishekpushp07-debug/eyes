@@ -18,10 +18,27 @@ internal fun beforeComparison(pack: EpisodePack): EpisodePack {
     check(pc in pack.ops.indices)
     val options =
         compare.options.mapIndexed { number, row ->
-            OptionDef(row.label, row.say, row.result, row.pins, listOf(Target.Pick(number)), row.flags, row.meters, row.outcome)
+            OptionDef(
+                row.label,
+                row.say,
+                row.result,
+                row.pins,
+                listOf(Target.Pick(number)),
+                row.flags,
+                row.meters,
+                row.outcome,
+            )
         }
     val unbound =
-        InteractionDef(compare.present, compare.tool, compare.resolve, compare.prompt, compare.anchor, options, compare.closesAt)
+        InteractionDef(
+            compare.present,
+            compare.tool,
+            compare.resolve,
+            compare.prompt,
+            compare.anchor,
+            options,
+            compare.closesAt,
+        )
     return EpisodePack(
         pack.header,
         pack.ops,

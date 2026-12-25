@@ -37,7 +37,8 @@ internal class NotebookHistoryTest {
             val done = checkNotNull(Vm.apply(pack, partial, second).getOrNull()).world
             val result = checkNotNull(done.result)
             val journal = Journal().append(first).append(second)
-            val current = CurrentEpisode(done.episode, pack.header.contentHash, pack.header.structureHash, journal = journal)
+            val current =
+                CurrentEpisode(done.episode, pack.header.contentHash, pack.header.structureHash, journal = journal)
             val replay = ReplayCodes(title, pack, result).record(current)
             val season = SeasonState().record(result.copy(replay = replay))
             var reads = FIRST

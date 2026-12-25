@@ -112,7 +112,10 @@ internal class History(
         val journal = journal(pack, result) ?: return null
         val world = Replayer.history(pack, start, journal) ?: return null
         if (world.result?.attempts != result.attempts) return null
-        val pages = world.pages.keys.sortedDescending().mapNotNull { pack.signedPage(world, it) }
+        val pages =
+            world.pages.keys
+                .sortedDescending()
+                .mapNotNull { pack.signedPage(world, it) }
         return Transcript(world.seq, world.threads.mapValues { it.value.items }, pages)
     }
 
