@@ -16,10 +16,12 @@ The lead owns joins, verification, the watch on Episode 4–6, marks and pushes.
 84 · Waiting for PHASE 22 FINISHED on D.
 85 · Leaving after Send shows no self alert. The old behavior failed 1 check, and all 3 passed on restoration. Built 4, checked 1.
 86 · E4 stopped twice before the repair. All 139 inputs now lead through 6 endings with every tool reachable. Built and joined by U workers, independently checked by disabling release, watched by 1.
-87 · Built separately for part 2. Checking dismissal and Open across activity recreation and replay.
-88 · In progress on 7 conversation events that show an empty line without supplied words or a matching row.
+87 · Prepared for part 2. Dismiss and Open passed across activity recreation and replay.
+88 · Prepared for part 2. Seven event defaults passed both mounted checks after the recorder fault was restored.
 Part 2 checks to date · 47 engine, 13 chat, 10 mounted UI and 2 benchmark checks passed. E integrates both branches.
 
 Part 1 · D joined once at bf81b865. Took D’s later tested picker benchmark correction 0e3a1a1d intact, without any further D merge. No C changes in app.
 [Gate 51748046456](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51748046456) first caught stale Inspector references. The 13:55 decision allowed 9 mounted views on C. The watcher saw only the new icons in 21 px strips.
 R86 is in part 1. At rows 6 and 10 a tap now advances immediately, otherwise the last grant stands 4,200 ms. Retried and reopened questions accept answers.
+[Gate 51758769569](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51758769569) on 5f2959f7 named only PickerFrameTest in 1383 s. Took D’s 35e68c62 picker change and 6fdeca97 field quoting unchanged. All 625 rows have six columns.
+P20.09 · 102 evidence checks, 60 pins, 14.658 ms local median. The hosted run decides against 16 ms.
