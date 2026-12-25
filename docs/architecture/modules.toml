@@ -125,6 +125,7 @@ external = [
 [":ui:settings"]
 projects = [":ui:kit"]
 external = [
+    "org.jetbrains.kotlinx:kotlinx-collections-immutable",
     "org.jetbrains.kotlin:kotlin-stdlib",
     "androidx.compose:compose-bom",
     "androidx.compose.runtime:runtime",

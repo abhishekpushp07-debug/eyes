@@ -1,22 +1,18 @@
 package studio.ui.hub
 
-import android.os.Looper
 import android.view.View.MeasureSpec
-import androidx.activity.ComponentActivity
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import studio.script.model.CatalogEntry
 import studio.ui.kit.StudioTheme
 import studio.ui.kit.tokens.Dimens
+import studio.ui.testkit.ViewFrames
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
@@ -39,11 +35,10 @@ internal class TitleSpacingTest {
                     contentNote = " ",
                 ),
             )
-        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
-            val view = ComposeView(owner.get())
-            owner.get().setContentView(view)
+        val frames = ViewFrames()
+        frames.mount { view ->
             view.setContent { StudioTheme { TitlePage(title, {}, {}, {}, null, {}) } }
-            shadowOf(Looper.getMainLooper()).idle()
+            frames.advance(FRAME_MS)
             view.measure(
                 MeasureSpec.makeMeasureSpec(WIDTH, MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(HEIGHT, MeasureSpec.EXACTLY),
@@ -62,6 +57,7 @@ internal class TitleSpacingTest {
     }
 }
 
+private const val FRAME_MS = 16L
 private const val ZERO = 0
 private const val WIDTH = 360
 private const val HEIGHT = 640

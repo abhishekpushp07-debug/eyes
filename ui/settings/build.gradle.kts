@@ -7,5 +7,6 @@ android {
 }
 
 dependencies {
+    api(libs.immutable)
     implementation(project(":ui:kit"))
 }
