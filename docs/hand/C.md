@@ -36,3 +36,6 @@ Joined aba857b0 once at ad3b80c4. Phone 41/41, engine 4/4. Losing the restored c
 R84 · One phone overlay, both first-screen permission routes visible. Four faults caught across two probes, 7/7 restored, 17/17 phone checks passed. All 1097 sources mounted.
 R110 · Delivery clears either matching sender. Two senders exercised, one fault caught and one restored.
 R113 · Old messages leave the clock alone. One fault caught, one restored and 15 shared engine checks passed. Own-message ticks await D.
+R107 · A scene now covers the phone through both insets. Two faults caught and restored, 9 of 28 pictures changed and reviewed.
+R109 · Lock, shade and status share a forward clock. Engine 11/11 and phone 8/8. Removing the deadline failed one check, green again on restore.
+R111 · Recap holds the saved route without the unsent line. Removing the hold let a second message through, green on restore. Engine 13/13, phone 30/30, 0 unmounted among 1098. API and style passed.
