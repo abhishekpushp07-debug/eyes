@@ -75,7 +75,7 @@ internal class MessageLinkLifetimeTest {
                     original = false
                     view.settleShell()
                     assertTrue(links.openEvidence(chat.id, seq))
-                    assertEquals(destination, next.mount.controller.state.current)
+                    next.checkReturnPath(phone, destination, seq)
                 }
                 next.checkDisposal(phone, seq)
             } finally {
@@ -83,6 +83,24 @@ internal class MessageLinkLifetimeTest {
                 first.mount.host.close()
             }
         }
+    }
+
+    private fun InstalledSurfaces.checkReturnPath(
+        phone: PhoneInstallation,
+        destination: PhoneRoute.App<AppRoute>,
+        seq: Int,
+    ) {
+        val inbox = PhoneRoute.App(app, AppRoute(app))
+        val controller = mount.controller
+        assertEquals(destination, controller.state.current)
+        controller.back()
+        assertEquals(inbox, controller.state.current)
+        phone.tools.links.openFromChat(chat.id, seq)
+        assertEquals(destination, controller.state.current)
+        controller.back()
+        assertEquals(inbox, controller.state.current)
+        controller.back()
+        assertEquals(PhoneRoute.Home, controller.state.current)
     }
 
     private fun InstalledSurfaces.checkDisposal(

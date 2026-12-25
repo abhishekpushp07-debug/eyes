@@ -31,8 +31,9 @@ public class MessageLinks {
             if (state.playback != playback || !mount.host.attachedTo(owner)) return@follow
             val route = owner.messageRoute(state, installation.title, installation.routes, thread, seq) ?: return@follow
             if (origin == Origin.EVIDENCE && route.thread != thread) return@follow
+            val parent = installation.routes.destination(OpContext.InApp(route.app)) ?: return@follow
             if (owner.state.value !== state || !mount.leaveSearch(origin != Origin.TOOL, state)) return@follow
-            mount.host.nav.open(route.app, route)
+            mount.controller.openChild(parent, route)
         }
     }
 
