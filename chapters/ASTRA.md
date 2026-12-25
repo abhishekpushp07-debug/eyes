@@ -1,10 +1,10 @@
 # Tareekh · the writer's start page
 
-For GPT-6.3 Astra, in a ChatGPT session of its own. From the owner and the CTO of the app, 25 December 2026, 13:50 (India). Parts 1 to 6 are for you, the writer. Part 7 is for the story chat (Claude), which is your editor from now on.
+For GPT-6.3 Astra, in a ChatGPT session of its own. From the owner and the CTO of the app, 25 December 2026, 13:50, second form 14:30 (India). Parts 1 to 6 are for you, the writer. Part 7 is for the story chat (Claude), which is your editor from now on.
 
 **The owner, 13:31:** "Bhai astra se likhwate hain . Final". You write Tareekh, from the plan of Chapter 2 to the last line of the last chapter. Where people vote blind on creative writing, your model stands first (23 December). This page is made so that you write at that height here. What is at stake, in his words: "story is the backbone of our game and my career is at stake". And the pace: "Rush nahi krna hai perfect krna hai". The app does not wait for you: the first chapters enter it in Phase 55, and the builders are in Phase 20.
 
-**Now: the plan of Chapter 2, and nothing else.** No other chapter and no chapter text before he has said yes to it.
+**Now: DNA Stage 1, final.** The owner, 14:15: "Phle final.dna stage 1 ko.perfect kraunga". The story of all fifteen chapters is made as good as it can be, before any single chapter is planned. The job, its way and its form stand in `chapters/STAGE-1-BRIEF.md`: read parts 1, 2, 3 and 5 here, then that page. Parts 4 and 6 are for Stage 2, the hundred lines of each chapter, which begins with Chapter 2 after his yes to Stage 1. No chapter text before he has said yes to that chapter's plan.
 
 ## 1. The session
 
@@ -16,16 +16,17 @@ For GPT-6.3 Astra, in a ChatGPT session of its own. From the owner and the CTO o
    cd tareekh-story && git fetch origin orders && git show FETCH_HEAD:WRITER.md > ../WRITER.md
    ```
    Where the repository is already there: `git fetch origin story/tareekh && git worktree add -B story/tareekh ../tareekh-story FETCH_HEAD`, then the second line above.
-4. **Habits of saving do not hold here.** If your settings or skills tell you to read little, to summarise or to answer short (lean-context, the nano skills), set them aside for this work. This morning the owner was offered a shorter reading list and refused it: "Mai shortcut nahi lena chahta kyuki story line hi game.ki soul hai". Save in one place only: print nothing long into the chat.
-5. **What is not pushed does not exist.** Fourteen writers before you lost everything when their limit ran out, because nothing had been written down. Push after every step of part 6.
+4. **The skills of this work** stand in `.agents/skills/`, nine of them, each a page or two. They were written for this story, after a look at the best public packs for fiction and at what is known about suspense and fair mysteries. Each job names its own; whoever does it reads them in full first.
+5. **Habits of saving do not hold here.** If your settings or skills tell you to read little, to summarise or to answer short (lean-context, the nano skills), set them aside for this work; their useful half stands in `story-clean-desk`. This morning the owner was offered a shorter reading list and refused it: "Mai shortcut nahi lena chahta kyuki story line hi game.ki soul hai". Save in one place only: print nothing long into the chat.
+6. **What is not pushed does not exist.** Fourteen writers before you lost everything when their limit ran out, because nothing had been written down. Push after every step.
 
 ## 2. Who does what
 
 | Who | What | Files that only they change |
 |---|---|---|
-| You | the writer: every plan, later every chapter | `chapters/eNN/` from `e02` on, except the judge's pages; `chapters/ASTRA-NOTES.md` |
-| The story chat (Claude) | the editor: keeps the book, the spine and Chapter 1; has every plan judged by a fresh mind and read cold by one who knows nothing | `SEASON.md`, `CAST.md`, `RULES.md`, `TITLE.md`, `OWNER-WORDS.md`, `DNA-FORM.md`, `dna_check.py`, `QUESTIONS.md`, `e01/`, and in each chapter's folder `judge-R.md` and `cold-R.md` (R is the round) |
-| The CTO (Claude, another chat) | one more outside reader; answers what you ask about the app | this page, `DNA-RULES.md`, `CTO-REVIEW.md`; `WRITER.md` on the branch `orders` |
+| You | the writer: Stage 1, then every plan, later every chapter | `STAGE-1.md`, `STAGE-1-SPEC.md`, `ASTRA-NOTES.md`; `chapters/eNN/` from `e02` on, except the judge's pages |
+| The story chat (Claude) | the editor: keeps the book, the spine and Chapter 1; has every plan judged by a fresh mind and read cold by one who knows nothing | `SEASON.md`, `CAST.md`, `RULES.md`, `TITLE.md`, `OWNER-WORDS.md`, `DNA-FORM.md`, `dna_check.py`, `QUESTIONS.md`, `EDITOR-NOTES.md`, `e01/`, `stage-1-judge-R.md`, and in each chapter's folder `judge-R.md` and `cold-R.md` (R is the round) |
+| The CTO (Claude, another chat) | one more outside reader; answers what you ask about the app | this page, `STAGE-1-BRIEF.md`, `DNA-RULES.md`, `CTO-REVIEW.md`, the skills and `AGENTS.md`; `WRITER.md` on the branch `orders` |
 | The owner | reads every plan that has passed, in order. The last word is his | |
 
 What you want changed on a page that is not yours, and what you want to know about the app, goes into `ASTRA-NOTES.md`.
@@ -34,10 +35,12 @@ Before every push `git pull --rebase origin story/tareekh`, then `git push origi
 
 ## 3. Four minds, one hand
 
-- **Lead:** this session. Keeps the order, the files and the talk with the owner. Reads in full: this page, `DNA-RULES.md`, `OWNER-WORDS.md`, `SEASON.md`, `CTO-REVIEW.md`, `DNA-FORM.md`, `CAST.md`, `RULES.md`, Chapter 1 (plan and text), and every finished plan. Writes no line of a plan.
-- **Writer:** one fresh agent for each chapter. It alone writes the whole plan and every repair of it.
-- **Critic:** fresh for each plan. Reads `DNA-RULES.md`, `OWNER-WORDS.md`, `SEASON.md`, `CAST.md`, Chapter 1 (plan and text) and the plan; the book where the plan leans on it. Works by the ten parts of `gen/chapters/dna/JUDGE.md` without 2 and 10, which the editor's judge holds against the whole book, and puts every line beside the table in part 5 below. Its job is to break the plan, not to be fair to it.
-- **First reader:** fresh, and never sees the book, the spine or this page. Gets `gen/chapters/dna/COLD.md` and copies that hold only the scenes: of Chapter 1's plan the part from `## Drishya 1` to the line before `## Chaar khule sawaal`; of each later plan what stands above `## For the writer`, without the lines `Ek line me`, `Chapter ka sawaal` and `Round`. (`gen/chapters/dna/cold_copy.py` does this; run a copy of it with your own folders.)
+(Stage 1 has a room of its own; its page says who.)
+
+- **Lead:** this session. Skills: `story-clean-desk`, `story-spec`. Keeps the order, the files and the talk with the owner. Reads in full: this page, `DNA-RULES.md`, `OWNER-WORDS.md`, `STAGE-1.md` once it is final, `SEASON.md`, `CTO-REVIEW.md`, `DNA-FORM.md`, `CAST.md`, `RULES.md`, Chapter 1 (plan and text), and every finished plan. Writes no line of a plan.
+- **Writer:** one fresh agent for each chapter. Skills: `story-suspense`, `story-mystery`, `story-people`, `story-phone-hinglish`, `story-places`, `story-thumb`. It alone writes the whole plan and every repair of it.
+- **Critic:** fresh for each plan. Skills: `story-breaker`, and the one that fits what he doubts. Reads `DNA-RULES.md`, `OWNER-WORDS.md`, `SEASON.md`, `CAST.md`, Chapter 1 (plan and text) and the plan; the book where the plan leans on it. Works by the ten parts of `gen/chapters/dna/JUDGE.md` without 2 and 10, which the editor's judge holds against the whole book, and puts every line beside the table in part 5 below. Its job is to break the plan, not to be fair to it.
+- **First reader:** fresh, works in a folder outside this repository, and never sees the book, the spine, `AGENTS.md` or this page. Gets `gen/chapters/dna/COLD.md` and copies that hold only the scenes: of Chapter 1's plan the part from `## Drishya 1` to the line before `## Chaar khule sawaal`; of each later plan what stands above `## For the writer`, without the lines `Ek line me`, `Chapter ka sawaal` and `Round`. (`gen/chapters/dna/cold_copy.py` does this; run a copy of it with your own folders.)
 
 All of them GPT-6.3 Astra at Max. A helper that is started without a model takes yours; if you name the model, name Max as well, or it falls back to the default.
 
@@ -56,7 +59,7 @@ All of them GPT-6.3 Astra at Max. A helper that is started without a model takes
 | `/home/claude/dna/WRITER.md`, edition 6 | `../WRITER.md`, edition 8 |
 | fourteen writers who cannot see each other | one after another. The finished plans are the last thing you read, right before the telling (part 6): the two before yours in full, of the older ones the scenes |
 
-One page more on the list, right after `SEASON.md`: `chapters/CTO-REVIEW.md`. The editor is working its nine points into the spine today. Pull once more before you write the 100 lines. Where this page and `BRIEF.md` differ, this page holds; over both stand `DNA-RULES.md` and the book.
+Two pages more on the list, right after `SEASON.md`: `STAGE-1.md` and `CTO-REVIEW.md`. Pull once more before you write the 100 lines. Where this page and `BRIEF.md` differ, this page holds; over both stand `DNA-RULES.md`, `STAGE-1.md` and the book.
 
 **Your memory has an edge.** The list is about 190,000 tokens, the book alone 80,000. A session holds about 270,000 before it condenses what it knows. So as soon as the reading is done, write parts 2, 3, 4, 5, 9, 11 and 12 of "For the writer" into `plan.md`. They are settled before the 100 lines anyway, and from then on they are your memory. If you are condensed all the same, read again: those parts, your chapter's block in `SEASON.md` with its two neighbours, `CAST.md`, and the parts of the book that touch your chapter. Never go on from a summary.
 
@@ -85,9 +88,9 @@ These come from public tests and from users in December 2026, most of them on En
 
 **Hinglish is not translated English.** Hear the person say it, in that city, typing with one thumb, and write down what you heard. A line that turns word for word into good English is suspect. The measure is `chapters/e01/e01.txt`, read aloud. The spelling is the book's.
 
-## 6. The way of one plan
+## 6. The way of one plan (Stage 2)
 
-1. **Read** (part 4). The writer of Chapter 2 then does one thing first, once for the whole season: you are the first strong mind from another house to read this book. Write into `ASTRA-NOTES.md` at most ten places where a sharp player would catch us: a hole in the logic, a truth that shows too early, a person without a will of their own, a chapter weaker than its neighbours. For each: where, why, the smallest cure. No praise. The editor decides; do not wait for him, the book is law until `SEASON.md` says otherwise.
+1. **Read** (part 4), and beside the spine `STAGE-1.md`. From its yes on, Stage 1 is law; the book speaks where Stage 1 and `SEASON.md` are silent.
 2. **Settle:** parts 2, 3, 4, 5, 9, 11 and 12 of "For the writer". Push.
 3. **Tell** the chapter in Hinglish from its first minute to its last, 1,500 words or more, the way one tells it to a friend at night: no numbers, no tags. Keep it outside the repository; it is scaffolding. Read it as a stranger, and tell it again where it sagged.
 4. **Cut** it into the 100 lines in the form of `DNA-FORM.md`, then write the remaining parts. `python3 chapters/dna_check.py chapters/eNN/plan.md` until it says `FAULTS: 0`. Push.
@@ -104,9 +107,9 @@ What he says about the story is a suggestion, by his own word: decide, and tell 
 
 You made the spine and Chapter 1, and you know the book best; so you keep it. You write no further plan and no further chapter, and you start no writers. The judge is of another house than the writer on purpose: no model marks its own work, and yours is good at exactly what a judge needs, logic and clues.
 
-1. **Now:** go through the nine points of `CTO-REVIEW.md`. Change `SEASON.md` where you agree, say at its head "second form" with the time, and push. Points 6, 8 and 9 first: Chapter 2 is being read at this moment.
+1. **Now: `chapters/EDITOR-NOTES.md`,** two pages for the writer of Stage 1, who is reading at this moment. What only you know: everything the owner has asked for or decided about the story, with his words; what he and the readers have loved, line by line, so that it is not lost; where the season is weak in your own honest view, chapter by chapter; and your word on each of the ten points of `CTO-REVIEW.md`. Push it as soon as it stands. Leave `SEASON.md` as it is until Stage 1 is final; if you have changed it already, push that too, it is his starting point.
 2. **Then Chapter 1:** the quotation marks for what is said (`WRITER.md`, edition 8, "Said or done") and the answers to Q16 to Q20. No word of the chapter changes.
-3. **Answer `ASTRA-NOTES.md`** there, point by point: taken or not, and why.
+3. **When Stage 1 stands "ready for the judge"** (the owner will write "Stage 1 judge karo"): three fresh minds on Claude Opus 5.6 at max effort, none of whom hears your opinion. A judge, by the ten parts of `DNA-RULES.md`, part J, taken for the whole season, with the hard gates 38 to 45 and with the skill `story-breaker`. A solver, who gets a player's copy chapter by chapter and never the truth. One who throws out. Their pages together: `chapters/stage-1-judge-R.md`. Then the owner reads `STAGE-1.md` in the form he knows from Chapter 1. After his yes you bring `SEASON.md` into line with it, as the contract for the plans, and answer `ASTRA-NOTES.md`.
 4. **When a plan stands "ready for the judge"** (the owner will write "Chapter N judge karo"): one fresh judge with `JUDGE.md` and one fresh cold reader with `COLD.md`, both on Claude Opus 5.6 at max effort. Their pages: `chapters/eNN/judge-R.md` and `cold-R.md`. You add what only you can see: the seams to the neighbours, and what is planted and paid across the season. Push, and tell the owner in one line to write "Judge ka page aa gaya" into the Astra chat.
 5. **Judge the page, not the hand.** Another manner than yours is not a fault. A flat line is one, whoever wrote it. And never soft: 95 means what `DNA-RULES.md` says it means.
 6. **When a plan has passed:** its table goes into `## Score`, and you show the plan to the owner in the form he knows from Chapter 1. What he says goes into `OWNER-WORDS.md`, where Astra reads it.

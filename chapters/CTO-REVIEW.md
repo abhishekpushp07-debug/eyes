@@ -10,7 +10,7 @@ Counted by machine or looked up, not taken on trust:
 - Each truth is paid in one chapter and in no earlier one. The far clues come back one chapter before the truth that needs them, so they are fresh: that is very well made.
 - The twelve decisions of part A close the gaps between the book and Chapter 1 that I had marked for myself.
 
-## Nine points
+## Ten points
 
 **1. Chapters 3, 6 and 7 leave one person alone (line of Chapter 14).** Chapter 3 names three colleagues with a key. Chapter 6 tests two of them, Chapter 7 clears both, and the leak is "a computer in her own office". Whoever subtracts has one name left, seven chapters early; and by then that name has also typed up the father's diaries (C46), sits at a typist's desk, and the court's number belonged to a dead typist (C22). Rule 15: the truth may be among them, never the loudest. Smallest changes, any two of them:
    - Chapter 7 says whose the computer is: everybody's, in the front room, one shared login, so the log names nobody.
@@ -33,6 +33,21 @@ Counted by machine or looked up, not taken on trust:
 **8. How often the phone changes hands.** Chapter 2 changes it seven times, and it is the second chapter anybody plays. Every change costs the player a moment of "who am I now". I would keep Chapter 2 to four or five, each pulled (rule 49), and let the season grow bolder: the hour of Chapter 8 and the last hour then feel like the storm they are.
 
 **9. Minutes and seconds.** The clock of a phone knows no seconds; Chapters 7, 8, 10 and 15 count in them. `WRITER.md`, edition 8, says how to write it. It also has plain forms, usable from the first day, for the envelopes of Chapters 5 and 9, for the case built from proofs in Chapter 2, and for the same morning twice. So none of these needs to stand under "cannot be done".
+
+**10. The real days of 2028 (added on 25 December, 14:30).** I worked out sun and moon for Bombay and compared the festivals in three calendars. The book knows Holi (11 March) and Holika Dahan (10 March). It does not know the rest, and one of them stands in the middle of Chapter 2.
+
+| Day | What it really is | Where it touches us |
+|---|---|---|
+| **Wed 23 Feb, Chapter 2** | **Maha Shivaratri.** A public holiday in Maharashtra: courts, banks, schools and most offices are closed. Every Shiva temple is full from before dawn, with queues, bel leaves and milk; many people stay awake all night | The father's aarti at eight is, in the old script, at the Shiv mandir in Dadar. No page says what day it is. Whatever that day needs of an open court, a full office or a stall "below the court" needs a reason or another place; a police unit works, and a magistrate on holiday duty hears arrests |
+| Evenings of 22 to 25 or 26 Feb, Chapters 1 to 5 | the last days of Ramzan; the fast is broken at sunset, 18.41 to 18.43 | drivers, light men, tailors, neighbours: some of the people around the story are fasting |
+| **Sun 27 Feb, Chapter 6** | most likely **Eid** (it hangs on the moon; some calendars print the 26th). Then Saturday night, at the end of Chapter 5, is chaand raat | a Sunday on which half the city is visiting the other half |
+| Fri 25 Feb, Chapter 4 | new moon | the night on the causeway is the darkest of the season |
+| Sat 26 Feb and Sat 11 March | fourth and second Saturday | banks and courts closed |
+| Wed 8 March, Chapter 13 | Women's Day | what the six o'clock forward and every office group are full of, on the day of the hearing |
+| **Thu 9 March, Chapters 14 and 15** | the moon rises at 17.08 and is 97 percent full, high over the city at nine; sunset 18.47 | the season walks from the darkest night to an almost full moon, on the eve of Holika Dahan. Nobody planned it. It is there |
+| The whole fortnight | the tenth-class board examinations of Maharashtra run (2026: 20 February to 18 March; 2027: 15 February to 15 March). Dry weather, warm afternoons, mild nights, no rain. Sunrise 07.02 on 22 February, 06.51 on 9 March | Sai is fifteen. Either she has papers on these very days, or a line says which class she is in |
+
+Players who live in this city will know the 23rd at once, and may play the season on its own dates. The smallest change: one line on the 23rd, and the closed doors. The larger one is a gift: the one night of the year on which the city does not sleep is the night on which somebody sits in her locked office. The writer decides what he makes of it.
 
 ## The order of work
 
