@@ -2,9 +2,7 @@ package studio.ui.kit
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.os.Looper
 import android.view.View.MeasureSpec
-import androidx.activity.ComponentActivity
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,9 +24,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import studio.ui.kit.components.BottomSheet
 import studio.ui.kit.components.PreparedSheetHost
@@ -38,7 +34,7 @@ import studio.ui.kit.effects.GlassWallpaper
 import studio.ui.kit.effects.LocalDeviceTier
 import studio.ui.kit.effects.LocalGlassAllowed
 import studio.ui.kit.effects.glass
-import java.time.Duration
+import studio.ui.testkit.ViewFrames
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
@@ -49,6 +45,9 @@ internal class GlassLayerTest {
     private val paper = mutableStateOf(image(android.graphics.Color.RED))
     private val frame = Bitmap.createBitmap(SIDE, SIDE, Bitmap.Config.ARGB_8888)
     private lateinit var layers: CountLayers
+
+    // A test before this one can leave its last frame pending. The shared dispatcher would never run again.
+    private val frames = ViewFrames()
 
     private class CountLayers(
         val real: GraphicsContext,
@@ -65,9 +64,7 @@ internal class GlassLayerTest {
 
     @Test
     fun sameRadiusSharesOneLayerAndAReplacementWallpaperCannotLeaveStalePixels() {
-        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
-            val view = ComposeView(owner.get())
-            owner.get().setContentView(view)
+        frames.mount { view ->
             view.mount()
             view.drawPanel(NONE, SOURCE)
             val red = view.drawPanel(ONE, SOURCE_AND_BLUR)
@@ -127,7 +124,7 @@ internal class GlassLayerTest {
         expected: Int,
     ): Int {
         panels.intValue = count
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FRAME_MS))
+        frames.advance(FRAME_MS)
         val side = MeasureSpec.makeMeasureSpec(SIDE, MeasureSpec.EXACTLY)
         measure(side, side)
         layout(NONE, NONE, SIDE, SIDE)
