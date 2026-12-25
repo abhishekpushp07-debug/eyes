@@ -6,14 +6,15 @@ import androidx.compose.animation.core.animate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.DraggableState
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,7 +25,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -88,10 +88,16 @@ private class SheetMotion(
 
     fun release(
         pixels: Float,
+        immediate: Boolean,
         close: () -> Unit,
     ) {
         val velocity = pixels / height
-        if (shouldDismiss(fraction, velocity)) settle(CLOSED, velocity, done = close) else settle(OPEN, velocity)
+        val dismiss = shouldDismiss(fraction, velocity)
+        when {
+            immediate -> if (dismiss) close() else follow(OPEN)
+            dismiss -> settle(CLOSED, velocity, done = close)
+            else -> settle(OPEN, velocity)
+        }
     }
 
     fun settle(
@@ -109,40 +115,23 @@ private class SheetMotion(
                 done()
             }
     }
+
+    fun enter(
+        slide: Boolean,
+        prepared: FiniteAnimationSpec<Float>?,
+        opened: () -> Unit,
+    ) {
+        if (!slide) {
+            follow(OPEN)
+            opened()
+            return
+        }
+        if (prepared != null) follow(PREPARED_TRAVEL)
+        settle(OPEN, animation = prepared ?: spec, done = opened)
+    }
 }
 
 private const val PREPARED_TRAVEL = 0.06f
-
-private class OpenSignal {
-    private var sent = false
-
-    fun deliver(callback: (() -> Unit)?) {
-        if (sent) return
-        sent = true
-        callback?.invoke()
-    }
-}
-
-private fun SheetMotion.enter(
-    slide: Boolean,
-    prepared: FiniteAnimationSpec<Float>?,
-    opened: () -> Unit,
-) {
-    when {
-        !slide -> {
-            opened()
-        }
-
-        prepared == null -> {
-            settle(OPEN, done = opened)
-        }
-
-        else -> {
-            follow(PREPARED_TRAVEL)
-            settle(OPEN, animation = prepared, done = opened)
-        }
-    }
-}
 
 /** One shell-owned slot. While it is occupied, the phone underneath leaves the accessibility tree. */
 @Composable
@@ -171,21 +160,21 @@ internal fun BoxScope.ActiveOverlay(
     val slide = overlay is BottomSheet && !Studio.reduceMotion
     val entry = if (prepared) Studio.motion.preparedEntry else null
     val scope = rememberCoroutineScope()
-    val motion = remember(slide, spec) { SheetMotion(scope, spec, slide) }
+    val owner = overlay.takeIf { prepared }
+    val ready = remember(visible) { SheetOpening() }
+    val intro = ready.animate(slide, prepared)
+    val motion = remember(slide, spec, owner) { SheetMotion(scope, spec, intro) }
     val close by rememberUpdatedState(onDismiss)
     val opened by rememberUpdatedState(onOpened)
-    val ready = remember(visible) { OpenSignal() }
     DisposableEffect(motion, visible) {
-        if (visible) {
-            motion.enter(slide, entry) { ready.deliver(opened) }
-        }
+        if (visible) motion.enter(intro, entry) { ready.deliver(opened) }
         onDispose { motion.stop() }
     }
-    val dismiss = {
-        if (overlay.canDismiss()) {
-            if (slide) motion.settle(CLOSED, done = close) else close()
-        }
-    }
+    val window = remember(owner, visible) { SheetDismissal(visible) }
+    DisposableEffect(window) { onDispose { window.retire() } }
+    val finish = { window.request(overlay, close) }
+    val settleOrClose = { if (slide) motion.settle(CLOSED, done = finish) else close() }
+    val dismiss = { window.request(overlay, settleOrClose) }
     PredictiveBackHandler(enabled = visible) { events ->
         try {
             events.collect { if (slide && overlay.canDismiss()) motion.follow(it.progress) }
@@ -195,15 +184,13 @@ internal fun BoxScope.ActiveOverlay(
             throw cancelled
         }
     }
-    val drag =
-        Modifier
-            .onSizeChanged { motion.height = it.height.toFloat().coerceAtLeast(CLOSED) }
-            .draggable(
-                state = rememberDraggableState { motion.follow(motion.fraction + it / motion.height) },
-                orientation = Orientation.Vertical,
-                onDragStopped = { pixels -> motion.release(pixels, close) },
-            )
-    OverlayLayer(overlay, { motion.fraction }, drag, visible, dismiss)
+    val panel = Modifier.onSizeChanged { motion.height = it.height.toFloat().coerceAtLeast(CLOSED) }
+    val follow = remember(window, motion) { DraggableState { motion.follow(motion.fraction + it / motion.height) } }
+    val release: suspend CoroutineScope.(Float) -> Unit = { pixels ->
+        window.request(overlay) { motion.release(pixels, prepared && !slide, finish) }
+    }
+    val drag = Modifier.draggable(follow, Orientation.Vertical, enabled = visible, onDragStopped = release)
+    OverlayLayer(overlay, { motion.fraction }, SheetDrag(panel, drag, prepared), visible, dismiss)
 }
 
 @Composable
@@ -213,14 +200,14 @@ internal fun BoxScope.OverlayLayer(
     drag: Modifier,
     onDismiss: () -> Unit,
 ) {
-    OverlayLayer(overlay, progress, drag, true, onDismiss)
+    OverlayLayer(overlay, progress, SheetDrag(drag), true, onDismiss)
 }
 
 @Composable
 private fun BoxScope.OverlayLayer(
     overlay: Overlay,
     progress: () -> Float,
-    drag: Modifier,
+    drag: SheetDrag,
     visible: Boolean,
     onDismiss: () -> Unit,
 ) {
@@ -242,7 +229,7 @@ private fun BoxScope.OverlayLayer(
             .widthIn(max = Studio.dimens.maxContentWidth)
             .fillMaxWidth()
             .graphicsLayer { if (sheet) translationY = size.height * progress() }
-            .then(if (sheet && overlay.canDismiss()) drag else Modifier)
+            .then(if (sheet && overlay.canDismiss()) drag.panel else Modifier)
             .pointerInput(Unit) { detectTapGestures {} }
             .semantics {
                 isTraversalGroup = true
@@ -255,28 +242,35 @@ private fun BoxScope.OverlayLayer(
                 }
             }.focusProperties { onExit = { cancelFocusChange() } }
             .focusGroup()
-    OverlaySurface(surface, sheet, visible, PANEL_TIER) { OverlayContent(overlay, focus) }
-    if (visible) LaunchedEffect(title) { focus.requestFocus() }
+    OverlaySurface(surface, sheet, visible, PANEL_TIER) { OverlayContent(overlay, focus, drag.grip) }
+    focus.SheetHeadingFocus(title, visible)
 }
 
 @Composable
 private fun OverlayContent(
     overlay: Overlay,
     focus: FocusRequester,
+    grip: Modifier,
 ) {
-    Column(
-        Modifier.verticalScroll(rememberScrollState()).padding(Studio.dimens.space24),
-        verticalArrangement = Arrangement.spacedBy(Studio.dimens.space12),
-    ) {
-        if (overlay is BottomSheet && overlay.canDismiss()) {
-            Box(
-                Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .size(Studio.dimens.space32, Studio.dimens.space4)
-                    .background(Studio.colors.outline, Studio.shapes.pill),
-            )
+    val gap = Arrangement.spacedBy(Studio.dimens.space12)
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(Studio.dimens.space24), verticalArrangement = gap) {
+        val header: @Composable ColumnScope.() -> Unit = {
+            if (overlay is BottomSheet && overlay.canDismiss()) {
+                Box(
+                    Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .size(Studio.dimens.space32, Studio.dimens.space4)
+                        .background(Studio.colors.outline, Studio.shapes.pill),
+                )
+            }
+            Text(overlay.heading(), Modifier.focusRequester(focus).focusable(), style = Studio.type.header)
         }
-        Text(overlay.heading(), Modifier.focusRequester(focus).focusable(), style = Studio.type.header)
+        // A prepared handle must receive the drag before its scrollable parent.
+        if (grip == Modifier || !overlay.canDismiss()) {
+            header()
+        } else {
+            Column(Modifier.fillMaxWidth().then(grip), verticalArrangement = gap, content = header)
+        }
         when (overlay) {
             is BottomSheet -> overlay.content()
             is SystemDialog -> DialogBody(overlay)

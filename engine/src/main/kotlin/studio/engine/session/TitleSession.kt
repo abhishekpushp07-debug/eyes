@@ -87,6 +87,9 @@ public class TitleSession(
     @get:JvmSynthetic internal val mediaOrigins: SessionMediaIndex get() = actor.mediaOrigins
 
     @JvmSynthetic
+    internal fun hasApp(target: Target.App): Boolean = title.manifest.apps.any { it.id == target.id }
+
+    @JvmSynthetic
     internal fun fileProjection(frame: SessionState): RevealedFiles? =
         actor.files.visible(frame)?.takeIf { state.value === frame }
 

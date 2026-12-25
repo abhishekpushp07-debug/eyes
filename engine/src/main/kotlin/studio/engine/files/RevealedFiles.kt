@@ -5,6 +5,9 @@ import studio.engine.vm.Step
 import studio.engine.world.Item
 import studio.engine.world.Status
 import studio.kernel.TitleId
+import studio.script.model.ThreadDef
+import studio.script.model.ThreadKind
+import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileDirectory
 import studio.script.model.ir.FileOrigin
 import studio.script.model.ir.FileVisibility
@@ -22,6 +25,12 @@ internal class RevealedFiles private constructor(
     val visible: FileDirectory = directory.without(pending)
     val complete: Boolean get() = pending.isEmpty()
     private val anchors = pending.filterIsInstance<FileVisibility.AtAnchor>().mapTo(mutableSetOf()) { it.pc }
+
+    /** Negative rows from a live chat are ordinary only when no file controls its seed history. */
+    fun ordinarySeed(thread: ThreadDef): Boolean =
+        thread.preexisting &&
+            thread.kind != ThreadKind.ARCHIVE &&
+            directory.files.none { (it.source as? FileContent.OldChat)?.id == thread.id }
 
     fun watches(event: Emit.ItemAdded): Boolean = event.pc in anchors || event.item is Item.PinDrop
 

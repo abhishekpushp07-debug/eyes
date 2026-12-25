@@ -51,6 +51,30 @@ internal class SlotOpsTest {
         )
 
     @Test
+    fun startEpisodeCannotReplaceAnActiveJournalOrReplayAFinishedEpisode() {
+        val store = saved()
+        SaveRig(store).use { rig ->
+            val active = rig.open()
+            for (number in FIRST..SECOND) {
+                active.intent(Intent.StartEpisode(number))
+                rig.time.advance(NOW)
+                assertNotNull(active.state.value.lastRejection)
+                assertEquals(current.journal, active.journal)
+                assertEquals(step.world, active.world)
+            }
+            rig.close(active)
+            val compact = finishedEpisode(title.manifest.id.value, NOW).after
+            assertIs<Outcome.Ok<Unit>>(store.save(compact))
+            val finished = rig.open()
+            finished.intent(Intent.StartEpisode(FIRST))
+            rig.time.advance(NOW)
+            assertNotNull(finished.state.value.lastRejection)
+            assertEquals(SessionStatus.EPISODE_ENDED, finished.state.value.status)
+            assertEquals(compact, store.load().getOrNull())
+        }
+    }
+
+    @Test
     fun onlyTheTitlePageMayRestartAndResetRequiresConfirmation() {
         val slot = saved()
         SaveRig(slot).use { rig ->
@@ -132,6 +156,8 @@ internal class SlotOpsTest {
 
     private companion object {
         const val NONE = 0
+        const val FIRST = 1
+        const val SECOND = 2
         const val NOW = 0L
     }
 }

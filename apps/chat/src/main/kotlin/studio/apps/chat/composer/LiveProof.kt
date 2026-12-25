@@ -49,6 +49,19 @@ internal fun Cast.proofQuote(
     return QuotedLine(item.seq.toLong(), sender, label, accent)
 }
 
+internal fun quotedProof(
+    host: AppPluginHost,
+    state: SessionState,
+    thread: ThreadId,
+    seq: Int,
+    accent: Color,
+): QuotedLine? {
+    val rows = state.view.items(OpContext.InThread(thread))
+    val item = rows.getOrNull(rows.binarySearchBy(seq) { it.seq }) as? Item.Bubble ?: return null
+    val label = (item.body as? Body.Text)?.text ?: state.view.mediaPreview(thread, item, host.lex)?.text
+    return host.title.cast.proofQuote(thread, item, label.orEmpty(), accent)
+}
+
 // One collection per mounted chat. Read its value only at the proof and revealed pin rows.
 internal val LocalInventory = staticCompositionLocalOf<State<Pins?>?> { null }
 internal val LocalArchivedConversation = staticCompositionLocalOf { false }
@@ -117,7 +130,7 @@ internal class LiveProof(
         bottom: State<BottomRequest>,
         timeline: @Composable () -> Unit,
     ) {
-        val quote = quoted(host, frame.value)
+        val quote = proof.quote?.let { quotedProof(host, frame.value, proof.thread, it, Studio.colors.accent) }
         var unrelated by remember(this) { mutableStateOf(false) }
         val picking = proof.picking()
         LaunchedEffect(unrelated, picking) {
@@ -132,24 +145,20 @@ internal class LiveProof(
             bottomArea(bottom.value, Studio.reduceMotion, timeline = rows) {
                 val pin = proof.attachment
                 when {
-                    quote != null && pin != null -> ProofQuote(quote, {}) { display.Pin(pin, inventory) }
-                    unrelated -> storyStrip(host.lex.text(LexKeys.PROOF_NO_CHALLENGE), studioComposerStyle().text)
-                    !picking && nudges -> idleStrip(host)
+                    quote != null && pin != null -> {
+                        ProofQuote(quote, {}, modifier = proof.composer()) { display.Pin(pin, inventory) }
+                    }
+
+                    unrelated -> {
+                        storyStrip(host.lex.text(LexKeys.PROOF_NO_CHALLENGE), studioComposerStyle().text)
+                    }
+
+                    !picking && nudges -> {
+                        idleStrip(host)
+                    }
                 }
             }
         }
-    }
-
-    @Composable
-    private fun quoted(
-        host: AppPluginHost,
-        state: SessionState,
-    ): QuotedLine? {
-        val seq = proof.quote ?: return null
-        val rows = state.view.items(OpContext.InThread(proof.thread))
-        val item = rows.getOrNull(rows.binarySearchBy(seq) { it.seq }) as? Item.Bubble ?: return null
-        val label = (item.body as? Body.Text)?.text ?: state.view.mediaPreview(proof.thread, item, host.lex)?.text
-        return host.title.cast.proofQuote(proof.thread, item, label.orEmpty(), Studio.colors.accent)
     }
 
     @Composable

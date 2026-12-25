@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
@@ -69,7 +68,7 @@ public fun StoryPhone(
         val signal by rememberUpdatedState(emit)
         val surfaces = remember { InstalledSurfaces(installation, scope) }
         val mount = rememberMount(installation, surfaces, { exit() }, { signal(it) })
-        bindMessageLinks(installation, mount)
+        surfaces.bindMessageLinks()
         val notices = remember { SessionNotices(session, title, installation.tools.clock, scope) }
         val travel = remember { Animatable(if (mount.controller.state.current is PhoneRoute.App) FULL else STILL) }
         bindNavigation(installation.session, mount.controller, mount.navigation, mount.thread) { travel.value }
@@ -79,7 +78,7 @@ public fun StoryPhone(
         val colors = Studio.colors
         val palette = WallpaperPalette(colors.surface3, colors.surface0, colors.scrim, BLUR.dp)
         val theme = rememberNoticeTheme(installation.book) { wallpaper(image, palette, WallpaperLayer.Locked) }
-        val desktop = rememberDesktop(installation, mount.host)
+        val desktop = rememberDesktop(installation, mount.host, mount.controller)
         val backdrop: @Composable () -> Unit = { wallpaper(image, palette, WallpaperLayer.Home) }
         val slots =
             ShellSlots<AppRoute>(
@@ -93,18 +92,6 @@ public fun StoryPhone(
         installedFrame(surfaces, image, palette, { signal(it) }) {
             installedPages(surfaces, slots, notices, theme, overrides)
         }
-    }
-}
-
-@Composable
-private fun bindMessageLinks(
-    installation: PhoneInstallation,
-    mount: InstalledMount,
-) {
-    DisposableEffect(mount, installation) {
-        val links = installation.tools.links
-        links.attach(installation, mount)
-        onDispose { links.detach(mount) }
     }
 }
 
@@ -136,6 +123,9 @@ private fun rememberMount(
         }
     }
 }
+
+private val PhoneUiState<*>.allowsAlerts: Boolean
+    get() = !locked && modal == null
 
 @Composable
 private fun installedPages(
@@ -184,11 +174,18 @@ private fun pageLayers(
     val colors = Studio.colors
     val title = installation.title
     Column(Modifier.fillMaxSize().background(colors.surface0)) {
+        val alerts: @Composable () -> Unit = {
+            if (state.allowsAlerts) {
+                sessionAlerts(notices, theme.alert, theme.motion, theme.pill, mount.navigation::open)
+            }
+        }
+        // A scene can stop on a question in another chat. Keep its final beat readable until the tap.
+        if (state.scene != null) alerts()
         Box(Modifier.weight(FULL)) {
             shellLayers(mount.controller::state, slots, surfaces::back)
-            if (!state.locked && state.modal == null) {
-                if (state.scene == null) installation.tools.dock(this, mount.host)
-                sessionAlerts(notices, theme.alert, theme.motion, theme.pill, mount.navigation::open)
+            if (state.scene == null) {
+                if (state.allowsAlerts) installation.tools.dock(this, mount.host)
+                alerts()
             }
         }
         if (!state.locked && state.scene == null) {

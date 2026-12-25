@@ -17,6 +17,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
@@ -78,6 +80,8 @@ public class ConversationProof internal constructor(
         closeOptions()
         useFromDetail(key)
     }
+
+    internal fun composer(): Modifier = Modifier.onPlaced { controller.composer = it.boundsInRoot() }
 
     internal val attached: ProofStage.Attached? get() = stage as? ProofStage.Attached
 
@@ -184,7 +188,11 @@ public fun rememberConversationProof(
     val session = active.value
     val current = rememberUpdatedState(pins)
     val state by session.state.collectAsState()
-    val owner = remember(session, state.playback) { ProofAttachment.Owner(session) { current.value } }
+    val submitted = LocalSubmittedProofs.current
+    val owner =
+        remember(session, state.playback, submitted) {
+            ProofAttachment.Owner(session, submitted) { current.value }
+        }
     DisposableEffect(owner) { onDispose { owner.retire() } }
     val receipts by owner.receipts.collectAsState()
     val choice = requested?.value

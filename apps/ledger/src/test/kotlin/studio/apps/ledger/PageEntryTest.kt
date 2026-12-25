@@ -42,7 +42,7 @@ internal class PageEntryTest {
         val state = entry.draft
         val targets = mapOf(SECOND to Rect(Offset.Zero, RADIUS))
         val actions = BankActions(targets, { state.write(it) }, state::write)
-        assertEquals(chips.drop(1) + unknown, entry.bank.chips)
+        assertEquals(chips.drop(TITLE_CHIP_COUNT) + unknown, entry.bank.chips)
         state.select(FIRST)
         actions.tap(unknown)
         actions.release(unknown, Offset(RADIUS, RADIUS))
@@ -90,6 +90,7 @@ internal class PageEntryTest {
         val FORBIDDEN = setOf("PageResult", "World", "Blank", "PageDef", "EpisodePack", "PageCommitted")
         const val FIRST = 0
         const val SECOND = 1
+        const val TITLE_CHIP_COUNT = 1
         const val RADIUS = 24f
         const val TWICE = 2
         const val START = 0L

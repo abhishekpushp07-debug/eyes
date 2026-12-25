@@ -24,6 +24,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import studio.apps.evidence.board.key
+import studio.apps.evidence.picker.EvidenceRecents
 import studio.apps.evidence.picker.handle
 import studio.engine.query.NotebookReader
 import studio.engine.query.Pins
@@ -60,24 +62,29 @@ public class PlaybackDock(
 
     internal fun hintsVisible(pins: Pins?) = hints.update(pins?.offered.orEmpty())
 
-    private val extra =
-        owner.state
-            .map { frame ->
-                val saved = frame.viewState
-                val pages = if (saved.pagePins.isEmpty()) NONE else notebook.bookmarks(frame).size
-                val lines = if (saved.linePins.isEmpty()) NONE else owner.savedLines(frame).size
-                pages + lines + owner.savedInfo(frame).size
-            }.distinctUntilChanged()
+    private suspend fun savedKeys(frame: SessionState): List<String> {
+        val saved = frame.viewState
+        if (saved.pagePins.isEmpty() && saved.linePins.isEmpty() && saved.infoPins.isEmpty()) return emptyList()
+        return buildList {
+            if (saved.pagePins.isNotEmpty()) {
+                for (page in notebook.bookmarks(frame).asReversed()) add(page.key)
+            }
+            if (saved.linePins.isNotEmpty()) for (line in owner.savedLines(frame)) add(line.key)
+            if (saved.infoPins.isNotEmpty()) for ((target, _) in owner.savedInfo(frame)) add(target.key)
+        }
+    }
+
+    private val extra = owner.state.map(::savedKeys).distinctUntilChanged()
 
     internal val changes =
-        selectors.pins.combine(extra) { pins, count ->
+        selectors.pins.combine(extra) { pins, other ->
             val personal = pins.saved.toMutableSet()
             for (id in pins.held) {
                 if (personal.isEmpty()) break
                 val source = selectors.pinOrigin(id) ?: continue
                 personal.removeAll { it.thread == source.thread && it.seq == source.seq }
             }
-            DockItems(pins, count + pins.held.size + personal.size)
+            DockItems(pins, other.size + pins.held.size + personal.size, other)
         }
 
     internal fun arrival(id: PinId): SessionState.PinArrival? = owner.state.value.pinArrival(id)
@@ -95,6 +102,7 @@ public class PlaybackDock(
 internal data class DockItems(
     val pins: Pins,
     val count: Int,
+    val other: List<String>,
 )
 
 /** Bearings live only as long as this visible tab. Lock, scene and modal transitions dispose the observer. */
@@ -111,7 +119,9 @@ private class DockLayer(
         next: DockItems,
         lift: Float,
         motion: MotionTokens,
+        recent: EvidenceRecents?,
     ) {
+        recent?.observe(next.pins, next.other)
         val grants = (next.pins.held - previous.held).mapNotNull(installation::arrival).sortedBy { it.row.seq }
         val bookmark = (next.pins.saved - previous.saved).singleOrNull()
         previous = next.pins
@@ -149,6 +159,15 @@ public fun BoxScope.PlaybackEvidenceDock(
     host: AppPluginHost,
     installation: PlaybackDock,
 ) {
+    PlaybackEvidenceDock(host, installation, null)
+}
+
+@Composable
+public fun BoxScope.PlaybackEvidenceDock(
+    host: AppPluginHost,
+    installation: PlaybackDock,
+    recent: (() -> EvidenceRecents)?,
+) {
     val app = installation.app ?: return
     val latest by installation.changes.collectAsState(initial = null)
     val current = latest ?: return
@@ -180,7 +199,7 @@ public fun BoxScope.PlaybackEvidenceDock(
     val state = DockBehaviour(installation.side, tucked, current.count)
     val motion = Studio.motion
     val lift = with(density) { Studio.dimens.space32.toPx() }
-    LaunchedEffect(layer, current) { layer.publish(current, lift, motion) }
+    LaunchedEffect(layer, current, recent) { layer.publish(current, lift, motion, recent?.invoke()) }
     val mine = host.lex.text(LexKeys.EVIDENCE_MINE)
     Box(Modifier.matchParentSize().onPlaced { layer.frame = it }) {
         val label: (PinId) -> String = { pin -> if (pin in current.pins.held) installation.title(pin) else mine }

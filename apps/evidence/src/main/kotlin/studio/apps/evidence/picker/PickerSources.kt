@@ -11,16 +11,55 @@ import studio.engine.world.PlayerPin
 import studio.kernel.PinId
 import studio.ui.phone.plugin.PhotoSlot
 
-/** Only the three most recently opened detail keys in this playback. The filtered inventory owns eligibility. */
+/** One playback owns listing order and recent visits. The selector alone controls membership. */
 public class EvidenceRecents {
     private val keys = ArrayDeque<String>()
+    private val acquired = linkedSetOf<String>()
+    private var followingDock = false
     private var owners = emptyMap<String, PlayerPin>()
     internal val names = mutableStateOf(emptyMap<String, String>())
 
+    /** One UI collector owns the order. An older board coroutine cannot overwrite a newer observation. */
+    internal fun observe(
+        pins: Pins,
+        other: List<String> = emptyList(),
+    ) {
+        followingDock = true
+        inventory(pins.saved.associateBy { it.handle() }, pins.held, other)
+    }
+
+    internal fun board(
+        current: Map<String, PlayerPin>,
+        grants: Set<PinId>,
+    ) {
+        if (!followingDock) inventory(current, grants)
+    }
+
     /** A later save of the same message has the same handle, but a new acquisition. */
-    internal fun inventory(current: Map<String, PlayerPin>) {
+    internal fun inventory(
+        current: Map<String, PlayerPin>,
+        grants: Set<PinId> = emptySet(),
+        other: List<String> = emptyList(),
+    ) {
+        val held = grants.mapTo(linkedSetOf()) { it.value }
+        held.addAll(current.keys)
+        held.addAll(other)
+        acquired.retainAll(held)
+        for ((key, owner) in owners) if (current[key] !== owner) acquired.remove(key)
+        acquired.addAll(held)
         if (names.value.isNotEmpty()) names.value = currentNames(current)
         owners = current
+    }
+
+    /** The selector owns membership. A just-published revision can arrive before the dock observes it. */
+    internal fun <T : Any> newest(
+        visible: List<T>,
+        key: (T) -> String,
+    ): List<T> {
+        if (acquired.isEmpty()) return visible
+        val pending = visible.associateByTo(linkedMapOf(), key)
+        val known = acquired.mapNotNull(pending::remove)
+        return pending.values + known.asReversed()
     }
 
     /** Labels remain in this playback. The picker never receives the name of a removed or hidden item. */
@@ -71,8 +110,10 @@ public class PickerSources(
     public fun inventory(
         photos: PhotoSlot,
         recent: EvidenceRecents,
-    ): PickerInventory =
-        PickerInventory(newest, recent.snapshot().map(::canonical), photos) { key -> origins[key]?.image }
+    ): PickerInventory {
+        val ordered = recent.newest(newest, ProofPin::key)
+        return PickerInventory(ordered, recent.snapshot().map(::canonical), photos) { key -> origins[key]?.image }
+    }
 
     public fun shown(keys: Set<String>): Set<String> = keys.mapTo(hashSetOf(), ::canonical)
 

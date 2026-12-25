@@ -24,20 +24,20 @@ internal fun DirectorState.sceneUi(
     val current = scene ?: return null
     if (locked || revealed != view.revealed) return null
     val items = view.items(OpContext.InScene)
-    val start = current.firstRow(items, revealed) ?: return null
+    val start = current.opening(items, revealed) ?: return null
+    val implicit = items.getOrNull(start) !is Item.SceneHeader
+    val label = heading(current.place)
     val beats = mutableListOf<String>()
     val pins = linkedSetOf<PinId>()
     for (index in start until items.size) {
-        when (val row = items[index]) {
-            is Item.Narration -> beats.addAll(row.beats)
-            is Item.PinDrop -> pins.add(row.pin)
-            else -> Unit
-        }
+        val row = items[index]
+        if (row is Item.PinDrop) pins.add(row.pin)
+        beats.appendSceneText(row, implicit)
     }
     beats.addAll(current.partialBeats)
     return SceneUi(
         current.place,
-        heading(current.place),
+        if (implicit && label == current.place.value) "" else label,
         view.storyClock?.clock,
         beats.toPersistentList(),
         pins.toPersistentList(),
@@ -69,19 +69,30 @@ internal fun TitleSession.advanceScene(frame: SessionState) {
     if (screen.scene === frame.director.scene && screen.revealed == frame.director.revealed) intent(Intent.Hurry)
 }
 
-/** With no explicit header, the first narration or pin itself starts this visit. */
-private fun SceneStarts.firstRow(
+private fun MutableList<String>.appendSceneText(
+    row: Item,
+    implicit: Boolean,
+) {
+    when {
+        row is Item.Narration -> addAll(row.beats)
+        implicit && row is Item.Pill -> (row.event.fields["label"] ?: row.event.fields["text"])?.let { add(it) }
+    }
+}
+
+/** For a visit without a header the director records the sequence of the first scene item itself. */
+private fun SceneStarts.opening(
     items: List<Item>,
     revealed: Int,
 ): Int? {
-    val first = headerSeq ?: return null
-    val start = items.binarySearchBy(first) { it.seq }
-    val row = items.getOrNull(start)
-    return when {
-        row is Item.SceneHeader -> start.inc().takeIf { row.place == place }
-        place != PlaceId("scene") -> null
-        row != null -> start
-        first == revealed.inc() && partialBeats.isNotEmpty() -> items.size
-        else -> null
+    val sequence = headerSeq ?: return null
+    val index = items.binarySearchBy(sequence) { it.seq }
+    val first = items.getOrNull(index)
+    if (first == null) {
+        // The director may have displayed part of the opening line while the full item is still hidden.
+        return items.size.takeIf { place.value == "scene" && sequence == revealed.inc() && partialBeats.isNotEmpty() }
     }
+    if (items.indexOfLast { it is Item.SceneHeader } > index) return null
+    if (first is Item.SceneHeader) return index.takeIf { first.place == place }
+    // A gap means playback left this visit for a different timeline.
+    return index.takeIf { place.value == "scene" && revealed - sequence == items.lastIndex - index }
 }

@@ -135,6 +135,15 @@ internal class ShellController<R>(
         if (action == PhoneAction.Back) back() else applyAction(action)
     }
 
+    /** Publish only the destination. The parent is a Back target, never an intermediate focus or save. */
+    fun openChild(
+        parent: PhoneRoute.App<R>,
+        child: R,
+    ) {
+        val base = PhoneReducer.reduce(state, PhoneAction.OpenApp(parent.app, parent.route))
+        if (base !== state) commit(PhoneReducer.reduce(base, PhoneAction.Push(child)))
+    }
+
     fun synchronize(frame: SessionState) = commit(state.withDirector(frame))
 
     private fun commit(next: PhoneUiState<R>) {

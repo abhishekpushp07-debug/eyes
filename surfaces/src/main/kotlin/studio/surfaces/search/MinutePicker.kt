@@ -1,10 +1,12 @@
 package studio.surfaces.search
 
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -51,24 +53,32 @@ internal fun MinutePicker(
     val commit: () -> Unit = { input.minuteIn(limits)?.let(pick) }
     val words = Studio.lexicon
     LaunchedEffect(input) { focus.requestFocus() }
-    Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = Studio.type.label)
-        BasicTextField(
-            state = input,
-            lineLimits = TextFieldLineLimits.SingleLine,
-            textStyle = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-            onKeyboardAction = { commit() },
-            modifier =
-                Modifier
-                    .focusRequester(focus)
-                    .width(ENTRY_WIDTH.dp)
-                    .minimumTouchTarget()
-                    .padding(horizontal = Studio.dimens.space8)
-                    .semantics { contentDescription = label },
-        )
-        QuietButton(words.text(LexKeys.DECISION_CONFIRM), commit, enabled = input.minuteIn(limits) != null)
-        QuietButton(words.text(LexKeys.CHAT_BACK), cancel)
+    FlowRow(
+        Modifier.fillMaxWidth().padding(top = Studio.dimens.space8),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(label, Modifier.padding(end = Studio.dimens.space8), style = Studio.type.label)
+            BasicTextField(
+                state = input,
+                lineLimits = TextFieldLineLimits.SingleLine,
+                textStyle = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                onKeyboardAction = { commit() },
+                modifier =
+                    Modifier
+                        .focusRequester(focus)
+                        .width(ENTRY_WIDTH.dp)
+                        .minimumTouchTarget()
+                        .background(Studio.colors.surface1, Studio.shapes.card)
+                        .padding(Studio.dimens.space8)
+                        .semantics { contentDescription = label },
+            )
+        }
+        Row {
+            QuietButton(words.text(LexKeys.CHAT_BACK), cancel)
+            QuietButton(words.text(LexKeys.DECISION_CONFIRM), commit, enabled = input.minuteIn(limits) != null)
+        }
     }
 }
 

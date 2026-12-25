@@ -16,7 +16,7 @@ import studio.engine.session.TitleSession
 import studio.kernel.ThreadId
 import studio.script.model.ir.Target
 
-/** A row can offer an attachment, never submit the board or inspect the expected answer. */
+/** A row can offer an attachment. It cannot submit the board or inspect the expected result. */
 @Stable
 public interface ArgumentOffers {
     public fun offer(target: Target): (() -> Boolean)?
@@ -55,7 +55,7 @@ public class ArgumentLinks internal constructor(
     ): AutoCloseable? {
         val prompt = frame.interaction ?: return null
         if (prompt.tool != CROSS || frame !== session.state.value) return null
-        val view = frame.argumentView(prompt) ?: return null
+        val view = session.argumentView(frame, prompt) ?: return null
         val allowed = view.evidence.mapTo(mutableSetOf()) { it.first }
         for (entry in session.argumentFiles(frame)) {
             allowed.add(Target.File(entry.file.id))

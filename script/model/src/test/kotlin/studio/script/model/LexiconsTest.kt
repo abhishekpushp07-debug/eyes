@@ -29,6 +29,19 @@ class LexiconsTest {
     }
 
     @Test
+    fun paperMarginsRetainAllFourSidesInReadingOrder() {
+        val margins =
+            Lexicons.defaults.text(
+                LexKeys.COMPARE_PAPER_EDGES,
+                "top" to "5%",
+                "right" to "4%",
+                "bottom" to "3%",
+                "left" to "2%",
+            )
+        assertEquals("Top 5%\nRight 4%\nBottom 3%\nLeft 2%", margins)
+    }
+
+    @Test
     fun titleChangesOnlyTheSuppliedKey() {
         val result = Lexicons.layered(mapOf(LexKeys.EVIDENCE_TITLE to "Exhibits"))
         assertTrue(result.warnings.isEmpty())

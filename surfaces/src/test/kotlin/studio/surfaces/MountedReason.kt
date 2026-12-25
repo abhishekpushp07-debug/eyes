@@ -1,6 +1,7 @@
 package studio.surfaces
 
 import android.view.View.MeasureSpec
+import android.view.ViewConfiguration
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
@@ -23,12 +24,17 @@ import studio.script.model.ir.Target
 import studio.surfaces.search.ConversationSearch
 import studio.surfaces.search.SearchActions
 import studio.surfaces.search.SearchAnswer
+import studio.surfaces.search.SearchFeedback
 import studio.surfaces.search.SearchKind
 import studio.surfaces.search.SearchResults
 import studio.surfaces.search.SearchScope
 import studio.surfaces.search.SearchSurface
+import studio.surfaces.search.displayText
+import studio.surfaces.search.searchSurface
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
+import studio.ui.phone.plugin.SurfaceHost
+import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.testkit.ViewFrames
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.assertEquals
@@ -98,6 +104,46 @@ internal class MountedReason(
         run.verify()
     }
 
+    fun unrelated() {
+        val answer =
+            run.choice.options
+                .first()
+                .targets
+                .single() as Target.Message
+        val fragment = Fold.normalize(run.unrelatedMessage(answer.thread).body.displayText())
+        val start = run.state
+        val feedback = SearchFeedback(run.session)
+        val plugin =
+            searchSurface(run.session, run.title, EmptyCoroutineContext, { _, _ -> error("Unexpected jump") }, feedback)
+        val request = SurfaceRequest(plugin.kind, checkNotNull(start.interaction))
+        var hint = ""
+        frames.mount { view ->
+            view.setContent {
+                StudioTheme(dark = false) {
+                    use = Studio.lexicon.text(LexKeys.EVIDENCE_USE)
+                    confirm = Studio.lexicon.text(LexKeys.DECISION_CONFIRM)
+                    hint = start.toolMissLine ?: Studio.lexicon.text(LexKeys.TOOL_MISS_DEFAULT)
+                    plugin.Surface(request, NoAnswer)
+                }
+            }
+            val edit = view.nodes().mapNotNull { it.config.getOrNull(SemanticsActions.SetText)?.action }.single()
+            assertTrue(edit(AnnotatedString(fragment)))
+            val button = view.confirmation(fragment)
+            assertTrue(view.nodes().none { it.hasText(hint) })
+            button.click()
+            run.settle()
+            assertTrue(view.nodes().any { it.hasText(hint) })
+            frames.advance(BEFORE_EXPIRY)
+            assertTrue(view.nodes().any { it.hasText(hint) })
+            frames.advance(AFTER_EXPIRY)
+            assertTrue(view.nodes().none { it.hasText(hint) })
+        }
+        assertEquals(start.interaction, run.state.interaction)
+        assertEquals(start.committedInputs, run.state.committedInputs)
+        assertEquals(mapOf(run.index to ONE), feedback.choices.statistics(run.state))
+        run.verify()
+    }
+
     private fun exercise(
         page: SearchResults,
         actions: SearchActions,
@@ -124,6 +170,7 @@ internal class MountedReason(
         val restored = nodes()
         val bounds = restored.result(fragment).boundsInRoot
         restored.single { it.hasText(use) && it.boundsInRoot.center.y in bounds.top..bounds.bottom }.click()
+        frames.advance(ViewConfiguration.getDoubleTapTimeout().toLong())
         return nodes().single { it.hasText(confirm) }
     }
 
@@ -176,7 +223,23 @@ internal class MountedReason(
         return (getChildAt(ZERO) as RootForTest).semanticsOwner.getAllSemanticsNodes(true)
     }
 
+    private object NoAnswer : SurfaceHost<Target> {
+        override fun submit(target: Target) {
+            error("A miss must not submit an input")
+        }
+
+        override fun choose(optionIndex: Int) {
+            error("A miss must not select an option")
+        }
+
+        override fun dismiss() {
+            error("Search must remain open on a miss")
+        }
+    }
+
     private companion object {
+        const val BEFORE_EXPIRY = 1_500L
+        const val AFTER_EXPIRY = 100L
         const val PASSES = 2
         const val SETTLE_MS = 112L
         const val WIDTH = 412

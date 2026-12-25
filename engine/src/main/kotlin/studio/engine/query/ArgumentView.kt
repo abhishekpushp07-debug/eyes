@@ -7,9 +7,11 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.director.DirectorMode
+import studio.engine.files.RevealedFiles
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
+import studio.engine.vm.Input
 import studio.engine.vm.choiceDirection
 import studio.engine.vm.searchableText
 import studio.engine.world.Item
@@ -28,7 +30,10 @@ internal class ComparisonArt(
     val placeholders: Boolean,
 )
 
-internal fun SessionState.visibleArgumentView(request: InteractionView): ArgumentView? {
+internal fun SessionState.visibleArgumentView(
+    request: InteractionView,
+    files: RevealedFiles?,
+): ArgumentView? {
     val prompt = request.takeIf { interaction == it && acceptsArgument(it) } ?: return null
     val pack = view.pack ?: return null
     val compare = prompt.tool == "compare"
@@ -40,7 +45,7 @@ internal fun SessionState.visibleArgumentView(request: InteractionView): Argumen
         }
     val lengths = pack.slotCounts(prompt.index)
     if (lengths.isEmpty()) return null
-    val sources = if (images.isEmpty()) evidence(pack) else emptyList()
+    val sources = if (images.isEmpty()) evidence(pack, files) else emptyList()
     return ArgumentView(
         fields,
         images.toPersistentMap(),
@@ -90,16 +95,20 @@ private fun EpisodePack.comparisonImages(choice: JsonObject): Map<String, JsonOb
     }
 }
 
-private fun SessionState.evidence(pack: EpisodePack): List<Pair<Target, String>> =
+private fun SessionState.evidence(
+    pack: EpisodePack,
+    files: RevealedFiles?,
+): List<Pair<Target, String>> =
     buildList {
         addAll(pinSources(pack))
         for (thread in view.raw.cast.threads) {
             if (thread.kind == ThreadKind.ARCHIVE) continue
             val rows = view.items(OpContext.InThread(thread.id))
-            if (rows.none { it.seq >= FIRST_ARGUMENT_ROW }) continue
+            val ordinary = files?.ordinarySeed(thread) == true
+            if (rows.none { ordinary || it.seq >= FIRST_ARGUMENT_ROW }) continue
             val name = sourceLabel(thread.id) ?: continue
             add(Target.Thread(thread.id) to name)
-            addMessages(thread.id, name, rows)
+            addMessages(thread.id, name, rows, ordinary)
         }
     }
 
@@ -107,20 +116,19 @@ private fun MutableList<Pair<Target, String>>.addMessages(
     id: ThreadId,
     name: String,
     rows: List<Item>,
+    includeSeeds: Boolean,
 ) {
     for (row in rows) {
-        if (row !is Item.Bubble || row.seq < FIRST_ARGUMENT_ROW) continue
+        if (row !is Item.Bubble || (!includeSeeds && row.seq < FIRST_ARGUMENT_ROW)) continue
         val text = row.visibleFragment()
         add(Target.Message(id, text) to (name + " · " + text))
     }
 }
 
 private fun SessionState.pinSources(pack: EpisodePack): List<Pair<Target, String>> =
-    buildList {
-        for ((id, pin) in view.raw.inventory.pins) {
-            val def = pack.pins.firstOrNull { it.id == id }
-            if (def == null || pin.grantedSeq <= view.revealed) add(Target.Pin(id) to (def?.title ?: id.value))
-        }
+    visiblePins().held.map { id ->
+        val title = pack.pins.firstOrNull { it.id == id }?.title
+        Target.Pin(id) to (title ?: id.value)
     }
 
 private val TOOLS = setOf("compare", "cross")
@@ -159,3 +167,45 @@ internal fun TitleSession.visibleArgumentMessage(
 }
 
 internal const val FIRST_ARGUMENT_ROW = 0
+
+/** A claim, its shape and each attached item must still be visible at the explicit board press. */
+internal fun TitleSession.visibleCrossSubmission(
+    frame: SessionState,
+    input: Input.Submit,
+): Boolean {
+    if (input.saved || input.seq != null || input.episode != null) return false
+    val prompt = frame.interaction ?: return false
+    if (prompt.tool != "cross" || prompt.index != input.interaction) return false
+    val board = argumentView(frame, prompt) ?: return false
+    val items = board.submittedItems(input.target) ?: return false
+    if (items.size !in board.lengths) return false
+    return containsSources(frame, board, items)
+}
+
+private fun TitleSession.containsSources(
+    frame: SessionState,
+    board: ArgumentView,
+    items: List<Target>,
+): Boolean {
+    val sources = board.evidence.mapTo(mutableSetOf()) { it.first }
+    if (items.all(sources::contains)) return state.value === frame
+    for (file in argumentFiles(frame)) {
+        sources.add(Target.File(file.file.id))
+        file.passages.mapTo(sources) { it.first }
+    }
+    return state.value === frame && items.all { it in sources }
+}
+
+private fun ArgumentView.submittedItems(answer: Target): List<Target>? {
+    val claims = fields["claim"] as? JsonArray
+    val target =
+        if (claims.isNullOrEmpty()) {
+            answer
+        } else {
+            val choice = answer as? Target.Against ?: return null
+            if (claims.none { (it as? JsonObject)?.get("id") == JsonPrimitive(choice.claim.value) }) return null
+            choice.target
+        }
+    if (target !is Target.Sequence) return listOf(target)
+    return target.items.takeUnless { target.openTail || it.size <= SINGLE }
+}

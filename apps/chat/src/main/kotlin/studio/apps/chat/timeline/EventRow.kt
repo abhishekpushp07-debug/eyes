@@ -2,10 +2,12 @@ package studio.apps.chat.timeline
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import studio.apps.chat.ChatServices
@@ -13,19 +15,19 @@ import studio.apps.chat.ChatStrings
 import studio.apps.chat.LocalChatSkin
 import studio.apps.chat.chatPlayback
 import studio.apps.chat.composer.LocalInventory
+import studio.apps.chat.live.boundAction
 import studio.apps.chat.media.RIDE_SHARE
 import studio.apps.chat.media.attachmentBody
 import studio.apps.chat.media.liveRide
 import studio.apps.chat.media.messageDocument
-import studio.apps.chat.thread.MembershipKind
-import studio.apps.chat.thread.MembershipLine
+import studio.apps.chat.thread.membership
 import studio.engine.query.mediaPreview
 import studio.engine.session.Intent
 import studio.engine.world.Item
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
+import studio.script.model.ir.ActionGlyph
 import studio.script.model.ir.Body
-import studio.script.model.ir.SysEvent
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Pill
 import studio.ui.kit.icons.Icons
@@ -43,48 +45,53 @@ internal fun eventRow(
     next: Item? = null,
 ) {
     val item = source.replacedByCall(next, thread)
+    if (item.precedesEarnedCard(next)) return
+    when (item) {
+        is Item.Narration -> pastNarration(item, host)
+        is Item.PlayerAction -> boundAction(item.label, item.glyph, null, host.lex)
+        is Item.CardEarned -> earnedCard(item, host, thread)
+        is Item.PinDrop -> grantedPin(item, host)
+        is Item.SceneHeader -> sceneHeader(item, host)
+        is Item.Deleted -> deletedEvent(host)
+        is Item.Pill -> eventPill(item, host, thread, events)
+        is Item.Bubble -> return
+    }
+}
+
+@Composable
+private fun sceneHeader(
+    item: Item.SceneHeader,
+    host: AppPluginHost,
+) {
+    host.title.places[item.place.value]?.let { Pill(it) }
+}
+
+@Composable
+private fun deletedEvent(host: AppPluginHost) {
+    val ink = Studio.colors
+    val label = Studio.type.bodySmall.copy(color = ink.onSurfaceMedium)
+    val radius = LocalChatSkin.current.radiusDp.dp
+    val inset = Studio.dimens.space8 + Studio.dimens.space2
+    Box(Modifier.background(ink.surface1, RoundedCornerShape(radius)).padding(inset)) {
+        messageDecoration(host.lex.text(LexKeys.CHAT_DELETED), label, true)
+    }
+}
+
+@Composable
+private fun pastNarration(
+    item: Item.Narration,
+    host: AppPluginHost,
+) {
+    if (item.forwardedCount != null) {
+        boundAction("", ActionGlyph.FORWARDED, item.forwardedCount, host.lex)
+        return
+    }
     val ink = Studio.colors
     val type = Studio.type
     val label = type.bodySmall.copy(color = ink.onSurfaceMedium)
-    when (item) {
-        is Item.Narration -> {
-            val palette = NarrationInk(type.narration.copy(color = ink.onSurfaceHigh), label, ink.surface1, ink.outline)
-            val row = NarrationProgress(item.beats, hasNextBeat = false, history = true)
-            storyNarration(row, palette, host.lex.text(LexKeys.LIVE_FINISH)) { host.intent(Intent.Hurry) }
-        }
-
-        is Item.PlayerAction -> {
-            storyAction(item.label, label)
-        }
-
-        is Item.CardEarned -> {
-            earnedCard(item, host, thread)
-        }
-
-        is Item.PinDrop -> {
-            grantedPin(item, host)
-        }
-
-        is Item.SceneHeader -> {
-            host.title.places[item.place.value]?.let { Pill(it) }
-        }
-
-        is Item.Deleted -> {
-            val radius = LocalChatSkin.current.radiusDp.dp
-            val inset = Studio.dimens.space8 + Studio.dimens.space2
-            Box(Modifier.background(ink.surface1, RoundedCornerShape(radius)).padding(inset)) {
-                messageDecoration(host.lex.text(LexKeys.CHAT_DELETED), label, true)
-            }
-        }
-
-        is Item.Pill -> {
-            eventPill(item, host, thread, events, next)
-        }
-
-        is Item.Bubble -> {
-            return
-        }
-    }
+    val palette = NarrationInk(type.narration.copy(color = ink.onSurfaceHigh), label, ink.surface1, ink.outline)
+    val row = NarrationProgress(item.beats, hasNextBeat = false, history = true)
+    storyNarration(row, palette, host.lex.text(LexKeys.LIVE_FINISH)) { host.intent(Intent.Hurry) }
 }
 
 @Composable
@@ -93,10 +100,12 @@ private fun eventPill(
     host: AppPluginHost,
     thread: ThreadId,
     events: PillRegistry,
-    next: Item?,
 ) {
-    if (item.precedesEarnedCard(next)) return
     val event = item.event
+    if (event.kind == "msg.deleted") {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { deletedEvent(host) }
+        return
+    }
     if (event.kind == RIDE_SHARE) {
         liveRide(item)
         return
@@ -123,15 +132,8 @@ private fun eventPill(
         messageDocument(document.name, host.lex)
         return
     }
-    val line =
-        remember(item, host, thread) {
-            if (event.kind == "msg.media") {
-                host.mediaEventLabel(thread, item)
-            } else {
-                event.message(host, events)
-            }
-        }
-    eventLabel(line)
+    val line = remember(item, host, thread) { item.message(host, events, thread) }
+    systemPill(line)
 }
 
 private fun AppPluginHost.mediaEventLabel(
@@ -146,35 +148,17 @@ private fun AppPluginHost.mediaEventLabel(
         .ifBlank { lex.text(LexKeys.MEDIA_ATTACHMENT) }
 }
 
-@Composable
-private fun eventLabel(text: String) {
-    if (text.isNotBlank()) Pill(text)
-}
-
-private fun SysEvent.message(
+private fun Item.Pill.message(
     host: AppPluginHost,
     events: PillRegistry,
-): String {
-    val raw = fields["label"] ?: fields["text"].orEmpty()
-    val actor = fields["actor"] ?: fields["who"]
-    val target = fields["target"] ?: fields["member"].orEmpty()
-    val membership = membershipKind(kind)
-    if (actor != null && membership != null) {
-        val words = ChatStrings(host.lex).membership
-        return words.text(MembershipLine(membership, actor, target))
-    }
-    return events.format(PillEvent(kind, raw, fields)).text
+    thread: ThreadId,
+): PillContent {
+    if (event.kind == "msg.media") return PillContent(host.mediaEventLabel(thread, this))
+    val raw = event.fields["label"] ?: event.fields["text"].orEmpty()
+    val membership = host.title.cast.membership(event)
+    if (membership != null) return PillContent(ChatStrings(host.lex).membership.text(membership))
+    return events.format(PillEvent(event.kind, raw, event.fields))
 }
-
-private fun membershipKind(kind: String): MembershipKind? =
-    when (kind) {
-        "group.created" -> MembershipKind.CREATED
-        "group.added" -> MembershipKind.ADDED
-        "group.removed" -> MembershipKind.REMOVED
-        "group.left" -> MembershipKind.LEFT
-        "group.joined" -> MembershipKind.JOINED
-        else -> null
-    }
 
 @Composable
 private fun grantedPin(
@@ -189,7 +173,7 @@ private fun grantedPin(
             return
         }
     }
-    Pill(host.lex.text(LexKeys.EVIDENCE_TITLE), studio.ui.kit.icons.Icons.Pin)
+    Pill(host.lex.text(LexKeys.EVIDENCE_TITLE), Icons.Pin)
 }
 
 @Composable

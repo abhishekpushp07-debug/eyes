@@ -44,6 +44,7 @@ import studio.surfaces.answer.answerBar
 import studio.surfaces.tool.ToolFeedback
 import studio.surfaces.withVisibleRows
 import studio.ui.kit.Studio
+import studio.ui.phone.plugin.PaperSource
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
@@ -52,20 +53,29 @@ public class ComparePlugin private constructor(
     private val session: TitleSession,
     private val fallback: SurfacePlugin,
     private val feedback: ComparisonFeedback,
+    private val papers: PaperSource?,
     private val image: @Composable (String) -> ImageBitmap?,
 ) : SurfacePlugin {
     public constructor(
         session: TitleSession,
         fallback: SurfacePlugin,
         image: @Composable (String) -> ImageBitmap? = { null },
-    ) : this(session, fallback, ComparisonFeedback(session), image)
+    ) : this(session, fallback, ComparisonFeedback(session), null, image)
 
     public constructor(
         session: TitleSession,
         fallback: SurfacePlugin,
         choices: ToolFeedback,
         image: @Composable (String) -> ImageBitmap?,
-    ) : this(session, fallback, choices.comparison, image)
+    ) : this(session, fallback, choices.comparison, null, image)
+
+    public constructor(
+        session: TitleSession,
+        fallback: SurfacePlugin,
+        choices: ToolFeedback,
+        papers: PaperSource,
+        image: @Composable (String) -> ImageBitmap?,
+    ) : this(session, fallback, choices.comparison, papers, image)
 
     override val kind: String = "compare"
 
@@ -82,15 +92,7 @@ public class ComparePlugin private constructor(
         }
         val key = state.comparisonKey(request.interaction.index, view)
         if (view.fields.label("form") == "pick") {
-            val fresh = remember(key, state.view) { view.selection(session.argumentFiles(state)) }
-            val picker = rememberSaveable(fresh, saver = fresh.pickSaver(key)) { fresh }
-            if (picker.left == null) {
-                fallback.Surface(request, host)
-            } else {
-                comparisonPicker(picker, request.interaction.prompt, image) { target ->
-                    if (session.state.value === state) host.submit(target)
-                }
-            }
+            pickComparisonFile(request, host, state, view, key)
             return
         }
         if (view.fields.label("form") != "overlay") {
@@ -110,6 +112,29 @@ public class ComparePlugin private constructor(
         val frame = rememberSaveable(fresh, saver = fresh.spotSaver(key)) { fresh }
         comparison(state, feedback, frame) {
             if (session.state.value === state) host.submit(it)
+        }
+    }
+
+    @Composable
+    private fun pickComparisonFile(
+        request: SurfaceRequest,
+        host: SurfaceHost<Target>,
+        state: SessionState,
+        view: ArgumentView,
+        key: String,
+    ) {
+        val words = Studio.lexicon
+        val fresh =
+            remember(key, state.view, papers, words) {
+                view.selection(session.argumentFiles(state), papers, words)
+            }
+        val picker = rememberSaveable(fresh, saver = fresh.pickSaver(key)) { fresh }
+        if (picker.left == null) {
+            fallback.Surface(request, host)
+        } else {
+            comparisonPicker(picker, request.interaction.prompt, image) { target ->
+                if (session.state.value === state) host.submit(target)
+            }
         }
     }
 

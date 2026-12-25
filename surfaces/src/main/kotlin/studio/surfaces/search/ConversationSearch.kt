@@ -19,10 +19,9 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -36,6 +35,7 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.ImeAction
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
 import studio.engine.search.PhoneSearch
 import studio.engine.session.SessionState
@@ -44,8 +44,6 @@ import studio.kernel.Lexicon
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
 import studio.surfaces.answer.Answerable
-import studio.surfaces.answer.Confirmation
-import studio.surfaces.answer.answerBar
 import studio.surfaces.resultCount
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
@@ -55,6 +53,7 @@ import studio.ui.kit.components.StudioLazyColumn
 import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
 import studio.ui.kit.tokens.minimumTouchTarget
+import studio.ui.phone.plugin.rememberAnswerPrompt
 import kotlin.coroutines.CoroutineContext
 
 internal class FilterChip(
@@ -70,7 +69,7 @@ internal class SearchAnswer(
 
 @Stable
 internal class SearchActions(
-    private val index: PhoneSearch,
+    val index: PhoneSearch,
     private val background: CoroutineContext,
     val avatar: @Composable (ThreadId) -> Unit,
     val chips: ImmutableList<FilterChip>,
@@ -93,6 +92,33 @@ internal class SearchActions(
     }
 }
 
+/** A date window only removes ranked hits. Its endpoints cannot change their scores or order. */
+@Composable
+private fun SearchActions.ObserveWindow(
+    page: SearchResults,
+    frame: SessionState,
+    query: String,
+    scope: SearchScope,
+) {
+    val current by rememberUpdatedState(scope)
+    val search = if (query.isBlank()) scope else scope.copy(from = null, to = null)
+    LaunchedEffect(page, frame, index, query, search) {
+        page.change(query, current, START)
+        delay(SearchState.DEBOUNCE_MS)
+        if (!page.visible(frame) || page.frames.value !== frame) return@LaunchedEffect
+        if (query.isBlank()) {
+            page.refresh(SearchState.DEBOUNCE_MS) { lookup(it, frame) }
+            return@LaunchedEffect
+        }
+        val ranked = lookup(SearchRequest(query, search, START), frame)
+        snapshotFlow { current }.collectLatest { window ->
+            if (page.frames.value !== frame) return@collectLatest
+            page.change(query, window, START)
+            page.refresh(SearchState.DEBOUNCE_MS) { ranked }
+        }
+    }
+}
+
 @Composable
 internal fun ConversationSearch(
     page: SearchResults,
@@ -112,14 +138,7 @@ internal fun ConversationSearch(
         return
     }
     val query = input.text.toString()
-    val latest by rememberUpdatedState(actions)
-    LaunchedEffect(page, frame, query, scope) {
-        page.change(query, scope, START)
-        delay(SearchState.DEBOUNCE_MS)
-        page.refresh(SearchState.DEBOUNCE_MS) { request ->
-            latest.lookup(request, frame)
-        }
-    }
+    actions.ObserveWindow(page, frame, query, scope)
     Column(Modifier.semantics { testTagsAsResourceId = true }) {
         SearchInput(input, words, page::minimize)
         Row(Modifier.horizontalScroll(rememberScrollState())) {
@@ -132,7 +151,7 @@ internal fun ConversationSearch(
         if (recent) {
             Recent(page.recent, input)
         } else if (!page.emptyResponse) {
-            Results(page, frame, actions)
+            Results(page, frame, actions, input, scope)
         }
     }
 }
@@ -189,29 +208,29 @@ private fun Results(
     page: SearchResults,
     frame: SessionState,
     actions: SearchActions,
+    input: TextFieldState,
+    scope: SearchScope,
 ) {
-    val rows = page.rows
     val words = Studio.lexicon
-    val control = remember(frame, rows) { Answerable<SessionState, SearchKind, FoundRow> { it.address.kind } }
-    var pending by remember(control) { mutableStateOf<Confirmation<SessionState, FoundRow>?>(null) }
-    val enabled = actions.canAnswer(frame)
-    control.update(frame, if (enabled) setOf(SearchKind.MESSAGE, SearchKind.MEDIA) else emptySet())
-    pending?.let { ticket ->
-        val item = ticket.target.current(frame) ?: return@let
-        answerBar(
-            item.body.previewText(words, ticket.target.address.text(item)),
-            words.text(LexKeys.DECISION_CONFIRM),
-            Studio.type.body.copy(color = Studio.colors.onSurfaceHigh),
-        ) {
-            pending = null
-            control.confirm(ticket, actions::confirm)
+    val rows = page.rows
+    val enabled = actions.canAnswer(frame) && page.accepting(frame, input.text, scope)
+    val control =
+        remember(frame, rows, enabled, input, scope) {
+            Answerable<SessionState, SearchKind, FoundRow> { it.address.kind }.apply {
+                update(frame, if (enabled) MESSAGE_KINDS else emptySet())
+            }
         }
-    }
-    ResultRows(page, frame, actions) { row ->
-        if (enabled && row.address.earlier == null && control.offers(row) &&
-            control.select(row)
-        ) {
-            pending = control.pending
+    val prompt = key(control) { rememberAnswerPrompt() }
+    prompt.Show()
+    ResultRows(page, frame, actions, enabled) { row ->
+        val item = row.current(frame) ?: return@ResultRows
+        if (row.address.earlier != null || !control.select(row)) return@ResultRows
+        val ticket = checkNotNull(control.pending)
+        val preview = item.body.previewText(words, row.address.text(item))
+        prompt.select(preview) {
+            if (page.rows === rows && page.accepting(frame, input.text, scope) && actions.canAnswer(frame)) {
+                control.confirm(ticket, actions::confirm)
+            }
         }
     }
 }
@@ -221,10 +240,10 @@ private fun ResultRows(
     page: SearchResults,
     frame: SessionState,
     actions: SearchActions,
+    enabled: Boolean,
     select: (FoundRow) -> Unit,
 ) {
     val rows = page.rows
-    val enabled = actions.canAnswer(frame)
     StudioLazyColumn(
         rows.size,
         key = { rows[it].address.key },
@@ -238,7 +257,7 @@ private fun ResultRows(
                 Pressable({ page.open(row) }, Modifier.weight(FILL).testTag("search.result.${index.inc()}")) {
                     ResultLine(row, item, actions)
                 }
-                if (enabled && row.address.earlier == null && row.address.kind != SearchKind.DOCUMENT) {
+                if (enabled && row.address.earlier == null) {
                     QuietButton(Studio.lexicon.text(LexKeys.EVIDENCE_USE), { select(row) })
                 }
             }
@@ -273,6 +292,8 @@ private fun ResultLine(
     }
 }
 
+// Every result is a message bubble. A document bubble represents the displayed file name only.
+private val MESSAGE_KINDS = SearchKind.entries.toSet()
 private const val START = 0L
 private const val FILL = 1f
 private const val RECENT = "recent"

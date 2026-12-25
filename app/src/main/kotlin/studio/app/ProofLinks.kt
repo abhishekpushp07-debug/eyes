@@ -72,7 +72,8 @@ internal class ProofLinks(
             val id = PinId.of(key).getOrNull() ?: return@buildList
             val index = frame.interaction?.index ?: return@buildList
             if (owner.acceptsComparisonPin(frame, id)) {
-                add(Request(frame, key, source, PinDestination(source.thread.value, token + index, true)))
+                val destination = PinDestination(source.thread.value, token + index, true, requiresConfirmation = true)
+                add(Request(frame, key, source, destination))
             }
         }
     }

@@ -1,5 +1,6 @@
 package studio.apps.chat.media
 
+import android.os.Debug
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -89,6 +90,7 @@ internal fun photoViewer(
                     .graphicsLayer { viewerTransform(state, origin, opening.value) },
                 contentAlignment = Alignment.Center,
             ) { photoAtRest(actions.onRegionTap == null, idle, image) }
+            regionOverlay(state, comparison.regions, enabled = info.value && Debug.isDebuggerConnected())
             viewerToolbar(details, dismiss, actions.save) {
                 info.value = !info.value
                 if (info.value) actions.readInfo()
@@ -137,14 +139,12 @@ internal class ViewerComparison(
     density: Float,
 ) {
     val regions = picture?.activeRegions(actions.onRegionTap != null).orEmpty().toPersistentList()
-    private val mapping = Regions(state.geometry, density)
-    val tap: (Offset) -> Unit = { point ->
+    val tap: (Offset) -> Unit =
         if (actions.onRegionTap == null) {
-            actions.tap(point)
+            actions.tap
         } else {
-            mapping.tap(ImagePoint(point.x, point.y), regions, actions.onRegionTap)
+            regionTapHandler(state, density, regions, actions.onRegionTap)
         }
-    }
 }
 
 @Composable

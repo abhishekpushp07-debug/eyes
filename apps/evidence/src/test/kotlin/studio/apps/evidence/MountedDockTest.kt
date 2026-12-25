@@ -9,6 +9,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -82,6 +83,25 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class MountedDockTest {
+    @Test
+    fun aDisplayedSourceTravelsOnceAndRestoringTheDockDoesNotReplayIt() = MountedDock().checkDock(true)
+
+    @Test
+    fun anOffscreenSourceStillAdvancesTheCountWithoutTravel() = MountedDock().checkDock(false)
+
+    @Test
+    fun anOffscreenGrantIsSpokenOnceEvenWithoutAFlight() = MountedDock().checkDock(visible = false, reader = true)
+
+    @Test
+    fun aDirectedGrantTravelsWithoutASecondConfirmation() = MountedDock().checkDock(visible = true, directed = true)
+}
+
+/** A real grant and retained host, shared by the behavior checks and the timed reference. */
+internal class MountedDock(
+    private val dark: Boolean = false,
+    private val before: (ComposeView) -> Unit = {},
+    private val arrival: (ComposeView) -> Unit = {},
+) {
     private val chat = OpContext.InThread(ThreadId("direct"))
     private val sender = ContactId("peer")
     private val id = TitleId("board")
@@ -91,19 +111,7 @@ internal class MountedDockTest {
             override val images = CardPhotos()
         }
 
-    @Test
-    fun aDisplayedSourceTravelsOnceAndRestoringTheDockDoesNotReplayIt() = checkDock(true)
-
-    @Test
-    fun anOffscreenSourceStillAdvancesTheCountWithoutTravel() = checkDock(false)
-
-    @Test
-    fun anOffscreenGrantIsSpokenOnceEvenWithoutAFlight() = checkDock(visible = false, reader = true)
-
-    @Test
-    fun aDirectedGrantTravelsWithoutASecondConfirmation() = checkDock(visible = true, directed = true)
-
-    private fun checkDock(
+    fun checkDock(
         visible: Boolean,
         reader: Boolean = false,
         directed: Boolean = false,
@@ -123,19 +131,17 @@ internal class MountedDockTest {
             owner.intent(Intent.Unlock())
             owner.intent(Intent.Focus(chat))
             run.advanceUntilIdle()
-            val message =
-                owner.state.value.view
-                    .items(chat)
-                    .filterIsInstance<Item.Bubble>()
-                    .single()
+            val message = owner.message()
             assertNull(owner.state.value.pinArrival(pin.id))
             SessionPhoneHost(owner, title, EvidenceNavigation, photos) {}.use { host ->
                 val display = Display(owner, title.manifest, directed)
                 withShell({ display.Content(host, message.seq.takeIf { visible }) }) { view ->
+                    before(view)
                     if (reader) view.enableReader()
                     owner.intent(Intent.Play(Input.Choose(ZERO, ZERO)))
                     run.advanceUntilIdle()
                     assertNotNull(owner.state.value.pinArrival(pin.id))
+                    arrival(view)
                     view.settleShell()
                     val count = host.lex.text(LexKeys.EVIDENCE_PICKER_COUNT, "count" to FIRST.toString())
                     val notice = if (reader) host.lex.text(LexKeys.EVIDENCE_SAVED, "title" to pin.title) else null
@@ -144,6 +150,12 @@ internal class MountedDockTest {
             }
         }
     }
+
+    private fun TitleSession.message() =
+        state.value.view
+            .items(chat)
+            .filterIsInstance<Item.Bubble>()
+            .single()
 
     private fun ComposeView.enableReader() {
         val service = checkNotNull(context.getSystemService(AccessibilityManager::class.java))
@@ -170,14 +182,17 @@ internal class MountedDockTest {
             host: AppPluginHost,
             seq: Int?,
         ) {
-            StudioTheme {
+            StudioTheme(dark = dark) {
                 CompositionLocalProvider(
                     LocalDirectedCues provides directed,
                     LocalEvidenceAnchors provides dock.anchors,
                     LocalHapticPlayer provides { touches += it },
                 ) {
                     Box(Modifier.fillMaxSize()) {
-                        if (seq != null) Box(Modifier.size(SOURCE.dp).evidenceSource(chat.id, seq))
+                        if (seq != null) {
+                            val place = Modifier.align(Alignment.CenterEnd).size(SOURCE.dp)
+                            Box(place.evidenceSource(chat.id, seq))
+                        }
                         if (viewer) evidenceViewer()
                         if (shown) PlaybackEvidenceDock(host, dock)
                     }

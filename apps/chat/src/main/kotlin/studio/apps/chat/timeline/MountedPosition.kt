@@ -6,8 +6,6 @@ import androidx.compose.runtime.remember
 import studio.engine.session.Intent
 import studio.engine.session.ScrollAnchor
 
-private const val ROW_START = 0
-
 /** Resolve a saved sequence once against the revealed prefix. Never wait for a missing key to appear. */
 @Composable
 internal fun <R> ConversationVisit.position(
@@ -29,8 +27,7 @@ private fun ConversationVisit.restoreIn(rows: Timeline<*>): TimelinePosition? {
     val frame = owner.session.state.value
     if (!owner.owns(frame) || route.at != null) return null
     val anchor = frame.viewState.scroll[route.threadId] ?: return null
-    val index = rows.indexOf(anchor.seq.toLong()) ?: return null
-    return TimelinePosition(index, anchor.offset.coerceAtLeast(ROW_START))
+    return rows.resolve(TimelineAnchor(anchor.seq.toLong(), anchor.offset))
 }
 
 private fun ConversationVisit.persist(

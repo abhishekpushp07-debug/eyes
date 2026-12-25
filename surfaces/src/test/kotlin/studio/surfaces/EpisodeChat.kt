@@ -92,15 +92,23 @@ internal class EpisodeChat(
         pin: PinId,
     ) {
         withChat(thread) {
-            check(phone.state.earlierMessageGrant(thread) == pin)
+            val before = phone.state
+            check(before.earlierMessageGrant(thread) == pin)
             val label = host.lex.text(LexKeys.CHAT_EARLIER_MESSAGE)
             val source = nodes().single { it.label == label || it.description == label }
+            check(!source.boundsInRoot.isEmpty)
             val open = checkNotNull(source.config.getOrNull(SemanticsActions.OnLongClick)?.action)
             check(open())
             advance(FRAME)
             phone.time.advanceUntilIdle()
-            check(phone.state.earlierMessageGrant(thread) == pin)
-            activateLabel(host.lex.text(LexKeys.EVIDENCE_SAVE))
+            // The mounted read tracker publishes a receipt while the sheet is open.
+            val after = phone.state
+            check(checkNotNull(after.readThrough[thread]) > (before.readThrough[thread] ?: UNREAD))
+            check(after.committedInputs == before.committedInputs && after.earlierMessageGrant(thread) == pin)
+            val save = host.lex.text(LexKeys.EVIDENCE_SAVE)
+            val button = nodes().single { it.clickable && (it.label == save || it.description == save) }
+            check(!button.boundsInRoot.isEmpty)
+            button.activate()
         }
     }
 
@@ -169,6 +177,7 @@ internal class EpisodeChat(
     }
 
     private companion object {
+        const val UNREAD = 0
         const val HORIZONTAL = 0f
         const val SCROLL = 420f
         const val SCROLL_MS = 400L

@@ -1,5 +1,5 @@
 app-plugin ui/phone/src/main/kotlin/studio/ui/phone/plugin/AppPlugin.kt eb85431154359fc3a706ea516c384db892e6e81773ae62751f5fee27d060889e
-bindings script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingFile.kt 4e2cf7923df1aaeb4c031315c144573e7ecbc0ecf2ba6e2e47cb71140b06132b
+bindings script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingFile.kt b510e51df6f8c8d8368211e338387010d4089cc7876314aa760a54c2dce82f10
 body-renderer apps/chat/src/main/kotlin/studio/apps/chat/media/BodyRenderers.kt 5d2971237ea1847c81a5d95d618af17442154d15c63d3d9313828c7f15ab4c8e
 cast script/model/src/main/kotlin/studio/script/model/Cast.kt 8437240196c64ee70b74e4bed0ed2f576e892a3cf90486528daea27871bdaeb2
 cue-ids engine/src/main/kotlin/studio/engine/director/Cues.kt ddd111641cb01502d679eb0dc888520fa4d8bbe463a81aca80d148eaf2a4f11e
@@ -10,7 +10,7 @@ engine-version kernel/src/main/kotlin/studio/kernel/Versions.kt 25592c314bebafcf
 files script/compiler/src/main/kotlin/studio/script/compiler/bind/FilesBinding.kt b3867eae9e4b540c2a41a9442832f6eb2ee3c4d0a0c2e6349550063b2ce5a8af
 haptic-ids ui/kit/src/main/kotlin/studio/ui/kit/tokens/Haptics.kt 8942ae1af19a2c2cb4e1299c70a3d77bdf4def3927d008181e1519ec1992f403
 lexicon script/compiler/src/main/kotlin/studio/script/compiler/read/LexiconReader.kt 6c954e205b7be20a4d19150b7c9bebac2d0edeb48d9aba01e4f639727d0f35ab
-lexicon script/model/src/main/kotlin/studio/script/model/LexKeys.kt 9c754c80e2baa11f7050bfb207b637b69b79107865b7132d8ce032402969d87e
+lexicon script/model/src/main/kotlin/studio/script/model/LexKeys.kt 3c147ebfc9667f604d50d4b9843ce67d5e631fe5c10e5d87052420b874dd2a92
 pack-format script/model/src/main/kotlin/studio/script/model/ir/EpisodePack.kt f0ac8e2815e3b8145520f0cf3ace54bce52adc7da61b1983a0c72c9f95f2366b
 pack-format script/model/src/main/kotlin/studio/script/model/pack/PackCodec.kt d8b97e19b1a945584e18b35ba2dd0dc0f78b07ee2ed7da52bff097332f5e3a2c
 pack-format script/model/src/main/kotlin/studio/script/model/pack/PackHeader.kt 040dcd354fae4e183d95b293209d0444942925865e81b3d62de36c59b341c38e
@@ -26,12 +26,12 @@ script script/compiler/src/main/kotlin/studio/script/compiler/lex/Lexer.kt 96433
 script script/compiler/src/main/kotlin/studio/script/compiler/sem/DefaultGrammar.kt c6f4141b517319e6f9d8a4c6892990cea3c4dbca478dfccabe877704ba3c5c5a
 script script/compiler/src/main/kotlin/studio/script/compiler/sem/EventGrammar.kt 01b0150a4d7ea1783e624d3179629db0d32e20f2050a1faa848b57dd484cea8f
 script script/model/src/main/kotlin/studio/script/model/Vocab.kt 09ef597b61f91ed30c965deff50de3e8f3c18a963b644bed35d6bc3093674a64
-selectors engine/src/main/kotlin/studio/engine/query/Selectors.kt f587050085c321c5c44d896c21156501ca886f0288222e42547f9dbd7fc95801
+selectors engine/src/main/kotlin/studio/engine/query/Selectors.kt e4bbcc4a2d63d1f23b9571e23a3440cd93a27c49540aacfdb29d3fe5331aa112
 selectors engine/src/main/kotlin/studio/engine/session/SessionState.kt 483fdfb6ce7354fcf63d2c98a7100af2b378aee505693fff7f303e19b141276f
 session-input engine/src/main/kotlin/studio/engine/vm/Input.kt c86e82b61ea281dfeaeca78f950dff4df95ed0d0bedde8e305ff2fc0ef23cf16
 sounds script/compiler/src/main/kotlin/studio/script/compiler/bind/SoundsBinding.kt 25548ebea15244e8ec56b4e5988bb850aae7334f09db5ac8d53817b673e383c1
 surface-plugin ui/phone/src/main/kotlin/studio/ui/phone/plugin/SurfacePlugin.kt 0d452a7ef3915122b221b9b84eef13be21391f0505cdb8a3c476ec255272b381
-targets script/compiler/src/main/kotlin/studio/script/compiler/bind/TargetBinding.kt edcf6fba632197e9ccfd00a9e2029669be91f0338661c00c8db5dd2f1483365a
+targets script/compiler/src/main/kotlin/studio/script/compiler/bind/TargetBinding.kt ac8ec71f695e16f51a982222f412ead354ad729a9cbe15643842b0002d729217
 targets script/model/src/main/kotlin/studio/script/model/ir/ArgumentTargets.kt 58442113fd7090d534a92b52ae33721ff339ac6316682df55e8e36bdd41e6c1e
 targets script/model/src/main/kotlin/studio/script/model/ir/Target.kt 56e15fbba550f3eb982acfe6c558701d4f4297b31acd402c28336023b142f243
 title-manifest script/compiler/src/main/kotlin/studio/script/compiler/read/ManifestSchema.kt 49dca433d282728d9ed141ede423b46b1745a6cec9339c1d489fba4bc3257c58

@@ -97,8 +97,14 @@ public class TargetBinding(
         val kind = raw.substringBefore('(')
         val arg = raw.substringAfter('(').removeSuffix(")").trim()
         return when (kind) {
-            "sequence" -> sequence(arg, block, depth)
-            "against" -> against(arg, block, depth)
+            "sequence" -> {
+                sequence(arg, block, depth)
+            }
+
+            "against" -> {
+                against(arg, block, depth)
+            }
+
             "message" -> {
                 message(raw, block)
             }

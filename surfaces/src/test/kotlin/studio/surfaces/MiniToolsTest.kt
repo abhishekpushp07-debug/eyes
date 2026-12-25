@@ -118,6 +118,54 @@ internal class MiniToolsTest {
         journal.forEachIndexed { number, input -> assertPicked(second, prompt, input, number % count) }
     }
 
+    @Test
+    fun mountedComparisonResolvesEachOptionAfterAnOutsideMiss() {
+        val question = first.interactions.single { it.tool == "compare" }
+        question.options.forEachIndexed { option, row ->
+            ToolSession("mini").use { phone ->
+                phone.reach("compare")
+                val baseline = phone.step
+                val input = phone.selectSpot(row.targets.single() as Target.Hotspot)
+                assertPicked(first, baseline, input, option)
+            }
+        }
+    }
+
+    @Test
+    fun mountedArgumentChecksEveryClaimAndOrderBeforeSubmission() {
+        val question = second.interactions.single { it.tool == "cross" }
+        val answers = question.options.flatMap { it.targets }.filterIsInstance<Target.Against>()
+        val pins = answers.filter { it.target is Target.Pin }
+        val wrong = pins.last().target
+        check(Target.Against(pins.first().claim, wrong) !in answers)
+        question.options.forEachIndexed { option, row ->
+            for (target in row.targets) {
+                ToolSession("mini").use { phone ->
+                    phone.reach(null)
+                    phone.nextEpisode()
+                    phone.reach("cross")
+                    val baseline = phone.step
+                    val miss = wrong.takeIf { target == pins.first() }
+                    val input = phone.attachClaim(target as Target.Against, miss)
+                    assertPicked(second, baseline, input, option)
+                }
+            }
+        }
+    }
+
+    private fun ToolSession.reach(tool: String?) {
+        repeat(LIMIT) {
+            if (tool == null && step.block == Block.Ended) return
+            if (tool != null && state.interaction?.tool == tool) return
+            val open = (step.block as? Block.NeedsChoice)?.interaction
+            val index =
+                step.world.pending.optional
+                    .firstOrNull() ?: open
+            play(next(pack, step, index))
+        }
+        error("Mini tool was not reached")
+    }
+
     private fun assertPicked(
         pack: EpisodePack,
         prompt: Step,

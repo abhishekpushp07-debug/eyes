@@ -49,6 +49,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `choice.option` | `say` | boolean or text | inferred | `false` |
 | `choice.option` | `onTimeout` | boolean | false | `true` on one option requires a deadline |
 | `choice.option` | `targets` | target array | empty | `[pin(P01)]` |
+| `choice.option` | `glyph` | action name | absent | `"opened"` on a silent option |
 | `pin` | `id` | pin ID | required | `P01` |
 | `pin` | `grant` | enum | auto | `manual` |
 | `pin` | `source` | target reference | absent | `info(contact)` |
@@ -100,7 +101,8 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `stage` | `cue` | cue ID | absent | `door-bell` |
 | `stage` | `tension` | number 0–1 | unchanged | `0.5` |
 | `stage` | `ambient` | sound ID | absent | `room-tone` |
-| `stage` | `lockKeeps` | boolean, messages only | false | `true` keeps the original preview on the lock screen after deletion |
+| `stage` | `lockKeeps` | boolean | false | `true` retains the original lock-screen preview after deletion |
+| `stage` | `forwardedCount` | positive integer | absent | `2` for two forwarded lines in chat narration |
 | `doc` | `id` | string | required | `receipt` |
 | `doc` | `template` | string | default template | `typewritten` |
 | `doc` | `pages` | string array | empty | `[Receipt contents]` |
@@ -275,6 +277,13 @@ available at its reveal sequence. Event rows appear as the story reveals them.
 ## Minimum coverage
 
 A title can require a percentage on one episode in `rules.toml`. Add `[[rules]]` with `type = "min-coverage"`, `episode = 1`, `metric = "choices"` and `minimum = 100`. The metric may be `choices`, `targets`, `pins` or `assets`. Without this rule, coverage is informational.
+
+### Action marks
+
+A silent `[[choice.option]]` may specify `glyph = "opened"`, `"called"`, `"visited"` or `"forwarded"`.
+A `[[stage]]` pointing to narration in a conversation may specify `forwardedCount = 2` for two forwarded lines.
+The count must be a positive integer. A scene, spoken option or unrelated event cannot carry the mark.
+The title setting `showActions = false` suppresses action rows and leaves the original narration in place.
 
 ## Models
 

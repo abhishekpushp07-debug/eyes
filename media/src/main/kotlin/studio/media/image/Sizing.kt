@@ -50,33 +50,3 @@ public object Sizing {
     private fun bucket(size: Int): Int =
         if (size < BUCKET_PX) size else size.coerceAtMost(MAX_SIDE) / BUCKET_PX * BUCKET_PX
 }
-
-internal enum class PrefetchPriority {
-    NORMAL,
-    LOW,
-}
-
-/** Single writer, scoped to the active pack session. A reveal must not be suppressed by a thumbnail. */
-internal class PhotoPrefetch(
-    private val enqueue: (PackKey, Pixels, PrefetchPriority) -> Unit,
-) {
-    private val thumbnails = mutableSetOf<PackKey>()
-    private val viewers = mutableSetOf<PackKey>()
-
-    fun enterWindow(
-        key: PackKey,
-        bounds: Pixels,
-    ) {
-        val target = Sizing.thumbnail(bounds) ?: return
-        if (thumbnails.add(key)) enqueue(key, target, PrefetchPriority.NORMAL)
-    }
-
-    fun reveal(
-        key: PackKey,
-        window: Pixels,
-        source: Pixels,
-    ) {
-        val target = Sizing.viewer(window, source) ?: return
-        if (viewers.add(key)) enqueue(key, target, PrefetchPriority.LOW)
-    }
-}

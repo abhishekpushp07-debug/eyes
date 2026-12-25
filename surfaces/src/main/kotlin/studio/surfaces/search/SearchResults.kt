@@ -17,7 +17,6 @@ import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.world.Item
-import studio.kernel.Lexicon
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
@@ -94,6 +93,7 @@ internal class SearchResults(
     private val playback = session.state.value.playback
     private val queries = SearchState<SearchScope, FoundRow>(RECENT_LIMIT)
     private var closed by mutableStateOf(false)
+    private var response by mutableStateOf<SearchRequest<SearchScope>?>(null)
     private var published by mutableStateOf<List<FoundRow>>(emptyList())
     private var searches by mutableStateOf<List<String>>(emptyList())
     val rows: List<FoundRow> get() = if (visible(session.state.value)) published else emptyList()
@@ -118,6 +118,7 @@ internal class SearchResults(
     ) {
         if (!visible(session.state.value)) return
         val timeOnly = scope.from != null || scope.to != null
+        response = null
         queries.change(text, scope, nowMs, timeOnly)
         published = queries.results
         if (text.isBlank() && !timeOnly) emptyResponse = false
@@ -143,9 +144,21 @@ internal class SearchResults(
         currentCoroutineContext().ensureActive()
         if (!visible(frame) || session.state.value !== frame || !queries.complete(request, projected)) return false
         published = queries.results
+        response = request
         searches = queries.recent
         emptyResponse = rows.isEmpty()
         return true
+    }
+
+    /** Rows stay visible during debounce. Only the active request may submit a result. */
+    fun accepting(
+        frame: SessionState,
+        input: CharSequence,
+        scope: SearchScope,
+    ): Boolean {
+        val request = response ?: return false
+        return visible(frame) && session.state.value === frame && !minimized && reading == null &&
+            request.filters == scope && request.text.contentEquals(input)
     }
 
     fun open(row: FoundRow): Boolean {
@@ -188,6 +201,7 @@ internal class SearchResults(
     override fun close() {
         closed = true
         reading = null
+        response = null
         queries.clear()
         searches = emptyList()
         published = emptyList()
@@ -265,29 +279,3 @@ private fun Body.searchKind(): SearchKind =
         is Body.Doc -> SearchKind.DOCUMENT
         is Body.Text, is Body.Forward -> SearchKind.MESSAGE
     }
-
-/** Never fall back from an empty caption to a transcript or document content. */
-internal fun Body.displayText(): String =
-    when (this) {
-        is Body.Media -> caption
-        is Body.Doc -> name
-        is Body.Text -> text
-        is Body.Forward -> what
-    }
-
-/** A time lookup can find media without a caption. Its generic label is for display only. */
-internal fun Body.previewText(
-    words: Lexicon,
-    shown: String = displayText(),
-): String {
-    if (shown.isNotBlank() || this !is Body.Media) return shown
-    val key =
-        when (kind) {
-            "voice" -> LexKeys.CHAT_VOICE
-            "audio" -> LexKeys.CHAT_AUDIO
-            "photo", "image" -> LexKeys.CHAT_PHOTO
-            "video" -> LexKeys.CHAT_VIDEO
-            else -> LexKeys.SEARCH_MEDIA
-        }
-    return words.text(key)
-}

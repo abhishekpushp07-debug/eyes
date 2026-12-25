@@ -61,6 +61,7 @@ import studio.ui.phone.plugin.SessionPhoneHost
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -165,18 +166,22 @@ internal class GroupOriginTest {
             view.settleShell()
             val label = host.lex.text(LexKeys.EVIDENCE_SOURCE)
             assertEquals(visible, view.containsText(label))
-            if (visible) view.visitSource(label)
+            if (visible) {
+                val remove = if (player) view.boardAction(host.lex.text(LexKeys.EVIDENCE_REMOVE)) else null
+                view.visitSource(label, remove)
+            }
             assertEquals(visible, rendered)
         }
     }
 
-    private fun ComposeView.visitSource(label: String) {
-        val button =
-            shellNodes().single {
-                it.config.contains(SemanticsActions.OnClick) &&
-                    it.config.getOrNull(SemanticsProperties.Text)?.any { word -> word.text == label } == true
-            }
-        assertTrue(assertNotNull(button.config[SemanticsActions.OnClick].action).invoke())
+    private fun ComposeView.visitSource(
+        label: String,
+        remove: (() -> Boolean)?,
+    ) {
+        val open = boardAction(label)
+        assertTrue(open())
+        if (remove != null) assertFalse(remove())
+        assertFalse(open())
         settleShell()
         assertTrue(containsText(ABOUT))
         assertTrue(!containsText(label))

@@ -10,6 +10,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -20,14 +22,49 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import studio.apps.chat.ChatServices
+import studio.apps.chat.chatPlayback
+import studio.engine.query.documentPreview
+import studio.engine.world.Item
 import studio.kernel.Lexicon
 import studio.script.model.LexKeys
+import studio.ui.phone.plugin.AppPluginHost
 
 private const val CARD_WIDTH = 276
 private const val ONE_PAGE = 1
 private const val SINGLE_LINE = 1
 private const val SNIPPET = 2
 private const val FAINT = 0.78f
+
+@Composable
+internal fun liveDocument(
+    host: AppPluginHost,
+    page: PhotoPage,
+    name: String,
+) {
+    val item = page.item as? Item.Bubble ?: return messageDocument(name, host.lex)
+    val active = host.chatPlayback() ?: return messageDocument(name, host.lex)
+    val state = active.session.state.collectAsState()
+    val typed by remember(active, page) {
+        derivedStateOf {
+            val frame = state.value
+            if (active.owns(frame) && frame.allowsMedia()) frame.view.documentPreview(page.thread, item) else null
+        }
+    }
+    val preview = typed ?: return messageDocument(name, host.lex)
+    val kind = host.lex.text(LexKeys.CHAT_DOCUMENT)
+    val document = DocCard(name.ifBlank { kind }, preview.pageCount, kind, preview.firstLines)
+    val render = (host.services as? ChatServices)?.pagePreview
+    key(active, page, document, preview.template) {
+        if (render == null) {
+            docCardView(document)
+        } else {
+            mountedDocument(document, Modifier, null) {
+                render(preview.template, preview.firstLines)
+            }
+        }
+    }
+}
 
 @Composable
 internal fun messageDocument(
@@ -54,6 +91,7 @@ private fun mountedDocument(
     document: DocCard,
     modifier: Modifier,
     viewer: ((DocCard) -> Unit)?,
+    page: (@Composable () -> Unit)? = null,
 ) {
     var sheet by remember { mutableStateOf<String?>(null) }
     val palette = LocalMediaPalette.current
@@ -84,19 +122,26 @@ private fun mountedDocument(
     }
     if (sheet != null) {
         Dialog(onDismissRequest = { sheet = null }) {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) { documentPanel(document) }
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) { documentPanel(document, page) }
         }
     }
 }
 
 @Composable
-internal fun documentPanel(document: DocCard) {
+internal fun documentPanel(
+    document: DocCard,
+    page: (@Composable () -> Unit)? = null,
+) {
     val palette = LocalMediaPalette.current
     val panel = Modifier.fillMaxWidth().background(palette.surface, MediaTokens.rounded)
     Column(panel.verticalScroll(rememberScrollState()).padding(MediaTokens.inset)) {
         mediaText(document.fileName, style = MediaTokens.title)
-        document.typedPreview?.takeIf { it.isNotBlank() }?.let { text ->
-            mediaText(text, Modifier.padding(top = MediaTokens.inset))
+        if (page != null) {
+            page()
+        } else {
+            document.typedPreview?.takeIf { it.isNotBlank() }?.let { text ->
+                mediaText(text, Modifier.padding(top = MediaTokens.inset))
+            }
         }
     }
 }

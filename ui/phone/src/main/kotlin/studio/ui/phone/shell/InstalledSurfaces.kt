@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -94,6 +95,15 @@ internal class InstalledSurfaces(
         if (frame.director.awaitingInput(prompt.context)) return null
         if (prompt.present == Presentation.CARD && frame.decisionContext == null) return null
         return prompt.overlayUnlessInline(notebook.inline(frame))
+    }
+
+    @Composable
+    fun bindMessageLinks() {
+        DisposableEffect(mount, installation) {
+            val links = installation.tools.links
+            links.attach(installation, mount)
+            onDispose { links.detach(mount) }
+        }
     }
 
     @Composable

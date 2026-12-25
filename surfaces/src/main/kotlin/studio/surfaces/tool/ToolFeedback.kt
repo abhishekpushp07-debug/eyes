@@ -8,28 +8,42 @@ import kotlinx.collections.immutable.persistentListOf
 import studio.engine.director.DirectorMode
 import studio.engine.query.ComparisonFeedback
 import studio.engine.query.OptionView
-import studio.engine.query.delayedOptions
+import studio.engine.query.confirmLocalToolOption
+import studio.engine.query.localToolOptions
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.script.model.ir.Target
+import studio.surfaces.search.SearchFeedback
 import studio.ui.phone.shell.ToolChoices
+import java.lang.ref.WeakReference
 
 /** The instrument and its question bar must consult the same counter for this playback. */
 @Stable
 public class ToolFeedback internal constructor(
     private val owner: TitleSession,
-    private val search: ToolChoices,
+    private val search: SearchFeedback,
 ) : ToolChoices {
     private val playback = owner.state.value.playback
     private val durations = mutableStateMapOf<Int, Long>()
     private val misses = MissPolicy(owner)
+    private val offered = OfferedToolRows()
     internal val comparison: ComparisonFeedback = VisibleComparison(owner, misses)
 
     public fun statistics(frame: SessionState): PersistentMap<Int, Int> = misses.statistics(frame)
 
     public fun costs(frame: SessionState): PersistentMap<Int, Long> = misses.costs(frame)
+
+    override fun missed(frame: SessionState) {
+        val prompt = frame.interaction ?: return
+        if (owner.state.value !== frame || frame.playback != playback || frame.decisionContext == null) return
+        when (prompt.tool) {
+            SEARCH -> search.record(frame)
+            COMPARE -> comparison.record(frame)
+            else -> misses.next(frame, prompt.index)
+        }
+    }
 
     internal fun recordSearch(frame: SessionState): Int {
         val prompt = frame.interaction ?: return ZERO
@@ -55,10 +69,10 @@ public class ToolFeedback internal constructor(
         if (!active(frame)) return persistentListOf()
         val prompt = frame.interaction ?: return persistentListOf()
         if (prompt.tool == SEARCH) return search.options(frame)
-        val duration = durations[prompt.index]
-        val timed = duration?.let { frame.delayedOptions(it) } ?: persistentListOf()
-        if (timed.isNotEmpty() || prompt.tool != COMPARE) return timed
-        return comparison.options(frame)
+        val count = misses.statistics(frame)[prompt.index] ?: ZERO
+        val rows = owner.localToolOptions(frame, count, durations[prompt.index] ?: START)
+        val displayed = if (rows.isEmpty() && prompt.tool == COMPARE) comparison.options(frame) else rows
+        return offered.publish(frame, displayed)
     }
 
     override fun confirm(
@@ -68,26 +82,14 @@ public class ToolFeedback internal constructor(
     ): Boolean {
         val prompt = frame.interaction ?: return false
         if (!active(frame)) return false
-        val elapsed = durations[prompt.index]
-        if (elapsed != null && option in frame.delayedOptions(elapsed)) {
-            if (option.tried) return false
-            owner.playFrom(frame, Input.Choose(prompt.index, option.index)) { accepted, _ -> completed(accepted) }
-            return true
-        }
-        return when (prompt.tool) {
-            COMPARE -> {
-                comparison.confirm(frame, option) { target ->
-                    owner.playFrom(frame, Input.Submit(prompt.index, target)) { accepted, _ -> completed(accepted) }
-                }
-            }
-
-            SEARCH -> {
-                search.confirm(frame, option, completed)
-            }
-
-            else -> {
-                false
-            }
+        if (prompt.tool == SEARCH) return search.confirm(frame, option, completed)
+        if (!offered.includes(frame, option)) return false
+        val count = misses.statistics(frame)[prompt.index] ?: ZERO
+        val elapsed = durations[prompt.index] ?: START
+        if (owner.confirmLocalToolOption(frame, option, count, elapsed, completed)) return true
+        if (prompt.tool != COMPARE) return false
+        return comparison.confirm(frame, option) { target ->
+            owner.playFrom(frame, Input.Submit(prompt.index, target)) { accepted, _ -> completed(accepted) }
         }
     }
 
@@ -141,6 +143,42 @@ private class VisibleComparison(
     ): Boolean = engine.confirm(frame, option, submit)
 }
 
+/** A focus change may reuse its display. A new reveal cannot inherit even an identically labelled row. */
+internal class OfferedToolRows {
+    private class Offer(
+        frame: SessionState,
+        val rows: PersistentList<OptionView>,
+    ) {
+        private val source = WeakReference(frame.view)
+        private val playback = frame.playback
+        private val prompt = frame.interaction?.index
+
+        fun on(frame: SessionState): Boolean =
+            frame.playback == playback && frame.interaction?.index == prompt && source.get() === frame.view
+    }
+
+    private var current: Offer? = null
+
+    fun publish(
+        frame: SessionState,
+        rows: PersistentList<OptionView>,
+    ): PersistentList<OptionView> {
+        val previous = current
+        if (previous != null && previous.on(frame) && previous.rows == rows) return previous.rows
+        current = if (rows.isEmpty()) null else Offer(frame, rows)
+        return rows
+    }
+
+    fun includes(
+        frame: SessionState,
+        option: OptionView,
+    ): Boolean {
+        val visible = current ?: return false
+        return visible.on(frame) && visible.rows.any { it === option }
+    }
+}
+
 private const val ZERO = 0
+private const val START = 0L
 private const val COMPARE = "compare"
 private const val SEARCH = "search"

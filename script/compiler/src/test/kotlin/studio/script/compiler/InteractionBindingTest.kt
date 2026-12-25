@@ -39,6 +39,13 @@ internal class InteractionBindingTest {
     }
 
     @Test
+    fun forwardedCountsMustBePositiveIntegers() {
+        for (bad in listOf("0", "-1", "1.5", "'2'", "false")) {
+            assertNull(readBinding("[[stage]]\nforwardedCount=$bad").getOrNull())
+        }
+    }
+
+    @Test
     fun onlyPositiveMissLimitsAreAllowed() {
         assertEquals("3", block("choice", "missLimit=3")["missLimit"])
         for (bad in listOf("0", "-1", "0.5")) {

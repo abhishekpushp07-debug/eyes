@@ -1,7 +1,10 @@
 package studio.apps.chat
 
+import androidx.compose.ui.geometry.Rect
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.CoroutineDispatcher
 import studio.apps.chat.proof.ProofAttachment
+import studio.apps.chat.proof.SubmittedProofs
 import studio.engine.director.Pace
 import studio.engine.query.Pins
 import studio.engine.query.selectors
@@ -38,9 +41,13 @@ import studio.testkit.VirtualDirector
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 internal abstract class ProofSessionFixture {
+    protected val submitted = SubmittedProofs()
     protected var readingPins: () -> Unit = {}
     protected val id = TitleId("sample")
     private val player = ContactId("player")
@@ -94,7 +101,7 @@ internal abstract class ProofSessionFixture {
             var available: Pins? = null
             it.observe(host.selectors.pins) { latest -> available = latest }
             val owner =
-                ProofAttachment.Owner(host) {
+                ProofAttachment.Owner(host, submitted) {
                     readingPins()
                     checkNotNull(available)
                 }
@@ -110,6 +117,23 @@ internal abstract class ProofSessionFixture {
             it.advanceUntilIdle()
             assertNull(owner.open())
         }
+    }
+
+    protected fun checkSubmission(
+        line: Int,
+        now: Long,
+        origin: Rect,
+    ) {
+        val posted = assertNotNull(submitted[context.id, line]).single()
+        assertEquals(pin.value, posted.pin)
+        val inventory = Pins(persistentSetOf(pin), persistentSetOf(), persistentSetOf())
+        assertTrue(posted.visible(inventory, archived = false))
+        assertFalse(posted.visible(inventory, archived = true))
+        assertFalse(posted.visible(null, archived = false))
+        assertFalse(posted.visible(inventory.copy(held = persistentSetOf()), archived = false))
+        assertEquals(origin, posted.launch(now))
+        assertNull(posted.launch(now))
+        assertEquals(setOf(pin.value), submitted.shown(QUESTION))
     }
 
     protected companion object {

@@ -123,8 +123,10 @@ private fun groupMatches(
         val matches = rows ?: return@Column
         if (matches.isEmpty()) Text(Studio.lexicon.text(LexKeys.SEARCH_EMPTY))
         key(text) {
-            LazyColumn {
-                items(matches) { row -> infoLine(row, style, actions.answer) }
+            confirmedInfo(actions.answer, { key -> matches.firstOrNull { it.target == key }?.text }) { answer ->
+                LazyColumn {
+                    items(matches) { row -> infoLine(row, style, answer) }
+                }
             }
         }
     }

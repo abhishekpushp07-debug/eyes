@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -99,12 +101,13 @@ private fun <C : Any> noticeContent(
     val palette = style.palette
     val description = style.description(row)
     // Hiding semantics does not revoke an action already held by an accessibility service.
-    val shade = LocalShadePull.current
+    val floating = announce && onTap != null
+    val canTap = rememberTapGuard(row.seq, floating)
     val action =
         if (onTap == null) {
             Modifier
         } else {
-            Modifier.clickable(role = Role.Button) { if (shade?.shown != true) onTap(row) }
+            Modifier.clickable(role = Role.Button) { if (canTap()) onTap(row) }
         }
     val card =
         modifier
@@ -114,13 +117,13 @@ private fun <C : Any> noticeContent(
                 if (onTap != null) {
                     role = Role.Button
                     onClick {
-                        if (shade?.shown == true) return@onClick false
+                        if (!canTap()) return@onClick false
                         onTap(row)
                         true
                     }
                 }
             }.then(action)
-            .padding(horizontal = CARD_INSET.dp, vertical = verticalInset(announce && onTap != null))
+            .padding(horizontal = CARD_INSET.dp, vertical = verticalInset(floating))
     Row(card, Arrangement.spacedBy(GAP.dp), Alignment.CenterVertically) {
         Box { style.icon(row) }
         Column(Modifier.weight(FILL)) {
@@ -129,6 +132,22 @@ private fun <C : Any> noticeContent(
         }
         if (group.count > SINGLE) BasicText(group.count.toString(), style = palette.count)
     }
+}
+
+private class AlertLifetime {
+    var retired = false
+}
+
+/** Exit remains interactive until the row leaves composition or a different sequence replaces it. */
+@Composable
+private fun rememberTapGuard(
+    seq: Long,
+    floating: Boolean,
+): () -> Boolean {
+    val shade = LocalShadePull.current
+    val alert = if (floating) remember(seq) { AlertLifetime() } else null
+    if (alert != null) DisposableEffect(alert) { onDispose { alert.retired = true } }
+    return { shade?.shown != true && alert?.retired != true }
 }
 
 /** Only interactive alerts float above the launcher. List rows and the ending keep their usual inset. */

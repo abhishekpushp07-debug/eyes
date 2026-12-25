@@ -10,12 +10,15 @@ import studio.engine.search.allowedSearchOptions
 import studio.engine.search.submitSearchOption
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.engine.world.World
 import studio.kernel.ContactId
 import studio.kernel.ThreadId
 import studio.script.model.ThreadKind
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Target
 import java.lang.ref.WeakReference
 
 /** Identifiers only. Seeds, archive conversations, player output and control events never raise a badge. */
@@ -112,3 +115,39 @@ public fun TitleSession.confirmSearchOption(
     elapsedMs: Long,
     completed: (Boolean) -> Unit,
 ): Boolean = submitSearchOption(frame, option, misses, elapsedMs, completed)
+
+/** A cross can select any visible source, even if no option names its kind. Other tools offer only live kinds. */
+internal fun TitleSession.permitsAnswer(
+    frame: SessionState,
+    input: Input.Submit,
+    targets: List<Target>,
+): Boolean {
+    val prompt = frame.interaction ?: return false
+    if (prompt.present == Presentation.TOOL && prompt.tool == "cross") {
+        return visibleCrossSubmission(frame, input)
+    }
+    return targets.any { it::class == input.target::class } && validMessage(frame, input)
+}
+
+private fun TitleSession.validMessage(
+    frame: SessionState,
+    input: Input.Submit,
+): Boolean {
+    val target = input.target as? Target.Message ?: return !input.saved
+    val seq = input.seq ?: return false
+    val rows = frame.view.items(OpContext.InThread(target.thread))
+    val row = rows.getOrNull(rows.binarySearchBy(seq) { it.seq }) as? Item.Bubble ?: return false
+    if (input.saved && !frame.holdsRow(input, target.thread, seq)) return false
+    return seq >= FIRST_ARGUMENT_ROW || archiveFragment(frame, target.thread, row) != null
+}
+
+private fun SessionState.holdsRow(
+    input: Input.Submit,
+    thread: ThreadId,
+    seq: Int,
+): Boolean {
+    val world = view.raw
+    val episode = world.episode.episode
+    if (input.episode != null && input.episode != episode) return false
+    return world.inventory.playerPins.any { it.episode == episode && it.thread == thread && it.seq == seq }
+}

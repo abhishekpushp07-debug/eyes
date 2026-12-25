@@ -1,5 +1,6 @@
 package studio.app
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -23,6 +24,7 @@ import studio.apps.chat.ChatServices
 import studio.apps.chat.ChatTools
 import studio.apps.evidence.drop.PlaybackDock
 import studio.apps.evidence.drop.PlaybackEvidenceDock
+import studio.apps.files.doc.TypedPagePreview
 import studio.engine.query.selectors
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
@@ -46,6 +48,11 @@ private const val INITIAL_ATTEMPT = 0
 private data class LoadedEpisode(
     val pack: EpisodePack?,
 )
+
+private fun AppGraph.playbackImages(context: Context): AppImages {
+    val io = requireNotNull(dispatchers.io[ContinuationInterceptor] as? CoroutineDispatcher)
+    return AppImages(context, packs, io, recovery.rendering.lowQuality)
+}
 
 private fun SessionState.visiblePlayback(): Long? = playback.takeUnless { status == SessionStatus.BOOTING }
 
@@ -96,7 +103,7 @@ private fun MountedPhone(
         } else {
             val pack = loadedEpisode(host.graph, frame, title, background, leave)?.pack
             if (pack != null) {
-                val dock = remember(pack) { source.dock(pack) }
+                val dock = remember(pack) { source.evidenceDock(pack) }
                 val phone =
                     remember(pack, lifecycle, images, feedback) {
                         val audio = AppAudio(lifecycle, host.graph.packs, images, feedback.audio)
@@ -125,20 +132,11 @@ private fun MountedPhone(
 @Composable
 private fun rememberLockMotion(value: LockWallpaper?): Modifier = remember(value) { value?.motion() ?: Modifier }
 
-private fun PhonePlayback.dock(pack: EpisodePack) =
-    PlaybackDock(owner, title.manifest) { id ->
-        pack.pins.singleOrNull { it.id == id }?.title ?: id.value
-    }
-
 @Composable
 private fun rememberImages(host: RootHost): AppImages {
     val graph = host.graph
     val context = LocalContext.current.applicationContext
-    val images =
-        remember(graph, context) {
-            val io = requireNotNull(graph.dispatchers.io[ContinuationInterceptor] as? CoroutineDispatcher)
-            AppImages(context, graph.packs, io, graph.recovery.rendering.lowQuality)
-        }
+    val images = remember(graph, context) { graph.playbackImages(context) }
     DisposableEffect(images) { onDispose(images::close) }
     DisposableEffect(host, images) {
         val mounted = host.watchImageTrim(images::trim)
@@ -146,6 +144,11 @@ private fun rememberImages(host: RootHost): AppImages {
     }
     return images
 }
+
+private fun PhonePlayback.evidenceDock(pack: EpisodePack) =
+    PlaybackDock(owner, title.manifest) { id ->
+        pack.pins.singleOrNull { it.id == id }?.title ?: id.value
+    }
 
 @Composable
 private fun loadedEpisode(
@@ -188,7 +191,8 @@ private fun RootHost.installPhone(
     val details = ProofLinks(owner, links::openEvidence)
     val tools = PlaybackTools(links, graph.dispatchers.default, feedback, images, models = models)
     val plugins = PluginWiring.install(title, pack, owner, tools, details)
-    val phoneTools = PhoneTools(graph.clock, links, feedback.choices) { PlaybackEvidenceDock(it, dock) }
+    val phoneTools =
+        PhoneTools(graph.clock, links, feedback.choices) { PlaybackEvidenceDock(it, dock) { tools.recent } }
     val search = SearchEntry(owner, title, tools.background, links::openFromChat, feedback)
     return PhoneInstallation(owner, title, plugins, phoneTools) {
         val media = audio.forSession(owner, title, pack)
@@ -197,6 +201,7 @@ private fun RootHost.installPhone(
                 preferences.value.autoSend,
                 InstalledProof(pack, media, owner.selectors, tools.recent, details),
                 tools.background,
+                pagePreview = { template, excerpt -> TypedPagePreview(template, excerpt) },
             ) { thread, close ->
                 search.Show(thread, close)
             }

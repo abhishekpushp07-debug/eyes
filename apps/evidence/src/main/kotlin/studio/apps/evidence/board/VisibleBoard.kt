@@ -33,15 +33,23 @@ internal fun Selectors.visibleBoards(
                 next[id.value] = rows[id.value] ?: id.held(grant)?.identifiedBy(pinOrigin(id)) ?: continue
             }
             val bookmarks = visible.saved.associateBy { it.handle() }
-            recent?.inventory(bookmarks)
+            recent?.board(bookmarks, visible.held)
             for ((key, saved) in bookmarks) {
                 next[key] = rows[key] ?: saved.bookmark(key, episode, mine, pinOrigin(PinId(key)), excerpt(saved))
             }
             rows.keys.retainAll(next.keys)
             rows.putAll(next)
-            emit(BoardState(rows.values.toList()))
+            emit(orderedBoard(rows.values.toList(), recent))
         }
     }
+
+internal fun orderedBoard(
+    seen: List<HeldPin>,
+    recent: EvidenceRecents?,
+): BoardState {
+    val ordered = recent?.newest(seen.asReversed(), HeldPin::key)?.asReversed() ?: seen
+    return BoardState(ordered)
+}
 
 private fun sameInventory(
     before: Pins,

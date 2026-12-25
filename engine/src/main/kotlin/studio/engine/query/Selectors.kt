@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import studio.engine.director.DirectorState
 import studio.engine.director.LockState
 import studio.engine.director.Notice
 import studio.engine.search.BoundFileSearch
@@ -47,11 +48,7 @@ public class Selectors(
     public val storyClock: Flow<StoryInstant?> = select { it.view.storyClock }
     public val currentClock: StoryInstant? get() = states.value.view.storyClock
     public val pins: Flow<Pins> = select { it.visiblePins() }
-    public val lock: Flow<LockState> =
-        select {
-            val state = it.director
-            LockState(state.locked, state.lockText, state.ending)
-        }
+    public val lock: Flow<LockState> = select { it.director.run { LockState(locked, lockText, ending) } }
 
     /** Typed, revealed rows only. A later VM publication cannot expose a grant ahead of the director. */
     public fun groupInfo(thread: ThreadId): Flow<VisibleInfo?> =
@@ -80,7 +77,6 @@ public class Selectors(
         public val image: AssetRef?,
     )
 
-    /** Read once when a newly held pin appears on the board. */
     public fun pinOrigin(id: PinId): PinOrigin? = states.value.pinOrigin(id)
 
     public fun clueScope(): String? = states.value.clueScope()
@@ -108,13 +104,20 @@ public class Selectors(
     public fun proofChoices(key: String): PersistentList<ProofChoice> =
         states.value.let { it.proofChoices(key, it.visiblePins()) }
 
-    /** The revealed conversation to which a running comparison belongs. */
     public fun comparisonSource(): AnchorView? = states.value.comparisonSource()
 
     public fun matchingOffer(
         thread: ThreadId,
         seq: Int,
     ): PinId? = states.value.matchingOffer(thread, seq)
+
+    /** Publish a header's status in the same frame as the line that changed it. */
+    public fun header(thread: ThreadId): Flow<Pair<Timeline, DirectorState.PeerStatus?>> {
+        val context = OpContext.InThread(thread)
+        return states
+            .map { state -> state.timeline(context) to state.director.presence[thread] }
+            .distinctUntilChanged { old, next -> old.second == next.second && sameTimeline(old.first, next.first) }
+    }
 
     public fun timeline(ctx: Ctx): Flow<Timeline> = states.map { it.timeline(ctx) }.distinctUntilChanged(::sameTimeline)
 
@@ -124,7 +127,6 @@ public class Selectors(
         public val releasing: PersistentList<String>?,
     )
 
-    /** The initial render and later emissions use the same revealed prefix and active narration. */
     public fun currentConversation(thread: ThreadId): Conversation =
         states.value.visibleConversation(OpContext.InThread(thread))
 
@@ -276,7 +278,7 @@ public class Selectors(
 private fun SessionState.timeline(ctx: Ctx): Timeline =
     Timeline(
         view.items(ctx),
-        director.typing[ctx],
+        director.visibleTyping[ctx]?.takeIf { it.context == ctx },
         director.composing?.takeIf { it.context == ctx },
         director.ready?.takeIf { it.context == ctx },
         director.draft?.takeIf { it.context == ctx },

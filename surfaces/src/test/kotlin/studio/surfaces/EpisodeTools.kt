@@ -71,7 +71,7 @@ internal fun ToolSession.ring(
 }
 
 /** The development pack has stand-in images. Let the installed renderer draw its own review contours. */
-private fun withReviewBuild(content: () -> Unit) {
+internal fun withReviewBuild(content: () -> Unit) {
     val info = RuntimeEnvironment.getApplication().applicationInfo
     val saved = info.flags
     try {

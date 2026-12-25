@@ -38,7 +38,12 @@ internal class QuestionBarShotsTest {
         destination: String,
         dark: Boolean,
     ) {
-        val ask = QuestionBar.visible("When did the call end?\nSelect the message sent immediately after it.", "search", false)
+        val ask =
+            QuestionBar.visible(
+                "When did the call end?\nSelect the message sent immediately after it.",
+                "search",
+                false,
+            )
         Shot.capture("question-$destination", ShotConfig.PhoneTall.copy(dark = dark)) {
             StudioTheme(dark = dark) {
                 questionFrame(ask, initiallyExpanded = destination == "expanded") {
@@ -55,7 +60,10 @@ internal class QuestionBarShotsTest {
                             }
                         } else {
                             Text("Dispatch", style = Studio.type.title)
-                            Text("I’m back at the desk.", Modifier.background(Studio.colors.bubbleIn).padding(Studio.dimens.space12))
+                            Text(
+                                "I’m back at the desk.",
+                                Modifier.background(Studio.colors.bubbleIn).padding(Studio.dimens.space12),
+                            )
                         }
                     }
                 }

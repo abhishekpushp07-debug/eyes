@@ -2,9 +2,9 @@ package studio.apps.chat.thread
 
 import studio.apps.chat.list.ThreadLabel
 import studio.apps.chat.live.unknownHeader
+import studio.engine.director.DirectorState
 import studio.engine.world.Item
 import studio.kernel.ContactId
-import studio.kernel.StoryClock
 import studio.script.model.Cast
 import studio.script.model.ContactKind
 import studio.script.model.ThreadDef
@@ -54,7 +54,22 @@ internal class HeaderProjection(
         }
 
     /** One projection per playback and collection. Rebuild if the prefix retreats or its tail changed. */
-    fun project(items: List<Item>): HeaderState? {
+    fun project(
+        items: List<Item>,
+        presence: DirectorState.PeerStatus? = null,
+    ): HeaderState? {
+        val kind = base.label.kind
+        if (kind == ThreadKind.GROUP) updateMembers(items)
+        if (!thread.preexisting && items.isEmpty()) return null
+        if (kind != ThreadKind.CHAT || peer?.kind != ContactKind.PERSON) return current
+        if (presence == null) return base
+        if (current.online != presence.online || current.lastSeen != presence.lastSeen) {
+            current = base.copy(online = presence.online, lastSeen = presence.lastSeen)
+        }
+        return current
+    }
+
+    private fun updateMembers(items: List<Item>) {
         if (size > items.size || (size > EMPTY && tail?.get() !== items[size.dec()])) {
             roster.clear()
             roster.addAll(thread.members)
@@ -63,11 +78,12 @@ internal class HeaderProjection(
         }
         while (size < items.size) {
             val row = items[size++]
-            if (row is Item.Pill) apply(row)
+            if (row is Item.Pill && membership(row.event)) {
+                current = current.copy(members = names())
+            }
         }
         val last = items.lastOrNull()
         if (last != null && tail?.get() !== last) tail = WeakReference(last)
-        return current.takeIf { thread.preexisting || items.isNotEmpty() }
     }
 
     fun sharedWith(
@@ -75,31 +91,6 @@ internal class HeaderProjection(
         contact: ContactId,
         items: List<Item>,
     ): Boolean = project(items) != null && player in roster && contact in roster
-
-    private fun apply(row: Item.Pill) {
-        when (base.label.kind) {
-            ThreadKind.GROUP -> if (membership(row.event)) current = current.copy(members = names())
-            ThreadKind.CHAT -> if (peer != null && target(row.event) == peer.id) presence(row)
-            else -> Unit
-        }
-    }
-
-    private fun presence(row: Item.Pill) {
-        when (row.event.kind) {
-            "presence.online" -> {
-                current = base.copy(online = true)
-            }
-
-            "presence.seen" -> {
-                val written = row.event.fields["when"]?.let { StoryClock.parse(it).getOrNull() }
-                current = base.copy(lastSeen = (written ?: row.at?.clock)?.format())
-            }
-
-            "group.left", "group.removed" -> {
-                current = base
-            }
-        }
-    }
 
     private fun membership(event: SysEvent): Boolean =
         when (event.kind) {

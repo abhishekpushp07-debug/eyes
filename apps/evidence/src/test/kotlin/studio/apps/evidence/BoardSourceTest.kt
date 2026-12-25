@@ -75,6 +75,7 @@ import studio.ui.phone.plugin.SurfaceRequest
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -185,12 +186,10 @@ internal class BoardSourceTest {
         )
         val plugin = evidenceApp()
         withShell({ StudioTheme { plugin.Screen(route, host) } }) { view ->
-            view.press(host.lex.text(LexKeys.EVIDENCE_MINE))
-            val tile = view.shellNodes().single { it.config.getOrNull(SemanticsProperties.Role) == Role.Button }
-            assertTrue(assertNotNull(tile.config[SemanticsActions.OnClick].action).invoke())
+            view.revisitSavedPin(host.lex, prior.text)
+            run.advanceUntilIdle()
             view.settleShell()
-            val words = view.shellNodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }
-            assertTrue(words.any { it.text == prior.text })
+            assertEquals(inventory.saved, runBlocking { host.session.pins.first() }.saved)
             view.press(host.lex.text(LexKeys.EVIDENCE_REMOVE))
             run.advanceUntilIdle()
             assertNull(run.director.state.value.lastRejection)
@@ -208,12 +207,7 @@ internal class BoardSourceTest {
     }
 
     private fun ComposeView.press(label: String) {
-        val action =
-            shellNodes().single {
-                it.config.contains(SemanticsActions.OnClick) &&
-                    it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == label } == true
-            }
-        assertTrue(assertNotNull(action.config[SemanticsActions.OnClick].action).invoke())
+        assertTrue(boardAction(label)())
         settleShell()
     }
 
@@ -232,7 +226,11 @@ internal class BoardSourceTest {
             assertEquals(FIRST, cards.size)
             assertTrue(assertNotNull(cards.single().config[SemanticsActions.OnClick].action).invoke())
             view.settleShell()
-            view.press(host.lex.text(LexKeys.EVIDENCE_SOURCE))
+            val source = view.boardAction(host.lex.text(LexKeys.EVIDENCE_SOURCE))
+            assertTrue(source())
+            view.settleShell()
+            view.press(host.lex.text(LexKeys.CHAT_BACK))
+            assertFalse(source())
             assertEquals(listOf(chat.id to seq), selected)
         }
     }

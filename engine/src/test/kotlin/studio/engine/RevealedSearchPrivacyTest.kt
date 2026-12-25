@@ -17,7 +17,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Generated packs are read in place. Failures name the boundary, never the term, message or answer. */
+/** Read generated packs in place. Report only the failed boundary so private terms and messages stay hidden. */
 internal class RevealedSearchPrivacyTest {
     @Test
     fun randomMiniBranchesDoNotRevealFutureOrAlternateWords() {

@@ -11,6 +11,7 @@ internal data class Interruption(
 internal fun Playback.freeze() {
     if (paused != null || current.mode == DirectorMode.ENDED) return
     interrupt()
+    refreshAutoSend()
     paused = Interruption(clock.monotonicMs(), current.mode)
     if (typingMs > ZERO_MS) waitMs = typingMs
     current = current.copy(mode = DirectorMode.PAUSED, typing = persistentMapOf(), recap = null)
@@ -31,8 +32,17 @@ internal fun Playback.changePace(pace: Pace) {
     val after = multiplier(pace, typing)
     val factor = if (before == NONE) NONE else after / before
     waitMs = (waitMs * factor).roundToLong()
+    refreshAutoSend()
     typingMs = (typingMs * factor).roundToLong()
     current = current.copy(pace = pace, silence = current.silence?.copy(remainingMs = waitMs))
+}
+
+// Keep the tap token stable across unrelated wakeups for receipts or presence.
+private fun Playback.refreshAutoSend() {
+    val line = current.ready ?: return
+    if (line.autoSendRemainingMs != null && line.autoSendRemainingMs != waitMs) {
+        current = current.copy(ready = line.copy(autoSendRemainingMs = waitMs))
+    }
 }
 
 private fun Playback.multiplier(

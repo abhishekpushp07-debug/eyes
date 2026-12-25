@@ -13,9 +13,12 @@ import studio.apps.evidence.detail.EvidenceActions
 import studio.apps.evidence.detail.EvidenceMedia
 import studio.apps.evidence.detail.EvidenceModels
 import studio.apps.evidence.detail.MountedPinDetail
+import studio.script.model.LexKeys
+import studio.script.model.Lexicons
 import studio.ui.kit.StudioTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -70,16 +73,21 @@ internal class MountedPinDetailTest {
                 }
             }
         var links by mutableStateOf<EvidenceActions?>(
-            EvidenceActions(source = { { } }, media = EvidenceMedia(models)),
+            EvidenceActions(
+                source = { { error("The withdrawn source must stay closed") } },
+                media = EvidenceMedia(models),
+            ),
         )
         withShell({ StudioTheme { MountedPinDetail(grant, DetailActions({}), links, null) } }) { view ->
             fun actions() = view.shellNodes().count { it.config.contains(SemanticsActions.OnClick) }
             assertTrue(open)
             assertEquals(BACK_AND_SOURCE, actions())
+            val source = view.boardAction(Lexicons.defaults.text(LexKeys.EVIDENCE_SOURCE))
             links = null
             view.settleShell()
             assertTrue(!open)
             assertEquals(ONE, actions())
+            assertFalse(source())
         }
     }
 

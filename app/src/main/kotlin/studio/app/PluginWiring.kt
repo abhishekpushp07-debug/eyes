@@ -20,6 +20,7 @@ import studio.apps.evidence.detail.EvidenceMedia
 import studio.apps.evidence.detail.EvidenceModels
 import studio.apps.evidence.evidenceApp
 import studio.apps.evidence.picker.EvidenceRecents
+import studio.apps.files.doc.comparisonPages
 import studio.apps.files.documentSource
 import studio.apps.files.filesApp
 import studio.apps.ledger.LedgerPlugin
@@ -102,6 +103,7 @@ internal object PluginWiring {
                         owner,
                         card,
                         tools.feedback.choices,
+                        comparisonPages(owner, pack),
                         tools.images?.forComparison(title, pack) ?: { null },
                     ).coached(owner, coach),
                     CrossPlugin(owner, card).coached(owner, coach),

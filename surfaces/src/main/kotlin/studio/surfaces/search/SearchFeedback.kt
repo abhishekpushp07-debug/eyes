@@ -13,9 +13,9 @@ import studio.engine.query.confirmSearchOption
 import studio.engine.query.searchOptions
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.surfaces.tool.OfferedToolRows
 import studio.surfaces.tool.ToolFeedback
 import studio.ui.phone.shell.ToolChoices
-import java.lang.ref.WeakReference
 
 /** One playback, shared by the search modal and the phone's prompt. Hint visibility has its own timer. */
 @Stable
@@ -27,7 +27,7 @@ public class SearchFeedback(
     private var prompt by mutableStateOf<Int?>(null)
     private var misses by mutableIntStateOf(NONE)
     private var elapsed by mutableLongStateOf(START)
-    private var offered: Offered? = null
+    private val offered = OfferedToolRows()
 
     internal fun attachedTo(owner: TitleSession): Boolean = owner === session
 
@@ -53,14 +53,7 @@ public class SearchFeedback(
     override fun options(frame: SessionState): PersistentList<OptionView> {
         if (!active(frame)) return persistentListOf()
         val rows = session.searchOptions(frame, count(frame), duration(frame))
-        if (rows.isEmpty()) {
-            offered = null
-            return rows
-        }
-        val current = offered
-        if (current != null && current.on(frame) && current.rows == rows) return current.rows
-        offered = Offered(frame, rows)
-        return rows
+        return offered.publish(frame, rows)
     }
 
     override fun confirm(
@@ -68,8 +61,7 @@ public class SearchFeedback(
         option: OptionView,
         completed: (Boolean) -> Unit,
     ): Boolean {
-        val visible = offered ?: return false
-        if (!active(frame) || !visible.on(frame) || visible.rows.none { it === option }) return false
+        if (!active(frame) || !offered.includes(frame, option)) return false
         return session.confirmSearchOption(frame, option, count(frame), duration(frame), completed)
     }
 
@@ -90,16 +82,6 @@ public class SearchFeedback(
     private fun count(frame: SessionState) = if (prompt == frame.interaction?.index) misses else NONE
 
     private fun duration(frame: SessionState) = if (prompt == frame.interaction?.index) elapsed else START
-
-    /** A focus change can reuse a view. A new reveal may never inherit an old row, even with the same label. */
-    private class Offered(
-        frame: SessionState,
-        val rows: PersistentList<OptionView>,
-    ) {
-        private val source = WeakReference(frame.view)
-
-        fun on(frame: SessionState): Boolean = source.get() === frame.view
-    }
 
     private companion object {
         const val NONE = 0

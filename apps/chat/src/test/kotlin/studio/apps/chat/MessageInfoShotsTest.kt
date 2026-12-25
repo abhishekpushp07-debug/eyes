@@ -42,9 +42,12 @@ class MessageInfoShotsTest {
         val events = mutableListOf<MessageTarget>()
         val data = mutableStateOf(plain)
         withConversation(content = { messageInfo(target, data.value, words, TextStyle.Default, events::add) }) { view ->
+            view.layoutChat()
+            assertEquals(emptyList(), events)
             for (info in listOf(delayed, photo, photo.copy(sender = "Guest 2"))) {
                 data.value = info
                 view.layoutChat()
+                assertEquals(if (info.details.file == null) emptyList() else listOf(target), events)
             }
             assertEquals(listOf(target), events)
         }

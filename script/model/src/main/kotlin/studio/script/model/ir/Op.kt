@@ -57,12 +57,20 @@ public sealed interface Op {
     @Serializable
     @SerialName("narrate")
     @ConsistentCopyVisibility
+    @OptIn(ExperimentalVersionOverloading::class, ExperimentalSerializationApi::class)
     public data class Narrate private constructor(
         @Serializable(with = FrozenListSerializer::class)
         val beats: List<String>,
         val at: StoryInstant? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val forwardedCount: Int? = null,
     ) : Op {
-        public constructor(beats: Collection<String>, at: StoryInstant? = null) : this(beats.frozenList(), at)
+        public constructor(
+            beats: Collection<String>,
+            at: StoryInstant? = null,
+            @IntroducedAt("1.1")
+            forwardedCount: Int? = null,
+        ) : this(beats.frozenList(), at, forwardedCount)
     }
 
     @Serializable

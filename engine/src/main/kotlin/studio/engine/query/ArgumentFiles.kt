@@ -26,10 +26,19 @@ internal fun TitleSession.visibleArgumentFiles(frame: SessionState): PersistentL
     if (frame.argumentView(prompt) == null) return persistentListOf()
     val pack = frame.view.pack ?: return persistentListOf()
     val directory = revealedFiles(frame) ?: return persistentListOf()
+    val owners =
+        directory.files
+            .mapNotNull { (it.source as? FileContent.OldChat)?.id }
+            .groupingBy { it }
+            .eachCount()
     val pages =
         directory.files.map { file ->
             val archive = file.source as? FileContent.OldChat
-            if (archive == null) pack.filePage(file) else frame.archivePage(archive.id, file)
+            if (archive != null && owners[archive.id] == UNIQUE) {
+                frame.archivePage(archive.id, file)
+            } else {
+                pack.filePage(file)
+            }
         }
     return if (frame === state.value) pages.toPersistentList() else persistentListOf()
 }
@@ -61,9 +70,12 @@ internal fun TitleSession.archiveFragment(
     thread: ThreadId,
     row: Item.Bubble,
 ): String? {
-    val directory = revealedFiles(frame) ?: return null
-    if (directory.files.none { (it.source as? FileContent.OldChat)?.id == thread }) return null
-    return row.archiveText()
+    val scope = fileProjection(frame) ?: return null
+    val chat =
+        frame.view.raw.cast.threads
+            .singleOrNull { it.id == thread } ?: return null
+    val source = scope.visible.files.singleOrNull { (it.source as? FileContent.OldChat)?.id == thread }
+    return if (source != null || scope.ordinarySeed(chat)) row.archiveText() else null
 }
 
 private fun SessionState.archivePage(
@@ -78,5 +90,7 @@ private fun SessionState.archivePage(
     }
     return ArgumentFile(source, null, passages.build())
 }
+
+private const val UNIQUE = 1
 
 private fun Item.Bubble.archiveText(): String? = if (at == null) null else (body as? Body.Text)?.text

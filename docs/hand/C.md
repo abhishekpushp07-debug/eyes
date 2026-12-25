@@ -1,10 +1,9 @@
 # Session C · Book 1
-Edition 10. B through 1a2d73ae joined before the new order. Hold B merges until JOIN FOR C READY, then review merge/b-into-c.
-Phase 14 has 24 reviewed rows. Check both gates on the same tree. Keep device readings separate.
-At fbe7e98f, mounted.py found 0 unmounted files in P14, 12 remaining for P15–19. Compose total/skippable/unstable · chat 175/136/0, phone 69/60/0, app 21/21/0.
-P19.14 typed sheet and P19.18 media quotes await verified live callers. Keep filename fallback for unbound pages.
+Edition 13. Both B joins through 12b0c945, including save repairs 40–49. GitHub runs each phase on gate/c.
+PHASE 19 FINISHED. GitHub 51715257982 passed on b861f6dd in 24 min 26 s. D can merge studio/c-14-19. E delivers the first app.
+bb08c778 · Unmounted 0 in P19, 0/762 across the tree. Compose total/skippable/unstable · app 23/23/0, chat 173/133/0, files 2/2/0, phone 65/56/0.
 Keep fixtures and practice scripts unchanged. No story branches, keys, builders or LFS. One Gradle build at a time.
-Lead owns shared bindings, ledger and push. Worker 3 owns four scroll fixes. E now delivers the first app.
+143 done, 7 pending-device, 0 waiting. Phone checks remain for opening, haptics, scrolling, player ratings and voice playback.
 ## Plan
 Per phase use every Done when and the exit gate in docs/book1/phase-NN.md, then the After this phase player walk.
 Each row lists builder, independent checker and watcher. The last column defines the edit area.
@@ -17,24 +16,25 @@ Each row lists builder, independent checker and watcher. The last column defines
 | 18 | Play the first exchange in chat. Check journal parity, first-frame response, repeated taps and images. | 4 / 1 / 2 | apps/chat composer and live events |
 | 19 | Open photos, documents and voice notes. Check viewer reuse, faults, controls, media layout and audio. | 4 / 1 / 2 | apps/chat media, apps/files typed pages |
 ## Reviewed
-P14.05 · 3/3 JVM, 8 images · 2 checked, 3 watched
-P14.08 · 6/6 decisions · 2 checked
-P14.10 · 4/4 JVM, 4 images · 2 checked, 3 watched
-P14.11 · 1/1 JVM, 1 images · 2 checked, 3 watched
-P14.12 · 2/2 JVM · 2 checked
-P14.15 · 4/4 JVM, 3 images · 2 checked, 3 watched
-P14.16 · 1/1 JVM · 2 checked, 3 watched
-P14.17 · 1/1 JVM, 1 images · 2 checked, 3 watched
-P14.19 · 2/2 JVM · 2 checked
-P14.20 · 4/4 JVM · 2 checked, 3 watched
-P14.23 · 3/3 JVM · 2 checked, 3 watched
-P18.19 · 6 events, 8 channels, 2 overrides, 1 mutation caught. Checker 1. No audio files changed.
-P14.09 · 2 tests, 3 drags and 1 Home event. Checker 2, watcher 3.
-P14.06 · 2 tests, 8 images, 1 badge changed, 0 icon redraws · 2 checked, 3 watched
-P14.07 · 4 tests, 22 images and 1 reversal · 2 checked, 3 watched
-P14.21 · 4 counters flat across 18 updates, 10 rules · 2 checked, 3 watched
-P14.13 · 3 tests, 8 images, 2 faults detected · 2 checked, 3 watched
-P14.14 · 2 live prompts, action index caught · 2 checked, 3 watched
-P14.18 · 3 insets, 2 Back actions · 2 checked, 3 watched
-P14.22 · 9 gallery tests, 18 pages and 75 references · 2 checked, 3 watched
-P14.24 · 6 images and 2 taps across 3 windows · 2 checked, 3 watched
+P19.14 · 10 passed, 4 images, 2 templates · 1 checked, 2 watched
+P19.15 · 3 passed, 3 images, 2 labels · 1 checked, 2 watched
+P19.16 · 8 passed, 3 images, 2 updates · 1 checked, 2 watched
+P19.18 · 5 passed, 13 cases, 38 s voice note · 1 checked, 2 watched
+P19.02 · 2 rows, 1 thumbnail, 1 viewer request · 1 checked
+P19.03 · 15 passed, 4 images, 2 ratios · U pair checked resolver, 2 watched
+P19.04 · 18 passed, 5 images, 2 photo states · 1 checked, 2 watched
+P19.08 · 16 passed, 6 transport, 3 lifecycle · 1 checked, 2 watched
+P19.05 · 10 passed, 3 images, 0 extra compositions · 1 checked, 2 watched
+P19.09 · 11 passed, 60 updates, 0 extra compositions · 1 checked, 2 watched
+P19.17 · 11 passed, 2 visible, 1 playing · 1 checked, 2 watched
+P19.19 · 10 passed, 7 photos, 2 files · 1 checked, 2 watched
+P19.22 · 4 passed, 9 kinds, 27 faults · 1 checked, 2 watched
+P19.23 · 7 passed, 1 active region, 0 inactive labels · 1 checked, 2 watched
+P19.06 · 4 passed, 6 images, 4 tile counts · 1 checked, 2 watched
+P19.07 · 8 passed, 1 matching region, 0 stale taps · 1 checked, 2 watched
+P19.10 · 3 passed, 2 fallback forms, 1 waveform · 1 checked, 2 watched
+P19.11 · 3 passed, 2 images, 3 lines · 1 checked, 2 watched
+P19.20 · 8 passed, 9 kinds, 1 fallback · 1 checked, 2 watched
+P19.21 · 5 passed, 200 opens, 491520 bytes · 1 checked, 2 watched
+P19.24 · 3 passed, 22 images, 6 picture slots · 1 checked, 2 watched
+P19.25 · 24 min 26 s, 200 image actions · 1 checked, 2 watched

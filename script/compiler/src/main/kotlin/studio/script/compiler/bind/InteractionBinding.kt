@@ -6,6 +6,7 @@ import studio.kernel.ProblemCode
 import studio.kernel.SourceRef
 import studio.script.compiler.ast.Item
 import studio.script.compiler.sem.ResolveMode
+import studio.script.model.ir.ActionGlyph
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 
@@ -13,6 +14,7 @@ public data class OptionBinding(
     val overridesSay: Boolean,
     val say: String?,
     val targets: List<String>,
+    val glyph: ActionGlyph? = null,
 )
 
 @Suppress("LongParameterList")
@@ -103,18 +105,33 @@ public data class InteractionBinding(
                         listOf(invalid(child.ref, "Expected one unbound option starting with $start", code)),
                     )
                 }
-                val raw = child.data["say"] as? JsonPrimitive
-                val say =
-                    when {
-                        raw == null -> null
-                        raw.isString -> raw.content
-                        raw.content == "true" -> item.options[index].label
-                        raw.content == "false" -> null
-                        else -> return Outcome.Err(listOf(invalid(child.ref, "Expected say boolean or text")))
-                    }
-                result[index] = OptionBinding(raw != null, say, child.strings("targets"))
+                when (val option = optionBinding(child, item.options[index].label)) {
+                    is Outcome.Ok -> result[index] = option.value
+                    is Outcome.Err -> return option
+                }
             }
             return Outcome.Ok(result)
+        }
+
+        private fun optionBinding(
+            child: BindingBlock,
+            label: String,
+        ): Outcome<OptionBinding> {
+            val raw = child.data["say"] as? JsonPrimitive
+            val say =
+                when {
+                    raw == null -> null
+                    raw.isString -> raw.content
+                    raw.content == "true" -> label
+                    raw.content == "false" -> null
+                    else -> return Outcome.Err(listOf(invalid(child.ref, "Expected say boolean or text")))
+                }
+            val mark = child["glyph"]
+            val glyph = ActionGlyph.entries.find { it.name.equals(mark, ignoreCase = true) }
+            if (mark != null && glyph == null) {
+                return Outcome.Err(listOf(invalid(child.ref, "Unknown action glyph")))
+            }
+            return Outcome.Ok(OptionBinding(raw != null, say, child.strings("targets"), glyph))
         }
     }
 }

@@ -56,6 +56,7 @@ import studio.ui.phone.plugin.LocalArgumentLinks
 import studio.ui.phone.plugin.PhoneImage
 import studio.ui.phone.plugin.SessionPhoneHost
 import studio.ui.phone.plugin.evidenceViewer
+import studio.ui.phone.shell.LocalAnswerMiss
 import studio.ui.phone.shell.PageBackHandler
 import kotlin.coroutines.CoroutineContext
 
@@ -153,7 +154,9 @@ private class EpisodeFiles(
         val file = hit.file
         val kinds = session.fileAnswers(frame)
         val question = frame.interaction?.index
-        val answer: FileAnswer? = question?.let { index -> { target -> send(frame, Input.Submit(index, target)) } }
+        val miss = LocalAnswerMiss.current
+        val answer: FileAnswer? =
+            question?.let { index -> { target -> session.sendFile(frame, Input.Submit(index, target), miss) } }
         when (val content = file.source) {
             is FileContent.Document -> {
                 val line = kinds?.line == true
@@ -205,7 +208,7 @@ private class EpisodeFiles(
         val selectors = remember(session) { session.selectors }
         val save: ((Target.Line) -> Unit)? =
             when {
-                pin != null -> { _ -> send(frame, Input.PinIt(pin)) }
+                pin != null -> { _ -> session.sendFile(frame, Input.PinIt(pin)) }
                 !selectors.canSavePin() -> null
                 else -> { target -> scope.launch { session.setLinePin(frame, target, true) } }
             }
@@ -231,12 +234,13 @@ private class EpisodeFiles(
         val file = hit.file
         val current = session.revealedFiles(frame) ?: return
         val book = remember(file, current) { archive(file, current.files) } ?: return
+        val miss = LocalAnswerMiss.current
         val user = title.cast.contacts.single { it.kind == ContactKind.ME }
         val actions =
             ArchiveActions(
-                { seq -> book.save(seq)?.let { send(frame, it) } },
+                { seq -> book.save(seq)?.let { session.sendFile(frame, it) } },
                 question?.let { index ->
-                    { seq -> book.answer(seq, index)?.let { send(frame, it) } }
+                    { seq -> book.answer(seq, index)?.let { session.sendFile(frame, it, miss) } }
                 },
                 hit.line,
             )
@@ -276,13 +280,6 @@ private class EpisodeFiles(
         return RevealedArchive.openSession(file.id, session) {
             if (session.revealedFiles(session.state.value)?.files === directory) visible else hidden
         }
-    }
-
-    private fun send(
-        frame: SessionState,
-        input: Input,
-    ) {
-        if (session.revealedFiles(frame) != null) session.playFrom(frame, input) { _, _ -> }
     }
 
     private fun log(source: FileContent.Log): LogTable {

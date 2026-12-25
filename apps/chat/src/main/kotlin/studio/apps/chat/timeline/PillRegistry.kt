@@ -53,9 +53,16 @@ internal class PillRegistry private constructor(
     fun format(event: PillEvent): PillContent = formatters[event.kind]?.format(event) ?: PillContent(event.rawText)
 
     companion object {
+        private val icons =
+            mapOf(
+                PillKind.CALL to "phone",
+                PillKind.DELAYED to "clock",
+                PillKind.REMINDER to "clock",
+            )
+
         fun standard(
             lexicon: Lexicon,
-            glyphs: Map<PillKind, String> = emptyMap(),
+            glyphs: Map<PillKind, String> = icons,
         ): PillRegistry {
             val entries =
                 PillKind.entries.associate { kind ->

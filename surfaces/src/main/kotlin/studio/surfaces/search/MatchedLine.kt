@@ -6,6 +6,9 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import studio.kernel.Fold
+import studio.kernel.Lexicon
+import studio.script.model.LexKeys
+import studio.script.model.ir.Body
 import java.text.Normalizer
 import java.util.regex.Pattern
 
@@ -74,4 +77,30 @@ private class AlignedTokens(
             offset = FIRST
         }
     }
+}
+
+/** Never fall back from an empty caption to a transcript or document content. */
+internal fun Body.displayText(): String =
+    when (this) {
+        is Body.Media -> caption
+        is Body.Doc -> name
+        is Body.Text -> text
+        is Body.Forward -> what
+    }
+
+/** A time lookup can find media without a caption. Its generic label is for display only. */
+internal fun Body.previewText(
+    words: Lexicon,
+    shown: String = displayText(),
+): String {
+    if (shown.isNotBlank() || this !is Body.Media) return shown
+    val key =
+        when (kind) {
+            "voice" -> LexKeys.CHAT_VOICE
+            "audio" -> LexKeys.CHAT_AUDIO
+            "photo", "image" -> LexKeys.CHAT_PHOTO
+            "video" -> LexKeys.CHAT_VIDEO
+            else -> LexKeys.SEARCH_MEDIA
+        }
+    return words.text(key)
 }

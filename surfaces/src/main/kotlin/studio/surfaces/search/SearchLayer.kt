@@ -19,6 +19,7 @@ import studio.script.model.ThreadKind
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Avatar
 import studio.ui.kit.components.GroupAvatar
+import studio.ui.phone.shell.LocalSearchCoverage
 
 /** Chat owns the visible conversation behind the overlay. A minimized search gives focus back to the chat. */
 @Composable
@@ -30,6 +31,7 @@ internal fun searchLayer(
 ) {
     Box {
         if (overChat && !minimized) {
+            LocalSearchCoverage.current?.invoke()
             Box(
                 Modifier
                     .fillMaxSize()

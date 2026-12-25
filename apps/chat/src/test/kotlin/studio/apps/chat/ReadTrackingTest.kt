@@ -3,6 +3,7 @@ package studio.apps.chat
 import studio.apps.chat.thread.ReadAnchor
 import studio.apps.chat.thread.ReadTracking
 import studio.apps.chat.thread.UnreadDivider
+import studio.apps.chat.thread.unreadAfter
 import studio.kernel.ThreadId
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -15,6 +16,19 @@ class ReadTrackingTest {
     private val thread = ThreadId("read")
     private val items = (1L..10L).toList()
     private val unread = (4L..10L).toSet()
+
+    @Test
+    fun installedDividerStopsAtTheLastReadIncomingRowWithoutCountingHistory() {
+        val incoming = listOf(-3, -2, 1, 3, 4, 5, 6, 7, 8, 9, 10)
+        assertNull(unreadAfter(emptyList(), null))
+        assertNull(unreadAfter(listOf(-3, -2), null))
+        assertEquals(UnreadDivider(1L, 9), unreadAfter(incoming, null))
+        assertEquals(UnreadDivider(3L, 8), unreadAfter(incoming, 2))
+        assertEquals(UnreadDivider(4L, 7), unreadAfter(incoming, 3))
+        assertEquals(UnreadDivider(10L, 1), unreadAfter(incoming, 9))
+        assertNull(unreadAfter(incoming, 10))
+        assertNull(unreadAfter(incoming, 11))
+    }
 
     @Test
     fun sevenUnreadStayAnchoredAndOnlyDisplayedSequencesAreReported() {

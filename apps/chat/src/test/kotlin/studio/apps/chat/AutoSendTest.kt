@@ -12,15 +12,105 @@ import studio.engine.director.DirectorState
 import studio.engine.director.DraftGhost
 import studio.engine.director.DraftPhase
 import studio.engine.director.Gate
+import studio.engine.director.Pace
 import studio.engine.director.ReadyToSend
+import studio.engine.session.Intent
 import studio.kernel.ThreadId
 import studio.script.model.ir.OpContext
+import kotlin.math.roundToLong
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 
 // Explicit active-clock deadlines, including same-frame manual send and cancellation.
 @Suppress("MagicNumber")
 class AutoSendTest {
+    @Test
+    fun progressFollowsTheActiveScheduleWhenSettingsChangeWhileReady() {
+        val episode = MediaSessionFixture(voice = true)
+        episode.playing().use { time ->
+            episode.unlock(time)
+            val session = time.director
+            val line = assertNotNull(session.state.value.director.ready)
+            assertEquals(null, line.autoSendRemainingMs)
+            session.intent(Intent.SetPace(Pace.NORMAL))
+            session.setAutoSend(true)
+            time.advance(1)
+            val delay = episode.title.manifest.pacing.maxReadMs
+            assertEquals(line.copy(autoSendRemainingMs = delay), session.state.value.director.ready)
+            session.setAutoSend(false)
+            time.advanceUntilIdle()
+            assertEquals(line, session.state.value.director.ready)
+            assertEquals(
+                "Continue",
+                session.state.value.director.ready
+                    ?.text,
+            )
+            session.setAutoSend(true)
+            time.advance(delay - 1)
+            assertEquals(
+                "Continue",
+                session.state.value.director.ready
+                    ?.text,
+            )
+            time.advance(1)
+            verifySentOnce(time, episode)
+        }
+    }
+
+    @Test
+    fun pauseAndPaceChangesKeepOnlyTheUnspentAutoSendTime() {
+        val episode = MediaSessionFixture(voice = true)
+        val profile = episode.title.manifest.pacing
+        val delay = profile.maxReadMs
+        episode.playing().use { time ->
+            episode.unlock(time)
+            val session = time.director
+            session.intent(Intent.SetPace(Pace.NORMAL))
+            session.setAutoSend(true)
+            time.advance(delay / 2)
+            session.intent(Intent.Pause)
+            time.advance(delay)
+            val left = delay - delay / 2
+            assertEquals(
+                left,
+                session.state.value.director.ready
+                    ?.autoSendRemainingMs,
+            )
+            session.intent(Intent.SetPace(Pace.FAST))
+            time.advance(0)
+            val faster = (left * profile.fastMultiplier).roundToLong()
+            assertEquals(
+                faster,
+                session.state.value.director.ready
+                    ?.autoSendRemainingMs,
+            )
+            session.intent(Intent.Resume)
+            time.advance(faster - 1)
+            assertEquals(
+                "Continue",
+                session.state.value.director.ready
+                    ?.text,
+            )
+            time.advance(1)
+            verifySentOnce(time, episode)
+        }
+    }
+
+    private fun verifySentOnce(
+        time: MediaSession,
+        episode: MediaSessionFixture,
+    ) {
+        val session = time.director
+        assertEquals(null, session.state.value.director.ready)
+        session.setAutoSend(false)
+        time.advanceUntilIdle()
+        val after = session.state.value
+        assertEquals(null, after.lastRejection)
+        assertEquals("Next", after.director.ready?.text)
+        assertEquals(3, after.view.items(episode.context).size)
+    }
+
     @Test
     fun manualAndAutomaticDeliveryConsumeExactlyOneSchedule() {
         var sends = 0

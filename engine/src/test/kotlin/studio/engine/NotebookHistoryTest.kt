@@ -25,10 +25,7 @@ internal class NotebookHistoryTest {
     fun replayKeepsOnlySignedWordsAndNeverShowsTheReplacedSeason() =
         runTest {
             val (title, sample) = sample()
-            val line = listOf(PagePart.Text("Found "), PagePart.Blank(ANSWER))
-            val page = PageDef(listOf(line), listOf(ANSWER, WRITTEN))
-            val ops = listOf(Op.Page(FIRST), Op.Page(SECOND), Op.Lock("End", true))
-            val pack = EpisodePack(sample.header, ops, pages = listOf(page, page, page))
+            val pack = notebookPack(sample)
             val start = Vm.run(pack, World.start(title, pack)).world
             val first = Input.Fill(FIRST, listOf(SECOND))
             val second = Input.Fill(SECOND, listOf(SECOND))
@@ -37,7 +34,8 @@ internal class NotebookHistoryTest {
             val done = checkNotNull(Vm.apply(pack, partial, second).getOrNull()).world
             val result = checkNotNull(done.result)
             val journal = Journal().append(first).append(second)
-            val current = CurrentEpisode(done.episode, pack.header.contentHash, pack.header.structureHash, journal = journal)
+            val current =
+                CurrentEpisode(done.episode, pack.header.contentHash, pack.header.structureHash, journal = journal)
             val replay = ReplayCodes(title, pack, result).record(current)
             val season = SeasonState().record(result.copy(replay = replay))
             var reads = FIRST
@@ -63,6 +61,13 @@ internal class NotebookHistoryTest {
             val broken = result.copy(replay = replay.copy(codes = persistentListOf(Int.MAX_VALUE)))
             assertTrue(history.pages(next, SeasonState().record(broken)).isEmpty())
         }
+
+    private fun notebookPack(sample: EpisodePack): EpisodePack {
+        val line = listOf(PagePart.Text("Found "), PagePart.Blank(ANSWER))
+        val page = PageDef(listOf(line), listOf(ANSWER, WRITTEN))
+        val ops = listOf(Op.Page(FIRST), Op.Page(SECOND), Op.Lock("End", true))
+        return EpisodePack(sample.header, ops, pages = listOf(page, page, page))
+    }
 
     private companion object {
         const val FIRST = 0

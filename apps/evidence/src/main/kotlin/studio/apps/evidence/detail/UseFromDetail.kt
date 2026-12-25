@@ -8,6 +8,7 @@ public data class PinDestination(
     val interaction: String,
     val acceptsPins: Boolean,
     val name: String? = null,
+    val requiresConfirmation: Boolean = false,
 )
 
 internal class UseFromDetail(

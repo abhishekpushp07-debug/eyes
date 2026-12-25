@@ -1,5 +1,6 @@
 package studio.apps.chat.proof
 
+import androidx.compose.ui.geometry.Rect
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -27,13 +28,14 @@ internal class ProofAttachment private constructor(
     private val source: RevealedWorld,
     target: AnchorView,
     val index: Int,
-    private val deliver: (ProofAttachment, String) -> Boolean,
+    private val deliver: (ProofAttachment, String, Long) -> Boolean,
 ) {
     val thread: ThreadId = target.thread
     private val line = target.seq
     private val anchor = ProofAnchor(index.toString(), line.toString())
     private val context = OpContext.InThread(thread)
     private val flow = ProofFlow()
+    var composer: Rect? = null
     private var routed = false
     private var pending: String? = null
     private var retired = false
@@ -42,6 +44,7 @@ internal class ProofAttachment private constructor(
     /** Construct once per active episode. Retire synchronously before posting a restart or close. */
     internal class Owner(
         private val session: TitleSession,
+        private val submitted: SubmittedProofs? = null,
         private val pins: () -> Pins,
     ) {
         // Session callbacks never mutate UI state. Each receipt belongs to exactly one tap.
@@ -63,7 +66,7 @@ internal class ProofAttachment private constructor(
         private var closed = false
         private val sent = mutableMapOf<Int, MutableSet<String>>()
 
-        fun shown(index: Int): Set<String> = sent[index].orEmpty().toSet()
+        fun shown(index: Int): Set<String> = sent[index].orEmpty() + submitted?.shown(index).orEmpty()
 
         fun open(choice: ProofChoice? = null): ProofAttachment? {
             val state = openFrame() ?: return null
@@ -132,7 +135,7 @@ internal class ProofAttachment private constructor(
             controller: ProofAttachment,
             key: String,
         ): Input.Present? {
-            if (active(controller) == null || key in sent[controller.index].orEmpty()) return null
+            if (active(controller) == null || key in shown(controller.index)) return null
             val available = pins()
             val held = available.held.firstOrNull { it.value == key }
             if (held != null) return Input.Present(controller.index, held)
@@ -146,6 +149,7 @@ internal class ProofAttachment private constructor(
         private fun enqueue(
             controller: ProofAttachment,
             key: String,
+            now: Long,
         ): Boolean {
             val control = active(controller) ?: return false
             if (control.director.focus != controller.context || controller.stage !is ProofStage.Idle) return false
@@ -155,9 +159,11 @@ internal class ProofAttachment private constructor(
             if (!sent.getOrPut(controller.index) { mutableSetOf() }.add(key)) return false
             val receipt = Queued(controller.index, key)
             queued = receipt
+            val post = controller.publication(submitted, key, now)
             controller.retire()
             val notifications = changes
             session.playFrom(control, input) { accepted, _ ->
+                if (accepted) post?.invoke()
                 receipt.accepted = accepted
                 notifications.update { it.inc() }
             }
@@ -165,7 +171,20 @@ internal class ProofAttachment private constructor(
         }
     }
 
+    private fun publication(
+        submitted: SubmittedProofs?,
+        key: String,
+        now: Long,
+    ): (() -> Unit)? {
+        if (submitted == null) return null
+        val after = source.items(context).last().seq
+        val reply = SubmittedProof(index, line, key, now, composer)
+        val destination = thread
+        return { submitted.accept(destination, after, reply) }
+    }
+
     private fun retire() {
+        composer = null
         pending = null
         retired = true
     }
@@ -257,7 +276,7 @@ internal class ProofAttachment private constructor(
         }
         if (nowMs < attachment.since || nowMs - attachment.since < ProofFlow.SEND_MS) return false
         var queued = false
-        flow.advance(nowMs, anchor, setOf(attachment.pin)) { _, key -> queued = deliver(this, key) }
+        flow.advance(nowMs, anchor, setOf(attachment.pin)) { _, key -> queued = deliver(this, key, nowMs) }
         return queued
     }
 

@@ -23,6 +23,7 @@ class BenchmarkConversationTest {
         val rows = scrollSamples()
         val indices = 0 until rows.size
         assertEquals(2_000, rows.size)
+        assertEquals(1_000L, rows.key(1_000))
         assertEquals(2_000, indices.mapTo(mutableSetOf(), rows::key).size)
         assertEquals(setOf(RowKind.PILL, RowKind.BUBBLE, RowKind.MEDIA), indices.mapTo(mutableSetOf(), rows::kind))
         assertTrue(indices.any { rows[it].input.body.startsWith("🙂") })
@@ -37,9 +38,21 @@ class BenchmarkConversationTest {
                     it.config.getOrNull(SemanticsProperties.TestTag)?.endsWith(":id/chat_timeline") == true
                 }
             val range = list.config[SemanticsProperties.VerticalScrollAxisRange]
+            val initial = range.value()
             assertTrue(list.config.contains(SemanticsActions.ScrollBy))
-            assertTrue(range.value() > 0f)
-            assertTrue(range.value() < range.maxValue())
+            assertTrue(initial > 0f)
+            assertTrue(initial < range.maxValue())
+
+            val scrollTo = checkNotNull(list.config[SemanticsActions.ScrollToIndex].action)
+            assertTrue(scrollTo(999))
+            view.settleChat()
+            assertTrue(range.value() < initial)
+            assertTrue(scrollTo(1_001))
+            view.settleChat()
+            assertTrue(range.value() > initial)
+            assertTrue(scrollTo(1_000))
+            view.settleChat()
+            assertEquals(initial, range.value())
         }
     }
 }

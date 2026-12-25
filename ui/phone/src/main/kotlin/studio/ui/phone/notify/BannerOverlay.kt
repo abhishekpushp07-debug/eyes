@@ -1,12 +1,10 @@
 package studio.ui.phone.notify
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.animation.core.snap
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,26 +17,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
-import studio.ui.kit.tokens.MotionTokens
 import kotlin.math.abs
 
 private const val ENTERED = 1f
 private const val HIDDEN = 0f
 private const val DISMISS_DP = 36
 private const val SINGLE = 1
-private const val IMMEDIATE = 0
-
-@Stable
-internal data class BannerMotion(
-    val durationMs: Int,
-    val reduceMotion: Boolean,
-    val spec: FiniteAnimationSpec<Float> =
-        when {
-            durationMs == IMMEDIATE -> snap()
-            reduceMotion -> MotionTokens.Reduced.bannerIn.spec
-            else -> MotionTokens.Default.bannerIn.spec
-        },
-)
 
 /** Place in the phone-column overlay slot below the status bar. Only the card owns pointer input. */
 @Composable
@@ -52,9 +36,10 @@ internal fun <C : Any> bannerOverlay(
     val incoming = current.value
     var retained by remember { mutableStateOf<Arrival<C>?>(null) }
     val progress = remember { Animatable(HIDDEN) }
+    // A replacement preview for the same row must survive the exit animation.
+    if (incoming != null) SideEffect { retained = incoming }
     LaunchedEffect(incoming?.seq, motion.reduceMotion) {
         if (incoming != null) {
-            retained = incoming
             progress.snapTo(HIDDEN)
             progress.animateTo(ENTERED, motion.spec)
         } else if (retained != null) {

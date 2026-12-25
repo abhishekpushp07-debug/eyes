@@ -23,8 +23,8 @@ import kotlin.coroutines.ContinuationInterceptor
 
 /** Real atomic save, codec and loader, with a fresh virtual disk for each attempt. */
 internal class ExchangeSlot(
-    private val book: TitlePack,
-    private val episode: EpisodePack,
+    private val title: TitlePack,
+    private val pack: EpisodePack,
 ) : AutoCloseable,
     PackSource {
     constructor(plan: ExchangePlan) : this(plan.title, plan.pack)
@@ -39,11 +39,11 @@ internal class ExchangeSlot(
             { MutableStateFlow(Unit) },
         )
 
-    override suspend fun titles() = listOf(book.manifest.id)
+    override suspend fun titles() = listOf(title.manifest.id)
 
-    override suspend fun title(id: TitleId) = Outcome.Ok(book.also { check(it.manifest.id == id) })
+    override suspend fun title(id: TitleId) = Outcome.Ok(title.also { check(it.manifest.id == id) })
 
-    override suspend fun episode(key: EpisodeKey) = Outcome.Ok(episode.also { check(it.header.episode == key.episode) })
+    override suspend fun episode(key: EpisodeKey) = Outcome.Ok(pack.also { check(it.header.episode == key.episode) })
 
     override fun openAsset(
         title: TitleId,
@@ -52,7 +52,7 @@ internal class ExchangeSlot(
 
     fun open(): TitleSession {
         var next: TitleSession? = null
-        timer.scope.launch { next = timer.director.open(book.manifest.id).getOrNull() }
+        timer.scope.launch { next = timer.director.open(title.manifest.id).getOrNull() }
         timer.advance(NOW)
         return checkNotNull(next)
     }

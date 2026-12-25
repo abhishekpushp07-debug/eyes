@@ -241,6 +241,7 @@ private class EpisodeRoute(
             check(counts == route.expectedInputs())
             val hash = WorldHash.of(step.world)
             check(hash == session.debugHash()) { "Hash mismatch for $route after $counts" }
+            System.out.appendLine("E1 route=$route worldHash=$hash inputs=$counts")
         }
 
     private fun checkAwards() =

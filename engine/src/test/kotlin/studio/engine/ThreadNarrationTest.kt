@@ -35,9 +35,9 @@ internal class ThreadNarrationTest {
     private val step = CheckedVm.run(pack, World.start(title, pack))
     private val gap = title.manifest.pacing.bubbleGapMs
 
-    private fun clock() =
+    private fun clock(episode: EpisodePack = pack) =
         VirtualDirector(
-            { scope, clock -> RevealLoop(scope, title, pack, clock, locked = false) },
+            { scope, clock -> RevealLoop(scope, title, episode, clock, locked = false) },
             { it.state },
         )
 
@@ -79,6 +79,26 @@ internal class ThreadNarrationTest {
             assertNull(complete.threadBeats)
             val item = RevealedWorld(step.world, complete.revealed).items(chat).single() as Item.Narration
             assertEquals(beats, item.beats.toList())
+        }
+    }
+
+    @Test
+    fun aMarkedForwardPublishesTheCompleteRowAtTheFirstBeat() {
+        val marked = Op.Narrate(beats, forwardedCount = ONE)
+        val entries = listOf(Op.Enter(chat), marked, Op.Narrate(listOf("After")), Op.Lock("End", true))
+        val episode = EpisodePack(pack.header, entries)
+        val start = World.start(title, episode).copy(showActions = true)
+        val forward = CheckedVm.run(episode, start)
+        clock(episode).use { time ->
+            val loop = time.director
+            loop.focus(chat)
+            loop.onStep(forward)
+            time.advance(gap)
+            val state = loop.state.value
+            assertNull(state.threadBeats)
+            val row = RevealedWorld(forward.world, state.revealed).items(chat).single() as Item.Narration
+            assertEquals(ONE, row.forwardedCount)
+            assertEquals(beats, row.beats.toList())
         }
     }
 

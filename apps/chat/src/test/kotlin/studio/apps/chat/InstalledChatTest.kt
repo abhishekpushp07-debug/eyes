@@ -51,15 +51,21 @@ internal class InstalledChat(
     title: TitlePack,
     pack: EpisodePack,
     override val images: PhotoSlot = SessionPhotosTest.RecordingImages(),
-    search: (@Composable (ThreadId?, () -> Unit) -> Unit)? = null,
+    tools: ChatTools = ChatTools(),
 ) : PhotoServices,
     PhoneNavigator<AppRoute, SurfaceRequest> {
+    constructor(
+        session: TitleSession,
+        title: TitlePack,
+        pack: EpisodePack,
+        search: @Composable (ThreadId?, () -> Unit) -> Unit,
+    ) : this(session, title, pack, tools = ChatTools(search = search))
+
     val voices = SessionVoiceTest.RecordingVoice()
     val cues = mutableListOf<String>()
     val services =
-        ChatServices(session, pack, this, voices, tools = ChatTools(search = search)).apply {
-            transcripts =
-                true
+        ChatServices(session, pack, this, voices, tools = tools).apply {
+            transcripts = true
         }
     val host = SessionPhoneHost(session, title, this, services) { cues.add(it) }
 

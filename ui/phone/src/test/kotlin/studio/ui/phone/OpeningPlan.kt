@@ -3,6 +3,7 @@
 
 package studio.ui.phone
 
+import studio.engine.query.interactionView
 import studio.engine.vm.Block
 import studio.engine.vm.Emit
 import studio.engine.vm.Input
@@ -27,6 +28,13 @@ import studio.script.model.pack.PackCodec
 import studio.script.model.pack.TitlePack
 import studio.testkit.Fixtures
 import studio.ui.phone.notify.Arrival
+import studio.ui.phone.notify.NoticeGroup
+
+internal data class OpeningRoute(
+    val through: Int,
+    val source: Int?,
+    val row: Arrival<Ctx>,
+)
 
 /** Build independent expected data locally. Only the six checks and aggregate results leave memory. */
 internal class OpeningPlan {
@@ -36,9 +44,9 @@ internal class OpeningPlan {
     val pack = checkNotNull(PackCodec.V1.decode(Fixtures.bytes("$path/s1/e01.pack")).getOrNull())
     val hosts = title.cast.threads.associate { it.id to it.host }
     val start = World.start(title, pack)
-    val events = mutableListOf<Emit.ItemAdded>()
+    private val events = mutableListOf<Emit.ItemAdded>()
     private val markers = linkedSetOf<Int>()
-    val routes = mutableListOf<Int>()
+    val routes = mutableListOf<OpeningRoute>()
     var journal = Journal()
     val world: ContentHash
     val stop get() = markers.last()
@@ -54,9 +62,11 @@ internal class OpeningPlan {
         val joined = linkedSetOf<Ctx>()
         while (true) {
             for (event in step.emits.filterIsInstance<Emit.ItemAdded>()) {
-                if (events.lastOrNull()?.context != event.context) routes += event.item.seq
-                events.add(event)
                 val row = event.item
+                if (routes.lastOrNull()?.row?.context != event.context) {
+                    routes += OpeningRoute(row.seq - 1, row.seq, expected(event))
+                }
+                events.add(event)
                 val firstGroup = event.context in groups && joined.add(event.context) && joined.size == 1
                 val secondGroup =
                     row is Item.Pill && row.event.kind == "group.created" &&
@@ -75,7 +85,8 @@ internal class OpeningPlan {
                     }
 
                     is Block.NeedsChoice -> {
-                        Input.Choose(block.interaction, 0)
+                        val index = block.interaction
+                        firstChoice(checkNotNull(step.world.interactionView(pack, index)).context, index)
                     }
 
                     else -> {
@@ -94,7 +105,40 @@ internal class OpeningPlan {
         check(first.clock.format() == "06:00")
     }
 
-    fun minute(through: Int): StoryInstant =
+    /** A question can change chats before the first item there. Only its destination is public. */
+    private fun firstChoice(
+        context: Ctx,
+        index: Int,
+    ): Input.Choose {
+        if (context != routes.lastOrNull()?.row?.context && context is OpContext.InThread) {
+            val through = events.last().item.seq
+            val key = (through.toLong() shl Int.SIZE_BITS) + Int.MAX_VALUE
+            val thread = title.cast.threads.single { it.id == context.id }
+            routes += OpeningRoute(through, null, Arrival(key, context, thread.title, ""))
+        }
+        return Input.Choose(index, 0)
+    }
+
+    fun checkpoint(
+        index: Int,
+        wentHome: Boolean,
+        marks: Map<ThreadId, Int>,
+    ): OpeningCheckpoint<Ctx> {
+        val route = routes[index]
+        val onLock = index == 0
+        val locked = if (onLock) listOf(NoticeGroup(route.row, 1)) else emptyList()
+        val prior = routes.getOrNull(index - 1)
+        val focus = if (wentHome) null else prior?.row?.context
+        return OpeningCheckpoint(
+            focus,
+            locked,
+            route.row.takeUnless { onLock },
+            unread(route.through, marks),
+            minute(route.through).clock,
+        )
+    }
+
+    private fun minute(through: Int): StoryInstant =
         events.lastOrNull { it.item.seq <= through && it.item.at != null }?.item?.at ?: first
 
     fun unread(
@@ -137,8 +181,7 @@ internal class OpeningPlan {
             }
         }
 
-    fun expected(seq: Int): Arrival<Ctx> {
-        val event = events.single { it.item.seq == seq }
+    private fun expected(event: Emit.ItemAdded): Arrival<Ctx> {
         val ctx = event.context as OpContext.InThread
         val thread = title.cast.threads.single { it.id == ctx.id }
         val item = event.item
@@ -154,6 +197,6 @@ internal class OpeningPlan {
                 ""
             }
         val preview = prefix + Graphemes.take(text, 80).replace(Regex("[\\r\\n]+"), " ")
-        return Arrival(seq.toLong() shl 32, ctx, sender, preview)
+        return Arrival(item.seq.toLong() shl Int.SIZE_BITS, ctx, sender, preview)
     }
 }

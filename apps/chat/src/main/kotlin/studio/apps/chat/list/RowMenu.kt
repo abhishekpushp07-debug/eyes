@@ -13,10 +13,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import studio.apps.chat.ChatRoute
+import studio.apps.chat.rememberControlAction
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
 import studio.script.model.ir.Target
@@ -41,6 +46,8 @@ internal class RowMenu(
     }
 
     fun enabled(option: RowOption): Boolean = option != RowOption.SEARCH || search.enabled
+
+    fun hint(option: RowOption): String? = if (enabled(option)) null else search.hint
 
     fun select(option: RowOption) {
         when (option) {
@@ -67,15 +74,31 @@ internal fun rowMenu(
                 })
             }
             for (option in RowOption.entries) {
-                val item =
-                    Modifier
-                        .defaultMinSize(minHeight = TARGET.dp)
-                        .clickable(enabled = menu.enabled(option), role = Role.Button) {
+                val hint = menu.hint(option)
+                val item = Modifier.defaultMinSize(minHeight = TARGET.dp)
+                val target =
+                    if (hint == null) {
+                        val select = {
                             menu.select(option)
                             dismiss()
-                        }.padding(horizontal = INSET.dp)
-                Box(item, contentAlignment = Alignment.CenterStart) {
-                    BasicText(label(option), style = style.palette.title)
+                        }
+                        val active =
+                            rememberControlAction {
+                                select()
+                                true
+                            }
+                        item.semantics { onClick(action = active) }.clickable(role = Role.Button, onClick = select)
+                    } else {
+                        item.semantics(mergeDescendants = true) {
+                            role = Role.Button
+                            disabled()
+                        }
+                    }
+                Box(target.padding(horizontal = INSET.dp), contentAlignment = Alignment.CenterStart) {
+                    Column {
+                        BasicText(label(option), style = style.palette.title)
+                        if (hint != null) BasicText(hint, style = style.palette.detail)
+                    }
                 }
             }
         }

@@ -17,6 +17,7 @@ import studio.apps.chat.media.sessionPhotos
 import studio.apps.chat.media.sessionVoice
 import studio.apps.chat.proof.ProofPresentation
 import studio.engine.director.DirectorMode
+import studio.engine.query.selectors
 import studio.engine.session.TitleSession
 import studio.kernel.ThreadId
 import studio.script.model.ThreadKind
@@ -33,6 +34,7 @@ public class ChatTools(
     internal val autoSend: Boolean = false,
     internal val proof: ProofPresentation? = null,
     internal val background: CoroutineContext? = null,
+    internal val pagePreview: (@Composable (template: String, firstLines: String) -> Unit)? = null,
     internal val search: (@Composable (ThreadId?, () -> Unit) -> Unit)? = null,
 )
 
@@ -42,9 +44,18 @@ public class ChatServices(
     private val pack: EpisodePack,
     photos: PhotoServices,
     private val voices: AudioServices,
-    tools: ChatTools = ChatTools(),
+    tools: ChatTools,
 ) : PhotoServices,
     AudioServices by voices {
+    public constructor(
+        owner: TitleSession,
+        pack: EpisodePack,
+        photos: PhotoServices,
+        voices: AudioServices,
+        pagePreview: (@Composable (template: String, firstLines: String) -> Unit)? = null,
+    ) : this(owner, pack, photos, voices, ChatTools(pagePreview = pagePreview))
+
+    internal val pagePreview = tools.pagePreview
     internal val autoSend = tools.autoSend
     internal val proof = tools.proof
     internal val search = tools.search
@@ -73,6 +84,15 @@ public class ChatServices(
             host.services === this && host is SessionPhoneHost<*, *, *> && host.attachedTo(owner) &&
                 host.title.manifest.id == pack.header.title && active.owns(owner.state.value)
         }
+
+    /** An authored caption can stand alone. Only fold a second copy of a currently held card title. */
+    internal fun repeatsTitle(
+        key: String,
+        label: String,
+    ): Boolean {
+        if (proof == null || owner.selectors.pinFacts(key) == null) return false
+        return pack.pins.any { it.id.value == key && it.title == label }
+    }
 
     internal fun canSearch(
         host: AppPluginHost,

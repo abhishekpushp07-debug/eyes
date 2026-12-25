@@ -24,16 +24,23 @@ public fun EarnedCardRow(
     label: String,
 ) {
     val card = remember(series, number, text) { PrintedCard(series.value, number, text) }
-    val reveals = LocalCardReveals.current
-    val cue = Studio.sounds.card
-    val flip by produceState<Boolean?>(null, reveals, thread, card) {
-        value = reveals?.claim(thread, EarnedCard(series, number, text), cue) == true
-    }
-    // Reserve the final row height before the first frame. Never flash the front before a flip.
-    val layer = if (flip == null) Modifier.alpha(HIDDEN_ALPHA) else Modifier
     val style = cardInk(Studio.colors, Studio.type) { _, n -> "$label · $n" }
-    key(flip == true) {
-        renderCardRow(card, style, flip == true, layer)
+    val reveals = LocalCardReveals.current
+    if (reveals == null) {
+        renderCardRow(card, style, animateReveal = false)
+        return
+    }
+    val cue = Studio.sounds.card
+    val reduced = Studio.motion.reduced
+    key(reveals, thread, card) {
+        // Reduced motion still claims the award and delivers its cues exactly once.
+        val flip by produceState<Boolean?>(null) {
+            value = reveals.claim(thread, EarnedCard(series, number, text), cue) && !reduced
+        }
+        val layer = if (!reduced && flip == null) Modifier.alpha(HIDDEN_ALPHA) else Modifier
+        key(flip == true) {
+            renderCardRow(card, style, flip == true, layer)
+        }
     }
 }
 

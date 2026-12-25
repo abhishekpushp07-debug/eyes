@@ -24,11 +24,12 @@ internal fun Playback.rehydrate(world: World) {
     for ((context, item) in events.sortedBy { it.item.seq }) {
         dots.reveal(context, item)
         receipts.reveal(context, item, current.pace)
+        presence.reveal(context, item, Pace.INSTANT)
         previous = item
         lastContext = context
     }
     midLock = current.locked && current.lockText != null && current.ending == null
-    current = current.copy(typing = dots.active)
+    current = current.copy(typing = dots.active, presence = presence.states)
 }
 
 internal fun Playback.scheduleEmits(step: Step) {

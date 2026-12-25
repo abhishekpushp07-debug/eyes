@@ -1,6 +1,5 @@
 package studio.ui.phone
 
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -9,7 +8,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.engine.director.Pace
-import studio.engine.query.OptionView
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
@@ -34,7 +32,6 @@ import studio.ui.phone.shell.PhoneUiState
 import studio.ui.phone.shell.PluginRoutes
 import studio.ui.phone.shell.ShellController
 import studio.ui.phone.shell.SurfaceRequest
-import studio.ui.phone.shell.ToolChoices
 import studio.ui.phone.shell.forScene
 import studio.ui.phone.shell.mount
 import studio.ui.phone.shell.sessionSurface
@@ -42,6 +39,7 @@ import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
@@ -75,6 +73,54 @@ internal class SessionSurfaceTest {
             actor.intent(Intent.Focus(null))
             time.advanceUntilIdle()
         }
+
+    private fun pinnedEpisode(): EpisodePack {
+        val tool =
+            InteractionDef(Presentation.TOOL, "finder", Resolution.COMMIT, "Pick", null, listOf(OptionDef("Continue")))
+        return EpisodePack(fixture.episode.header, incoming + Op.Ask(FIRST) + Op.Lock("End", true), listOf(tool))
+    }
+
+    @Test
+    fun savingAMessageWhilePinnedRefreshesOnlyTheReopenedSheet() {
+        active(pinnedEpisode()).use { time ->
+            val actor = time.director
+            val original = actor.state.value
+            val prompt = assertNotNull(original.interaction)
+            val request = SurfaceRequest("sheet", prompt, SurfaceStyle.Sheet, required = true, canPin = true)
+            val mount = controller.mount(actor, fixture.title, routes, Unit, {})
+            val sheet = assertNotNull(mount.sessionSurface(actor, request, time.scope))
+            sheet.present()
+            sheet.pin(true)
+            assertNull(controller.state.modal)
+            var pins = NO_PINS
+            val watch = time.observe(mount.host.session.pins) { pins = it.saved.size }
+            val seq =
+                original.view
+                    .items(chat)
+                    .single()
+                    .seq
+            val save = Input.SavePin(chat.id, seq)
+            mount.host.intent(Intent.Play(save))
+            time.advanceUntilIdle()
+            watch.cancel()
+            assertEquals(ONE_PIN, pins)
+            val saved = actor.state.value.view
+            assertNotSame(original.view, saved)
+            assertEquals(prompt, actor.state.value.interaction)
+            sheet.choose(FIRST)
+            time.advanceUntilIdle()
+            assertSame(saved, actor.state.value.view)
+            sheet.pin(false)
+            assertNotNull(controller.state.modal)
+            sheet.choose(FIRST)
+            sheet.choose(FIRST)
+            time.advanceUntilIdle()
+            assertNull(actor.state.value.interaction)
+            assertEquals(SessionStatus.EPISODE_ENDED, actor.state.value.status)
+            assertNull(controller.state.overlay)
+            mount.host.close()
+        }
+    }
 
     @Test
     fun pausedAnswerCanRetryButDoublePressCommitsOnlyOnce() {
@@ -241,33 +287,9 @@ internal class SessionSurfaceTest {
         }
     }
 
-    private class RevealedChoice(
-        private val actor: TitleSession,
-    ) : ToolChoices {
-        private val row = OptionView(FIRST, "Shown", false)
-        var count = FIRST
-            private set
-
-        override fun options(frame: SessionState) = persistentListOf(row)
-
-        override fun confirm(
-            frame: SessionState,
-            option: OptionView,
-            completed: (Boolean) -> Unit,
-        ): Boolean {
-            assertSame(row, option)
-            val item =
-                frame.view
-                    .items(chat)
-                    .filterIsInstance<Item.Bubble>()
-                    .single()
-            count++
-            actor.playFrom(frame, Input.Submit(FIRST, chat.id, item.seq)) { accepted, _ -> completed(accepted) }
-            return true
-        }
-    }
-
     private companion object {
+        const val NO_PINS = 0
+        const val ONE_PIN = 1
         const val FIRST = 0
         const val START = 0L
     }

@@ -42,14 +42,7 @@ internal fun <T : Any> comparePick(
     Column {
         if (choosing) {
             BasicText(Studio.lexicon.text(LexKeys.CHAT_BACK), action.clickable { choosing = false }, style)
-            val rows =
-                remember(picker, name) {
-                    picker.candidates
-                        .map { item ->
-                            PickAction(name(item)) { if (picker.pick(item)) choosing = false }
-                        }.distinctBy { it.name.id }
-                        .toPersistentList()
-                }
+            val rows = remember(picker, name) { picker.actions(name) { choosing = false } }
             chooseItem(rows, action)
         } else {
             BasicText(
@@ -81,6 +74,15 @@ private class PickAction(
     val name: PickLabel,
     val select: () -> Unit,
 )
+
+private fun <T : Any> ComparePick<*, T>.actions(
+    label: (T) -> PickLabel,
+    onPicked: () -> Unit,
+): PersistentList<PickAction> =
+    candidates
+        .map { item -> PickAction(label(item)) { if (pick(item)) onPicked() } }
+        .distinctBy { it.name.id }
+        .toPersistentList()
 
 @Composable
 private fun chooseItem(

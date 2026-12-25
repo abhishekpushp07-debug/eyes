@@ -34,12 +34,12 @@ internal class DecisionInfoTest {
         val pack =
             EpisodePack(
                 episode.header,
-                listOf(Op.Ask(0), Op.Lock("End", true)),
+                listOf(Op.Ask(ACTIVE_QUESTION), Op.Lock("End", true)),
                 listOf(prompt),
-                direction = mapOf("choice.0" to fields),
+                direction = mapOf("choice.$ACTIVE_QUESTION" to fields),
             )
         var world = Vm.run(pack, World.start(title, pack)).world
-        val tap = Input.Hint(0)
+        val tap = Input.Hint(ACTIVE_QUESTION)
         val hints = listOf(null, "First", "Second")
         for ((taken, expected) in hints.withIndex()) {
             val screen = DirectorState(revealed = world.seq, locked = false, mode = DirectorMode.IDLE)
@@ -49,11 +49,16 @@ internal class DecisionInfoTest {
             assertTrue(info.heavy)
             assertEquals(hints.lastIndex - taken, info.remaining)
             assertEquals(expected, info.revealed)
-            assertNull(state.decisionInfo(question.copy(index = 1)))
+            assertNull(state.decisionInfo(question.copy(index = OTHER_QUESTION)))
             assertNull(state.copy(director = screen.copy(locked = true)).decisionInfo(question))
-            assertFalse(state.allows(state, screen, Input.Hint(1)))
+            assertFalse(state.allows(state, screen, Input.Hint(OTHER_QUESTION)))
             assertEquals(taken < hints.lastIndex, state.allows(state, screen, tap))
             if (taken != hints.lastIndex) world = assertNotNull(Vm.apply(pack, world, tap).getOrNull()).world
         }
+    }
+
+    private companion object {
+        const val ACTIVE_QUESTION = 0
+        const val OTHER_QUESTION = 1
     }
 }

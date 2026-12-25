@@ -79,6 +79,64 @@ internal class MigratorTest {
     }
 
     @Test
+    fun versionOneScopesSavedProofsInEveryFinishedEpisode() {
+        val result =
+            """
+            {"carry":{},"stats":{},"attempts":[
+                {"index":0,"presentation":"PROOF","state":"RESOLVED","tries":3,"settled":1,
+                 "pins":["saved:nell:1","P01","saved:nell:2"],"hints":0}]}
+            """.trimIndent()
+        val old =
+            """{"formatVersion":1,"titleId":"mini","titleVersion":1,"season":{"results":[$result,$result]}}"""
+        val bytes = SaveCodec.envelope(FIRST, old.encodeToByteArray())
+        val file = assertIs<Outcome.Ok<SaveFile>>(SaveCodec.decode(bytes)).value
+        assertEquals(SECOND, file.season.results.size)
+        file.season.results.forEachIndexed { index, finished ->
+            val episode = index.inc()
+            val pins = finished.attempts.single().pins
+            assertEquals(
+                listOf("saved:nell:1:$episode", "P01", "saved:nell:2:$episode"),
+                pins.map { it.value },
+            )
+        }
+    }
+
+    @Test
+    fun versionOneDropsEarlierBookmarksFromTheStartAndKeepsLocalPairs() {
+        val prior = """{"thread":"nell","seq":1}"""
+        val keep = """{"thread":"nell","seq":2}"""
+        val carry = """{"inventory":{"playerPins":[$prior,$keep]}}"""
+        val first = """{"inventory":{"playerPins":[$prior,$keep,{"thread":"nell","seq":3}]}}"""
+        val old =
+            """
+            {"formatVersion":1,"titleId":"mini","titleVersion":1,
+             "season":{"results":[{"carry":$first,"stats":{},"replay":{"codes":[-5,0,1,-5,0,2,-5,0,3]}},
+                                  {"carry":$carry,"stats":{},"replay":{"codes":[-5,1,3,-6,0,3,-6,1,3,0,-1]}}]},
+             "current":{"key":{"title":"mini","season":"s1","episode":3},"contentHash":"","structureHash":"",
+                        "carry":$carry,"journal":{"inputs":[
+                            {"type":"save","thread":"bob","seq":1},
+                            {"type":"drop","thread":"nell","seq":1},
+                            {"type":"drop","thread":"bob","seq":1},
+                            {"type":"save","thread":"nell","seq":1}]}}}
+            """.trimIndent()
+        val bytes = SaveCodec.envelope(FIRST, old.encodeToByteArray())
+        val file = assertIs<Outcome.Ok<SaveFile>>(SaveCodec.decode(bytes)).value
+        val results = file.season.results
+        val replay = results.last().replay
+        assertEquals(listOf(SAVE, FIRST, THIRD, DROP, FIRST, THIRD, OLD, SEND), replay.codes.toList())
+        val current = checkNotNull(file.current)
+        val nell = ThreadId("nell")
+        val bob = ThreadId("bob")
+        val journal = current.journal
+        assertEquals(setOf(PlayerPin(nell, SECOND, FIRST)), current.carry.inventory.playerPins)
+        assertEquals(
+            listOf(Input.SavePin(bob, FIRST), Input.DropPin(bob, FIRST), Input.SavePin(nell, FIRST)),
+            journal.inputs.toList(),
+        )
+        assertEquals(file, SaveCodec.decode(SaveCodec.encode(file)).getOrNull())
+    }
+
+    @Test
     fun newerSavesCannotBeReplacedEvenWithAGoodBackup() {
         val file = miniSave()
         val files = MemoryFileSpace()
@@ -99,5 +157,8 @@ internal class MigratorTest {
         const val THIRD = 3
         const val CURRENT = 2
         const val FUTURE = 99
+        const val SAVE = -5
+        const val DROP = -6
+        const val SEND = -1
     }
 }

@@ -58,18 +58,20 @@ internal class ThreadPresence private constructor(
         return cursor
     }
 
-    private fun fold(
+    fun fold(
         cast: Cast,
         item: Item,
         directorMs: Long,
+        durationMs: Long = lingerMs,
     ): ThreadPresence {
+        if (item.seq <= sequence) return this
         val event =
             when (item) {
                 is Item.Bubble -> if (item.from == contact) PresenceEvent.Sent else null
                 is Item.Pill -> item.event.presenceFor(cast, contact)
                 else -> null
             } ?: return this
-        val next = presence.apply(event, directorMs, lingerMs)
+        val next = presence.apply(event, directorMs, durationMs)
         return ThreadPresence(thread, contact, lingerMs, item.seq, next)
     }
 }
@@ -82,7 +84,7 @@ private fun SysEvent.presenceFor(
         when (kind) {
             "presence.online" -> PresenceEvent.Online
             "presence.seen" -> PresenceEvent.Seen(fields["when"].orEmpty())
-            "group.removed", "group.left" -> PresenceEvent.Removed
+            "group.removed", "group.left", "presence.gone", "contact.gone" -> PresenceEvent.Removed
             else -> return null
         }
     val label = fields["target"] ?: fields["who"] ?: fields["member"] ?: fields["contact"] ?: return null

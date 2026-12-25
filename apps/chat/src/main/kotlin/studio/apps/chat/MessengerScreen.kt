@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -21,6 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import studio.apps.chat.info.INFO_AVATAR_DP
 import studio.apps.chat.info.messengerInfo
 import studio.apps.chat.list.AVATAR_DP
@@ -33,13 +37,13 @@ import studio.apps.chat.list.pullToSearch
 import studio.apps.chat.list.rowMenu
 import studio.apps.chat.list.searchControl
 import studio.apps.chat.list.sessionThreadList
-import studio.apps.chat.live.TypingSpeaker
 import studio.apps.chat.live.rememberDirectorTyping
+import studio.apps.chat.live.typingSpeaker
+import studio.apps.chat.media.ViewerCoverage
 import studio.apps.chat.thread.HEADER_AVATAR_DP
 import studio.apps.chat.thread.sessionHeader
 import studio.apps.chat.timeline.messengerTimeline
 import studio.kernel.ThreadId
-import studio.script.model.ContactKind
 import studio.script.model.LexKeys
 import studio.script.model.ThreadKind
 import studio.ui.kit.Studio
@@ -50,6 +54,7 @@ import studio.ui.kit.components.OverlayHost
 import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
 import studio.ui.phone.plugin.AppPluginHost
+import studio.ui.phone.shell.LocalSearchCoverage
 import studio.ui.phone.shell.PageBackHandler
 
 private const val TITLE_WEIGHT = 1f
@@ -87,22 +92,22 @@ internal fun ChatPlugin.messengerScreen(
                     messengerThread(host, local, route, style.row, sheet != null)
                 }
             } else {
-                searchableList(host, local, scroll, style)
+                searchablePage(host, local, null) { entry, _ -> messengerList(local, scroll, style, entry) }
             }
         }
     }
 }
 
 @Composable
-private fun ChatPlugin.searchableList(
+private fun searchablePage(
     host: AppPluginHost,
     local: ChatHost,
-    scroll: LazyListState,
-    style: SessionListStyle,
+    within: ThreadId?,
+    content: @Composable (SearchEntry, Boolean) -> Unit,
 ) {
     val service = host.services as? ChatServices
-    var requested by remember(host, local) { mutableStateOf<SearchScope?>(null) }
-    val allowed = service?.canSearch(host, null) == true
+    val allowed = service?.searchAvailable(host, within) == true
+    var requested by remember(host, local, allowed) { mutableStateOf<SearchScope?>(null) }
     val entry =
         remember(host, local, allowed) {
             SearchEntry(allowed, { scope ->
@@ -110,14 +115,33 @@ private fun ChatPlugin.searchableList(
             }, ChatStrings(host.lex).searchHint)
         }
     Box(Modifier.fillMaxSize()) {
-        messengerList(local, scroll, style, entry)
         val scope = requested
         val thread = (scope as? SearchScope.Thread)?.thread
-        if (scope != null && service?.canSearch(host, thread) == true) {
+        val show = service?.takeIf { scope != null && it.canSearch(host, thread) }?.search
+        val coverage = remember(local, scope) { ViewerCoverage() }
+        content(entry, show != null && coverage.open)
+        if (show != null) {
             PageBackHandler { requested = null }
-            service.search?.invoke(thread) { requested = null }
+            CompositionLocalProvider(LocalSearchCoverage provides { coverage.cover() }) {
+                show(thread) { requested = null }
+            }
         }
     }
+}
+
+@Composable
+private fun ChatServices.searchAvailable(
+    host: AppPluginHost,
+    thread: ThreadId?,
+): Boolean {
+    if (search == null) return false
+    val owner = playback(host)?.session ?: return false
+    val changes =
+        remember(host, thread) {
+            owner.state.map { canSearch(host, thread) }.distinctUntilChanged()
+        }
+    val active by changes.collectAsStateWithLifecycle(initialValue = canSearch(host, thread))
+    return active
 }
 
 @Composable
@@ -137,14 +161,20 @@ private fun ChatPlugin.messengerThread(
         }
     val shared =
         playback?.takeIf { kind == ThreadKind.CHAT || kind == ThreadKind.GROUP }?.let {
-            rememberDirectorTyping(it, route.threadId, kind == ThreadKind.GROUP, host.lex) { id ->
-                host.title.cast.contacts
-                    .firstOrNull { person -> person.id == id && person.kind == ContactKind.PERSON }
-                    ?.let { person -> TypingSpeaker(id, person.name, person.typing) }
-            }
+            rememberDirectorTyping(
+                it,
+                route.threadId,
+                kind == ThreadKind.GROUP,
+                host.lex,
+                host.title.cast::typingSpeaker,
+            )
         }
-    sessionHeader(local, route.threadId, style, shared)
-    messengerTimeline(host, route, covered, shared)
+    searchablePage(host, local, route.threadId) { entry, searching ->
+        Column(Modifier.fillMaxSize()) {
+            sessionHeader(local, route.threadId, style, shared, entry)
+            messengerTimeline(host, route, covered || searching, shared)
+        }
+    }
 }
 
 @Composable

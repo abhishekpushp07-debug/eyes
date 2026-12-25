@@ -22,7 +22,6 @@ import kotlinx.coroutines.delay
 import studio.apps.chat.timeline.QuotedLine
 import studio.apps.chat.timeline.quoteBlock
 import studio.ui.kit.Studio
-import studio.ui.kit.components.Text
 
 @Composable
 internal fun SendAttachment(
@@ -44,30 +43,16 @@ internal fun ProofQuote(
     quote: QuotedLine,
     jump: (Long) -> Unit,
     sent: Boolean = false,
+    modifier: Modifier = Modifier,
     attachment: @Composable () -> Unit = {},
 ) {
     val surface = if (sent) Studio.colors.bubbleOut else Studio.colors.surface2
     val ink = if (sent) Studio.colors.onBubbleOut else Studio.colors.onSurfaceHigh
     val edge = if (sent) Alignment.End else Alignment.Start
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = edge) {
+    Column(modifier.fillMaxWidth(), horizontalAlignment = edge) {
         Column(Modifier.background(surface, Studio.shapes.card).padding(Studio.dimens.space8)) {
             quoteBlock(quote, Studio.type.bodySmall.copy(color = ink), surface, jump, attachment)
         }
-    }
-}
-
-@Composable
-internal fun PatienceHeader(
-    name: String,
-    pips: PatiencePips?,
-) {
-    Row(
-        Modifier.fillMaxWidth().background(Studio.colors.surface1).padding(Studio.dimens.space16),
-        horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space12),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(name, style = Studio.type.header)
-        PatienceIndicator(pips)
     }
 }
 

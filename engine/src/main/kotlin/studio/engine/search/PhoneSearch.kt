@@ -6,6 +6,7 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import studio.engine.query.Selectors
+import studio.engine.query.fileAnswers
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.matchingOption
@@ -15,8 +16,6 @@ import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.ir.OpContext
-import studio.script.model.ir.Presentation
-import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import java.lang.ref.WeakReference
 
@@ -118,16 +117,8 @@ internal class BoundPhoneSearch(
 
     /** Expose a kind, never a subset of eligible answers or the contents of the target table. */
     @Synchronized
-    override fun acceptsMessages(frame: SessionState): Boolean {
-        if (index?.visible(frame) != true) return false
-        val open = frame.interaction ?: return false
-        if (open.present != Presentation.TOOL && open.present != Presentation.ACTION) return false
-        val definition =
-            frame.view.pack
-                ?.interactions
-                ?.getOrNull(open.index) ?: return false
-        return definition.options.any { option -> option.targets.any { it is Target.Message } }
-    }
+    override fun acceptsMessages(frame: SessionState): Boolean =
+        index?.visible(frame) == true && session.fileAnswers(frame)?.message == true
 
     /** Resolve only on confirmation. An unrelated row is a UI miss and never reaches the journal. */
     @Synchronized

@@ -1,10 +1,16 @@
 package studio.engine.query
 
+import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
 import studio.engine.director.Receipt
 import studio.engine.director.RevealedWorld
+import studio.engine.director.Typing
+import studio.engine.director.canShowTyping
+import studio.engine.world.Ctx
 import studio.engine.world.Item
+import studio.kernel.ContactId
 import studio.kernel.ThreadId
+import studio.script.model.Contact
 import studio.script.model.ContactKind
 import studio.script.model.LexKeys
 import studio.script.model.Lexicons
@@ -12,6 +18,24 @@ import studio.script.model.ThreadKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
+
+/** Visibility can change without a new reveal or a change to either sender. */
+internal val DirectorState.visibleTyping: Map<Ctx, Typing>
+    get() =
+        when {
+            locked || gate != null || ending != null -> emptyMap()
+            mode == DirectorMode.PAUSED || mode == DirectorMode.ENDED -> emptyMap()
+            else -> typing
+        }
+
+private fun Typing.shownIn(
+    thread: ThreadKind,
+    contacts: Map<ContactId, Contact>,
+): Boolean {
+    if (thread != ThreadKind.CHAT && thread != ThreadKind.GROUP) return false
+    if (contacts[contact]?.canShowTyping() == true) return true
+    return thread == ThreadKind.GROUP && second?.let { contacts[it]?.canShowTyping() } == true
+}
 
 /** Pair a director snapshot with the matching immutable prefix. Never inspect pending dialogue. */
 internal fun RevealedWorld.threadRows(
@@ -24,6 +48,7 @@ internal fun RevealedWorld.threadRows(
     require(title == null || title.manifest.id == raw.episode.title)
     require(state.revealed == revealed)
     val contacts = raw.cast.contacts.associateBy { it.id }
+    val typing = state.visibleTyping
     val selections =
         raw.cast.threads.mapNotNull { thread ->
             if (thread.id !in raw.threads) return@mapNotNull null
@@ -48,7 +73,7 @@ internal fun RevealedWorld.threadRows(
                 avatar,
                 activities,
                 readThrough[thread.id] ?: Long.MIN_VALUE,
-                context in state.typing,
+                typing[context]?.takeIf { it.context == context }?.shownIn(thread.kind, contacts) == true,
             )
         }
     return ThreadRows.project(selections, storyClock) { row ->

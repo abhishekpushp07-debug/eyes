@@ -1,0 +1,213 @@
+package studio.ui.phone
+
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextStyle
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.engine.director.Pace
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
+import studio.kernel.AppId
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.script.model.ir.Target
+import studio.testkit.VirtualDirector
+import studio.ui.kit.StudioTheme
+import studio.ui.phone.shell.AnswerMiss
+import studio.ui.phone.shell.HomeAnswer
+import studio.ui.phone.shell.HomeApp
+import studio.ui.phone.shell.HomeLayout
+import studio.ui.phone.shell.IconContent
+import studio.ui.phone.shell.LocalAnswerMiss
+import studio.ui.phone.shell.LocalHomeAnswer
+import studio.ui.phone.shell.PhoneSession
+import studio.ui.phone.shell.homeAnswer
+import studio.ui.phone.shell.homeScreen
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+// Initial clock, icon positions and frame durations belong to this fixture.
+@Suppress("MagicNumber")
+internal class HomeAnswerTest {
+    private val grid = HomeApp(AppId("chat"), "Chat", null, dock = false)
+    private val dock = HomeApp(AppId("messages"), "Texts", null, dock = true)
+    private val apps = listOf(grid, dock)
+    private val layout = HomeLayout(apps, apps.associate { it.id to IconContent({ 0 }, Color.Black) {} })
+
+    @Test
+    fun bothIconsOfferTheActionAndOnlyAnExplicitCurrentConfirmationCanAnswer() {
+        val atHome = mutableStateOf(true)
+        var misses = 0
+        var displayed: HomeAnswer? = null
+        session().use { run ->
+            val owner = run.director
+            val phone = PhoneSession(owner)
+            run.unlock()
+            val before = owner.state.value
+            withShell({
+                StudioTheme(dark = false) {
+                    CompositionLocalProvider(LocalAnswerMiss provides { misses++ }) {
+                        val answer = homeAnswer(phone) { atHome.value }
+                        SideEffect { displayed = answer }
+                        CompositionLocalProvider(LocalHomeAnswer provides answer) {
+                            homeScreen(layout, TextStyle.Default, { error("Unexpected open") }, {}) {}
+                        }
+                    }
+                }
+            }) { view ->
+                view.retireFirstOffer(atHome, checkNotNull(displayed))
+                run.advanceUntilIdle()
+                assertTrue(before === owner.state.value)
+                val unrelated = view.confirmation(1, dock)
+                assertTrue(unrelated())
+                assertTrue(unrelated())
+                view.settleShell()
+                assertEquals(1, misses)
+                assertTrue(before === owner.state.value)
+                val confirm = view.confirmation(0, grid)
+                assertTrue(confirm())
+                assertTrue(confirm())
+                run.advanceUntilIdle()
+                view.settleShell()
+                assertTrue(owner.state.value.view.ended)
+                assertTrue(owner.state.value.lastRejection == null)
+                assertTrue(view.offers().isEmpty())
+            }
+        }
+    }
+
+    @Test
+    fun aSecondUnrelatedIconRestartsTheTwoSecondHintWithoutAdvancingTheQuestion() {
+        val line = "Look at the name above the message"
+        session(line).use { run ->
+            val owner = run.director
+            val phone = PhoneSession(owner)
+            run.unlock()
+            val before = owner.state.value
+            val feedback = AnswerMiss(owner, null)
+            withShell({
+                StudioTheme(dark = false) {
+                    feedback.Provide {
+                        val answer = homeAnswer(phone) { true }
+                        CompositionLocalProvider(LocalHomeAnswer provides answer) {
+                            homeScreen(layout, TextStyle.Default, { error("Unexpected open") }, {}) {}
+                        }
+                    }
+                }
+            }) { view ->
+                assertTrue(line !in view.shellText())
+                assertTrue(view.confirmation(1, dock)())
+                view.settleShell(HALF_HINT)
+                view.checkHintAboveIcons(line)
+                assertTrue(view.confirmation(1, dock)())
+                view.settleShell(BEFORE_EXPIRY)
+                assertEquals(1, view.shellText().count { it == line })
+                view.settleShell()
+                assertTrue(line !in view.shellText())
+                run.advanceUntilIdle()
+                assertTrue(before === owner.state.value)
+            }
+        }
+    }
+
+    private fun ComposeView.checkHintAboveIcons(line: String) {
+        val nodes = shellNodes()
+        val hint =
+            nodes.single {
+                it.config
+                    .getOrNull(SemanticsProperties.Text)
+                    ?.singleOrNull()
+                    ?.text == line
+            }
+        val icons = nodes.filter { it.config.contains(SemanticsActions.OnLongClick) }
+        assertEquals(apps.size, icons.size)
+        assertTrue(hint.boundsInRoot.height > 0f)
+        assertTrue(hint.boundsInRoot.bottom <= icons.minOf { it.boundsInRoot.top })
+    }
+
+    private fun VirtualDirector<TitleSession, SessionState>.unlock() {
+        advance(0L)
+        director.intent(Intent.SetPace(Pace.INSTANT))
+        director.intent(Intent.Unlock())
+        advanceUntilIdle()
+    }
+
+    private fun ComposeView.retireFirstOffer(
+        atHome: MutableState<Boolean>,
+        initial: HomeAnswer,
+    ) {
+        val offers = offers()
+        assertEquals(apps.map { "Use as answer" }, offers.map { it.label })
+        val first = confirmation(0, grid)
+        atHome.value = false
+        assertTrue(first())
+        settleShell()
+        assertTrue(offers().isEmpty())
+        atHome.value = true
+        settleShell()
+        // A removed Android action belongs to a detached node. Only the application callback can outlive it.
+        initial.select(grid)
+        settleShell()
+        assertTrue(!initial.prompt.visible)
+        assertTrue("Confirm" !in shellText())
+        assertEquals(apps.size, offers().size)
+    }
+
+    private fun ComposeView.offers() = shellNodes().mapNotNull { it.config.getOrNull(SemanticsActions.OnLongClick) }
+
+    private fun ComposeView.confirmation(
+        index: Int,
+        icon: HomeApp,
+    ): () -> Boolean {
+        assertTrue(checkNotNull(offers()[index].action)())
+        settleShell(CONFIRM_FRAMES)
+        assertTrue("Answer with this? ${icon.label}" in shellText())
+        return shellNodes()
+            .filter { it.config.getOrNull(SemanticsActions.OnLongClick) == null }
+            .mapNotNull { it.config.getOrNull(SemanticsActions.OnClick)?.action }
+            .single()
+    }
+
+    private fun session(line: String? = null): VirtualDirector<TitleSession, SessionState> {
+        val story = NoticeProgram(listOf(Op.Enter(OpContext.InScene), Op.Ask(0)), follow = false)
+        val options = listOf(OptionDef("Found", targets = listOf(Target.App(grid.id))))
+        val ask = InteractionDef(Presentation.TOOL, "search", Resolution.COMMIT, "Which app?", null, options)
+        val direction = line?.let { mapOf("choice.1" to JsonObject(mapOf("missLine" to JsonPrimitive(it)))) }
+        val episode = EpisodePack(story.episode.header, story.episode.ops, listOf(ask), direction = direction.orEmpty())
+        return VirtualDirector(
+            { scope, clock ->
+                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                TitleSession(scope, story.title, episode, clock, dispatcher = dispatcher)
+            },
+            { it.state },
+        )
+    }
+
+    private companion object {
+        const val CONFIRM_FRAMES = 28
+        const val HALF_HINT = 62
+        const val BEFORE_EXPIRY = 124
+    }
+}

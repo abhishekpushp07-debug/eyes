@@ -1,8 +1,6 @@
 package studio.apps.evidence
 
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import kotlinx.coroutines.CoroutineDispatcher
@@ -68,7 +66,6 @@ import studio.ui.phone.shell.PhoneNavigator
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -127,12 +124,7 @@ internal class BoardBookmarksTest {
             assertTrue(proof.saved.isEmpty() && proof.held.isEmpty())
             withShell({ StudioTheme { plugin.Screen(route, host) } }) { view ->
                 view.settle(time)
-                view.clickLabel(host.lex.text(LexKeys.EVIDENCE_MINE))
-                view.settle(time)
-                val card = view.shellNodes().single { it.config.getOrNull(SemanticsProperties.Role) == Role.Button }
-                assertTrue(assertNotNull(card.config[SemanticsActions.OnClick].action).invoke())
-                view.settle(time)
-                assertTrue("Found red" in view.labels())
+                view.revisitSavedPin(host.lex, "Found red") { view.settle(time) }
                 assertTrue(view.labels().none { "blue" in it })
                 view.checkReading(host.lex, "Found red")
                 view.clickLabel(host.lex.text(LexKeys.EVIDENCE_REMOVE))
@@ -179,13 +171,8 @@ internal class BoardBookmarksTest {
         SessionPhoneHost(session, title, EvidenceNavigation, Unit) {}.use { host ->
             withShell({ StudioTheme { plugin.Screen(route, host) } }) { view ->
                 view.settle(time)
-                view.clickLabel(host.lex.text(LexKeys.EVIDENCE_MINE))
-                view.settle(time)
-                val card = view.shellNodes().single { it.config.getOrNull(SemanticsProperties.Role) == Role.Button }
-                assertTrue(assertNotNull(card.config[SemanticsActions.OnClick].action).invoke())
-                view.settle(time)
+                view.revisitSavedPin(host.lex, "First text") { view.settle(time) }
                 assertTrue("Desk notes · 1" in view.labels())
-                assertTrue("First text" in view.labels())
                 assertTrue("Second text" !in view.labels())
                 view.checkReading(host.lex, "First text")
                 view.clickLabel(host.lex.text(LexKeys.EVIDENCE_REMOVE))
@@ -235,12 +222,7 @@ internal class BoardBookmarksTest {
         shellNodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
 
     private fun ComposeView.clickLabel(label: String) {
-        val node =
-            shellNodes().single {
-                it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == label } == true &&
-                    it.config.contains(SemanticsActions.OnClick)
-            }
-        assertTrue(assertNotNull(node.config[SemanticsActions.OnClick].action).invoke())
+        assertTrue(boardAction(label)())
     }
 
     private fun ComposeView.settle(time: VirtualDirector<TitleSession, SessionState>) {

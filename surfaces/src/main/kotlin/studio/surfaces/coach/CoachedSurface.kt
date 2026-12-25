@@ -29,13 +29,14 @@ public fun SurfacePlugin.coached(
     owner: TitleSession,
     enabled: Boolean = true,
 ): SurfacePlugin {
-    val gesture = when (kind) {
-        "compare" -> Gesture.DIVIDER
-        "cross" -> Gesture.CHIP
-        "search" -> Gesture.SEARCH
-        "clock" -> Gesture.RING
-        else -> return this
-    }
+    val gesture =
+        when (kind) {
+            "compare" -> Gesture.DIVIDER
+            "cross" -> Gesture.CHIP
+            "search" -> Gesture.SEARCH
+            "clock" -> Gesture.RING
+            else -> return this
+        }
     return if (enabled) CoachedSurface(this, owner, gesture) else this
 }
 
@@ -45,7 +46,11 @@ private class CoachedSurface(
     private val gesture: Gesture,
 ) : SurfacePlugin {
     private val playback = owner.state.value.playback
-    private val coach = GestureCoach(owner.state.value.viewState.coached.toSet())
+    private val coach =
+        GestureCoach(
+            owner.state.value.viewState.coached
+                .toSet(),
+        )
     override val kind: String get() = surface.kind
 
     @Composable
@@ -68,8 +73,11 @@ private class CoachedSurface(
         }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             surface.Surface(request, host)
-            when (val hint = showing) {
-                is CoachHint.Demo -> if (!still) showGestureCoach(hint, Studio.colors.onSurfaceHigh, Studio.type.label)
+            when (val hint = showing ?: return@Box) {
+                is CoachHint.Demo -> {
+                    if (!still) showGestureCoach(hint, Studio.colors.onSurfaceHigh, Studio.type.label)
+                }
+
                 is CoachHint.Caption -> {
                     val colors = Studio.colors
                     BasicText(
@@ -79,7 +87,6 @@ private class CoachedSurface(
                         maxLines = SINGLE,
                     )
                 }
-                null -> Unit
             }
         }
     }

@@ -1,18 +1,31 @@
 package studio.engine
 
 import studio.engine.director.PacingMath
+import studio.engine.director.RevealLoop
 import studio.engine.director.Typing
 import studio.engine.director.TypingTrack
 import studio.engine.vm.Emit
 import studio.engine.world.Item
 import studio.engine.world.World
+import studio.kernel.AppId
+import studio.kernel.ContactId
+import studio.kernel.ThreadId
+import studio.script.model.Cast
+import studio.script.model.Contact
+import studio.script.model.ContactKind
+import studio.script.model.PacingProfile
+import studio.script.model.ThreadDef
+import studio.script.model.ThreadKind
+import studio.script.model.TypingProfile
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
+import studio.testkit.VirtualDirector
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 internal class TypingTest {
@@ -21,6 +34,82 @@ internal class TypingTest {
     private val source = fixture.second
     private val pacing = PacingMath(title.manifest.pacing, title.cast)
     private val track = TypingTrack(title.cast, pacing)
+
+    private val first = Contact(ContactId("one"), "First")
+    private val other = Contact(ContactId("two"), "Second")
+    private val third = Contact(ContactId("three"), "Third")
+    private val player = Contact(ContactId("reader"), "Reader", kind = ContactKind.ME)
+    private val system = Contact(ContactId("system"), "System", kind = ContactKind.SYSTEM)
+    private val silent = Contact(ContactId("silent"), "Silent", typing = TypingProfile(indicator = false))
+    private val group = OpContext.InThread(ThreadId("room"))
+    private val members = listOf(first.id, other.id, third.id, player.id)
+    private val direct = OpContext.InThread(ThreadId("direct"))
+    private val cast =
+        Cast(
+            listOf(first, other, third, player, system, silent),
+            listOf(
+                ThreadDef(group.id, "Room", ThreadKind.GROUP, "Room", AppId("chat"), members),
+                ThreadDef(direct.id, "Direct", ThreadKind.CHAT, "Direct", AppId("chat")),
+            ),
+        )
+
+    private fun start(contact: Contact) = SysEvent("typing.start", mapOf("who" to contact.name))
+
+    @Test
+    fun theLiveGroupPublishesBothSendersUntilTheStopIsRevealed() {
+        val local = title.copy(cast = cast)
+        val profile = PacingProfile()
+        val ops = listOf(Op.Enter(group), Op.Sys(start(first)), Op.Sys(start(other)), Op.Sys(SysEvent("typing.stop")))
+        val pack = EpisodePack(source.header, ops + Op.Lock("End", true))
+        val step = CheckedVm.run(pack, World.start(local, pack))
+        VirtualDirector(
+            { scope, clock -> RevealLoop(scope, local, pack, clock, locked = false, profile = profile) },
+            { it.state },
+        ).use { time ->
+            val loop = time.director
+            val active = { loop.state.value.typing[group] }
+            loop.focus(group)
+            loop.onStep(step)
+            time.advance(profile.bubbleGapMs)
+            assertEquals(Typing(group, first.id), active())
+            time.advance(profile.bubbleGapMs)
+            val pair = Typing(group, first.id, other.id)
+            assertEquals(pair, active())
+            loop.pause()
+            time.advance(profile.bubbleGapMs)
+            assertNull(active())
+            loop.resume()
+            time.advance(profile.bubbleGapMs + profile.minTypingMs.dec())
+            assertEquals(pair, active())
+            time.advance(TICK)
+            assertNull(active())
+        }
+    }
+
+    @Test
+    fun repeatedAndIneligibleStartsCannotOccupyOrReplaceASlot() {
+        val dots = TypingTrack(cast, PacingMath(pacing.profile, cast))
+
+        fun show(contact: Contact) {
+            val row = Item.Pill(SEQ, null, start(contact))
+            dots.reveal(group, row)
+            dots.reveal(direct, row)
+        }
+        show(first)
+        show(other)
+        val pair = dots.active
+        for (contact in listOf(other, player, silent, system)) show(contact)
+        assertEquals(pair, dots.active)
+        assertEquals(Typing(group, first.id, other.id), pair[group])
+        assertEquals(Typing(direct, other.id), pair[direct])
+        show(third)
+        assertEquals(Typing(group, other.id, third.id), dots.active[group])
+        dots.reveal(group, Item.Pill(SEQ, null, SysEvent("typing.stop")))
+        assertNull(dots.active[group])
+        assertEquals(Typing(direct, third.id), dots.active[direct])
+        show(first)
+        assertEquals(Typing(group, first.id), dots.active[group])
+    }
 
     @Test
     fun firstEpisodeHesitatesFallsSilentThenTypesBothReplies() {
@@ -58,7 +147,7 @@ internal class TypingTest {
     @Test
     fun scriptedTypingSuppressesAutomaticDotsAndThePlayerNeverAppears() {
         val start = World.start(title, source)
-        val sender = title.cast.contacts.first { it.id != start.player }
+        val sender = title.cast.contacts.first { it.kind == ContactKind.PERSON && it.typing.indicator }
         val context =
             OpContext.InThread(
                 title.cast.threads
@@ -79,6 +168,7 @@ internal class TypingTest {
 
     private companion object {
         const val NONE = 0L
+        const val TICK = 1L
         const val SEQ = 1
         const val PASSAGE = 4
     }

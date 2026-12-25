@@ -53,7 +53,7 @@ internal fun clockAxis(
             .fillMaxWidth()
             .height(HEIGHT.dp)
             .padding(horizontal = SIDE.dp)
-            .pointerInput(viewport) { gestures(viewport, action, scope) }
+            .clockGestures(viewport, action, scope)
     Canvas(modifier) {
         val axis = viewport.at(size.width / density) ?: return@Canvas
         val ink = style.body.color.takeOrElse { Color.Black }
@@ -76,7 +76,13 @@ internal fun clockAxis(
     }
 }
 
-private class AxisViewport(
+internal fun Modifier.clockGestures(
+    viewport: AxisViewport,
+    action: ClockAction,
+    scope: CoroutineScope,
+): Modifier = pointerInput(viewport) { gestures(viewport, action, scope) }
+
+internal class AxisViewport(
     points: List<ClockDot>,
 ) {
     val events = AxisEvents(points) { it.at.epochMinute }
@@ -133,10 +139,11 @@ private suspend fun PointerInputScope.gestures(
     scope: CoroutineScope,
 ) {
     awaitEachGesture {
+        // A running fling owns the viewport until another finger actually touches the axis.
+        val down = awaitFirstDown()
         viewport.settling?.cancel()
         val width = size.width / density
         val axis = viewport.at(width) ?: return@awaitEachGesture
-        val down = awaitFirstDown()
         val touch = AxisTouch(viewport, axis, density, down.position)
         touch.tracker.addPosition(down.uptimeMillis, down.position)
         if (action.intervals) touch.start()
@@ -166,10 +173,11 @@ private class AxisTouch(
     private var moved = false
 
     fun start() {
-        if (abs(down.y / density - BASELINE) <= SIDE) {
-            viewport.origin = axis.near(down.x / density, viewport)
-        }
+        viewport.origin = pressedDot()
     }
+
+    private fun pressedDot(): ClockDot? =
+        if (abs(down.y / density - BASELINE) <= SIDE) axis.near(down.x / density, viewport) else null
 
     fun move(
         event: PointerEvent,
@@ -204,6 +212,10 @@ private class AxisTouch(
         when {
             !moved && start != null -> {
                 action.tap(start)
+            }
+
+            !moved -> {
+                pressedDot()?.let(action::previewStatement)
             }
 
             start != null && end != null -> {

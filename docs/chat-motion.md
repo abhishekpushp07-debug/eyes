@@ -14,6 +14,10 @@ The reduced-motion column is the playback target. Thread entrances, badge change
 | `Arrival.STAGGER_MS` | 60 ms | Separate the first five arrivals in a burst | No stagger |
 | `LiveConversation.press` | 90 ms | Apply the kit’s 0.97 scale at send | No scaling |
 | `LiveConversation.sendFly` | 220 ms | Follow the message to the measured outgoing row | Land immediately |
+| `LiveProof.EXPLANATION_MS` | 2000 ms | Explain why the selected line cannot be challenged | Keep the reading interval |
+| `ProofStrip.IDLE_MS` | 25000 ms | Show the subtle proof hint after inactivity while the chat is active | Keep the idle threshold |
+| `ProofFlow.SEND_MS` | 250 ms | Hold the attached evidence in the composer before submission | Keep the submission delay |
+| `SubmittedRows.sendFly` | 220 ms | Move the submitted proof from the composer to its quoted row | Show the row in place |
 | `SendFlow.PRESS_MS` | 90 ms | Depress the send button on the first frame | Change tint only |
 | `SendFlow.SEND_FLY_MS` | 220 ms | Move text from field to row in one layer, returning on rejection | Pass a zero flight time |
 | `OptionTray.HOLD_MS` | 150 ms | Show the chosen spoken line before flight | Keep the reading interval |

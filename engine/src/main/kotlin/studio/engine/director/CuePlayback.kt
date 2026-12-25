@@ -3,31 +3,7 @@ package studio.engine.director
 import studio.engine.vm.Emit
 import studio.engine.world.Ctx
 
-internal fun Playback.revealItem(
-    event: Emit.ItemAdded,
-    reply: ProofReply?,
-) {
-    val (ctx, item) = event
-    check(item.seq == current.revealed.inc())
-    typingMs = ZERO_MS
-    dots.reveal(ctx, item)
-    receipts.reveal(ctx, item, current.pace)
-    current =
-        current.copy(
-            revealed = item.seq,
-            typing = dots.active,
-            receipts = receipts.states,
-            scene = current.scene?.completeBeats(),
-            threadBeats = null,
-        )
-    previous = item
-    watching = null
-    target = null
-    publishItem(event, reply)
-    skipping = false
-}
-
-private fun Playback.publishItem(
+internal fun Playback.publishItem(
     event: Emit.ItemAdded,
     reply: ProofReply?,
 ) {

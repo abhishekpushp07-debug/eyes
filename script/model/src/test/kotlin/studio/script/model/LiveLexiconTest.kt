@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
-private const val LIVE_KEYS = 24
+private const val LIVE_KEYS = 26
 
 internal class LiveLexiconTest {
     @Test
@@ -15,6 +15,8 @@ internal class LiveLexiconTest {
                 .filter { it.name.startsWith("LIVE_") }
                 .map { it.get(null) as String }
         assertEquals(LIVE_KEYS, keys.distinct().size)
+        assertEquals("Add", Lexicons.defaults.text(LexKeys.LIVE_ADD))
+        assertEquals("Block", Lexicons.defaults.text(LexKeys.LIVE_BLOCK))
         for (key in keys) {
             val value = Lexicons.defaults.text(key)
             assertTrue(value.isNotBlank())

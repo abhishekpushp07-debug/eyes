@@ -74,14 +74,7 @@ internal class NoticePlayback(
         dismissed: Set<Long> = emptySet(),
     ): NoticeSelection<NoticeTarget> = source.select(state, source.prefix(view), through, dismissed)
 
-    fun session(): VirtualDirector<TitleSession, SessionState> =
-        VirtualDirector(
-            { scope, clock ->
-                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                TitleSession(scope, title, episode, clock, dispatcher = dispatcher)
-            },
-            { it.state },
-        )
+    fun session() = program.session()
 
     fun advance() = time.advanceUntilIdle()
 
@@ -153,4 +146,13 @@ internal class NoticeProgram(
             else -> listOf(Op.Enter(OpContext.InScene), Op.Ask(0))
         }
     val episode = EpisodePack(header, ops + stop + Op.Lock("Final", true), listOf(ask))
+
+    fun session(): VirtualDirector<TitleSession, SessionState> =
+        VirtualDirector(
+            { scope, clock ->
+                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                TitleSession(scope, title, episode, clock, dispatcher = dispatcher)
+            },
+            { it.state },
+        )
 }

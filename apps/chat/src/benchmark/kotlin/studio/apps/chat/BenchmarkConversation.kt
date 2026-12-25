@@ -1,11 +1,13 @@
 package studio.apps.chat
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -32,7 +34,6 @@ import studio.apps.chat.timeline.conversationTimeline
 import studio.apps.chat.timeline.rememberBubblePaths
 import studio.apps.chat.timeline.rememberEmojiTypography
 import studio.apps.chat.timeline.rememberRowLayouts
-import studio.apps.chat.timeline.rememberTimelineState
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.Pill
@@ -97,13 +98,18 @@ public fun BenchmarkConversation() {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun scrollingRows(
     width: Int,
     modifier: Modifier,
 ) {
     val rows = remember { scrollSamples() }
-    val list = rememberTimelineState(rows, TimelineAnchor(MIDDLE, OFFSET))
+    val list =
+        remember(rows) {
+            val initial = checkNotNull(rows.resolve(TimelineAnchor(MIDDLE, OFFSET)))
+            LazyListState(initial.index, initial.offsetPx)
+        }
     val paths = rememberBubblePaths()
     val type = Studio.type
     val emoji = rememberEmojiTypography(ForkJoinPool.commonPool()::execute)

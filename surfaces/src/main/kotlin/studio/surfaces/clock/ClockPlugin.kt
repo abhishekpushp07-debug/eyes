@@ -8,10 +8,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.query.clockInputs
+import studio.engine.query.routeAnswer
+import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.engine.vm.Input
 import studio.kernel.AssetId
 import studio.kernel.PinId
 import studio.kernel.ThreadId
@@ -28,6 +32,7 @@ import studio.ui.kit.Studio
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
+import studio.ui.phone.shell.LocalAnswerMiss
 
 public fun clockSurface(
     session: TitleSession,
@@ -57,16 +62,23 @@ private class ClockPlugin(
         host: SurfaceHost<Target>,
     ) {
         val frame by session.state.collectAsState()
-        if (request.kind != kind || request.interaction != frame.interaction) return
-        val index = request.interaction.index
+        val prompt = request.interaction
+        if (request.kind != kind || prompt != frame.interaction) return
         val you = Studio.lexicon.text(LexKeys.CHAT_YOU)
-        key(frame.view, frame.playback, frame.director.focus, frame.decisionContext, host, you) {
+        val miss = LocalAnswerMiss.current
+        val mark =
+            remember(session, frame.playback, frame.view, frame.director.focus, frame.decisionContext, prompt) {
+                IntervalStart()
+            }
+        key(frame, host, you, miss) {
             val page by produceState<ClockAction?>(null) {
                 val allowed = session.clockInputs(frame) ?: return@produceState
                 val answers = ClockAnswers(allowed.rows, allowed.intervals)
-                val clock = ClockQuestion.open(ClockRequest(session, host, source(index, you), answers))
+                val receiver = ClockDelivery(session, frame, host, miss)
+                val clock = ClockQuestion.open(ClockRequest(session, receiver, source(prompt.index, you), answers))
+                mark.restore(clock)
                 value = clock?.let(::ClockAction)
-                awaitDispose { clock?.close() }
+                awaitDispose { mark.retire(clock) }
             }
             val style =
                 ClockStyle(
@@ -126,5 +138,34 @@ private class ClockPlugin(
                 null
             }
         }
+    }
+}
+
+/** Keep the mounted host alive on a local miss so the same clock can accept a corrected interval. */
+private class ClockDelivery(
+    private val session: TitleSession,
+    private val frame: SessionState,
+    private val host: SurfaceHost<Target>,
+    private val miss: (SessionState) -> Unit,
+) : SurfaceHost<Target> by host {
+    override fun submit(target: Target) {
+        val index = frame.interaction?.index ?: return
+        session.routeAnswer(frame, Input.Submit(index, target), miss) { host.submit(it.target) }
+    }
+}
+
+/** Keep only a pending interval. Discard the action and label after submission. */
+private class IntervalStart {
+    private var pending: Pair<ClockDot, List<ClockStatement>>? = null
+
+    fun retire(clock: ClockQuestion?) {
+        pending = clock?.start?.let { it to clock.statements }
+        clock?.close()
+    }
+
+    fun restore(clock: ClockQuestion?) {
+        val (dot, rows) = pending ?: return
+        pending = null
+        if (clock != null && rows == clock.statements && dot in clock.dots) clock.selectStart(dot)
     }
 }

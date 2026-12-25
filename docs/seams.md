@@ -45,3 +45,4 @@ and append one line with the reason below. The check never rewrites the baseline
 - A successful or rejected proof now selects the existing right or wrong feedback. No new sound bank entry is needed.
 - D 30624c96 brings conversation reveal and date selectors, saved proof origins and migration to save format 2. Repeated anchors and lock retention join the bindings. The manifest gains optional patience and the phone gains four labels.
 - P25.20 adds one removable hurry listener to the debug reader so the owner can measure repeated attempts without changing playback or writing dialogue.
+- D 20c3c2f6 adds choice glyphs, forwarded counts and ten labels. The phone reads the header with its timeline and only visible typing. Sequence and comparison targets keep the same meaning.

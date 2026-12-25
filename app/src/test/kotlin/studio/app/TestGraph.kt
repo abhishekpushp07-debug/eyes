@@ -24,6 +24,7 @@ import studio.script.model.pack.TitlePack
 import studio.testkit.FakeWallClock
 import studio.testkit.Fixtures
 import studio.testkit.TestDispatchers
+import java.io.IOException
 import java.io.InputStream
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
@@ -43,6 +44,7 @@ internal class TestGraph(
     override val debug = true
     val accesses = AtomicInteger()
     val sources = AtomicInteger()
+    var diskFull = false
     private val slots = ConcurrentHashMap<TitleId, FileSpace>()
     private val global = MemorySpace(::record)
     val graph = AppGraph(this)
@@ -57,7 +59,7 @@ internal class TestGraph(
         return library
     }
 
-    override fun files(id: TitleId): FileSpace = slots.computeIfAbsent(id) { MemorySpace(::record) }
+    override fun files(id: TitleId): FileSpace = slots.computeIfAbsent(id) { MemorySpace(::record) { diskFull } }
 
     override suspend fun settings(): SettingsStore = SettingsStore.open(global, dispatchers.io)
 
@@ -80,6 +82,7 @@ private class SchedulerClock(
 
 private class MemorySpace(
     private val access: () -> Unit,
+    private val full: () -> Boolean = { false },
 ) : FileSpace {
     private val data = ConcurrentHashMap<String, ByteArray>()
 
@@ -93,6 +96,7 @@ private class MemorySpace(
         bytes: ByteArray,
     ) {
         access()
+        if (full()) throw IOException("No space left")
         data[name] = bytes.copyOf()
     }
 

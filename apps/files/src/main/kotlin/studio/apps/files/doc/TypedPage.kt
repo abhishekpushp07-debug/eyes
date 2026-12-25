@@ -15,6 +15,7 @@ internal data class DocumentLine(
 internal class TypedPage(
     val template: DocTemplate,
     paragraphs: List<String>,
+    val excerpt: Boolean = false,
 ) {
     /** Logical lines keep the same target indices when wrapping or zooming changes. */
     val lines: PersistentList<DocumentLine>

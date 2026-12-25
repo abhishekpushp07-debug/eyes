@@ -79,7 +79,11 @@ internal fun Playback.changeAutoSend(enabled: Boolean) {
     if (current.ready == null) return
     cancelWait()
     val generation = ++composer.generation
-    if (enabled) queue.addFirst { if (composer.generation == generation) advanceComposer(line) }
+    if (enabled) {
+        queue.addFirst { if (composer.generation == generation) advanceComposer(line) }
+    } else {
+        current = current.copy(ready = line.ready)
+    }
 }
 
 internal fun Playback.tapSend() {
@@ -114,9 +118,11 @@ private fun Playback.advanceComposer(line: Composer) {
         }
 
         composer.typed == line.count -> {
-            current = current.copy(mode = DirectorMode.IDLE, composing = null, ready = line.ready)
-            if (autoSend) {
-                waitMs = pacing.scale(profile.autoSendMs, current.pace)
+            val delay = if (autoSend) pacing.scale(profile.autoSendMs, current.pace) else null
+            val ready = if (delay == null) line.ready else line.ready.copy(autoSendRemainingMs = delay)
+            current = current.copy(mode = DirectorMode.IDLE, composing = null, ready = ready)
+            if (delay != null) {
+                waitMs = delay
                 queue.addFirst { if (composer.generation == token) tapSend() }
             }
         }

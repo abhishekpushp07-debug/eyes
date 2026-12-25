@@ -199,7 +199,7 @@ internal fun openedPicture(
 ) {
     val target = page.target
     val assets = photos.pages(target.thread, target.item)
-    val asset = assets.getOrNull(target.page) ?: return
+    if (target.page !in assets.indices) return
     val item = target.item as? Item.Bubble ?: return
     val scope = rememberCoroutineScope()
     val cues = rememberChatCues(host)
@@ -222,19 +222,13 @@ internal fun openedPicture(
                     photos.fullImage(PhotoPage(target.thread, item, index), window, Modifier.fillMaxSize())
                 }
             } else {
-                val zoom = remember(asset, window) { ZoomState(asset.displaySize(), window) }
-                val details = host.pictureDetails(page, item, asset)
-                val read = { host.readPicture(target.thread, item, target.page) }
-                val actions = ViewerActions(close, { save(target) }, readInfo = read)
-                photoViewer(zoom, details, actions) {
-                    item.albumKind().photoContent { photos.fullImage(target, window, Modifier.fillMaxSize()) }
-                }
+                host.singlePicture(photos, page, window, AlbumActions(close, save))
             }
         }
     }
 }
 
-private fun Item.Bubble.albumKind() =
+internal fun Item.Bubble.albumKind() =
     when ((body as? Body.Media)?.kind) {
         "scan" -> AlbumKind.SCAN
         "screenshot" -> AlbumKind.SCREENSHOT
@@ -265,7 +259,7 @@ private fun mountedVoice(row: Attachment) {
 @Composable
 private fun mountedFile(row: Attachment) {
     val file = row.body as? Body.Doc ?: return unavailable(row)
-    messageDocument(file.name, row.host.lex)
+    if (file.asset == null) messageDocument(file.name, row.host.lex) else liveDocument(row.host, row.page, file.name)
 }
 
 @Composable

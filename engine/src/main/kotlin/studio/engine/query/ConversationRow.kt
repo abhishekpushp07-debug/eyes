@@ -30,7 +30,8 @@ internal fun Flow<SessionState>.conversationRows(): Flow<PersistentList<Conversa
     val incoming = IncomingCursor()
     return distinctUntilChanged { previous, next ->
         previous.view === next.view && previous.playback == next.playback && previous.readThrough == next.readThrough &&
-            previous.director.typing == next.director.typing && previous.director.receipts == next.director.receipts
+            previous.director.visibleTyping == next.director.visibleTyping &&
+            previous.director.receipts == next.director.receipts
     }.map { state ->
         state.conversations(incoming.advance(state.view, state.playback))
     }.distinctUntilChanged()

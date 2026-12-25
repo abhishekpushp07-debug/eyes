@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import studio.apps.evidence.board.GroupOrigin
 import studio.apps.evidence.board.HeldPin
+import studio.apps.evidence.board.PinSource
 import studio.apps.evidence.card.PinThumbnail
 import studio.apps.evidence.picker.EvidenceRecents
 import studio.kernel.PinId
@@ -73,15 +74,14 @@ internal fun MountedPinDetail(
     val model = grant?.let { media?.models?.lookup?.invoke(it) }?.takeIf { it.isNotBlank() }
     val image = pin.thumbnail(grant, media, photos)
     val detail = pin.details(links, model, image)
-    val callbacks =
-        actions.copy(
-            showSource = if (origin == null) null else { _ -> origin() },
-            model = media?.models?.entry,
-        )
+    val fallback: ((PinSource) -> Unit)? = if (origin == null) null else { _ -> origin() }
     key(pin.key) {
-        GroupOrigin(pin, links?.bookmarks) { source ->
-            val routes = if (source == null) callbacks else callbacks.copy(showSource = source)
-            PinDetailView(detail, routes, image) { pinAnswers(grant, pin.key, links?.answers) }
+        GroupOrigin(pin, links?.bookmarks) { source, showing ->
+            val routes = actions.copy(showSource = source ?: fallback, active = { actions.active() && showing() })
+            PinDetailView(detail, routes, image) {
+                detail.modelKey?.let { media?.models?.entry?.invoke(it) }
+                pinAnswers(grant, pin.key, pin.title, links?.answers)
+            }
         }
     }
 }
@@ -90,11 +90,12 @@ internal fun MountedPinDetail(
 private fun pinAnswers(
     grant: PinId?,
     key: String,
+    title: String,
     answers: EvidenceAnswers?,
 ) {
     val offer = if (grant == null) null else LocalArgumentLinks.current?.offer(Target.Pin(grant))
     if (offer == null) {
-        answers?.Answers(key)
+        answers?.Answers(key, title)
     } else {
         PrimaryButton(Studio.lexicon.text(LexKeys.ARGUMENT_USE), { if (!offer()) return@PrimaryButton })
     }

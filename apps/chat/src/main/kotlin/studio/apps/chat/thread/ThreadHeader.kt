@@ -80,21 +80,32 @@ internal fun threadHeader(
     actions: HeaderActions,
     pips: PatiencePips? = null,
 ) {
+    actions.threadHeader(selector, style, words, pips) {}
+}
+
+@Composable
+internal fun HeaderActions.threadHeader(
+    selector: State<HeaderState>,
+    style: RowStyle,
+    words: HeaderWords,
+    pips: PatiencePips?,
+    options: @Composable () -> Unit,
+) {
     val data = selector.value
     val subtitle = data.subtitle(LocalChatSkin.current, words, style.typing)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        control("‹", actions.backLabel, style, actions.back)
+        control("‹", backLabel, style, this@threadHeader.back)
         val area =
             Modifier
                 .weight(WEIGHT)
                 .defaultMinSize(minHeight = TARGET.dp)
-                .clickable(role = Role.Button, onClick = actions.info)
+                .clickable(role = Role.Button, onClick = info)
                 .clearAndSetSemantics {
                     heading()
                     role = Role.Button
                     contentDescription = words.heading(data.label.title, subtitle)
                     onClick {
-                        actions.info()
+                        info()
                         true
                     }
                 }
@@ -106,8 +117,9 @@ internal fun threadHeader(
             }
             PatienceIndicator(pips)
         }
-        control("☎︎", actions.callDisabled, style, null)
-        control("▸", actions.videoDisabled, style, null)
+        control("☎︎", callDisabled, style, null)
+        control("▸", videoDisabled, style, null)
+        options()
     }
 }
 

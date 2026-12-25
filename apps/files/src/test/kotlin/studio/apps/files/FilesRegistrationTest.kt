@@ -115,15 +115,20 @@ internal class FilesRegistrationTest {
 
     @Test
     fun mountedDirectoryRejectsOtherApplicationsAndExpiresOnLeavingFiles() {
-        title.playing(episode).use { run ->
+        // A grant before the first Enter starts a scene, which owns focus until it ends.
+        val files = OpContext.InApp(app.id)
+        val mounted = EpisodePack(header, listOf(Op.Enter(files)) + ops, listOf(ask), pins = episode.pins)
+        title.playing(mounted).use { run ->
             val session = run.director
             val previous = session.state.value
             check(FilesPage.open(session, title) == null)
-            session.intent(Intent.Focus(OpContext.InApp(app.id)))
+            session.intent(Intent.Focus(files))
             run.advanceUntilIdle()
             val frame = session.state.value
+            check(frame.director.focus == files)
             val page = checkNotNull(FilesPage.open(session, title))
             check(page.attached(app.id, frame) && page.directory === session.revealedFiles(frame))
+            check(page.open(id) === file)
             check(!page.attached(AppId("elsewhere"), frame) && !page.attached(app.id, previous))
             check(page.open(AssetId("foreign")) == null)
             session.intent(Intent.Focus(null))

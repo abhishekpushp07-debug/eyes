@@ -3,6 +3,7 @@ package studio.apps.chat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import studio.apps.chat.list.GroupMentions
 import studio.engine.query.InteractionView
 import studio.engine.query.Selectors
 import studio.engine.session.Intent
@@ -28,6 +29,7 @@ internal class RouteHost(
     private val sheet: (ChatRoute?) -> Unit,
 ) : PhoneHost<Selectors, TitlePack, Intent, ChatRoute, SurfaceRequest, Any?>,
     PhoneNavigator<ChatRoute, SurfaceRequest> {
+    val mentions by lazy(LazyThreadSafetyMode.NONE) { GroupMentions(source) }
     override val title get() = source.title
     override val lex get() = source.lex
     override val session get() = source.session
@@ -79,13 +81,23 @@ internal class RouteHost(
     override fun open(
         app: AppId,
         route: ChatRoute,
-    ) = source.nav.open(app, route.destination(app))
+    ) {
+        val destination = destination(app, route) ?: return
+        source.nav.open(destination.app, destination)
+    }
 
     override fun push(route: ChatRoute) {
         when (route) {
             is ChatRoute.Thread, ChatRoute.List -> {
+                val destination = destination(app, route) ?: return
                 sheet(null)
-                source.nav.push(route.destination(app))
+                if (destination.app ==
+                    app
+                ) {
+                    source.nav.push(destination)
+                } else {
+                    source.nav.open(destination.app, destination)
+                }
             }
 
             is ChatRoute.Info, is ChatRoute.Media -> {
@@ -99,6 +111,20 @@ internal class RouteHost(
     override fun home() = source.nav.home()
 
     override fun showSurface(request: SurfaceRequest) = source.nav.showSurface(request)
-}
 
-private fun ChatRoute.destination(app: AppId): AppRoute = AppRoute(app, threadOrNull(), (this as? ChatRoute.Thread)?.at)
+    private fun destination(
+        host: AppId,
+        route: ChatRoute,
+    ): AppRoute? {
+        if (route !is ChatRoute.Thread) return AppRoute(host, route.threadOrNull())
+        val thread = title.cast.threads.singleOrNull { it.id == route.threadId } ?: return null
+        val view =
+            source
+                .chatPlayback()
+                ?.session
+                ?.state
+                ?.value
+                ?.view
+        return thread.chatLinks(view).route(thread.id, route.at)?.asRoute()
+    }
+}

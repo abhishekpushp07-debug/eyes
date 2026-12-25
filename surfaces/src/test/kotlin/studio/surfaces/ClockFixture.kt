@@ -56,6 +56,7 @@ import studio.surfaces.clock.ClockQuestion
 import studio.surfaces.clock.ClockRenderer
 import studio.surfaces.clock.ClockRequest
 import studio.surfaces.clock.ClockSource
+import studio.surfaces.clock.clockSurface
 import studio.surfaces.clock.registerClock
 import studio.surfaces.tool.MountedTool
 import studio.testkit.VirtualDirector
@@ -76,19 +77,25 @@ private const val FINAL_MINUTE = 80
 internal val FROM = StoryClock(FIRST_MINUTE)
 internal val TO = StoryClock(FINAL_MINUTE)
 
+internal class ClockPolicy(
+    val retry: Boolean = false,
+    val binding: JsonObject? = null,
+    val visibleLog: Boolean = false,
+)
+
 internal class ClockFixture(
     target: Target? = null,
     reveal: Long = 0L,
     last: Long = 50L,
     tool: String = CLOCK,
-    retry: Boolean = false,
+    policy: ClockPolicy = ClockPolicy(),
 ) : AutoCloseable {
     private val player = Contact(ContactId("self"), "You", kind = ContactKind.ME)
     private val other = Contact(ContactId("sender"), "Nia")
     private val dispatcher = Contact(ContactId("dispatch"), "Dispatch")
     private val relief = Contact(ContactId("relief"), "Lin")
     private val thread = ThreadDef(GROUP, "Dispatch", ThreadKind.GROUP, "Dispatch", AppId("chat"), preexisting = true)
-    private val cast = Cast(listOf(player, other, dispatcher, relief), listOf(thread))
+    val cast = Cast(listOf(player, other, dispatcher, relief), listOf(thread))
     private val manifest = TitleManifest(TitleId("sample"), "A", ONE, ONE, seasons = emptyList())
     private val date = StoryDate(YEAR, ONE, ONE)
     private val first = StoryInstant(date, FROM)
@@ -96,15 +103,16 @@ internal class ClockFixture(
     private val origin = FileOrigin(header.season, ONE)
     private val gate = FileVisibility.AtAnchor(origin, ZERO)
     private val details = FileDetails("folder", "F", date)
-    private val log = FileDef(LOG, details, FileContent.Log("a", origin), gate)
+    private val logGate = if (policy.visibleLog) FileVisibility.Always else gate
+    private val log = FileDef(LOG, details, FileContent.Log("a", origin), logGate)
     private val document = FileDef(DOCUMENT, details, FileContent.Document("b", origin, THREE), gate)
     private val directory = FileDirectory(listOf(FileFolder("folder", "F")), listOf(log, document))
     private val options =
         target?.let { listOf(OptionDef("A", targets = listOf(it))) } ?: List(THREE) {
-            val outcome = if (retry && it == ZERO) ChoiceResult.WRONG else ChoiceResult.RIGHT
+            val outcome = if (policy.retry && it == ZERO) ChoiceResult.WRONG else ChoiceResult.RIGHT
             OptionDef(listOf("The first shift", "The second shift", "Neither shift")[it], result = outcome)
         }
-    private val resolution = if (retry) Resolution.RETRY else Resolution.COMMIT
+    private val resolution = if (policy.retry) Resolution.RETRY else Resolution.COMMIT
     private val ask =
         InteractionDef(Presentation.TOOL, tool, resolution, "Which shift overlaps the call?", null, options)
     private val entries =
@@ -119,7 +127,7 @@ internal class ClockFixture(
             header,
             listOf(Op.Ask(ZERO), Op.Lock("", true)),
             listOf(ask),
-            direction = records(),
+            direction = if (policy.binding == null) records() else records() + ("choice.0" to policy.binding),
             infoPages = listOf(page),
         )
     private val title =
@@ -163,6 +171,8 @@ internal class ClockFixture(
         session.intent(Intent.SetPace(Pace.INSTANT))
         resume()
     }
+
+    fun plugin() = clockSurface(session, title, episode)
 
     fun file(id: AssetId): ClockSource =
         ClockSource.File(title, id, { files }) {

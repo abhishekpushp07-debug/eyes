@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -133,12 +134,20 @@ internal class Picker(
         val description = tileDescription(pin, !enabled, shown)
         val data = remember(pin) { PinCardData.from(pin) }
         val photo = if (size == CardSize.Tile && data.thumbnail != null && active()) image(pin) else null
+        val choose: () -> Unit = { if (enabled && active()) select(pin.key) }
         Column(
             modifier
                 .clip(Studio.shapes.card)
                 .background(Studio.colors.surface3)
                 .heightIn(min = Studio.dimens.minTouchTarget)
-                .clickable(enabled = enabled, role = Role.Button) { if (active()) select(pin.key) }
+                .semantics {
+                    if (enabled) {
+                        onClick {
+                            choose()
+                            true
+                        }
+                    }
+                }.clickable(enabled = enabled, role = Role.Button, onClick = choose)
                 .clearAndSetSemantics { contentDescription = description },
             verticalArrangement = Arrangement.Center,
         ) {

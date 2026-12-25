@@ -3,6 +3,7 @@ package studio.surfaces
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import studio.engine.query.submitAnswer
 import studio.engine.search.PhoneSearch
 import studio.engine.session.Intent
 import studio.engine.vm.Input
@@ -59,6 +60,35 @@ internal class SearchFeedbackTest {
             check(accepted && feedback.options(route.state).isEmpty())
             check(!feedback.confirm(frame, option) { error("Expired choice") })
             route.verify()
+        }
+    }
+
+    @Test
+    fun browsingAndModalMissesShareOneLimitAndOnlyNamedAnswersEnterTheJournal() {
+        ToolSession { withFallback(it, "missLimit", JsonPrimitive(LIMIT)) }.use { route ->
+            route.toSearch()
+            val frame = route.state
+            val feedback = SearchFeedback(route.session)
+            val target = route.firstMessageTarget()
+            val unrelated = route.unrelatedMessage(target.thread)
+            val miss = Input.Submit(route.index, target.thread, unrelated.seq)
+            val invalid = miss.copy(seq = Int.MAX_VALUE)
+            check(!route.session.submitAnswer(frame.copy(), miss) { error("Old frame") })
+            check(!route.session.submitAnswer(frame, invalid) { error("Unrevealed row") })
+            check(route.session.submitAnswer(frame, miss, feedback.choices::missed))
+            check(feedback.options(frame).isEmpty())
+            PhoneSearch(route.session, route.title).use { search ->
+                check(search.confirm(frame, target.thread, unrelated.seq, { feedback.record(frame) }) { error("Miss") })
+            }
+            check(feedback.choices.statistics(frame) == mapOf(route.index to LIMIT))
+            check(feedback.options(frame).isNotEmpty())
+            route.verify()
+            val rows = frame.view.items(OpContext.InThread(target.thread)).filterIsInstance<Item.Bubble>()
+            val found = rows.first { Fold.normalize(target.fragment) in Fold.normalize(it.body.displayText()) }
+            val named = Input.Submit(route.index, target.thread, found.seq)
+            route.play(named) { check(route.session.submitAnswer(frame, named) { error("Named answer") }) }
+            route.verify()
+            check(!route.session.submitAnswer(frame, miss) { error("Closed prompt") })
         }
     }
 

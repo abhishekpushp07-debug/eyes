@@ -1,6 +1,7 @@
 package studio.ui.phone.shell
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.offset
@@ -18,12 +19,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import studio.kernel.AppId
 import studio.kernel.AssetId
+import studio.script.model.LexKeys
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Badge
 import studio.ui.kit.components.Pressable
@@ -72,7 +75,8 @@ internal fun appIcon(
     open: (AppId) -> Unit,
     badge: @Composable (Int) -> Unit,
 ) {
-    Pressable(onClick = { open(app.id) }) {
+    val answer = LocalHomeAnswer.current
+    val tile: @Composable () -> Unit = {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(contentAlignment = Alignment.TopEnd) {
                 Box(
@@ -95,6 +99,18 @@ internal fun appIcon(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+    }
+    if (answer == null) {
+        Pressable(onClick = { open(app.id) }, content = tile)
+    } else {
+        Box(
+            Modifier.combinedClickable(
+                role = Role.Button,
+                onLongClickLabel = Studio.lexicon.text(LexKeys.LIVE_MENU_USE),
+                onLongClick = { answer.select(app) },
+                onClick = { open(app.id) },
+            ),
+        ) { tile() }
     }
 }
 

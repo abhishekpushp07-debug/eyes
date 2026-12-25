@@ -39,9 +39,10 @@ internal fun restoreCurrent(
     if (current.update(pack) != Update.RESTART) {
         var files = FileTimeline(title)
         val replay = Replayer.replay(pack, start, current.journal) { files = files.record(it) }
-        if (replay is ReplayResult.Finished && replay.step.world.status != Status.FAULTED) {
-            val point = current.director.wording(title, replay.step)
-            return Restored(pack, file, current.carry, current.seed, replay.step, point, files = files)
+        val step = replay.step
+        if (replay is ReplayResult.Finished && step.world.status != Status.FAULTED && current.director.valid(step)) {
+            val point = current.director.wording(title, step)
+            return Restored(pack, file, current.carry, current.seed, step, point, files = files)
         }
     }
 

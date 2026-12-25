@@ -49,8 +49,8 @@ internal class PluginWiringTest {
 
     @Test
     fun thePlayingPhoneInstallsItsOwnToolsWithTheCardAsFallback() {
-        val folder = Fixtures.repoRoot().resolve("build/titles/tareekh").toFile()
-        val id = assertNotNull(TitleId.of(folder.name).getOrNull())
+        val id = assertNotNull(TitleId.of(referenceId().value).getOrNull())
+        val folder = Fixtures.repoRoot().resolve("build/titles/${id.value}").toFile()
         val title = assertNotNull(PackReader.readTitle(folder.resolve("title.pack").readBytes(), id).getOrNull())
         val expected = PackExpectation(id, SeasonId("s1"), FIRST, title.cast)
         val episode = assertNotNull(PackReader.read(folder.resolve("s1/e01.pack").readBytes(), expected).getOrNull())
@@ -89,8 +89,8 @@ internal class PluginWiringTest {
 
     @Test
     fun comparisonOnlyLoadsVerifiedImagesFromItsTitle() {
-        val folder = Fixtures.repoRoot().resolve("build/titles/tareekh").toFile()
-        val id = assertNotNull(TitleId.of(folder.name).getOrNull())
+        val id = assertNotNull(TitleId.of(referenceId().value).getOrNull())
+        val folder = Fixtures.repoRoot().resolve("build/titles/${id.value}").toFile()
         val title = assertNotNull(PackReader.readTitle(folder.resolve("title.pack").readBytes(), id).getOrNull())
         val image = AssetRef("receipt", "image", false, hash = "a".repeat(HASH_LENGTH))
         val signed = title.copy(assets = mapOf(image.id to requireNotNull(image.hash)))

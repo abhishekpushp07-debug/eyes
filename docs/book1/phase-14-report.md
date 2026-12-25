@@ -83,7 +83,7 @@ live in the phone unit-test tree, with the integrated captures in `InstalledShel
 | 14.01 | shell/PhoneUiState.kt, shell/PhoneReducer.kt |
 | 14.02 | shell/BackHandling.kt, shell/ShellLayers.kt |
 | 14.03 | plugin/PhoneHost.kt, plugin/SessionPhoneHost.kt, shell/StoryPhone.kt, app/PlayPhone.kt |
-| 14.04 | shell/SurfaceLayer.kt, shell/InstalledSurfaces.kt, shell/PinnedPrompt.kt, plugin/SurfacePlugin.kt |
+| 14.04 | shell/SurfaceLayer.kt, shell/InteractionSurface.kt, shell/InstalledSurfaces.kt, shell/PinnedPrompt.kt, plugin/SurfacePlugin.kt |
 | 14.05 | shell/StatusBar.kt, shell/StoryMinutes.kt, engine/director/Revealed.kt |
 | 14.06 | shell/InstalledDesktop.kt, shell/AppIcon.kt, shell/HomeScreen.kt |
 | 14.07 | shell/AppTransitions.kt, shell/InstalledDesktop.kt |
@@ -152,6 +152,28 @@ Check the [ledger](../ledger.csv) for prerequisite and phase-gate status.
 - P14.02 · 5/5 JVM · 2 checked, 3 watched
 - P14.03 · 5/5 JVM · 2 checked, 3 watched
 - P14.04 · 8/8 JVM · 2 checked, 3 watched
+- P14.04 · 12 checks, 2 return paths, 1 saved message · 2 checked
+- P14.05 · 3/3 JVM, 8 images · 2 checked, 3 watched
+- P14.08 · 6/6 decisions · 2 checked
+- P14.10 · 4/4 JVM, 4 images · 2 checked, 3 watched
+- P14.11 · 1/1 JVM, 1 images · 2 checked, 3 watched
+- P14.12 · 2/2 JVM · 2 checked
+- P14.15 · 4/4 JVM, 3 images · 2 checked, 3 watched
+- P14.16 · 1/1 JVM · 2 checked, 3 watched
+- P14.17 · 1/1 JVM, 1 images · 2 checked, 3 watched
+- P14.19 · 2/2 JVM · 2 checked
+- P14.20 · 4/4 JVM · 2 checked, 3 watched
+- P14.23 · 3/3 JVM · 2 checked, 3 watched
+- P14.09 · 2 tests, 3 drags and 1 Home event. Checker 2, watcher 3.
+- P14.06 · 2 tests, 8 images, 1 badge changed, 0 icon redraws · 2 checked, 3 watched
+- P14.07 · 4 tests, 22 images and 1 reversal · 2 checked, 3 watched
+- P14.21 · 4 counters flat across 18 updates, 10 rules · 2 checked, 3 watched
+- P14.13 · 3 tests, 8 images, 2 faults detected · 2 checked, 3 watched
+- P14.14 · 2 live prompts, action index caught · 2 checked, 3 watched
+- P14.18 · 3 insets, 2 Back actions · 2 checked, 3 watched
+- P14.22 · 9 gallery tests, 18 pages and 75 references · 2 checked, 3 watched
+- P14.24 · 6 images and 2 taps across 3 windows · 2 checked, 3 watched
+- P14.25 · 16 min 24 s, 15 navigation checkpoints and 75 images · 2 checked, 3 watched
 
 ## Reading time on the shared build machine
 
@@ -193,3 +215,108 @@ cover the four repeated checks and the keyboard change.
 A separate 412 dp handoff capture shows two pixels of scene lettering underneath
 a short waiting banner. The order of the tap and the dialog passed. P15.04 will
 reserve space above the scene while this alert is shown and check the large-font case.
+
+## Hosted verification
+
+[Run 51677245551](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51677245551)
+on `dc82fafb` failed at detekt. The runner spent 8 min 49 s (22:19:54–22:28:43 UTC).
+The workflow redacts diagnostics. Locally the formatter passed all 1,493 Kotlin
+files. Type analysis then spent 117 of 125 seconds in full collections in one sample.
+C ended this attempt after 125 full collections with the old generation at 99.98%.
+The separate analysis process now has a 2 GiB ceiling, tested at process launch.
+
+The focused run on `87ad34db` passed all 1,493 Kotlin files and the independent
+child-process assertion in 11 min 21 s. Only the analysis worker received more memory.
+
+B's join `91176b5f` includes C through `dc82fafb`. The engine's production tree is
+unchanged. The original B tests remain in place. On `7f44bc81`, all 46 overlap checks
+passed in 7 min 13 s, with none skipped. The 4 model and 10 compiler checks cover
+lexicon defaults and duplicate document diagnostics. Eleven engine and 21 phone
+checks cover pending actions, scene cuts, headerless visits, single notice targets
+and preventing an overlay tap from reaching the chat behind it.
+
+## Pinned tool after a saved message
+
+Saving a message changed the revealed inventory while a tool was minimized.
+The original sheet then refused its still valid answer. Both the direct check
+and the regression in SessionSurfaceTest caught the failure. The active sheet
+now accepts a new view only when reopened for the same playback, episode,
+revealed position and question. A retained tap cannot refresh its own view.
+
+Worker 2 verified 12 cases. Both the prompt bar and a second request kept the
+draft, saved one pin and dismissed the sheet after the accepted choice. The
+replacement owner, detached host and restarted episode rejected stale callbacks.
+The screen check also found one unstable progress parameter. Passing only the
+reading pace restored zero unstable parameters in the phone, chat and app.
+
+## Joined notification and conversation checks
+
+[Run 51683864946](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51683864946)
+on `6b82d6b8` stopped at `:apps:chat:testDebugUnitTest`.
+The job ran for 18 min 47 s (23:09:30–23:28:17 UTC). The hosted log identifies only
+the task. Its status alone cannot identify a failing test.
+
+Repeating only the named task on the same revision took 5 min 57 s. Of 433 cases
+in 205 suites, 431 passed and none were skipped. The forty-input walk tried to
+save a message while another conversation held focus. The list checkpoint also
+disagreed with the saved ending order. The tests caught both differences before
+publication of a new baseline.
+
+The walk now uses Home, the installed app and its conversation row before
+holding the exact saved message. It checks the playback, revealed view,
+conversation, focus and accepted input count on arrival. On the gate revision
+with this repair, 102 semantic actions drove 40 saved inputs through all 10
+checkpoints in 541,000 virtual milliseconds. The journal and final world matched.
+
+For the list, the independent engine run and the installed selector agreed
+on the order of all 16 ending rows. The refreshed recording contains only
+numbers. At the first checkpoint, ordinal 18 shows an event (149 graphemes)
+in place of the old text preview (48). At the last checkpoint, ordinal 24 has
+activity and ranks thirteenth. The middle checkpoint did not change.
+The mounted three-checkpoint comparison passed on `36128056` in 1 min 34 s.
+
+The lock screen's six-notice test also caught an outdated expectation at
+the fifth tap. The new route checks a destination-only question at prefix 32,
+before the reply at 33. It requires an empty preview and no message source.
+The opening passed on `0183ecc5` with the original six taps and world hash check.
+No practice script, save, threshold or engine behavior changed for these repairs.
+
+## API boundary and saved games
+
+[Run 51689183242](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51689183242)
+on `ef653fcc` stopped at `checkPurity` after 7 min 57 s (23:50:16–23:58:13 UTC).
+The local check reproduced one new Android reference to `studio.engine.vm.Step`
+in the opening test. The helper now receives only the public question context.
+The first choice, sequence, timing and preview checks are unchanged.
+The original boundary check passed. No name was added to the allowed API.
+
+B's second join `12b0c945` carries save repairs 40–49. The merged revision
+`1f7081f8` preserves all 47 joined paths and the five C changes, including
+the mounted walk. The comparison found no overlapping edits. All four historic
+save files and the original engine tests remain in place.
+
+The first integrated pass took 5 min 24 s. All 18 selected cases passed without
+skips. Five covered historic saves and recovery, five covered the lock, installed
+navigation and opening, and eight covered the boot flow, recovery and writer
+replacement. An independent copy with the next reply assigned as the question’s
+source failed at the fifth notice. Restoring the empty source passed all six
+taps, two Home visits and 32 read marks. Bypassing the evidence conversation
+failed at input 13. Restoring navigation passed all 40 inputs.
+
+Two more checks targeted bookmark acceptance after the join. Saving a message
+while a sheet was pinned retained its draft. The 40-input walk again used 102
+semantic actions in 541,000 virtual milliseconds and matched the final world.
+Both passed without skips in 2 min 52 s.
+
+[Run 51691746092](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51691746092)
+stopped at `:composeReportCheck` after 9 min 57 s. The new warning received a
+raw save-health value. The joined compiler found one unstable app parameter.
+At `d9c74ad7` the warning observes derived state itself. No exception was added.
+The same check reported 23 app components, 23 skippable and zero unstable.
+The focused full-disk check passed in the same 2 min run. It saw no warning at
+29 seconds, saw one after the 30-second threshold and cleared it on retry.
+
+## Integrated phase check
+
+[GitHub run 51693398074](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51693398074) passed on `c1eb40b1` in 16 min 24 s. The ledger check, compiler checks,
+reference comparisons and title simulations passed. Worker 2 checked and worker 3 watched.

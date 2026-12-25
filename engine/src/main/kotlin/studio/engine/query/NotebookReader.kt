@@ -75,7 +75,7 @@ internal class BoundNotebookReader(
     ): Boolean {
         if (saved && !focused(state)) return false
         val known = pages(state).singleOrNull { it.episode == page.episode && it.number == page.number } ?: return false
-        if (known.written == null || known.written != page.written || known.lines != page.lines) return false
+        if (!known.matchesSignedContent(page)) return false
         val pins = state.viewState.pagePins
         val key = known.address
         if (saved == (key in pins) || (saved && !state.hasPinRoom())) return false
@@ -206,6 +206,9 @@ private fun PageDef.visibleLines(): PersistentList<PersistentList<String?>> =
         .map { line ->
             line.map { (it as? PagePart.Text)?.text }.toPersistentList()
         }.toPersistentList()
+
+private fun NotebookPage.matchesSignedContent(page: NotebookPage): Boolean =
+    written != null && written == page.written && lines == page.lines
 
 /** The active page needs the full bank for sign-off. A saved or indexed page only needs the handwriting. */
 private fun NotebookPage.archiveCopy(): NotebookPage? {

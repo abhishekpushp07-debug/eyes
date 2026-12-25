@@ -24,7 +24,7 @@ internal class MediaLines(
     private val cast: Cast,
     private val words: Lexicon,
 ) {
-    private val kinds = ChatStrings(words).kinds
+    private val kinds by lazy(LazyThreadSafetyMode.NONE) { ChatStrings(words).kinds }
 
     fun quote(
         thread: ThreadId,

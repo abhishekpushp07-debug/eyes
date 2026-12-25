@@ -30,7 +30,7 @@ internal fun rememberDirectorTyping(
         if (!enabled) return@LaunchedEffect
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             try {
-                playback.signals.distinctUntilChangedBy(presence::visibleContact).collect {
+                playback.signals.distinctUntilChangedBy(presence::visibleTyping).collect {
                     presence.update(it, enabled, resolve.value)
                 }
             } finally {

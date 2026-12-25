@@ -1,28 +1,22 @@
 package studio.apps.chat
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import studio.apps.chat.live.CallPhase
-import studio.apps.chat.live.CallPill
-import studio.apps.chat.live.callPill
-import studio.apps.chat.timeline.NarrationInk
 import studio.apps.chat.timeline.PillRegistry
-import studio.apps.chat.timeline.PillStyle
 import studio.apps.chat.timeline.endsCall
 import studio.apps.chat.timeline.eventRow
 import studio.apps.chat.timeline.replacedByCall
 import studio.engine.world.Item
+import studio.kernel.StoryClock
 import studio.kernel.StoryInstant
+import studio.script.model.ContactKind
+import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
 import studio.script.model.ir.SysEvent
 import studio.ui.kit.StudioTheme
-import studio.ui.kit.tokens.Dimens
 import studio.ui.phone.notify.callLabel
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -67,33 +61,79 @@ class CallPillsShotsTest {
     }
 
     @Test
-    fun callerWordingIsPreservedAndEndReplacesOnlyTheRingingRow() {
-        val single = CallPill(1, CallPhase.MISSED, "Missed · 09:10")
-        val multiple = CallPill(2, CallPhase.MISSED, "3 missed · 09:14")
-        val ringing = CallPill(3, CallPhase.RINGING, "Ringing")
-        val ended = ringing.ended("Ended · 01:10", "A pause")
-        assertEquals(ringing.key, ended.key)
-        assertSame(ended, ended.ended("Again", null))
-        assertSame(single, single.ended("Invalid", null))
-        val cases = listOf(single, multiple, ringing, ended)
-        val style = PillStyle(Color.Gray, TextStyle.Default)
-        val ink = NarrationInk(style.text, style.text, Color.White, Color.LightGray)
-        var glyphs = 0
-        val passageFrame: @Composable () -> Unit = {
-            Column(verticalArrangement = Arrangement.spacedBy(Dimens.space4)) {
-                for (row in cases) {
-                    callPill(row, style, ink) {
-                        assertEquals("phone", it)
-                        glyphs++
-                        BasicText("☎")
-                    }
-                }
+    fun aRingingCallDoesNotShowItsFutureEndingOrNote() {
+        val source = MediaSessionFixture()
+        val author =
+            source.cast.contacts
+                .single { it.kind != ContactKind.ME }
+                .id
+        val player =
+            source.cast.contacts
+                .single { it.kind == ContactKind.ME }
+                .id
+        val sent = StoryInstant(source.pack.header.date, StoryClock(541))
+        val who = mapOf("who" to "Guest")
+        val ring = SysEvent("call.dialing", who)
+        val end = SysEvent("call.ended", who + mapOf("dur" to "1 min 10 sec", "note" to "A pause"))
+        val ops =
+            listOf(
+                Op.Enter(source.context),
+                Op.Say(author, Body.Text("Can you hear me?")),
+                Op.Sys(ring, sent),
+                Op.Say(player, Body.Text("That is clearer."), sent),
+                Op.Sys(end, sent),
+                Op.Lock("End", true),
+            )
+        val pack = EpisodePack(source.pack.header, ops).withAssets(false, emptyList()).withHashes()
+        source.capturePassage(pack, "live-callpills-ringing", 1) { view ->
+            val labels = view.chatTexts()
+            val dialing = checkNotNull(Item.Pill(1, sent, ring).callLabel(source.thread))
+            val ended = checkNotNull(Item.Pill(1, sent, end).callLabel(source.thread))
+            assertEquals(1, labels.count { it == dialing })
+            assertFalse(ended in labels)
+            assertFalse("A pause" in labels)
+        }
+    }
+
+    @Test
+    fun aFinishedCallLeavesOneDurationNoDialingAndTheFollowupNote() {
+        val source = MediaSessionFixture()
+        val author =
+            source.cast.contacts
+                .single { it.kind != ContactKind.ME }
+                .id
+        val player =
+            source.cast.contacts
+                .single { it.kind == ContactKind.ME }
+                .id
+        val sent = StoryInstant(source.pack.header.date, StoryClock(541))
+        val who = mapOf("who" to "Guest")
+        val missed = SysEvent("call.missed", who)
+        val grouped = SysEvent("call.missed", who + ("n" to "3"))
+        val ring = SysEvent("call.dialing", who)
+        val end = SysEvent("call.ended", who + mapOf("dur" to "1 min 10 sec", "note" to "A pause"))
+        val ops =
+            listOf(
+                Op.Enter(source.context),
+                Op.Say(author, Body.Text("Can you hear me?")),
+                Op.Sys(missed, sent),
+                Op.Sys(grouped, sent),
+                Op.Say(author, Body.Text("I will try again."), sent),
+                Op.Sys(ring, sent),
+                Op.Sys(end, sent),
+                Op.Say(player, Body.Text("That is clearer."), sent),
+                Op.Lock("End", true),
+            )
+        val pack = EpisodePack(source.pack.header, ops).withAssets(false, emptyList()).withHashes()
+        source.capturePassage(pack, "live-callpills", 2) { view ->
+            val labels = view.chatTexts()
+            for (event in listOf(missed, grouped, end)) {
+                val label = checkNotNull(Item.Pill(1, sent, event).callLabel(source.thread))
+                assertEquals(1, labels.count { it == label })
             }
+            val dialing = checkNotNull(Item.Pill(1, sent, ring).callLabel(source.thread))
+            assertFalse(dialing in labels)
+            assertTrue("A pause" in labels)
         }
-        withConversation(content = passageFrame) {
-            assertEquals(4, glyphs)
-            assertEquals(cases.map { it.notificationText }, cases.map { it.content.text })
-        }
-        cardShot("live-callpills", content = passageFrame)
     }
 }

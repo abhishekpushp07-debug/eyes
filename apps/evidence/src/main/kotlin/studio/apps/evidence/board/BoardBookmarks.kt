@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
 import studio.apps.evidence.detail.DetailActions
 import studio.apps.evidence.detail.PinDetail
 import studio.apps.evidence.detail.PinDetailView
+import studio.apps.evidence.picker.EvidenceRecents
 import studio.engine.query.NotebookPage
 import studio.engine.query.NotebookReader
 import studio.engine.session.SessionState
@@ -43,6 +44,7 @@ public class EvidenceBookmarks(
     internal fun boards(
         visible: Flow<BoardState>,
         words: Lexicon,
+        recent: EvidenceRecents?,
     ): Flow<BoardState> {
         val additions =
             owner.state
@@ -50,7 +52,7 @@ public class EvidenceBookmarks(
                 .onStart { emit(emptyList()) }
                 .distinctUntilChanged()
         return visible.combine(additions) { board, saved ->
-            if (saved.isEmpty()) board else BoardState(board.newest.asReversed() + saved)
+            if (saved.isEmpty()) board else orderedBoard(board.newest.asReversed() + saved, recent)
         }
     }
 
@@ -103,11 +105,12 @@ internal val NotebookPage.key: String get() = "$PAGE_KEY${episode.season.value}:
 internal val SavedLine.key: String get() = "$LINE_KEY${line.file.value}:${line.number}"
 
 internal val HeldPin.isDocument: Boolean get() = key.startsWith(LINE_KEY)
+private val HeldPin.isReadingBookmark: Boolean get() = isDocument || key.startsWith(PAGE_KEY)
 
 internal val HeldPin.isReadOnlyBookmark: Boolean
     get() =
         player && source.thread == null &&
-            (key.startsWith(PAGE_KEY) || isDocument || key.startsWith(INFO_KEY))
+            (isReadingBookmark || key.startsWith(INFO_KEY))
 
 private fun NotebookPage.bookmark(words: Lexicon): HeldPin? {
     if (written == null) return null
@@ -127,28 +130,28 @@ private fun SavedLine.bookmark(
 internal fun BookmarkDetail(
     pin: HeldPin,
     bookmarks: EvidenceBookmarks,
+    active: () -> Boolean,
     back: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     var removing by remember(pin.key) { mutableStateOf(false) }
-    val actions =
-        DetailActions(
-            back = back,
-            remove = {
-                if (!removing) {
-                    removing = true
-                    scope.launch {
-                        if (bookmarks.remove(pin)) back()
-                        removing = false
-                    }
-                }
-            },
-        )
-    val detail: @Composable (((PinSource) -> Unit)?) -> Unit = { source ->
-        PinDetailView(PinDetail(pin, "", emptyList(), null), actions.copy(showSource = source))
+
+    fun remove(current: () -> Boolean) {
+        if (removing || !current()) return
+        removing = true
+        scope.launch {
+            if (current() && bookmarks.remove(pin) && current()) back()
+            removing = false
+        }
+    }
+
+    val detail: DetailContent = { source, showing ->
+        val current = { active() && showing() }
+        val actions = DetailActions(back = back, showSource = source, active = current, remove = { remove(current) })
+        PinDetailView(PinDetail(pin, "", emptyList(), null), actions)
     }
     val papers = bookmarks.papers
-    if (papers != null && (pin.isDocument || pin.key.startsWith(PAGE_KEY))) {
+    if (papers != null && pin.isReadingBookmark) {
         papers.Detail(pin, detail)
     } else {
         GroupOrigin(pin, bookmarks, detail)

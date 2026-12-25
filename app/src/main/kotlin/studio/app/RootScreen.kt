@@ -5,6 +5,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -24,20 +25,28 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import studio.apps.chat.media.LocalVoiceMuted
 import studio.apps.evidence.objectviewer.LocalObjectAllowance
 import studio.apps.evidence.objectviewer.LocalObjects3dEnabled
 import studio.engine.session.Intent
+import studio.engine.session.SaveHealth
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
+import studio.kernel.WallClock
 import studio.platform.Settings
 import studio.render.fx.LocalFxAllowance
 import studio.script.model.Lexicons
 import studio.script.model.pack.TitlePack
 import studio.ui.kit.LocalStudioLexicon
+import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
+import studio.ui.kit.components.Toast
 import studio.ui.kit.layout.safeBottom
 import studio.ui.kit.layout.safeTop
 
@@ -116,7 +125,7 @@ private fun TitleLayer(
         ) {
             Box(Modifier.fillMaxSize().graphicsLayer { translationX = size.width * progress }) {
                 val leave = { host.exit { if (soloTitle != null) finish() } }
-                SessionContent(route, leave) {
+                SessionContent(route, host.graph.clock, leave) {
                     PhoneEffects(host, { host.tension.level.floatValue }) {
                         PlayPhone(host, route, selection, wallpaper, leave)
                     }
@@ -177,6 +186,7 @@ internal fun RenderPolicy.allows3d(settings: Settings?): Boolean = scene3dEnable
 @Composable
 private fun SessionContent(
     route: State<RootState>,
+    clock: WallClock,
     leave: () -> Unit,
     content: @Composable () -> Unit,
 ) {
@@ -188,6 +198,7 @@ private fun SessionContent(
     val state = session.state.collectAsState()
     val fault by remember(state) { derivedStateOf { state.value.faultCode() } }
     val notice by remember(state) { derivedStateOf { state.value.notice } }
+    val health = remember(state) { derivedStateOf { state.value.saveHealth } }
     val code = fault
     if (code != null) {
         Box(Modifier.fillMaxSize().safeTop().safeBottom()) {
@@ -201,6 +212,24 @@ private fun SessionContent(
             }
         }
     }
+    SaveWarning(health, clock)
+}
+
+@Composable
+internal fun SaveWarning(
+    health: State<SaveHealth>,
+    clock: WallClock,
+) {
+    val failure = health.value as? SaveHealth.FAILING ?: return
+    val visible by produceState(false, failure, clock) {
+        while (!failure.showWarning(clock.epochMs())) delay(WARNING_CHECK_MS)
+        value = true
+    }
+    if (visible) {
+        Box(Modifier.fillMaxSize().safeTop().padding(Studio.dimens.space8), contentAlignment = Alignment.TopCenter) {
+            Toast("Progress isn’t saving", Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
+    }
 }
 
 internal fun SessionState.faultCode(): String? {
@@ -209,4 +238,5 @@ internal fun SessionState.faultCode(): String? {
 }
 
 private const val EMPTY_SIZE = 0
+private const val WARNING_CHECK_MS = 1_000L
 private const val REST = 0f

@@ -2,6 +2,7 @@ package studio.apps.files
 
 import android.os.Looper
 import android.view.View.MeasureSpec
+import android.view.ViewConfiguration
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
@@ -215,10 +216,12 @@ internal class FileSearchUiTest {
         frames.mount { view ->
             var gap = ""
             var use = ""
+            var confirm = ""
             view.setContent {
                 StudioTheme(dark = false) {
                     gap = Studio.lexicon.text(LexKeys.FILES_GAP)
                     use = Studio.lexicon.text(LexKeys.EVIDENCE_USE)
+                    confirm = Studio.lexicon.text(LexKeys.DECISION_CONFIRM)
                     val answers = LogAnswers(gap = { submitted.add(it) })
                     logScreen(id, entries, persistentListOf("Time", "Event"), answers = answers)
                 }
@@ -226,20 +229,18 @@ internal class FileSearchUiTest {
             val visible = view.nodes()
             val action = visible.named("Opened").config[SemanticsActions.CustomActions].single()
             assertEquals(gap, action.label)
-            assertTrue(
-                visible
-                    .named("Closed")
-                    .config
-                    .getOrNull(SemanticsActions.CustomActions)
-                    .isNullOrEmpty(),
-            )
+            val lastActions = visible.named("Closed").config.getOrNull(SemanticsActions.CustomActions)
+            assertTrue(lastActions.isNullOrEmpty())
             assertTrue(action.action())
             val selected = view.nodes()
-            val first = selected.named("Opened").config[SemanticsProperties.Selected]
-            val second = selected.named("Closed").config[SemanticsProperties.Selected]
-            assertEquals(true to true, first to second)
+            assertTrue(selected.named("Opened").config[SemanticsProperties.Selected])
+            assertTrue(selected.named("Closed").config[SemanticsProperties.Selected])
             assertTrue(submitted.isEmpty())
             selected.named(use).click()
+            view.nodes()
+            assertTrue(submitted.isEmpty())
+            frames.advance(ViewConfiguration.getDoubleTapTimeout().toLong())
+            view.nodes().named(confirm).click()
             assertEquals(listOf<Target>(Target.Time(start, end)), submitted)
         }
     }

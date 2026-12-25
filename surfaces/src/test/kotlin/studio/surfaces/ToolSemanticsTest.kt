@@ -5,6 +5,7 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View.MeasureSpec
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +27,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import studio.apps.chat.info.groupInfoArtifact
 import studio.engine.vm.Input
 import studio.kernel.StoryDate
 import studio.script.model.LexKeys
@@ -72,10 +74,8 @@ internal class ToolSemanticsTest {
 
     private fun ComposeView.announcement(wait: Long = FRAME_MS * FOUR): Pair<Int, String>? {
         frames.advance(wait)
-        val root = getChildAt(ZERO) as RootForTest
-        root.measureAndLayoutForTest()
         val live =
-            root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true).filter {
+            measuredNodes().filter {
                 it.config.getOrNull(SemanticsProperties.LiveRegion) == LiveRegionMode.Polite
             }
         if (live.isEmpty()) return null
@@ -110,37 +110,45 @@ internal class ToolSemanticsTest {
             val action = ClockAction(page)
             val content: @Composable () -> Unit = {
                 CompositionLocalProvider(LocalDensity provides Density(ONE.toFloat(), ShotConfig.LARGE_FONT)) {
-                    val plain = TextStyle.Default
                     val style =
                         ClockStyle(
-                            plain,
-                            plain,
-                            plain,
+                            Studio.type.title.copy(color = Studio.colors.onSurfaceHigh),
+                            Studio.type.body.copy(color = Studio.colors.onSurfaceMedium),
+                            Studio.type.label.copy(color = Studio.colors.accent),
                             Studio.lexicon.text(LexKeys.CLOCK_CHOOSE),
                             Studio.lexicon.text(LexKeys.CLOCK_MINUTES),
                         )
-                    clockPanel(action, style, Modifier.fillMaxSize())
+                    val panel = Modifier.fillMaxSize().padding(Studio.dimens.space12)
+                    clockPanel(action, style, panel, groupInfoArtifact(run.cast))
                 }
             }
             inspectNodes(small.widthDp, content, small.heightDp) { view, nodes ->
-                val scroll = nodes.mapNotNull { it.config.getOrNull(SemanticsActions.ScrollToIndex)?.action }.single()
-                check(scroll(page.statements.size + THREE))
-                val answer = view.lastDeduction()
-                val bounds = answer.boundsInRoot
-                val measurement =
-                    "clock_last viewport=${view.width}x${view.height} " +
-                        "top=${bounds.top} bottom=${bounds.bottom} height=${bounds.height}"
-                check(view.width == small.widthDp && view.height == small.heightDp) { measurement }
-                check(bounds.height >= TOUCH && bounds.bottom <= small.heightDp) { measurement }
-                check(
-                    answer.config
-                        .getOrNull(SemanticsActions.OnClick)
-                        ?.action
-                        ?.invoke() == true,
-                )
+                // The installed group renderer is one item below the prompt.
+                val last = TWO + checkNotNull(action.question).options.lastIndex
+                val before = view.scrollToDeduction(nodes, last).boundsInRoot.bottom
+                view.drag(Offset(AXIS_EDGE, view.height - DOT_BOTTOM), ZERO.toFloat())
+                check(action.first == page.dots.first() && run.inputs.isEmpty())
+                // Wait for the selected row preview to resize the list before requesting the next scroll.
+                frames.advance(FRAME_MS)
+                val answer = view.scrollToDeduction(view.measuredNodes(), last)
+                check(answer.boundsInRoot.bottom < before)
+                view.submitVisibleDeduction(small, answer)
                 run.assertOnly(Input.Choose(ZERO, TWO))
             }
         }
+    }
+
+    private fun ComposeView.submitVisibleDeduction(
+        small: ShotConfig,
+        answer: SemanticsNode,
+    ) {
+        val bounds = answer.boundsInRoot
+        val measurement =
+            "clock_last viewport=${width}x$height top=${bounds.top} bottom=${bounds.bottom} height=${bounds.height}"
+        check(width == small.widthDp && height == small.heightDp) { measurement }
+        check(bounds.height >= TOUCH && bounds.bottom <= small.heightDp - AXIS_HEIGHT) { measurement }
+        val submit = checkNotNull(answer.config[SemanticsActions.OnClick].action)
+        check(submit())
     }
 
     @Test
@@ -193,13 +201,16 @@ internal class ToolSemanticsTest {
         }
     }
 
-    /** ScrollToIndex animates. Judge the final hit area only once the list has reached its end. */
-    private fun ComposeView.lastDeduction(): SemanticsNode {
-        val root = getChildAt(ZERO) as RootForTest
+    /** ScrollToIndex animates. Measure the hit area once the list reaches its end. */
+    private fun ComposeView.scrollToDeduction(
+        visible: List<SemanticsNode>,
+        index: Int,
+    ): SemanticsNode {
+        val scroll = visible.mapNotNull { it.config.getOrNull(SemanticsActions.ScrollToIndex)?.action }.single()
+        check(scroll(index))
         repeat(SCROLL_FRAMES) {
             frames.advance(FRAME_MS)
-            root.measureAndLayoutForTest()
-            val nodes = root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
+            val nodes = measuredNodes()
             val range = nodes.mapNotNull { it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) }.single()
             if (range.value() >= range.maxValue()) {
                 return nodes.single { node ->
@@ -256,16 +267,25 @@ internal class ToolSemanticsTest {
                 MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY),
             )
             view.layout(ZERO, ZERO, width, height)
-            val root = view.getChildAt(ZERO) as RootForTest
-            root.measureAndLayoutForTest()
-            verify(view, root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true))
+            verify(view, view.measuredNodes())
         }
+    }
+
+    private fun ComposeView.measuredNodes(): List<SemanticsNode> {
+        val root = getChildAt(ZERO) as RootForTest
+        root.measureAndLayoutForTest()
+        return root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
     }
 
     private companion object {
         const val EVENING = 1_080
         const val QUARTER_HOUR = 15
         const val SMALL = 320
+
+        // Include the 12 dp content inset at both the left and bottom of the clock plugin.
+        const val AXIS_HEIGHT = 144
+        const val AXIS_EDGE = 36f
+        const val DOT_BOTTOM = 102f
         const val TOUCH = 48f
         const val STEP = 18f
         const val FRAME_MS = 16L

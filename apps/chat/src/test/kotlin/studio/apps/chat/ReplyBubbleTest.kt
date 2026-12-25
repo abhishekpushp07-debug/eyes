@@ -8,14 +8,15 @@ import androidx.compose.ui.unit.sp
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import studio.apps.chat.gesture.ReplyBubble
 import studio.apps.chat.gesture.SwipeReply
 import studio.apps.chat.gesture.SwipeTarget
+import studio.apps.chat.gesture.replyBubble
 import studio.apps.chat.timeline.BubbleInk
 import studio.apps.chat.timeline.BubbleInput
 import studio.apps.chat.timeline.BubbleSpec
 import studio.apps.chat.timeline.BubbleStyle
 import studio.apps.chat.timeline.RowCacheBudget
+import studio.apps.chat.timeline.conversationBubble
 import studio.apps.chat.timeline.rememberBubblePaths
 import studio.apps.chat.timeline.rememberRowLayouts
 import kotlin.test.Test
@@ -39,8 +40,13 @@ class ReplyBubbleTest {
         val input = BubbleInput(1, "Sample message", null, "09:00")
         withConversation(content = {
             val cache = rememberRowLayouts(360, 0, RowCacheBudget(3, 6), style = { TextStyle(fontSize = 16.sp) })
-            val bubble = ReplyBubble(cache.prepare(input), style, rememberBubblePaths())
-            Box { bubble.show(target, phrase, {}) }
+            val prepared = cache.prepare(input)
+            val paths = rememberBubblePaths()
+            Box {
+                target.replyBubble(phrase, true, {}) {
+                    conversationBubble(prepared, style, paths)
+                }
+            }
         }) { view ->
             val message = view.chatNodes().single { it.chatLabel() == style.description }
             val action = message.config[SemanticsActions.CustomActions].single()

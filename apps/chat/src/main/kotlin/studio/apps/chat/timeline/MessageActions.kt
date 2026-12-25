@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -16,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import studio.apps.chat.chatLinks
 import studio.apps.chat.chatPlayback
 import studio.apps.chat.chatSheetBody
 import studio.apps.chat.gesture.MessageActions
@@ -32,21 +34,23 @@ import studio.apps.chat.media.LocalViewerCoverage
 import studio.apps.chat.media.ViewerCoverage
 import studio.apps.chat.media.pictureInfo
 import studio.apps.chat.media.readPicture
-import studio.engine.query.InteractionView
+import studio.apps.chat.savedLine
 import studio.engine.session.Intent
 import studio.engine.session.SaveHealth
 import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.kernel.StoryInstant
+import studio.kernel.ThreadId
 import studio.script.model.LexKeys
 import studio.script.model.ir.Body
-import studio.script.model.ir.Target
 import studio.ui.kit.Studio
 import studio.ui.kit.components.BottomSheet
 import studio.ui.kit.components.OverlayHost
 import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.LocalArgumentLinks
+import studio.ui.phone.plugin.rememberAnswerPrompt
+import studio.ui.phone.shell.LocalAnswerMiss
 
 private const val NO_SELECTION = -1
 private const val EMPTY_WIDTH = 0
@@ -75,7 +79,7 @@ internal fun messageActions(
                 if (info != null) {
                     chatSheetBody { graphics.details(host, info, item, items.getOrNull(index.dec()).typedAt()) }
                 } else {
-                    selection.options(host, graphics, save = { target ->
+                    selection.messageOptions(host, graphics.cast.thread.id, item, save = { target ->
                         scope.launch(start = CoroutineStart.UNDISPATCHED) {
                             host.saveMessage(target, cues) { full = true }
                         }
@@ -119,44 +123,58 @@ private fun MessageGraphics.details(
 }
 
 @Composable
-private fun ConversationSelection.options(
+internal fun ConversationSelection.messageOptions(
     host: AppPluginHost,
-    graphics: MessageGraphics,
+    thread: ThreadId,
+    row: Item.Bubble,
     save: (MessageTarget) -> Boolean,
     info: (MessageTarget) -> Unit,
 ) {
-    val interaction by host.session.interaction.collectAsStateWithLifecycle(initialValue = null)
-    val thread = graphics.cast.thread.id
+    val frame =
+        host
+            .chatPlayback()
+            ?.session
+            ?.state
+            ?.collectAsStateWithLifecycle()
+            ?.value
+    val answer = frame?.let { MessageAnswer(host, it, thread, row) }
+    val miss = LocalAnswerMiss.current
     val actions =
         MessageActions(
             save = save,
             pinCue = {},
-            submit = { target ->
-                val question = interaction
-                if (question != null && question.acceptsMessages()) {
-                    host.intent(Intent.Play(Input.Submit(question.index, target.thread, target.seq.toInt())))
-                }
-            },
+            submit = { answer?.submit(it, miss) },
             info = info,
-            acceptsMessage = { interaction?.acceptsMessages() == true },
+            acceptsMessage = { answer?.available() == true },
         )
     val menu = MessageMenu(thread, state, host.lex, actions)
-    val style = Studio.type.label.copy(color = Studio.colors.accent)
     val links = LocalArgumentLinks.current
     val attach = state.key?.let { links?.message(thread, it.toInt()) }
-    val label: (SelectionAction) -> String = { action ->
-        if (action == SelectionAction.USE_AS_ANSWER &&
-            attach != null
-        ) {
-            host.lex.text(LexKeys.ARGUMENT_USE)
+    val style = Studio.type.label.copy(color = Studio.colors.accent)
+    val label = menu.labels(host, attach != null)
+    key(frame, row, attach) {
+        val prompt = rememberAnswerPrompt()
+        if (prompt.visible) {
+            prompt.Show()
         } else {
-            menu.label(action)
+            selectionActions(this, attach != null || actions.acceptsMessage(), style, label) { id, action ->
+                if (action == SelectionAction.USE_AS_ANSWER && attach == null && answer != null) {
+                    if (menu.canChoose(id, action)) prompt.select(answer.preview()) { menu.choose(id, action) }
+                } else {
+                    dispatch(id, action, attach, menu)
+                }
+            }
         }
     }
-    selectionActions(this, attach != null || actions.acceptsMessage(), style, label) { key, action ->
-        dispatch(key, action, attach, menu)
-    }
 }
+
+private fun MessageMenu.labels(
+    host: AppPluginHost,
+    argument: Boolean,
+): (SelectionAction) -> String =
+    { action ->
+        if (action == SelectionAction.USE_AS_ANSWER && argument) host.lex.text(LexKeys.ARGUMENT_USE) else label(action)
+    }
 
 private fun ConversationSelection.dispatch(
     key: Long,
@@ -170,8 +188,6 @@ private fun ConversationSelection.dispatch(
         menu.choose(key, action)
     }
 }
-
-private fun InteractionView.acceptsMessages(): Boolean = tool == "search" || actTargets.any { it is Target.Message }
 
 /** Cue only the committed grant. Failed writes, duplicate bookmarks and replaced sessions stay silent. */
 internal suspend fun AppPluginHost.saveMessage(
@@ -213,11 +229,16 @@ private suspend fun AppPluginHost.pinInput(
     return null
 }
 
-private suspend fun AppPluginHost.saved(target: MessageTarget): Boolean =
-    session.pins
-        .first()
-        .saved
-        .any { it.thread == target.thread && it.seq.toLong() == target.seq }
+private suspend fun AppPluginHost.saved(target: MessageTarget): Boolean {
+    val thread = title.cast.threads.singleOrNull { it.id == target.thread } ?: return false
+    val view =
+        chatPlayback()
+            ?.session
+            ?.state
+            ?.value
+            ?.view ?: return false
+    return thread.chatLinks(view).savedLine(target, session) != null
+}
 
 /** Measure the padded rows while letting a modal occupy the entire conversation. */
 @Composable

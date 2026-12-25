@@ -25,7 +25,6 @@ import studio.apps.chat.chatContent
 import studio.apps.chat.sessionAvatarStyle
 import studio.engine.query.InteractionView
 import studio.kernel.ThreadId
-import studio.script.model.Cast
 import studio.ui.phone.plugin.isAnonymousNumber
 
 @Stable
@@ -38,16 +37,17 @@ internal class SessionListStyle(
 private class ListPage(
     plugin: ChatPlugin,
     val strings: ChatStrings,
-    cast: Cast,
+    host: ChatHost,
 ) {
+    private val cast = host.title.cast
     private val anonymous = cast.anonymousContacts()
     private val hidden = cast.threads.filter { it.isAnonymousNumber(anonymous) }.mapTo(mutableSetOf()) { it.id }
-    val cells = ConversationCells(plugin, strings.kinds, hidden)
+    val cells = ConversationCells(plugin, strings.kinds, hidden, (host as? RouteHost)?.mentions)
     val published = mutableStateOf(false)
     var interactive = false
 }
 
-/** The list needs only the plugin's selector facade. A row tap stays on the same app stack. */
+/** A row tap stays on the same app stack. */
 @Composable
 internal fun ChatPlugin.sessionThreadList(
     host: ChatHost,
@@ -58,7 +58,7 @@ internal fun ChatPlugin.sessionThreadList(
     chatContent(
         host,
         ChatRoute.List,
-        selectors = { source, _ -> ListPage(this, ChatStrings(source.lex), source.title.cast) },
+        selectors = { source, _ -> ListPage(this, ChatStrings(source.lex), source) },
     ) { source, _, page ->
         val owner = LocalLifecycleOwner.current
         LaunchedEffect(owner, source, page) {
