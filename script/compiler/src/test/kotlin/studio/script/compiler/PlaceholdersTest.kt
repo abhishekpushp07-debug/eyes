@@ -74,7 +74,7 @@ internal class PlaceholdersTest {
         val source = assertNotNull(ManifestReader.read(Fixtures.repoRoot().resolve("titles/tareekh")).getOrNull())
         val season = checkSeason(source, source.manifest.seasons.single())
         val packs = assertNotNull(Placeholders.resolve(source, season, AssetManifest.collect(source)).getOrNull())
-        val notes = season.tree.episodes.flatMap { it.notes.art }.map { it.text }
+        val notes = season.tree.episodes.flatMap { episode -> episode.notes.art.map { it.text } }
         val cards = packs.flatMap { it.header.assetRefs }.mapNotNull { it.brief }
         assertTrue(notes.any(work::containsMatchIn) && cards.isNotEmpty())
         assertEquals(NONE, cards.count(work::containsMatchIn), "Cards with a note to the artist")

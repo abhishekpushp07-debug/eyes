@@ -34,9 +34,9 @@ internal class TareekhE1VirtualPlayTest {
         for (run in listOf(normal, fast)) {
             val wait = checkNotNull(run.longest)
             if (wait.ms > MAX_WAIT) issues.add("Wait exceeds $MAX_WAIT ms at $wait")
-            // Offscreen typing stays silent until delivery, so it has a separate wait limit.
-            val unseen = "focus" in wait.causes && wait.ms <= MAX_QUIET
-            if (!unseen && wait.causes.none { it in INTENDED }) issues.add("Unexplained longest wait at $wait")
+            // Offscreen typing stays silent until delivery: what counts there is how long nothing moves.
+            if (run.quiet > MAX_QUIET) issues.add("Nothing moves for ${run.quiet} ms")
+            if ("focus" !in wait.causes && wait.causes.none { it in INTENDED }) issues.add("Unexplained wait at $wait")
         }
         if (normal.ms !in MIN..MAX) issues.add("NORMAL took ${normal.ms} ms outside $MIN..$MAX")
         if (fast.ms > normal.ms * FAST_SHARE) issues.add("FAST took ${fast.ms} ms of ${normal.ms} ms")
@@ -56,7 +56,7 @@ internal class TareekhE1VirtualPlayTest {
     private companion object {
         const val MIN = 600_000L
         const val MAX_WAIT = 15_000L
-        const val MAX_QUIET = 12_000L
+        const val MAX_QUIET = 7_000L
         val INTENDED = setOf("silence", "hold", "draft", "composing", "send")
         const val MAX = 1_320_000L
         const val FAST_SHARE = 0.60
@@ -90,6 +90,7 @@ private data class RunResult(
     val hash: String,
     val ms: Long,
     val longest: Wait?,
+    val quiet: Long,
 )
 
 private class Playthrough(
@@ -134,7 +135,7 @@ private class Playthrough(
             val longest = if (random == null) observations.report(pace, duration) else null
             session.intent(Intent.Close)
             v.advance(ZERO.toLong())
-            RunResult(WorldHash.of(final.view.raw), duration, longest)
+            RunResult(WorldHash.of(final.view.raw), duration, longest, observations.quiet)
         }
 
     private fun track(state: DirectorState) {
@@ -218,13 +219,15 @@ private data class Wait(
 private class Measurements(
     private val route: Route,
 ) {
-    private var notices = ZERO
-    private var chats = ZERO
+    private var notices = NONE
+    private var chats = NONE
     private var previous = DirectorState()
     private var lastChat: Ctx? = null
     private var lastItem = START
     private val causes = mutableSetOf<String>()
     private val waits = mutableListOf<Wait>()
+    private var stillSince = START
+    var quiet = START
 
     fun record(
         now: Long,
@@ -236,6 +239,8 @@ private class Measurements(
             lastItem = now
             causes.clear()
         }
+        if (previous.revealed != screen.revealed || previous.scene != null) stillSince = now
+        if (screen.mode == DirectorMode.WAITING_FOCUS) quiet = maxOf(quiet, now - stillSince).also { stillSince = now }
         notices += screen.notices.count { it !in previous.notices }
         val chat = screen.focus as? OpContext.InThread
         if (chat != null && lastChat != chat) {
@@ -261,7 +266,7 @@ private class Measurements(
         pace: Pace,
         duration: Long,
     ): Wait {
-        val longest = waits.sortedByDescending { it.ms }.take(TOP)
+        val longest = waits.sortedByDescending(Wait::ms).take(TOP)
         System.out.appendLine("$pace ${duration}ms, $notices notices, $chats chat changes, ${waits.size} items")
         longest.forEach { System.out.appendLine(it.toString()) }
         return longest.first()
@@ -269,7 +274,6 @@ private class Measurements(
 
     private companion object {
         const val START = 0L
-        const val ZERO = 0
         const val TOP = 5
     }
 }
@@ -289,10 +293,8 @@ private class FocusRng(
         return from + value
     }
 
-    fun nextBoolean(): Boolean = nextInt(ZERO, SIDES) == ZERO
-
-    private companion object {
-        const val ZERO = 0
-        const val SIDES = 2
-    }
+    fun nextBoolean(): Boolean = nextInt(NONE, SIDES) == NONE
 }
+
+private const val NONE = 0
+private const val SIDES = 2
