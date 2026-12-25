@@ -1,4 +1,10 @@
-1 red step at `35e68c62` of `studio/d-20-25`
+GREEN: the whole gate passes at `c9b6f2c4` of `studio/d-20-25`
+
+25 December 2026, 16:46. `./gradlew gate --continue`, 16 min 56 s, `BUILD SUCCESSFUL`, 2,394 tests in the debug and pure modules, 0 failed, 0 skipped, all pictures match. `:engine:koverVerify` (red at `35e68c62`), `:ledgerCheck` and `:app:compileBenchmarkKotlin` (red at `bf81b865`) pass now.
+
+GitHub's own computers have started nothing since about 15:20 ("recent account payments have failed or your spending limit needs to be increased"), so until the owner has solved that, the verdicts stand here. Next, at the pace of one run an hour: `repair/b`, then `repair/c`. Not covered here: benchmarks on a phone, sound, vibration, an emulator.
+
+# Before: 1 red step at `35e68c62` of `studio/d-20-25`
 
 25 December 2026, 15:13. `./gradlew gate --continue`, 14 min 46 s, 2,388 tests in the debug and pure modules, 0 failed, 0 skipped, all pictures match.
 
