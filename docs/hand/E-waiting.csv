@@ -1,6 +1,6 @@
 id,depends_on,checks,notes
 P23.01,P22.25,mixer_tests=3; ADR0008=1; purpose_mutations_caught=1; mutant_test_failures=2; JVM#1=mixer_tests=3; DOC#1=docs/adr/0008-audio-stack.md,"bus gains, ramped updates, independent ownership"
-P23.02,P23.01,pool_tests=2; preload=13; purpose_mutations_caught=1; mutant_test_failures=1,"duplicate requests, preload failures and capacity"
+P23.02,P23.01,pool_tests=2; preload=13; purpose_mutations_caught=1; mutant_test_failures=1; cut_tests=3; title_focus_tests=8; independent_cases=14; shared_ring_failures=1; mute_failures=6,Direct previews and taps stop at master mute. Only a transient focus interruption resumes eligible cues. The independent probe distinguished a long tap from six shorter samples.
 P23.03,P23.02,binding_tests=6; defaults=13; title_override_tests=3; purpose_mutations_caught=1; mutant_test_failures=1; policy_modes=3; rejected_modes=4; rejected_ramps=4; policy_mutations_caught=1; verified_episode_roundtrips=1; sound_binding_tests=7; joined_tests=10; stage_mutations_caught=1; staged_standins=16,verified bindings and contact tones
 P23.04,P23.03,reproduced=13; decoded=13; bytes=56490; longest_ms=295; purpose_mutations_caught=1; mutant_test_failures=1; SIM#1=reproduced=13; JVM#1=decoded=13,"mono Vorbis, byte-identical regeneration"
 P23.05,P23.01,loop_tests=2; beds=2; purpose_mutations_caught=1; mutant_test_failures=2,virtual loop power and switches

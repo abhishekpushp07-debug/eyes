@@ -232,4 +232,4 @@ The earlier request to confirm D's restart is closed. E has taken the joined cha
 ## Joined replay and sound checks
 
 - B and E · `build-logic/convention/src/main/kotlin/CheckPurityTask.kt` · The scanner grew from 309 lines in the inventory to 319 at c536e556 and 320 with the replay imports. Keep the existing documented exception for this build tool. The four additions apply only to app unit tests and are justified individually in the Phase 25 report.
-- E · `media/src/main/kotlin/studio/media/audio/AndroidCues.kt` · A cue already playing can finish at its original volume when the master turns off. Stop the existing streams on mute and verify that none reappear when the player returns.
+- E · `media/src/main/kotlin/studio/media/audio/AndroidCues.kt` · A cue already playing can finish at its original volume when the master turns off. Resolved at 066653dc for the host paths. The three regressions cover immediate silence, temporary interruption and a long cue followed by six shorter taps. Confirm the speaker on the phone.

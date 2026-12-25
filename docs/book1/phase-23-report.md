@@ -94,6 +94,14 @@ first settings value. Removing the volume condition failed nine mute cases
 and left the three controls green. On a phone, check the first cue on return
 and toggle the master during an already playing tap.
 
+At `066653dc` the master switch cuts an active tap even if its preview
+started before the mixer. Each loaded sample tracks up to six playback IDs.
+A temporary interruption can resume a long tap after six shorter taps finish.
+Muting, leaving the app or unplugging discards those IDs. All 13 affected
+host tests passed. The independent simulated pool passed 14 cases. A shared
+history lost the long sound in one case, and removing the mute cut failed
+six. Actual focus, gain and speaker behavior remain on the phone checklist.
+
 ## Verification
 
 The joined Phase 23 gate on aa732b27 ran 776 tasks in 1,224 seconds. The JUnit reports contained 1,517 cases, 1,504 passes, 13 failures and no skips. Ten tasks failed. The phone unit suite could not compile in that run. Targeted results below are later runs and do not convert this gate to a pass.
@@ -270,7 +278,7 @@ The table lists files changed here. A dash indicates retained code that was chec
 | Pocket | Changes | Measurements | Checked by | Watched by |
 | --- | --- | --- | --- | --- |
 | P23.01 · waiting | `media/src/main/kotlin/studio/media/audio/AndroidCues.kt` `media/src/main/kotlin/studio/media/audio/TitleSound.kt` `media/src/test/kotlin/studio/media/DefaultCuesTest.kt` | mixer_tests=3, ADR0008=1, purpose_mutations_caught=1, mutant_test_failures=2, JVM#1=mixer_tests=3, DOC#1=docs/adr/0008-audio-stack.md | 2 | — |
-| P23.02 · waiting | — | pool_tests=2, preload=13, purpose_mutations_caught=1, mutant_test_failures=1 | 2 | — |
+| P23.02 · waiting | `media/src/main/kotlin/studio/media/audio/AndroidCues.kt` `media/src/main/kotlin/studio/media/audio/CuePool.kt` `media/src/main/kotlin/studio/media/audio/TitleSound.kt` `media/src/test/kotlin/studio/media/CuePoolTest.kt` `media/src/test/kotlin/studio/media/TitleCueMuteTest.kt` | pool_tests=2, preload=13, purpose_mutations_caught=1, mutant_test_failures=1, cut_tests=3, title_focus_tests=8, independent_cases=14, shared_ring_failures=1, mute_failures=6 | 3 | 4 |
 | P23.03 · waiting | `app/src/main/kotlin/studio/app/AppGraph.kt` `app/src/main/kotlin/studio/app/Feedback.kt` `app/src/main/kotlin/studio/app/PhoneFeedback.kt` `app/src/main/kotlin/studio/app/TitleSounds.kt` `app/src/test/kotlin/studio/app/TitleSoundsTest.kt` `docs/bindings.md` `kernel/api/kernel.api` `kernel/src/main/kotlin/studio/kernel/Problem.kt` `media/src/main/kotlin/studio/media/audio/AndroidCues.kt` `media/src/main/kotlin/studio/media/audio/SoundSet.kt` `media/src/main/kotlin/studio/media/audio/TitleSound.kt` `script/compiler/src/main/kotlin/studio/script/compiler/bind/Binder.kt` `script/compiler/src/main/kotlin/studio/script/compiler/bind/SoundsBinding.kt` `script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetManifest.kt` `script/compiler/src/main/kotlin/studio/script/compiler/lower/Direction.kt` `script/compiler/src/test/kotlin/studio/script/compiler/SoundsBindingTest.kt` `titles/_template/sounds.toml` `titles/tareekh/sounds.toml` | binding_tests=6, defaults=13, title_override_tests=3, purpose_mutations_caught=1, mutant_test_failures=1, policy_modes=3, rejected_modes=4, rejected_ramps=4, policy_mutations_caught=1, verified_episode_roundtrips=1, sound_binding_tests=7, joined_tests=10, stage_mutations_caught=1, staged_standins=16 | 2 | — |
 | P23.04 · waiting | — | reproduced=13, decoded=13, bytes=56490, longest_ms=295, purpose_mutations_caught=1, mutant_test_failures=1, SIM#1=reproduced=13, JVM#1=decoded=13 | 2 | 3 |
 | P23.05 · waiting | `docs/sound-brief.md` `media/src/main/assets/beds/crowd.ogg` `media/src/main/assets/beds/pressure.ogg` `media/src/main/assets/beds/room-tone.ogg` `media/src/main/kotlin/studio/media/audio/MediaBeds.kt` | loop_tests=2, beds=2, purpose_mutations_caught=1, mutant_test_failures=2 | 2 | — |
