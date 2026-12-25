@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.DpSize
+import studio.script.model.LexKeys
 
 @Composable
 internal fun assetUnavailableView(
@@ -20,19 +21,21 @@ internal fun assetUnavailableView(
     transcript: Transcript? = null,
 ) {
     val palette = LocalMediaPalette.current
+    val missing = LocalMediaWords.current.text(LexKeys.MEDIA_UNAVAILABLE)
     Column(modifier) {
         Box(
             Modifier
                 .size(reserved)
                 .semantics {
-                    stateDescription = "Unavailable"
+                    stateDescription = missing
                 }.background(palette.surface, MediaTokens.rounded),
             contentAlignment = Alignment.Center,
         ) {
             mediaText(kindLabel, style = MediaTokens.title)
             mediaText(
-                "Unavailable",
-                Modifier.align(Alignment.BottomEnd).padding(MediaTokens.small),
+                missing,
+                // The time of a photo has the lower corner.
+                Modifier.align(Alignment.TopEnd).padding(MediaTokens.small),
                 MediaTokens.label,
                 palette.muted,
             )

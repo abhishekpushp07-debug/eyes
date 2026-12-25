@@ -56,7 +56,7 @@ public object Lexicons {
             LexKeys.LEDGER_COMMIT to "Commit",
         )
 
-    private val presentation =
+    private val phone =
         mapOf(
             LexKeys.LIVE_PLACEHOLDER to "Message",
             LexKeys.LIVE_SEND to "Send",
@@ -87,37 +87,6 @@ public object Lexicons {
             LexKeys.LIVE_DELAYED to "This message was typed at {typed} and sent at {sent}.",
             LexKeys.LIVE_FORWARDED to "Forwarded · {count}",
             LexKeys.LIVE_ANNOUNCE to "{sender} · {body}",
-            LexKeys.MEDIA_BY_TIME to "{sender} · {time}",
-            LexKeys.MEDIA_SAVED to "Saved as {evidence}",
-            LexKeys.MEDIA_SHOW_IN_CHAT to "Show in chat",
-            LexKeys.MEDIA_SPOKEN to "Transcript. {text}",
-            LexKeys.MEDIA_SOUND_OFF to "Sound is off",
-            LexKeys.MEDIA_NO_TRANSCRIPT to "No transcript",
-            LexKeys.MEDIA_FORWARD_LABEL to "↪  Forwarded",
-            LexKeys.MEDIA_ONE_MESSAGE to "1 message",
-            LexKeys.MEDIA_MESSAGES to "{count} messages",
-            LexKeys.MEDIA_ONE_PAGE to "1 page",
-            LexKeys.MEDIA_PAGES to "{count} pages",
-            LexKeys.MEDIA_FILE_DETAIL to "▤  {pages} · {kind}",
-            LexKeys.MEDIA_RIDE_SHARED to "🚘  Ride shared by {sender}",
-            LexKeys.MEDIA_RIDE_UPDATE to "{time} · {status}",
-            LexKeys.MEDIA_LOOP_BADGE to "↻ Loop",
-            LexKeys.MEDIA_EMPTY to "No media",
-            LexKeys.MEDIA_VOICE_NOTES to "Voice notes",
-            LexKeys.MEDIA_DIFFERENCES to "Differences you can choose",
-            LexKeys.MEDIA_PHOTO_ALT to "Photo from {sender}, {time}",
-            LexKeys.MEDIA_PHOTOS to "{count} photos",
-            LexKeys.MEDIA_SCREENSHOT to "Screenshot",
-            LexKeys.MEDIA_SCAN to "Scan",
-            LexKeys.MEDIA_VOICE_DURATION to "Voice note {duration}",
-            LexKeys.MEDIA_DETAIL to "{label} {value}",
-            LexKeys.MEDIA_FORWARD_COUNT to "{count} forwarded messages",
-            LexKeys.MEDIA_FORWARD_SINGLE to "1 forwarded message",
-            LexKeys.MEDIA_SEPARATOR to " · ",
-            LexKeys.MEDIA_RIDE_STATUS to "Ride · {status}",
-            LexKeys.MEDIA_VIDEO_LOOP to "Video loop",
-            LexKeys.MEDIA_CAPTION to "{phrase} — {caption}",
-            LexKeys.MEDIA_ATTACHMENT to "Attachment",
             LexKeys.CHAT_LINK_DISABLED to "Link, not available",
             LexKeys.CHAT_TODAY to "Today",
             LexKeys.CHAT_YESTERDAY to "Yesterday",
@@ -270,6 +239,7 @@ public object Lexicons {
             LexKeys.ARGUMENT_USE to "Use in argument",
         )
 
+    private val presentation = phone + mediaWords
     private val english = story + presentation
 
     /** Retain title overrides and unknown vocabulary. New built-in interface labels live on the phone. */

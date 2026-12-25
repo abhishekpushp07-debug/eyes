@@ -20,8 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -37,23 +36,21 @@ import studio.apps.chat.timeline.TickBounds
 import studio.apps.chat.timeline.TickLayer
 import studio.apps.chat.timeline.TickStyle
 import studio.apps.chat.timeline.receiptTicks
+import studio.script.model.LexKeys
 import studio.ui.kit.components.Icon
 
 @Stable
 internal data class PhotoActions(
-    val open: (PhotoBounds) -> Unit,
+    val open: (PhotoPlace) -> Unit,
     val select: () -> Unit,
     val ticks: TickLayer? = null,
     val description: String? = null,
     val current: () -> Boolean = { true },
 )
 
-@Stable
-private class BubbleOrigin {
-    var coordinates by mutableStateOf<LayoutCoordinates?>(null)
-}
-
 internal const val STAMP_ALPHA = 0.68f
+private const val HERE = 1f
+private const val GONE = 0f
 
 @Composable
 internal fun photoBubbleView(
@@ -63,17 +60,23 @@ internal fun photoBubbleView(
     modifier: Modifier = Modifier,
     image: @Composable () -> Unit,
 ) {
-    val origin = remember { BubbleOrigin() }
+    val place = remember { PhotoPlace() }
     val palette = LocalMediaPalette.current
-    val tap = photoGestures(origin, actions)
+    val tap = photoGestures(place, actions)
     Column(modifier.clip(MediaTokens.rounded).background(palette.surface).then(tap)) {
         if (bubble.forwarded) {
-            mediaText("Forwarded", Modifier.padding(MediaTokens.gap), MediaTokens.detail, palette.muted)
+            mediaText(
+                LocalMediaWords.current.text(LexKeys.CHAT_FORWARDED),
+                Modifier.padding(MediaTokens.gap),
+                MediaTokens.detail,
+                palette.muted,
+            )
         }
         Box(
-            Modifier.size(reserved).clip(MediaTokens.rounded).onPlaced { origin.coordinates = it },
+            Modifier.size(reserved).clip(MediaTokens.rounded).onPlaced { place.coordinates = it },
         ) {
-            Box(Modifier.fillMaxSize(), propagateMinConstraints = true) { image() }
+            val sight = Modifier.graphicsLayer { alpha = if (place.away) GONE else HERE }
+            Box(sight.fillMaxSize(), propagateMinConstraints = true) { image() }
             val stamp =
                 Modifier
                     .align(Alignment.BottomEnd)
@@ -90,19 +93,14 @@ internal fun photoBubbleView(
 
 @Composable
 private fun photoGestures(
-    origin: BubbleOrigin,
+    place: PhotoPlace,
     actions: PhotoActions,
 ): Modifier {
     val open =
         rememberControlAction {
-            val coordinates = origin.coordinates
-            if (coordinates != null && coordinates.isAttached && actions.current()) {
-                val rect = coordinates.boundsInWindow()
-                actions.open(PhotoBounds(rect.left, rect.top, rect.width, rect.height))
-                true
-            } else {
-                false
-            }
+            val active = place.bounds != null && actions.current()
+            if (active) actions.open(place)
+            active
         }
     val select =
         rememberControlAction {

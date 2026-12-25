@@ -130,8 +130,9 @@ private fun voiceCaption(
     note: VoiceNote,
     transcript: @Composable () -> Unit,
 ) {
-    if (!note.playable) mediaText("Unavailable", style = MediaTokens.detail)
-    if (note.silent) mediaText(LocalMediaWords.current.text(LexKeys.MEDIA_SOUND_OFF), style = MediaTokens.detail)
+    val words = LocalMediaWords.current
+    if (!note.playable) mediaText(words.text(LexKeys.MEDIA_UNAVAILABLE), style = MediaTokens.detail)
+    if (note.silent) mediaText(words.text(LexKeys.MEDIA_SOUND_OFF), style = MediaTokens.detail)
     transcript()
 }
 
@@ -147,7 +148,10 @@ private fun voiceRow(
     key(head) {
         Row(modifier, verticalAlignment = Alignment.CenterVertically) {
             if (note.silent) return@Row waveform(note, head, Modifier.weight(FULL))
-            val description = if (note.playing) "Pause" else "Play"
+            val description =
+                LocalMediaWords.current.text(
+                    if (note.playing) LexKeys.MEDIA_PAUSE else LexKeys.MEDIA_PLAY,
+                )
             Box(
                 touch
                     .semantics { contentDescription = description }
@@ -238,8 +242,9 @@ private fun Modifier.seek(
     DisposableEffect(target) {
         onDispose { target.value = null }
     }
+    val name = LocalMediaWords.current.text(LexKeys.MEDIA_SEEK)
     return semantics {
-        contentDescription = "Seek"
+        contentDescription = name
         progressBarRangeInfo = ProgressBarRangeInfo(head.fraction(), START..FULL)
         setProgress { (current() && target.value?.seek(it, FULL) == true).also { moved() } }
     }.pointerInput(head, labelWidth) {

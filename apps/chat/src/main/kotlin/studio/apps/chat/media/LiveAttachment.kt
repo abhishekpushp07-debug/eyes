@@ -187,7 +187,7 @@ private fun mountedPicture(row: Attachment) {
 @Immutable
 internal class OpenedPage(
     val target: PhotoPage,
-    val origin: PhotoBounds? = null,
+    val origin: PhotoPlace? = null,
 )
 
 @Composable

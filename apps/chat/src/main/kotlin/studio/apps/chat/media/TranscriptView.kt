@@ -36,12 +36,12 @@ internal fun transcriptView(
         val access =
             Modifier.semantics {
                 if (text != null) {
-                    stateDescription = if (expanded) "Expanded" else "Collapsed"
+                    stateDescription = words.text(if (expanded) LexKeys.MEDIA_EXPANDED else LexKeys.MEDIA_COLLAPSED)
                     if (!expanded) contentDescription = words.text(LexKeys.MEDIA_SPOKEN, "text" to text)
                 }
             }
         mediaText(
-            if (text == null) words.text(LexKeys.MEDIA_NO_TRANSCRIPT) else "Transcript",
+            words.text(if (text == null) LexKeys.MEDIA_NO_TRANSCRIPT else LexKeys.MEDIA_TRANSCRIPT),
             access
                 .minimumTouchTarget()
                 .clickable(

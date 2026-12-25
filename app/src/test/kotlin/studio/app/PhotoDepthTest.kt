@@ -1,9 +1,12 @@
 package studio.app
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,14 +15,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import studio.apps.chat.media.LocalPhotoAtRest
+import studio.apps.chat.media.LocalPhotoViewer
 import studio.engine.session.PackSource
 import studio.kernel.AssetId
 import studio.kernel.Hash
@@ -37,6 +43,7 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -143,6 +150,30 @@ internal class PhotoDepthTest {
             viewer = false
             checkCounts(ONE, NONE)
         }
+    }
+
+    @Test
+    fun aPictureFillsItsBubbleAndIsWholeInTheViewer() {
+        val picture = mutableStateOf<Bitmap?>(image().apply { eraseColor(Color.RED) })
+        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
+            owner.get().setContent {
+                CompositionLocalProvider(LocalPhotoViewer provides viewer) {
+                    LoadedPhoto(picture, Modifier.size(SIDE.dp), null) { null }
+                }
+            }
+            assertEquals(Color.RED, owner.corner())
+            viewer = true
+            assertNotEquals(Color.RED, owner.corner())
+        }
+    }
+
+    /** The picture is twice as wide as high, so in a square only a filled one reaches the corner. */
+    private fun ActivityController<ComponentActivity>.corner(): Int {
+        repeat(FRAMES) { frames.step() }
+        val view = get().window.decorView
+        val glass = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(glass))
+        return glass.getPixel(ONE, ONE)
     }
 
     private fun image(): Bitmap = Bitmap.createBitmap(SIDE * TWO, SIDE, Bitmap.Config.ARGB_8888)

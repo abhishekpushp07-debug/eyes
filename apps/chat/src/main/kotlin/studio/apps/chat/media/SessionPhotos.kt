@@ -149,7 +149,7 @@ internal class SessionPhotos(
         return run
     }
 
-    /** Use the same pixel reservation for the thumbnail, its gradient and the viewer's opening bounds. */
+    /** The bubble, its gradient and the viewer's opening share the reserved bounds. The decoded size is rounded. */
     @Composable
     fun bubble(
         target: PhotoPage,
@@ -172,7 +172,7 @@ internal class SessionPhotos(
                     ticks = layer,
                     current = { current(target.thread, item, run) && actions.current() },
                 )
-            val reserved = with(LocalDensity.current) { DpSize(size.width.toDp(), size.height.toDp()) }
+            val reserved = with(LocalDensity.current) { DpSize(bounds.width.toDp(), bounds.height.toDp()) }
             photoBubbleView(bubble, reserved, guarded, modifier) {
                 draw(target, run, PhoneImage(asset), size, Modifier.fillMaxSize())
             }

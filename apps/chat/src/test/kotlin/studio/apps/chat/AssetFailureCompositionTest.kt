@@ -52,6 +52,9 @@ class AssetFailureCompositionTest {
                         }
                     assertEquals(240f, target.boundsInRoot.width)
                     assertEquals(180f, target.boundsInRoot.height)
+                    // The time of a photo lies in the lower corner.
+                    val word = view.timelineText("Unavailable").boundsInRoot
+                    assertTrue(word.bottom < target.boundsInRoot.center.y)
                 }
             }
             assertEquals(27, diagnostics.distinct().size)

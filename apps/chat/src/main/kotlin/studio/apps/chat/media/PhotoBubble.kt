@@ -1,6 +1,12 @@
 package studio.apps.chat.media
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
 import studio.apps.chat.list.Receipt
 
 /** A screen-space rectangle shared by the opening and closing transitions. */
@@ -35,6 +41,23 @@ internal data class PhotoBounds(
         const val START = 0f
         const val END = 1f
     }
+}
+
+/** Where a picture lies on the glass. It is asked for when the picture flies out, and again when it flies back. */
+@Stable
+internal class PhotoPlace(
+    private val fixed: PhotoBounds? = null,
+) {
+    var coordinates by mutableStateOf<LayoutCoordinates?>(null)
+
+    /** The picture is in the viewer, and nobody sees it twice. */
+    var away by mutableStateOf(false)
+
+    val bounds: PhotoBounds?
+        get() {
+            val rect = coordinates?.takeIf { it.isAttached }?.boundsInWindow() ?: return fixed
+            return PhotoBounds(rect.left, rect.top, rect.width, rect.height)
+        }
 }
 
 @Immutable

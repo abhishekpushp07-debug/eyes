@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
@@ -44,7 +46,7 @@ internal data class ViewerDetails(
     val sender: String,
     val time: String,
     val info: String,
-    val origin: PhotoBounds? = null,
+    val origin: PhotoPlace? = null,
     val picture: PictureMetadata? = null,
 )
 
@@ -80,31 +82,20 @@ internal fun photoViewer(
     image: @Composable () -> Unit,
 ) {
     evidenceViewer()
-    // A new window size replaces zoom geometry, not the picture that is opening or closing.
     val info = remember(details) { mutableStateOf(showInfo) }
-    val transition = Studio.motion.sendFly
-    val origin = details.origin.takeUnless { transition.fade }
-    val opening = remember(details) { Animatable(if (origin == null) OPEN else CLOSED) }
-    val closing = remember(details) { mutableStateOf(false) }
-    val settled = remember(details) { mutableStateOf(false) }
-    val close = rememberUpdatedState(actions.close)
-    LaunchedEffect(opening, closing.value, transition) {
-        val destination = if (closing.value) CLOSED else OPEN
-        opening.animateTo(destination, transition.spec)
-        if (destination == CLOSED) close.value() else settled.value = true
-    }
+    val flight = rememberFlight(details, actions.close)
     key(state) {
-        val dismiss = remember(closing) { { closing.value = true } }
+        val dismiss = remember(flight) { flight::leave }
         val comparison = rememberComparison(state, details, actions)
         val glide = rememberGlide(state)
         val contact = remember { PhotoContact() }
-        val idle = { settled.value && !closing.value && !glide.moving && contact.idle(state) }
+        val idle = { flight.still && !glide.moving && contact.idle(state) }
         Box(Modifier.fillMaxSize().then(contact.observer)) {
-            Box(viewerBackdrop(glide) { opening.value })
+            Box(viewerBackdrop(glide) { flight.part })
             Box(
                 viewerImage(details)
                     .photoGestures(state, dismiss, comparison.tap, glide)
-                    .graphicsLayer { viewerTransform(state.geometry, glide.layer, origin, opening.value) },
+                    .graphicsLayer { viewerTransform(state.geometry, glide.layer, flight.origin, flight.part) },
                 contentAlignment = Alignment.Center,
             ) { photoAtRest(actions.onRegionTap == null, idle, image) }
             regionOverlay(state, comparison.regions, enabled = info.value && Debug.isDebuggerConnected())
@@ -224,13 +215,13 @@ internal fun viewerToolbar(
             mediaText(byline, Modifier.padding(MediaTokens.inset), MediaTokens.title, Color.White)
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            viewerIcon(Icons.Close, "Close", dismiss)
+            viewerIcon(Icons.Close, words.text(LexKeys.MEDIA_CLOSE), dismiss)
             Box(Modifier.weight(OPEN), contentAlignment = Alignment.Center) {
                 val label = words.text(saving.words, "evidence" to words.text(LexKeys.EVIDENCE_TITLE))
                 val touch = Modifier.minimumTouchTarget().mediaAction(saving == Saving.OPEN, action = save)
-                mediaText(label, touch.padding(MediaTokens.inset), MediaTokens.detail, Color.White)
+                mediaText(label, touch.wrapContentSize().padding(MediaTokens.inset), MediaTokens.detail, Color.White)
             }
-            viewerIcon(Icons.Info, "Info", info)
+            viewerIcon(Icons.Info, words.text(LexKeys.MEDIA_INFO), info)
         }
         showInChatControl()
     }
@@ -248,22 +239,22 @@ private fun viewerIcon(
 
 /** Read overlay visibility in this restartable scope, never in the lazy conversation or its row. */
 internal class PhotoOverlayState {
-    private val bounds = mutableStateOf<PhotoBounds?>(null)
-    val origin: PhotoBounds? get() = bounds.value
+    private val place = mutableStateOf<PhotoPlace?>(null)
+    val origin: PhotoPlace? get() = place.value
 
-    fun open(origin: PhotoBounds) {
-        bounds.value = origin
+    fun open(origin: PhotoPlace) {
+        place.value = origin
     }
 
     fun close() {
-        bounds.value = null
+        place.value = null
     }
 }
 
 @Composable
 internal fun photoOverlay(
     overlay: PhotoOverlayState,
-    viewer: @Composable (PhotoBounds) -> Unit,
+    viewer: @Composable (PhotoPlace) -> Unit,
 ) {
     val origin = overlay.origin
     if (origin != null) viewer(origin)

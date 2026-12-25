@@ -98,7 +98,7 @@ class PhotoCompositionTest {
     fun sharedOriginComesFromTheTranslatedImageAtTapTime() {
         val shift = mutableFloatStateOf(0f)
         val top = mutableListOf<Float>()
-        val actions = PhotoActions({ top += it.top }, {})
+        val actions = PhotoActions({ top += checkNotNull(it.bounds).top }, {})
         withConversation(content = {
             Box(Modifier.graphicsLayer { translationY = shift.floatValue }) {
                 photoBubbleView(PhotoBubble("12.30", false), DpSize(240.dp, 180.dp), actions) {

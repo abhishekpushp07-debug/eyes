@@ -25,6 +25,7 @@ import org.robolectric.annotation.Config
 import studio.apps.chat.media.AlbumKind
 import studio.apps.chat.media.LocalPhotoAtRest
 import studio.apps.chat.media.PhotoBounds
+import studio.apps.chat.media.PhotoPlace
 import studio.apps.chat.media.ViewerActions
 import studio.apps.chat.media.ViewerDetails
 import studio.apps.chat.media.ZoomState
@@ -44,7 +45,7 @@ import kotlin.test.assertTrue
 @Suppress("MagicNumber") // Full-screen fixture, drag coordinates and virtual animation frames.
 class PhotoAtRestTest {
     private val zoom = ZoomState(IntSize(640, 480), IntSize(360, 640))
-    private val details = ViewerDetails("A", "12.30", "4:3", PhotoBounds(8f, 16f, 100f, 75f))
+    private val details = ViewerDetails("A", "12.30", "4:3", PhotoPlace(PhotoBounds(8f, 16f, 100f, 75f)))
     private var down = 0L
 
     @Test

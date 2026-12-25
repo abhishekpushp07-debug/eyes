@@ -32,6 +32,7 @@ import studio.apps.chat.composer.ComposerState
 import studio.apps.chat.composer.bottomArea
 import studio.apps.chat.composer.composer
 import studio.apps.chat.media.PhotoBounds
+import studio.apps.chat.media.PhotoPlace
 import studio.apps.chat.media.ViewerActions
 import studio.apps.chat.media.ViewerDetails
 import studio.apps.chat.media.ZoomState
@@ -104,7 +105,7 @@ class BottomInsetsTest {
 
     @Test
     fun theViewerOfAPhotoKeepsItsWordsAndButtonsBetweenTheBars() {
-        val details = ViewerDetails("Jo", "12.30", "4:3", PhotoBounds(8f, 16f, 100f, 75f))
+        val details = ViewerDetails("Jo", "12.30", "4:3", PhotoPlace(PhotoBounds(8f, 16f, 100f, 75f)))
         val zoom = ZoomState(IntSize(640, 480), IntSize(360, 640))
         withConversation(content = {
             photoViewer(zoom, details, ViewerActions({}, {})) {}

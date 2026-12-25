@@ -11,7 +11,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import studio.apps.chat.media.LocalPhotoAtRest
+import studio.apps.chat.media.LocalPhotoViewer
 import studio.kernel.AssetId
 import studio.kernel.ContentHash
 import studio.platform.AssetPackSource
@@ -45,7 +47,9 @@ internal fun LoadedPhoto(
     val atRest = LocalPhotoAtRest.current
     val image = remember(bitmap) { bitmap.asImageBitmap() }
     if (atRest == null) {
-        Image(image, description, modifier)
+        // A bubble and a tile are filled to the edge. The viewer shows the whole picture, a scanned page too.
+        val scale = if (LocalPhotoViewer.current) ContentScale.Fit else ContentScale.Crop
+        Image(image, description, modifier, contentScale = scale)
         return
     }
     val depth = if (allowDepth()) depthMap() else null

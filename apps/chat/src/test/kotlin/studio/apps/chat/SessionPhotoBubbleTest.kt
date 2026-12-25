@@ -17,8 +17,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.chat.live.Receipts
 import studio.apps.chat.media.PhotoActions
-import studio.apps.chat.media.PhotoBounds
 import studio.apps.chat.media.PhotoPage
+import studio.apps.chat.media.PhotoPlace
 import studio.apps.chat.media.sessionPhotos
 import studio.apps.chat.timeline.ThreadTicks
 import studio.engine.director.DirectorState
@@ -52,7 +52,7 @@ class SessionPhotoBubbleTest :
     private val frame = IntSize(320, 224)
     private var draws = 0
     private var prefetches = 0
-    private val opened = mutableListOf<PhotoBounds>()
+    private val opened = mutableListOf<PhotoPlace>()
     private var selected = 0
     private val actions = PhotoActions({ opened.add(it) }, { selected++ })
 
@@ -150,7 +150,7 @@ class SessionPhotoBubbleTest :
                     }
                 assertTrue(open())
                 assertTrue(select())
-                val origin = opened.single()
+                val origin = checkNotNull(opened.single().bounds)
                 assertEquals(frame.width.toFloat(), origin.width)
                 assertEquals(frame.height.toFloat(), origin.height)
                 host.close()
