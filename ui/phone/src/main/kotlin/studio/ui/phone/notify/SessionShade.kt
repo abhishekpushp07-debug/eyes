@@ -25,11 +25,13 @@ internal class ShadePresentation(
 
 /** Share the lock's publication. The pull layer owns the only click action on each card. */
 @Composable
+@Suppress("LongParameterList") // The live status and page are separate composable slots.
 internal fun sessionShade(
     notices: SessionNotices,
     pull: ShadePull,
     style: ShadePresentation,
     open: (Ctx) -> Unit,
+    status: @Composable () -> Unit = {},
     page: @Composable () -> Unit,
 ) {
     shadeLayer(pull, page) { fraction ->
@@ -38,21 +40,31 @@ internal fun sessionShade(
         if (frame.playback != playback || frame.recap != null) {
             LaunchedEffect(pull) { pull.dismiss() }
         } else {
-            val groups = frame.shade
-            val content =
-                remember(style, groups) {
-                    ShadeContent(style.date, style.empty, groups, style.background, style.text)
-                }
-            shadePanel({ content }, fraction, { it.seq }, { row ->
+            noticeShade(style, frame.shade, fraction, status) { row ->
                 if (notices.state.value.shade
                         .any { row in it }
                 ) {
                     notices.tap(playback, row.context, open)
                 }
-            }) { row ->
-                noticeCard(NoticeGroup(row, SINGLE), style.card, onTap = null)
             }
         }
+    }
+}
+
+@Composable
+internal fun noticeShade(
+    style: ShadePresentation,
+    groups: List<List<Arrival<NoticeTarget>>>,
+    fraction: () -> Float,
+    status: @Composable () -> Unit,
+    open: (Arrival<NoticeTarget>) -> Unit,
+) {
+    val content =
+        remember(style, groups) {
+            ShadeContent(style.date, style.empty, groups, style.background, style.text)
+        }
+    shadePanel({ content }, fraction, { it.seq }, open, status) { row ->
+        noticeCard(NoticeGroup(row, SINGLE), style.card, onTap = null)
     }
 }
 

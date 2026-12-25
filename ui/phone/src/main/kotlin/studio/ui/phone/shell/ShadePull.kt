@@ -3,7 +3,9 @@ package studio.ui.phone.shell
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animate
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -18,17 +20,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 private const val CLOSED = 0f
 private const val UNMEASURED = 0
-private const val MIDPOINT = 0.5f
+private const val TRAVEL = 0.25f
+private const val FLING_DP_PER_SECOND = 1_000
 private const val OPEN = 1f
 
 /** A status-bar gesture moves a full phone height. Only the shade layer observes the fraction. */
@@ -50,32 +61,94 @@ internal class ShadePull(
     }
 
     private var settling: Job? = null
-    private var dragging = false
 
-    val handle =
-        Modifier.pointerInput(this) {
-            detectVerticalDragGestures(
-                onDragStart = {
-                    dragging = true
-                    settling?.cancel()
-                },
-                onDragCancel = { dismiss() },
-                onDragEnd = { if (dragging) settle(fraction >= MIDPOINT) },
-            ) { change, delta ->
-                if (dragging && height > UNMEASURED) {
-                    change.consume()
-                    fraction = (fraction + delta / height).coerceIn(CLOSED, OPEN)
-                    shown = fraction > CLOSED
-                }
+    fun openHandle(label: String): Modifier =
+        dragHandle(opening = true).semantics {
+            customActions = listOf(CustomAccessibilityAction(label, ::open))
+        }
+
+    val handle = openHandle("Notifications")
+    val closeHandle = dragHandle(opening = false)
+
+    private fun dragHandle(opening: Boolean): Modifier =
+        Modifier.pointerInput(this, opening) {
+            val fling = FLING_DP_PER_SECOND.dp.toPx()
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                val available = if (opening) !shown else ready
+                if (height <= UNMEASURED || !available) return@awaitEachGesture
+                val drag = startDrag(down, opening) ?: return@awaitEachGesture
+                val velocity = VelocityTracker()
+                velocity.addPosition(down.uptimeMillis, down.position)
+                velocity.addPosition(drag.uptimeMillis, drag.position)
+                finishDrag(drag, velocity, opening, fling)
             }
         }
+
+    private suspend fun AwaitPointerEventScope.startDrag(
+        down: PointerInputChange,
+        opening: Boolean,
+    ): PointerInputChange? {
+        var movement = CLOSED
+        val drag =
+            awaitVerticalTouchSlopOrCancellation(down.id) { change, slop ->
+                if (if (opening) slop > CLOSED else slop < CLOSED) {
+                    change.consume()
+                    movement = slop
+                }
+            } ?: return null
+        settling?.cancel()
+        shift(movement)
+        return drag
+    }
+
+    private suspend fun AwaitPointerEventScope.finishDrag(
+        drag: PointerInputChange,
+        velocity: VelocityTracker,
+        opening: Boolean,
+        fling: Float,
+    ) {
+        while (true) {
+            val change = awaitPointerEvent().changes.firstOrNull { it.id == drag.id }
+            if (change == null || change.isConsumed) {
+                settle(!opening)
+                return
+            }
+            velocity.addPosition(change.uptimeMillis, change.position)
+            if (!change.pressed) {
+                val speed = velocity.calculateVelocity().y
+                val open =
+                    if (opening) {
+                        fraction >= TRAVEL || speed >= fling
+                    } else {
+                        fraction > OPEN - TRAVEL &&
+                            speed > -fling
+                    }
+                settle(open)
+                return
+            }
+            shift(change.positionChange().y)
+            change.consume()
+        }
+    }
+
+    private fun shift(pixels: Float) {
+        fraction = (fraction + pixels / height).coerceIn(CLOSED, OPEN)
+        if (fraction > CLOSED) shown = true
+    }
+
+    private fun open(): Boolean {
+        if (shown) return false
+        settle(true)
+        return true
+    }
 
     fun dismiss() = settle(false)
 
     private fun settle(open: Boolean) {
-        dragging = false
         settling?.cancel()
         ready = false
+        shown = open || shown
         val target = if (open) OPEN else CLOSED
         settling =
             scope.launch {

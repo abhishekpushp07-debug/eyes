@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,6 +28,7 @@ import studio.script.model.ir.OpContext
 import studio.script.model.pack.PackCodec
 import studio.script.model.pack.TitlePack
 import studio.testkit.Fixtures
+import studio.ui.kit.LocalOpenSettings
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Banner
 import studio.ui.kit.components.Icon
@@ -36,6 +38,7 @@ import studio.ui.phone.notify.Arrival
 import studio.ui.phone.notify.NoticeGroup
 import studio.ui.phone.notify.NoticeTarget
 import studio.ui.phone.notify.noticeCard
+import studio.ui.phone.notify.noticeShade
 import studio.ui.phone.notify.rememberNoticeTheme
 import studio.ui.phone.scene.SceneBackdrop
 import studio.ui.phone.scene.SceneText
@@ -44,7 +47,6 @@ import studio.ui.phone.scene.sceneLayer
 import studio.ui.phone.shell.HomeLayout
 import studio.ui.phone.shell.IconContent
 import studio.ui.phone.shell.PhoneTitle
-import studio.ui.phone.shell.ShadeContent
 import studio.ui.phone.shell.StatusProfile
 import studio.ui.phone.shell.SystemPrompt
 import studio.ui.phone.shell.WallpaperLayer
@@ -54,7 +56,6 @@ import studio.ui.phone.shell.homePill
 import studio.ui.phone.shell.homeScreen
 import studio.ui.phone.shell.installedDialog
 import studio.ui.phone.shell.launcher
-import studio.ui.phone.shell.shadePanel
 import studio.ui.phone.shell.statusBar
 import studio.ui.phone.shell.tileTints
 import studio.ui.phone.shell.wallpaper
@@ -173,10 +174,38 @@ internal object ShellGallery {
         fraction: Float = 1f,
         empty: Boolean = false,
     ) {
-        val groups = if (empty) emptyList() else listOf(listOf(0, 1), listOf(2))
-        val body = Studio.type.header.copy(color = Studio.colors.onSurfaceHigh)
-        val content = ShadeContent("10 Feb 2024", "No notifications", groups, Studio.colors.surface0, body)
-        shadePanel({ content }, { fraction }, Int::toLong, {}) { notice(it) }
+        val style = rememberNoticeTheme(PhoneTitle(primary)) { backdrop() }.shade("10 Feb 2024")
+        val messages: NoticeTarget =
+            NoticeTarget.Open(
+                OpContext.InApp(
+                    primary.manifest.apps
+                        .first()
+                        .id,
+                ),
+            )
+        val reminders: NoticeTarget =
+            NoticeTarget.Open(
+                OpContext.InApp(
+                    primary.manifest.apps
+                        .last()
+                        .id,
+                ),
+            )
+        val groups =
+            if (empty) {
+                emptyList()
+            } else {
+                listOf(
+                    listOf(
+                        Arrival(3L, messages, "Jo Carter", "Are you on your way?"),
+                        Arrival(2L, messages, "Jo Carter", "We’re upstairs."),
+                    ),
+                    listOf(Arrival(1L, reminders, "Workshop", "The meeting moved.")),
+                )
+            }
+        CompositionLocalProvider(LocalOpenSettings provides {}) {
+            noticeShade(style, groups, { fraction }, { clock() }) {}
+        }
     }
 
     @Composable

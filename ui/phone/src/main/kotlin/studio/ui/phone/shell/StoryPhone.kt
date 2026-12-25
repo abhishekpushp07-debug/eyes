@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -20,7 +19,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
-import studio.kernel.StoryInstant
 import studio.kernel.WallClock
 import studio.script.model.LexKeys
 import studio.script.model.Lexicons
@@ -170,14 +168,16 @@ private fun installedPages(
     shellSignals(mount, installation.tools.clock, pull, overrides)
     installedEnding(installation, mount, theme) {
         sessionRecap(notices, theme) {
-            sessionShade(notices, pull, theme.shade(date), mount.navigation::open) {
+            val images = mount.host.services as? ImageServices
+            val shadeStatus: @Composable () -> Unit = { installedStatus(installation, minute, null, images) }
+            sessionShade(notices, pull, theme.shade(date), mount.navigation::open, shadeStatus) {
                 val state = mount.controller.state
                 installedQuestion(
                     installation,
                     surfaces,
                     seenIntros,
                     status = {
-                        installedStatus(installation, minute, pull, mount.host.services as? ImageServices)
+                        installedStatus(installation, minute, pull, images)
                         if (state.overlay?.pinned == true) surfaces.promptBar()
                     },
                 ) {
@@ -240,21 +240,6 @@ private fun installedEnding(
         if (stage == EndingStage.SLEEP) mount.host.cue("ui.lock")
         if (stage == EndingStage.HELD) mount.host.cue("soft")
     }, mount.controller::leave, content)
-}
-
-@Composable
-private fun installedStatus(
-    installation: PhoneInstallation,
-    now: State<StoryInstant?>,
-    pull: ShadePull,
-    images: ImageServices?,
-) {
-    val phone = installation.title.manifest.phone
-    val profile = remember { StatusProfile(phone.carrier, phone.battery, installation.start) }
-    val style = Studio.type.meta.copy(color = Studio.colors.onSurfaceHigh)
-    statusBar(now, profile, style, pull.handle) {
-        titleIndicators(installation) { images }
-    }
 }
 
 @Composable
