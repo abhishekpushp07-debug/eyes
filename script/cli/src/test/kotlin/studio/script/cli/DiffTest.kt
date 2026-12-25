@@ -60,15 +60,21 @@ class DiffTest {
         val flag = FlagId("KEPT")
         val index = episode.interactions.indexOfFirst { ask -> ask.options.any { flag in it.flags } }
         val ask = episode.interactions[index]
-        val moreAnswers = withOptions(ask, listOf(OptionDef("An extra answer")) + ask.options)
-        val insertedAnswer =
-            replace(episode, interactions = episode.interactions.map { if (it === ask) moreAnswers else it })
-        assertEquals(DiffKind.STRUCTURE, Diff.compare(episode, insertedAnswer, later))
+        val existingLabel = ask.options.first { flag in it.flags }.label
+        for (label in listOf("An extra answer", existingLabel)) {
+            val moreAnswers = withOptions(ask, listOf(OptionDef(label)) + ask.options)
+            val insertedAnswer =
+                replace(episode, interactions = episode.interactions.map { if (it === ask) moreAnswers else it })
+            assertEquals(DiffKind.STRUCTURE, Diff.compare(episode, insertedAnswer, later))
+        }
 
-        val moreQuestions = episode.interactions.toMutableList()
-        val newQuestion = withOptions(ask, ask.options.reversed().map { OptionDef(it.label) }, "An extra question?")
-        moreQuestions.add(index, newQuestion)
-        assertEquals(DiffKind.STRUCTURE, Diff.compare(episode, replace(episode, interactions = moreQuestions), later))
+        for (prompt in listOf("An extra question?", ask.prompt)) {
+            val moreQuestions = episode.interactions.toMutableList()
+            val newQuestion = withOptions(ask, ask.options.reversed().map { OptionDef(it.label) }, prompt)
+            moreQuestions.add(index, newQuestion)
+            val insertedQuestion = replace(episode, interactions = moreQuestions)
+            assertEquals(DiffKind.STRUCTURE, Diff.compare(episode, insertedQuestion, later))
+        }
     }
 
     @Test

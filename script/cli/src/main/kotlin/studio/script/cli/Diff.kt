@@ -4,6 +4,7 @@ import studio.kernel.FlagId
 import studio.kernel.PinId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
+import studio.script.model.ir.OptionDef
 import studio.script.model.pack.PackExpectation
 import studio.script.model.pack.PackReader
 import studio.script.model.pack.StructureHash
@@ -145,26 +146,31 @@ internal object Diff {
         old: EpisodePack,
         new: EpisodePack,
     ): Map<Pair<Int, Int>, Pair<Int, Int>>? {
-        val oldPrompts = old.interactions.map { it.prompt }
-        val newPrompts = new.interactions.map { it.prompt }
-        val questions = orderedPositions(oldPrompts, newPrompts) ?: return null
+        val candidates = new.interactions.withIndex().iterator()
         return buildMap {
-            for ((index, after) in questions.withIndex()) {
-                val oldAnswers = old.interactions[index].options.map { it.label }
-                val newAnswers = new.interactions[after].options.map { it.label }
-                val answers = orderedPositions(oldAnswers, newAnswers) ?: return null
-                for ((before, option) in answers.withIndex()) put(index to before, after to option)
+            for ((index, before) in old.interactions.withIndex()) {
+                val match =
+                    candidates.asSequence().firstNotNullOfOrNull { (after, candidate) ->
+                        if (candidate.prompt != before.prompt) return@firstNotNullOfOrNull null
+                        orderedAnswers(before.options, candidate.options)?.let { after to it }
+                    } ?: return null
+                val (after, answers) = match
+                for ((option, updated) in answers.withIndex()) put(index to option, after to updated)
             }
         }
     }
 
-    private fun orderedPositions(
-        old: List<String>,
-        new: List<String>,
+    private fun orderedAnswers(
+        old: List<OptionDef>,
+        new: List<OptionDef>,
     ): List<Int>? {
         var next = 0
-        return old.map { name ->
-            val found = (next until new.size).firstOrNull { new[it] == name } ?: return null
+        return old.map { answer ->
+            val found =
+                (next until new.size).firstOrNull {
+                    val candidate = new[it]
+                    candidate.label == answer.label && candidate.flags == answer.flags
+                } ?: return null
             next = found.inc()
             found
         }
