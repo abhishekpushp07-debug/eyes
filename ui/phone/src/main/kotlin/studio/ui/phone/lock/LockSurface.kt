@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.CollectionInfo
@@ -45,7 +46,7 @@ import kotlin.math.abs
 private const val NO_INSERTION = 0
 internal const val LOCK_DIM = 0.55f
 private const val SIDE = 18
-private const val TOP = 64
+internal const val LOCK_TOP = 64
 private const val FOOT = 28
 private const val SPACE = 8
 private const val SWIPE_DP = 48
@@ -88,26 +89,9 @@ internal fun <C : Any> lockSurface(
             Modifier
                 .fillMaxSize()
                 .graphicsLayer { translationY = travel }
-                .padding(start = SIDE.dp, end = SIDE.dp, top = TOP.dp, bottom = FOOT.dp)
+                .padding(start = SIDE.dp, end = SIDE.dp, top = LOCK_TOP.dp, bottom = FOOT.dp)
         Column(content, horizontalAlignment = Alignment.CenterHorizontally) {
-            if (screen.minute == null) {
-                BasicText(
-                    style.heading.unlockLabel,
-                    Modifier.clickable(role = Role.Button, onClick = home).padding(Studio.dimens.space16),
-                    style = style.heading.date,
-                )
-            }
-            screen.clock?.let { clock ->
-                val action =
-                    Modifier.semantics {
-                        onClick(style.heading.unlockLabel) {
-                            home()
-                            true
-                        }
-                    }
-                BasicText(clock, action, style = style.heading.clock)
-            }
-            screen.date?.let { BasicText(it, style = style.heading.date) }
+            style.heading.show(screen, home)
             screen.lockText?.let { BasicText(it, style = style.heading.date) }
             Box(Modifier.weight(EMPTY_WEIGHT).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -119,6 +103,31 @@ internal fun <C : Any> lockSurface(
     }
 }
 
+@Composable
+private fun LockHeading.show(
+    screen: LockScreen<*>,
+    home: () -> Unit,
+) {
+    val clockText = screen.clock
+    if (clockText == null) {
+        BasicText(
+            unlockLabel,
+            Modifier.clickable(role = Role.Button, onClick = home).padding(Studio.dimens.space16),
+            style = date,
+        )
+    } else {
+        val action =
+            Modifier.semantics {
+                onClick(unlockLabel) {
+                    home()
+                    true
+                }
+            }
+        BasicText(clockText, action, style = clock)
+        screen.date?.let { BasicText(it, style = date) }
+    }
+}
+
 /** Claim upward pulls before the notice list scrolls, leaving the original tap target intact until slop. */
 private fun Modifier.unlockSwipe(
     move: (Float) -> Unit,
@@ -127,23 +136,27 @@ private fun Modifier.unlockSwipe(
     pointerInput(Unit) {
         val threshold = SWIPE_DP.dp.toPx()
         awaitEachGesture {
-            val down = awaitFirstDown(pass = PointerEventPass.Initial)
-            var dragging = false
-            while (true) {
-                val change = awaitPointerEvent(PointerEventPass.Initial).changes.singleOrNull() ?: break
-                if (change.id != down.id || change.isConsumed) break
-                val delta = change.position - down.position
-                if (-delta.y > maxOf(viewConfiguration.touchSlop, abs(delta.x))) dragging = true
-                if (dragging) {
-                    change.consume()
-                    move(delta.y.coerceAtMost(NO_TRAVEL))
-                    if (!change.pressed && -delta.y >= threshold) unlock()
-                }
-                if (!change.pressed) break
-            }
-            if (dragging) move(NO_TRAVEL)
+            val distance = trackPull(move)
+            move(NO_TRAVEL)
+            if (distance >= threshold) unlock()
         }
     }
+
+private suspend fun AwaitPointerEventScope.trackPull(move: (Float) -> Unit): Float {
+    val down = awaitFirstDown(pass = PointerEventPass.Initial)
+    var dragging = false
+    while (true) {
+        val change = awaitPointerEvent(PointerEventPass.Initial).changes.singleOrNull() ?: return NO_TRAVEL
+        if (change.id != down.id || change.isConsumed) return NO_TRAVEL
+        val delta = change.position - down.position
+        if (-delta.y > maxOf(viewConfiguration.touchSlop, abs(delta.x))) dragging = true
+        if (dragging) {
+            change.consume()
+            move(delta.y.coerceAtMost(NO_TRAVEL))
+        }
+        if (!change.pressed) return if (dragging) -delta.y else NO_TRAVEL
+    }
+}
 
 @Composable
 private fun <C : Any> lockRows(
