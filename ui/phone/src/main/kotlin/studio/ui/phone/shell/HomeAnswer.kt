@@ -18,7 +18,7 @@ import studio.ui.phone.plugin.rememberAnswerPrompt
 
 internal val LocalHomeAnswer = compositionLocalOf<HomeAnswer?> { null }
 
-/** The launcher knows the accepted kind only. No icon knows whether it is the right answer. */
+/** The launcher knows the accepted kind only. Icons cannot tell which choice will succeed. */
 @Stable
 internal class HomeAnswer(
     val prompt: AnswerPrompt,

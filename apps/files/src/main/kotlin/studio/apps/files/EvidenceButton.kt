@@ -11,7 +11,7 @@ import studio.ui.kit.Studio
 import studio.ui.kit.components.QuietButton
 import studio.ui.phone.plugin.rememberAnswerPrompt
 
-/** An expired board offer must never fall through to an ordinary story answer. */
+/** An expired board offer must never fall through to a regular story submission. */
 @Composable
 internal fun evidenceButton(
     attach: (() -> Boolean)?,

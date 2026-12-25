@@ -14,7 +14,7 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
 import studio.ui.phone.plugin.AppPluginHost
 
-/** A label or matching sequence in another conversation is not authority to answer. */
+/** Matching text or sequence numbers in another conversation cannot authorize a reply. */
 internal class MessageAnswer(
     private val host: AppPluginHost,
     private val frame: SessionState,

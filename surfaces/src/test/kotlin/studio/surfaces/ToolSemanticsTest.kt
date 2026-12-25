@@ -201,7 +201,7 @@ internal class ToolSemanticsTest {
         }
     }
 
-    /** ScrollToIndex animates. Judge the final hit area only once the list has reached its end. */
+    /** ScrollToIndex animates. Measure the hit area once the list reaches its end. */
     private fun ComposeView.scrollToDeduction(
         visible: List<SemanticsNode>,
         index: Int,

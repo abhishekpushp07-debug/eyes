@@ -16,7 +16,7 @@ import studio.engine.session.TitleSession
 import studio.kernel.ThreadId
 import studio.script.model.ir.Target
 
-/** A row can offer an attachment, never submit the board or inspect the expected answer. */
+/** A row can offer an attachment. It cannot submit the board or inspect the expected result. */
 @Stable
 public interface ArgumentOffers {
     public fun offer(target: Target): (() -> Boolean)?

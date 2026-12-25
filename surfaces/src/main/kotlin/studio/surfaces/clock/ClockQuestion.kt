@@ -138,7 +138,7 @@ private fun List<ClockStatement>.points(): PersistentList<ClockDot> =
         listOfNotNull(row.at, row.until).distinct().map { ClockDot(index, it) }
     }.toPersistentList()
 
-/** Target.Time has no date. Never fold a day or a longer span into a shorter answer. */
+/** Target.Time has no date. Never fold a day or a longer span into a shorter interval. */
 private fun List<ClockDot>.fitsClock(): Boolean = size >= PAIR && maxOf { it.at } - minOf { it.at } < DAY
 
 private fun SessionState.ready() =

@@ -154,7 +154,7 @@ private class ClockDelivery(
     }
 }
 
-/** Keep only a pending interval, never the action or the label of a completed answer. */
+/** Keep only a pending interval. Discard the action and label after submission. */
 private class IntervalStart {
     private var pending: Pair<ClockDot, List<ClockStatement>>? = null
 

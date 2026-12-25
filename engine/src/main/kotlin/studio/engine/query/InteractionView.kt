@@ -178,7 +178,7 @@ public fun TitleSession.argumentView(
     return frame.visibleArgumentView(request, files).takeIf { state.value === frame }
 }
 
-/** Search and overlay comparisons require a fresh target lookup, never a plain numbered answer. */
+/** Search and overlay comparisons require a fresh target lookup. A numbered choice cannot substitute for it. */
 public fun SessionState.delayedOptions(elapsedMs: Long): PersistentList<OptionView> = delayedToolRows(elapsedMs)
 
 public fun TitleSession.localToolOptions(

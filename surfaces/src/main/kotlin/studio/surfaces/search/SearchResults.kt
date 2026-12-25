@@ -150,7 +150,7 @@ internal class SearchResults(
         return true
     }
 
-    /** Retain rows during debounce, but only the active request can supply an answer. */
+    /** Rows stay visible during debounce. Only the active request may submit a result. */
     fun accepting(
         frame: SessionState,
         input: CharSequence,
