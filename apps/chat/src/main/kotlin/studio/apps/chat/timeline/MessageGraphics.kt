@@ -116,6 +116,7 @@ internal class MessageGraphics(
         val outgoing = item.from == cast.player
         val liveOutgoing = outgoing && input.key > PLAIN
         val ticks = receipts.takeIf { liveOutgoing && skin.ticks }
+        if (TimelineBuild.COUNTERS) layouts.observePreparation(input, ticks != null)
         val ready = layouts.prepare(input, ticks != null)
         val ink = Studio.colors
         val density = LocalDensity.current.density
