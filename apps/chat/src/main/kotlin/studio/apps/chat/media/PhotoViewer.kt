@@ -30,6 +30,8 @@ import studio.kernel.Lexicon
 import studio.script.model.LexKeys
 import studio.script.model.ir.PictureMetadata
 import studio.ui.kit.Studio
+import studio.ui.kit.layout.safeBottom
+import studio.ui.kit.layout.safeTop
 import studio.ui.kit.tokens.minimumTouchTarget
 import studio.ui.phone.plugin.evidenceViewer
 
@@ -97,9 +99,11 @@ internal fun photoViewer(
             }
             val bottom = Modifier.align(Alignment.BottomStart).fillMaxWidth()
             if (info.value) {
-                mediaText(details.info, bottom.background(Color.Black).padding(MediaTokens.inset), color = Color.White)
+                val panel = bottom.background(Color.Black).safeBottom().padding(MediaTokens.inset)
+                mediaText(details.info, panel, color = Color.White)
             } else {
-                regionChoices(comparison.regions, actions.onRegionTap, bottom.heightIn(max = CHOICES_HEIGHT.dp))
+                val panel = bottom.safeBottom().heightIn(max = CHOICES_HEIGHT.dp)
+                regionChoices(comparison.regions, actions.onRegionTap, panel)
             }
         }
     }
@@ -187,7 +191,7 @@ internal fun viewerToolbar(
     save: () -> Unit,
     info: () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().background(Color.Black.copy(alpha = BAR_ALPHA))) {
+    Column(Modifier.fillMaxWidth().background(Color.Black.copy(alpha = BAR_ALPHA)).safeTop()) {
         val byline = LocalMediaWords.current.mediaByline(details.sender, details.time)
         if (byline.isNotBlank()) {
             mediaText(byline, Modifier.padding(MediaTokens.inset), MediaTokens.title, Color.White)
