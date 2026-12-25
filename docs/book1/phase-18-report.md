@@ -230,7 +230,7 @@ and final reference comparisons are recorded separately.
 | P18.22 | `LiveScenes`, `ChatLiveShotsTest` | `ChatLiveShotsTest` | 5 passed. 53 images in all. This suite covers 24 conversation views and 21 details. Other suites cover the remaining 8, including the ringing call. |
 | P18.23 | `docs/chat-motion.md`, `ChatMotionTest` | `ChatMotionTest` | 2 passed. 22 local timings and 7 kit references matched the tuning sheet. |
 | P18.24 | `IdleNudge`, `MountedIdle`, `IdleNudgeTest`, `MountedNudgeTest` | `IdleNudgeTest`, `MountedNudgeTest` | 5 passed. The 800 ms effect crossed the options and lit the full proof control. 2 active deadlines at 20 and 60 seconds. Paused and disabled states emitted 0 nudges. |
-| P18.25 | `docs/book1/phase-18-report.md` | Phase gate | Awaiting gate |
+| P18.25 | `docs/book1/phase-18-report.md` | Phase gate | Passed on `a694fbc3` in 23 min 53 s. |
 
 ## Earlier component measurements
 
@@ -270,8 +270,15 @@ The [motion sheet](../chat-motion.md) lists the timings to review.
 ## Independent review record
 - P18.19 · 6 events, 8 channels, 2 overrides, 1 mutation caught. Checker 1. No audio files changed.
 - P18.01 · 11 passed, 10 images, 5 states · 1 checked, 2 watched
+- P18.06 · 9 passed, 3 observers, 1 frame · 3 checked UI, U pair checked director
 
 ## Source integration inventory
 
 On `baa9309c`, 0 of 762 production files were unreferenced by other production files. None belonged to Phase 18.
 The compiler counted total, skippable and unstable composables in that order. The results were app 23/23/0, chat 173/133/0, files 2/2/0, phone 65/56/0.
+
+## Integrated phase check
+
+[GitHub run 51712028164](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51712028164) passed on `a694fbc3` in 23 min 53 s. The ledger check, compiler checks,
+reference comparisons and title simulations passed. Worker 1 checked and worker 2 watched.
+The player’s ten ratings remain pending.

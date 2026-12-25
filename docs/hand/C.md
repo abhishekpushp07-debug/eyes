@@ -1,6 +1,6 @@
 # Session C · Book 1
 Edition 13. Both B joins through 12b0c945, including save repairs 40–49. GitHub runs each phase on gate/c.
-Phase 18 · 24 reviewed rows. GitHub phase check next. Phase 17 · GitHub 51708868842 passed on 4922a95d in 23 min 11 s.
+Phase 18 · GitHub 51712028164 passed on a694fbc3 in 23 min 53 s. Review the Phase 19 media, fallback states and cache budget.
 baa9309c · Unmounted 0 in P18, 0/762 across the tree. Compose total/skippable/unstable · app 23/23/0, chat 173/133/0, files 2/2/0, phone 65/56/0.
 Keep fixtures and practice scripts unchanged. No story branches, keys, builders or LFS. One Gradle build at a time.
 Lead owns shared bindings, ledger and push. E now delivers the first app.
@@ -16,7 +16,6 @@ Each row lists builder, independent checker and watcher. The last column defines
 | 18 | Play the first exchange in chat. Check journal parity, first-frame response, repeated taps and images. | 4 / 1 / 2 | apps/chat composer and live events |
 | 19 | Open photos, documents and voice notes. Check viewer reuse, faults, controls, media layout and audio. | 4 / 1 / 2 | apps/chat media, apps/files typed pages |
 ## Reviewed
-P18.06 · 9 passed, 3 observers, 1 frame · 3 checked UI, U pair checked director
 P18.07 · 6 passed, 1 off-screen update, 1 composition · 1 checked, 2 watched
 P18.08 · 9 passed, 5 routes, 24 rows · 1 checked, 2 watched
 P18.09 · 8 passed, 60 dp triggers, 40 dp cancels · 1 checked, 2 watched
@@ -38,3 +37,4 @@ P18.23 · 2 passed, 22 timings, 7 kit references · 1 checked, 2 watched
 P18.21 · 7 passed, 10 checkpoints, 40 inputs · 1 checked, 2 watched
 P18.22 · 5 passed, 52 images, 24 conversations · 1 checked, 2 watched
 P18.24 · 5 passed, 800 ms, 2 hints · 1 checked, 2 watched
+P18.25 · 23 min 53 s, 40 saved inputs and 10 checkpoints · 1 checked, 2 watched
