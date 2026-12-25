@@ -46,7 +46,7 @@ public data class PhoneProfile private constructor(
     val owner: String = "",
     val wallpaper: AssetId? = null,
     val lockWallpaper: AssetId? = null,
-    val dark: Boolean = false,
+    val dark: Boolean = true,
     @Serializable(with = FrozenMapSerializer::class)
     val tokens: Map<String, String> = emptyMap(),
     val carrier: String = "",
@@ -76,7 +76,7 @@ public data class PhoneProfile private constructor(
         owner: String = "",
         wallpaper: AssetId? = null,
         lockWallpaper: AssetId? = null,
-        dark: Boolean = false,
+        dark: Boolean = true,
         tokens: Map<String, String> = emptyMap(),
         carrier: String = "",
         battery: Int = FULL_CHARGE,

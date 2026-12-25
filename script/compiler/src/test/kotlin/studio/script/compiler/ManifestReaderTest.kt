@@ -80,6 +80,15 @@ class ManifestReaderTest {
     }
 
     @Test
+    fun defaultsToDarkWithOrWithoutPhoneTableAndAcceptsExplicitLight() {
+        assertTrue(assertNotNull(ManifestReader.readManifest(source()).getOrNull()).phone.dark)
+        val noScheme = source("$TITLE\n[phone]\nowner='Guest'")
+        assertTrue(assertNotNull(ManifestReader.readManifest(noScheme).getOrNull()).phone.dark)
+        val light = source("$TITLE\n[phone]\ndark=false")
+        assertFalse(assertNotNull(ManifestReader.readManifest(light).getOrNull()).phone.dark)
+    }
+
+    @Test
     fun typoIsBothAnUnknownKeyAndAMissingRequiredKeyOnTheRelevantLine() {
         val dir = source(TITLE.replace("engineApi", "engineAPI"))
         val result = assertIs<Outcome.Err>(ManifestReader.read(dir))

@@ -8,10 +8,22 @@ import studio.kernel.Severity
 import studio.kernel.TitleId
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 internal class PhoneProfileTest {
+    @Test
+    fun defaultsToDarkAndPreservesExplicitLight() {
+        val codec = PhoneProfile.serializer()
+        assertTrue(PhoneProfile().dark)
+        assertTrue(Json.decodeFromString(codec, "{}").dark)
+        val light = Json.decodeFromString(codec, """{"dark":false}""")
+        assertFalse(light.dark)
+        assertEquals(PhoneProfile(dark = false), light)
+        assertEquals(light, Json.decodeFromString(codec, Json.encodeToString(codec, light)))
+    }
+
     @Test
     fun gestureHintsCanBeDisabledWithoutChangingExistingPhoneRecords() {
         val format = Json { encodeDefaults = true }
