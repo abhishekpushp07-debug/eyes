@@ -47,7 +47,7 @@ internal class Playback(
     var lastContext: Ctx? = null
     val composer = ComposerTrack()
     val receipts = ReceiptTrack(title.cast, pacing, initial.receipts)
-    val presence = PresenceTrack(title.cast, pacing)
+    val presence = PresenceTrack(title.cast, pacing, title.manifest.phone.onlineLingerMs)
     val dots = TypingTrack(title.cast, pacing)
     var target: Ctx? = null
     var watching: Emit.ItemAdded? = null

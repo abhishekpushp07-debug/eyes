@@ -67,6 +67,8 @@ public data class PhoneProfile private constructor(
     val gestureCoach: Boolean = true,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val evidenceDockLeft: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val onlineLingerMs: Long = ONLINE_LINGER_MS,
 ) {
     init {
         require(widgets.size <= MAX_LOCK_WIDGETS)
@@ -92,6 +94,8 @@ public data class PhoneProfile private constructor(
         gestureCoach: Boolean = true,
         @IntroducedAt("1.4")
         evidenceDockLeft: Boolean = false,
+        @IntroducedAt("1.5")
+        onlineLingerMs: Long = ONLINE_LINGER_MS,
     ) : this(
         owner,
         wallpaper,
@@ -108,6 +112,7 @@ public data class PhoneProfile private constructor(
         widgets.frozenList(),
         gestureCoach,
         evidenceDockLeft,
+        onlineLingerMs,
     )
 
     public fun validate(
@@ -131,6 +136,9 @@ internal fun ValidationScope.checkPhone(
     check(profile.battery in EMPTY_CHARGE..FULL_CHARGE, ProblemCode.SEMANTIC_BATTERY_RANGE, fieldRef("phone.battery")) {
         "Starting battery must be between 0 and 100 percent"
     }
+    check(profile.onlineLingerMs >= NO_LINGER_MS, ProblemCode.SEMANTIC_PACING_RANGE, fieldRef("phone.onlineLingerMs")) {
+        "Online linger must be nonnegative"
+    }
     profile.tokens.keys.forEach { token ->
         warn(token in knownTokens, ProblemCode.SEMANTIC_TOKEN_UNKNOWN, fieldRef("phone.tokens.$token")) {
             "Unknown phone token '$token'"
@@ -152,5 +160,7 @@ private fun ValidationScope.checkPlacement(
 
 private const val FULL_CHARGE = 100
 private const val EMPTY_CHARGE = 0
+private const val ONLINE_LINGER_MS = 25_000L
+private const val NO_LINGER_MS = 0L
 
 private const val MAX_LOCK_WIDGETS = 2

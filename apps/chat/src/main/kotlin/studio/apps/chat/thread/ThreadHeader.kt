@@ -95,7 +95,9 @@ internal fun HeaderActions.threadHeader(
     options: @Composable () -> Unit,
 ) {
     val data = selector.value
-    val subtitle = data.subtitle(LocalChatSkin.current, words, style.typing)
+    val skin = LocalChatSkin.current
+    val subtitle = data.subtitle(skin, words, style.typing)
+    val keepsPresenceLine = skin.online && data.label.kind == ThreadKind.CHAT
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         control(Icons.Back, backLabel, style, this@threadHeader.back)
         val area =
@@ -116,7 +118,9 @@ internal fun HeaderActions.threadHeader(
             Box(Modifier.size(HEADER_AVATAR_DP.dp).clip(style.shape)) { style.avatar(data.label) }
             Column(Modifier.weight(WEIGHT, fill = false).padding(horizontal = GAP.dp)) {
                 singleLine(data.label.title, style.palette.title)
-                if (subtitle.isNotEmpty()) singleLine(subtitle, style.palette.detail)
+                if (keepsPresenceLine || subtitle.isNotEmpty()) {
+                    singleLine(subtitle, style.palette.detail)
+                }
             }
             PatienceIndicator(pips)
         }
