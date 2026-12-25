@@ -95,6 +95,14 @@ Since 25 December, 19:50 (India). **This part holds from the moment the owner ha
 
 **Who does what.** Whoever repairs does not check his own repair. Repairs on Opus 5.6, those marked [U] at max effort; the check by a fresh machine that has not built it, on Opus 5.6 at max effort for [U] and on Opus 5.5 for [S]: it breaks the repair on purpose, sees a test turn red, and looks at it with `phone.py`. **And because no house marks its own work, ChatGPT looks at yours at the end, as you have looked at theirs:** when `fix/claude` is complete, write `READY FOR CHATGPT <commit>` into `docs/hand/CLAUDE.md`; the planner sends a session there, and JOINED 3 waits for its answer. The owner, 25 December, 19:49: "quality se 1% bi compromise nahin". At most three machines at a time. The three rules hold for you as well: a test must notice; mounted, or not done; a picture shows the real thing. Limits stay as they are. Never print or save anything of the story's secrets, open no folder `builders`, stay away from the branch `story/tareekh`.
 
+**News of 20:55. First of all: four points for the owner's first app.** You have found them yourself (`recheck-2`, 20:45), and they are the first things he would see. One machine at once, before 137 and the others:
+- 143. (75, first entry) [U] The ground of lock, sheets, black second and ending runs to the edge of the glass; the words stay between the bars. You have tried it.
+- 144. (75, second entry) [S] The photo viewer and the album between the bars. You have tried it.
+- 145. (56, 66) [S] The message after a crash: his first app is a build that can be debugged, so he would get the long one. One plain sentence, "Continue" in sight at once, the record behind a second button.
+- 146. (54) [S] No press on the whole page of a scene; a gap between a long place name and the time.
+
+Begin by merging the newest `studio/e-23-24` into `fix/claude`: since 20:22 all of B, C and D is joined there, and B has rebuilt the lock and the ending that 143 touches. When the four stand and are checked, write `FOR THE FIRST APP <commit>` into `docs/hand/CLAUDE.md` and push: E takes exactly that commit and builds the app only then. The ticks in the list (79, last entry) go with 141.
+
 **Now, beside B and E: a branch `fix/claude`,** begun from the newest `repair/d`, with the newest `repair/c` merged into it (both hold JOINED 1). Only you write there, and you write on no branch of B's or E's.
 
 | Machine | Points |
