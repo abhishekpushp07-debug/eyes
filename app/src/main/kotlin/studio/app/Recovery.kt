@@ -3,6 +3,9 @@ package studio.app
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
@@ -87,6 +90,7 @@ internal fun RecoveryHost(
         recovery.prompt.value = null
         if (soloTitle != null) finish()
     }
+    var record by remember(previous) { mutableStateOf(false) }
     val dialog =
         previous?.takeIf { loaded != null }?.let { report ->
             val id = soloTitle ?: report.title
@@ -98,12 +102,8 @@ internal fun RecoveryHost(
                         host.open(it)
                     }
                 }
-            SystemDialog(
-                title = "The app closed unexpectedly",
-                body = report.explanation(recovery.debug, id != null),
-                confirm = resume ?: close,
-                secondary = close.takeIf { resume != null },
-            )
+            val details = DialogAction("Details") { record = true }.takeIf { recovery.debug && !record }
+            report.message(record, resume, close, details)
         }
     val cancel = { host.resetPrompt.value = null }
     val reset = host.resetConfirmation(loaded, cancel)
@@ -124,20 +124,24 @@ private fun RootHost.resetConfirmation(
     return resetProgressDialog(name, cancel) { startOver(failure) }
 }
 
-private fun CrashReport.explanation(
-    debug: Boolean,
-    canResume: Boolean,
-): String =
+/** Everybody reads the same sentence. A test build keeps the technical record one tap away. */
+internal fun CrashReport.message(
+    record: Boolean,
+    resume: DialogAction?,
+    close: DialogAction,
+    details: DialogAction?,
+): SystemDialog =
+    SystemDialog(
+        title = if (record) "Details" else "The app closed unexpectedly",
+        body = if (record) debugText else explanation(resume != null),
+        confirm = resume ?: close,
+        secondary = details ?: close.takeIf { resume != null },
+    )
+
+private fun CrashReport.explanation(canResume: Boolean): String =
     buildString {
-        if (canResume) {
-            append(
-                "You can continue from your last save.",
-            )
-        } else {
-            append("You can open a title from the library.")
-        }
+        append(if (canResume) "You can continue from your last save." else "You can open a title from the library.")
         if (safeMode) append("\nSafe mode is on. Effects and 3D are off, and image quality is low.")
-        if (debug) append("\n\n$debugText")
     }
 
 private const val STABLE_LAUNCH_MS = 60_000L
