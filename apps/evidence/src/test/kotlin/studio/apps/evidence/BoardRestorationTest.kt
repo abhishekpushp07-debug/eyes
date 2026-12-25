@@ -20,6 +20,8 @@ import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.kernel.AppId
+import studio.kernel.Lexicon
+import studio.script.model.LexKeys
 import studio.script.model.ir.PinDef
 import studio.script.model.pack.TitlePack
 import studio.testkit.VirtualDirector
@@ -31,6 +33,7 @@ import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.SessionPhoneHost
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -226,12 +229,53 @@ private fun ComposeView.saveDetail(
 ): SaveableStateRegistry {
     assertNull(selected())
     val tile = shellNodes().single { it.config.getOrNull(SemanticsProperties.Role) == Role.Button }
-    assertTrue(assertNotNull(tile.config[SemanticsActions.OnClick].action).invoke())
+    val open = assertNotNull(tile.config[SemanticsActions.OnClick].action)
+    assertTrue(open())
     settleShell()
-    assertNotNull(selected()).preview(MODEL, PART, true, SECOND)
+    val held = assertNotNull(selected())
+    held.preview(MODEL, PART, true, SECOND)
+    assertFalse(open())
+    settleShell()
     val saved = registry.performSave()
-    assertTrue(scope in saved)
+    val expected = listOf(held.key, MODEL, PART, "true", SECOND.toString())
+    assertSame(held, selected())
+    assertEquals(expected, saved[scope]?.single())
     return SaveableStateRegistry(saved) { true }
+}
+
+internal fun ComposeView.boardAction(label: String): () -> Boolean {
+    val button =
+        shellNodes().single {
+            it.config.contains(SemanticsActions.OnClick) &&
+                it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == label } == true
+        }
+    return assertNotNull(button.config[SemanticsActions.OnClick].action)
+}
+
+/** Reopening the same saved message must not revive the previous detail's controls. */
+internal fun ComposeView.revisitSavedPin(
+    words: Lexicon,
+    text: String,
+    settle: () -> Unit = { settleShell() },
+) {
+    fun open() {
+        assertTrue(boardAction(words.text(LexKeys.EVIDENCE_MINE))())
+        settle()
+        val tile = shellNodes().single { it.config.getOrNull(SemanticsProperties.Role) == Role.Button }
+        assertTrue(assertNotNull(tile.config[SemanticsActions.OnClick].action).invoke())
+        settle()
+        val labels = shellNodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }
+        assertTrue(labels.any { it.text == text })
+    }
+    open()
+    val back = boardAction(words.text(LexKeys.CHAT_BACK))
+    val remove = boardAction(words.text(LexKeys.EVIDENCE_REMOVE))
+    assertTrue(back())
+    assertFalse(remove())
+    settle()
+    open()
+    assertFalse(back())
+    assertFalse(remove())
 }
 
 private const val MODEL = "camera"

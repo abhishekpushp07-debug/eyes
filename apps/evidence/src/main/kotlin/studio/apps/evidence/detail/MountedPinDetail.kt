@@ -73,15 +73,14 @@ internal fun MountedPinDetail(
     val model = grant?.let { media?.models?.lookup?.invoke(it) }?.takeIf { it.isNotBlank() }
     val image = pin.thumbnail(grant, media, photos)
     val detail = pin.details(links, model, image)
-    val callbacks =
-        actions.copy(
-            showSource = if (origin == null) null else { _ -> origin() },
-            model = media?.models?.entry,
-        )
+    val callbacks = actions.copy(showSource = if (origin == null) null else { _ -> origin() })
     key(pin.key) {
         GroupOrigin(pin, links?.bookmarks) { source ->
             val routes = if (source == null) callbacks else callbacks.copy(showSource = source)
-            PinDetailView(detail, routes, image) { pinAnswers(grant, pin.key, pin.title, links?.answers) }
+            PinDetailView(detail, routes, image) {
+                detail.modelKey?.let { media?.models?.entry?.invoke(it) }
+                pinAnswers(grant, pin.key, pin.title, links?.answers)
+            }
         }
     }
 }

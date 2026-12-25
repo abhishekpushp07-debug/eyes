@@ -19,11 +19,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import kotlinx.coroutines.isActive
 import studio.apps.evidence.board.BoardClue
 import studio.apps.evidence.board.BoardState
 import studio.apps.evidence.board.BoardTab
@@ -135,39 +139,67 @@ private fun EvidenceScreen(
     val labels = links?.media?.recent?.names ?: remember { mutableStateOf(emptyMap<String, String>()) }
     var names by labels
     val saved = remember(names) { PlayerPins(BOOKMARK_LIMIT, names) }
-    val current = selected?.let { board[it.key] }?.let(saved::display)
+    val owner = selected
+    val current = owner?.let { board[it.key] }?.let(saved::display)
     if (current == null) {
         val render: @Composable (HeldPin) -> Unit =
-            remember(saved, tile) {
+            remember(saved, tile, owner) {
                 { pin ->
                     val open = { selected = BoardClue(pin, host.session::clueScope) }
-                    Column(Modifier.clickable(role = Role.Button, onClick = open)) { tile(saved.display(pin)) }
+                    BoardTile({ selected === owner }, open) { tile(saved.display(pin)) }
                 }
             }
-        BoardContent(board, tile = render)
-    } else if (current.isReadOnlyBookmark && links?.bookmarks != null) {
-        BookmarkDetail(current, links.bookmarks) { selected = null }
-    } else {
-        val actions =
-            DetailActions(
-                back = { selected = null },
-                rename = { value ->
-                    saved.rename(current, value).also { if (it) names = saved.snapshot() }
-                },
-                remove = {
-                    val thread = current.source.thread
-                    val seq = current.source.key.toIntOrNull()
-                    if (thread != null && seq != null) {
-                        saved.remove(current) { host.intent(Intent.Play(Input.DropPin(ThreadId(thread), seq))) }
-                        names = saved.snapshot()
-                        selected = null
-                    }
-                },
-            )
-        CompositionLocalProvider(LocalBoardClue provides selected) {
-            MountedPinDetail(current, actions, links, LocalEvidencePhotos.current)
-        }
+        return BoardContent(board, tile = render)
     }
+    val scope = rememberCoroutineScope()
+    val active = { scope.isActive && selected === owner }
+    val close: () -> Unit = { if (active()) selected = null }
+    if (current.isReadOnlyBookmark && links?.bookmarks != null) {
+        return BookmarkDetail(current, links.bookmarks, active, close)
+    }
+    val actions = current.detailActions(host, saved, active, close) { names = saved.snapshot() }
+    CompositionLocalProvider(LocalBoardClue provides owner) {
+        MountedPinDetail(current, actions, links, LocalEvidencePhotos.current)
+    }
+}
+
+private fun HeldPin.detailActions(
+    host: AppPluginHost,
+    saved: PlayerPins,
+    active: () -> Boolean,
+    close: () -> Unit,
+    changed: () -> Unit,
+): DetailActions =
+    DetailActions(
+        back = close,
+        active = active,
+        rename = { value -> active() && saved.rename(this, value).also { if (it) changed() } },
+        remove = {
+            val thread = source.thread
+            val seq = source.key.toIntOrNull()
+            if (active() && player && thread != null && seq != null) {
+                saved.remove(this) { host.intent(Intent.Play(Input.DropPin(ThreadId(thread), seq))) }
+                changed()
+                close()
+            }
+        },
+    )
+
+/** Each keyed grid item owns its press, even after the same pin is shown again. */
+@Composable
+private fun BoardTile(
+    current: () -> Boolean,
+    open: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val guardedOpen = {
+        val allowed = scope.isActive && current()
+        if (allowed) open()
+        allowed
+    }
+    val action = Modifier.semantics { onClick(action = guardedOpen) }
+    Column(action.clickable(role = Role.Button) { if (!guardedOpen()) return@clickable }) { content() }
 }
 
 private const val BOOKMARK_LIMIT = 60

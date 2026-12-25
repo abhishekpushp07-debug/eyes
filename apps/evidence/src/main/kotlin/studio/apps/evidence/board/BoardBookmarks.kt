@@ -129,6 +129,7 @@ private fun SavedLine.bookmark(
 internal fun BookmarkDetail(
     pin: HeldPin,
     bookmarks: EvidenceBookmarks,
+    active: () -> Boolean,
     back: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -136,11 +137,12 @@ internal fun BookmarkDetail(
     val actions =
         DetailActions(
             back = back,
+            active = active,
             remove = {
-                if (!removing) {
+                if (!removing && active()) {
                     removing = true
                     scope.launch {
-                        if (bookmarks.remove(pin)) back()
+                        if (active() && bookmarks.remove(pin) && active()) back()
                         removing = false
                     }
                 }
