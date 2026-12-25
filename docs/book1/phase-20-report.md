@@ -11,6 +11,8 @@ Two of 25 pockets are done. Twenty-three await earlier marks and review. The evi
 
 ## Joined evidence
 
+P20.11 checked 127 chat labels, including title overrides, and found no answer labels. The check caught a revealing default and the same fault in a localized resource. In the Episode 1 replay at normal speed, typing began 3200 ms after acceptance, 2850 ms after a near miss and 2500 ms after an unlisted answer. Confirmation arrived with the first reply at 3550 ms and rejection at 3408 ms. The near miss gave no proof cue.
+
 P20.19 reached all 90 authored decisions across six episodes. The two paths took 82 direct and 102 seeded inputs. P20.20 matched the expected world and pin inventory on all five Episode 1 journeys. Each final world matched an independent replay.
 
 | Episode 1 proof route | Inputs | Final world hash |
