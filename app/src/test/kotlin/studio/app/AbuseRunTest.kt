@@ -97,6 +97,16 @@ private class InterruptedRun(
             }
         }
 
+    /** A later redraw can hide a lost or duplicate row. Check the published prefix at each interruption. */
+    private fun SlicePlayer.checkDeliveryPrefix() {
+        val view = state.view
+        val threads = twin.step.world.threads
+        for (thread in title.cast.threads) {
+            val expected = threads[thread.id]?.items.orEmpty().takeWhile { it.seq <= view.revealed }
+            check(view.items(OpContext.InThread(thread.id)) == expected) { "Delivery mismatch during interruption" }
+        }
+    }
+
     private fun inFlight() {
         val live = player.state.director
         when {
@@ -159,13 +169,19 @@ private class InterruptedRun(
         with(player) {
             val action = plan[index] ?: return@with
             val checkpoint = slots[index]
+            checkDeliveryPrefix()
             val before = state
             val hash = session.debugHash()
             val panes = nodes().mapNotNull { it.config.getOrNull(SemanticsProperties.PaneTitle) }
             if (checkpoint == Breakpoint.PICKER) check(panes.isNotEmpty())
+            var previous = before
             disturb(action) {
                 check(session.debugHash() == hash && state.committedInputs == before.committedInputs)
-                check(state.director.revealed >= before.director.revealed)
+                val current = state
+                check(current.director.revealed >= previous.director.revealed)
+                check(current.view.revealed >= previous.view.revealed)
+                checkDeliveryPrefix()
+                previous = current
                 check(
                     state.viewState.route == before.viewState.route &&
                         state.viewState.openThread == before.viewState.openThread,
