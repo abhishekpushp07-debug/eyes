@@ -32,7 +32,7 @@ P16.11 · 11 passed, 4 suites, 0 skipped · 4 checked, 1 watched
 P16.15 · 1 passed, 1 suites, 0 skipped · 4 checked, 1 watched
 P16.18 · 1 passed, 1 suites, 0 skipped · 4 checked, 1 watched
 P16.22 · 3 passed, 2 suites, 0 skipped · 4 checked, 1 watched
-P16.23 · 5 passed, 2 suites, 0 skipped · 4 checked, 1 watched
+P16.23 · 54 labels, 5 passed, 0 missing · 4 checked, 1 watched
 P16.12 · 6 passed, 4 suites, 0 skipped · 4 checked, 1 watched
 P16.17 · 4 passed, 2 suites, 0 skipped · 4 checked, 1 watched
 P16.20 · 3 passed, 1 suites, 0 skipped · 4 checked, 1 watched

@@ -152,3 +152,25 @@ It requires the middle row to exist, so a missing key cannot silently
 change the measured start. The original 2,000 rows and counters are intact.
 The benchmark variant compiled, both mounted checks passed without skips,
 and `:benchmark:assemble` succeeded in the same 2 min 11 s run.
+
+## Chat labels and binding guide
+
+[Run 51701365826](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51701365826)
+reported `:apps:chat:testDebugUnitTest` and `:script:compiler:test` after
+20 min 3 s. The local chat run passed 460 of 461 cases without skips.
+Only the key count failed. The conversation menu adds `chat.more` to the
+previous 53 keys. At `18ed79ab`, all 54 keys are distinct and have defaults.
+Both chat checks and the three model checks passed. Removing only the
+English menu default yielded `<chat.more>` and failed the new assertion.
+Both chat checks passed again after restoration.
+
+The local compiler run passed 228 of 230 cases. The binding guide omitted
+two accepted keys. At `ee391416` the table covers all 81 keys and 14 binding
+diagnostics. Its reference test passed. The second local failure was a
+timing test that the hosted workflow schedules separately.
+
+Episode 1 measured 29.271 ms with the compiler suite and 24.726 ms in the
+split run with guide verification. With both local work queues reserved,
+`:script:compiler:clockTest` alone measured 14.046, 13.328, 4.621, 7.833,
+4.569 and 2.640 ms for Episodes 1–6. All six passed the unchanged 15 ms
+limit. No reader, fixtures, JVM settings or timing tests changed.
