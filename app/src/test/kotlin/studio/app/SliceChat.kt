@@ -3,6 +3,7 @@ package studio.app
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.AnnotatedString
 import studio.engine.query.earlierMessageGrant
 import studio.engine.query.selectors
 import studio.engine.world.Item
@@ -47,8 +48,29 @@ internal fun SlicePlayer.proof(
     settle(PICKER_OPEN)
     val card = pack.pins.single { it.id == key }.title
     mark("picker")
-    val button = findRow { it.labels().any { label -> card in label } && it.action() != null }
-    press("proof", button)
+    press("proof", evidenceCard(card))
+}
+
+// The picker contains a grid, a scrollable sheet and sometimes a horizontal row of recent cards.
+private fun SlicePlayer.evidenceCard(card: String): SemanticsNode {
+    fun target() =
+        nodes().firstOrNull { node ->
+            !node.boundsInRoot.isEmpty && node.action() != null &&
+                node.labels().any { it == card || it.startsWith("$card, ") }
+        }
+    val key = LexKeys.EVIDENCE_PICKER_SEARCH
+    val label = title.lexicon[key] ?: Lexicons.defaults.text(key)
+
+    fun search() =
+        nodes().firstOrNull { node ->
+            !node.boundsInRoot.isEmpty && label in node.labels() && node.config.contains(SemanticsActions.SetText)
+        }
+    advanceUntil("evidence picker") { search() != null }
+    target()?.let { return it }
+    val field = checkNotNull(search())
+    check(field.config[SemanticsActions.SetText].action?.invoke(AnnotatedString(card)) == true)
+    advanceUntil("evidence search") { target() != null }
+    return checkNotNull(target())
 }
 
 internal fun SlicePlayer.findRow(match: (SemanticsNode) -> Boolean): SemanticsNode {

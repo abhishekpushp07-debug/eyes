@@ -124,22 +124,25 @@ internal class SlicePlayer(
             }
         advanceUntil("$stage at input ${state.committedInputs}, reveal ${before.revealed}") { findNotice() != null }
         settle(ARRIVAL_FRAMES)
+        val dismissed = state.viewState.player.dismissedNotices
         press(stage, checkNotNull(findNotice()))
         openUnchangedThread(before)
         advanceUntil("focus at input ${state.committedInputs}, reveal ${before.revealed}") {
             val after = state.director
-            after.mode != DirectorMode.WAITING_FOCUS || after.revealed != before.revealed || after.focus != before.focus
+            // A dismiss-only burst can cover the waiting chat. Re-enter the decision loop for its next alert.
+            state.viewState.player.dismissedNotices != dismissed || !after.waitingAt(before)
         }
     }
+
+    private fun DirectorState.waitingAt(before: DirectorState): Boolean =
+        mode == DirectorMode.WAITING_FOCUS && revealed == before.revealed && focus == before.focus
 
     private fun openUnchangedThread(before: DirectorState) {
         val target = before.notices.singleOrNull()?.context
         if (!before.locked && target is OpContext.InThread && before.focus != target) {
             settle(ARRIVAL_FRAMES)
             val next = state.director
-            if (next.mode == DirectorMode.WAITING_FOCUS && next.revealed == before.revealed &&
-                next.focus == before.focus && next.notices == before.notices
-            ) {
+            if (next.waitingAt(before) && next.notices == before.notices) {
                 System.out.appendLine("Opened via launcher at input ${state.committedInputs}")
                 chat(target.id)
             }

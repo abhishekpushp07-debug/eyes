@@ -4,6 +4,7 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import org.junit.Rule
 import org.junit.Test
@@ -22,6 +23,7 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
+import java.util.concurrent.TimeUnit
 
 private const val SETTLED = 28
 private const val FIRST = 1
@@ -65,7 +67,6 @@ internal class SeasonUiSmokeTest {
                             .last()
                             .step.world.result,
                     ).carry
-                player.tap("resume", "Continue")
                 finished.add(player.playLater(plan, carry))
             }
             check(finished.sumOf { it.pack.interactions.size } == DEFINED)
@@ -101,16 +102,37 @@ private fun SliceTwin.answered(random: Boolean): Int {
     return resolved.size
 }
 
+private fun SlicePlayer.nextEpisodeButton() =
+    nodes().firstOrNull { !it.boundsInRoot.isEmpty && "Continue" in it.labels() && it.action() != null }
+
+private fun SlicePlayer.openNextEpisode(number: Int) {
+    advanceUntil("episode list") { activity.shows("Episodes") && nextEpisodeButton() != null }
+    val clock = host.graph.clock
+    val virtualStart = clock.monotonicMs()
+    val started = System.nanoTime()
+    press("resume", checkNotNull(nextEpisodeButton()))
+    advanceUntil("episode $number") {
+        // The real asset worker must get the same time as the session's virtual save and launch deadlines.
+        val elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started)
+        val ahead = clock.monotonicMs() - virtualStart - elapsed
+        val screen = host.state.value
+        if (screen is RootState.Booting) TimeUnit.MILLISECONDS.sleep(ahead)
+        if (screen is RootState.Hub && screen.failedTitle != null) {
+            val failure = BootResult.Failure.entries.firstOrNull { it.message == screen.message }
+            error("Episode $number failed to open ($failure)")
+        }
+        screen is RootState.InTitle && host.title.value != null &&
+            state.status == SessionStatus.PLAYING && state.episode.episode == number
+    }
+}
+
 private fun SlicePlayer.playLater(
     plan: SliceTwin,
     carry: Carry,
 ): SliceTwin {
     val pack = plan.pack
     val number = pack.header.episode
-    advanceUntil("episode $number") {
-        host.state.value is RootState.InTitle && host.title.value != null &&
-            state.status == SessionStatus.PLAYING && state.episode.episode == number
-    }
+    openNextEpisode(number)
     val twin = SliceTwin(title, pack, carry)
     val lists = sortedMapOf<String, Int>()
     plan.inputs.forEachIndexed { index, input ->
@@ -181,11 +203,24 @@ private fun SlicePlayer.showOptions(question: String) {
         check(dismiss())
         settle(SETTLED)
     }
-    val label = Lexicons.defaults.text(LexKeys.DECISION_SHOW_OPTIONS)
-    if (nodes().none { label in it.labels() && it.action() != null }) tap("question", question)
+    val key = LexKeys.DECISION_SHOW_OPTIONS
+    val label = title.lexicon[key] ?: Lexicons.defaults.text(key)
+    if (nodes().none { label in it.labels() && it.action() != null }) expandQuestion(question)
     settle(SETTLED)
     tap("options", label)
     settle(SETTLED)
+}
+
+// The chat strip and pinned tool repeat the question. Only the bar expands the answer controls.
+private fun SlicePlayer.expandQuestion(question: String) {
+    fun bar() =
+        nodes().firstOrNull { node ->
+            !node.boundsInRoot.isEmpty &&
+                question in node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() &&
+                node.config.getOrNull(SemanticsActions.OnClick)?.action != null
+        }
+    advanceUntil("question bar") { bar() != null }
+    press("question", checkNotNull(bar()))
 }
 
 private fun SlicePlayer.swipeToReply(node: SemanticsNode) {
