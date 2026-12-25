@@ -151,8 +151,9 @@ private class Display(
                         row(model, rows.key(index), today, gestures, arrival)
                     }
                 }
-                if (!covered) follow.chip(words, Modifier.align(Alignment.CenterHorizontally))
+                if (follow.footer(covered)) follow.chip(words, Modifier.align(Alignment.CenterHorizontally))
             }
+            if (follow.overlay(covered)) follow.chip(words, Modifier.align(Alignment.BottomCenter))
             floatingDateChip(state, messages::dateFor, Modifier.align(Alignment.TopCenter), dates) {
                 Pill(words.dateLabel(it, day))
             }

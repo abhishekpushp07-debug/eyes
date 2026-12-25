@@ -51,6 +51,7 @@ internal class FollowLatest(
     private var rows = initial.rows
     private var pending by mutableStateOf(initial.unread)
     private var holding by mutableStateOf(false)
+    private var footerAtTouch by mutableStateOf<Boolean?>(null)
     private var awaitingReturn = false
     private var measuredKey: Any? = null
     private var measuredOffsets = IntArray(AT_BOTTOM)
@@ -62,6 +63,11 @@ internal class FollowLatest(
 
     // With motion, retain the existing key until the appended rows have their first layout.
     val followBottom get() = reduced && !holding && pending == null
+
+    // A chip that appears during a gesture must leave the held viewport at its original height.
+    fun footer(covered: Boolean): Boolean = !covered && footerAtTouch != false
+
+    fun overlay(covered: Boolean): Boolean = !covered && footerAtTouch == false
 
     private fun distancePx(): Float {
         if (!list.canScrollBackward) return NO_DISTANCE
@@ -170,6 +176,7 @@ internal class FollowLatest(
             awaitEachGesture {
                 awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                 val interrupted = spring?.isActive == true
+                footerAtTouch = pending != null || far
                 spring?.cancel()
                 var dragged = false
                 holding = true
@@ -181,6 +188,7 @@ internal class FollowLatest(
                     } while (event.changes.any { it.pressed })
                 } finally {
                     holding = false
+                    footerAtTouch = null
                     val request = motion.release(followDistance(obscured))
                     val resume = interrupted && !dragged && !obscured && pending == null
                     issue(if (resume) ScrollRequest.SpringToBottom else request, obscured)
@@ -194,7 +202,7 @@ internal class FollowLatest(
         modifier: Modifier,
     ) {
         val count = pending?.count
-        if (count == null && !far) return
+        if (count == null && !far && footerAtTouch != true) return
         val label = if (count == null) words.latest else words.divider(count)
         val style = PillStyle(Studio.colors.surface3, Studio.type.label.copy(color = Studio.colors.accent))
         newMessagesChip(DOWN + label, style, ::tapChip, modifier)
