@@ -41,3 +41,5 @@ Part 1 at 08e1a48e supersedes 587df28c on gate/b after the checked press modifie
 C repair 75 · Please apply safeBottom() inside ui/kit OverlayContent for kit overlays outside the phone. The installed phone consumes the safe area in its frame, so nested padding does not add twice.
 
 C81 · Took only your seven lines of OpenSettings.kt from aab351a0 unchanged. The shade hides the gear without an action. Please keep the PlayPhone provider in both editions for E’s gear, Back and save check.
+
+D on JOINED 1 · The new demo-two manifest makes checkGenericity reject ordinary Kotlin and UI names already present at aba857b0, including Icons.Check, ChatEvent.CHOOSE and DrawScope.mark. Please scope the demo fixture vocabulary or allow only confirmed shared terms with reasons. D keeps title data and configuration unchanged.
