@@ -5,12 +5,15 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.unit.IntSize
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.chat.media.AlbumActions
 import studio.apps.chat.media.AlbumKind
+import studio.apps.chat.media.OpenedAlbum
 import studio.apps.chat.media.PhotoPage
+import studio.apps.chat.media.ZoomState
 import studio.apps.chat.media.albumControls
 import studio.apps.chat.media.albumViewer
 import studio.apps.chat.media.pictureInfo
@@ -49,13 +52,14 @@ class AlbumDetailsTest {
             time.advance(0L)
             assertEquals(assertNotNull(state.interaction), time.director.state.value.interaction)
             lateinit var pager: PagerState
+            val pictures = List(2) { ZoomState(IntSize(640, 480), IntSize(360, 640)) }
+            val album = OpenedAlbum(pictures, 0, AlbumKind.PHOTO)
             withConversation(content = {
                 StudioTheme {
                     albumViewer(
-                        2,
-                        0,
-                        AlbumKind.PHOTO,
-                        controls = { pages ->
+                        album,
+                        {},
+                        controls = { pages, _ ->
                             SideEffect { pager = pages }
                             albumControls(host, photos, initial, pages, AlbumActions({}, {}))
                         },

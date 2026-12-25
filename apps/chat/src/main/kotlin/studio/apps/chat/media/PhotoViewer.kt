@@ -83,7 +83,7 @@ internal fun photoViewer(
 ) {
     evidenceViewer()
     val info = remember(details) { mutableStateOf(showInfo) }
-    val flight = rememberFlight(details, actions.close)
+    val flight = rememberFlight(details, { details.origin }, actions.close)
     key(state) {
         val dismiss = remember(flight) { flight::leave }
         val comparison = rememberComparison(state, details, actions)
@@ -131,7 +131,7 @@ private fun viewerImage(details: ViewerDetails): Modifier =
         .fillMaxSize()
         .photoDescription(details.picture?.alt, details.sender, details.time)
 
-private fun viewerBackdrop(
+internal fun viewerBackdrop(
     glide: ViewerGlide,
     progress: () -> Float,
 ): Modifier =
@@ -172,33 +172,6 @@ internal fun PhotoActions.forPicture(details: ViewerDetails): PhotoActions =
     copy(
         description = MediaA11y.photo(details.picture?.alt, details.sender, details.time, LocalMediaWords.current),
     )
-
-private fun GraphicsLayerScope.viewerTransform(
-    geometry: ZoomGeometry,
-    layer: ViewerLayer,
-    origin: PhotoBounds?,
-    progress: Float,
-) {
-    val fitted = geometry.fitted
-    val center = geometry.center
-    if (origin == null || fitted.x <= CLOSED || fitted.y <= CLOSED) {
-        translationX = layer.offset.x
-        translationY = layer.offset.y
-        scaleX = layer.scale
-        scaleY = layer.scale
-        alpha = progress
-        return
-    }
-    val startX = origin.left + origin.width * HALF - center.x
-    val startY = origin.top + origin.height * HALF - center.y
-    val initialX = origin.width / fitted.x
-    val initialY = origin.height / fitted.y
-    translationX = startX * (OPEN - progress) + layer.offset.x * progress
-    translationY = startY * (OPEN - progress) + layer.offset.y * progress
-    scaleX = initialX * (OPEN - progress) + layer.scale * progress
-    scaleY = initialY * (OPEN - progress) + layer.scale * progress
-    alpha = OPEN
-}
 
 @Composable
 internal fun viewerToolbar(

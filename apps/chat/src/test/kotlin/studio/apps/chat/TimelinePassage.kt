@@ -120,8 +120,11 @@ internal class TimelineFinger(
         send(MotionEvent.ACTION_DOWN)
     }
 
-    fun moveBy(dy: Float) {
-        at = at.copy(y = at.y + dy)
+    fun moveBy(
+        dy: Float,
+        dx: Float = 0f,
+    ) {
+        at += Offset(dx, dy)
         send(MotionEvent.ACTION_MOVE)
     }
 

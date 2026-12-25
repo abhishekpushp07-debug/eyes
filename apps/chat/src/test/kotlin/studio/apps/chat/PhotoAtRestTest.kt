@@ -24,6 +24,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.chat.media.AlbumKind
 import studio.apps.chat.media.LocalPhotoAtRest
+import studio.apps.chat.media.OpenedAlbum
 import studio.apps.chat.media.PhotoBounds
 import studio.apps.chat.media.PhotoPlace
 import studio.apps.chat.media.ViewerActions
@@ -64,6 +65,11 @@ class PhotoAtRestTest {
 
     @Test
     fun aResizeDuringCloseStillDeliversExactlyOneDismissal() = resizePhoto(duringClose = true)
+
+    private fun album(
+        count: Int,
+        kind: AlbumKind,
+    ) = OpenedAlbum(List(count) { ZoomState(IntSize(640, 480), IntSize(360, 640)) }, 0, kind)
 
     private fun resizePhoto(duringClose: Boolean) {
         val window = mutableStateOf(IntSize(360, 640))
@@ -146,7 +152,7 @@ class PhotoAtRestTest {
     fun aSwipeTransfersMotionOnlyToTheSettledPage() {
         val pages = mutableMapOf<Int, (() -> Boolean)?>()
         withConversation(content = {
-            albumViewer(3, 0, AlbumKind.PHOTO) { page ->
+            albumViewer(album(3, AlbumKind.PHOTO), {}) { page ->
                 val current = LocalPhotoAtRest.current
                 SideEffect { pages[page] = current }
                 Box(Modifier.fillMaxSize())
@@ -181,7 +187,7 @@ class PhotoAtRestTest {
                 SideEffect { draws++ }
             }
             for (kind in listOf(AlbumKind.SCAN, AlbumKind.SCREENSHOT)) {
-                albumViewer(2, 0, kind) {
+                albumViewer(album(2, kind), {}) {
                     assertNull(LocalPhotoAtRest.current)
                     SideEffect { draws++ }
                 }

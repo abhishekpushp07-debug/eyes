@@ -174,11 +174,12 @@ private fun mountedPicture(row: Attachment) {
     val key = ArtworkKey(photos.episode, row.thread, row.item)
     var opened by remember(row.host, key) { mutableStateOf<OpenedPage?>(null) }
     if (pages.size == FIRST) {
-        val actions = PhotoActions({ opened = OpenedPage(row.page, it) }, row.select)
+        val actions = PhotoActions({ opened = OpenedPage(row.page, listOf(it)) }, row.select)
         photos.bubble(row.page, row.size, actions, row.owner.receipts)
     } else {
-        albumGrid(pages.size, { opened = OpenedPage(PhotoPage(row.thread, row.item, it)) }) { index ->
-            photos.thumbnail(PhotoPage(row.thread, row.item, index), row.size)
+        val places = remember(pages.size) { List(pages.size) { PhotoPlace() } }
+        albumGrid(pages.size, { opened = OpenedPage(PhotoPage(row.thread, row.item, it), places) }) { index ->
+            photos.thumbnail(PhotoPage(row.thread, row.item, index), row.size, Modifier.pictureAt(places[index]))
         }
     }
     opened?.let { openedPicture(row.host, photos, it) { opened = null } }
@@ -187,8 +188,10 @@ private fun mountedPicture(row: Attachment) {
 @Immutable
 internal class OpenedPage(
     val target: PhotoPage,
-    val origin: PhotoPlace? = null,
-)
+    val places: List<PhotoPlace> = emptyList(),
+) {
+    val origin get() = places.getOrNull(target.page)
+}
 
 @Composable
 internal fun openedPicture(
@@ -212,18 +215,20 @@ internal fun openedPicture(
             val save: (PhotoPage) -> Unit = { selected ->
                 scope.launch(start = CoroutineStart.UNDISPATCHED) { host.savePhoto(photos, selected, cues) }
             }
-            val actions = AlbumActions(close, save, host.saving(target))
+            val saving = host.saving(target)
             if (assets.size > FIRST) {
+                val pictures = remember(assets, window) { assets.map { ZoomState(it.displaySize(), window) } }
                 albumViewer(
-                    assets.size,
-                    target.page,
-                    item.albumKind(),
-                    controls = { albumControls(host, photos, target, it, actions) },
+                    OpenedAlbum(pictures, target.page, item.albumKind(), page.places),
+                    close,
+                    controls = { pager, leave ->
+                        albumControls(host, photos, target, pager, AlbumActions(leave, save, saving))
+                    },
                 ) { index ->
                     photos.fullImage(PhotoPage(target.thread, item, index), window, Modifier.fillMaxSize())
                 }
             } else {
-                host.singlePicture(photos, page, window, actions)
+                host.singlePicture(photos, page, window, AlbumActions(close, save, saving))
             }
         }
     }

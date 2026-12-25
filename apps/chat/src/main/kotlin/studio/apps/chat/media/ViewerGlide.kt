@@ -27,10 +27,13 @@ private const val PUSH_MS = 480
 private const val DECAY = 3f
 
 @Composable
-internal fun rememberGlide(state: ZoomState): ViewerGlide {
+internal fun rememberGlide(state: ZoomState): ViewerGlide = rememberGlides(remember(state) { listOf(state) }).single()
+
+@Composable
+internal fun rememberGlides(states: List<ZoomState>): List<ViewerGlide> {
     val scope = rememberCoroutineScope()
     val still = Studio.reduceMotion
-    return remember(state, still) { ViewerGlide(state, scope, still) }
+    return remember(states, still) { states.map { ViewerGlide(it, scope, still) } }
 }
 
 /** The geometry is at its goal at once, only the picture that is seen follows it. */

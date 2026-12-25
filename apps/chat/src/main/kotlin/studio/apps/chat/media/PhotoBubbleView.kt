@@ -49,8 +49,6 @@ internal data class PhotoActions(
 )
 
 internal const val STAMP_ALPHA = 0.68f
-private const val HERE = 1f
-private const val GONE = 0f
 
 @Composable
 internal fun photoBubbleView(
@@ -73,10 +71,9 @@ internal fun photoBubbleView(
             )
         }
         Box(
-            Modifier.size(reserved).clip(MediaTokens.rounded).onPlaced { place.coordinates = it },
+            Modifier.size(reserved).clip(MediaTokens.rounded),
         ) {
-            val sight = Modifier.graphicsLayer { alpha = if (place.away) GONE else HERE }
-            Box(sight.fillMaxSize(), propagateMinConstraints = true) { image() }
+            Box(Modifier.fillMaxSize().pictureAt(place), propagateMinConstraints = true) { image() }
             val stamp =
                 Modifier
                     .align(Alignment.BottomEnd)

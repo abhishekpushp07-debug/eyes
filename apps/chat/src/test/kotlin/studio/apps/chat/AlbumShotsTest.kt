@@ -3,11 +3,14 @@ package studio.apps.chat
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.chat.media.AlbumKind
+import studio.apps.chat.media.OpenedAlbum
+import studio.apps.chat.media.ZoomState
 import studio.apps.chat.media.albumGrid
 import studio.apps.chat.media.albumViewer
 import studio.ui.testkit.Shot
@@ -28,8 +31,9 @@ class AlbumShotsTest {
             }
         }
         for (kind in listOf(AlbumKind.SCAN, AlbumKind.SCREENSHOT)) {
+            val album = OpenedAlbum(List(2) { ZoomState(IntSize(320, 240), IntSize(412, 915)) }, 0, kind)
             Shot.capture("page-${kind.name.lowercase()}") {
-                albumViewer(2, 0, kind) { cornerImage(it == 1, Modifier.size(320.dp, 240.dp)) }
+                albumViewer(album, {}) { cornerImage(it == 1, Modifier.size(320.dp, 240.dp)) }
             }
         }
     }
