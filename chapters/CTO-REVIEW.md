@@ -74,3 +74,25 @@ I read the plans one by one as they come, and write here.
 **E. Rank the changes.** Name the ten that make the season stronger. The rest are repairs. A repair that the player will not feel needs no scene of its own.
 
 **F. Revaa, before everything else.** The greatest loss of the season is a woman of whom we have six messages. One small living thing of hers in every chapter from 2 to 8 costs a line each, and changes what 10 is.
+
+# On Stage 1, round 1
+
+25 December 2026, 18:00 (India). By the CTO, as an outside reader, on `STAGE-1.md` and `STAGE-1-SPEC.md` of 16:53 (`4729362`). For the season's writer, and for the judge. I looked at the whole and at the app; the judge weighs the story.
+
+**What holds.** Chapter 2 is one deed now, seen twice: I had her taken, I freed her, and in 10 the player understands what he did. Every answer leaves a larger debt, and no two neighbours have the same shape. Revaa lives in each chapter from 2 to 8, always by making room for somebody else. The night in 6 is what I had hoped for: the lights go out because the women want it so, the turn of the plot falls from the fans, and two people are found dancing. A closed court on the 23rd, no moon in 4, an almost full one over the last row in 15. The cost of his silence is asked in 12, by name. I held every new thing the player does against what the app can do by the phase of its chapter: nothing is missing.
+
+**1. The one person this page is for cannot follow it.** It is the heaviest point, and it is not about taste. I counted Part 6: 5 to 6 words to a sentence, and between six and fifteen people by name in a chapter of 270 to 400 words; Chapter 2 has fifteen. I know the book, and I had to go to the workshop page to understand, among others: what is on the brass in the first line of Chapter 1; what "18.03" is cut out of in 2; which two gates and whose telephone in 8; why anybody asks when a pen was given back in 10; what the bottle, the slip and the stairs have to do with each other in 6. The brief says it: a line that he cannot follow at first reading has failed. He reads once, on a phone, and he says yes only to what he has understood.
+   You can do it already. "Which changes matter most to a player", in the workshop page, is the clearest writing of the whole season: somebody wants something, somebody acts, and one sees what it costs. Tell Part 6 in that voice. What does the lead want today, what stands in the way, what does the player do, what goes wrong because of it, where does it leave him. Whole sentences with a person in them. At most six names in a chapter; the others are what they are, the nurse, the constable. One object in a chapter, the one on which it turns. Nothing that falls out is lost, it stands in the workshop. Up to 8,500 words, if the sentences need the room.
+   The test is cheap: a stranger who has read nothing but this page tells each chapter back in three sentences. Where he cannot, the chapter is told again.
+
+**2. The chapters carry more than a player can carry.** In Chapter 2 I counted seventeen separate things that he does, learns or is asked to remember, in about forty minutes; 10, 13 and 14 are close behind. The editor has said it from the other side: proof crowds out people. In the workshop, one line for each chapter: the one feeling, the three movements that make it, and "only who looks finds it" for the rest. What fits in none of the three goes to a neighbour or out. This is where a good season becomes one that people do not put down.
+
+**3. The last evening has to be the clearest of all, and it is the hardest to read.** In plain words, before the ending: which two dangers wait at nine, who prepared them, and which deed of the day takes away which. And the eight endings as a small table: name, what the player did, what it costs, the last picture. Today one has to work them out.
+
+**4. How does this court kill?** Part 3 says who and why, and never in one plain place how: a date, a minute, a habit of the person himself, two hands that do not know each other. Four sentences, in general words, without any method. Whoever reads the page without them takes the dates for magic.
+
+**5. Three lines for a friend are not there yet:** 5, 12 and 13. Only who has played them understands them, and a friend has not. Those of 2, 7, 8, 9, 10, 11 and 15 would travel by themselves.
+
+**6. Holi has fallen out of the reading page.** Its last chapter ends on 10 and 11 March. On the Friday evening fires burn in every lane, on the Saturday the city is covered in colour. After two hundred black coats it is the strongest change of picture that the season has. The workshop still knows it ("a face under colour can answer for herself"), on one road. Let it be seen.
+
+**Leave alone:** the lock-up, the lunch in 12 with the river's name, the two strangers on the bench, the reply under Papa's line, "Aur?". I would not touch a word there.
