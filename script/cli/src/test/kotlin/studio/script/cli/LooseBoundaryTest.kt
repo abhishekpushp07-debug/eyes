@@ -14,6 +14,7 @@ import studio.script.model.ir.Body
 import studio.script.model.pack.PackCodec
 import studio.script.model.pack.TitlePack
 import java.nio.file.Files
+import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -100,6 +101,26 @@ internal class LooseBoundaryTest {
         Files.writeString(chapters.resolve("e01.txt"), script)
         assertTrue(checkLoose(chapters.parent).single().problems.isEmpty())
 
+        val titleDir = writeDemoTitle(folder, script)
+        val source = assertNotNull(ManifestReader.read(titleDir).getOrNull())
+        val emitted = Emitter.emit(source, folder.resolve("compiled"))
+        val packDir = assertNotNull(emitted.getOrNull(), emitted.problemsOrEmpty().map { it.code }.toString())
+        val title = assertNotNull(TitlePack.decode(Files.readAllBytes(packDir.resolve("title.pack"))).getOrNull())
+        val episode = assertNotNull(PackCodec.V1.decode(Files.readAllBytes(packDir.resolve("s1/e01.pack"))).getOrNull())
+        val waiting = Vm.run(episode, World.start(title, episode))
+        val choice = assertIs<Block.NeedsChoice>(waiting.block)
+        val reply = Input.Choose(choice.interaction, FIRST_OPTION)
+        val accepted = assertNotNull(Vm.apply(episode, waiting.world, reply).getOrNull())
+        val bubbles = accepted.emits.filterIsInstance<Emit.ItemAdded>().mapNotNull { it.item as? Item.Bubble }
+        assertEquals(waiting.world.player, bubbles.first().from)
+        assertEquals(listOf(Body.Text(ANSWER), Body.Text("Thanks.")), bubbles.map { it.body })
+        assertEquals(Block.Ended, accepted.block)
+    }
+
+    private fun writeDemoTitle(
+        folder: Path,
+        script: String,
+    ): Path {
         val titleDir = Files.createDirectories(folder.resolve("title"))
         Files.writeString(
             titleDir.resolve("title.toml"),
@@ -117,19 +138,7 @@ internal class LooseBoundaryTest {
         )
         val season = Files.createDirectories(titleDir.resolve("seasons/s1"))
         Files.writeString(season.resolve("e1.txt"), script)
-        val source = assertNotNull(ManifestReader.read(titleDir).getOrNull())
-        val emitted = Emitter.emit(source, folder.resolve("compiled"))
-        val packDir = assertNotNull(emitted.getOrNull(), emitted.problemsOrEmpty().map { it.code }.toString())
-        val title = assertNotNull(TitlePack.decode(Files.readAllBytes(packDir.resolve("title.pack"))).getOrNull())
-        val episode = assertNotNull(PackCodec.V1.decode(Files.readAllBytes(packDir.resolve("s1/e01.pack"))).getOrNull())
-        val waiting = Vm.run(episode, World.start(title, episode))
-        val choice = assertIs<Block.NeedsChoice>(waiting.block)
-        val reply = Input.Choose(choice.interaction, FIRST_OPTION)
-        val accepted = assertNotNull(Vm.apply(episode, waiting.world, reply).getOrNull())
-        val bubbles = accepted.emits.filterIsInstance<Emit.ItemAdded>().mapNotNull { it.item as? Item.Bubble }
-        assertEquals(waiting.world.player, bubbles.first().from)
-        assertEquals(listOf(Body.Text(ANSWER), Body.Text("Thanks.")), bubbles.map { it.body })
-        assertEquals(Block.Ended, accepted.block)
+        return titleDir
     }
 
     private fun checkEvent(
