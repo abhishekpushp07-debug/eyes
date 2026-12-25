@@ -183,7 +183,7 @@ internal class InstalledSurfaces(
     ) {
         if (overlay.coversContext) {
             Box(Modifier.toEdges().fillMaxSize().background(Studio.colors.surface0))
-            Box(Modifier.fillMaxSize().then(pulse)) {
+            installation.instrument(request.interaction, pulse, ::present) {
                 plugins.surface(request.kind).Surface(request, receiver)
             }
             return

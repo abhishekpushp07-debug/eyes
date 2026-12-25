@@ -90,6 +90,7 @@ internal fun questionFrame(
     bar: QuestionBar?,
     initiallyExpanded: Boolean = false,
     actions: @Composable (() -> Unit)? = null,
+    answers: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(LocalQuestion provides (bar != null)) {
@@ -97,7 +98,11 @@ internal fun questionFrame(
             Box(Modifier.padding(top = if (bar == null) NO_INSET.dp else reserved)) { content() }
             if (bar != null) {
                 androidx.compose.foundation.layout.Column {
-                    val expanded = promptButton(bar, initiallyExpanded)
+                    var expanded by remember(bar.spokenPrompt, bar.glyph) { mutableStateOf(initiallyExpanded) }
+                    Row {
+                        promptButton(bar, expanded, Modifier.weight(FILL)) { expanded = !expanded }
+                        if (!expanded) answers()
+                    }
                     if (expanded) actions?.invoke()
                 }
             }
@@ -108,9 +113,10 @@ internal fun questionFrame(
 @Composable
 private fun promptButton(
     bar: QuestionBar,
-    initiallyExpanded: Boolean,
-): Boolean {
-    var expanded by remember(bar.spokenPrompt, bar.glyph) { mutableStateOf(initiallyExpanded) }
+    expanded: Boolean,
+    modifier: Modifier,
+    toggle: () -> Unit,
+) {
     val icon =
         when (bar.glyph) {
             "clock" -> Icons.Clock
@@ -119,7 +125,7 @@ private fun promptButton(
         }
     Row(
         modifier =
-            Modifier
+            modifier
                 .fillMaxWidth()
                 .heightIn(min = reserved, max = if (expanded) expandedLimit else reserved)
                 .glass(PROMPT_GLASS, Studio.colors.surface2)
@@ -127,10 +133,10 @@ private fun promptButton(
                     role = Role.Button
                     contentDescription = bar.spokenPrompt
                     onClick {
-                        expanded = !expanded
+                        toggle()
                         true
                     }
-                }.clickable { expanded = !expanded }
+                }.clickable(onClick = toggle)
                 .padding(horizontal = Studio.dimens.space16, vertical = Studio.dimens.space8),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space12),
@@ -144,5 +150,4 @@ private fun promptButton(
         )
         Icon(Icons.Chevron, null, Modifier.size(Studio.dimens.space16).rotate(if (expanded) UP else DOWN))
     }
-    return expanded
 }

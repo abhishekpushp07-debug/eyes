@@ -108,8 +108,7 @@ internal class ToolIntroRestoreTest {
                 val open =
                     view
                         .shellNodes()
-                        .mapNotNull { it.config.getOrNull(SemanticsActions.OnClick)?.action }
-                        .single()
+                        .firstNotNullOf { it.config.getOrNull(SemanticsActions.OnClick)?.action }
                 assertTrue(open())
                 view.settleShell()
                 assertTrue(CLOSE in view.shellText())
@@ -144,8 +143,8 @@ internal class ToolIntroRestoreTest {
             val plugins = Plugins(emptyList(), listOf(Tool, MissTool(owner)))
             val phone = PhoneInstallation(owner, story.title, plugins, tools) { Services }
             withShell({ StudioTheme(reduceMotion = true) { StoryPhone(phone, { null }, {}, {}) } }) { view ->
-                val open = view.shellNodes().mapNotNull { it.config.getOrNull(SemanticsActions.OnClick)?.action }
-                assertTrue(open.single()())
+                val open = view.shellNodes().firstNotNullOf { it.config.getOrNull(SemanticsActions.OnClick)?.action }
+                assertTrue(open())
                 view.settleShell()
                 view.tapShell(MISS)
                 assertEquals(listOf(owner.state.value), misses)
@@ -158,7 +157,7 @@ internal class ToolIntroRestoreTest {
                             ?.singleOrNull()
                             ?.text == hint
                     }
-                val action = nodes.single { it.config.contains(SemanticsActions.OnClick) }
+                val action = nodes.first { it.config.contains(SemanticsActions.OnClick) }
                 assertFalse(line.boundsInRoot.isEmpty)
                 assertTrue(line.boundsInRoot.bottom <= action.boundsInRoot.top)
                 assertFalse(nodes.any { it.noticeDescription() == PROMPT })
