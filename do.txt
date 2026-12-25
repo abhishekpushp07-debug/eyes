@@ -1,0 +1,9 @@
+330
+tap 360 1435
+wait 5
+shot
+wait 6
+shot
+log
+memory
+end
