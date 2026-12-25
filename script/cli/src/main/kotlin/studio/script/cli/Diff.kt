@@ -4,6 +4,7 @@ import studio.kernel.FlagId
 import studio.kernel.PinId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
+import studio.script.model.ir.OptionDef
 import studio.script.model.pack.PackExpectation
 import studio.script.model.pack.PackReader
 import studio.script.model.pack.StructureHash
@@ -116,8 +117,12 @@ internal object Diff {
         val newFlags = flagPositions(new)
         val oldPins = pinPositions(old)
         val newPins = pinPositions(new)
-        return flagReads.any { it in oldFlags && oldFlags[it] != newFlags[it] } ||
-            pinReads.any { it in oldPins && oldPins[it] != newPins[it] }
+        val inserted = new?.let { insertedAnswerPositions(old, it) }
+        return flagReads.any { flag ->
+            val before = oldFlags[flag] ?: return@any false
+            val projected = if (inserted == null) before else before.map(inserted::getValue)
+            projected != newFlags[flag]
+        } || pinReads.any { it in oldPins && oldPins[it] != newPins[it] }
     }
 
     private fun flagPositions(pack: EpisodePack?): Map<FlagId, List<Pair<Int, Int>>> =
@@ -137,11 +142,45 @@ internal object Diff {
             .mapIndexed { index, grant -> grant.pin to index }
             .toMap()
 
+    private fun insertedAnswerPositions(
+        old: EpisodePack,
+        new: EpisodePack,
+    ): Map<Pair<Int, Int>, Pair<Int, Int>>? {
+        val candidates = new.interactions.withIndex().iterator()
+        return buildMap {
+            for ((index, before) in old.interactions.withIndex()) {
+                val match =
+                    candidates.asSequence().firstNotNullOfOrNull { (after, candidate) ->
+                        if (candidate.prompt != before.prompt) return@firstNotNullOfOrNull null
+                        orderedAnswers(before.options, candidate.options)?.let { after to it }
+                    } ?: return null
+                val (after, answers) = match
+                for ((option, updated) in answers.withIndex()) put(index to option, after to updated)
+            }
+        }
+    }
+
+    private fun orderedAnswers(
+        old: List<OptionDef>,
+        new: List<OptionDef>,
+    ): List<Int>? {
+        var next = 0
+        return old.map { answer ->
+            val found =
+                (next until new.size).firstOrNull {
+                    val candidate = new[it]
+                    candidate.label == answer.label && candidate.flags == answer.flags
+                } ?: return null
+            next = found.inc()
+            found
+        }
+    }
+
     private fun movedQuestions(
         old: EpisodePack?,
         new: EpisodePack?,
     ): List<Int> {
-        if (old == null || new == null) return emptyList()
+        if (old == null || new == null || insertedAnswerPositions(old, new) != null) return emptyList()
         return old.interactions.zip(new.interactions).mapIndexedNotNull { index, (before, after) ->
             val labels = before.options.map { it.label }
             val moved =

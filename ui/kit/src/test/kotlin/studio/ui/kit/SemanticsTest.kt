@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -26,6 +27,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
 import studio.ui.kit.a11y.action
+import studio.ui.kit.a11y.say
 import studio.ui.kit.components.Pressable
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -72,8 +74,8 @@ internal class SemanticsTest {
             SideEffect { root = host as RootForTest }
             StudioTheme {
                 Column {
-                    Pressable({}) { Box(Modifier.size(ICON.dp)) }
-                    Pressable({}, description = "Back") { Box(Modifier.size(ICON.dp)) }
+                    UnlabelledControl()
+                    Pressable({}, Modifier.say("Back")) { Box(Modifier.size(ICON.dp)) }
                     Pressable({}, Modifier.action(ACTION) { attached = true }) { BasicText("Notes") }
                 }
             }
@@ -81,11 +83,17 @@ internal class SemanticsTest {
         shadowOf(Looper.getMainLooper()).idle()
         val errors = ShadowLog.getLogsForTag("StudioA11y").filter { "Pressable" in it.msg }
         assertEquals(ONE, errors.size)
+        assertTrue("UnlabelledControl" in errors.single().msg)
         val nodes = root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
         val actions = nodes.flatMap { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty() }
         assertTrue(actions.single { it.label == ACTION }.action())
         assertTrue(attached)
         assertTrue(ContrastCheck.readable(Color.White, Color.Black))
+    }
+
+    @Composable
+    private fun UnlabelledControl() {
+        Pressable({}) { Box(Modifier.size(ICON.dp)) }
     }
 
     private companion object {

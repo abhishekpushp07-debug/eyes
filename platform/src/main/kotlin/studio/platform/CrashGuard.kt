@@ -158,7 +158,7 @@ public class CrashGuard(
     @Synchronized
     private fun write(error: Throwable) {
         val now = clock.epochMs()
-        replace(report(error, location, now, nextStreak(now)))
+        replace(report(error, location, now, nextStreak()))
     }
 
     private fun replace(record: JsonObject): Boolean =
@@ -184,12 +184,12 @@ public class CrashGuard(
             false
         }
 
-    private fun nextStreak(now: Long): Int {
+    // Only time spent in each launch matters. The reader may wait hours between attempts.
+    private fun nextStreak(): Int {
         if (clock.monotonicMs() - start !in ZERO_MS..WINDOW_MS) return NONE
         val last = read() ?: return FIRST
-        val time = last["time"]?.jsonPrimitive?.longOrNull ?: return FIRST
         val sameBuild = last["version"]?.jsonPrimitive?.content == version
-        return if (sameBuild && now - time in ZERO_MS..WINDOW_MS && last.streak() >= FIRST) LIMIT else FIRST
+        return if (sameBuild && last.streak() >= FIRST) LIMIT else FIRST
     }
 
     private fun report(
@@ -208,7 +208,7 @@ public class CrashGuard(
             putJsonArray("frames") {
                 error.stackTrace
                     .asSequence()
-                    .filter { it.className.startsWith("studio.") }
+                    .filterNot { frame -> SYSTEM_PACKAGES.any(frame.className::startsWith) }
                     .take(FRAMES)
                     .forEach { add(JsonPrimitive("${it.className}.${it.methodName}:${it.lineNumber}")) }
             }
@@ -253,6 +253,7 @@ public class CrashGuard(
     )
 }
 
+private val SYSTEM_PACKAGES = listOf("android.", "androidx.", "java.", "kotlin.", "kotlinx.", "dalvik.")
 private const val WRITE_TIMEOUT_MS = 2_000L
 private const val HISTORY = 20
 private const val COUNTER_FIELDS = 3

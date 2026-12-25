@@ -15,6 +15,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import studio.engine.director.DirectorMode
+import studio.platform.device.DeviceTier
+import studio.platform.device.DeviceTierProbe
 import java.util.Collections
 
 /** Owned by the activity. Feed foreground changes and director publications from the UI scope. */
@@ -68,6 +70,7 @@ public class DeviceInfo private constructor(
     public val totalRamBytes: Long
     public val ramClassMb: Int
     public val refreshRates: List<Float>
+    public val tier: DeviceTier
     public val sdk: Int = Build.VERSION.SDK_INT
     public val gpu: String? = currentRenderer()
     public val reduceMotion: Boolean =
@@ -90,6 +93,7 @@ public class DeviceInfo private constructor(
                 .distinct()
                 .sorted()
         refreshRates = Collections.unmodifiableList(rates)
+        tier = DeviceTierProbe.probe(manager, display?.refreshRate ?: STOPPED)
     }
 
     public companion object {

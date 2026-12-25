@@ -49,16 +49,18 @@ public val LocalHubCover: ProvidableCompositionLocal<(@Composable (AssetId, Modi
     staticCompositionLocalOf { null }
 
 @Composable
+@Suppress("LongParameterList")
 public fun HubScreen(
     state: HubState,
     onTitle: (TitleId) -> Unit,
     onSettings: () -> Unit,
     onRetry: () -> Unit,
     onContinue: (TitleId) -> Unit = onTitle,
+    unavailableCard: @Composable (UnavailableTitle) -> Unit = { BootProblemCard(it.problem, onRetry) },
 ) {
     val current = (state as? HubState.Ready)?.resume
     LaunchSurface(current, current?.entry?.cover, onContinue) { launch, origin ->
-        LibraryGrid(state, onTitle, onSettings, onRetry, launch, origin)
+        LibraryGrid(state, onTitle, onSettings, onRetry, launch, origin, unavailableCard)
     }
 }
 
@@ -71,6 +73,7 @@ private fun LibraryGrid(
     onRetry: () -> Unit,
     launch: () -> Unit,
     origin: Modifier,
+    unavailableCard: @Composable (UnavailableTitle) -> Unit,
 ) {
     val reveal = rememberProgressReveal((state as? HubState.Ready)?.resume?.id)
     val d = Studio.dimens
@@ -88,7 +91,7 @@ private fun LibraryGrid(
                 QuietButton("Settings", onSettings)
             }
         }
-        if (state is HubState.Ready && state.titles.isNotEmpty()) {
+        if (state is HubState.Ready && (state.titles.isNotEmpty() || state.unavailable.isNotEmpty())) {
             state.resume?.let { current ->
                 item("continue", span = { GridItemSpan(maxLineSpan) }, contentType = "continue") {
                     ResumeCard(current, launch, origin, reveal)
@@ -100,11 +103,25 @@ private fun LibraryGrid(
             items(state.titles, key = { "title-${it.id.value}" }, contentType = { "cover" }) { title ->
                 ShelfItem(title) { onTitle(title.id) }
             }
+            items(state.unavailable, key = { "unavailable-${it.id.value}" }, contentType = { "unavailable" }) { title ->
+                UnavailableShelfItem(title, unavailableCard)
+            }
         } else {
             item("status", span = { GridItemSpan(maxLineSpan) }, contentType = "status") {
                 LibraryStatus(state, onRetry)
             }
         }
+    }
+}
+
+@Composable
+private fun UnavailableShelfItem(
+    title: UnavailableTitle,
+    card: @Composable (UnavailableTitle) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Studio.dimens.space8)) {
+        Text(title.id.value, style = Studio.type.header)
+        card(title)
     }
 }
 

@@ -2,7 +2,7 @@ package studio.platform
 
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.float
 import kotlinx.serialization.json.int
@@ -53,12 +53,12 @@ public data class Settings(
 internal fun JsonObject.settings(): Settings =
     Settings(
         pace = Pace.valueOf(value("pace").content),
-        autoSend = value("autoSend").boolean,
-        haptics = value("haptics").boolean,
+        autoSend = requireNotNull(value("autoSend").booleanOrNull),
+        haptics = requireNotNull(value("haptics").booleanOrNull),
         interfaceVolume = value("interfaceVolume").float,
         voiceVolume = value("voiceVolume").float,
         ambienceVolume = value("ambienceVolume").float,
-        reduceMotion = value("reduceMotion").boolean,
+        reduceMotion = requireNotNull(value("reduceMotion").booleanOrNull),
         textSizeStep = value("textSizeStep").int,
         quality = Quality.valueOf(value("quality").content),
         lastTitle = get("lastTitle")?.let { TitleId(it.jsonPrimitive.content) },

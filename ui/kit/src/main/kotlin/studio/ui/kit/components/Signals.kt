@@ -141,7 +141,7 @@ public fun Toast(
     val style = Studio.type.bodySmall
     val color = Studio.colors.surface0
     if (compactText == null) {
-        Text(text, surface, style, color, maxLines = LINE)
+        Text(text, surface, style, color)
     } else {
         val layouts = rememberTextCache(TOAST_LAYOUTS)
         BoxWithConstraints(surface) {

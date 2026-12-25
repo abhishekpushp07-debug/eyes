@@ -4,8 +4,10 @@ import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.ScrollScope
 import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -60,7 +62,7 @@ public fun LazyListState.StudioLazyColumn(
 public fun LazyListState.StudioLazyColumn(
     reverseLayout: Boolean,
     modifier: Modifier = Modifier,
-    content: LazyListScope.() -> Unit,
+    content: StudioLazyListScope.() -> Unit,
 ) {
     val platform = ScrollableDefaults.flingBehavior()
     val limit = with(LocalDensity.current) { MAX_DP_PER_SECOND.dp.toPx() }
@@ -72,8 +74,38 @@ public fun LazyListState.StudioLazyColumn(
         overscrollEffect = null,
         reverseLayout = reverseLayout,
         cacheWindow = if (reverseLayout) conversation else prefetch,
-        content = content,
-    )
+    ) { StudioLazyListScope(this).content() }
+}
+
+/** Every entry has a stable key and an explicit reuse category, including standalone rows. */
+public class StudioLazyListScope internal constructor(
+    private val list: LazyListScope,
+) {
+    public fun <K : Any, C> item(
+        key: K,
+        contentType: C,
+        content: @Composable LazyItemScope.() -> Unit,
+    ) {
+        list.item(key, contentType, content)
+    }
+
+    public fun <K : Any, C> items(
+        count: Int,
+        key: (Int) -> K,
+        contentType: (Int) -> C,
+        itemContent: @Composable LazyItemScope.(Int) -> Unit,
+    ) {
+        list.items(count, key, contentType, itemContent)
+    }
+
+    public fun <T, K : Any, C> items(
+        items: List<T>,
+        key: (T) -> K,
+        contentType: (T) -> C,
+        itemContent: @Composable LazyItemScope.(T) -> Unit,
+    ) {
+        list.items(items, key, contentType, itemContent)
+    }
 }
 
 /** An item can keep this callback even when its owner's current handler changes. */

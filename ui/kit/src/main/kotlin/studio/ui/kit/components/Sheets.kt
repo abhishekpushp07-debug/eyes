@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.CancellationException
 import studio.ui.kit.Studio
+import studio.ui.kit.a11y.heading
 import studio.ui.kit.components.SheetMotion.Companion.CLOSED
 import studio.ui.kit.components.SheetMotion.Companion.OPEN
 
@@ -224,7 +225,7 @@ private fun SheetHeader(
                     .background(Studio.colors.outline, Studio.shapes.pill),
             )
         }
-        Text(sheet.label, title, style = Studio.type.header)
+        Text(sheet.label, title.heading(), style = Studio.type.header)
     }
 }
 

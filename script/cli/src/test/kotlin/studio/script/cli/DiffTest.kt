@@ -55,6 +55,29 @@ class DiffTest {
     }
 
     @Test
+    fun insertingAnAnswerOrQuestionOnlyRestartsTheEpisodeWhenCarryKeepsItsMeaning() {
+        val later = episodes.drop(FIRST_EPISODE)
+        val flag = FlagId("KEPT")
+        val index = episode.interactions.indexOfFirst { ask -> ask.options.any { flag in it.flags } }
+        val ask = episode.interactions[index]
+        val existingLabel = ask.options.first { flag in it.flags }.label
+        for (label in listOf("An extra answer", existingLabel)) {
+            val moreAnswers = withOptions(ask, listOf(OptionDef(label)) + ask.options)
+            val insertedAnswer =
+                replace(episode, interactions = episode.interactions.map { if (it === ask) moreAnswers else it })
+            assertEquals(DiffKind.STRUCTURE, Diff.compare(episode, insertedAnswer, later))
+        }
+
+        for (prompt in listOf("An extra question?", ask.prompt)) {
+            val moreQuestions = episode.interactions.toMutableList()
+            val newQuestion = withOptions(ask, ask.options.reversed().map { OptionDef(it.label) }, prompt)
+            moreQuestions.add(index, newQuestion)
+            val insertedQuestion = replace(episode, interactions = moreQuestions)
+            assertEquals(DiffKind.STRUCTURE, Diff.compare(episode, insertedQuestion, later))
+        }
+    }
+
+    @Test
     fun retimingAMessageUsesThePhoneStructureHash() {
         val old = episode.ops.filterIsInstance<Op.Say>().first()
         val changed = old.copy(at = assertNotNull(old.at) + MINUTE)
@@ -64,12 +87,8 @@ class DiffTest {
     }
 
     private fun renameCarry(interaction: InteractionDef): InteractionDef =
-        InteractionDef(
-            interaction.present,
-            interaction.tool,
-            interaction.resolve,
-            interaction.prompt,
-            interaction.anchor,
+        withOptions(
+            interaction,
             interaction.options.map { option ->
                 OptionDef(
                     option.label,
@@ -82,6 +101,20 @@ class DiffTest {
                     option.outcome,
                 )
             },
+        )
+
+    private fun withOptions(
+        interaction: InteractionDef,
+        options: List<OptionDef>,
+        prompt: String = interaction.prompt,
+    ): InteractionDef =
+        InteractionDef(
+            interaction.present,
+            interaction.tool,
+            interaction.resolve,
+            prompt,
+            interaction.anchor,
+            options,
             interaction.closesAt,
         )
 

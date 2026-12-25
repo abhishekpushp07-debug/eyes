@@ -1,4 +1,4 @@
-package studio.ui.hub
+package studio.ui.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.setProgress
 import kotlinx.collections.immutable.PersistentList
 import studio.kernel.TitleId
 import studio.ui.kit.Studio
+import studio.ui.kit.a11y.action
 import studio.ui.kit.components.Icon
 import studio.ui.kit.components.Overlay
 import studio.ui.kit.components.OverlayHost
@@ -42,9 +43,16 @@ import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
 import studio.ui.kit.components.rememberStableCallback
+import studio.ui.kit.components.resetProgressDialog
 import studio.ui.kit.icons.Icons
 import studio.ui.kit.tokens.minimumTouchTarget
 import kotlin.math.roundToInt
+
+@Immutable
+public data class ResetTarget(
+    val id: TitleId,
+    val name: String,
+)
 
 public enum class HubQuality { AUTO, LOW, HIGH }
 
@@ -73,7 +81,7 @@ public data class HubSettings(
 @Composable
 public fun SettingsScreen(
     settings: HubSettings,
-    titles: PersistentList<HubTitle>,
+    titles: PersistentList<ResetTarget>,
     onChange: (HubSettings) -> Unit,
     onReset: (TitleId) -> Unit,
     onBack: () -> Unit,
@@ -103,8 +111,8 @@ public fun SettingsScreen(
                     Text("Reset all progress", style = Studio.type.header)
                     Text("Choose a story to erase its saved choices.", color = Studio.colors.onSurfaceMedium)
                     for (title in titles) {
-                        QuietButton(title.entry.name, {
-                            dialog = resetDialog(title, dismiss) { onReset(title.id) }
+                        QuietButton(title.name, {
+                            dialog = resetProgressDialog(title.name, dismiss) { onReset(title.id) }
                         })
                     }
                 }
@@ -235,6 +243,7 @@ private fun Volume(
             update(drag)
         }
     val slider = rememberDraggableState { delta -> assign(drag + delta / width) }
+    val muted = value == EMPTY
     SettingLabel(name, explanation, "${(value * PERCENT).roundToInt()}%")
     Box(
         Modifier
@@ -248,7 +257,8 @@ private fun Volume(
                     assign(it)
                     true
                 }
-            }.pointerInput(Unit) { detectTapGestures { assign(it.x / width) } }
+            }.action(if (muted) "Full volume" else "Mute") { assign(if (muted) FULL else EMPTY) }
+            .pointerInput(Unit) { detectTapGestures { assign(it.x / width) } }
             .draggable(slider, Orientation.Horizontal),
         contentAlignment = Alignment.CenterStart,
     ) {

@@ -3,6 +3,7 @@ package studio.ui.hub
 import androidx.compose.runtime.Immutable
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.PersistentMap
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toPersistentList
 import studio.kernel.EpisodeId
@@ -55,6 +56,12 @@ public data class HubTitle(
 }
 
 @Immutable
+public data class UnavailableTitle(
+    val id: TitleId,
+    val problem: BootProblem,
+)
+
+@Immutable
 public sealed interface HubState {
     public data object Loading : HubState
 
@@ -64,6 +71,7 @@ public sealed interface HubState {
     public data class Ready(
         val titles: PersistentList<HubTitle>,
         val lastTitle: TitleId? = null,
+        val unavailable: PersistentList<UnavailableTitle> = persistentListOf(),
     ) : HubState {
         public val resume: HubTitle? =
             titles.firstOrNull { it.id == lastTitle && it.canResume() }

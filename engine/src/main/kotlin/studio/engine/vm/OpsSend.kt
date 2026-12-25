@@ -4,7 +4,7 @@ import studio.engine.world.current
 import studio.script.model.ir.Op
 
 internal fun Execution.waitsForSend(op: Op): Boolean =
-    op is Op.Say && op.from == world.player && world.cursor.frame == null
+    op is Op.Say && op.from == world.player && !op.meta.dated && world.cursor.frame == null
 
 /** The main instruction is visited exactly once, at acceptance. Outcome lines were chosen already. */
 internal fun Execution.send(): String? {

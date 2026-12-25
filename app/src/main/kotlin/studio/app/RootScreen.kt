@@ -44,6 +44,7 @@ import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.LocalHapticPlayer
 import studio.ui.kit.components.Toast
+import studio.ui.kit.effects.LocalDeviceTier
 import studio.ui.kit.layout.safeBottom
 import studio.ui.kit.layout.safeTop
 import studio.ui.kit.tokens.HapticSpec
@@ -61,7 +62,7 @@ internal fun RootScreen(
     val preferences by host.preferences.collectAsState()
     val phone = route !is RootState.Hub && !settings
     val haptics: ((HapticSpec) -> Unit)? = if (preferences.haptics) null else { _ -> }
-    CompositionLocalProvider(LocalHapticPlayer provides haptics) {
+    CompositionLocalProvider(LocalHapticPlayer provides haptics, LocalDeviceTier provides preferences.tier) {
         VariantTools(host) {
             HostMotion {
                 Box(Modifier.fillMaxSize()) {

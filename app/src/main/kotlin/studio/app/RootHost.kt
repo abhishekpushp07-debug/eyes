@@ -1,6 +1,5 @@
 package studio.app
 
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
@@ -13,25 +12,8 @@ import studio.engine.director.Pace
 import studio.engine.session.Intent
 import studio.engine.session.SaveHealth
 import studio.kernel.TitleId
-import studio.platform.Settings
 import studio.script.model.pack.TitlePack
 import java.io.IOException
-
-@Immutable
-internal data class PhonePreferences(
-    val fast: Boolean = false,
-    val autoSend: Boolean = false,
-    val haptics: Boolean = true,
-    val reduceMotion: Boolean = false,
-    val textSizeStep: Int = NORMAL,
-) {
-    val textScale: Float get() =
-        when (textSizeStep) {
-            LARGE -> LARGE_SCALE
-            EXTRA -> EXTRA_SCALE
-            else -> STANDARD_SCALE
-        }
-}
 
 @Stable
 internal class RootHost(
@@ -47,7 +29,6 @@ internal class RootHost(
     private var exiting = false
     private var pendingLink: TitleLink? = null
     private var trimImages: (() -> Unit)? = null
-    private var systemReducedMotion = false
     val state: StateFlow<RootState> = current.asStateFlow()
     val startup: StateFlow<StartupData?> = loaded.asStateFlow()
     val title: StateFlow<TitlePack?> = display.asStateFlow()
@@ -56,6 +37,7 @@ internal class RootHost(
     var library: LibraryOwner? = null
         private set
     val settingsVisible = MutableStateFlow(false)
+    val editor: SettingsEditor by lazy { SettingsEditor(this) }
     val preferences = MutableStateFlow(PhonePreferences())
 
     fun start(link: TitleLink?) {
@@ -68,15 +50,15 @@ internal class RootHost(
             val selection = current.value
             val restore = (selection as? RootState.Booting)?.titleId
             val data = Startup(graph).load(restore)
-            systemReducedMotion = withContext(graph.dispatchers.io) { graph.device?.reduceMotion == true }
-            preferences.value =
-                graph.settings.state.value
-                    .phone()
-                    .restricted()
+            val device = withContext(graph.dispatchers.io) { graph.device }
+            val store = graph.settings
+            val policy = graph.recovery.rendering
+            preferences.value = store.state.value.phone(device, policy)
             scope.launch {
-                graph.settings.state.collect { preferences.value = it.phone().restricted() }
+                store.state.collect { preferences.value = it.phone(device, policy) }
             }
-            if (!exiting) library = createLibrary(data)
+            // An exit can wait for disk while the catalog finishes. Back still needs its shelf.
+            library = createLibrary(data)
             if (!exiting && current.value === selection && previous == null) {
                 routeStartup(pendingLink ?: link, data, restore)
             }
@@ -87,9 +69,6 @@ internal class RootHost(
             preferences.collect { applySettings(it) }
         }
     }
-
-    private fun PhonePreferences.restricted(): PhonePreferences =
-        if (systemReducedMotion || !graph.recovery.rendering.effectsEnabled) copy(reduceMotion = true) else this
 
     private fun routeStartup(
         link: TitleLink?,
@@ -131,6 +110,10 @@ internal class RootHost(
         resetPrompt.value = null
         current.value = current.value.next(RootEvent.Open(id))
         boot(id, advance = true)
+    }
+
+    fun openPlayerSettings() {
+        if (!exiting && current.value is RootState.InTitle) settingsVisible.value = true
     }
 
     fun leaveTitle(finish: () -> Unit) {
@@ -265,13 +248,3 @@ internal class RootHost(
             }
     }
 }
-
-private const val NORMAL = 0
-private const val LARGE = 1
-private const val EXTRA = 2
-private const val STANDARD_SCALE = 1f
-private const val LARGE_SCALE = 1.3f
-private const val EXTRA_SCALE = 1.5f
-
-private fun Settings.phone(): PhonePreferences =
-    PhonePreferences(pace == Pace.FAST, autoSend, haptics, reduceMotion, textSizeStep)

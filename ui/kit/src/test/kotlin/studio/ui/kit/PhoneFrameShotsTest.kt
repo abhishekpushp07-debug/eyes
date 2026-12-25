@@ -35,7 +35,7 @@ import studio.ui.kit.effects.DeviceTier
 import studio.ui.kit.effects.LocalDeviceTier
 import studio.ui.kit.layout.PhoneFrame
 import studio.ui.kit.layout.PhonePosture
-import studio.ui.kit.layout.phoneBounds
+import studio.ui.kit.layout.hingePhoneBounds
 import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
 import kotlin.test.assertEquals
@@ -90,14 +90,14 @@ internal class PhoneFrameShotsTest {
         val window = IntRect(ZERO, ZERO, TABLET_WIDTH, TABLET_HEIGHT)
         val book = PhonePosture.Vertical(HINGE_START, HINGE_END)
         val tabletop = PhonePosture.Horizontal(HINGE_START, HINGE_END)
-        val vertical = phoneBounds(window, MAX_WIDTH, book)
-        val horizontal = phoneBounds(window, MAX_WIDTH, tabletop)
+        val vertical = hingePhoneBounds(window, MAX_WIDTH, book)
+        val horizontal = hingePhoneBounds(window, MAX_WIDTH, tabletop)
         assertEquals(TABLET_HEIGHT, vertical.height)
         assertEquals((TABLET_WIDTH + HINGE_END) / HALF, vertical.center.x)
         assertEquals(HINGE_START, horizontal.bottom)
         assertEquals(ZERO, horizontal.top)
         assertEquals((TABLET_WIDTH - horizontal.width) / HALF, horizontal.left)
-        assertEquals(HINGE_START, phoneBounds(window.copy(right = MAX_WIDTH), MAX_WIDTH, tabletop).bottom)
+        assertEquals(HINGE_START, hingePhoneBounds(window.copy(right = MAX_WIDTH), MAX_WIDTH, tabletop).bottom)
     }
 
     private fun capture(

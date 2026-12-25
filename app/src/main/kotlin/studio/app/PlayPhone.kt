@@ -34,8 +34,11 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
 import studio.surfaces.search.SearchEntry
 import studio.surfaces.search.SearchFeedback
+import studio.ui.kit.LocalOpenSettings
 import studio.ui.kit.Studio
 import studio.ui.kit.components.LocalHapticPlayer
+import studio.ui.kit.effects.DeviceTier
+import studio.ui.kit.effects.LocalDeviceTier
 import studio.ui.phone.plugin.LocalEvidenceAnchors
 import studio.ui.phone.shell.MessageLinks
 import studio.ui.phone.shell.PhoneInstallation
@@ -51,9 +54,12 @@ private data class LoadedEpisode(
     val overrides: ShellCueOverrides,
 )
 
-private fun AppGraph.playbackImages(context: Context): AppImages {
+private fun AppGraph.playbackImages(
+    context: Context,
+    lowQuality: Boolean,
+): AppImages {
     val io = requireNotNull(dispatchers.io[ContinuationInterceptor] as? CoroutineDispatcher)
-    return AppImages(context, packs, io, recovery.rendering.lowQuality)
+    return AppImages(context, packs, io, lowQuality || recovery.rendering.lowQuality)
 }
 
 private fun SessionState.visiblePlayback(): Long? = playback.takeUnless { status == SessionStatus.BOOTING }
@@ -80,7 +86,8 @@ internal fun PlayPhone(
     val playback by updates.collectAsState(owner.state.value.visiblePlayback())
     val context = LocalContext.current.applicationContext
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val images = remember(graph, context) { graph.playbackImages(context) }
+    val lowQuality = LocalDeviceTier.current == DeviceTier.LOW
+    val images = remember(graph, context, lowQuality) { graph.playbackImages(context, lowQuality) }
     DisposableEffect(images) { onDispose(images::close) }
     DisposableEffect(host, images) {
         val mounted = host.watchImageTrim(images::trim)
@@ -100,7 +107,10 @@ internal fun PlayPhone(
                         val audio = AppAudio(context, lifecycle, graph.packs, images)
                         host.installPhone(source, pack, audio, images, dock)
                     }
-                CompositionLocalProvider(LocalEvidenceAnchors provides dock.anchors) {
+                CompositionLocalProvider(
+                    LocalOpenSettings provides host::openPlayerSettings,
+                    LocalEvidenceAnchors provides dock.anchors,
+                ) {
                     StoryPhone(phone, wallpaper, rememberSignals(), leave, loaded.overrides)
                 }
             }

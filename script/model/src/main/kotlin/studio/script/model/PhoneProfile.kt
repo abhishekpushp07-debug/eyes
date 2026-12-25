@@ -15,14 +15,7 @@ import studio.kernel.ValidationScope
 import studio.kernel.validate
 
 /** Colour roles that a title can override, independent of the UI implementation. */
-public val phoneColorRoles: Set<String> =
-    buildSet {
-        addAll(listOf("surface0", "surface1", "surface2", "surface3"))
-        addAll(listOf("onSurfaceHigh", "onSurfaceMedium", "onSurfaceLow", "outline"))
-        addAll(listOf("accent", "onAccent", "danger", "pill", "link"))
-        addAll(listOf("bubbleIn", "bubbleOut", "onBubbleIn", "onBubbleOut"))
-        addAll(listOf("proofRight", "proofPartial", "proofWrong", "pin", "paper", "onPaper", "scrim"))
-    }
+public val phoneColorRoles: Set<String> = PhoneColors.defaults(dark = true).keys
 
 @Serializable
 public data class StatusIndicator(
@@ -136,6 +129,7 @@ internal fun ValidationScope.checkPhone(
             "Unknown phone token '$token'"
         }
     }
+    checkPhoneContrast(profile, knownTokens)
 }
 
 private fun ValidationScope.checkPlacement(

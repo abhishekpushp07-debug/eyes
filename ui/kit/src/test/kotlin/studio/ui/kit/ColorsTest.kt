@@ -19,6 +19,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
+import studio.script.model.PhoneProfile
 import studio.script.model.phoneColorRoles
 import studio.ui.kit.components.OptionChip
 import studio.ui.kit.components.Surface
@@ -114,17 +115,55 @@ internal class ColorsTest {
     }
 
     @Test
-    fun accentOverrideIsIsolatedAndScrimAcceptsAlpha() {
+    fun everyOverrideChangesOnlyItsOwnRole() {
         val base = ColorTokens.Dark
-        val changed = base.withOverrides(mapOf("accent" to "#67bdC0"))
-        assertTrue(changed.warnings.isEmpty())
-        assertEquals(base.copy(accent = Color(ACCENT)), changed.value)
-        assertEquals(Color(SCRIM), base.withOverrides(mapOf("scrim" to "#44000000")).value.scrim)
-        assertEquals(ROLES, TokenNames.size)
-        for (name in TokenNames) {
+        val value = Color(ACCENT)
+        val expected =
+            mapOf(
+                "surface0" to base.copy(surface0 = value),
+                "surface1" to base.copy(surface1 = value),
+                "surface2" to base.copy(surface2 = value),
+                "surface3" to base.copy(surface3 = value),
+                "onSurfaceHigh" to base.copy(onSurfaceHigh = value),
+                "onSurfaceMedium" to base.copy(onSurfaceMedium = value),
+                "onSurfaceLow" to base.copy(onSurfaceLow = value),
+                "outline" to base.copy(outline = value),
+                "accent" to base.copy(accent = value),
+                "onAccent" to base.copy(onAccent = value),
+                "danger" to base.copy(danger = value),
+                "bubbleIn" to base.copy(bubbleIn = value),
+                "bubbleOut" to base.copy(bubbleOut = value),
+                "onBubbleIn" to base.copy(onBubbleIn = value),
+                "onBubbleOut" to base.copy(onBubbleOut = value),
+                "pill" to base.copy(pill = value),
+                "link" to base.copy(link = value),
+                "proofRight" to base.copy(proofRight = value),
+                "proofPartial" to base.copy(proofPartial = value),
+                "proofWrong" to base.copy(proofWrong = value),
+                "pin" to base.copy(pin = value),
+                "paper" to base.copy(paper = value),
+                "onPaper" to base.copy(onPaper = value),
+                "scrim" to base.copy(scrim = value),
+            )
+        assertEquals(TokenNames.toSet(), expected.keys)
+        for ((name, colors) in expected) {
             val updated = base.withOverrides(mapOf(name to "#67bdC0"))
-            assertTrue(updated.value != base && updated.warnings.isEmpty(), name)
+            assertEquals(colors, updated.value, name)
+            assertTrue(updated.warnings.isEmpty(), name)
         }
+        assertEquals(base.copy(scrim = Color(SCRIM)), base.withOverrides(mapOf("scrim" to "#44000000")).value)
+    }
+
+    @Test
+    fun titleValidationReportsTheAuthoredRolesWithLowContrast() {
+        val profile = PhoneProfile(dark = false, tokens = mapOf("accent" to "#6EC5BC", "bubbleOut" to "#155358"))
+        val result = profile.validate(emptyList(), phoneColorRoles)
+        val warnings = result.problemsOrEmpty()
+        assertEquals(profile, result.getOrNull())
+        assertEquals(listOf("phone.tokens.accent", "phone.tokens.bubbleOut"), warnings.map { it.ref?.file })
+        assertTrue(warnings.all { it.severity == Severity.WARNING && "4.5:1" in it.message })
+        val readable = PhoneProfile(dark = false, tokens = mapOf("accent" to "#005444"))
+        assertTrue(readable.validate(emptyList(), phoneColorRoles).problemsOrEmpty().isEmpty())
     }
 
     @Test
@@ -144,7 +183,6 @@ internal class ColorsTest {
         const val NORMAL_TEXT_AA = 4.5f
         const val ACCENT = 0xFF67BDC0L
         const val SCRIM = 0x44000000L
-        const val ROLES = 24
         const val PHONE_WIDTH = 360
         const val LARGE_TEXT = 1.5f
         const val ORIGIN = 0

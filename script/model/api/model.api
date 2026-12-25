@@ -717,6 +717,15 @@ public final class studio/script/model/PacingProfile$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class studio/script/model/PhoneColors {
+	public static final field INSTANCE Lstudio/script/model/PhoneColors;
+	public final fun defaults (Z)Ljava/util/Map;
+}
+
+public final class studio/script/model/PhoneColorsKt {
+	public static final fun parsePhoneColor (Ljava/lang/String;)Ljava/lang/Long;
+}
+
 public final class studio/script/model/PhoneProfile {
 	public static final field Companion Lstudio/script/model/PhoneProfile$Companion;
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/Map;Ljava/lang/String;ILjava/util/Collection;Ljava/util/Collection;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V

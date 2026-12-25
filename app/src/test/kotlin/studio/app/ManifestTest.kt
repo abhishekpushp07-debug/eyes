@@ -7,12 +7,28 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.xmlpull.v1.XmlPullParser
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class ManifestTest {
+    @Test
+    fun theMergedApplicationEnablesPredictiveBack() {
+        val assets = RuntimeEnvironment.getApplication().assets
+        assets.openXmlResourceParser("AndroidManifest.xml").use { manifest ->
+            while (manifest.next() != XmlPullParser.END_DOCUMENT) {
+                if (manifest.eventType == XmlPullParser.START_TAG && manifest.name == "application") {
+                    val android = "http://schemas.android.com/apk/res/android"
+                    assertTrue(manifest.getAttributeBooleanValue(android, "enableOnBackInvokedCallback", false))
+                    return
+                }
+            }
+            error("Missing application element")
+        }
+    }
+
     @Test
     fun theMergedApplicationHasOnlyTheLauncher() {
         val app = RuntimeEnvironment.getApplication()

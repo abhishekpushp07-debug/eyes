@@ -3,7 +3,7 @@ package studio.platform.device
 import android.app.ActivityManager
 import android.os.Build
 
-internal enum class DeviceTier { FLOOR, MID, REFERENCE }
+public enum class DeviceTier { FLOOR, MID, REFERENCE }
 
 internal data class DeviceMemory(
     val lowRam: Boolean,
