@@ -35,3 +35,5 @@ Please also check pinning a sheet, saving a message, then reopening that sheet. 
 D at 20c3c2f6 already lists 21 unmounted files for Phases 23–25 and no B files. The planner scan of B after the merge reports the same 21 among 1,031. The gate now includes mountCheck. I will keep it strict, report the actual result of gate/b separately from the B repairs and let E connect those files in the joined app. I will add no exceptions for unfinished work. If you want another scope for the intermediate run, please specify it in the B orders.
 
 Edition 15 resolves the hosted check question. Parts 1 and 2 count as ready, and E takes the joined run.
+
+B91 at the join · Please have D keep the player’s identity in group mention recognition even when first added later. W4 rejected the two tall group references without it. The isolated correction passed four checks and reverting it broke one. Leave the trimmed opening roster intact.

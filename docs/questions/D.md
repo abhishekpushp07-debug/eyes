@@ -57,3 +57,5 @@ Run 51759495605 reached `:engine:koverVerify`. The engine alone covered 5,829 of
 B for D · The four JOINED 1 recordings include ChatLiveShotsTest’s static typing frame. I used the existing still dots there only because the main looper kept drawing forever after live-ghost. Both live-typing images are byte-identical, and TypingRowShotsTest still measures real motion.
 
 B89–92 for D · The chat fixture checks a waiting row before delivery, then a single unread and the same 300 ms dwell. Five numeric list observations changed with the preview text and category. Keep your test changes with these expectations at the join.
+
+B91 for D · The two 412 × 915 group timelines lose the player accent after removing later arrivals from the opening roster. Please include the one ME contact and its aliases in Spans.kt mentionNames for GROUP only, keeping other nonmembers out. This repairs both MessageCast and GroupMentions. Local 4/4, reverting failed exactly the new case.

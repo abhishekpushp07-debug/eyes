@@ -15,6 +15,16 @@ W1 · 89 on query and Notice. W2 checks, W3 watches. W2 · 90 and 91 on group na
 W3 · 93–94 on lock and final message. W1 checks 93, W4 watches. W2 checks 94, W1 watches. W4 · 92, 95–96 on group dates, calls and indicators. W1 checks.
 89 · Waiting chats lead the list with the notice time and badge. Six practice episodes, 16 projection checks, 4 chat checks. W2 broke the count, order, privacy, clock and preview. W3 reviewed.
 90 · Resolve membership once and keep the empty header. 32 checks, 2 reversals, 6 readable membership pills. W3 checked and W4 watched.
+91 · Opening rosters omit later arrivals. First event per member and group across episodes, 1 compiler test, 1 overwrite caught by W4.
+92 · Keep former members and the authored date precision. W1 broke the membership, date binding and displayed date. All 3 checks caught the changes.
 93 · Swipe anywhere or use Unlock. 10 movement frames, 162 px travelled, 2 broken behaviours caught. W1 checked and W4 watched.
+94 · Show the full last message and return to the title. W1 approved 170 characters at 360 × 640 and 1.3. 31 pictures matched. W2 caught 5 regressions including silent arrival and loss of scrolling.
+95 · Use the missed call’s own time unless the author gave a prefix. 6 resolver checks, 1 midnight crossing and 1 dropped field caught by W1.
+96 · Show the speech bubble, permission indicator and named Home control. W4 ran 66 checks across 5 modules for 92, 95 and 96. W1 caught all 3 reversals for 96.
+
+REPAIR B, PART 3 READY a16959d93a04dcbf71ae15c1b1add839ab9eb7a5
+B module run · 1,952 tests, 14 initial failures. All 8 functional failures passed after fixes. Phone and chat 5/5, later affected checks 35/35. Purity and 3 API checks passed. Formatting and detekt corrections verified on affected files. 21 of 1,042 unmounted before JOINED 1, all in Phases 23–25.
+E judges 3 timing results · pack 32.44 ms, search 31.72 ms and saved boot 326.05 ms here. No limits changed.
+E records 3 chat picture tests at the join · 22/22 matched a local recording, 9 changed. W4 approved 7. Hold both tall group timelines until D restores the player mention after B91. See docs/questions/D.md. No replacement chat pictures from this run are committed.
 
 Part 4 · After E's JOINED 1, W1 handles episode opening time for C. List, badge and motion changes follow C and D's Part 4.

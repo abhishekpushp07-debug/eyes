@@ -37,3 +37,5 @@ B61 for C81 · The shade gear can call `studio.ui.kit.LocalOpenSettings.current`
 B69 for C · Please use the keyed kit list for LogScreen, DocumentScreen, GroupFilter and SceneLayer, Badge for 99+ in ThreadRow, and the named motion specs for phone, chat and surface transitions. The close and screen-off paths should use appClose and screenSleep. The kit keeps the existing timed calls compatible during migration.
 
 B89 for C · OpeningPlan now expects the two structured membership notices. SessionNoticesTest keeps the revealed center count separate and also checks that the list and launcher count a waiting chat. Keep these expectations when joining your phone tests.
+
+B98 for C112 · On the joined head I will add PackHeader.openingAt as StoryInstant? for pack?.header?.openingAt in RevealedWorld. Null on old or wholly untimed packs keeps the current fallback. The first explicit episode time supplies the clock on the episode date. Commit to follow.
