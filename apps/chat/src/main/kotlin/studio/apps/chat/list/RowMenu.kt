@@ -1,24 +1,36 @@
 package studio.apps.chat.list
 
-import androidx.compose.foundation.background
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import studio.apps.chat.ChatRoute
 import studio.apps.chat.rememberControlAction
@@ -27,10 +39,14 @@ import studio.script.model.LexKeys
 import studio.script.model.ir.Target
 import studio.ui.kit.Studio
 import studio.ui.kit.components.QuietButton
+import studio.ui.kit.components.Surface
 import studio.ui.phone.plugin.LocalArgumentLinks
 
-private const val TARGET = 48
-private const val INSET = 16
+private const val EDGE = 0
+private const val MENU_TIER = 2
+private const val HIDDEN = 0f
+private const val SHOWN = 1f
+private const val SCALE_IN = 0.06f
 
 internal enum class RowOption { INFO, SEARCH }
 
@@ -62,45 +78,101 @@ internal fun rowMenu(
     menu: RowMenu,
     label: (RowOption) -> String,
     style: RowStyle,
-    surface: Color,
+    dismiss: () -> Unit,
+) {
+    Popup(RowMenuPosition, onDismissRequest = dismiss, properties = PopupProperties(focusable = true)) {
+        rowMenuSurface(menu, label, style, dismiss)
+    }
+}
+
+/** The popup parent is the pressed row or the overflow button, never the screen. */
+internal object RowMenuPosition : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
+    ): IntOffset {
+        val lastX = (windowSize.width - popupContentSize.width).coerceAtLeast(EDGE)
+        val lastY = (windowSize.height - popupContentSize.height).coerceAtLeast(EDGE)
+        val right = anchorBounds.right - popupContentSize.width
+        val end = if (layoutDirection == LayoutDirection.Ltr) right else anchorBounds.left
+        val above = anchorBounds.top - popupContentSize.height
+        val below = anchorBounds.bottom
+        val moreRoomBelow = anchorBounds.top < windowSize.height - below
+        val top = if (below <= lastY || (above < EDGE && moreRoomBelow)) below else above
+        return IntOffset(end.coerceIn(EDGE, lastX), top.coerceIn(EDGE, lastY))
+    }
+}
+
+@Composable
+internal fun rowMenuSurface(
+    menu: RowMenu,
+    label: (RowOption) -> String,
+    style: RowStyle,
     dismiss: () -> Unit,
 ) {
     val attach = LocalArgumentLinks.current?.offer(Target.Thread(menu.thread))
-    Popup(Alignment.BottomEnd, onDismissRequest = dismiss, properties = PopupProperties(focusable = true)) {
-        Column(Modifier.background(surface)) {
+    val size = Studio.dimens
+    val shape = Studio.shapes.card
+    val reduced = Studio.reduceMotion
+    val motion = Studio.motion.pillIn.spec
+    val progress = remember(menu, reduced) { Animatable(if (reduced) SHOWN else HIDDEN) }
+    LaunchedEffect(progress) { if (!reduced) progress.animateTo(SHOWN, motion) }
+    val panel =
+        Modifier
+            .padding(size.space8)
+            .graphicsLayer {
+                alpha = progress.value
+                scaleX = SHOWN - SCALE_IN * (SHOWN - progress.value)
+                scaleY = scaleX
+            }.shadow(size.space4, shape)
+    Surface(tier = MENU_TIER, modifier = panel, shape = shape) {
+        Column(
+            Modifier.width(IntrinsicSize.Max).verticalScroll(rememberScrollState()).padding(vertical = size.space4),
+        ) {
             if (attach != null) {
                 QuietButton(Studio.lexicon.text(LexKeys.ARGUMENT_USE), {
                     if (attach()) dismiss()
                 })
             }
             for (option in RowOption.entries) {
-                val hint = menu.hint(option)
-                val item = Modifier.defaultMinSize(minHeight = TARGET.dp)
-                val target =
-                    if (hint == null) {
-                        val select = {
-                            menu.select(option)
-                            dismiss()
-                        }
-                        val active =
-                            rememberControlAction {
-                                select()
-                                true
-                            }
-                        item.semantics { onClick(action = active) }.clickable(role = Role.Button, onClick = select)
-                    } else {
-                        item.semantics(mergeDescendants = true) {
-                            role = Role.Button
-                            disabled()
-                        }
-                    }
-                Box(target.padding(horizontal = INSET.dp), contentAlignment = Alignment.CenterStart) {
-                    Column {
-                        BasicText(label(option), style = style.palette.title)
-                        if (hint != null) BasicText(hint, style = style.palette.detail)
-                    }
+                val select = {
+                    menu.select(option)
+                    dismiss()
                 }
+                menuItem(label(option), menu.hint(option), style, select)
             }
+        }
+    }
+}
+
+@Composable
+private fun menuItem(
+    label: String,
+    hint: String?,
+    style: RowStyle,
+    select: () -> Unit,
+) {
+    val item = Modifier.fillMaxWidth().defaultMinSize(minHeight = Studio.dimens.minTouchTarget)
+    val target =
+        if (hint == null) {
+            val active =
+                rememberControlAction {
+                    select()
+                    true
+                }
+            item.semantics { onClick(action = active) }.clickable(role = Role.Button, onClick = select)
+        } else {
+            item.semantics(mergeDescendants = true) {
+                role = Role.Button
+                disabled()
+            }
+        }
+    Box(target.padding(horizontal = Studio.dimens.space16), contentAlignment = Alignment.CenterStart) {
+        Column {
+            BasicText(label, style = style.palette.title)
+            if (hint != null) BasicText(hint, style = style.palette.detail)
         }
     }
 }

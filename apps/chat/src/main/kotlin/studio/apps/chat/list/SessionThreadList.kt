@@ -1,5 +1,6 @@
 package studio.apps.chat.list
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -54,6 +55,7 @@ internal fun ChatPlugin.sessionThreadList(
     scroll: LazyListState,
     style: SessionListStyle,
     menu: ((ThreadId) -> Unit)? = null,
+    popup: @Composable (ThreadId) -> Unit = {},
 ) {
     chatContent(
         host,
@@ -86,7 +88,7 @@ internal fun ChatPlugin.sessionThreadList(
                 SessionListStyle(sessionAvatarStyle(source, style.row), style.messagesAccent, style.motion)
             }
         // Measuring an empty placeholder resets the previous route's saved key and offset.
-        if (page.published.value) page.content(scroll, listStyle, actions)
+        if (page.published.value) page.content(scroll, listStyle, actions, popup)
     }
 }
 
@@ -113,6 +115,7 @@ private fun ListPage.content(
     scroll: LazyListState,
     style: SessionListStyle,
     actions: RowActions,
+    popup: @Composable (ThreadId) -> Unit,
 ) {
     val base =
         remember(style.row, strings) {
@@ -128,7 +131,10 @@ private fun ListPage.content(
             val id = data.label.id
             val arriving = remember(known, id) { id !in known }
             if (arriving) SideEffect { known += id }
-            threadRow(data, typing, row, actions, placement.then(style.motion.appear(arriving)))
+            Box(placement.then(style.motion.appear(arriving))) {
+                threadRow(data, typing, row, actions)
+                popup(id)
+            }
         }
     }
 }
