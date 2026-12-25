@@ -19,7 +19,9 @@ import studio.script.compiler.sem.EventKinds
 import studio.script.model.Contact
 import studio.script.model.ContactKind
 import studio.script.model.EpisodeRef
+import studio.script.model.ThreadNames
 import studio.script.model.TitleManifest
+import studio.script.model.Vocab
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
@@ -115,12 +117,16 @@ private fun readDrafts(folder: Path): List<LooseDraft> {
                     .toInt()
             DraftSource(number, bytes)
         }
+    val vocab = Vocab()
     val chats =
         sources
             .asSequence()
             .flatMap { it.lines }
             .filterIsInstance<RawLine.Thread>()
-            .map { Fold.normalize(it.chatName()) }
+            .flatMap {
+                val heading = it.chatName()
+                sequenceOf(heading, ThreadNames.classify(heading, vocab).value.title)
+            }.map(Fold::normalize)
             .toSet()
     val marks = mutableMapOf<String, Pair<String, String>>()
     return sources.map { source ->

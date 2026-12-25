@@ -70,6 +70,12 @@ internal class LooseBoundaryTest {
     }
 
     @Test
+    fun aTypedChatIsRecognizedByItsTitle() {
+        val chapter = checkEvent("Later: \"Come in.\"", rules = null, heading = "SMS · Later")
+        assertTrue(chapter.problems.isEmpty())
+    }
+
+    @Test
     fun rulesNeverFollowSymbolicLinks() {
         val folder = temporary.newFolder().toPath()
         val outside = temporary.newFile().toPath()
@@ -130,6 +136,7 @@ internal class LooseBoundaryTest {
         event: String,
         rules: String?,
         reopen: Boolean = false,
+        heading: String = "Later",
     ): LooseChapter {
         val folder = temporary.newFolder().toPath()
         val chapter = Files.createDirectories(folder.resolve("e01"))
@@ -144,7 +151,7 @@ internal class LooseBoundaryTest {
             * $event
             $returnToChat
             09:02 ME: Good.
-            @ Later
+            @ $heading
             09:03 Later: Hello.
             ! Done
             """.trimIndent(),
