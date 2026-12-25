@@ -54,9 +54,11 @@ internal class FollowLatest(
     private var awaitingReturn = false
     private var measuredKey: Any? = null
     private var measuredOffsets = IntArray(AT_BOTTOM)
-    private var spring: Job? = null
+    private var spring by mutableStateOf<Job?>(null)
     private var obscured = false
-    private val far by derivedStateOf { distancePx() / density > FOLLOW_LATEST_DP }
+
+    // An append can change the first visible key before the spring reaches it. Keep the viewport steady.
+    private val far by derivedStateOf { spring == null && distancePx() / density > FOLLOW_LATEST_DP }
 
     // With motion, retain the existing key until the appended rows have their first layout.
     val followBottom get() = reduced && !holding && pending == null
@@ -151,11 +153,13 @@ internal class FollowLatest(
             scope.launch { list.applyScroll(request, { rows }, reduced) }
             return
         }
-        spring =
+        val job =
             scope.launch {
                 withFrameNanos { }
                 if (!holding && !obscured) list.applyScroll(request, { rows }, reduced)
             }
+        spring = job
+        job.invokeOnCompletion { if (spring === job) spring = null }
     }
 
     /** Watch without consuming any input. The lazy list owns scrolling and the row owns the click. */

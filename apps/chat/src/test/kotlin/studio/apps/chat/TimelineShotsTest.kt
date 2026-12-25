@@ -201,7 +201,9 @@ class TimelineShotsTest {
         TimelineFinger(this, Offset(width / TWO.toFloat(), SCRIM_Y)).lift()
         settleChat(SETTLE)
         layoutChat()
-        assertTrue("↓ " + words.divider(TWO) in chatTexts())
+        val indicator = "↓ " + words.divider(TWO)
+        assertTrue(indicator in chatTexts())
+        assertTrue(timelineNode().boundsInRoot.bottom <= timelineText(indicator).boundsInRoot.top)
     }
 
     private fun Scene.hasReply() = this !in setOf(Scene.RUN, Scene.UNREAD, Scene.TYPING, Scene.NEW_MESSAGES)
