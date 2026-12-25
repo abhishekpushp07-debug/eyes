@@ -68,7 +68,7 @@ private const val CENTER = 0.5f
 private const val BAR_HEIGHT = 0.28f
 private const val BAR_WIDTH = 0.64f
 private const val MIN_AMPLITUDE = 0.12f
-private const val START_MS = 0L
+private const val ZERO_MS = 0L
 private const val START_FRAME = 0L
 internal const val COUNTDOWN_LABELS = 2
 
@@ -152,7 +152,7 @@ internal class VoiceLabels(
     private val head: VoicePlayhead,
 ) {
     private val minimum = cache.layout("00:00", time, Constraints.Infinity).size
-    private var second = head.secondsLeft(START_MS)
+    private var second = head.secondsLeft(ZERO_MS)
     private var displayed = cache.layout(voiceTime(second), time, Constraints.Infinity)
     val size = if (displayed.size.width > minimum.width) displayed.size else minimum
 
