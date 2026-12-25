@@ -26,6 +26,7 @@ import studio.script.model.ir.OpContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 // Synthetic grapheme boundaries and a burst of unrelated arrivals.
@@ -72,15 +73,35 @@ class DirectorComposerTest {
         val ghost = DraftGhost(owner, line, DraftPhase.TYPE, 1)
         selector.update(base.copy(draft = ghost))
         assertEquals(ComposerState.Ghost("👩‍💻", null), selector.field.value)
+        assertNull(selector.keyboard.value)
+        selector.update(base.copy(draft = ghost.copy(typedGraphemes = 3)))
+        assertEquals('o', selector.keyboard.value)
         val resting = ghost.copy(phase = DraftPhase.REST, typedGraphemes = 4)
         selector.update(base.copy(draft = resting))
         val spoken = words.text(LexKeys.LIVE_DRAFT_DELETED, "body" to line)
         assertEquals(ComposerState.Ghost(line, spoken), selector.field.value)
+        assertNull(selector.keyboard.value)
         selector.update(base.copy(draft = resting.copy(phase = DraftPhase.DELETE, typedGraphemes = 0)))
         assertEquals(ComposerState.Ghost("", null), selector.field.value)
-        assertEquals(null, selector.keyboard.value.lit)
+        assertNull(selector.keyboard.value)
         selector.update(base)
         assertEquals(ComposerState.Idle, selector.field.value)
+    }
+
+    @Test
+    fun thePlayersOwnLineHighlightsItsVisibleKeyUntilReadyOrRetired() {
+        val composing = Composing(owner, line, 0)
+        for ((count, key) in listOf(null, null, ' ', 'o', 'k').withIndex()) {
+            selector.update(base.copy(composing = composing.copy(typedGraphemes = count)))
+            assertEquals(key, selector.keyboard.value)
+        }
+        selector.update(ready)
+        assertNull(selector.keyboard.value)
+        val active = base.copy(composing = composing.copy(typedGraphemes = 4))
+        selector.update(active)
+        assertEquals('k', selector.keyboard.value)
+        selector.update(active.copy(focus = other))
+        assertNull(selector.keyboard.value)
     }
 
     @Test

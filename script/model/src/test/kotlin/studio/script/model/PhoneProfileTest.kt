@@ -14,6 +14,28 @@ import kotlin.test.assertTrue
 
 internal class PhoneProfileTest {
     @Test
+    fun ghostKeyboardDefaultsPreserveOldRecordsAndTitlesCanConfigureIt() {
+        val format = Json { encodeDefaults = true }
+        val codec = PhoneProfile.serializer()
+        val original = format.decodeFromString(codec, "{}")
+        assertTrue(original.ghostKeyboardEnabled)
+        assertEquals("Space", original.ghostKeyboardLabel)
+        assertFalse("ghostKeyboard" in format.encodeToString(codec, original))
+        val overrides = """{"ghostKeyboardEnabled":false,"ghostKeyboardLabel":"Espacio"}"""
+        val configured = format.decodeFromString(codec, overrides)
+        assertEquals(PhoneProfile(ghostKeyboardEnabled = false, ghostKeyboardLabel = "Espacio"), configured)
+        assertEquals(configured, format.decodeFromString(codec, format.encodeToString(codec, configured)))
+    }
+
+    @Test
+    fun ghostKeyboardLabelMustBeNonblankAndSingleLine() {
+        for (label in listOf(" ", "Two\nlines")) {
+            val issue = PhoneProfile(ghostKeyboardLabel = label).validate(AppDef.defaults).problemsOrEmpty().single()
+            assertEquals("phone.ghostKeyboardLabel", issue.ref?.file)
+        }
+    }
+
+    @Test
     fun onlineLingerDefaultsToTwentyFiveSecondsAndCanBeOverridden() {
         val format = Json { encodeDefaults = true }
         val codec = PhoneProfile.serializer()
