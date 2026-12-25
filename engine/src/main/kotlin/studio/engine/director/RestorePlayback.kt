@@ -4,6 +4,7 @@ import kotlinx.collections.immutable.toPersistentList
 import studio.engine.vm.Emit
 import studio.engine.vm.Step
 import studio.engine.world.Ctx
+import studio.engine.world.Item
 import studio.engine.world.World
 import studio.script.model.ir.OpContext
 
@@ -42,6 +43,7 @@ internal fun Playback.scheduleEmits(step: Step) {
     val lockIndex = point?.displayedLockIndex(step.emits)
     if (point != null) {
         restoreLabels(step, lockIndex?.let { step.emits[it] as Emit.Locked })
+        restoreLines(step)
         rehydrate(step.world)
     }
     val reply = step.proofReply(pack)
@@ -88,6 +90,16 @@ private fun Playback.scheduleEvent(
 }
 
 private const val START = 0
+private const val LAST = 1
+
+/** The lines that were read of an unfinished narration stand on the page again before the first wait. */
+private fun Playback.restoreLines(step: Step) {
+    val scene = current.scene ?: return
+    val next = step.emits.filterIsInstance<Emit.ItemAdded>().firstOrNull { it.item.seq == current.revealed.inc() }
+    val beats = (next?.item as? Item.Narration)?.beats.takeIf { next?.context == OpContext.InScene }.orEmpty()
+    val read = beats.dropLast(LAST).take(scene.linesRead).toPersistentList()
+    current = current.copy(scene = scene.copy(partialBeats = read, linesRead = START))
+}
 
 /** Refresh displayed labels on a text-only update, without storing a second copy of the script. */
 private fun Playback.restoreLabels(

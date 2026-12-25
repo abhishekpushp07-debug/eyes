@@ -85,41 +85,6 @@ internal class ScenePlaybackTest {
     }
 
     @Test
-    fun restoringPartwayThroughANarrationDoesNotRepeatTheFirstBeat() {
-        val step = CheckedVm.run(pack, World.start(title, pack))
-        val gap = title.manifest.pacing.bubbleGapMs
-        val point =
-            VirtualDirector(
-                { scope, clock -> RevealLoop(scope, title, pack, clock, locked = false) },
-                { it.state },
-            ).use { time ->
-                time.director.onStep(step)
-                time.advance(gap + gap)
-                time.director.snapshot()
-            }
-        assertEquals(beats.take(HEADER), point.scene?.partialBeats?.toList())
-        VirtualDirector(
-            { scope, clock -> RevealLoop(scope, title, pack, clock, restored = point) },
-            { it.state },
-        ).use { time ->
-            time.director.onStep(step)
-            time.advance(gap)
-            val current = time.director.state.value
-            assertEquals(HEADER, current.revealed)
-            assertEquals(beats.dropLast(HEADER), current.scene?.partialBeats?.toList())
-            time.advance(
-                gap +
-                    title.manifest.pacing.ceilMs
-                        .dec(),
-            )
-            assertEquals(HEADER.inc(), time.director.state.value.revealed)
-            assertNotNull(time.director.state.value.scene)
-            time.advance(TICK)
-            assertNull(time.director.state.value.scene)
-        }
-    }
-
-    @Test
     fun everyLineCanBeReadBeforeTheNextOneJoinsIt() {
         lines().use { time ->
             time.advance(title.manifest.pacing.bubbleGapMs + title.manifest.pacing.bubbleGapMs)

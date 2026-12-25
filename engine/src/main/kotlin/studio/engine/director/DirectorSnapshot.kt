@@ -77,7 +77,7 @@ internal fun DirectorState.snapshot(
         completedEmits = completedEmits,
         lockText = lockText,
         ending = ending,
-        scene = scene,
+        scene = scene?.run { copy(linesRead = partialBeats.size) },
         tension = tension,
         ambient = ambient,
         ended = mode == DirectorMode.ENDED,

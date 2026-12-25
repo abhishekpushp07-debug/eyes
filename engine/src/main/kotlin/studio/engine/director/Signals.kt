@@ -7,6 +7,8 @@ package studio.engine.director
 
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import studio.engine.save.OmittedText
@@ -16,7 +18,7 @@ import studio.engine.world.Ctx
 import studio.kernel.ContactId
 import studio.kernel.PlaceId
 
-@OptIn(ExperimentalVersionOverloading::class)
+@OptIn(ExperimentalVersionOverloading::class, ExperimentalSerializationApi::class)
 @Serializable
 public data class SceneStarts(
     val place: PlaceId,
@@ -25,6 +27,10 @@ public data class SceneStarts(
     @IntroducedAt("1.1")
     @kotlinx.serialization.Transient
     val partialBeats: PersistentList<String> = persistentListOf(),
+    /** A save keeps how many lines of an unfinished narration were read, never their words. */
+    @IntroducedAt("1.4")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val linesRead: Int = 0,
 )
 
 public enum class NoticeKind { MESSAGE, GROUP, APP, CALL, REMINDER, SYSTEM, BURST }
