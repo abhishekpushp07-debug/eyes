@@ -183,8 +183,15 @@ are counted separately from the methods that verify them.
 
 ## Independent review record
 - P15.01 · 15 passed, 6 notices, 3 chats · 3 checked, 4 watched
+- P15.02 · 8 passed, 32 layouts, 2 times · 3 checked, 4 watched
 
 ## Source integration inventory
 
 On `8f462ee8`, 12 of 761 production files were unreferenced by other production files. None belonged to Phase 15.
 The compiler counted total, skippable and unstable composables in that order. The results were app 23/23/0, chat 176/137/0, files 1/1/0, phone 65/56/0.
+
+## Integrated phase check
+
+[GitHub run 51695694703](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51695694703) passed on `314d51fe` in 18 min 58 s. The ledger check, compiler checks,
+reference comparisons and title simulations passed. Worker 3 checked and worker 4 watched.
+Phone feedback on the recorded opening and haptics remains pending.
