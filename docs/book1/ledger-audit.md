@@ -1,8 +1,9 @@
 # Book 1 ledger audit · in progress
 
-On D `30624c96` with E through `e71580d6`, the ledger has 625 unique IDs.
-The rows say 365 done, 16 pending-device, 244 waiting and zero blocked.
-The audit does not yet accept all those claims.
+At `442dda23`, after D’s Phase 22 signoff, the ledger contains 625 distinct IDs.
+It lists 538 done, 27 pending-device, 60 waiting and zero blocked. The 60
+waiting records belong to Phases 23–25. The results below measure record quality
+separately from those statuses.
 
 | Check kind | Required |
 | --- | ---: |
@@ -13,26 +14,29 @@ The audit does not yet accept all those claims.
 | SHOT | 112 |
 | SIM | 11 |
 
-The audit exited 1 with 985 findings. Multiple findings can refer to one
-pocket. Evidence counts include individual checks without a result and
-placeholders that count only files or dependencies. Notes are historical
-blocker files without a resolution or owner acknowledgement.
+The audit exited 1 with 578 findings. These count individual record issues.
+One pocket can have several. No dependency conflicts or missing device-list
+entries were reported.
 
-| Phases | Waiting | Commit links | Evidence | Notes | Dependency conflicts | Total |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1–7 | 0 | 15 | 112 | 1 | 0 | 128 |
-| 8–13 | 0 | 83 | 53 | 0 | 0 | 136 |
-| 14–19 | 119 | 102 | 79 | 124 | 0 | 424 |
-| 20–22 | 64 | 0 | 82 | 64 | 2 | 212 |
-| 23–24 | 38 | 0 | 0 | 0 | 0 | 38 |
-| 25 | 23 | 0 | 2 | 22 | 0 | 47 |
-| All | 244 | 200 | 328 | 211 | 2 | 985 |
+| Phases | Waiting | Commit links | Evidence | Unresolved notes | Total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1–7 | 0 | 15 | 114 | 1 | 130 |
+| 8–13 | 0 | 83 | 53 | 0 | 136 |
+| 14–19 | 0 | 143 | 79 | 6 | 228 |
+| 20–22 | 0 | 0 | 0 | 0 | 0 |
+| 23–24 | 37 | 0 | 0 | 0 | 37 |
+| 25 | 23 | 0 | 2 | 22 | 47 |
+| All | 60 | 241 | 248 | 29 | 578 |
 
-Since `f8f86fc5`, eight E evidence gaps and three original integration
-issues have closed. No pocket status changed. The remaining two unverified
-E results are the final release scan (P25.11) and the fresh-clone exit
-checks (P25.25). The 22 historical E notes still need resolution evidence.
-Acceptance also requires the earlier owners to reconcile their rows.
+Of the 241 incorrect commit references, 213 resolve to a subject that does
+not start with the pocket ID and 28 have no matching commit in this history.
+There is one matching subject for 68 of these IDs. The other 173 have several
+candidate commits. Owners should link the change that delivered the work.
+
+The two remaining E evidence gaps are the final release scan (P25.11)
+and the fresh-clone exit checks (P25.25). The 22 historical E notes still
+need resolution evidence. Phase 20–22 references, evidence and notes now
+pass all three checks. No earlier owner's marks were changed in this audit.
 
 All 20 audit tests passed. Replacing a measured value with `ok` adds a
 finding. A new test first reproduced acceptance of a placeholder with three
