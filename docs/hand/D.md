@@ -1,7 +1,7 @@
 # Session D
 
 ORDERS 13, D 5. Phases 20–22 active again. Finish local work, then joined playthroughs, then marks. First requests from E are P20.07, P22.21 and P22.25.
-D includes C 4922a95d. P17.11 and P17.21 cleared. P20.01 needs P19.25 and P20.04 needs P19.04.
+D includes C a694fbc3. The Phase 17 gate passed and all four Phase 18 prerequisites cleared. P20.01 needs P19.25 and P20.04 needs P19.04.
 At e5627849 the mount scan found 0 unmounted in Phases 20–22 among 1030 main files, 21 elsewhere.
 D has 12 done, 63 waiting and 0 blocked. P20.09 passed with 60 pins in 13.540693 ms median. Seven of nine openings took less than 16 ms.
 After P21.05 the compiler check found 0 unstable parameters in 83 declarations across surfaces, files, evidence and ledger. Chat had 0 in 201 and the kit 0 in 49.

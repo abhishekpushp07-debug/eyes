@@ -47,17 +47,17 @@ These timings use normal playback. Reduced motion skips the entrance and flight.
 | P20.06 | The evidence app | P20.04 |
 | P20.07 | Pin detail | P20.06 |
 | P20.09 | The evidence picker | P20.06 |
-| P20.10 | Swipe, attach, send | P20.09, P18.09, P18.14 |
+| P20.10 | Swipe, attach, send | P20.09 |
 | P20.11 | What the answer feels like | P20.10 |
 | P20.12 | Patience, shown quietly | P20.11 |
-| P20.13 | Knowing that a line can be challenged | P20.10, P18.14 |
-| P20.14 | Saving anything the player finds | P20.06, P18.10 |
+| P20.13 | Knowing that a line can be challenged | P20.10 |
+| P20.14 | Saving anything the player finds | P20.06 |
 | P20.15 | The dock and badges | P20.04 |
 | P20.16 | Using a pin from where it lives | P20.07, P20.10 |
 | P20.17 | Wrong answers on a retry question | P20.01 |
 | P20.18 | Hints | P20.17 |
 | P20.19 | Every choice in six episodes is answerable | P20.01, P20.02 |
-| P20.20 | Episode 1's proofs through the interface | P20.10, P20.11, P18.21 |
+| P20.20 | Episode 1's proofs through the interface | P20.10, P20.11 |
 | P20.21 | Goldens | P20.06, P20.07, P20.09, P20.10 |
 | P20.22 | Picker and sheet on a device | P20.09 |
 | P20.23 | Evidence for screen readers | P20.10 |
