@@ -20,7 +20,10 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,9 +31,11 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import studio.ui.kit.components.Icon
 import studio.ui.kit.components.LocalHapticPlayer
 import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.Text
+import studio.ui.kit.icons.Icons
 import studio.ui.kit.tokens.HapticSpec
 import studio.ui.kit.tokens.Haptics
 import java.time.Duration
@@ -41,6 +46,25 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class BasicsTest {
+    @Test
+    fun backIconKeepsItsIntrinsicSizeInsideTheMinimumTouchTarget() {
+        var icon = IntSize.Zero
+        var target = IntSize.Zero
+        var density = ZERO.toFloat()
+        assertKitTouchTargets(ONE) {
+            density = LocalDensity.current.density
+            Box {
+                Pressable({}, Modifier.onSizeChanged { target = it }, description = "Back") {
+                    Icon(Icons.Back, null, Modifier.onSizeChanged { icon = it })
+                }
+            }
+        }
+        val expectedIcon = (ICON * density).toInt()
+        val expectedTarget = (TARGET * density).toInt()
+        assertEquals(IntSize(expectedIcon, expectedIcon), icon)
+        assertEquals(IntSize(expectedTarget, expectedTarget), target)
+    }
+
     @Test
     fun gridPressDrawsOnTheFirstFrameAndYieldsToScrolling() {
         Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
@@ -154,6 +178,8 @@ internal class BasicsTest {
     }
 
     private companion object {
+        const val ICON = 24
+        const val TARGET = 48
         const val ZERO = 0
         const val ONE = 1
         const val SIDE = 240

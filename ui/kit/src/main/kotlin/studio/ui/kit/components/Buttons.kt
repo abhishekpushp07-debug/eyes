@@ -60,25 +60,26 @@ private fun StudioButton(
     interactionSource: MutableInteractionSource?,
     style: ButtonStyle,
 ) {
-    Pressable(onClick, modifier, enabled, interactionSource = interactionSource) {
-        val colors = Studio.colors
-        val shape = Studio.shapes.pill
-        val size = Studio.dimens
-        val face =
-            when (style) {
-                ButtonStyle.Primary -> Modifier.background(colors.accent, shape)
-                ButtonStyle.Secondary -> Modifier.border(size.outline, colors.outline, shape)
-                ButtonStyle.Quiet -> Modifier
-            }
-        val tint = if (style == ButtonStyle.Primary) colors.onAccent else colors.accent
-        val type = Studio.type.label
-        val centered = remember(type) { type.copy(textAlign = TextAlign.Center) }
-        Box(
-            face.padding(horizontal = size.space16, vertical = size.space12),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(label, style = centered, color = tint)
+    val colors = Studio.colors
+    val shape = Studio.shapes.pill
+    val size = Studio.dimens
+    val face =
+        when (style) {
+            ButtonStyle.Primary -> Modifier.background(colors.accent, shape)
+            ButtonStyle.Secondary -> Modifier.border(size.outline, colors.outline, shape)
+            ButtonStyle.Quiet -> Modifier
         }
+    val tint = if (style == ButtonStyle.Primary) colors.onAccent else colors.accent
+    val type = Studio.type.label
+    val centered = remember(type) { type.copy(textAlign = TextAlign.Center) }
+    Box(
+        modifier
+            .pressTarget(onClick, enabled, interactionSource)
+            .then(face)
+            .padding(horizontal = size.space16, vertical = size.space12),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, style = centered, color = tint)
     }
 }
 
@@ -92,29 +93,31 @@ public fun OptionChip(
     mark: String? = null,
     interactionSource: MutableInteractionSource? = null,
 ) {
-    Pressable(onClick, modifier.fillMaxWidth(), enabled = !tried, interactionSource = interactionSource) {
-        val colors = Studio.colors
-        val size = Studio.dimens
-        val face = if (tried) colors.surface1 else colors.surface2
-        val tint = if (tried) colors.onSurfaceLow else colors.onSurfaceHigh
-        val type = Studio.type.body
-        val style =
-            remember(type, tried) {
-                type.copy(
-                    textAlign = TextAlign.Start,
-                    textDecoration = if (tried) TextDecoration.LineThrough else TextDecoration.None,
-                )
-            }
-        Row(
-            Modifier.background(face, Studio.shapes.card).padding(horizontal = size.space16, vertical = size.space12),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (mark != null) {
-                Text(mark, Modifier.padding(end = size.space12), Studio.type.label, colors.accent)
-            }
-            // Four lines are typical. Longer choices and accessibility text must stay fully readable.
-            Text(label, Modifier.weight(FULL), style, tint)
+    val colors = Studio.colors
+    val size = Studio.dimens
+    val face = if (tried) colors.surface1 else colors.surface2
+    val tint = if (tried) colors.onSurfaceLow else colors.onSurfaceHigh
+    val type = Studio.type.body
+    val style =
+        remember(type, tried) {
+            type.copy(
+                textAlign = TextAlign.Start,
+                textDecoration = if (tried) TextDecoration.LineThrough else TextDecoration.None,
+            )
         }
+    Row(
+        modifier
+            .fillMaxWidth()
+            .pressTarget(onClick, !tried, interactionSource)
+            .background(face, Studio.shapes.card)
+            .padding(horizontal = size.space16, vertical = size.space12),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (mark != null) {
+            Text(mark, Modifier.padding(end = size.space12), Studio.type.label, colors.accent)
+        }
+        // Four lines are typical. Longer choices and accessibility text must stay fully readable.
+        Text(label, Modifier.weight(FULL), style, tint)
     }
 }
 

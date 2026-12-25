@@ -43,32 +43,41 @@ public fun Pressable(
     interactionSource: MutableInteractionSource? = null,
     content: @Composable () -> Unit,
 ) {
+    Box(
+        modifier = modifier.pressTarget(onClick, enabled, interactionSource, description),
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
+    }
+}
+
+/** Apply the target to a button's own face so it also honors a caller's full-width constraints. */
+@Composable
+internal fun Modifier.pressTarget(
+    onClick: () -> Unit,
+    enabled: Boolean,
+    interactionSource: MutableInteractionSource?,
+    description: String? = null,
+): Modifier {
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val haptic = LocalHapticPlayer.current
     val fallback = LocalHapticFeedback.current
     val tick = Studio.haptics.tick
     val label = if (description == null) Modifier else Modifier.semantics { contentDescription = description }
-    Box(
-        modifier =
-            modifier
-                .minimumTouchTarget()
-                .then(label)
-                .validatePressable(description)
-                .clickable(source, indication = null, enabled = enabled, role = Role.Button) {
-                    if (enabled) {
-                        if (haptic != null) {
-                            haptic(tick)
-                        } else {
-                            fallback.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                        }
-                        onClick()
-                    }
-                }.then(pressLayer(source, enabled)),
-        contentAlignment = Alignment.Center,
-        propagateMinConstraints = true,
-    ) {
-        content()
-    }
+    return this
+        .minimumTouchTarget()
+        .then(label)
+        .validatePressable(description)
+        .clickable(source, indication = null, enabled = enabled, role = Role.Button) {
+            if (enabled) {
+                if (haptic != null) {
+                    haptic(tick)
+                } else {
+                    fallback.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                }
+                onClick()
+            }
+        }.then(pressLayer(source, enabled))
 }
 
 @Composable
