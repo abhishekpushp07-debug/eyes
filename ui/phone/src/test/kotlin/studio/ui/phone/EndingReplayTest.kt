@@ -10,6 +10,7 @@ import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
+import studio.script.model.PacingProfile
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
 import studio.testkit.VirtualDirector
@@ -68,7 +69,8 @@ internal class EndingReplayTest {
     }
 
     private fun finish(time: VirtualDirector<TitleSession, SessionState>): SessionState {
-        time.advance(START)
+        // This short message uses the minimum typing time. FREE playback would pass the ending if drained.
+        time.advance(firstNoticeMs)
         val actor = time.director
         val notice =
             actor.state.value.director.notices
@@ -93,7 +95,7 @@ internal class EndingReplayTest {
 
     private companion object {
         const val EPISODE = 1
-        const val START = 0L
+        val firstNoticeMs = PacingProfile().run { bubbleGapMs + minTypingMs }
         const val END_FRAMES = 320
         const val LABEL = "Continue"
         val stages = listOf(EndingStage.SLEEP, EndingStage.HELD)

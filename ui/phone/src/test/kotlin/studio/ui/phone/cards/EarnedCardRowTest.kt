@@ -13,7 +13,6 @@ import androidx.compose.ui.platform.ComposeView
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import studio.engine.session.Intent
 import studio.ui.kit.StudioTheme
 import studio.ui.kit.tokens.ColorTokens
 import studio.ui.phone.settleShell
@@ -40,8 +39,7 @@ internal class EarnedCardRowTest {
                 clock.advance(START_MS)
                 val cues = mutableListOf<String>()
                 val owner = CardReveals(actor, listOf(chat), cues::add)
-                val notices = actor.state.value.director.notices
-                actor.intent(Intent.Unlock(notices.first()))
+                clock.unlockFirstNotice()
                 clock.advanceUntilIdle()
                 checkRow(owner, reduced)
                 assertEquals(listOf("ui.card", "confirm"), cues)

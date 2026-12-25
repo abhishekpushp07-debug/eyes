@@ -2,6 +2,9 @@ package studio.ui.phone
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import kotlinx.coroutines.CoroutineScope
 import studio.engine.session.TitleSession
 import studio.engine.world.Ctx
@@ -10,6 +13,7 @@ import studio.kernel.ThreadId
 import studio.kernel.WallClock
 import studio.script.model.pack.TitlePack
 import studio.ui.phone.lock.LockStyle
+import studio.ui.phone.notify.AlertLabel
 import studio.ui.phone.notify.Arrival
 import studio.ui.phone.notify.NoticeGroup
 import studio.ui.phone.notify.NoticeStyle
@@ -35,8 +39,9 @@ internal class OpeningNotices(
         val theme = rememberNoticeTheme(PhoneTitle(title)) {}
         val card = NoticeStyle(theme.alert.palette, theme.alert.icon, ::key)
         val style = LockStyle(card, theme.lock.heading, theme.lock.insertionMs, theme.lock.wallpaper)
+        val pill = AlertLabel(theme.pill.text, ::key, theme.pill.turn)
         Box {
-            sessionAlerts(notices, card, theme.motion, theme.pill, open)
+            sessionAlerts(notices, card, theme.motion, pill, open)
             sessionLock(notices, style, theme.earlier, open) {}
         }
     }
@@ -66,7 +71,23 @@ internal class OpeningNotices(
     private fun key(item: Arrival<NoticeTarget>): String = "notice-${item.seq}"
 
     private fun Arrival<NoticeTarget>.project(): Arrival<Ctx> =
-        Arrival(seq, (context as NoticeTarget.Open).context, sender, preview, glyph)
+        Arrival(seq, (context as NoticeTarget.Open).context, sender, preview, glyph, yourTurn)
+
+    fun checkTurn(
+        view: ComposeView,
+        expected: Arrival<Ctx>,
+    ) {
+        check(frame.center.banner == null && frame.leading.pill?.project() == expected)
+        val turn = title.lexicon["notice.yourTurn"] ?: "Your turn"
+        check(
+            view.shellNodes(unmerged = true).any { node ->
+                node.config
+                    .getOrNull(SemanticsProperties.Text)
+                    .orEmpty()
+                    .any { it.text == turn }
+            },
+        ) { "Missing player turn label" }
+    }
 
     internal fun lockRows(): List<NoticeGroup<Ctx>> {
         val now = frame

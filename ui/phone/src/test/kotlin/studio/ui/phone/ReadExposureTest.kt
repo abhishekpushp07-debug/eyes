@@ -21,8 +21,8 @@ internal class ReadExposureTest {
         NoticePlayback(ops, follow = true).use { fixture ->
             fixture.session().use { time ->
                 val session = time.director
-                time.advance(START)
                 session.intent(Intent.SetPace(Pace.INSTANT))
+                time.advanceUntilIdle()
                 session.intent(
                     Intent.Unlock(
                         session.state.value.director.notices
@@ -57,7 +57,6 @@ internal class ReadExposureTest {
     }
 
     private companion object {
-        const val START = 0L
         const val DWELL = 300L
         const val TICK = 1L
         const val COUNT = 5
