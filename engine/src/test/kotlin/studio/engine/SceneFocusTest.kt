@@ -85,7 +85,10 @@ internal class SceneFocusTest {
                     time.followNotices()
                 }
                 assertEquals(SessionStatus.EPISODE_ENDED, time.director.state.value.status)
-                val expected = driver.world.timelines[OpContext.InScene].orEmpty().map { it.seq }
+                val expected =
+                    driver.world.timelines[OpContext.InScene]
+                        .orEmpty()
+                        .map { it.seq }
                 assertTrue(expected.isNotEmpty())
                 assertEquals(expected, time.sceneRows(episode, driver.fixture.first.manifest.pacing.ceilMs))
                 carry = assertNotNull(time.director.world.result).carry
@@ -99,7 +102,7 @@ internal class SceneFocusTest {
     ): List<Int> {
         val rows = mutableListOf<Int>()
         var start: Int? = null
-        var lastRowMs = 0L
+        var lastRowMs = ZERO_MS
         for ((at, frame) in timeline()) {
             val screen = frame.director
             val header = screen.scene?.headerSeq
@@ -123,6 +126,7 @@ internal class SceneFocusTest {
     }
 
     private companion object {
+        const val ZERO_MS = 0L
         const val LAST = 6
         const val FIRST = 1
         const val FOURTH = 4

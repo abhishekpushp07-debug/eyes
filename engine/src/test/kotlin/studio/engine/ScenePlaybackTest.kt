@@ -106,7 +106,11 @@ internal class ScenePlaybackTest {
             val current = time.director.state.value
             assertEquals(HEADER, current.revealed)
             assertEquals(beats.dropLast(HEADER), current.scene?.partialBeats?.toList())
-            time.advance(gap + title.manifest.pacing.ceilMs.dec())
+            time.advance(
+                gap +
+                    title.manifest.pacing.ceilMs
+                        .dec(),
+            )
             assertEquals(HEADER.inc(), time.director.state.value.revealed)
             assertNotNull(time.director.state.value.scene)
             time.advance(TICK)
@@ -127,7 +131,12 @@ internal class ScenePlaybackTest {
                 assertTrue(screen.notices.isEmpty())
                 time.advance(TICK)
                 assertNull(time.director.state.value.scene)
-                assertEquals(OpContext.InThread(thread.id), time.director.state.value.notices.single().context)
+                assertEquals(
+                    OpContext.InThread(thread.id),
+                    time.director.state.value.notices
+                        .single()
+                        .context,
+                )
             }
         }
     }
@@ -145,6 +154,49 @@ internal class ScenePlaybackTest {
                 time.advance(TICK)
                 assertNull(time.director.state.value.scene)
             }
+        }
+    }
+
+    @Test
+    fun aLockCountsItsMandatoryHoldOnceAndTheRemainingReadingTimeCanBeSkippedAfterRestore() {
+        val episode = EpisodePack(source.header, listOf(Op.Scene(place, emptyList()), Op.Lock("End", true)))
+        val step = CheckedVm.run(episode, World.start(title, episode))
+        val profile = title.manifest.pacing
+        val point =
+            VirtualDirector(
+                { scope, clock -> RevealLoop(scope, title, episode, clock, locked = false) },
+                { it.state },
+            ).use { time ->
+                val loop = time.director
+                loop.onStep(step)
+                time.advance(profile.bubbleGapMs + profile.lockHoldMs.dec())
+                loop.hurry()
+                time.advance(ZERO_MS)
+                assertEquals(DirectorMode.HOLDING, loop.state.value.mode)
+                time.advance(TICK)
+                val saved = loop.snapshot()
+                assertEquals(profile.lockHoldMs, saved.elapsedHoldMs)
+                loop.pause()
+                time.advance(profile.ceilMs)
+                loop.resume()
+                time.advance(profile.ceilMs - profile.lockHoldMs - TICK)
+                assertNotNull(loop.state.value.scene)
+                time.advance(TICK)
+                assertNull(loop.state.value.scene)
+                assertEquals("End", loop.state.value.lockText)
+                saved
+            }
+        VirtualDirector(
+            { scope, clock -> RevealLoop(scope, title, episode, clock, restored = point) },
+            { it.state },
+        ).use { time ->
+            time.director.onStep(step)
+            time.advance(ZERO_MS)
+            assertNotNull(time.director.state.value.scene)
+            time.director.hurry()
+            time.advance(ZERO_MS)
+            assertNull(time.director.state.value.scene)
+            assertEquals("End", time.director.state.value.lockText)
         }
     }
 

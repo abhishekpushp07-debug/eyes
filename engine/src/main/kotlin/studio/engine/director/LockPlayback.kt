@@ -11,6 +11,7 @@ internal fun Playback.enqueueLock(lock: Emit.Locked) {
             current = current.copy(mode = DirectorMode.HOLDING)
             fixedWait(profile.endHoldMs)
         }
+        queue.add { readScene() }
         queue.add { showLock(lock) }
     }
     if (lock.endsEpisode) {
