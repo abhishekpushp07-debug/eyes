@@ -39,12 +39,12 @@ import studio.ui.kit.Studio
 import studio.ui.kit.components.LocalHapticPlayer
 import studio.ui.kit.effects.DeviceTier
 import studio.ui.kit.effects.LocalDeviceTier
+import studio.ui.phone.lock.EpisodePhone
 import studio.ui.phone.plugin.LocalEvidenceAnchors
 import studio.ui.phone.shell.MessageLinks
 import studio.ui.phone.shell.PhoneInstallation
 import studio.ui.phone.shell.PhoneTools
 import studio.ui.phone.shell.ShellCueOverrides
-import studio.ui.phone.shell.StoryPhone
 import kotlin.coroutines.ContinuationInterceptor
 
 private const val INITIAL_ATTEMPT = 0
@@ -111,7 +111,7 @@ internal fun PlayPhone(
                     LocalOpenSettings provides host::openPlayerSettings,
                     LocalEvidenceAnchors provides dock.anchors,
                 ) {
-                    StoryPhone(phone, wallpaper, rememberSignals(), leave, loaded.overrides)
+                    EpisodePhone(phone, wallpaper, rememberSignals(), leave, loaded.overrides)
                 }
             }
         }

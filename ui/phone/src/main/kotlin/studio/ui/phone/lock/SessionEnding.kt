@@ -1,5 +1,6 @@
 package studio.ui.phone.lock
 
+import android.media.AudioManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -15,10 +16,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -31,9 +37,60 @@ import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.script.model.pack.TitlePack
+import studio.ui.kit.components.LocalHapticPlayer
+import studio.ui.phone.notify.NoticeKind
+import studio.ui.phone.notify.Ringer
+import studio.ui.phone.notify.Situation
+import studio.ui.phone.notify.pattern
+import studio.ui.phone.notify.token
+import studio.ui.phone.shell.PhoneInstallation
 import studio.ui.phone.shell.PhoneSession
+import studio.ui.phone.shell.ShellCueOverrides
+import studio.ui.phone.shell.StoryPhone
 
 private const val START = 0L
+
+private class EndingHost(
+    val title: TitlePack,
+    val arrived: () -> Unit,
+)
+
+private val LocalEndingHost = staticCompositionLocalOf<EndingHost?> { null }
+
+/** Tie each ending to the installed pack and the same locked-message policy as the rest of this phone. */
+@Composable
+public fun EpisodePhone(
+    installation: PhoneInstallation,
+    image: () -> ImageBitmap?,
+    emit: (String) -> Unit,
+    leave: () -> Unit,
+    overrides: ShellCueOverrides,
+) {
+    val context = LocalContext.current
+    val haptic by rememberUpdatedState(LocalHapticPlayer.current)
+    val fallback by rememberUpdatedState(LocalHapticFeedback.current)
+    val sound by rememberUpdatedState(emit)
+    val host =
+        remember(installation, overrides, context) {
+            val audio = context.getSystemService(AudioManager::class.java)
+            EndingHost(installation.title) {
+                val ringer =
+                    when (audio?.ringerMode) {
+                        AudioManager.RINGER_MODE_NORMAL -> Ringer.NORMAL
+                        AudioManager.RINGER_MODE_VIBRATE -> Ringer.VIBRATE
+                        else -> Ringer.SILENT
+                    }
+                val cue = overrides.notifications.resolve(NoticeKind.DIRECT, Situation.LOCKED, ringer)
+                cue.sound?.let { sound(it.token) }
+                cue.haptic?.let {
+                    haptic?.invoke(it.pattern) ?: fallback.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                }
+            }
+        }
+    CompositionLocalProvider(LocalEndingHost provides host) {
+        StoryPhone(installation, image, emit, leave, overrides)
+    }
+}
 
 @Stable
 internal class EndingPresentation(
@@ -41,10 +98,11 @@ internal class EndingPresentation(
     val sender: String,
     val continueLabel: String,
     val motion: SleepWake,
-    val title: TitlePack? = null,
 ) {
-    fun begin(snapshot: SessionState): EndingStep<Unit>? =
-        snapshot.director.beginEnding(START, motion, sender, snapshot.view.storyClock, title)
+    fun begin(
+        snapshot: SessionState,
+        title: TitlePack?,
+    ): EndingStep<Unit>? = snapshot.director.beginEnding(START, motion, sender, snapshot.view.storyClock, title)
 }
 
 private data class EndingWindow(
@@ -139,6 +197,7 @@ internal fun sessionEnding(
     content: @Composable () -> Unit,
 ) {
     val session = source.owner
+    val host = LocalEndingHost.current
     val signal = remember(session) { session.state.map { it.endingWindow() }.distinctUntilChanged() }
     val window by signal.collectAsState(session.state.value.endingWindow())
     val playback = window.playback
@@ -148,7 +207,8 @@ internal fun sessionEnding(
         remember(session, playback) {
             val snapshot = session.state.value
             if (playback != null && snapshot.endingRun() == playback) {
-                presentation.begin(snapshot)?.let { VisibleEnding(snapshot.playback, it, presentation.motion) }
+                val start = presentation.begin(snapshot, host?.title)
+                start?.let { VisibleEnding(snapshot.playback, it, presentation.motion) }
             } else {
                 null
             }
@@ -160,7 +220,9 @@ internal fun sessionEnding(
             screen()
         }
     } else {
-        run.drive(session, transition)
+        run.drive(session) { stage ->
+            if (stage == EndingStage.HELD && host != null) host.arrived() else transition(stage)
+        }
         Box(Modifier.fillMaxSize().background(Color.Black)) {
             Box(Modifier.fillMaxSize().screenMotion(run.layer)) {
                 endingSurface(run.current, presentation.style, presentation.continueLabel, {
