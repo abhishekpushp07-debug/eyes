@@ -38,6 +38,7 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.script.model.pack.TitlePack
 import studio.testkit.VirtualDirector
 import studio.ui.kit.tokens.MotionTokens
 import studio.ui.phone.notify.trackReadExposure
@@ -61,18 +62,21 @@ internal class LiveSessionThreadListTest {
     private val next = ThreadId("second")
     private val definition = ThreadDef(next, "Team", ThreadKind.GROUP, "Team", first.host, first.members)
     private val cast = Cast(original.cast.contacts, listOf(first, definition))
-    private val manifest =
-        original.manifest.run {
-            TitleManifest(id, name, version, engineApi, seasons = seasons, attention = AttentionMode.FREE)
-        }
-    private val title = original.copy(cast = cast, manifest = manifest)
     private val plugin = ChatPlugin.fromManifest(first.host, ChatKind.CHAT, cast.threads)
     private val scroll = LazyListState()
     private val style = SessionListStyle(sampleStyle(), Color.Blue, ListMotion(MotionTokens.Reduced, Color.White))
     private val display = MutableStateFlow(emptySet<Long>())
     private val routes = Routes()
 
-    private fun playing(): MediaSession {
+    private fun titleFor(mode: AttentionMode): TitlePack {
+        val manifest =
+            original.manifest.run {
+                TitleManifest(id, name, version, engineApi, seasons = seasons, attention = mode)
+            }
+        return original.copy(cast = cast, manifest = manifest)
+    }
+
+    private fun playing(title: TitlePack): MediaSession {
         val peer = cast.contacts.single { it.kind == ContactKind.PERSON }
         val player = cast.contacts.single { it.kind == ContactKind.ME }
         val script =
@@ -97,8 +101,14 @@ internal class LiveSessionThreadListTest {
     }
 
     @Test
-    fun aNewConversationRisesAndOnlyEarnsAReadAfterTheVisibleVisit() =
-        playing().use { time ->
+    fun aNewConversationRisesAndOnlyEarnsAReadAfterTheVisibleVisit() = visitSecond(AttentionMode.FREE)
+
+    @Test
+    fun aWaitingPreviewStaysUnreadAndEmptyUntilTheVisit() = visitSecond(AttentionMode.FOLLOW)
+
+    private fun visitSecond(mode: AttentionMode) {
+        val title = titleFor(mode)
+        playing(title).use { time ->
             time.advance(0L)
             val session = time.director
             val playback = session.state.value.playback
@@ -113,13 +123,14 @@ internal class LiveSessionThreadListTest {
                 }
             SessionPhoneHost(session, title, routes, Unit) {}.use { host ->
                 host.intent(Intent.Unlock())
+                if (mode == AttentionMode.FOLLOW) host.intent(Intent.Focus(OpContext.InThread(first.id)))
                 withConversation(content = {
                     when (routes.current.value) {
                         ChatRoute.List -> plugin.sessionThreadList(host, scroll, style)
                         else -> visibleConversation(visit, session)
                     }
                 }) { view ->
-                    reachSecond(view, time)
+                    reachSecond(view, time, mode)
                     enter(view, time, host)
                     host.nav.back()
                     view.layoutChat()
@@ -130,10 +141,12 @@ internal class LiveSessionThreadListTest {
             }
             reader.cancel()
         }
+    }
 
     private fun reachSecond(
         view: ComposeView,
         time: MediaSession,
+        mode: AttentionMode,
     ) {
         val deadline = time.nowMs + 20_000L
         val state = time.director.state
@@ -146,17 +159,7 @@ internal class LiveSessionThreadListTest {
                 .single()
                 .contains("Earlier"),
         )
-        while (state.value.director.notices
-                .none { it.seq == 2 } && time.nowMs < deadline
-        ) {
-            time.advance(10L)
-        }
-        assertEquals(1, state.value.view.revealed)
-        assertTrue(
-            state.value.view
-                .items(OpContext.InThread(next))
-                .isEmpty(),
-        )
+        awaitArrival(time, mode, deadline)
         view.layoutChat()
         val arriving = view.captureChat()
         view.settleChat(18)
@@ -166,9 +169,40 @@ internal class LiveSessionThreadListTest {
         settled.recycle()
         val pending = view.chatNodes().firstNotNullOf { it.chatLabel() }
         assertTrue("Arrival" in pending && "1 unread" in pending)
-        while (state.value.view.revealed < 2 && time.nowMs < deadline) time.advance(10L)
-        assertEquals(2, state.value.view.revealed)
-        view.layoutChat()
+    }
+
+    private fun awaitArrival(
+        time: MediaSession,
+        mode: AttentionMode,
+        deadline: Long,
+    ) {
+        val state = time.director.state
+        val thread = OpContext.InThread(next)
+        while (state.value.director.notices
+                .none { it.seq == 2 } && time.nowMs < deadline
+        ) {
+            assertEquals(1, state.value.view.revealed)
+            assertTrue(
+                state.value.view
+                    .items(thread)
+                    .isEmpty(),
+            )
+            time.advance(10L)
+        }
+        // Free mode delivers the message with its notice. Follow mode waits for focus.
+        assertTrue(
+            state.value.director.notices
+                .any { it.seq == 2 && it.context == thread },
+        )
+        val waiting = mode == AttentionMode.FOLLOW
+        assertEquals(if (waiting) 1 else 2, state.value.view.revealed)
+        assertEquals(
+            waiting,
+            state.value.view
+                .items(thread)
+                .isEmpty(),
+        )
+        assertNull(state.value.readThrough[next])
     }
 
     private fun enter(
@@ -182,6 +216,8 @@ internal class LiveSessionThreadListTest {
         assertTrue(row.config[SemanticsActions.OnClick].action?.invoke() == true)
         assertEquals(ChatRoute.Thread(next), routes.current.value)
         host.intent(Intent.Focus(OpContext.InThread(next)))
+        time.advance(0L)
+        assertEquals(2, time.director.state.value.view.revealed)
         view.layoutChat()
         assertEquals(setOf(2L), display.value)
         time.advance(299L)
