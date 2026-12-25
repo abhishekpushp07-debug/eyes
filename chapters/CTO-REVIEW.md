@@ -105,3 +105,9 @@ I read the plans one by one as they come, and write here.
 2. **A scene without a phone** is allowed and the app has a quiet form for it, a minute or two at a time. Say in one sentence what the phone does meanwhile; the stairs, the grave and the third row may stay without any.
 3. **How many endings:** eight cost the app nothing. The table decides, not a number. An ending in which the player cannot say what he did for it is one too many.
 4. **The page for the owner comes first in this round, not last.** All that the judges ask for hangs on it: when each chapter is told so that a stranger can tell it back, most of the holes under their point 1 will show themselves to you while you write.
+5. **Video messages from people: yes (new, 25 December, 21:00).** The owner, 20:56: "video msgs toh boht jaruri hain". So the old line "No video messages from people" (`EDITOR-NOTES.md`, part 1) no longer holds. How, so that nobody ever feels a made film:
+   - One or two in a chapter, 8 to 20 seconds each, and never more than two minutes of film in a chapter with everything else. They take the place of something that is written today; they do not come on top.
+   - Somebody films because he cannot or will not type: his hands are full, he wants to show something, he is laughing too much, he has no words. If a line of text would do, it stays a line of text.
+   - As a phone films: upright, one take, a hand that shakes, the light that is there, the noise of the place. The best may have no word in them.
+   - What is said stands below it as well, in the language of the player. Nothing that he needs hangs on a voice, on lips or on a face alone.
+   - It arrives like a message, with a ring that fills, and somebody in the chat answers it.
