@@ -49,6 +49,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `choice.option` | `say` | boolean or text | inferred | `false` |
 | `choice.option` | `onTimeout` | boolean | false | `true` on one option requires a deadline |
 | `choice.option` | `targets` | target array | empty | `[pin(P01)]` |
+| `choice.option` | `glyph` | action name | absent | `"opened"` on a silent option |
 | `pin` | `id` | pin ID | required | `P01` |
 | `pin` | `grant` | enum | auto | `manual` |
 | `pin` | `source` | target reference | absent | `info(contact)` |
@@ -76,6 +77,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `stage` | `tension` | number 0–1 | unchanged | `0.5` |
 | `stage` | `ambient` | sound ID | absent | `room-tone` |
 | `stage` | `lockKeeps` | boolean | false | `true` retains the original lock-screen preview after deletion |
+| `stage` | `forwardedCount` | positive integer | absent | `2` for two forwarded lines in chat narration |
 | `doc` | `id` | string | required | `receipt` |
 | `doc` | `template` | string | default template | `typewritten` |
 | `doc` | `pages` | string array | empty | `[Receipt contents]` |
