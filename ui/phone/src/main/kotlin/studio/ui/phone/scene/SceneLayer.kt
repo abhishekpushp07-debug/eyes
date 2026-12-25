@@ -21,6 +21,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
@@ -45,7 +46,10 @@ internal data class SceneText(
 private const val FILL = 1f
 private const val GUTTER_DP = 20
 private const val BEAT_GAP_DP = 8
+private const val TIME_GAP_DP = 16
 
+/** The whole page is the target. It must not shrink and fade like a button under the reader's finger. */
+@Suppress("PressIndication")
 @Composable
 internal fun sceneLayer(
     scene: SceneUi,
@@ -67,11 +71,11 @@ internal fun sceneLayer(
             Modifier
                 .fillMaxWidth()
                 .fillMaxHeight(style.heightFraction)
-                .clickable(onClickLabel = style.advanceLabel, onClick = hurry)
+                .clickable(null, indication = null, onClickLabel = style.advanceLabel, onClick = hurry)
                 .padding(GUTTER_DP.dp),
         ) {
             if (scene.heading != null || scene.time != null) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(TIME_GAP_DP.dp, Alignment.End)) {
                     scene.heading?.let { BasicText(it, Modifier.weight(FILL), style = style.heading) }
                     scene.time?.let { BasicText(it.format(), style = style.heading) }
                 }

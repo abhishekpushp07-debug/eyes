@@ -2,6 +2,8 @@ package studio.ui.phone
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.os.SystemClock
+import android.view.MotionEvent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.BasicText
@@ -57,6 +59,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 private const val TEXT_PART = 0.4f
+private const val GAP = 12f
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
@@ -74,6 +77,25 @@ internal class SceneShotsTest {
                 initial.copy(beats = persistentListOf("One", "Two", "Three"), pins = persistentListOf(PinId("A")))
             view.settleShell()
             assertTrue(view.shellText().containsAll(listOf("One", "Two", "Three", "A")))
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "mdpi")
+    fun aFingerLeavesThePageAsItIsAndALongPlaceNameKeepsClearOfTheTime() {
+        val scene =
+            SceneUi(PlaceId("hall"), LAST.repeat(ROWS), StoryClock(DAWN), persistentListOf(LAST), persistentListOf())
+        withShell({ StudioTheme { installedScene(scene, "Continue", sheet = false) {} } }) { view ->
+            val (place, time) =
+                listOf(LAST.repeat(ROWS), "06:00").map { words ->
+                    view.shellNodes(unmerged = true).single { it.line() == words }.boundsInRoot
+                }
+            assertTrue(time.left - place.right >= GAP)
+            val before = view.picture()
+            val now = SystemClock.uptimeMillis()
+            view.dispatchTouchEvent(MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, INSET * 9f, INSET * 9f, 0))
+            view.settleShell(SETTLE)
+            assertTrue(before.sameAs(view.picture()))
         }
     }
 
@@ -100,6 +122,9 @@ internal class SceneShotsTest {
             assertTrue(LAST in view.shellText())
         }
     }
+
+    private fun ComposeView.picture(): Bitmap =
+        Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { draw(Canvas(it)) }
 
     @Test
     @Config(qualifiers = "mdpi")
