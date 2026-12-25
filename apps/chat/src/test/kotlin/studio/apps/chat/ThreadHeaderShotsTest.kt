@@ -5,6 +5,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -44,31 +45,41 @@ internal class ThreadHeaderShotsTest {
     }
 
     @Test
-    fun nameStaysAtTheSameHeightAsPresenceAppearsAndExpires() {
+    fun aNameAloneStandsInTheMiddleAndMakesWaySoftlyWhileTheHeadKeepsItsHeight() {
         val state = mutableStateOf(base)
         val style = sampleStyle()
         val actions = HeaderActions("Back", {}, {}, "Call unavailable", "Video unavailable")
         withConversation(content = { threadHeader(state, style, words, actions) }) { view ->
-            val top = view.titleTop()
+            val head = view.head()
+            val alone = view.title()
+            assertEquals(head.center.y, alone.center.y, 1f)
             state.value = base.copy(online = true)
-            view.settleChat()
+            val way = List(40) { view.settleChat(1).let { view.title().top } }
             assertTrue(view.chatNodes().any { it.chatLabel() == "Contact 1 online" })
-            assertEquals(top, view.titleTop())
+            assertTrue(way.last() < alone.top - 4f)
+            assertTrue((listOf(alone.top) + way).zipWithNext { before, after -> before - after }.all { it <= 3f })
+            assertEquals(head, view.head())
             state.value = base
-            view.settleChat()
-            assertTrue(view.chatNodes().none { it.chatLabel() == "Contact 1 online" })
-            assertEquals(top, view.titleTop())
+            view.settleChat(40)
+            assertEquals(alone, view.title())
+            assertEquals(head, view.head())
         }
     }
 
-    private fun ComposeView.titleTop(): Float =
+    private fun ComposeView.head(): Rect =
+        chatNodes()
+            .single {
+                it.chatLabel()?.startsWith("Contact 1") == true
+            }.boundsInRoot
+
+    private fun ComposeView.title(): Rect =
         mediaNodes()
             .single {
                 it.config
                     .getOrNull(SemanticsProperties.Text)
                     ?.singleOrNull()
                     ?.text == base.label.title
-            }.boundsInRoot.top
+            }.boundsInRoot
 
     @Test
     fun fiftyRevealsDoNotTouchHeader() {
