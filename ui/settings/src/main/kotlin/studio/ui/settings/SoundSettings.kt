@@ -134,14 +134,9 @@ private fun Slider(
             .fillMaxWidth()
             .minimumTouchTarget()
             .onSizeChanged { width = it.width.toFloat().coerceAtLeast(FULL) }
-            .semantics {
-                contentDescription = name
-                progressBarRangeInfo = ProgressBarRangeInfo(position, MUTED..FULL)
-                setProgress {
-                    assign(it)
-                    commit()
-                    true
-                }
+            .volumeProgressSemantics(name, { position }) {
+                assign(it)
+                commit()
             }.action(if (muted) "Full volume" else "Mute") {
                 assign(if (muted) FULL else MUTED)
                 commit()
@@ -158,6 +153,20 @@ private fun Slider(
         Box(Modifier.fillMaxWidth(position).height(Studio.dimens.space8).background(Studio.colors.accent, shape))
     }
 }
+
+private fun Modifier.volumeProgressSemantics(
+    name: String,
+    position: () -> Float,
+    update: (Float) -> Unit,
+): Modifier =
+    semantics {
+        contentDescription = name
+        progressBarRangeInfo = ProgressBarRangeInfo(position(), MUTED..FULL)
+        setProgress {
+            update(it)
+            true
+        }
+    }
 
 private const val PERCENT = 100
 

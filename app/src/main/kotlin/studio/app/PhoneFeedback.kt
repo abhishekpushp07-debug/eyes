@@ -49,9 +49,9 @@ internal fun PhoneFeedback(
     val loaded by host.startup.collectAsState()
     val settings by host.settingsVisible.collectAsState()
     val session = (route as? RootState.InTitle)?.session
-    val demo = BuildConfig.BUILD_TYPE == "benchmark" && activity.intent.getBooleanExtra("studio.effects.enabled", false)
+    val eligible = activity.allowsFeedback(loaded != null, session != null) { settings }
     val player =
-        if (loaded != null && (session != null || settings || BuildConfig.DEBUG || demo)) {
+        if (eligible) {
             rememberFeedback(host, activity, session)
         } else {
             null
@@ -65,6 +65,15 @@ internal fun PhoneFeedback(
             else -> DeviceTier.entries.find { it.name == forced } ?: preferences.tier
         }
     ProvideFeedback(level, player, hapticAction(preferences, player), content)
+}
+
+private inline fun ComponentActivity.allowsFeedback(
+    loaded: Boolean,
+    inTitle: Boolean,
+    settingsVisible: () -> Boolean,
+): Boolean {
+    val demo = BuildConfig.BUILD_TYPE == "benchmark" && intent.getBooleanExtra("studio.effects.enabled", false)
+    return loaded && (inTitle || settingsVisible() || BuildConfig.DEBUG || demo)
 }
 
 @Composable

@@ -138,18 +138,26 @@ private suspend fun BootResult.Ready.continueEpisode(): BootResult {
     val previous = session.state.value
     if (previous.notice != null) return this
     val number = pack.nextEpisode(previous) ?: return this
-    val key = previous.episode
     if (previous.lastRejection != null || !session.flush()) return BootResult.Failure.Storage
     session.intent(Intent.StartEpisode(number))
     session.intent(Intent.Pause)
     val saved = session.flush()
     val next = session.state.value
+    return next.continuationFailure(previous, number, saved) ?: this
+}
+
+private fun SessionState.continuationFailure(
+    previous: SessionState,
+    number: Int,
+    saved: Boolean,
+): BootResult.Failure? {
+    val key = previous.episode
     return when {
-        next.lastRejection != null || next.episode == key -> BootResult.Failure.PackMissing
-        next.episode != key.copy(episode = number) -> BootResult.Failure.PackDamaged
-        next.playback == previous.playback || !next.readyToResume() -> BootResult.Failure.PackDamaged
-        !saved || next.saveHealth != SaveHealth.OK -> BootResult.Failure.Storage
-        else -> this
+        lastRejection != null || episode == key -> BootResult.Failure.PackMissing
+        episode != key.copy(episode = number) -> BootResult.Failure.PackDamaged
+        playback == previous.playback || !readyToResume() -> BootResult.Failure.PackDamaged
+        !saved || saveHealth != SaveHealth.OK -> BootResult.Failure.Storage
+        else -> null
     }
 }
 
