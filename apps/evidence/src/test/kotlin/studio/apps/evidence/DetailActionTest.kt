@@ -46,7 +46,7 @@ internal class DetailActionTest {
             val confirm = assertNotNull(click().config[SemanticsActions.OnClick].action)
             assertTrue(events.isEmpty())
             assertTrue(confirm())
-            confirm()
+            assertTrue(confirm())
             assertEquals(listOf("thread", "replacement pin"), events)
         }
     }
