@@ -5,6 +5,8 @@ import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import studio.engine.session.Intent
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
@@ -199,7 +201,7 @@ internal class ListShadeWalk {
                 .size == UNREAD
         }
         assertEquals(before, listAnchor())
-        swipe(SHADE_FROM, SHADE_TO)
+        pullShade()
         val notice =
             chatNodes().single { node ->
                 node.config.contains(SemanticsActions.OnClick) && node.chatLabel()?.contains(LAST_UNREAD) == true
@@ -252,24 +254,22 @@ internal class ListShadeWalk {
         settleChat(SETTLE)
     }
 
-    private fun ComposeView.swipe(
-        from: Float,
-        to: Float,
-    ) {
+    private fun ComposeView.pullShade() {
+        val battery = "${title.manifest.phone.battery}%"
+        val status =
+            chatNodes().single { node ->
+                val text = node.config.getOrNull(SemanticsProperties.Text)
+                !node.boundsInRoot.isEmpty && text?.any { it.text == battery } == true
+            }
+        val start = status.boundsInRoot.center
+        val distance = (height - start.y) * 0.75f
         val now = SystemClock.uptimeMillis()
         val steps =
             listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP)
         for ((i, action) in steps.withIndex()) {
             val fraction = if (action == MotionEvent.ACTION_UP) 1f else i.toFloat() / (steps.size - 2)
-            val event =
-                MotionEvent.obtain(
-                    now,
-                    now + i * TOUCH_INTERVAL,
-                    action,
-                    width / 2f,
-                    from + (to - from) * fraction,
-                    0,
-                )
+            val y = start.y + distance * fraction
+            val event = MotionEvent.obtain(now, now + i * TOUCH_INTERVAL, action, start.x, y, 0)
             try {
                 dispatchTouchEvent(event)
             } finally {
@@ -293,8 +293,6 @@ internal class ListShadeWalk {
         const val SETTLE = 36
         const val ANCHOR_INDEX = 5
         const val ANCHOR_OFFSET = 24f
-        const val SHADE_FROM = 12f
-        const val SHADE_TO = 680f
         const val TOUCH_INTERVAL = 120L
     }
 }
