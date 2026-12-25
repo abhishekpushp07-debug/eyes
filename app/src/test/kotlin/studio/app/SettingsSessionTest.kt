@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -31,8 +32,10 @@ import studio.script.model.ir.OpContext
 import studio.script.model.pack.PackCodec
 import studio.script.model.pack.TitlePack
 import studio.testkit.Fixtures
+import studio.testkit.TestDispatchers
 import studio.testkit.VirtualDirector
 import studio.ui.kit.StudioTheme
+import studio.ui.settings.HubQuality
 import studio.ui.settings.HubSettings
 import studio.ui.settings.SettingsScreen
 import kotlin.coroutines.ContinuationInterceptor
@@ -43,6 +46,31 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], application = Application::class)
 internal class SettingsSessionTest {
+    @Test
+    fun changesThroughTheScreenEditorKeepEveryPreferenceAfterReload() =
+        runTest {
+            val fixture = TestGraph(TestDispatchers(testScheduler), TestPacks())
+            val host = RootHost(fixture.graph, backgroundScope, null)
+            assertTrue(fixture.graph.loadSettings().update { it.copy(lastTitle = MINI_ID) })
+            val next =
+                HubSettings(
+                    fast = true,
+                    autoSend = true,
+                    haptics = false,
+                    interfaceVolume = INTERFACE_LEVEL,
+                    voiceVolume = VOICE_LEVEL,
+                    ambienceVolume = AMBIENCE_LEVEL,
+                    reduceMotion = true,
+                    textSizeStep = LARGER_TEXT,
+                    quality = HubQuality.HIGH,
+                )
+            host.editor.change(next)
+            testScheduler.runCurrent()
+            val restored = fixture.settings().state.value
+            assertEquals(next, restored.toHubSettings())
+            assertEquals(MINI_ID, restored.lastTitle)
+        }
+
     @Test
     fun autoSendClickReachesTheRunningDirectorWithinOneFrame() {
         session().use { time ->
@@ -119,3 +147,7 @@ private const val FRAME_MS = 16L
 private const val WIDTH = 412
 private const val HEIGHT = 915
 private const val ZERO = 0
+private const val INTERFACE_LEVEL = 0.2f
+private const val VOICE_LEVEL = 0.4f
+private const val AMBIENCE_LEVEL = 0.7f
+private const val LARGER_TEXT = 2
