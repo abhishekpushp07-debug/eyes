@@ -117,7 +117,7 @@ What stays from that hour: the short pages (`ORDERS.md` 9 KB, a session's page 2
 
 ## State on 25 December, 17:45 (edition 15)
 
-- 525 of 625 marks; Phases 1 to 19 finished. **Phase 20 is green:** Claude's check computer ran the whole gate on D's `c9b6f2c4` at 16:46 (2,394 tests, 0 failed). D sets its marks to Phase 22 now, about 60 pockets, most of them proven already.
+- 525 of 625 marks; Phases 1 to 19 finished. **Phase 20 is green:** Claude's check computer ran the whole gate on D's `c9b6f2c4` at 16:46 (2,394 tests, 0 failed). D sets its marks to Phase 22 now: 40 pockets, most of them proven already; then E those of Phases 23 and 24 (37), and Phase 25 is left (23).
 - **GitHub's machine has started nothing since 15:20** ("recent account payments have failed or your spending limit needs to be increased"). This repository has used about 3.40 dollars' worth of the month (31 gates, 523 minutes), far less than the free 12 dollars of an account, so the cause is probably a failed payment, another repository, or a budget of zero. Only the owner can see and repair that: https://github.com/settings/billing. A gate costs about 15 cents there. Until then Claude's check computer is the judge (`check/gate`, `docs/checks/gate.md`), about 17 minutes a run.
 - **One gate instead of three:** `studio/e-23-24` is the head of the project. E joins D, B and C there (JOINED 1), then part 3 of all (JOINED 2: the owner's first app), then part 4 (JOINED 3). The planner's trial: B clashes with E in 13 files, C in 4, D in none.
 - Claude's check has played Phases 14 to 17 and the saves: 46 points, now repairs 89 to 130, shared among B (89 to 98, `repair/b`), C (99 to 117, `repair/c`) and D (118 to 130, `repair/d`). It has read Phases 1 to 17: 127 points in all.
