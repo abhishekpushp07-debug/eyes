@@ -1,5 +1,7 @@
 package studio.ui.kit
 
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ProvidableCompositionLocal
@@ -9,6 +11,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import studio.kernel.Lexicon
 import studio.script.model.Lexicons
 import studio.script.model.PhoneProfile
+import studio.ui.kit.components.PressIndication
 import studio.ui.kit.tokens.ColorTokens
 import studio.ui.kit.tokens.Dimens
 import studio.ui.kit.tokens.Haptics
@@ -93,17 +96,21 @@ public fun StudioTheme(
         }
     // Keep the platform's own density and font scaling. Apply only the in-app preference here.
     val type = remember(textScale) { TypeTokens.atScale(textScale) }
+    val motion = if (reduceMotion) MotionTokens.Reduced else MotionTokens.Default
+    val press = remember(motion) { PressIndication(motion.press) }
     CompositionLocalProvider(
+        LocalIndication provides press,
         LocalColors provides colors,
         LocalType provides type,
         LocalDimens provides Dimens,
         LocalShapes provides Shapes,
         LocalDark provides dark,
         LocalReduceMotion provides reduceMotion,
-        LocalMotion provides if (reduceMotion) MotionTokens.Reduced else MotionTokens.Default,
+        LocalMotion provides motion,
         LocalHaptics provides Haptics,
         LocalSounds provides Sounds,
         LocalProfile provides profile,
-        content = content,
-    )
+    ) {
+        Box(press.observer, propagateMinConstraints = true) { content() }
+    }
 }

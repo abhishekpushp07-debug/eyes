@@ -10,6 +10,7 @@ dependencies {
     api(project(":kernel"))
     api(project(":script:model"))
     implementation(libs.activity.compose)
+    testImplementation(libs.roborazzi)
 }
 
 tasks.withType<Test>().configureEach {

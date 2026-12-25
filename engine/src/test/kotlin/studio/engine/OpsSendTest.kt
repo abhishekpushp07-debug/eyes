@@ -6,6 +6,7 @@ import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.engine.world.World
 import studio.kernel.ProblemCode
+import studio.kernel.StoryInstant
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
@@ -13,6 +14,7 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
+import studio.script.model.ir.SayMeta
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -41,6 +43,21 @@ internal class OpsSendTest {
         assertEquals(Block.Ended, two.block)
         assertEquals(pack.ops.indices.toList(), one.visited + two.visited)
         assertEquals(second.body, assertIs<Item.Bubble>(assertIs<Emit.ItemAdded>(two.emits.first()).item).body)
+    }
+
+    @Test
+    fun aDatedPlayerMessageAppearsBeforeTheNextLiveSend() {
+        val old = first.copy(at = StoryInstant(0L), meta = SayMeta(dated = true))
+        val pack = EpisodePack(fixture.second.header, listOf(old, second, end))
+        val step = CheckedVm.run(pack, start)
+        val item = assertIs<Item.Bubble>(assertIs<Emit.ItemAdded>(step.emits.single()).item)
+        assertEquals(old.body, item.body)
+        assertTrue(item.meta.dated)
+        assertEquals(listOf(FIRST), step.visited.toList())
+        assertEquals(Block.NeedsSend, step.block)
+        val sent = assertNotNull(CheckedVm.apply(pack, step.world, Input.Send).getOrNull())
+        assertEquals(Block.Ended, sent.block)
+        assertEquals(second.body, assertIs<Item.Bubble>(assertIs<Emit.ItemAdded>(sent.emits.first()).item).body)
     }
 
     @Test

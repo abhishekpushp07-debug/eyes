@@ -13,7 +13,6 @@ import studio.script.compiler.ast.Item
 import studio.script.compiler.sem.EventGrammar
 import studio.script.model.Cast
 import studio.script.model.ContactKind
-import studio.script.model.ThreadKind
 import studio.script.model.TitleManifest
 
 public sealed interface Context {
@@ -58,7 +57,9 @@ private class ContextCursor(
     private val grammar = EventGrammar(manifest)
     private val player = cast.contacts.find { it.kind == ContactKind.ME }?.id
     private val directChats =
-        cast.threads.filter { it.kind == ThreadKind.CHAT && it.members.size == PAIR && player in it.members }
+        cast.threads.filter {
+            it.kind in SpeakerResolver.directThreads && it.members.size == PAIR && player in it.members
+        }
     private val openings =
         manifest.eventPatterns
             .filter { it.kind in setOf("ledger.open", "scene.open") }

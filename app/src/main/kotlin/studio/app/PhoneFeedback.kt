@@ -45,7 +45,6 @@ internal fun PhoneFeedback(
     content: @Composable () -> Unit,
 ) {
     val activity = LocalActivity.current as? ComponentActivity ?: return content()
-    val level = currentTier(activity, host)
     val route by host.state.collectAsState()
     val loaded by host.startup.collectAsState()
     val settings by host.settingsVisible.collectAsState()
@@ -58,6 +57,13 @@ internal fun PhoneFeedback(
             null
         }
     val preferences by host.preferences.collectAsState()
+    val forced by host.forcedTier.collectAsState()
+    val level =
+        when {
+            host.graph.recovery.rendering.lowQuality -> DeviceTier.LOW
+            loaded == null -> startupTier(activity)
+            else -> DeviceTier.entries.find { it.name == forced } ?: preferences.tier
+        }
     ProvideFeedback(level, player, hapticAction(preferences, player), content)
 }
 
@@ -98,18 +104,12 @@ private fun hapticAction(
     }
 
 @Composable
-private fun currentTier(
-    activity: ComponentActivity,
-    host: RootHost,
-): DeviceTier {
+private fun startupTier(activity: ComponentActivity): DeviceTier {
     val view = LocalView.current
-    val forced by host.forcedTier.collectAsState()
-    val measured =
-        remember(activity) {
-            val manager = activity.getSystemService(ActivityManager::class.java) ?: return@remember DeviceTier.LOW
-            DeviceTier.valueOf(deviceTierName(manager, view.display?.refreshRate ?: UNKNOWN_RATE))
-        }
-    return DeviceTier.entries.find { it.name == forced } ?: measured
+    return remember(activity) {
+        val manager = activity.getSystemService(ActivityManager::class.java) ?: return@remember DeviceTier.LOW
+        DeviceTier.valueOf(deviceTierName(manager, view.display?.refreshRate ?: UNKNOWN_RATE))
+    }
 }
 
 @Composable

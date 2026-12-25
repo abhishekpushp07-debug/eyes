@@ -37,10 +37,15 @@ internal class AstBuilderTest {
     @Test
     fun lowercaseFlagStaysVisibleAndWarnsAtTheOption() {
         val result = AstFixture.parse(HEADER + "? Test\n- [ok] {label} => {rig} {GOOD} {M-}")
-        val problem = result.problemsOrEmpty().single()
-        assertEquals(ProblemCode.PARSE_FLAG_LOOKALIKE, problem.code)
-        assertEquals(Severity.WARNING, problem.severity)
-        assertEquals(OPTION_LINE, problem.ref?.line)
+        val problems = result.problemsOrEmpty()
+        assertEquals(
+            listOf(ProblemCode.PARSE_OPTION, ProblemCode.PARSE_FLAG_LOOKALIKE),
+            problems.map { it.code },
+        )
+        for (problem in problems) {
+            assertEquals(Severity.WARNING, problem.severity)
+            assertEquals(OPTION_LINE, problem.ref?.line)
+        }
         val choice = assertNotNull(result.getOrNull()).items.filterIsInstance<Item.Choice>().single()
         val option = choice.options.single()
         assertEquals("{rig}", option.outcome)

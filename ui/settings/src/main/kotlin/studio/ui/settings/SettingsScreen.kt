@@ -1,17 +1,12 @@
-package studio.ui.hub
+package studio.ui.settings
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -19,20 +14,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.setProgress
 import kotlinx.collections.immutable.PersistentList
 import studio.kernel.TitleId
 import studio.ui.kit.Studio
@@ -42,9 +28,14 @@ import studio.ui.kit.components.OverlayHost
 import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
+import studio.ui.kit.components.resetProgressDialog
 import studio.ui.kit.icons.Icons
-import studio.ui.kit.tokens.minimumTouchTarget
-import kotlin.math.roundToInt
+
+@Immutable
+public data class ResetTarget(
+    val id: TitleId,
+    val name: String,
+)
 
 public enum class HubQuality { AUTO, LOW, HIGH }
 
@@ -76,7 +67,7 @@ public data class HubSettings(
 @Composable
 public fun SettingsScreen(
     settings: HubSettings,
-    titles: PersistentList<HubTitle>,
+    titles: PersistentList<ResetTarget>,
     onChange: (HubSettings) -> Unit,
     onReset: (TitleId) -> Unit,
     onBack: () -> Unit,
@@ -100,15 +91,14 @@ public fun SettingsScreen(
                     Text("Settings", style = Studio.type.title)
                 }
                 ReadingSettings(settings, onChange)
-                studio.ui.hub.settings
-                    .SoundSettings(settings, onChange)
+                SoundSettings(settings, onChange)
                 DisplaySettings(settings, onChange)
                 if (titles.isNotEmpty()) {
                     Text("Reset all progress", style = Studio.type.header)
                     Text("Choose a story to erase its saved choices.", color = Studio.colors.onSurfaceMedium)
                     for (title in titles) {
-                        QuietButton(title.entry.name, {
-                            dialog = resetDialog(title, dismiss) { onReset(title.id) }
+                        QuietButton(title.name, {
+                            dialog = resetProgressDialog(title.name, dismiss) { onReset(title.id) }
                         })
                     }
                 }

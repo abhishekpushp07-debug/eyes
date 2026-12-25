@@ -8,8 +8,10 @@ import io.gitlab.arturbosch.detekt.api.RuleSet
 import io.gitlab.arturbosch.detekt.api.RuleSetProvider
 import io.gitlab.arturbosch.detekt.api.Severity
 import org.jetbrains.kotlin.lexer.KtTokens
+import org.jetbrains.kotlin.psi.KtBinaryExpression
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtDeclaration
+import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtElement
 import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtFile
@@ -17,6 +19,7 @@ import org.jetbrains.kotlin.psi.KtParameter
 import org.jetbrains.kotlin.psi.KtPostfixExpression
 import org.jetbrains.kotlin.psi.KtPrimaryConstructor
 import org.jetbrains.kotlin.psi.KtProperty
+import org.jetbrains.kotlin.psi.KtPsiUtil
 import org.jetbrains.kotlin.psi.KtSimpleNameExpression
 import org.jetbrains.kotlin.psi.KtTypeParameter
 import org.jetbrains.kotlin.psi.KtUserType
@@ -40,6 +43,7 @@ class StudioRules : RuleSetProvider {
                 TitleFileWalk(config),
                 ComposableString(config),
                 MotionLiteral(config),
+                PressIndication(config),
             ),
         )
 }
@@ -203,5 +207,80 @@ private class MotionLiteral(
         when (original ?: name) {
             "spring", "tween" -> report(CodeSmell(issue, Entity.from(expression), "Use Studio.motion instead."))
         }
+    }
+}
+
+/** A plain Compose click inherits the theme. An explicit indication can silently replace or discard it. */
+private class PressIndication(
+    config: Config,
+) : Rule(config) {
+    override val issue = Issue("PressIndication", Severity.Defect, "Keep the kit's touch feedback.", Debt.FIVE_MINS)
+
+    override fun visitCallExpression(expression: KtCallExpression) {
+        super.visitCallExpression(expression)
+        val callee = expression.calleeExpression as? KtSimpleNameExpression ?: return
+        val name = callee.originalName()
+        if (name in providers) {
+            val access = expression.parent as? KtDotQualifiedExpression ?: return
+            checkProvider(access, access.receiverExpression)
+            return
+        }
+        if (name !in targets) return
+        val actual = expression.indicationArgument(name) ?: return
+        val property = KtPsiUtil.deparenthesize(actual) as? KtDotQualifiedExpression
+        if (property?.selectorExpression?.text == "current" && property.receiverExpression.isLocalIndication()) return
+        report(CodeSmell(issue, Entity.from(actual), "Remove the override to inherit StudioTheme's indication."))
+    }
+
+    override fun visitBinaryExpression(expression: KtBinaryExpression) {
+        super.visitBinaryExpression(expression)
+        if (expression.operationReference.text in providers) checkProvider(expression, expression.left)
+    }
+
+    private fun checkProvider(
+        expression: KtExpression,
+        local: KtExpression?,
+    ) {
+        if (local?.isLocalIndication() == true) {
+            report(CodeSmell(issue, Entity.from(expression), "Only StudioTheme sets LocalIndication."))
+        }
+    }
+
+    private fun KtExpression.isLocalIndication(): Boolean {
+        val current = KtPsiUtil.deparenthesize(this)
+        val selector = (current as? KtDotQualifiedExpression)?.selectorExpression ?: current
+        return (selector as? KtSimpleNameExpression)?.originalName() == "LocalIndication"
+    }
+
+    private fun KtCallExpression.indicationArgument(name: String): KtExpression? {
+        val named = valueArguments.firstOrNull { it.getArgumentName()?.asName?.asString() == "indication" }
+        if (named != null) return named.getArgumentExpression()
+        val index = if (name == "selectable") SELECTION else CLICK
+        val candidate = valueArguments.getOrNull(index)?.takeUnless { it.isNamed() }?.getArgumentExpression()
+        val callee = calleeExpression ?: return null
+        val call = bindingContext[BindingContext.CALL, callee]
+        val resolved = call?.let { bindingContext[BindingContext.RESOLVED_CALL, it] }
+        val parameter = resolved?.resultingDescriptor?.valueParameters?.getOrNull(index)
+        return if (parameter == null) {
+            candidate?.takeIf { it.text == "null" }
+        } else {
+            candidate?.takeIf { parameter.name.asString() == "indication" }
+        }
+    }
+
+    private fun KtSimpleNameExpression.originalName(): String {
+        val name = getReferencedName()
+        return containingKtFile
+            .findImportByAlias(name)
+            ?.importedFqName
+            ?.shortName()
+            ?.asString() ?: name
+    }
+
+    private companion object {
+        const val CLICK = 1
+        const val SELECTION = 2
+        val providers = setOf("provides", "providesDefault", "providesComputed")
+        val targets = setOf("clickable", "combinedClickable", "selectable")
     }
 }

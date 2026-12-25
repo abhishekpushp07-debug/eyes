@@ -1,4 +1,4 @@
-package studio.ui.hub
+package studio.ui.settings
 
 import android.os.Looper
 import android.view.View.MeasureSpec
@@ -19,9 +19,6 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import studio.ui.hub.settings.LocalSoundPreview
-import studio.ui.hub.settings.SoundChannel
-import studio.ui.hub.settings.SoundSettings
 import studio.ui.kit.StudioTheme
 import java.time.Duration
 

@@ -28,8 +28,16 @@ internal class DocBindingTest {
         assertNull(log(columns, ""))
         assertNull(log(columns, ",cells=['East']"))
         assertNull(log("", two))
+    }
+
+    @Test
+    fun aLogMustContainAtLeastOneRow() {
         val empty = block("log", "id='desk'\nrows=[]")
-        assertNull(DocBinding.read(firstAnchors, "log", empty).getOrNull())
+        val result = DocBinding.read(firstAnchors, "log", empty)
+        assertNull(result.getOrNull())
+        val problem = result.problemsOrEmpty().single()
+        assertEquals(ProblemCode.BIND_INVALID, problem.code)
+        assertEquals(empty.ref, problem.ref)
     }
 
     @Test

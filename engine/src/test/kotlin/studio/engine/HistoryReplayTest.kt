@@ -35,6 +35,17 @@ internal class HistoryReplayTest {
     }
 
     @Test
+    fun replayingAPinFromAnEarlierChatKeepsTheFollowingMessagesInTheirThreads() {
+        val (title, pack) = sample(referenceId)
+        val completed = finishedEpisode(referenceId, seconds = ELAPSED_SECONDS)
+        val current = assertNotNull(completed.before.current)
+        assertTrue(current.journal.inputs.any { it is Input.PinIt })
+        val start = World.start(title, pack, current.carry, current.seed)
+        val replay = assertNotNull(Replayer.history(pack, start, current.journal))
+        assertTrue(replay.threads == completed.world.threads)
+    }
+
+    @Test
     fun anIncompleteRejectedOrOverlongJournalCannotReturnHistory() {
         val (title, pack) = sample()
         val start = World.start(title, pack)
@@ -79,6 +90,7 @@ internal class HistoryReplayTest {
     }
 
     private companion object {
+        const val ELAPSED_SECONDS = 0L
         const val ONE = 1
         const val ROUTES = 16
         const val SEED = 12L

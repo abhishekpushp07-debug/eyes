@@ -41,7 +41,7 @@ public val LocalGlassAllowed: ProvidableCompositionLocal<Boolean> = staticCompos
 private val LocalBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 private const val ANDROID_S = 31
 private const val OPAQUE = 1f
-private const val FROST = 0.86f
+private const val FROST = 0.92f
 private const val SCRIM = 0.04f
 private const val TOP = 3
 private const val MIDDLE = 2
@@ -57,6 +57,8 @@ internal fun opaqueSurface(
     base: Color,
     dark: Boolean,
 ): Color = (if (dark) Color.Black else Color.White).copy(alpha = SCRIM).compositeOver(base.copy(alpha = OPAQUE))
+
+internal fun frostTint(base: Color): Color = base.copy(alpha = FROST)
 
 private class Backdrop(
     val layer: GraphicsLayer,
@@ -204,7 +206,7 @@ public fun Modifier.glass(level: Int): Modifier {
         }
     }
     val origin = remember { Position() }
-    val tint = color.copy(alpha = FROST)
+    val tint = frostTint(color)
     return clipToBounds().onPlaced { origin.offset = it.positionInRoot() }.drawWithContent {
         val delta = source.origin - origin.offset
         translate(delta.x, delta.y) { with(blur) { paint(source.layer) } }

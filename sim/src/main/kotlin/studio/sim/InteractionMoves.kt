@@ -28,11 +28,12 @@ internal class InteractionMoves(
 ) {
     fun <I : Any> options(
         moves: Moves<I>,
-        choose: (Int) -> I,
+        choose: (Int) -> I?,
     ) {
         for ((number, option) in definition.options.withIndex()) {
             if (number !in tried) {
-                moves.option(OptionKey(index, number), false, option.result == ChoiceResult.RIGHT, choose(number))
+                val input = choose(number) ?: continue
+                moves.option(OptionKey(index, number), false, option.result == ChoiceResult.RIGHT, input)
             }
         }
     }

@@ -1,5 +1,6 @@
 package studio.app
 
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -32,6 +33,12 @@ public class StudioActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val link = intent.internalLink(packageName) ?: return
+        host?.follow(link)
     }
 
     override fun onStart() {

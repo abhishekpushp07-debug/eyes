@@ -8,12 +8,18 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import studio.engine.save.CurrentEpisode
 import studio.engine.save.SaveFile
+import studio.engine.session.PackSource
 import studio.engine.world.EpisodeKey
 import studio.kernel.Outcome
+import studio.kernel.Problem
+import studio.kernel.ProblemCode
+import studio.kernel.Severity
 import studio.kernel.TitleId
 import studio.platform.AssetPackSource
+import studio.script.model.pack.TitlePack
 import studio.testkit.Fixtures
 import studio.testkit.TestDispatchers
+import studio.ui.hub.BootProblem
 import studio.ui.hub.HubState
 import java.io.File
 import kotlin.test.assertEquals
@@ -24,6 +30,46 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], application = StudioApp::class)
 internal class HubCatalogDatesTest {
+    @Test
+    fun rejectedTitlesHaveTheirOwnActionsAndRetryReadsTheShelfAgain() =
+        runTest {
+            val dispatchers = TestDispatchers(testScheduler).dispatchers
+            val valid = TestPacks()
+            val incompatible = TitleId("future")
+            val missing = TitleId("unfinished")
+            val rejected =
+                linkedMapOf(
+                    incompatible to ProblemCode.PACK_ENGINE_TOO_OLD,
+                    missing to ProblemCode.ASSET_MISSING,
+                )
+            val reads = mutableListOf<TitleId>()
+            val packs =
+                object : PackSource by valid {
+                    override suspend fun titles(): List<TitleId> = rejected.keys.toList() + MINI_ID
+
+                    override suspend fun title(id: TitleId): Outcome<TitlePack> {
+                        reads += id
+                        val issue = rejected[id] ?: return valid.title(id)
+                        return Outcome.Err(listOf(Problem(issue, Severity.ERROR, "Rejected test title")))
+                    }
+                }
+            val graph = TestGraph(dispatchers, packs).graph
+            val host = RootHost(graph, backgroundScope, null)
+            val bridge = host.hubSource(Startup(graph).load(null))
+            val shelf = assertIs<HubState.Ready>(bridge.load())
+            assertEquals(listOf(MINI_ID), shelf.titles.map { it.id })
+            assertEquals(
+                mapOf(incompatible to BootProblem.UPDATE, missing to BootProblem.RETRY),
+                shelf.unavailable.associate { it.id to it.problem },
+            )
+            assertEquals(listOf(incompatible, missing, MINI_ID), reads)
+
+            rejected.remove(missing)
+            val retry = assertIs<HubState.Ready>(bridge.load())
+            assertEquals(listOf(incompatible), retry.unavailable.map { it.id })
+            assertEquals(listOf(incompatible, missing, MINI_ID, incompatible, MINI_ID), reads)
+        }
+
     @Test
     fun aSavedEpisodeRevealsOnlyReachedDatesAndResetHidesThemAgain() =
         runTest {

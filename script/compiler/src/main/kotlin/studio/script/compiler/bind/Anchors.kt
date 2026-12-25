@@ -109,7 +109,10 @@ public class Anchors internal constructor(
     ): Outcome<Item> {
         val candidates = items.filterIsInstance<T>().mapNotNull { item -> text(item)?.let { item to it } }
         val matched = candidates.filter { if (exact) it.second == start else it.second.startsWith(start) }
-        if (nth != null && ref != null) occurrence(matched, nth, ref)?.let { return it }
+        if (nth != null && ref != null) {
+            val identical = matched.filter { it.second == start }.ifEmpty { matched }
+            occurrence(identical, nth, ref)?.let { return it }
+        }
         matched.singleOrNull()?.let { return Outcome.Ok(it.first) }
         val miss = matched.isEmpty()
         val possible =

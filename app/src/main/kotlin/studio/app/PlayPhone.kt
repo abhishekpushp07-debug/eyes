@@ -33,6 +33,9 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
 import studio.surfaces.search.SearchEntry
 import studio.surfaces.search.SearchFeedback
+import studio.ui.kit.LocalOpenSettings
+import studio.ui.kit.effects.DeviceTier
+import studio.ui.kit.effects.LocalDeviceTier
 import studio.ui.phone.plugin.LocalDirectedCues
 import studio.ui.phone.plugin.LocalEvidenceAnchors
 import studio.ui.phone.shell.LocalLockWallpaperImage
@@ -49,9 +52,12 @@ private data class LoadedEpisode(
     val pack: EpisodePack?,
 )
 
-private fun AppGraph.playbackImages(context: Context): AppImages {
+private fun AppGraph.playbackImages(
+    context: Context,
+    lowQuality: Boolean,
+): AppImages {
     val io = requireNotNull(dispatchers.io[ContinuationInterceptor] as? CoroutineDispatcher)
-    return AppImages(context, packs, io, recovery.rendering.lowQuality)
+    return AppImages(context, packs, io, lowQuality || recovery.rendering.lowQuality)
 }
 
 private fun SessionState.visiblePlayback(): Long? = playback.takeUnless { status == SessionStatus.BOOTING }
@@ -114,6 +120,7 @@ private fun MountedPhone(
                     LocalLockWallpaperImage provides { background()?.image },
                     LocalLockWallpaperMotion provides motion,
                     LocalDirectedCues provides true,
+                    LocalOpenSettings provides host::openPlayerSettings,
                     LocalEvidenceAnchors provides dock.anchors,
                 ) {
                     StoryPhone(
@@ -136,7 +143,8 @@ private fun rememberLockMotion(value: LockWallpaper?): Modifier = remember(value
 private fun rememberImages(host: RootHost): AppImages {
     val graph = host.graph
     val context = LocalContext.current.applicationContext
-    val images = remember(graph, context) { graph.playbackImages(context) }
+    val lowQuality = LocalDeviceTier.current == DeviceTier.LOW
+    val images = remember(graph, context, lowQuality) { graph.playbackImages(context, lowQuality) }
     DisposableEffect(images) { onDispose(images::close) }
     DisposableEffect(host, images) {
         val mounted = host.watchImageTrim(images::trim)

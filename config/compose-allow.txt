@@ -1,5 +1,6 @@
 # module.symbol | reason
 kit.studio.ui.kit.a11y.validatePressable | Returns a Modifier that captures the current debug flag and description.
+kit.studio.ui.kit.components.pressTarget | Returns a clickable Modifier bound to the current press indication and motion settings.
 kit.studio.ui.kit.components.rememberStableCallback | Returns the remembered handler and updates its current target.
 kit.studio.ui.kit.effects.glass | Returns an environment-dependent Modifier for blur or an opaque fallback.
 kit.studio.ui.kit.text.rememberTextCache | Returns the screen cache tied to density, layout direction and font resolver.

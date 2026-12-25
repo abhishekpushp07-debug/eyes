@@ -28,7 +28,8 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import studio.apps.chat.media.LocalVoiceMuted
@@ -124,7 +125,7 @@ private fun TitleLayer(
             LocalObjectAllowance provides LocalFxAllowance.current,
         ) {
             Box(Modifier.fillMaxSize().graphicsLayer { translationX = size.width * progress }) {
-                val leave = { host.exit { if (soloTitle != null) finish() } }
+                val leave = { host.leaveTitle(finish) }
                 SessionContent(route, host.graph.clock, leave) {
                     PhoneEffects(host, { host.tension.level.floatValue }) {
                         PlayPhone(host, route, selection, wallpaper, leave)
@@ -227,7 +228,14 @@ internal fun SaveWarning(
     }
     if (visible) {
         Box(Modifier.fillMaxSize().safeTop().padding(Studio.dimens.space8), contentAlignment = Alignment.TopCenter) {
-            Toast("Progress isn’t saving", Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            Toast(
+                SAVE_WARNING,
+                Modifier.clearAndSetSemantics {
+                    text = AnnotatedString(SAVE_WARNING)
+                    liveRegion = LiveRegionMode.Polite
+                },
+                compactText = "Can’t save",
+            )
         }
     }
 }
@@ -239,4 +247,5 @@ internal fun SessionState.faultCode(): String? {
 
 private const val EMPTY_SIZE = 0
 private const val WARNING_CHECK_MS = 1_000L
+private const val SAVE_WARNING = "Progress isn’t saving"
 private const val REST = 0f

@@ -1,4 +1,4 @@
-package studio.ui.hub
+package studio.ui.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -9,7 +9,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import studio.ui.hub.settings.SoundSettings
 import studio.ui.kit.Studio
 import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig

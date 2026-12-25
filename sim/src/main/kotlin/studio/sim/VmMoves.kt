@@ -94,11 +94,33 @@ internal object VmMoves {
         target: Target,
         table: List<Target>,
     ): Input.Submit? =
-        when (target) {
-            is Target.Message -> firstMessageSequence(target)?.let { Input.Submit(index, target.thread, it) }
-            is Target.Pin -> Input.Submit(index, target).takeIf { target.id in inventory.pins }
-            else -> Input.Submit(index, table.indexOfFirst { it === target })
+        when {
+            target is Target.Message -> {
+                firstMessageSequence(target)?.let { Input.Submit(index, target.thread, it) }
+            }
+
+            target is Target.Pin -> {
+                Input.Submit(index, target).takeIf { target.id in inventory.pins }
+            }
+
+            target.isSequence() -> {
+                sequenceItem(target)?.let { Input.Submit(index, it) }
+            }
+
+            else -> {
+                Input.Submit(index, table.indexOfFirst { it === target })
+            }
         }
+
+    private fun World.sequenceItem(target: Target): Target? {
+        return when (target) {
+            is Target.Message -> target.takeIf { firstMessageSequence(it) != null }
+            is Target.Pin -> target.takeIf { it.id in inventory.pins }
+            is Target.Sequence -> Target.Sequence(target.items.map { sequenceItem(it) ?: return null })
+            is Target.Against -> Target.Against(target.claim, sequenceItem(target.target) ?: return null)
+            else -> target
+        }
+    }
 
     private fun Moves<Input>.fallback(
         index: Int,
@@ -106,7 +128,12 @@ internal object VmMoves {
         builder: InteractionMoves,
     ) {
         if (definition.options.any { it.targets.isEmpty() }) {
-            builder.options(this) { Input.Choose(index, it) }
+            builder.options(this) { option ->
+                Input.Choose(index, option).takeUnless { definition.options[option].targets.any { it.isSequence() } }
+            }
         }
     }
+
+    private fun Target.isSequence(): Boolean =
+        this is Target.Sequence || (this is Target.Against && target is Target.Sequence)
 }

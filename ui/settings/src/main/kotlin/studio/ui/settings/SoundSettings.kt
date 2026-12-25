@@ -1,4 +1,4 @@
-package studio.ui.hub.settings
+package studio.ui.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
@@ -27,8 +27,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
-import studio.ui.hub.HubSettings
 import studio.ui.kit.Studio
+import studio.ui.kit.a11y.action
 import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.Text
 import studio.ui.kit.tokens.minimumTouchTarget
@@ -127,6 +127,7 @@ private fun Slider(
         preview(position)
     }
     val drag = rememberDraggableState { delta -> assign(position + delta / width) }
+    val muted = position == MUTED
     Label(name, "${(position * PERCENT).roundToInt()}%")
     Box(
         Modifier
@@ -141,6 +142,9 @@ private fun Slider(
                     commit()
                     true
                 }
+            }.action(if (muted) "Full volume" else "Mute") {
+                assign(if (muted) FULL else MUTED)
+                commit()
             }.pointerInput(Unit) {
                 detectTapGestures {
                     assign(it.x / width)

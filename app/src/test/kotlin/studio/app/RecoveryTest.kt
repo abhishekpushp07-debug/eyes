@@ -38,15 +38,15 @@ internal class RecoveryTest {
             recovery.prompt.value = null
             assertNull(recovery.load())
             assertFalse(recovery.rendering.allows3d(player))
-            assertNotNull(guard.previous())
-            recovery.normalExit()
             assertNull(guard.previous())
-
-            val next = Recovery(guard, debug = false)
+            val next = Recovery(CrashGuard({ files.root }, FakeWallClock(), "test"), debug = false)
             assertNull(next.load())
+            assertTrue(next.rendering.effectsEnabled)
             assertFalse(next.rendering.allows3d(null))
             assertTrue(next.rendering.allows3d(player))
             assertFalse(next.rendering.allows3d(player.copy(objects3d = false)))
+            recovery.normalExit()
+            assertNull(guard.previous())
         }
 
     private companion object {

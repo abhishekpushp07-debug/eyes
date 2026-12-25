@@ -1,20 +1,14 @@
 package studio.ui.kit.components
 
 import androidx.activity.compose.PredictiveBackHandler
-import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.animation.core.animate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.DraggableState
-import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,11 +20,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -38,100 +31,17 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import studio.ui.kit.Studio
+import studio.ui.kit.a11y.heading
+import studio.ui.kit.components.SheetMotion.Companion.CLOSED
+import studio.ui.kit.components.SheetMotion.Companion.OPEN
 import studio.ui.kit.effects.OverlaySurface
-
-internal fun shouldDismiss(
-    fraction: Float,
-    velocityInHeights: Float,
-): Boolean =
-    when {
-        velocityInHeights >= FLING -> true
-        velocityInHeights <= -FLING -> false
-        else -> fraction > THRESHOLD
-    }
-
-private const val FLING = 1.5f
-private const val THRESHOLD = 0.4f
-private const val OPEN = 0f
-private const val CLOSED = 1f
-
-/** Progress always measures the fraction of the current sheet height below the viewport. */
-private class SheetMotion(
-    private val scope: CoroutineScope,
-    private val spec: FiniteAnimationSpec<Float>,
-    slide: Boolean,
-) {
-    var height = CLOSED
-    var fraction by mutableFloatStateOf(if (slide) CLOSED else OPEN)
-        private set
-    private var settling: Job? = null
-
-    fun stop() {
-        settling?.cancel()
-    }
-
-    fun follow(progress: Float) {
-        settling?.cancel()
-        fraction = progress.coerceIn(OPEN, CLOSED)
-    }
-
-    fun release(
-        pixels: Float,
-        immediate: Boolean,
-        close: () -> Unit,
-    ) {
-        val velocity = pixels / height
-        val dismiss = shouldDismiss(fraction, velocity)
-        when {
-            immediate -> if (dismiss) close() else follow(OPEN)
-            dismiss -> settle(CLOSED, velocity, done = close)
-            else -> settle(OPEN, velocity)
-        }
-    }
-
-    fun settle(
-        target: Float,
-        velocity: Float = OPEN,
-        animation: FiniteAnimationSpec<Float> = spec,
-        done: () -> Unit = {},
-    ) {
-        settling?.cancel()
-        settling =
-            scope.launch {
-                animate(fraction, target, velocity, animation) { value, _ ->
-                    fraction = value.coerceIn(OPEN, CLOSED)
-                }
-                done()
-            }
-    }
-
-    fun enter(
-        slide: Boolean,
-        prepared: FiniteAnimationSpec<Float>?,
-        opened: () -> Unit,
-    ) {
-        if (!slide) {
-            follow(OPEN)
-            opened()
-            return
-        }
-        if (prepared != null) follow(PREPARED_TRAVEL)
-        settle(OPEN, animation = prepared ?: spec, done = opened)
-    }
-}
-
-private const val PREPARED_TRAVEL = 0.06f
 
 /** One shell-owned slot. While it is occupied, the phone underneath leaves the accessibility tree. */
 @Composable
@@ -144,7 +54,10 @@ public fun OverlayHost(
     Box(modifier.fillMaxSize()) {
         val background = if (overlay == null) Modifier else Modifier.clearAndSetSemantics { }
         Box(background.fillMaxSize()) { content() }
-        if (overlay != null) ActiveOverlay(overlay, onDismiss)
+        if (overlay != null) {
+            // Ordinary callers rebuild their overlay on recomposition. Retire gestures when the page changes.
+            key(overlay.heading(), overlay.canDismiss()) { ActiveOverlay(overlay, onDismiss) }
+        }
     }
 }
 
@@ -170,27 +83,38 @@ internal fun BoxScope.ActiveOverlay(
         if (visible) motion.enter(intro, entry) { ready.deliver(opened) }
         onDispose { motion.stop() }
     }
-    val window = remember(owner, visible) { SheetDismissal(visible) }
+    val window = remember(owner, visible, overlay.canDismiss()) { SheetDismissal(visible) }
     DisposableEffect(window) { onDispose { window.retire() } }
     val finish = { window.request(overlay, close) }
     val settleOrClose = { if (slide) motion.settle(CLOSED, done = finish) else close() }
     val dismiss = { window.request(overlay, settleOrClose) }
+    motion.SheetBack(visible, slide && overlay.canDismiss(), dismiss)
+    val draggable = overlay is BottomSheet && overlay.canDismiss()
+    val drag =
+        remember(window, motion, draggable) {
+            if (!draggable) return@remember SheetDrag()
+            motion.gestures(visible) { pixels ->
+                window.request(overlay) { motion.release(pixels, !slide, finish) }
+            }
+        }
+    OverlayLayer(overlay, { motion.fraction }, drag, visible, dismiss)
+}
+
+@Composable
+private fun SheetMotion.SheetBack(
+    visible: Boolean,
+    slide: Boolean,
+    dismiss: () -> Unit,
+) {
     PredictiveBackHandler(enabled = visible) { events ->
         try {
-            events.collect { if (slide && overlay.canDismiss()) motion.follow(it.progress) }
+            events.collect { if (slide) follow(it.progress) }
             dismiss()
         } catch (cancelled: CancellationException) {
-            if (slide) motion.settle(OPEN)
+            if (slide) settle(OPEN)
             throw cancelled
         }
     }
-    val panel = Modifier.onSizeChanged { motion.height = it.height.toFloat().coerceAtLeast(CLOSED) }
-    val follow = remember(window, motion) { DraggableState { motion.follow(motion.fraction + it / motion.height) } }
-    val release: suspend CoroutineScope.(Float) -> Unit = { pixels ->
-        window.request(overlay) { motion.release(pixels, prepared && !slide, finish) }
-    }
-    val drag = Modifier.draggable(follow, Orientation.Vertical, enabled = visible, onDragStopped = release)
-    OverlayLayer(overlay, { motion.fraction }, SheetDrag(panel, drag, prepared), visible, dismiss)
 }
 
 @Composable
@@ -253,28 +177,54 @@ private fun OverlayContent(
     grip: Modifier,
 ) {
     val gap = Arrangement.spacedBy(Studio.dimens.space12)
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(Studio.dimens.space24), verticalArrangement = gap) {
-        val header: @Composable ColumnScope.() -> Unit = {
-            if (overlay is BottomSheet && overlay.canDismiss()) {
-                Box(
-                    Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .size(Studio.dimens.space32, Studio.dimens.space4)
-                        .background(Studio.colors.outline, Studio.shapes.pill),
-                )
+    val edge = Studio.dimens.space24
+    val scroll = Modifier.verticalScroll(rememberScrollState())
+    val title = Modifier.focusRequester(focus).focusable()
+    when (overlay) {
+        is SystemDialog -> {
+            Column(scroll.padding(edge), verticalArrangement = gap) {
+                Text(overlay.title, title, style = Studio.type.header)
+                DialogBody(overlay)
             }
-            Text(overlay.heading(), Modifier.focusRequester(focus).focusable(), style = Studio.type.header)
         }
-        // A prepared handle must receive the drag before its scrollable parent.
-        if (grip == Modifier || !overlay.canDismiss()) {
-            header()
-        } else {
-            Column(Modifier.fillMaxWidth().then(grip), verticalArrangement = gap, content = header)
+
+        is BottomSheet -> {
+            Column(Modifier.fillMaxWidth()) {
+                SheetHeader(overlay, title, grip)
+                Column(
+                    scroll.fillMaxWidth().padding(start = edge, end = edge, bottom = edge),
+                    verticalArrangement = gap,
+                ) {
+                    overlay.content()
+                }
+            }
         }
-        when (overlay) {
-            is BottomSheet -> overlay.content()
-            is SystemDialog -> DialogBody(overlay)
+    }
+}
+
+@Composable
+private fun SheetHeader(
+    sheet: BottomSheet,
+    title: Modifier,
+    grip: Modifier,
+) {
+    val edge = Studio.dimens.space24
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .then(grip)
+            .padding(start = edge, end = edge, top = edge, bottom = Studio.dimens.space12),
+        verticalArrangement = Arrangement.spacedBy(Studio.dimens.space12),
+    ) {
+        if (sheet.canDismiss()) {
+            Box(
+                Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .size(Studio.dimens.space32, Studio.dimens.space4)
+                    .background(Studio.colors.outline, Studio.shapes.pill),
+            )
         }
+        Text(sheet.label, title.heading(), style = Studio.type.header)
     }
 }
 

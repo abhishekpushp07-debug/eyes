@@ -26,6 +26,7 @@ private const val NOTES = 11
 private const val MESSAGES = 14
 private const val LINES = 42
 private const val QUOTED_FIRST = 8
+private const val THREAD_AFTER_SCENE = 6
 private const val CALL_LINES = 44
 private const val CALL_NOTES = 11
 private const val CALL_MESSAGES = 9
@@ -64,7 +65,9 @@ class LooseCheckTest {
         val expected = (scripts + audit.problemsOrEmpty()).filterNot { it.code in castOnly }.map { it.code.name }
         val chapters = checkLoose(folder)
         assertEquals((FIRST..EPISODES).toList(), chapters.map { it.number })
-        val loose = List(QUOTED_FIRST) { "LOOSE_SPEAKER_MISSING" }
+        val loose =
+            List(QUOTED_FIRST) { "LOOSE_SPEAKER_MISSING" } +
+                List(THREAD_AFTER_SCENE) { "LOOSE_THREAD_NEEDED" }
         assertEquals((expected + loose).sorted(), chapters.flatMap { it.problems }.map { it.code }.sorted())
     }
 

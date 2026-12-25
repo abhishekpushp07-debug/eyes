@@ -1,5 +1,8 @@
 package studio.ui.kit
 
+import android.os.Looper
+import android.view.View.MeasureSpec
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,10 +18,15 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import studio.ui.kit.components.Banner
 import studio.ui.kit.components.GroupAvatar
@@ -27,7 +35,7 @@ import studio.ui.kit.effects.DeviceTier
 import studio.ui.kit.effects.LocalDeviceTier
 import studio.ui.kit.layout.PhoneFrame
 import studio.ui.kit.layout.PhonePosture
-import studio.ui.kit.layout.phoneBounds
+import studio.ui.kit.layout.hingePhoneBounds
 import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
 import kotlin.test.assertEquals
@@ -44,17 +52,52 @@ internal class PhoneFrameShotsTest {
     }
 
     @Test
+    @Config(qualifiers = "xhdpi")
+    fun narrowWindowsFillInBothDimensions() {
+        val windowsDp =
+            listOf(
+                IntSize(ShotConfig.PhoneSmall.widthDp, CLOSED_FOLD_HEIGHT),
+                IntSize(ShotConfig.PhoneTall.widthDp, FLIP_HEIGHT),
+                IntSize(MAX_WIDTH, MULTI_WINDOW_HEIGHT),
+            )
+        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            assertEquals(HALF.toFloat(), activity.resources.displayMetrics.density)
+            val view = ComposeView(activity)
+            activity.setContentView(view)
+            var panel = IntSize.Zero
+            view.setContent {
+                StudioTheme {
+                    PhoneFrame { Box(Modifier.fillMaxSize().onSizeChanged { panel = it }) }
+                }
+            }
+            shadowOf(Looper.getMainLooper()).idle()
+            for ((widthDp, heightDp) in windowsDp) {
+                val width = widthDp * HALF
+                val height = heightDp * HALF
+                view.measure(
+                    MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY),
+                )
+                view.layout(ZERO, ZERO, width, height)
+                assertEquals(IntSize(width, height), panel)
+            }
+        }
+    }
+
+    @Test
     fun separatingHingesStayOutsideTheLargerUsablePane() {
         val window = IntRect(ZERO, ZERO, TABLET_WIDTH, TABLET_HEIGHT)
         val book = PhonePosture.Vertical(HINGE_START, HINGE_END)
         val tabletop = PhonePosture.Horizontal(HINGE_START, HINGE_END)
-        val vertical = phoneBounds(window, MAX_WIDTH, book)
-        val horizontal = phoneBounds(window, MAX_WIDTH, tabletop)
+        val vertical = hingePhoneBounds(window, MAX_WIDTH, book)
+        val horizontal = hingePhoneBounds(window, MAX_WIDTH, tabletop)
         assertEquals(TABLET_HEIGHT, vertical.height)
         assertEquals((TABLET_WIDTH + HINGE_END) / HALF, vertical.center.x)
         assertEquals(HINGE_START, horizontal.bottom)
         assertEquals(ZERO, horizontal.top)
         assertEquals((TABLET_WIDTH - horizontal.width) / HALF, horizontal.left)
+        assertEquals(HINGE_START, hingePhoneBounds(window.copy(right = MAX_WIDTH), MAX_WIDTH, tabletop).bottom)
     }
 
     private fun capture(
@@ -133,6 +176,9 @@ internal class PhoneFrameShotsTest {
         const val ZERO = 0
         const val HALF = 2
         const val MAX_WIDTH = 480
+        const val CLOSED_FOLD_HEIGHT = 880
+        const val FLIP_HEIGHT = 980
+        const val MULTI_WINDOW_HEIGHT = 320
         const val TABLET_WIDTH = 1280
         const val TABLET_HEIGHT = 800
         const val TABLET_PHONE = 450

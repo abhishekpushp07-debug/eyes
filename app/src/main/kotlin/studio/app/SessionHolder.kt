@@ -133,37 +133,29 @@ internal class SessionHolder(
     }
 }
 
-/** Only a play action in the library may move past a saved ending. Hold the writer until the new reader pauses. */
+/** A solo boot or library play can advance. Hold the writer through the pack read and first save. */
 private suspend fun BootResult.Ready.continueEpisode(): BootResult {
     val previous = session.state.value
-    if (!previous.canContinue(pack)) return this
+    if (previous.notice != null) return this
+    val number = pack.nextEpisode(previous) ?: return this
     val key = previous.episode
-    val number = key.episode.inc()
     if (previous.lastRejection != null || !session.flush()) return BootResult.Failure.Storage
     session.intent(Intent.StartEpisode(number))
     session.intent(Intent.Pause)
-    val next = session.state.first { it.replaced(previous) }
+    val saved = session.flush()
+    val next = session.state.value
     return when {
-        next.lastRejection != null -> BootResult.Failure.PackMissing
+        next.lastRejection != null || next.episode == key -> BootResult.Failure.PackMissing
         next.episode != key.copy(episode = number) -> BootResult.Failure.PackDamaged
-        !next.playable() -> BootResult.Failure.PackDamaged
-        next.saveHealth != SaveHealth.OK -> BootResult.Failure.Storage
+        next.playback == previous.playback || !next.readyToResume() -> BootResult.Failure.PackDamaged
+        !saved || next.saveHealth != SaveHealth.OK -> BootResult.Failure.Storage
         else -> this
     }
 }
 
-private fun SessionState.canContinue(pack: TitlePack): Boolean {
-    if (status != SessionStatus.EPISODE_ENDED || notice != null) return false
-    val season = pack.manifest.seasons.singleOrNull { it.id == episode.season } ?: return false
-    return season.episodes.any { it.number == episode.episode.inc() }
-}
+private fun SessionState.readyToResume(): Boolean =
+    status == SessionStatus.EPISODE_ENDED || (status == SessionStatus.PLAYING && director.mode == DirectorMode.PAUSED)
 
-private fun SessionState.playable(): Boolean = status == SessionStatus.PLAYING || status == SessionStatus.EPISODE_ENDED
-
-private fun SessionState.replaced(previous: SessionState): Boolean =
-    lastRejection != null ||
-        status == SessionStatus.CLOSED ||
-        (playback != previous.playback && (director.mode == DirectorMode.PAUSED || status != SessionStatus.PLAYING))
-
-private const val CONTINUE_LIMIT_MS = 5_000L
+// Slow storage can exceed five seconds. A stalled reader must still release the single-writer lease.
+private const val CONTINUE_LIMIT_MS = 15_000L
 private const val FLUSH_LIMIT_MS = 500L

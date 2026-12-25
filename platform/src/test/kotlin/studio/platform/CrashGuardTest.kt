@@ -83,6 +83,41 @@ internal class CrashGuardTest {
     }
 
     @Test
+    fun readingOnceRetainsOnlyTheCounterUntilAStableLaunch() {
+        val first = guard()
+        first.enter(title, EPISODE)
+        first.uncaughtException(Thread.currentThread(), IllegalStateException())
+        val next = guard()
+        assertEquals(title, assertNotNull(next.takePrevious()).title)
+        val retained = files.root.resolve("crash/last.json")
+        assertEquals(setOf("time", "version", "streak"), Json.parseToJsonElement(retained.readText()).jsonObject.keys)
+        assertNull(guard().takePrevious())
+        next.clearStableLaunch()
+        next.uncaughtException(Thread.currentThread(), IllegalStateException())
+        clock.advanceBy(LATE)
+        next.clearStableLaunch()
+        val third = guard()
+        assertTrue(assertNotNull(third.takePrevious()).safeMode)
+        clock.advanceBy(LATE)
+        third.clearStableLaunch()
+        assertFalse(retained.exists())
+        assertNull(guard().takePrevious())
+    }
+
+    @Test
+    fun restartingLaterStillCountsTwoCrashesDuringTheFirstMinuteOfEachLaunch() {
+        val first = guard()
+        clock.advanceBy(EARLY)
+        first.uncaughtException(Thread.currentThread(), IllegalStateException())
+        clock.advanceBy(LATE)
+        val second = guard()
+        assertFalse(assertNotNull(second.takePrevious()).safeMode)
+        clock.advanceBy(EARLY)
+        second.uncaughtException(Thread.currentThread(), IllegalStateException())
+        assertTrue(assertNotNull(guard().takePrevious()).safeMode)
+    }
+
+    @Test
     fun brokenRecordCannotPreventLaunch() {
         val folder = files.newFolder("crash")
         folder.resolve("last.json").writeText("{")
@@ -93,7 +128,12 @@ internal class CrashGuardTest {
         val error = IllegalStateException(PRIVATE_STORY_MARKER)
         error.stackTrace =
             Array(SAMPLES) { index ->
-                val owner = if (index == ZERO) "other.Library" else "studio.app.Root"
+                val owner =
+                    when (index) {
+                        ZERO -> "android.os.Looper"
+                        FIRST -> "a.b"
+                        else -> "studio.app.Root"
+                    }
                 StackTraceElement(owner, "method", PRIVATE_STORY_MARKER, index)
             }
         return error
@@ -110,7 +150,8 @@ internal class CrashGuardTest {
         val text = file.readText()
         assertEquals(record.debugText, text)
         assertFalse(PRIVATE_STORY_MARKER in text)
-        assertFalse("other.Library" in text)
+        assertFalse("android.os.Looper" in text)
+        assertTrue("a.b.method:1" in text)
         val values = Json.parseToJsonElement(text).jsonObject
         assertEquals(clock.epochMs().toString(), values.getValue("time").jsonPrimitive.content)
         assertEquals(VERSION, values.getValue("version").jsonPrimitive.content)
@@ -125,6 +166,8 @@ internal class CrashGuardTest {
         const val PRIVATE_STORY_MARKER = "sensitive test string"
         const val SAMPLES = 27
         const val ZERO = 0
+        const val FIRST = 1
+        const val EARLY = 40_000L
         const val LOGS = 20
         const val FRAMES = 10
         const val QUICK = 3_000L

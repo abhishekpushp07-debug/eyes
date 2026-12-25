@@ -118,11 +118,9 @@ private class WorldEncoding {
     private fun pending(pending: Pending) {
         fields(pending.interaction?.toString(), pending.page?.toString())
         list(pending.optional.sorted()) { value(it.toString()) }
-        list(
-            pending.offers.entries.sortedBy {
-                it.key.value
-            },
-        ) { fields(it.key.value, it.value.source, it.value.until?.toString()) }
+        list(pending.offers.entries.sortedBy { it.key.value }) { (id, offer) ->
+            fields(id.value, offer.source, offer.until?.toString(), contextKey(offer.context))
+        }
         list(pending.attempts.entries.sortedBy { it.key }) { (interaction, record) ->
             fields(
                 interaction.toString(),
