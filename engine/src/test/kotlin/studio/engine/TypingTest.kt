@@ -89,6 +89,7 @@ internal class TypingTest {
     @Test
     fun repeatedAndIneligibleStartsCannotOccupyOrReplaceASlot() {
         val dots = TypingTrack(cast, PacingMath(pacing.profile, cast))
+
         fun show(contact: Contact) {
             val row = Item.Pill(SEQ, null, start(contact))
             dots.reveal(group, row)
