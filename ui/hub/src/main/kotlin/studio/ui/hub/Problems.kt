@@ -12,16 +12,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.delay
 import studio.ui.kit.Studio
+import studio.ui.kit.a11y.liveRegion
+import studio.ui.kit.components.Banner
 import studio.ui.kit.components.Icon
 import studio.ui.kit.components.PrimaryButton
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
-import studio.ui.kit.components.Toast
 import studio.ui.kit.icons.Icons
 
 public enum class BootProblem(
@@ -35,9 +33,10 @@ public enum class BootProblem(
 
 public enum class RecoveryNotice(
     internal val text: String,
+    internal val heading: String,
 ) {
-    BACKUP("Your progress was restored from a backup."),
-    RESTART("An update restarted this episode."),
+    BACKUP("Your progress was restored from a backup.", "Progress restored"),
+    RESTART("An update restarted this episode.", "Episode restarted"),
 }
 
 @Composable
@@ -51,7 +50,7 @@ public fun BootProblemCard(
             .fillMaxWidth()
             .background(Studio.colors.surface2, Studio.shapes.card)
             .padding(d.space16)
-            .semantics { liveRegion = LiveRegionMode.Polite },
+            .liveRegion(polite = true),
         verticalArrangement = Arrangement.spacedBy(d.space12),
     ) {
         Text(problem.sentence)
@@ -91,7 +90,13 @@ public fun RecoveryToast(
         delay(READ_MS)
         done()
     }
-    Toast(notice.text)
+    Banner(
+        avatar = { Icon(Icons.Info, null) },
+        title = notice.heading,
+        preview = notice.text,
+        appLabel = "Story",
+        modifier = Modifier.padding(Studio.dimens.space8).liveRegion(polite = true),
+    )
 }
 
 private val safeId = Regex("[A-Za-z0-9_-]{1,16}")

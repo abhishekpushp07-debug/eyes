@@ -103,13 +103,25 @@ class ManifestReaderTest {
 
     @Test
     fun acceptsKnownPhoneColorsAndWarnsOnlyForUnknownRoles() {
-        val dir = source("$TITLE\n[phone.tokens]\naccent = '#102030'\nacccent = '#405060'")
+        val dir = source("$TITLE\n[phone]\ndark = false\n[phone.tokens]\naccent = '#102030'\nacccent = '#405060'")
         val result = ManifestReader.read(dir)
         assertIs<Outcome.Ok<*>>(result)
         val warning = result.problemsOrEmpty().single()
         assertEquals(ProblemCode.SEMANTIC_TOKEN_UNKNOWN, warning.code)
         assertEquals(Severity.WARNING, warning.severity)
         assertContains(warning.message, "acccent")
+    }
+
+    @Test
+    fun locatesTheContrastWarningOnTheAuthoredRole() {
+        val manifest = "$TITLE\n[phone]\ndark = false\n[phone.tokens]\nbubbleOut = '#155358'"
+        val result = ManifestReader.readManifest(source(manifest))
+        assertIs<Outcome.Ok<*>>(result)
+        val warning = result.problemsOrEmpty().single()
+        assertEquals(Severity.WARNING, warning.severity)
+        assertEquals(SourceRef("title.toml", manifest.lineSequence().count()), warning.ref)
+        assertContains(warning.message, "bubbleOut")
+        assertContains(warning.message, "4.5:1")
     }
 
     @Test

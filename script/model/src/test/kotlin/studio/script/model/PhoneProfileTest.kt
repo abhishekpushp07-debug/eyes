@@ -38,7 +38,7 @@ internal class PhoneProfileTest {
 
     @Test
     fun decodesTokenOverridesAndDockInOrder() {
-        val json = """{"tokens":{"accent":"#012345","radius":"8"},"dock":["files","chat","messages"]}"""
+        val json = """{"dark":false,"tokens":{"accent":"#012345","radius":"8"},"dock":["files","chat","messages"]}"""
         val profile = Json.decodeFromString(PhoneProfile.serializer(), json)
         assertEquals(mapOf("accent" to "#012345", "radius" to "8"), profile.tokens)
         assertEquals(listOf("files", "chat", "messages"), profile.dock.map { it.value })

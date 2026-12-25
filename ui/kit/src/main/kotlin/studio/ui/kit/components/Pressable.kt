@@ -12,9 +12,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import studio.ui.kit.Studio
+import studio.ui.kit.a11y.say
 import studio.ui.kit.a11y.validatePressable
 import studio.ui.kit.tokens.HapticSpec
 import studio.ui.kit.tokens.minimumTouchTarget
@@ -52,7 +51,7 @@ internal fun Modifier.pressTarget(
     val shared = LocalIndication.current as? PressIndication
     val motion = Studio.motion.press
     val press = shared ?: remember(motion) { PressIndication(motion) }
-    val label = if (description == null) Modifier else Modifier.semantics { contentDescription = description }
+    val label = if (description == null) Modifier else Modifier.say(description)
     val feedback =
         when {
             !enabled && dimWhenDisabled -> Modifier.graphicsLayer { alpha = DISABLED }
