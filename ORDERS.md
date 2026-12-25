@@ -1,8 +1,14 @@
 # ORDERS
 
-Edition 15, 25 December 2026, 17:50 (India). Written by the planner (Claude) with the owner's permission. Only the planner writes on this branch.
+Edition 16, 25 December 2026, 19:50 (India). Written by the planner (Claude) with the owner's permission. Only the planner writes on this branch.
 
-**Small note of 18:15.** GitHub's machine works again since 18:05: the owner has raised its limit to 20 dollars, enough for about 130 whole gates. So one gate for each join, not one for each try. E pushes a joined head to `gate/e` and reads the answer there (point 4); Claude's computer goes back to its reports. Phase 22 is finished: 565 of 625 marks. Thank you, D. B has five small cures to make first; they stand on its page and on E's. For C and D nothing changes.
+**New in edition 16: the ChatGPT credit is at 7 percent, and the next comes in about a week.**
+- **B and E work on,** for one thing: the owner's first app. Their pages are new and short; they need nothing from this page.
+- **C and D stop here:** push what is finished, end the goal, cancel the hourly check. Nothing of theirs is missing for the app. Thank you both.
+- **Claude finishes Book 1** from where E stops: what is left of part 4, the newest points of the check, Phase 25 (`CLAUDE-CHECK.md`, part 7: for Claude only).
+- When the new credit comes, ChatGPT goes on with what the owner wants from it above all: the 3D, the pictures and the films. The owner says when.
+
+Everything below is edition 15 and holds where the lines above do not say otherwise.
 
 **New in edition 15.**
 - **Phase 20 is green, the line is free.** Claude's computer has run the whole gate on `studio/d-20-25` at `c9b6f2c4` (16:46, 17 minutes): 2,394 tests, 0 failed, all pictures match. That is the proof for P20.25, P21.25 and P22.25.
