@@ -63,6 +63,7 @@ internal class RootHost(
         scope.launch {
             closing?.join()
             val previous = withContext(graph.dispatchers.io) { graph.recovery.load() }
+            scope.launch(graph.dispatchers.io) { graph.recovery.clearAfterStableLaunch() }
             if (previous != null) current.value = RootState.Hub()
             val selection = current.value
             val restore = (selection as? RootState.Booting)?.titleId

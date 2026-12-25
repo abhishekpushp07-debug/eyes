@@ -34,7 +34,10 @@ internal class RecoveryTest {
             assertFalse(recovery.rendering.scene3dEnabled)
             recovery.prompt.value = null
             assertNull(recovery.load())
-            assertNotNull(guard.previous())
+            assertNull(guard.previous())
+            val next = Recovery(CrashGuard({ files.root }, FakeWallClock(), "test"), debug = false)
+            assertNull(next.load())
+            assertTrue(next.rendering.effectsEnabled)
             recovery.normalExit()
             assertNull(guard.previous())
         }

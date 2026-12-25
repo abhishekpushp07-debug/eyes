@@ -83,6 +83,28 @@ internal class CrashGuardTest {
     }
 
     @Test
+    fun readingOnceRetainsOnlyTheCounterUntilAStableLaunch() {
+        val first = guard()
+        first.enter(title, EPISODE)
+        first.uncaughtException(Thread.currentThread(), IllegalStateException())
+        val next = guard()
+        assertEquals(title, assertNotNull(next.takePrevious()).title)
+        val retained = files.root.resolve("crash/last.json")
+        assertEquals(setOf("time", "version", "streak"), Json.parseToJsonElement(retained.readText()).jsonObject.keys)
+        assertNull(guard().takePrevious())
+        next.clearStableLaunch()
+        next.uncaughtException(Thread.currentThread(), IllegalStateException())
+        clock.advanceBy(LATE)
+        next.clearStableLaunch()
+        val third = guard()
+        assertTrue(assertNotNull(third.takePrevious()).safeMode)
+        clock.advanceBy(LATE)
+        third.clearStableLaunch()
+        assertFalse(retained.exists())
+        assertNull(guard().takePrevious())
+    }
+
+    @Test
     fun brokenRecordCannotPreventLaunch() {
         val folder = files.newFolder("crash")
         folder.resolve("last.json").writeText("{")
