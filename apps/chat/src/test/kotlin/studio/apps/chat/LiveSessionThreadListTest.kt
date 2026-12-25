@@ -146,9 +146,17 @@ internal class LiveSessionThreadListTest {
                 .single()
                 .contains("Earlier"),
         )
-        while (state.value.director.notices.none { it.seq == 2 } && time.nowMs < deadline) time.advance(10L)
+        while (state.value.director.notices
+                .none { it.seq == 2 } && time.nowMs < deadline
+        ) {
+            time.advance(10L)
+        }
         assertEquals(1, state.value.view.revealed)
-        assertTrue(state.value.view.items(OpContext.InThread(next)).isEmpty())
+        assertTrue(
+            state.value.view
+                .items(OpContext.InThread(next))
+                .isEmpty(),
+        )
         view.layoutChat()
         val arriving = view.captureChat()
         view.settleChat(18)
