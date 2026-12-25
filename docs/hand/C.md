@@ -20,3 +20,6 @@ At that head 0 unmounted in C, 21 elsewhere among 1031 main files. The live gear
 
 ## Part 3 · Before the first app
 99 · Two seconds away, 2 messages delivered. Removing the focus change on wake failed the activity check, restoring it passed. Built 1, checked 2.
+100 · Reopened a real save. One dismissed app alert stayed gone and one reminder returned silently. Both faults failed the test. Built 1, checked 2.
+101 · Restored 2 photos and 1 voice note across a reply. Removing the replay index lost the first photo. Built 2, checked 1.
+102 · Both invalid cursors restarted the episode and one earlier page survived. All 3 regressions caught. Built 2, checked 1.
