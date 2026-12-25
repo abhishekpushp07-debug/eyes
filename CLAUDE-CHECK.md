@@ -95,6 +95,11 @@ Since 25 December, 19:50 (India). **This part holds from the moment the owner ha
 
 **Who does what.** Whoever repairs does not check his own repair. Repairs on Opus 5.6, those marked [U] at max effort; the check by a fresh machine that has not built it, on Opus 5.6 at max effort for [U] and on Opus 5.5 for [S]: it breaks the repair on purpose, sees a test turn red, and looks at it with `phone.py`. **And because no house marks its own work, ChatGPT looks at yours at the end, as you have looked at theirs:** when `fix/claude` is complete, write `READY FOR CHATGPT <commit>` into `docs/hand/CLAUDE.md`; the planner sends a session there, and JOINED 3 waits for its answer. The owner, 25 December, 19:49: "quality se 1% bi compromise nahin". At most three machines at a time. The three rules hold for you as well: a test must notice; mounted, or not done; a picture shows the real thing. Limits stay as they are. Never print or save anything of the story's secrets, open no folder `builders`, stay away from the branch `story/tareekh`.
 
+**News of 23:50.** Thank you for this evening, above all for the dead end in Episode 4 (`6dbeacb9`): the owner would have lost his first app there.
+- Session E has taken over 143 to 147 and the description of a photograph from you, and merges `fix/claude` at `b17a4efc` now. The line `FOR THE FIRST APP` is not needed any more, and nobody waits for the check of those: if it finds something, write it at once into `docs/hand/CLAUDE.md` under "FOR E, BEFORE THE APP".
+- 148 to 150 and everything after go on as ordered and come with his second app.
+- **Your question about the quiet (R103): yes, cap it.** Writing that nobody sees is only emptiness: at most 6 seconds at NORMAL, 3.5 at FAST. The three dots that he sees stay as they are, the approved first minute too. The test then holds the longest quiet under 7.
+
 **News of 20:55. First of all: four points for the owner's first app.** You have found them yourself (`recheck-2`, 20:45), and they are the first things he would see. One machine at once, before 137 and the others:
 - 143. (75, first entry) [U] The ground of lock, sheets, black second and ending runs to the edge of the glass; the words stay between the bars. You have tried it.
 - 144. (75, second entry) [S] The photo viewer and the album between the bars. You have tried it.
