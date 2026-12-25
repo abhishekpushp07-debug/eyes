@@ -204,7 +204,7 @@ and final reference comparisons are recorded separately.
 | P19.22 | `AssetUnavailableView`, `ChatImageErrors`, `AssetFailureCompositionTest`, `ImageFailureCallbackTest` | `AssetFailuresTest`, `AssetFailureCompositionTest`, `ImageFailureCallbackTest` | 4 passed. 9 kinds × 3 faults produced 27 reserved cards with 1 diagnostic each. |
 | P19.23 | `MediaAccessibilityView`, `MediaA11yCompositionTest` | `MediaA11yTest`, `MediaA11yCompositionTest`, `PackedPhotoAccessibilityTest`, `MediaWordsCompositionTest` | 7 passed. 1 named active region was selectable. Its hidden and inactive counterparts produced 0 labels. |
 | P19.24 | `MediaSessionFixture`, `MediaShotFixture`, `MediaTokens`, `MediaShotsTest` | `MediaShotsTest`, `ReleaseGalleryTest` | 3 passed. 22 images include all 6 episode picture slots and 1 voice note. |
-| P19.25 | `docs/book1/phase-19-report.md` | Phase gate | Awaiting gate |
+| P19.25 | `docs/book1/phase-19-report.md` | Phase gate | Passed on `b861f6dd` in 24 min 26 s. |
 
 ## Earlier component measurements
 
@@ -258,8 +258,15 @@ separately, with the phone model and Android version.
 ## Independent review record
 - P19.01 · 18 passed, 32 × 24 px, disk cache off · 1 checked, 2 watched
 - P19.12 · 8 passed, 3 images, 2 directions · 1 checked, 2 watched
+- P19.13 · 8 passed, 3 images, 2 directions · 1 checked, 2 watched
 
 ## Source integration inventory
 
 On `bb08c778`, 0 of 762 production files were unreferenced by other production files. None belonged to Phase 19.
 The compiler counted total, skippable and unstable composables in that order. The results were app 23/23/0, chat 173/133/0, files 2/2/0, phone 65/56/0.
+
+## Integrated phase check
+
+[GitHub run 51715257982](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51715257982) passed on `b861f6dd` in 24 min 26 s. The ledger check, compiler checks,
+reference comparisons and title simulations passed. Worker 1 checked and worker 2 watched.
+Voice playback on a phone remains pending.
