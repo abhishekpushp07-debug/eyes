@@ -475,3 +475,24 @@ the fault walk against cef06b27 with only FlowApp blob
 `74529709ab6976633d0488ba6f2baa30d17bcdb4` changed. It passed in 43.261 s
 with zero uncaught thread errors, both quality checks on one file and
 all four project guards passing in 74 s.
+
+### P23.25 · Compose report on joined 156
+
+Following B d0e207da and the debug postimages from 2fd1f1e0, E ran
+composeReportCheck on 4a646712e86d2ca674ec0ce00f9559fdca4ae3fa.
+Only that task failed in a 68 s invocation. Mount found 0 unreferenced
+files of 1,115. Purity and genericity passed. The original task still
+checks unstable parameters on every symbol, including named providers.
+
+| Module | Entries | Skippable | Unstable parameters | Other failures |
+| --- | ---: | ---: | ---: | ---: |
+| app | 33 | 32 | 0 | 0 |
+| chat | 229 | 174 | 3 | 1 |
+| phone | 137 | 109 | 1 | 0 |
+| files | 13 | 12 | 0 | 0 |
+| Nine other modules | 143 | 124 | 0 | 0 |
+| Total | 555 | 451 | 4 | 1 |
+
+See [the exact five failures](../questions/E.md#joined-156--five-compose-failures-confirmed-at-4a646712).
+These are the current compiler findings. The older hosted run showed
+only the task name. The hosted gate remains failed on its original pin.

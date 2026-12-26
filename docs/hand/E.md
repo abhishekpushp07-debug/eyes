@@ -556,3 +556,10 @@ JOINED 154 42dda91dce065c84a940dd3521cabeb195666044
 ## P25.12 · Same-frame app results at 3cbc1645
 
 - E and w_watch matched all 23 pairs on 15 observations. The independent geometry reader accepted two valid examples and rejected three corrupt ones. All 23 inside their shared viewports, zero with both layout chains placed. Three methods failed at final verification with 19, 33 and 29 findings. [C and D details](../questions/E.md#c-and-d--same-frame-overlap-results-on-3cbc1645). No captures accepted or exclusions added.
+
+JOINED 155 8737ee9d0efb6ba1334b31153557199ec3104370
+JOINED 156 4a646712e86d2ca674ec0ce00f9559fdca4ae3fa
+
+- P12.22 and P23.25 · B d0e207da and 2fd1f1e0 under 7b80d797. B lead, history150, review150 and replay150 supplied 11/11 checker tests and one failing mutation restored 1/1. E, w_check and w_watch checked the two matching preimages and retained 89 names, consolidated one duplicate and admitted only 14 named stable-input value providers. No unstable parameters, widgets or packages were exempted. Review future same-name overloads separately.
+- w_scene and E verified the older B parent differed on both debug files. Resolved those two conflicts to the offered postimages 3120a2b5 and a9b6703f. Four added and five removed lines against 3cbc1645. The live preference flow remains inside the opt-in check. The joined sampler and cancellation logic are unchanged. No motor measurement.
+- [Joined compiler results](../book1/phase-23-report.md#p2325--compose-report-on-joined-156) · Five failures remain, four with D and one with C. The app has 33 entries, 32 skippable and zero unstable. Mount, purity and genericity passed. The 40dd5131 timing and gate evidence is unchanged.

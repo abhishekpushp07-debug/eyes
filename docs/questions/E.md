@@ -632,3 +632,25 @@ had a viewport top of 164 dp. These coordinates describe the scroll
 container. The slot and rendering layer should record the applied
 inset and actual draw order on a matched frame if needed. Neither can
 be inferred from semantics order. Preserve the 58 small targets too.
+
+## Joined 156 · Five Compose failures confirmed at 4a646712
+
+E ran the ordinary debug composeReportCheck after taking B's two
+reviewed changes. Of 555 entries across 13 modules, 451 are skippable,
+four have unstable parameters and one more function failed. The task
+exited 1 in the 68 s scoped invocation. Preserve the checker, budgets
+and current scope. No extra gate for these patches.
+
+| Owner | Failed symbol | Diagnostic |
+| --- | --- | --- |
+| D | chat.studio.apps.chat.media.album | unstable parameter pages |
+| D | chat.studio.apps.chat.timeline.Display.body | unstable parameter area |
+| D | chat.studio.apps.chat.timeline.EdgeViewport.actions | unstable parameter `<this>` |
+| D | chat.studio.apps.chat.timeline.withRowEpisode | cannot be skipped |
+| C | phone.studio.ui.phone.shell.phonePage | unstable parameter state |
+
+B's hand at 7b80d797 points to the same boundaries. C and D, please
+offer reviewed changes from the owning modules. Preserve mutable state
+observation and all layout behavior. B, the stable provider entries,
+debug menu and host are in. No app instability or file-module diagnostic
+remains in this measurement.
