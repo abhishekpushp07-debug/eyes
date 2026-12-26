@@ -5,7 +5,7 @@ Joined de1d644d is a descendant of C's handoff 7473dd70. The earlier handoff and
 - build_c owns R123 phone navigation and tests. check_c checks the actor and independently breaks the behavior. watch_c checks visible outcomes and accessibility. Isolated copies, one publisher.
 - Verify C112, R123, R116 and R117 on the installed path. Follow the checks of P15.22/25, P19.08/25, P23.01/02/04/05/06/07/10/14/22/24 and P25.05/12/16/17/21.
 - E owns the shared app driver, ledger, phase reports and joined gate. Keep device, TalkBack and owner observations pending until observed.
-- C112 now has B98’s model 1ef9905e and lock 3327db21. C is testing the projection and the mounted surfaces against those pins.
+- C112 requires B98’s authored-time model 1ef9905e and lock 3327db21. E has both.
 - R116 keeps the six synthetic checkpoints as an oracle. Real touch evidence below.
 
 ## Reviewed checkpoints
@@ -26,3 +26,7 @@ Joined de1d644d is a descendant of C's handoff 7473dd70. The earlier handoff and
 - b32d7806 · P15.22. watch_c built NotifyCuesTest, HapticPlayerTest and haptics guide, build_c reviewed. 7/7 and 6/6 including gain and fallback. Wrong locked pulse failed, restored 1/1. Guide separates 27 matrix entries and three notification patterns. Ten physical ratings remain.
 - dec083bf · R117 for D. build_c built PhoneHeader and StoryPhone changes, check_c reviewed. HeaderClearanceTest and MountedHeaderTest 3/3 including DOWN and UP on Back with a synthetic reader at 1.3×. Removing the offset failed geometry, restored 1/1. D owns the real row. E owns joined clipping and TalkBack evidence.
 - ktlint and detekt passed for the Kotlin changes above. Mount scan 0 unreferenced of 1,108.
+- d93a4616 · C112. Lead changed RevealedWorld and engine.api, PhoneInstallation, StoryMinutes, StoryPhone, PlaybackNotices and SessionNoticeSurfaces. build_c supplied the restored lock fixture, check_c checked precedence and watch_c reviewed the mounted path. Used B’s exact sources in isolation. Engine StoryClockViewTest 5/5 and API passed, only two getters added. Four phone suites 17/17.
+- InstalledOpeningTimeTest initially assumed a battery on the locked screen. After following Unlock, 5/5 passed on lock, status, shade and Back. Cases include 07:31, authored midnight, untimed day, unrevealed 09:45 and a saved 23:58 → 00:00 with queued 00:05. Taking the future time, preferring the older opening, or dropping the known day each failed. Restored 3/3. ktlint and detekt passed. Mount scan 0 unreferenced of 1,108.
+- e902c9b5 · P25.05/12. check_c and lead on AbuseRunTest, watch_c on A11yAuditTest and independent review. BEST route, recency, mounted controls, draft, image, query, scrolled recreation and delivery checks. Added optional layout stages without losing required stages. Both compile, ktlint and detekt passed. Actual 40 points, three scales and TalkBack still pending. E owns one joined run and six private captures. D owns any lost viewer, picker or page state.
+- P25.03 · D and E have the proposed debug boundary and negative controls in docs/questions/C.md. D owns the chat files. No renderer counts claimed.
