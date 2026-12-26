@@ -6,6 +6,7 @@ import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.nio.file.Files
 import java.nio.file.Path
+import java.security.MessageDigest
 import java.util.Base64
 import java.util.zip.CRC32
 import java.util.zip.DeflaterOutputStream
@@ -28,42 +29,98 @@ internal class ContactSheetTest {
         }
     }
 
-    @Test
-    fun completeSheetRequiresAllSixJourneyFramesAndCountsOnlyReferences() {
+    private val episode by lazy { Files.createDirectories(root.resolve(EPISODE_FOLDER)) }
+    private val report by lazy { root.resolve("app/build/test-results/testDebugUnitTest/TEST-$SUITE.xml") }
+    private val args by lazy { arrayOf(root.toString(), "false") }
+    private val passed = """<testcase classname="$SUITE" name="episodeOnePicturesAndLabels"/>"""
+    private val names = listOf("lock", "conversation", "proof", "tool", "day", "ending").map { it + NIGHT }
+
+    private fun prepare(): String {
         val folder = Files.createDirectories(root.resolve("docs/book1/screens"))
         val guide =
             frames.map {
                 val kind = if (it.dark == null) "single" else "pair"
-                val suffix =
-                    it.light.fileName
-                        .toString()
-                        .replace(DAY, NIGHT)
+                val suffix = it.light.fileName.toString().replace(DAY, NIGHT)
                 it.dark?.let { path -> Files.move(path, path.resolveSibling(suffix)) }
                 "Open\t$MODULE\t${it.light.fileName}\t$kind\t${it.caption}"
             }
         Files.write(folder.resolve("guide.tsv"), guide)
         Files.createDirectories(root.resolve("app/src/test/snapshots"))
-        val shots = Files.createDirectories(root.resolve(EPISODE_FOLDER))
-        val index = folder.resolve("index.html")
-        val args = arrayOf(root.toString(), "false")
-        val names =
-            listOf("lock", "conversation", "proof", "tool", "day", "ending").mapIndexed { offset, stage ->
-                val name = stage + NIGHT
-                Files.write(shots.resolve(name), png(UNUSED + offset))
-                name
+        Files.createDirectories(report.parent)
+        Files.write(episode.resolve("complete.txt"), names)
+        val lines =
+            names.mapIndexed { offset, name ->
+                val bytes = png(UNUSED + offset)
+                Files.write(episode.resolve(name), bytes)
+                val hash = MessageDigest.getInstance("SHA-256").digest(bytes)
+                "episodePicture=$name sha256=${hash.toHexString()}"
             }
-        Files.write(shots.resolve("complete.txt"), names.dropLast(ONE))
-        assertFailsWith<IllegalArgumentException> { SheetGenerator.main(args) }
+        val receipt = lines.joinToString("\n")
+        return """<testsuite name="$SUITE">$passed<system-out><![CDATA[$receipt]]></system-out></testsuite>"""
+    }
+
+    private fun rejectSheet() = assertFailsWith<IllegalArgumentException> { SheetGenerator.main(args) }
+
+    @Test
+    fun completeSheetRequiresAllSixJourneyFramesAndCountsOnlyReferences() {
+        val xml = prepare()
+        val index = root.resolve("docs/book1/screens/index.html")
+        val marker = episode.resolve("complete.txt")
+        SheetGenerator.main(arrayOf(root.toString(), "true"))
+        assertTrue("run is pending" in Files.readString(root.resolve("ui/testkit/build/reports/screens-preview.html")))
+        rejectSheet()
+        val sibling = """<testcase classname="$SUITE" name="largeText"><failure/></testcase>"""
+        Files.writeString(report, xml.replace(passed, passed + sibling))
+        Files.write(marker, names.dropLast(ONE))
+        rejectSheet()
         assertFalse(Files.exists(index))
-        Files.write(shots.resolve("complete.txt"), names)
+        Files.write(marker, names)
         SheetGenerator.main(args)
         val html = Files.readString(index)
         assertTrue("<td>$MODULE</td><td>${SCREENS + PAIRS}</td>" in html)
         assertEquals(SCREENS + names.size, Regex("<figcaption>").findAll(html).count())
         assertEquals(PAIRS, Regex("class=\"pair\"").findAll(html).count())
         assertFalse("run is pending" in html)
-        Files.delete(shots.resolve(names.first()))
-        assertFailsWith<IllegalArgumentException> { SheetGenerator.main(args) }
+        val first = episode.resolve(names.first())
+        Files.write(first, png(UNUSED, metadata = true))
+        rejectSheet()
+        Files.delete(first)
+        rejectSheet()
+    }
+
+    @Test
+    fun staleReportsCannotCertifyTheCapture() {
+        val xml = prepare()
+        Files.writeString(report, xml)
+        SheetGenerator.main(args)
+        val first = xml.lineSequence().first().substringAfter("<![CDATA[")
+        val variants =
+            listOf(
+                xml.replace(passed, passed + passed),
+                xml.replaceFirst(SUITE, "Other"),
+                xml.replace("classname=\"$SUITE\"", "classname=\"Other\""),
+                xml.replace("Labels", "Other"),
+                xml.replace("/>", "><skipped/></testcase>"),
+                xml.replace("/>", "><failure/></testcase>"),
+                xml.replace("/>", "><error/></testcase>"),
+                xml.replace(first, "$first\n$first"),
+                xml.replace("$first\n", ""),
+            )
+        for (invalid in variants) {
+            Files.writeString(report, invalid)
+            rejectSheet()
+        }
+        for (suffix in listOf(DAY, NIGHT.replace("1.0", "1.3"))) {
+            val name = "lock$suffix"
+            Files.copy(episode.resolve(names.first()), episode.resolve(name))
+            Files.write(episode.resolve("complete.txt"), listOf(name) + names.drop(ONE))
+            Files.writeString(report, xml.replace(names.first(), name))
+            rejectSheet()
+        }
+        Files.write(episode.resolve("complete.txt"), names)
+        Files.delete(report)
+        Files.createSymbolicLink(report, Files.writeString(root.resolve("original.xml"), xml))
+        rejectSheet()
     }
 
     @Test
@@ -142,8 +199,7 @@ internal class ContactSheetTest {
     }
 
     private fun rejectBytes(bytes: ByteArray) {
-        val first = frames.first()
-        Files.write(first.light, bytes)
+        Files.write(frames.first().light, bytes)
         reject(frames)
     }
 
@@ -216,16 +272,14 @@ internal class ContactSheetTest {
             writeInt(CRC32().apply { update(content) }.value.toInt())
         }
 
-    private fun data(write: DataOutputStream.() -> Unit): ByteArray {
-        val out = ByteArrayOutputStream()
-        DataOutputStream(out).use(write)
-        return out.toByteArray()
-    }
+    private fun data(write: DataOutputStream.() -> Unit): ByteArray =
+        ByteArrayOutputStream().also { DataOutputStream(it).use(write) }.toByteArray()
 
     private val signature = Base64.getDecoder().decode("iVBORw0KGgo=")
     private val end = chunk("IEND", byteArrayOf())
 
     private companion object {
+        const val SUITE = "studio.app.A11yAuditTest"
         const val MODULE = ":ui:kit"
         const val DAY = "-w1dp-h1dp-notnight-1.0.png"
         const val NIGHT = "-w1dp-h1dp-night-1.0.png"
