@@ -51,7 +51,10 @@ public class JourneyAudit(
         seen += stage
         screens++
         nodes += result.nodes
-        issues += result.issues
+        if (result.issues.isNotEmpty()) {
+            val bounds = frames.flatMap { it.nodes }.associate { it.tag to it.bounds }
+            for (issue in result.issues) issues += issue.withBounds(bounds)
+        }
     }
 
     public fun verify(tokens: Map<String, String>) {
@@ -95,6 +98,18 @@ public class JourneyAudit(
         }
 }
 
+// Keep only generated node IDs and root-relative dp coordinates. Overlaps name both nodes.
+private fun String.withBounds(nodes: Map<String, Bounds>): String =
+    buildString {
+        append(this@withBounds)
+        for (tag in this@withBounds.split(' ')) {
+            val bounds = nodes[tag] ?: continue
+            with(bounds) {
+                append(" $tag.dp=$left,$top,${right - left},${bottom - top}")
+            }
+        }
+    }
+
 private fun View.owners(): List<RootForTest> =
     when {
         !isShown -> emptyList()
@@ -133,7 +148,11 @@ private fun SemanticsNode.textLines(
     if (pane != null && generateSequence(this) { it.parent }.none { it.id == pane.id }) return emptyList()
     val read = config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: return emptyList()
     val layouts = mutableListOf<TextLayoutResult>()
-    return if (read(layouts)) layouts.map { measured(it, density) } else emptyList()
+    if (!read(layouts)) return emptyList()
+    return layouts.mapIndexed { index, layout ->
+        val tag = if (index == ZERO) "text$id" else "text$id.$index"
+        measured(layout, density, tag)
+    }
 }
 
 private fun SemanticsNode.visible(): Boolean =
@@ -160,6 +179,7 @@ private fun SemanticsNode.description() =
 private fun SemanticsNode.measured(
     layout: TextLayoutResult,
     density: Float,
+    tag: String,
 ): AuditNode {
     val lines =
         (ZERO until layout.lineCount).mapNotNull { line ->
@@ -176,20 +196,32 @@ private fun SemanticsNode.measured(
                 ).translate(positionInRoot).intersect(boundsInRoot)
             if (rect.isEmpty) null else rect.dp(density)
         }
+    val clipped = layout.didOverflowHeight || (ZERO until layout.lineCount).any { layout.clipped(it) }
     return AuditNode(
-        "text$id",
+        if (clipped) tag + layout.clipReasons() else tag,
         boundsInRoot.dp(density),
         ContentSemantics(null, false, ImageRole.None, lines),
         null,
-        layout.didOverflowHeight || (ZERO until layout.lineCount).any { layout.clipped(it) },
+        clipped,
     )
 }
 
 private fun Rect.dp(density: Float) = Bounds(left / density, top / density, right / density, bottom / density)
 
 // BasicText may report its full incoming width for a short line. Check the rendered line ends.
-private fun TextLayoutResult.clipped(line: Int): Boolean =
-    isLineEllipsized(line) || getLineRight(line) - getLineLeft(line) > size.width + ONE_PIXEL
+private fun TextLayoutResult.clipped(line: Int): Boolean = isLineEllipsized(line) || tooWide(line)
+
+private fun TextLayoutResult.tooWide(line: Int): Boolean =
+    getLineRight(line) - getLineLeft(line) > size.width + ONE_PIXEL
+
+private fun TextLayoutResult.clipReasons(): String {
+    val lines = ZERO until lineCount
+    return buildList {
+        if (lines.any { isLineEllipsized(it) }) add("ellipsis")
+        if (didOverflowHeight) add("height")
+        if (lines.any { tooWide(it) }) add("width")
+    }.joinToString(",", "[", "]")
+}
 
 private const val ONE_PIXEL = 1f
 
