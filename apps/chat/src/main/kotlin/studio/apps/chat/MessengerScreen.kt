@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -39,6 +40,7 @@ import studio.apps.chat.list.pullToSearch
 import studio.apps.chat.list.rowMenu
 import studio.apps.chat.list.searchControl
 import studio.apps.chat.list.sessionThreadList
+import studio.apps.chat.live.ChatPlayback
 import studio.apps.chat.live.rememberDirectorTyping
 import studio.apps.chat.live.typingSpeaker
 import studio.apps.chat.media.ViewerCoverage
@@ -63,6 +65,7 @@ import studio.ui.phone.plugin.LocalEvidenceAnchors
 import studio.ui.phone.shell.LocalSearchCoverage
 import studio.ui.phone.shell.PageBackHandler
 import studio.ui.phone.shell.PhoneOverlayHost
+import studio.ui.phone.shell.rememberPageAccess
 import studio.ui.phone.shell.reportPhoneHeader
 
 private const val TITLE_WEIGHT = 1f
@@ -182,20 +185,38 @@ private fun ChatPlugin.messengerThread(
             )
         }
     searchablePage(host, local, route.threadId) { entry, searching ->
-        val anchors = LocalEvidenceAnchors.current
-        val access =
-            remember(host, route, anchors, playback) {
-                if (anchors == null || playback == null) return@remember null
-                EarlierAccess(route.threadId, anchors) { host.chatPlayback() === playback }
-            }
-        val date = remember(host, route) { mutableStateOf<HeaderDate?>(null) }
-        CompositionLocalProvider(LocalEarlierAccess provides access, LocalHeaderDate provides date) {
+        threadControls(host, route, playback) {
             Column(Modifier.fillMaxSize()) {
                 sessionHeader(local, route.threadId, style, shared, entry)
                 messengerTimeline(host, route, covered || searching, shared)
             }
         }
     }
+}
+
+@Composable
+private fun threadControls(
+    host: AppPluginHost,
+    route: ChatRoute.Thread,
+    playback: ChatPlayback?,
+    content: @Composable () -> Unit,
+) {
+    val anchors = LocalEvidenceAnchors.current
+    val view = LocalView.current
+    val pageAccess = rememberPageAccess()
+    val thread = remember(view, pageAccess) { ThreadAccess(view, pageAccess) }
+    val access =
+        remember(host, route, anchors, playback, pageAccess) {
+            if (anchors == null || playback == null || pageAccess == null) return@remember null
+            EarlierAccess(route.threadId, anchors) { pageAccess() && host.chatPlayback() === playback }
+        }
+    val date = remember(host, route) { mutableStateOf<HeaderDate?>(null) }
+    CompositionLocalProvider(
+        LocalEarlierAccess provides access,
+        LocalHeaderDate provides date,
+        LocalThreadAccess provides thread,
+        content = content,
+    )
 }
 
 @Composable

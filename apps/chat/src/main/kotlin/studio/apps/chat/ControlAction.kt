@@ -12,6 +12,15 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalView
 
+internal class ThreadAccess(
+    val owner: View,
+    private val open: (() -> Boolean)?,
+) {
+    fun available(): Boolean = open?.invoke() == true
+}
+
+internal val LocalThreadAccess = staticCompositionLocalOf<ThreadAccess?> { null }
+
 private class MessageScope(
     val owner: View,
     private val visible: () -> Boolean,
@@ -56,13 +65,15 @@ private class ControlAction(
 
 @Composable
 internal fun rememberControlAction(invokeIfCurrent: () -> Boolean): () -> Boolean {
-    val scope = LocalMessageScope.current?.takeIf { it.owner === LocalView.current }
+    val view = LocalView.current
+    val thread = LocalThreadAccess.current?.takeIf { it.owner === view }
+    val scope = LocalMessageScope.current?.takeIf { it.owner === view }
     val action =
-        remember(invokeIfCurrent, scope) {
-            if (scope == null) {
+        remember(invokeIfCurrent, scope, thread) {
+            if (scope == null && thread == null) {
                 ControlAction(invokeIfCurrent)
             } else {
-                ControlAction { scope.available() && invokeIfCurrent() }
+                ControlAction { thread?.available() != false && scope?.available() != false && invokeIfCurrent() }
             }
         }
     DisposableEffect(action) {

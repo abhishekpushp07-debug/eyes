@@ -150,6 +150,12 @@ internal class SessionHeaderTest {
         }
     }
 
+    @Test
+    fun retainedUnreadChipCannotReadTheThreadThroughNotifications() {
+        val other = ThreadDef(ThreadId("other"), "Other", ThreadKind.CHAT, "Other", app, listOf(me.id, third.id))
+        withArrival(other, List(18) { "History row #$it." }) { time, demo, pack -> time.checkCoveredChip(demo, pack) }
+    }
+
     private fun ComposeView.backBesideAlert(
         lex: Lexicon,
         time: MediaSession,
