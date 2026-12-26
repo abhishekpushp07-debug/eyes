@@ -17,6 +17,7 @@ import org.gradle.api.tasks.TaskAction
 import org.gradle.kotlin.dsl.getByType
 import org.gradle.kotlin.dsl.register
 import org.gradle.work.DisableCachingByDefault
+import studio.build.releaseNativePaths
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -134,6 +135,7 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
         prefix: String,
     ) {
         val inventory = ReleaseTitleInventory(requestedTitles.get())
+        val libraries = apkLibrariesFor(prefix)
         val missing = mutableSetOf(CATALOG)
         for (id in requestedTitles.get()) titleMetadata.mapTo(missing) { "$TITLES$id$it" }
         for (entry in archive.entries().asSequence().filterNot { it.isDirectory }) {
@@ -142,6 +144,7 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
             if (name.startsWith(TITLES)) validateLocation(name, missing)
             val bytes = archive.getInputStream(entry).use { it.readReleaseEntry(name) }
             if (!name.endsWith(".pack") && bytes.hasPackEnvelope()) reject("disguised title pack")
+            libraries?.checkApkLibrary(name, bytes)
             inspectEntry(name, inventory.scanContent(name, bytes), forbidden, originals)
         }
         if (missing.isNotEmpty()) reject("missing title metadata")
@@ -184,6 +187,23 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
         if (forbidden.any { plain.contains(it, true) || ascii.contains(it.utf16AsBytes(), true) }) {
             reject("title vocabulary outside a pack")
         }
+    }
+}
+
+// NativeReport verifies the bundle separately. Check every APK after stripping and packaging.
+private fun apkLibrariesFor(prefix: String): MutableSet<String>? =
+    if (prefix.isEmpty()) releaseNativePaths().mapTo(mutableSetOf()) { "lib/$it" } else null
+
+private fun MutableSet<String>.checkApkLibrary(
+    name: String,
+    bytes: ByteArray,
+) {
+    if (!name.endsWith(".so")) return
+    if (!remove(name)) reject("unexpected or duplicate APK library")
+    try {
+        checkNativeElf(bytes, name.removePrefix("lib/").substringBefore('/'))
+    } catch (invalid: IllegalArgumentException) {
+        reject("invalid $name: ${invalid.message}")
     }
 }
 
