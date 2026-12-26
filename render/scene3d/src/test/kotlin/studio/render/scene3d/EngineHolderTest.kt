@@ -197,6 +197,7 @@ internal class EngineHolderTest {
         advance(IDLE_MS - TICK)
         assertTrue(freed.isEmpty())
         advance(TICK)
+        assertEquals(Resource.entries, freed)
         engine.release()
         assertEquals("VIEWS SCENES ASSETS RENDERER SWAP_CHAIN ENGINE", freed.joinToString(" "))
     }
