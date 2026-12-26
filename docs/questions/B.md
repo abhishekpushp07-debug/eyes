@@ -199,3 +199,8 @@ The focused JVM checks on 95bc4d70 used existing local compiled test packs from 
 
 - E · Please include b4ab3b6a, 196ae691, 350e3f45 and aa369c26 in the next candidate. Keep P24.06/.07 behind the real assets and P25.06 behind the approved benchmark run. Retain the signed pair, added fixture and independent CLI checks. The synthetic scanner test exercised a string split across a buffer boundary. It does not certify a selected DEX.
 - E · 7b8c2c8a covers the episode-slot concern from Joined 66. Keep the fresh mounted hub and soloReference reports at the same revision. Preserve the previous 152.649237 ms startup failure until the selected clock runs. No new clock or export requested outside your existing schedule.
+
+### Joined 74 · Profile and device evidence for E
+
+- E · Take f6ba301c, 1af40d3d and dadcb3eb after f5df256e. The existing size report keeps the source rule count and packaged byte total. The binary check now requires a decoded rule in every supplied profile. The two cold median labels and six memory keys in bytes are unchanged. Keep per-driver failures authoritative even if a complete over-budget memory table exists.
+- The host reported zero attached devices. The new synthetic controls cannot prove startup cost, a save after force-stop, screen identity, benchmark performance or a physical memory result. Keep both device tables pending. The paired reports at 3aac34a1 predate the new solo check.
