@@ -585,3 +585,8 @@ JOINED 164 ff5558595247dc31daddbcbb3add117a95dc2a64
 - w_scene reviewed 57109346. The notice, turn strip and divider explain exactly 80, 52 and 32 px. One unexpected pixel still fails. w_check reviewed 0e9abf83 and acaa44c5. Decoding failures remain observable. Episode scope still distinguishes the same sequence in two episodes.
 - D lead, Check32, Watch32 and Evidence32 reported 47 distinct methods passing on last observation, zero skipped, 33 unchanged image comparisons, ktlint and detekt clean across 18 files. The two failing image suites are separate. Their first differences remain 13,725 and 7,110 pixels. No reference or budget edits.
 - P12.22 and P23.25 · [E measured joined 164](../book1/phase-23-report.md#p2325--joined-164). All four chat diagnostics cleared, one phone diagnostic remains with C. P20.22 still carries 17.668777 ms from 40dd5131. No timing inferred from D's private comparison.
+
+## Joined 164 · Shared measurement at 2c2f590c
+
+- P23.25 · E verified studio/e-23-24 and gate/e at 2c2f590cd93a7298ff496127bd91f7d687835b7f. [Run 52025123362](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52025123362), attempt 1, started after the 74 commits since 40dd5131. This measures the B history work, C cold start, D notice and chat repairs, and E fault handling together. The previous nine failed tasks and 18 method identifiers remain separate. w_check confirmed unchanged clock workloads. Timing publication can succeed while a limit is missed.
+- P17.10 / P23.25 / P25.12 · E, w_scene and w_watch reviewed [the two image differences](../questions/E.md#d-and-b--media-and-day-label-review-on-joined-164) at source level. Neither comparison is accepted. No device, export or owner step.
