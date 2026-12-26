@@ -6,17 +6,26 @@ and test reports local.
 
 ## Regenerate
 
-After verifying the references, run the Episode 1 capture test.
+Use the complete journey from the gate when it is available on the same
+revision. Check the result of `A11yAuditTest.episodeOnePicturesAndLabels`
+and the date of its six frames and completion file. A cached test result
+does not restore these private files. If the test failed or never started,
+an earlier contact sheet may still be on disk.
+
+For a separate design review with no current captures, use an isolated
+checkout. A filtered test replaces the app’s JUnit report, which would
+invalidate the full evidence needed by `sliceCheck` in the gate checkout.
 
 ```sh
-./gradlew :app:testDebugUnitTest --tests 'studio.app.A11yAuditTest.episodeOnePicturesAndLabels'
+./gradlew --no-build-cache :app:testDebugUnitTest --tests 'studio.app.A11yAuditTest.episodeOnePicturesAndLabels'
 ```
 
-It writes
-six frames for lock, conversation, proof, tool, day and ending into
-`app/build/reports/episode-one` and writes `complete.txt` last. Then run
-`./gradlew :ui:testkit:contactSheet`. Open `docs/book1/screens/index.html`
-offline. Each Episode 1 frame is labelled and appears in its chapter next to
+A successful capture writes six frames for lock, conversation, proof, tool, day and ending into
+`app/build/reports/episode-one` and writes `complete.txt` last.
+
+Run `./gradlew :ui:testkit:contactSheet` in the checkout that produced the
+frames. Confirm successful generation before opening
+`docs/book1/screens/index.html` offline. Each Episode 1 frame is labelled and appears in its chapter next to
 the component references.
 
 For an earlier design review, run `./gradlew :ui:testkit:contactSheetPreview`.
