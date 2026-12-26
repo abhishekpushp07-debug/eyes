@@ -11,6 +11,7 @@ import studio.engine.world.Carry
 import studio.engine.world.Status
 import studio.engine.world.World
 import studio.kernel.FlagId
+import studio.kernel.Hash
 import studio.kernel.PinId
 import studio.kernel.Rng
 import studio.script.compiler.check.SeasonRule
@@ -25,6 +26,8 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.atomic.LongAdder
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
@@ -35,7 +38,11 @@ internal class FinalCampaignTest {
         val root = Fixtures.repoRoot()
         val id = Fixtures.read("script/model/src/test/fixtures/catalog-ids.txt").lineSequence().first()
         val directory = root.resolve("titles").resolve(id)
-        val data = checkNotNull(CompiledInputs.read(root.resolve("build/releaseTitles").resolve(id)).getOrNull())
+        val revision = System.getProperty("studio.campaignRevision").orEmpty()
+        check(revision.matches(Regex("[0-9a-f]{$REVISION_LENGTH}"))) { "Missing campaign revision" }
+        val selected = root.resolve("build/releaseTitles").resolve(id)
+        val digests = mutableListOf<String>()
+        val data = checkNotNull(CompiledInputs.read(selected, digests::add).getOrNull())
         check(data.title.release && data.title.manifest.id.value == id)
         assertEquals(EPISODES, data.episodes.size)
         check(data.episodes.all { it.header.release && it.header.contentHash.isNotEmpty() })
@@ -49,12 +56,15 @@ internal class FinalCampaignTest {
         val result = campaign.play(SEASONS)
         val totals = campaign.endings(rule.flags)
         val reports = Files.createDirectories(root.resolve("build/reports"))
-        Files.writeString(reports.resolve("campaign-final.json"), campaign.numbers(result))
-        Files.writeString(reports.resolve("campaign-final.md"), campaign.table(result, sources, totals))
+        val metrics = campaign.numbers(result)
+        val table = campaign.table(result, sources, totals)
+        Files.writeString(reports.resolve("campaign-final.json"), metrics)
+        Files.writeString(reports.resolve("campaign-final.md"), table)
         result.report.stops.forEach { assertEquals(mapOf(Stop.ENDED to SEASONS), it) }
         assertEquals(ZERO, campaign.violations)
         assertEquals(SEASONS, totals.sum())
         assertTrue(result.elapsed < BUDGET.seconds, "Release campaign took ${result.elapsed}")
+        System.out.appendLine(campaignProof(revision, digests, metrics, table))
     }
 
     private fun SimulationRule.isInSeason(): Boolean =
@@ -78,6 +88,19 @@ internal class FinalCampaignTest {
             item.sources
         }
     }
+}
+
+// Only a passing shippingSeason emits this line. The pack order is title, then manifest episodes.
+private fun campaignProof(
+    revision: String,
+    digests: List<String>,
+    metrics: String,
+    table: String,
+): String {
+    check(digests.size == EPISODES.inc())
+    val jsonHash = Hash.sha256(metrics.encodeToByteArray()).hex
+    val tableHash = Hash.sha256(table.encodeToByteArray()).hex
+    return "campaignProof=$revision packs=${digests.joinToString(",")} metrics=$jsonHash table=$tableHash"
 }
 
 /** Uses the existing policy draws and seed-ordered reducer. Each worker owns one route at a time. */
@@ -182,6 +205,22 @@ private class MeasuredSeason(
         }
 }
 
+internal class CampaignProofTest {
+    @Test
+    fun proofRequiresAllPacksInOrderAndBothReportsByteForByte() {
+        val revision = "a".repeat(REVISION_LENGTH)
+        val packs = (NONE..EPISODES).map { Hash.sha256(it.toString().encodeToByteArray()).hex }
+        val metrics = "{}"
+        val table = "Sample\n"
+        val proof = campaignProof(revision, packs, metrics, table)
+        assertTrue(proof.startsWith("campaignProof=$revision packs=${packs.joinToString(",")} metrics="))
+        assertNotEquals(proof, campaignProof(revision, packs.reversed(), metrics, table))
+        assertNotEquals(proof, campaignProof(revision, packs, "$metrics\n", table))
+        assertNotEquals(proof, campaignProof(revision, packs, metrics, table.trimEnd()))
+        assertFailsWith<IllegalStateException> { campaignProof(revision, packs.dropLast(FIRST), metrics, table) }
+    }
+}
+
 internal class FinalCampaignFixtureTest {
     @Test
     fun impossibleSeasonExpectationsFailEvenWhenAllEpisodesEnd() {
@@ -202,6 +241,7 @@ internal class FinalCampaignFixtureTest {
     }
 }
 
+private const val REVISION_LENGTH = 40
 private const val SEASONS = 24_000
 private const val EPISODES = 6
 private const val WORKERS = 4
