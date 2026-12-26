@@ -44,7 +44,8 @@ JVM = {
     "studio.script.cli.ScanBundleTest": (
         "locationsOnlyAcrossAssetsResourcesAndCode", "modifiedUtf8CodeStringFailsWithoutPrintingTheNote",
         "releaseNotesCannotHideInsideCompressedEpisodes", "regionDescriptionsStayPublicWhileLabelsAndBriefsDoNot",
-        "privateFieldsRemainProtectedThroughCsvAndJsonQuoting"),
+        "privateFieldsRemainProtectedThroughCsvAndJsonQuoting",
+        "mixedCaseBuilderDirectoriesProtectBothApkAndBundleEntries"),
 }
 
 

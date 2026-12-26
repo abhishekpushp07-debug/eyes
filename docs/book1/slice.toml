@@ -50,6 +50,7 @@ count = 625
   "releaseNotesCannotHideInsideCompressedEpisodes",
   "regionDescriptionsStayPublicWhileLabelsAndBriefsDoNot",
   "privateFieldsRemainProtectedThroughCsvAndJsonQuoting",
+  "mixedCaseBuilderDirectoriesProtectBothApkAndBundleEntries",
 ]
 
 [documents]
