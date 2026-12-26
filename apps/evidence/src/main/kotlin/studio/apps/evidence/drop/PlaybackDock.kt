@@ -204,7 +204,7 @@ public fun BoxScope.PlaybackEvidenceDock(
     Box(Modifier.matchParentSize().onPlaced { layer.frame = it }) {
         val label: (PinId) -> String = { pin -> if (pin in current.pins.held) installation.title(pin) else mine }
         PinFlightLayer(layer.dock, label, Studio.type.label)
-        val tab = Modifier.onPlaced { layer.tab = it }
+        val tab = installation.anchors.dockAnchor().onPlaced { layer.tab = it }
         layer.speech.announce { DockTab(state, { host.nav.open(app, AppRoute(app)) }, tab, it) }
     }
 }

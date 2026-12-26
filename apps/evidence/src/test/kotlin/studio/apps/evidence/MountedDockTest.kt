@@ -211,6 +211,9 @@ internal class MountedDock(
                     spoken in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
                 }
             assertTrue(count.boundsInRoot.center.x < view.width / HALF)
+            val tabWidth = count.size.width
+            assertTrue(tabWidth > ZERO)
+            assertEquals(tabWidth, dock.anchors.dockWidthPx)
             assertEquals(if (visible || notice != null) setOf(pin.id) else emptySet(), titles)
             assertEquals(notice, count.config.getOrNull(SemanticsProperties.StateDescription))
             if (notice != null) assertEquals(LiveRegionMode.Polite, count.config[SemanticsProperties.LiveRegion])
@@ -220,10 +223,12 @@ internal class MountedDock(
             assertTrue(view.shellNodes().none { it.config.contains(SemanticsProperties.Text) })
             shown = false
             view.settleShell()
+            assertEquals(ZERO, dock.anchors.dockWidthPx)
             viewer = false
             shown = true
             view.settleShell()
             assertTrue(view.shellNodes().none { it.config.contains(SemanticsProperties.LiveRegion) })
+            assertEquals(tabWidth, dock.anchors.dockWidthPx)
             assertEquals(if (directed) emptyList() else listOf(Haptics.confirm), touches)
         }
     }
