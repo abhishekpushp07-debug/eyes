@@ -1,38 +1,54 @@
-# Simplicity review · integration inventory
+# Simplicity review · Book 1 integration
 
-The snapshot at `b8cd7595` contains 225,792 Kotlin lines in 25 module paths. Of these, 106,038 belong to the production source sets. This preparatory pass changed the review tool and the decisions. Both columns use the same source revision. The 683 reference images are untouched by this pass. The final joined run will check them against the app.
+## Sources at de1d644d and e4f1dcb9
 
-The only file over 300 lines is `CheckPurityTask.kt` at 309. Keep its source scanner with the Android import policy. The two share position tracking for diagnostics, including comments and string templates. No scanned block or expression function exceeded 60 lines.
+The 25 module paths gained 3,510 Kotlin lines overall and 713 in production.
+Of 94 changed Kotlin paths, 79 were modified and 15 were added. No tracked
+PNG, JPEG or WebP changed between the two revisions. This is a file comparison.
+Image verification and the full gate still require the same candidate.
 
-Run `python3 tools/loc_report.py --seam PhoneHost --seam AppPlugin --seam SurfacePlugin --seam Fx`. Add `--coverage` with the relative path of an aggregate XML report from the same gate. Until that report exists, unexecuted branches are unknown. A missed line inside a multi-line branch needs source review.
+Keep the import policy with its shared scanner in `CheckPurityTask.kt`.
+This is the sole file above 300 lines, at 320. Both checks use the same
+position calculations for comments and string templates. No function
+exceeded 60 lines. One test starting at line 120 of
+`CheckReleaseContentsTaskTest.kt` measured 115 lines under the old parser.
+The corrected scanner recognizes quotes inside interpolation and reports
+the actual six lines. The limit did not change.
 
-| Module | Before | After | Production |
-| --- | ---: | ---: | ---: |
-| `app` | 15,825 | 15,825 | 5,442 |
-| `apps/chat` | 45,787 | 45,787 | 19,106 |
-| `apps/evidence` | 10,505 | 10,505 | 4,417 |
-| `apps/files` | 4,295 | 4,295 | 2,218 |
-| `apps/ledger` | 2,414 | 2,414 | 1,693 |
-| `benchmark` | 767 | 767 | 67 |
-| `build-logic` | 203 | 203 | 203 |
-| `build-logic/convention` | 4,769 | 4,769 | 3,889 |
-| `engine` | 33,897 | 33,897 | 14,694 |
-| `kernel` | 2,580 | 2,580 | 1,416 |
-| `media` | 5,940 | 5,940 | 3,246 |
-| `platform` | 2,319 | 2,319 | 1,359 |
-| `render/fx` | 1,926 | 1,926 | 1,048 |
-| `render/scene3d` | 5,943 | 5,943 | 3,677 |
-| `script/cli` | 3,453 | 3,453 | 2,092 |
-| `script/compiler` | 22,102 | 22,102 | 11,833 |
-| `script/model` | 6,064 | 6,064 | 4,110 |
-| `sim` | 6,803 | 6,803 | 3,169 |
-| `surfaces` | 16,825 | 16,825 | 6,729 |
-| `testkit` | 1,036 | 1,036 | 660 |
-| `ui/hub` | 1,387 | 1,387 | 954 |
-| `ui/kit` | 6,381 | 6,381 | 2,831 |
-| `ui/phone` | 22,224 | 22,224 | 9,621 |
-| `ui/settings` | 651 | 651 | 368 |
-| `ui/testkit` | 1,696 | 1,696 | 1,196 |
+Run `python3 tools/loc_report.py --seam PhoneHost --seam AppPlugin --seam SurfacePlugin --seam Fx`.
+Add `--coverage build/reports/kover/report.xml` with an aggregate report
+from the same gate. No branch result is available from the source scan.
+Check module coverage, mixed branch hits and multi-line bodies separately.
+An empty report now fails instead of supplying a zero.
+
+| Module | Before | After | Production before | Production after |
+| --- | ---: | ---: | ---: | ---: |
+| `app` | 16,113 | 16,426 | 5,465 | 5,465 |
+| `apps/chat` | 49,075 | 49,216 | 20,100 | 20,150 |
+| `apps/evidence` | 10,530 | 10,530 | 4,419 | 4,419 |
+| `apps/files` | 4,295 | 4,295 | 2,218 | 2,218 |
+| `apps/ledger` | 2,414 | 2,414 | 1,693 | 1,693 |
+| `benchmark` | 767 | 767 | 67 | 67 |
+| `build-logic` | 203 | 203 | 203 | 203 |
+| `build-logic/convention` | 4,808 | 5,370 | 3,908 | 4,103 |
+| `engine` | 35,506 | 35,522 | 15,280 | 15,284 |
+| `kernel` | 2,580 | 2,580 | 1,416 | 1,416 |
+| `media` | 6,338 | 6,778 | 3,333 | 3,422 |
+| `platform` | 2,319 | 2,319 | 1,359 | 1,359 |
+| `render/fx` | 1,926 | 2,037 | 1,048 | 1,048 |
+| `render/scene3d` | 5,943 | 6,098 | 3,677 | 3,715 |
+| `script/cli` | 3,525 | 3,525 | 2,096 | 2,096 |
+| `script/compiler` | 22,646 | 22,802 | 12,036 | 12,075 |
+| `script/model` | 6,285 | 6,371 | 4,263 | 4,296 |
+| `sim` | 6,803 | 6,803 | 3,169 | 3,169 |
+| `surfaces` | 16,825 | 16,931 | 6,729 | 6,733 |
+| `testkit` | 1,036 | 1,036 | 660 | 660 |
+| `ui/hub` | 1,387 | 1,387 | 954 | 954 |
+| `ui/kit` | 6,539 | 6,539 | 2,896 | 2,896 |
+| `ui/phone` | 25,598 | 27,022 | 10,866 | 11,127 |
+| `ui/settings` | 660 | 660 | 377 | 377 |
+| `ui/testkit` | 1,700 | 1,700 | 1,198 | 1,198 |
+| **Total** | **235,821** | **239,331** | **109,430** | **110,143** |
 
 ## Interface review
 
@@ -76,8 +92,38 @@ The name scan found 33 candidates with one named implementation. Anonymous objec
 
 ## Public declarations
 
-The [review list](simplicity-review.csv) covers all 267 candidates in this snapshot. It records a reason for every proposed decision. Blank caller cells mean that no separate same-module source file was confirmed. Registered Android components, Gradle entry points, same-file uses and binary compatibility members have an explanation in the last column. Visibility and removal recommendations still need confirmation against the final joined sources and any public API obligations.
+The [review list](simplicity-review.csv) covers all 256 candidates in this snapshot. It records a reason for every proposed decision. Blank caller cells mean that no separate same-module source file was confirmed. Registered Android components, Gradle entry points, same-file uses and binary compatibility members have an explanation in the last column. Visibility and removal recommendations still need confirmation against the final joined sources and any public API obligations.
 
 The scanner checks names with explicit `public` in main, hub, solo and release sources against Kotlin references in other modules, including tests and benchmarks. It groups same-file overloads. Implicit visibility, constructors, reflection, operators called through syntax and unrelated names can affect the result. A candidate alone cannot justify removing a declaration.
 
-All 14 tool tests passed. With the old matching rule the interface keyword hid the real name of a functional interface, and abstract classes and operator methods were omitted. Reverting the fixes separately broke the expected cases. The historical pass at `924d04dd` covered 195,721 lines and 667 images.
+Of the 256 entries, 202 have same-module caller references.
+The new opening-clock projection leaves firstStoryTime in the public
+engine API. Retain it for compatibility. The new reportPhoneHeader
+modifier belongs at the measured chat boundary. On this pin the test
+header uses it. Real chat alignment remains a separate check.
+
+### Names outside the candidate list
+
+The two scans share the following seven differences from b8cd7595.
+
+| Previous row | Current evidence | Recommendation |
+| --- | --- | --- |
+| Revealed.storyDate | EarlierEpisodesTest.kt:138 reads view.storyDate from apps/chat. | Keep cross-module access. |
+| SessionStorage | EarlierEpisodesTest.kt:196 constructs the engine storage value. | Keep the public constructor used in chat tests. |
+| CrashGuard.debugText | Recovery.kt:136 and RecoveryTest.kt:65 use the report property. | Keep the diagnostic property available to app recovery. |
+| EventKinds.CALL_DIALING | PillText.kt:98 uses the same name on LexKeys. DefaultGrammar.kt:108 uses EventKinds. | Retain the original compiler visibility review separately. The lexical match does not prove a new caller. |
+| EventKinds.CALL_MISSED | PillText.kt:93 uses LexKeys, while DefaultGrammar.kt:84 uses EventKinds. | Recheck the original compiler-local proposal with TimeResolver before changing visibility. |
+| Present.Reply | LoweredEpisode.kt:29 maps this variant. QuoteGestures.kt:51 uses Icons.Reply. | Preserve the compiler variant. The icon does not consume it. |
+| Icons.Grid | InstalledSurfaces.kt:255 supplies this fallback icon outside ui/kit. | Keep public. Discard the prior proposal to narrow it. |
+
+The corrected scan also sees six names used in `LooseDraft.kt`.
+Lines 114, 120, 129 and 171 use Item.BranchOpen, RawLine.Candidate and
+MediaTags.extract. Retain these across modules. They do not call the
+same-named BranchOpen types in RawLine and RawItem or Effects.extract.
+Keep those three prior visibility reviews open for the compiler owner.
+No visibility change or removal is justified by a simple name collision.
+
+The original 14 tests covered declaration recognition. The expanded
+suite passed 17/17. Disabling interpolation recognition broke a targeted
+case and the restored sources passed. Empty and zero-only XML also failed
+as intended. Earlier inventories remain available at b8cd7595 and 924d04dd.
