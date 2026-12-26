@@ -57,7 +57,7 @@ internal class ToolSemanticsTest {
         var zero = ""
         inspectNodes(WIDTH, {
             first = Studio.lexicon.text(LexKeys.SEARCH_COUNT, "count" to THREE.toString())
-            zero = Studio.lexicon.text(LexKeys.SEARCH_COUNT, "count" to ZERO.toString())
+            zero = Studio.lexicon.text(LexKeys.SEARCH_EMPTY)
             resultCount(count.value)
         }) { view, _ ->
             val region = checkNotNull(view.announcement())

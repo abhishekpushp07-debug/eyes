@@ -184,7 +184,7 @@ private fun SearchResults.drawSearch(
             index::countBetween,
             {},
             { Lexicons.defaults.text(if (it == Handle.START) LexKeys.SEARCH_FROM else LexKeys.SEARCH_TO) },
-            { Lexicons.defaults.text(LexKeys.SEARCH_COUNT, "count" to it.toString()) },
+            Lexicons.defaults::searchCount,
         )
     Shot.capture("search-$name", config) {
         StudioTheme(dark = config.dark) {
