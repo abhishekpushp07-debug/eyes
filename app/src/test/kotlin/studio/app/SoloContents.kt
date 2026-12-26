@@ -8,6 +8,10 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
 import studio.kernel.Hash
+import studio.kernel.TitleId
+import studio.script.model.pack.PackExpectation
+import studio.script.model.pack.PackReader
+import studio.script.model.pack.TitlePack
 import java.io.File
 import java.io.InputStream
 import java.nio.ByteBuffer
@@ -26,29 +30,71 @@ internal fun Class<*>.unitResourceArchive(): File {
     return file
 }
 
-// AAPT omits ZIP directory entries. Inspect every member and bind each leaf to its mounted bytes.
+internal fun verifySoloEpisodes(
+    archive: File,
+    selected: TitleId,
+    mounted: (String) -> InputStream,
+): ByteArray =
+    verifySoloArchive(archive, selected.value, mounted) { bytes ->
+        checkNotNull(PackReader.readTitle(bytes, selected).getOrNull()) { "Invalid solo title pack" }
+    }.first
+
+// Archive-only fixtures exercise the inventory without decoding their synthetic bytes.
 internal fun verifySoloContents(
     archive: File,
     selected: String,
     mounted: (String) -> InputStream,
+): Pair<ByteArray, ByteArray> = verifySoloArchive(archive, selected, mounted) { null }
+
+// AAPT omits ZIP directory entries. Inspect every member and bind each leaf to its mounted bytes.
+private fun verifySoloArchive(
+    archive: File,
+    selected: String,
+    mounted: (String) -> InputStream,
+    decode: (ByteArray) -> TitlePack?,
 ): Pair<ByteArray, ByteArray> =
     ZipFile(archive).use { zip ->
         val prefix = "$ROOT$selected/"
         val title = prefix + "title.pack"
         val index = prefix + "index.json"
         val names = zip.soloNames(prefix)
-        val files = sortedMapOf<String, JsonObject>()
-        var pack: ByteArray? = null
+        val pack = zip.mountedBytes(title, mounted)
+        val root = decode(pack)
+        val slots = root?.episodeSlots()
+        val files = sortedMapOf("title.pack" to payload("title.pack", pack))
         for (name in names) {
-            if (name == CATALOG || name == index || name.endsWith('/')) continue
+            if (name == CATALOG || name == index || name == title || name.endsWith('/')) continue
             val path = name.removePrefix(prefix)
             val live = zip.mountedBytes(name, mounted)
             files[path] = payload(path, live)
-            if (name == title) pack = live
+            slots?.verifyEpisode(path, live)
         }
-        zip.mountedBytes(index, mounted).verifyIndex(selected, files.values.toList())
-        zip.mountedBytes(CATALOG, mounted) to checkNotNull(pack)
+        check(slots.isNullOrEmpty()) { "Missing declared solo episode" }
+        zip.mountedBytes(index, mounted).verifyIndex(selected, files.values.toList(), root)
+        zip.mountedBytes(CATALOG, mounted) to pack
     }
+
+private fun TitlePack.episodeSlots(): MutableMap<String, PackExpectation> {
+    val slots = mutableMapOf<String, PackExpectation>()
+    for (season in manifest.seasons) {
+        for (entry in season.episodes) {
+            val number = entry.number.toString().padStart(DIGITS, '0')
+            val path = "${season.id.value}/e$number.pack"
+            val expected = PackExpectation(manifest.id, season.id, entry.number, cast)
+            check(slots.put(path, expected) == null) { "Duplicate solo episode slot" }
+        }
+    }
+    return slots
+}
+
+private fun MutableMap<String, PackExpectation>.verifyEpisode(
+    path: String,
+    bytes: ByteArray,
+) {
+    if (!episode.matches(path)) return
+    val expected = checkNotNull(remove(path)) { "Unexpected solo episode" }
+    check(PackReader.read(bytes, expected).getOrNull() != null) { "Invalid solo episode pack" }
+}
 
 private fun ZipFile.mountedBytes(
     name: String,
@@ -103,6 +149,7 @@ private fun payload(
 private fun ByteArray.verifyIndex(
     selected: String,
     files: List<JsonObject>,
+    title: TitlePack?,
 ) {
     val root =
         try {
@@ -111,12 +158,17 @@ private fun ByteArray.verifyIndex(
             null
         }
     checkNotNull(root) { "Malformed solo index" }
+    val api = checkNotNull((root["engineApi"] as? JsonPrimitive)?.intOrNull)
+    val version = checkNotNull((root["version"] as? JsonPrimitive)?.intOrNull)
+    if (title != null) {
+        check(api == title.manifest.engineApi && version == title.manifest.version) { "Solo index version mismatch" }
+    }
     val expected =
         buildJsonObject {
-            put("engineApi", checkNotNull((root["engineApi"] as? JsonPrimitive)?.intOrNull))
+            put("engineApi", api)
             put("files", JsonArray(files))
             put("title", selected)
-            put("version", checkNotNull((root["version"] as? JsonPrimitive)?.intOrNull))
+            put("version", version)
         }
     check(contentEquals(expected.toString().encodeToByteArray())) { "Unexpected solo index inventory" }
 }
@@ -137,6 +189,7 @@ private fun checkMember(
     check('\\' !in path && path.split('/').none { it.isEmpty() || it == "." || it == ".." })
 }
 
+private const val DIGITS = 2
 private const val ROOT = "assets/titles/"
 private const val CATALOG = ROOT + "catalog"
 private val episode = Regex("""[a-z0-9]+(?:-[a-z0-9]+)*/e[0-9]{2,}\.pack""")

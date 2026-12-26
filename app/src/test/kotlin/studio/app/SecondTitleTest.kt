@@ -12,7 +12,6 @@ import studio.engine.vm.Input
 import studio.kernel.PinId
 import studio.kernel.TitleId
 import studio.script.model.pack.PackCodec
-import studio.script.model.pack.PackReader
 import studio.testkit.Fixtures
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -32,10 +31,9 @@ internal class SecondTitleTest {
         if (BuildConfig.SOLO_TITLE.isNotEmpty()) {
             val selected = TitleId(BuildConfig.SOLO_TITLE)
             assertTrue(catalog == listOf(selected.value), "Unexpected solo catalog")
-            val (index, pack) = verifySoloContents(javaClass.unitResourceArchive(), selected.value, assets::open)
-            assertTrue(index.contentEquals(catalogBytes), "Catalog differs from the selected archive")
+            val archived = verifySoloEpisodes(javaClass.unitResourceArchive(), selected, assets::open)
+            assertTrue(archived.contentEquals(catalogBytes), "Catalog differs from the selected archive")
             if (selected != DEMO) assertTrue(assets.list("titles/${DEMO.value}").isNullOrEmpty())
-            assertTrue(PackReader.readTitle(pack, selected).getOrNull() != null, "Invalid solo title pack")
             val mode = if (selected != DEMO && selected == referenceId()) "soloReference" else "soloOther"
             reportProof(mode)
             return
