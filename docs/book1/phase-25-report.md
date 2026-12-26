@@ -1089,3 +1089,24 @@ B also checked the 568c8f07 writer against the reader at 8b7cba62 using
 seven generated buffers. Omitting the five-byte envelope prefix from the
 title digest failed. Restoring the raw-buffer hash passed. This is a
 separate interoperability check with zero selected release seasons.
+
+### P25.03 · Checking the carried route counts
+
+At 40dd5131 the seeded driver still requires 108 submissions. Its omission
+sets contain 1, 0, 1, 0, 6 and 1 questions by episode. The previous
+reader could accept a report moving a skip from episode 1 to episode 2,
+altering the submission count to 107 or claiming 82 seeded answers.
+The revised reader checks all six episode counts by identity and prints
+them in episode order. A recorded but unsettled question counts as a skip.
+
+The slice reader passed 22/22 tests. In a separate copy w_check changed
+the per-episode comparison to a sum. One shifted-skip case escaped.
+The restored comparison passed six focused checks, accepted all 56 valid
+splits of unseen and recorded omissions, and rejected 20 shifted counts
+and five wrong identities. All these controls used synthetic reports.
+
+The two mounted routes at 3aac34a1 remain the source for gameplay totals.
+The first-right route leaves eight questions unanswered. The seeded route
+adds three distinct answers across the two runs. The other five remain
+unseen. No single first-right run with 90 distinct answers has been
+measured. This remains a failed acceptance check even when JUnit passes.

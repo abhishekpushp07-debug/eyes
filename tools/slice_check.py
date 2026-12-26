@@ -171,6 +171,9 @@ SEASON_CLAIM = re.compile(r"(?:renderedFallbacks(?:ByLaneAndKind)?|unseen|record
                           r"choices|submissions|definitions|skipped|pages|endings)\s*=")
 FALLBACKS = re.compile(rf"renderedFallbacks={COUNT} "
                        r"renderedFallbacksByLaneAndKind=\{body=\{([^{}]*)\}, event=\{([^{}]*)\}\}")
+# Seed 2503 follows SeasonUiSmokeTest.seededSkips, counted by episode.
+SEEDED_SKIPS = (1, 0, 1, 0, 6, 1)
+SEEDED_SUBMISSIONS = 108
 OMISSIONS = re.compile(rf"episode=([1-6]) unseen={COUNT} recordedUnsettled={COUNT}")
 SEASON = re.compile(rf"seeded=(false|true) choices={COUNT} submissions={COUNT} definitions=90 "
                     rf"skipped={COUNT} pages=5 endings=6")
@@ -213,22 +216,26 @@ def season_result(suite):
         summary = SEASON.fullmatch(lines[start + 7])
         if fallbacks is None or not summary or summary[1] in routes:
             return invalid
-        episodes = set()
+        omissions = {}
         unseen = unsettled = 0
         for line in lines[start + 1:start + 7]:
             row = OMISSIONS.fullmatch(line)
-            if not row or row[1] in episodes:
+            if not row or row[1] in omissions:
                 return invalid
-            episodes.add(row[1])
             unseen += int(row[2])
             unsettled += int(row[3])
+            omissions[row[1]] = int(row[2]) + int(row[3])
+        by_episode = tuple(omissions[episode] for episode in sorted(omissions))
+        if summary[1] == "true" and by_episode != SEEDED_SKIPS:
+            return invalid
         choices, submissions, skipped = map(int, summary.groups()[1:])
         if (choices + skipped != 90 or skipped != unseen + unsettled
                 or not 0 < choices <= submissions <= 2_147_483_647
-                or (summary[1] == "false" and submissions != choices)):
+                or submissions != (choices if summary[1] == "false" else SEEDED_SUBMISSIONS)):
             return invalid
         detail = (f"{choices}/90 submissions={submissions} unseen={unseen} "
-                  f"recordedUnsettled={unsettled} fallbacks={fallbacks}")
+                  f"recordedUnsettled={unsettled} fallbacks={fallbacks} "
+                  f"skippedByEpisode={','.join(map(str, by_episode))}")
         routes[summary[1]] = choices, detail
     # A clean Kotlin run can still fall short of the first-right coverage contract.
     first, seeded = routes["false"], routes["true"]

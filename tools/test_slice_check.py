@@ -239,9 +239,15 @@ class SliceChecks(unittest.TestCase):
         self.assertIn("seeded=81/90 submissions=108 unseen=8 recordedUnsettled=1 fallbacks=0", detail)
 
     def test_season_counts_unique_answers_instead_of_definitions(self):
-        passed, detail = self.season_result(SHORT + SEED)
+        # JUnit order and episode output order need not match the gameplay order.
+        lines = SEED.splitlines(keepends=True)
+        lines[2], lines[3] = lines[3], lines[2]
+        passed, detail = self.season_result("".join(lines) + SHORT)
         self.assertFalse(passed)
-        self.assertIn("firstRight=82/90 submissions=82 unseen=8 recordedUnsettled=0 fallbacks=5", detail)
+        self.assertIn("firstRight=82/90 submissions=82 unseen=8 recordedUnsettled=0 fallbacks=5 "
+                      "skippedByEpisode=1,0,1,0,6,0", detail)
+        self.assertIn("seeded=81/90 submissions=108 unseen=8 recordedUnsettled=1 fallbacks=5 "
+                      "skippedByEpisode=1,0,1,0,6,1", detail)
 
     def test_season_requires_distinct_routes_and_consistent_episode_and_fallback_counts(self):
         for case, output in (
@@ -249,6 +255,9 @@ class SliceChecks(unittest.TestCase):
             ("duplicate first", FIRST + SEED + FIRST),
             ("retry inflation", SHORT.replace("submissions=82", "submissions=90") + SEED),
             ("retried first", FIRST.replace("submissions=90", "submissions=91") + SEED),
+            ("wrong seed submissions", FIRST + SEED.replace("submissions=108", "submissions=107")),
+            ("moved seed skip", FIRST + season_output("seeded=true choices=81 submissions=108", (0, 1, 1, 0, 6, 1))),
+            ("extra seed answer", FIRST + season_output("seeded=true choices=82 submissions=108", (1, 0, 1, 0, 5, 1))),
             ("too few submissions", FIRST + SEED.replace("submissions=108", "submissions=80")),
             ("missing episode", FIRST.replace("episode=3 unseen=0 recordedUnsettled=0\n", "") + SEED),
             ("duplicate episode", FIRST + SEED.replace("episode=2 unseen", "episode=4 unseen")),
