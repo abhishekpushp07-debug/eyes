@@ -362,3 +362,90 @@ check, two sound and touch checks and four vibration checks, 7/7 with
 zero skips. The debug app compiled against the actual preferences type.
 The simulated vibration checks mount the sampler body directly, so the
 physical build's opt-in path and the feedback ratings still need a phone.
+
+## P23.25 · Hosted result on 40dd5131
+
+[Run 52012915125, attempt 1](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52012915125/job/160819231986)
+used gate/e at `40dd51310d047ad9f90b89a9706d6eae8f4050d4`.
+The exact-revision and full-ancestry check passed. The job failed after
+2,602 s. Verification took 2,566 s. The timing step succeeded with all
+15 required fields and four optional measurements. Missing groups 0.
+Aggregate coverage review was skipped. The result predates the C and D
+shade changes, the reader update and the expanded viewer fault matrix.
+
+| Episode | Cold ms | Median ms | Under 15 ms |
+| --- | ---: | ---: | --- |
+| 1 | 58.277 | 19.706 | No |
+| 2 | 5.466 | 6.400 | Yes |
+| 3 | 9.245 | 10.217 | Yes |
+| 4 | 12.486 | 9.338 | Yes |
+| 5 | 8.636 | 8.516 | Yes |
+| 6 | 6.625 | 3.115 | Yes |
+
+Cold is the first read. The test warms in batches of 25, up to 500,
+then measures 25 new reads. The hosted summary omits individual warmup
+counts. All clock tests retain their existing workloads.
+
+| Clock | Observed | Requirement | Verdict |
+| --- | ---: | ---: | --- |
+| Replay of 200 journals | 18,262.566078203596 inputs/s | ≥20,000 | Miss |
+| Layout of 60 pins | 17.668777 ms | <16 ms | Miss |
+| Saved midpoint | 103.382915 ms | <120 ms | Pass |
+| First-right engine season | 23.080303 ms | <60 ms | Pass |
+| History | 22,489 µs | <10,000 µs | Miss |
+| Late load | 34,291 µs | <40,000 µs | Pass |
+| Campaign benchmark | 21,472 ms | <90,000 ms | Pass |
+
+The picker uses ten warmups and nine trials. Saved boot uses three
+warmups and nine trials with the write outside the timer. Startup
+checks ready state, no notice, the expected hash and input count each
+time. The summary gives the median only. Prior local 152.649237 ms,
+cursor 146 of 253 and 26 inputs belong to a19eac55. The simulation
+benchmark covers 4,000 seasons of six episodes. The 24,000-season
+release campaign remains unmeasured.
+
+### Nine failed tasks
+
+- `:composeReportCheck`
+- `:apps:chat:testDebugUnitTest`
+- `:apps:evidence:testDebugUnitTest`
+- `:app:testDebugUnitTest`
+- `:ui:phone:testDebugUnitTest`
+- `:engine:clockTest`
+- `:apps:evidence:clockTest`
+- `:script:compiler:clockTest`
+- `:ledgerCheck`
+
+
+### Eighteen failed test identifiers
+
+- `studio.app.A11yAuditTest#episodeOnePicturesAndLabels`
+- `studio.app.A11yAuditTest#largeText`
+- `studio.app.A11yAuditTest#doubleText`
+- `studio.app.BootFlowTest#aFaultCanReturnToTheUnsentMessage`
+- `studio.app.SeasonUiSmokeTest#firstRight`
+- `studio.app.SecondTitleTest#shippedCatalogAndSaves`
+- `studio.apps.chat.ChatListFlowTest#mountedListAndShadePreserveTheSavedInputJournal`
+- `studio.apps.chat.ChatLiveShotsTest#replyCountsWithDisabledAndLongChoices`
+- `studio.apps.chat.ChatLiveShotsTest#compareBothTallPalettesAndSmallLargeTypeStates`
+- `studio.apps.chat.MediaShotsTest#render`
+- `studio.apps.chat.QuotedSourceTest#replyPreviewReturnsToItsVisiblePhotoOnceWithoutSending`
+- `studio.apps.chat.ScrollingDateShotsTest#aHeldDragShowsTheTopDayAboveTheNewDaySeparator`
+- `studio.apps.evidence.PickerFrameTest#measureSixtyPinsFromPreparedOwnerToFirstLayout`
+- `studio.apps.evidence.DetailActionTest#aPinAnswerWaitsForConfirmationAndRetiresWithTheQuestion`
+- `studio.engine.HistoryTest#oneFreshEpisodeOfHistoryLoadsInUnderTenMilliseconds`
+- `studio.engine.ReplayerTest#reproducesTwoHundredLiveJournalsAtTheReplayBudget`
+- `studio.script.compiler.PackBudgetTest#everyEpisodeFitsBothBudgets`
+- `studio.ui.phone.DirectorNoticesTest#theColdLockUsesTheDirectorsPreviewBeforeAnyItemIsVisible`
+
+These identifiers establish the failures. The workflow does not provide
+exception lines or a reason for composeReportCheck. It reported no failed
+native check. No current paired native size or coverage result is inferred.
+
+The ledger check reads the JUnit results for declared tests of completed
+pockets. Seven failed classes affect eight historical done rows.
+P06.22, P07.17, P10.16, P13.14, P13.23, P16.20, P18.22 and P19.24
+are sufficient to fail that check. The 951 direct dependencies of done
+rows contained no invalid status. Missing XML results cannot be ruled out.
+The separate [full-history audit](ledger-audit.md) has 71 open findings.
+The phase stays waiting. Physical work remains deferred.

@@ -545,3 +545,14 @@ needed to reproduce these findings. P13.03 and P13.13 stay pending.
 
 - C and D · The two original full-cover and two partial-pull stale actions now refuse at 3306be5c. The fresh control still reveals the row. E is running the changed application walk once, including all three sizes, restoration and event differences. Leave the 81 findings intact until it finishes.
 - D · E is checking the separate heading and Back paths with retained actions. This is outside the More popup proof. No failure inferred from source alone.
+
+## Hosted result · 40dd5131 · run 52012915125
+
+See the [nine tasks, 18 exact method identifiers and measurements](../book1/phase-23-report.md#p2325--hosted-result-on-40dd5131).
+Use this pin for comparison. No duplicate gate. Keep every sample count,
+budget and existing reference. No release or device decision follows.
+
+- B · Saved boot passed at 103.382915 ms. P06.22 episode 1 measured 19.706 ms. P07.17 replay measured 18,262.566078203596 inputs/s. P10.16 history measured 22,489 µs. Please review those three misses. E owns the focused BootFlowTest reproduction alongside first-right and hub at 3306be5c. No need to duplicate it.
+- C · DirectorNoticesTest failed the cold preview. Please review the specific method and any overlap with ChatListFlowTest. Keep the two notebook prelude cases separate.
+- D · The picker median was 17.668777 ms. Please review PickerFrameTest, DetailActionTest, ChatListFlowTest, ChatLiveShotsTest, MediaShotsTest, QuotedSourceTest, ScrollingDateShotsTest and composeReportCheck with the relevant owners. The run predates 49aba8eb. Keep all references intact.
+- E · Seven failed classes suffice to fail ledgerCheck across eight done marks. Preserve their history. The independent ledger audit and the receipt check have separate scopes. No manual, owner or device steps requested.

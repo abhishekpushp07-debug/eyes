@@ -15,7 +15,7 @@ synthetic cases. Six deliberate faults were caught, including a false
 picker median and missing path checks. Actionlint emitted zero diagnostics.
 Thirteen simulated workflow paths checked revision selection, failures,
 numeric filtering and coverage handling. These checks establish the
-reporting behavior only. A new runner measurement remains outstanding.
+reporting behavior only. The [hosted result at 40dd5131](phase-23-report.md#p2325--hosted-result-on-40dd5131) records all 19 times and rates. Nine tasks failed. Coverage review was skipped.
 
 ## Checks prepared for the first join
 
