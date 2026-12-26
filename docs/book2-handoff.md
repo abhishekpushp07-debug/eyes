@@ -23,8 +23,9 @@ failed, with 81 findings across 354 observations. No journey captures
 were accepted. At 1f0d204e both catalog modes and all 40 interruptions
 passed. The separate combined command failed formatting. The targeted
 formatting check passed at b9077f06. At 3ffb1420 the alert, installed
-touch and registry tests passed. The proposed chat edge action remains
-outside the joined branch after failing a null-focus check. Keep the
+touch and registry tests passed. At bac536ed the corrected history
+action passed the null-focus check and all 40 interruptions passed.
+All 81 findings remain, and the separate shade regression failed. Keep the
 earlier measurements separate until the same candidate passes them all.
 
 ## Open work

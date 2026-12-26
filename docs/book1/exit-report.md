@@ -40,6 +40,8 @@ The table below records earlier measurements and identifies their scope.
 | SecondTitleTest | 2/2 modes at 1f0d204e, 21.630 s solo and 22.170 s hub | Reverse primary save verified in memory. The combined command failed one formatting check, fixed and rechecked at b9077f06 |
 | Mounted controls | 3/3 at 3ffb1420 in a 280 s command | Nested alert, installed touch through the first answer and 34 registry rows. 28 positive differences and six status-only zeros |
 | Visible controls | 6/6 at b0131b35, including both restored selectors | Registry 28 positive differences and 6 status-only zeros. Hub only. No new route or screen audit |
+| History and notice controls | 5/5 chat and 4/7 application methods at bac536ed | All 40 interruptions passed. 81 findings across 354 observations and 6,584 nodes. No accepted captures |
+| Retained history under the shade | Two stale activations accepted at bac536ed | Separate synthetic case failed. No pointer or device claim |
 | Campaign and staged exports | 51/51 reader and export tests at 0ec07044 | Synthetic data only. Switched campaign, swapped paths and wrong revision all rejected |
 | SizeBudgetTest | 6 passed | Archive limits and comparison identity |
 | Seam check | 20 contracts, 38 files, 3 JVM signatures | Both selector mutations detected |
@@ -99,8 +101,9 @@ The R123 mounted checks cover chat departure and re-entry on the D pin.
 At ae6bf065 with the four proposed chat files from 631700a9, a separate
 single-thread probe exposed an enabled history action that rejected a
 fresh press while focus was absent. The same row remained 21 dp high.
-After refocusing and clipping again, a fresh press exposed 56 dp. The proposed action is held outside
-the joined code. The 81 earlier findings remain open. The final
+After refocusing and clipping again, a fresh press exposed 56 dp. The corrected version joined at
+bac536ed and passed the null-focus check. A retained action could still
+scroll the conversation behind the shade. The 81 findings remain open. The final
 candidate still needs matching evidence for the chat and header,
 both focus paths and a reviewed sheet of captures.
 The preview omits unreached journey frames. Internal staging adds clearly marked

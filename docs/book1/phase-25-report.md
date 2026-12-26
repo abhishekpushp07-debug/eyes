@@ -997,3 +997,56 @@ returned before the notice at input 26. The delivery assertions, final
 hash, close and audio verification passed. Suite 149.882 s, method
 149.802 s. These results predate the new receipt bound, shade recovery
 and corrected history control.
+
+## History, notices and receipt checks on bac536ed59e9535df41758a94cedda995b6eb67a
+
+The chat run passed 5/5 in 241 s. Two SearchEntry cases verified the
+retained reply and the 21 to 56 dp reveal with and without focus. Two
+WaitingHistory cases restored the same forwarded summary and photo to
+their full measured heights. They checked matching hit bounds, image
+identity and the smaller viewport after the footer appeared. The
+SessionHeader case exercised the unread chip at three scales. The adapted
+receipt driver passed formatting and static analysis. Mount 0/1,113,
+20 seams, 38 files, three signatures, purity and 89 restricted words passed.
+
+The application run passed 4/7. The three unsuccessful methods completed
+the journey and failed final accessibility verification. The only failed
+task was `:app:testDebugUnitTest`, command exit 1 in 727 s. The audit
+suite took 451.007 s. No capture set passed.
+
+| Scale | Observations | Nodes | Added nodes vs 8b7cba62 | Contrast pairs | Short | Overlaps | Findings |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1× | 118 | 2,358 | 3 | 148 | 16 | 3 | 19 |
+| 1.3× | 118 | 2,287 | 9 | 148 | 24 | 9 | 33 |
+| 2× | 118 | 1,939 | 5 | 148 | 18 | 11 | 29 |
+| All | 354 | 6,584 | 17 | 444 | 58 | 23 | 81 |
+
+The new nodes cannot establish action identity or access to every short
+target. All 58 original target geometries matched by scale and placement,
+19 placed and 39 unplaced. Seventeen overlap pairs had one placed member.
+Six had neither. Zero clips. Every finding remains open.
+
+Seed 2505 again reached 40 distinct interruptions including the seven
+mandatory points. The history resumed at input 26 before the notice,
+with the expected final hash and no delivery discrepancy through close
+and audio verification. The six counts were unchanged. The path implies
+108 receipt-bound checks from 40 before interruption, 67 after transitions
+and one at completion. That is a code-path count, not a recorded number
+of receipts. Suite 140.085 s, case 139.920 s.
+
+The nested alert passed in 0.987 s, the installed first answer in 13.777 s
+and the registry in 7.965 s. The 34 rows again had 28 positive differences,
+six status-only zeros and no unexplained blank.
+
+### Separate shade regression on the same sources
+
+A private synthetic test used two independent 412 × 915 mdpi mounts at
+1.3×. The mounted action was acquired while the history was visible.
+An activation immediately after opening the shade returned true. A fresh
+mount with activation after settling the shade also returned true. With
+the shade shown, both moved the same keyed row from 25 to 97 dp exposed
+and changed the list's reported scroll value from 0 to 524. The control
+mount stayed at 25 until activation. This measures a retained semantic
+callback. It does not demonstrate pointer penetration. The final assertion
+failed 1/1 in 45.651 s, only `:apps:chat:testDebugUnitTest`, exit 1 in 87 s.
+The temporary source was removed and the checkout stayed clean.
