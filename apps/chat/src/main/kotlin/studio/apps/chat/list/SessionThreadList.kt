@@ -1,6 +1,7 @@
 package studio.apps.chat.list
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -11,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -26,7 +28,11 @@ import studio.apps.chat.chatContent
 import studio.apps.chat.sessionAvatarStyle
 import studio.engine.query.InteractionView
 import studio.kernel.ThreadId
+import studio.ui.kit.tokens.Dimens
+import studio.ui.phone.plugin.LocalEvidenceAnchors
 import studio.ui.phone.plugin.isAnonymousNumber
+
+private const val NO_DOCK = 0
 
 @Stable
 internal class SessionListStyle(
@@ -43,6 +49,8 @@ private class ListPage(
     private val cast = host.title.cast
     private val anonymous = cast.anonymousContacts()
     private val hidden = cast.threads.filter { it.isAnonymousNumber(anonymous) }.mapTo(mutableSetOf()) { it.id }
+
+    val dockLeft = host.title.manifest.phone.evidenceDockLeft
     val cells = ConversationCells(plugin, strings.kinds, hidden, (host as? RouteHost)?.mentions)
     val published = mutableStateOf(false)
     var interactive = false
@@ -123,7 +131,18 @@ private fun ListPage.content(
             RowStyle(style.row.palette, style.row.avatar, strings.typing, strings::row)
         }
     val known = remember(cells) { cells.order.value.mapTo(mutableSetOf()) { it.id } }
-    CompositionLocalProvider(LocalBadgeEffect provides { count -> style.motion.badge(count) }) {
+    val width = LocalEvidenceAnchors.current?.dockWidthPx ?: NO_DOCK
+    val inset = with(LocalDensity.current) { width.toDp() } + Dimens.space8
+    val padding =
+        when {
+            width == NO_DOCK -> LocalRowPadding.current
+            dockLeft -> PaddingValues(start = inset, end = Dimens.space16)
+            else -> PaddingValues(start = Dimens.space16, end = inset)
+        }
+    CompositionLocalProvider(
+        LocalRowPadding provides padding,
+        LocalBadgeEffect provides { count -> style.motion.badge(count) },
+    ) {
         threadList(cells.order, scroll, movement = style.motion.movement) { data, typing, placement ->
             val row =
                 remember(base, data.label.kind, style.messagesAccent) {

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -116,6 +117,8 @@ internal val LocalPreviewLine =
         { _, text, style -> excerpt(text, style) }
     }
 
+internal val LocalRowPadding = staticCompositionLocalOf { PaddingValues(horizontal = SIDE.dp) }
+
 internal val LocalBadgeEffect = staticCompositionLocalOf<@Composable (Int) -> Modifier> { { Modifier } }
 
 internal class RowActions(
@@ -159,7 +162,7 @@ internal fun threadRow(
                 onClick { actions.perform(id, actions.open) }
                 actions.menu?.let { callback -> onLongClick { actions.perform(id, callback) } }
             }.combinedClickable(role = Role.Button, onClick = tap, onLongClick = menu)
-            .padding(horizontal = SIDE.dp)
+            .padding(LocalRowPadding.current)
     val palette = style.palette
     val title = if (data.unread > ZERO) palette.title.copy(fontWeight = FontWeight.SemiBold) else palette.title
     Row(item, Arrangement.spacedBy(GAP.dp), Alignment.CenterVertically) {

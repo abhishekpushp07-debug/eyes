@@ -1,11 +1,18 @@
 package studio.apps.chat
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleRegistry
 import kotlinx.coroutines.CoroutineDispatcher
@@ -15,6 +22,7 @@ import org.robolectric.annotation.Config
 import studio.apps.chat.list.ListMotion
 import studio.apps.chat.list.SessionListStyle
 import studio.apps.chat.list.sessionThreadList
+import studio.apps.evidence.drop.EvidenceDockTab
 import studio.engine.session.Intent
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
@@ -24,7 +32,10 @@ import studio.script.model.Cast
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.testkit.VirtualDirector
+import studio.ui.kit.StudioTheme
 import studio.ui.kit.tokens.MotionTokens
+import studio.ui.phone.plugin.EvidenceAnchors
+import studio.ui.phone.plugin.LocalEvidenceAnchors
 import studio.ui.phone.plugin.SessionPhoneHost
 import studio.ui.phone.shell.PhoneNavigator
 import kotlin.coroutines.ContinuationInterceptor
@@ -48,6 +59,44 @@ internal class SessionThreadListTest {
     private val scroll = LazyListState()
     private val style = SessionListStyle(sampleStyle(), Color.Blue, ListMotion(MotionTokens.Reduced, Color.White))
     private val actions = Routes()
+
+    @Test
+    fun installedDockClearsUnreadCountAndBothControlsOpenIndependently() =
+        fixture.playing().use { time ->
+            fixture.unlock(time)
+            val anchors = EvidenceAnchors()
+            var opened = false
+            SessionPhoneHost(time.director, fixture.title, actions, Unit) {}.use { host ->
+                withConversation(ChatViewport(height = ONE_LARGE_ROW, scale = LARGE_TEXT), {
+                    StudioTheme {
+                        CompositionLocalProvider(LocalEvidenceAnchors provides anchors) {
+                            Box(Modifier.fillMaxSize()) {
+                                plugin.sessionThreadList(host, scroll, style)
+                                Box(Modifier.align(Alignment.CenterEnd).then(anchors.dockAnchor())) {
+                                    EvidenceDockTab(PIN_COUNT, true, { opened = true })
+                                }
+                            }
+                        }
+                    }
+                }) { view ->
+                    val buttons = view.chatNodes().filter { SemanticsActions.OnClick in it.config }
+                    val row = buttons.single { it.chatLabel()?.contains("Blue sky") == true }
+                    val dock = buttons.single { it !== row }
+                    val unread =
+                        view.mediaNodes().single { node ->
+                            node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == "1" } == true
+                        }
+                    assertEquals(view.width, row.size.width)
+                    assertEquals(dock.size.width, anchors.dockWidthPx)
+                    assertTrue(unread.boundsInRoot.right <= dock.boundsInRoot.left)
+                    TimelineFinger(view, dock.boundsInRoot.center).lift()
+                    assertTrue(opened)
+                    assertTrue(actions.routes.isEmpty())
+                    TimelineFinger(view, unread.boundsInRoot.center).lift()
+                    assertEquals(listOf<ChatRoute>(ChatRoute.Thread(fixture.thread)), actions.routes)
+                }
+            }
+        }
 
     @Test
     fun onlyRevealedPreviewsAppearAndTheSelectedThreadStaysInsideItsApp() =
@@ -216,5 +265,11 @@ internal class SessionThreadListTest {
         override fun back() = error("Unexpected back")
 
         override fun showSurface(request: String) = error("Unexpected surface")
+    }
+
+    private companion object {
+        const val LARGE_TEXT = 2f
+        const val ONE_LARGE_ROW = 100
+        const val PIN_COUNT = 123
     }
 }
