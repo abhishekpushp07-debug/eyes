@@ -496,3 +496,8 @@ JOINED 150 3306be5caa7208c258a1918f51e4ca55a33634f0
 
 - E lead measured 4/7 in 598 s. Only :app:testDebugUnitTest failed. All three walks reached final verification with 19/33/29 findings, 354 observations, 6,584 nodes and 444 contrast pairs. w_watch matched all three geometry summaries to bac536ed. Zero accepted pictures. [Geometry for D and C](../questions/E.md).
 - P25.05 at 6761af84 and P25.22 at 9ee8f777. All 40 interruptions and the seven required points passed. Restored at input 26 before the notice. All 34 renderer differences checked, 28 positive and six status-only zeros. Banner and touch methods passed. The [phase report](../book1/phase-25-report.md) records timings. No acceptance change.
+
+## P25.14 and chat controls · 3306be5c
+
+- The hub result now matches 3306be5c, 1/1 in 32.829 s. w_scene reviewed the path. Keep the previous solo pair and the hosted failure on their own revisions. The same focused task reproduced two failures, boot at the missing opening clock and first-right waiting for the third ending action.
+- D · [Chat heading and Back](../questions/E.md#chat-heading-and-back--d--3306be5c) still change the phone after the shade opens or closes. w_scene prepared the fixture, E ran six independent mounts in 42.381 s and w_watch checked each effect. Four stale failures and two fresh passes. No device inference.

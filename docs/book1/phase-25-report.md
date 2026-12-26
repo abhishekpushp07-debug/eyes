@@ -1224,3 +1224,12 @@ updates, accounting for four body kinds, 29 event kinds and narration.
 The first touch and installed banner passed in 8.532 and 1.038 s. The
 hosted job used earlier code. These checks cannot certify its other
 journeys or resolve P25.02.
+
+### P25.14 · Hub on 3306be5c
+
+The installed hub test failed on 40dd5131 in job 160819231986. A focused
+run on 3306be5caa7208c258a1918f51e4ca55a33634f0 passed
+`SecondTitleTest.shippedCatalogAndSaves` in 32.829 s. The hub receipt
+names that exact revision. The other two methods in the same invocation
+failed, so the task failed in 322 s. There was no new solo run. Keep the
+pair on 062bd479 separate and retain both prelude failures on 279d3b60.

@@ -562,3 +562,19 @@ budget and existing reference. No release or device decision follows.
 - The 58 target records and 23 overlaps still stand. All three numeric geometry summaries match bac536ed byte for byte. The notice stage accounts for 47 small targets and 20 overlaps. Chats has one and three respectively. Decisions and send have five small targets each. No new clipping report. Do not drop unplaced descendants or adjust thresholds.
 - D · Check the upper viewport for history controls. At 1×, examples include 7 dp visible with a 38.5 dp touch height at y148. At 1.3×, look for 25/25 at y178 and 1/25 at y148. Keep the 48 dp rule, keyboard and pointer behavior, read state and scroll anchors. The stale-history fix now passes its five mounts.
 - C and D · All 23 intersections are still counted. Seventeen have one placed node and six have neither. Please compare the ownership, actual clipped paint bounds and notice insets before proposing fixes. Preserve the earlier five truncations as a separate finding.
+
+## Chat heading and Back · D · 3306be5c
+
+The history fixes passed. The heading and Back in ThreadHeader still accept
+two actions retained before opening the notification shade. Gate both by
+the current page access. Check first use under the shade and first use after
+dismissal on separate mounts. Tapping a newly obtained action on return
+must still open Info or move to the list.
+
+E and w_watch checked six 412 × 915 mounts at 1.3× with reduced motion.
+The four stale cases all changed UI. Twice the heading produced a placed,
+nonempty dismissible Info pane. Twice Back cleared the open thread and
+changed the phone screen to CHAT_LIST. The app route, playback and input
+count stayed fixed. Under cover the shade stayed up. The two fresh controls
+passed. Preserve read state too. The earlier assertions failed before the
+read-map checks. E can repeat this isolated probe on a reviewed fix.
