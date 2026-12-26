@@ -45,6 +45,7 @@ public class ObjectPin internal constructor(
     ) : this(description, model, stills, scene, ObjectQuestions(session, model.asset))
 
     internal val session: TitleSession? get() = source.session
+    internal val restoreKey get() = source.restoreKey
     public val title: String = description.title
     public val alt: String = description.alt
     internal val model = model.copy(hotspots = model.hotspots.toList())
@@ -156,7 +157,7 @@ internal class ObjectEntry(
         allow3d: Boolean,
         allowance: Int,
     ) {
-        val saved = clue?.takeViewer(pin.model.asset.value, allow3d, pin.stills.size) ?: return
+        val saved = clue?.takeViewer(pin.restoreKey, allow3d, pin.stills.size) ?: return
         pending = saved
         open(!saved.stills, allowance)
         opening?.photos?.page(saved.page)
@@ -195,7 +196,7 @@ internal class ObjectEntry(
                 pending = null
             }
         }
-        board.preview(pin.model.asset.value, state.answer, state.phase == ViewerPhase.STILLS, session.photos.index)
+        board.preview(pin.restoreKey, state.answer, state.phase == ViewerPhase.STILLS, session.photos.index)
     }
 
     /** Save can run before the closing frame. Destruction alone must preserve the board selection. */

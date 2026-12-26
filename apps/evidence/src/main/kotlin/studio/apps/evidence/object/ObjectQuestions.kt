@@ -13,8 +13,23 @@ import studio.script.model.ir.Target
 internal class ObjectQuestions(
     val session: TitleSession?,
     model: AssetId,
-    pack: EpisodePack? = null,
+    pack: EpisodePack?,
+    grantPc: Int?,
 ) {
+    constructor(
+        session: TitleSession?,
+        model: AssetId,
+        pack: EpisodePack? = null,
+    ) : this(session, model, pack, null)
+
+    // Pack hashes cover ordered stills and asset revisions. Different grants can share one model ID.
+    val restoreKey =
+        if (grantPc == null || pack == null || pack.header.contentHash.isBlank()) {
+            model.value
+        } else {
+            "${pack.header.contentHash}:$grantPc:${model.value}"
+        }
+
     private val episode: (SessionState) -> Boolean
     private val tools = pack?.toolKeys(model)
 
