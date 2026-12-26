@@ -25,6 +25,7 @@ import studio.apps.chat.proof.ProofPresentation
 import studio.apps.chat.proof.ProofQuote
 import studio.apps.chat.proof.ProofStrip
 import studio.apps.chat.proof.rememberConversationProof
+import studio.apps.chat.timeline.QuoteMode
 import studio.apps.chat.timeline.QuotedLine
 import studio.engine.query.Pins
 import studio.engine.query.mediaPreview
@@ -61,6 +62,9 @@ internal fun quotedProof(
     val label = (item.body as? Body.Text)?.text ?: state.view.mediaPreview(thread, item, host.lex)?.text
     return host.title.cast.proofQuote(thread, item, label.orEmpty(), accent)
 }
+
+private fun QuotedLine.inPicker(expanded: Boolean) =
+    copy(mode = if (expanded) QuoteMode.EXPANDED else QuoteMode.COLLAPSED)
 
 // One collection per mounted chat. Read its value only at the proof and revealed pin rows.
 internal val LocalInventory = staticCompositionLocalOf<State<Pins?>?> { null }
@@ -140,7 +144,7 @@ internal class LiveProof(
         val quoted: @Composable () -> Unit = {
             if (quote != null) {
                 var expanded by remember(quote.key, picking) { mutableStateOf(false) }
-                ProofQuote(quote.copy(expanded = expanded), { expanded = !expanded })
+                ProofQuote(quote.inPicker(expanded), { expanded = !expanded })
             }
         }
         display.Picker(proof, inventory, { unrelated = true }, quoted) {

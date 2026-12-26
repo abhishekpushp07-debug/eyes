@@ -63,8 +63,28 @@ private fun ComposeView.pickerQuote(
         nodes.single { node ->
             action in node.config && node.within(pane) && node.chatLabel() == speech
         }
+    nodes.checkQuoteLayout(quote, words, expanded)
+    return quote
+}
+
+internal fun ComposeView.tapSentQuote(
+    words: String,
+    speech: String,
+) {
+    val nodes = mediaNodes().filter { !it.boundsInRoot.isEmpty && it.computeEffectiveAlpha() > TRANSPARENT }
+    val quote = nodes.single { it.chatLabel() == speech && SemanticsActions.OnClick in it.config }
+    assertTrue(SemanticsActions.Expand !in quote.config && SemanticsActions.Collapse !in quote.config)
+    nodes.checkQuoteLayout(quote, words, expanded = false)
+    TimelineFinger(this, quote.boundsInRoot.center).lift()
+}
+
+private fun List<SemanticsNode>.checkQuoteLayout(
+    quote: SemanticsNode,
+    words: String,
+    expanded: Boolean,
+) {
     val layouts = mutableListOf<TextLayoutResult>()
-    for (node in nodes.filter { it.within(quote) }) {
+    for (node in filter { it.within(quote) }) {
         val read = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: continue
         assertTrue(read(layouts))
     }
@@ -80,7 +100,6 @@ private fun ComposeView.pickerQuote(
             }
         assertEquals(SINGLE_LINE, preview.lineCount)
     }
-    return quote
 }
 
 private fun String.isExcerptOf(words: String): Boolean {
