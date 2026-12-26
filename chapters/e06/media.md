@@ -64,7 +64,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### P0603 · Hira's sent-message details
 
-- **Line**: Mysa · Hira · Copy · 819
+- **Line**: Mysa · Hira · Copy · 817
 - **Kind**: Hira's sent-message details · portrait screenshot 1200 × 1800
 - **Shows**: Usi line ke neeche teen waqt hain. Bheja, pahuncha, padha gaya. Kone mein aaj ki tareekh hai. Padhne ke neeche do neele tick hain. Aakhri do waqt ke beech sirf do second hain.
 - **To be found**: Sender-side times from the same local clock as the floor. One original, no edits.

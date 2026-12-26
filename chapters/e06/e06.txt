@@ -804,12 +804,10 @@
 * Abhishek: "Ab yaad kar raha hoon. Kaunsa haath tha."
 % END
 * 18:49 · Andheri · tumne phone ki screen kholi. Hira ka naam hai. Uske saamne ek bhi baaki nahi.
-# AWAY: 18:43 to 18:49
 @ Hira · Copy
+# HOW: reopen the received line in history. It arrived at 18.43.35. The sender's receipt, not a late delivery, establishes the exact second.
 # SEEN: 18:43
-18:43 Hira: Madam main kal aapke waale kaagaz waapas le aaun?
-# AWAY END
-@ Hira · Copy
+27 Feb 2028 Hira: Madam main kal aapke waale kaagaz waapas le aaun?
 * Hira · tumhaari taraf se padha ja chuka · 18.43
 18:49 Hira: Aapne padh liya toh udhar aaungi subah. Mere ko ghar se hi laana hai.
 18:49 ME: Maine abhi padha.

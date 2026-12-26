@@ -154,7 +154,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Waqt ki parchi apne paas hai. Aage dikhaana ho toh kiski haan chaahiye?
 - **Where the answer is**: DANCE is private. Trim and clear the original with Mini in front of M otherwise. No raw file sent to either chat.
 
-### Q20 · line 825 · 18:51 · Mysa · Hira · Copy
+### Q20 · line 823 · 18:51 · Mysa · Hira · Copy
 
 - **Question**: Kaunse do panne Inspector ko bhejogi?
 - **Kind**: Proof
@@ -162,7 +162,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Doosra waqt milne ka hai. Agla padhne ka. Tab kaanch ke kis taraf thi?
 - **Where the answer is**: P614 + P615. Even after the cut, retained note and sender-side receipt agree. No identification yet.
 
-### Q21 · line 866 · 22:30 · Mysa · Papa
+### Q21 · line 864 · 22:30 · Mysa · Papa
 
 - **Question**: Din mein pehle phone karoon toh pehli baar kya boloongi?
 - **Kind**: Choice
@@ -170,7 +170,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Jo tumhe bulaate the, jo aaj hua ya jiski baat unhone hamesha ki?
 - **Where the answer is**: Deliver one. Both ticks grey. The choice may be revisited privately in 15.
 
-### Q22 · line 879 · 23:40 · Mysa · GROUP · Court Room 6
+### Q22 · line 877 · 23:40 · Mysa · GROUP · Court Room 6
 
 - **Question**: Uss waqt wahaan kaun tha?
 - **Kind**: Proof
