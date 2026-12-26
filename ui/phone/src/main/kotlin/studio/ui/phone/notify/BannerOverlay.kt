@@ -68,7 +68,7 @@ internal fun <C : Any> bannerOverlay(
         val press = remember { BannerPress() }
         val report by rememberUpdatedState(accessibilityFocus)
         // A nested accessibility root can stay active even after its parent stops placing it.
-        if (LocalNoticePlaced.current?.value == false) {
+        if (noticeCovered()) {
             measureBanner(row, style, layer)
         } else if (bannerAccessibilityEnabled()) {
             accessibleBanner(layer, { report(row.seq, it) }) {

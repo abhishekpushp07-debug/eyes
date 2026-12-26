@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
@@ -28,7 +29,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
-import studio.ui.phone.shell.LocalShadePull
 
 private const val SHOWN = 1f
 private const val HIDDEN = 0f
@@ -75,11 +75,20 @@ private fun burstRow(
     onDismiss: (() -> Unit)?,
 ) {
     val label = row.label
-    val shade = LocalShadePull.current
     val shape = RoundedCornerShape(CORNER.dp)
     val action =
-        if (label != null && onDismiss != null) {
-            Modifier.clip(shape).clickable(role = Role.Button) { if (shade?.shown != true) onDismiss() }
+        if (label != null && onDismiss != null && !noticeCovered()) {
+            val canTap = rememberTapGuard(row.index.toLong(), floating = true)
+
+            fun dismiss(): Boolean {
+                if (!canTap()) return false
+                onDismiss()
+                return true
+            }
+            Modifier
+                .clip(shape)
+                .semantics { onClick(action = ::dismiss) }
+                .clickable(role = Role.Button) { dismiss() }
         } else {
             Modifier
         }
