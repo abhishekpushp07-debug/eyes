@@ -17,11 +17,9 @@ import org.gradle.api.tasks.TaskAction
 import org.gradle.kotlin.dsl.getByType
 import org.gradle.kotlin.dsl.register
 import org.gradle.work.DisableCachingByDefault
-import java.io.ByteArrayInputStream
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import java.util.zip.GZIPInputStream
 import java.util.zip.ZipFile
 
 internal fun Project.installReleaseInspection() {
@@ -142,7 +140,7 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
             val name = entry.name.removePrefix(prefix)
             if (TITLES in entry.name && !entry.name.startsWith(prefix + TITLES)) reject("misplaced title assets")
             if (name.startsWith(TITLES)) validateLocation(name, missing)
-            val bytes = archive.getInputStream(entry).use { it.readBytes() }
+            val bytes = archive.getInputStream(entry).use { it.readReleaseEntry(name) }
             if (!name.endsWith(".pack") && bytes.hasPackEnvelope()) reject("disguised title pack")
             inspectEntry(name, inventory.scanContent(name, bytes), forbidden, originals)
         }
@@ -192,31 +190,15 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
 private val titleMetadata = listOf("/index.json", "/title.pack", "/catalog.days")
 private val invalidSegments = setOf("", ".", "..")
 private val development = Regex("""(?:^|[./])(debug|gallery)(?:[./]|$)""")
-private val packMagic = "STPK".encodeToByteArray()
-private const val PREFIX = 5
-private const val PACK_LIMIT = 4 * 1024 * 1024
-private const val PACK_PROBE = PACK_LIMIT + 1
 
 private fun String.utf16AsBytes(): String = toByteArray(Charsets.UTF_16LE).toString(Charsets.ISO_8859_1)
-
-private fun ByteArray.hasPackMagic(): Boolean =
-    size >= packMagic.size && packMagic.indices.all { this[it] == packMagic[it] }
-
-// The version byte separates STPK from the gzip member. Plain text can also start with STPK.
-private fun ByteArray.hasPackEnvelope(): Boolean =
-    size >= PREFIX + Short.SIZE_BYTES &&
-        hasPackMagic() &&
-        ByteBuffer.wrap(this).order(ByteOrder.LITTLE_ENDIAN).getShort(PREFIX) == GZIPInputStream.GZIP_MAGIC.toShort()
 
 private fun requireReleasePack(
     name: String,
     bytes: ByteArray,
 ) {
     if (!name.startsWith(TITLES)) reject("misplaced title pack")
-    if (bytes.size <= PREFIX || !bytes.hasPackMagic()) reject("invalid pack")
-    val input = ByteArrayInputStream(bytes, PREFIX, bytes.size - PREFIX)
-    val json = GZIPInputStream(input).use { it.readNBytes(PACK_PROBE) }
-    if (json.size > PACK_LIMIT) reject("oversized pack")
+    val json = releaseBody(bytes)
     val pack = JsonSlurper().parse(json) as? Map<*, *> ?: reject("invalid pack data")
     checkPackDirectory(name, pack)
 }
