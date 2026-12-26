@@ -44,39 +44,47 @@ internal class ClipPlayer(
     override val positionMs: Long
         get() = transport?.positionMs?.coerceAtLeast(START) ?: START
 
-    override fun play(clip: PackKey) {
+    override fun play(clip: PackKey) = play(clip, current.speed)
+
+    fun play(
+        clip: PackKey,
+        speed: ClipSpeed,
+    ) {
         if (closed) return
+        val same = current.clip == clip
+        if (same && current.isActive) return
+        val resume = same && loaded && current.phase == ClipPhase.PAUSED
+        val player = prepareTransport(resume)
+        val token = generation
+        // Publishing LOADING can synchronously pause, replace or dispose this selection.
+        changes.value = ClipState(clip, ClipPhase.LOADING, speed)
+        if (token != generation || current.phase != ClipPhase.LOADING) return
+        player.speed(current.speed)
+        if (resume) {
+            player.resume()
+        } else {
+            loaded = true
+            player.load(clip) { phase ->
+                if (token == generation) accept(phase)
+            }
+        }
+    }
+
+    private val ClipState.isActive: Boolean
+        get() = phase == ClipPhase.PLAYING || phase == ClipPhase.LOADING
+
+    private fun prepareTransport(resume: Boolean): ClipTransport {
         val player =
             transport ?: create().also {
                 transport = it
                 it.volume(gain)
             }
-        if (current.clip == clip && continueCurrent(player)) return
-        val token = ++generation
-        if (loaded) player.stop()
-        loaded = false
-        if (!begin(ClipState(clip, speed = current.speed), token)) return
-        player.speed(current.speed)
-        loaded = true
-        player.load(clip) { phase ->
-            if (token == generation) accept(phase)
+        if (!resume) {
+            generation++
+            if (loaded) player.stop()
+            loaded = false
         }
-    }
-
-    private fun continueCurrent(player: ClipTransport): Boolean {
-        if (current.phase == ClipPhase.PLAYING || current.phase == ClipPhase.LOADING) return true
-        if (!loaded || current.phase != ClipPhase.PAUSED) return false
-        if (begin(current, generation)) player.resume()
-        return true
-    }
-
-    /** Immediate observers may replace, pause or dispose the session as LOADING is published. */
-    private fun begin(
-        state: ClipState,
-        token: Long,
-    ): Boolean {
-        changes.value = state.copy(phase = ClipPhase.LOADING)
-        return token == generation && current.phase == ClipPhase.LOADING
+        return player
     }
 
     private fun accept(phase: ClipPhase) {
@@ -125,7 +133,7 @@ internal class ClipPlayer(
     override fun speed(value: ClipSpeed) {
         if (closed || value == current.speed) return
         changes.value = current.copy(speed = value)
-        transport?.speed(value)
+        transport?.speed(current.speed)
     }
 
     override fun close() {

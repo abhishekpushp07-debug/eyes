@@ -97,6 +97,50 @@ class ClipPlayerTest {
     }
 
     @Test
+    fun replacementStopsAtTheOldRateAndStartsAtTheSelectedRate() {
+        for (next in listOf(ClipSpeed.NORMAL, ClipSpeed.QUICK)) {
+            player.play(first, ClipSpeed.DOUBLE)
+            assertEquals(first to ClipSpeed.DOUBLE, transport.started)
+            transport.event(ClipPhase.PLAYING)
+            player.play(second, next)
+            assertEquals(ClipSpeed.DOUBLE, transport.stoppedAt)
+            assertEquals(second to next, transport.started)
+            assertEquals(next, player.state.value.speed)
+        }
+        assertEquals(1, creations)
+        assertEquals(4, transport.loads)
+    }
+
+    @Test
+    fun explicitResumeAppliesItsRateBeforePlayingAndFocusRecoveryKeepsIt() {
+        player.play(first, ClipSpeed.DOUBLE)
+        player.pause()
+        player.play(first, ClipSpeed.QUICK)
+        assertEquals(ClipSpeed.QUICK, transport.resumedAt)
+        player.onFocusLost()
+        player.play(first)
+        assertEquals(ClipSpeed.QUICK, transport.resumedAt)
+        assertEquals(1, transport.loads)
+        assertEquals(2, transport.resumes)
+    }
+
+    @Test
+    fun replacingDuringASpeedChangeCannotRetuneTheNewSource() {
+        player.play(first)
+        runBlocking {
+            val switched =
+                launch(Dispatchers.Unconfined) {
+                    player.state.first { it.speed == ClipSpeed.DOUBLE }
+                    player.play(second, ClipSpeed.QUICK)
+                }
+            player.speed(ClipSpeed.DOUBLE)
+            switched.join()
+        }
+        assertEquals(second to ClipSpeed.QUICK, transport.started)
+        assertEquals(ClipSpeed.QUICK, transport.rate)
+    }
+
+    @Test
     fun pauseSeekSpeedEndAndExplicitRetry() {
         player.play(first)
         transport.event(ClipPhase.PLAYING)
@@ -148,6 +192,9 @@ class ClipPlayerTest {
         override val durationMs = 1000L
         var event: (ClipPhase) -> Unit = { error("No active load") }
         var rate = ClipSpeed.NORMAL
+        var started: Pair<PackKey, ClipSpeed>? = null
+        var stoppedAt: ClipSpeed? = null
+        var resumedAt: ClipSpeed? = null
         var loads = 0
         var stops = 0
         var pauses = 0
@@ -158,11 +205,13 @@ class ClipPlayerTest {
             clip: PackKey,
             onPhase: (ClipPhase) -> Unit,
         ) {
+            started = clip to rate
             loads++
             event = onPhase
         }
 
         override fun resume() {
+            resumedAt = rate
             resumes++
         }
 
@@ -171,6 +220,7 @@ class ClipPlayerTest {
         }
 
         override fun stop() {
+            stoppedAt = rate
             stops++
         }
 
