@@ -65,11 +65,10 @@ internal class ReleaseTitleInventory(
         for (row in files) {
             val file = row as? Map<*, *> ?: reject("invalid file entry")
             val path = file["path"] as? String ?: reject("missing file path")
-            if (!compilerPath.matches(path)) reject("unexpected indexed path")
             fields.collectFields(file, fileKeys, "path")
             val size = file["size"] as? Int ?: reject("invalid file size")
             val sha = file["sha256"] as? String ?: reject("missing file digest")
-            if (path.startsWith("assets/") && path != "assets/$sha") reject("unexpected asset digest")
+            checkIndexedPath(path, sha)
             if (listed.put("$TITLES$id/$path", Payload(size, sha)) != null) reject("duplicate indexed path")
         }
     }
@@ -124,9 +123,22 @@ internal const val CATALOG = "${TITLES}catalog"
 
 // Structural paths may contain an ordinary word that is also an ID. The forbidden vocabulary scan
 // still receives these paths unmodified.
-private val compilerPath =
-    Regex("""title\.pack|catalog\.days|[a-z0-9]+(?:-[a-z0-9]+)*/e[0-9]{2,}\.pack|assets/[a-f0-9]{64}""")
+private val episodePath = Regex("""[a-z0-9]+(?:-[a-z0-9]+)*/e[0-9]{2,}\.pack""")
+private val assetPath = Regex("""assets/[a-f0-9]{64}""")
+private const val EPISODE_DIGITS = 2
+private const val FIRST_EPISODE = 1
+private const val MAX_SEASON_LENGTH = 48
 private val titleIndex = Regex("""assets/titles/([^/]+)/index\.json""")
+
+// A season can itself be named "assets". Only digest-named files use the asset rule.
+private fun checkIndexedPath(
+    path: String,
+    sha: String,
+) {
+    if (path == "title.pack" || path == "catalog.days" || episodePath.matches(path)) return
+    if (!assetPath.matches(path)) reject("unexpected indexed path")
+    if (path != "assets/$sha") reject("unexpected asset digest")
+}
 
 internal fun checkPackDirectory(
     name: String,
@@ -142,7 +154,20 @@ internal fun checkPackDirectory(
         val header = pack["header"] as? Map<*, *>
         if (header?.get("title") != id) reject("wrong episode pack")
         if (header["release"] != true) reject("development pack")
+        checkEpisodePath(name.removePrefix("$TITLES$id/"), header)
     }
+}
+
+// Use the same season and episode spelling as Emitter. A matching digest alone cannot prove the slot.
+private fun checkEpisodePath(
+    path: String,
+    header: Map<*, *>,
+) {
+    val season = header["season"] as? String ?: reject("invalid season")
+    val number = header["episode"] as? Int ?: reject("invalid episode number")
+    if (season.length > MAX_SEASON_LENGTH || number < FIRST_EPISODE) reject("invalid episode coordinates")
+    val digits = number.toString().padStart(EPISODE_DIGITS, '0')
+    if (path != "$season/e$digits.pack") reject("wrong episode path")
 }
 
 private fun reject(category: String): Nothing = throw GradleException("Release contains $category")

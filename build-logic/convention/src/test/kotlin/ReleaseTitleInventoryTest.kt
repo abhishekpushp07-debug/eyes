@@ -1,10 +1,15 @@
+import ReleaseArchiveFixture.FIRST_EPISODE
 import org.gradle.api.GradleException
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
+private const val LONGEST_SEASON_ID = 48
+
 class ReleaseTitleInventoryTest {
     private val inventory = ReleaseTitleInventory(setOf("demo"))
     private val root = "assets/titles/demo/"
+    private val episodeHeader =
+        mapOf("title" to "demo", "season" to "s1", "episode" to FIRST_EPISODE, "release" to true)
     private val emptyHash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 
     @Test
@@ -37,7 +42,6 @@ class ReleaseTitleInventoryTest {
         val episodePath = "${root}s1/e01.pack"
         val identity = mapOf("id" to "demo")
         val rootPack = mapOf("catalog" to identity, "manifest" to identity, "release" to true)
-        val episodeHeader = mapOf("title" to "demo", "release" to true)
         checkPackDirectory(rootPath, rootPack)
         checkPackDirectory(episodePath, mapOf("header" to episodeHeader))
 
@@ -47,6 +51,39 @@ class ReleaseTitleInventoryTest {
         assertThrows(GradleException::class.java) {
             val developmentHeader = episodeHeader + ("release" to false)
             checkPackDirectory(episodePath, mapOf("release" to true, "header" to developmentHeader))
+        }
+    }
+
+    @Test
+    fun episodeCoordinatesRequireAStringSeasonAndAnIntEpisode() {
+        val path = "${root}s1/e01.pack"
+        checkPackDirectory(path, mapOf("header" to episodeHeader))
+
+        val invalidFields =
+            listOf(
+                "season" to listOf(null, FIRST_EPISODE, FIRST_EPISODE.toDouble(), true),
+                "episode" to listOf(null, "1", FIRST_EPISODE.toDouble(), true),
+            )
+        for ((field, values) in invalidFields) {
+            for (value in values) {
+                val invalidHeader = if (value == null) episodeHeader - field else episodeHeader + (field to value)
+                assertThrows("$field=$value", GradleException::class.java) {
+                    checkPackDirectory(path, mapOf("header" to invalidHeader))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun episodePackSeasonIdMayContainAtMost48Characters() {
+        val season = "s".repeat(LONGEST_SEASON_ID)
+        val header = episodeHeader + ("season" to season)
+        checkPackDirectory("$root$season/e01.pack", mapOf("header" to header))
+
+        val oversizedSeason = "${season}s"
+        val oversizedHeader = header + ("season" to oversizedSeason)
+        assertThrows(GradleException::class.java) {
+            checkPackDirectory("$root$oversizedSeason/e01.pack", mapOf("header" to oversizedHeader))
         }
     }
 

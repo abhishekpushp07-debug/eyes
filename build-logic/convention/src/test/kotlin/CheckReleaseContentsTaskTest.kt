@@ -2,6 +2,7 @@ import ReleaseArchiveFixture.DAYS
 import ReleaseArchiveFixture.EPISODE
 import ReleaseArchiveFixture.EPOCH_DAY
 import ReleaseArchiveFixture.ROOT_PACK
+import ReleaseArchiveFixture.SECOND_EPISODE
 import ReleaseArchiveFixture.archive
 import ReleaseArchiveFixture.assetPath
 import ReleaseArchiveFixture.days
@@ -78,8 +79,7 @@ class CheckReleaseContentsTaskTest {
     @Test
     fun eachListedPayloadMustMatchBothSizeAndDigest() {
         val oldDays = island.getValue(DAYS)
-        val longer = days(EPOCH_DAY, EPOCH_DAY.inc())
-        val resized = island + (DAYS to longer)
+        val resized = island + (DAYS to days(EPOCH_DAY, EPOCH_DAY.inc()))
         val wrongSize = index("island", inventory(resized, daysSize = oldDays.size))
         rejectBoth("longer payload with matching digest", withIsland(resized) + ("island/index.json" to wrongSize))
         rejectBoth("same length with changed bytes", valid + ("island/$DAYS" to days(EPOCH_DAY.inc())))
@@ -95,6 +95,19 @@ class CheckReleaseContentsTaskTest {
         rejectBoth("wrong catalog", withIsland(island + (ROOT_PACK to rootPack("island", "harbour"))))
         rejectBoth("development pack", withIsland(island + (ROOT_PACK to rootPack("island", release = false))))
         rejectBoth("wrong episode", withIsland(island + (EPISODE to episodePack("harbour"))))
+        rejectBoth("wrong season", withIsland(island + (EPISODE to episodePack("island", season = "s2"))))
+        rejectBoth("wrong number", withIsland(island + (EPISODE to episodePack("island", episode = SECOND_EPISODE))))
+        rejectBoth("episode zero", withIsland(payloads("island", "s1/e00.pack")))
+        rejectBoth("excess padding", withIsland(payloads("island", "s1/e001.pack")))
+    }
+
+    @Test
+    fun acceptsThreeDigitEpisodesAndASeasonNamedAssets() {
+        for (path in listOf("s1/e100.pack", "assets/e01.pack")) {
+            val assets = withIsland(payloads("island", path))
+            inspectApk(assets)
+            inspectBundle(assets)
+        }
     }
 
     @Test
