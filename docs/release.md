@@ -12,7 +12,7 @@ Signing uses the four Phase 1 environment variables `STUDIO_KEYSTORE`, `STUDIO_K
 
 The full gate runs with its usual test fixtures. Release assembly uses only the approved titles. The final campaign, size check, release audit, spoiler scans on both archives and slice check must all pass before the script exports anything. Gradle intermediates stay in the local build directories on failure.
 
-The private folder contains the AAB, the single unfiltered release APK, the R8 mapping and `provenance.json`. Provenance records SHA-256 for each packaged episode, the commit, version, signing status, UTC date and pinned tool versions. The script checks that both archives carry the exact same packs. Repeat to a fresh destination and compare the two JSON `packs` objects for reproducibility. Keep the mapping with its matching build. Use `tools/device/first-run.sh` on the signed APK for installation and launch checks.
+The private folder contains the AAB, the single unfiltered release APK, the R8 mapping and `provenance.json`. Provenance records SHA-256 for each packaged episode, the commit, version, signing status, UTC date and pinned tool versions. The script scans private copies of both archives and verifies those copies and the originals again before delivery, including the mapping. Both sets of pack paths and hashes must also match the compiler indexes in `build/releaseTitles`. Agreement between the archives alone would miss a shared omission. Repeat to a fresh destination and compare the two JSON `packs` objects for reproducibility. Keep the mapping with its matching build. Use `tools/device/first-run.sh` on the signed APK for installation and launch checks.
 
 ## Evidence for a fresh checkout
 
