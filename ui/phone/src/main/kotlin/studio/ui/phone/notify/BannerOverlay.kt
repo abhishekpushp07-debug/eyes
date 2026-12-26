@@ -3,16 +3,19 @@ package studio.ui.phone.notify
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -30,7 +33,7 @@ internal fun <C : Any> bannerOverlay(
     current: State<Arrival<C>?>,
     style: NoticeStyle<C>,
     motion: BannerMotion,
-    modifier: Modifier = Modifier,
+    accessibilityFocus: ((Long, Boolean) -> Unit)? = null,
     onAction: (BannerAction<C>) -> Unit,
 ) {
     val incoming = current.value
@@ -48,10 +51,22 @@ internal fun <C : Any> bannerOverlay(
         }
     }
     val row = incoming ?: retained ?: return
-    val layer = modifier.bannerPlacement(motion) { progress.value }
+    val layer = Modifier.bannerPlacement(motion) { progress.value }
     val swipes = dismissGesture(row.seq) { onAction(BannerAction.DismissOverlay(row.seq)) }
-    noticeCard(NoticeGroup(row, SINGLE), style, layer.then(swipes), announce = true) {
-        onAction(BannerAction.Open(it.context))
+    val content: @Composable (Modifier) -> Unit = { placement ->
+        noticeCard(NoticeGroup(row, SINGLE), style, placement.then(swipes), announce = true) {
+            onAction(BannerAction.Open(it.context))
+        }
+    }
+    if (accessibilityFocus == null) return content(layer)
+    key(row.seq) {
+        val report by rememberUpdatedState(accessibilityFocus)
+        if (bannerAccessibilityEnabled()) {
+            accessibleBanner(layer, { report(row.seq, it) }) { content(Modifier) }
+        } else {
+            DisposableEffect(Unit) { onDispose { report(row.seq, false) } }
+            content(layer.onFocusChanged { report(row.seq, it.hasFocus) })
+        }
     }
 }
 
