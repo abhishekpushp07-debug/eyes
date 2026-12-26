@@ -1050,3 +1050,42 @@ mount stayed at 25 until activation. This measures a retained semantic
 callback. It does not demonstrate pointer penetration. The final assertion
 failed 1/1 in 45.651 s, only `:apps:chat:testDebugUnitTest`, exit 1 in 87 s.
 The temporary source was removed and the checkout stayed clean.
+
+## Notebook compatibility and narrow images on 062bd479fafa1e48c23f4aa89830cb9de2b95dd8
+
+B's compiler correction at 6b3c3c61 requires exactly one app of kind
+ledger when compiling a notebook page. It permits episodes without pages
+and custom app identifiers. B measured 4/4 compiler cases, including a
+wrong-kind namesake and duplicate hosts. In a separate session probe with
+in-memory persistence, three controls passed. Neither the fixture with
+a page first nor the catalog pair below proves automatic notebook focus
+in an installed app. The title-only change comparison remains separate.
+
+| Mode | Method | Suite | Command | Exit |
+| --- | ---: | ---: | ---: | ---: |
+| Single title | 16.108 s | 19.080 s | 161 s | 0 |
+| Hub | 116.911 s | 120.197 s | 213 s | 0 |
+
+Both installed simulations passed shippedCatalogAndSaves once. Two
+distinct, fresh XML files each held one correct mode marker for the
+same revision. The paired reader accepted them together. The hub command
+also checked the three image cases below. P25.14 still depends on P25.03.
+
+D's 0552ed81 and 9e85eacd preserve the visible sender and separate an
+unavailable state from the revealed gallery label. On the joined pin
+the narrow album and gallery cases passed in 42.251 s and 4.612 s
+respectively. The gallery failure case passed in 1.253 s, retaining the
+label, node and hit box. These three cases used fresh taps. They do not
+establish screen-reader speech, language coverage or stale-action safety.
+
+D separately measured 29 original targets and 12 additional taps.
+D's 24/24 run preceded the last count-width adjustment. The two affected
+cases passed after that adjustment. The earlier 81 screen findings and the
+covered history action remain open. Mount found 0 unreferenced of 1,114
+production files. Purity, 89 restricted words, 20 seams across 38 files
+and three signatures passed.
+
+B also checked the 568c8f07 writer against the reader at 8b7cba62 using
+seven generated buffers. Omitting the five-byte envelope prefix from the
+title digest failed. Restoring the raw-buffer hash passed. This is a
+separate interoperability check with zero selected release seasons.

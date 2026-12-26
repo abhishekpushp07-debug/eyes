@@ -42,6 +42,7 @@ The table below records earlier measurements and identifies their scope.
 | Visible controls | 6/6 at b0131b35, including both restored selectors | Registry 28 positive differences and 6 status-only zeros. Hub only. No new route or screen audit |
 | History and notice controls | 5/5 chat and 4/7 application methods at bac536ed | All 40 interruptions passed. 81 findings across 354 observations and 6,584 nodes. No accepted captures |
 | Retained history under the shade | Two stale activations accepted at bac536ed | Separate synthetic case failed. No pointer or device claim |
+| Title pair and narrow images | 2/2 title modes and 3/3 gallery and album cases at 062bd479 | Same revision verified. Installed notebook focus and physical behavior still unmeasured |
 | Campaign and staged exports | 51/51 reader and export tests at 0ec07044 | Synthetic data only. Switched campaign, swapped paths and wrong revision all rejected |
 | SizeBudgetTest | 6 passed | Archive limits and comparison identity |
 | Seam check | 20 contracts, 38 files, 3 JVM signatures | Both selector mutations detected |
