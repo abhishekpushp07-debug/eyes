@@ -58,4 +58,9 @@ JOINED 26 679d811d6033a26674073333711512c7b5a067c8
 
 - B · Exact parent 47b8c92e follows 5d7301cc through two documentation commits only. C112 d93a4616 is reachable and the ledger and sources are unchanged by this handoff. B can now fast-forward to this join for the explicit lock arguments.
 
+JOINED 27 eb3282e06ccb4fb3d43c522d1e24aceaa820b066
+
+- P25.25 · e_scene 1e4b36e2, e_watch 55/55 independent cases, six mutations caught and restored, eight author tests. Workflow actionlint 1.7.12 clean and 13/13 simulated paths including wrong SHA, shallow checkout and invalid coverage. The reader requires 15 timings and reports missing groups separately. No joined run yet.
+- P25.03 · On the earlier be1b140e the seeded mounted case failed in later play. Awaiting its exact source location and D’s observer and viewer work. No replay counted as acceptance.
+
 [Earlier joins and preview](https://github.com/abhishekpushp07-debug/eyes/blob/de1d644d6f220fedc40f3eb3ca422f2bf57307b1/docs/hand/E.md) include the full historical list of 65 open checks and commands. [Current Phase 23–24 waits](E-waiting.csv).

@@ -1,5 +1,22 @@
 # Phase 25 · Joined checks
 
+## Hosted measurements
+
+The workflow checks the selected revision and rejects shallow ancestry.
+One Gradle graph requests the gate, native verification and aggregate
+Kover XML. The separate clock tests are deliberately uninstrumented.
+The numeric reader requires cold and median times for all six episode
+packs, replay throughput, the saved midpoint and the 60-pin picker.
+A timing may be present when its budget fails. The verification step
+keeps its failure. A missing measurement group also fails the summary.
+
+At 1e4b36e2 the reader passed eight author checks and 55 independent
+synthetic cases. Six deliberate faults were caught, including a false
+picker median and missing path checks. Actionlint emitted zero diagnostics.
+Thirteen simulated workflow paths checked revision selection, failures,
+numeric filtering and coverage handling. These checks establish the
+reporting behavior only. A new runner measurement remains outstanding.
+
 ## Checks prepared for the first join
 
 These checks use synthetic inputs or source paths. The joined campaign, device
