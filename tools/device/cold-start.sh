@@ -61,11 +61,17 @@ median() {
 
 total_time() {
     awk '
-        /^Status:/ { success = ($2 == "ok") }
-        /^LaunchState:/ { reused = ($2 != "COLD") }
-        /^TotalTime:/ && $2 ~ /^[0-9]+$/ { total = $2; measured = 1 }
+        # Older releases omit LaunchState. An explicit reuse always fails.
+        $1 == "Status:" { statuses++; if (NF != 2 || $2 != "ok") invalid = 1 }
+        $1 == "LaunchState:" { states++; if (NF != 2 || $2 != "COLD") invalid = 1 }
+        $1 == "TotalTime:" {
+            totals++
+            if (NF != 2 || $2 !~ /^[0-9]+$/ || $2 + 0 <= 0) invalid = 1
+            total = $2
+        }
+        /Warning: Activity not started/ { invalid = 1 }
         END {
-            if (!success || reused || !measured) exit 1
+            if (invalid || statuses != 1 || states > 1 || totals != 1) exit 1
             print total
         }'
 }
@@ -74,10 +80,15 @@ total_time() {
 # without clearing system logs, and accept the ready message only from this PID.
 ready_delay() {
     awk -v marker="$1" -v pid="$2" '
-        /StudioBench[[:space:]]*:/ && $NF == marker { start = $1 }
-        start && $2 == pid && /Studio[[:space:]]*:[[:space:]]*title ready[[:space:]]*$/ && !done {
-            elapsed = ($1 - start) * 1000
-            if (elapsed >= 0) { printf "%.0f\n", elapsed; done = 1 }
+        $1 ~ /^[0-9]+([.][0-9]+)?$/ && $2 ~ /^[0-9]+$/ && $3 ~ /^[0-9]+$/ && $4 ~ /^[IWEF]$/ {
+            message = $0
+            sub(/^[[:space:]]*[0-9.]+[[:space:]]+[0-9]+[[:space:]]+[0-9]+[[:space:]]+[IWEF][[:space:]]+/, "", message)
+            if (sub(/^StudioBench[[:space:]]*:[[:space:]]*/, "", message)) {
+                if (message == marker) start = $1
+            } else if (!done && start && $2 == pid && message ~ /^Studio[[:space:]]*:[[:space:]]*title ready[[:space:]]*$/) {
+                elapsed = int(($1 - start) * 1000 + 0.5)
+                if (elapsed > 0) { print elapsed; done = 1 }
+            }
         }
         END { if (!done) exit 1 }'
 }
@@ -85,7 +96,7 @@ ready_delay() {
 await_ready() {
     local marker=$1 pid result deadline
     pid=$("$adb" shell pidof -s "$package" | tr -d '\r') || fail "The application exited during boot."
-    [[ $pid =~ ^[0-9]+$ ]] || fail "Cannot identify the launched process."
+    [[ $pid =~ ^[1-9][0-9]*$ ]] || fail "Cannot identify the launched process."
     deadline=$((SECONDS + 20))
     while ((SECONDS < deadline)); do
         if result=$("$adb" logcat -b main -d -v epoch -s StudioBench:I Studio:I |
@@ -114,13 +125,14 @@ measure() {
         cache=$(prepare_launch)
         [[ $cache == dropped || $cache == retained ]] || fail "Unexpected cache status."
         if [[ $mode == library ]]; then
-            output=$("$adb" shell am start -W -n "$component" | tr -d '\r')
+            output=$("$adb" shell am start -W -n "$component" 2>&1 | tr -d '\r') ||
+                fail "Activity Manager failed to start the library."
         else
             marker="start-$run_id-$index"
-            output=$("$adb" shell "log -p i -t StudioBench $marker && am start -W -n $component --es studio.debug.title mini" |
-                tr -d '\r')
+            output=$("$adb" shell "log -p i -t StudioBench $marker && am start -W -n $component --es studio.debug.title mini" 2>&1 |
+                tr -d '\r') || fail "Activity Manager failed to start the title."
         fi
-        total=$(total_time <<< "$output") || fail "Expected a cold activity start. $output"
+        total=$(total_time <<< "$output") || fail "Expected a cold activity start with one positive TotalTime."
         result=$total
         if [[ $mode == mini ]]; then result=$(await_ready "$marker"); fi
         printf '%s\n' "$result" >> "$work/$mode"
@@ -157,5 +169,7 @@ printf 'Phone %s, Android %s\n' "$("$adb" shell getprop ro.product.model | tr -d
 "$adb" install -r "$apk"
 measure library
 measure mini
-printf '\nLibrary cold TotalTime median     %s ms\n' "$(median "$work/library")"
-printf 'Mini cold title ready median      %s ms\n' "$(median "$work/mini")"
+library_ms=$(median "$work/library")
+mini_ms=$(median "$work/mini")
+printf '\nLibrary cold TotalTime median     %s ms\n' "$library_ms"
+printf 'Mini cold title ready median      %s ms\n' "$mini_ms"
