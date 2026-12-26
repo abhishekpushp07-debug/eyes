@@ -9,17 +9,21 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -56,13 +60,70 @@ internal class MountedJourneyAuditTest {
                     )
                 }
             }
-            shadowOf(Looper.getMainLooper()).idle()
-            val spec = MeasureSpec.makeMeasureSpec(WINDOW, MeasureSpec.EXACTLY)
-            view.measure(spec, spec)
-            view.layout(FIRST, FIRST, WINDOW, WINDOW)
+            measure(view)
             assertTrue(ellipsized)
             verifyDiagnostics(view)
         }
+    }
+
+    @Test
+    fun aScrollSliceRetainsItsFullLayoutAndVisibleTargetFailure() {
+        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
+            val view = ComposeView(owner.get())
+            owner.get().setContentView(view)
+            view.setContent {
+                Box {
+                    val area = Modifier.size(TARGET.dp, VIEWPORT.dp)
+                    Column(area.verticalScroll(rememberScrollState(initial = SHIFT))) {
+                        val button = Modifier.size(TARGET.dp)
+                        Box(button.scale(HALF, FULL).clickable(onClickLabel = SMALL) {})
+                        Box(button.clickable(onClickLabel = GOOD) {})
+                    }
+                }
+            }
+            measure(view)
+            verifyScrollSlice(view)
+        }
+    }
+
+    private fun measure(view: ComposeView) {
+        shadowOf(Looper.getMainLooper()).idle()
+        val spec = MeasureSpec.makeMeasureSpec(WINDOW, MeasureSpec.EXACTLY)
+        view.measure(spec, spec)
+        view.layout(FIRST, FIRST, WINDOW, WINDOW)
+    }
+
+    private fun verifyScrollSlice(view: ComposeView) {
+        val root = view.getChildAt(FIRST) as RootForTest
+        val nodes = root.semanticsOwner.getAllSemanticsNodes(true)
+        val viewport = nodes.single { SemanticsProperties.VerticalScrollAxisRange in it.config }
+        val partial = nodes.single { it.config.getOrNull(SemanticsActions.OnClick)?.label == SMALL }
+        val full = nodes.single { it.config.getOrNull(SemanticsActions.OnClick)?.label == GOOD }
+        assertEquals(VIEWPORT, viewport.boundsInRoot.height)
+        assertEquals(TARGET, full.touchBoundsInRoot.height)
+        assertEquals(TARGET, partial.size.height.toFloat())
+        assertEquals(-SHIFT.toFloat(), partial.positionInRoot.y)
+        assertEquals(TARGET - SHIFT, partial.boundsInRoot.height)
+        // The clickable retains its touch height past this viewport. Only its transformed width fails.
+        assertEquals(TARGET, partial.touchBoundsInRoot.height)
+        assertEquals(TARGET * HALF, partial.touchBoundsInRoot.width)
+
+        val audit = JourneyAudit(emptySet(), view.resources.configuration.fontScale)
+        val reports = mutableListOf<String>()
+        audit.reportTarget = { reports.add(it) }
+        audit.observe(STAGE, view, dark = true)
+        val failure = assertFailsWith<IllegalStateException> { audit.verify(emptyMap()) }
+        val message = checkNotNull(failure.message)
+        val id = "control${partial.id}"
+        val layout = Rect(partial.positionInRoot, partial.size.toSize())
+        assertEquals(
+            "target=$id layout${layout.diagnostic()} visible${partial.boundsInRoot.diagnostic()} " +
+                "touch${partial.touchBoundsInRoot.diagnostic()} " +
+                "viewport${viewport.boundsInRoot.diagnostic()} focused=false observation=1",
+            reports.single(),
+        )
+        assertTrue("$id target " in message.lines().single())
+        assertFalse(SMALL in message || GOOD in message)
     }
 
     private fun verifyDiagnostics(view: ComposeView) {
@@ -97,6 +158,8 @@ internal class MountedJourneyAuditTest {
         const val SINGLE = 1
         const val WINDOW = 256
         const val TARGET = 48f
+        const val SHIFT = 24
+        const val VIEWPORT = 72f
         const val HALF = 0.5f
         const val FULL = 1f
         const val REPEATS = 8
