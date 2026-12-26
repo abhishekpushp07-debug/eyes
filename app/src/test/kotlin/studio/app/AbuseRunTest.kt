@@ -48,6 +48,7 @@ internal class AbuseRunTest {
         SlicePlayer(frames) { stage, _ -> trip.surface(stage) }.use { player ->
             trip = InterruptedRun(player)
             player.boot()
+            player.awaitOpeningLock()
             trip.play()
         }
         SliceAudio.verifyClosed()
@@ -277,8 +278,7 @@ private fun SlicePlayer.pageBlanks(rows: List<SemanticsNode>): List<String> {
 
 private fun SlicePlayer.checkMountedRoute(visible: List<SemanticsNode>) {
     if (state.director.locked) {
-        val unlock = title.lexicon["lock.unlock"]?.takeIf { it.isNotBlank() } ?: "Unlock"
-        check(visible.hasAction(unlock)) { "Lock control missing" }
+        check(visible.hasAction(openingLabel())) { "Lock control missing" }
         return
     }
     val focus = state.director.focus as? OpContext.InThread ?: return

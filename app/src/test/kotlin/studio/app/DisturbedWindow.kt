@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import android.os.Bundle
 import android.os.Parcel
 import android.view.Display
+import androidx.compose.ui.semantics.SemanticsNode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import org.robolectric.Robolectric
@@ -27,6 +28,24 @@ internal class InterruptionApp : FrameApp() {
 
     override fun createGraph() = AppGraph(ports)
 }
+
+// The session can already be typing while PlayPhone still displays the loading preview.
+internal fun SlicePlayer.awaitOpeningLock() {
+    val initial = state.committedInputs
+    val unlock = openingLabel()
+    advanceUntil("mounted opening lock") {
+        check(state.committedInputs == initial)
+        hasOpeningLock(state.director.locked, unlock, nodes())
+    }
+}
+
+internal fun SlicePlayer.openingLabel(): String = title.lexicon["lock.unlock"]?.takeIf { it.isNotBlank() } ?: "Unlock"
+
+internal fun hasOpeningLock(
+    locked: Boolean,
+    label: String,
+    nodes: List<SemanticsNode>,
+): Boolean = locked && nodes.any { !it.boundsInWindow.isEmpty && label in it.labels() && it.action() != null }
 
 internal fun SlicePlayer.disturb(
     event: Disturbance,
