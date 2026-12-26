@@ -14,6 +14,7 @@ internal object ImageHeader {
     private const val PNG_HEIGHT = 20
     private const val KTX_MAGIC = -0x54b4aba7dfcdcf45L
     private const val KTX_SUFFIX = 0x0d0a1a0a
+    private const val KTX_HEADER_BYTES = 80
     private const val KTX_FORMAT = 12
     private const val VK_FORMAT_UNDEFINED = 0
     private const val KTX_WIDTH = 20
@@ -41,6 +42,7 @@ internal object ImageHeader {
                 }
 
                 "image/ktx2" -> {
+                    require(data.remaining() >= KTX_HEADER_BYTES)
                     require(data.getLong(START) == KTX_MAGIC && data.getInt(Long.SIZE_BYTES) == KTX_SUFFIX)
                     data.order(ByteOrder.LITTLE_ENDIAN)
                     data.getInt(KTX_WIDTH) to data.getInt(KTX_HEIGHT)

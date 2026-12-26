@@ -157,10 +157,10 @@ internal class ModelFiles(
     }
 }
 
-private fun ModelIssue.diagnostic(inspection: Inspection): String {
+internal fun ModelIssue.diagnostic(inspection: Inspection): String {
     if (this != ModelIssue.ASSET_MODEL_EXTENSION || inspection !is Inspection.Model) return name
-    val overrides = inspection.extensions.textureOverrides
-    return if (overrides.isEmpty()) name else "$name (${overrides.joinToString()})"
+    val missing = inspection.unsupported(extensions).filter { it.matches(Regex("[A-Za-z0-9_]+")) }
+    return if (missing.isEmpty()) name else "$name (${missing.joinToString()})"
 }
 
 internal fun bindModel(

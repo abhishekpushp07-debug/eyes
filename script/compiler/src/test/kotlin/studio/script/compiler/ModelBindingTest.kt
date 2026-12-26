@@ -14,6 +14,7 @@ import studio.script.compiler.bind.ModelBinding
 import studio.script.compiler.bind.ModelIssue
 import studio.script.compiler.bind.ModelPart
 import studio.script.compiler.bind.ModelSource
+import studio.script.compiler.bind.diagnostic
 import studio.script.compiler.bind.validate
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.read.ManifestReader
@@ -147,6 +148,15 @@ internal class ModelBindingTest {
         assertTrue(binding.validate(declared, images, supported).isEmpty())
         assertEquals(setOf("EXT_texture_webp"), selected.unsupported(supported))
         assertEquals(setOf(ModelIssue.ASSET_MODEL_EXTENSION), binding.validate(selected, images, supported))
+    }
+
+    @Test
+    fun bindingDiagnosticNamesTheUnsupportedRequiredExtension() {
+        val spec = ModelExtensions(required = "VENDOR_unknown", optional = "KHR_texture_basisu")
+        val inspected = GlbInspector.inspect(modelBytes(extensions = spec)) as Inspection.Model
+        val issue = binding.validate(inspected, images, supported).single()
+        assertEquals(ModelIssue.ASSET_MODEL_EXTENSION, issue)
+        assertTrue(issue.diagnostic(inspected).contains(spec.required))
     }
 
     @Test

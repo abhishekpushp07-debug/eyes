@@ -29,7 +29,8 @@ internal class GlbMetadata(
         require(extent >= MIN_LENGTH && binary.remaining() - extent in START..MAX_PADDING)
         views.forEach { validateView(it.jsonObject, extent) }
         val materials = root.items("materials").size
-        for (mesh in root.items("meshes")) {
+        val meshes = root.items("meshes")
+        for (mesh in meshes) {
             for (primitive in mesh.jsonObject.items("primitives")) {
                 countPrimitive(primitive.jsonObject, materials)
             }
@@ -40,7 +41,7 @@ internal class GlbMetadata(
             MeshStats(triangles, vertices, low.toList(), high.toList()),
             SurfaceStats(materials, textures()),
             NodeStats(
-                root.items("nodes").map { it.jsonObject["name"]?.string() },
+                nodeNames(meshes.indices),
                 root.items("animations").isNotEmpty(),
                 root.items("skins").isNotEmpty(),
             ),
@@ -51,6 +52,13 @@ internal class GlbMetadata(
             ),
         )
     }
+
+    private fun nodeNames(meshes: IntRange): List<String?> =
+        root.items("nodes").map {
+            val node = it.jsonObject
+            if ("mesh" in node) require(node.number("mesh") in meshes)
+            node["name"]?.string()
+        }
 
     private fun validateView(
         view: JsonObject,
