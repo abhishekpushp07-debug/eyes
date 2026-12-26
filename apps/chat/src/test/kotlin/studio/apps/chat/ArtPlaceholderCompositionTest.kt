@@ -139,7 +139,9 @@ class ArtPlaceholderCompositionTest {
                     val badge = view.textNode("PLACEHOLDER").boundsInRoot
                     assertFalse(sender.overlaps(stamp))
                     assertFalse(badge.overlaps(sender) || badge.overlaps(stamp))
+                    val before = opened.size
                     TimelineFinger(view, sender.center).lift()
+                    assertEquals(before + ONE, opened.size)
                     assertEquals(NARROW.toFloat(), opened.last().width)
                     assertEquals(SHALLOW.toFloat(), opened.last().height)
                 }
