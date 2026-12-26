@@ -5,6 +5,7 @@ import json
 import math
 import operator
 import re
+import subprocess
 import sys
 import tomllib
 import xml.etree.ElementTree as ET
@@ -74,12 +75,58 @@ def suite_check(module, cls, required=()):
             return False, "class missing"
     except (OSError, UnicodeError):
         return False, "source missing"
+    if module.name == "app" and cls == "studio.app.SecondTitleTest":
+        return title_pair(module.parent, xml, cls, required)
+    return junit(xml, cls, required)
+
+
+def current_revision(root):
+    try:
+        result = subprocess.run(["git", "rev-parse", "--verify", "HEAD"], cwd=root,
+                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=True)
+        revision = result.stdout.strip()
+        return revision.decode("ascii") if re.fullmatch(rb"[a-f0-9]{40}", revision) else None
+    except (subprocess.CalledProcessError, OSError):
+        return None
+
+
+def title_pair(root, hub, cls, required):
+    solo = hub.parent.parent / "soloDebugUnitTest" / hub.name
+    revision = current_revision(root)
+    invalid = False, "missing or invalid title mode evidence"
+    try:
+        if not revision or hub.samefile(solo):
+            return invalid
+        for path, mode in ((hub, "hub"), (solo, "soloReference")):
+            if not path.is_file() or path.resolve(strict=True) != path.absolute():
+                return invalid
+            marker = f"secondTitleProof={mode} revision={revision}"
+            if not junit(path, cls, (*required, "shippedCatalogAndSaves"), marker)[0]:
+                return invalid
+    except (OSError, RuntimeError):
+        return invalid
+    return True, "2 title modes"
+
+
+def unique_marker(suite, marker):
+    output = suite.findall("system-out")
+    if len(output) != 1 or len(output[0]) or marker not in (output[0].text or "").splitlines():
+        return False
+    # Count additional claims even in properties, diagnostics or a different mode.
+    fields = (v for element in suite.iter() for v in element.attrib.values())
+    return sum(text.count("secondTitleProof=") for text in suite.itertext()) + sum(
+        v.count("secondTitleProof=") for v in fields) == 1
+
+
+def junit(xml, cls, required, marker=None):
     try:
         suite = ET.parse(xml).getroot()
         counts = [int(suite.attrib[key]) for key in ("tests", "failures", "errors", "skipped")]
     except (ET.ParseError, OSError, ValueError, LookupError):
         return False, "missing or invalid JUnit result"
     cases = suite.findall("testcase")
+    if marker and (len(cases) != 1 or not unique_marker(suite, marker)):
+        return False, "invalid title mode"
     names = {case.get("name", "") for case in cases}
     if (len(names) != len(cases) or not all(name.strip() for name in names)
             or len(cases) != len(suite.findall(".//testcase")) or not names.issuperset(required)):

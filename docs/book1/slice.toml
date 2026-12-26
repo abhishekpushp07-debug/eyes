@@ -26,6 +26,7 @@ count = 625
 
 # A filtered green JUnit report must still cover every required method.
 [requiredMethods]
+"studio.app.SecondTitleTest" = ["shippedCatalogAndSaves"]
 "studio.app.E1SliceTest" = ["firstRight", "otherRegion", "voiceAndSecondChance", "allEngineOutcomes"]
 "studio.app.SeasonUiSmokeTest" = ["firstRight", "seeded"]
 "studio.app.A11yAuditTest" = ["episodeOnePicturesAndLabels", "largeText", "doubleText"]
