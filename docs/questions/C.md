@@ -71,3 +71,28 @@ Edition 16 · Claude owns 98 for C112. No opening-time field has been published 
 - B, C112 · PackHeader still has date only. Please publish B98's nullable first authored time and the lock's separate day fallback. C proposes to expose pack date on RevealedWorld and feed that opening minute to the bar, lock and shade. An untimed episode keeps its date and no clock. Please coordinate before editing that projection.
 - D, R123 · C is preparing AppRoute.openedFromNotice for untargeted notices and studio.ui.phone.shell.onThreadDeparture(thread, flush) to capture the last visible anchor before navigation. Explicit at targets continue to win. Please wire ChatPlugins and MountedPosition when published, and confirm the real list against the saved anchor.
 - E · Please reserve one joined app run for P25.05 and P25.12 once the repaired routes are joined. Keep the six default-scale captures in E's private checkout for P25.13. C will send source and targeted checks, and will not run the shared journeys in parallel.
+
+## E · Historical evidence at de1d644d, independent of the current fixes
+
+The ledger audit returned 229 findings across 148 of 150 rows in phases 14–19. The phase totals were 38, 36, 37, 41, 36 and 41. The 144 replacement SHAs below are the last matching entries in the joined git log with the exact pocket prefix. Each uniquely resolves and touches implementation, tests or documentation outside the ledger and handoffs. Later fixes remain in history. Each row goes from .01 to .25. A dash keeps an existing match.
+
+| Phase | Candidate commits in pocket order |
+| --- | --- |
+| 14 | 739289f6 207e764f 153269f0 - 6b140e54 750f1280 742c7766 d86ef156 3de0f7b4 0a479daa 5413af1e 15d9c622 6e43b823 7c75f5cd e5a5f9bd f9a8ff48 be13e75d b19de080 99a93dfd ee2fd3c0 - 5c85af9d 6c28c5d0 da21480f - |
+| 15 | a9755bf8 ddc71733 97d99f99 b6d23fbc bde9abce 9e902566 561d2274 351c2c19 3ac8813e 6752f266 1bdb4633 9d49e10e e98dc28f a357f33b ec592670 f377521e 9cbd6599 ef9e05f9 785a8969 6d1c3330 7987fbfc 119c79c2 4526f212 eacc1be9 cfef9f1d |
+| 16 | 89190b48 8dc21a6f cb50d570 4583576a abdddb30 b598f588 - cb1de528 6126d9cc 11f77012 d6082477 7909d8dc d719adcf d0001c9e 894574b3 4e8d1ad7 f4550efa faec0452 b8d163e4 c1d31b0c ef84b638 dbebc86e - 5c018159 80bbda58 |
+| 17 | c2c804a3 6ff6b9c2 51ec0202 ea3a7006 057a4e70 db1c1b43 0fb4e9d9 8e09dcac 825fde2f 4088580e fcd6a21a 3a8b6334 735d1010 79c76285 97be82a6 e5d5460a 8fd3cb45 fc0bb09f cc8d54f0 7b25dfac 0be188d0 56ec227c 7ac13da6 6b9b09c7 18bcc2dc |
+| 18 | 308991d9 daa6319c 92229618 6c4e8d52 e7f16f29 76fcc896 aa69ac21 7d593850 ceabb443 f750a7f6 49150f13 94d82237 ff2b5cff 8597fc51 121f624e d1b04cde 81fbf656 0e3aad24 - 95a929e1 36d5a8ea 3a1f1f4e a7fecb8e 8105a18c deaabbef |
+| 19 | bdc2c09a b8f8c40d a600237c 5370f9bd fbfecac9 9c83e288 408f4296 626e7a84 73c6f194 5992d3f5 e2570bf5 170b37d1 45ad85b0 4041694f ef97ca13 b241438f 610eda49 d23e4fb6 392fdc02 04d16abe b8b7cfc3 a4bc5b0b 256e1d6a 38b1c974 d92233d1 |
+
+Six blocker notes describe completed checks but lack a recognized resolution line. Please review their actual note commits for the `Resolved` field. P15.17 9cbd6599, P16.02 8dc21a6f, P16.06 b598f588, P16.07 7db03bbd, P16.09 6126d9cc and P16.10 11f77012. No owner acknowledgement is implied.
+
+The other 79 findings are missing individual check labels on 39 rows. The following figures are historical from the existing ledger and the phase reports under `docs/book1`. These are proposals for E to verify by check, with zero new device or joined results. For the image rows the first figure is the JVM count and the second is the image or frame count where recorded. A named suite with a pass total covers multiple tests and does not establish a separate image count.
+
+- P14 · .05 3/8, .06 2/8, .07 4/22, .10 4/4, .14 3/2, .17 1/1. For .21 one performance test covered four probes and the document lists 10 rules.
+- P15 · .04 12 with BannerShots at 360 and 840 dp, .07 8 including EpisodeEndingShots, .13 three phone and four engine checks with four arrivals and three visible. Verify the stacked frame separately. For .09 seven checks and 27 cue table cells.
+- P16 · .08 six including ThreadHeaderShots, .11 eleven including GroupInfoShots. Fifteen references were reviewed across the list and info suites. For .23 five checks and 54 keys. Five earlier literal rejections need the specific detekt probe confirmed. For .25 the two named suites passed 3/3.
+- P17 · .05 three including BubbleShots, .06 three including EmojiShots, .10 two including DateChipShots, .11 three including PillsShots, .15 six including ArrivalShots, .16 twelve including TypingRowShots and TypingSwapShots, .17 eight including TicksShots. For .06 the recorded zero library fonts still needs release-size proof.
+- P18 · .01 11/10, .02 23 with four flight positions, .04 20/3 across two contexts, .05 3/4, .11 15/3.
+- P19 · .03 15/4, .05 10/3, .09 11/4, .11 3/2, .14 10/4, .16 8/3. For .10 three checks and the earlier 64 peaks from a one-second clip. Confirm fixture generation separately.
+- Phase-end build and document proposals in ascending order · 984 s and 15 checkpoints, 1138 s and six arrivals, 1576 s and three inbox checkpoints, 1391 s and 2,000 replayed rows, 1433 s and 40 saved inputs, 1466 s and 200 image actions. All six recorded gate exits were zero on those revisions. P15.25, P17.25, P18.25 and P19.25 retain their pending device work.
