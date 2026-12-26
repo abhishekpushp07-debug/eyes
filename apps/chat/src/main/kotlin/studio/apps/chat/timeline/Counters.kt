@@ -7,12 +7,43 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
+import studio.apps.chat.chatPlayback
 import studio.engine.world.Item
+import studio.ui.phone.plugin.AppPluginHost
 
 private const val ORIGIN = 0
 
 /** Archived rows reuse the same local sequence numbers as the current episode. */
-internal val LocalRowEpisode = staticCompositionLocalOf<Int?> { null }
+private val LocalRowEpisode = staticCompositionLocalOf<Int?> { null }
+
+/** Only the committed row identity crosses the source-set boundary. */
+internal fun interface FallbackRecorder {
+    fun record(
+        playback: Long,
+        episode: Int,
+        row: Int,
+        lane: String,
+        kind: String,
+    )
+}
+
+@Composable
+internal fun recordFallback(
+    host: AppPluginHost,
+    row: Int,
+    lane: String,
+    kind: String,
+) {
+    if (!TimelineBuild.COUNTERS) return
+    val recorder = TimelineBuild.recorder() ?: return
+    val playback = host.chatPlayback() ?: return
+    val frame = playback.session.state.value
+    val episode = LocalRowEpisode.current ?: frame.episode.episode
+    val run = frame.playback
+    SideEffect {
+        if (host.chatPlayback() === playback) recorder.record(run, episode, row, lane, kind)
+    }
+}
 
 /** Debug tooling can instrument the same keyed slots as the phone without observing the message payload. */
 internal val LocalTimelineObservation = staticCompositionLocalOf<Counters?> { null }

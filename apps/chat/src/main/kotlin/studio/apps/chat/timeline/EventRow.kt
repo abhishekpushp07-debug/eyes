@@ -144,7 +144,9 @@ private fun renderEventLine(
     if (item.event.kind in deletionEvents) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { deletedEvent(line.text) }
     } else {
-        if (TimelineBuild.COUNTERS && line.generic && line.text.isNotBlank()) TimelineBuild.record(host, item)
+        if (TimelineBuild.COUNTERS && line.generic && line.text.isNotBlank()) {
+            recordFallback(host, item.seq, "event", item.event.kind)
+        }
         systemPill(line)
     }
 }
