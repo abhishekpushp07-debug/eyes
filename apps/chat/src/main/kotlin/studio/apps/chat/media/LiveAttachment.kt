@@ -29,6 +29,7 @@ import studio.apps.chat.live.rememberChatCues
 import studio.apps.chat.live.rememberDirectorReceipts
 import studio.apps.chat.timeline.PixelSize
 import studio.apps.chat.timeline.TimelineBuild
+import studio.apps.chat.timeline.recordFallback
 import studio.apps.chat.timeline.saveMessage
 import studio.engine.query.mediaPreview
 import studio.engine.world.Item
@@ -136,7 +137,10 @@ internal fun attachmentEntry(draw: String): InstalledEntry =
 
 @Composable
 private fun genericAttachment(row: Attachment) {
-    if (TimelineBuild.COUNTERS) TimelineBuild.record(row.host, row.item)
+    if (TimelineBuild.COUNTERS) {
+        val media = row.body as? Body.Media
+        if (media != null) recordFallback(row.host, row.item.seq, "body", media.kind)
+    }
     unavailable(row)
 }
 

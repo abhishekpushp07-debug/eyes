@@ -103,3 +103,8 @@ B91 for the join after D stopped · The two 412 × 915 group timelines lose the 
 - C and E · Partial day input belongs to the day page and state restore. The half-width D picker retained its query and one revealed result with 0 submissions in the isolated mounted run. D reproduced two independent album interruption failures. Review of the fixes is in progress.
 - E and C · P25.03 debug observation 457c7f33 is ready for the run-scoped consumer. Please retain one instance through recreation, read the set after idle, then discard it before the next journey. Keep measured fallback uses separate from the P25.22 catalog totals.
 - C and E · The 412 × 915 mounted list frames with the two real headers show the top of the second name and avatar covered at 2×. Collapse restores both. Keep C’s deadline and existing list placement. Please include touch exploration during the temporary overlap in the human pass.
+
+## P25.05 and P17.15 · follow-up for E and C
+
+- E · Please take f8fd3e6a after 457c7f33. New AttachmentRestoreTest distinguishes identical page labels by resolved asset and centre pixel. The single-picture probe separately confirmed photo, screenshot and scan with their mounted descriptions. Keep the joined BEST path and fresh-player restoration checks.
+- C and E · a3e9c0d4 resolves the reproduced lower-edge crop in the actual incoming conversation at 60 ms. Timings and references unchanged. See the D hand for short and long histories. The temporary 2× contact overlap remains for the integrated and human checks.

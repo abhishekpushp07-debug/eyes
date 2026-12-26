@@ -11,8 +11,6 @@ import studio.apps.chat.timeline.LocalRenderedFallbacks
 import studio.apps.chat.timeline.RenderedFallbacks
 import studio.engine.director.Pace
 import studio.engine.session.Intent
-import studio.engine.session.SessionState
-import studio.engine.world.Item
 import studio.script.model.ContactKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
@@ -72,7 +70,7 @@ internal class RenderedFallbackTest {
             session.intent(Intent.Unlock())
             session.intent(Intent.Focus(fixture.context))
             run.advanceUntilIdle()
-            val expected = expectedUses(session.state.value)
+            val expected = expectedUses(session.state.value.playback)
             assertTrue(stats.snapshot().isEmpty())
             InstalledChat(session, fixture.title, pack).host.use { host ->
                 withConversation(ChatViewport(height = HEIGHT), content = {
@@ -94,21 +92,18 @@ internal class RenderedFallbackTest {
         }
     }
 
-    private fun expectedUses(state: SessionState): Set<FallbackUse> {
-        val rows = state.view.items(fixture.context)
-        val event = rows.filterIsInstance<Item.Pill>().single { it.event.kind == "extension.test" }
-        val media =
-            rows.filterIsInstance<Item.Bubble>().single {
-                (it.body as? Body.Media)?.kind == "extension.picture"
-            }
-        val episode = state.episode.episode
+    private fun expectedUses(playback: Long): Set<FallbackUse> {
+        val episode = pack.header.episode
         return setOf(
-            FallbackUse(state.playback, episode, event.seq, "event", "extension.test"),
-            FallbackUse(state.playback, episode, media.seq, "body", "extension.picture"),
+            FallbackUse(playback, episode, EVENT_SEQ, "event", "extension.test"),
+            FallbackUse(playback, episode, BODY_SEQ, "body", "extension.picture"),
         )
     }
 
     private companion object {
+        // Enter emits no row. Four events and two registered media rows precede the unknown body.
+        const val EVENT_SEQ = 1
+        const val BODY_SEQ = 7
         const val FIRST = 0
         const val SHARED_LABELS = 2
         const val HEIGHT = 1300

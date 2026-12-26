@@ -62,3 +62,21 @@ Joined base de1d644d contains D c289f8d7. E alone integrates reviewed commits, r
 - The old event filter reported the dedicated draft and missed both generic rows. In the new mounted fixture exactly 2 uses survive remount. Blank, dedicated draft, a registered event with the same text, missing registered image and unavailable voice contribute 0. Moving the hook to every unavailable attachment gave 4 instead of 2. Restored 2/2 tests including a detached host.
 - Additional private controls saw 2 uses for equal sequence numbers from episodes 1 and 2. Dropping the archive origin reduced this to 1. Eager recording counted 1 during composition instead of 0. Restored both checks 2/2. No selected campaign totals claimed.
 - ktlint and detekt clean. On the c0fe7ee7 validation overlay with C dec083bf the compiled event and body paths contained 2 debug observer calls, 0 release calls. The release output contained neither collector class. The stale-owner guard is in the debug source only.
+
+## P25.05 · chat viewer interruption
+
+- f8fd3e6a9e6eb1e5c55256a34590390800f1fb9c · D lead changed LiveAttachment and OpenedPage. Watch26 supplied AttachmentRestoreTest and the opt-in save and restore helper in ConversationHost. Check26 verified exact source hashes and the stale-identity controls. Only the settled page and its identity survive. Opening bounds, decoded images and grants stay out of the saved state.
+- Two independent failures on the old mounted chat. After moving from page 1 to page 2, changing text from 1× to 1.5× showed page 1. Saving and recreating the activity with a new host closed the viewer. The fixed reader uses two authorized pages with identical visible labels, distinct IDs and distinct centre pixels. Both interruptions retain page 2 with no extra input.
+- Changing only page 1’s hash or starting a new playback leaves the old viewer closed. Both still allow a fresh tap. Omitting both identity checks reopened both stale viewers, 2/4 failed. Restored 4/4 on native Robolectric. E owns the joined BEST run. These checks cover activity recreation, with no claim about a killed app or physical device.
+- Watch26 separately verified 3/3 single-item paths, photo, screenshot and scan. The mounted asset and spoken label survived recreation at 1.5×. Explicit Close kept the next restored activity closed and a new tap opened the same file. No input or grant changed. ktlint and detekt passed.
+
+## P17.15 · incoming bubble contour
+
+- a3e9c0d49f64bd17d3fbf80a7606d734768756cc · Nav26 changed IncomingRows and ArrivalLayerTest. The existing fade layer gets 12 dp of bottom drawing space during travel and none at full opacity. No change to scroll position, duration, stagger, layout or references.
+- Native mounted chat, 412 × 915 dark, histories of 4 and 24 messages. At x100 in the short chat the lower exclusive bound moved from y845 to y851 at 60 ms and from y845 to y846 at 120 ms, matching the translated row. In the long chat the 60 ms frame still clips at the viewport y855 and the 120 ms edge reaches y849. At 240 ms both end at y845.
+- Across 66 frame pairs, all position and alpha traces matched. Zero changed dock pixels. The first short-chat sample shows a faint start inside the viewport. All 34 settled pairs matched pixel for pixel. Watch26 inspected the message, time and contour. Check26 removed only the extra allowance, failed at y11, restored 1/1 with one measurement. Nav26 passed 8/8 including installed gestures. ktlint and detekt clean.
+
+## D validation through a3e9c0d4
+
+- Final isolated validation on c0fe7ee7 with C’s two dec083bf source files and all 17 changed D chat files byte checked. Chat debug and release Kotlin compiled. The 9 affected suites passed 26/26 with no skips. AlbumDetails 1, ArrivalLayer 1, AttachmentRestore 4, InstalledChat 8, InstalledRegions 2, MutedVoice 1, PictureDetailsUi 3, RenderedFallback 1, SessionHeader 5. Mount check 0 unreferenced of 1,105. Release bytecode still has 0 recording calls. No API baseline applies to chat.
+- Earlier focused run on the same base passed 14/14 including EarlierEpisodes, InstalledBodies, PillsShots and WireEventPill. Two changed suites were rechecked above. No joined campaign, physical result or gate inferred. E joined 3a414eec at 13a0511e. Please integrate 457c7f33, f8fd3e6a and a3e9c0d4 in order and retain the ledger decisions on E.
