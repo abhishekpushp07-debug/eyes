@@ -36,6 +36,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import studio.ui.kit.layout.fromEdges
 import studio.ui.kit.layout.toEdges
+import studio.ui.kit.tokens.minimumTouchTarget
 
 private const val CLOSED = 0f
 private const val UNMEASURED = 0
@@ -64,9 +65,10 @@ internal class ShadePull(
     private var settling: Job? = null
 
     fun openHandle(label: String): Modifier =
-        dragHandle(opening = true).semantics {
-            customActions = listOf(CustomAccessibilityAction(label, ::open))
-        }
+        dragHandle(opening = true)
+            .semantics {
+                customActions = listOf(CustomAccessibilityAction(label, ::open))
+            }.minimumTouchTarget()
 
     val handle = openHandle("Notifications")
     val closeHandle = dragHandle(opening = false)
