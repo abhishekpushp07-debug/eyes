@@ -1,6 +1,6 @@
 # Chapter check
 
-2 chapters, 0 problems
+3 chapters, 1 problems
 
 ## Chapter 01
 
@@ -27,3 +27,17 @@
 
 | Code | Line | Guidance |
 | --- | ---: | --- |
+
+## Chapter 03
+
+| Lines | Messages | Questions | Answers | Flags set | Flags read |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 831 | 302 | 31 | 80 | 19 | 18 |
+
+| Phone pieces | Pictures | Voice notes | Films | Writer notes |
+| ---: | ---: | ---: | ---: | ---: |
+| 3 | 18 | 3 | 1 | 131 |
+
+| Code | Line | Guidance |
+| --- | ---: | --- |
+| `SEMANTIC_CLOCK_BACK` | 22 | Time moves backwards. Check the order and day of both messages. |
