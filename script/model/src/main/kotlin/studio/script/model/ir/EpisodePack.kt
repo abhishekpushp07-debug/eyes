@@ -15,6 +15,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
 import studio.kernel.AssetId
 import studio.kernel.EngineApi
 import studio.kernel.Outcome
@@ -25,7 +27,9 @@ import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.SeasonId
 import studio.kernel.Severity
+import studio.kernel.StoryClock
 import studio.kernel.StoryDate
+import studio.kernel.StoryInstant
 import studio.kernel.TitleId
 import studio.script.model.AssetIdSerializer
 import studio.script.model.CanonicalJson
@@ -106,6 +110,11 @@ public data class PackHeader(
     val description: String,
 )
 
+private const val OPENING = "episode.opening"
+private const val FIRST_MINUTE = "minuteOfDay"
+private const val MINUTES_PER_DAY = 24 * 60
+private const val MIDNIGHT = 0
+
 @OptIn(ExperimentalVersionOverloading::class, ExperimentalSerializationApi::class)
 @Serializable
 @Suppress("LongParameterList")
@@ -156,6 +165,28 @@ public data class EpisodePack private constructor(
         infoPages.frozenList(),
         interactions.requiredMinor(),
     )
+
+    /** Only an explicitly authored opening minute can appear before the first reveal. */
+    public val firstAuthoredTime: StoryInstant?
+        get() {
+            val field = direction[OPENING]?.get(FIRST_MINUTE) as? JsonPrimitive ?: return null
+            val minute = field.intOrNull ?: return null
+            if (field.isString || minute !in MIDNIGHT until MINUTES_PER_DAY) return null
+            return StoryInstant(header.date, StoryClock(minute))
+        }
+
+    /** Use the existing direction envelope so untimed and legacy packs retain their wire format. */
+    public fun withFirstAuthoredTime(clock: StoryClock?): EpisodePack {
+        if (clock == null && OPENING !in direction) return this
+        val updated = direction.toMutableMap()
+        if (clock == null) {
+            updated.remove(OPENING)
+        } else {
+            require(clock.minuteOfDay in MIDNIGHT until MINUTES_PER_DAY)
+            updated[OPENING] = JsonObject(mapOf(FIRST_MINUTE to JsonPrimitive(clock.minuteOfDay)))
+        }
+        return copy(header = header.copy(contentHash = ""), direction = updated.frozenMap())
+    }
 
     public fun withInfoPages(pages: Collection<InfoPage>): EpisodePack =
         copy(header = header.copy(contentHash = ""), infoPages = pages.frozenList())
