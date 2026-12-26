@@ -1,6 +1,6 @@
 # Chapter check
 
-8 chapters, 3 problems
+8 chapters, 0 problems
 
 ## Chapter 01
 
@@ -97,7 +97,7 @@
 
 | Lines | Messages | Questions | Answers | Flags set | Flags read |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 782 | 244 | 17 | 36 | 4 | 20 |
+| 784 | 245 | 17 | 36 | 4 | 20 |
 
 | Phone pieces | Pictures | Voice notes | Films | Writer notes |
 | ---: | ---: | ---: | ---: | ---: |
@@ -105,6 +105,3 @@
 
 | Code | Line | Guidance |
 | --- | ---: | --- |
-| `SEMANTIC_PROOF_ANCHOR_MISSING` | 224 | The proof has no target. Place its message before the prompt in the same thread. |
-| `SEMANTIC_PROOF_ANCHOR_MISSING` | 271 | The proof has no target. Place its message before the prompt in the same thread. |
-| `SEMANTIC_PROOF_ANCHOR_MISSING` | 490 | The proof has no target. Place its message before the prompt in the same thread. |
