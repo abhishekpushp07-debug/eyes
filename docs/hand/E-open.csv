@@ -1,0 +1,54 @@
+owner,id,ledger,scope,waiting_for,checks_open
+D,P03.25,done,prior,,BUILD#1 BUILD#2
+D,P06.09,done,prior,,DOC#1
+D,P07.12,done,prior,,blocker
+B,P13.21,done,prior,,BUILD#1 BUILD#2
+C,P17.06,done,prior,,BUILD#1
+E,P23.25,waiting,mixed,,acceptance
+E,P24.01,waiting,integration,P23.25,acceptance
+E,P24.02,waiting,integration,P24.01,acceptance
+E,P24.03,waiting,integration,P24.02,acceptance
+E,P24.04,waiting,integration,P24.03,acceptance
+E,P24.05,waiting,integration,P24.04,acceptance
+E,P24.06,waiting,integration,P24.01,acceptance
+E,P24.07,waiting,integration,P24.06,acceptance
+E,P24.08,waiting,integration,P24.07,acceptance
+E,P24.09,waiting,integration,P24.03 P24.06,acceptance
+E,P24.10,waiting,integration,P24.09,acceptance
+E,P24.11,waiting,integration,P24.09,acceptance
+E,P24.12,waiting,integration,P24.11,acceptance
+E,P24.13,waiting,integration,P24.02,acceptance
+E,P24.14,waiting,integration,P24.13 P24.05,acceptance
+E,P24.15,waiting,integration,P24.13 P24.09,acceptance
+E,P24.16,waiting,integration,P24.05,acceptance
+E,P24.17,waiting,integration,P24.02 P24.14,acceptance
+E,P24.18,waiting,integration,P24.17,acceptance
+E,P24.19,waiting,integration,P24.09 P24.10 P24.03,acceptance
+E,P24.20,waiting,integration,P24.03 P24.09 P24.18,acceptance
+E,P24.21,waiting,integration,P24.03,acceptance
+E,P24.22,waiting,integration,P24.17 P24.18,acceptance
+E,P24.25,waiting,mixed,P24.20 P24.21 P24.22,acceptance
+E,P25.01,waiting,integration,P24.25,acceptance
+E,P25.02,waiting,integration,P25.01 P24.18,acceptance
+E,P25.03,waiting,integration,P25.02,acceptance
+E,P25.04,waiting,integration,P25.02,acceptance blocker
+E,P25.05,waiting,integration,P25.02,acceptance
+E,P25.06,waiting,mixed,P25.02,acceptance blocker
+E,P25.08,waiting,mixed,P25.02 P24.19,acceptance blocker
+E,P25.09,waiting,integration,P24.21,acceptance blocker
+E,P25.10,waiting,integration,P25.09,acceptance blocker
+E,P25.11,waiting,integration,P25.10,acceptance BUILD#1 blocker
+E,P25.12,waiting,mixed,P25.02,acceptance
+E,P25.13,waiting,integration,P25.02,acceptance blocker
+E,P25.14,waiting,integration,P25.03,acceptance
+E,P25.15,waiting,integration,P25.02,acceptance blocker
+E,P25.16,waiting,integration,P25.14,acceptance
+E,P25.17,waiting,integration,P25.16,acceptance blocker
+E,P25.18,waiting,mixed,P25.09 P25.10 P25.11,acceptance blocker
+E,P25.19,pending-device,device,P25.18,blocker
+E,P25.20,waiting,mixed,P25.18,acceptance blocker
+E,P25.21,waiting,playtest-dependent,P25.20,acceptance blocker
+E,P25.22,waiting,integration,P25.03,acceptance
+E,P25.23,waiting,integration,P25.15,acceptance
+E,P25.24,waiting,integration,,acceptance blocker
+E,P25.25,waiting,mixed,P25.04 P25.05 P25.11 P25.14 P25.22 P25.23 P25.24,acceptance BUILD#1 blocker

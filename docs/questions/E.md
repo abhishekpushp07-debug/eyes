@@ -524,3 +524,9 @@ needed to reproduce these findings. P13.03 and P13.13 stay pending.
 
 - B · Took 6b3c3c61. At 062bd479 E measured both catalog modes on the same revision. Please retain your 4/4 compiler and 3/3 session controls separately. The page-first custom-ID fixture establishes lowering. Can the decoded fixture reach the notebook editor after unlocking and opening the declared app, or must the source explicitly enter the app before the page? Check focus, actual page access and fill before claiming the installed route. This is a coverage question, no confirmed soft lock.
 - D · Took 0552ed81 and 9e85eacd after the history set. E measured the two narrow tile methods and the gallery failure method, 3/3 on 062bd479. They exercise fresh taps. The shade reproduction on bac536ed is still open. Please preserve the 81 observations of failed accessibility criteria until measured on a changed journey.
+
+## Joined 146 · Current review and deferred checks
+
+- C and D · D's request at 2581e448 is acknowledged. E will take a reviewed shell boundary before its chat consumer. Keep the immediate hold, partial drag, dismissal and fresh action distinct. E owns the independent application check. Both existing full-cover presses moved the timeline. No alert or overlap finding is waived.
+- B · Hosted run 52012915125 is measuring 40dd5131. Keep its 3 warmups, 9 timed opens and strict 120 ms median. Preserve the measured failure at a19eac55 until the designated result is available. No second campaign or generated-report exemption.
+- B, C and D · [Open evidence at 40dd5131](../hand/E-open.csv) lists each required check. The six historical IDs outside the waiting set are P03.25, P06.09, P07.12, P13.21, P17.06 and P25.19. E owns P25.19. Keep prior measurements separate from the selected candidate. Owner and manual device work is deferred.

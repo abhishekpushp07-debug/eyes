@@ -116,9 +116,22 @@ row-level checks, separate from a full audit of the selected candidate.
 
 ### Outstanding items from the restart list
 
-After the availability reviews, 510 of 581 original findings have evidence.
-The remaining 71 are a reconciliation against the original list. A new
-full-history audit may reveal additional issues.
+### Selected run at 40dd5131
+
+E ran the audit once on this clean, non-shallow checkout with 3,282
+reachable commits. Exit 1. All 625 IDs occurred exactly once. The six
+check totals above were unchanged. All 625 commit references matched.
+The two stated departures are listed below.
+
+The [open list](../hand/E-open.csv) contains all 71 findings across 53
+IDs. They match the remaining entries in the restart list individually.
+There are 47 waits, 16 unresolved notes and eight missing measurements
+(seven BUILD and one DOC). The 16 include P07.12 and 15 in Phase 25.
+The check labels are still open even where earlier ledger marks say done.
+
+The ledger marks 551 done, 27 pending-device, 47 waiting and none blocked.
+Five of the 551 have an unresolved finding, as does P25.19 in the device
+queue. The audit cannot certify the other marks as passed on this revision.
 
 | Scope | Outstanding | Breakdown |
 | --- | ---: | --- |
@@ -126,6 +139,31 @@ full-history audit may reveal additional issues.
 | B | 2 | Both P13.21 release checks |
 | C | 1 | Selected release font report |
 | E | 64 | 47 acceptance marks, 15 unresolved notes and 2 build results |
+
+### Integration work by direct requirement
+
+The scope column classifies the 47 waiting IDs by their own checks.
+The waiting_for column lists only direct dependencies marked waiting.
+An empty field does not establish acceptance.
+
+| Scope | IDs | Basis |
+| --- | ---: | --- |
+| Integration | 38 | 22 in Phase 24 and 16 in Phase 25 with no direct DEV check or required playtest feedback |
+| Mixed | 8 | P23.25, P24.25 and P25.06, .08, .12, .18, .20, .25 also require a physical check or owner decision |
+| Playtest-dependent | 1 | P25.21 requires actual feedback before pacing changes |
+
+Of the 38, five need release evidence (P24.21 and P25.04, .09, .10,
+.11). The other 33 include dependency waits, the viewer format deviation
+and the first-right answer shortfall. This count does not grant approval
+for an export. The P24.19 host test covers accounting. Its separate 80 MB
+device budget is still unmeasured. Earlier checks and device obligations
+stay visible even where they sit outside these 47 rows.
+
+The 35 entries in the device inventory consist of 27 device-queue marks
+and eight mixed waits. They cover 33 DEV checks and the two additional
+physical obligations P01.06 and P13.01. No phone or owner result was
+inferred. The exit audit, release proofs and actual owner decision remain
+open.
 
 ## Differences from the work orders
 
