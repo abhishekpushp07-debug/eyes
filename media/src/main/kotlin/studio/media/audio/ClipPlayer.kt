@@ -122,8 +122,11 @@ internal class ClipPlayer(
         if (!loaded || current.phase == ClipPhase.ERROR || current.phase == ClipPhase.IDLE) return
         val duration = player.durationMs?.takeIf { it >= START } ?: Long.MAX_VALUE
         val requested = positionMs.coerceIn(START, duration)
-        if (current.phase == ClipPhase.ENDED && requested < duration) {
+        if (current.phase == ClipPhase.ENDED) {
+            if (requested == duration) return
             val token = generation
+            // Media3 keeps playWhenReady at end. A seek alone must not restart speech.
+            player.pause()
             changes.value = current.copy(phase = ClipPhase.PAUSED)
             if (token != generation) return
         }

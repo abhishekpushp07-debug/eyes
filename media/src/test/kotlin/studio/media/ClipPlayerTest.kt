@@ -11,7 +11,6 @@ import studio.media.audio.ClipTransport
 import studio.media.image.PackKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 // Transport event counts and millisecond positions specify the test timeline.
 @Suppress("MagicNumber")
@@ -171,14 +170,45 @@ class ClipPlayerTest {
     }
 
     @Test
+    fun seekingBackAfterEndStaysSilentUntilExplicitResume() {
+        player.play(first, ClipSpeed.DOUBLE)
+        transport.event(ClipPhase.PLAYING)
+        player.seek(200L)
+        assertEquals(true, transport.playWhenReadyAtSeek)
+
+        transport.event(ClipPhase.ENDED)
+        player.seek(400L)
+        assertEquals(false, transport.playWhenReadyAtSeek)
+        assertEquals(ClipPhase.PAUSED, player.state.value.phase)
+        assertEquals(400L, player.positionMs)
+        player.play(first, ClipSpeed.QUICK)
+        assertEquals(1, transport.loads)
+        assertEquals(ClipSpeed.QUICK, transport.resumedAt)
+    }
+
+    @Test
+    fun seekingAtOrBeyondTheEndCannotRearmAFinishedClip() {
+        player.play(first)
+        transport.event(ClipPhase.ENDED)
+        player.seek(transport.durationMs)
+        player.seek(Long.MAX_VALUE)
+        assertEquals(null, transport.playWhenReadyAtSeek)
+        assertEquals(ClipPhase.ENDED, player.state.value.phase)
+        player.play(first, ClipSpeed.DOUBLE)
+        assertEquals(2, transport.loads)
+        assertEquals(first to ClipSpeed.DOUBLE, transport.started)
+    }
+
+    @Test
     fun interruptionsPauseEvenDuringLoadingAndCloseIsTerminal() {
         for (interrupt in listOf(player::onBackground, player::onFocusLost, player::onHeadphonesUnplugged)) {
             player.play(first)
+            val before = transport.pauses
             interrupt()
+            assertEquals(before + 1, transport.pauses)
             transport.event(ClipPhase.PLAYING)
             assertEquals(ClipPhase.PAUSED, player.state.value.phase)
         }
-        assertTrue(transport.pauses >= 3)
         player.close()
         player.close()
         transport.event(ClipPhase.PLAYING)
@@ -195,6 +225,8 @@ class ClipPlayerTest {
         var started: Pair<PackKey, ClipSpeed>? = null
         var stoppedAt: ClipSpeed? = null
         var resumedAt: ClipSpeed? = null
+        private var playWhenReady = false
+        var playWhenReadyAtSeek: Boolean? = null
         var loads = 0
         var stops = 0
         var pauses = 0
@@ -206,16 +238,19 @@ class ClipPlayerTest {
             onPhase: (ClipPhase) -> Unit,
         ) {
             started = clip to rate
+            playWhenReady = true
             loads++
             event = onPhase
         }
 
         override fun resume() {
+            playWhenReady = true
             resumedAt = rate
             resumes++
         }
 
         override fun pause() {
+            playWhenReady = false
             pauses++
         }
 
@@ -225,6 +260,7 @@ class ClipPlayerTest {
         }
 
         override fun seek(positionMs: Long) {
+            playWhenReadyAtSeek = playWhenReady
             this.positionMs = positionMs
         }
 
