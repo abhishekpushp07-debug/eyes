@@ -118,6 +118,75 @@ def unique_marker(suite, marker):
         v.count("secondTitleProof=") for v in fields) == 1
 
 
+COUNT = r"(0|[1-9][0-9]{0,9})"
+SEASON_CLAIM = re.compile(r"(?:renderedFallbacks(?:ByLaneAndKind)?|unseen|recordedUnsettled|seeded|"
+                          r"choices|submissions|definitions|skipped|pages|endings)\s*=")
+FALLBACKS = re.compile(rf"renderedFallbacks={COUNT} "
+                       r"renderedFallbacksByLaneAndKind=\{body=\{([^{}]*)\}, event=\{([^{}]*)\}\}")
+OMISSIONS = re.compile(rf"episode=([1-6]) unseen={COUNT} recordedUnsettled={COUNT}")
+SEASON = re.compile(rf"seeded=(false|true) choices={COUNT} submissions={COUNT} definitions=90 "
+                    rf"skipped={COUNT} pages=5 endings=6")
+
+
+def fallback_count(line):
+    match = FALLBACKS.fullmatch(line)
+    if not match:
+        return None
+    total, *lanes = match.groups()
+    actual = 0
+    for lane in lanes:
+        kinds = set()
+        for entry in lane.split(", ") if lane else ():
+            item = re.fullmatch(r"([a-zA-Z][a-zA-Z0-9._-]{0,63})=([1-9][0-9]{0,9})", entry)
+            if not item or item[1] in kinds:
+                return None
+            kinds.add(item[1])
+            actual += int(item[2])
+    return actual if actual == int(total) <= 2_147_483_647 else None
+
+
+def season_result(suite):
+    invalid = False, "missing or invalid season evidence"
+    outputs = list(suite.iter("system-out"))
+    if len(outputs) != 1 or outputs[0] not in suite or len(outputs[0]) or outputs[0].attrib:
+        return invalid
+    output = outputs[0]
+    for node in suite.iter():
+        fields = (*node.attrib.values(), node.tail, node.text if node is not output else None)
+        if any(SEASON_CLAIM.search(value) for value in fields if value):
+            return invalid
+    # Ignore unrelated diagnostics such as published inventories and tool selections.
+    lines = [line for line in (output.text or "").splitlines() if SEASON_CLAIM.search(line)]
+    if len(lines) != 16:
+        return invalid
+    routes = {}
+    for start in (0, 8):
+        fallbacks = fallback_count(lines[start])
+        summary = SEASON.fullmatch(lines[start + 7])
+        if fallbacks is None or not summary or summary[1] in routes:
+            return invalid
+        episodes = set()
+        unseen = unsettled = 0
+        for line in lines[start + 1:start + 7]:
+            row = OMISSIONS.fullmatch(line)
+            if not row or row[1] in episodes:
+                return invalid
+            episodes.add(row[1])
+            unseen += int(row[2])
+            unsettled += int(row[3])
+        choices, submissions, skipped = map(int, summary.groups()[1:])
+        if (choices + skipped != 90 or skipped != unseen + unsettled
+                or not 0 < choices <= submissions <= 2_147_483_647
+                or (summary[1] == "false" and submissions != choices)):
+            return invalid
+        detail = (f"{choices}/90 submissions={submissions} unseen={unseen} "
+                  f"recordedUnsettled={unsettled} fallbacks={fallbacks}")
+        routes[summary[1]] = choices, detail
+    # A clean Kotlin run can still fall short of the first-right coverage contract.
+    first, seeded = routes["false"], routes["true"]
+    return first[0] == 90, f"JUnit passed firstRight={first[1]} seeded={seeded[1]}"
+
+
 def junit(xml, cls, required, marker=None):
     try:
         suite = ET.parse(xml).getroot()
@@ -134,6 +203,10 @@ def junit(xml, cls, required, marker=None):
     valid = (suite.tag == "testsuite" and suite.get("name") == cls and len(cases) > 0
              and counts == [len(cases), 0, 0, 0] and all(case.get("classname") == cls for case in cases)
              and not any(suite.find(".//" + tag) is not None for tag in ("skipped", "failure", "error")))
+    if valid and cls == "studio.app.SeasonUiSmokeTest":
+        if names != {"firstRight", "seeded"}:
+            return False, "missing or duplicate JUnit cases"
+        return season_result(suite)
     return valid, "tests={} failures={} errors={} skipped={} cases={}".format(*counts, len(cases))
 
 

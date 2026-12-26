@@ -12,9 +12,10 @@ from slice_check import budget_checks, checks, ledger_check, story_checks, suite
 
 
 ROOT = Path(__file__).resolve().parents[1]
+SEASON = "studio.app.SeasonUiSmokeTest"
 MOUNTED = {
     "studio.app.E1SliceTest": ("firstRight", "otherRegion", "voiceAndSecondChance", "allEngineOutcomes"),
-    "studio.app.SeasonUiSmokeTest": ("firstRight", "seeded"),
+    SEASON: ("firstRight", "seeded"),
     "studio.app.A11yAuditTest": ("episodeOnePicturesAndLabels", "largeText", "doubleText"),
 }
 SECOND = "studio.app.SecondTitleTest"
@@ -23,6 +24,20 @@ INTERRUPTIONS = "studio.app.AbuseRunTest"
 BEST_RUN = ("interruptionsAndRecreationPreserveTheBESTRoute",)
 RELEASE = "studio.app.ReleaseAuditTest"
 AUDITS = ("bothReleaseHostsAndSecondaryDexAreChecked", "inspectReleaseOrVerifyTheChecks")
+
+
+def season_output(summary, unseen, unsettled=(0,) * 6):
+    episodes = (f"episode={n} unseen={missing} recordedUnsettled={recorded}"
+                for n, (missing, recorded) in enumerate(zip(unseen, unsettled, strict=True), 1))
+    skipped = sum(unseen) + sum(unsettled)
+    return "\n".join(("episode=6 inputs=23 toolListSelections={}",
+                      "renderedFallbacks=5 renderedFallbacksByLaneAndKind={body={}, event={app.notice=5}}",
+                      *episodes, f"{summary} definitions=90 skipped={skipped} pages=5 endings=6\n"))
+
+
+FIRST = season_output("seeded=false choices=90 submissions=90", (0,) * 6)
+SEED = season_output("seeded=true choices=81 submissions=108", (1, 0, 1, 0, 5, 1), (0, 0, 0, 0, 1, 0))
+SHORT = season_output("seeded=false choices=82 submissions=82", (1, 0, 1, 0, 6, 0))
 
 
 class SliceChecks(unittest.TestCase):
@@ -85,7 +100,7 @@ class SliceChecks(unittest.TestCase):
                 declared = re.findall(r"(?m)^\s*@Test\s+fun\s+(\w+)\s*\(", source.read_text())
                 self.assertCountEqual(declared, methods)
 
-    def app_result(self, cls, methods, task="testDebugUnitTest", skipped=None):
+    def app_xml(self, cls, methods, task="testDebugUnitTest", skipped=None, output=None):
         package, name = cls.rsplit(".", 1)
         source = self.root / "app/src/test/kotlin" / (cls.replace(".", "/") + ".kt")
         source.parent.mkdir(parents=True, exist_ok=True)
@@ -98,7 +113,12 @@ class SliceChecks(unittest.TestCase):
             case = ET.SubElement(suite, "testcase", classname=cls, name=method)
             if method == skipped:
                 ET.SubElement(case, "skipped")
+        if output is not None:
+            ET.SubElement(suite, "system-out").text = output
         ET.ElementTree(suite).write(xml)
+
+    def app_result(self, cls, methods, task="testDebugUnitTest", skipped=None):
+        self.app_xml(cls, methods, task, skipped, SEED + FIRST if cls == SEASON else None)
         spec = tomllib.loads((ROOT / "docs/book1/slice.toml").read_text())
         result, = (passed for label, passed, _ in checks(self.root, spec) if label == cls)
         return result
@@ -130,6 +150,42 @@ class SliceChecks(unittest.TestCase):
                     self.assertFalse(self.app_result(cls, others + others[:1]))
                 with self.subTest(cls=cls, skipped=method):
                     self.assertFalse(self.app_result(cls, methods, skipped=method))
+
+    def season_result(self, output):
+        self.app_xml(SEASON, MOUNTED[SEASON], output=output)
+        return suite_check(self.root / "app", SEASON)
+
+    def test_season_reports_each_route_with_its_own_fallback_count(self):
+        mixed = FIRST.replace("body={}, event={app.notice=5}", "body={photo=1}, event={app.notice=4}")
+        seed = SEED.replace("renderedFallbacks=5", "renderedFallbacks=0").replace("app.notice=5", "")
+        passed, detail = self.season_result(mixed + seed)
+        self.assertTrue(passed)
+        self.assertIn("firstRight=90/90 submissions=90 unseen=0 recordedUnsettled=0 fallbacks=5", detail)
+        self.assertIn("seeded=81/90 submissions=108 unseen=8 recordedUnsettled=1 fallbacks=0", detail)
+
+    def test_season_counts_unique_answers_instead_of_definitions(self):
+        passed, detail = self.season_result(SHORT + SEED)
+        self.assertFalse(passed)
+        self.assertIn("firstRight=82/90 submissions=82 unseen=8 recordedUnsettled=0 fallbacks=5", detail)
+
+    def test_season_requires_distinct_routes_and_consistent_episode_and_fallback_counts(self):
+        for case, output in (
+            ("missing", None), ("first only", FIRST), ("duplicate seed", SEED + SEED),
+            ("duplicate first", FIRST + SEED + FIRST),
+            ("retry inflation", SHORT.replace("submissions=82", "submissions=90") + SEED),
+            ("retried first", FIRST.replace("submissions=90", "submissions=91") + SEED),
+            ("too few submissions", FIRST + SEED.replace("submissions=108", "submissions=80")),
+            ("missing episode", FIRST.replace("episode=3 unseen=0 recordedUnsettled=0\n", "") + SEED),
+            ("duplicate episode", FIRST + SEED.replace("episode=2 unseen", "episode=4 unseen")),
+            ("skips", FIRST + SEED.replace("skipped=9", "skipped=8")),
+            ("unsettled", FIRST + SEED.replace("recordedUnsettled=1", "recordedUnsettled=0")),
+            ("fallback total", FIRST + SEED.replace("app.notice=5", "app.notice=4")),
+            ("duplicate kind", FIRST + SEED.replace("app.notice=5", "app.notice=4, app.notice=1")),
+            ("incomplete pages", FIRST.replace("pages=5", "pages=4") + SEED),
+            ("incomplete endings", FIRST + SEED.replace("endings=6", "endings=5")),
+        ):
+            with self.subTest(case=case):
+                self.assertFalse(self.season_result(output)[0])
 
     def test_repeated_episode_cannot_substitute_for_another(self):
         spec = dict(report=self.report.name, episodes=[1, 2], fields=["pins"],
