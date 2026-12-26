@@ -1,5 +1,6 @@
 package studio.build
 
+import com.android.tools.profgen.ArtProfile
 import groovy.json.JsonOutput
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.DirectoryProperty
@@ -37,7 +38,7 @@ internal class SizeBudget private constructor(
         files
             .sortedWith(
                 compareByDescending<CompressedFile> { it.bytes }.thenBy { it.path },
-            ).take(10)
+            ).take(LARGEST_FILES)
 
     val parts: Map<ReleasePart, Long> =
         ReleasePart.entries.associateWith { part ->
@@ -66,6 +67,9 @@ internal class SizeBudget private constructor(
         }
 
     companion object {
+        private const val LARGEST_FILES = 10
+        private const val ASSET_COMPONENTS = 3
+        private const val ASSET_DIRECTORY = 1
         private const val BASE = 15_000_000L
         private const val STACK = 6_500_000L
         private const val SCRIPT = 60_000L
@@ -93,7 +97,7 @@ internal class SizeBudget private constructor(
                     val path = entry.name
                     require(paths.add(path)) { "Duplicate release entry" }
                     val kind = classify(path, expected) ?: continue
-                    require(entry.compressedSize >= 0 && entry.size >= 0)
+                    require(entry.compressedSize >= EMPTY_BYTES && entry.size >= EMPTY_BYTES)
                     files += CompressedFile(path, kind, entry.compressedSize, entry.size)
                 }
             }
@@ -106,7 +110,7 @@ internal class SizeBudget private constructor(
 
         private fun isAssetPath(path: String): Boolean {
             val parts = path.split('/')
-            return parts.size >= 3 && parts[1] == "assets" &&
+            return parts.size >= ASSET_COMPONENTS && parts[ASSET_DIRECTORY] == "assets" &&
                 parts.none { it.isBlank() || it == "." || it == ".." || '\\' in it }
         }
 
@@ -114,7 +118,7 @@ internal class SizeBudget private constructor(
             path: String,
             packs: Set<String>,
         ): ReleasePart? {
-            val abi = native.matchEntire(path)?.groupValues?.get(1)
+            val abi = native.matchEntire(path)?.destructured?.component1()
             return when {
                 path in packs -> ReleasePart.TITLE_PACKS
                 abi == ReleaseAbi.ARM64.id -> ReleasePart.NATIVE
@@ -153,13 +157,17 @@ internal fun inspectStaged(
     return result
 }
 
+private const val EMPTY_BYTES = 0L
+private const val BUFFER_START = 0
+private const val END_OF_STREAM = -1
+
 private fun packHash(input: InputStream): ByteArray {
     val digest = MessageDigest.getInstance("SHA-256")
     val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
     while (true) {
         val n = input.read(buffer)
-        if (n < 0) return digest.digest()
-        digest.update(buffer, 0, n)
+        if (n == END_OF_STREAM) return digest.digest()
+        digest.update(buffer, BUFFER_START, n)
     }
 }
 
@@ -216,27 +224,48 @@ private val profileFiles =
 
 internal fun packagedProfile(bundle: File): Long =
     ZipFile(bundle).use { archive ->
-        val entry = requireNotNull(profileFiles.firstNotNullOfOrNull(archive::getEntry)) { "Missing baseline profile" }
-        archive.getInputStream(entry).use { input ->
-            val magic = "pro\u0000".toByteArray()
-            require(input.readNBytes(magic.size).contentEquals(magic)) { "Invalid profile header" }
-            val version = input.readNBytes(magic.size).decodeToString()
-            val count = input.read()
-            require(
-                version == "010\u0000" && count > 0 && entry.size > PROFILE_HEADER,
-            ) { "Missing ART profile records" }
+        val entries =
+            archive
+                .entries()
+                .asSequence()
+                .filter { it.name in profileFiles }
+                .toList()
+        require(entries.isNotEmpty()) { "Missing baseline profile" }
+        require(entries.distinctBy { it.name }.size == entries.size) { "Duplicate baseline profile" }
+        for (entry in entries) {
+            require(entry.size > PROFILE_HEADER) { "Missing ART profile records" }
+            archive.getInputStream(entry).buffered().use(::checkProfile)
         }
-        entry.size
+        entries.sumOf { it.size }
     }
 
+private fun checkProfile(input: InputStream) {
+    val header = "pro\u0000010\u0000".encodeToByteArray()
+    input.mark(header.size + Byte.SIZE_BYTES)
+    require(input.readNBytes(header.size).contentEquals(header)) { "Invalid profile header" }
+    val dexCount = input.read()
+    require(dexCount >= MIN_DEX_COUNT) { "Missing ART profile records" }
+    input.reset()
+    val profile = requireNotNull(ArtProfile(input)) { "Invalid baseline profile" }
+    val records = profile.profileData.values
+    require(records.size == dexCount) { "Incomplete ART profile" }
+    require(records.any { it.typeIndexes.isNotEmpty() || it.classIndexes.isNotEmpty() || it.methods.isNotEmpty() }) {
+        "Missing packaged baseline rules"
+    }
+}
+
 private const val PROFILE_HEADER = 17L
+private const val MIN_DEX_COUNT = 1
+private const val MIN_PROFILE_RULES = 1
 
 internal fun SizeBudget.facts(
     download: MeasuredDownload,
     rules: Int,
     bytes: Long,
 ): Map<String, Number> {
-    require(episodes.isNotEmpty() && rules > 0 && bytes > 0) { "Missing episode or baseline profile" }
+    require(episodes.isNotEmpty() && rules >= MIN_PROFILE_RULES && bytes > EMPTY_BYTES) {
+        "Missing episode or baseline profile"
+    }
     return mapOf(
         "baseBytes" to download.afterBytes,
         "stackBytes" to download.delta,
