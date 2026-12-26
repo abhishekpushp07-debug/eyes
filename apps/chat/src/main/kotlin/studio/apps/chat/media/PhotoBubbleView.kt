@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
@@ -16,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,6 +55,9 @@ private class BubbleOrigin {
     var coordinates by mutableStateOf<LayoutCoordinates?>(null)
 }
 
+/** A failed image must leave the overlaid time and ticks readable. Grids and viewers have no stamp. */
+internal val LocalPhotoTime = staticCompositionLocalOf<String?> { null }
+
 internal const val STAMP_ALPHA = 0.68f
 
 @Composable
@@ -73,7 +78,9 @@ internal fun photoBubbleView(
         Box(
             Modifier.size(reserved).clip(MediaTokens.rounded).onPlaced { origin.coordinates = it },
         ) {
-            Box(Modifier.fillMaxSize(), propagateMinConstraints = true) { image() }
+            Box(Modifier.fillMaxSize(), propagateMinConstraints = true) {
+                CompositionLocalProvider(LocalPhotoTime provides bubble.time, content = image)
+            }
             val stamp =
                 Modifier
                     .align(Alignment.BottomEnd)

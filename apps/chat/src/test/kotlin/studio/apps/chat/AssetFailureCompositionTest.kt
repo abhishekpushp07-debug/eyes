@@ -1,8 +1,12 @@
 package studio.apps.chat
 
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import org.junit.runner.RunWith
@@ -12,9 +16,13 @@ import studio.apps.chat.media.AssetFailures
 import studio.apps.chat.media.AssetFormat
 import studio.apps.chat.media.AssetResult
 import studio.apps.chat.media.AttachmentRequest
+import studio.apps.chat.media.PhotoActions
+import studio.apps.chat.media.PhotoBubble
 import studio.apps.chat.media.Transcript
 import studio.apps.chat.media.assetUnavailableView
+import studio.apps.chat.media.photoBubbleView
 import studio.kernel.AssetId
+import studio.ui.kit.StudioTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -56,6 +64,59 @@ class AssetFailureCompositionTest {
             }
             assertEquals(27, diagnostics.distinct().size)
             assertEquals(27, failures.count)
+        }
+    }
+
+    @Test
+    fun shortUnavailableCardsKeepTheAccessibleLabelClearOfTheStatusAndPhotoTime() {
+        val name = "Northbound passenger service changes in summer"
+        val clock = "12.45"
+        val short = DpSize(213.dp, 56.dp)
+        val wide = DpSize(192.dp, 64.dp)
+        val stamped = mutableStateOf(false)
+        withConversation(ChatViewport(320, 640, 2f), {
+            StudioTheme {
+                if (stamped.value) {
+                    photoBubbleView(PhotoBubble(clock, false), wide, PhotoActions({}, {})) {
+                        assetUnavailableView(wide, name)
+                    }
+                } else {
+                    assetUnavailableView(short, name)
+                }
+            }
+        }) { view ->
+            for (photo in listOf(false, true)) {
+                stamped.value = photo
+                view.layoutChat()
+                val nodes = view.mediaNodes()
+                val card = nodes.single { it.config.getOrNull(SemanticsProperties.StateDescription) == "Unavailable" }
+                assertEquals(if (photo) 64f else 56f, card.boundsInRoot.height)
+                val labels = if (photo) listOf(name, "Unavailable", clock) else listOf(name, "Unavailable")
+                assertLabels(nodes, labels)
+            }
+        }
+    }
+
+    private fun assertLabels(
+        nodes: List<SemanticsNode>,
+        labels: List<String>,
+    ) {
+        val bounds = mutableListOf<Rect>()
+        for (label in labels) {
+            val node =
+                nodes.single {
+                    label in
+                        it.config
+                            .getOrNull(SemanticsProperties.Text)
+                            .orEmpty()
+                            .map { it.text }
+                }
+            assertTrue(bounds.none { it.overlaps(node.boundsInRoot) })
+            bounds += node.boundsInRoot
+            val layouts = mutableListOf<TextLayoutResult>()
+            assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) == true)
+            val line = layouts.single()
+            assertTrue(!line.isLineEllipsized(0) && !line.didOverflowHeight)
         }
     }
 
