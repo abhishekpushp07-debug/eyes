@@ -1,8 +1,10 @@
 package studio.app
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 internal class DisturbancePlanTest {
@@ -21,6 +23,23 @@ internal class DisturbancePlanTest {
     @Test
     fun missingReferenceStateCannotBeManufactured() {
         assertThrows(IllegalArgumentException::class.java) { disturbancePlan(SEED, checkpoints - INITIAL) }
+    }
+
+    @Test
+    fun onlyAnUnconsumedRecreationAtThePlayedInputCanRunEarly() {
+        val last = TRACE_LENGTH.dec()
+        val plan = mapOf(INITIAL to Disturbance.ROTATE, last to Disturbance.RECREATE)
+        assertTrue(plan.canRestoreBeforeNotice(last, last, TRACE_LENGTH, setOf(INITIAL)))
+        assertFalse(plan.canRestoreBeforeNotice(last, last, TRACE_LENGTH, setOf(last)))
+        assertFalse(plan.canRestoreBeforeNotice(last, last.dec(), TRACE_LENGTH, emptySet()))
+        assertFalse(plan.canRestoreBeforeNotice(INITIAL, INITIAL, TRACE_LENGTH, emptySet()))
+        assertFalse(plan.canRestoreBeforeNotice(last.dec(), last.dec(), TRACE_LENGTH, emptySet()))
+    }
+
+    @Test
+    fun theLastCommitCannotTakeTheFirstMandatoryCheckpoint() {
+        val plan = mapOf(TRACE_LENGTH to Disturbance.RECREATE)
+        assertFalse(plan.canRestoreBeforeNotice(TRACE_LENGTH, TRACE_LENGTH, TRACE_LENGTH, emptySet()))
     }
 
     private companion object {
