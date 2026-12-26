@@ -32,6 +32,7 @@ private const val SEED = 2505L
 private const val POINTS = 40
 private const val SETTLE = 28
 private const val QUERY = "probe"
+private const val TRANSPARENT = 0f
 
 @RunWith(RobolectricTestRunner::class)
 @Config(
@@ -75,7 +76,7 @@ private class InterruptedRun(
                 reachDecision()
                 settle(SETTLE)
                 check(state.committedInputs == index)
-                if (hasSheet()) checkpoint(Breakpoint.SHEET)
+                if (nodes().any(SemanticsNode::isVisibleSheet)) checkpoint(Breakpoint.SHEET)
                 if (input == Input.Send && !visited(Breakpoint.VIEWER)) tryPhoto()
                 if (index !in checked) interrupt(index)
                 act(reference.pack, input)
@@ -135,7 +136,7 @@ private class InterruptedRun(
 
     private fun SlicePlayer.tryPhoto() {
         val focus = state.director.focus as? OpContext.InThread ?: return
-        val visible = nodes().filterNot { it.boundsInWindow.isEmpty }.filter { it.action() != null }
+        val visible = nodes().filter(SemanticsNode::visibleAtCheckpoint).filter { it.action() != null }
         val bubbles = state.view.items(focus).filterIsInstance<Item.Bubble>()
         val images =
             reference.pack.header.assetRefs
@@ -158,17 +159,11 @@ private class InterruptedRun(
         }
     }
 
-    private fun SlicePlayer.hasSheet() =
-        nodes().any {
-            val pane = it.config.contains(SemanticsProperties.PaneTitle)
-            pane && !it.boundsInWindow.isEmpty && it.config.contains(SemanticsActions.Dismiss)
-        }
-
     private fun SlicePlayer.mountedPlace(checkpoint: Breakpoint?): List<String> {
-        val visible = nodes().filterNot { it.boundsInWindow.isEmpty }
+        val visible = nodes().filter(SemanticsNode::visibleAtCheckpoint)
         check(visible.any { it.labels().isNotEmpty() }) { "No mounted content" }
         val panes = visible.mapNotNull { it.config.getOrNull(SemanticsProperties.PaneTitle) }
-        if (checkpoint == Breakpoint.SHEET) check(hasSheet())
+        if (checkpoint == Breakpoint.SHEET) check(visible.any(SemanticsNode::isVisibleSheet))
         if (checkpoint == Breakpoint.VIEWER) {
             check(ShadowDialog.getLatestDialog()?.isShowing == true && visible.hasAction("Close"))
             check(visible.any { it.shows(photo) }) { "Expected photo is missing" }
@@ -296,3 +291,8 @@ private fun SlicePlayer.checkMountedRoute(visible: List<SemanticsNode>) {
 }
 
 private fun List<SemanticsNode>.hasAction(label: String) = any { label in it.labels() && it.action() != null }
+
+internal fun SemanticsNode.visibleAtCheckpoint() = !boundsInWindow.isEmpty && computeEffectiveAlpha() > TRANSPARENT
+
+private fun SemanticsNode.isVisibleSheet() =
+    SemanticsProperties.PaneTitle in config && SemanticsActions.Dismiss in config && visibleAtCheckpoint()
