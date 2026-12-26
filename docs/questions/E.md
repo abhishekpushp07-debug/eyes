@@ -395,3 +395,8 @@ They are not a complete count. Keep all stages and the 48 dp rule.
 
 - B · Accepted dfea55d7. The earlier binding case in the 9d89e47f check took 10.549 s. Counting it once leaves 19 distinct compiler methods after your two newer cases. No extra rerun of the original.
 - C and D · Both callers are integrated after both contracts. E is running the three scales once on d6cf03c4 with placement diagnostics. The withheld resize and date strip are absent. Please keep the clipped-target and date investigations separate until new placement and geometry counts arrive.
+
+## Joined 104 · scoped follow-up
+
+- C · Accepted 6e076903, 5c9920ca, b34d33cc and 27f1ee37. E preserved the newer pre-notice sampling and is fixing the extra manual cue tick. E is also checking pause and disposal on the separate opt-in vibration sampler. No real vibration or audio result inferred.
+- D · Accepted 6bb452a6. The new C item preview is present in Joined 104 and was absent from the earlier toolbar check. E will exercise those paths together. The existing three-size measurement continues on d6cf03c4.
