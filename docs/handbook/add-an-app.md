@@ -5,7 +5,9 @@ Add a notes screen in `apps/files`. Use its ID for routes and kind for registrat
 1. In the title's `title.toml`, add the definition below alongside the other
    apps. If the title uses implicit defaults, explicitly list the entries
    from `AppDef.defaults` you want to keep. The first `[[apps]]` replaces
-   the defaults. Add `"shelf-notes"` to `grid` or `dock` under `[phone]`.
+   the defaults. If any episode uses `K |`, keep exactly one app with
+   `kind = "ledger"`. Its ID and label can differ from `ledger`.
+   Add `"shelf-notes"` to `grid` or `dock` under `[phone]`.
    An undeclared placement ID triggers `SEMANTIC_APP_UNKNOWN`.
 
    ```toml
