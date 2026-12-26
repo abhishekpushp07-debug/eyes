@@ -19,6 +19,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.delay
+import studio.apps.chat.timeline.QuoteMode
 import studio.apps.chat.timeline.QuotedLine
 import studio.apps.chat.timeline.quoteBlock
 import studio.ui.kit.Studio
@@ -51,7 +52,8 @@ internal fun ProofQuote(
     val edge = if (sent) Alignment.End else Alignment.Start
     Column(modifier.fillMaxWidth(), horizontalAlignment = edge) {
         Column(Modifier.background(surface, Studio.shapes.card).padding(Studio.dimens.space8)) {
-            quoteBlock(quote, Studio.type.bodySmall.copy(color = ink), surface, jump, attachment)
+            val line = if (sent) quote.copy(mode = QuoteMode.SENT) else quote
+            quoteBlock(line, Studio.type.bodySmall.copy(color = ink), surface, jump, attachment)
         }
     }
 }

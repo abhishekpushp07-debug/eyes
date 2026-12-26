@@ -56,14 +56,16 @@ private const val INSET = 6
 private const val CLOSE_ICON_DP = 14
 private const val SINGLE = 1
 
+// Picker button states expand in place. Sent quotes navigate to their source.
+internal enum class QuoteMode { PLAIN, COLLAPSED, EXPANDED, SENT }
+
 @Immutable
 internal data class QuotedLine(
     val key: Long,
     val sender: String,
     val preview: String,
     val accent: Color,
-    // Only the picker owns expansion. Sent quotes navigate to their source.
-    val expanded: Boolean? = null,
+    val mode: QuoteMode = QuoteMode.PLAIN,
 )
 
 @Composable
@@ -162,22 +164,24 @@ internal fun quoteBlock(
 ) = key(quote.key, quote.sender, quote.preview, quote.accent, jump) {
     // Keep keyboard focus on the button. Retire only the action for the previous state.
     val active =
-        key(quote.expanded) {
+        key(quote.mode) {
             rememberControlAction {
                 jump(quote.key)
                 true
             }
         }
-    val spoken = quote.pickerLabel()
+    val spoken = quote.proofLabel()
     Column(
         Modifier
             .fillMaxWidth()
             .heightIn(min = CHAT_TARGET_DP.dp)
             .semantics {
                 onClick(action = active)
-                if (spoken != null) {
-                    contentDescription = spoken
-                    if (quote.expanded == true) collapse(action = active) else expand(action = active)
+                if (spoken != null) contentDescription = spoken
+                when (quote.mode) {
+                    QuoteMode.EXPANDED -> collapse(action = active)
+                    QuoteMode.COLLAPSED -> expand(action = active)
+                    QuoteMode.PLAIN, QuoteMode.SENT -> Unit
                 }
             }.clickable(role = Role.Button) { if (!active()) return@clickable }
             .background(quote.accent)
@@ -186,11 +190,11 @@ internal fun quoteBlock(
             .padding(INSET.dp),
     ) {
         val senderStyle = style.copy(color = quote.accent)
-        if (quote.expanded == false) {
+        if (quote.mode == QuoteMode.SENT || quote.mode == QuoteMode.COLLAPSED) {
             excerpt(quote.sender, senderStyle)
             excerpt(quote.preview, style)
         } else {
-            val lines = if (quote.expanded == true) Int.MAX_VALUE else SINGLE
+            val lines = if (quote.mode == QuoteMode.EXPANDED) Int.MAX_VALUE else SINGLE
             BasicText(quote.sender, style = senderStyle, maxLines = lines, overflow = TextOverflow.Ellipsis)
             BasicText(quote.preview, style = style, maxLines = lines, overflow = TextOverflow.Ellipsis)
         }
@@ -199,5 +203,7 @@ internal fun quoteBlock(
 }
 
 @Composable
-private fun QuotedLine.pickerLabel(): String? =
-    if (expanded == null) null else Studio.lexicon.text(LexKeys.LIVE_ANNOUNCE, "sender" to sender, "body" to preview)
+private fun QuotedLine.proofLabel(): String? {
+    if (mode == QuoteMode.PLAIN) return null
+    return Studio.lexicon.text(LexKeys.LIVE_ANNOUNCE, "sender" to sender, "body" to preview)
+}

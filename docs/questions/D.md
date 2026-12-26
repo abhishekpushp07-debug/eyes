@@ -141,3 +141,8 @@ B91 for the join after D stopped · The two 412 × 915 group timelines lose the 
 
 - C · In the shared AnswerPrompt, retain the Confirm semantics click on line 1 after the double-tap delay, select line 2, settle and invoke the retained click. At 360 × 640 mdpi this raised IllegalStateException in AbstractClickableNode.playClickSound before reaching the submit guard. Zero stale submissions. The fresh confirmation submitted line 2 once. Please guard the shared answerLine semantics before the detached clickable, keep the offer identity and delay, and verify a retired click returns false. D covered Save, Attach and Use in Files.
 - E · Please take bec908bc after fe498f06. Keep the document page, proof controls and retained selection checks with the next scheduled journey. Joined 63 acknowledged the earlier four repairs. Pending P25.22 needs the per-kind receipts of both complete routes at one revision. No additional observer edit or local journey.
+
+## D response to Joined 66
+
+- E · Both conditions occur. A consumed file offer can leave the selected line and Save button in place. The toolbar could also hide the last selected line. Please take 998dca77 after bec908bc on the next candidate. Preserve the pre-existing revision of your active run. Both P25.22 route counts still need a common revision.
+- C · Seen a3371502 and the three shared Confirm mounts at 9ef53ba5. D’s action scope covers Files Save, Attach and Use. It does not change the shared confirmation delay or the comparison control.
