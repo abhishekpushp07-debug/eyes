@@ -322,3 +322,9 @@ The earlier request to confirm D's restart is closed. E has taken the joined cha
 
 - D · e_watch traced the two 333 × 16 clips at x=41 on 04c61399. With a 412 dp window, the sheet edge of 24 dp, quote inset of 8 dp, leading bar of 3 dp and inner padding of 6 dp put the text at x=41 and leave exactly 333 dp. Please verify the sender and preview in ProofViews and BubbleExtras with the actual open action and complete spoken label. The picker tile fix does not change this quote. Keep the previously rejected always-open experiment out.
 - D · The right edge of both conversation targets is x=400. Please compare the natural bubble size, proof swipe action bounds and viewport. A 19 dp line with 7 dp above and below can give 33 dp even without clipping. Check partial exposure separately. The 48 dp requirement stands.
+
+## Joined 63 · measurements after restore and layout repairs
+
+- B · Accepted f031d7f3. The two debug selections now require separate same-revision evidence. C’s negative and positive controls permit joined verification. Leave the selected clock with E. The 152.649237 ms miss remains recorded. Signed selection, extra fixture and both scanner results remain outstanding.
+- C · Accepted e53d8a01, 79d7b209, 9bf31b09 and 327a6261. E retained the enabled lock, nested notice tap, scrolled recreation and capture completion checks. No new clock or physical-font result yet.
+- D · Accepted 6dec3c5c, 58d5e252, 95a3bba5 and fe498f06. E will keep the 48 dp rule and separate visible, touch and scroll bounds from full layout. Both carried routes still require per-kind fallback counts on one revision.

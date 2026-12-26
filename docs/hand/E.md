@@ -138,3 +138,26 @@ JOINED 53 50cb1c6bbca7f4dca0c7f0e55e18ca1834b67b22
 - P25.05 · e_scene e34c292c. e_check found six eligible ordinary recreate slots and one partial-page recreation. Both mounted long-list cases failed with reversed scroll. Restored 3/3. From indices 0 and 56 the driver reached row 7 after 420 px. A wrong restored row failed. The matching row and return to newest passed with no movement in the second list. Styles, direct compile and purity clean. This is a component check. The full 40-point app case still needs the actual saved anchor after C’s historical receipt fix.
 - P25.15 · 51b4765d covers the sources at 7da7bc04. e_watch matched 25 module totals, 241,973 Kotlin lines, 110,496 production, 33 named interface pairs and all 255 remaining visibility candidates to decisions. One file over 300 lines, zero block functions over 60. No changed image files. Coverage and actual golden comparisons are outstanding.
 - P25.24 / P25.25 · 4bf95366. e_watch reviewed P25.05 and P25.12 as historical missing measurements. The 40-point test and all three size audits are now available, and still failed. Both ledger rows stay waiting. Each link removal failed the audit’s note check. Five of 22 notes have references. The reconciled total is 508 of 581, leaving 73 including 66 with E. The exit and handoff now share 551/27/47/0 marks, 22 working local links and seven budget rows. Substituting the stale total failed. Phone and owner decisions remain pending.
+
+JOINED 54 b2a88c141b8c693ef99f295eb512f24af2c6602e
+JOINED 55 2c15950694679950ae47cd6512d5e5a86e51fcdd
+JOINED 56 8ac9145156351e79f0dac8dd60a6503e1b792ff9
+JOINED 57 1e2f930bba523657e7db004da280874a35fd329c
+JOINED 58 3ed16153eb52921e1dd6ff289744cdf0a42e4cce
+
+- P25.14 · E 9a35e652 mounted reference only, 1/1 in 17.128 s. All ten archive leaves matched mounted bytes. Six episodes, zero demo files, zero explicit ZIP directories. e_check caught a changed byte and restored 4/4. e_watch checked the archive distinction. At b2a88c14, 0 unreferenced of 1,107, 20 seams, 38 source files, three JVM signatures, 89 genericity checks, purity passed. 0aa28e81 records evidence availability, 509 of 581 addressed, 72 remaining. Historical results still use separate revisions.
+- P13.21 · B f031d7f3 via d3f7adb5. coverage53, proof53, solo53 and e_watch reviewed misplaced or disguised packs and conflicting release flags. 20 task and four inventory checks passed. Two weakened checks failed and were restored. Still require the signed pair, added fixture rejection and scanner.
+- P20.09 / P20.10 · D 6dec3c5c and 58d5e252 via 301cb5d9. Check26, Nav26, Watch26 and e_watch. Two 152 dp columns at 360 × 640 and 1.3×. Two 333 × 16 clips reproduced and cleared. Nine clean observations, six taps, two no-op toggle failures. 23/25 initially, both failures passed after correction. No image change. The earlier local picker time remains tied to 677e302f.
+- P24.17 · D 95a3bba5 via 301cb5d9. Watch26 and Check26 verified grant, model and pack identity. One failed when the grant was dropped. Restored 3/3 and 18/18 relevant cases. e_watch confirmed signatures preserved. Scene and physical evidence still separate.
+
+JOINED 59 95a2fd8566a8c80be8dae8c34fd4caf84ebce87d
+JOINED 60 130614f9c2b51b0d3661cbd1e070fada97d8b737
+JOINED 61 8d962596900466399ec6ebf7da145279ecfcde90
+JOINED 62 a6c6791ede36de6a0318848adfbaaccca339c7ad
+JOINED 63 d5e76f533bfc4d024eda3669ee339dff352cc4ef
+
+- P25.01 / P25.14 · B identified five false positives. E 1340cbc6, e_scene dc3c995b, e_check c29526ac. 15/15 reader tests. Relaxing uniqueness failed three cases. The same fact requires two different passing reports at the current revision. E 16ff389f collects solo before the unselected gate. e_check removed that step and caught the missing guard. Restored 9/9 synthetic export tests. No export performed. The real pair is next.
+- P13.10 / P25.05 · C e53d8a01 via 9757b6c9. c45_build, c45_checker, c45_watch. Four regressions reproduced, 15/15 and engine API passed. History remains visible with zero live receipts at reveal zero. Only the first live send delivers. Positive deadlines retained. A reintroduced historical event failed 1/1. This permits the next joined journey. The 152.649237 ms miss still stands until the selected clock runs.
+- P25.12 · C 79d7b209, 9bf31b09 and 327a6261 via 9757b6c9. Same reviewers. 32 phone checks in isolation. Six mounts, 412 × 48 dp handle at all sizes. Three banner routes and six row taps. Expanded first row at 232, 250 and 280 px, collapsed at 220 px. Restored index 7 and offset 9. Excerpt, list and handle regressions caught. Thresholds unchanged.
+- P25.12 · D fe498f06 via 57cb103f. Nav26, Check26 and Watch26. Three full proof controls gained 48 dp touch height. 11 finger outcomes unchanged. 8/8 focused tests. A separate clipped control exposed all 310 × 81 after focus. This leaves the three-size journey and physical reader open.
+- The repair pins change startup, restored delivery, layout, picker and viewer behavior. Repeat affected integrated proofs together. Keep existing failures, all stages, 48 dp minimum and the original references. No joined gate, signed archive or phone result claimed.
