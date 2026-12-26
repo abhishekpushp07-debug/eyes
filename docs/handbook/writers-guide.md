@@ -63,15 +63,18 @@ symbol, time and speaker. Compare the line with the matching example above. `SEM
 points to a missing file. Have the studio check the filename. Fix errors
 before continuing and review warnings even when the check passes.
 
-**Doctor** counts compiled episodes, failed story rules and missing media.
-Open `checks.md` beside the writing brief to find the episode behind a
-failed row. The **simulation** tries different choices. In
-`build/reports/sim/mini/index.md`, compare planned runs to endings in
-every episode. For the example above, look for eight endings in each
-episode. Eight endings means eight runs finished, even if some reached
-the same ending. If a player gets stuck, send the studio the episode,
-the last choice and the run number. Include the seed (here, 1), the
-number that lets the studio repeat the same choices.
+**Doctor** shows **Episodes compiled** and **Rules passed**. The two numbers
+on each line should match. For a failed rule, open `checks.md` beside the
+writing brief. Ask the studio about missing pictures or sounds under **Assets**.
+
+The **simulation** tries different choices. In `build/reports/sim/mini/index.md`,
+look for **8 ended** per episode, even if several runs reached the same ending.
+Expect zero faults, soft locks (a player gets stuck) and runs hitting the input
+limit. Check that **Invariant violations** and **Failed simulation rules** are
+both zero. If a run stops early, send the studio the **First failure** line.
+It gives the episode, run and seed, the number used to repeat those choices.
+A rule can fail even if every run ends. Send the failed count and the
+rule line if shown.
 A missed option may simply need another run. Reading times are estimates.
 
 A **binding** is the studio’s companion file, such as `e2.bind.toml`.
