@@ -76,27 +76,38 @@ internal class DocumentPosition(
     private val list: LazyListState,
 ) {
     private var bounds: LayoutCoordinates? = null
-    private var room: Float? = null
+    private var selected: LayoutCoordinates? = null
     private var height = NO_BAR
 
     val viewport = Modifier.onPlaced { bounds = it }
     val bar =
         Modifier.onSizeChanged { size ->
-            val gap = room
-            room = null
             val growth = size.height - height
             height = size.height
-            if (gap != null && growth > NO_BAR && growth > gap) {
+            if (growth <= NO_BAR) return@onSizeChanged
+            val gap = remainingRoom() ?: return@onSizeChanged
+            if (growth > gap) {
                 val shift = ceil(growth - gap).toInt()
                 list.requestScrollToItem(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset + shift)
             }
         }
 
     fun select(line: LayoutCoordinates?) {
-        val view = bounds ?: return
-        if (line == null || !line.isAttached || !view.isAttached) return
+        selected = line
+    }
+
+    // Lazy pages can reuse the same coordinates for an unrelated line.
+    fun release(line: LayoutCoordinates?) {
+        if (selected === line) selected = null
+    }
+
+    // Use and Confirm can have different heights. Never pull a scrolled-away line back into view.
+    private fun remainingRoom(): Float? {
+        val line = selected ?: return null
+        val view = bounds ?: return null
+        if (!line.isAttached || !view.isAttached || line.boundsInRoot().isEmpty) return null
         val bottom = view.localPositionOf(line, Offset.Zero.copy(y = line.size.height.toFloat())).y
-        room = view.size.height - bottom
+        return view.size.height - bottom
     }
 }
 
