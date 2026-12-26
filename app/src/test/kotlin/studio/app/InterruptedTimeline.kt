@@ -79,15 +79,12 @@ internal class InterruptedTimeline(
 
     // Sample once. A declined window must not advance the waiting director or open a notice.
     private fun timeline(): SemanticsNode? {
-        val shown = nodes().filterNot { it.boundsInWindow.isEmpty }
+        val shown = nodes().filter(SemanticsNode::visibleAtCheckpoint)
         if (shown.any { SemanticsProperties.PaneTitle in it.config }) {
             diagnosis = "pane"
             return null
         }
-        val vertical =
-            shown.filter {
-                SemanticsProperties.VerticalScrollAxisRange in it.config && it.computeEffectiveAlpha() > NO_SHIFT
-            }
+        val vertical = shown.filter { SemanticsProperties.VerticalScrollAxisRange in it.config }
         val reverse = vertical.filter { it.config[SemanticsProperties.VerticalScrollAxisRange].reverseScrolling }
         val keyed = reverse.filter { SemanticsProperties.IndexForKey in it.config }
         val matching = keyed.filter { it.config[SemanticsProperties.IndexForKey](seq.toLong()) >= FIRST }

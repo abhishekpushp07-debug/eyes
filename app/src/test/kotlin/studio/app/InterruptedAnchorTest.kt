@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -36,6 +37,7 @@ internal class InterruptedAnchorTest {
 
     private val history = mutableStateOf(LazyListState())
     private val other = LazyListState()
+    private val placePane = mutableStateOf(true)
 
     @Test
     fun aShortThreadOrAbsentKeyDeclinesWithoutAdvancingTheClock() {
@@ -50,6 +52,29 @@ internal class InterruptedAnchorTest {
     fun aVisiblePanePreventsScrollingTheBackgroundList() {
         mounted(LONG, pane = true) { root ->
             assertEquals("pane", decline(root, NEWEST))
+            assertEquals(ZERO to ZERO, position())
+        }
+    }
+
+    @Test
+    fun aRetainedPaneWithOldBoundsDoesNotHideThePlacedHistory() {
+        mounted(LONG, pane = true) { root ->
+            fun pane() = root.sliceNodes().single { SemanticsProperties.PaneTitle in it.config }
+
+            val id = pane().id
+            assertEquals("pane", decline(root, NEWEST))
+            placePane.value = false
+            settle()
+            val retained = pane()
+            assertEquals(id, retained.id)
+            assertFalse(retained.layoutInfo.isPlaced)
+            assertFalse(retained.boundsInWindow.isEmpty || retained.boundsInRoot.isEmpty)
+            assertTrue(retained.computeEffectiveAlpha() > NO_SHIFT)
+            val cursor = InterruptedTimeline(NEWEST, { root.sliceNodes() }) { frames.step() }
+            assertTrue(cursor.readOlder())
+            assertTrue(position().first > ZERO)
+            cursor.verify()
+            cursor.latest()
             assertEquals(ZERO to ZERO, position())
         }
     }
@@ -89,7 +114,7 @@ internal class InterruptedAnchorTest {
             activity.get().setContentView(view)
             view.setContent {
                 Column {
-                    if (pane) BasicText(TYPE, Modifier.semantics { paneTitle = TYPE })
+                    if (pane) retainedPane()
                     other.rows(LONG, OTHER, ROW)
                     key(history.value) { history.value.rows(count, NEWEST, VIEWPORT) }
                 }
@@ -108,6 +133,16 @@ internal class InterruptedAnchorTest {
             inspect(root)
             assertEquals(ZERO, other.firstVisibleItemIndex)
             assertEquals(ZERO, other.firstVisibleItemScrollOffset)
+        }
+    }
+
+    @Composable
+    private fun retainedPane() {
+        Layout(content = { BasicText(TYPE, Modifier.semantics { paneTitle = TYPE }) }) { items, bounds ->
+            val pane = items.single().measure(bounds)
+            layout(pane.width, pane.height) {
+                if (placePane.value) pane.place(ZERO, ZERO)
+            }
         }
     }
 

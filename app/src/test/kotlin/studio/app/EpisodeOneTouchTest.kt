@@ -243,11 +243,13 @@ internal class OpeningTargetTest {
             val retained = candidates.single { it.id == old.id }
             check(!retained.layoutInfo.isPlaced && retained.computeEffectiveAlpha() > INVISIBLE)
             check(listOf(retained).openingTarget { true } == null)
+            check(!hasOpeningLock(true, LABEL, listOf(retained)))
             val hidden = candidates.single { it.computeEffectiveAlpha() == INVISIBLE }
             check(hidden.layoutInfo.isPlaced && listOf(hidden).openingTarget { true } == null)
             val visible = candidates.single { it.visibleAtCheckpoint() }
             val target = checkNotNull(candidates.openingTarget { true })
             check(target.id == visible.id)
+            check(hasOpeningLock(true, LABEL, listOf(target)))
             val point = target.boundsInWindow.center
             val down = SystemClock.uptimeMillis()
             owner.get().sendFinger(point, down, MotionEvent.ACTION_DOWN, LABEL)
