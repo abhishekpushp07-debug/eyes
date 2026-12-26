@@ -50,7 +50,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Doctor ke andar aane aur apna naam likhne ki ghadi alag hai. Shuru mein woh nikle kab the?
 - **Where the answer is**: Entry 02.16, no earlier return since previous evening. Do not claim medical causation.
 
-### Q07 · line 178 · 08:37 · Mysa · Files
+### Q07 · line 179 · 08:37 · Mysa · Files
 
 - **Question**: Nau ki upar waali line kaun padhega?
 - **Kind**: Choice
@@ -58,7 +58,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Kisne abhi usi mez pe do solah likha hai?
 - **Where the answer is**: Similar forms prompt self-recognition, then M acknowledges. No expert certainty.
 
-### Q08 · line 194 · 08:52 · Mysa · Files
+### Q08 · line 195 · 08:52 · Mysa · Files
 
 - **Question**: Jo kaagaz aaj mile woh saath le jaayegi?
 - **Kind**: Choice
@@ -66,7 +66,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Aaj bhi uski duty hai. Apne paas kya rakhna hai aur usko kya de sakti ho?
 - **Where the answer is**: Make the copies now. The placement of the duplicate changes her parting line.
 
-### Q09 · line 232 · 09:21 · Mysa · Mrs Raizada (dabba)
+### Q09 · line 233 · 09:21 · Mysa · Mrs Raizada (dabba)
 
 - **Question**: Kya poochhogi?
 - **Kind**: Deduction
@@ -74,7 +74,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Bachche ka naam aur teacher ki syaahi saath dikhte hain kahaan?
 - **Where the answer is**: First score lacks his name. Ask about the full score after the turn. Do not present the text alternative as a score for the first page.
 
-### Q10 · line 335 · 10:51 · Mysa · Kadam, Unit 9 (teen line)
+### Q10 · line 336 · 10:51 · Mysa · Kadam, Unit 9 (teen line)
 
 - **Question**: Woh tumhe dekh rahi hain. Intezaar kiska karaogi?
 - **Kind**: Choice
@@ -82,7 +82,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Kya tum unki baat ko waapas laa sakti ho? Kya message baad mein bhi rahega?
 - **Where the answer is**: Stay for the only impersonation, or answer the officer now. Both versions of the footage remain.
 
-### Q11 · line 362 · 11:03 · Mysa · Files
+### Q11 · line 363 · 11:03 · Mysa · Files
 
 - **Question**: GHADI · Pehli copy mein uski baat khatam kahaan hui?
 - **Kind**: Deduction
@@ -90,7 +90,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Uske apne munh se aakhri baat kaunsi suni?
 - **Where the answer is**: V0502 second 16 completes the admission, not the call for retake.
 
-### Q12 · line 372 · 11:04 · Mysa · Files
+### Q12 · line 373 · 11:04 · Mysa · Files
 
 - **Question**: COMPARE · Doosri baar camera ko dhoondhna kaise aaya?
 - **Kind**: Deduction
@@ -98,7 +98,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Jab ungli hataate hain tab kaale gole ke bagal mein kya reh jaata hai?
 - **Where the answer is**: Reflection on tabletop, new eyeline mark. Don't infer motive from it.
 
-### Q13 · line 384 · 11:04 · Mysa · Files
+### Q13 · line 385 · 11:04 · Mysa · Files
 
 - **Question**: Uske naam ka folder kholo.
 - **Kind**: Deduction
@@ -106,7 +106,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Kya ek ko chhota karne ke liye doosra mitaana zaroori hai?
 - **Where the answer is**: Mother receives 02 only. Full family archive and police copies of both with original times follow by consent.
 
-### Q14 · line 393 · 11:28 · Mysa · Files
+### Q14 · line 394 · 11:28 · Mysa · Files
 
 - **Question**: Kursi khaali hai. Kaunsi taraf khol ke dabaaogi?
 - **Kind**: Choice
@@ -114,7 +114,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Jispe nishaan hai uski baat poori gharwaalon ne suni hai.
 - **Where the answer is**: A favour, no score or clue paid. The mother decides what is displayed.
 
-### Q15 · line 443 · 14:04 · Mysa · CALL · Maa
+### Q15 · line 444 · 14:04 · Mysa · CALL · Maa
 
 - **Question**: Maa chappal pehen rahi hain.
 - **Kind**: Choice
@@ -122,7 +122,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: More abhi neeche hain. Maa ko akele ghar tak nahi jaana hai.
 - **Where the answer is**: Keep her among people, give both sides the same meeting place. Police notified on both.
 
-### Q16 · line 464 · 14:09 · Mysa · GROUP · Court Room 6
+### Q16 · line 465 · 14:09 · Mysa · GROUP · Court Room 6
 
 - **Question**: Jawaab kya mila?
 - **Kind**: Deduction
@@ -130,7 +130,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Adalat ne niyam likha. Ek bhi lafz mein photo ki baat ki hai?
 - **Where the answer is**: The rule is a constraint, not a denial. Demand an answer in the group. In 8 the speaker returns to this question.
 
-### Q17 · line 509 · 19:10 · Mysa · Sister Lata (bari)
+### Q17 · line 510 · 19:10 · Mysa · Sister Lata (bari)
 
 - **Question**: Apni kursi se karogi ya uth ke?
 - **Kind**: Choice
@@ -138,7 +138,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Unhone abhi abhi kis jagah pe naam maanga hai?
 - **Where the answer is**: Call either way. No punishment for wanting to walk down.
 
-### Q18 · line 526 · 19:10 · Mysa · CALL · Sister Lata (bari)
+### Q18 · line 527 · 19:10 · Mysa · CALL · Sister Lata (bari)
 
 - **Question**: Woh ab bhi tumhaari taraf dekh raha hai.
 - **Kind**: Choice
@@ -146,7 +146,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Kaun neeche intezaar kar rahi hai ye dono ko pata hai.
 - **Where the answer is**: A true answer may be an attack. No penalty for anger. Do not reward with a rescue.
 
-### Q19 · line 577 · 19:22 · Mysa · Kadam, Unit 9 (teen line)
+### Q19 · line 578 · 19:22 · Mysa · Kadam, Unit 9 (teen line)
 
 - **Question**: Kaun dega pehli copy?
 - **Kind**: Choice
@@ -154,7 +154,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Subah kuchh uske liye rakhna tha. Abhi teen kaagaz kiski taraf se jaa rahe hain?
 - **Where the answer is**: Both submissions contain both signatures and the unaltered record. Choose who leads.
 
-### Q20 · line 596 · 19:34 · Mysa · GROUP · Court Room 6
+### Q20 · line 598 · 19:34 · Mysa · GROUP · Court Room 6
 
 - **Question**: Group mein kaunsi baat rakh sakti ho?
 - **Kind**: Proof
@@ -162,7 +162,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Lata apni taraf se jo bhej rahi hai usmein paise dene waala nazar nahi aayega.
 - **Where the answer is**: Quote the sequence and transcribed calls in P514 with Lata's own authority. P511 for police only.
 
-### Q21 · line 618 · 19:37 · Mysa · GROUP · Court Room 6
+### Q21 · line 620 · 19:37 · Mysa · GROUP · Court Room 6
 
 - **Question**: Lata ka naam kat gaya. Ab Doctor Wadhwa ko bhi yahaan bulaaogi?
 - **Kind**: Choice
@@ -170,7 +170,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Ab tum kiski baat maan ke ek naam de rahi ho? Chup rahi toh kis ke saamne Lata ka jawaab nahi jaayega?
 - **Where the answer is**: Only DOCTOR dates Wadhwa. In 7 combine with the door. No submission gives the group control of police.
 
-### Q22 · line 686 · 22:00 · Abhishek · Vakeel sahiba
+### Q22 · line 688 · 22:00 · Abhishek · Vakeel sahiba
 
 - **Question**: Uske phone pe tumhaari taraf se ab bhi khaali hai.
 - **Kind**: Choice
@@ -178,7 +178,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Woh lafz padho jo ek baar tumne uske saamne kahe the.
 - **Where the answer is**: Write the response he cannot send. Keep only the other note, D05.
 
-### Q23 · line 736 · 22:31 · Mysa · Papa
+### Q23 · line 739 · 22:31 · Mysa · Papa
 
 - **Question**: Abhi woh saamne hote toh?
 - **Kind**: Choice
@@ -186,7 +186,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Jo woh poochh ke gaye the ya jo tum laayi ho?
 - **Where the answer is**: Choose one. Preserve exact punctuation for the final private archive.
 
-### Q24 · line 747 · 22:31 · Mysa · Notes
+### Q24 · line 750 · 22:31 · Mysa · Notes
 
 - **Question**: Adalat ko aapke daftar ki baat kaun pahunchaata hai?
 - **Kind**: Choice
@@ -194,7 +194,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: 2016 mein woh cheez yahaan thi bhi? Kya koi aur jagah hai jahaan puraani baat ab padhi ja sakti hai?
 - **Where the answer is**: LIF1 is the right guess. No default on dismissal, explicit open allowed.
 
-### Q25 · line 764 · 23:40 · Mysa · GROUP · Court Room 6
+### Q25 · line 767 · 23:40 · Mysa · GROUP · Court Room 6
 
 - **Question**: Card pe uska apna naam kya hai?
 - **Kind**: Proof

@@ -169,6 +169,7 @@
 * Lata: "Maine aapko bola tha saamne unke bhaanje ko bitha do. Main poochhti hoon. Aapne bola tha ki nau pe jo likha hai woh karo."
 * Mysa: "Nau pe kya hai?"
 + P506 | Nau | Jirahon ke beech laga hua aadha panna.
+@ Files
 # MEDIA: P0502
 08:37 ME: [photo] Panna nau aur das
 * Lata: "Ab bataao madam, aur kiske paas tha?"
@@ -578,6 +579,7 @@
 - [ok] "Tum dena. Main saath hoon." => Lata: "Chalo." {LEAD5}
 - [ok] Apni likhaayi pehle saamne rakh. => * Inspector ne tumhaari line pe kalam rakh ke Lata ko diya. "Boliye."
 + P513 | Liya | Lata aur Mysa khud aayin.
+@ Kadam, Unit 9 (teen line)
 19:28 Vikrant: 19.28. Dono ko bataaya. Wahaan team hai. Sab saamaan dekh rahe hain.
 19:29 ME: Bachche ke ghar waalon ko aap mera number de dijiye.
 19:29 Vikrant: 19.29. Pehle poochhoonga.
@@ -723,6 +725,7 @@
 * Mysa: "Kyun?"
 * Maa: "Tujhe jaanana hai na. Us din kya socha tha."
 * Maa uth ke rasoi mein chali gayin. Gas ke paas se phone ki ghanti aa rahi hai.
+@ Maa
 # MEDIA: A0505
 22:30 Maa: [voice note, 0.09]
 22:30 Maa: "Arrey mere paas nahi hai. Unke jaane ke baad tere daftar mein hi toh bhijwaayi thi saari diary. Type karne ko."

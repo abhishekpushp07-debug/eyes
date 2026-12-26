@@ -34,7 +34,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### P0502 · Two sheets on the same teak table, 2000 × 1600, horizontal
 
-- **Line**: Mysa · Files · 173
+- **Line**: Mysa · Files · 174
 - **Kind**: Two sheets on the same teak table, 2000 × 1600, horizontal
 - **Shows**: Baayin taraf pehli baar case lete waqt ki raseed. Daayein nau number ka panna. Beech mein apne haath se abhi likha hua ek waqt hai. Teenon mein “do” ki chhat gol hai aur neeche se kata hai. Daayin taraf pehli line ka kaala rang ab bhura ho gaya hai.
 - **To be found**: Compare three whole words rather than an isolated stroke. Full readable line from P506 and receipt signature below. Place paper heading under the flap until turned.
@@ -44,7 +44,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### V0501 · Mrs Raizada's message
 
-- **Line**: Mysa · Mrs Raizada (dabba) · 227
+- **Line**: Mysa · Mrs Raizada (dabba) · 228
 - **Kind**: Mrs Raizada's message · 12 s · portrait, one hand on the phone. Daylight through gauze behind her.
 - **Shows**: Kitaab mein line waale panne hain. Ek pe laal pen se 3/10. Ungli upar jaati hai toh naam ki jagah “3 B” hai. Woh mud kar poochhti hain. Kisi ne panna ulta kiya. Kopi ka cover aane tak woh sirf upar ki taraf dekh rahi hain. Naye panne ke neeche 10/10 hai. Tel ke do chhote gol daag.
 - **To be found**: 0–3 wrong page, keep denominator legible. 3–6 raised eyes to person just off lens. 6–8 page flipped from below, 8–11 D. Raizada and 10/10, two greasy circles at sum 4. 11–12 hold on thumb, no cut. Keep no moving studio image elsewhere.
@@ -54,7 +54,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### P0503 · Condolence desk
 
-- **Line**: Mysa · Files · 260
+- **Line**: Mysa · Files · 261
 - **Kind**: Condolence desk · single portrait still sent to office by Advait with consent. Waist-high from the garden, 1500 × 2000.
 - **Shows**: Mez pe moti kitaab. Pehle se khule panne pe kuch naam aur neeli syaahi mein ek line. Kone mein kaali choti waali Ira likh rahi hai. Uske baayein haath ke neeche kaagaz ka chhota tukda hai. Daayein haath se usne kitaab daba rakhi hai. Peechhe se kurte ka ek safed nishaan deewaar pe hai.
 - **To be found**: Left-handed writing seen incidentally. Keep left margin showing the grip and little finger at natural scale, never circle. Her inscription ends on the page before the wrist. Blue smudge on kurta in adjacent reflection. No mirror of writing itself.
@@ -64,7 +64,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### P0504 · Bag detail
 
-- **Line**: Mysa · Revaa (W-1) · 297
+- **Line**: Mysa · Revaa (W-1) · 298
 - **Kind**: Bag detail · 1200 × 1600, single still in the lap
 - **Shows**: Ek laal gulaab rumal mein lapeta hai. Neeche cream ke kapde ke andar se chhota sa phanda bahar nikla hai. Plastik ki chaudi kaali pin pe naakhun se kisi ne phool khod diya hai.
 - **To be found**: Flower matches the type offered by Philo but no relationship. Handle in loop, hair clasp. Deep shadow.
@@ -74,7 +74,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### P0505 · Kitchen ledge
 
-- **Line**: Mysa · Mrs Raizada (dabba) · 313
+- **Line**: Mysa · Mrs Raizada (dabba) · 314
 - **Kind**: Kitchen ledge · freshly washed three-tier lunch carrier, 1440 × 1920
 - **Shows**: Subah waali chhoti kitaab ab ek dhakkan ke neeche dabi hai. Ek bahut saaf chamakne wala khula dabba darwaaze pe hai. Andar ke kone mein nimbu ka ek beej chhoot gaya hai.
 - **To be found**: Match e01's carrier shape, pressed rim worn. Seeds inside small top tier. Paper square under it. No other person in frame.
@@ -84,7 +84,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### V0502 · First take
 
-- **Line**: Mysa · Files · 357
+- **Line**: Mysa · Files · 358
 - **Kind**: First take · 20 s · 1920 × 1080 fixed family camera A, sync 18.11.06 to .26
 - **Shows**: Safed kurta. Aankh daayin taraf. Nazdeek ka ek chhota kaala sheesha table pe hai. Usme camera ka munh kaala gol hai. Uske bagal mein kuch nahi. Daksh beech mein rukta hai. Phir baat poori karta hai. Aakhir mein honth band. Uske baad kisi ki awaaz hai.
 - **To be found**: 0–2 seated, fingers smoothing crease. 2–7 first answer. 7–9 hesitation. 9–16 admission completes. 16–18 glance aside. 18–20 off-camera asks for new eyeline after the complete stop. Same locked frame in second. Subtitles literal. No overlay name until after clip.
@@ -94,7 +94,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### V0503 · Second take
 
-- **Line**: Mysa · Files · 367
+- **Line**: Mysa · Files · 368
 - **Kind**: Second take · 20 s · same locked landscape camera, 18.12.08 to .28
 - **Shows**: Usi kurte ki silvat ab seedhi hai. Neeche waale sheeshe mein kaale gole ke paas ek chhota sa safed kaagaz hai. Ek ungli us par thak thak karti hai, hat jaati hai. Daksh seedha dekh raha hai. Baat wahin tak aayi. Aakhir mein bhi dekh raha hai.
 - **To be found**: 0–4 off-screen direction, folded square stuck alongside the lens reflected in black hand mirror. 4–6 eye contact. 6–17 repeated admission. 17–20 silent steady look into camera. Same distance and colour.
@@ -104,7 +104,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### P0506 · Lunch
 
-- **Line**: Mysa · Abhishek (bill mat dena) · 415
+- **Line**: Mysa · Abhishek (bill mat dena) · 416
 - **Kind**: Lunch · steel, natural window light over a cutting table · 1440 × 1920
 - **Shows**: Baayin taraf cup, beech mein thali. Khaane pe ek aur thali ulti hai. Upar ki taraf phone ka kaala saaya hai. Kone mein jo chhota sa nimbu tha woh bhi upar rakha hua hai.
 - **To be found**: Same master for Ira. Match worn base and chipped saucer. No reflection of a face.
@@ -114,7 +114,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### P0507 · Uncaptioned photograph
 
-- **Line**: Mysa · +91 ··· ··· ··· · 429
+- **Line**: Mysa · +91 ··· ··· ··· · 430
 - **Kind**: Uncaptioned photograph · portrait, ordinary daylight, bench height
 - **Shows**: Patthar ka ek chaurasa khambha. Seedhi ke paas ek aurat jhuki hai. Saari ki kinari mein dhaage se aadha patta bana hai. Gale pe chashme ki dori hai. Peeth apni taraf. Neeche jooton ke neeche waale number dikh rahe hain. Blouse ke beech ka ek hook baaki se halka hai. Aage seedhi khatam hoti hai toh safed rang ka ek hissa chhuta hua hai.
 - **To be found**: Temple, Maa from behind. Establish the stitch on Maa’s own sari. Frame shoulder, worn whitewash and rack, natural crop preserved for 12. Distinct from the group. No second identity assumed by the player. Leave the preview unlabelled, preserve 417 for the number check.
@@ -124,7 +124,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### A0503 · Maa, voice note
 
-- **Line**: Mysa · Maa · 472
+- **Line**: Mysa · Maa · 473
 - **Kind**: Maa, voice note · 8 s. Caption the whole take.
 - **Shows**: Cooker ki lambi seeti. Meethi si khansi aur bahar se ek aadmi ki khankhaar.
 - **To be found**: Voice and surrounding sounds on transcript.
@@ -134,7 +134,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### A0504 · Maa, voice note
 
-- **Line**: Mysa · Maa · 476
+- **Line**: Mysa · Maa · 477
 - **Kind**: Maa, voice note · 6 s. Caption the whole take.
 - **Shows**: Seeti ki bachi hui bhaap. Steel ki karchhi neeche gir gayi.
 - **To be found**: Voice and surrounding sounds on transcript.
@@ -144,7 +144,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### A0505 · Maa, voice note
 
-- **Line**: Mysa · Maa · 727
+- **Line**: Mysa · Maa · 730
 - **Kind**: Maa, voice note · 9 s. Caption the whole take.
 - **Shows**: Cooker ki teesri seeti. Phone ke paas ka chamach bolte waqt takraata hai.
 - **To be found**: Voice and surrounding sounds on transcript.
@@ -154,7 +154,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### A0506 · Maa, voice note
 
-- **Line**: Mysa · Maa · 731
+- **Line**: Mysa · Maa · 734
 - **Kind**: Maa, voice note · 6 s. Caption the whole take.
 - **Shows**: Seeti ke baad hawa nikalne ki awaaz. Ant mein woh rasoi se bahar aa rahi hain.
 - **To be found**: Voice and surrounding sounds on transcript.
