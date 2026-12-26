@@ -1,5 +1,6 @@
 package studio.apps.chat
 
+import android.view.View.MeasureSpec
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -81,6 +82,29 @@ class OptionTrayShotsTest {
             options.value = options.value.take(2)
             view.layoutChat()
             assertFalse(view.marked(style.accent.toArgb()))
+        }
+    }
+
+    @Test
+    fun theFirstDrawAfterResizeUsesTheMeasuredOverflow() {
+        val style = sampleComposer(false)
+        val options = List(2) { ReplyOption("Answer $it", "line") }.toPersistentList()
+        withConversation(ChatViewport(360, 160, 1.3f), content = {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                replyChips(options, style, "Replies", "Already said") {}
+            }
+        }) { view ->
+            val color = style.accent.toArgb()
+            assertTrue(view.marked(color))
+            for (height in listOf(640, 160)) {
+                view.measure(
+                    MeasureSpec.makeMeasureSpec(360, MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY),
+                )
+                view.layout(0, 0, 360, height)
+                assertEquals(height == 160, view.marked(color))
+                view.settleChat()
+            }
         }
     }
 

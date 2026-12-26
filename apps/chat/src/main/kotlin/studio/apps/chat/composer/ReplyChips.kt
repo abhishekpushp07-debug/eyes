@@ -18,6 +18,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.CollectionInfo
@@ -84,9 +85,10 @@ private fun moreBelow(
     style: ComposerStyle,
     modifier: Modifier,
 ) {
-    if (!scroll.canScrollForward) return
     val fade = remember(style) { Brush.verticalGradient(listOf(style.surface.copy(alpha = CLEAR), style.surface)) }
-    Box(modifier.fillMaxWidth().height(EDGE.dp).background(fade), contentAlignment = Alignment.BottomCenter) {
+    // The scroll range is unknown until measure and can change again on resize.
+    val edge = modifier.fillMaxWidth().height(EDGE.dp).drawWithContent { if (scroll.canScrollForward) drawContent() }
+    Box(edge.background(fade), contentAlignment = Alignment.BottomCenter) {
         Icon(Icons.Chevron, null, Modifier.size(MARK.dp).rotate(DOWN), style.accent)
     }
 }
