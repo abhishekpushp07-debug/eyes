@@ -2,7 +2,7 @@
 
 Give one hint at a time when asked. Keep the last field off the phone. Each gesture has the same full choice in words.
 
-### Q01 · line 17 · 07:00 · Mysa · 
+### Q01 · line 26 · 07:00 · Mysa · Philo (diary)
 
 - **Question**: Kaun si jagah se khologi?
 - **Kind**: Choice
@@ -10,7 +10,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Pehle dekhna hai ki kaam hua ya kaam ka kya jawaab aaya?
 - **Where the answer is**: Both open the account. One road preserves the whole notification drawer.
 
-### Q02 · line 38 · 07:01 · Mysa · Files
+### Q02 · line 39 · 07:01 · Mysa · Files
 
 - **Question**: GHADI · Isme tumhaare bina kya ho gaya jo tumne kaha hi nahi tha?
 - **Kind**: Deduction
@@ -18,7 +18,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Jawaab milne aur tumhaare lautne ke beech kitne second hain?
 - **Where the answer is**: P301 read precedes this phone by 35 seconds. Do not assign the action to a person.
 
-### Q03 · line 66 · 07:10 · Mysa · Fort · Gate
+### Q03 · line 67 · 07:10 · Mysa · Fort · Gate
 
 - **Question**: COMPARE · Kya cabin ki batti bujhi toh daftar mein kaam khatam ho gaya?
 - **Kind**: Deduction
@@ -26,7 +26,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Kab se cabin andhera hai? Bahar ki mez ko kisne nahi chhoda?
 - **Where the answer is**: Pair 21.06 switch with late reflection.
 
-### Q04 · line 74 · 07:12 · Mysa · Fort · Gate
+### Q04 · line 75 · 07:12 · Mysa · Fort · Gate
 
 - **Question**: Sawaal aaya tab kiski kursi khaali thi?
 - **Kind**: Proof
@@ -34,7 +34,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Gate se uske pehle kaun nikal chuka tha?
 - **Where the answer is**: P302, P303. Only whereabouts at that time.
 
-### Q05 · line 96 · 07:17 · Mysa · Hira · Copy
+### Q05 · line 97 · 07:17 · Mysa · Hira · Copy
 
 - **Question**: COMPARE · Chaaron pe ek hi cheez kyon chhuti?
 - **Kind**: Deduction
@@ -42,7 +42,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Lakeer poori hai ya daaya sira toota hai? Doosri photo mein woh cheez kahaan rakhi hai?
 - **Where the answer is**: The stamp lives on the shared desk. Compare shape, not colour. Ownership remains open.
 
-### Q06 · line 149 · 07:34 · Abhishek · GROUP · Juhu Sangeet · Film crew
+### Q06 · line 150 · 07:34 · Abhishek · GROUP · Juhu Sangeet · Film crew
 
 - **Question**: Peechhe chalaao. Kaunsi cheez dikhti hai jo phool hataane se bhi nahi dikhegi?
 - **Kind**: Deduction
@@ -50,7 +50,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Mez pe pehle kya pada tha jo do haath sambhaal ke laaye the?
 - **Where the answer is**: V0104. Do not attribute a hand to the flowers.
 
-### Q07 · line 169 · 07:40 · Abhishek · GROUP · Juhu Sangeet · Film crew
+### Q07 · line 170 · 07:40 · Abhishek · GROUP · Juhu Sangeet · Film crew
 
 - **Question**: Naya kaam dhoondhne ke liye purana kaunsa number doge?
 - **Kind**: Deduction
@@ -58,7 +58,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Wedding ka order poora chuka tha. Kis cheez ko wapas bhi jaana tha?
 - **Where the answer is**: P304 and the return strip. Contact through crew.
 
-### Q08 · line 225 · 09:03 · Abhishek · Files
+### Q08 · line 226 · 09:03 · Abhishek · Files
 
 - **Question**: Vakeel sahiba ko kis ka naam bhejoge?
 - **Kind**: Deduction
@@ -66,7 +66,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Panna palta toh pankhudi ke paas wala naam kis cheez ke upar tha?
 - **Where the answer is**: Read order owner at second 5, match 052 on P0303 and the tent line in P304.
 
-### Q09 · line 237 · 09:04 · Abhishek · Vakeel sahiba
+### Q09 · line 238 · 09:04 · Abhishek · Vakeel sahiba
 
 - **Question**: Kiski chhutti rukegi?
 - **Kind**: Deduction
@@ -74,7 +74,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Peechhe se dekhoge toh kya ulta padhoge? Kiski ravaangi abhi hai?
 - **Where the answer is**: Board 18 crosses exit strip at 14. P307 supplies independent confirmation.
 
-### Q10 · line 266 · 09:18 · Abhishek · Insp. Kadam
+### Q10 · line 267 · 09:18 · Abhishek · Insp. Kadam
 
 - **Question**: Datta ko pakadne ke liye stage pe baithe rahein?
 - **Kind**: Proof
@@ -82,7 +82,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Kaun si tareekh har jagah se pehle hai?
 - **Where the answer is**: P309 top line is the last handover, not a cue date.
 
-### Q11 · line 284 · 09:46 · Abhishek · Mini
+### Q11 · line 285 · 09:46 · Abhishek · Mini
 
 - **Question**: Teenon mein doosra naam?
 - **Kind**: Proof
@@ -90,7 +90,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Kaun log stage banaate hain aur kaun us par chadhte hain? Dono ka alag daftar hoga.
 - **Where the answer is**: P310. No inference of guilt from presence.
 
-### Q12 · line 302 · 09:48 · Abhishek · Insp. Kadam
+### Q12 · line 303 · 09:48 · Abhishek · Insp. Kadam
 
 - **Question**: Raju ne paanch ungli dikhaayi. Shinde ne paanch likha.
 - **Kind**: Choice
@@ -98,7 +98,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Raseed pe khaali jagah padho. Khaali kyon chhodi hogi?
 - **Where the answer is**: Ask about who took the refill or who paid. Nothing clears the water.
 
-### Q13 · line 322 · 09:48 · Abhishek · Insp. Kadam
+### Q13 · line 323 · 09:48 · Abhishek · Insp. Kadam
 
 - **Question**: GHADI · Agar Raju ko baad mein bola tha toh pehle se kya tay tha?
 - **Kind**: Deduction
@@ -106,7 +106,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Tray aane ki baat kisi aur ke kaagaz par bhi hai kya?
 - **Where the answer is**: P304 predated the delivery. Raju's later invitation to refill does not explain who planned the screen.
 
-### Q14 · line 363 · 10:48 · Abhishek · Files
+### Q14 · line 364 · 10:48 · Abhishek · Files
 
 - **Question**: Abhi itna hi kholo ki company ka kaam ho jaaye.
 - **Kind**: Deduction
@@ -114,7 +114,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Agar aadha cup hi poore ke saamne aa raha hai toh aur kitna hissa bacha hai?
 - **Where the answer is**: Align on cup rim. A signature alone is not proof of cause.
 
-### Q15 · line 385 · 10:55 · Abhishek · Files
+### Q15 · line 386 · 10:55 · Abhishek · Files
 
 - **Question**: Pehle kaunsi palatoge?
 - **Kind**: Choice
@@ -122,7 +122,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Apne ko kaunsi baat jaanni hai? Woh kab se hain ya tum kab se kaat rahe ho?
 - **Where the answer is**: One response about the selected year. All pairs available.
 
-### Q16 · line 477 · 14:03 · Abhishek · Ira ji
+### Q16 · line 478 · 14:03 · Abhishek · Ira ji
 
 - **Question**: Pehle din unki yaad ko ek star kam kar sakte ho?
 - **Kind**: Deduction
@@ -130,7 +130,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Pehli photo lete waqt kahaan baithe the? Neeche tak dekho.
 - **Where the answer is**: P0309 metal edge on the bench. The dish left the plate just before the picture.
 
-### Q17 · line 491 · 14:12 · Abhishek · Mummy
+### Q17 · line 492 · 14:12 · Abhishek · Mummy
 
 - **Question**: Mummy hisaab maang rahi hain.
 - **Kind**: Choice
@@ -138,7 +138,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Jaana tumhaara aasaan hai ya bulaana?
 - **Where the answer is**: Both give her a way to ask about the two women.
 
-### Q18 · line 515 · 14:19 · Abhishek · Files
+### Q18 · line 516 · 14:19 · Abhishek · Files
 
 - **Question**: Folder mera hai.
 - **Kind**: Choice
@@ -146,7 +146,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Pehle kisko dekhna hai, company ko ya apne ko?
 - **Where the answer is**: Both options grant permission for local use. One includes an extra comparison.
 
-### Q19 · line 529 · 14:19 · Abhishek · Files
+### Q19 · line 530 · 14:19 · Abhishek · Files
 
 - **Question**: TALAASH · Inmein pair daaloge toh kya lagega?
 - **Kind**: Deduction
@@ -154,7 +154,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Kaun si cheez bheegti toh aisi nahi rehti?
 - **Where the answer is**: P0310 dust on both. Direction alone proves nothing.
 
-### Q20 · line 541 · 14:19 · Abhishek · Files
+### Q20 · line 542 · 14:19 · Abhishek · Files
 
 - **Question**: COMPARE · Kya dono ticket usne apne liye liye the?
 - **Kind**: Deduction
@@ -162,7 +162,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Pehli mutthi mein kitne ticket hain? Aakhri mein daag waala kis ke paas hai?
 - **Where the answer is**: A empty hand. B joins the two. C separates. No proof of companionship.
 
-### Q21 · line 548 · 14:19 · Abhishek · Files
+### Q21 · line 549 · 14:19 · Abhishek · Files
 
 - **Question**: Doosra ticket tumhaari taraf udaa tha?
 - **Kind**: Deduction
@@ -170,7 +170,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Seedha khade ho ke photo ki taraf dekho. Apni kohni ke hisaab se.
 - **Where the answer is**: Back view, not mirrored. Don't label the person.
 
-### Q22 · line 557 · 14:19 · Abhishek · Notes
+### Q22 · line 558 · 14:19 · Abhishek · Notes
 
 - **Question**: GHADI · Kaunsi tasveer dekhni abhi baaki hai?
 - **Kind**: Deduction
@@ -178,7 +178,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Aakhri dikhti tasveer se aakhri waqt tak kitne minute hain?
 - **Where the answer is**: P315 and P317. Last shutter time only, never the content.
 
-### Q23 · line 567 · 15:25 · Abhishek · Insp. Kadam
+### Q23 · line 568 · 15:25 · Abhishek · Insp. Kadam
 
 - **Question**: Ek hi baat Inspector saheb ko abhi.
 - **Kind**: Choice
@@ -186,7 +186,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Aage tumse kya maang sakte hain? Woh abhi de sakte ho?
 - **Where the answer is**: Admit that an image was withheld or discuss the report alone. ASKSHOT triggers a demand, not a disclosure.
 
-### Q24 · line 588 · 15:31 · Abhishek · Notes
+### Q24 · line 589 · 15:31 · Abhishek · Notes
 
 - **Question**: Us daftar mein ab do log hain jinse mujhe maafi maangni hai.
 - **Kind**: Choice
@@ -194,7 +194,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Naam upar hai hi nahi. Apne liye kahaan rakh sakte ho?
 - **Where the answer is**: Neither sends. Local only.
 
-### Q25 · line 673 · 20:32 · Mysa · Zarine (partner)
+### Q25 · line 674 · 20:32 · Mysa · Zarine (partner)
 
 - **Question**: Kis copy mein uska poora naam rahega?
 - **Kind**: Proof
@@ -202,7 +202,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Do jagah ek hi kaagaz nahi jaana hai. Paise dene waale ko kya chahiye?
 - **Where the answer is**: P319 and P320. A keeps his anonymity outside. Credit inside is unabridged.
 
-### Q26 · line 707 · 20:37 · Mysa · Kunal (raat ko mat uthana)
+### Q26 · line 708 · 20:37 · Mysa · Kunal (raat ko mat uthana)
 
 - **Question**: Ira ne page neeche kar diya hai. Darwaaza nahi chhoda.
 - **Kind**: Choice
@@ -210,7 +210,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Kunal ko aaj rokna zaroori hai. Kya uski jagah bhi tum bologi?
 - **Where the answer is**: Both ask him to write the truth himself. Keep Ira in the doorway until after the choice.
 
-### Q27 · line 745 · 21:00 · Mysa · CALL · Kunal (raat ko mat uthana)
+### Q27 · line 746 · 21:00 · Mysa · CALL · Kunal (raat ko mat uthana)
 
 - **Question**: Dabba rakhne bhar jagah nahi hai.
 - **Kind**: Choice
@@ -218,7 +218,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Sambhaalne dogi ya jagah banaaogi?
 - **Where the answer is**: Take the tablet on either branch. One overture, no answer to the earlier question.
 
-### Q28 · line 762 · 22:07 · Mysa · Maa
+### Q28 · line 763 · 22:07 · Mysa · Maa
 
 - **Question**: TALAASH · Bina khareede Maa ki kaunsi nayi cheez aa gayi?
 - **Kind**: Deduction
@@ -226,7 +226,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Kainchi kis cheez se lagi hai? Sheeshe mein dekho.
 - **Where the answer is**: Thread ending at the sleeve. No conclusion on who uses which hand.
 
-### Q29 · line 784 · 22:33 · Mysa · Files
+### Q29 · line 785 · 22:33 · Mysa · Files
 
 - **Question**: TALAASH · Baaki tasveeron ki tarah isko beech se kaato. Kya gayab ho jaayega?
 - **Kind**: Deduction
@@ -234,7 +234,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Neeche jo dekh rahi hai uske liye jagah kis taraf hai?
 - **Where the answer is**: P0313. No named inference until Kunal answers. A first look at someone else's empty space.
 
-### Q30 · line 804 · 22:38 · Mysa · Papa
+### Q30 · line 805 · 22:38 · Mysa · Papa
 
 - **Question**: Aaj raat kya bhejogi?
 - **Kind**: Choice
@@ -242,7 +242,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Tumhaare papa ko sabse pehle kya samajh aata?
 - **Where the answer is**: Record the exact line on the thread, delivered only. Revisit from 15.
 
-### Q31 · line 817 · 23:40 · Mysa · GROUP · Court Room 6
+### Q31 · line 818 · 23:40 · Mysa · GROUP · Court Room 6
 
 - **Question**: Jawab aur kaagaz ek saath bhejo.
 - **Kind**: Proof

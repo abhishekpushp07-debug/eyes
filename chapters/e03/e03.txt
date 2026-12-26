@@ -6,17 +6,6 @@
 
 # PHONE: Mysa, from 07:00
 * Guruvaar · Dadar · Mysa ke takiye se dhoop ka ek chhota sa chauk hat raha hai
-% IF ALARM2 | another reason to wake
-* 07:00 · Alarm · Diary
-% END
-* 07:00 · Message sent · Philo (diary)
-* Is phone par dobara sign in karein
-# HOW: sign back in. The local history appears only after the press. No authentication content.
-# HINT 1: Kal raat phone band karne se pehle tumne kya tay kiya tha?
-# HINT 2: Pehle dekhna hai ki kaam hua ya kaam ka kya jawaab aaya?
-? Kaun si jagah se khologi?
-- [ok] Lock screen se seedha diary mein. => * Philo (diary) · 0 anpadhe message
-- [ok] Pehle saari chats ki list. => * Judge Sahab (forward) · 1. Philo (diary) · 0 anpadhe. {TRAY3}
 # AWAY: 06:00 to 07:00
 @ Judge Sahab (forward)
 06:00 Judge: [forwarded] Suprabhat. Jitna baantoge utna badhega. 🌷
@@ -26,6 +15,18 @@
 # SEEN: 07:00
 07:00 Philo: Kar diya hai, madam. Aapne kaafi din baad diary pehli baar mein padh li. Aaj do baar nahi bhejungi. — P
 # AWAY END
+% IF ALARM2 | another reason to wake
+* Alarm · 07.00 · Diary
+% END
+* 07.00 · Message sent · Philo (diary)
+* Is phone par dobara sign in karein
+# HOW: sign back in. The local history appears only after the press. No authentication content.
+# HINT 1: Kal raat phone band karne se pehle tumne kya tay kiya tha?
+# HINT 2: Pehle dekhna hai ki kaam hua ya kaam ka kya jawaab aaya?
+? Kaun si jagah se khologi?
+- [ok] Lock screen se seedha diary mein. => * Philo (diary) · 0 anpadhe message
+- [ok] Pehle saari chats ki list. => * Judge Sahab (forward) · 1. Philo (diary) · 0 anpadhe. {TRAY3}
+
 @ Philo (diary)
 07:01 ME: Kitne baje padha?
 07:01 Philo: Abhi. Do neeli lakeerein hain. — P

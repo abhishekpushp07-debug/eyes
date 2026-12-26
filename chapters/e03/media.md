@@ -4,17 +4,17 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### A0301 · Maa, voice note
 
-- **Line**: Mysa · Maa · 49
+- **Line**: 07:05 · Mysa · Maa
 - **Kind**: Maa, voice note · 7 s. Caption the whole take.
 - **Shows**: Seeti se pehle halki si hansi. Kaan ke paas bartan ki khanak.
-- **To be found**: Voice and surrounding sounds on transcript.
+- **To be found**: Voice and surrounding sounds available on the transcript.
 - **Never**: No extra speech, music or visible face.
 - **Blind**: Seeti se pehle halki si hansi. Kaan ke paas bartan ki khanak. Mysu, aaj zara dekh ke nikalna. Maine ek hi aankh mein dawa daali hai, dekhna dono se pad raha hai.
 - **Words**: 0–3 “Mysu, aaj zara dekh ke nikalna.” 3–7 “Maine ek hi aankh mein dawa daali hai, dekhna dono se pad raha hai.” [cooker at 6]
 
 ### P0301 · Closing round
 
-- **Line**: Mysa · Fort · Gate · 57
+- **Line**: Mysa · Fort · Gate · 58
 - **Kind**: Closing round · two vertical stills by the watchman, 1440 × 1920 each
 - **Shows**: Pehli mein cabin ke kaanch par ek safed pankh jaisi lat. Philomena ka haath switch pe. Peechhe copy ki mez par teen hari filein. Doosri mein wahi kaanch kaala hai. Usme ek chhoti mez, grey sari, neeche se khulti daraaz aur kaan pe pencil lagaaye ek aurat ka aks hai.
 - **To be found**: Left switch and hair, right shared desk reflected in dark glass. The copying stamp is on the desk, indigo rule with a notch at the right.
@@ -24,7 +24,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### P0302 · Copy dispatch
 
-- **Line**: Mysa · Hira · Copy · 91
+- **Line**: Mysa · Hira · Copy · 92
 - **Kind**: Copy dispatch · overhead still 1600 × 1200, one desk lamp
 - **Shows**: Rassi se bandhe teen bundle. Unke neeche court ka roznaama. Har saal alag hai. Upar neeli lakeer ke daayein sire se thoda sa rang gayab hai. Roznaame ki lakeer mein bhi.
 - **To be found**: Right notch on each impression. Keep type sizes even. All three can use it.
@@ -34,7 +34,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### P0303 · Return slip
 
-- **Line**: Abhishek · GROUP · Juhu Sangeet · Film crew · 164
+- **Line**: Abhishek · GROUP · Juhu Sangeet · Film crew · 165
 - **Kind**: Return slip · thermal strip, 1300 × 1700
 - **Shows**: Teen tah ki parchi. Beech mein ek bada K hai. Neeche do chhoti mohrein, ek mein gaadi aur ek mein jalta bulb. Doosri mohar ki syaahi pehli ke upar chadhi hai.
 - **To be found**: Align K 17 and “tent”. Bold Sewri and the date on the rear folded forward. Firm name above the tear missing.
@@ -44,7 +44,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### P0304 · On-site survey still
 
-- **Line**: Abhishek · Files · 201
+- **Line**: Abhishek · Files · 202
 - **Kind**: On-site survey still · landscape 2048 × 1536
 - **Shows**: Pankhe ki hawa mein gulaabi resham. Farsh pe aadha chaand leta hai. Uske paas K ke teen takhte khade hain. Ek pe peeli rassi. Ek pe guldaan. Ek pe saare din ka hisaab pin se laga hai. Aage khadi trolley ka handle beech ki line pe hai.
 - **To be found**: Clear separate boards. Practical metal moon, fans, receipts with wide margins.
@@ -54,7 +54,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### V0301 · Loading bay
 
-- **Line**: Abhishek · Files · 221
+- **Line**: Abhishek · Files · 222
 - **Kind**: Loading bay · 18 s · survey camera landscape, 1920 × 1080. Continuous, on Abhishek's phone.
 - **Shows**: Gulaabi resham daayin taraf phoolta hai. Kaagaz ka kona palat-ta hai. Gende ki sookhi pankhudi. Usi panne pe bulb ki mohar. Chaand ka ek kona darwaaze se nikalta hai. Uske peechhe hisaab ka takhta ulta uthta hai. Neeche se gaadi ki safed patti dikhti hai. Darwaaze ki doosri taraf ek aur gaadi khadi hai.
 - **To be found**: 0–3 props. 3–8 full order and stamp 052. 8–11 cloth across gap. 11–16 rear of moving load, upside down 18 and white EXIT line. 16–18 half-moon partly out. Captions below clues. Same K18 board as P0304.
@@ -64,7 +64,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### P0305 · Outward and master
 
-- **Line**: Abhishek · Files · 359
+- **Line**: Abhishek · Files · 360
 - **Kind**: Outward and master · two native survey stills on one sheet, 2304 × 1440
 - **Shows**: Bees February. Juhu ki deewaar aur ek mez. Upar wali tasveer mein lakdi ka ek kona aur aadha cup hai. Neeche waali mein usi cup ki parchhaai lambi hai. Cup ke paas do ungli se daba hua panna hai. Bilkul daayein ek safed saari hai. File uske seene se lagi hai.
 - **To be found**: Same negative. Upper crop ends at .63. Open edge by hand. Uncut reveals D Kale beneath the original party stamp at .76, foreman's hand, sari and silver strand .91 looking away. Hide last zone until expansion.
@@ -74,7 +74,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### P0306 · Contact sheet
 
-- **Line**: Abhishek · Files · 380
+- **Line**: Abhishek · Files · 381
 - **Kind**: Contact sheet · 13 intact tile pairs, paginate. 1800 × 1200 per tile.
 - **Shows**: Har saal ke kaam ki do do copy. Pehli mein imaarat, kursi, ya koi plate. Doosri mein wahi cheez aur uske daayein kisi ke haath mein file. Ek mein naya kaala coat. Do mein baal chhote. Ek mein chehre pe mask. Aakhri mein kanpatti pe ek safed lat.
 - **To be found**: Read years in P312. 2016 court verandah outside locked set. 2020 desk at distance. 2028 reuses P0305. Same bearing across 28–40. Each crop excludes subject, same anchoring object. Align on vertical fold of folder.
@@ -84,7 +84,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### P0307 · Lunch tin
 
-- **Line**: Abhishek · Files · 430
+- **Line**: Abhishek · Files · 431
 - **Kind**: Lunch tin · tight on blue paper tape, round rim and lids, 1200 × 1600
 - **Shows**: Dabbe ke dhakkan pe pehle M tha. Agli teen lakeeron pe syaahi phiri hai. Upar ek chammach se pyaaz ki teen faank alag nikaali hain.
 - **To be found**: Steel tiffin. Tab marked MINI last three letters struck through. Sir underneath.
@@ -94,7 +94,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### P0308 · Lunch • overhead, 1440 × 1920. Window light.
 
-- **Line**: Abhishek · Vakeel sahiba · 445
+- **Line**: Abhishek · Vakeel sahiba · 446
 - **Kind**: Lunch • overhead, 1440 × 1920. Window light.
 - **Shows**: Teen pyaaz ke tukde ab chammach se utar kar steel ki katori mein hain. Uske bagal mein roti pe paani ka gola hai. Neeche lasoon ki chutney.
 - **To be found**: The bowl sits inside the plate untouched. Keep the blue tape in its earlier position, a sliver of the inscription visible.
@@ -104,7 +104,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### P0309 · First plate
 
-- **Line**: Abhishek · Ira ji · 464
+- **Line**: Abhishek · Ira ji · 465
 - **Kind**: First plate · dated archive, upright 960 × 1280, fluorescent spill
 - **Shows**: Kaagaz ki plate itni patli hai ki neeche ki hatheli ki lakeerein dikh rahi hain. Chaar puri. Ek gol khaali jagah pe paani ka ghera. Neeche bench pe dhundhli si katori ka kinaara.
 - **To be found**: A bit of sharp steel beneath the paper, lower edge. Bowl on bench. Keep it separate from circular wet patch.
@@ -114,7 +114,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### P0310 · Morning evidence
 
-- **Line**: Abhishek · Files · 519
+- **Line**: Abhishek · Files · 520
 - **Kind**: Morning evidence · 4:3 original from G0101, low unbroken light, muted contrast
 - **Shows**: Bandra ka samandar. Kaali chattaan pe sasti neeli chappal ki jodi. Angoothe waali taraf samandar hai. Bagal mein ek phone. Neeche ki daraar mein namak ka nishaan. Dono chappal pe mitti ka choora hai. Sookha.
 - **To be found**: Sand in the toe wells, both dry. A wet rock edge below the salt. Hold the horizon out.
@@ -124,7 +124,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### P0311 · Queue
 
-- **Line**: Abhishek · Files · 537
+- **Line**: Abhishek · Files · 538
 - **Kind**: Queue · three separate grayscale prints in G0101, zoom individually
 - **Shows**: A. Ek aadmi khidki pe mutthi kholta hai. Ticket waala uske paise wapas kar deta hai. Uske peechhe ek ladki nayi chappal mein hai. B. Ladki ke haath mein do ticket ek saath hain, ek ki pichhli taraf halka kaala hai. Aadmi bagal mein paise gin raha hai. C. Kaale nishaan waala ticket aadmi ke haath mein hai. Ladki doosre ki tah bana ke baayin aasteen ke andar rakh rahi hai.
 - **To be found**: Same back in a pale shirt. Fresh footwear with wrapping by the heel. A at 09.15 empty ticket slot. B at 09.16 two parallel tickets. C at 09.17 man holds the smudged one. Do not reverse. No later view today.
@@ -134,7 +134,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### P0312 · Two photos from Maa's phone, made by timer
 
-- **Line**: Mysa · Maa · 755
+- **Line**: Mysa · Maa · 756
 - **Kind**: Two photos from Maa's phone, made by timer · 1440 × 1920 each, front camera with saved orientation corrected
 - **Shows**: Pehli mein Maa ke maathe ka aadha hissa. Peechhe khuli album mein kaala coat pehne Mysa har baar hans rahi hai. Doosri mein gale mein chashma. Uthi hui baah ke neeche phoolon ka kapda. Sheeshe mein Ira daant mein dhaaga liye baithi hai. Kainchi ki badi mutthi dono haath dhak rahi hai.
 - **To be found**: Camera leant against tin, first leaning in to set it. Mirror cropped at nose. Ira has stitched Maa's sleeve, cuts end of thread, no way to identify working hand. Keep the repaired seam visible and the scissor handles opaque. Last album caption at inside edge. No external photographer.
@@ -144,27 +144,27 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### A0302 · Maa, voice note
 
-- **Line**: Mysa · Maa · 757
+- **Line**: 22:07 · Mysa · Maa
 - **Kind**: Maa, voice note · 8 s. Caption the whole take.
 - **Shows**: Kaanch ki choodiyaan. Chhoti si seeti. Ladki ki hansi ekdam paas mein.
-- **To be found**: Voice and surrounding sounds on transcript.
+- **To be found**: Voice and surrounding sounds available on the transcript.
 - **Never**: No extra speech, music or visible face.
 - **Blind**: Kaanch ki choodiyaan. Chhoti si seeti. Ladki ki hansi ekdam paas mein. Aise lena hota hai? Main dabaoon, bhaag ke aaoon. Tab tak woh ladki mera kaam bhi kar chuki hai.
 - **Words**: 0–3 “Aise lena hota hai? Main dabaoon, bhaag ke aaoon.” 3–8 “Tab tak woh ladki mera kaam bhi kar chuki hai.” [cooker, soft laugh]
 
 ### A0303 · Maa, voice note
 
-- **Line**: Mysa · Maa · 776
+- **Line**: 22:30 · Mysa · Maa
 - **Kind**: Maa, voice note · 9 s. Caption the whole take.
 - **Shows**: Dheemi seeti pehle. Plastic ke panne khulne ki awaaz.
-- **To be found**: Voice and surrounding sounds on transcript.
+- **To be found**: Voice and surrounding sounds available on the transcript.
 - **Never**: No extra speech, music or visible face.
 - **Blind**: Dheemi seeti pehle. Plastic ke panne khulne ki awaaz. Mysu, baahar ho toh woh gir gaya hai na, utha la. Album mein se. Haar waali photo mere paas rakhti toh isko jagah nahi milti.
 - **Words**: 0–4 “Mysu, baahar ho toh woh gir gaya hai na, utha la. Album mein se.” 4–9 “Haar waali photo mere paas rakhti toh isko jagah nahi milti.” [plastic, cooker]
 
 ### P0313 · Snapshot under the shoe rack
 
-- **Line**: Mysa · Files · 780
+- **Line**: Mysa · Files · 781
 - **Kind**: Snapshot under the shoe rack · 2012, colour print photographed upright, mild bloom
 - **Shows**: Mysa seedhiyon pe khadi hai. Neeche cheekh raha hai patla sa ladka. Ungli mein teen angoothiyaan. Mysa apne se ek seedhi neeche dekh rahi hai. Udhar koi nahi hai.
 - **To be found**: Early win. Frame from just above ground, single empty stair clean beside her, Kunal recognisable. Printed date on reverse, old tape. No courthouse ID needed.
