@@ -32,9 +32,14 @@ the full catalog. The reader requires one passing `shippedCatalogAndSaves` in ea
 directory with its actual mode and the current Git revision. Do not switch
 revisions, clean outputs or filter the hub results before reading them.
 Select the approved titles for the release tasks only.
-The release invocation includes `:sim:finalCampaign` and writes both its own
-JUnit result and `build/reports/campaign-final.json`. Keep these files beside the
-size and release reports until the slice reader finishes. Missing results fail.
+Keep the dedicated JUnit result from `:sim:finalCampaign`, both
+`build/reports/campaign-final.json` and `build/reports/campaign-final.md`,
+and the selected compiler output in `build/releaseTitles` together until
+the slice reader finishes. Keep them local. The reader checks the single
+passing campaign against the checkout revision, the title pack, six
+episode packs in manifest order and both raw report hashes. The export
+must also match both archive inventories to that same compiler index.
+Keep the full output, including the one campaign proof line.
 
 The final verification can also run `gate sliceCheck` after preparing that
 release evidence on the same checkout. Leave the release selection unset for

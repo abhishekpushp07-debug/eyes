@@ -876,3 +876,24 @@ The six-file static analysis, mount, seams, purity and genericity passed.
 At b9077f06 the opening check moved onto the signature line. The Kotlin
 tokens stayed identical. The six-file formatting check passed in 28 s.
 The original combined exit and each measurement revision are retained.
+
+## Campaign identity on 5fb8bccd
+
+P25.04 remains waiting. The writer from 568c8f07 records the seven loaded
+buffers in title and manifest order, the revision and both output hashes
+only after the campaign assertions. The reader verifies the same order
+against the indexed release packs. It requires a single campaign result
+and one matching proof. The two archive inventories still need checking
+against this index on the clean export.
+
+The 31 existing reader cases passed in 1.420 s. Six new cases passed
+across focused runs. The independent decoder rejected 37 malformed inputs
+and accepted the nonalphabetic control. Reordering the paths, ignoring an
+extra attribute and admitting a size mismatch each broke a separate check.
+All three passed after restoration. A second claim with a spaced separator
+exposed a further gap. Its regression failed once and passed after the fix.
+
+In three isolated command-line samples the reader reported 85 facts each.
+All five numeric comparisons passed in each sample. Only the matched sample
+passed the identity check. Missing and stale evidence both failed. These
+partial fixtures all exited 1 overall. No approved release campaign ran.
