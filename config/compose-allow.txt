@@ -33,7 +33,7 @@ chat.studio.apps.chat.rememberChatStyle | Returns the list style resolved from t
 chat.studio.apps.chat.rememberControlAction | Returns a guarded action and retires the old action when its control leaves composition.
 chat.studio.apps.chat.timeline.rememberBubblePaths | Returns the conversation's remembered bounded cache of bubble outlines.
 chat.studio.apps.chat.timeline.rememberEmojiTypography | Returns the typography resolver scoped to the application and its font-loading callback.
-chat.studio.apps.chat.timeline.rememberFollowLatest | Returns the scroll controller and publishes the current timeline to it after composition.
+chat.studio.apps.chat.timeline.rememberFollowLatest | Returns the scroll controller for the unread anchor and publishes the timeline after composition.
 chat.studio.apps.chat.timeline.rememberMessageGraphics | Returns the current conversation's text layouts, outlines, typography and receipt layer.
 chat.studio.apps.chat.timeline.rememberQuoteGestures | Returns the swipe action with the current quote callback, haptics and system gesture insets.
 chat.studio.apps.chat.timeline.rememberRowLayouts | Returns the bounded text layout cache scoped to the active measurement window and typography.
@@ -82,10 +82,23 @@ chat.studio.apps.chat.rememberEarlierEpisodes | Returns loaded historical rows o
 chat.studio.apps.chat.timeline.InlineDates.track | Returns a placement modifier that tracks the date separator while it is visible.
 chat.studio.apps.chat.timeline.growFromDots | Returns the transition modifier for a typing row replaced by a message.
 chat.studio.apps.chat.timeline.observedRow | Returns the measurement modifier for the current debug observation.
-chat.studio.apps.chat.timeline.rememberFollowLatest | Returns the scroll controller for this list and its unread anchor.
 chat.studio.apps.chat.timeline.rowAlignment | Returns the follow-bottom flag and pixel gap for the visible rows.
 phone.studio.ui.phone.notify.sessionAlertContents | Returns the current alert slots and home indicator for a shared notice frame.
 phone.studio.ui.phone.shell.dialogFocus | Returns the focus modifier owned by this dialog.
 phone.studio.ui.phone.shell.phoneWallpaperPalette | Returns wallpaper colours and blur from the current theme.
 phone.studio.ui.phone.shell.questionPulse | Returns a highlight modifier for the current question revision.
 phone.studio.ui.phone.shell.rememberSeenIntros | Returns the introduction state for this phone installation.
+phone.studio.ui.phone.notify.bannerAccessibilityEnabled | Returns the live accessibility flag from the manager listener owned by this composition.
+phone.studio.ui.phone.notify.noticeCovered | Returns whether the current notice is unplaced or the shade covers it.
+phone.studio.ui.phone.notify.rememberTapGuard | Returns a tap predicate bound to the current placement, shade interval and alert lifetime.
+phone.studio.ui.phone.plugin.EvidenceAnchors.dockAnchor | Returns the placement modifier that measures the dock tab for this playback.
+phone.studio.ui.phone.shell.rememberPageAccess | Returns a predicate for the current uncovered interval or null while the shade is open.
+phone.studio.ui.phone.shell.reportPhoneHeader | Returns a layout modifier that registers the header and publishes its measured alignment lines.
+phone.studio.ui.phone.shell.threadNoticeInset | Returns the thread inset state for touch and measurement or null outside an active slot.
+phone.studio.ui.phone.shell.threadNoticeSpace | Returns the modifier that reserves and releases the mounted thread's notice slot.
+phone.studio.ui.phone.shell.windowAlert | Returns the current header's pinned state or null outside the live window.
+phone.studio.ui.phone.shell.windowNoticeSpace | Returns a layout modifier that applies the window inset below the launcher.
+chat.studio.apps.chat.media.rememberPicture | Returns the saved page state after checking the current playback, media source and page cursor.
+chat.studio.apps.chat.messageBounds | Returns a placement modifier bound to this message's action scope.
+chat.studio.apps.chat.timeline.TimelineBuild.recorder | Returns the debug composition's fallback recorder or null when no collector is installed.
+files.studio.apps.files.doc.searchHit | Returns the query-bound modifier that brings a document hit into view and tracks its visibility on resize.

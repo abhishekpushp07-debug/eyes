@@ -64,6 +64,33 @@ class ComposeReportCheckTaskTest {
         )
     }
 
+    @Test
+    fun acceptsAnExplicitlyNamedValueProvider() {
+        inspect("fun demo.current(\n  stable id: Int\n): Boolean", PROVIDER)
+    }
+
+    @Test
+    fun aProviderExceptionCannotHideUnstableInputsOrAnotherFunction() {
+        val report =
+            """
+            fun demo.current(
+              unstable items: List<String>
+              future stable token: String
+            ): Boolean
+            fun demo.other()
+            """.trimIndent()
+        val failure = assertThrows(GradleException::class.java) { inspect(report, PROVIDER) }
+        assertEquals(
+            """
+            kit.demo.current cannot be skipped
+            kit.demo.current unstable parameter items
+            kit.demo.current unstable parameter token
+            kit.demo.other cannot be skipped
+            """.trimIndent(),
+            failure.message,
+        )
+    }
+
     private fun report(vararg parameters: String) =
         parameters.joinToString("\n  ", "restartable skippable fun demo.Row(\n  ", "\n)")
 
@@ -75,7 +102,10 @@ class ComposeReportCheckTaskTest {
         assertEquals(expected, failure.message)
     }
 
-    private fun inspect(text: String) {
+    private fun inspect(
+        text: String,
+        exception: String = "",
+    ) {
         val project = ProjectBuilder.builder().withProjectDir(temporary.root).build()
         val task = project.tasks.create("composeReportCheck", ComposeReportCheckTask::class.java)
         val reports = temporary.newFolder("kit", "build", "compose-reports")
@@ -84,7 +114,11 @@ class ComposeReportCheckTaskTest {
         source.writeText("package demo\n@Composable\nfun Row() {}")
         task.sources.from(source)
         task.directories.from(reports)
-        task.exceptions.set(temporary.newFile("compose-allow.txt"))
+        task.exceptions.set(temporary.newFile("compose-allow.txt").apply { writeText(exception) })
         task.inspect()
+    }
+
+    private companion object {
+        const val PROVIDER = "kit.demo.current | Returns the current selection for this ID."
     }
 }
