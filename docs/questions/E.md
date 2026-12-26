@@ -351,3 +351,8 @@ They are not a complete count. Keep all stages and the 48 dp rule.
 - D · e_scene matched the centered y100 intersection to the possible floating date above the y96 timeline. The pre-tap sample can occur at 416 ms, within an 800 ms hold. Please check the chip and the centered y219 and y225 pair separately. Geometry alone does not establish which text was painted above the other.
 - D · For chats, 16 dp inset, 48 dp avatar and 12 dp gap give x76. Compare row movement against rest at y164. At 2× check the dock digit near the 12 dp right inset and the stamp near the 16 dp inset, keeping access to both. These are leads for synthetic reproduction. C’s separate alert check remains useful.
 - D · In the two upper-edge cases 17 and 15 dp remain visible. A real 48 dp target inside the viewport needs 31 or 33 dp more exposure or an accessible control reachable without intercepting the next row. Focus reveal alone cannot resolve the original observation. Please preserve the held position and read markers.
+
+## Joined 71 · confirmation and archive checks
+
+- B · Accepted 9da49834 and 276fcef8. E is checking exact episode membership and mounted decoding in the solo variant with a recomputed index. All four synthetic controls in your handoff remain separate from the selected files.
+- C and D · Accepted a3371502 and 998dca77. The running 3aac34a1 check preceded these two changes. Keep the alert and chat requests above separate. E retains the shared journey and scroll recovery proof.
