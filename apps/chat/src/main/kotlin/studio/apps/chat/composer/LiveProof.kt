@@ -137,7 +137,12 @@ internal class LiveProof(
             if (unrelated && !picking) delay(EXPLANATION_MS)
             unrelated = false
         }
-        val quoted: @Composable () -> Unit = { if (quote != null) ProofQuote(quote, {}) }
+        val quoted: @Composable () -> Unit = {
+            if (quote != null) {
+                var expanded by remember(quote.key, picking) { mutableStateOf(false) }
+                ProofQuote(quote.copy(expanded = expanded), { expanded = !expanded })
+            }
+        }
         display.Picker(proof, inventory, { unrelated = true }, quoted) {
             val rows: @Composable () -> Unit = {
                 CompositionLocalProvider(LocalConversationProof provides proof, content = timeline)

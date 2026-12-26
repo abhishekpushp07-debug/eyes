@@ -14,6 +14,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.apps.chat.media.mediaSender
 import studio.engine.director.Pace
 import studio.engine.query.selectors
 import studio.engine.session.Intent
@@ -22,6 +23,7 @@ import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.kernel.PinId
 import studio.script.model.LexKeys
+import studio.script.model.ir.Body
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
@@ -57,11 +59,19 @@ internal class ProofFlowShotsTest {
         for (reduced in listOf(false, true)) replay(ShotConfig.PhoneTall, checkMotion = reduced)
     }
 
+    @Test
+    fun readingTheExactAnchorNeverAttachesOrSends() {
+        replay(ShotConfig.PhoneTall, quoteScale = ShotConfig.PhoneTall.fontScale)
+        replay(ShotConfig.PhoneSmall, quoteScale = ShotConfig.LARGE_FONT)
+        replay(ShotConfig.PhoneTall, quoteScale = DOUBLE_TEXT)
+    }
+
     private fun replay(
         config: ShotConfig,
         compact: Boolean = false,
         personal: Boolean = false,
         checkMotion: Boolean? = null,
+        quoteScale: Float? = null,
     ) {
         ExchangeSlot(plan.title, plan.episode).use { slot ->
             val session = slot.open()
@@ -85,7 +95,7 @@ internal class ProofFlowShotsTest {
             val graph = InstalledChat(session, plan.title, plan.episode, tools = ChatTools(proof = proof))
             val action = if (personal) playerPin(graph, line) else heldCard(prompt.index)
             val mounted = MountedProof(slot, session, graph, config, action)
-            mounted.capture(compact, personal, checkMotion)
+            mounted.capture(compact, personal, checkMotion, quoteScale)
             graph.host.close()
             slot.release(session)
         }
@@ -139,14 +149,21 @@ internal class ProofFlowShotsTest {
         val before = session.state.value.committedInputs
         val pictures = linkedMapOf<String, Bitmap>()
 
+        private fun viewport(quoteScale: Float?) =
+            ChatViewport(
+                config.widthDp,
+                config.heightDp,
+                quoteScale ?: config.fontScale,
+            )
+
         fun capture(
             compact: Boolean,
             personal: Boolean,
             checkMotion: Boolean?,
+            quoteScale: Float?,
         ) {
-            val viewport = ChatViewport(config.widthDp, config.heightDp, config.fontScale)
             try {
-                withConversation(viewport, {
+                withConversation(viewport(quoteScale), {
                     CompositionLocalProvider(LocalStudioLexicon provides graph.host.lex) {
                         StudioTheme(dark = config.dark, reduceMotion = checkMotion ?: true) {
                             plugin.Screen(route, graph.host)
@@ -155,6 +172,7 @@ internal class ProofFlowShotsTest {
                 }) { view ->
                     time.advanceUntilIdle()
                     view.layoutChat()
+                    if (quoteScale != null) return@withConversation view.readQuote()
                     view.openPicker()
                     if (checkMotion != null) return@withConversation view.inspectFlight(checkMotion)
                     if (!personal) pictures["proof-picker"] = view.captureChat()
@@ -212,6 +230,20 @@ internal class ProofFlowShotsTest {
             assertEquals(if (personal) listOf("reject") else listOf("ui.right", "confirm"), feedback)
         }
 
+        private fun ComposeView.readQuote() {
+            val line = rows.single { it.seq == anchor.seq } as Item.Bubble
+            val words = (line.body as Body.Text).text
+            val sender =
+                assertNotNull(
+                    graph.host.title.cast
+                        .mediaSender(anchor.thread, line.from),
+                )
+            val speech = graph.host.lex.text(LexKeys.LIVE_ANNOUNCE, "sender" to sender, "body" to words)
+            checkPickerQuote(words, graph.host.lex.text(LexKeys.EVIDENCE_ATTACH), speech)
+            assertEquals(before, session.state.value.committedInputs)
+            assertTrue(replies[anchor.thread, after].isNullOrEmpty())
+        }
+
         private fun ComposeView.openPicker() {
             val label = graph.host.lex.text(LexKeys.EVIDENCE_ATTACH)
             val targets = chatNodes().filter { !it.boundsInRoot.isEmpty }.sortedByDescending { it.boundsInRoot.bottom }
@@ -251,6 +283,7 @@ internal class ProofFlowShotsTest {
     }
 
     private companion object {
+        const val DOUBLE_TEXT = 2f
         const val NOW = 0L
         const val SINGLE_CARD = 1
         const val ONE_FRAME = 1
