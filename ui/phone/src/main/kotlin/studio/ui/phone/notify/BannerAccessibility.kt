@@ -3,6 +3,7 @@ package studio.ui.phone.notify
 import android.content.Context
 import android.view.View
 import android.view.ViewGroup.LayoutParams
+import android.view.ViewTreeObserver
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityManager
 import android.widget.FrameLayout
@@ -42,14 +43,33 @@ internal class BannerAccessibilityHost(
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 
+    private var virtualFocus = false
+
+    // Android can move focus straight to a sibling without calling clearChildFocus on the old parent.
+    private val input = ViewTreeObserver.OnGlobalFocusChangeListener { _, _ -> focus(virtualFocus || hasFocus()) }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        viewTreeObserver.addOnGlobalFocusChangeListener(input)
+    }
+
+    override fun onDetachedFromWindow() {
+        viewTreeObserver.removeOnGlobalFocusChangeListener(input)
+        virtualFocus = false
+        focus(false)
+        super.onDetachedFromWindow()
+    }
+
     override fun onRequestSendAccessibilityEvent(
         child: View,
         event: AccessibilityEvent,
     ): Boolean {
         when (event.eventType) {
-            AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED -> focus(true)
-            AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED -> focus(false)
+            AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED -> virtualFocus = true
+            AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED -> virtualFocus = false
+            else -> return super.onRequestSendAccessibilityEvent(child, event)
         }
+        focus(virtualFocus || hasFocus())
         return super.onRequestSendAccessibilityEvent(child, event)
     }
 }

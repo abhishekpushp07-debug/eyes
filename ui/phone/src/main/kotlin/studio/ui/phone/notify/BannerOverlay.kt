@@ -19,7 +19,11 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.dismiss
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import studio.ui.phone.shell.LocalShadePull
 import kotlin.math.abs
 
 private const val ENTERED = 1f
@@ -52,22 +56,54 @@ internal fun <C : Any> bannerOverlay(
     }
     val row = incoming ?: retained ?: return
     val layer = Modifier.bannerPlacement(motion) { progress.value }
-    val swipes = dismissGesture(row.seq) { onAction(BannerAction.DismissOverlay(row.seq)) }
-    val content: @Composable (Modifier) -> Unit = { placement ->
-        noticeCard(NoticeGroup(row, SINGLE), style, placement.then(swipes), announce = true) {
-            onAction(BannerAction.Open(it.context))
-        }
+    val open = { onAction(BannerAction.Open(row.context)) }
+    val dismiss = { onAction(BannerAction.DismissOverlay(row.seq)) }
+    val content: @Composable (Modifier, () -> Unit, () -> Unit) -> Unit = { placement, activate, close ->
+        val swipes = dismissGesture(row.seq, close)
+        noticeCard(NoticeGroup(row, SINGLE), style, placement.then(swipes), announce = true) { activate() }
     }
-    if (accessibilityFocus == null) return content(layer)
+    if (accessibilityFocus == null) return content(layer, open, dismiss)
     key(row.seq) {
         val report by rememberUpdatedState(accessibilityFocus)
         if (bannerAccessibilityEnabled()) {
-            accessibleBanner(layer, { report(row.seq, it) }) { content(Modifier) }
+            accessibleBanner(layer, { report(row.seq, it) }) {
+                accessibleBannerActions(open, dismiss, { current.value?.seq == row.seq }, content)
+            }
         } else {
             DisposableEffect(Unit) { onDispose { report(row.seq, false) } }
-            content(layer.onFocusChanged { report(row.seq, it.hasFocus) })
+            content(layer.onFocusChanged { report(row.seq, it.hasFocus) }, open, dismiss)
         }
     }
+}
+
+@Composable
+private fun accessibleBannerActions(
+    open: () -> Unit,
+    onDismiss: () -> Unit,
+    showing: () -> Boolean,
+    content: @Composable (Modifier, () -> Unit, () -> Unit) -> Unit,
+) {
+    val shade = LocalShadePull.current
+    var handled by remember { mutableStateOf(false) }
+    DisposableEffect(Unit) { onDispose { handled = true } }
+
+    fun perform(action: () -> Unit): Boolean {
+        if (handled || shade?.shown == true) return false
+        handled = true
+        action()
+        return true
+    }
+
+    val actions =
+        Modifier.semantics {
+            onClick { perform(open) }
+            dismiss { showing() && perform(onDismiss) }
+        }
+    content(
+        actions,
+        { perform(open) },
+        { if (showing()) perform(onDismiss) },
+    )
 }
 
 @Composable
