@@ -39,8 +39,9 @@ internal class DirectorNoticesTest {
 
     @Test
     fun theColdLockUsesTheDirectorsPreviewBeforeAnyItemIsVisible() {
-        val ops = listOf(Op.Enter(chat), photo, Op.Enter(group), same)
-        val program = NoticeProgram(ops, follow = true)
+        val queued = photo.copy(at = StoryInstant(361L))
+        val ops = listOf(Op.Enter(chat), queued, Op.Enter(group), same.copy(at = StoryInstant(362L)))
+        val program = NoticeProgram(ops, follow = true, opening = StoryInstant(360L))
         program.session().use { time ->
             val owner = time.director
             val notices = SessionNotices(owner, program.title, time.clock, time.scope)
@@ -52,6 +53,8 @@ internal class DirectorNoticesTest {
             val before = owner.state.value
             assertEquals(DirectorMode.WAITING_FOCUS, before.director.mode)
             assertTrue(before.view.items(chat).isEmpty())
+            assertNull(before.storyClock)
+            assertEquals(queued.at, before.view.nextTimed)
             val target = openingTarget(frame)
             var taps = 0
             notices.tap(frame.playback, target) {
