@@ -16,7 +16,6 @@ import studio.render.scene3d.pick.Point3
 import kotlin.math.hypot
 
 private const val SETTLE = 24.0
-private const val LIGHT_TEXTURE = 1
 private const val SCENE_ENTITIES = 3
 private const val GROUND_MATERIAL = 1
 private const val MODEL_COUNT = 1
@@ -72,21 +71,17 @@ internal class NativeModel(
         val pixels = checkNotNull(textures)
         val shadowSize = Quality(owner.reference, QualityCut.NONE, true).shadowSize
         renderer.illuminate(rig, owner.background(rig.backgroundToken), shadowSize, light)
-        account(asset, light, pixels)
+        account(asset, pixels)
         started = true
         check(resources.asyncBeginLoad(asset))
     }
 
     private fun account(
         asset: FilamentAsset,
-        light: LightFiles,
         pixels: TexturePlan,
     ) {
         val accounting = ProcessEngine.accounting
         val id = rig.environment.id
-        val rigSize = Resources(textures = LIGHT_TEXTURE, textureBytes = light.environment.size.toLong())
-        // The engine holds no idle rig textures. A close immediately trims this one-use entry.
-        accounting.cacheRig(id, rigSize) { }
         val live =
             Resources(
                 MODEL_COUNT,
@@ -150,8 +145,12 @@ internal class NativeModel(
             if (started) resources.asyncCancelLoad()
         } finally {
             val live = accounted
-            if (live == null) loader.destroyAsset(asset) else live.close()
-            ProcessEngine.accounting.trimLow()
+            if (live == null) {
+                loader.destroyAsset(asset)
+            } else {
+                live.close()
+                ProcessEngine.accounting.trimLow()
+            }
             resources.evictResourceData()
             files = null
         }

@@ -55,9 +55,13 @@ internal class StudioLight(
     init {
         val environment = rig.environment
         val bundle = KTX1Loader.createIndirectLight(engine, files.environment.direct())
-        val group = Resource.ASSETS
-        handles.keep(checkNotNull(bundle.cubemap), group, engine::destroyTexture)
-        val indirect = handles.keep(checkNotNull(bundle.indirectLight), group, engine::destroyIndirectLight)
+        val cube = bundle.cubemap
+        val light = bundle.indirectLight
+        val texture = RigTexture(handles, ProcessEngine.accounting) { cube?.let(engine::destroyTexture) }
+        texture.indirect { light?.let(engine::destroyIndirectLight) }
+        checkNotNull(cube)
+        texture.track(environment.id, files.environment.size.toLong())
+        val indirect = checkNotNull(light)
         val theta = Math.toRadians(environment.rotation)
         val c = cos(theta).toFloat()
         val s = sin(theta).toFloat()
