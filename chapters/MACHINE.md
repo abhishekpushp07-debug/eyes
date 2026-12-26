@@ -97,11 +97,11 @@
 
 | Lines | Messages | Questions | Answers | Flags set | Flags read |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 784 | 245 | 17 | 36 | 4 | 20 |
+| 805 | 249 | 18 | 38 | 4 | 24 |
 
 | Phone pieces | Pictures | Voice notes | Films | Writer notes |
 | ---: | ---: | ---: | ---: | ---: |
-| 6 | 10 | 1 | 1 | 73 |
+| 6 | 10 | 1 | 1 | 77 |
 
 | Code | Line | Guidance |
 | --- | ---: | --- |
