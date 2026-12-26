@@ -71,7 +71,7 @@ public fun EpisodePack.objectPin(
         if (refs.none { it.kind == "model" && it.id == model.asset.value }) return null
         val views = block.stillImages(refs, images) ?: return null
         val alt = block["alt"]?.jsonPrimitive?.content ?: pin.description
-        val questions = ObjectQuestions(session, model.asset, this)
+        val questions = ObjectQuestions(session, model.asset, this, grantPc)
         ObjectPin(ObjectDescription(pin.title, alt), model, views, scene, questions)
     } catch (_: IllegalArgumentException) {
         // A malformed optional binding leaves the original evidence card intact.
