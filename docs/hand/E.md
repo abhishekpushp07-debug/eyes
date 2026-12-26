@@ -298,3 +298,8 @@ JOINED 107 0ce2a7f15bf004f6f432322e57e4654c184c26fa
 JOINED 108 4229ad079b8047ae211d173121e916c0a59c67a1
 
 - P25.01 and .04 · Lead and e_scene reproduced contradictory counts, rounded season totals and XML and JSON redirects. e_watch verified the producer types. Of 25 failing controls, six concerned compiler fields, eleven release or campaign fields, one a rounded season count, one the driver count, two duplicate keys and four redirects. Omitting parent checks failed two cases. Restored 6/6 plus 22/22 reader tests. e_check matched the untouched ea433c84 interruption XML and rejected an unrelated case name in a synthetic copy. No new app run, acceptance mark or release. The next campaign still requires the approved selection and clean export.
+
+JOINED 109 87050cfac8749ce5ea31af7f584b16845da91ef3
+
+- P25.07 and .01 · e_scene built the collector, lead updated the reader and preflight, e_check verified collection and e_watch checked the reader. A mismatched phone summary previously passed all 11 floor or nine reference fields. The summary now requires the current full revision and tier. The checks retain prior results through preflight and treat a partial collection as a failure. A missing phone report stays pending.
+- Synthetic results · 16/16 collector and 13/13 focused reader methods. Reordering validation failed two preservation cases, accepting a prefix failed two identity cases. Both restored. e_check matched 11+9 fields across writer and reader. Lead verified the 19-line dry run, eight scripts, 10+8 limits and nine host entries. Zero phones. Next need physical measurements for both tiers on the same clean build. The app sources and the 157 screen findings are unchanged.

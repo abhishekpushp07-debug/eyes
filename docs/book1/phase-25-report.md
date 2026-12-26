@@ -755,3 +755,27 @@ The checker reused the original interruption XML from ea433c84.
 The measured method passed and an unrelated method name failed in a
 synthetic copy. The original file was unchanged. No journey, phone
 test, release campaign or full slice was run for these reader changes.
+
+## P25.07 · Binding phone reports to the tested build at 87050cfa
+
+The collection plan listed eight scripts, ten floor limits, eight
+reference limits and nine host entries in 19 lines. No physical run
+was started.
+
+A synthetic report from the wrong revision or tier previously satisfied
+all 11 floor checks or all nine reference checks, including the driver
+failure count. A missing measurement in an existing file could be shown
+as pending. Now each private summary includes the full revision and tier.
+The reader compares both before it reports any measurement as met.
+A missing report remains pending. An incomplete report fails at each
+missing measurement. A redirected report fails even if its target no
+longer exists.
+
+Sixteen collector tests and 13 focused reader tests passed. Allowing
+revision prefixes failed two cases. Clearing previous measurements before
+the package and table checks also failed two cases. Both fixes were
+restored. The collector and reader agreed on the 11 and nine fields in a
+synthetic round trip. No model, serial number or raw trace was needed in
+the numeric summary. A matching revision and tier cannot prove who made
+a local copy or which handset produced it. Keep the original run records
+private for the physical review.
