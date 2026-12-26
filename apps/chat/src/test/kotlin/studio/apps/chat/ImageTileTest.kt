@@ -24,6 +24,7 @@ import studio.apps.chat.media.MediaReservation
 import studio.apps.chat.media.PhotoPage
 import studio.apps.chat.media.SessionPhotos
 import studio.apps.chat.media.album
+import studio.apps.chat.media.albumEntries
 import studio.apps.chat.media.artPlaceholderView
 import studio.apps.chat.media.mediaGridView
 import studio.engine.director.Pace
@@ -82,6 +83,7 @@ class ImageTileTest {
         val body = Body.Media("photo", count = 5)
         val pages =
             List(body.count) { AssetRef("sample$it", "image", !(failed && it == 3), "4:3", "Private cue", op = 1) }
+        val album = pages.albumEntries()
         val pack = fixture.albumPack(body, pages)
         fixture.playing(pack).use { time ->
             val chat = TimelinePassage(fixture, time, pack)
@@ -97,7 +99,7 @@ class ImageTileTest {
             withConversation(phone, {
                 StudioTheme {
                     Box(Modifier.width(size.width.dp)) {
-                        photos.album(target, pages, IntSize(size.width, size.height), opened::add)
+                        photos.album(target, album, IntSize(size.width, size.height), opened::add)
                     }
                 }
             }) { view ->

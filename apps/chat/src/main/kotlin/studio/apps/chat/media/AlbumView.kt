@@ -26,6 +26,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toPersistentList
 import studio.script.model.ir.AssetRef
 import studio.ui.kit.layout.safeBottom
 import kotlin.math.roundToInt
@@ -38,10 +40,19 @@ private const val SQUARE = 1f
 private const val OVERLAY_ALPHA = 0.56f
 private const val DIM = 0.44f
 
+// Only label identity crosses into the grid. Decode failures stay live in SessionPhotos.
+internal data class AlbumEntry(
+    val id: String,
+    val placeholder: Boolean,
+)
+
+internal fun List<AssetRef>.albumEntries(): ImmutableList<AlbumEntry> =
+    map { AlbumEntry(it.id, it.placeholder) }.toPersistentList()
+
 @Composable
 internal fun SessionPhotos.album(
     target: PhotoPage,
-    pages: List<AssetRef>,
+    pages: ImmutableList<AlbumEntry>,
     bounds: IntSize,
     open: (Int) -> Unit,
 ) {
