@@ -13,11 +13,21 @@ tier=${1:-}
 : "${ANDROID_SERIAL:?Select one physical phone}"
 : "${APP_ID:?Supply the installed benchmark package name}"
 [[ "$APP_ID" =~ ^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$ ]]
+out=build/reports/device
+mkdir -p "$out"
+report="$out/$tier-pss.json"
+if [[ -L "$report" || ( -e "$report" && ! -f "$report" ) ]]; then
+    echo "Expected a regular memory report" >&2
+    exit 1
+fi
+# Keep an earlier result for diagnosis without letting an interrupted run reuse it.
+if [[ -f "$report" ]]; then
+    previous=$(mktemp -d "$out/pss-$tier-XXXXXX")
+    mv "$report" "$previous/previous.json"
+fi
 state=$(adb get-state)
 emulator=$(adb shell getprop ro.kernel.qemu | tr -d '\r')
 [[ "$state" == device && "$emulator" != 1 ]]
-out=build/reports/device
-mkdir -p "$out"
 raw=$(mktemp "$out/pss-XXXXXX")
 trap 'unlink "$raw"' EXIT
 pid=
@@ -33,14 +43,18 @@ for point in "${points[@]}"; do
     }
     pid=$current
     total=$(adb shell dumpsys meminfo "$pid" | tr -d '\r' |
-        awk '/TOTAL PSS:/ { if ($3 ~ /^[0-9]+$/) { count++; n=$3 } }
-             END { if (count != 1 || n <= 0) exit 1; print n }')
+        awk '$1 == "TOTAL" && $2 == "PSS:" { count++; n=$3 }
+             END { if (count != 1 || n !~ /^[0-9]+$/ || n + 0 <= 0) exit 1; print n }')
+    after=$(adb shell pidof -s "$APP_ID" | tr -d '\r')
+    [[ "$after" == "$pid" ]] || {
+        echo "Process changed during memory sample" >&2; exit 1;
+    }
     printf '%s\t%s\n' "$point" "$total" >> "$raw"
 done
-python3 - "$tier" "$raw" "$out" <<'PY'
+python3 - "$tier" "$raw" "$report" <<'PY'
 from pathlib import Path
 import json,sys,tomllib
-tier, raw, out=sys.argv[1:]
+tier, raw, report=sys.argv[1:]
 limits=tomllib.loads(Path('docs/book1/slice.toml').read_text())['budgets'][tier]['maximum']
 measurements={key:int(kib)*1024 for key,kib in (line.split() for line in Path(raw).read_text().splitlines())}
 if set(measurements) != {'hub','title','chat-2000','photo','viewer-3d','returned'}:
@@ -52,6 +66,8 @@ for name,key in [('chat-2000','chatPssMb'),('viewer-3d','viewerPssMb')]:
     fail |= measurements[name] > limits[key] * 1_000_000
 delta=abs(measurements['returned']-measurements['hub'])
 print('Absolute return delta',delta/1_000_000,'MB')
-(Path(out)/(tier+'-pss.json')).write_text(json.dumps(measurements)+'\n')
+# Publish complete measurements even on a budget miss. Never replace a competing result.
+Path(raw).write_text(json.dumps(measurements)+'\n')
+Path(report).hardlink_to(raw)
 sys.exit(int(fail or delta > limits['returnMb'] * 1_000_000))
 PY
