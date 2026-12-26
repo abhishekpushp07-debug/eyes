@@ -21,8 +21,8 @@ import studio.ui.phone.plugin.maskedNumber
 internal fun DirectorState.opening(
     view: RevealedWorld,
     selection: NoticeSelection<NoticeTarget>,
-    openingDay: StoryDate? = null,
-    firstAuthoredTime: StoryInstant? = if (openingDay == null) view.storyClock ?: view.nextTimed else null,
+    openingDay: StoryDate?,
+    firstAuthoredTime: StoryInstant?,
 ): ColdOpen<NoticeTarget>? {
     if (!locked || ending != null || lockText != null || revealed != view.revealed) return null
     val minute = firstAuthoredTime?.let { maxOf(it, view.storyClock ?: it) }
