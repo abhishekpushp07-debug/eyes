@@ -179,6 +179,12 @@ internal class SearchEntryTest {
         fixture.checkRetainedReply(scrollableThread(fixture, attachment = true)) { clipAttachment(it) }
     }
 
+    @Test
+    fun historyDoesNotRequireComposerFocus() {
+        val fixture = MediaSessionFixture()
+        fixture.checkHistoryFocus(scrollableThread(fixture, attachment = true)) { clipAttachment(it) }
+    }
+
     private fun ComposeView.checkEdgeReveal(
         reply: String,
         show: String,
@@ -237,14 +243,8 @@ internal class SearchEntryTest {
             buildList {
                 add(Op.Enter(fixture.context))
                 repeat(30) {
-                    val body =
-                        if (attachment &&
-                            it == 14
-                        ) {
-                            Body.Media("attachment")
-                        } else {
-                            Body.Text("Check the upper edge\nLine $it.")
-                        }
+                    val text = Body.Text("Check the upper edge\nLine $it.")
+                    val body = if (attachment && it == 14) Body.Media("attachment") else text
                     add(Op.Say(sender, body))
                 }
                 add(Op.Say(player, Body.Text("Ready")))
