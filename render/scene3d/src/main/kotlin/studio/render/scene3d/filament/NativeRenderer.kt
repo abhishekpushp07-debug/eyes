@@ -45,6 +45,45 @@ internal class NativeHandles : AutoCloseable {
     }
 }
 
+/** Register both native releases before accounting can fail. A light still owns its cubemap. */
+internal class RigTexture(
+    handles: NativeHandles,
+    private val accounting: Accounting,
+    destroy: () -> Unit,
+) {
+    private var releaseLight: (() -> Unit)? = null
+    private var tracked = false
+    private var released = false
+
+    init {
+        handles.keep(destroy, Resource.ASSETS) { release ->
+            val indirect = releaseLight
+            releaseLight = null
+            indirect?.invoke()
+            release()
+            released = true
+            if (tracked) accounting.trimLow()
+        }
+    }
+
+    fun indirect(destroy: () -> Unit) {
+        releaseLight = destroy
+    }
+
+    fun track(
+        id: String,
+        bytes: Long,
+    ) {
+        val size = Resources(textures = LIGHT_TEXTURE, textureBytes = bytes)
+        accounting.cacheRig(id, size) { check(released) }
+        tracked = true
+    }
+
+    private companion object {
+        const val LIGHT_TEXTURE = 1
+    }
+}
+
 internal class NativeRenderer(
     val engine: Engine,
     private val handles: NativeHandles,
