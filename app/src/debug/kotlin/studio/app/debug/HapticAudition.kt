@@ -18,9 +18,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import kotlinx.coroutines.flow.StateFlow
 import studio.app.BuildConfig
-import studio.app.PhonePreferences
+import studio.app.RootHost
 import studio.ui.kit.components.LocalHapticPlayer
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
@@ -44,9 +43,9 @@ private val patterns =
     )
 
 @Composable
-internal fun HapticAudition(preferences: StateFlow<PhonePreferences>) {
+internal fun HapticAudition(host: RootHost) {
     if (!BuildConfig.HAPTIC_AUDITION) return
-    val settings by preferences.collectAsState()
+    val settings by host.preferences.collectAsState()
     HapticSamples(settings.haptics)
 }
 
