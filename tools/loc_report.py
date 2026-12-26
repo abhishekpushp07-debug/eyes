@@ -18,7 +18,28 @@ CONCRETE = re.compile(r"\b(?:class|object)\s+(" + IDENT + r")\b")
 PAIRS = {"(": ")", "[": "]", "<": ">"}
 HEADER_TOKEN = re.compile(r"->|[()<>\[\]{},;:=]|" + IDENT + r"(?:\." + IDENT + r")*")
 INTERFACE = re.compile(r"\binterface\s+(" + IDENT + r")")
-TOKEN = re.compile(r'"""|/\*|//|["\']')
+TOKEN = re.compile(r'"""|/\*|//[^\n]*|["\']')
+CLOSE = {"/*": "*/", "${": "}", "{": "}"}
+INSIDE = {
+    "*/": re.compile(r"/\*|\*/"),
+    "}": re.compile(TOKEN.pattern + r"|[{}]"),
+    "'": re.compile(r"\\.|'"),
+    '"': re.compile(r'\\.|"|\$\{'),
+    '"""': re.compile(r'"{3,}|\$\{'),
+}
+
+
+def token_end(source, token):
+    """Skip a whole literal, including comments and quoted strings inside template expressions."""
+    close = CLOSE.get(token[0], token[0])
+    at = token.end()
+    if close not in INSIDE:  # Line comments and escaped characters already matched in full.
+        return at
+    while nested := INSIDE[close].search(source, at):
+        if nested[0].startswith(close):
+            return nested.end()
+        at = token_end(source, nested)
+    return len(source)
 
 
 def cleaned(source):
@@ -26,29 +47,8 @@ def cleaned(source):
     data = list(source)
     at = 0
     while match := TOKEN.search(source, at):
-        start, at = match.span()
-        delimiter = match[0]
-        if delimiter == "//":
-            end = source.find("\n", at)
-            at = len(source) if end < 0 else end
-        elif delimiter == "/*":
-            depth = 1
-            while depth and at < len(source):
-                if source.startswith("/*", at):
-                    depth += 1
-                    at += 2
-                elif source.startswith("*/", at):
-                    depth -= 1
-                    at += 2
-                else:
-                    at += 1
-        else:
-            while at < len(source):
-                if source.startswith(delimiter, at):
-                    at += len(delimiter)
-                    break
-                at += 2 if delimiter != '"""' and source[at] == "\\" else 1
-        for i in range(start, min(at, len(source))):
+        at = token_end(source, match)
+        for i in range(match.start(), at):
             if data[i] != "\n":
                 data[i] = " "
     return "".join(data)
@@ -250,11 +250,17 @@ def missed_when_lines(xml):
     if xml is None:
         return None
     result = []
+    populated = False
     for package in ElementTree.parse(xml).iter("package"):
         for source in package.findall("sourcefile"):
             for line in source.findall("line"):
-                if int(line.get("mi", "0")) > 0 and int(line.get("ci", "0")) == 0:
+                missed, covered = int(line.get("mi", "0")), int(line.get("ci", "0"))
+                if missed > 0 or covered > 0:
+                    populated = True
+                if missed > 0 and covered == 0:
                     result.append((package.get("name"), source.get("name"), int(line.get("nr"))))
+    if not populated:
+        raise ValueError("Coverage report has no executable lines")
     return result
 
 
@@ -275,7 +281,10 @@ def main():
         coverage_file = approved_file(root, name)
         if coverage_file is None:
             parser.error("Expected a regular coverage file under the selected root")
-    coverage = missed_when_lines(coverage_file)
+    try:
+        coverage = missed_when_lines(coverage_file)
+    except (ValueError, ElementTree.ParseError) as error:
+        parser.error(str(error))
     candidates = None
     if coverage is not None:
         missed = set(coverage)
