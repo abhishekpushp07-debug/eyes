@@ -6,8 +6,10 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextLayoutResult
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -69,6 +71,48 @@ internal class ThreadHeaderShotsTest {
                     ?.singleOrNull()
                     ?.text == base.label.title
             }.boundsInRoot.top
+
+    @Test
+    fun narrowGroupHeaderFitsBothExcerptsAndSpeaksTheFullHeading() {
+        val members = listOf("Ari", "Blair", "Cam", "Dee", "Eve", "Finn", "Gus")
+        val label = base.label.copy(kind = ThreadKind.GROUP, title = "North station planning committee")
+        val state = mutableStateOf(HeaderState(label, members = members))
+        val sample = sampleStyle()
+        val style = RowStyle(sample.palette, {}, sample.typing, sample.describe)
+        val subtitle = members.joinToString()
+        for (scale in listOf(1f, 1.3f, 2f)) {
+            var opened = 0
+            val actions = HeaderActions("Back", {}, { opened++ }, "Call unavailable", "Video unavailable")
+            // The installed 360dp header reserves another 48dp for the menu.
+            withConversation(ChatViewport(width = 312, scale = scale), {
+                threadHeader(state, style, words, actions)
+            }) { view ->
+                val heading = view.chatNodes().single { SemanticsProperties.Heading in it.config }
+                assertEquals("${label.title} $subtitle", heading.chatLabel())
+                val lines = mutableListOf<TextLayoutResult>()
+                for (node in view.mediaNodes()) {
+                    val read = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: continue
+                    assertTrue(read(lines))
+                }
+                assertEquals(2, lines.size)
+                assertExcerpt(label.title, lines.first())
+                assertExcerpt(subtitle, lines.last())
+                TimelineFinger(view, heading.boundsInRoot.center).lift()
+                assertEquals(1, opened)
+            }
+        }
+    }
+
+    private fun assertExcerpt(
+        full: String,
+        layout: TextLayoutResult,
+    ) {
+        val shown = layout.layoutInput.text.text
+        assertTrue(shown.length > 1 && shown.endsWith("…") && full.startsWith(shown.dropLast(1)))
+        assertEquals(1, layout.lineCount)
+        assertTrue(!layout.isLineEllipsized(0) && !layout.didOverflowHeight)
+        assertTrue(layout.getLineRight(0) - layout.getLineLeft(0) <= layout.size.width + 1f)
+    }
 
     @Test
     fun fiftyRevealsDoNotTouchHeader() {
