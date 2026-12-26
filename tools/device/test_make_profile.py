@@ -12,16 +12,14 @@ case "$*" in
     *ProfileGenerator*)
         out=benchmark/build/outputs
         mkdir -p "$out"
-        for kind in startup-startup startup-baseline player-baseline; do
+        for kind in startup-startup startup-baseline; do
             echo "Lstudio/$kind;" > "$out/ProfileGenerator_$kind-prof.txt"
         done
-        if [[ "$FAIL" == partial ]]; then
-            echo "# no player rules" > "$out/ProfileGenerator_player-baseline-prof.txt"
-        fi
+        echo "$PLAYER_RULE" > "$out/ProfileGenerator_player-baseline-prof.txt"
         ;;
     *ProfileStartupBenchmark*)
         grep -q 'Lstudio/startup-startup' app/src/main/baselineProfiles/startup-prof.txt
-        if [[ "$FAIL" != partial ]]; then grep -q 'Lstudio/player-baseline' app/src/main/baseline-prof.txt; fi
+        grep -Fxq -- "$PLAYER_RULE" app/src/main/baseline-prof.txt
         if [[ "$FAIL" == appeared ]]; then mkdir build/reports/profiles.json; fi
         if [[ "$FAIL" == timing ]]; then exit 17; fi
         cp samples.json benchmark/build/outputs/benchmarkData.json
@@ -33,7 +31,7 @@ touch -d '+2 seconds' benchmark/build/outputs/*
 
 
 class ProfilePublication(unittest.TestCase):
-    def trial(self, fail='', seeds=True):
+    def trial(self, fail='', seeds=True, player_rule='Lstudio/player-baseline;'):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             script = root / 'tools/device/make-profile.sh'
@@ -66,7 +64,7 @@ class ProfilePublication(unittest.TestCase):
                 samples[1]['metrics']['timeToInitialDisplayMs']['runs'][0] = True
             (root / 'samples.json').write_text(json.dumps({'benchmarks': samples}))
             env = dict(PATH=f'{root}:/usr/bin:/bin', APP_ID='test.profile', PROFILE_ROUTE=str(route),
-                       ANDROID_SERIAL='test', FAIL=fail)
+                       ANDROID_SERIAL='test', FAIL=fail, PLAYER_RULE=player_rule)
             result = subprocess.run(['bash', script], cwd=root, env=env, capture_output=True, text=True)
             if fail:
                 self.assertEqual(result.returncode, 17 if fail == 'timing' else 1, result.stderr)
@@ -88,13 +86,31 @@ class ProfilePublication(unittest.TestCase):
                 expected = dict(startupRules=1, baselineRules=2, withProfileMs=20, withoutProfileMs=30)
                 self.assertEqual(json.loads(report.read_text()), expected)
                 self.assertIn('Lstudio/startup-startup', profiles[0].read_text())
-                self.assertIn('Lstudio/player-baseline', profiles[1].read_text())
+                self.assertIn(player_rule, profiles[1].read_text().splitlines())
 
     def test_publish_after_both_measurements(self):
         self.trial()
 
     def test_comment_only_player_report_cannot_borrow_startup_rules(self):
-        self.trial('partial')
+        self.trial('partial', player_rule='# no player rules')
+
+    def test_garbage_containing_a_studio_descriptor_cannot_replace_profiles(self):
+        self.trial('partial', player_rule='garbage Lstudio/player/Panel;')
+
+    def test_third_party_method_with_studio_parameter_cannot_replace_profiles(self):
+        self.trial('partial', player_rule='HSPLexternal/Tools;->show(Lstudio/player/Panel;)V')
+
+    def test_invalid_method_cannot_supply_a_player_rule(self):
+        for rule in ('HHHLstudio/player/Panel;->show()V', 'PLstudio/player/Panel;-><bad>()V',
+                     'SLstudio/player/Panel;->show([V)I'):
+            with self.subTest(rule=rule):
+                self.trial('partial', player_rule=rule)
+
+    def test_studio_class_and_flagged_method_each_qualify(self):
+        for rule in ('Lstudio/player/Panel;', 'HSPLstudio/player/Panel;->show(I)V',
+                     'PLstudio/player/Panel$Row;-><init>([ILjava/lang/String;)V'):
+            with self.subTest(rule=rule):
+                self.trial(player_rule=rule)
 
     def test_report_path_must_not_be_a_directory(self):
         self.trial('occupied')

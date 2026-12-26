@@ -42,7 +42,24 @@ collect() {
 collect ProfileGenerator "${route[@]}"
 python3 - "$work" "$outputs" <<'PY'
 from pathlib import Path
+import re
 import sys
+
+# A type in another method's arguments is not evidence that a Studio method ran.
+path = r'[\w$-]+(?:/[\w$-]+)*'
+owner = rf'Lstudio/{path};'
+value = rf'\[*(?:[ZBSCIJFD]|L{path};)'
+method_name = r'(?:[\w$-]+|<init>|<clinit>)'
+method = rf'([HSP]{{1,3}}){owner}->{method_name}\((?:{value})*\)(?:V|{value})'
+studio_rule = re.compile(rf'{owner}|{method}')
+
+def studio_owner(line):
+    match = studio_rule.fullmatch(line)
+    if match is None:
+        return False
+    flags = match.group(1) or ''
+    return len(set(flags)) == len(flags)
+
 work, output = map(Path, sys.argv[1:])
 marker = (work / 'marker').stat().st_mtime_ns
 for mode in ('startup', 'baseline'):
@@ -53,7 +70,7 @@ for mode in ('startup', 'baseline'):
         reports = [f for f in files if 'ProfileGenerator_' + journey in f.name and f.is_file()]
         lines = (line.strip() for f in reports for line in f.read_text().splitlines())
         usable = {line for line in lines if line and not line.startswith('#') and 'BenchmarkActivity;' not in line}
-        if not any('Lstudio/' in line for line in usable):
+        if not any(studio_owner(line) for line in usable):
             sys.exit('Missing fresh ' + journey + ' ' + mode + ' rules')
         rules.update(usable)
     dest = work / (mode + '-prof.txt')
