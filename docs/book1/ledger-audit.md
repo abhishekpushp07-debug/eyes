@@ -102,6 +102,19 @@ E notes, 20 still describe missing prerequisites or direct checks.
 The [requests](../questions/E.md) list outstanding evidence. These are
 row-level checks, separate from a full audit of the selected candidate.
 
+### Outstanding items from the restart list
+
+At ee2b5d05 the reviewed changes address 501 of 581 baseline findings.
+The remaining 80 are a reconciliation against the original list. A new
+full-history audit may reveal additional issues.
+
+| Scope | Outstanding | Breakdown |
+| --- | ---: | --- |
+| D | 4 | 2 original build exits, 1 document check and 1 specification decision |
+| B | 2 | Both P13.21 release checks |
+| C | 4 | 3 complete screen checks and 1 font report |
+| E | 70 | 48 acceptance marks, 20 unresolved notes and 2 build results |
+
 ## Differences from the work orders
 
 The reader found two explicit reasons at this revision.
