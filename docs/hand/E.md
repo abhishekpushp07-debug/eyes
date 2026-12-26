@@ -383,3 +383,22 @@ JOINED 123 1f0d204e307f317c20411ea3ff16a78bc09d8944
 JOINED 124 b9077f063940ab7c3eb3bf0c744c28589d71db64
 
 - P25.05 · Only the line break changed. E lead confirmed equal token sequences and reran the failed formatting task on the same six files. All six passed, exit 0 in 28 s. The ten previous hub cases and solo case were not rerun. Their evidence remains on 1f0d204e.
+
+JOINED 125 585312eeaf5c685e02fad9f2143f67d9b685769a
+
+- R117 / P25.12 · C 2f273010 under 80632ac0. Four matching preimages. E lead and e_watch reviewed C lead, c57_impl, c57_check and c57_watch. At 412 × 159 a hidden action could retain focus for 15 s. Refusal now denies a press immediately and retires the host next frame. C measured 24 passes and 4 probes, two independent regressions caught and the focus check restored 1/1. No change to the deadline or shade.
+
+JOINED 126 f3e3b6e44f8cf5ac51cc1f021295ea0a47233376
+
+- P25.04 · B 568c8f07 under 239701ce. E lead and e_check verified inputs and task wiring. B lead, phone_impl, phone_check and phone_watch checked the emitter, 2/2 synthetic passes, reversed digest order caught 1/1 and 19 altered claims rejected. The marker follows the 24,000-season assertions. The generated archive controls do not establish the selected P13.21 or P25.09–11 results.
+
+JOINED 127 5fb8bccde0ab45572760244aac169745a3540242
+
+- P25.04 · E lead reader, e_scene pack decoder and e_check independent mutations. Existing 31/31 and new 6/6 focused cases passed. All 37 invalid pack controls rejected. Path order, hidden extra claim and size mutations each failed, then 3/3 passed. The lead's spaced claim failed once then passed after correction. Across three isolated synthetic invocations only current evidence passed identity, with 15/15 numeric comparisons intact. Evidence and instructions at a9fc237f. Waiting on approved export inputs, matching archive inventories and the real campaign.
+
+JOINED 128 1918b8a59148765e9272b5c0dbae42bfa9613eb7
+JOINED 129 ca20b1c966ed259b51727cc5e07390145db898f5
+JOINED 130 971b8937edb7da8f843a30d73baa51ec1f8e030d
+
+- P25.12 · D 5a730625, e0693a93 and 6e67c001 under 56d08201. E lead, e_scene and e_check reviewed all nine source and test files against the D output. D lead, attach30, edge30 and evidence30 reported a 58 dp overlap under mutation, then 20/20 simulated taps across 12 unavailable and 8 development layouts. C 2f273010 and D's caller together left 48 dp at heights 147, 170 and 212 px at mdpi. One pixel less left 111, 129 and 159 dp without an alert. These are D's local controls. The seven-suite 23/23 result includes a further change still under review.
+- E lead and e_watch held 631700a9. A history action can be offered when the composer refuses it. See the D request in questions/E. Keep the 58 targets and 23 intersections on e206f6b8. No new screen verdict, phone result or gate. The selected joined measurement follows the reviewed edge correction.
