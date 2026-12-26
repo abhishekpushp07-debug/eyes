@@ -56,8 +56,9 @@ internal class SessionNoticeSurfacesTest {
 
     private class Phone(
         script: List<Op>,
+        opening: StoryInstant? = null,
     ) : AutoCloseable {
-        private val program = NoticeProgram(script, follow = true)
+        private val program = NoticeProgram(script, follow = true, opening = opening)
         val time =
             VirtualDirector(
                 { scope, clock ->
@@ -128,7 +129,7 @@ internal class SessionNoticeSurfacesTest {
 
     @Test
     fun theOpeningAndThePersistentPillRouteOnlyOnceWithoutRedrawingTheirHost() =
-        Phone(ops).use { phone ->
+        Phone(ops, StoryInstant(360L)).use { phone ->
             withShell({ phone.content() }) { view ->
                 val draws = phone.draws
                 phone.time.advance(phone.gap - 1L)
@@ -206,12 +207,12 @@ internal class SessionNoticeSurfacesTest {
         }
 
     @Test
-    fun anUntimedOpeningHasAnUnlockButtonWithoutInventingAClockOrDate() =
+    fun anUntimedOpeningKeepsItsKnownDateAndUnlockButtonWithoutInventingAClock() =
         Phone(listOf(Op.Enter(chat), Op.Say(sender, Body.Text("First")))).use { phone ->
             phone.time.advance(phone.gap - 1L)
             val screen = assertNotNull(phone.notices.state.value.opening).screen
             assertNull(screen.clock)
-            assertNull(screen.date)
+            assertEquals(assertNotNull(phone.session.state.value.view.episodeDate).format(), screen.date)
             withShell({ phone.content() }) { view ->
                 view.settleShell(42)
                 assertTrue("Unlock" in view.shellText())

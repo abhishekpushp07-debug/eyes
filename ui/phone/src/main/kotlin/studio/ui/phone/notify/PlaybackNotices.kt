@@ -67,7 +67,7 @@ internal class PlaybackNotices(
             playback,
             center,
             shadeGroups(notices.notices, notices.focus, { it.seq }, { it.context }),
-            state.opening(snapshot.view, notices),
+            snapshot.openingWithMetadata(notices),
             state.midLock(snapshot.view, center),
             lead,
             recap,
@@ -177,3 +177,6 @@ internal class PlaybackNotices(
         const val NO_GAP = 0L
     }
 }
+
+private fun SessionState.openingWithMetadata(notices: NoticeSelection<NoticeTarget>) =
+    director.opening(view, notices, openingDay = view.episodeDate, firstAuthoredTime = view.openingMinute)

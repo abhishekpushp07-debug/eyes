@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import studio.engine.session.SessionState
+import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.kernel.WallClock
 
@@ -45,7 +46,12 @@ internal suspend fun advanceMinutes(
 private fun SessionState.minuteWindow(initial: StoryInstant?): MinuteWindow {
     val next = view.nextTimed
     val deadline = director.clockWaitUntilMs
-    return MinuteWindow(playback, storyClock ?: initial ?: next, next.takeIf { deadline != null }, deadline)
+    return MinuteWindow(
+        playback,
+        storyClock ?: initial ?: view.openingMinute,
+        next.takeIf { deadline != null },
+        deadline,
+    )
 }
 
 internal suspend fun StateFlow<SessionState>.walkStoryMinutes(
@@ -87,4 +93,4 @@ internal fun storyMinutes(
     }
 }
 
-internal fun StoryInstant?.shadeDate(): String = this?.date?.format().orEmpty()
+internal fun StoryInstant?.shadeDate(knownDay: StoryDate? = null): String = (this?.date ?: knownDay)?.format().orEmpty()

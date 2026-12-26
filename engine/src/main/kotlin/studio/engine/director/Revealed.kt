@@ -93,6 +93,10 @@ public class RevealedWorld(
         if (time.clock == null) null else RevealedWorld(raw, START).nextTimed
     }
 
+    /** Opening metadata is available even before the first visible item. Untimed packs have no minute. */
+    public val episodeDate: StoryDate? get() = pack?.header?.date
+    public val openingMinute: StoryInstant? get() = pack?.firstAuthoredTime
+
     public val storyClock: StoryInstant? get() = time.clock
     public val storyDate: StoryDate? get() = time.clock?.date
     public val nextTimed: StoryInstant? get() = time.nextTimed

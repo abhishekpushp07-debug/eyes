@@ -88,6 +88,7 @@ internal class StoryMinutesTest {
                 Op.Say(sender, Body.Text("Backdated"), early),
             ),
             follow = true,
+            opening = first,
         )
 
     private companion object {
