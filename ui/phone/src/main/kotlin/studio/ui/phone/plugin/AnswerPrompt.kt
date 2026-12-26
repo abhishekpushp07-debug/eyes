@@ -14,15 +14,21 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import studio.script.model.LexKeys
 import studio.ui.kit.Studio
 import studio.ui.phone.shell.PageBackHandler
@@ -69,15 +75,18 @@ public class AnswerPrompt internal constructor() {
             ready = true
         }
         PageBackHandler { if (pending === offer) pending = null }
-        answerLine(
+        answerLineContent(
             Studio.lexicon.text(LexKeys.ANSWER_WITH_ITEM, "item" to offer.preview),
             Studio.lexicon.text(LexKeys.DECISION_CONFIRM),
             Studio.type.body.copy(color = Studio.colors.onSurfaceHigh),
             ready,
         ) {
-            if (active && ready && pending === offer) {
+            if (active && pending === offer) {
                 pending = null
                 offer.submit()
+                true
+            } else {
+                false
             }
         }
     }
@@ -91,6 +100,29 @@ public fun answerLine(
     enabled: Boolean,
     confirm: () -> Unit,
 ) {
+    val callbackToken = remember(preview, confirm) { Any() }
+    val currentToken by rememberUpdatedState(callbackToken)
+    answerLineContent(preview, confirmLabel, style, enabled) {
+        if (callbackToken === currentToken) {
+            confirm()
+            true
+        } else {
+            false
+        }
+    }
+}
+
+@Composable
+private fun answerLineContent(
+    preview: String,
+    confirmLabel: String,
+    style: TextStyle,
+    enabled: Boolean,
+    confirm: () -> Boolean,
+) {
+    val scope = rememberCoroutineScope()
+    val canConfirm by rememberUpdatedState(enabled)
+    val press: () -> Boolean = { scope.isActive && canConfirm && confirm() }
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = GUTTER_DP.dp),
         horizontalArrangement = Arrangement.spacedBy(GUTTER_DP.dp),
@@ -104,11 +136,13 @@ public fun answerLine(
             overflow = TextOverflow.Ellipsis,
         )
         BasicText(
-            text = confirmLabel,
+            text = AnnotatedString(confirmLabel),
             modifier =
                 Modifier
                     .sizeIn(minWidth = TARGET_DP.dp, minHeight = TARGET_DP.dp)
-                    .clickable(enabled, role = Role.Button, onClick = confirm)
+                    // Accessibility can retain this action after clickable detaches.
+                    .semantics { onClick(action = press) }
+                    .clickable(enabled, role = Role.Button) { if (!press()) return@clickable }
                     .padding(GUTTER_DP.dp),
             style = style,
         )

@@ -44,6 +44,7 @@ import studio.ui.phone.shell.homeScreen
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -82,13 +83,13 @@ internal class HomeAnswerTest {
                 assertTrue(before === owner.state.value)
                 val unrelated = view.confirmation(1, dock)
                 assertTrue(unrelated())
-                assertTrue(unrelated())
+                assertFalse(unrelated())
                 view.settleShell()
                 assertEquals(1, misses)
                 assertTrue(before === owner.state.value)
                 val confirm = view.confirmation(0, grid)
                 assertTrue(confirm())
-                assertTrue(confirm())
+                assertFalse(confirm())
                 run.advanceUntilIdle()
                 view.settleShell()
                 assertTrue(owner.state.value.view.ended)
@@ -167,7 +168,7 @@ internal class HomeAnswerTest {
         assertTrue(offers().isEmpty())
         atHome.value = true
         settleShell()
-        // A removed Android action belongs to a detached node. Only the application callback can outlive it.
+        assertFalse(first())
         initial.select(grid)
         settleShell()
         assertTrue(!initial.prompt.visible)
