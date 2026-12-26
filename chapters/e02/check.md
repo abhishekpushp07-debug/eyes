@@ -1,6 +1,6 @@
 # 02 · Source checks
 
-The reference reader parsed 796 items with zero unrecognised lines. The local branch and asset pass checks times, questions, conditional delivery, source files, transcripts and paired messages. The first-right route estimates 42.2 minutes. Pacing is a planning estimate pending phones and players.
+The reference reader parsed 803 items with zero unrecognised lines. The local branch and asset pass checks times, questions, conditional delivery, source files, transcripts and paired messages. The first-right route estimates 42.7 minutes. Pacing is a planning estimate pending phones and players.
 
 ## Internal reading
 

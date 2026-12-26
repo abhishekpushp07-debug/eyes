@@ -24,7 +24,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### V0201 · Contract
 
-- **Line**: Vikrant · Anaya (asst.) · 425
+- **Line**: Vikrant · Anaya (asst.) · 428
 - **Kind**: Contract · 20 s · portrait 1080 × 1920, Anaya's continuous sign-off, embedded wedding time lower right
 - **Shows**: Mez pe peetal ka lamp hai. Ek laal dhaaga Daksh ki kalaai pe hai. Sheeshe mein darwaaze pe Ira dikhti hai. Woh phone uthaati hai. Kaagaz ka ek kona uthta hai. Phone ki safed jhalak mein wahi kona dikh raha hai. Panna neeche aate hi pen uske neeche dab gaya. Khidki mein do naavon ke beech ek teesri aa gayi.
 - **To be found**: 0–4 desk, two boats. 4–8 fourth sheet lifts. 7–13 show the inside door plate 214 reversed in the wardrobe, Ira's whole face, hand and phone in reflection, not in the angle of her image. 8–11 turning corner curled like a small ear and shutter at 9. 12–16 third boat, pen caught under paper in his hand. Keep the phone and its wielder in view to 17. 17–20 staple and closed folder. No jump. Overlay runs 18:03:32–52.
@@ -34,7 +34,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### P0202 · Thali
 
-- **Line**: Abhishek · Vakeel sahiba · 646
+- **Line**: Abhishek · Vakeel sahiba · 653
 - **Kind**: Thali · square 1440 px, above the stall counter
 - **Shows**: Patte ki thaali mein bhindi, do roti aur aloo ki khaali katori hai. Upar chhota sa ghera chai ka.
 - **To be found**: Tea ring, no proof. Reuse for Ira.
@@ -84,7 +84,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### P0203 · Through the grille
 
-- **Line**: Mysa · Files · 859
+- **Line**: Mysa · Files · 866
 - **Kind**: Through the grille · Mysa, vertical 1440 × 1920, 13:39, from a public arcade
 - **Shows**: Patthar ki jaali ke paar andar ki teen kataar. Teesri mein do kursiyon ke beech ek seat ka kapda baaki se halka hai. Saamne bolne ki mez par peetal ka chhota lamp. Saare pankhe band. Darwaaze pe phool ka ek chhota sa safed tukda.
 - **To be found**: Room number on jamb, lectern and row spacing. Keep room geography for 14.

@@ -6,19 +6,19 @@
 |---|---|---|
 | Vikrant | 06.35–10.30 | RIG alters the first line and the statement. Keep the speaker card in Gawde's duty diary without naming her at the table. The unanswered autograph gets an answer. |
 | Mysa | 08.40–12.06 | One rewind. Start with what arrived since six. The same car call is at 10.30. Only the minute of the received picture is visible here. |
-| Vikrant | 12.06–13.12 | M0201 crosses as the question lands. Original seconds here only. P08 stays on file, corrected beside it. Keep the blank time on the first witness copy. |
+| Vikrant | 12.06–13.12 | M0201 crosses as the question lands. Original seconds here only. P208 stays on file, corrected beside it. Keep the blank time on the first witness copy. |
 | Abhishek | 13.40–14.01 | Take up the finding from the police. The file opens in person. M0202 and M0203 pass into her waiting messages. D02 is private. |
-| Mysa | 14.02–23.42 | Receipt of M0202 opens P19. The face on the other end is not shown. Phone locked as the preview arrives. Outbox survives sign-out. |
+| Mysa | 14.02–23.42 | Receipt of M0202 opens P219. The face on the other end is not shown. Phone locked as the preview arrives. Outbox survives sign-out. |
 
-The 12.20–23 messages are a single exchange, played once on his phone. She leaves Juhu after reading the report, not after Ira. On SLOW, a colleague stays with Ira. Anaya supplies the film, Ira the original still. Use accessible clock marks with the verbal alternatives. The numbers on papers begin again with each day. No new copy of an earlier film.
+The 12.20–23 messages are a single exchange, played once on his phone. She leaves Juhu after reading the report, not after Ira. On SLOW, a colleague stays with Ira. Anaya supplies the film, Ira the original still. Use accessible clock marks with the verbal alternatives. The numbers on papers use a season-wide chapter prefix. No new copy of an earlier film.
 
 ## In and out
 
 - From 01 use WENT only for the outer cap. Keep it for 09. BLESSED alone replays A0108. Preserve the actual answer for 13. Do not infer a clean cap on any other ground. The old camera excerpt is V0104. Reuse P0107 and P0110. No new angle on the tent.
-- In his desk keep P01 for the diary and P15 for the eventual request about More in 13. On CHAUTHI2 the fourth was sent. Otherwise the complaint is on record and the fourth stays struck. This changes neither her detention time nor the photo.
-- The one lost minute on P08 is the single proposition rejected here. Nobody cleared the later ritual. In 09 and 10 ask specifically about that visit. Ira is back at work, off Daksh's file.
-- 03 opens on P22 at 07.00 to Philo, verbatim, with alarm if ALARM2. Preserve TIME2 for the first exchange with Lata in 05. In 14 read SAATH_M before Maa opens the diary. The first court answer waits for 14. Preserve the fact of the outbox for 15. All other new choices exhaust locally.
-- Keep P16 on the protected record, not in an open chat. The keyboard is revoked for the firm. Work account remains in use. Personal matters between the two go face to face. Store all empty card slots in P18. Next new card is 3.
+- In his desk keep P201 for the diary and P215 for the eventual request about More in 13. On CHAUTHI2 the fourth was sent. Otherwise the complaint is on record and the fourth stays struck. This changes neither her detention time nor the photo.
+- The one lost minute on P208 is the single proposition rejected here. Nobody cleared the later ritual. In 09 and 10 ask specifically about that visit. Ira is back at work, off Daksh's file.
+- 03 opens on P222 at 07.00 to Philo, verbatim, with alarm if ALARM2. Preserve TIME2 for the first exchange with Lata in 05. In 14 read SAATH_M before Maa opens the diary. The first court answer waits for 14. Preserve the fact of the outbox for 15. All other new choices exhaust locally.
+- Keep P216 on the protected record, not in an open chat. The keyboard is revoked for the firm. Work account remains in use. Personal matters between the two go face to face. Store all empty card slots in P218. Next new card is 3.
 
 ## Additional cast and contacts
 
