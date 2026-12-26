@@ -9,6 +9,7 @@ import studio.kernel.AssetId
 import studio.render.scene3d.api.Availability
 import studio.render.scene3d.api.ModelRef
 import studio.render.scene3d.api.ViewerState
+import studio.render.scene3d.fake.FakeScene3d
 import studio.render.scene3d.filament.Accounting
 import studio.render.scene3d.filament.FaultSink
 import studio.render.scene3d.filament.Faults
@@ -21,6 +22,8 @@ internal class FaultMatrixTest {
     private class Sink : FaultSink {
         val calls = mutableListOf<String>()
         val accounting = Accounting()
+        val asset = AssetId("matrix")
+        val observed = FakeScene3d().open(ModelRef(asset))
         var breakDetach = false
         var duringRelease: () -> Unit = {}
         private val viewer =
@@ -46,6 +49,7 @@ internal class FaultMatrixTest {
         }
 
         override fun failed(reason: SceneFault) {
+            observed.fail(reason.name)
             calls += "failed $reason"
         }
 
@@ -114,6 +118,7 @@ internal class FaultMatrixTest {
             faults.fail(SceneFault.RESOURCE)
             faults.checkDeadline(LATE)
             assertEquals(reason, faults.failure)
+            assertEquals(ViewerState.Failed(sink.asset, reason.name), sink.observed.state.value)
             assertNull(faults.deadline)
             val disabled = if (reason.processWide) "disable " else ""
             val expected = "detach release ${disabled}failed $reason stills log $reason"
