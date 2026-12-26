@@ -1,5 +1,7 @@
 import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
+import groovy.json.JsonException
+import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
@@ -44,6 +46,7 @@ internal fun Project.installReleaseInspection() {
                         .orEmpty()
                         .split(',')
                         .map(String::trim)
+                        .filter(String::isNotEmpty)
                         .toSet(),
                 )
             }
@@ -105,14 +108,20 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
                 .filter(String::isNotEmpty)
         val originals = developmentClasses(mapping.get().asFile)
         for (apk in apks) {
-            ZipFile(apk).use { archive ->
-                for (entry in archive.entries().asSequence().filterNot { it.isDirectory }) {
-                    val bytes = archive.getInputStream(entry).use { it.readBytes() }
-                    inspectEntry(entry.name, bytes, forbidden, originals)
-                }
-            }
+            ZipFile(apk).use { inspectArchive(it, forbidden, originals) }
         }
         logger.lifecycle("Release APKs inspected=${apks.size}")
+    }
+
+    private fun inspectArchive(
+        archive: ZipFile,
+        forbidden: List<String>,
+        originals: Set<String>,
+    ) {
+        for (entry in archive.entries().asSequence().filterNot { it.isDirectory }) {
+            val bytes = archive.getInputStream(entry).use { it.readBytes() }
+            inspectEntry(entry.name, bytes, forbidden, originals)
+        }
     }
 
     private fun inspectEntry(
@@ -134,24 +143,61 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
         if (name.endsWith(".dex")) {
             checkClasses(bytes, originals)
         }
-        val ascii = bytes.toString(Charsets.ISO_8859_1)
-        val plain = bytes.toString(Charsets.UTF_8)
+        val content = scanContent(name, bytes, requestedTitles.get())
+        val ascii = content.toString(Charsets.ISO_8859_1)
+        val plain = content.toString(Charsets.UTF_8)
         if (forbidden.any { plain.contains(it, true) || ascii.contains(it.utf16AsBytes(), true) }) {
             reject("title vocabulary outside a pack")
         }
     }
 }
 
+// Only the exact identifiers emitted by StudioTitleAssets and writeTitle may repeat a forbidden title word.
+private fun scanContent(
+    name: String,
+    bytes: ByteArray,
+    requested: Set<String>,
+): ByteArray {
+    if (name == "assets/titles/catalog") {
+        val expected = requested.sorted().joinToString("\n", postfix = "\n")
+        if (requested.isEmpty() || !bytes.contentEquals(expected.encodeToByteArray())) reject("invalid title catalog")
+        return byteArrayOf()
+    }
+    val (id) = titleIndex.matchEntire(name)?.destructured ?: return bytes
+    if (id !in requested) reject("unexpected title directory")
+    return scanIndex(bytes, id)
+}
+
+private fun scanIndex(
+    bytes: ByteArray,
+    id: String,
+): ByteArray {
+    val index =
+        try {
+            JsonSlurper().parse(bytes) as? Map<*, *> ?: reject("invalid title index")
+        } catch (_: JsonException) {
+            reject("invalid title index")
+        }
+    // The compiler emits canonical JSON. A round trip also exposes duplicate keys collapsed by the parser.
+    if (index["title"] != id || !bytes.contentEquals(JsonOutput.toJson(index).encodeToByteArray())) {
+        reject("invalid title index")
+    }
+    return JsonOutput.toJson(index.mapValues { if (it.key == "title") "" else it.value }).encodeToByteArray()
+}
+
+private val titleIndex = Regex("""assets/titles/([^/]+)/index\.json""")
 private val development = Regex("""(?:^|[./])(debug|gallery)(?:[./]|$)""")
+private const val PACK_MAGIC = "STPK"
 private const val PREFIX = 5
 private const val PACK_LIMIT = 4 * 1024 * 1024
+private const val PACK_PROBE = PACK_LIMIT + 1
 
 private fun String.utf16AsBytes(): String = toByteArray(Charsets.UTF_16LE).toString(Charsets.ISO_8859_1)
 
 private fun requireReleasePack(bytes: ByteArray) {
-    if (bytes.size <= PREFIX || !bytes.decodeToString(endIndex = PREFIX - 1).equals("STPK")) reject("invalid pack")
+    if (bytes.size <= PREFIX || bytes.decodeToString(endIndex = PACK_MAGIC.length) != PACK_MAGIC) reject("invalid pack")
     val input = ByteArrayInputStream(bytes, PREFIX, bytes.size - PREFIX)
-    val json = GZIPInputStream(input).use { it.readNBytes(PACK_LIMIT + 1) }
+    val json = GZIPInputStream(input).use { it.readNBytes(PACK_PROBE) }
     if (json.size > PACK_LIMIT) reject("oversized pack")
     val pack = JsonSlurper().parse(json) as? Map<*, *> ?: reject("invalid pack data")
     val metadata = pack["header"] as? Map<*, *> ?: pack
@@ -174,6 +220,7 @@ private const val CLASS_OFFSET = 100
 private const val CLASS_SIZE = 32
 private const val INDEX_SIZE = 4
 private const val MAX_STRING_PREFIX = 5
+private const val NUL: Byte = 0
 
 private fun checkClasses(
     bytes: ByteArray,
@@ -188,9 +235,9 @@ private fun checkClasses(
         val string = dex.getInt(types + INDEX_SIZE * classId)
         val offset = dex.getInt(strings + INDEX_SIZE * string)
         var first = offset
-        while (bytes[first++] < 0) if (first - offset >= MAX_STRING_PREFIX) reject("invalid DEX length")
+        while (bytes[first++] < NUL) if (first - offset >= MAX_STRING_PREFIX) reject("invalid DEX length")
         var last = first
-        while (bytes[last].toInt() != 0) last++
+        while (bytes[last] != NUL) last++
         val name = bytes.decodeToString(first, last).removePrefix("L").removeSuffix(";")
         if (name in originals || development.containsMatchIn(name)) reject("debug or gallery class")
     }
