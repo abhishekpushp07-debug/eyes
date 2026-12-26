@@ -81,6 +81,10 @@ abstract class CheckNativeLibsTask : DefaultTask() {
     }
 }
 
+private const val COPIES_PER_ABI = 1
+private const val LIBRARY_GROUP = 1
+private const val FIRST_LINE = 1
+
 internal fun nativeInventoryProblems(paths: List<String>): Set<String> {
     val expected = releaseNativePaths()
     val counts = paths.groupingBy { it }.eachCount()
@@ -88,7 +92,7 @@ internal fun nativeInventoryProblems(paths: List<String>): Set<String> {
     for (path in expected - counts.keys) problems.add("Missing release library $path")
     for ((path, count) in counts) {
         if (path !in expected) problems.add("Unexpected release library $path")
-        if (count > 1) problems.add("Duplicate release library $path")
+        if (count > COPIES_PER_ABI) problems.add("Duplicate release library $path")
     }
     return problems
 }
@@ -99,9 +103,9 @@ private fun allowedLibraries(file: File): Set<String> {
     file.readLines().forEachIndexed { index, raw ->
         val line = raw.substringBefore('#').trim()
         if (line.isEmpty()) return@forEachIndexed
-        val name = entry.matchEntire(line)?.groupValues?.get(1)
+        val name = entry.matchEntire(line)?.groupValues?.get(LIBRARY_GROUP)
         require(name != null && entries.add(name)) {
-            "native-allow.txt:${index + 1}: expected a unique library.so and group:artifact"
+            "native-allow.txt:${index + FIRST_LINE}: expected a unique library.so and group:artifact"
         }
     }
     return entries
@@ -112,55 +116,114 @@ private const val PT_LOAD = 1
 private const val ELF32_ARM = 40
 private const val ELF64_AARCH64 = 183
 
-// Read only the ELF header and program headers, even for large shared libraries.
+private const val ELF_MAGIC = 0x464c457f
+private const val START = 0
+private const val CLASS = 4
+private const val CLASS_32: Byte = 1
+private const val CLASS_64: Byte = 2
+private const val ENCODING = 5
+private const val LITTLE_ENDIAN: Byte = 1
+private const val MACHINE = 18
+private const val HEADER_32 = 52
+private const val HEADER_64 = 64
+private const val PHOFF_32 = 28
+private const val PHOFF_64 = 32
+private const val PHENTSIZE_32 = 42
+private const val PHENTSIZE_64 = 54
+private const val PHNUM_32 = 44
+private const val PHNUM_64 = 56
+private const val PROGRAM_HEADER_32 = 32
+private const val PROGRAM_HEADER_64 = 56
+private const val OFFSET_32 = 4
+private const val OFFSET_64 = 8
+private const val VADDR_32 = 8
+private const val VADDR_64 = 16
+private const val ALIGN_32 = 28
+private const val ALIGN_64 = 48
+private const val SINGLE_BIT = 1
+private const val ALIGNED = 0L
+private const val UNSIGNED_SHORT = 0xffff
+private const val UNSIGNED_INT = 0xffffffffL
+
+// A merged library or a bundle extraction only needs small random-access reads.
 internal fun checkNativeElf(
     file: File,
     abi: String,
 ) {
-    val wide =
-        when (abi) {
-            "arm64-v8a" -> true
-            "armeabi-v7a" -> false
-            else -> throw IllegalArgumentException("ABI $abi is not allowed")
-        }
     RandomAccessFile(file, "r").use { input ->
-        val headerSize = if (wide) 64 else 52
-        require(input.length() >= headerSize) { "truncated ELF header" }
-        val header = input.readHeader(0, headerSize)
-        require(header.getInt(0) == 0x464c457f && header.get(5).toInt() == 1) { "expected little-endian ELF" }
-        require(header.get(4).toInt() == (if (wide) 2 else 1)) { "ELF class does not match ABI" }
-        val expectedMachine = if (wide) ELF64_AARCH64 else ELF32_ARM
-        require(header.unsignedShort(18) == expectedMachine) { "ELF machine does not match ABI" }
-        val offset = if (wide) header.getLong(32) else header.unsignedInt(28)
-        val size = header.unsignedShort(if (wide) 54 else 42)
-        val count = header.unsignedShort(if (wide) 56 else 44)
-        val minimum = if (wide) 56 else 32
-        require(size >= minimum && offset >= headerSize && count.toLong() * size <= input.length() - offset) {
-            "invalid ELF program header table"
-        }
-        var loads = 0
-        for (i in 0 until count) {
-            val entry = input.readHeader(offset + i.toLong() * size, minimum)
-            if (entry.getInt(0) == PT_LOAD) {
-                checkAlignment(entry, wide)
-                loads++
-            }
-        }
-        require(loads > 0) { "no LOAD segments" }
+        checkNativeElf(abi, input.length(), input::readHeader)
     }
+}
+
+// APK inspection already has the entry bytes. Slice only the validated header ranges.
+internal fun checkNativeElf(
+    bytes: ByteArray,
+    abi: String,
+) {
+    val binary = ByteBuffer.wrap(bytes)
+    checkNativeElf(abi, bytes.size.toLong()) { offset, size ->
+        binary.slice(offset.toInt(), size).order(ByteOrder.LITTLE_ENDIAN)
+    }
+}
+
+private fun checkNativeElf(
+    abi: String,
+    length: Long,
+    readHeader: (Long, Int) -> ByteBuffer,
+) {
+    val wide = isWideAbi(abi)
+    val headerSize = if (wide) HEADER_64 else HEADER_32
+    require(length >= headerSize) { "truncated ELF header" }
+    val header = readHeader(START.toLong(), headerSize)
+    checkMachine(header, wide)
+    val offset = if (wide) header.getLong(PHOFF_64) else header.unsignedInt(PHOFF_32)
+    val size = header.unsignedShort(if (wide) PHENTSIZE_64 else PHENTSIZE_32)
+    val count = header.unsignedShort(if (wide) PHNUM_64 else PHNUM_32)
+    val minimum = if (wide) PROGRAM_HEADER_64 else PROGRAM_HEADER_32
+    require(size >= minimum && offset >= headerSize && count.toLong() * size <= length - offset) {
+        "invalid ELF program header table"
+    }
+    var hasLoad = false
+    repeat(count) { index ->
+        val entry = readHeader(offset + index.toLong() * size, minimum)
+        if (entry.getInt(START) == PT_LOAD) {
+            checkAlignment(entry, wide)
+            hasLoad = true
+        }
+    }
+    require(hasLoad) { "no LOAD segments" }
+}
+
+private fun isWideAbi(abi: String): Boolean =
+    when (abi) {
+        "arm64-v8a" -> true
+        "armeabi-v7a" -> false
+        else -> throw IllegalArgumentException("ABI $abi is not allowed")
+    }
+
+private fun checkMachine(
+    header: ByteBuffer,
+    wide: Boolean,
+) {
+    require(header.getInt(START) == ELF_MAGIC && header.get(ENCODING) == LITTLE_ENDIAN) { "expected little-endian ELF" }
+    require(header.get(CLASS) == (if (wide) CLASS_64 else CLASS_32)) { "ELF class does not match ABI" }
+    val expectedMachine = if (wide) ELF64_AARCH64 else ELF32_ARM
+    require(header.unsignedShort(MACHINE) == expectedMachine) { "ELF machine does not match ABI" }
 }
 
 private fun checkAlignment(
     entry: ByteBuffer,
     wide: Boolean,
 ) {
-    val align = if (wide) entry.getLong(48) else entry.unsignedInt(28)
-    val offset = if (wide) entry.getLong(8) else entry.unsignedInt(4)
-    val address = if (wide) entry.getLong(16) else entry.unsignedInt(8)
-    require(align >= PAGE_BYTES && align.countOneBits() == 1) {
+    val align = if (wide) entry.getLong(ALIGN_64) else entry.unsignedInt(ALIGN_32)
+    val offset = if (wide) entry.getLong(OFFSET_64) else entry.unsignedInt(OFFSET_32)
+    val address = if (wide) entry.getLong(VADDR_64) else entry.unsignedInt(VADDR_32)
+    require(align >= PAGE_BYTES && align.countOneBits() == SINGLE_BIT) {
         "LOAD alignment $align must be a power of two of at least $PAGE_BYTES bytes"
     }
-    require((address - offset) % PAGE_BYTES == 0L) { "LOAD virtual address and offset disagree modulo $PAGE_BYTES" }
+    require((address - offset) % PAGE_BYTES == ALIGNED) {
+        "LOAD virtual address and offset disagree modulo $PAGE_BYTES"
+    }
 }
 
 private fun RandomAccessFile.readHeader(
@@ -173,6 +236,6 @@ private fun RandomAccessFile.readHeader(
     return ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
 }
 
-private fun ByteBuffer.unsignedShort(offset: Int): Int = getShort(offset).toInt() and 0xffff
+private fun ByteBuffer.unsignedShort(offset: Int): Int = getShort(offset).toInt() and UNSIGNED_SHORT
 
-private fun ByteBuffer.unsignedInt(offset: Int): Long = getInt(offset).toLong() and 0xffffffffL
+private fun ByteBuffer.unsignedInt(offset: Int): Long = getInt(offset).toLong() and UNSIGNED_INT
