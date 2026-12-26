@@ -571,3 +571,5 @@ JOINED 158 fe332cb09a9a83eb00119831d63486fe9622b37f
 
 - P23.25 · D d0e790ba at 63acd6ae. D lead, Check32, Watch32, E and w_scene matched the exact scroll fix 9163eb5a. D reproduced the nested measurement and caught the wrong tail. E's prior three notice cases and the private carried 82/90 apply to that one change. No new season claim on this join.
 - P25.12 · D ccb90f33. D lead and Check32 restored six cases and a callback that still navigated failed four controls. E and w_scene verified all five preimages for the first two patches. E is checking heading and Back with the earlier six independent mounts.
+
+- E reran only the six header mounts at fe332cb0 with byte-identical test input. The earlier 4/6 failures cleared, 6/6 passed in 41.324 s. Four stale refusals, two dismissal checks and two fresh actions. Both read maps held. [Scope](../book1/phase-25-report.md#p2512--retained-header-actions-on-joined-158).

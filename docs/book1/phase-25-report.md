@@ -1366,3 +1366,13 @@ viewport. The later node in semantics traversal always had an unplaced
 layout ancestor or was itself unplaced. Actual paint order and applied
 notice inset remain unknown. Keep all 81 findings. The same totals at
 3306be5c predate this instrumentation.
+
+### P25.12 · Retained header actions on joined 158
+
+E reused the exact six-mount fixture from 3306be5c at fe332cb0.
+All six passed in 41.324 s. Earlier heading and Back callbacks were
+refused while covered and on first use after return. The open thread,
+both read maps, app route, playback and committed input count stayed
+fixed. The two covered probes also dismissed the shade and found no
+latent pane or navigation. A fresh heading opened Info and a fresh
+Back returned to the list. These checks do not measure target size.
