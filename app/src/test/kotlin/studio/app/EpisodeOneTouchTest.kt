@@ -3,12 +3,24 @@ package studio.app
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.unit.dp
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.engine.director.DirectorMode
@@ -83,7 +95,7 @@ private fun SlicePlayer.awaitBubble(
     advanceUntil("first installed chat bubble") {
         !state.director.locked && state.director.focus == thread && state.viewState.openThread == thread.id &&
             state.view.items(thread).firstOrNull() == bubble &&
-            nodes().any { node -> !node.boundsInWindow.isEmpty && node.labels().any { it.startsWith(body) } }
+            nodes().any { node -> node.visibleAtCheckpoint() && node.labels().any { it.startsWith(body) } }
     }
 }
 
@@ -137,6 +149,9 @@ private fun SlicePlayer.commitTouch(
     }
 }
 
+private fun List<SemanticsNode>.openingTarget(matches: (SemanticsNode) -> Boolean) =
+    firstOrNull { it.visibleAtCheckpoint() && matches(it) && it.action() != null }
+
 // Semantics locates the target. Both halves of the press travel through the activity's touch dispatcher.
 private fun SlicePlayer.touch(
     stage: String,
@@ -144,7 +159,7 @@ private fun SlicePlayer.touch(
     matches: (SemanticsNode) -> Boolean,
 ) {
     fun target() =
-        root.sliceNodes(includeBanner).firstOrNull { !it.boundsInWindow.isEmpty && matches(it) && it.action() != null }
+        if (root === activity.window.decorView) root.sliceNodes(includeBanner).openingTarget(matches) else null
     advanceUntil(stage) { target() != null }
     settle(ARRIVAL_FRAMES)
     val point = checkNotNull(target()).boundsInWindow.center
@@ -152,19 +167,25 @@ private fun SlicePlayer.touch(
     val before = state
     val hash = session.debugHash()
 
-    fun send(action: Int) {
-        val event = point.fingerEvent(down, action)
-        try {
-            check(activity.dispatchTouchEvent(event)) { "Touch missed at $stage" }
-        } finally {
-            event.recycle()
-        }
-    }
-    send(MotionEvent.ACTION_DOWN)
+    activity.sendFinger(point, down, MotionEvent.ACTION_DOWN, stage)
     settle(PRESS_FRAMES)
     check(state.director.locked == before.director.locked && state.director.focus == before.director.focus)
     check(state.committedInputs == before.committedInputs && state.lastRejection == null && session.debugHash() == hash)
-    send(MotionEvent.ACTION_UP)
+    activity.sendFinger(point, down, MotionEvent.ACTION_UP, stage)
+}
+
+private fun ComponentActivity.sendFinger(
+    point: Offset,
+    down: Long,
+    action: Int,
+    stage: String,
+) {
+    val event = point.fingerEvent(down, action)
+    try {
+        check(dispatchTouchEvent(event)) { "Touch missed at $stage" }
+    } finally {
+        event.recycle()
+    }
 }
 
 private fun Offset.fingerEvent(
@@ -194,4 +215,73 @@ private fun Offset.fingerEvent(
         InputDevice.SOURCE_TOUCHSCREEN,
         NO_FLAGS,
     )
+}
+
+// A retained control can keep positive alpha, an enabled action and its old window bounds.
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK], application = FrameApp::class, qualifiers = "w412dp-h915dp-mdpi")
+internal class OpeningTargetTest {
+    @get:Rule val frames = ActivityFrames()
+
+    @Test
+    fun onlyThePlacedControlReceivesThePressAfterAReplacement() {
+        val replace = mutableStateOf(false)
+        val hits = mutableListOf<String>()
+        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
+            val view = ComposeView(owner.get())
+            owner.get().setContentView(view)
+            view.setContent { controls(replace.value, hits) }
+            repeat(PRESS_FRAMES) { frames.step() }
+            val old = checkNotNull(view.sliceNodes().openingTarget { LABEL in it.labels() })
+            replace.value = true
+            repeat(PRESS_FRAMES) { frames.step() }
+            val candidates = view.sliceNodes().filter { LABEL in it.labels() }
+            check(candidates.size == BUTTONS)
+            for (node in candidates) {
+                check(node.action() != null && !node.boundsInRoot.isEmpty && !node.boundsInWindow.isEmpty)
+            }
+            val retained = candidates.single { it.id == old.id }
+            check(!retained.layoutInfo.isPlaced && retained.computeEffectiveAlpha() > INVISIBLE)
+            check(listOf(retained).openingTarget { true } == null)
+            val hidden = candidates.single { it.computeEffectiveAlpha() == INVISIBLE }
+            check(hidden.layoutInfo.isPlaced && listOf(hidden).openingTarget { true } == null)
+            val visible = candidates.single { it.visibleAtCheckpoint() }
+            val target = checkNotNull(candidates.openingTarget { true })
+            check(target.id == visible.id)
+            val point = target.boundsInWindow.center
+            val down = SystemClock.uptimeMillis()
+            owner.get().sendFinger(point, down, MotionEvent.ACTION_DOWN, LABEL)
+            owner.get().sendFinger(point, down, MotionEvent.ACTION_UP, LABEL)
+            repeat(PRESS_FRAMES) { frames.step() }
+            check(hits == listOf("new"))
+        }
+    }
+
+    @Composable
+    private fun controls(
+        replaced: Boolean,
+        hits: MutableList<String>,
+    ) {
+        val button = Modifier.size(BUTTON.dp)
+        Layout(content = {
+            BasicText(LABEL, button.clickable { hits.add("old") })
+            BasicText(LABEL, button.alpha(INVISIBLE).clickable { hits.add("hidden") })
+            BasicText(LABEL, button.clickable { hits.add("new") })
+        }) { children, bounds ->
+            val child = bounds.copy(minWidth = ORIGIN, minHeight = ORIGIN)
+            val (old, hidden, fresh) = children.map { it.measure(child) }
+            layout(bounds.maxWidth, bounds.maxHeight) {
+                if (replaced) fresh.place(old.width, ORIGIN) else old.place(ORIGIN, ORIGIN)
+                hidden.place(ORIGIN, old.height)
+            }
+        }
+    }
+
+    private companion object {
+        const val ORIGIN = 0
+        const val INVISIBLE = 0f
+        const val BUTTONS = 3
+        const val BUTTON = 64
+        const val LABEL = "Open"
+    }
 }

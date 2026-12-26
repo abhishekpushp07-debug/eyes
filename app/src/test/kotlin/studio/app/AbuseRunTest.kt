@@ -254,7 +254,7 @@ private fun SlicePlayer.photoLabels(item: Item.Bubble): Pair<String, String> {
 private fun searchField(rows: List<SemanticsNode>) = rows.single { it.config.contains(SemanticsActions.SetText) }
 
 private fun SlicePlayer.editQuery(value: String) {
-    val action = searchField(nodes()).config[SemanticsActions.SetText].action
+    val action = searchField(nodes().filter { it.visibleAtCheckpoint() }).config[SemanticsActions.SetText].action
     check(action?.invoke(AnnotatedString(value)) == true)
     settle(SETTLE)
 }
@@ -292,7 +292,8 @@ private fun SlicePlayer.checkMountedRoute(visible: List<SemanticsNode>) {
 
 private fun List<SemanticsNode>.hasAction(label: String) = any { label in it.labels() && it.action() != null }
 
-internal fun SemanticsNode.visibleAtCheckpoint() = !boundsInWindow.isEmpty && computeEffectiveAlpha() > TRANSPARENT
+internal fun SemanticsNode.visibleAtCheckpoint() =
+    layoutInfo.isPlaced && !boundsInRoot.isEmpty && !boundsInWindow.isEmpty && computeEffectiveAlpha() > TRANSPARENT
 
 private fun SemanticsNode.isVisibleSheet() =
     SemanticsProperties.PaneTitle in config && SemanticsActions.Dismiss in config && visibleAtCheckpoint()
