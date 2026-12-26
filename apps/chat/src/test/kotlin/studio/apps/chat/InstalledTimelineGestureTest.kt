@@ -152,7 +152,12 @@ internal class InstalledTimelineGestureTest {
         assertTrue(distance() > BOTTOM)
         val day = words.dateLabel(stamp.date, stamp.date)
         assertTrue(day in chatTexts(), "The floating day did not appear")
+        val history = timelineNode().boundsInRoot
+        val date = timelineText(day).boundsInRoot
+        assertTrue(date.height > BOTTOM && date.bottom <= history.top, "The date covers the top reading line")
         settleChat(FADE)
+        assertEquals(history, timelineNode().boundsInRoot)
+        assertEquals(held, messageNode(READING).boundsInRoot.top)
         assertFalse(day in chatTexts(), "The floating day never faded")
         val anchor = messageNode(READING).boundsInRoot.top
         visit.reveal(HISTORY + FOUR)

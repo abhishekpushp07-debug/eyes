@@ -10,11 +10,14 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
@@ -24,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import studio.kernel.StoryDate
 import studio.ui.kit.Studio
+import studio.ui.kit.components.Pill
 import studio.ui.kit.tokens.MotionTokens
 
 private const val HOLD_MS = 800L
@@ -80,6 +84,40 @@ internal fun rememberTopDay(
     }
 }
 
+internal class HeaderDate(
+    current: State<StoryDate?>,
+    val opacity: State<Float>,
+    label: State<(StoryDate) -> String>,
+) {
+    val day by derivedStateOf { if (opacity.value > CLEAR) current.value else null }
+    val format by label
+}
+
+internal val LocalHeaderDate = staticCompositionLocalOf<MutableState<HeaderDate?>?> { null }
+
+/** The installed header owns the date's space. A standalone timeline keeps its own backdrop. */
+@Composable
+internal fun threadDateChip(
+    state: LazyListState,
+    date: (Long) -> StoryDate?,
+    inlineDates: InlineDates,
+    label: (StoryDate) -> String,
+) {
+    val slot = LocalHeaderDate.current
+    if (slot == null) {
+        floatingDateChip(state, date, inlineDates = inlineDates) { Pill(label(it)) }
+    } else {
+        val current = rememberTopDay(state, inlineDates, date)
+        val opacity = rememberDateOpacity(state)
+        val words = rememberUpdatedState(label)
+        DisposableEffect(slot, current, opacity) {
+            val chip = HeaderDate(current, opacity, words)
+            slot.value = chip
+            onDispose { if (slot.value === chip) slot.value = null }
+        }
+    }
+}
+
 /** Place as a sibling above the list, never as another lazy item. */
 @Composable
 internal fun floatingDateChip(
@@ -90,6 +128,17 @@ internal fun floatingDateChip(
     content: @Composable (StoryDate) -> Unit,
 ) {
     val day = rememberTopDay(state, inlineDates, date).value
+    val opacity = rememberDateOpacity(state)
+    val visible = remember(opacity) { derivedStateOf { opacity.value > CLEAR } }
+    if (day == null || !visible.value) return
+    val paper = Studio.colors.surface0
+    val room = remember(paper) { Brush.verticalGradient(SOLID to paper, OPAQUE to paper.copy(alpha = CLEAR)) }
+    // The messages end below the date instead of running under its letters.
+    Box(modifier.graphicsLayer { alpha = opacity.value }.background(room).padding(bottom = ROOM.dp)) { content(day) }
+}
+
+@Composable
+private fun rememberDateOpacity(state: LazyListState): State<Float> {
     val scrolling = state.isScrollInProgress
     val opacity = remember(state) { Animatable(CLEAR) }
     LaunchedEffect(scrolling) {
@@ -100,10 +149,5 @@ internal fun floatingDateChip(
             opacity.animateTo(CLEAR, MotionTokens.timed(FADE_MS))
         }
     }
-    val visible = remember(opacity) { derivedStateOf { opacity.value > CLEAR } }
-    if (day == null || !visible.value) return
-    val paper = Studio.colors.surface0
-    val room = remember(paper) { Brush.verticalGradient(SOLID to paper, OPAQUE to paper.copy(alpha = CLEAR)) }
-    // The messages end below the date instead of running under its letters.
-    Box(modifier.graphicsLayer { alpha = opacity.value }.background(room).padding(bottom = ROOM.dp)) { content(day) }
+    return opacity.asState()
 }
