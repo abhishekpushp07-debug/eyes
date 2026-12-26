@@ -1,5 +1,8 @@
 package studio.ui.phone
 
+import studio.ui.kit.tokens.HapticSpec
+import studio.ui.kit.tokens.Prim
+import studio.ui.kit.tokens.Primitive
 import studio.ui.kit.tokens.Sounds
 import studio.ui.phone.notify.CueKey
 import studio.ui.phone.notify.NoticeHaptic
@@ -39,6 +42,64 @@ class NotifyCuesTest {
             }
         }
         assertEquals(27, cells)
+    }
+
+    @Test
+    fun everyDocumentedArrivalUsesTheExactSoundAndVibrationForItsLocation() {
+        val cues = NotifyCues()
+        val conversations =
+            mapOf(
+                NoticeKind.DIRECT to "ui.notify",
+                NoticeKind.GROUP to "ui.receive.other",
+                NoticeKind.APP to "ui.notify",
+            )
+        val independent =
+            mapOf(
+                NoticeKind.REMINDER to ("ui.reminder" to NoticeHaptic.PAIR),
+                NoticeKind.MISSED_CALL to ("ui.call" to NoticeHaptic.KNOCK),
+                NoticeKind.DIALING to ("ui.call" to null),
+                NoticeKind.CALL_ENDED to ("ui.call" to NoticeHaptic.SOFT),
+                NoticeKind.REMOVAL to ("ui.removed" to NoticeHaptic.THUD),
+                NoticeKind.BURST to ("ui.receive" to null),
+            )
+        for (kind in NoticeKind.entries) {
+            for (situation in Situation.entries) {
+                val expected =
+                    independent[kind] ?: when (situation) {
+                        Situation.FOCUSED -> "ui.receive" to null
+                        Situation.ELSEWHERE -> conversations.getValue(kind) to NoticeHaptic.SOFT
+                        Situation.LOCKED -> conversations.getValue(kind) to NoticeHaptic.LONG_SOFT
+                    }
+                val resolved = cues.resolve(kind, situation, Ringer.NORMAL)
+                assertEquals(expected, resolved.sound?.token to resolved.haptic, "$kind $situation")
+            }
+        }
+    }
+
+    @Test
+    fun notificationPatternsMatchTheirDocumentedPrimitivesAndFallbacks() {
+        val expected =
+            mapOf(
+                NoticeHaptic.LONG_SOFT to
+                    HapticSpec(
+                        listOf(Prim(Primitive.Click, 0.30f), Prim(Primitive.Tick, 0.20f, 14)),
+                        longArrayOf(32),
+                        intArrayOf(66),
+                    ),
+                NoticeHaptic.PAIR to
+                    HapticSpec(
+                        listOf(Prim(Primitive.Click, 0.30f), Prim(Primitive.Click, 0.30f, 68)),
+                        longArrayOf(18, 68, 18),
+                        intArrayOf(48, 0, 48),
+                    ),
+                NoticeHaptic.KNOCK to
+                    HapticSpec(
+                        listOf(Prim(Primitive.Click, 0.55f)),
+                        longArrayOf(34),
+                        intArrayOf(110),
+                    ),
+            )
+        for ((token, spec) in expected) assertEquals(spec, token.pattern, token.name)
     }
 
     @Test

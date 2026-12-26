@@ -65,3 +65,77 @@ R123 · When a notice has no revealed unread row yet, please distinguish it from
 B89 for C · OpeningPlan now expects the two structured membership notices. SessionNoticesTest keeps the revealed center count separate and also checks that the list and launcher count a waiting chat. Keep these expectations when joining your phone tests.
 
 Edition 16 · Claude owns 98 for C112. No opening-time field has been published on B.
+
+## Book 1 resumption · joined de1d644d
+
+- B, C112 · PackHeader still has date only. Please publish B98's nullable first authored time and the lock's separate day fallback. C proposes to expose pack date on RevealedWorld and feed that opening minute to the bar, lock and shade. An untimed episode keeps its date and no clock. Please coordinate before editing that projection.
+- D, R123 · C is preparing AppRoute.openedFromNotice for untargeted notices and studio.ui.phone.shell.onThreadDeparture(thread, flush) to capture the last visible anchor before navigation. Explicit at targets continue to win. Please wire ChatPlugins and MountedPosition when published, and confirm the real list against the saved anchor.
+- E · Please reserve one joined app run for P25.05 and P25.12 once the repaired routes are joined. Keep the six default-scale captures in E's private checkout for P25.13. C will send source and targeted checks, and will not run the shared journeys in parallel.
+
+## E · Historical evidence at de1d644d, independent of the current fixes
+
+The ledger audit returned 229 findings across 148 of 150 rows in phases 14–19. The phase totals were 38, 36, 37, 41, 36 and 41. The 144 replacement SHAs below are the last matching entries in the joined git log with the exact pocket prefix. Each uniquely resolves and touches implementation, tests or documentation outside the ledger and handoffs. Later fixes remain in history. Each row goes from .01 to .25. A dash keeps an existing match.
+
+| Phase | Candidate commits in pocket order |
+| --- | --- |
+| 14 | 739289f6 207e764f 153269f0 - 6b140e54 750f1280 742c7766 d86ef156 3de0f7b4 0a479daa 5413af1e 15d9c622 6e43b823 7c75f5cd e5a5f9bd f9a8ff48 be13e75d b19de080 99a93dfd ee2fd3c0 - 5c85af9d 6c28c5d0 da21480f - |
+| 15 | a9755bf8 ddc71733 97d99f99 b6d23fbc bde9abce 9e902566 561d2274 351c2c19 3ac8813e 6752f266 1bdb4633 9d49e10e e98dc28f a357f33b ec592670 f377521e 9cbd6599 ef9e05f9 785a8969 6d1c3330 7987fbfc 119c79c2 4526f212 eacc1be9 cfef9f1d |
+| 16 | 89190b48 8dc21a6f cb50d570 4583576a abdddb30 b598f588 - cb1de528 6126d9cc 11f77012 d6082477 7909d8dc d719adcf d0001c9e 894574b3 4e8d1ad7 f4550efa faec0452 b8d163e4 c1d31b0c ef84b638 dbebc86e - 5c018159 80bbda58 |
+| 17 | c2c804a3 6ff6b9c2 51ec0202 ea3a7006 057a4e70 db1c1b43 0fb4e9d9 8e09dcac 825fde2f 4088580e fcd6a21a 3a8b6334 735d1010 79c76285 97be82a6 e5d5460a 8fd3cb45 fc0bb09f cc8d54f0 7b25dfac 0be188d0 56ec227c 7ac13da6 6b9b09c7 18bcc2dc |
+| 18 | 308991d9 daa6319c 92229618 6c4e8d52 e7f16f29 76fcc896 aa69ac21 7d593850 ceabb443 f750a7f6 49150f13 94d82237 ff2b5cff 8597fc51 121f624e d1b04cde 81fbf656 0e3aad24 - 95a929e1 36d5a8ea 3a1f1f4e a7fecb8e 8105a18c deaabbef |
+| 19 | bdc2c09a b8f8c40d a600237c 5370f9bd fbfecac9 9c83e288 408f4296 626e7a84 73c6f194 5992d3f5 e2570bf5 170b37d1 45ad85b0 4041694f ef97ca13 b241438f 610eda49 d23e4fb6 392fdc02 04d16abe b8b7cfc3 a4bc5b0b 256e1d6a 38b1c974 d92233d1 |
+
+Six blocker notes describe completed checks but lack a recognized resolution line. Please review their actual note commits for the `Resolved` field. P15.17 9cbd6599, P16.02 8dc21a6f, P16.06 b598f588, P16.07 7db03bbd, P16.09 6126d9cc and P16.10 11f77012. No owner acknowledgement is implied.
+
+E · Of 79 missing labels on 39 historical rows, watch_c mapped the measurements below. Each kind restarts at 1 on each row. L is the row in [the ledger](../ledger.csv) at de1d644d. R14 through R19 refer to line numbers in the corresponding `docs/book1/phase-NN-report.md` at the same revision. **Partial** means the source does not establish the full check in isolation. Keep device, owner and joined-run work separate.
+
+| Row | Proposed check measurements and source |
+| --- | --- |
+| P14.05 | SHOT#1 8 reviewed images across both themes, clock extremes and one or three indicators (L, R14:156). JVM#1 3 passed, zero failed/skipped, zero extra recompositions within the minute (L, R14:36,156). |
+| P14.06 | SHOT#1 8 images across 2 themes and 2 windows (R14:168). JVM#1 2 passed, one badge updated with zero icon redraws, and 10 glyph/tile pairs exceeded 4.5:1 (L, R14:36–37,168). |
+| P14.07 | SHOT#1 22 fixed frames in 2 directions, including 0/80/160/320 ms (L, R14:122,169). JVM#1 4 passed with one reversal and measured velocity/collector isolation (L, R14:45–49,169). |
+| P14.10 | SHOT#1 4 reviewed images, with the requested third episode-four opening capture repeating the full state after 2 authored beats (R14:133–134,158). JVM#1 4 passed with zero failures/skips, including route restoration (L, R14:158). |
+| P14.14 | SHOT#1 2 reviewed images (R14:172). JVM#1 3 passed with zero failures/skips, covering action index and prompt closure. The wrong index failed the named suite (L, R14:172,209). |
+| P14.17 | SHOT#1 1 composite image showing 3 states (R14:163). JVM#1 1 passed with 40 key changes and zero parent redraws. The lit-key mutation was detected (L, R14:36,163,210). |
+| P14.21 | JVM#1 1 test with 4 probes, 3 transitions and 6 layer updates per transition, measuring zero extra compositions (L, R14:170). DOC#1 10 rules documented (L, R14:170). |
+| P14.25 | BUILD#1 hosted run 51693398074, 984 s, exit 0 (L, R14:321). DOC#1 15 navigation checkpoints and 75 images recorded (L, R14:176). |
+| P15.04 | SHOT#1 **Partial**. `BannerShotsTest` named with 360/840 dp coverage, with no separate banner image count (R15:161,187). JVM#1 12 passed across four named suites, covering banner swipe/shade retention and label clearance (L, R15:161,187). |
+| P15.07 | SHOT#1 **Partial**. `EpisodeEndingShotsTest` named, with no separate count of images or visual review results (R15:164,193). JVM#1 8 passed across ending suites, with 2500 ms hold and one Continue action (L, R15:164,193). |
+| P15.09 | JVM#1 7 passed in notification and arrival cue suites (R15:166,189). DOC#1 27 cells covering 9 notice types × 3 cue channels, with title per-channel overrides (L, R15:166,189). |
+| P15.13 | JVM#1 3 phone and 4 engine checks, with 4 arrivals and 3 visible banners (L, R15:170,198). SHOT#1 **Partial**. The stacked state is recorded as behavior and has no separately identified stacked screenshot (R15:170,198). |
+| P15.25 | BUILD#1 hosted run 51695694703, 1138 s, exit 0 (L, R15:217). DOC#1 6 arrivals, 32 read marks and 68 images (L, R15:208), with 6 separately listed scripted flows (R15:182). Opening and haptic device checks remain pending (L). |
+| P16.08 | SHOT#1 **Partial**. `ThreadHeaderShotsTest` named, with no separate image count (R16:96,188). JVM#1 6 passed in two suites, with zero extra header compositions across 50 live messages (L, R16:48,96,188). |
+| P16.11 | SHOT#1 **Partial**. Two shot suites named. The 15 images cover list and info together, with no row-specific count (R16:31,40,99,193). JVM#1 11 passed across four group info, behavior, lexicon and projection suites (L, R16:99,193). |
+| P16.23 | JVM#1 5 passed across 2 suites. 54 keys were checked and a missing default was detected (L, R16:111,197). BUILD#1 **Partial**. Historical rejected literals and two phase-level hardcode probes are recorded. The sources lack a separate result for this row’s specific Detekt check (L, R16:40). |
+| P16.25 | JVM#1 3 passed in `E1ListCheckpoints` and `ListCheckpointPrivacy` (R16:113). BUILD#1 hosted run 51705319934, 1576 s, exit 0 (L, R16:180). DOC#1 3 inbox checkpoints documented with the ordered list fixture (L, R16:7,203). |
+| P17.05 | SHOT#1 **Partial**. `BubbleShots` named without a row-specific image count (R17:108). JVM#1 3 passed across `BubbleTest`, `BubbleShots` and `BubbleRender` (L, R17:108). |
+| P17.06 | SHOT#1 **Partial**. The report names `EmojiShots` and `EmojiTypography` with 3 aggregate cases, without a separate capture count (R17:109). BUILD#1 **Partial**. Release-library scan found zero bundled fonts. The sources give no release package size delta (L, R17:71). |
+| P17.10 | SHOT#1 **Partial**. `timeline-date-*.png` references and two shot suites are named with no separate image count (R17:113,144). JVM#1 2 passed in `DateChipShots` and `ScrollingDateShots` (L, R17:113). |
+| P17.11 | SHOT#1 2 event registry images totaling 64,802 bytes, with 15 registered kinds and a raw fallback across themes (R17:19). JVM#1 3 passed across `PillsShots` and `InstalledPillsShots` (L, R17:114). |
+| P17.15 | SHOT#1 **Partial**. `ArrivalShots` named with no separate count of images or visual review results (R17:118). JVM#1 6 passed across arrival shots, routing, layer and window suites (L, R17:118). |
+| P17.16 | SHOT#1 **Partial**. `TypingRowShots` and `TypingSwapShots` named. The historical 3 frame checks ending at 160 ms give no separate image count (L, R17:119). JVM#1 12 passed across 5 suites, with 3 handoff cases recorded in the older measurement (L, R17:119). |
+| P17.17 | SHOT#1 **Partial**. `TicksShots` named. Historical receipt differences of 38 and 76 pixels and zero outside-glyph changes give no independent capture count (L, R17:120). JVM#1 8 passed across `TicksShots` and `ReceiptBubble`, with zero remeasurements or recompositions historically recorded (L, R17:120). |
+| P17.25 | BUILD#1 hosted run 51708868842, 1391 s, exit 0 (L, R17:194). DOC#1 2,000-row replay documented, with device scroll metrics pending (L, R17:185,196). |
+| P18.01 | SHOT#1 10 images for 5 states across 2 themes (R18:209). JVM#1 11 passed. The isolated field had zero extra compositions in a 30-arrival burst, while the mounted app field and send control composed once per message (L, R18:209). |
+| P18.02 | JVM#1 23 passed with press feedback in the first 16 ms (L, R18:210). SHOT#1 4 flight positions sampled over 0–220 ms. No separate still-image count is recorded (L, R18:210). |
+| P18.04 | SHOT#1 3 tray images with 2–4 options (R18:212). JVM#1 20 passed with two contexts, up to 45 words and the fourth item reachable at 1.3× type (L, R18:212). |
+| P18.05 | SHOT#1 4 draft images from entry to deletion (R18:213). JVM#1 3 passed with Send disabled in all 91 press samples (L, R18:213). |
+| P18.11 | SHOT#1 3 references including exact midnight and date-only views (R18:219). JVM#1 15 passed across 9 binding/pack and 6 chat checks, with one valid file action and zero unrelated or stale actions (L, R18:219). |
+| P18.25 | BUILD#1 hosted run 51712028164, 1433 s, exit 0 (L, R18:304). DOC#1 40 stored inputs and 10 checkpoints with independently replayed hashes. 10 owner scores remain pending (L, R18:229,266–267,295). |
+| P19.03 | SHOT#1 4 references across 2 aspect ratios and 2 themes (R19:185). JVM#1 latest scoped total 15 passed with zero released brief labels (L, R19:185). |
+| P19.05 | JVM#1 10 passed, zero extra bubble compositions and the conversation stayed covered during viewer replacement. The older baseline records 120 gesture updates and zero error at 2 pinch anchors (L, R19:187). SHOT#1 3 viewer references (R19:187). |
+| P19.09 | SHOT#1 4 images (R19:191). JVM#1 11 passed, zero extra compositions in 60 updates, and 40% seek on a 38 s clip landed at 15.2 s (L, R19:191). |
+| P19.10 | SIM#1 the peaks tool reproduced the supplied 1,000 ms envelope with all 64 levels matching. This is fixture reproducibility evidence (L, R19:45,227,231). JVM#1 3 passed across `VoiceWaveform` and `PackedWaveform`, covering matching missing-peak forms and differences by clip and duration (L, R19:192). |
+| P19.11 | SHOT#1 2 images cover a three-line transcript and disabled state (R19:193). JVM#1 3 passed, with quote removal restricted to matched outer quotes (L, R19:193). |
+| P19.14 | SHOT#1 4 images for 2 templates at 1× and 2× zoom (L, R19:196). JVM#1 10 passed, including protection of rendered lines from caller edits (R19:196). |
+| P19.16 | SHOT#1 3 images for initial state and 2 updates (R19:198). JVM#1 8 passed with zero extra sibling compositions (L, R19:198). |
+| P19.25 | BUILD#1 hosted run 51715257982, 1466 s, exit 0 (L, R19:270). DOC#1 phase walk records 200 image actions. Phone voice checks remain pending (L, R19:207,272). |
+
+## D, E and B · Mounted integrations on the Book 1 base
+
+- D · At ac150297 on repair/c, `studio.ui.phone.plugin.AppRoute.openedFromNotice: Boolean` defaults to false and is true only when a notice has no explicit target. Read `at` first, then use unread or tail for an untargeted notice, then saved position for ordinary entry. Neither transient hint survives restoration.
+- D · Register `studio.ui.phone.shell.onThreadDeparture(thread: ThreadId, flush: () -> Unit)` in the current thread. Submit the measured first visible row and offset synchronously in the callback. The shell calls it before leaving the thread or losing focus. Same-thread jumps keep the registration. Please verify all three priorities, the restored position after Back and the last measured offset on the real chat. The shell check uses an instrumented reader.
+- D · R117 will need an opt-in on the outer row in ThreadHeader. C is testing a no-argument `Modifier.reportPhoneHeader()` in `studio.ui.phone.shell` to keep the real header clear of the alert. Await that separate SHA before taking it.
+- E · P19.08 82cbe973 covers switching and resuming the installed PackAudio slot. In 16/16 checks (9 transport, 4 lifecycle, 3 pack source), the new row selected 1× or 1.5× after 2× before native load. Setting every load to 1× failed and the original passed again. Preserve the earlier data-source results separately. P23.01 also depends on D's P22.25.
+- E and B · P25.05’s old lost-reader method name actually launches SliceRoute.BEST. No specific lost-reader playthrough was observed. Please use the class filter. C is tightening mounted checks and retaining the plan of 40 interruptions across six types. E holds the single joined run, including accessibility, and keeps captures private.
+- B · C112 draft uses your proposed nullable EpisodePack.firstAuthoredTime, not a future reveal. C will provide RevealedWorld.openingMinute and episodeDate once the dependency lands. The shade and bar share the minute. Please preserve the formatted day on both cold and ordinary locks without a minute.

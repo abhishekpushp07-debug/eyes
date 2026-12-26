@@ -3,9 +3,11 @@
 A surface is the panel a question opens. This example adds a shelf chooser.
 Keep the same options available to a player who cannot use a gesture.
 
-1. In `title.toml`, add `SORT = "shelf"` to the existing `[vocab]` tools
-   map. A tool prompt starts with `SORT · `. The spaces and middle dot matter.
-   The prompt and ordinary options belong in the episode.
+1. In `title.toml`, add `SORT = "shelf"` under `[vocab.tools]`. If `tools`
+   is already an inline table in `[vocab]`, add the entry there instead.
+   Use `? SORT · Pick a shelf` with spaces around the middle dot. Write ordinary
+   fallback options. A PIN option selects Proof first. A blank kind triggers
+   `SEMANTIC_TOOL_EMPTY` during validation.
 2. Add `Shelf.kt` under `surfaces/src/main/kotlin/studio/surfaces/`.
    Implement [SurfacePlugin](../../ui/phone/src/main/kotlin/studio/ui/phone/plugin/SurfacePlugin.kt)
    with `kind = "shelf"`. Pass the existing card plugin into its constructor.
@@ -14,15 +16,18 @@ Keep the same options available to a player who cannot use a gesture.
    scrollable list of its visible options. Give each row its own label.
    Disable tried rows. Call `host.choose(row.index)` with the supplied
    index, even if the list was reordered. Offer dismissal only when
-   `dismissible` is true. Delegate an empty list to
-   `card.Surface(request, host)` so the session can supply the fallback.
+   `dismissible` is true. For an empty list, call `card.Surface(request, host)`
+   only if the session can supply visible options. The card cannot create
+   choices. Test the fallback with the shelf unavailable.
 4. In [PluginWiring.kt](../../app/src/main/kotlin/studio/app/PluginWiring.kt)
-   add `Shelf(card)` to the tools in `install`. Register the same kind in
-   `build` with its own card. Keep exactly one registered `card` per registry.
-   Avoid retaining a question or host when the prompt changes.
-5. Extend `ui/phone/src/test/kotlin/studio/ui/phone/PluginsTest.kt` for the
-   registry. Put row and accessibility tests in `surfaces/src/test/`.
-   Check a chosen row, a tried row, an unknown kind and Back.
+   add `Shelf(card)` to the tools in `install`. In `build`, assign its
+   `cardSurface(...)` to a local `card`, then list `card` and `Shelf(card)`
+   alongside the dialog. Each registry needs exactly one card.
+5. In `PluginWiringTest`, assert `surface("shelf").kind == "shelf"` on both
+   the catalog and playback registries. Extend
+   `ui/phone/src/test/kotlin/studio/ui/phone/PluginsTest.kt` with the
+   registry check below. In `surfaces/src/test/`, check row labels,
+   tried rows, dismissal and Back with the real shelf.
 
 Run against the default debug catalog. Omit any solo or title selection.
 
@@ -33,6 +38,8 @@ Run against the default debug catalog. Omit any solo or title selection.
 ```
 
 **Skipped-step check.** Omitting the shelf registration made the identity
-assertion receive the registered card. Check that the known kind resolves
-to the shelf and an unknown kind still resolves to the card. The checked
-prototype forwarded option 3 once and ignored its tried copy.
+assertion receive the card. To reproduce it in `PluginsTest`, create
+`val shelf = Tool("shelf")`. With only `card` in the tools list,
+`assertSame(shelf, plugins.surface("shelf"))` should fail. Add `shelf` and
+verify the assertion passes while an unknown kind still returns `card`.
+The checked prototype forwarded option 3 once and ignored its tried copy.

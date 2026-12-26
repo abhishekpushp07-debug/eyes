@@ -3,7 +3,6 @@ package studio.ui.phone.notify
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
@@ -14,8 +13,6 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameMillis
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -174,9 +171,8 @@ internal fun sessionAlertContents(
     val visible = remember(frame) { derivedStateOf { frame.value.alertPanel() } }
     val current = visible.value ?: return AlertContents()
     val playback = current.playback
-    val showPill = current.showsPill
     val pill: @Composable () -> Unit = {
-        if (showPill) {
+        if (current.showsPill) {
             key(playback) {
                 mountedLeadingPill(
                     current.leading,
@@ -193,9 +189,13 @@ internal fun sessionAlertContents(
             burstSurface(burst?.lines ?: persistentListOf(), style.palette, motion) {
                 if (burst != null) notices.tap(playback, NoticeTarget.DismissBurst(burst.sequence), open)
             }
-            if (current.burst == null && !showPill) {
-                val focus = bannerFocusModifier(notices, playback, current.banner?.seq)
-                bannerOverlay(rememberUpdatedState(current.banner), style, motion, focus) { action ->
+            if (burst == null && !current.showsPill) {
+                bannerOverlay(
+                    rememberUpdatedState(current.banner),
+                    style,
+                    motion,
+                    accessibilityFocus = { seq, active -> notices.bannerFocus(playback, seq, active) },
+                ) { action ->
                     when (action) {
                         is BannerAction.Open -> notices.tap(playback, action.context, open)
                         is BannerAction.DismissOverlay -> notices.dismissBanner(playback, action.seq)
@@ -205,19 +205,6 @@ internal fun sessionAlertContents(
         }
     }
     return AlertContents(current.leading.homeDot, pill, transient)
-}
-
-@Composable
-private fun bannerFocusModifier(
-    notices: SessionNotices,
-    playback: Long,
-    seq: Long?,
-): Modifier {
-    if (seq == null) return Modifier
-    DisposableEffect(notices, playback, seq) {
-        onDispose { notices.bannerFocus(playback, seq, false) }
-    }
-    return Modifier.onFocusChanged { notices.bannerFocus(playback, seq, it.hasFocus) }
 }
 
 /** A long pause can end on an unlocked route. Keep it out of focus and the accessibility tree until resume. */

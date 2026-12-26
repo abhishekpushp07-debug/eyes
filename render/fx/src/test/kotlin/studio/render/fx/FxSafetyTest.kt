@@ -45,7 +45,10 @@ internal class FxSafetyTest {
         for (id in listOf(Effects.SHAKE, Effects.GLITCH, Effects.DEPTH)) {
             assertEquals(Form.NONE, registry.form(id, conditions))
         }
-        assertEquals(ZERO, TensionGrade.grain(ONE, !conditions.reduceMotion))
+        val (running, reduced, resumed) = conditions.copy(reduceMotion = false).grainFrameTimes(conditions)
+        assertTrue(running.isNotEmpty())
+        assertTrue(reduced.isEmpty())
+        assertTrue(resumed.isNotEmpty())
         assertTrue(TensionGrade.darkness(ONE) > ZERO)
         assertEquals(Form.FULL, registry.form(Effects.GRADE, conditions))
     }

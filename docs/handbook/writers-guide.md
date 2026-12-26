@@ -59,7 +59,7 @@ studioc explain PARSE_LINE
 
 Start with the first error. The file and line tell you where to look.
 `PARSE_LINE` means the reader could not recognize a line. Check its first
-symbol, time and speaker. `SEMANTIC_SCRIPT_MISSING` means the episode list
+symbol, time and speaker. Compare the line with the matching example above. `SEMANTIC_SCRIPT_MISSING` means the episode list
 points to a missing file. Have the studio check the filename. Fix errors
 before continuing and review warnings even when the check passes.
 
@@ -67,14 +67,20 @@ before continuing and review warnings even when the check passes.
 Open `checks.md` beside the writing brief to find the episode behind a
 failed row. The **simulation** tries different choices. In
 `build/reports/sim/mini/index.md`, compare planned runs to endings in
-every episode. A fault or a player with no way forward needs investigation.
+every episode. For the example above, look for eight endings in each
+episode. Eight endings means eight runs finished, even if some reached
+the same ending. If a player gets stuck, send the studio the episode,
+the last choice and the run number. Include the seed (here, 1), the
+number that lets the studio repeat the same choices.
 A missed option may simply need another run. Reading times are estimates.
 
 A **binding** is the studio’s companion file, such as `e2.bind.toml`.
 It connects your prompt to a clue, a picture or a delay. The writer supplies
-the words. The studio adds the connection and rechecks it after a rewrite.
+the words. When moving a question, tell the studio the old and new
+wording and which clue should still work. The studio updates the
+connection and checks the choice again.
 
-**Current writing list.** The practice story’s local brief lists 59 items.
+**Current writing list.** The project’s current brief lists 59 items. Your title’s count may differ.
 Twenty-six contacts need their own brush-off or final patience responses,
 14 proof moments need a reply to unexpected evidence, 13 pictures need
 descriptions and six questions about bindings need a decision. Read the

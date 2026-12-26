@@ -1,12 +1,12 @@
 # Add an app to the phone
 
-A launcher entry names an **instance** of a registered app **kind**.
-The example below uses a simple notes screen. Work in an existing Android
-feature module, such as `apps/files` for a document tool.
+Add a notes screen in `apps/files`. Use its ID for routes and kind for registration.
 
 1. In the title's `title.toml`, add the definition below alongside the other
-   apps. Preserve those entries. Place the ID in the phone grid or dock.
-   Use the ID for navigation and the kind for registration.
+   apps. If the title uses implicit defaults, explicitly list the entries
+   from `AppDef.defaults` you want to keep. The first `[[apps]]` replaces
+   the defaults. Add `"shelf-notes"` to `grid` or `dock` under `[phone]`.
+   An undeclared placement ID triggers `SEMANTIC_APP_UNKNOWN`.
 
    ```toml
    [[apps]]
@@ -18,19 +18,20 @@ feature module, such as `apps/files` for a document tool.
 2. Add `Notes.kt` in the module's `src/main/kotlin/` package. Implement
    [AppPlugin](../../ui/phone/src/main/kotlin/studio/ui/phone/plugin/AppPlugin.kt).
    Return `"notes"` for `kind`, `"app.notes"` for `labelKey` and
-   `Icons.File` from the kit for `defaultIcon`. Add localized wording to
-   the title lexicon as needed. A screen with no unread items returns
-   `0` from `badge(state)`.
+   `Icons.File` for `defaultIcon`. The launcher displays `AppDef.label`
+   from the manifest. Localize in-app text separately in `lexicon.toml`.
+   Return `0` from `badge(state)` when there are no unread items.
 3. In `Screen(route, host)` resolve the manifest entry by both
    `route.app` and kind. Read revealed rows through `host.session`.
-   Open with `host.nav.open(id, AppRoute(id))`. Push a detail route only
-   after resolving its thread and row. Use `host.nav.back()` to return.
-   Keep a missing target on the list screen.
+   The launcher opens `AppRoute(id)`. Push a detail with
+   `host.nav.push(AppRoute(id, thread, seq.toLong()))` after checking the
+   thread belongs to this app and the row is revealed. Keep missing
+   targets on the list. Use `host.nav.back()` to return.
 4. Register the plugin once in both application lists in
    [PluginWiring.kt](../../app/src/main/kotlin/studio/app/PluginWiring.kt),
-   in `install` for playback and `build` for the catalog check. Add tests
-   beside `FilesPluginTest` for launcher visibility, route ID, icon, badge
-   and Back. Verify duplicate kinds fail registration.
+   in `install` for playback and `build` for the catalog. In `PluginWiringTest`,
+   check both registries with the definition below. Test route ID, badge
+   and Back beside `FilesPluginTest`. Verify duplicate kinds fail registration.
 
 Run against the default debug catalog. Omit any solo or title selection.
 
@@ -39,6 +40,9 @@ Run against the default debug catalog. Omit any solo or title selection.
 ./gradlew :app:testDebugUnitTest --tests '*PluginWiringTest'
 ```
 
-**Skipped-step check.** With the notes app missing from the registry,
-`plugins.launcher(listOf(definition))` returned an empty list. The same
-definition with its plugin installed returned one entry and the File icon.
+**Skipped-step check.** Use
+`AppDef(AppId("shelf-notes"), "notes", "Shelf notes")` as `definition`.
+Omitting the notes plugin made `plugins.launcher(listOf(definition))`
+return an empty list. With registration restored, expect exactly
+`listOf(definition)`. Check `plugins.app("notes")?.defaultIcon` separately
+against `Icons.File`.
