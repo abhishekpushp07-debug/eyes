@@ -9,7 +9,8 @@ from zipfile import ZipFile
 
 
 class InternalExport(unittest.TestCase):
-    def trial(self, reject='', *, change='', wrong_root='', mismatch=False, payload=b'synthetic', drift=''):
+    def trial(self, reject='', *, change='', wrong_root='', mismatch=False, payload=b'synthetic', drift='',
+              shallow=False, titles='sample'):
         with tempfile.TemporaryDirectory() as temp:
             base = Path(temp)
             root, out = base / 'checkout', base / 'delivery'
@@ -22,10 +23,10 @@ class InternalExport(unittest.TestCase):
                 return path
 
             script = put('tools/release/build-internal.sh', Path(__file__).with_name('build-internal.sh').read_text())
-            put('script/model/src/test/fixtures/catalog-ids.txt', 'reference\nfixture\n')
+            put('script/model/src/test/fixtures/catalog-ids.txt', 'sample\nfixture\n')
             put('git', '''#!/bin/sh
 case "$1" in
-  rev-parse) echo testcommit ;;
+  rev-parse) if test "$2" = --is-shallow-repository; then echo "$SHALLOW"; else echo testcommit; fi ;;
   describe) echo testtag ;;
   rev-list) echo 42 ;;
   status) ;;
@@ -33,6 +34,7 @@ case "$1" in
 esac
 ''')
             put('gradlew', '''#!/bin/sh
+touch started
 case "$*" in
   *sliceCheck*)
     test -f checked-aab && test -f checked-apk || exit 98
@@ -41,7 +43,7 @@ case "$*" in
       staged) printf x >> "$(cat checked-apk)" ;;
       ?*) printf x >> "app/build/outputs/$CHANGE" ;;
     esac ;;
-  *"-Pstudio.solo=reference :app:testDebugUnitTest --tests studio.app.SecondTitleTest")
+  *"-Pstudio.solo=sample :app:testDebugUnitTest --tests studio.app.SecondTitleTest")
     test ! -e solo && test ! -e gate || exit 97
     test "$REJECT" != solo || exit 34
     touch solo ;;
@@ -93,8 +95,14 @@ if test "$ext" = "$REJECT"; then exit 34; fi
                     archive.writestr(folder + 'sample/index.json', index(files))
                     for relative, data in files.items():
                         archive.writestr(folder + 'sample/' + relative, data)
-            env = dict(PATH=f'{root}:/usr/bin:/bin', STUDIO_TITLES='sample', REJECT=reject, CHANGE=change)
+            env = dict(PATH=f'{root}:/usr/bin:/bin', STUDIO_TITLES=titles, REJECT=reject, CHANGE=change,
+                       SHALLOW=str(shallow).lower())
             trial = subprocess.run(['bash', script, out], env=env, cwd=root, capture_output=True, text=True)
+            if reject == 'preflight':
+                self.assertFalse((root / 'started').exists(), 'Gradle started before rejecting invalid inputs')
+                self.assertEqual(trial.returncode, 2, trial.stderr)
+                self.assertFalse(out.exists())
+                return
             if reject == 'solo':
                 self.assertEqual(trial.returncode, 34)
                 for receipt in ('gate', 'campaign', 'slice', 'checked-aab', 'checked-apk'):
@@ -163,6 +171,15 @@ if test "$ext" = "$REJECT"; then exit 34; fi
 
     def test_rejected_reference_stops_before_gate_or_release(self):
         self.trial('solo')
+
+    def test_shallow_checkout_stops_before_build(self):
+        self.trial('preflight', shallow=True)
+
+    def test_selection_requires_exact_reference_before_build(self):
+        for titles in ('fixture', 'sample-extra,fixture', 'fixture,other-sample'):
+            with self.subTest(titles=titles):
+                self.trial('preflight', titles=titles)
+        self.trial('solo', titles='other,sample,more')
 
     def test_rejected_bundle_stops_before_export(self):
         self.trial('aab')

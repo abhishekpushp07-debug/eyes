@@ -8,6 +8,10 @@ cd "$(dirname "$0")/../.."
 [[ "$out/" != "$(pwd -P)/"* && -d "$(dirname "$out")" ]] || exit 2
 : "${STUDIO_TITLES:?Set approved release title ids, comma separated}"
 [[ "$STUDIO_TITLES" =~ ^[a-z][a-z0-9_-]*(,[a-z][a-z0-9_-]*)*$ ]] || exit 2
+reference=$(head -n 1 script/model/src/test/fixtures/catalog-ids.txt)
+[[ "$reference" =~ ^[a-z][a-z0-9_-]*$ ]] || exit 2
+[[ ",$STUDIO_TITLES," == *",$reference,"* ]] || { echo "Campaign title missing from selection" >&2; exit 2; }
+[[ "$(git rev-parse --is-shallow-repository)" == false ]] || { echo "Full history required" >&2; exit 2; }
 commit=$(git rev-parse HEAD)
 version=$(git describe --tags --exact-match HEAD)
 count=$(git rev-list --count HEAD)
@@ -27,8 +31,6 @@ case "${STUDIO_KEYSTORE:+1}${STUDIO_KEYSTORE_PASSWORD:+1}${STUDIO_KEY_ALIAS:+1}$
     *) echo "Incomplete signing configuration" >&2; exit 1 ;;
 esac
 # Measure the reference alone first. The unselected gate then restores the complete debug catalog.
-reference=$(head -n 1 script/model/src/test/fixtures/catalog-ids.txt)
-[[ "$reference" =~ ^[a-z][a-z0-9_-]*$ ]] || exit 2
 ./gradlew "${props[@]}" --no-build-cache "-Pstudio.solo=$reference" :app:testDebugUnitTest --tests studio.app.SecondTitleTest
 clean
 ./gradlew "${props[@]}" gate

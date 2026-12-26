@@ -1,8 +1,8 @@
 # Internal release
 
-Run on a clean, tagged checkout with the approved application ID and launcher icon, Python 3.11 or newer and the Android build environment. Keep the output directory, mapping and any signing material private and outside the checkout. The tag supplies the version name and the reachable commit count supplies the version code.
+Run on a clean, tagged checkout with full history, the approved application ID and launcher icon, Python 3.11 or newer and the Android build environment. Keep the output directory, mapping and any signing material private and outside the checkout. The tag supplies the version name and the reachable commit count supplies the version code.
 
-Set `STUDIO_TITLES` to the approved comma-separated title IDs. From the repository root run the following with an unused destination in an existing private folder.
+Set `STUDIO_TITLES` to the approved comma-separated title IDs. The selection must include the first ID in `script/model/src/test/fixtures/catalog-ids.txt` because the campaign loads that release. A missing campaign title or shallow history stops the script before Gradle. From the repository root run the following with an unused destination in an existing private folder.
 
 ```sh
 tools/release/build-internal.sh "$HOME/private-builds/internal"
