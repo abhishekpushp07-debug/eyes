@@ -3,6 +3,7 @@ package studio.apps.chat.timeline
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
@@ -12,6 +13,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.layout
@@ -19,6 +21,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.util.lerp
 import kotlinx.coroutines.flow.drop
+import studio.apps.chat.ChatStrings
 import studio.engine.world.Item
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Pill
@@ -173,3 +176,25 @@ private fun growingSlot(
 
 private const val START = 0f
 private const val FINISH = 1f
+
+private const val HISTORY_WEIGHT = 1f
+
+internal class HistoryArea(
+    private val content: Modifier,
+    private val space: Modifier,
+    val covered: Boolean,
+    val clear: Boolean,
+) {
+    // The chip takes its measured height before the alert tests for 48 dp of remaining history.
+    @Composable
+    fun history(
+        follow: FollowLatest,
+        words: ChatStrings,
+        rows: @Composable () -> Unit,
+    ) {
+        Column(content) {
+            Box(Modifier.weight(HISTORY_WEIGHT).then(space)) { rows() }
+            if (!covered) follow.chip(words, Modifier.align(Alignment.CenterHorizontally))
+        }
+    }
+}

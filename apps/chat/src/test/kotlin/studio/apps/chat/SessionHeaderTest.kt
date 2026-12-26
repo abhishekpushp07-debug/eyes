@@ -34,12 +34,8 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
 import studio.script.model.pack.TitlePack
 import studio.testkit.VirtualDirector
-import studio.ui.kit.StudioTheme
-import studio.ui.phone.plugin.Plugins
 import studio.ui.phone.plugin.SessionPhoneHost
-import studio.ui.phone.shell.PhoneInstallation
 import studio.ui.phone.shell.PhoneNavigator
-import studio.ui.phone.shell.StoryPhone
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -97,20 +93,22 @@ internal class SessionHeaderTest {
         for (scale in listOf(1f, 1.3f, 2f)) checkAlert(scale)
     }
 
-    private fun arrivalOps(group: ThreadId) =
-        listOf(
-            Op.Enter(OpContext.InThread(thread)),
-            Op.Say(peer.id, Body.Text("Earlier")),
-            Op.Enter(OpContext.InThread(group)),
-            Op.Say(third.id, Body.Text("Arrival")),
-            Op.Say(me.id, Body.Text("Continue")),
-            Op.Lock("Finished", true),
-        )
-
-    private fun checkAlert(scale: Float) {
-        val group = ThreadDef(ThreadId("team"), "Team", ThreadKind.GROUP, "Team", app, listOf(me.id, third.id))
-        val demo = title.copy(cast = Cast(cast.contacts, listOf(definition, group)))
-        val pack = EpisodePack(sample.pack.header, arrivalOps(group.id))
+    private fun withArrival(
+        other: ThreadDef,
+        history: List<String>,
+        check: (MediaSession, TitlePack, EpisodePack) -> Unit,
+    ) {
+        val demo = title.copy(cast = Cast(cast.contacts, listOf(definition, other)))
+        val ops =
+            buildList {
+                add(Op.Enter(OpContext.InThread(thread)))
+                for (line in history) add(Op.Say(peer.id, Body.Text(line)))
+                add(Op.Enter(OpContext.InThread(other.id)))
+                add(Op.Say(third.id, Body.Text("Arrival")))
+                add(Op.Say(me.id, Body.Text("Continue")))
+                add(Op.Lock("Finished", true))
+            }
+        val pack = EpisodePack(sample.pack.header, ops)
         playing(demo, pack).use { time ->
             val owner = time.director
             time.advanceUntilIdle()
@@ -118,6 +116,14 @@ internal class SessionHeaderTest {
             owner.intent(Intent.View(ViewState(route = "app/${app.value}", openThread = thread)))
             owner.intent(Intent.Unlock(notices.single()))
             time.advanceUntilIdle()
+            check(time, demo, pack)
+        }
+    }
+
+    private fun checkAlert(scale: Float) {
+        val group = ThreadDef(ThreadId("team"), "Team", ThreadKind.GROUP, "Team", app, listOf(me.id, third.id))
+        withArrival(group, listOf("Earlier")) { time, demo, pack ->
+            val owner = time.director
             var searched = false
             val graph =
                 InstalledChat(owner, demo, pack) { scope, close ->
@@ -126,20 +132,21 @@ internal class SessionHeaderTest {
                         close()
                     }
                 }
-            val plugins = Plugins(ChatPlugins.forTitle(demo), listOf(ExchangeSheet))
-            val phone = PhoneInstallation(owner, demo, plugins, time.clock) { graph.services }
-            graph.host.use { host ->
-                withConversation(ChatViewport(412, 915, scale), {
-                    StudioTheme(demo.manifest.phone, reduceMotion = true) {
-                        StoryPhone(phone, { null }, emit = {}, leave = {})
-                    }
-                }) { view ->
-                    view.settleChat(32)
-                    view.backBesideAlert(host.lex, time)
-                    assertTrue(searched)
-                    assertEquals(group.id, owner.state.value.viewState.openThread)
-                }
+            time.withAlertPhone(demo, graph, ChatViewport(412, 915, scale)) { view, words ->
+                view.settleChat(32)
+                view.backBesideAlert(words, time)
+                assertTrue(searched)
+                assertEquals(group.id, owner.state.value.viewState.openThread)
             }
+        }
+    }
+
+    @Test
+    fun aPersonalAlertMustLeaveOneFullTargetAboveTheUnreadChip() {
+        val other = ThreadDef(ThreadId("other"), "Other", ThreadKind.CHAT, "Other", app, listOf(me.id, third.id))
+        val history = List(18) { "History row #$it." }
+        for (scale in listOf(2f, 1.3f, 1f)) {
+            withArrival(other, history) { time, demo, pack -> time.checkShortThread(demo, pack, scale) }
         }
     }
 
