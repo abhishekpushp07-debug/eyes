@@ -1,0 +1,16 @@
+# 14 · Meri Beti · 9 March until 19.30
+
+## What moves
+
+- LEAVE14 determines who starts the conversation. The inquiry includes both the omitted line and the decision to trust the guarantee. Gawde's suspension is separate. He does not give an order on leave. P1453 is P817, his question to the receiving officer pairs the earlier papers with the original refusal and new attachment. DIYA is the whole minute, never an answer on this day. Only then is the thing named by Datta. Duty takes it away before 09.04.
+- P1401 and V1402 are both from before any decision. Old P0101 is the single family cutting. Reuse the same masters every time. Provide detail under the thumb without adding a date. A second reading of the old image always offers the same observation. DIYA gets P1402, otherwise SCREW gets P1403, RUG14 P1404 and MIC14 P1405. These four and only these four say what stands there tonight. The last two keep the lamp. No later equipment choice. P1406 goes to both, no vote from Ira. MAA6 decides who is thanked in V1401's call. No new video in the call.
+- Let the clerk choose rejection on her own screen. The player does not touch it. This is the earlier Mahim question, not another nightly question. The officer already present takes her statement, with the original evidence, phone and handover. NAME does not require a confession about the speaker. It saves her answer for her own chair. FILE with the diary gets the four linked names, P1466. P1467 never retroactively becomes that proof. On either path P1465 establishes the bargain. Until called, the next fifteen have no active dates. On the chair the bargain is lost. The earlier dialogue with the officer is information, not acceptance.
+- HUM13 returns a voluntary appearance and custody, otherwise use STAY12 for notice and LEFT12 for missing. Only HUM13+WHOLE gets P1469. No other assent travels forward. Both yeses still leave the option of privacy. Public naming is bound to the floor and her own admission.
+- Pause occupies line fourteen. No draft today. Both phones lie down at the table. Three plates, with a roti to go. Only the spoken question here may use her name. Exactly one of SAATH, UDHAAR, AKELI. The first is impossible without both DANCE and CREDIT. SAATH_M is the unrelated temple decision. No affection reverses any inquiry.
+- First ink and dot in P1471 and P1473 under the older insert. The spoken year and later additions are essential, not the colour. P1474 is her own message on his telephone, not an incoming one. Her message to Yash stays without a response. Keep the chosen 19.29 outgoing in her own chat. The marks at 19.30 come from her mother alone. Nothing read on her father's handset by the player today.
+
+## Additions
+
+Duty officer is the same independent officer who receives the morning enquiry and inspects the hall. Always show the four separate places to stand. The programme's reserved moment is a single opportunity, not a second countdown.
+
+The comparison detail in the e01 cutting is a continuity instruction for its single original frame. Keep the aged screw at the visible margin of the thumb in the initial art. V1402 reopens on 9 March explicitly as morning footage. Only the subsequent still shows the final condition. RICE14 identifies a first attempt, the same reply is given after a correction.
