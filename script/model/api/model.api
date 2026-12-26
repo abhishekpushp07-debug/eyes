@@ -575,6 +575,7 @@ public final class studio/script/model/LexKeys {
 	public static final field SCENE_ADVANCE Ljava/lang/String;
 	public static final field SEARCH_CONVERSATION Ljava/lang/String;
 	public static final field SEARCH_COUNT Ljava/lang/String;
+	public static final field SEARCH_COUNT_ONE Ljava/lang/String;
 	public static final field SEARCH_EMPTY Ljava/lang/String;
 	public static final field SEARCH_FROM Ljava/lang/String;
 	public static final field SEARCH_HANDLE Ljava/lang/String;

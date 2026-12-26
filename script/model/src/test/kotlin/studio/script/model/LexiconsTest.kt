@@ -42,6 +42,17 @@ class LexiconsTest {
     }
 
     @Test
+    fun singularSearchCountCanBeTranslatedIndependently() {
+        val one = LexKeys.SEARCH_COUNT_ONE
+        assertEquals("search.count.one", one)
+        assertEquals("1 result", Lexicons.defaults.text(one, "count" to "1"))
+        val translated = Lexicons.layered(mapOf(one to "{count} match"))
+        assertTrue(translated.warnings.isEmpty())
+        assertEquals("1 match", translated.value.text(one, "count" to "1"))
+        assertEquals("2 results", translated.value.text(LexKeys.SEARCH_COUNT, "count" to "2"))
+    }
+
+    @Test
     fun titleChangesOnlyTheSuppliedKey() {
         val result = Lexicons.layered(mapOf(LexKeys.EVIDENCE_TITLE to "Exhibits"))
         assertTrue(result.warnings.isEmpty())

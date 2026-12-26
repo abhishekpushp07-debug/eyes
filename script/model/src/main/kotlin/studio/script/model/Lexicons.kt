@@ -225,6 +225,7 @@ public object Lexicons {
             LexKeys.SEARCH_MINIMIZE to "Minimize",
             LexKeys.SEARCH_RESTORE to "Resume search",
             LexKeys.SEARCH_EMPTY to "No matches",
+            LexKeys.SEARCH_COUNT_ONE to "{count} result",
             LexKeys.SEARCH_COUNT to "{count} results",
             LexKeys.SEARCH_TIME to "Time",
             LexKeys.SEARCH_CONVERSATION to "Conversation",
