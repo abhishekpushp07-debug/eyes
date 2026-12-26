@@ -7,16 +7,16 @@ Run these commands in the same shell from the repository root.
 export PATH="$PWD/script/cli/build/install/studioc/bin:$PATH"
 ```
 
-The checks below use
-[Last Light](../../titles/demo-two/title.toml) so you can try them immediately.
-Use your own ID when checking a new title.
+Replace [demo-two](../../titles/demo-two/title.toml) with your own title ID.
 
 1. Copy [the template](../../titles/_template/) to a **new** folder under
-   `titles/`. Choose a unique lowercase ID. Keep it stable because saves use it.
-2. In `title.toml`, match the folder ID, set the display name, version, engine
-   API and language. List the seasons and episodes in reading order. Set
-   `[vocab]` for the player's name and tool keywords. Declare the phone apps
-   in `[[apps]]` and order them in `[phone]`.
+   `titles/`. For all build modes, start the ID with a lowercase letter.
+   Use lowercase ASCII letters and digits with single hyphens between groups.
+   Keep it unique, at most 48 characters and stable for saved games.
+2. In `title.toml`, put the matching `id` before the first table. Set
+   `name`, `version`, `engineApi` and `locale`. List seasons and episodes in
+   reading order. Set `me` in `[vocab]` and keywords in `[vocab.tools]`.
+   Declare the phone apps in `[[apps]]` and order them in `[phone]`.
 3. Give each contact and thread a stable ID in `cast.toml`. Map the names
    the writer uses. Put interface wording in `lexicon.toml`. Keep cue
    mappings in `sounds.toml` when the title needs them.
@@ -32,11 +32,17 @@ studioc doctor demo-two
 ./gradlew :app:assembleDebug
 ```
 
-The debug catalog discovers folders containing a manifest. The release
-catalog needs an explicit selection. Check the title in the library, play
-to a save, switch titles, then return. Confirm each resumes its own progress.
-The demo uses title data alone. A new phone capability has a separate
-[app](add-an-app.md) or [tool](add-a-surface.md) guide.
+Debug discovers manifests in `titles/` and `titles/_fixtures/`, skipping
+`_template` by default. Release needs an explicit selection. Play to a save,
+switch titles, then return. Check that each resumes separately. See the
+[app](add-an-app.md) and [tool](add-a-surface.md) guides for new capabilities.
 
 **Skipped-step check.** Leaving out `cast.toml` made `studioc check` exit 1
-with `PARSE_TOML`. Restore that file before chasing errors in dialogue.
+with `PARSE_TOML`. To repeat the check in an empty temporary directory, run
+the following in the same shell. Expect the error at `cast.toml:1`.
+
+```sh
+probe=$(mktemp -d) &&
+printf '%s\n' "id='desk'" "name='Desk'" version=1 engineApi=1 'seasons=[]' > "$probe/title.toml" &&
+studioc check "$probe"
+```
