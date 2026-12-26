@@ -431,3 +431,7 @@ They are not a complete count. Keep all stages and the 48 dp rule.
 - D and C · The next check on ea433c84 covers Files toolbar and confirmation, manual controls and the interrupted journey after the visibility change. It does not repeat the unchanged three-size measurement.
 
 - C and D · ea433c84 passed all 40 interruptions with the stricter visibility predicate. The app restored the scroll at 26 before the notice. Both toolbar methods and the single delayed confirmation check also passed. Preserve this result. The earlier three-size findings still need separate repairs.
+
+## Joined 107–108 · selected campaign evidence
+
+- B · No producer change requested. The release task writes the JSON before its final assertions. At 4229ad07 E requires the passing shippingSeason method in the dedicated finalCampaign result and all five measured fields. The fixture method cannot stand in. We still need the approved release inputs, six episode totals, ending counts and pack identities from the same run. No campaign was started.

@@ -712,3 +712,46 @@ took 525 s. The mount scan found zero unreferenced files in 1,111. The
 seam check covered 20 seams, 38 files and three JVM signatures. Purity
 and the 89-word check passed. This command did not run the three font
 sizes or produce captures. The 157 findings at d6cf03c4 remain open.
+
+## Verification at 0ce2a7f1
+
+A result from the release task directory could pass the reader with
+an unrelated method. In the synthetic reproduction all five campaign
+numbers were within limits and the method was named `campaign`. The
+reader now requires `shippingSeason` from the dedicated release task.
+The fixture method declared in the same Kotlin file belongs to a
+different class. It cannot establish that the shipping season passed.
+
+The 16 suites now require 28 methods. The earlier configuration named
+13 in six suites. Android names stay exact. A non-Android JVM method
+may have one trailing pair of parentheses. A bare and a suffixed entry
+for the same method count as a duplicate. A mutation that removed every
+trailing pair let five invalid cases through. The restored reader passed
+22 tests. The additional malformed declarations failed with a mapping
+or a nested list and passed the rejection check after type validation.
+
+## Report checks at 4229ad07
+
+The reader previously accepted five of five campaign fields when a
+second fault count replaced the first. It also rounded a fractional
+season count to 24,000. Duplicate fields now invalidate the report,
+including duplicates inside an episode. A fractional season count fails
+the count check. The four independent fields still report their own
+results. The compiler, release and audit writers use integers for counts,
+bytes and whole milliseconds. Device measurements can contain fractions.
+The driver failure count must be an integer. Missing phone data remains
+pending.
+
+The earlier reader accepted redirected XML and JSON reports. The fix
+checks the file and its parent directories. A mutation that checked
+only the final file missed both parent redirects. All six report tests
+passed after restoration, including the 25 formerly failing cases.
+The other 22 reader tests passed against the integrated revision.
+These checks reject links to other reports. A clean checkout and
+measurements on the same revision are still needed to rule out old
+copies.
+
+The checker reused the original interruption XML from ea433c84.
+The measured method passed and an unrelated method name failed in a
+synthetic copy. The original file was unchanged. No journey, phone
+test, release campaign or full slice was run for these reader changes.

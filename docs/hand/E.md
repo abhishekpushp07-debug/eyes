@@ -290,3 +290,11 @@ JOINED 106 ea433c8460dd6d50b9cfe21394472fa8f9f37de6
 
 - P23.24, P25.05 and Files · Lead ran 11/11 methods, no failures or skips. e_check verified six fresh suites and the recovery assertions against the measured revision. Seven debug checks including four simulated motor controls. Files passed 2/2 toolbar and 1/1 delayed confirmation. The revised visibility driver passed all 40 interruptions, six kinds and seven mandatory points, cursor 26 restored before the notice, final hash matched and zero delivery errors. Suite 278.692 s. Whole command 525 s, exit 0. Mount 0 of 1,111, seams 20/38/3, purity and genericity passed.
 - P25.12 and .13 · No new screen measurement or captures. The 157 findings still need the timeline and alert changes. P25.03 is still short by eight on first-right. No gate, selected release, hardware or owner acceptance follows from the 11 methods.
+
+JOINED 107 0ce2a7f15bf004f6f432322e57e4654c184c26fa
+
+- P25.01 and .04 · e_scene, e_check, e_watch and lead. The earlier reader accepted an unrelated campaign method with 5/5 passing synthetic fields. The reader now requires 28 named methods across 16 suites, including shippingSeason from finalCampaign. The fixture method in the same file belongs to another class. e_watch verified 28/28 declarations. A permissive suffix mutation failed five cases. Restored 22/22. Two malformed method declarations then exposed a false pass and a type error. The corrected focused check passed.
+
+JOINED 108 4229ad079b8047ae211d173121e916c0a59c67a1
+
+- P25.01 and .04 · Lead and e_scene reproduced contradictory counts, rounded season totals and XML and JSON redirects. e_watch verified the producer types. Of 25 failing controls, six concerned compiler fields, eleven release or campaign fields, one a rounded season count, one the driver count, two duplicate keys and four redirects. Omitting parent checks failed two cases. Restored 6/6 plus 22/22 reader tests. e_check matched the untouched ea433c84 interruption XML and rejected an unrelated case name in a synthetic copy. No new app run, acceptance mark or release. The next campaign still requires the approved selection and clean export.
