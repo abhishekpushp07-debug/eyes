@@ -1,0 +1,144 @@
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).with_name("gate_metrics.py").resolve()
+PACK = "script/compiler", "studio.script.compiler.PackBudgetTest", "everyEpisodeFitsBothBudgets"
+REPLAY = "engine", "studio.engine.ReplayerTest", "reproducesTwoHundredLiveJournalsAtTheReplayBudget"
+PICKER = "apps/evidence", "studio.apps.evidence.PickerFrameTest", "measureSixtyPinsFromPreparedOwnerToFirstLayout"
+BOOT = "app", "studio.app.SavedBootBudgetTest", "verifiedMidpointBootFitsTheJvmBudget"
+RATE = "Replay: 200 journals, 8500 inputs, 45000.375 inputs/s"
+LAYOUT = "First layout samples in ms [5.0, 1.5, 7.1, 6.4, 2.2, 3.4, 9.0, 4.5, 8.0], median 5.0"
+CANARY = "never-print-this"
+
+
+class GateMetricsTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.table = self.root / "build/reports/titles/tareekh/pack-budget.md"
+        self.table.parent.mkdir(parents=True)
+        self.markdown = (
+            "# Episode pack budgets\n\n"
+            "| Episode | Ops | Interactions | JSON bytes | Pack bytes | Cold ms | Warmups | Median ms |\n"
+            "| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n"
+            + "".join(f"| {n} | 120 | 20 | 30000 | 9000 | {n}.500 | 75 | {n}.125 |\n" for n in range(1, 7))
+        )
+        self.table.write_text(self.markdown)
+        self.report(PACK, "")
+        self.replay = self.report(REPLAY, RATE)
+        self.report(PICKER, LAYOUT)
+        self.report(BOOT, "Midpoint boot median 55.123456ms over 9 reads")
+
+    def report(self, key, output, failure=""):
+        module, name, method = key
+        path = self.root / module / f"build/test-results/clockTest/TEST-{name}.xml"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            f'<testsuite name="{name}" tests="1" skipped="0" failures="{int(bool(failure))}" errors="0">'
+            f'<testcase name="{method}" classname="{name}">{failure}</testcase>'
+            f'<system-out><![CDATA[{CANARY}\n{output}\n]]></system-out>'
+            f'<system-err>{CANARY}</system-err></testsuite>'
+        )
+        return path
+
+    def summary(self, missing=0, args=()):
+        result = subprocess.run([sys.executable, "-BI", SCRIPT, *args], cwd=self.root, capture_output=True, text=True)
+        self.assertEqual("", result.stderr)
+        self.assertEqual(int(bool(missing)), result.returncode)
+        self.assertNotIn(CANARY, result.stdout)
+        lines = result.stdout.splitlines()
+        for line in lines:
+            self.assertRegex(line, r"^[a-z0-9_]+=[0-9]+(?:\.[0-9]+)?$")
+        values = dict(line.split("=") for line in lines)
+        self.assertEqual(len(lines), len(values))
+        self.assertEqual(str(missing), values["missing_required"])
+        return values
+
+    def test_six_rows_and_four_clock_units(self):
+        values = self.summary()
+        for n in range(1, 7):
+            self.assertEqual(f"{n}.500", values[f"pack_{n}_cold_ms"])
+            self.assertEqual(f"{n}.125", values[f"pack_{n}_median_ms"])
+        self.assertEqual("45000.375", values["replay_inputs_per_second"])
+        self.assertEqual("5.0", values["picker_60_median_ms"])
+        self.assertEqual("55.123456", values["saved_boot_median_ms"])
+
+    def test_report_measured_budget_failure_and_duration_units(self):
+        failure = f'<failure message="{CANARY}">{CANARY}</failure>'
+        for duration, expected in [("1.230s", 1230), ("1m 2.5s", 62500), ("120us", 0.12), ("90ns", 0.00009)]:
+            with self.subTest(duration=duration):
+                self.report(BOOT, f"Midpoint boot median {duration} over 9 reads", failure)
+                self.assertEqual(expected, float(self.summary()["saved_boot_median_ms"]))
+
+    def test_optional_clocks_use_only_named_records(self):
+        self.report(("engine", "studio.engine.HistoryTest", "oneFreshEpisodeOfHistoryLoadsInUnderTenMilliseconds"),
+                    "Episode 1 history median 750 us")
+        self.report(("engine", "studio.engine.LoaderTest", "aLateFirstEpisodeResumesUnderTheMedianBudget"),
+                    "Episode 1 late load median 2210 us")
+        self.report(("engine", "studio.engine.TareekhFirstRightTest", "firstRightSeasonFitsTheExecutionBudget"),
+                    "Six episodes: 19.88 ms")
+        self.report(("sim", "studio.sim.CampaignBenchTest", "fullCarriedSeasonFitsTheFourCoreBudget"),
+                    "Season runs=24000 elapsedMs=80314 sampledPeakBytes=1642359")
+        values = self.summary()
+        self.assertEqual("750", values["history_median_us"])
+        self.assertEqual("2210", values["late_load_median_us"])
+        self.assertEqual("19.88", values["first_right_season_ms"])
+        self.assertEqual("80314", values["campaign_elapsed_ms"])
+
+    def test_no_mixed_or_partial_table(self):
+        for bad in (self.markdown.replace("| 6 |", "| 1 |"), self.markdown.replace("6.125", CANARY),
+                    self.markdown.replace("9000", "0"), self.markdown.replace("75", "27"),
+                    self.markdown.replace("75", "0"), self.markdown.replace("75", "525"),
+                    self.markdown + self.markdown, self.markdown.rsplit("\n", 2)[0]):
+            self.table.write_text(bad)
+            values = self.summary(1)
+            self.assertEqual("1", values["missing_pack"])
+            self.assertFalse(any(key.startswith("pack_") for key in values))
+
+    def test_ambiguous_metrics_and_wrong_picker_median(self):
+        self.report(REPLAY, RATE + "\n" + RATE)
+        self.report(PICKER, LAYOUT.replace("median 5.0", "median 1.5"))
+        self.report(BOOT, "Midpoint boot median NaNms over 9 reads")
+        values = self.summary(3)
+        for group in ("picker", "replay", "saved_boot"):
+            self.assertEqual("1", values["missing_" + group])
+
+    def test_only_exact_no_argument_method_names_and_configured_picker_sdk(self):
+        picker = self.report(PICKER, LAYOUT)
+        picker.write_text(picker.read_text().replace(PICKER[2], PICKER[2] + "[37]"))
+        source = self.replay.read_text()
+        self.replay.write_text(source.replace(REPLAY[2], REPLAY[2] + "()"))
+        self.summary()
+        for suffix in ("[37]", "()[1]", " extra", "2"):
+            self.replay.write_text(source.replace(REPLAY[2], REPLAY[2] + suffix))
+            self.assertIn("missing_replay", self.summary(1))
+
+    def test_malformed_skipped_wrong_method_nested_or_unsafe_xml(self):
+        data = self.replay.read_text()
+        for bad in (b"\xff", b"\0", data[:-4].encode(), f"<!DOCTYPE testsuite>{data}".encode(),
+                    data.replace('skipped="0"', 'skipped="1"').encode(), data.replace(REPLAY[2], CANARY).encode(),
+                    data.replace("</testsuite>", "<failure/></testsuite>").encode(),
+                    data.replace("<system-out>", "<system-out><nested/>").encode(),
+                    data.replace("</testcase>", "<error/></testcase>").encode()):
+            self.replay.write_bytes(bad)
+            self.assertEqual("1", self.summary(1)["missing_replay"])
+
+    def test_no_symlinks_alternate_reports_or_cli_inputs(self):
+        other = self.replay.with_suffix(".bak")
+        self.replay.rename(other)
+        self.replay.symlink_to(other)
+        parent = self.table.parent
+        parent.rename(parent.with_name("other"))
+        parent.symlink_to("other", target_is_directory=True)
+        values = self.summary(2)
+        self.assertIn("missing_pack", values)
+        self.assertIn("missing_replay", values)
+        self.summary(4, [CANARY])
+
+
+if __name__ == "__main__":
+    unittest.main()
