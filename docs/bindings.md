@@ -291,7 +291,10 @@ Bind one optional GLB to a pin. If you also set `model` on `[[pin]]`, it must
 match this model's asset ID. Use the model asset ID in every
 `hotspot(box, front)` target, including answers made on a still. Put the model
 under `assets/model` and the two or more distinct WebP views in the episode's image
-folder. Declare every hotspot on a still. Give regions neutral spoken labels.
+folder. Give the model and each still a distinct asset ID, such as `box`,
+`box-front` and `box-back`. The title resolves IDs across folders and file types.
+The compiler rejects different file contents under the same ID.
+Declare every hotspot on a still. Give regions neutral spoken labels.
 The [artist guide](3d.md) explains the opening pose, budget and supported export.
 
 ```toml

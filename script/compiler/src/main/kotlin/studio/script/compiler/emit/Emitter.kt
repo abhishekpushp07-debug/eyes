@@ -4,6 +4,7 @@ import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
+import studio.kernel.SourceRef
 import studio.script.compiler.CheckedSeason
 import studio.script.compiler.Compilation
 import studio.script.compiler.CompileOptions
@@ -68,13 +69,14 @@ public object Emitter {
                 result.getOrNull().orEmpty()
             }
         problems.addAll(assetProblems(assets, options, problems))
+        val media = mediaIndex(assets, problems)
         val directory = source.bindFiles(seasons, assets, options.release)
         problems.addAll(directory.problemsOrEmpty())
         val files = linkedMapOf<String, ByteArray>()
         if (problems.none { it.severity == Severity.ERROR }) {
             val words = checkNotNull(lexicon.getOrNull()).snapshot()
             val history = seeds.getOrNull()?.takeUnless { it.entries.isEmpty() && it.earlier.isEmpty() }
-            val title = titlePack(source, cast, words, episodes, assets, options.release, history)
+            val title = titlePack(source, cast, words, episodes, media, options.release, history)
             files["title.pack"] = title.copy(files = directory.getOrNull()).encode()
             episodes.forEach { files[episodeName(it)] = PackCodec.V1.encode(it) }
         }
@@ -104,18 +106,33 @@ public object Emitter {
         }
     }
 
+    // The player looks up every kind and episode by the same title-wide ID.
+    private fun mediaIndex(
+        assets: AssetManifest,
+        problems: MutableList<Problem>,
+    ): Map<String, String> =
+        buildMap {
+            for (file in assets.files) {
+                val previous = putIfAbsent(file.id, file.sha256)
+                if (previous != null && previous != file.sha256) {
+                    val message = "Asset ID resolves to different files: ${file.id}"
+                    val ref = SourceRef(file.path, FIRST_LINE)
+                    problems.add(Problem(ProblemCode.ASSET_DUPLICATE, Severity.ERROR, message, ref))
+                }
+            }
+        }
+
     @Suppress("LongParameterList")
     private fun titlePack(
         source: TitleSource,
         cast: Cast,
         words: Map<String, String>,
         episodes: List<EpisodePack>,
-        assets: AssetManifest,
+        media: Map<String, String>,
         release: Boolean,
         seeds: SeedHistory?,
     ): TitlePack {
         val places = episodes.flatMap { pack -> pack.places.map { (id, name) -> id.value to name } }.toMap()
-        val media = assets.files.associate { it.id to it.sha256 }
         return TitlePack(
             source.manifest,
             cast,
@@ -149,5 +166,6 @@ public object Emitter {
             "failures" to seasons.sumOf { it.report.failed }.toString(),
         )
 
+    private const val FIRST_LINE = 1
     private const val DIGITS = 2
 }

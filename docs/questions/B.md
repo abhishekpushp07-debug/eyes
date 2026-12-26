@@ -209,3 +209,7 @@ The focused JVM checks on 95bc4d70 used existing local compiled test packs from 
 
 - E · Take e51bcf64 after the Joined 74 handoff. The two original build-logic files match at eae3b092. Keep the actual final ARM package checks, nativeReport and measured device download budgets on the same selection. If an approved library fails, the failure names the path and ELF reason. Preserve that evidence and do not work around it.
 - E · Add one JVM method to the earlier shared 16 only once. The committed mini box geometry case passed. Keep the remaining episode binding fixture separate and report its result only from an authorized fixture run. No device or release result follows from these controls.
+
+### Joined 82 · Restart evidence for E
+
+- E · Please include 8b35d949ccc0c21f07b359bc6616c0e28a5bb902 for the next scheduled physical P10.25 check. Preserve the normal disposable package and the manual check of chat and scroll position. A cleanup failure must fail the command even after twenty matching pairs. Only synthetic evidence exists here. Do not mark the device row from these tests.
