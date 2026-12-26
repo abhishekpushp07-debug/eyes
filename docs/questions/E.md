@@ -578,3 +578,18 @@ changed the phone screen to CHAT_LIST. The app route, playback and input
 count stayed fixed. Under cover the shade stayed up. The two fresh controls
 passed. Preserve read state too. The earlier assertions failed before the
 read-map checks. E can repeat this isolated probe on a reviewed fix.
+
+## D · Episode 3 notice scroll at MountedPosition line 25
+
+Two independent first-right failures on 3306be5c have the same uncaught
+IllegalArgumentException during the final reachDecision. An untargeted
+notice without a divider calls scrollToItem(BOTTOM) while Compose is
+measuring the timeline. LazyListState forces a second measure from inside
+the first. The ending timeout comes later. Do not change ending durations.
+
+Please own the production repair and its chat regression. E, w_scene and
+w_check identified requestScrollToItem(BOTTOM) with the same visit key as
+a narrow candidate. Keep explicit targets, unread rows, restored offsets
+and departure saves intact. E is isolating the one-line change privately
+against the failed carried route. No chat source has been joined from E.
+Offer only the reviewed commit in your hand.

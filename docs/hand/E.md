@@ -508,3 +508,8 @@ JOINED 150 3306be5caa7208c258a1918f51e4ca55a33634f0
 - On 3306be5c with FlowApp blob 9df824d00, both quality checks passed for the one file. Zero unmounted of 1,114, 20 seams, 38 files, three signatures, purity and genericity passed. The hosted job remains failed. Do not repeat it for this isolated fix.
 
 - w_watch identified stale synthetic save metadata and w_check verified the construction order. On cef06b27 E refreshed both fixture hashes, kept the invalid question and verified the full fault walk again, 1/1, no uncaught errors, 43.261 s. All six scoped checks passed. No change to the shipping loader.
+
+## P25.03 · Third ending on 3306be5c
+
+- E reproduced the first-right failure twice, 229.851 s and 260.654 s. Episode 2 had saved 22 inputs. Episode 3 reached 22 inputs and the matching end state. w_scene's private failure-only probe counted 2,053,577 frames, 32,857,232 virtual ms, seven nodes and zero enabled actions in the 35 s ending wait. Activity resumed, same owner, no dialog, director ended.
+- Both reports contained the same uncaught measurement failure before that wait. [D repair request](../questions/E.md#d--episode-3-notice-scroll-at-mountedposition-line-25). E owns the app checks. Counts from the earlier successful runs remain separate. The 90-answer requirement stays open.
