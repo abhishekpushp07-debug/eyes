@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -177,6 +178,8 @@ private const val DOWN = 90f
 
 private fun LazyListState.restingLayout() = if (isScrollInProgress) null else layoutInfo
 
+// Composition reads snapshot coordinates. Only pointer dispatch reads the private target map.
+@Stable
 internal class EdgeViewport {
     private var coordinates by mutableStateOf<LayoutCoordinates?>(null)
     private val targets = mutableMapOf<EdgeButton, () -> Boolean>()

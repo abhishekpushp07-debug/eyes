@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
@@ -179,6 +180,7 @@ private const val FINISH = 1f
 
 private const val HISTORY_WEIGHT = 1f
 
+@Stable
 internal class HistoryArea(
     private val content: Modifier,
     private val space: Modifier,

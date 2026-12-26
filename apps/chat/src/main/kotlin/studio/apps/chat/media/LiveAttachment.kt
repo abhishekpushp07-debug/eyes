@@ -185,7 +185,8 @@ private fun mountedPicture(row: Attachment) {
         val actions = PhotoActions({ opened = OpenedPage(row.page, it) }, row.select)
         photos.bubble(row.page, row.size, actions, row.owner.receipts)
     } else {
-        photos.album(row.page, pages, row.size) { opened = OpenedPage(PhotoPage(row.thread, row.item, it)) }
+        val album = remember(pages) { pages.albumEntries() }
+        photos.album(row.page, album, row.size) { opened = OpenedPage(PhotoPage(row.thread, row.item, it)) }
     }
     opened?.let { openedPicture(row.host, photos, it) { opened = null } }
 }
