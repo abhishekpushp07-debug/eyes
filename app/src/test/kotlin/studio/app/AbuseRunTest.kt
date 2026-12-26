@@ -29,7 +29,6 @@ import studio.ui.phone.plugin.isAnonymousNumber
 import studio.ui.phone.plugin.maskedNumber
 
 private const val SEED = 2505L
-private const val POINTS = 40
 private const val SETTLE = 28
 private const val QUERY = "probe"
 
@@ -91,7 +90,7 @@ private class InterruptedRun(
             check(state.status == SessionStatus.EPISODE_ENDED)
             check(session.debugHash() == reference.hash)
             checkDeliveries(complete = true)
-            check(checked == plan.keys && checked.size == POINTS) { "Missed points ${plan.keys - checked}" }
+            check(checked == plan.keys && checked.size == INTERRUPTION_COUNT) { "Missed points ${plan.keys - checked}" }
             check(checkedAnchor) { "No scrolled chat was restored, skipped inputs $declined" }
             check(plan.values.toSet() == Disturbance.entries.toSet())
             System.out.appendLine("seed=$SEED interruptions=${plan.values.groupingBy { it }.eachCount()}")
@@ -185,11 +184,6 @@ private class InterruptedRun(
         return if (checkpoint == Breakpoint.PARTIAL_PAGE) panes + pageBlanks(visible) else panes
     }
 
-    private fun SlicePlayer.readOlder(action: Disturbance): InterruptedTimeline? {
-        if (action != Disturbance.RECREATE || checkedAnchor) return null
-        return prepareTimeline { declined += "${state.committedInputs}:${state.director.mode} $it" }
-    }
-
     private fun visited(kind: Breakpoint) = count + kind.ordinal in checked
 
     private fun checkpoint(kind: Breakpoint) = if (visited(kind)) Unit else interrupt(count + kind.ordinal)
@@ -201,7 +195,12 @@ private class InterruptedRun(
         with(player) {
             val action = plan[index] ?: return@with
             val checkpoint = slots[index]
-            val timeline = if (checkpoint == null) readOlder(action) else null
+            val timeline =
+                if (checkpoint == null && action == Disturbance.RECREATE && !checkedAnchor) {
+                    prepareTimeline { declined += "${state.director.mode} $it" }
+                } else {
+                    null
+                }
             if (beforeNotice && timeline == null) return@with
             checkDeliveries()
             val before = state

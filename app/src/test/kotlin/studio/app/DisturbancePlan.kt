@@ -2,7 +2,7 @@ package studio.app
 
 import studio.kernel.Rng
 
-private const val INTERRUPTION_COUNT = 40
+internal const val INTERRUPTION_COUNT = 40
 private const val FIRST_OFFSET = 0
 
 internal enum class Disturbance { RECREATE, ROTATE, HALF_WIDTH, FONT_SCALE, THEME, BACKGROUND_HOUR }
