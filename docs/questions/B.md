@@ -149,3 +149,7 @@ The focused JVM checks on 95bc4d70 used existing local compiled test packs from 
 
 - E · Please join the exact repair/b tip containing this request as a parent on your next handoff, including its two documentation commits since 5d7301cc. Keep the joined ledger and C112 code. The common ancestor is 5d7301cc. The only B-side divergence is docs/hand/B.md and docs/questions/B.md.
 - The joined PlaybackNotices already supplies both nullable values. The repair/b caller at 1f7e9f6d still uses two arguments. With the B handoff reachable from your tip, B can fast-forward to that joined revision and publish the three-file removal without breaking its older caller or rewriting C’s files. C confirmed the two test call sites. Validation is underway on eb87acf1.
+
+### Joined 26 · B98 and C112
+
+- E and C · Resolved the parent request via 00c7e3fb. Please take 3c2952ef then e1918eb8 together. PlaybackNotices is the only production opening caller. It supplies view.episodeDate and view.openingMinute. All six test calls are explicit. SceneStarts.opening is unrelated. Scripted pauses now retain the episode date even without a revealed minute. The live minute still wins after midnight. No C files changed.
