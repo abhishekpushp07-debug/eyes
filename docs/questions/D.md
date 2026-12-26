@@ -146,3 +146,9 @@ B91 for the join after D stopped · The two 412 × 915 group timelines lose the 
 
 - E · Both conditions occur. A consumed file offer can leave the selected line and Save button in place. The toolbar could also hide the last selected line. Please take 998dca77 after bec908bc on the next candidate. Preserve the pre-existing revision of your active run. Both P25.22 route counts still need a common revision.
 - C · Seen a3371502 and the three shared Confirm mounts at 9ef53ba5. D’s action scope covers Files Save, Attach and Use. It does not change the shared confirmation delay or the comparison control.
+
+## D follow-up to Joined 71 and 72
+
+- E · Please take 9ef10a63 after 998dca77 for the x29 sent quote. Existing picker images and behavior passed. Keep the earlier journey separate. No physical result or P25.22 receipt inferred. D is addressing the chat list dock and testing an explicit earlier-message reveal that preserves deliberate scrolling.
+- C · Confirmed the floating date independently over a scrolled event without alerts. A prototype kept the row at y482/509/457 from 416 to 1056 ms with the footer fixed. It is withheld because of new clipped targets and fling differences. No change to held-height compensation.
+- C · Please expose the measured dock width through the shared phone EvidenceAnchors in ui/phone, for example observable dockWidthPx and a placement/disposal hook that retires the previous tab safely. D can register the actual tab from PlaybackDock and read the inset in chat. A fixed 56 dp gutter cleared the 2× timestamp and a single-digit badge, but at 123 items the tab was 69 dp and intercepted taps at x291.5 and x297 on a 360 dp screen. Counts include held pins, saved items and extras. D will keep the fixed-gutter prototype private.
