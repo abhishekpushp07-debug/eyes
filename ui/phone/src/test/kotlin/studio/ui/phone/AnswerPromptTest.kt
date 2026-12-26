@@ -1,0 +1,158 @@
+package studio.ui.phone
+
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.ui.kit.StudioTheme
+import studio.ui.phone.plugin.AnswerPrompt
+import studio.ui.phone.plugin.answerLine
+import studio.ui.phone.plugin.rememberAnswerPrompt
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
+internal class AnswerPromptTest {
+    private lateinit var prompt: AnswerPrompt
+    private var source by mutableStateOf(FIRST)
+    private var showing by mutableStateOf(true)
+    private val answers = mutableListOf<String>()
+
+    @Test
+    fun aRetainedConfirmationCannotClickADetachedDocumentLine() =
+        mounted { view ->
+            val first = view.offer(FIRST)
+            source = SECOND
+            view.settleShell()
+            val second = view.offer(SECOND)
+            assertFalse(first())
+            assertTrue(answers.isEmpty())
+            assertTrue(prompt.visible)
+            assertTrue(second())
+            assertFalse(second())
+            view.settleShell()
+            assertFalse(second())
+            assertFalse(prompt.visible)
+            assertEquals(listOf(SECOND), answers)
+        }
+
+    @Test
+    fun identicalPreviewOnTheSamePromptStillRequiresANewConfirmation() =
+        mounted { view ->
+            val previous = view.offer(FIRST)
+            prompt.select(FIRST) { answers.add(SECOND) }
+            assertFalse(previous())
+            view.settleShell()
+            assertFalse(view.confirmation(enabled = false)())
+            view.settleShell(AFTER_DOUBLE_TAP)
+            assertFalse(previous())
+            assertTrue(answers.isEmpty())
+            assertTrue(view.confirmation(enabled = true)())
+            assertEquals(listOf(SECOND), answers)
+        }
+
+    @Test
+    fun backRetiresTheCapturedActionBeforeAndAfterTheRowLeaves() =
+        mounted { view ->
+            val confirm = view.offer(FIRST)
+            (view.context as ComponentActivity).onBackPressedDispatcher.onBackPressed()
+            assertFalse(confirm())
+            view.settleShell()
+            assertFalse(confirm())
+            assertFalse(prompt.visible)
+            assertTrue(answers.isEmpty())
+        }
+
+    @Test
+    fun returningToTheSameOfferDoesNotReviveAnActionFromItsPreviousRow() =
+        mounted { view ->
+            val old = view.offer(FIRST)
+            showing = false
+            view.settleShell()
+            assertFalse(old())
+            assertTrue(prompt.visible)
+            showing = true
+            view.settleShell(AFTER_DOUBLE_TAP)
+            assertFalse(old())
+            assertTrue(answers.isEmpty())
+            assertTrue(view.confirmation(enabled = true)())
+            assertEquals(listOf(FIRST), answers)
+        }
+
+    @Test
+    fun aSharedLabelCannotRetargetAnOldComparisonAction() {
+        withShell({
+            val point = source
+            answerLine("Use this point?", "Confirm", TextStyle.Default, enabled = true) {
+                answers.add(point)
+            }
+        }) { view ->
+            val first = view.confirmation(enabled = true)
+            source = SECOND
+            view.settleShell()
+            assertFalse(first())
+            assertTrue(answers.isEmpty())
+            assertTrue(view.confirmation(enabled = true)())
+            assertEquals(listOf(SECOND), answers)
+        }
+    }
+
+    private fun mounted(check: (ComposeView) -> Unit) {
+        withShell({
+            StudioTheme {
+                key(source) {
+                    val selection = rememberAnswerPrompt()
+                    SideEffect { prompt = selection }
+                    if (showing && selection.visible) selection.Show()
+                }
+            }
+        }) { view ->
+            view.resizeShell(WIDTH, HEIGHT)
+            check(view)
+        }
+    }
+
+    private fun ComposeView.offer(line: String): () -> Boolean {
+        prompt.select(line) { answers.add(line) }
+        settleShell(AFTER_DOUBLE_TAP)
+        assertTrue("Answer with this? $line" in shellText())
+        return confirmation(enabled = true)
+    }
+
+    private fun ComposeView.confirmation(enabled: Boolean): () -> Boolean {
+        val node = shellNodes().single { it.config.contains(SemanticsActions.OnClick) }
+        assertEquals(Role.Button, node.config.getOrNull(SemanticsProperties.Role))
+        assertEquals("Confirm", node.config[SemanticsProperties.Text].single().text)
+        assertEquals(!enabled, node.config.contains(SemanticsProperties.Disabled))
+        val bounds = node.boundsInRoot
+        assertTrue(bounds.width >= TARGET_PX && bounds.height >= TARGET_PX)
+        val layouts = mutableListOf<TextLayoutResult>()
+        assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) == true)
+        assertFalse(layouts.single().hasVisualOverflow)
+        return checkNotNull(node.config[SemanticsActions.OnClick].action)
+    }
+
+    private companion object {
+        const val FIRST = "Line one"
+        const val SECOND = "Line two"
+        const val TARGET_PX = 48f
+        const val WIDTH = 360
+        const val HEIGHT = 640
+        const val AFTER_DOUBLE_TAP = 28
+    }
+}
