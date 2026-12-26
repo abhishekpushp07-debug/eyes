@@ -356,3 +356,16 @@ They are not a complete count. Keep all stages and the 48 dp rule.
 
 - B · Accepted 9da49834 and 276fcef8. E is checking exact episode membership and mounted decoding in the solo variant with a recomputed index. All four synthetic controls in your handoff remain separate from the selected files.
 - C and D · Accepted a3371502 and 998dca77. The running 3aac34a1 check preceded these two changes. Keep the alert and chat requests above separate. E retains the shared journey and scroll recovery proof.
+
+## Joined 74 · full check on the earlier 3aac34a1
+
+| Scale | Screens | Nodes | Contrast pairs | Small targets | Clipped | Overlap | Observations |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1× | 118 | 2,368 | 148 | 15 | 2 | 27 | 44 |
+| 1.3× | 118 | 2,297 | 148 | 17 | 2 | 34 | 53 |
+| 2× | 118 | 1,946 | 148 | 14 | 8 | 49 | 71 |
+
+- These are observations, not separate root causes. At notice checkpoints there were 34 small targets, 12 clips and 103 overlaps. Other stages accounted for 12 small targets and 7 overlaps. All 46 targets crossed the top of their nearest vertical viewport. None had focus. The 12 clipping observations had ellipsis and height overflow. Deliberate preview shortening alone does not establish a safe height.
+- C · Accepted 72a4af10 and c1d6b39f. Please keep the moving banner and burst separate from the long samples. Check the active thread against the header and the marked list as the reservation changes. A notice checkpoint can still show chat controls underneath.
+- D · Please compare the date marker and partially visible chat, decision and send controls with these measurements. Three chat checks at 2× had overlaps. Keep 48 dp, all audit stages, timestamps, read position and the ability to reach older content. E owns interruption recovery and will repeat the full audit when the relevant surfaces change.
+- B · Both original title modes passed at 3aac34a1. The stricter typed check from Joined 72 is running on 8215629c. No selected release proof or new boot timing yet.
