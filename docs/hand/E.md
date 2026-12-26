@@ -524,3 +524,15 @@ JOINED 150 3306be5caa7208c258a1918f51e4ca55a33634f0
 ## P25.01 · Report window failures at the frame
 
 - w_scene added a per-window error handler. w_watch caught a case where a test expecting an error could swallow an unrelated failure. E tested the revised rule with real Compose effects on ae970a57. Four controls failed out of five before the change. After it, 5/5 passed and uncaught failures fell from four to zero. Scoped lint, detekt and four project guards passed. See [measurements](../book1/phase-25-report.md#p2501--errors-during-a-mounted-frame).
+
+JOINED 151 9d6cce72b256defdf5f18102c0f67ce175f6667d
+JOINED 152 360c0ed3614983c44c7740a0d3f23f53893220aa
+JOINED 153 ebf252a5b4fdab9dbac2763c6d990ef2d443517b
+JOINED 154 42dda91dce065c84a940dd3521cabeb195666044
+
+- E compared the preimages and postimages of all 16 Kotlin paths, three new. Only four B and C handoff documents changed outside those paths. E's journey drivers, opening contract and proof stamps survived. All four worker slots used. The three selectable workers used Astra Ultra. The lead used the session model.
+- P06.22 · B 7fdb0335 from 29eb7ed8. B lead and review150, E and w_watch verified order reuse requires all keys at the same width. B supplied 13 model and five focused round trips. B's synthetic read median fell from 6,878 to 6,685 µs over 25 reads after 50 warmups. Thread allocation fell from 4,120,376 to 3,641,536 bytes.
+- P07.17, P10.16 · B 4e65cd15 from 29eb7ed8. history150, replay150, review150, E and w_check checked single cursor advances, proof replies, rejected steps and closing bookmarks. Four failures in eight controls, 8/8 restored. B measured matching hashes over 200 synthetic journals and 4,800 inputs. Replay rose from 103,114 to 105,368 inputs/s, fresh history fell from 717 to 453 µs. Both B API checks and 13-file quality checks passed.
+- P25.14 · C 3eb53e00 from 6c4b2d72. C lead, c60_check, c60_watch, w_scene and E checked scene expiry, restored focus and explicit app context. C supplied 24/24 engine, 3/3 controller, 2/2 restore checks with B and mutations failing 3/6, 4/6, 1/6 before 6/6 restored. E is checking both previously stuck mounted preludes.
+- P23.25 · C c86d70cf from 6c4b2d72. C lead, c60_impl, w_scene and E verified the cold preview uses the authored minute before the two distinct queued times. C reproduced the old failure, passed 9/9 phone checks, caught two mutations and restored 1/1. The three C files passed both quality checks and the engine API passed. This fixture does not resolve D's chat-list walk.
+- The measurements from B are synthetic. Keep all four timing failures and the passing 103.382915 ms saved boot at 40dd5131 until the next eligible hosted run. D's reviewed notice scroll, heading and Back are still needed. Do not launch a duplicate gate.
