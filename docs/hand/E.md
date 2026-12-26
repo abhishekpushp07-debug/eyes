@@ -491,3 +491,8 @@ JOINED 150 3306be5caa7208c258a1918f51e4ca55a33634f0
 - Run 52012915125, job 160819231986, attempt 1. Ancestry passed. Job 2,602 s, verification 2,566 s. Nine failed tasks and 18 failed methods. [All names and times](../book1/phase-23-report.md#p2325--hosted-result-on-40dd5131) and [owner requests](../questions/E.md). Zero required timing groups missing. No coverage decision.
 - E and w_check matched 15 required and four optional measurements. P13.10 at 3a3abffc passed on the runner, 103.382915 ms vs <120. Four timing misses remain. Episode 1 pack 19.706 ms, replay 18,262.566078203596 inputs/s, history 22,489 µs and picker 17.668777 ms. Seven failed classes map to eight prior done rows. All 951 dependencies of those and other done rows have permitted marks. P25.24 still has 71 open findings separately.
 - The hosted pin is distinct from 3306be5c. No automatic resubmission. E is checking only the three other failing app methods on the new code after the three-size measurement. Status counts unchanged.
+
+## Joined 150 · Application measurement at 3306be5c
+
+- E lead measured 4/7 in 598 s. Only :app:testDebugUnitTest failed. All three walks reached final verification with 19/33/29 findings, 354 observations, 6,584 nodes and 444 contrast pairs. w_watch matched all three geometry summaries to bac536ed. Zero accepted pictures. [Geometry for D and C](../questions/E.md).
+- P25.05 at 6761af84 and P25.22 at 9ee8f777. All 40 interruptions and the seven required points passed. Restored at input 26 before the notice. All 34 renderer differences checked, 28 positive and six status-only zeros. Banner and touch methods passed. The [phase report](../book1/phase-25-report.md) records timings. No acceptance change.

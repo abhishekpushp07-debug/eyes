@@ -556,3 +556,9 @@ budget and existing reference. No release or device decision follows.
 - C · DirectorNoticesTest failed the cold preview. Please review the specific method and any overlap with ChatListFlowTest. Keep the two notebook prelude cases separate.
 - D · The picker median was 17.668777 ms. Please review PickerFrameTest, DetailActionTest, ChatListFlowTest, ChatLiveShotsTest, MediaShotsTest, QuotedSourceTest, ScrollingDateShotsTest and composeReportCheck with the relevant owners. The run predates 49aba8eb. Keep all references intact.
 - E · Seven failed classes suffice to fail ledgerCheck across eight done marks. Preserve their history. The independent ledger audit and the receipt check have separate scopes. No manual, owner or device steps requested.
+
+## Joined 150 · 3306be5c measured results for D and C
+
+- The 58 target records and 23 overlaps still stand. All three numeric geometry summaries match bac536ed byte for byte. The notice stage accounts for 47 small targets and 20 overlaps. Chats has one and three respectively. Decisions and send have five small targets each. No new clipping report. Do not drop unplaced descendants or adjust thresholds.
+- D · Check the upper viewport for history controls. At 1×, examples include 7 dp visible with a 38.5 dp touch height at y148. At 1.3×, look for 25/25 at y178 and 1/25 at y148. Keep the 48 dp rule, keyboard and pointer behavior, read state and scroll anchors. The stale-history fix now passes its five mounts.
+- C and D · All 23 intersections are still counted. Seventeen have one placed node and six have neither. Please compare the ownership, actual clipped paint bounds and notice insets before proposing fixes. Preserve the earlier five truncations as a separate finding.

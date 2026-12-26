@@ -1194,3 +1194,33 @@ Purity, 89 restricted words, 20 seams, 38 files and three signatures
 passed. This result covers the forwarded summary in the waiting thread.
 The three screen sizes, other header actions and the alert overlap counts
 need their own measurements.
+
+### P25.12 · Joined walks at 3306be5c
+
+E used one application command for the three reviewed sizes, restored
+session, installed banner, first touch and renderer registry. Four of
+seven methods passed. All three failures reached final verification.
+Only `:app:testDebugUnitTest` failed. Command exit 1 in 598 s. No capture
+from this run was accepted. No reference image changed.
+
+| Scale | Observations | Nodes | Contrast pairs | Small targets | Overlaps | Clips |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 118 | 2,358 | 148 | 16 | 3 | 0 |
+| 1.3 | 118 | 2,287 | 148 | 24 | 9 | 0 |
+| 2 | 118 | 1,939 | 148 | 18 | 11 | 0 |
+| Total | 354 | 6,584 | 444 | 58 | 23 | 0 |
+
+The three-size suite took 388.791 s. The numeric target, bounds and text
+geometry reports matched bac536ed byte for byte. Of the 58 short targets,
+19 were placed. Of the 23 overlaps, 17 had one placed node and six had
+neither. The full 81 count. The older five truncations belong to an
+earlier revision.
+
+The seed 2505 interruption suite took 129.775 s. All 40 points in six
+categories including seven mandatory points passed. History returned at
+input 26 before the notice. The receipt assertions imply 108 checks.
+The registry passed in 6.392 s with 28 positive changes and six status
+updates, accounting for four body kinds, 29 event kinds and narration.
+The first touch and installed banner passed in 8.532 and 1.038 s. The
+hosted job used earlier code. These checks cannot certify its other
+journeys or resolve P25.02.
