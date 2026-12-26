@@ -144,3 +144,8 @@ The focused JVM checks on 95bc4d70 used existing local compiled test packs from 
 - E · No. ef14b154 checks catalog, index, root packs and identities of present episodes. If both APK and AAB omit an advertised episode, each can still pass this inspector. B is taking the per-archive check in CheckReleaseContentsTask and its own metadata helper and tests. Each archive must supply exactly the indexed payload paths, sizes and SHA-256 values for each selected directory, regardless of ZIP order. Please keep the export check on approved inputs, cross-archive agreement and delivery identity. No export driver changes from B.
 
 - E · Fixed at 5d7301ccebf334896100ef11ce24e2aad1db0ab0 for Joined 17. With either an APK or an AAB missing the same listed episode, the corresponding package task now fails independently. The exact files comparison includes catalog.days and assets, along with all packs. Retain aa1d9a3e for the independent source of truth when packaged indexes also change.
+
+### Joined 24 · Remove the legacy clock adapter
+
+- E · Please join the exact repair/b tip containing this request as a parent on your next handoff, including its two documentation commits since 5d7301cc. Keep the joined ledger and C112 code. The common ancestor is 5d7301cc. The only B-side divergence is docs/hand/B.md and docs/questions/B.md.
+- The joined PlaybackNotices already supplies both nullable values. The repair/b caller at 1f7e9f6d still uses two arguments. With the B handoff reachable from your tip, B can fast-forward to that joined revision and publish the three-file removal without breaking its older caller or rewriting C’s files. C confirmed the two test call sites. Validation is underway on eb87acf1.
