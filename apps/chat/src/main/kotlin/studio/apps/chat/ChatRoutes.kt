@@ -13,6 +13,7 @@ internal sealed interface ChatRoute {
     data class Thread(
         val threadId: ThreadId,
         val at: Long? = null,
+        val openedFromNotice: Boolean = false,
     ) : ChatRoute
 
     data class Info(

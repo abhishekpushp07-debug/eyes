@@ -1,12 +1,9 @@
 package studio.apps.chat
 
-import android.os.SystemClock
-import android.view.MotionEvent
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import studio.engine.session.Intent
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
@@ -36,6 +33,7 @@ import kotlin.test.assertTrue
 // Numeric literals identify synthetic operations and gesture positions.
 @Suppress("MagicNumber")
 internal class ListShadeWalk {
+    private var held: Float? = null
     private val example = ArtworkEpisode()
     private val original = example.titlePack
     private val hostApp =
@@ -112,6 +110,13 @@ internal class ListShadeWalk {
             } finally {
                 slot.release(session)
             }
+            val restored = slot.open()
+            try {
+                assertEquals(inserted.id, restored.state.value.viewState.openThread)
+                mount(slot, restored)
+            } finally {
+                slot.release(restored)
+            }
         }
 
     private fun start(
@@ -131,11 +136,8 @@ internal class ListShadeWalk {
         assertNotNull(session.state.value.director.ready)
         session.intent(Intent.Play(Input.Send))
         clock.advance(NOW)
-        assertTrue(
-            session.state.value.view
-                .items(OpContext.InThread(rising.id))
-                .isEmpty(),
-        )
+        val view = session.state.value.view
+        assertTrue(view.items(OpContext.InThread(rising.id)).isEmpty())
     }
 
     private fun mount(
@@ -152,6 +154,7 @@ internal class ListShadeWalk {
                 }
             }) { view ->
                 view.settleChat(SETTLE)
+                held?.let { return@withConversation assertEquals(it, view.readingPlace()) }
                 if (view.visibleLabels().none { it == "Chats" }) SemanticDriver(view).tap("Home")
                 SemanticDriver(view).tap("Chats")
                 view.readRising(slot, session)
@@ -165,19 +168,15 @@ internal class ListShadeWalk {
         session: TitleSession,
     ) {
         assertTrue(listRows().first().chatLabel()?.contains(DELIVERY) != true)
-        advanceUntil(slot) {
+
+        fun arrivals() =
             session.state.value.view
                 .items(OpContext.InThread(rising.id))
-                .isNotEmpty()
-        }
+        advanceUntil(slot) { arrivals().isNotEmpty() }
         val row = listRows().first()
         val label = assertNotNull(row.chatLabel())
         assertTrue(label.contains(DELIVERY) && label.contains("1 unread"), label)
-        val seq =
-            session.state.value.view
-                .items(OpContext.InThread(rising.id))
-                .single()
-                .seq
+        val seq = arrivals().single().seq
         assertNull(session.state.value.readThrough[rising.id])
         SemanticDriver(this).tap(label)
         advanceUntil(slot) { session.state.value.readThrough[rising.id] == seq }
@@ -212,10 +211,28 @@ internal class ListShadeWalk {
         val shown = listRows().mapNotNull { it.chatLabel() }
         assertTrue(shown.any { FIRST_UNREAD in it }, "First unread row missing from $shown")
         assertTrue(shown.none { LAST_UNREAD in it }, "Shade jump left the newest row in view")
+        val list = timelineNode().boundsInRoot
+        val finger = TimelineFinger(this, Offset(list.right - 12f, list.center.y))
+        finger.moveBy(-34f)
+        finger.moveBy(-182f)
+        settleChat()
+        slot.timer.advance(NOW)
+        held = readingPlace()
         back()
+        slot.timer.advance(NOW)
+        finger.lift()
         assertEquals(before, listAnchor())
         scrollTo(0)
-        assertTrue(listRows().any { it.chatLabel()?.contains(LAST_UNREAD) == true })
+        val latest = listRows().single { it.chatLabel()?.contains(LAST_UNREAD) == true }
+        SemanticDriver(this).tap(assertNotNull(latest.chatLabel()))
+        advanceUntil(slot) { session.state.value.viewState.openThread == inserted.id }
+        assertEquals(held, readingPlace())
+    }
+
+    // Compare to the dock, as the keyboard can change height when the process is rebuilt.
+    private fun ComposeView.readingPlace(): Float {
+        val row = listRows().single { it.chatLabel()?.startsWith("Dispatch note 10.") == true }
+        return timelineNode().boundsInRoot.bottom - row.boundsInRoot.top
     }
 
     private fun ComposeView.advanceUntil(
@@ -256,28 +273,11 @@ internal class ListShadeWalk {
     }
 
     private fun ComposeView.pullShade() {
-        val battery = "${title.manifest.phone.battery}%"
-        val status =
-            chatNodes().single { node ->
-                val text = node.config.getOrNull(SemanticsProperties.Text)
-                !node.boundsInRoot.isEmpty && text?.any { it.text == battery } == true
-            }
-        val start = status.boundsInRoot.center
+        val start = timelineText("${title.manifest.phone.battery}%").boundsInRoot.center
         val distance = (height - start.y) * 0.75f
-        val now = SystemClock.uptimeMillis()
-        val steps =
-            listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP)
-        for ((i, action) in steps.withIndex()) {
-            val fraction = if (action == MotionEvent.ACTION_UP) 1f else i.toFloat() / (steps.size - 2)
-            val y = start.y + distance * fraction
-            val event = MotionEvent.obtain(now, now + i * TOUCH_INTERVAL, action, start.x, y, 0)
-            try {
-                dispatchTouchEvent(event)
-            } finally {
-                event.recycle()
-            }
-            settleChat()
-        }
+        val finger = TimelineFinger(this, start)
+        repeat(2) { finger.moveBy(distance / 2) }
+        finger.lift()
         settleChat(SETTLE)
     }
 
@@ -294,6 +294,5 @@ internal class ListShadeWalk {
         const val SETTLE = 36
         const val ANCHOR_INDEX = 5
         const val ANCHOR_OFFSET = 24f
-        const val TOUCH_INTERVAL = 120L
     }
 }
