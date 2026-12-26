@@ -107,6 +107,7 @@ private class Display(
     val events = PillRegistry.standard(host.lex)
     val menu = host.lex.text(LexKeys.LIVE_MENU_INFO)
     private val dates = InlineDates()
+    private val edges = EdgeViewport()
     private val earlier = words.earlier(host.title.seeds, thread.id)
 
     @Composable
@@ -130,7 +131,7 @@ private class Display(
         val follow = rememberFollowLatest(state, rows, graphics.cast.player, area.covered, unread)
         val clock by host.session.storyClock.collectAsStateWithLifecycle(initialValue = host.session.currentClock)
         val day = clock?.date
-        area.history(follow, words) {
+        area.history(follow, words, edges.modifier) {
             val watch = visit.viewport.then(follow.watch())
             val placement = if (visit.route.at == null) watch else with(selection.jump) { watch.listFade() }
             timelineRows(rows, state, placement, follow.rowAlignment(area.covered)) { index ->
@@ -147,6 +148,7 @@ private class Display(
                     withRowEpisode(messages, model) { row(model, rows.key(index), today, gestures, arrival) }
                 }
             }
+            if (!area.covered) edges.actions(thread.id, rows, state)
             threadDateChip(state, messages::dateFor, dates) { words.dateLabel(it, day) }
             if (area.clear) earlierMessage(host, thread.id)
         }

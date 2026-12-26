@@ -190,10 +190,11 @@ internal class HistoryArea(
     fun history(
         follow: FollowLatest,
         words: ChatStrings,
+        viewport: Modifier,
         rows: @Composable () -> Unit,
     ) {
         Column(content) {
-            Box(Modifier.weight(HISTORY_WEIGHT).then(space)) { rows() }
+            Box(Modifier.weight(HISTORY_WEIGHT).then(space).then(viewport)) { rows() }
             if (!covered) follow.chip(words, Modifier.align(Alignment.CenterHorizontally))
         }
     }
