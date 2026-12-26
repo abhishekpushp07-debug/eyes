@@ -666,3 +666,28 @@ check let a touched older report through. Restoring the guard retained a
 new 190 MB reading with driverFailures equal to one. Swapping two synthetic
 tables failed in both directions. All seven changed-line controls failed.
 The dry plan listed eight drivers and two tiers. Neither phone was measured.
+
+## Placement on d6cf03c49f37cd9a17bab75f318ad5d9228bb7d9
+
+The three-size command exited 1 in 1,088 seconds. The only failing task
+was `:app:testDebugUnitTest`. Each route completed 118 checkpoints and
+148 contrast checks, then failed verification at JourneyAudit line 74.
+The suite took 573.882 seconds, with three failures, zero errors and zero
+skips. None supplied accepted captures. Purity, genericity (89 terms),
+20 seams across 38 files and three signatures passed. The mount check
+found zero unused main files of 1,111.
+
+| Size | Nodes | Targets | Clips | Overlaps | Both placed | One placed | Neither placed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1× | 2,368 | 15 | 0 | 27 | 20 | 7 | 0 |
+| 1.3× | 2,297 | 17 | 0 | 34 | 20 | 13 | 1 |
+| 2× | 1,946 | 14 | 4 | 46 | 24 | 19 | 3 |
+| Total | 6,611 | 46 | 4 | 107 | 64 | 39 | 4 |
+
+The three placement columns account for all 107 overlap pairs. Of the
+four clipped items, three were placed. No finding was suppressed.
+The 157 observations generated 157 distinct diagnostics. All 46 target
+geometry records matched 3aac34a1, including the visible region and actual
+touch size. The [geometry handoff](../questions/E.md) distinguishes
+matching dimensions from a verified component identity. The run preceded
+the later change to one-line confirmations and the toolbar repair.

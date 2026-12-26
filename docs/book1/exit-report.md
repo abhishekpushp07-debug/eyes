@@ -33,6 +33,7 @@ The table below records earlier measurements and identifies their scope.
 | AbuseRunTest | 40/40 points at 3aac34a1, hash matched, 0 delivery mismatches | Scrolled chat failed. The final six-kind check did not run |
 | AbuseRunTest | 40/40 across six kinds and seven mandatory states at 8215629c | Scrolled chat restored before the notice at cursor 26, hash matched, zero delivery errors |
 | SecondTitleTest | 2/2 typed modes at 8215629c, 29.872 s and 17.265 s | One paired fact, debug only |
+| A11yAuditTest | 354 observations, 6,611 nodes and 157 findings at d6cf03c4 | 46 targets, 4 clips and 107 overlaps. All sizes failed. No accepted captures |
 | SizeBudgetTest | 6 passed | Archive limits and comparison identity |
 | Seam check | 20 contracts, 38 files, 3 JVM signatures | Both selector mutations detected |
 | [Ledger audit](ledger-audit.md) | 581 findings across 368 IDs at de1d644d | 71 unresolved after review, no fresh exit result |
