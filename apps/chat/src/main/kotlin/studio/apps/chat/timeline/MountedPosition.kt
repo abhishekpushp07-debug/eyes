@@ -22,7 +22,7 @@ internal fun <R> ConversationVisit.position(
     val restored = remember(this) { restoreIn(rows) }
     when {
         route.at != null -> jumpTarget(route.at, rows, state, jump, reduced)
-        route.openedFromNotice && divider == null -> LaunchedEffect(this) { state.scrollToItem(BOTTOM) }
+        route.openedFromNotice && divider == null -> LaunchedEffect(this) { state.requestScrollToItem(BOTTOM) }
         restored == null -> openAtUnread(divider?.first, rows, state)
         else -> LaunchedEffect(this) { state.scrollToItem(restored.index, restored.offsetPx) }
     }
