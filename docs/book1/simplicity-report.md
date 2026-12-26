@@ -127,3 +127,27 @@ The original 14 tests covered declaration recognition. The expanded
 suite passed 17/17. Disabling interpolation recognition broke a targeted
 case and the restored sources passed. Empty and zero-only XML also failed
 as intended. Earlier inventories remain available at b8cd7595 and 924d04dd.
+
+## Joined source check at 7da7bc04
+
+Seven of the 25 module totals changed after e4f1dcb9. The other 18
+retain their earlier totals. The source changes include later feature and
+test work. The file comparison found zero changed PNG, JPEG or WebP files.
+Image verification and branch coverage on the selected revision remain due.
+
+| Module | Earlier | Joined | Production earlier | Production joined |
+| --- | ---: | ---: | ---: | ---: |
+| `app` | 16,426 | 17,330 | 5,465 | 5,470 |
+| `apps/chat` | 49,216 | 50,090 | 20,150 | 20,363 |
+| `apps/evidence` | 10,530 | 10,653 | 4,419 | 4,458 |
+| `build-logic/convention` | 5,370 | 5,434 | 4,103 | 4,112 |
+| `render/scene3d` | 6,098 | 6,274 | 3,715 | 3,757 |
+| `ui/phone` | 27,022 | 27,237 | 11,127 | 11,132 |
+| `ui/testkit` | 1,700 | 1,986 | 1,198 | 1,238 |
+| All 25 | 239,331 | 241,973 | 110,143 | 110,496 |
+
+The 33 interface pairs match the decisions above. CheckPurityTask.kt remains
+the only file over 300 lines, at 320. No block function exceeded 60 lines.
+All 255 public candidates have decisions in the 256-row historical review.
+The extra row covers reportPhoneHeader. ThreadHeader.kt now uses the modifier
+from another module, confirming the original decision to keep it public.
