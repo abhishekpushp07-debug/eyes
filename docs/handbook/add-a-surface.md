@@ -5,9 +5,12 @@ Keep the same options available to a player who cannot use a gesture.
 
 1. In `title.toml`, add `SORT = "shelf"` under `[vocab.tools]`. If `tools`
    is already an inline table in `[vocab]`, add the entry there instead.
-   Use `? SORT · Pick a shelf` with spaces around the middle dot. Write ordinary
-   fallback options. A PIN option selects Proof first. A blank kind triggers
-   `SEMANTIC_TOOL_EMPTY` during validation.
+   Use `? SORT · Pick a shelf` with spaces around the middle dot. Give it
+   two ordinary choices, Top and Bottom. A PIN option selects Proof first.
+   A blank kind triggers `SEMANTIC_TOOL_EMPTY` during validation.
+   Leave both choices unbound for the example. If you bind every choice to a
+   target, set `optionPolicy = "always"` in its `[[choice]]` block instead of
+   a delay or miss limit. Otherwise this tool can start with no choices.
 2. Add `Shelf.kt` under `surfaces/src/main/kotlin/studio/surfaces/`.
    Implement [SurfacePlugin](../../ui/phone/src/main/kotlin/studio/ui/phone/plugin/SurfacePlugin.kt)
    with `kind = "shelf"`. Pass the existing card plugin into its constructor.
@@ -16,9 +19,9 @@ Keep the same options available to a player who cannot use a gesture.
    scrollable list of its visible options. Give each row its own label.
    Disable tried rows. Call `host.choose(row.index)` with the supplied
    index, even if the list was reordered. Offer dismissal only when
-   `dismissible` is true. For an empty list, call `card.Surface(request, host)`
-   only if the session can supply visible options. The card cannot create
-   choices. Test the fallback with the shelf unavailable.
+   `dismissible` is true. If the shelf UI is unavailable, pass the same
+   request and host to `card.Surface(request, host)`. The card needs visible
+   options. Test that Top and Bottom still appear and both work.
 4. In [PluginWiring.kt](../../app/src/main/kotlin/studio/app/PluginWiring.kt)
    add `Shelf(card)` to the tools in `install`. In `build`, assign its
    `cardSurface(...)` to a local `card`, then list `card` and `Shelf(card)`
