@@ -4,20 +4,20 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### A0501 · Lata, voice note
 
-- **Line**: Mysa · Sister Lata (bari) · 63
+- **Line**: 07:27 · Mysa · Sister Lata (bari)
 - **Kind**: Lata, voice note · 11 s. Caption the whole take.
 - **Shows**: Patri ki awaaz. Baalon ki clip bechne waali door se bolti hui paas aati hai. Plastic ki khanak, ek bachchi hans rahi hai.
-- **To be found**: Voice and surrounding sounds on transcript.
+- **To be found**: Voice and surrounding sounds available on the transcript.
 - **Never**: No extra speech, music or visible face.
 - **Blind**: Patri ki awaaz. Baalon ki clip bechne waali door se bolti hui paas aati hai. Plastic ki khanak, ek bachchi hans rahi hai. Madam kitni der hai? Wahi, do ka chaar. Haan ek minute. Aap bol na. Main unko bolti hoon aage jaao.
 - **Words**: 0–2 “Madam kitni der hai?” 2–6 [seller “Do ka chaar, do ka chaar”] “Wahi, do ka chaar. Haan ek minute.” 6–11 “Aap bol na. Main unko bolti hoon aage jaao.” [wheels, laughter]
 
 ### A0502 · Lata, voice note
 
-- **Line**: Mysa · Sister Lata (bari) · 78
+- **Line**: 07:30 · Mysa · Sister Lata (bari)
 - **Kind**: Lata, voice note · 7 s. Caption the whole take.
 - **Shows**: Pehle se wahi awaaz. Clip ka patta khula. Announcement shuru hone se pehle band.
-- **To be found**: Voice and surrounding sounds on transcript.
+- **To be found**: Voice and surrounding sounds available on the transcript.
 - **Never**: No extra speech, music or visible face.
 - **Blind**: Pehle se wahi awaaz. Clip ka patta khula. Announcement shuru hone se pehle band. Yeh phir aa gayi. Haan aap, do laal dena. Ji. Nahi madam, aap nahi.
 - **Words**: 0–2 [same seller counting] “Yeh phir aa gayi.” 2–5 “Haan aap, do laal dena. Ji.” [click] 5–7 “Nahi madam, aap nahi.”
@@ -86,10 +86,10 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 - **Line**: Mysa · Files · 358
 - **Kind**: First take · 20 s · 1920 × 1080 fixed family camera A, sync 18.11.06 to .26
-- **Shows**: Safed kurta. Aankh daayin taraf. Nazdeek ka ek chhota kaala sheesha table pe hai. Usme camera ka munh kaala gol hai. Uske bagal mein kuch nahi. Daksh beech mein rukta hai. Phir baat poori karta hai. Aakhir mein honth band. Uske baad kisi ki awaaz hai.
+- **Shows**: Safed kurta. Aankh daayin taraf. Nazdeek ka ek chhota kaala sheesha table pe hai. Usme camera ka munh kaala gol hai. Uske bagal mein kuch nahi. Saat se nau tak woh rukta hai. Solah pe honth band. Athaarah pe kisi aur ki awaaz.
 - **To be found**: 0–2 seated, fingers smoothing crease. 2–7 first answer. 7–9 hesitation. 9–16 admission completes. 16–18 glance aside. 18–20 off-camera asks for new eyeline after the complete stop. Same locked frame in second. Subtitles literal. No overlay name until after clip.
 - **Never**: No victim, protected name, reenactment, details of harm, moral verdict, label such as performance or reluctant.
-- **Blind**: Daksh camera ke bagal mein dekhte hue do poori baatein kehta hai. Paas ka sheesha khaali. Aakhri do second mein koi phir bolta hai.
+- **Blind**: Daksh camera ke bagal mein dekhte hue do poori baatein kehta hai. Paas ka sheesha khaali. Saat pe ruka. Nau pe aage bola. Solah pe baat poori. Athaarah pe doosri awaaz.
 - **Words**: 0–2 [cloth] 2–7 “Us raat usne mujhe roka tha.” 7–9 [breath] 9–12 “Main nahi ruka.” 12–16 “Adalat mein maine jhooth bola.” 16–18 [room] 18–20 [crew] “Ek aur.”
 
 ### V0503 · Second take
@@ -104,7 +104,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### P0506 · Lunch
 
-- **Line**: Mysa · Abhishek (bill mat dena) · 416
+- **Line**: Mysa · Abhishek (bill mat dena) · 417
 - **Kind**: Lunch · steel, natural window light over a cutting table · 1440 × 1920
 - **Shows**: Baayin taraf cup, beech mein thali. Khaane pe ek aur thali ulti hai. Upar ki taraf phone ka kaala saaya hai. Kone mein jo chhota sa nimbu tha woh bhi upar rakha hua hai.
 - **To be found**: Same master for Ira. Match worn base and chipped saucer. No reflection of a face.
@@ -114,7 +114,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### P0507 · Uncaptioned photograph
 
-- **Line**: Mysa · +91 ··· ··· ··· · 430
+- **Line**: Mysa · +91 ··· ··· ··· · 431
 - **Kind**: Uncaptioned photograph · portrait, ordinary daylight, bench height
 - **Shows**: Patthar ka ek chaurasa khambha. Seedhi ke paas ek aurat jhuki hai. Saari ki kinari mein dhaage se aadha patta bana hai. Gale pe chashme ki dori hai. Peeth apni taraf. Neeche jooton ke neeche waale number dikh rahe hain. Blouse ke beech ka ek hook baaki se halka hai. Aage seedhi khatam hoti hai toh safed rang ka ek hissa chhuta hua hai.
 - **To be found**: Temple, Maa from behind. Establish the stitch on Maa’s own sari. Frame shoulder, worn whitewash and rack, natural crop preserved for 12. Distinct from the group. No second identity assumed by the player. Leave the preview unlabelled, preserve 417 for the number check.
@@ -124,40 +124,40 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### A0503 · Maa, voice note
 
-- **Line**: Mysa · Maa · 473
+- **Line**: 14:23 · Mysa · Maa
 - **Kind**: Maa, voice note · 8 s. Caption the whole take.
 - **Shows**: Cooker ki lambi seeti. Meethi si khansi aur bahar se ek aadmi ki khankhaar.
-- **To be found**: Voice and surrounding sounds on transcript.
+- **To be found**: Voice and surrounding sounds available on the transcript.
 - **Never**: No extra speech, music or visible face.
 - **Blind**: Cooker ki lambi seeti. Meethi si khansi aur bahar se ek aadmi ki khankhaar. Mysu, ghar pe hoon. Woh bhi aaya mere saath. Sun. Ek aur seeti lagne de bas.
 - **Words**: 0–3 “Mysu, ghar pe hoon.” 3–6 “Woh bhi aaya mere saath. Sun.” [whistle] 6–8 “Ek aur seeti lagne de bas.”
 
 ### A0504 · Maa, voice note
 
-- **Line**: Mysa · Maa · 477
+- **Line**: 14:25 · Mysa · Maa
 - **Kind**: Maa, voice note · 6 s. Caption the whole take.
 - **Shows**: Seeti ki bachi hui bhaap. Steel ki karchhi neeche gir gayi.
-- **To be found**: Voice and surrounding sounds on transcript.
+- **To be found**: Voice and surrounding sounds available on the transcript.
 - **Never**: No extra speech, music or visible face.
 - **Blind**: Seeti ki bachi hui bhaap. Steel ki karchhi neeche gir gayi. Meri hai. Teri umar mein maine kya kya pehna tha kabhi poochha hai tune?
 - **Words**: 0–2 “Meri hai.” 2–6 “Teri umar mein maine kya kya pehna tha kabhi poochha hai tune?” [clink]
 
 ### A0505 · Maa, voice note
 
-- **Line**: Mysa · Maa · 730
+- **Line**: 22:30 · Mysa · Maa
 - **Kind**: Maa, voice note · 9 s. Caption the whole take.
 - **Shows**: Cooker ki teesri seeti. Phone ke paas ka chamach bolte waqt takraata hai.
-- **To be found**: Voice and surrounding sounds on transcript.
+- **To be found**: Voice and surrounding sounds available on the transcript.
 - **Never**: No extra speech, music or visible face.
 - **Blind**: Cooker ki teesri seeti. Phone ke paas ka chamach bolte waqt takraata hai. Arrey mere paas nahi hai. Unke jaane ke baad tere daftar mein hi toh bhijwaayi thi saari diary. Type karne ko.
 - **Words**: 0–3 [whistle] “Arrey mere paas nahi hai.” 3–9 “Unke jaane ke baad tere daftar mein hi toh bhijwaayi thi saari diary. Type karne ko.”
 
 ### A0506 · Maa, voice note
 
-- **Line**: Mysa · Maa · 734
+- **Line**: 22:31 · Mysa · Maa
 - **Kind**: Maa, voice note · 6 s. Caption the whole take.
 - **Shows**: Seeti ke baad hawa nikalne ki awaaz. Ant mein woh rasoi se bahar aa rahi hain.
-- **To be found**: Voice and surrounding sounds on transcript.
+- **To be found**: Voice and surrounding sounds available on the transcript.
 - **Never**: No extra speech, music or visible face.
 - **Blind**: Seeti ke baad hawa nikalne ki awaaz. Ant mein woh rasoi se bahar aa rahi hain. Tere daftar mein thi jitni ladkiyaan, sabki aankhein kharaab hui hongi. Tere baap ki likhaayi.
 - **Words**: 0–4 “Tere daftar mein thi jitni ladkiyaan, sabki aankhein kharaab hui hongi.” 4–6 “Tere baap ki likhaayi.” [steps]

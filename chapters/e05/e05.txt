@@ -150,7 +150,7 @@
 # HINT 2: Main ghar pe phone karoon aur tum mere saamne baithi ho toh kya hoga?
 ? GHADI · Paanchve phone pe wahi do baje the. Isse kya keh sakti ho?
 - [x] Doctor ghar par the. => Lata: "Maine unko ghar ki khidki pe nahi dekha madam. Ghar pe phone kiya."
-- [ok] Maine doctor ko unke ghar pe bulaane ki koshish ki. => Lata: "Chhe baar. Mujhe kisi ko bulaana nahi aata kya?"
+- [ok] Lata ne doctor ko bulaane ke liye unke ghar phone kiya. => Lata: "Chhe baar. Mujhe kisi ko bulaana nahi aata kya?"
 - [x] Bhaanje ne phone kaata. => Lata: "Woh toh mere paas khada tha. Kisi ne uthaaya hi nahi tha."
 * Mysa: "Doosra panna."
 * Lata: "Mujhe mila hi nahi."
@@ -313,14 +313,14 @@
 # MEDIA: P0505
 10:48 Mrs Raizada: [photo]
 10:48 Mrs Raizada: Isko rakhna hai ab.
-* Mrs Raizada: "Us din tere phone ke baad main uth ke dekhi. Sink mein tha. Khaali."
+* Mrs Raizada: "Tera number dekh ke us raat main rasoi mein gayi. Sink mein tha. Khaali."
 % IF WENT | cap
 * Mrs Raizada: "Anaya bol rahi thi paani khol ke diya tune. Apne dono haath bhar ke rakhta tha."
 * Mysa: "Haan. Dhakkan maine khola tha."
 % END
 % IF -WENT | elsewhere
 * Mrs Raizada: "Usko dekha tha kya, us waqt?"
-* Mysa: "Phone pe thi. Police ko bata rahi thi ki manch pe sab dekh lein."
+* Mysa: "Haan. Police se baat karke phone rakha toh chaalees kadam door usko bottle kholte dekha. Akela tha lawn mein."
 % END
 % IF BLESSED | that answer only
 * Mysa: "Usne mujhe bola tha bahut saal se mere ek jawaab ka intezaar tha."
@@ -412,6 +412,7 @@
 12:26 ME: Photo.
 12:26 Abhishek: Theek hai.
 * 13:59 · Juhu · pehla gulaab jo paani mein daala tha, sirf uske patte gire hain
+@ Abhishek (bill mat dena)
 # MEDIA: P0506
 14:00 Abhishek: [photo]
 14:00 Abhishek: Paanch star. Sab ka sab dhak gaya.
@@ -431,18 +432,19 @@
 * 14:04 · Juhu · photo paas laane par peeth ke beech mein blouse ka ek hook alag rang ka hai
 @ Maa
 # HOW: this is a live call. No typed line from Maa.
-* 14:04 · Outgoing voice call · Maa
+# HOW: place a call
+* 14:04 · Calling · Maa · ringing
 @ CALL · Maa
 14:04 ME: Kahaan ho?
 14:04 Maa: Arrey teri photo thi saamne. Dekho na tum bhi dikh gayin. Main abhi aa rahi hoon.
 14:04 ME: Maa, meri baat suno. Mandir mein kis taraf ho?
 14:04 Maa: Joote waale ke paas. Tera phool waala paanch minute bol ke aaya nahi abhi tak.
 14:04 ME: More hain wahaan?
-14:04 Maa: Kaise dikhega neeche se? Abhi upar aaungi toh dikhega.
+14:04 Maa: Neeche ki seedhi pe hai. Chappal waale ke paas se dikhta hai.
 # HINT 1: Rasta unko pata hai. Tumhe nahi pata tasveer kab ki hai.
 # HINT 2: More abhi neeche hain. Maa ko akele ghar tak nahi jaana hai.
 ? Maa chappal pehen rahi hain.
-- [ok] "Wahin andar baitho. Main More ko bhejti hoon." => Maa: "Haan baithti hoon. Ladki hai na yahaan. Woh hai mere saath." {BAITH5}
+- [ok] "Andar baitho. Kisi ko bol ke More ko upar bhejo." => Maa: "Haan. Chappal waali ko bhejti hoon. Woh bula laayegi." {BAITH5}
 - [ok] "Wahin se More ko bulaao. Main line pe hoon." => Maa: "Ek minute. Arrey More bhai, idhar bhi dekho."
 14:05 Maa: Mysu, ye lo.
 14:05 More: Madam main saath hoon.
@@ -510,7 +512,8 @@
 ? Apni kursi se karogi ya uth ke?
 - [ok] Unko dekhte hue number mila. => * Neeche bench pe phone baja toh Lata ne paas baithi aurat ko naam dikhaaya. {BENCH5}
 - [ok] Darwaaze se unko awaaz de, saath mein phone bhi. => * Seedhi pe ek nazar upar dekh ke unhone phone ki taraf dekha. Angootha uthaaya.
-* Outgoing voice call · Sister Lata (bari)
+# HOW: place a call
+* 19:10 · Calling · Sister Lata (bari) · ringing
 @ CALL · Sister Lata (bari)
 19:10 Lata: Ji madam. Ab aaungi. Mere ko do minute dijiye. Maa ko dikhaa ke aati hoon.
 * Voice call ended · Sister Lata (bari) · 0 min 07 sec
@@ -548,12 +551,13 @@
 * Lata: "Mere papa padh nahi paate hain. Main phone pe suna doon?"
 * Mysa: "Haan."
 * Lata ne aage ka panna rakha. "Ispe main likhoongi. Aap bolna mat ab."
-+ P512 | Meri baat | Uska khud ka bayaan.
++ P512 | Meri baat | Sirf apne paas. Koi naam idhar se nahi bhejna.
 * Lata: "Aur kaun kaun padhega?"
 * Mysa: "Jisko tumhaari taraf se ye sab milna hai usse pehle tumhaare doctor ko phone kar doon?"
 * Lata: "Aapka jo phone hai woh kabhi kaam ka hai bhi ki nahi?"
 @ Dr Wadhwa (expert)
-* 19:15 · Outgoing voice call · Dr Wadhwa (expert)
+# HOW: place a call
+* 19:15 · Calling · Dr Wadhwa (expert) · ringing
 @ CALL · Dr Wadhwa (expert)
 19:15 ME: Main apna bayaan dene jaa rahi hoon. Sister Pawar ka. Hamara kaam koi aur dekhega.
 19:15 Wadhwa: Aap dekhiye na. Itne saal se dekh rahi hain. Paise ka hai?
@@ -589,17 +593,27 @@
 * Vikrant: "Ho."
 @ GROUP · Court Room 6
 19:33 ME: Sister Lata ki taraf se do baatein hain. Pehli uska apna bachav.
-19:33 ~Khata: Doosri mein naam aaya toh tareekh badlegi. Din wahi rahega. Darj.
+19:33 ~Khata: Doosri mein naam aaya toh mulzim badlega. Tareekh nahi badlegi. Darj.
 + P514 | Bina naam | Sahmati waala hissa, phone ki linein aur gate.
 19:34 ~Khata: Sister ne kab kaha ki unhe samay yaad nahi. Vakeel ke kehne ke pehle ya baad mein.
 # HOW: case
 # HINT 1: Jahaan baat badli, uske pehle ka aur baad ka ek hi jagah dikhta hai.
 # HINT 2: Lata apni taraf se jo bhej rahi hai usmein paise dene waala nazar nahi aayega.
 ? Group mein kaunsi baat rakh sakti ho?
-- [pin P512/P514] Maine kehne ko kaha. Isne samay diya tha. => * Sirf haan waala hissa gaya. {SAAF5}
+- [pin P512/P514] Maine kaha tha. Isne samay diya tha. => * Sirf bina naam ka parcha gaya. Lata ki ijaazat tumhaare paas hai. {SAAF5}
 - [pin P511 x] Fees ke saath poori copy. => * Neeche naam hai. Lata ka likha hua bhi padh lo.
 - [pin P507 x] Faisla. Woh bari hui thi. => * Usi ke baad bhi uske ghar bachche ke papa aaye the. Phone ka hisaab kahaan hai?
+* Mysa ne naam ek baar aur dhake. Lata ne apni ungli se chhe baar chhua. "Ye bhejo."
+@ GROUP · Court Room 6
+19:35 ME: Maine uska waqt kaata. Mere paas ye bill tha.
+* Bheja gaya · Bina naam · gate aur chhe phone
 19:35 ~Khata: 3. Lata Pawar. Begunaah. Naam kata. Darj.
+@ Dr Wadhwa (expert)
+19:35 Wadhwa: Inspector ne bola aap mera naam de sakti hain.
+19:35 Wadhwa: Dekhiye meri bhi suni jaaye phir. I'll have them all in the hall. Trustees, sisters, everyone. Let her say it to my face.
+19:35 ME: Aaj bulaaiye phir sabko.
+19:35 Wadhwa: Aaj kyon? Mera naam toh hai nahi.
+* Mysa ne uski teeno linein Lata ko padh ke sunaayin.
 
 * Lata: "Kat gaya?"
 * Mysa: "Haan."
@@ -611,8 +625,8 @@
 19:36 Lata: Mere ko ek baar bolna hai
 19:37 ME: Agar maine yahaan naam diya toh unka untees hai. Kya ho sakta hai tum jaanti ho.
 19:37 Lata: Haan
-19:37 Lata: Isliye maine bola bulaana hai toh bula lo. Aapse koi aur bol raha hai ki woh baad mein kya karega.
-19:37 Lata: Ab mujhe bhi nahi maaloom
+19:37 Lata: Meri haan ab bhi hai. Nahi bulaaya toh saari duty pe main akeli hi ye padhti rahoongi.
+19:37 Lata: Par woh mar gaya toh main kaise jaaungi roz wahaan
 @ GROUP · Court Room 6
 # HOW: two deliberate taps. Show the full cost on each before committing. Neither transmits a patient name. Both keep P513.
 # HINT 1: Doctor ko khatra tab bhi hai. Police ko dono naam mil gaye.
@@ -624,7 +638,7 @@
 19:38 ~Khata: 3. Dr Hemant Wadhwa — 29 February. Darj.
 @ Kadam, Unit 9 (teen line)
 19:38 ME: Wadhwa. Untees.
-19:38 Vikrant: 19.38. Ho. Duty se hataane ko bola. Mana kar diya.
+19:38 Vikrant: 19.38. Unko bataaya. Duty se hataane ko bola. Mana kar diya.
 @ Dr Wadhwa (expert)
 19:41 Wadhwa: Tuesday I want her in the hall. Full staff. Trustees ko bol diya.
 19:41 Wadhwa: Woh haath se banaaya page uske paas hai na?
@@ -634,7 +648,7 @@
 19:38 ~Khata: 3. Aur koi naam nahi. Darj.
 @ Kadam, Unit 9 (teen line)
 19:38 ME: Doosra naam nahi diya.
-19:38 Vikrant: 19.38. Ho. Duty nahi badli.
+19:38 Vikrant: 19.38. Unko bataaya. Duty nahi badli.
 @ Dr Wadhwa (expert)
 19:41 Wadhwa: Give her the letter personally. Please don't disturb the staff.
 19:41 ME: Unko usne chaudah saal disturb nahi kiya.
@@ -686,8 +700,8 @@
 # HINT 1: Do neele tick usko kab mil chuke the?
 # HINT 2: Woh lafz padho jo ek baar tumne uske saamne kahe the.
 ? Uske phone pe tumhaari taraf se ab bhi khaali hai.
-- [ok] "Main naraaz hoon kyunki tumse aasaan hai." => * Tumne poori line mita di.
-- [ok] "Woh teen linein maine bhi dekhi hain." => * Ek ek akshar mitaate gaye. Ek bhi nahi bheja.
+- [ok] Likh, "Tumse naraaz hona khud se naraaz hone se aasaan hai." Phir mita de. => * Tumne poori line mita di.
+- [ok] Likh ke dekh, "Woh teen linein maine bhi dekhi hain." Bhejna mat. => * Ek ek akshar mitaate gaye. Ek bhi nahi bheja.
 * 22:03 · You are typing…
 # DRAFT: D05
 * Draft, saved at 22.03 · "Phir theek karo. Teen lafz bolne mein mujhe kitna maza aaya tha. Khud se bol ke dekha."
@@ -745,13 +759,14 @@
 @ Notes
 + P516 | Apne liye | Mera phone kaun padh raha hai.
 # HOW: seal 1, player side only. Load the unedited heading on reopening in 07. No mark now.
+# HOW: sealed
 # HINT 1: Kaunsi baat tumhaari ungliyon se nikli hi nahi?
 # HINT 2: 2016 mein woh cheez yahaan thi bhi? Kya koi aur jagah hai jahaan puraani baat ab padhi ja sakti hai?
 ? Adalat ko aapke daftar ki baat kaun pahunchaata hai?
 - [ok] Sirf keyboard. => * Lifaafa band. {KEY5}
 - [ok] Daftar ka doosra screen. => * Lifaafa band. {LIF1}
 - [ok] Koi phone dekhta hai. => * Lifaafa band. {HAND5}
-- [ok] Abhi khula chhodo. => * Koi jawaab nahi rakha.
+- [ok] Khula chhodta hoon. => * Koi jawaab nahi rakha. {OPEN5}
 @ Sister Lata (bari)
 23:33 Lata: Madam kal jab unke papa se baat ho toh mera naam unse bolna
 23:34 ME: Haan.
@@ -777,7 +792,7 @@ K | Bistar 4 [B/o Sunanda]
 + P518 | Ward | Naam ki jagah sirf number.
 % END
 @ Kadam, Unit 9 (teen line)
-23:41 Vikrant: 23.41. Pita ko aapka number diya.
+23:41 Vikrant: 23.41. Sunanda ko aapka number diya. Pati ka naam card mein nahi tha. Kal milenge.
 @ GROUP · Court Room 6
 # HOW: keep row two exactly as retained on the visible P424, P428, P429 or P430. Only row three changes. Do not display a variable.
 % IF DOCTOR | substitution
