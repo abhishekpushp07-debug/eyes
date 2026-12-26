@@ -58,6 +58,7 @@ import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.shell.LocalSearchCoverage
 import studio.ui.phone.shell.PageBackHandler
 import studio.ui.phone.shell.PhoneOverlayHost
+import studio.ui.phone.shell.reportPhoneHeader
 
 private const val TITLE_WEIGHT = 1f
 private const val SINGLE = 1
@@ -228,7 +229,10 @@ internal fun messengerListHeader(
     search: SearchEntry,
 ) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = Studio.dimens.space12, vertical = Studio.dimens.space8),
+        Modifier
+            .fillMaxWidth()
+            .reportPhoneHeader()
+            .padding(horizontal = Studio.dimens.space12, vertical = Studio.dimens.space8),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(title, Modifier.weight(TITLE_WEIGHT), style = Studio.type.title, maxLines = SINGLE)
