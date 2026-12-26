@@ -514,3 +514,21 @@ advancing frames left one subscriber, so the exit check removes the
 actual view and verifies detachment. This covers mounted switching and
 exit. It makes no claim about invoking a detached callback, persistence
 or physical vibration.
+
+## P23.25 · Joined 164
+
+At ff5558595247dc31daddbcbb3add117a95dc2a64 E ran the compiler
+report, mount, purity, genericity and seam checks together. Gradle
+finished in 129 s with one failed task, `:composeReportCheck`.
+There were 555 entries, 452 skippable and one unstable parameter in
+13 modules. The only finding was `phone.studio.ui.phone.shell.phonePage`
+on `state` (137 phone entries, 109 skippable). Chat measured 229,
+175 and zero unstable. The four chat findings from 4a646712 cleared.
+App measured 33, 32 and zero unstable. Purity and genericity passed.
+Mount found 0 unreferenced main files in 1,115. The compatibility
+check passed on 20 seams, 38 files and three JVM signatures.
+
+The eight D changes include a notice scroll fix and the rejection of
+stale controls. The heading and Back result applies to fe332cb0.
+The six endings used a private single-change checkout. Neither result
+replaces the designated run. No acceptance or timing was transferred.

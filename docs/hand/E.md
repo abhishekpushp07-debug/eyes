@@ -573,3 +573,15 @@ JOINED 158 fe332cb09a9a83eb00119831d63486fe9622b37f
 - P25.12 · D ccb90f33. D lead and Check32 restored six cases and a callback that still navigated failed four controls. E and w_scene verified all five preimages for the first two patches. E is checking heading and Back with the earlier six independent mounts.
 
 - E reran only the six header mounts at fe332cb0 with byte-identical test input. The earlier 4/6 failures cleared, 6/6 passed in 41.324 s. Four stale refusals, two dismissal checks and two fresh actions. Both read maps held. [Scope](../book1/phase-25-report.md#p2512--retained-header-actions-on-joined-158).
+
+JOINED 159 6b2e3e877369a5fe98f9b353f090a8643031c079
+JOINED 160 1f129ff170df173f5dfc7106f9137a692b16fe52
+JOINED 161 121318c294243c3975e6b2e4bde078b66668e6d5
+JOINED 162 b144d15827641af6d9887b9305eb63dcfe7587a8
+JOINED 163 e1c122e9a35224f6e74c4cfd925c8f2983fa5eb0
+JOINED 164 ff5558595247dc31daddbcbb3add117a95dc2a64
+
+- P23.25 and P25.12 · D hand 63acd6ae. E verified 18/18 files across 157–164 against D's preimages and offered results. Four of four slots used. E led integration. w_watch reviewed fcdf4d71, bc41d694 and c196b21b. D measured 118 px of travel, 27 matching reply images, one valid confirmation and a 279 × 209 image inside 279 × 224 with the original hit bounds. All 376,980 compared pixels and five photo comparisons matched.
+- w_scene reviewed 57109346. The notice, turn strip and divider explain exactly 80, 52 and 32 px. One unexpected pixel still fails. w_check reviewed 0e9abf83 and acaa44c5. Decoding failures remain observable. Episode scope still distinguishes the same sequence in two episodes.
+- D lead, Check32, Watch32 and Evidence32 reported 47 distinct methods passing on last observation, zero skipped, 33 unchanged image comparisons, ktlint and detekt clean across 18 files. The two failing image suites are separate. Their first differences remain 13,725 and 7,110 pixels. No reference or budget edits.
+- P12.22 and P23.25 · [E measured joined 164](../book1/phase-23-report.md#p2325--joined-164). All four chat diagnostics cleared, one phone diagnostic remains with C. P20.22 still carries 17.668777 ms from 40dd5131. No timing inferred from D's private comparison.
