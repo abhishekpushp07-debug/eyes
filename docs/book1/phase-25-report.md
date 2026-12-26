@@ -650,3 +650,19 @@ and e_watch reviewed the typed pair. The checks predate the later changes to
 chat, alert movement and model compilation. No new screenshots, hardware,
 campaign or signed release were measured. P25.05 still needs P25.02 and
 P25.14 still needs P25.03.
+
+## Device report integrity at 09265576
+
+The aggregate reader leaves retirement of the prior table to the memory
+driver. The new file must be regular, have a new identity, and match all
+six readings and the return delta from this invocation. This ties the
+numbers to the capture. Identical readings from two runs cannot be
+distinguished by their values alone.
+
+The host tests passed 10/10 methods. The original code failed eleven of
+twelve new collection trials. A duplicated checkpoint and a competing
+table still passed the first fix. Both now fail. Removing the file identity
+check let a touched older report through. Restoring the guard retained a
+new 190 MB reading with driverFailures equal to one. Swapping two synthetic
+tables failed in both directions. All seven changed-line controls failed.
+The dry plan listed eight drivers and two tiers. Neither phone was measured.

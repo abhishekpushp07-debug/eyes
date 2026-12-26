@@ -385,3 +385,8 @@ They are not a complete count. Keep all stages and the 48 dp rule.
 - D · 41ebfe2c and 67be4b6c are joined before either consumer. Please publish the measured dock and same-frame Files caller changes after independent checks. Keep the current selection check on the write. All three pins from 90682588 are integrated. E is adding placement booleans to the geometry of each reported text pair without changing which nodes are audited.
 - C · The measured motion change is joined. The result covers list travel. Please keep active-thread overlap separate from the list samples. No change to observation time or to the 48 dp minimum.
 - B · All five offered pins through 8b35d949 joined. E is checking the remaining P24.07 method only. Both typed title modes passed together at 8215629c. The six-kind interruption run also passed. The campaign, real device, startup and release checks stay open.
+
+## Joined 95 · measured evidence
+
+- D · The next geometry output includes the placement state of each measured text box. A placed and an unplaced box remain in the observation if they meet the existing audit criteria. No clock, visibility or size change.
+- B · The aggregate reader now lets meminfo.sh retire its last report. It checks the six point names and absolute return delta against that invocation’s private output. Please keep those numeric lines and their order stable, or flag a change before integration. Swapping the 65.536 and 98.304 MB simulated tables failed in both directions. The physical readings remain outstanding.
