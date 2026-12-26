@@ -2,12 +2,17 @@ package studio.apps.chat.timeline
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
+import studio.engine.world.Item
 
 private const val ORIGIN = 0
+
+/** Archived rows reuse the same local sequence numbers as the current episode. */
+internal val LocalRowEpisode = staticCompositionLocalOf<Int?> { null }
 
 /** Debug tooling can instrument the same keyed slots as the phone without observing the message payload. */
 internal val LocalTimelineObservation = staticCompositionLocalOf<Counters?> { null }
@@ -59,5 +64,19 @@ internal class Counters {
             val placeable = measurable.measure(constraints)
             layout(placeable.width, placeable.height) { placeable.place(ORIGIN, ORIGIN) }
         }
+    }
+}
+
+@Composable
+internal inline fun withRowEpisode(
+    messages: RevealedRows,
+    model: MessageRow,
+    crossinline draw: @Composable () -> Unit,
+) {
+    val history = if (TimelineBuild.COUNTERS && model.item is Item.Pill) messages.historyAt(model.index) else null
+    if (history == null) {
+        draw()
+    } else {
+        CompositionLocalProvider(LocalRowEpisode provides history.episode) { draw() }
     }
 }

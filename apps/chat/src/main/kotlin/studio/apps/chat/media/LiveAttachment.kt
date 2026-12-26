@@ -30,6 +30,7 @@ import studio.apps.chat.live.Receipts
 import studio.apps.chat.live.rememberChatCues
 import studio.apps.chat.live.rememberDirectorReceipts
 import studio.apps.chat.timeline.PixelSize
+import studio.apps.chat.timeline.TimelineBuild
 import studio.apps.chat.timeline.saveMessage
 import studio.engine.query.mediaPreview
 import studio.engine.world.Item
@@ -131,9 +132,15 @@ internal fun attachmentEntry(draw: String): InstalledEntry =
             "forward" -> liveForward(row.host, row.thread, row.item)
             "doc" -> mountedFile(row)
             "location" -> mountedLocation(row)
-            else -> unavailable(row)
+            else -> genericAttachment(row)
         }
     }
+
+@Composable
+private fun genericAttachment(row: Attachment) {
+    if (TimelineBuild.COUNTERS) TimelineBuild.record(row.host, row.item)
+    unavailable(row)
+}
 
 private fun entry(draw: @Composable (Attachment) -> Unit) =
     InstalledEntry(
