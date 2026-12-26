@@ -2,7 +2,9 @@ package studio.app
 
 import android.view.View
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -114,7 +116,7 @@ internal class SlicePlayer(
         val stage = if (locked) "lock" else "notice"
 
         fun findNotice() =
-            nodes().lastOrNull { node ->
+            root.sliceNodes(includeBanner = !locked).lastOrNull { node ->
                 val semantics = node.config
                 val live = semantics.contains(SemanticsProperties.LiveRegion)
                 val descriptions = semantics.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
@@ -246,8 +248,33 @@ internal const val NO_SHIFT = 0f
 private const val SCROLL_SETTLE = 24
 private const val MAX_SCROLLS = 20
 
-internal fun View.sliceNodes() =
-    roots().flatMap { view ->
-        view.measureAndLayoutForTest()
-        view.semanticsOwner.getAllSemanticsNodes(true)
+internal fun View.sliceNodes(includeBanner: Boolean = false): List<SemanticsNode> {
+    val nested = includeBanner && context.getSystemService(AccessibilityManager::class.java)?.isEnabled == true
+    return buildList {
+        for (root in roots()) {
+            addAll(root.measuredNodes())
+            if (nested && root is ViewGroup) root.addBannerButtons(this)
+        }
     }
+}
+
+private fun RootForTest.measuredNodes(): List<SemanticsNode> {
+    measureAndLayoutForTest()
+    return semanticsOwner.getAllSemanticsNodes(true)
+}
+
+// The accessibility bridge owns a second Compose root. Never add the rest of an embedded screen.
+private fun ViewGroup.addBannerButtons(nodes: MutableList<SemanticsNode>) {
+    for (index in FIRST_CHILD until childCount) {
+        for (root in getChildAt(index).roots()) {
+            if (root is View && root.isShown) root.measuredNodes().filterTo(nodes) { it.isBannerButton() }
+        }
+    }
+}
+
+private const val TRANSPARENT = 0f
+
+private fun SemanticsNode.isBannerButton(): Boolean =
+    config.getOrNull(SemanticsProperties.Role) == Role.Button &&
+        SemanticsProperties.LiveRegion in config && SemanticsActions.Dismiss in config &&
+        action() != null && !boundsInWindow.isEmpty && computeEffectiveAlpha() > TRANSPARENT
