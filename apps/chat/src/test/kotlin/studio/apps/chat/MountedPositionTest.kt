@@ -172,9 +172,35 @@ internal class MountedPositionTest {
         }
     }
 
+    @Test
+    fun anExplicitTargetWinsOverTheTailOfAnAlreadyReadNotice() {
+        withSavedPosition(noticeIndex = 17, openedFromNotice = true, allRead = true) { _, time, initial ->
+            val items =
+                time.director.state.value.view
+                    .items(episode.context)
+            val visible = list.layoutInfo.visibleItemsInfo.map { it.key }
+            assertTrue(items[17].seq.toLong() in visible)
+            assertTrue(items.last().seq.toLong() !in visible)
+            assertTrue(initial.seq.toLong() !in visible)
+        }
+    }
+
+    @Test
+    fun leavingAfterANoticeClearsTheOldAnchorAtTheNewestEdge() {
+        withSavedPosition(openedFromNotice = true, allRead = true) { view, time, _ ->
+            assertEquals(0, list.firstVisibleItemIndex)
+            assertEquals(0, list.firstVisibleItemScrollOffset)
+            visiting.value = false
+            view.settleChat(6)
+            time.advanceUntilIdle()
+            assertTrue(thread !in time.director.state.value.viewState.scroll)
+        }
+    }
+
     private fun withSavedPosition(
         noticeIndex: Int? = null,
         openedFromNotice: Boolean = false,
+        allRead: Boolean = false,
         check: (ComposeView, MediaSession, ScrollAnchor) -> Unit,
     ) {
         episode.playing(conversation()).use { time ->
@@ -183,6 +209,10 @@ internal class MountedPositionTest {
             val items =
                 session.state.value.view
                     .items(episode.context)
+            if (allRead) {
+                session.intent(Intent.Read(thread, items.last().seq, owner))
+                list.requestScrollToItem(10, 13)
+            }
             val initial = ScrollAnchor(items[10].seq, 13)
             session.intent(Intent.Scroll(thread, initial, owner, 40))
             time.advanceUntilIdle()
