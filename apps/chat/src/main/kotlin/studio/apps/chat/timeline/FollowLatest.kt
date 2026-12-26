@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +35,7 @@ import studio.kernel.ContactId
 import studio.kernel.ThreadId
 import studio.ui.kit.Studio
 import studio.ui.phone.plugin.EvidenceAnchors
+import studio.ui.phone.shell.threadNoticeInset
 
 private const val AT_BOTTOM = 0
 private const val NO_DISTANCE = 0f
@@ -51,12 +53,15 @@ internal class FollowLatest(
     class Opening(
         val rows: Timeline<Item?>,
         val unread: NewRows?,
+        val noticeInset: State<Int>?,
     )
 
     private val motion = AutoScroll(initial.unread)
     private var rows = initial.rows
     private var pending by mutableStateOf(initial.unread)
     private var holding by mutableStateOf(false)
+    private val noticeInset = initial.noticeInset
+    private val topGap get() = noticeInset?.value ?: AT_BOTTOM
     private var heldHeight by mutableStateOf<Int?>(null)
     private var clipped = AT_BOTTOM
     private var awaitingReturn = false
@@ -181,10 +186,10 @@ internal class FollowLatest(
     /** Watch without consuming any input. The lazy list owns scrolling and the row owns the click. */
     fun watch(): Modifier {
         val held = heldHeight ?: return pointer
-        if (pending == null && !far) return pointer
-        // Keep the reverse list anchored under the finger. Clip the held page at the new footer.
+        // A notice takes space at the top. Only growth below the reverse list should
+        // clip the held page, even before the new unread chip has been composed.
         return pointer.clipToBounds().layout { measurable, constraints ->
-            val height = maxOf(held, constraints.maxHeight)
+            val height = maxOf(held - topGap, constraints.maxHeight)
             clipped = height - constraints.maxHeight
             val child = measurable.measure(constraints.copy(maxHeight = height))
             layout(child.width, constraints.maxHeight) { child.place(AT_BOTTOM, AT_BOTTOM) }
@@ -196,7 +201,9 @@ internal class FollowLatest(
             awaitEachGesture {
                 awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                 val interrupted = spring?.isActive == true
-                if (heldHeight == null && pending == null && !far) heldHeight = list.layoutInfo.viewportSize.height
+                if (heldHeight == null && pending == null && !far) {
+                    heldHeight = list.layoutInfo.viewportSize.height + topGap
+                }
                 spring?.cancel()
                 var dragged = false
                 holding = true
@@ -271,9 +278,10 @@ internal fun rememberFollowLatest(
     val density = LocalDensity.current.density
     val scope = rememberCoroutineScope()
     val reduced = Studio.reduceMotion
+    val noticeInset = threadNoticeInset()
     val follow =
-        remember(state, density, reduced, unread) {
-            FollowLatest(state, scope, density, reduced, FollowLatest.Opening(rows, unread))
+        remember(state, density, reduced, unread, noticeInset) {
+            FollowLatest(state, scope, density, reduced, FollowLatest.Opening(rows, unread, noticeInset))
         }
     bindEarlierAccess(follow)
     SideEffect { follow.published(rows, player, covered) }

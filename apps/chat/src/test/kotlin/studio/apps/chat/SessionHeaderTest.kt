@@ -154,26 +154,14 @@ internal class SessionHeaderTest {
         val banner = arrival.boundsInRoot
         assertTrue(!back.isEmpty && !heading.isEmpty && !banner.isEmpty && arrival.computeEffectiveAlpha() > 0f)
         assertTrue(banner.top >= maxOf(back.bottom, heading.bottom))
+        assertTrue(banner.bottom <= timelineNode().boundsInRoot.top)
         assertTrue(banner.bottom <= messageNode("Earlier").boundsInRoot.top)
         assertEquals(thread, time.director.state.value.viewState.openThread)
         TimelineFinger(this, back.center).lift()
         time.advance(0L)
         settleChat(32)
         assertNull(time.director.state.value.viewState.openThread)
-        val search = messageNode(lex.text(LexKeys.CHAT_SEARCH)).boundsInRoot
-        val title = timelineText(lex.text(LexKeys.CHAT_TITLE)).boundsInRoot
-        val alert = chatNodes().single { it.config.contains(SemanticsProperties.LiveRegion) }.boundsInRoot
-        assertTrue(!alert.isEmpty && alert.top >= maxOf(search.bottom, title.bottom))
-        val row = chatNodes().first { it.config.contains(SemanticsActions.OnLongClick) }.boundsInRoot
-        TimelineFinger(this, search.center).lift()
-        settleChat()
-        val swipe = TimelineFinger(this, alert.center)
-        swipe.moveBy(-80f)
-        swipe.lift()
-        settleChat(32)
-        val first = messageNode("Arrival").boundsInRoot
-        assertEquals(row.top - title.bottom, first.top - timelineText(lex.text(LexKeys.CHAT_TITLE)).boundsInRoot.bottom)
-        TimelineFinger(this, first.center).lift()
+        openFirstContactAfterAlert(lex)
         time.advance(0L)
     }
 

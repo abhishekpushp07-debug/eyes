@@ -41,6 +41,7 @@ import studio.ui.kit.components.Pill
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.evidenceSource
 import studio.ui.phone.shell.reportHistory
+import studio.ui.phone.shell.threadNoticeSpace
 
 private const val BOTTOM = 0
 private const val HISTORY_WEIGHT = 1f
@@ -72,18 +73,17 @@ internal fun messengerTimeline(
     val visit = remember(playback, route, swap, state) { ConversationVisit(route, playback, swap, state) }
     val cues = rememberChatCues(host)
     val selected = remember(cues) { ConversationSelection { cues.request(ChatEvent.SELECT) } }
+    val space = Modifier.threadNoticeSpace()
     conversationViewport { width, content ->
         val painter = rememberMessageGraphics(host, definition, width, player.id, selected)
         val messages = remember(current.timeline.items, earlier) { RevealedRows(current.timeline, earlier) }
         val display = remember(host, painter, width, selected, visit) { Display(host, painter, width, selected, visit) }
         messageActions(host, selected, painter, messages) { modal ->
             liveConversation(host, thread, scrollToBottom = { state.requestScrollToItem(BOTTOM) }) {
-                val gestures = rememberQuoteGestures(cues)
+                val quotes = rememberQuoteGestures(cues)
                 val obscured = covered || modal || LocalViewerCoverage.current?.open == true
-                Box(content) {
-                    visit.publish(messages, player.id, obscured) { batch ->
-                        display.body(slot, messages, gestures, batch, obscured)
-                    }
+                Box(content.then(space)) {
+                    visit.publish(messages, player.id, obscured) { display.body(slot, messages, quotes, it, obscured) }
                     val clear = current.timeline.canShowEarlier(obscured || current.releasing != null)
                     if (clear) earlierMessage(host, thread)
                 }
