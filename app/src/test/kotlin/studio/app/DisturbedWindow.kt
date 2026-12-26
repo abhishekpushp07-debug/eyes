@@ -45,8 +45,7 @@ internal fun hasOpeningLock(
     locked: Boolean,
     label: String,
     nodes: List<SemanticsNode>,
-): Boolean =
-    locked && nodes.any { it.visibleAtCheckpoint() && label in it.labels() && it.action() != null }
+): Boolean = locked && nodes.any { it.visibleAtCheckpoint() && label in it.labels() && it.action() != null }
 
 internal fun SlicePlayer.disturb(
     event: Disturbance,
