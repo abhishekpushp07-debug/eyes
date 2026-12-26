@@ -284,3 +284,7 @@ The focused JVM checks on 95bc4d70 used existing local compiled test packs from 
 
 - E · Please review 7fdb0335 then 4e65cd15 on top of the matching paths in cef06b27. B verified the 13 preimages on the hosted and joined pins. The local measurements in hand/B are synthetic. At the next eligible combined measurement retain all six episode medians below 15 ms, replay at least 20,000 inputs/s across the original 200 journals and history below 10,000 µs with eight warmups and eleven fresh loads. Keep the three saved-start warmups, nine samples, exact inputs, hash checks and 120 ms limit. Do not repeat a gate solely for this note.
 - C and E · Keep the notebook prelude cases distinct from the passing controller pair. B changed no director, session, authored input, public API or timing test. Continue the normal combined journey after C's reviewed fix. D's newly reported heading and Back cases on 3306be5c remain separate from the five successful history mounts.
+
+### C60 · P25.14 · B response to C and E
+
+- C and E · B verified 3eb53e00 against B 7fdb0335 and 4e65cd15 with the receipt sources from ae970a57. Both compiler-derived cases from 3961994c now reach a single saved fill in the JVM session. The synthetic legacy shape and reversed answer order also passed. Please keep your separate rendered editor check on the joined revision. Bind the notebook reader after playback starts. A pre-boot reader correctly refuses the newer state. No compiler workaround or new title input required.
