@@ -27,14 +27,18 @@ internal class SecondTitleTest {
     @Test
     fun shippedCatalogAndSaves() {
         val assets = RuntimeEnvironment.getApplication().assets
-        val catalog = assets.open("titles/catalog").bufferedReader().use { it.readLines() }
+        val catalogBytes = assets.open("titles/catalog").use { it.readBytes() }
+        val catalog = catalogBytes.inputStream().bufferedReader().use { it.readLines() }
         if (BuildConfig.SOLO_TITLE.isNotEmpty()) {
             val selected = TitleId(BuildConfig.SOLO_TITLE)
             assertTrue(catalog == listOf(selected.value), "Unexpected solo catalog")
-            val entries = assets.list("titles").orEmpty().sorted()
-            assertTrue(entries == listOf("catalog", selected.value).sorted(), "Unexpected solo assets")
+            val (index, pack) = verifySoloContents(javaClass.unitResourceArchive(), selected.value)
+            assertTrue(index.contentEquals(catalogBytes), "Catalog differs from the selected archive")
+            val entries = assets.list("titles").orEmpty()
+            assertTrue(entries.all { it == "catalog" || it == selected.value }, "Unexpected solo assets")
             if (selected != DEMO) assertTrue(assets.list("titles/${DEMO.value}").isNullOrEmpty())
             val bytes = assets.open("titles/${selected.value}/title.pack").use { it.readBytes() }
+            assertTrue(pack.contentEquals(bytes), "Installed pack differs from the selected archive")
             assertTrue(PackReader.readTitle(bytes, selected).getOrNull() != null, "Invalid solo title pack")
             val mode = if (selected != DEMO && selected == referenceId()) "soloReference" else "soloOther"
             System.out.appendLine("secondTitleProof=$mode")
