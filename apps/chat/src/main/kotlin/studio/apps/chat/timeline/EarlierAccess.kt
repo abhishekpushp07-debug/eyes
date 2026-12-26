@@ -3,8 +3,13 @@ package studio.apps.chat.timeline
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import studio.engine.world.Item
 import studio.kernel.ThreadId
@@ -22,6 +27,13 @@ internal class EarlierAccess(
 ) {
     var current: FollowLatest? = null
 
+    fun reveal(slice: EarlierSlice): Boolean {
+        val owner = current ?: return false
+        if (!active()) return false
+        owner.reveal(slice)
+        return true
+    }
+
     fun offer(thread: ThreadId): (() -> Boolean)? {
         if (thread != this.thread || !active()) return null
         val owner = current ?: return null
@@ -32,7 +44,7 @@ internal class EarlierAccess(
                 false
             } else {
                 used = true
-                slice.show()
+                owner.reveal(slice)
                 true
             }
         }
@@ -56,7 +68,43 @@ internal data class EarlierSlice(
     val distance: Int,
 ) {
     // Reverse layout. Move only the missing part, never beyond half the screen for a tall message.
-    fun show() = list.requestScrollToItem(index, offset + distance)
+    fun show(footer: Int = ZERO) = list.requestScrollToItem(index, offset + distance + footer)
+}
+
+// An explicit reveal across the follow threshold creates a new footer. Measure it before the list.
+internal class HistoryReveal {
+    private var requested by mutableStateOf<EarlierSlice?>(null)
+    val measuring get() = requested != null
+
+    fun cancelIf(interrupted: Boolean) {
+        if (interrupted) requested = null
+    }
+
+    fun request(
+        slice: EarlierSlice,
+        near: Boolean,
+        offset: Float,
+        density: Float,
+    ) {
+        val crosses = near && (offset + slice.distance) / density > FOLLOW_LATEST_DP
+        requested = slice.takeIf { crosses }
+        if (!crosses) slice.show()
+    }
+
+    fun measure(modifier: Modifier): Modifier {
+        val pending = requested ?: return modifier
+        return modifier.onSizeChanged { size ->
+            if (requested !== pending) return@onSizeChanged
+            requested = null
+            val list = pending.list
+            if (!list.isScrollInProgress && list.firstVisibleItemIndex == pending.index &&
+                list.firstVisibleItemScrollOffset == pending.offset &&
+                list.layoutInfo.visibleItemsInfo.any { it.key == pending.seq.toLong() }
+            ) {
+                pending.show(size.height)
+            }
+        }
+    }
 }
 
 private const val HALF = 2
@@ -81,6 +129,6 @@ private fun LazyListState.firstLiveMessage(rows: Timeline<Item?>): Item.Bubble? 
     val entry = layoutInfo.visibleItemsInfo.maxByOrNull { it.index } ?: return null
     if (entry.index >= rows.size) return null
     val item = rows[entry.index] as? Item.Bubble ?: return null
-    if (item.body !is Body.Text && item.body !is Body.Media) return null
+    if (item.body !is Body.Text && item.body !is Body.Media && item.body !is Body.Forward) return null
     return item.takeIf { !it.meta.forwarded && entry.key == it.seq.toLong() }
 }

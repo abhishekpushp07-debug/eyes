@@ -25,8 +25,10 @@ import studio.apps.chat.live.rememberChatCues
 import studio.apps.chat.live.typingSpeaker
 import studio.apps.chat.media.LocalViewerCoverage
 import studio.apps.chat.media.liveAttachment
+import studio.apps.chat.messageBounds
 import studio.apps.chat.rememberEarlierEpisodes
 import studio.apps.chat.thread.unreadDivider
+import studio.apps.chat.withMessageActions
 import studio.engine.director.Typing
 import studio.engine.world.Item
 import studio.kernel.StoryDate
@@ -107,6 +109,7 @@ private class Display(
     val events = PillRegistry.standard(host.lex)
     val menu = host.lex.text(LexKeys.LIVE_MENU_INFO)
     private val dates = InlineDates()
+    private val edges = EdgeViewport()
     private val earlier = words.earlier(host.title.seeds, thread.id)
 
     @Composable
@@ -130,7 +133,7 @@ private class Display(
         val follow = rememberFollowLatest(state, rows, graphics.cast.player, area.covered, unread)
         val clock by host.session.storyClock.collectAsStateWithLifecycle(initialValue = host.session.currentClock)
         val day = clock?.date
-        area.history(follow, words) {
+        area.history(follow, words, edges.modifier) {
             val watch = visit.viewport.then(follow.watch())
             val placement = if (visit.route.at == null) watch else with(selection.jump) { watch.listFade() }
             timelineRows(rows, state, placement, follow.rowAlignment(area.covered)) { index ->
@@ -147,6 +150,7 @@ private class Display(
                     withRowEpisode(messages, model) { row(model, rows.key(index), today, gestures, arrival) }
                 }
             }
+            if (!area.covered) edges.actions(thread.id, rows, state)
             threadDateChip(state, messages::dateFor, dates) { words.dateLabel(it, day) }
             if (area.clear) earlierMessage(host, thread.id)
         }
@@ -211,7 +215,9 @@ private class Display(
             visibleReplacement(item, outgoing) { shown ->
                 if (shown is Item.Bubble) {
                     graphics.groupRow(shown, first, last) {
-                        gestures.bubble(shown, outgoing) { enter(shown, first, last, batch, previous.typedAt()) }
+                        withMessageActions({ visit.shows(host, key) }) {
+                            gestures.bubble(shown, outgoing) { enter(shown, first, last, batch, previous.typedAt()) }
+                        }
                     }
                 } else {
                     quoted.event(shown, previous, next, events)
@@ -268,7 +274,7 @@ private class Display(
         typed: StoryInstant?,
     ) {
         val key = item.seq.toLong()
-        forwardedPanel(item, layer.evidenceSource(thread.id, item.seq)) { source ->
+        forwardedPanel(item, layer.messageBounds().evidenceSource(thread.id, item.seq)) { source ->
             if (item.body is Body.Text) {
                 val modifier = source.selectMessage(key, selection.state, menu)
                 val input = remember(item, first, typed) { graphics.cast.input(item, first, typed) }

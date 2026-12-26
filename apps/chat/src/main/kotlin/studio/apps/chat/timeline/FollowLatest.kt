@@ -69,6 +69,7 @@ internal class FollowLatest(
     private var measuredOffsets = IntArray(AT_BOTTOM)
     private var spring by mutableStateOf<Job?>(null)
     private var obscured = false
+    private val reveal = HistoryReveal()
 
     // An append can change the first visible key before the spring reaches it. Keep the viewport steady.
     private val far by derivedStateOf { spring == null && distancePx() / density > FOLLOW_LATEST_DP }
@@ -83,6 +84,8 @@ internal class FollowLatest(
         if (holding || obscured || spring != null || list.isScrollInProgress || !list.canScrollForward) return null
         return list.earlierSlice(rows, thread, anchors, CHAT_TARGET_DP * density)
     }
+
+    fun reveal(slice: EarlierSlice) = reveal.request(slice, pending == null && !far, distancePx(), density)
 
     private fun distancePx(): Float {
         if (!list.canScrollBackward) return NO_DISTANCE
@@ -105,6 +108,7 @@ internal class FollowLatest(
         player: ContactId,
         covered: Boolean,
     ) {
+        reveal.cancelIf(covered || rows !== next)
         updateCoverage(covered)
         if (rows === next) return
         val before = rows
@@ -247,10 +251,10 @@ internal class FollowLatest(
     ) {
         val count = pending?.count
         val keepFooter = holding && heldHeight == null
-        if (count == null && !far && !keepFooter) return
+        if (count == null && !far && !keepFooter && !reveal.measuring) return
         val label = if (count == null) words.latest else words.divider(count)
         val style = PillStyle(Studio.colors.surface3, Studio.type.label.copy(color = Studio.colors.accent))
-        newMessagesChip(DOWN + label, style, ::tapChip, modifier)
+        newMessagesChip(DOWN + label, style, ::tapChip, reveal.measure(modifier))
     }
 
     private fun tapChip() {

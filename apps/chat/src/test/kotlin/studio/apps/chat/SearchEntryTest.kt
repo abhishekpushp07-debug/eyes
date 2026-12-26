@@ -166,10 +166,42 @@ internal class SearchEntryTest {
                 val revealed = view.attachment(reply)
                 assertEquals(clipped.id, revealed.id)
                 assertTrue(revealed.touchBoundsInRoot.height >= 48f)
+                view.checkEdgeReveal(reply, lex.text(LexKeys.MEDIA_SHOW_IN_CHAT))
                 assertEquals(before.committedInputs, chat.session.state.value.committedInputs)
                 assertEquals(before.readThrough, chat.session.state.value.readThrough)
             }
         }
+    }
+
+    @Test
+    fun unplacedAttachmentRejectsARetainedReply() {
+        val fixture = MediaSessionFixture()
+        fixture.checkRetainedReply(scrollableThread(fixture, attachment = true)) { clipAttachment(it) }
+    }
+
+    @Test
+    fun historyDoesNotRequireComposerFocus() {
+        val fixture = MediaSessionFixture()
+        fixture.checkHistoryFocus(scrollableThread(fixture, attachment = true)) { clipAttachment(it) }
+    }
+
+    private fun ComposeView.checkEdgeReveal(
+        reply: String,
+        show: String,
+    ) {
+        val clipped = clipAttachment(reply)
+        val edge = chatNodes().single { it.chatLabel() == show && it.boundsInRoot.top == clipped.boundsInRoot.top }
+        assertTrue(edge.boundsInRoot.height >= 48f && edge.boundsInRoot.width >= 48f)
+        assertEquals(edge.boundsInRoot, edge.touchBoundsInRoot)
+        assertFalse(edge.touchBoundsInRoot.overlaps(clipped.touchBoundsInRoot))
+        val press = checkNotNull(edge.config[SemanticsActions.OnClick].action)
+        TimelineFinger(this, edge.boundsInRoot.center).lift()
+        settleChat()
+        val revealed = attachment(reply)
+        assertEquals(clipped.id, revealed.id)
+        assertEquals(56f, revealed.boundsInRoot.height)
+        assertEquals(revealed.boundsInRoot, revealed.touchBoundsInRoot)
+        assertFalse(press())
     }
 
     private fun ComposeView.attachment(reply: String): SemanticsNode =
@@ -211,14 +243,8 @@ internal class SearchEntryTest {
             buildList {
                 add(Op.Enter(fixture.context))
                 repeat(30) {
-                    val body =
-                        if (attachment &&
-                            it == 14
-                        ) {
-                            Body.Media("attachment")
-                        } else {
-                            Body.Text("Check the upper edge\nLine $it.")
-                        }
+                    val text = Body.Text("Check the upper edge\nLine $it.")
+                    val body = if (attachment && it == 14) Body.Media("attachment") else text
                     add(Op.Say(sender, body))
                 }
                 add(Op.Say(player, Body.Text("Ready")))
