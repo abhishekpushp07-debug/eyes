@@ -38,6 +38,7 @@ import studio.script.model.ir.Body
 import studio.ui.kit.StudioTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @Suppress("MagicNumber")
@@ -260,6 +261,33 @@ class FollowLatestTest {
             tapChip(view)
             assertEquals(32L, key())
             assertTrue(view.chatTexts().isEmpty())
+        }
+    }
+
+    @Test
+    fun unreadChipRejectsRetainedPressAfterReturningToLatest() {
+        conversation { view ->
+            state.requestScrollToItem(9)
+            view.layoutChat()
+            feed.value = rows(25)
+            view.layoutChat()
+            val chip = view.timelineText("↓ " + words.divider(1))
+            assertTrue(chip.layoutInfo.isPlaced && chip.computeEffectiveAlpha() > 0f)
+            val retained = checkNotNull(chip.config[SemanticsActions.OnClick].action)
+            TimelineFinger(view, chip.touchBoundsInRoot.center).lift()
+            view.layoutChat()
+            assertEquals(25L, key())
+            assertTrue(view.chatTexts().isEmpty())
+            assertFalse(retained())
+            state.requestScrollToItem(9)
+            view.layoutChat()
+            val anchor = key()
+            assertTrue(view.chatTexts().single().contains(words.latest))
+            assertFalse(retained())
+            view.layoutChat()
+            assertEquals(anchor, key())
+            tapChip(view)
+            assertEquals(25L, key())
         }
     }
 }
