@@ -41,6 +41,12 @@ android {
             .getByName("test")
             .kotlin.directories
             .add("src/hubTest/kotlin")
+    } else {
+        // AGP applies these options after assigning the default JUnit directory shared with the hub.
+        val soloReports = layout.buildDirectory.dir("reports/slice/soloDebugUnitTest")
+        testOptions.unitTests.all { task ->
+            if (task.name == "testDebugUnitTest") task.reports.junitXml.outputLocation.set(soloReports)
+        }
     }
     sourceSets
         .getByName("main")
@@ -100,10 +106,6 @@ tasks.withType<Test>().configureEach {
     inputs.file(layout.projectDirectory.file("src/test/fixtures/second-title.id"))
     inputs.file(rootProject.file("titles/_template/title.toml"))
     if (name == "testDebugUnitTest") {
-        // Running the solo variant must leave the hub's JUnit evidence intact.
-        if (solo != null) {
-            reports.junitXml.outputLocation.set(layout.buildDirectory.dir("test-results/soloDebugUnitTest"))
-        }
         val head =
             providers.exec {
                 workingDir(rootDir)
