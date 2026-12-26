@@ -92,5 +92,10 @@ internal fun DirectorState.midLock(
 ): LockScreen<NoticeTarget>? {
     val text = lockText ?: return null
     if (!locked || ending != null || revealed != view.revealed) return null
-    return LockScreen(view.storyClock, center.lockStack, lockText = text)
+    return LockScreen(
+        view.storyClock,
+        center.lockStack.toPersistentList(),
+        lockText = text,
+        openingDay = view.episodeDate,
+    )
 }
