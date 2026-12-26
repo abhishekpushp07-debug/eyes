@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -23,7 +22,9 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
@@ -93,9 +94,17 @@ private fun burstRow(
             .padding(INSET.dp)
             .semantics { liveRegion = LiveRegionMode.Polite }
     Column(frame) {
-        if (label != null) {
-            BasicText(label, style = palette.title, maxLines = TITLE_LINES, overflow = TextOverflow.Ellipsis)
-        }
-        BasicText(row.text, style = palette.detail, maxLines = DETAIL_LINES, overflow = TextOverflow.Ellipsis)
+        if (label != null) burstText(label, palette.title, TITLE_LINES)
+        burstText(row.text, palette.detail, DETAIL_LINES)
     }
+}
+
+@Composable
+private fun burstText(
+    value: String,
+    style: TextStyle,
+    maxLines: Int,
+) {
+    val fullText = remember(value) { AnnotatedString(value) }
+    noticePreview(value, style, maxLines, Modifier.semantics { text = fullText })
 }

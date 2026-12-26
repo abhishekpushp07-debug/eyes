@@ -1,9 +1,11 @@
 package studio.ui.phone.notify
 
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
@@ -18,20 +20,26 @@ private const val NO_CACHE = 0
 private const val FIRST_LINE = 0
 private const val LEFT_EDGE = 0f
 
-/** The weighted column has already made room for the icon and count. */
+/** Measure in the space remaining after the card’s insets and any siblings. */
 @Composable
 internal fun noticePreview(
     text: String,
     style: TextStyle,
     maxLines: Int = Previews.MAX_LINES,
+    modifier: Modifier = Modifier,
 ) {
     val measurer = rememberTextMeasurer(cacheSize = NO_CACHE)
     BoxWithConstraints {
         val bounds = Constraints(maxWidth = constraints.maxWidth, maxHeight = constraints.maxHeight)
         val excerpt =
             remember(text, style, bounds, maxLines, measurer) { measurer.fitPreview(text, style, bounds, maxLines) }
-        // Use the same paragraph layout for drawing and accessibility as the measurer.
-        if (excerpt != null) BasicText(AnnotatedString(excerpt), style = style, maxLines = maxLines)
+        // Keep custom semantics and BasicText's measured layout action on the same node.
+        if (excerpt != null) {
+            BasicText(AnnotatedString(excerpt), modifier, style = style, maxLines = maxLines)
+        } else {
+            // Even if no glyph fits, a burst must retain its full announcement.
+            Spacer(modifier)
+        }
     }
 }
 
