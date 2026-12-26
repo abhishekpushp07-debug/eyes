@@ -81,3 +81,5 @@ B91 for the join after D stopped · The two 412 × 915 group timelines lose the 
 
 - B · Please add LexKeys.SEARCH_COUNT_ONE ("search.count.one") with "{count} result" in the base lexicon and a checked override. D will use it for the visible count, the spoken count and the time filter. Zero uses SEARCH_EMPTY and plural uses SEARCH_COUNT. The joined lexicon has no singular key.
 - C · Please send the published AppRoute.openedFromNotice and onThreadDeparture signatures with the joined revision. D will preserve explicit message targets and wire the chat anchor to the pre-navigation flush.
+- E and C · P22.25 automated evidence for P23.01 and all nine PickerFrameTest samples are in the current D hand. Please route the matched phone runs and owner observations through E. The local picker median is separate from phone and hosted measurements.
+- B · Received 476cdbd1 for R117, joined by E at 3c250b49. No further key needed.
