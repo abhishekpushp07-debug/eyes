@@ -21,10 +21,21 @@ The first duration starts immediately.
 | Heartbeat | Two unequal beats | Click 0.65, wait 105 ms, Click 0.42 | 35, 105, 28 | 150, 0, 105 |
 | Ring | Two short swells | QuickRise 0.90, QuickFall 0.75, wait 130 ms, QuickRise 0.90, QuickFall 0.75 | 70, 80, 130, 70, 80 | 150, 205, 0, 150, 205 |
 
-The separate [debug audition](../tools/device/haptics-demo.md) checks every primitive on Android 12 and later. Earlier releases and devices missing a
-primitive use the waveform. Without amplitude control, every nonzero segment uses the device default.
-Samples play once. The audition respects the game preference and silent mode and suppresses the button's
-own tap feedback. Use the [phone review sheet](../tools/device/haptics-demo.md) to rate these patterns.
-During normal play, PhoneFeedback sends enabled patterns to DeviceHaptics. Without vibration
-permission the player asks Android for a system tick. Use the separate audition to rate all ten
-patterns. A tick from the normal app cannot verify the timing or strength of a waveform.
+## What to check on the phone
+
+The ordinary game can ask Android for a system tick without vibration permission.
+That tick cannot verify a pattern’s timing or strength.
+
+Only the separate private `.audition` build requests vibration permission. To rate all ten
+patterns, turn on **Haptics** in that copy, set the phone to vibrate and hold three fingers
+on the screen. In **Studio tools**, choose **Vibration samples**. The separate **Sounds and touch**
+screen has only the seven shared patterns.
+
+Tap one sample at a time. The vibration sample buttons suppress their own tick. On Android 12 and later the
+audition uses **Primitives** if the phone supports every step. Otherwise it uses the **Fallback**
+waveform. Without amplitude control, every nonzero segment uses the device default.
+Record the displayed path and what you felt on the [phone review sheet](../tools/device/haptics-demo.md).
+If you feel nothing, record the message on the screen and leave the rating pending.
+
+Switch to silent and tap a sample again. Check for **Silent mode** and no vibration.
+Restore the phone's original settings.
