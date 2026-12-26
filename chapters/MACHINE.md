@@ -1,6 +1,6 @@
 # Chapter check
 
-10 chapters, 0 problems
+11 chapters, 4 problems
 
 ## Chapter 01
 
@@ -131,3 +131,20 @@
 
 | Code | Line | Guidance |
 | --- | ---: | --- |
+
+## Chapter 11
+
+| Lines | Messages | Questions | Answers | Flags set | Flags read |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 772 | 281 | 15 | 38 | 9 | 20 |
+
+| Phone pieces | Pictures | Voice notes | Films | Writer notes |
+| ---: | ---: | ---: | ---: | ---: |
+| 4 | 1 | 1 | 0 | 58 |
+
+| Code | Line | Guidance |
+| --- | ---: | --- |
+| `LOOSE_THREAD_NEEDED` | 393 | Add an @ heading before sending a message when returning to the phone. |
+| `LOOSE_THREAD_NEEDED` | 394 | Add an @ heading before sending a message when returning to the phone. |
+| `LOOSE_THREAD_NEEDED` | 395 | Add an @ heading before sending a message when returning to the phone. |
+| `LOOSE_THREAD_NEEDED` | 396 | Add an @ heading before sending a message when returning to the phone. |
