@@ -55,6 +55,20 @@ until a new joined candidate warrants a full audit.
 
 ## Reconciliation after the snapshot
 
+B’s [measurements and source map](../questions/B.md#book-1--proposed-p08p13-historical-corrections-for-e)
+at ca68bba0 cover 92 IDs. Of 84 links verified by e_watch, 41 point
+directly to the implementation. The other 43 cite both a pocket record
+and the bulk import in the notes. The latter brought in 21 Phase 10
+changes at a288e6735 and 22 Phase 12 changes at 31eb6b2dc. Of those
+43 pocket records, 19 refer to related work and 24 only recorded status.
+The bulk commit supplies the source in each pair. A status entry alone
+is insufficient to establish a code change or a passing test.
+
+e_scene reviewed the 51 supported measurements. Both P13.21 build checks
+remain open. A trial against synthetic archives cannot establish the
+requested signed run and fixture rejection. P13.10’s old 98.635823 ms
+median does not measure startup on the new compiled data.
+
 C proposed 144 references and historical measurements at c7b2a549.
 The lead and e_check verified every reference against de1d644d ancestry
 and exact pocket subjects. Of 144 accepted links, 131 kept C’s choice and
@@ -80,6 +94,10 @@ The original two P03.25 build exits are absent. A later successful gate
 and a count of ledger rows cannot establish either exit. P06.09 lacks
 an independently confirmable public count. P07.12 retains its open
 self-jump specification conflict. These four findings stay open.
+
+The original obstacle notes for P25.03 and P25.22 now cite 8b040210
+and ccafe286. Both remain waiting in the ledger. Of the 22 historical
+E notes, 20 still describe missing prerequisites or direct checks.
 
 The [requests](../questions/E.md) list outstanding evidence. These are
 row-level checks, separate from a full audit of the selected candidate.
