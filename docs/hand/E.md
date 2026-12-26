@@ -19,6 +19,9 @@ BASE de1d644d6f220fedc40f3eb3ca422f2bf57307b1
 
 - P25.24 · D a5e74a11, e_check and e_scene. 15 additional links, 109 labelled outcomes and the earlier 3 P01.16 corrections cover 127/131 findings. D 6e204398 closes two C visual gaps, now 225/229. [Unresolved evidence](../book1/ledger-audit.md). No acceptance change.
 
+- P23.01–08, 10, 11, 14 and 22 · 12 waiting rows accepted after checking the prerequisite marks, individual mutations and visual evidence. e_watch reviewed the chain. E 11/11 controls, C 11/11 media, 24/24 focus and 8/8 tension and pulse, with overlapping coverage. Mount scan at be1b140e found 0 of 1,103 unreferenced. P23.23 awaits staging with the B98 compiler. P23.25 still needs the gate.
+- Current marks · 550 done, 27 pending-device, 48 waiting, 0 blocked. These totals include historical marks with outstanding audit evidence.
+
 JOINED 12 825c0aced522b541cfb0172c427c202b853f4710
 
 - P25.03 · Exact saved attempts, skips and retries. e_watch rejected nine altered controls. A separate model pass found 90 definitions, 81 settled and 108 submissions on the seeded route. Mounted replay is a separate check.
