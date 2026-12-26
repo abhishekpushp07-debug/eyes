@@ -11,7 +11,6 @@ import studio.kernel.Compat
 import studio.kernel.Outcome
 import studio.kernel.ProblemCode
 import studio.kernel.TitleId
-import studio.script.model.Lexicons
 import studio.script.model.pack.TitlePack
 import studio.ui.kit.tokens.ColorTokens
 
@@ -61,7 +60,6 @@ internal class TitleBoot(
             preview(pack)
             val base = if (manifest.phone.dark) ColorTokens.Dark else ColorTokens.Light
             base.withOverrides(manifest.phone.tokens)
-            Lexicons.layered(pack.lexicon)
             graph.plugins.launcher(manifest.apps)
             manifest.vocab.tools.values
                 .forEach { graph.plugins.surface(it) }
