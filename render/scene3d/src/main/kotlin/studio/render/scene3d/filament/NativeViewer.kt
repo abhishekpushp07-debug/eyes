@@ -103,7 +103,7 @@ internal class NativeViewer(
         when (next) {
             is LoadState.Loading -> changes.value = ViewerState.Loading(next.progress)
             is LoadState.Ready -> Unit
-            is LoadState.Failed -> owner.handler.post { if (!closed) faults.fail(driver?.failure ?: SceneFault.MODEL) }
+            is LoadState.Failed -> owner.onMain { if (!closed) faults.fail(next.reason) }
         }
     }
 

@@ -51,6 +51,11 @@ public class FilamentScene3d(
     internal val assets get() = app.assets
     internal val rigs = LightRigs(policy.rigs.mapNotNullValues()) { Log.w(LOG_TAG, "Using desk for unknown rig") }
 
+    // Retire a failed engine before another viewer opens. Only rejected delivery comes from IO.
+    internal fun onMain(action: () -> Unit) {
+        if (Thread.currentThread() === handler.looper.thread) action() else handler.post(action)
+    }
+
     internal fun background(token: String): Int = policy.background(token)
 
     internal fun allowance(): Int = policy.allowance()

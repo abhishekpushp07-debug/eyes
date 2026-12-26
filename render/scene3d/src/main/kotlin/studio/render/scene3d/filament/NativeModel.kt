@@ -49,7 +49,7 @@ internal class NativeModel(
     private var accounted: Accounting.Viewer? = null
     private var started = false
 
-    val failure: SceneFault get() = if (started) SceneFault.RESOURCE else preflight.failure
+    override val failure: SceneFault get() = if (started) SceneFault.RESOURCE else preflight.failure
     var camera: OrbitCamera? = null
         private set
     var parts = emptyList<Hotspot<RegionId>>()
