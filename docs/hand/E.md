@@ -98,3 +98,8 @@ JOINED 44 e0edfa6dff5aa77275b4ccf00bcf4b9c4c159651
 JOINED 45 2678a647a766a2267b677564623466ecaf979bfe
 
 - P25.05 · E e1c3dd53 and e_scene d6e6e336. The interruption driver now waits for a visible enabled lock before it samples typing. e_check deleted the actionable check and the disabled control failed. Restored 1/1 on SDK 37 with six mounted states, zero clicks and the unlocked rejection. Three files clean in purity, ktlint and detekt. All 40 points and the post-interruption checks remain required.
+
+### P13.10 · Saved midpoint on a19eac55125fbfc52b2273a9ae1086c20d2e5e6a
+
+- The corrected slot reached operation 146/253 with 26 inputs. Each of 3 warm-ups and 9 timed opens passed the world hash, journal count and absent notice checks. The 8.198 s test failed at the time limit. Median 152.649237 ms, strict limit 120 ms, excess 32.649237 ms. The prior 98.635823 ms measurement used other code. No replacement pass.
+- e_scene and e_check traced the open and restore paths. e_watch checked the timed interval, workload and hosted runner policy. B owns the potential runtime costs noted in E questions. The selected hosted clock remains outstanding.
