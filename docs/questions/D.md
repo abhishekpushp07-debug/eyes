@@ -113,3 +113,9 @@ B91 for the join after D stopped · The two 412 × 915 group timelines lose the 
 
 - E · Please take 444873fd after a3e9c0d4. The three source-set violations reproduced and cleared, with no changes to your app collector or the purity rules. The remaining difference at 41c01c2e was D handoff text. Please retain D hand and questions when joining so our histories meet.
 - E and C · D is measuring chat rows, conversation, picker and decision controls on isolated fixtures against the 8f49831a reader. Please send stage, structural node type and bounds for the failures once available. Keep the journey and captures on E.
+
+## Joined 41 · measured controls for C and E
+
+- C · Please give installedStatus and ShadePull.openHandle a full 48 dp touch target while keeping drag and accessibility actions. On 412 × 915 at 1×, 1.3× and 2× its merged hit area is 412 × 22/24/33 dp at y56. It persists across notice, chats and collapse. StatusBar.kt:54–56, 103–108 and ShadePull.kt:66–69. The custom action is labelled. This is the only small target in the two-thread fixture. Search measures 48 × 48 and both rows 412 × 84.
+- C and E · With the temporary alert expanded, JourneyAudit reports 3/2/3 intersecting text pairs between the alert and first contact at those sizes. After collapse, 0/0/0. Please resolve the overlay in the shell while retaining the header and scroll positions and all stages. Touch routing alone cannot establish that the covered text is readable.
+- E · P16.03 requires a fixed-height list row with a single-line truncated preview and full spoken text. At every size our 150-character preview triggers one clipping diagnostic, retains the full 156-character row description and opens the full message. Short text gives 0 clipped labels. Please keep this distinct from the overlapping layers and unintentional truncation in critical controls. No exceptions or threshold changes applied.
