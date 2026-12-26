@@ -1,6 +1,6 @@
 # Chapter check
 
-7 chapters, 1 problems
+7 chapters, 0 problems
 
 ## Chapter 01
 
@@ -88,8 +88,7 @@
 
 | Phone pieces | Pictures | Voice notes | Films | Writer notes |
 | ---: | ---: | ---: | ---: | ---: |
-| 6 | 9 | 2 | 1 | 91 |
+| 6 | 9 | 2 | 1 | 90 |
 
 | Code | Line | Guidance |
 | --- | ---: | --- |
-| `SEMANTIC_CLOCK_BACK` | 619 | Time moves backwards. Check the order and day of both messages. |
