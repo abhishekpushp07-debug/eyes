@@ -3,7 +3,9 @@ package studio.apps.chat
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextLayoutResult
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -20,6 +22,29 @@ import kotlin.test.assertTrue
 class DocumentReplacementTest {
     private val opened = mutableListOf<DocCard>()
     private val first = DocCard("A".repeat(90) + ".txt", 1, "Text", "One\nTwo\nThree")
+
+    @Test
+    fun largeTextKeepsTheSuffixAndWholeSpokenFilename() {
+        val card = DocCard("👩🏽‍💻\n" + "a\u0308".repeat(50) + ".txt", 1, "Text")
+        withConversation(ChatViewport(scale = 2f), {
+            docCardView(card) { opened.add(it) }
+        }) { view ->
+            assertTrue(card.fileName in view.mediaLabels(merged = true))
+            val title =
+                view.mediaNodes().single { node ->
+                    node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == card.fileName } == true
+                }
+            val layouts = mutableListOf<TextLayoutResult>()
+            assertTrue(title.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) == true)
+            val line = layouts.single()
+            assertFalse(line.hasVisualOverflow)
+            val shown = line.layoutInput.text.text
+            assertFalse('\n' in shown)
+            assertTrue(shown.startsWith("👩🏽‍💻") && shown.endsWith(".txt") && '…' in shown)
+            TimelineFinger(view, title.boundsInRoot.center).lift()
+            assertEquals(listOf(card), opened)
+        }
+    }
 
     @Test
     fun fullNameAndTwoPreviewLinesAreReplacedWithoutRetargetingAnOldOpen() {
