@@ -204,16 +204,7 @@ private fun SlicePlayer.laterAction(
                 (prompt.context as? OpContext.InThread)?.let { chat(it.id) }
             }
             val row =
-                try {
-                    awaitSeasonOption(answer.label, ::nodes) { settle(1) }
-                } catch (failure: IllegalStateException) {
-                    val tried = prompt.options.count { it.tried }
-                    val focused = state.director.focus == prompt.context
-                    error(
-                        "Episode ${pack.header.episode}, input ${state.committedInputs}, question ${prompt.index}, " +
-                            "kind=${prompt.present} tried=$tried focused=$focused mode=${state.director.mode}. ${failure.message}",
-                    )
-                }
+                awaitSeasonOption(answer.label, ::nodes, ::optionProgress) { settle(1) }
             press("option", row)
             if (tool) return prompt.tool ?: "card"
         }
@@ -223,6 +214,15 @@ private fun SlicePlayer.laterAction(
         }
     }
     return null
+}
+
+private fun SlicePlayer.optionProgress(): String {
+    val frame = state
+    val prompt = frame.interaction
+    val focused = frame.director.focus == prompt?.context
+    val tried = prompt?.options?.count { it.tried }
+    return "Episode ${frame.episode.episode} input ${frame.committedInputs} question ${prompt?.index} " +
+        "kind=${prompt?.present} tried=$tried focused=$focused mode=${frame.director.mode}"
 }
 
 private fun SlicePlayer.showOptions(question: String) {

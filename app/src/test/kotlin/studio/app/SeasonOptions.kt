@@ -9,6 +9,7 @@ private const val RETRY_FRAMES = 60
 internal fun awaitSeasonOption(
     option: String,
     nodes: () -> List<SemanticsNode>,
+    progress: () -> String = { "" },
     step: () -> Unit,
 ): SemanticsNode {
     repeat(RETRY_FRAMES) {
@@ -17,6 +18,6 @@ internal fun awaitSeasonOption(
     }
     val matches = nodes().filter { option in it.labels() }
     return checkNotNull(matches.firstOrNull { it.action() != null }) {
-        "No enabled option after $RETRY_FRAMES frames, matching labels=${matches.size}"
+        "No enabled option after $RETRY_FRAMES frames, matching labels=${matches.size}. ${progress()}"
     }
 }
