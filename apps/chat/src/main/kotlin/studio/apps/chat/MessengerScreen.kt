@@ -44,6 +44,8 @@ import studio.apps.chat.live.typingSpeaker
 import studio.apps.chat.media.ViewerCoverage
 import studio.apps.chat.thread.HEADER_AVATAR_DP
 import studio.apps.chat.thread.sessionHeader
+import studio.apps.chat.timeline.EarlierAccess
+import studio.apps.chat.timeline.LocalEarlierAccess
 import studio.apps.chat.timeline.messengerTimeline
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
@@ -55,6 +57,7 @@ import studio.ui.kit.components.LocalHapticPlayer
 import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
 import studio.ui.phone.plugin.AppPluginHost
+import studio.ui.phone.plugin.LocalEvidenceAnchors
 import studio.ui.phone.shell.LocalSearchCoverage
 import studio.ui.phone.shell.PageBackHandler
 import studio.ui.phone.shell.PhoneOverlayHost
@@ -177,9 +180,17 @@ private fun ChatPlugin.messengerThread(
             )
         }
     searchablePage(host, local, route.threadId) { entry, searching ->
-        Column(Modifier.fillMaxSize()) {
-            sessionHeader(local, route.threadId, style, shared, entry)
-            messengerTimeline(host, route, covered || searching, shared)
+        val anchors = LocalEvidenceAnchors.current
+        val access =
+            remember(host, route, anchors, playback) {
+                if (anchors == null || playback == null) return@remember null
+                EarlierAccess(route.threadId, anchors) { host.chatPlayback() === playback }
+            }
+        CompositionLocalProvider(LocalEarlierAccess provides access) {
+            Column(Modifier.fillMaxSize()) {
+                sessionHeader(local, route.threadId, style, shared, entry)
+                messengerTimeline(host, route, covered || searching, shared)
+            }
         }
     }
 }

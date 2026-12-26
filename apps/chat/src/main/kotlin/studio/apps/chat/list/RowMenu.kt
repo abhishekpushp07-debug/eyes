@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -34,6 +35,7 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import studio.apps.chat.ChatRoute
 import studio.apps.chat.rememberControlAction
+import studio.apps.chat.timeline.LocalEarlierAccess
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
 import studio.script.model.ir.Target
@@ -80,8 +82,29 @@ internal fun rowMenu(
     style: RowStyle,
     dismiss: () -> Unit,
 ) {
-    Popup(RowMenuPosition, onDismissRequest = dismiss, properties = PopupProperties(focusable = true)) {
-        rowMenuSurface(menu, label, style, dismiss)
+    val close = rememberUpdatedState(dismiss)
+    val session = remember(menu) { MenuSession { close.value() } }
+    Popup(RowMenuPosition, onDismissRequest = session::close, properties = PopupProperties(focusable = true)) {
+        rowMenuSurface(menu, label, style, session)
+    }
+}
+
+// ACTION_OUTSIDE closes the window before Compose disposes its accessible controls.
+private class MenuSession(
+    private val dismiss: () -> Unit,
+) {
+    private var closed = false
+
+    fun close() {
+        if (closed) return
+        closed = true
+        dismiss()
+    }
+
+    fun choose(action: () -> Boolean): Boolean {
+        if (closed || !action()) return false
+        close()
+        return true
     }
 }
 
@@ -106,11 +129,11 @@ internal object RowMenuPosition : PopupPositionProvider {
 }
 
 @Composable
-internal fun rowMenuSurface(
+private fun rowMenuSurface(
     menu: RowMenu,
     label: (RowOption) -> String,
     style: RowStyle,
-    dismiss: () -> Unit,
+    session: MenuSession,
 ) {
     val attach = LocalArgumentLinks.current?.offer(Target.Thread(menu.thread))
     val size = Studio.dimens
@@ -133,18 +156,31 @@ internal fun rowMenuSurface(
         ) {
             if (attach != null) {
                 QuietButton(Studio.lexicon.text(LexKeys.ARGUMENT_USE), {
-                    if (attach()) dismiss()
+                    if (!session.choose(attach)) return@QuietButton
                 })
             }
             for (option in RowOption.entries) {
                 val select = {
                     menu.select(option)
-                    dismiss()
+                    true
                 }
-                menuItem(label(option), menu.hint(option), style, select)
+                menuItem(label(option), menu.hint(option), style, { session.choose(select) })
             }
+            earlierMessageOption(menu.thread, style, session)
         }
     }
+}
+
+@Composable
+private fun earlierMessageOption(
+    thread: ThreadId,
+    style: RowStyle,
+    session: MenuSession,
+) {
+    val reveal = LocalEarlierAccess.current?.offer(thread) ?: return
+    val lex = Studio.lexicon
+    val show = lex.text(LexKeys.MEDIA_SHOW_IN_CHAT)
+    menuItem(lex.text(LexKeys.CHAT_EARLIER_MESSAGE), null, style, { session.choose(reveal) }, show)
 }
 
 @Composable
@@ -152,17 +188,19 @@ private fun menuItem(
     label: String,
     hint: String?,
     style: RowStyle,
-    select: () -> Unit,
+    select: () -> Boolean,
+    detail: String? = hint,
 ) {
     val item = Modifier.fillMaxWidth().defaultMinSize(minHeight = Studio.dimens.minTouchTarget)
     val target =
         if (hint == null) {
-            val active =
-                rememberControlAction {
-                    select()
-                    true
-                }
-            item.semantics { onClick(action = active) }.clickable(role = Role.Button, onClick = select)
+            val active = rememberControlAction(select)
+            item
+                .semantics {
+                    onClick(
+                        action = active,
+                    )
+                }.clickable(role = Role.Button) { if (!active()) return@clickable }
         } else {
             item.semantics(mergeDescendants = true) {
                 role = Role.Button
@@ -172,7 +210,7 @@ private fun menuItem(
     Box(target.padding(horizontal = Studio.dimens.space16), contentAlignment = Alignment.CenterStart) {
         Column {
             BasicText(label, style = style.palette.title)
-            if (hint != null) BasicText(hint, style = style.palette.detail)
+            if (detail != null) BasicText(detail, style = style.palette.detail)
         }
     }
 }
