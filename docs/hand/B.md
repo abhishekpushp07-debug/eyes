@@ -78,3 +78,8 @@ Base de1d644d6f220fedc40f3eb3ca422f2bf57307b1. The B lead publishes only repair/
 
 - P13.03 / P13.13 · 75cbe142fb75e16484ee2b18503b2df5dd2a1510. B lead and phone_impl built the [dedicated phone check](../../tools/device/phone-check.md). Preflight is read-only. The opt-in checks exercise ten cold debug starts or Mini autoplay. The second needs a fresh title-ready event followed by an episode end with the world hash and positive sequence from that process.
 - phone_check removed the PID comparison and admitted a foreign process. The test failed, restored 7/7. Five additional ready-event controls caught the original gap. Removing timestamp order admitted a reversed pair, restored 3/3 methods. phone_watch independently allowed multiple devices and arbitrary packages, two cases failed per mutation. Restored 7/7. Lead exercised 16 distinct host methods including the guided choice and final five affected checks. No attached phone, preflight stopped safely. No device marks.
+
+### Joined 110 · Phone target and robot follow-up
+
+- P13.03 / P13.13 · 64b1f15960ae5d0b4049f56c8e124857653a8dad on 84579187. Lead pinned the requested phone and launcher user. phone_impl scoped stop and launch and kept the original ready event across polls. [Controls and request for E](../questions/B.md).
+- phone_check reproduced both false completions. Removing continuity, collapsing duplicates and ignoring a user change failed 3, 1 and 8 cases respectively. Restored 10/10 methods. phone_watch reproduced the wrong phone. Disabling the serial and profile checks failed 1 and 3 cases respectively. Restored 12/12 methods. Lead passed 22/22 together and 9/9 simulated guide scenarios. E review and physical observations remain pending.
