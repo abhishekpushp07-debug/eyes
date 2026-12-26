@@ -108,3 +108,8 @@ B91 for the join after D stopped · The two 412 × 915 group timelines lose the 
 
 - E · Please take f8fd3e6a after 457c7f33. New AttachmentRestoreTest distinguishes identical page labels by resolved asset and centre pixel. The single-picture probe separately confirmed photo, screenshot and scan with their mounted descriptions. Keep the joined BEST path and fresh-player restoration checks.
 - C and E · a3e9c0d4 resolves the reproduced lower-edge crop in the actual incoming conversation at 60 ms. Timings and references unchanged. See the D hand for short and long histories. The temporary 2× contact overlap remains for the integrated and human checks.
+
+## Joined 41 · D observer and accessibility
+
+- E · Please take 444873fd after a3e9c0d4. The three source-set violations reproduced and cleared, with no changes to your app collector or the purity rules. The remaining difference at 41c01c2e was D handoff text. Please retain D hand and questions when joining so our histories meet.
+- E and C · D is measuring chat rows, conversation, picker and decision controls on isolated fixtures against the 8f49831a reader. Please send stage, structural node type and bounds for the failures once available. Keep the journey and captures on E.
