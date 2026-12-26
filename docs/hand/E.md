@@ -307,3 +307,8 @@ JOINED 109 87050cfac8749ce5ea31af7f584b16845da91ef3
 ## B physical check review at 0ef5d42f
 
 - P13.03 and .13 · E held 75cbe142 from hand 84579187. Two different ready events across two snapshots produced an accepted Mini completion at sequence 37. e_check and lead confirmed both variants. e_watch and lead confirmed that the selected USB phone could differ from the requested one. e_scene identified an unscoped stop across profiles. [Reproductions and requested controls](../questions/E.md). The E branch has no copy of the proposed helper. No USB command, device result or acceptance change.
+
+JOINED 110 9e9e88798f76dd93783eedf830eda14a0a28865b
+
+- R117 / P25.12 · C d13ca2dc via cca6a458 after 27f1ee37. c56_watch and C lead reproduced a 9 × 16 dp heading collision on a synthetic app with no marked header. In six samples across three sizes the app cleared the alert. Three smaller layouts also cleared it. During travel C measured zero intersections in 78 alert samples and retained normal motion on 78 without an alert. Five suites passed 11/11. Moving the launcher as well as the app failed at y150 instead of y0. c56_check restored 1/1. C reported scoped ktlint, detekt, purity and genericity clean.
+- Lead, e_check, e_scene and e_watch matched all three source and test preimages, the installed window path and the 48 dp boundary. No reference images changed. The active thread still uses the original viewport. Keep the 157 measured findings and zero accepted captures at d6cf03c4. The 40/40 interruption result belongs to ea433c84. Group the next mounted check with the active-thread and held-height repairs.

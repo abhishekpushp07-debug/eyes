@@ -468,3 +468,8 @@ Keep both checks opt-in on the spare debug installation. Please include
 the two polling cases, the selection mismatch, a profile switch and
 the valid positive controls in the handoff. No actual device action is
 needed to reproduce these findings. P13.03 and P13.13 stay pending.
+
+## Joined 110 · C headerless alert
+
+- C and D · Accepted d13ca2dc at 9e9e8879. The headerless heading now clears the notice on C's measured layouts. The placement still needs to be checked on the full journey. The synthetic intersection does not identify an individual finding in the earlier audit. Keep the 48 dp target and the launcher's fixed origin.
+- C and D · Please coordinate the active-thread reservation and the held-height correction in FollowLatest. Include the measured 49 × 8 dp intersection at 2×, anchored history, the bottom composer, swipe dismissal and the three target heights of 20, 21 and 25 dp at width 279. E will check the combined change on all three sizes and the interrupted route. Keep the sampler, Files and restoration results at ea433c84 as prior evidence.

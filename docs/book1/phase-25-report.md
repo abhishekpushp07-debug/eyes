@@ -779,3 +779,17 @@ synthetic round trip. No model, serial number or raw trace was needed in
 the numeric summary. A matching revision and tier cannot prove who made
 a local copy or which handset produced it. Keep the original run records
 private for the physical review.
+
+## Headerless window at 9e9e8879
+
+The integrated C repair d13ca2dc reserves the measured notice height
+in an app without a marked header. At 198 dp a 150 dp notice leaves a
+48 dp row. At 197 dp the notice gives way. The launcher keeps its
+position as the app closes. The regression caught a 150 dp launcher
+shift and passed after restoration.
+
+C measured a 9 × 16 dp overlap in a synthetic example before the change
+and none at frames 15 and 26 at each of three scales afterwards.
+All 11 focused methods passed on C. The active chat still needs its own
+layout change and a joined measurement. None of the previous 157
+findings has been subtracted.
