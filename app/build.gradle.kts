@@ -99,6 +99,23 @@ tasks.withType<Test>().configureEach {
     inputs.file(rootProject.file("script/model/src/test/fixtures/catalog-ids.txt"))
     inputs.file(layout.projectDirectory.file("src/test/fixtures/second-title.id"))
     inputs.file(rootProject.file("titles/_template/title.toml"))
+    if (name == "testDebugUnitTest") {
+        // Running the solo variant must leave the hub's JUnit evidence intact.
+        if (solo != null) {
+            reports.junitXml.outputLocation.set(layout.buildDirectory.dir("test-results/soloDebugUnitTest"))
+        }
+        val head =
+            providers.exec {
+                workingDir(rootDir)
+                commandLine("git", "rev-parse", "--verify", "HEAD")
+            }
+        val revision =
+            head.standardOutput.asText
+                .get()
+                .trim()
+        inputs.property("secondTitleRevision", revision)
+        systemProperty("studio.secondTitleRevision", revision)
+    }
 }
 
 androidComponents {

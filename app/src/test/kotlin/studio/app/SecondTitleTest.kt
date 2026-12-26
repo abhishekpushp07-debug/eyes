@@ -37,12 +37,19 @@ internal class SecondTitleTest {
             if (selected != DEMO) assertTrue(assets.list("titles/${DEMO.value}").isNullOrEmpty())
             assertTrue(PackReader.readTitle(pack, selected).getOrNull() != null, "Invalid solo title pack")
             val mode = if (selected != DEMO && selected == referenceId()) "soloReference" else "soloOther"
-            System.out.appendLine("secondTitleProof=$mode")
+            reportProof(mode)
             return
         }
         assertTrue(catalog.containsAll(listOf(DEMO.value, referenceId().value)))
         SlicePlayer(frames).use { it.playBoth() }
-        System.out.appendLine("secondTitleProof=hub")
+        reportProof("hub")
+    }
+
+    private fun reportProof(mode: String) {
+        if (!BuildConfig.DEBUG) return
+        val revision = System.getProperty("studio.secondTitleRevision") ?: return
+        check(revision.matches(Regex("[0-9a-f]{40}"))) { "Invalid test revision" }
+        System.out.appendLine("secondTitleProof=$mode revision=$revision")
     }
 
     private fun SlicePlayer.openDemo() {
