@@ -2,6 +2,7 @@ package studio.app
 
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
 import studio.engine.query.earlierMessageGrant
@@ -40,15 +41,55 @@ internal fun SlicePlayer.proof(
 ) {
     val anchor = checkNotNull(state.interaction?.anchor)
     chat(anchor.thread)
-    val quote = state.view.items(OpContext.InThread(anchor.thread)).single { it.seq == anchor.seq } as Item.Bubble
+    val messages = state.view.items(OpContext.InThread(anchor.thread))
+    val quote = messages.single { it.seq == anchor.seq } as Item.Bubble
     val words = (quote.body as Body.Text).text
-    val line = findRow { node -> node.containsLabel(words) && node.config.contains(SemanticsActions.CustomActions) }
+    val attach = title.lexicon[LexKeys.EVIDENCE_ATTACH] ?: Lexicons.defaults.text(LexKeys.EVIDENCE_ATTACH)
+    val unique = messages.count { ((it as? Item.Bubble)?.body as? Body.Text)?.text == words } == ONE
+    val visible = if (unique) nodes().singleOrNull { it.offersProof(words, attach) } else null
+    val line = visible ?: proofAnchor(anchor.seq, words, ::nodes, attach) { settle(ONE) }
     mark("conversation")
     open(line)
     settle(PICKER_OPEN)
     val card = pack.pins.single { it.id == key }.title
     mark("picker")
     press("proof", evidenceCard(card))
+}
+
+private fun SemanticsNode.offersProof(
+    words: String,
+    attach: String,
+): Boolean =
+    !boundsInWindow.isEmpty &&
+        config.getOrNull(SemanticsActions.CustomActions)?.singleOrNull()?.label == attach &&
+        containsLabel(words)
+
+// The reverse timeline can open at an unread divider or a saved offset on either side of the quote.
+internal fun proofAnchor(
+    seq: Int,
+    words: String,
+    nodes: () -> List<SemanticsNode>,
+    attach: String = Lexicons.defaults.text(LexKeys.EVIDENCE_ATTACH),
+    step: () -> Unit,
+): SemanticsNode {
+    val key = seq.toLong()
+    val targets =
+        nodes().mapNotNull { node ->
+            if (node.boundsInWindow.isEmpty || !node.config.contains(SemanticsProperties.VerticalScrollAxisRange)) {
+                return@mapNotNull null
+            }
+            val scroll = node.config.getOrNull(SemanticsActions.ScrollToIndex)?.action ?: return@mapNotNull null
+            val index = node.config.getOrNull(SemanticsProperties.IndexForKey)?.invoke(key) ?: return@mapNotNull null
+            if (index < FIRST_INDEX) null else Triple(node.id, scroll, index)
+        }
+    val (list, scroll, index) = checkNotNull(targets.singleOrNull()) { "Proof timelines matching key: ${targets.size}" }
+    check(scroll(index)) { "Proof timeline rejected the jump" }
+    repeat(MENU_OPEN) { step() }
+    val candidates =
+        nodes().filter { node ->
+            node.offersProof(words, attach) && generateSequence(node.parent) { it.parent }.any { it.id == list }
+        }
+    return checkNotNull(candidates.singleOrNull()) { "Visible proof targets after jump: ${candidates.size}" }
 }
 
 // The picker contains a grid, a scrollable sheet and sometimes a horizontal row of recent cards.
@@ -108,6 +149,8 @@ internal fun SlicePlayer.saveOffer(
     tap("save", lex.text(LexKeys.LIVE_MENU_SAVE, "evidence" to evidence))
 }
 
+private const val ONE = 1
+private const val FIRST_INDEX = 0
 private const val APP_OPEN = 32
 private const val MENU_OPEN = 24
 private const val PICKER_OPEN = 28
