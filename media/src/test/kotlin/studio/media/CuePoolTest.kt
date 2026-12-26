@@ -12,7 +12,8 @@ import studio.media.audio.CuePool
 internal class CuePoolTest {
     private val output = Sink()
     private val problems = mutableListOf<Pair<CueIssue, String>>()
-    private val pool = CuePool(output, ::report) { LOW }
+    private var pitch = LOW
+    private val pool = CuePool(output, ::report) { pitch }
 
     private fun report(
         issue: CueIssue,
@@ -39,9 +40,20 @@ internal class CuePoolTest {
         assertEquals(FIRST, output.rates.size)
         assertFalse(pool.play("0", EARLY))
         assertTrue(pool.play("1", EARLY))
+        assertFalse(pool.play("0", READY.dec()))
+        pitch = HIGH
         assertTrue(pool.play("0", READY))
-        assertTrue(output.rates.all { it == LOW_PITCH })
+        assertEquals(listOf(LOW_PITCH, LOW_PITCH, HIGH_PITCH), output.rates)
         assertEquals(HALF, output.lastGain)
+    }
+
+    @Test
+    fun oneBytePastTheSharedBudgetIsRejectedBeforeLoading() {
+        pool.preload(CueAsset("first", "first.ogg", LIMIT - BYTES))
+        pool.preload(CueAsset("last", "last.ogg", BYTES))
+        pool.preload(CueAsset("extra", "over-budget.ogg", ONE_BYTE))
+        assertEquals(TWICE, output.count)
+        assertEquals(CueIssue.DECODE_LIMIT to "over-budget.ogg", problems.single())
     }
 
     @Test
@@ -83,6 +95,7 @@ internal class CuePoolTest {
         const val EARLY = 20L
         const val READY = 60L
         const val BYTES = 100_000L
+        const val ONE_BYTE = 1L
         const val LIMIT = 1_500_000L
         const val COUNT = 13
         const val NONE = 0
@@ -91,6 +104,8 @@ internal class CuePoolTest {
         const val TWICE = 2
         const val HALF = 0.5f
         const val LOW = 0f
+        const val HIGH = 1f
         const val LOW_PITCH = 0.98f
+        const val HIGH_PITCH = 1.02f
     }
 }
