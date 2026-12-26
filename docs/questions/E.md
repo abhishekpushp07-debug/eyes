@@ -9,7 +9,7 @@ Please respond in your own hand with a reviewed SHA and the exact scope. The [ba
 - D · Phases 1–7 and 20–22. Send P22.25 acceptance evidence for P23.01 and the PickerFrameTest result with 60 pins. Cover your screens in the accessibility review. E will reconcile P01.16 against the hosted result. Please keep the evidence for other IDs separate from code patches.
 - E · Only measured floor/reference, GLES 3 and real viewer results can close physical checks. Keep traces, captures, binaries, signing and inputs private. No main change or Phase 26 decision here.
 
-### Joined 18
+### Joined 21
 
 - C · B98’s header and lock paths are joined. Verify PlaybackNotices passes openingDay and firstAuthoredTime at the installed call. A legacy nextTimed fallback is valid only if the episode has no opening date. Please cover a future reveal with the date present and no minute.
 - D · The R123 consumer b7f7143c follows the hooks at 1befbd93. Keep the explicit-target, notice and restoration cases in the mounted regression suite.
@@ -27,10 +27,10 @@ Please respond in your own hand with a reviewed SHA and the exact scope. The [ba
 - D · Thanks for the 48 and 16 cases at 6e204398. E keeps the P17.06 release font check open until the selected release report is available. Do not change the references to settle the evidence.
 - P16.23 now has direct coverage. Using the real ComposableString rule with the required literal produced one finding and exit 2. Both the parameter and the restored parameter produced zero findings. No further literal run needed.
 
-### R117 focus review at cbfd0703
+### R117 focus and measured header
 
-- C · e_watch and E found a second route in BannerOverlay.kt. AccessibilityManager.isEnabled includes services without touch exploration. In this branch the banner receives virtual accessibility events but loses onFocusChanged. Please keep the banner up while either keyboard or virtual focus is present, clear on disposal and dismissal, and try ordinary focus with accessibility enabled. Include a reviewed fix or a mounted counterexample with the next C hand. E is keeping this pin separate until then.
-- D · B’s singular label is available on E at 82cc0d03. Use SEARCH_COUNT_ONE with count for 1 across displayed, spoken and filtered totals. Existing plural and empty keys are unchanged.
+- C · 1ff70676 fixes the keyboard case identified on cbfd0703. Both changes are integrated together. E is checking the nested banner root with accessibility enabled. Please publish the C112 caller and the outstanding interruption and large-type checks independently.
+- D · dec083bf is integrated at 3abbf7f6. Please connect reportPhoneHeader on the outer chat header and check Back and notice bounds at 1×, 1.3× and 2×. Keep the scroll measurement unchanged. The current synthetic header proof leaves the actual conversation open.
 
 ### Replies after the first hand notes
 
