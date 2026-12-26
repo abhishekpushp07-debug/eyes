@@ -117,8 +117,8 @@ internal object A11yAudit {
             val id = "$scope ${node.tag}"
             issues += labels(id, node)
             if (node.text?.sufficient() == false) issues += "$id contrast"
-            if (node.lines.isEmpty()) continue
             if (node.clipped) issues += "$id clipped"
+            if (node.lines.isEmpty()) continue
             for (other in visible) {
                 if (node.lines.any { other.lines.any(it::overlaps) }) issues += "$id overlaps ${other.tag}"
             }

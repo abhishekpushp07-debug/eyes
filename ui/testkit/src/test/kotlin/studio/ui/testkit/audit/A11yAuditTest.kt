@@ -37,6 +37,17 @@ internal class A11yAuditTest {
         assertTrue(A11yAudit.inspect(emptyList(), emptySet()).issues.isNotEmpty())
     }
 
+    @Test
+    fun overflowStillFailsWhenNoLineSurvivesClipping() {
+        val empty = ContentSemantics(null, false, ImageRole.None)
+        val hidden = good.copy(tag = "text", content = empty, text = null, clipped = true)
+        val screen = AuditScreen("decision", false, SCALE, listOf(good, hidden))
+        val issues = A11yAudit.inspect(listOf(screen), emptySet()).issues
+        assertEquals(listOf("decision dark=false scale=$SCALE text clipped"), issues)
+        val clear = screen.copy(nodes = listOf(good, hidden.copy(clipped = false)))
+        assertTrue(A11yAudit.inspect(listOf(clear), emptySet()).issues.isEmpty())
+    }
+
     private companion object {
         const val START = 0f
         const val END = 48f
