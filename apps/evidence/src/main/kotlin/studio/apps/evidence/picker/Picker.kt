@@ -2,6 +2,7 @@ package studio.apps.evidence.picker
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,12 +10,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
@@ -22,16 +21,21 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.toPersistentList
 import studio.apps.evidence.board.HeldPin
@@ -90,12 +94,13 @@ internal class Picker(
         val rows = remember(state, term) { state.filtered(term) }
         val recent = if (term.isEmpty()) latest else emptyList()
         val gap = Studio.dimens.space8
+        val scale = LocalDensity.current.fontScale.coerceAtLeast(BASE_SCALE)
         if (recent.isNotEmpty()) {
             Text(lexicon.text(LexKeys.EVIDENCE_RECENT), style = Studio.type.label)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                items(recent, key = { it.key }, contentType = { CardSize.Row }) { pin ->
-                    Entry(pin, CardSize.Row, Modifier.width(RECENT_WIDTH.dp), active)
-                }
+            val strip = remember { RecentViewport() }
+            val width = remember(scale) { strip.width(RECENT_WIDTH.dp * scale) }
+            Row(strip.host.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                for (pin in recent) key(pin.key) { Entry(pin, CardSize.Row, width, active) }
             }
         }
         if (rows.isEmpty()) {
@@ -106,7 +111,7 @@ internal class Picker(
         Text(lexicon.text(LexKeys.EVIDENCE_PICKER_COUNT, COUNT to rows.size.toString()), style = Studio.type.label)
         key(term) {
             LazyVerticalGrid(
-                columns = GridCells.Adaptive(MIN_TILE.dp),
+                columns = GridCells.Adaptive(MIN_TILE.dp * scale),
                 modifier = Modifier.fillMaxWidth().then(gridBounds),
                 verticalArrangement = Arrangement.spacedBy(gap),
                 horizontalArrangement = Arrangement.spacedBy(gap),
@@ -133,23 +138,14 @@ internal class Picker(
         val data = remember(pin) { PinCardData.from(pin) }
         val photo = if (size == CardSize.Tile && data.thumbnail != null && active()) image(pin) else null
         val choose: () -> Unit = { if (enabled && active()) select(pin.key) }
-        Column(
-            modifier
-                .clip(Studio.shapes.card)
-                .background(Studio.colors.surface3)
-                .heightIn(min = Studio.dimens.minTouchTarget)
-                .semantics {
-                    if (enabled) {
-                        onClick {
-                            choose()
-                            true
-                        }
-                    }
-                }.clickable(enabled = enabled, role = Role.Button, onClick = choose)
-                .clearAndSetSemantics { contentDescription = description },
-            verticalArrangement = Arrangement.Center,
-        ) {
-            PinCard(data, size, thumbnail = photo)
+        val frame = modifier.clip(Studio.shapes.card).background(Studio.colors.surface3)
+        val button = frame.pickerAction(description, enabled, choose)
+        if (size == CardSize.Tile && enabled) {
+            PinCard(data, size, button, photo, inPicker = true)
+            return
+        }
+        Column(button, verticalArrangement = Arrangement.Center) {
+            PinCard(data, size, thumbnail = photo, inPicker = true)
             if (!enabled) {
                 Text(
                     shown,
@@ -159,6 +155,43 @@ internal class Picker(
             }
         }
     }
+}
+
+@Composable
+private fun Modifier.pickerAction(
+    description: String,
+    enabled: Boolean,
+    choose: () -> Unit,
+): Modifier =
+    this
+        .heightIn(min = Studio.dimens.minTouchTarget)
+        .semantics {
+            if (enabled) {
+                onClick {
+                    choose()
+                    true
+                }
+            }
+        }.clickable(enabled = enabled, role = Role.Button, onClick = choose)
+        .clearAndSetSemantics { contentDescription = description }
+
+/** Measure the available width before horizontal scrolling gives the three recent cards unbounded space. */
+private class RecentViewport {
+    private val available = mutableIntStateOf(Constraints.Infinity)
+
+    val host =
+        Modifier.layout { measurable, constraints ->
+            available.intValue = constraints.maxWidth
+            val row = measurable.measure(constraints)
+            layout(row.width, row.height) { row.place(ORIGIN, ORIGIN) }
+        }
+
+    fun width(preferred: Dp): Modifier =
+        Modifier.layout { measurable, constraints ->
+            val width = minOf(preferred.roundToPx(), available.intValue)
+            val card = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+            layout(card.width, card.height) { card.place(ORIGIN, ORIGIN) }
+        }
 }
 
 @Composable
@@ -191,6 +224,8 @@ private fun SearchField(searchBox: TextFieldState) {
     }
 }
 
+private const val ORIGIN = 0
+private const val BASE_SCALE = 1f
 private const val MIN_TILE = 132
 private const val RECENT_WIDTH = 164
 private const val COUNT = "count"

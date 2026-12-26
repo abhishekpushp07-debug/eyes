@@ -39,22 +39,26 @@ internal fun PinCard(
     size: CardSize,
     modifier: Modifier = Modifier,
     thumbnail: PinThumbnail? = null,
+    inPicker: Boolean = false,
 ) {
     val ink = if (Studio.dark) Studio.colors.onPaper else Studio.colors.onAccent
     val gap = Studio.dimens.space8
+    val labelLines = if (inPicker) Int.MAX_VALUE else SINGLE_LINE
+    // Picker buttons own clipping and the complete spoken label, including the disabled state.
+    val surface =
+        if (inPicker) {
+            Modifier.background(Studio.colors.pin, Studio.shapes.card)
+        } else {
+            Modifier.semantics(mergeDescendants = true) {}.clip(Studio.shapes.card).background(Studio.colors.pin)
+        }
     Row(
-        modifier
-            .fillMaxWidth()
-            .semantics(mergeDescendants = true) {}
-            .clip(Studio.shapes.card)
-            .background(Studio.colors.pin)
-            .padding(Studio.dimens.space12),
+        modifier.fillMaxWidth().then(surface).padding(Studio.dimens.space12),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(gap),
     ) {
         if (size == CardSize.Row) {
             pinGlyph(data.player, ink)
-            Text(data.title, style = Studio.type.label, color = ink, maxLines = SINGLE_LINE)
+            Text(data.title, style = Studio.type.label, color = ink, maxLines = labelLines)
         } else {
             val full = size == CardSize.Full
             val image = thumbnail?.takeIf { it.asset.id == data.thumbnail }
@@ -64,14 +68,14 @@ internal fun PinCard(
                     data.title,
                     style = if (full) Studio.type.title else Studio.type.body,
                     color = ink,
-                    maxLines = if (full) Int.MAX_VALUE else TILE_LINES,
+                    maxLines = if (full || inPicker) Int.MAX_VALUE else TILE_LINES,
                 )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space4),
                 ) {
                     pinGlyph(data.player, ink)
-                    Text(data.source, style = Studio.type.label, color = ink, maxLines = SINGLE_LINE)
+                    Text(data.source, style = Studio.type.label, color = ink, maxLines = labelLines)
                 }
             }
         }
