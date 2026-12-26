@@ -31,7 +31,11 @@ internal object CaptureReport {
             "A passing default-size Episode 1 audit is required"
         }
         val output = requireNotNull(suite.children("system-out").singleOrNull())
-        val lines = output.textContent.lineSequence().filter { it.startsWith(PREFIX) }.toList()
+        val lines =
+            output.textContent
+                .lineSequence()
+                .filter { it.startsWith(PREFIX) }
+                .toList()
         require(lines.size == names.size)
         val hashes =
             lines.associate { line ->

@@ -40,7 +40,10 @@ internal class ContactSheetTest {
         val guide =
             frames.map {
                 val kind = if (it.dark == null) "single" else "pair"
-                val suffix = it.light.fileName.toString().replace(DAY, NIGHT)
+                val suffix =
+                    it.light.fileName
+                        .toString()
+                        .replace(DAY, NIGHT)
                 it.dark?.let { path -> Files.move(path, path.resolveSibling(suffix)) }
                 "Open\t$MODULE\t${it.light.fileName}\t$kind\t${it.caption}"
             }
