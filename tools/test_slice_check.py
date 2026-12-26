@@ -6,6 +6,7 @@ import tomllib
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from unittest.mock import patch
 
 from slice_check import budget_checks, checks, ledger_check, story_checks, suite_check
 
@@ -16,6 +17,8 @@ MOUNTED = {
     "studio.app.SeasonUiSmokeTest": ("firstRight", "seeded"),
     "studio.app.A11yAuditTest": ("episodeOnePicturesAndLabels", "largeText", "doubleText"),
 }
+SECOND = "studio.app.SecondTitleTest"
+SHIP = "shippedCatalogAndSaves"
 INTERRUPTIONS = "studio.app.AbuseRunTest"
 BEST_RUN = ("interruptionsAndRecreationPreserveTheBESTRoute",)
 RELEASE = "studio.app.ReleaseAuditTest"
@@ -74,7 +77,7 @@ class SliceChecks(unittest.TestCase):
 
     def test_required_methods_match_the_mounted_and_release_sources(self):
         spec = tomllib.loads((ROOT / "docs/book1/slice.toml").read_text())
-        for cls, methods in {**MOUNTED, INTERRUPTIONS: BEST_RUN, RELEASE: AUDITS}.items():
+        for cls, methods in {**MOUNTED, INTERRUPTIONS: BEST_RUN, RELEASE: AUDITS, SECOND: (SHIP,)}.items():
             with self.subTest(cls=cls):
                 self.assertIn(cls, spec["suites"]["app"])
                 self.assertCountEqual(spec.get("requiredMethods", {}).get(cls, []), methods)
@@ -180,3 +183,105 @@ class SliceChecks(unittest.TestCase):
         ledger = self.root / "ledger.csv"
         ledger.write_text("id,checks\nP01.01,1\nP01.01,2\n")
         self.assertFalse(ledger_check(ledger, 2)[0])
+
+
+class SecondTitleChecks(unittest.TestCase):
+    revision = "a" * 40
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.app = self.root / "app"
+        source = self.app / "src/test/kotlin/studio/app/SecondTitleTest.kt"
+        source.parent.mkdir(parents=True)
+        source.write_text("package studio.app\ninternal class SecondTitleTest {\n"
+                          "    @Test fun shippedCatalogAndSaves() {}\n}\n")
+        results = self.app / "build/test-results"
+        self.hub = results / "testDebugUnitTest" / f"TEST-{SECOND}.xml"
+        self.solo = results / "soloDebugUnitTest" / self.hub.name
+        for path, mode in ((self.hub, "hub"), (self.solo, "soloReference")):
+            path.parent.mkdir(parents=True)
+            path.write_text(self.xml(mode))
+        self.head = self.enterContext(patch("slice_check.current_revision", return_value=self.revision))
+
+    def xml(self, mode):
+        return (f'<testsuite name="{SECOND}" tests="1" skipped="0" errors="0" failures="0">'
+                f'<testcase name="{SHIP}" classname="{SECOND}"/>'
+                f'<system-out><![CDATA[fixture-output\nsecondTitleProof={mode} revision={self.revision}\n'
+                ']]></system-out><system-err/></testsuite>')
+
+    def reject(self):
+        passed, detail = suite_check(self.app, SECOND)
+        self.assertFalse(passed)
+        for token in ("fixture-output", "secondTitleProof=", self.revision):
+            self.assertNotIn(token, detail)
+
+    def test_only_a_current_pair_proves_both_title_modes(self):
+        spec = tomllib.loads((ROOT / "docs/book1/slice.toml").read_text())
+
+        def result():
+            pair, = ((ok, detail) for name, ok, detail in checks(self.root, spec) if name == SECOND)
+            return pair
+
+        self.assertEqual(result(), (True, "2 title modes"))
+        self.assertEqual(suite_check(self.app, SECOND), (True, "2 title modes"))
+        self.solo.unlink()
+        self.assertFalse(result()[0])
+        self.solo.write_text(self.xml("soloReference"))
+        self.hub.unlink()
+        self.reject()
+
+    def test_no_revision_or_stale_even_if_both_reports_agree(self):
+        for revision in ("b" * 40, None):
+            with self.subTest(current=revision):
+                self.head.return_value = revision
+                self.reject()
+
+    def test_marker_must_be_unique_exact_and_in_the_suite_output(self):
+        marker = f"secondTitleProof=soloReference revision={self.revision}"
+        xml = self.xml("soloReference")
+        other = marker.replace("soloReference", "hub")
+        for invalid in ("", other, marker.replace("soloReference", "soloOther"),
+                        "prefix " + marker, marker + " suffix", marker + "\n" + marker,
+                        marker + "\n" + other, marker.split(" ")[0], marker[:-1] + "b"):
+            with self.subTest(marker=invalid):
+                self.solo.write_text(xml.replace(marker, invalid))
+                self.reject()
+        for extra in (f"<system-err>{other}</system-err>", f"<system-out>{other}</system-out>"):
+            with self.subTest(extra=extra):
+                self.solo.write_text(xml.replace("<system-err/>", extra))
+                self.reject()
+        self.solo.write_text(xml.replace("system-out", "system-err"))
+        self.reject()
+
+    def test_each_report_must_be_one_passing_case_for_the_actual_method(self):
+        for path, mode in ((self.hub, "hub"), (self.solo, "soloReference")):
+            xml = self.xml(mode)
+
+            def extra_case(name):
+                case = f'<testcase name="{name}" classname="{SECOND}"/>'
+                return xml.replace('tests="1"', 'tests="2"').replace("<system-out>", case + "<system-out>")
+
+            for invalid in (extra_case(SHIP), extra_case("unrelated"), xml.replace(SHIP, "unrelated"),
+                            xml.replace(SECOND, "demo.OtherTest"),
+                            xml.replace('tests="1"', ""), xml.replace('errors="0"', 'errors="1"'),
+                            xml.replace("/>", "><skipped/></testcase>", 1),
+                            xml.replace("/>", "><failure/></testcase>", 1)):
+                with self.subTest(mode=mode, invalid=invalid):
+                    path.write_text(invalid)
+                    self.reject()
+            path.write_text(xml)
+
+    def test_a_copied_or_redirected_report_cannot_supply_a_second_run(self):
+        self.solo.write_bytes(self.hub.read_bytes())
+        self.reject()
+        self.solo.unlink()
+        self.solo.symlink_to(self.hub)
+        self.reject()
+        self.solo.unlink()
+        self.solo.write_text(self.xml("soloReference"))
+        other = self.root / "outside"
+        self.solo.parent.rename(other)
+        self.solo.parent.symlink_to(other, target_is_directory=True)
+        self.reject()
