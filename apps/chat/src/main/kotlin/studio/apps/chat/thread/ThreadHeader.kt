@@ -37,6 +37,7 @@ import studio.apps.chat.list.ThreadLabel
 import studio.apps.chat.list.excerpt
 import studio.apps.chat.proof.PatienceIndicator
 import studio.apps.chat.proof.PatiencePips
+import studio.apps.chat.rememberControlAction
 import studio.apps.chat.timeline.HeaderDate
 import studio.apps.chat.timeline.LocalHeaderDate
 import studio.kernel.StoryDate
@@ -121,16 +122,7 @@ internal fun HeaderActions.threadHeader(
             Modifier
                 .weight(WEIGHT)
                 .defaultMinSize(minHeight = TARGET.dp)
-                .clickable(role = Role.Button, onClick = info)
-                .clearAndSetSemantics {
-                    heading()
-                    role = Role.Button
-                    contentDescription = words.heading(data.label.title, subtitle)
-                    onClick {
-                        info()
-                        true
-                    }
-                }
+                .headerControl(words.heading(data.label.title, subtitle), info, title = true)
         Row(area, verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(HEADER_AVATAR_DP.dp).clip(style.shape)) { style.avatar(data.label) }
             Column(Modifier.weight(WEIGHT, fill = false).padding(horizontal = GAP.dp)) {
@@ -204,20 +196,7 @@ private fun control(
     click: (() -> Unit)?,
     raised: Boolean = false,
 ) {
-    val action = if (click == null) Modifier else Modifier.clickable(role = Role.Button, onClick = click)
-    val icon =
-        Modifier.size(TARGET.dp).then(action).clearAndSetSemantics {
-            role = Role.Button
-            contentDescription = label
-            if (click == null) {
-                disabled()
-            } else {
-                onClick {
-                    click()
-                    true
-                }
-            }
-        }
+    val icon = Modifier.size(TARGET.dp).headerControl(label, click)
     Box(icon, contentAlignment = Alignment.Center) {
         val image =
             if (raised) {
@@ -226,5 +205,32 @@ private fun control(
                 Modifier
             }
         Icon(glyph, null, image, tint = style.palette.title.color)
+    }
+}
+
+@Composable
+private fun Modifier.headerControl(
+    label: String,
+    click: (() -> Unit)?,
+    title: Boolean = false,
+): Modifier {
+    val active =
+        click?.let {
+            rememberControlAction {
+                it()
+                true
+            }
+        }
+    val target =
+        if (active == null) {
+            this
+        } else {
+            semantics { onClick(action = active) }.clickable(role = Role.Button) { if (!active()) return@clickable }
+        }
+    return target.clearAndSetSemantics {
+        if (title) heading()
+        role = Role.Button
+        contentDescription = label
+        if (active == null) disabled()
     }
 }
