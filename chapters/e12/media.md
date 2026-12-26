@@ -9,12 +9,12 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 - **Shows**: Chhaon mein do ladkiyaan baithi hain. Ek saamne kaajal lagwa rahi hai. Doosri oopar tinday ki bel se sookha patta nikaal rahi hai. Teen second pe pehli ne haath se hawa mein pakadne ka ishaara kiya. Doosri naam sun ke palti. Usne haath neeche jhuk ke apne paas waali suraahi pe rakha. Saat pe badi ne sheesha dekhte hue peechhe haath kiya. Chhoti ne apni katori neeche rakhi aur paani ka glass uski hatheli mein tika diya. Na badi ki nazar hati na kaajal ki salai ruki. Solah pe chhoti uske kandhe pe thuddi rakh ke khud bhi sheeshe mein dekhne lagi. Bulaya toh dono ne ek saath dekha. Aakhri mein dono mein se ek ki aankh hi kaali hui hai.
 - **To be found**: One family camera at eye level. Both women adults, younger nineteen. 0–3 make-up attendant at edge, old canvas awning. 3–6 mother calls elder then younger, first one lifts hand, younger turns so eyes, face clear. 7–9 elder asks. 9–14 delivery. Keep gaze clearly at mirror throughout and incoming hand on open palm. 15–19 younger rests chin, mother's call to both. 19–22 both turn, one lined eye and one bare. Cast for the same contemporary person at nineteen without disclosing through text. No musical performance. Render both river names in family voice only, captions describe relative and relationship. Use the private casting key, first the elder, then the younger.
 - **Never**: No violence, implied flashback to a crime, filmed series footage, printed birth name of the younger woman, off-camera man, dramatic sting or new family photo.
-- **Blind**: Badi ko naam se bulaaya toh usne haath uthaaya. Chhoti ko doosre naam se bulaaya toh woh bel se mud ke dekhti hai. Kaajal lagwaate hue badi ne apne peechhe haath failaaya, chhoti ne glass diya. Aankh sirf sheeshe pe hai. Dono ladkiyaan kandhe pe kandha rakh ke ek saath palat ke dekhti hain.
+- **Blind**: Badi ko naam se bulaaya toh usne haath uthaaya. Chhoti ko doosre naam se bulaaya toh woh bel se mud ke dekhti hai. Dono bhaunhon ke beech seedhi lakeer. Aaj subah jo ladki Papa ke kamre mein baithi hai uske maathe pe bhi waise hi padti hai. Kaajal lagwaate hue badi ne apne peechhe haath failaaya, chhoti ne glass diya. Aankh sirf sheeshe pe hai. Dono ladkiyaan kandhe pe kandha rakh ke ek saath palat ke dekhti hain.
 - **Words**: 0–3 [courtyard fan] 3–4 [Aai calls elder by her river name] 4–6 [Aai calls her younger daughter by hers] 6–9 “Chhoti, paani.” 9–14 [cup, water, bangles] 14–16 “Kaisa hai?” 16–19 [Aai] “Dono idhar dekho na.” 19–22 “Aai, ek hi hua!” [both laugh].
 
 ### P1201 · Lunch
 
-- **Line**: Mysa · Abhishek (bill mat dena) · 300
+- **Line**: Mysa · Abhishek (bill mat dena) · 301
 - **Kind**: Lunch · vertical, taken under a standing fan in the break in a wedding day. Shot from above.
 - **Shows**: Steel ki plate pe ek patli roti. Do chammach se dono taraf se kinaara uthaa ke rakha hai. Neeche bas matar ke chaar daane aa gaye. Ek alag hari phali khaali. Bagal mein paper ka chhota cup.
 - **To be found**: No venue in frame. If booking lost, the same street lunch comes from the stall below the edit room. Still shot. Shallow shade in centre from his wrist.
@@ -34,7 +34,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### P1202 · Close crop inside the home, camera still, 1200 × 420, retained locally on M's phone only.
 
-- **Line**: Mysa · Gallery · 641
+- **Line**: Mysa · Gallery · 648
 - **Kind**: Close crop inside the home, camera still, 1200 × 420, retained locally on M's phone only.
 - **Shows**: Ek taraf Ira ki ungli ka kona. Upar poori chaudai mein khaali kaagaz. Neeche ek safed patti mein sirf “9 March: sab.”
 - **To be found**: A real photograph of the bottom of P1264 on the lit phone. Edge of case and loose sheet, no receipt, no implied export. Repeat same image at night.
