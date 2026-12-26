@@ -1,4 +1,4 @@
-app-plugin ui/phone/src/main/kotlin/studio/ui/phone/plugin/AppPlugin.kt eb85431154359fc3a706ea516c384db892e6e81773ae62751f5fee27d060889e
+app-plugin ui/phone/src/main/kotlin/studio/ui/phone/plugin/AppPlugin.kt 8e4ba29e4352ab817dea953cbd75579779abbd41c3f3ea9baaede8dc6dc78001
 bindings script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingFile.kt b510e51df6f8c8d8368211e338387010d4089cc7876314aa760a54c2dce82f10
 body-renderer apps/chat/src/main/kotlin/studio/apps/chat/media/BodyRenderers.kt 5d2971237ea1847c81a5d95d618af17442154d15c63d3d9313828c7f15ab4c8e
 cast script/model/src/main/kotlin/studio/script/model/Cast.kt 8437240196c64ee70b74e4bed0ed2f576e892a3cf90486528daea27871bdaeb2

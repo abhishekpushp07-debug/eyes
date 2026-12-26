@@ -13,28 +13,19 @@ BASE de1d644d6f220fedc40f3eb3ca422f2bf57307b1
 
 - P01.16 / P25.19 · 047fb868 is the workflow pocket. Hosted run 51672422477 on 1a2d73ae passed in 885 s. Actionlint reported zero diagnostics. e_watch verified both labels, rejected four bad inventories and restored 35/35 rows. No physical launch. Next, P25.18 and a dedicated phone.
 
-JOINED 3 c1b41d77ff409a2a91238a8149c35dff313d8c0a
+[Joined checkpoints 3–7](https://github.com/abhishekpushp07-debug/eyes/blob/ab0835a5f31079413d853b2df86d56d392f59703/docs/hand/E.md) cover the viewer, release metadata, B98 format and search.
 
-- P13.21 · Selected B d4b6d5a4 from the hand at e0d1b0cd. Only the release inspector and its tests changed. B’s release_check rejected a removed ID comparison, restored 3/3, and reported clean lint and detekt. Exact catalog and matching root title only. Other index fields remain scanned. The real selected archives are pending. No joined gate for this intermediate commit.
-- P25.24 · c7d126c8 records the baseline and deviations. e_watch confirmed all six phase ranges, zero ID omissions and two remaining E measurement gaps. Do not use the preview to attest to the final campaign.
+JOINED 8 5a186d91c432cbe85000323787f7c6ff2926ec92
 
-JOINED 4 3c250b49f9a3d888dcadd16b8582eb6389240cf9
+- B98 lock · B 3327db21 at be030a29. release_check reproduced future-time leakage, restored 3/3, checked 12 views and 11 animation samples. Day-only fallback remains available. C112 owns the mounted shared minute.
 
-- R117 · B 476cdbd1 at 60bbf1d3 supplies SEARCH_COUNT_ONE for D. B clock_b98 broke the singular and saw one failure, restored 5/5, API and lint passed. Only the LexKeys source fingerprint changed in the seam list. D owns displayed, spoken and time-filter counts. Waiting on B98 and C’s R123 before dependent repairs.
+JOINED 9 809f517e9ea00bfe34cc9debd55f45d54cdcdc40
 
-- C R117 · The virtual button test at cbfd0703 held for 5 s. Ordinary focus with accessibility enabled remains unverified. See [focus review](../questions/E.md). Hold this UI change pending C’s response.
+- P19.08 · C 82cbe973 at 78832566, transport 9/9, lifecycle 4/4 and pack source 3/3. Constant speed failed, restored 1/1. Check by build_c and C lead. P23.01 can use this rate selection and D’s 2,394-test gate proof. Physical hearing and divider measurements remain pending.
 
-JOINED 5 dcc2548526d4cf82fbdbe2c7adc022c8d36f7d51
+JOINED 10 1befbd93e1dc2f952f4df4f14282ad4259161897
 
-- P24.05 / .09 / .20 · e_scene a31da6cb, 788e076c and cc83923a. e_check confirmed four failing regressions and 41 passing cases after restoration. Seven changed files passed ktlint and detekt. e_watch reviewed timing and fallback. The loader keeps native errors terminal, draws on publication and retires rejected viewers. No public API or image changes. GLES and device timing remain open.
-
-JOINED 6 3f8773a6e692aa234e9dcd3d447d748c9e149e5a
-
-- B98 · B 1ef9905e via c113b283. C112 can now consume nullable EpisodePack.firstAuthoredTime with day-only fallback. audit_b caught midnight loss and archive leakage, then 7/7 model and 5/5 compiler checks passed. e_watch confirmed one pack fingerprint change and two generated API additions. Recheck the joined seam before final acceptance.
-
-JOINED 7 50eceec6c5aac08ee53af13aeabfd20479692b2c
-
-- P24.15 · D 6179116d via 8b90f63f. A stale miss now fails the generation mutation. Check26 restored 4/4 and Watch26 reviewed. e_watch verified the one-line change. No production delta.
-- P20.22 · D reports a 12.719218 ms median at de1d644d for 60 pins, 10 warmups and 9 samples. Local only. The hosted budget remains open. Physical tests for P22.25 and P19.08 are separate.
+- R123 · C ac150297, check_c and watch_c, 16/16. Removing the hint or reversing departure order failed. Both restored 2/2. AppRoute.openedFromNotice and onThreadDeparture are ready for D. Explicit targets win. e_check verified the AppPlugin fingerprint and independence from C’s held banner patch cbfd0703. No claim of mounted chat consumption yet.
+- C · Selected both pins individually to exclude the focus regression risk. See [focus review](../questions/E.md). No gate for these intermediate pins.
 
 [Earlier joins and preview](https://github.com/abhishekpushp07-debug/eyes/blob/de1d644d6f220fedc40f3eb3ca422f2bf57307b1/docs/hand/E.md) include the full historical list of 65 open checks and commands. [Current Phase 23–24 waits](E-waiting.csv).
