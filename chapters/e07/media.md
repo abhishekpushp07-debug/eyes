@@ -6,10 +6,10 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 - **Line**: Mysa · +91 ••417 · 12
 - **Kind**: Three photos · page 2, 29, 33 · 1440 × 1920 each
-- **Shows**: (1) Line chaar ke upar kaali patti. Kone mein pencil ka aadha gola hai. Uske andar ek chhota do. Pata waale shabd ke neeche apni aadat ki do lakeer. (2) Untees. Baayin taraf bhi wahi aadha gola. Naakhun se mode hue kone ke neeche judge ki baat dab gayi hai. Usmein bhi kaali lambi patti. Uske neeche sawaal ke aage do nau. (3) Taintees ke pehle wahi kaagaz pe aadha chaand. Sarkaari vakeel waali line mein naam band hai. Neeche se pichhle kaagaz ka neela rang ek ek akshar ke neeche se thoda bahar aa gaya hai.
+- **Shows**: (1) Line chaar ke upar kaali patti. Kone mein pencil ka aadha gola hai. Uske andar ek chhota do. Pata waale shabd ke neeche apni aadat ki do lakeer. (2) Untees. Baayin taraf bhi wahi aadha gola. Naakhun se mode hue kone ke neeche judge ki baat dab gayi hai. Usmein bhi kaali lambi patti. Uske neeche sawaal ke aage 99. (3) Taintees ke pehle wahi kaagaz pe aadha chaand. Sarkaari vakeel waali line mein naam band hai. Neeche se pichhle kaagaz ka neela rang ek ek akshar ke neeche se thoda bahar aa gaya hai. (1) 2. Sarkaari vakeel · █████ ko parchi dijiyega. 4. Pata yahaan nahi padhoongi. Aap usi jagah se kaam pe jaati thin? (2) 29. Judge · █████, [muda]. 99. Jaate hue kis taraf se aap aayin? (3) 33. Sarkaari vakeel · █████ abhi bol rahi hain. 113. Nikalne ke liye kisi ne mana kiya tha?
 - **To be found**: (1) The same curved pencil arc is cut to the right on each of these three. Left edge of faint blue second impression is doubled. Same type and folds as P709. (2) Keep fold over the right edge. Only the word before the hidden question is clear. Same nick in second strike. (3) Repeat offset at the second stroke. Last word of question has Sahay's double line.
 - **Never**: (1) No name inside or below the solid redaction. No family, stamp naming a clerk, hand, face or reflection. (2) No legible name, recoverable letters, identifiable stationery or disclosure of the question the judge asked. (3) No legible name. Never identify speaker behind the number.
-- **Blind**: (1) Pehle sawaal ke upar sarkaari vakeel ki baat mein kaali patti. Panna do. Pata ke neeche do lakeer. (2) Panne ke kone mein untees. Judge ke baad patti, phir kaagaz muda. Neeche ninyanave. (3) Teesre panne ka number 33 hai. Sarkaari vakeel bolti hain ki koi abhi bol rahi hai. Sawaal 113.
+- **Blind**: Panna 2. Sarkaari vakeel ke baad kaali patti. Sawaal 4 mein pate ke neeche do lakeerein. Panna 29. Judge ki baat kaati hai. Panna 33. Sarkaari vakeel ki. (1) 2. Sarkaari vakeel · [naam dhaka hua] ko parchi dijiyega. 4. Pata yahaan nahi padhoongi. Aap usi jagah se kaam pe jaati thin? (2) 29. Judge · [naam dhaka hua], [muda]. 99. Jaate hue kis taraf se aap aayin? (3) 33. Sarkaari vakeel · [naam dhaka hua] abhi bol rahi hain. 113. Nikalne ke liye kisi ne mana kiya tha?
 - **Words**: (1) 2. Sarkaari vakeel · █████ ko parchi dijiyega. 4. Pata yahaan nahi padhoongi. Aap usi jagah se kaam pe jaati thin? (2) 29. Judge · █████, [muda]. 99. Jaate hue kis taraf se aap aayin? (3) 33. Sarkaari vakeel · █████ abhi bol rahi hain. 113. Nikalne ke liye kisi ne mana kiya tha?
 
 ### P0704 · Police preservation still
@@ -44,17 +44,17 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### A0701 · Maa, voice note
 
-- **Line**: Mysa · Maa · 208
+- **Line**: 22:30 · Mysa · Maa
 - **Kind**: Maa, voice note · 6 s. Caption the whole take.
 - **Shows**: Pados se pressure cooker ki seeti. Choodiyon ke saath chaabiyaan paas aa rahi hain.
-- **To be found**: Voice and surrounding sounds on transcript.
+- **To be found**: Voice and surrounding sounds available on the transcript.
 - **Never**: No extra speech, music or visible face.
 - **Blind**: Pados se pressure cooker ki seeti. Choodiyon ke saath chaabiyaan paas aa rahi hain. Mysu, abhi darwaaza mat khol. Main tere peeche hoon. Mujhe mere ghar ki chaabi se karne de.
 - **Words**: 0–2 “Mysu, abhi darwaaza mat khol.” [whistle] 2–6 “Main tere peeche hoon. Mujhe mere ghar ki chaabi se karne de.”
 
 ### P0706 · Bhutta
 
-- **Line**: Mysa · Abhishek (bill mat dena) · 770
+- **Line**: Mysa · Abhishek (bill mat dena) · 780
 - **Kind**: Bhutta · portrait, 1200 × 1600 paper wrap open on a knee
 - **Shows**: Ek taraf se saare daane khaali hain. Daayin taraf ek bhi nahi. Neeche se tukda toot ke gira hai. Joota safed aur usmein ret ka rang.
 - **To be found**: Retain diagonal scorch, paper cup. Bandstand corn. No geotag.
@@ -64,7 +64,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### P0707 · First clap
 
-- **Line**: Mysa · Revaa (W-1) · 782
+- **Line**: Mysa · Revaa (W-1) · 792
 - **Kind**: First clap · still photograph supplied from the star's own album. Landscape 2000 × 1420.
 - **Shows**: Aage ek safed kaali dhaari ka patta neeche pakad ke rakha hai. Upar ke do kone abhi mile nahi. Wahi kaale coat ki aasteen. Andar ki safed patti Mysa ne khud sili thi. Woh hansi rok nahi paayi. Revaa ne uska haath upar kiya hai. Peechhe Ratan ko date waala panna theek karna pad raha hai. Waqt deewaar pe chhe paanch.
 - **To be found**: Mysa, twelve years younger, wedding watch absent. Revaa lifts the slate beside her. Slate right reads R. Bhatia, 29 Feb 2016 and 01. Still, no playback.
@@ -74,17 +74,17 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### A0702 · Maa, voice note
 
-- **Line**: Mysa · Maa · 800
+- **Line**: 22:30 · Mysa · Maa
 - **Kind**: Maa, voice note · 7 s. Caption the whole take.
 - **Shows**: Bahar se cooker ke neeche ki halki seeti. Calendar ka mod khul raha hai.
-- **To be found**: Voice and surrounding sounds on transcript.
+- **To be found**: Voice and surrounding sounds available on the transcript.
 - **Never**: No extra speech, music or visible face.
 - **Blind**: Bahar se cooker ke neeche ki halki seeti. Calendar ka mod khul raha hai. Aaj ki tareekh main kahaan likhoon, Mysu? Ismein athaais ke baad seedha ek diya hai.
 - **Words**: 0–4 [hiss] “Aaj ki tareekh main kahaan likhoon, Mysu?” 4–7 [paper] “Ismein athaais ke baad seedha ek diya hai.”
 
 ### P0708 · Lock photograph
 
-- **Line**: Mysa · GROUP · Court Room 6 · 826
+- **Line**: Mysa · Abhishek (bill mat dena) · 837
 - **Kind**: Lock photograph · private, 1440 × 1920 · received, no additional recording
 - **Shows**: Patthar ka ek laal kona. Ussi geeli lakeer ke upar do jodi alag alag joote. Ek safed jiske feete geele hain. Doosra kaala, chamakta hua. Paani ke beech cup rakhne ki sookhi gol jagah. Dono ki parchhaai usse paar hai.
 - **To be found**: Today's 06.40. A's own downward photograph. Use their actual shoes and water from the ledge. Single static phone preview.
