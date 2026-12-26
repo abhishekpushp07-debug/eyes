@@ -34,8 +34,9 @@ internal class SecondTitleTest {
             assertTrue(catalog == listOf(selected.value), "Unexpected solo catalog")
             val (index, pack) = verifySoloContents(javaClass.unitResourceArchive(), selected.value)
             assertTrue(index.contentEquals(catalogBytes), "Catalog differs from the selected archive")
-            val entries = assets.list("titles").orEmpty()
-            assertTrue(entries.all { it == "catalog" || it == selected.value }, "Unexpected solo assets")
+            val entries = assets.list("titles").orEmpty().sorted()
+            val valid = entries == listOf("catalog") || entries == listOf("catalog", selected.value).sorted()
+            assertTrue(valid, "Unexpected solo asset listing, count=" + entries.size)
             if (selected != DEMO) assertTrue(assets.list("titles/${DEMO.value}").isNullOrEmpty())
             val bytes = assets.open("titles/${selected.value}/title.pack").use { it.readBytes() }
             assertTrue(pack.contentEquals(bytes), "Installed pack differs from the selected archive")
