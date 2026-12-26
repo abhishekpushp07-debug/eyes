@@ -343,3 +343,43 @@ JOINED 117 e206f6b88d2265991ac09c65d1c97e326dac0653
 
 - P25.12 · E lead added placement to the same numeric record as the generated target, observation, layout, visible, touch, viewport and focus data. No eligibility rule changed. In an isolated copy e_check inverted placement and failed the mounted scroll case 1/1 with false instead of true. With the exact field restored, both mounted diagnostic tests passed 2/2 in 63.172 s on this candidate.
 - Scoped ktlint and detekt each checked two Kotlin files. Purity and genericity passed with 89 restricted terms. Mount found 0 unused of 1,112 main files. Seam check passed 20 boundaries across 38 files and 3 signatures. The three-size and interruption checks are in progress on this same revision. Only the earlier run at ea433c84 currently supports 40/40. No approval change.
+
+## Joined 117 · Measurements on e206f6b88d2265991ac09c65d1c97e326dac0653
+
+- P25.05 · Seed 2505 completed 40/40 interruptions across all six kinds and seven mandatory points. The scrolled chat returned at input 26 before the notice. Final hash matched. No delivery mismatch. Suite 190.197 s. P25.02 remains open.
+- P25.12 and P25.13 · 354 observations, 6,567 nodes, 444 contrast checks. All three sizes failed at final verification with 19/33/29 findings. Totals changed from 157 to 81. Small targets rose from 46 to 58. Clips fell from 4 to 0 and overlaps from 107 to 23. No overlap has both elements placed. All 81 still count. Zero accepted captures. Only failing task was `:app:testDebugUnitTest`. Command exit 1 in 960 s.
+- E lead matched all 58 target records to stage, scale and touch box. e_scene compared the geometry and e_watch independently reconciled the categories. [Measurements](../book1/phase-25-report.md) and [requests](../questions/E.md). No fresh clock, selected campaign, physical result or final gate.
+
+JOINED 118 0502c17a3cae20af3a43e778b4e8a745aac4a83e
+
+- P06.22 · B 1ff2b352 via 5d4e0794. The canonical writer appends unescaped strings directly. B lead, phone_impl, phone_watch and phone_check reported 9/9 model tests, 65,536 matching individual code units and 1/1 saved preview. Dropping the quote guard failed one case. Restored 2/2. Model API and scoped checks passed. E lead and e_check confirmed the preimage, fallback and ordering. The 238-entry synthetic map allocated 230,224 then 180,400 bytes per encode. The 15 ms reader and 120 ms restore clocks require selected measurements. Keep 152.649237 ms at a19eac55 as a miss.
+
+JOINED 119 480d4600f179e6dcc4a227c111a1097831b9e97f
+
+- R116 / P25.05 · C b6672b3c via cdf3d084. c57_impl, c57_watch, c57_check and C lead reported 3/3 synthetic mounts and two mutations caught then restored. E lead and e_scene reconciled the two changed drivers with E’s separate timeline, before-notice restoration, opening barrier, decor guard and banner lookup. e_watch reviewed. Retained controls cannot supply a press or search field. Keep all geometry in the independent audit.
+
+JOINED 120 712de6474f04a2440935c6b9239a2209cda15220
+
+- P25.05 · E lead reused the placement test for the opening lock and before the pane check on the reverse list. e_check prepared two isolated mutations. Window bounds and positive alpha alone falsely accepted the old lock and prevented scrolling past a retained pane. Both mounted assertions failed as expected, at lines 246 and 74. Original sources restored byte for byte.
+
+JOINED 121 e7047cc0f0af263ad1a7721f551416cc8aaf210c
+
+- P25.11 · B 05aa4954 via 16e486f0. B lead, phone_impl and phone_check closed a case-sensitive omission. The earlier CLI accepted the planted entry. All six scanner methods passed with the correction, including both archive layouts. Selected release scans remain outstanding.
+
+JOINED 122 02756d802745594b7af66d51f0098ae340c666c0
+
+- P25.01 and P25.11 · e_check found the old five-method inventory. The source comparison failed 1/1. E lead required the sixth method in both lists. Source and report tests passed 2/2. Totals are 29 required methods across 16 suites. e_check independently rejected a five-case report and a renamed middle case. The exact six passed. These are inventory checks only.
+
+JOINED 123 1f0d204e307f317c20411ea3ff16a78bc09d8944
+
+- P25.14 · B 4c51ce01 via 16e486f0. B lead, phone_watch and phone_check reported the reverse write controls. Deleting the original primary failed both populated cases and left the empty control green. Restored 3/3. E lead, e_scene and e_check matched all three hunks while preserving both proof modes and the solo resource check. The new helper uses a fresh in-memory graph and the mounted pack source.
+
+## Joined 123 · Measurements on 1f0d204e307f317c20411ea3ff16a78bc09d8944
+
+- P25.05 · The ten hub cases passed. The six lock, replacement and anchor controls include both restored mutations. The installed banner and physical input simulation to the first answer passed. Seed 2505 completed all 40 interruptions, including the saved anchor at input 26 before notice. Equal final hash, zero duplicate deliveries. Suite 310.720 s. No physical device result.
+- P25.14 · The single-title run passed 1/1 in 21.630 s, command exit 0 in 116 s. Hub passed 1/1 in 22.170 s including the reverse primary check. The reader accepted both distinct XML reports at the exact revision. No claim about a physical save, backup or notebook coverage.
+- Six-file detekt, purity, 89 restricted words, 20 seams across 38 sources, 3 signatures and mount 0/1,112 passed. The combined command exited 1 in 535 s on the single line-wrap issue in DisturbedWindow. The 81 layout findings belong to e206f6b8.
+
+JOINED 124 b9077f063940ab7c3eb3bf0c744c28589d71db64
+
+- P25.05 · Only the line break changed. E lead confirmed equal token sequences and reran the failed formatting task on the same six files. All six passed, exit 0 in 28 s. The ten previous hub cases and solo case were not rerun. Their evidence remains on 1f0d204e.

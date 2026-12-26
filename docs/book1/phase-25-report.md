@@ -793,3 +793,86 @@ and none at frames 15 and 26 at each of three scales afterwards.
 All 11 focused methods passed on C. The active chat still needs its own
 layout change and a joined measurement. None of the previous 157
 findings has been subtracted.
+
+## Conversation and interruption checks at e206f6b88d2265991ac09c65d1c97e326dac0653
+
+The same revision supplied all three layouts and the interrupted journey.
+The command exited 1 in 960 seconds. Only `:app:testDebugUnitTest`
+failed. The audit reached all 118 checkpoints and 148 contrast checks at
+each size, then failed verification for all three in 492.814 seconds.
+There were no errors or skips. No captures qualify for the contact sheet.
+
+| Text | Nodes | Targets placed | Targets unplaced | Clips | Overlaps with two placed | One placed | Neither | Findings |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1× | 2,355 | 3 | 13 | 0 | 0 | 3 | 0 | 19 |
+| 1.3× | 2,278 | 9 | 15 | 0 | 0 | 7 | 2 | 33 |
+| 2× | 1,934 | 7 | 11 | 0 | 0 | 7 | 4 | 29 |
+| Total | 6,567 | 19 | 39 | 0 | 0 | 17 | 6 | 81 |
+
+Against d6cf03c4, small targets increased from 46 to 58. Clipped text
+fell from four to zero. Overlaps fell from 107 to 23. The earlier run
+reported 64 pairs with both nodes placed. The new run reported none.
+Every finding still counts. The audit adds placement to the same
+diagnostic as the generated control and observation number. Inverting
+that flag failed the control. The two restored controls passed in
+63.172 seconds. The mount check found 0 unreferenced files in 1,112.
+All 20 seams across 38 files and three JVM signatures passed.
+
+All 58 short targets crossed the upper viewport edge. Of 19 placed
+targets, the exposed fragment was 3–25 dp high. The touch rectangle
+could extend above the viewport. The [geometry handoff](../questions/E.md)
+separates it from the visible intersection. The 48 dp rule is unchanged.
+The stage counts were 47 at notice, five at decision, five at send
+and one at chats. A stage does not establish the cause.
+
+The interrupted route passed in 190.197 seconds. The test method took
+190.028 seconds. Seed 2505 produced seven half-width changes, seven font
+changes, seven rotations, six theme changes, seven recreations and six
+simulated background hours. The scrolled chat was restored at input
+26 before the notice. All 40 interruptions and seven required states
+were reached. The final hash matched, with zero delivery mismatches.
+This run predates the stricter retained-control checks at 712de647.
+
+## Scanner coverage at 02756d802745594b7af66d51f0098ae340c666c0
+
+The new P25.11 regression checks mixed-case private directory names in
+both archive layouts. B measured 6/6 scanner methods after the CLI fix
+at 05aa4954. The first source comparison on E found one method missing
+from the required list. Both inventory tests passed after restoring
+the match. The current 16 suites require 29 methods.
+
+In an independent reader comparison at 1f0d204e, the old five-case
+report passed the previous list but failed the new one. A report with
+a renamed middle method also failed. All six exact cases passed.
+These are synthetic reports. The selected APK and bundle still need
+their own scans. The generated asset table remains subject to the same
+strict content check.
+
+## Placed controls and save isolation at 1f0d204e307f317c20411ea3ff16a78bc09d8944
+
+The opening lock and reverse history now require a control placed in
+the current frame. Restoring a window-bounds and alpha check alone in
+both paths made the lock accept an old control and the timeline reject
+the live list because of an old pane. The two assertions failed in
+126 seconds on 712de647. The restored six opening and timeline cases
+passed, as did the installed banner and the touch path to the first
+answer. The same 40 interruptions reached all seven required states and
+six categories. The hash and delivery checks passed. The chat resumed
+at input 26 before the notice. Suite 310.720 s, method 306.969 s.
+
+The hub test first checked the demo save across a reference write. It
+then seeded a fresh in-memory graph with the reference save and loaded
+the demo using the mounted source. After flush and close, the new demo
+primary decoded at episode one and the reference primary retained its
+exact bytes. The solo resource and hub reports both carried this
+revision. The paired reader accepted 2/2. Times were 21.630 s for the
+solo test and 22.170 s for the hub. The standalone command took 116 s.
+Both notebook-only and no-notebook coverage still require their own
+evidence. This test does not verify a physical filesystem or backup.
+
+The combined command passed all ten hub methods with no skips. It
+exited 1 in 535 s with one formatting failure on the opening lock.
+The six-file static analysis, mount, seams, purity and genericity passed.
+At b9077f06 the opening check moved onto the signature line. The Kotlin
+tokens stayed identical. The six-file formatting check passed in 28 s.
+The original combined exit and each measurement revision are retained.
