@@ -1,11 +1,11 @@
 package studio.app.debug
 
 import android.app.Application
-import android.os.Looper
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
@@ -16,16 +16,13 @@ import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.LocalHapticPlayer
 import studio.ui.kit.tokens.HapticSpec
 import studio.ui.kit.tokens.Haptics
 import studio.ui.kit.tokens.Sounds
-import java.time.Duration
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -44,11 +41,12 @@ internal class CueSampleTest {
         patterns: List<HapticSpec> = emptyList(),
     ) {
         for (touch in listOf(false, true)) {
-            Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
+            withAuditionFrames { owner, clock ->
+                val activity = owner.get()
                 val played = mutableListOf<String>()
                 val felt = mutableListOf<HapticSpec>()
-                val view = ComposeView(owner.get())
-                owner.get().setContentView(view)
+                val view = ComposeView(activity)
+                activity.setContentView(view)
                 view.setContent {
                     StudioTheme {
                         CompositionLocalProvider(LocalHapticPlayer provides { felt.add(it) }) {
@@ -56,15 +54,15 @@ internal class CueSampleTest {
                         }
                     }
                 }
-                settle()
+                repeat(SETTLE_FRAMES) { clock.auditionFrame() }
                 val target = view.button(label)
                 assertTrue(played.isEmpty() && felt.isEmpty())
                 if (touch) {
-                    owner.get().tap(target)
+                    activity.tap(target, clock)
                 } else {
                     assertTrue(target.config[SemanticsActions.OnClick].action?.invoke() == true)
                 }
-                settle()
+                repeat(SETTLE_FRAMES) { clock.auditionFrame() }
                 assertEquals(sounds, played, "touch=$touch")
                 assertEquals(patterns, felt, "touch=$touch")
             }
@@ -81,7 +79,10 @@ internal class CueSampleTest {
         }
     }
 
-    private fun ComponentActivity.tap(target: SemanticsNode) {
+    private fun ComponentActivity.tap(
+        target: SemanticsNode,
+        clock: BroadcastFrameClock,
+    ) {
         val point = target.boundsInWindow.center
         val start = SystemClock.uptimeMillis()
         for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
@@ -92,16 +93,13 @@ internal class CueSampleTest {
             } finally {
                 event.recycle()
             }
-            if (action == MotionEvent.ACTION_DOWN) shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FRAME_MS))
+            if (action == MotionEvent.ACTION_DOWN) clock.auditionFrame()
         }
     }
-
-    private fun settle() = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(SETTLE_MS))
 
     private companion object {
         const val FIRST = 0
         const val NO_FLAGS = 0
-        const val FRAME_MS = 16L
-        const val SETTLE_MS = 160L
+        const val SETTLE_FRAMES = 10
     }
 }
