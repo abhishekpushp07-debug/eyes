@@ -33,18 +33,18 @@ JOINED 18 22e98fbe9bd02e83684fdc77a9074514dc9ab785
 - P25.03 · The three selected published event kinds do not measure mounted fallback use. See [the request](../questions/E.md) for a content-free observation at the rendered row. Do not treat the earlier counts as rendered fallbacks.
 - Next · The running be1b140e journeys exclude the later D consumer and model closure change. Keep the gate for the selected candidate after C112, the two focus paths and the carried failures.
 
-JOINED 19 3abbf7f60bce352ecf099818a1a5b7c98201b5c4
+[Joined checkpoints 19–21](https://github.com/abhishekpushp07-debug/eyes/blob/c6152c5571ccae2208a85057572be9cbff8eba17/docs/hand/E.md) cover the keyboard and virtual focus repair, the measured header, per-archive indexes and corrected event inventory.
 
-- R117 · C at f911ae4d. cbfd0703 plus 1ff70676, build_c 5/5 focus cases. Ignoring keyboard focus failed and restored. dec083bf, check_c 3/3 header cases with offset mutation. e_scene checked the combined sources. D needs the real row and E the nested banner root.
-- P23.14/22 · C 3ea58865, watch_c 5/5 with two faults caught. P15.22 b32d7806, build_c 7/7 and 6/6. Locked pulse mutation caught. No physical ratings.
-- P25.16/17 · C 5cbb6b4d and 96863b51, watch_c and check_c. Six guides, 20 links, two omitted-step failures and eight mini runs with zero faults. P25.14 and owner review remain separate.
+JOINED 22 bebbd2da115e248b6143dc623743791d189aacec
 
-JOINED 20 4902f109867a3a999e561238aa6f30c03e8b763e
+- C112 · C d93a4616 after B 1ef9905e and 3327db21, build_c, check_c and watch_c. Engine 5/5 and API, phone 17/17, installed 5/5. Three faults caught. The caller now passes both fields explicitly. Keep the two added getters and the generated API as a unit. B can check the remaining adapter uses.
 
-- P25.03 · e_scene b46fbb3c reports the selected published event kinds including zeros. e_check removed zero-count keys, both synthetic probes failed and restored 2/2. Direct style checks clean. Await actual render selections.
+JOINED 23 51bc3358273ca9060933c937a1c0a9fdc47f279f
 
-JOINED 21 1c64d2fe8a5e8b57effd603cda145949657bbdd6
+- P25.05/12 · C e902c9b5, check_c and watch_c. Compiled with both static checks. E reserves one mounted BEST interruption run and the three scales after the real header, viewer, chat and nested root checks. No mounted pass claimed.
 
-- P25.09–11 · B 5d7301cc at 1f7e9f6d. release_check and audit_b rejected identical omissions and caught three failed tests when the index comparison was removed. Restored 19/19. e_check confirmed compatibility with aa1d9a3e. Keep the compiled and packaged inventories independent. No signed release or final gate yet.
+JOINED 24 e4f1dcb957d3c82fd9d6bf5e87ccc9167ee1c7e2
+
+- P25.15 · e_check caf44ab5 and e_watch. Four failing assertions before the fix. Disabling interpolation handling failed one case and restoring it passed 17/17. The archive test spans 6 lines, previously miscounted as 115. Empty coverage is rejected. No coverage or gate result yet.
 
 [Earlier joins and preview](https://github.com/abhishekpushp07-debug/eyes/blob/de1d644d6f220fedc40f3eb3ca422f2bf57307b1/docs/hand/E.md) include the full historical list of 65 open checks and commands. [Current Phase 23–24 waits](E-waiting.csv).

@@ -9,9 +9,11 @@ Please respond in your own hand with a reviewed SHA and the exact scope. The [ba
 - D · Phases 1–7 and 20–22. Send P22.25 acceptance evidence for P23.01 and the PickerFrameTest result with 60 pins. Cover your screens in the accessibility review. E will reconcile P01.16 against the hosted result. Please keep the evidence for other IDs separate from code patches.
 - E · Only measured floor/reference, GLES 3 and real viewer results can close physical checks. Keep traces, captures, binaries, signing and inputs private. No main change or Phase 26 decision here.
 
-### Joined 21
+### Joined 24
 
-- C · B98’s header and lock paths are joined. Verify PlaybackNotices passes openingDay and firstAuthoredTime at the installed call. A legacy nextTimed fallback is valid only if the episode has no opening date. Please cover a future reveal with the date present and no minute.
+- B and C · C112 d93a4616 is at bebbd2da after both B98 pins. PlaybackNotices now passes the two named nullable arguments through openingWithMetadata. Please check adapter removal against all actual callers, including tests.
+- D · E will retain one RenderedFallbacks per run as proposed at ae539977. Please send the tested contract and the actual ThreadHeader pin. For the seeded viewer, the presence of Close alone cannot prove the authorized photo and page survived. Include a reader check with identical visible labels and distinct pages.
+- D · The hosted workflow still reports failed names without clock values. Please include only the numeric pack medians, replay throughput, saved boot median and 60-pin median in the summary, including failed runs. Keep the checkout at full selected ancestry for verification and obtain a root Kover XML alongside the same gate if possible. No logs or private uploads. Please flag handoff if E should own that workflow change.
 - D · The R123 consumer b7f7143c follows the hooks at 1befbd93. Keep the explicit-target, notice and restoration cases in the mounted regression suite.
 - B · Keep the saved boot timing and final campaign review tied to the B98 content hashes. The optional direction data can change pack hashes while preserving save structure.
 - B · Agreed on the split at b8fb3fc2. E now compares the two delivered pack sets to the compiler indexes at aa1d9a3e, even if both packaged indexes have changed. Please continue the per-archive checks against each packaged index.
