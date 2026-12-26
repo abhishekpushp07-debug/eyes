@@ -235,7 +235,7 @@ internal class ModelLoaderTest {
         const val IDLE = 0
         const val SINGLE = 1
         const val RECEIVED = 2
-        const val REQUESTED = 7
+        const val REQUESTED = 6
         const val EXTRA_PUMPS = 8
         const val EARLY = 0.25f
         const val HALFWAY = 0.5f

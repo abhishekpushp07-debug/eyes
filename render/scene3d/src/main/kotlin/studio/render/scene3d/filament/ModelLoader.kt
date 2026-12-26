@@ -155,10 +155,12 @@ internal class ModelLoader<Id : Any, A : Any>(
         guard(request) { advance(request, Stage.CREATING, BYTES_READY) }
     }
 
+    /** Publication happens inside a frame. Draw it now without requesting a second frame. */
     @Synchronized
-    fun pump() {
-        val request = current ?: return
-        if (busy || !active(request)) return
+    fun pump(): Boolean {
+        val request = current
+        if (request == null || busy || !active(request)) return false
+        if (request.stage == Stage.READY) return true
         busy = true
         try {
             guard(request) { step(request) }
@@ -166,6 +168,7 @@ internal class ModelLoader<Id : Any, A : Any>(
             busy = false
             drain()
         }
+        return active(request) && request.stage == Stage.READY
     }
 
     private fun step(request: Request) {
@@ -198,7 +201,6 @@ internal class ModelLoader<Id : Any, A : Any>(
                 if (!active(request)) return
                 request.stage = Stage.READY
                 onState(LoadState.Ready(request.id))
-                if (active(request)) requestFrame()
             }
         }
     }

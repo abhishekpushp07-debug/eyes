@@ -3,8 +3,12 @@ package studio.render.scene3d
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import studio.render.scene3d.filament.LoadState
+import studio.render.scene3d.filament.ModelDriver
+import studio.render.scene3d.filament.ModelLoader
 import studio.render.scene3d.host.FrameClock
 import studio.render.scene3d.host.RenderLoop
+import java.util.concurrent.Executor
 
 internal class RenderLoopTest {
     private var callback: ((Long) -> Unit)? = null
@@ -27,6 +31,44 @@ internal class RenderLoopTest {
         val fire = callback
         callback = null
         fire?.invoke(nanos)
+    }
+
+    @Test
+    fun publicationDrawsOnceAndLeavesNoIdleFrame() {
+        val driver =
+            object : ModelDriver<Unit, Unit> {
+                override fun read(id: Unit) = byteArrayOf(ASSET_BYTE)
+
+                override fun create(bytes: ByteArray) = Unit
+
+                override fun startResources(asset: Unit) = Unit
+
+                override fun updateResources(asset: Unit) = 1f
+
+                override fun publishAndFrame(asset: Unit) = Unit
+
+                override fun destroy(asset: Unit) = Unit
+            }
+        val direct = Executor { it.run() }
+        val draws = mutableListOf<Long>()
+        var publishedAt: Long? = null
+        lateinit var source: ModelLoader<Unit, Unit>
+        val loop =
+            RenderLoop(clock) { time ->
+                if (source.pump()) draws += time
+                false
+            }
+        source =
+            ModelLoader(direct, direct, driver, loop::invalidate) {
+                if (it is LoadState.Ready) publishedAt = nanos
+            }
+        loop.visible(true)
+        source.load(Unit)
+        repeat(THREE_SECONDS) { tick() }
+        assertEquals(listOf(requireNotNull(publishedAt)), draws)
+        assertNull(callback)
+        source.close()
+        loop.close()
     }
 
     @Test
@@ -81,6 +123,7 @@ internal class RenderLoopTest {
     }
 
     private companion object {
+        const val ASSET_BYTE: Byte = 1
         const val START_NS = 0L
         const val INTERVAL_NS = 16_666_667L
         const val AT_REST = 0

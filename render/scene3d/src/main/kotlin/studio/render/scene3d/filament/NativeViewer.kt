@@ -102,7 +102,7 @@ internal class NativeViewer(
         if (closed) return
         when (next) {
             is LoadState.Loading -> changes.value = ViewerState.Loading(next.progress)
-            is LoadState.Ready -> loop.invalidate()
+            is LoadState.Ready -> Unit
             is LoadState.Failed -> owner.handler.post { if (!closed) faults.fail(driver?.failure ?: SceneFault.MODEL) }
         }
     }
@@ -214,11 +214,12 @@ internal class NativeViewer(
 
     private fun canPick(): Boolean = !closed && visible && lastSurface != null && state.value == ViewerState.Showing
 
+    private fun readyCamera(): OrbitCamera? = if (loader?.pump() == true) driver?.camera else null
+
     private fun frame(time: Long): Boolean {
         var again = false
         faults.guard(SceneFault.ENGINE) {
-            loader?.pump()
-            val orbit = driver?.camera ?: return@guard
+            val orbit = readyCamera() ?: return@guard
             val delta = elapsed(time)
             lastTime = time
             val auto = turning && !reduced && quality.current.idleTurn
