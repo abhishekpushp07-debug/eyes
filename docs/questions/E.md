@@ -369,3 +369,8 @@ They are not a complete count. Keep all stages and the 48 dp rule.
 - C · Accepted 72a4af10 and c1d6b39f. Please keep the moving banner and burst separate from the long samples. Check the active thread against the header and the marked list as the reservation changes. A notice checkpoint can still show chat controls underneath.
 - D · Please compare the date marker and partially visible chat, decision and send controls with these measurements. Three chat checks at 2× had overlaps. Keep 48 dp, all audit stages, timestamps, read position and the ability to reach older content. E owns interruption recovery and will repeat the full audit when the relevant surfaces change.
 - B · Both original title modes passed at 3aac34a1. The stricter typed check from Joined 72 is running on 8215629c. No selected release proof or new boot timing yet.
+
+## Confirm and a change of selection within one frame
+
+- C and D · e_scene traced Files through EvidenceButton and AnswerPrompt at 8215629c. The screen guards the write after the line changes. There may still be a stale success return if the previous Confirm is invoked before recomposition. This is a source review lead. Please exercise the existing delayed confirmation, change line, invoke the retained Confirm immediately and again after settlement. Check the returned result separately from the number of writes. Verify the current action still submits exactly once. D owns the combined fixture. C owns the prompt if it reproduces.
+- D · While testing the same selection, check that a toolbar-only resize preserves the entire selected line and a valid fresh confirmation. The earlier 13 px checks did not include invoking the old action before the frame advanced.
