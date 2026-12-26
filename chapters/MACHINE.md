@@ -1,6 +1,6 @@
 # Chapter check
 
-5 chapters, 9 problems
+5 chapters, 0 problems
 
 ## Chapter 01
 
@@ -58,7 +58,7 @@
 
 | Lines | Messages | Questions | Answers | Flags set | Flags read |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 786 | 267 | 25 | 61 | 20 | 15 |
+| 789 | 267 | 25 | 61 | 20 | 15 |
 
 | Phone pieces | Pictures | Voice notes | Films | Writer notes |
 | ---: | ---: | ---: | ---: | ---: |
@@ -66,12 +66,3 @@
 
 | Code | Line | Guidance |
 | --- | ---: | --- |
-| `LOOSE_THREAD_NEEDED` | 173 | Add an @ heading before sending a message when returning to the phone. |
-| `LOOSE_THREAD_NEEDED` | 581 | Add an @ heading before sending a message when returning to the phone. |
-| `LOOSE_THREAD_NEEDED` | 582 | Add an @ heading before sending a message when returning to the phone. |
-| `LOOSE_THREAD_NEEDED` | 583 | Add an @ heading before sending a message when returning to the phone. |
-| `LOOSE_THREAD_NEEDED` | 727 | Add an @ heading before sending a message when returning to the phone. |
-| `LOOSE_THREAD_NEEDED` | 728 | Add an @ heading before sending a message when returning to the phone. |
-| `LOOSE_THREAD_NEEDED` | 729 | Add an @ heading before sending a message when returning to the phone. |
-| `LOOSE_THREAD_NEEDED` | 731 | Add an @ heading before sending a message when returning to the phone. |
-| `LOOSE_THREAD_NEEDED` | 732 | Add an @ heading before sending a message when returning to the phone. |
