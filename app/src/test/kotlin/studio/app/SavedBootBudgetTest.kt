@@ -2,6 +2,7 @@ package studio.app
 
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import studio.engine.director.DirectorSnapshot
 import studio.engine.save.CurrentEpisode
 import studio.engine.save.SaveFile
 import studio.engine.vm.Block
@@ -87,6 +88,8 @@ private fun midpoint(
             contentHash = pack.header.contentHash,
             structureHash = pack.header.structureHash,
             journal = journal,
+            // This fixture saves at a settled decision. A zero reveal cursor describes the opening instead.
+            director = DirectorSnapshot(revealed = step.world.seq, completedEmits = step.emits.size, locked = false),
             opIndex = step.world.cursor.pc,
             totalOps = pack.ops.size,
         )
