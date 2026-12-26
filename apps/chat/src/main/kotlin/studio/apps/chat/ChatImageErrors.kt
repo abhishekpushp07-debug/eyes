@@ -42,7 +42,9 @@ internal class SessionImages(
         if (current.onImageUnavailable === listener) current.onImageUnavailable = null
     }
 
-    fun unavailable(asset: AssetRef): Boolean = asset.id in unavailable
+    fun unavailable(asset: AssetRef): Boolean = unavailable(asset.id)
+
+    fun unavailable(assetId: String): Boolean = assetId in unavailable
 
     fun failed(asset: AssetRef) {
         if (observer != null && observer.onImageUnavailable !== listener) return

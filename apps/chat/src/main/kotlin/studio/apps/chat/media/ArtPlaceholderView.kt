@@ -80,6 +80,11 @@ internal fun artPlaceholderView(
         hatch(palette.ink, image)
         if (expanded) {
             openedBrief(brief, palette.ink)
+        } else if (LocalImageTile.current != null) {
+            val byline = LocalMediaWords.current.mediaByline(card.sender, card.time)
+            BoxWithConstraints(Modifier.matchParentSize().semantics { text = AnnotatedString(PHOTO) }) {
+                tileLabels(BADGE, byline, card.sender)
+            }
         } else {
             thumbnailLabel(card, brief, Modifier.matchParentSize())
         }

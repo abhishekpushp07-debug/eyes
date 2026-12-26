@@ -4,12 +4,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -23,6 +25,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntSize
+import studio.script.model.ir.AssetRef
 import studio.ui.kit.layout.safeBottom
 import kotlin.math.roundToInt
 
@@ -35,10 +39,27 @@ private const val OVERLAY_ALPHA = 0.56f
 private const val DIM = 0.44f
 
 @Composable
+internal fun SessionPhotos.album(
+    target: PhotoPage,
+    pages: List<AssetRef>,
+    bounds: IntSize,
+    open: (Int) -> Unit,
+) {
+    val labeled = { index: Int ->
+        val asset = pages[index]
+        asset.placeholder || unavailable(asset.id)
+    }
+    albumGrid(pages.size, open, labeled = labeled) { index ->
+        thumbnail(PhotoPage(target.thread, target.item, index), bounds)
+    }
+}
+
+@Composable
 internal fun albumGrid(
     count: Int,
     open: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    labeled: (Int) -> Boolean = { false },
     tile: @Composable (Int) -> Unit,
 ) {
     if (count <= NO_PAGES) return
@@ -53,11 +74,9 @@ internal fun albumGrid(
                     .clickable { open(item.index) },
                 contentAlignment = Alignment.Center,
             ) {
-                Box(Modifier.fillMaxSize(), propagateMinConstraints = true) { tile(item.index) }
-                if (item.hiddenCount > NO_PAGES) {
-                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = OVERLAY_ALPHA)))
-                    mediaText("+${item.hiddenCount}", style = MediaTokens.title, color = Color.White)
-                }
+                val counted = item.hiddenCount > NO_PAGES
+                imageTile(Modifier.fillMaxSize(), counted) { tile(item.index) }
+                if (counted) albumCount(item.hiddenCount, labeled(item.index))
             }
         }
     }) { children, limits ->
@@ -79,6 +98,28 @@ internal fun albumGrid(
             }
         }
     }
+}
+
+/** Only dim the center when the thumbnail itself carries a label. */
+@Composable
+private fun albumCount(
+    hidden: Int,
+    labeled: Boolean,
+) {
+    val shade = Color.Black.copy(alpha = OVERLAY_ALPHA)
+    if (!labeled) Box(Modifier.fillMaxSize().background(shade))
+    val badge =
+        if (labeled) {
+            Modifier
+                .background(
+                    shade,
+                    MediaTokens.badge,
+                ).padding(horizontal = MediaTokens.gap)
+                .width(IntrinsicSize.Max)
+        } else {
+            Modifier
+        }
+    mediaText("+$hidden", badge, MediaTokens.title, Color.White)
 }
 
 @Composable

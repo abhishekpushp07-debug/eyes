@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import studio.apps.chat.SessionImages
 import studio.apps.chat.live.Receipts
 import studio.apps.chat.live.messageTime
 import studio.engine.director.DirectorMode
@@ -119,6 +120,8 @@ internal class SessionPhotos(
         val measured = source(asset) ?: return null
         return slot.viewerSize(window, measured)
     }
+
+    fun unavailable(assetId: String): Boolean = (slot as? SessionImages)?.unavailable(assetId) == true
 
     /** Lazy rows enter composition in the cache window. Schedule only after a successful composition. */
     @Composable

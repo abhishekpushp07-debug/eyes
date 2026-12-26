@@ -12,13 +12,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpSize
 import studio.apps.chat.list.fitExcerpt
 
 private const val SIDES = 2
-private const val UNAVAILABLE = "Unavailable"
+internal const val UNAVAILABLE = "Unavailable"
 
 @Composable
 internal fun assetUnavailableView(
@@ -36,6 +37,9 @@ internal fun assetUnavailableView(
                 .background(palette.surface, MediaTokens.rounded),
             contentAlignment = Alignment.Center,
         ) {
+            if (LocalImageTile.current == TileOverlay.COUNT) {
+                return@BoxWithConstraints tileLabels(UNAVAILABLE, kindLabel)
+            }
             val measure = rememberTextMeasurer()
             val limits = Constraints(maxWidth = constraints.maxWidth)
             val title = measure.measure(kindLabel, MediaTokens.title, constraints = limits)
@@ -55,13 +59,21 @@ internal fun assetUnavailableView(
                 if (fits) {
                     mediaText(kindLabel, style = MediaTokens.title)
                 } else {
-                    val label = measure.fitExcerpt(kindLabel, MediaTokens.label, limits.maxWidth)
-                    val spoken = Modifier.semantics { text = AnnotatedString(kindLabel) }
-                    mediaText(label, spoken, MediaTokens.label)
+                    unavailableLabel(kindLabel, measure, limits.maxWidth)
                 }
                 mediaText(UNAVAILABLE, style = MediaTokens.label, color = palette.muted)
             }
         }
         if (transcript != null) transcriptView(transcript, initiallyExpanded = true)
     }
+}
+
+@Composable
+private fun unavailableLabel(
+    kind: String,
+    measure: TextMeasurer,
+    width: Int,
+) {
+    val label = measure.fitExcerpt(kind, MediaTokens.label, width)
+    mediaText(label, Modifier.semantics { text = AnnotatedString(kind) }, MediaTokens.label)
 }
