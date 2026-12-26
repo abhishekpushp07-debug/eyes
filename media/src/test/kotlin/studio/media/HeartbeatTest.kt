@@ -56,6 +56,30 @@ internal class HeartbeatTest {
     }
 
     @Test
+    fun fadesOnAlternatingBeatsThenSilencesUntilTheNextPeak() {
+        var now = 0L
+        val beats = mutableListOf<Long>()
+        val stops = mutableListOf<Long>()
+        val pulse = Heartbeat({ beats.add(now) }, { stops.add(now) })
+        for (at in 0L..19_500L step 750L) {
+            now = at
+            pulse.tick(now, Band.PEAK, 1f, false, false)
+        }
+        assertEquals((0L..16_500L step 750L).toList() + listOf(18_000L, 19_500L), beats)
+        assertTrue(stops.isEmpty())
+        for (at in listOf(20_000L, 20_250L, 21_000L)) {
+            now = at
+            pulse.tick(now, Band.PEAK, 1f, false, false)
+        }
+        assertEquals(listOf(20_000L), stops)
+        assertEquals(19_500L, beats.last())
+        pulse.tick(now, Band.ALERT, 0.5f, false, false)
+        now++
+        pulse.tick(now, Band.PEAK, 1f, false, false)
+        assertEquals(21_001L, beats.last())
+    }
+
+    @Test
     fun pulseFollowsTempoButYieldsToTouchAndOtherRequests() {
         var beats = 0
         var stops = 0
