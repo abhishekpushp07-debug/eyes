@@ -14,6 +14,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -24,6 +26,7 @@ import studio.apps.chat.ChatPlugin
 import studio.apps.chat.ChatRoute
 import studio.apps.chat.ChatStrings
 import studio.apps.chat.LocalChatSkin
+import studio.apps.chat.LocalThreadAccess
 import studio.apps.chat.anonymousContacts
 import studio.apps.chat.list.RowMenu
 import studio.apps.chat.list.RowStyle
@@ -32,6 +35,7 @@ import studio.apps.chat.list.rowMenu
 import studio.apps.chat.live.TypingPresence
 import studio.apps.chat.live.typingSpeaker
 import studio.apps.chat.proof.PatiencePips
+import studio.apps.chat.rememberControlAction
 import studio.apps.chat.sessionAvatarStyle
 import studio.apps.chat.withSkin
 import studio.engine.director.Typing
@@ -93,8 +97,17 @@ private fun HeaderHost.chatOptions(
     style: RowStyle,
     search: SearchEntry?,
 ) {
-    var opened by remember(this, thread) { mutableStateOf(false) }
-    val target = Modifier.size(MENU_TARGET.dp).clickable(role = Role.Button) { opened = true }
+    var opened by remember(this, thread, LocalThreadAccess.current) { mutableStateOf(false) }
+    val open =
+        rememberControlAction {
+            opened = true
+            true
+        }
+    val target =
+        Modifier
+            .size(MENU_TARGET.dp)
+            .semantics { onClick(action = open) }
+            .clickable(role = Role.Button) { if (!open()) return@clickable }
     Box(target, contentAlignment = Alignment.Center) {
         Icon(Icons.More, lex.text(LexKeys.CHAT_MORE), tint = style.palette.title.color)
         if (opened) {

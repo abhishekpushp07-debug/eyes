@@ -11,8 +11,11 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import studio.apps.chat.rememberControlAction
 
 private const val BOTTOM_INDEX = 0
 private const val HORIZONTAL = 12
@@ -31,13 +34,19 @@ internal fun newMessagesChip(
     onTap: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val active =
+        rememberControlAction {
+            onTap()
+            true
+        }
     BasicText(
         text = label,
         style = style.text,
         modifier =
             modifier
                 .background(style.background, CircleShape)
-                .clickable(role = Role.Button, onClick = onTap)
+                .semantics { onClick(action = active) }
+                .clickable(role = Role.Button) { if (!active()) return@clickable }
                 .padding(HORIZONTAL.dp, VERTICAL.dp),
     )
 }

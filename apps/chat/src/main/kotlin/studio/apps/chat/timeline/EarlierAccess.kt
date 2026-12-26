@@ -30,7 +30,7 @@ internal class EarlierAccess(
     fun reveal(slice: EarlierSlice): Boolean {
         val owner = current ?: return false
         if (!active()) return false
-        owner.reveal(slice)
+        owner.reveal(HistoryRequest(slice, active))
         return true
     }
 
@@ -44,7 +44,7 @@ internal class EarlierAccess(
                 false
             } else {
                 used = true
-                owner.reveal(slice)
+                owner.reveal(HistoryRequest(slice, active))
                 true
             }
         }
@@ -71,31 +71,39 @@ internal data class EarlierSlice(
     fun show(footer: Int = ZERO) = list.requestScrollToItem(index, offset + distance + footer)
 }
 
+internal class HistoryRequest(
+    val slice: EarlierSlice,
+    val active: () -> Boolean,
+)
+
 // An explicit reveal across the follow threshold creates a new footer. Measure it before the list.
 internal class HistoryReveal {
-    private var requested by mutableStateOf<EarlierSlice?>(null)
-    val measuring get() = requested != null
+    private var requested by mutableStateOf<HistoryRequest?>(null)
+    val measuring get() = requested?.active?.invoke() == true
 
     fun cancelIf(interrupted: Boolean) {
-        if (interrupted) requested = null
+        if (interrupted || requested?.active?.invoke() == false) requested = null
     }
 
     fun request(
-        slice: EarlierSlice,
+        request: HistoryRequest,
         near: Boolean,
         offset: Float,
         density: Float,
     ) {
+        val slice = request.slice
         val crosses = near && (offset + slice.distance) / density > FOLLOW_LATEST_DP
-        requested = slice.takeIf { crosses }
+        requested = request.takeIf { crosses }
         if (!crosses) slice.show()
     }
 
     fun measure(modifier: Modifier): Modifier {
-        val pending = requested ?: return modifier
+        val request = requested ?: return modifier
         return modifier.onSizeChanged { size ->
-            if (requested !== pending) return@onSizeChanged
+            if (requested !== request) return@onSizeChanged
             requested = null
+            if (!request.active()) return@onSizeChanged
+            val pending = request.slice
             val list = pending.list
             if (!list.isScrollInProgress && list.firstVisibleItemIndex == pending.index &&
                 list.firstVisibleItemScrollOffset == pending.offset &&

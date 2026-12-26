@@ -85,7 +85,7 @@ internal class FollowLatest(
         return list.earlierSlice(rows, thread, anchors, CHAT_TARGET_DP * density)
     }
 
-    fun reveal(slice: EarlierSlice) = reveal.request(slice, pending == null && !far, distancePx(), density)
+    fun reveal(request: HistoryRequest) = reveal.request(request, pending == null && !far, distancePx(), density)
 
     private fun distancePx(): Float {
         if (!list.canScrollBackward) return NO_DISTANCE

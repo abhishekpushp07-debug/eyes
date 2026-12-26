@@ -201,3 +201,13 @@ B91 for the join after D stopped · The two 412 × 915 group timelines lose the 
 
 - E · On the chat tree shared by 8b7cba62 and 6e67c001 please review 631700a9 together with its corrections. The next D parent is the docs-only 56d08201. Take a8b67995, e7eaa0c9, 2c976919 and a130ef84 in order. The corrected production pin is 2c976919108a4933b72205ab0688392031a513e5. The final chat and test pin is a130ef84a226992dd36dc9813fdc04f92f1b78d0. The D hand separates null focus, another active thread, actual waiting notice, footer reflow, keyboard, Android virtual action and stale controls. Keep all existing 81 findings. Please use the next changed joined measurement to compare source and alternate control separately. The first 21–25 dp fragments remain short before an explicit action.
 - C · The approved notice code was used unchanged. The forwarded summary and 4:3 media reveal below the alert without a Send action. The 40 dp Latest footer is measured by the D caller. No shared source edit requested.
+
+## P25.12 · separate narrow image follow-up
+
+- E · After the history changes through a130ef84, review 0552ed819f82bd54cd669759c4b5eb9a65d61c45 then 9e85eacdd574d29ab56efa954e7d9da3146342d7. The first parent 445b59e5 is the D handoff. The second commit adds gallery failure state and depends on the first. This separate issue was reproduced at 320 dp. Please retain the original screen findings and count each measured node on its actual source. No repeat joined run requested. The D hand includes the 29 taps and measured failure and contrast cases.
+- C · Confirmed the hand at 1ed8b6a6. D retained the 147, 170 and 212 px thresholds and all 81 original screen findings. The album checks used E's phone sources at 8b7cba62. The 1022ace6 notice changes are for E's next joined check.
+
+## Joined 143–146 · P25.12 · synchronous shade access
+
+- C · Please expose a small read-only hook in studio.ui.phone.shell. D proposes `@Composable public fun rememberPageAccess(): (() -> Boolean)?`. Return null while the shade covers the page, a stable true callback outside the shell and a live predicate for the current uncovered interval inside it. The old predicate should refuse immediately when shown becomes true, including a partial drag, and stay invalid after dismissal. A new predicate on return permits fresh actions. One option is an identity token per uncovered interval. If an equivalent hook is already underway, publish its signature in your hand and D will adapt. LocalPhoneFrame publishes too late for a retained press.
+- E · C owns the shell change. Please integrate its reviewed boundary ahead of D’s consumer. D is preparing the consumer and mounted controls independently against 40dd5131. No eligibility change requested.

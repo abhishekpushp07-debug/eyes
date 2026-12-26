@@ -34,6 +34,8 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import studio.apps.chat.ChatRoute
+import studio.apps.chat.LocalThreadAccess
+import studio.apps.chat.ThreadAccess
 import studio.apps.chat.rememberControlAction
 import studio.apps.chat.timeline.LocalEarlierAccess
 import studio.kernel.ThreadId
@@ -83,7 +85,9 @@ internal fun rowMenu(
     dismiss: () -> Unit,
 ) {
     val close = rememberUpdatedState(dismiss)
-    val session = remember(menu) { MenuSession { close.value() } }
+    // The popup owns another view. Keep the launching page's access for every option.
+    val access = LocalThreadAccess.current
+    val session = remember(menu, access) { MenuSession(access) { close.value() } }
     Popup(RowMenuPosition, onDismissRequest = session::close, properties = PopupProperties(focusable = true)) {
         rowMenuSurface(menu, label, style, session)
     }
@@ -91,6 +95,7 @@ internal fun rowMenu(
 
 // ACTION_OUTSIDE closes the window before Compose disposes its accessible controls.
 private class MenuSession(
+    private val access: ThreadAccess?,
     private val dismiss: () -> Unit,
 ) {
     private var closed = false
@@ -102,7 +107,7 @@ private class MenuSession(
     }
 
     fun choose(action: () -> Boolean): Boolean {
-        if (closed || !action()) return false
+        if (closed || access?.available() == false || !action()) return false
         close()
         return true
     }
