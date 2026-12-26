@@ -103,3 +103,14 @@ JOINED 45 2678a647a766a2267b677564623466ecaf979bfe
 
 - The corrected slot reached operation 146/253 with 26 inputs. Each of 3 warm-ups and 9 timed opens passed the world hash, journal count and absent notice checks. The 8.198 s test failed at the time limit. Median 152.649237 ms, strict limit 120 ms, excess 32.649237 ms. The prior 98.635823 ms measurement used other code. No replacement pass.
 - e_scene and e_check traced the open and restore paths. e_watch checked the timed interval, workload and hosted runner policy. B owns the potential runtime costs noted in E questions. The selected hosted clock remains outstanding.
+
+JOINED 46 90d7c70f7a4e76660f7ea17450f701fd3daecd92
+
+- P25.12 · B c1d24dda, listed at 9177a99e, adds LockHeadingScaleTest. c_plan and d_plan, 2/2 at four installed 2× mounts. Constraining the clock to 24 dp failed and restoring it passed 1/1. e_plan inspected three views. These results establish the lock heading and unlocking only. C’s two-line preview and the joined audit remain open.
+- P25.14 · e_scene 9aab2cf6. e_check rejected an extra unlisted directory with a 1/3 failure in the weakened guard and restored 3/3. Hub, reference solo and other solo results have separate labels. The original a19eac55 hub case passed in 28.247 s across both episodes with isolated saves. P25.08’s ten journeys retained zero objects, 48.381 s. Still need actual solo coverage and both physical memory tables.
+
+JOINED 47 8601aea09a0b7ce196eaf5e61ae768b00dd5611c
+
+- P25.13 · E 1c2fd885 through f5b5a935, e_watch 5cebea4d. e_check passed 8/8 after catching a changed PNG with the same visible pixels when the digest comparison was disabled. Six per-frame hashes must now match a passing debug capture case. Preview remains independent. No new live contact sheet is certified.
+- P25.03 · On a19eac55, seed 2503 passed in 444.945 s. 81 resolved, 108 submissions, 9 unsettled of 90, 5 pages, 6 endings. Five mounted app.notice fallback events, zero body uses. First-right stopped in Episode 5 at input 8 before the proof swipe, 410.461 s. e_watch confirmed 85 distinct resolved across this seeded result and the earlier first-right pass on be1b140e. No joint acceptance.
+- P25.03 · e_scene e7f83080 and beb2f4b5, E d6b72ee7. e_check caught six counting defects and restored 6/6. Narrowing the live timeline key failed 2/2 on a mounted reverse list. Restored 2/2 including a duplicate at index 48, target at index 2 and zero unrelated scrolls. The real swipe remains mandatory. Both carried routes and all three opening routes need one final revision after shared repairs.
