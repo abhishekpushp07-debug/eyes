@@ -189,7 +189,22 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
 
 private val titleMetadata = listOf("/index.json", "/title.pack", "/catalog.days")
 private val invalidSegments = setOf("", ".", "..")
-private val development = Regex("""(?:^|[./])(debug|gallery)(?:[./]|$)""")
+private val development = Regex("""(?:^|/)(debug|gallery)(?:/|$)""")
+private val developmentTypes = setOf("PlaceholderBrief", "BriefRenderer")
+private val appTypes = setOf("StudioDebugApp", "ChatScrollActivity", "CompareActivity")
+
+// Apply the same definition check to DEX names and the original names in an R8 mapping.
+private fun isDevelopmentClass(name: String): Boolean {
+    val path = name.replace('.', '/')
+    if (development.containsMatchIn(path)) return true
+    if (!path.startsWith("studio/")) return false
+    val outer = path.substringBefore('$')
+    val type = outer.substringAfterLast('/')
+    return "/playtest/" in path ||
+        type in developmentTypes ||
+        type.endsWith("BenchmarkActivity") ||
+        (outer.substringBeforeLast('/') == "studio/app" && type in appTypes)
+}
 
 private fun String.utf16AsBytes(): String = toByteArray(Charsets.UTF_16LE).toString(Charsets.ISO_8859_1)
 
@@ -206,7 +221,7 @@ private fun requireReleasePack(
 private fun developmentClasses(file: File): Set<String> =
     file.useLines { lines ->
         lines
-            .filter { it.endsWith(':') && " -> " in it && development.containsMatchIn(it.substringBefore(" -> ")) }
+            .filter { it.endsWith(':') && " -> " in it && isDevelopmentClass(it.substringBefore(" -> ")) }
             .map { it.substringAfter(" -> ").removeSuffix(":").replace('.', '/') }
             .toSet()
     }
@@ -238,7 +253,7 @@ private fun checkClasses(
         var last = first
         while (bytes[last] != NUL) last++
         val name = bytes.decodeToString(first, last).removePrefix("L").removeSuffix(";")
-        if (name in originals || development.containsMatchIn(name)) reject("debug or gallery class")
+        if (name in originals || isDevelopmentClass(name)) reject("development class")
     }
 }
 
