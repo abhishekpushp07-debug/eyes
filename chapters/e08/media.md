@@ -14,7 +14,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### P0802 · Mason's counterfoil
 
-- **Line**: Mysa · Yusuf (patthar) · 90
+- **Line**: Mysa · Yusuf (patthar) · 91
 - **Kind**: Mason's counterfoil · vertical still, phone shade across bottom, 1080 × 1620.
 - **Shows**: Do jagah waqt khaali. Naam ke baad pencil se ungli bhar jagah maapi gayi hai. Daayin taraf likha “saamne”. Andar ki parchi neeche nikal rahi hai. Wahaan do gate bane hain. Patthar pehle se lagaa hai. Sawa paanch dukaan waali lakeer ke neeche hai.
 - **To be found**: No identifying name under wafer or legible number on adjoining receipt. Draw path from main road round wall to a side entrance. Circle the stall, not the stone. White cloth swatch.
@@ -24,7 +24,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### P0803 · Lunch
 
-- **Line**: Mysa · Abhishek (bill mat dena) · 182
+- **Line**: Mysa · Abhishek (bill mat dena) · 183
 - **Kind**: Lunch · vertical 1080 × 1350. Still, almost too close.
 - **Shows**: Ek badi roti thaali se baahar tak. Beech mein theek ek kinaare se do chamach chhole aa ke ruk gaye hain. Kone pe cup mein neeche cheeni ki moti si lakeer.
 - **To be found**: Where the two pieces were torn, match left one to the other. Plastic table in unmarked canteen, no faces.
@@ -34,7 +34,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### P0804 · At the tree
 
-- **Line**: Abhishek · Insp. Kadam · 415
+- **Line**: Abhishek · Insp. Kadam · 425
 - **Kind**: At the tree · still, landscape 1600 × 1080. Retain EXIF time internally only.
 - **Shows**: Aam ka tirchha tana hai. Pehli kataar ka aadmi. Peeth pe hari patti lagi hai. Dono pair zameen pe, joote nahi. Abhi jhuka nahi hai. Kacchi mitti pe tirchhi padi dhoop mein safed patthar ka ek kona gulaabi sa lagta hai.
 - **To be found**: His face as seen at the ward gate and wedding still, grey shirt. Hand at his side. Public path in front of unmarked edge. Frame one moment before prayer. Take from behind hedge across path.
@@ -44,7 +44,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### P0805 · At the wall
 
-- **Line**: Abhishek · Insp. Kadam · 423
+- **Line**: Abhishek · Insp. Kadam · 433
 - **Kind**: At the wall · landscape still 1600 × 1080. Private submission only.
 - **Shows**: Gamchha gardan ke peechhe hai. Dono joote pairon mein. Deewaar ko haath lagaake wahi aadmi ab baahar ki taraf dekh raha hai. Aam ke patton ki chhaaon se bahut peechhe hai. Jooton ke paas phatak ka naapa hua number aa raha hai.
 - **To be found**: Match wall numbers with P807. Hedge foreground. Face turned for one instant into light. One foot outside, no stone in sight. Datta's working shirt without a belt. Unmarked metal numeral on gate.
@@ -54,7 +54,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### V0801 · Sai
 
-- **Line**: Vikrant · Sai · 523
+- **Line**: Vikrant · Sai · 542
 - **Kind**: Sai · film 15 · personal message · 10 s · portrait propped at floor level. Sound of drawers and hallway fan. One take.
 - **Shows**: Dono haath dikhte hain. Oopar ke teen drawer mein se do khule aur ek band. Dono haathon se kheench ke teesra bhi khola. Neeche waala patla hai, usmein haath nahi jaata. Neeche ka bhi jab baahar aaya peechhe ki taraf ek chhota neela lifaafa hilaa. Sab khule hain.
 - **To be found**: 0–2 camera propped against schoolbag at an angle. 2–4 third drawer pulled, count four horizontal handles, one low. 4–6 both hands reach around the low drawer. 6–9 let the rear envelope rock clearly in view without showing through paper, a small round bulge. 9–10 thumb covers lens. One uninterrupted domestic recording, two tasks.

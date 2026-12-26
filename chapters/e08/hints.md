@@ -10,7 +10,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Naam ke pehle do waqt hain. Ungli ek pe rakho. Abhi bhi kahaan jaana hai samajh aata hai?
 - **Where the answer is**: P0801, the time was changed. Nobody cancelled.
 
-### Q02 · line 100 · 09:17 · Mysa · Kadam, Unit 9 (teen line)
+### Q02 · line 101 · 09:17 · Mysa · Kadam, Unit 9 (teen line)
 
 - **Question**: Dono gate dekhne ki wajah kya hai?
 - **Kind**: Proof
@@ -18,7 +18,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Patthar pe meri jagah koi aur likhwa sakta hai. Kis cheez ke bina mistri shuru hi nahi karega?
 - **Where the answer is**: The caller asked when to be there and has to bring the written name. The mother might do so instead.
 
-### Q03 · line 133 · 10:38 · Mysa · Kadam, Unit 9 (teen line)
+### Q03 · line 134 · 10:38 · Mysa · Kadam, Unit 9 (teen line)
 
 - **Question**: Mulaaqaat kab maangi thi?
 - **Kind**: Proof
@@ -26,7 +26,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Neeche ka kaagaz us din faada gaya tha jis din pehli baar time liya.
 - **Where the answer is**: P802 shows intention to visit existed before the wedding. No proof who knew its purpose.
 
-### Q04 · line 224 · 17:01 · Mysa · Notes
+### Q04 · line 225 · 17:01 · Mysa · Notes
 
 - **Question**: Ek baat do baar sunega toh hi faayda hai. Kaunsi?
 - **Kind**: Deduction
@@ -34,7 +34,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Police waale jinko aaj tak woh bataata hai, unko kya bolne waala hai?
 - **Where the answer is**: P804. Neither team has been told two conflicting things. Three copies to compare, including silence.
 
-### Q05 · line 271 · 17:10 · Mysa · Files
+### Q05 · line 272 · 17:10 · Mysa · Files
 
 - **Question**: Yahi likhti toh pata chal jaata ki mujhe maaloom tha.
 - **Kind**: Deduction
@@ -42,15 +42,15 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Kis baat pe Philo ne saamne aake poochha?
 - **Where the answer is**: P805 and Philo. Select the word to keep off the screen, not a line to send.
 
-### Q06 · line 315 · 17:19 · Mysa · Abhishek (bill mat dena)
+### Q06 · line 317 · 17:20 · Mysa · Abhishek (bill mat dena)
 
-- **Question**: Usko chhote tak aane dena hai?
+- **Question**: 17.20 pe kya dekhne doongi sabko?
 - **Kind**: Choice
 - **Hint 1**: Kis liye ulajhi thi saamne waale se? Abhi baahar kiski baat khuli hai?
 - **Hint 2**: Jitna saamne hai woh dikh hi raha hai. Uske doosri taraf ki baat use kaun bataayega?
 - **Where the answer is**: P804. Expose the second channel before arrest or protect it. Gawde's call will stand either way.
 
-### Q07 · line 370 · 17:24 · Abhishek · Insp. Kadam
+### Q07 · line 374 · 17:24 · Abhishek · Insp. Kadam
 
 - **Question**: Kaun si photo loon?
 - **Kind**: Deduction
@@ -58,7 +58,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Gaanth khulne pe baaki teenon ke haath kis taraf the?
 - **Where the answer is**: No positive identification. The mourners are out of the allowed field.
 
-### Q08 · line 393 · 17:32 · Abhishek · Notes
+### Q08 · line 397 · 17:32 · Abhishek · Notes
 
 - **Question**: Ab kis pe nazar rakhoon?
 - **Kind**: Deduction
@@ -66,7 +66,15 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Ghar ka kaagaz kis jeb se nikla? Kaam karne waala toh use leke aaya nahi tha.
 - **Where the answer is**: P809, the man who waited supplied the name. No frame is released on this inference.
 
-### Q09 · line 453 · 17:42 · Vikrant · Notes
+### Q09 · line 416 · 17:38 · Abhishek · Insp. Kadam
+
+- **Question**: Camera kahaan rok ke rakhoon?
+- **Kind**: Deduction
+- **Hint 1**: Naam usne abhi tak bola nahi, par tum chehra dekh chuke ho.
+- **Hint 2**: Police ko uske saath kisi aur ko bhejne ki zaroorat nahi.
+- **Where the answer is**: Frame the identified man in public, keep the ceremony out.
+
+### Q10 · line 463 · 17:42 · Vikrant · Notes
 
 - **Question**: De doon?
 - **Kind**: Choice
@@ -74,7 +82,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Deewaar pe aadmi hain. Wahaan tak jaane ki bhi zaroorat nahi. Kya chahta hai woh?
 - **Where the answer is**: Protect the instant of custody, or take personal responsibility for the delay.
 
-### Q10 · line 492 · 17:46 · Vikrant · DCP
+### Q11 · line 508 · 17:46 · Vikrant · DCP
 
 - **Question**: Haath mein uska phone hai. Kaunsi ghanti waapas milaaoon?
 - **Kind**: Proof
@@ -82,7 +90,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Jis waqt tumne ek jhooth chhe logon ko bola, isko phone aaya. Daftar mein jawaab bhi tab tak aaya nahi tha.
 - **Where the answer is**: P810 and P811. The call and briefing coincide. Do not default to the most recent contact.
 
-### Q11 · line 528 · 17:52 · Vikrant · Sai
+### Q12 · line 547 · 17:52 · Vikrant · Sai
 
 - **Question**: Teesre ke baad kitne aur?
 - **Kind**: Deduction
@@ -90,7 +98,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Jitni pakad hain unmein se ek sabse neeche ki hai. Jab teesra khola tab kitni reh gayin?
 - **Where the answer is**: Hold after the third, not the end.
 
-### Q12 · line 538 · 17:53 · Vikrant · Sai
+### Q13 · line 557 · 17:53 · Vikrant · Sai
 
 - **Question**: Kaun si jagah main apne aap pehchaan nahi paa raha?
 - **Kind**: Deduction
@@ -98,7 +106,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Jahaan pakda tha wahaan nahi. Poore peechhe.
 - **Where the answer is**: The loose envelope, independent spoken identification by Gawde.
 
-### Q13 · line 550 · 17:55 · Vikrant · Sai
+### Q14 · line 569 · 17:55 · Vikrant · Sai
 
 - **Question**: Saamne se kuch aur lena hai?
 - **Kind**: Choice
@@ -106,7 +114,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Saamne waali se ek aur ghar ki baat poochh sakte ho. Tab tak Sai ko do shabd.
 - **Where the answer is**: No contact. His daughter gets an answer immediately on either road.
 
-### Q14 · line 627 · 19:38 · Mysa · Kadam, Unit 9 (teen line)
+### Q15 · line 646 · 19:38 · Mysa · Kadam, Unit 9 (teen line)
 
 - **Question**: Iske kehne se kaunsa jawaab poora nahi hota?
 - **Kind**: Proof
@@ -114,15 +122,15 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Raju ko paise mile ye dono ne kaha. Uske baad ki baat kisne akele kahi?
 - **Where the answer is**: P815 and P816. A statement is not a test.
 
-### Q15 · line 704 · 20:08 · Mysa · Ira D. (junior)
+### Q16 · line 725 · 20:08 · Mysa · Ira D. (junior)
 
-- **Question**: Baat hone ke baad kitna waqt tha?
+- **Question**: Call se Daksh ke girne tak kitna waqt tha?
 - **Kind**: Proof
 - **Hint 1**: Kaun si baat pehle hui ye tum apne phone se bhi dekh sakti ho.
 - **Hint 2**: Shaadi ke aakhri do waqt ka farq yaad karo. Kis call se kis naam tak jaata hai?
 - **Where the answer is**: P818 fixes whom. P819 fixes the fall. The words are entirely unproved.
 
-### Q16 · line 721 · 22:30 · Mysa · Papa
+### Q17 · line 742 · 22:30 · Mysa · Papa
 
 - **Question**: Papa ko sabse pehle kya bataaoon?
 - **Kind**: Choice
@@ -130,7 +138,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Ek baat abhi likhne ke liye ruki hai. Ek jo tumne khud dekh ke bhi nahi poochhi.
 - **Where the answer is**: Personal only.
 
-### Q17 · line 770 · 23:40 · Mysa · GROUP · Court Room 6
+### Q18 · line 791 · 23:40 · Mysa · GROUP · Court Room 6
 
 - **Question**: Ispe mera kaam?
 - **Kind**: Proof
