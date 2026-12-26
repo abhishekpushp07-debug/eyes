@@ -2,7 +2,6 @@ package studio.apps.chat.timeline
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -44,7 +43,6 @@ import studio.ui.phone.shell.reportHistory
 import studio.ui.phone.shell.threadNoticeSpace
 
 private const val BOTTOM = 0
-private const val HISTORY_WEIGHT = 1f
 
 @Composable
 internal fun messengerTimeline(
@@ -82,10 +80,9 @@ internal fun messengerTimeline(
             liveConversation(host, thread, scrollToBottom = { state.requestScrollToItem(BOTTOM) }) {
                 val quotes = rememberQuoteGestures(cues)
                 val obscured = covered || modal || LocalViewerCoverage.current?.open == true
-                Box(content.then(space)) {
-                    visit.publish(messages, player.id, obscured) { display.body(slot, messages, quotes, it, obscured) }
-                    val clear = current.timeline.canShowEarlier(obscured || current.releasing != null)
-                    if (clear) earlierMessage(host, thread)
+                val clear = current.timeline.canShowEarlier(obscured || current.releasing != null)
+                visit.publish(messages, player.id, obscured) {
+                    display.body(slot, messages, quotes, it, HistoryArea(content, space, obscured, clear))
                 }
             }
         }
@@ -118,7 +115,7 @@ private class Display(
         messages: RevealedRows,
         gestures: QuoteGestures,
         batch: ArrivalBatch,
-        covered: Boolean,
+        area: HistoryArea,
     ) {
         val presence = swap?.presence ?: standaloneTyping(frame.typing)
         val dots = swap?.showsSlot ?: presence.preview.value
@@ -130,30 +127,28 @@ private class Display(
             }
         visit.position(rows, selection.jump, Studio.reduceMotion)
         quoted.listen(rows, state, selection.jump)
-        val follow = rememberFollowLatest(state, rows, graphics.cast.player, covered, unread)
+        val follow = rememberFollowLatest(state, rows, graphics.cast.player, area.covered, unread)
         val clock by host.session.storyClock.collectAsStateWithLifecycle(initialValue = host.session.currentClock)
         val day = clock?.date
-        Box(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize()) {
-                val watch = visit.viewport.then(follow.watch())
-                val placement = if (visit.route.at == null) watch else with(selection.jump) { watch.listFade() }
-                timelineRows(rows, state, placement.weight(HISTORY_WEIGHT), follow.rowAlignment(covered)) { index ->
-                    val item = rows[index]
-                    if (item == null) {
-                        val prefix = frame.releasing
-                        observeTimelineRow(rows.key(index)) {
-                            if (prefix == null) typing(presence) else activeNarration(host, prefix)
-                        }
-                    } else {
-                        val model = messages.row(rows.size.dec() - index)
-                        val arrival = remember(visit, item.seq) { batch }
-                        val today = day.takeIf { model.date != null }
-                        withRowEpisode(messages, model) { row(model, rows.key(index), today, gestures, arrival) }
+        area.history(follow, words) {
+            val watch = visit.viewport.then(follow.watch())
+            val placement = if (visit.route.at == null) watch else with(selection.jump) { watch.listFade() }
+            timelineRows(rows, state, placement, follow.rowAlignment(area.covered)) { index ->
+                val item = rows[index]
+                if (item == null) {
+                    val prefix = frame.releasing
+                    observeTimelineRow(rows.key(index)) {
+                        if (prefix == null) typing(presence) else activeNarration(host, prefix)
                     }
+                } else {
+                    val model = messages.row(rows.size.dec() - index)
+                    val arrival = remember(visit, item.seq) { batch }
+                    val today = day.takeIf { model.date != null }
+                    withRowEpisode(messages, model) { row(model, rows.key(index), today, gestures, arrival) }
                 }
-                if (!covered) follow.chip(words, Modifier.align(Alignment.CenterHorizontally))
             }
             threadDateChip(state, messages::dateFor, dates) { words.dateLabel(it, day) }
+            if (area.clear) earlierMessage(host, thread.id)
         }
     }
 
