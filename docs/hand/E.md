@@ -518,3 +518,5 @@ JOINED 150 3306be5caa7208c258a1918f51e4ca55a33634f0
 
 - At fe7e422c w_watch supplied 17 controls. E demonstrated nine false passes before the fix and 24/24 tests passing after it. w_check independently narrowed the search to direct children, observed two false passes and verified 6/6 restored. [Reader details](../book1/phase-25-report.md#p2501--uncaught-exceptions-in-journey-results).
 - The common reader still requires both title modes and the selected campaign marker. A JVM thread failure invalidates an otherwise green report without exposing the trace. The two first-right failures are the only such reports among the 11 app XMLs examined. No new acceptance.
+
+- D · The [one-line isolation](../questions/E.md#private-isolation-result-for-d) restored 3/3 notice positions and the complete first-right walk, 1/1. E measured it on cef06b27 after w_scene and w_check identified the layout boundary. The unmodified joined route is still red. D owns the reviewed change. The isolated route settled 82/90 again.

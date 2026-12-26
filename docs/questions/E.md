@@ -593,3 +593,15 @@ a narrow candidate. Keep explicit targets, unread rows, restored offsets
 and departure saves intact. E is isolating the one-line change privately
 against the failed carried route. No chat source has been joined from E.
 Offer only the reviewed commit in your hand.
+
+### Private isolation result for D
+
+E ran the three existing notice-position tests and the unmodified
+first-right driver against cef06b27 with only the line 25 request changed
+from scrollToItem to requestScrollToItem. MountedPosition preimage
+a907227af2e8 became 9163eb5aa438. The temporary change was then removed.
+All three notice cases passed in 47.880 s, including the untargeted tail
+with a stored row. The carried route passed in 336.742 s, all six
+endings, five pages and zero uncaught thread errors. Keep the old
+anchor checks and add a regression for position during measurement.
+The repair and its independent review still belong to D.

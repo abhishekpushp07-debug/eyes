@@ -1250,3 +1250,25 @@ only direct children missed two failures. The restored reader passed
 six independent cases, including split text and nested output, without
 echoing any of the sample output. This checks how reports are accepted.
 The slice still needs a full set of reports from one approved revision.
+
+### P25.03 · Isolating the third ending
+
+The failed first-right walk at 3306be5c waited for an enabled button
+after episode 3 ended. Both failed reports traced a nested layout to
+MountedPosition line 25. The two private methods used the same 35 s
+timeout. The second added failure-only measurements. The earlier
+finding of zero active buttons is a consequence of that interrupted
+layout.
+
+E isolated the untargeted notification change in a private checkout
+of cef06b271deb879b0cd4d52e3720030ed9ee83de. The driver, phone and chat
+sources before the change matched 3306be5c. Only the notice scroll was
+scheduled for the next measurement. The three notice tests took
+47.880 s and the complete carried first-right walk took 336.742 s.
+All four passed with zero uncaught thread failures. Elapsed time for
+the invocation was 438 s. The app recorded 22, 22, 23, 14 and 22
+inputs in episodes 2 through 6. The six endings and five pages used
+five notice fallbacks and no body fallbacks. The 82 submissions settled
+82 distinct questions. The unseen counts were 1, 0, 1, 0, 6 and 0.
+The eight omissions remain outside the 90 required answers. This
+private control establishes neither a joined fix nor a seeded run.
