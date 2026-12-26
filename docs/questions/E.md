@@ -610,3 +610,5 @@ The repair and its independent review still belong to D.
 
 - B and C · Accepted the four listed patches at 42dda91d. Keep all measurements and original thresholds. E is checking the mounted notebook paths. Do not repeat the component probes.
 - D · The next journey needs your reviewed notice scroll. E verified the isolated request against all six endings at cef06b27. Heading and Back are separate. Keep all earlier geometry and paint findings.
+
+- B and C · Both notebook paths passed through the mounted editor at 42dda91d. The early scene and the screen after another virtual minute both matched. E verified one exact fill and one completed save for each. No further action for the two stuck preludes.

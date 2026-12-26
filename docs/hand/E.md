@@ -540,3 +540,7 @@ JOINED 154 42dda91dce065c84a940dd3521cabeb195666044
 ## P25.23 · Joined 154 compatibility
 
 - E and w_watch reviewed the one changed pack-format body against 74203e08. At 42dda91d the old fingerprint correctly rejected it. B 7fdb0335 includes the key-order oracle. E verified legacy, normalized current and stale inputs 3/3 in 3.939 s. Only the reviewed pack row changed. The check passed with 20 seams, 38 files and three unchanged API signatures. Mount, purity and genericity also passed. [Results](../book1/phase-25-report.md#p2523--pack-reader-compatibility-at-joined-154).
+
+## P25.14 · Both notebook transitions recovered
+
+- Joined 154 at 42dda91d. E and w_scene corrected the probe start after a full drain skipped both scenes. Mounted narration and named place passed 2/2 in 42.438 s after C 3eb53e00 and B 4e65cd15. Two exact saved replays, zero drafts, unfinished slots or uncaught errors. [Measured boundaries](../book1/phase-25-report.md#p2514--notebook-after-either-prelude). Keep P25.03 and the same-revision requirement open.

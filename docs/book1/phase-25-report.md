@@ -1305,3 +1305,21 @@ stale identity remained rejected. All three passed in 3.939 s. After
 recording just the reviewed reader fingerprint, seamCheck passed 20
 seams, 38 files and three JVM signatures. No API dump or visual reference
 changed. The existing two selector mutations are separate evidence.
+
+### P25.14 · Notebook after either prelude
+
+Both mounted failures on 279d3b60 reached Home on joined 154 at
+42dda91dce065c84a940dd3521cabeb195666044. Draining all scheduled work
+before mounting missed both reading scenes in the first probe, 0/2
+in 28.259 s. E instead mounted after the last row appeared, one row for
+narration and two for a named place. The driver pressed the visible advance
+action, observed Home with no remaining scene or scene focus, then let
+60,000 virtual ms pass before opening the installed notebook.
+
+Both SDK 37 mounts passed in 42.438 s. Each selected two blanks in order,
+used the long press to sign once, committed exactly one input, cleared
+the draft and reached the ending. Each in-memory save held one result,
+the exact expected replay order and no unfinished slot. No uncaught
+thread errors. E used synthetic packs and the real mounted editor.
+The two catalog modes and final carried journeys still need the same
+candidate. These checks do not establish physical behavior.
