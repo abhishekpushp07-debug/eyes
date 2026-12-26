@@ -51,3 +51,4 @@ and append one line with the reason below. The check never rewrites the baseline
 - R121 and R125. CHAT_LATEST gives the chat jump action a default label for older titles. The delayed-message default still shows typed and sent times, without the duplicate count.
 - In the second join, B shares one missed-call rule with the existing grammar and exposes the settled permission indicator. C restores the optional recap. Timeline projection moves to Rows.kt. The quote dismiss button and timestamped draft notice have two new default lexicon keys.
 - R117 · B 476cdbd1 adds SEARCH_COUNT_ONE for one search result. It retains the count placeholder and the separate empty and plural keys. The model API records the added constant.
+- B98 · 1ef9905e adds an optional opening minute to the existing direction map and associates it with the header date. Public midnight is valid. Legacy and untimed packs keep the day alone. The writer clears the old content hash before rehashing.
