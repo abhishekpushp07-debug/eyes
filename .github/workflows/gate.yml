@@ -14,12 +14,20 @@ concurrency:
 
 jobs:
   gate:
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/gate/')
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          # A positive depth keeps checkout on the requested ref. Reject incomplete history below.
+          fetch-depth: 100000
+          fetch-tags: false
           persist-credentials: false
+      - name: Confirm the selected revision and complete ancestry
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse --is-shallow-repository)" = false
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
@@ -38,10 +46,11 @@ jobs:
           fi
           ffmpeg -version >/dev/null
       - name: Verify the project and release libraries
+        id: verification
         run: |
           # Failed comparisons may contain private story lines. Print only task and test identifiers.
           log="$RUNNER_TEMP/gate.log"
-          if ! ./gradlew --no-daemon --continue gate :app:checkNativeLibsRelease \
+          if ! ./gradlew --no-daemon --continue gate :app:checkNativeLibsRelease :koverXmlReport \
             -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64 >"$log" 2>&1; then
             sed -nE '/^> Task :[a-zA-Z0-9_:-]+ FAILED$/p' "$log"
             python3 -I - 2>/dev/null <<'PY' || true
@@ -77,3 +86,36 @@ jobs:
             echo "::error::Studio verification failed. Reproduce the gate on a private checkout."
             exit 1
           fi
+      - name: Publish measured timings without raw reports
+        if: ${{ !cancelled() && (steps.verification.outcome == 'success' || steps.verification.outcome == 'failure') }}
+        run: |
+          numbers="$RUNNER_TEMP/measurements.txt"
+          status=0
+          python3 -BI tools/gate_metrics.py >"$numbers" 2>"$RUNNER_TEMP/measurement-errors" || status=$?
+          test -s "$numbers"
+          allowed='pack_[1-6]_(cold|median)_ms|replay_inputs_per_second|picker_60_median_ms|saved_boot_median_ms'
+          allowed+='|first_right_season_ms|history_median_us|late_load_median_us|campaign_elapsed_ms'
+          allowed+='|missing_(pack|replay|picker|saved_boot|required)'
+          checked="$RUNNER_TEMP/validated-numbers.txt"
+          grep -xE "($allowed)=[0-9]{1,16}([.][0-9]{1,117})?" "$numbers" >"$checked"
+          if ! cmp -s "$numbers" "$checked"; then
+            echo "::error::Unexpected timing report format"
+            exit 1
+          fi
+          tee -a "$GITHUB_STEP_SUMMARY" <"$checked"
+          exit "$status"
+      - name: Review aggregate coverage on the same checkout
+        shell: bash
+        run: |
+          coverage=build/reports/kover/report.xml
+          test -s "$coverage"
+          inventory="$RUNNER_TEMP/inventory.json"
+          python3 -BI tools/loc_report.py --seam PhoneHost --seam AppPlugin --seam SurfacePlugin --seam Fx \
+            --coverage "$coverage" >"$inventory" 2>"$RUNNER_TEMP/inventory-errors"
+          python3 -BI - "$inventory" <<'PYTHON' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json
+          import sys
+          with open(sys.argv[1]) as report:
+              data = json.load(report)
+          print("unexecuted_when_candidates=" + str(len(data["unexecuted_when_candidates"])))
+          PYTHON
