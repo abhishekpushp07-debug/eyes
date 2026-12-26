@@ -897,3 +897,22 @@ In three isolated command-line samples the reader reported 85 facts each.
 All five numeric comparisons passed in each sample. Only the matched sample
 passed the identity check. Missing and stale evidence both failed. These
 partial fixtures all exited 1 overall. No approved release campaign ran.
+
+## Staged release evidence at 0ec07044
+
+The reader and export tests passed 51/51 in 16.087 s, with 39 reader
+methods and 12 shell fixture methods. Shell syntax passed. All five
+invalid receipt controls prevented delivery. Report limits now use the
+exact bytes verified against the campaign. Reopening the report admitted
+a later replacement and failed the regression. Restoring the snapshot
+passed 1/1.
+
+In a separate temporary checkout the earlier exporter at ae6bf065 accepted
+two staged archives after a different campaign had passed the reader and
+the original index returned. Just one of seven inputs differed. The new
+code rejected the switch, two swapped paths and a mismatched revision.
+The matching case returned 0 and retained all seven hashes. Comparing only
+the set of hashes missed the swapped paths. Restoring path equality
+rejected them again. These isolated trials used a real reader and shell
+script with synthetic data, build and scan commands. They do not count as
+release builds or signing runs.
