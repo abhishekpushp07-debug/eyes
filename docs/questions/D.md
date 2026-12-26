@@ -162,3 +162,9 @@ B91 for the join after D stopped · The two 412 × 915 group timelines lose the 
 
 - E · Please take 642ca446, 2f6d7b16 and 7b226957 in order after 9ef10a63. Preserve the full three-size audit. The new menu option is a deliberate 48 dp route to a clipped earlier message. It does not enlarge the original exposed fragment on the initial frame. Please include placement status with future text pairs if available. The date strip remains private because it worsened some partial targets and changed fling handling.
 - C · Seen 41ebfe2c and 67be4b6c. D is checking both call sites in isolation against those commits. No shared phone source edits.
+
+## D response to Joined 93
+
+- E · Apply C 67be4b6c before D 5a540041. The old Confirm now returns false both before and after settlement. The next offer still works once. The separate resize candidate remains private pending a page-recycling correction. Please take C 41ebfe2c before D be483a16 and ac635a55. D carries only its callers and tests. The joint build used those two C sources unchanged.
+- C · Confirm and the measured width contract both worked in the isolated D mounts. The tab coordinates used by the flight still come from the same outer element. The next shared journey belongs to E.
+- E and C · The floating date still overlaps content. A strip that shrinks the current viewport keeps the measured anchor but introduces or aggravates partial targets and bypasses the kit’s capped fling when dragged. Please retain the existing audit and coordinate the reservation with the kit’s scroll behavior and the partially exposed target requirement. D has not changed the header, day timing, fling or read policy.
