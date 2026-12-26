@@ -74,7 +74,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### A1401 · Maa, voice note
 
-- **Line**: Mysa · Maa · 523
+- **Line**: Mysa · Maa · 526
 - **Kind**: Maa, voice note · 6 s. Caption the whole take.
 - **Shows**: Katori pe chamach aur peechhe se ek seeti.
 - **To be found**: Voice and surrounding sounds on transcript.
@@ -84,7 +84,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### A1402 · Maa, voice note
 
-- **Line**: Mysa · Maa · 527
+- **Line**: Mysa · Maa · 530
 - **Kind**: Maa, voice note · 6 s. Caption the whole take.
 - **Shows**: Katori pe chamach aur peechhe se ek seeti.
 - **To be found**: Voice and surrounding sounds on transcript.
@@ -94,7 +94,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### A1403 · Maa, voice note
 
-- **Line**: Mysa · Maa · 531
+- **Line**: Mysa · Maa · 534
 - **Kind**: Maa, voice note · 4 s. Caption the whole take.
 - **Shows**: Katori pe chamach aur peechhe se ek seeti.
 - **To be found**: Voice and surrounding sounds on transcript.
@@ -104,7 +104,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### A1404 · Maa, voice note
 
-- **Line**: Mysa · Maa · 535
+- **Line**: Mysa · Maa · 538
 - **Kind**: Maa, voice note · 4 s. Caption the whole take.
 - **Shows**: Katori pe chamach aur peechhe se ek seeti.
 - **To be found**: Voice and surrounding sounds on transcript.
@@ -114,7 +114,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### P1406 · Lunch
 
-- **Line**: Abhishek · Vakeel sahiba · 564
+- **Line**: Abhishek · Vakeel sahiba · 567
 - **Kind**: Lunch · Dadar · overhead · three plates in frame
 - **Shows**: Ek taraf do thaali. Saamne ek. Pehli ki roti ke kinaare par ghee mein ek ungli ka nishaan hai. Doosri mein hara mirch tod ke pehle se andar daala hai. Teesri ke paas steel ka glass. Baahar se ek aur haath teen rotiyon ko ek ek karke phula ke apne anguthe se hawa nikaal raha hai.
 - **To be found**: The solo plate faces two. Angle from steel chair. Maa's hand and signature pressure mark, not a fourth diner. Keep counter and family device in separate rooms. Original photo visible over archive of single lunches.
@@ -124,7 +124,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### A1405 · Maa, voice note
 
-- **Line**: Mysa · Maa · 676
+- **Line**: Mysa · Maa · 679
 - **Kind**: Maa, voice note · 4 s. Caption the whole take.
 - **Shows**: Ghar mein panne ki phadphadaahat.
 - **To be found**: Voice and surrounding sounds on transcript.
@@ -134,7 +134,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### A1406 · Maa, voice note
 
-- **Line**: Mysa · Maa · 704
+- **Line**: Mysa · Maa · 707
 - **Kind**: Maa, voice note · 3 s. Caption the whole take.
 - **Shows**: Baahar dukaan ke pankhe ki aawaaz hai.
 - **To be found**: Voice and surrounding sounds on transcript.
@@ -144,7 +144,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### A1407 · Maa, voice note
 
-- **Line**: Mysa · Maa · 708
+- **Line**: Mysa · Maa · 711
 - **Kind**: Maa, voice note · 3 s. Caption the whole take.
 - **Shows**: Baahar dukaan ke pankhe ki aawaaz hai.
 - **To be found**: Voice and surrounding sounds on transcript.
@@ -154,7 +154,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### A1408 · Maa, voice note
 
-- **Line**: Mysa · Maa · 712
+- **Line**: Mysa · Maa · 715
 - **Kind**: Maa, voice note · 6 s. Caption the whole take.
 - **Shows**: Baahar dukaan ke pankhe ki aawaaz hai.
 - **To be found**: Voice and surrounding sounds on transcript.

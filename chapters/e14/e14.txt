@@ -353,7 +353,9 @@
 % IF -RICE14 | Hira supplies it
 * Hira: "Aap jaanti hain na meri shaadi Ashok se nahi hui thi. Chaawal pe jo unhone likha tha woh Anjali tha."
 % END
+@ GROUP · Court Room 6
 10:43 ME: Anjali.
+10:43 ~Khata: Ek jawaab mila. Faisla baaki. Darj.
 * Purana sawaal · Mahim · patni ka naam · Anjali. Gaya. Saamne rakha cup hila.
 * Philomena ki mez pe mixer ke dibbe mein pichhle pandrah saal ke chhote chhote pin rakhe hain. Cup neeche rakhne ke liye usne dibba hataaya. Tali mein se paani ki ek boond uske phone pe jaake ruki.
 * Usne ek kinaare se ponchha. Screen tumhaari taraf seedhi karke mez pe rakh di.
@@ -366,6 +368,7 @@
 - [pin P1460/P1461] Mere ko bhejna tha. Inko tay karna hai. => * Usne pehle tumhaare munh pe dekha.
 - [pin P1461 x] Hum donon ne ek jawaab diya hai. => * Uske neeche kya hai?
 * Uski ungli tumse do angul door thi. Usne lautane pe rakhi.
+@ GROUP · Court Room 6
 10:44 ~Khata: Naam sahi nahi. Darj.
 * Us taraf abhi bhi ungli lagi hai.
 * Tumne pehle Kulkarni ko bulaaya. Apna phone uske haath pe rakha. Uske paas se kisi ne neeche waalon ko khabar kar di. Zarine baithne ko jagah dhoondhne lagin.

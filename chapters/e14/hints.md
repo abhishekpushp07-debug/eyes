@@ -74,7 +74,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Lifaafa aur chaawal. Donon pe usi ki baat hai. Pehli baar usse poochhne ko kahaan bulaaya tha?
 - **Where the answer is**: The only documented married name in evidence has to be offered. The administrator, not the game, refuses it.
 
-### Q10 · line 365 · 10:43 · Mysa · GROUP · Court Room 6
+### Q10 · line 367 · 10:43 · Mysa · GROUP · Court Room 6
 
 - **Question**: Iske paas bhi sawaal aaya tha?
 - **Kind**: Proof
@@ -82,7 +82,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Dono screen pe likha ek hi hai. Neeche ka faisla kaun kar sakta hai?
 - **Where the answer is**: Her options mean she can answer rather than merely receive. The next action shows her exercising that authority in plain sight.
 
-### Q11 · line 404 · 10:52 · Mysa · Files
+### Q11 · line 407 · 10:52 · Mysa · Files
 
 - **Question**: Usko abhi kya kahoon?
 - **Kind**: Choice
@@ -90,7 +90,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Bukhaar mein, shaadi mein, haar mein. Kaam pe jo naam liya uske pehle usse poochha tha?
 - **Where the answer is**: Press the old answer for the record or leave the chair to its owner. NAME lets the personal question be heard if the earlier two costs were paid. Police get her identity either way.
 
-### Q12 · line 453 · 11:09 · Mysa · Kadam, Unit 9 (teen line)
+### Q12 · line 456 · 11:09 · Mysa · Kadam, Unit 9 (teen line)
 
 - **Question**: Ye dono pandrah ek hi hain na?
 - **Kind**: Proof
@@ -98,7 +98,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Kis baat pe unhone kaha ki kaagaz doongi? Aur kispe nayi tareekh lagegi?
 - **Where the answer is**: P1465 is the offer. P1468 gives proceedings, not the register. Tell police which is which. Presentation routes depend on FILE alone.
 
-### Q13 · line 610 · 14:00 · Mysa · Abhishek (bill mat dena)
+### Q13 · line 613 · 14:00 · Mysa · Abhishek (bill mat dena)
 
 - **Question**: Kya karogi?
 - **Kind**: Choice
@@ -106,7 +106,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Kal yahaan khaana rakhna hai toh usko aaj bolna padega. Ruki baat aur akeli thaali alag hain.
 - **Where the answer is**: SAATH sets a place. UDHAAR sends the first rating. AKELI turns the lunch camera towards Maa. All three still depend on tonight's act.
 
-### Q14 · line 618 · 14:00 · Mysa · Abhishek (bill mat dena)
+### Q14 · line 621 · 14:00 · Mysa · Abhishek (bill mat dena)
 
 - **Question**: Kya karogi?
 - **Kind**: Choice
@@ -114,7 +114,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Rukne ko nahi kahogi toh woh tumhaari baat maan lega.
 - **Where the answer is**: Delay, which allows tomorrow's first rating, or the last one-word answer.
 
-### Q15 · line 625 · 14:00 · Mysa · Abhishek (bill mat dena)
+### Q15 · line 628 · 14:00 · Mysa · Abhishek (bill mat dena)
 
 - **Question**: Kya karogi?
 - **Kind**: Choice
@@ -122,7 +122,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Kal batana ho toh aaj usko ek din ka waqt bol do.
 - **Where the answer is**: A later answer or her familiar final word. Neither backdates a signature.
 
-### Q16 · line 681 · 15:14 · Mysa · Maa
+### Q16 · line 684 · 15:14 · Mysa · Maa
 
 - **Question**: Papa ne mere khilaaf likha?
 - **Kind**: Proof
@@ -130,7 +130,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Kaun sa saal hai jab tum unhein message karne lagi thin? Usi ungli se aakhri patli line tak jaao.
 - **Where the answer is**: P1471 and P1472 put the end of the first hand no later than 2015. Her name on an accusation in 2020 is somebody else's hand.
 
-### Q17 · line 733 · 16:01 · Mysa · Zarine (partner)
+### Q17 · line 736 · 16:01 · Mysa · Zarine (partner)
 
 - **Question**: Nau hi kyun?
 - **Kind**: Proof
@@ -138,7 +138,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Kis saal kaun si baat tumhaari thi, kis saal kisi ne tumhaari jagah pe likhi?
 - **Where the answer is**: P1474 has her own time, P1475 proves it was taken as today's time. This does not explain a future arrival.
 
-### Q18 · line 751 · 16:06 · Mysa · Yash Bhatia
+### Q18 · line 754 · 16:06 · Mysa · Yash Bhatia
 
 - **Question**: Abhi bhi upar waala khaali hai.
 - **Kind**: Proof
@@ -146,7 +146,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Pehli baar usne kanoon ke kisi kaam ke liye tumhein khud poochha. Uske baap ko beech mein mat laao.
 - **Where the answer is**: Reply to Yash's own request. No legal tutorial, surviving account owner or confirmation of delivery.
 
-### Q19 · line 783 · 19:22 · Mysa · Papa
+### Q19 · line 786 · 19:22 · Mysa · Papa
 
 - **Question**: Papa, main dar rahi hoon.
 - **Kind**: Choice
