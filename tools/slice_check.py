@@ -16,14 +16,29 @@ OPS = {"maximum": ("<=", operator.le), "minimum": (">=", operator.ge),
 
 
 def number(value):
-    return type(value) in (int, float) and math.isfinite(value) and value >= 0
+    return ((type(value) is int or type(value) is float and math.isfinite(value)) and value >= 0)
+
+
+def local_file(path):
+    # Reports must belong to the selected build, including their parent folders.
+    return path.is_file() and path.resolve(strict=True) == path.absolute()
+
+
+def unique_object(pairs):
+    # Preserve failures even when a later JSON member repeats the same field.
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("duplicate report field")
+    return fields
 
 
 def report(path):
     try:
-        data = json.loads(path.read_bytes())
+        if not local_file(path):
+            return {}
+        data = json.loads(path.read_bytes(), object_pairs_hook=unique_object)
         return data if isinstance(data, dict) else {}
-    except (OSError, ValueError):
+    except (OSError, ValueError, RuntimeError):
         return {}
 
 
@@ -98,8 +113,6 @@ def title_pair(root, hub, cls, required):
         if not revision or hub.samefile(solo):
             return invalid
         for path, mode in ((hub, "hub"), (solo, "soloReference")):
-            if not path.is_file() or path.resolve(strict=True) != path.absolute():
-                return invalid
             marker = f"secondTitleProof={mode} revision={revision}"
             if not junit(path, cls, (*required, "shippedCatalogAndSaves"), marker)[0]:
                 return invalid
@@ -189,9 +202,11 @@ def season_result(suite):
 
 def junit(xml, cls, required, marker=None):
     try:
+        if not local_file(xml):
+            return False, "missing or redirected JUnit result"
         suite = ET.parse(xml).getroot()
         counts = [int(suite.attrib[key]) for key in ("tests", "failures", "errors", "skipped")]
-    except (ET.ParseError, OSError, ValueError, LookupError):
+    except (ET.ParseError, OSError, ValueError, LookupError, RuntimeError):
         return False, "missing or invalid JUnit result"
     cases = suite.findall("testcase")
     if marker and (len(cases) != 1 or not unique_marker(suite, marker)):
@@ -213,9 +228,9 @@ def junit(xml, cls, required, marker=None):
     return valid, "tests={} failures={} errors={} skipped={} cases={}".format(*counts, len(cases))
 
 
-def metric(name, actual, op, limit):
+def metric(name, actual, op, limit, *, whole=True):
     symbol, test = OPS[op]
-    if not number(actual):
+    if not number(actual) or (whole and type(actual) is not int):
         return name, False, "missing or invalid measurement"
     return name, test(actual, limit), f"{actual} {symbol} {limit}"
 
@@ -236,7 +251,8 @@ def budget_checks(root, name, spec):
                   and data.get(key) == 0):
                 yield label, False, "expected a positive reading, got 0"
             else:
-                yield metric(label, data.get(key), op, limit)
+                whole = not spec.get("device") or key == "driverFailures"
+                yield metric(label, data.get(key), op, limit, whole=whole)
 
 
 def ledger_check(path, target):
