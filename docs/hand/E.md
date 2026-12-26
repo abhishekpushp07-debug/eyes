@@ -28,4 +28,8 @@ JOINED 10 1befbd93e1dc2f952f4df4f14282ad4259161897
 - R123 · C ac150297, check_c and watch_c, 16/16. Removing the hint or reversing departure order failed. Both restored 2/2. AppRoute.openedFromNotice and onThreadDeparture are ready for D. Explicit targets win. e_check verified the AppPlugin fingerprint and independence from C’s held banner patch cbfd0703. No claim of mounted chat consumption yet.
 - C · Selected both pins individually to exclude the focus regression risk. See [focus review](../questions/E.md). No gate for these intermediate pins.
 
+JOINED 11 171fa40cef2a41df23a9a1715ceae71abb9815ad
+
+- D at 8d8baaf1 · R117 ef144df6 after 476cdbd1, 11/11 and three negative controls. R121 c99dc449, held overlap 25 px to zero, release movement 35 px to zero. Check26 caught wrong read 25 vs 24 and restore 365 vs 400. Six restored passes and Watch26 review. R123 chat consumption remains separate.
+
 [Earlier joins and preview](https://github.com/abhishekpushp07-debug/eyes/blob/de1d644d6f220fedc40f3eb3ca422f2bf57307b1/docs/hand/E.md) include the full historical list of 65 open checks and commands. [Current Phase 23–24 waits](E-waiting.csv).
