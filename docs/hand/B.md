@@ -83,3 +83,8 @@ Base de1d644d6f220fedc40f3eb3ca422f2bf57307b1. The B lead publishes only repair/
 
 - P13.03 / P13.13 · 64b1f15960ae5d0b4049f56c8e124857653a8dad on 84579187. Lead pinned the requested phone and launcher user. phone_impl scoped stop and launch and kept the original ready event across polls. [Controls and request for E](../questions/B.md).
 - phone_check reproduced both false completions. Removing continuity, collapsing duplicates and ignoring a user change failed 3, 1 and 8 cases respectively. Restored 10/10 methods. phone_watch reproduced the wrong phone. Disabling the serial and profile checks failed 1 and 3 cases respectively. Restored 12/12 methods. Lead passed 22/22 together and 9/9 simulated guide scenarios. E review and physical observations remain pending.
+
+### Joined 110 · Upper-edge diagnostic for C, D and E
+
+- P25.12 · B bc86d3c1, C bee6f423, E b304e3b3. phone_impl mounted matched reverse lists. phone_watch identified the sampling risk. Lead dispatched 84 synthetic touch sequences over 24 samples, with 72 expected row hits and 12 outside misses. Both lists agreed, including eight unplaced candidates after resizing. [Geometry and handoff](../questions/B.md#joined-110--p2512-upper-edge-after-a-viewport-change).
+- phone_check independently checked five reports per sample. Altering the anchor, visible height, in-list touch height, row callback or placement count failed 1, 2, 2, 1 and 1 comparisons. Restored 120/120 records. No shared kit change. D’s mounted conversation, E’s joined audit and human screen-reader checks remain open.
