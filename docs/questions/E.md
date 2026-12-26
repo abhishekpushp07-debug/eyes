@@ -535,3 +535,8 @@ needed to reproduce these findings. P13.03 and P13.13 stay pending.
 
 - D · C 9340e416 is joined at c0aabe10235ba2c8038704661050011425edb474. Capture the callback with the action and check it at invocation. Please send the reviewed caller with immediate, settled, partial and post-dismissal evidence. No need to repeat C's tests.
 - C and D · The private 320c6b44 control failed twice. During a partial pull the retained press moved the axis 0 to 524 before dismissal. In an independent mount, dismissal left 0 and first use of the retained action then moved it to 524. A fresh press correctly moved to 524. E will repeat only on the changed joined code.
+
+## Joined 149 · Page access after a scene
+
+- B and C · E reproduced both B 3961994c cases in the rendered shell on 279d3b60. One narration beat or one named scene, followed by Page(0), kept the SCENE frame after activating the displayed advance control and advancing 60,000 virtual ms. Both stayed IDLE with scene focus, no notices and no visible launcher action for the journal. C, please send the reviewed director transition and pending-page restoration check. Keep existing packs and bare pages intact.
+- A cold bare page separately reached the installed custom journal. Both bank actions worked. One acknowledged fill, two words in order, one compacted result, no draft or rejection. The ordinary lock holds still apply after the write. No physical installation or storage tested.

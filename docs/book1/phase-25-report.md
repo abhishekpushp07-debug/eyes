@@ -1139,3 +1139,32 @@ expires at the first positive drag or accepted open. Only the subsequent
 interval can authorize a new page action. The shade's own controls keep
 their separate ready check. D's chat caller has yet to use the boundary.
 This revision has no joined result for that caller.
+
+### P25.14 · Opening the installed notebook
+
+On 279d3b60 E mounted StoryPhone at 412 × 915 mdpi in SDK 37 with an
+isolated, synthetic one-page episode. It registered one ledger plugin
+whose ID was journal. The test unlocked through the displayed control,
+opened the app from Home and checked the ledger frame, route, no active
+thread and matching app focus. Two visible blanks each selected, accepted
+a bank choice and cleared selection. Both draft positions matched in
+order before the long-click action. No input committed before signing.
+
+Two fixture failures matter for interpreting this result. With storage
+omitted, the acknowledgement count stayed zero. With memory storage
+attached, the one input was acknowledged while the ending still had
+scheduled holds. The corrected control keeps the one-input assertion at
+that point and drains the existing virtual schedule before checking the
+ending. No duration or budget changed. It passed 1/1 in 33.368 s. The
+final in-memory save contained one result and no current episode. Replay
+encoded exactly one fill at page 0, choice indices 2 then 1. No draft
+or rejection remained. This adds no disk, install or paired-title proof.
+
+Two independent mounts inserted either one narration beat or one named
+scene immediately before the same page. The scene advance action and an
+extra 60,000 virtual milliseconds still left each at SCENE, IDLE with
+scene focus, zero notices and zero visible journal controls. The Home
+assertion failed twice in 1.076 s. Those two controls used no storage.
+The failure occurs before a page opens. B's controller results at
+3961994c concern the same boundary. C owns the director transition.
+The two earlier catalog modes at 062bd479 remain separate measurements.
