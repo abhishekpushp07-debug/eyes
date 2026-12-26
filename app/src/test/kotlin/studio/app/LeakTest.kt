@@ -43,6 +43,7 @@ internal class LeakTest {
 
     @Test
     fun releaseEachJourneyBeforeOpeningTheNext() {
+        assertEquals(JOURNEYS, Journey.entries.size)
         for (screen in Journey.entries) {
             val watched = exercise(screen)
             settle()
@@ -148,13 +149,14 @@ internal class LeakTest {
         activity.setContent {
             PhoneFeedback(host) {
                 val current = host.state.collectAsState()
-                val session = (current.value as? RootState.InTitle)?.session
+                val active = current.value as? RootState.InTitle
                 val feedback = LocalTitleFeedback.current
-                if (session != null && feedback != null) {
-                    SideEffect { watched.add("player", feedback.audio) }
+                if (active != null && feedback != null) {
+                    val label = if (active.titleId == MINI_ID) "player" else "secondPlayer"
+                    SideEffect { watched.add(label, feedback.audio) }
                     StudioTheme {
                         PlayPhone(host, current, host.title.collectAsState(), wallpaper) {}
-                        screen.extra(host, session, image, watched)
+                        screen.extra(host, active.session, image, watched)
                     }
                 }
             }
@@ -164,6 +166,7 @@ internal class LeakTest {
     private fun settle() = repeat(SETTLE) { frames.step() }
 
     private companion object {
+        const val JOURNEYS = 10
         const val FIRST = 1
         const val SEED = 1L
         const val SETTLE = 8
@@ -173,36 +176,43 @@ internal class LeakTest {
 }
 
 internal class Watched {
-    private val targets = mutableMapOf<String, WeakReference<Any>>()
+    private val targets = mutableMapOf<String, MutableList<WeakReference<Any>>>()
 
     fun add(
         label: String,
         target: Any,
     ) {
-        targets.putIfAbsent(label, WeakReference(target))
+        val references = targets.getOrPut(label) { mutableListOf() }
+        if (references.none { it.get() === target }) references.add(WeakReference(target))
     }
+
+    fun retained(): Map<String, Int> =
+        targets
+            .mapValues { (_, references) -> references.count { it.get() != null } }
+            .filterValues { it > NONE }
 
     fun verify(screen: Journey) {
         check(targets.keys.containsAll(setOf("host", "session", "bitmap", "player")))
         val specific =
             when (screen) {
-                Journey.PHOTO -> "zoom"
-                Journey.PICKER -> "picker"
-                Journey.OBJECT -> "pin"
-                Journey.SWITCH -> "second"
-                else -> "host"
+                Journey.PHOTO -> setOf("zoom")
+                Journey.PICKER -> setOf("picker")
+                Journey.OBJECT -> setOf("pin")
+                Journey.SWITCH -> setOf("second", "secondPlayer")
+                else -> emptySet()
             }
-        check(specific in targets)
+        check(targets.keys.containsAll(specific))
         repeat(RETRIES) {
             System.gc()
             System.runFinalization()
-            if (targets.values.none { it.get() != null }) return
+            if (retained().isEmpty()) return
         }
-        val live = targets.filterValues { it.get() != null }.keys
+        val live = retained()
         assertTrue(live.isEmpty(), "$screen retained $live")
     }
 
     private companion object {
+        const val NONE = 0
         const val RETRIES = 5
     }
 }
