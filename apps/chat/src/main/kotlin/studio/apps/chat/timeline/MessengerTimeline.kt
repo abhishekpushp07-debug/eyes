@@ -148,7 +148,7 @@ private class Display(
                         val model = messages.row(rows.size.dec() - index)
                         val arrival = remember(visit, item.seq) { batch }
                         val today = day.takeIf { model.date != null }
-                        row(model, rows.key(index), today, gestures, arrival)
+                        withRowEpisode(messages, model) { row(model, rows.key(index), today, gestures, arrival) }
                     }
                 }
                 if (!covered) follow.chip(words, Modifier.align(Alignment.CenterHorizontally))

@@ -132,9 +132,19 @@ private fun eventPill(
         return
     }
     val line = remember(item, host, events, thread) { item.message(host, events, thread) }
-    if (event.kind in deletionEvents) {
+    renderEventLine(item, host, line)
+}
+
+@Composable
+private fun renderEventLine(
+    item: Item.Pill,
+    host: AppPluginHost,
+    line: PillContent,
+) {
+    if (item.event.kind in deletionEvents) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { deletedEvent(line.text) }
     } else {
+        if (TimelineBuild.COUNTERS && line.generic && line.text.isNotBlank()) TimelineBuild.record(host, item)
         systemPill(line)
     }
 }

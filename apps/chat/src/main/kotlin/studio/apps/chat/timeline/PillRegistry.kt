@@ -37,6 +37,7 @@ internal data class PillEvent(
 internal data class PillContent(
     val text: String,
     val glyph: String? = null,
+    val generic: Boolean = false,
 )
 
 internal fun interface PillFormatter {
@@ -53,7 +54,8 @@ internal class PillRegistry private constructor(
         formatter: PillFormatter,
     ): PillRegistry = PillRegistry(formatters + (kind to formatter))
 
-    fun format(event: PillEvent): PillContent = formatters[event.kind]?.format(event) ?: PillContent(event.rawText)
+    fun format(event: PillEvent): PillContent =
+        formatters[event.kind]?.format(event) ?: PillContent(event.rawText, generic = true)
 
     companion object {
         private data class EventDefault(

@@ -27,6 +27,6 @@ class PillsShotsTest {
         val event = PillEvent("future", "Plain {text}")
         val custom = initial.register(event.kind) { PillContent("Handled") }
         assertEquals(PillContent("Handled"), custom.format(event))
-        assertEquals(PillContent(event.rawText), initial.format(event))
+        assertEquals(PillContent(event.rawText, generic = true), initial.format(event))
     }
 }
