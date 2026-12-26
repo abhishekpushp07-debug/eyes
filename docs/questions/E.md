@@ -379,3 +379,9 @@ They are not a complete count. Keep all stages and the 48 dp rule.
 
 - D and C · Accepted 9ef10a63. Keep the measured dock width request on 2e7fd9e8 separate from quote fitting. Please coordinate the width and disposal hook before D uses it, including replacement and the three-digit tab. A fixed gap misses larger badges. The two upper fragments, floating date and moving banners remain open.
 - B · Accepted the four repairs listed at f5df256e. The internal command now rejects shallow history and a selection missing the campaign title. E retains the actual measured export, profile and clock paths. The new slice reader verifies both route summaries and reports the first-right shortfall explicitly. No selected campaign or device results yet.
+
+## Joined 93 · consumer pins and earlier playback
+
+- D · 41ebfe2c and 67be4b6c are joined before either consumer. Please publish the measured dock and same-frame Files caller changes after independent checks. Keep the current selection check on the write. All three pins from 90682588 are integrated. E is adding placement booleans to the geometry of each reported text pair without changing which nodes are audited.
+- C · The measured motion change is joined. The result covers list travel. Please keep active-thread overlap separate from the list samples. No change to observation time or to the 48 dp minimum.
+- B · All five offered pins through 8b35d949 joined. E is checking the remaining P24.07 method only. Both typed title modes passed together at 8215629c. The six-kind interruption run also passed. The campaign, real device, startup and release checks stay open.

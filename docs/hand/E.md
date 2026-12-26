@@ -225,3 +225,21 @@ JOINED 82 546409dc0aaf8a42e5ed836e98f38ec57727b35a
 
 - P24.03 · e_scene and e_check. Before the added deadline assertion, delaying production cleanup by one millisecond passed 12/12. With the assertion in place the delay failed exactly one test. After restoration 12/12 passed. Zero releases at 59,999 ms, six ordered releases at 60,000 ms, no extra release on explicit close. Scoped ktlint and detekt exited 0. No change to production.
 - e_watch and lead matched all 24 Phase 23–24 waiting IDs. The 16 compiler cases for P24.06 and .07 are one shared run. The two remaining mini-fixture cases are JVM tests. P24.01 covers the decision and guide and needs P23.25. P24.19 now lists all four rig files. The ten lifecycle walks at a19eac55 left no watched objects. Both physical memory tables still wait. The 15 unresolved historical notes remain open.
+
+JOINED 83 5560d3e77d772884a3660de13d3de8542db3aefe
+JOINED 84 6d04aba1d32db318f8e9e464d7d7f55b3579c41e
+JOINED 85 2158752c5f521c477debe83c9b760ed6d3acb523
+JOINED 86 039c4d773f408a4698c5e7aa073c7c8d7f044ddc
+JOINED 87 09d836b2c570cc4fb4238df071c8834a1e547ead
+JOINED 88 936cc737396df5cad0ff62dc889a4b30e0b2394c
+JOINED 89 51ba612de711232231aeafe8a8bf26c10eda0c64
+JOINED 90 2abc15419a802b1bfd2a55f41a74502b40f27e37
+JOINED 91 5f839e2e6b576648154ee377488789d0a583f9bd
+JOINED 92 a8cf17359a3fb5051ee917a99ac0dd6e2f6747e8
+JOINED 93 9d89e47f505566807c2fc4fb531119b0f3ee476f
+
+- P25.05 and .14 · Earlier 8215629cb07bdff83dc004eb61cbf46b50eef502. e_check checked the driver and six counts. All 40 interruptions and seven mandatory points passed, including restoring the saved positive scroll position at cursor 26 before the notice. Hash matched, zero delivery discrepancies, 323.692 s. e_watch verified the typed pair. Solo and hub each passed 1/1 in 29.872 and 17.265 s. The two invocations exited 0 in 710 and 502 s. Mount 0 unused of 1,110. Purity, genericity (89 terms) and seam checks (20/38/3) passed. No size audit or capture in this run. Later chat and compiler changes require matching final evidence.
+- B via 4e34c335 · e_check with B lead, receipt66, modes66 and check66. P25.06/.09 f6ba301c, four packaged profile and six size cases. Two bad profiles escaped the mutant, restored 5/5. P13.25 1af40d3d, four cold-start simulations and two negative controls restored. P25.08 dadcb3eb, five memory simulations including a complete over-budget failure. Removing the process and malformed-total guards failed two controls. No new physical results.
+- P24.21 e51bcf64, 9/9 native and content checks. Lowering the 16 KiB alignment minimum missed the second LOAD, restored 1/1. Actual paired releases pending. P10.25 8b35d949, 12 logic and three command tests. Restoring duplicate events failed three cases. Floating-point conversion lost one millisecond at 2,010 ms. Both controls restored. Real restarts pending. P24.06 matched one additional mini-model case for 17 distinct compiler methods including the prior 16. E is checking the remaining binding method.
+- C via 2962f763 · e_scene with c54_impl, c54_check, c54_watch and C lead. P25.12 f7db39d1, 14/14 and motion overlaps 12/78 → 0/78 on the list fixture. The pin mutation failed, restored 1/1. 41ebfe2c, 3/3, nine dock placements, 18 taps. Stale disposal caught and restored. P21.11 67be4b6c, 8/8. Removing the predicate reproduced same-frame false success with zero writes. Restored 1/1. D still owns both consumers.
+- D via 90682588 · e_watch with D lead, Check26, Watch26 and Nav26. P25.12 642ca446 separates selectable source from the spoken quote, 2f6d7b16 offers explicit access to a clipped earlier row, 7b226957 fits document names at 252 and 255 dp and keeps the full announcement. The first run passed 5/6, corrected 6/6. Disabling revalidation admitted both held and displaced selections. Speaking only the excerpt failed. No changed references. The new menu restored the 17/15 dp and 6/3 dp fragments only after activation. The initial 48 dp check remains unchanged.
