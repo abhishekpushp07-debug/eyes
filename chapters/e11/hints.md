@@ -62,7 +62,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 
 - **Question**: Batti jhapki tab tak?
 - **Kind**: Deduction
-- **Hint 1**: Woh bolti hai, uske baad kuch dikhne se pehle paani ki awaaz zaroor aayegi.
+- **Hint 1**: Pehle jug ka munh dikhega. Phir sunna.
 - **Hint 2**: Pehle ghoont pe batti waapas seedhi ho gayi thi. Jab jhuki toh jug mein se kya sunaayi diya?
 - **Where the answer is**: Tip at 9, pour from 10, light dips at 11. Retain the clock if player picks the word instead of dragging.
 

@@ -12,7 +12,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 - **Blind**: Seeti ke aadhe mein kisi ne aanch band ki. Do auratein ek saath hansin. Mysu main aaj Maasi ke yahaan ruk rahi hoon. Tere Papa ka phone lagaa ke aayi. Batti mat bujhaana uski.
 - **Words**: 0–4 [cooker] “Mysu main aaj Maasi ke yahaan ruk rahi hoon.” 4–8 “Tere Papa ka phone lagaa ke aayi. Batti mat bujhaana uski.” [laughter]
 
-### S1101 · Screenshot
+### P1101 · Screenshot
 
 - **Line**: Mysa · Sameer · 727
 - **Kind**: Screenshot · family handset · 1080 × 1920. One full chat line and receipt details.
