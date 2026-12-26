@@ -151,7 +151,7 @@ private fun Panel(
         })
         QuietButton("Trim memory", { host.onTrim() })
         QuietButton("Export playtest log", menu.export)
-        HapticAudition(host.preferences.value.haptics)
+        HapticAudition(host)
         if (session == null) {
             Text("Open a title for episode controls.")
         } else {
