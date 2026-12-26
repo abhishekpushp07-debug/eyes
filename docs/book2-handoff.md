@@ -14,7 +14,7 @@ phone, plugins, content and saved progress.
 
 All 47 waits belong to Phases 23–25. Those phases also have 23 done marks
 and five pending-device rows. Of the original 581 [audit findings](book1/ledger-audit.md),
-506 have supporting evidence and 75 remain open. The full selected-history
+508 have supporting evidence and 73 remain open. The full selected-history
 audit remains due. See the [upstream questions](questions/E.md) and
 [physical checks](book1/pending-device.md). Owner play, feedback and a
 decision on the integrated build have not been recorded.

@@ -6,8 +6,8 @@ At `7da7bc04` the ledger contains 625 distinct pockets.
 It records 551 done, 27 pending-device, 47 waiting and 0 blocked. The 75
 Phase 23–25 rows include 23 done, 5 pending-device and 47 waiting.
 The [restart audit](ledger-audit.md) measured 581 findings at de1d644d.
-The row reviews support 506 of them. The remaining 75 comprise four
-with D, two with B, one with C and 68 with E. A clean audit and gate
+The row reviews support 508 of them. The remaining 73 comprise four
+with D, two with B, one with C and 66 with E. A clean audit and gate
 are still required.
 
 The last hosted gate at 00f0c052 and the private preview at 088cc012
