@@ -48,7 +48,7 @@ def story_checks(root, spec):
             f"{size if number(size) else 'invalid'} in 1..{spec['packBytes']}")
 
 
-def suite_check(module, cls):
+def suite_check(module, cls, required=()):
     # Refuse orphaned green XML after a test has been removed or renamed.
     package, short = cls.rsplit(".", 1)
     # The internal playtest suite lives with the debug variant. Never accept a release-only
@@ -61,7 +61,10 @@ def suite_check(module, cls):
         return False, "duplicate source" if sources else "source missing"
     source = sources[0]
     folder = "testDebugUnitTest" if module.name == "app" else "test"
-    if module.name == "sim" and cls == "studio.sim.FinalCampaignTest":
+    if module.name == "app" and cls == "studio.app.ReleaseAuditTest":
+        # Only this task sets audit.output and inspects the packaged release.
+        folder = "releaseAudit"
+    elif module.name == "sim" and cls == "studio.sim.FinalCampaignTest":
         folder = "finalCampaign"
     xml = module / "build/test-results" / folder / f"TEST-{cls}.xml"
     try:
@@ -74,9 +77,13 @@ def suite_check(module, cls):
     try:
         suite = ET.parse(xml).getroot()
         counts = [int(suite.attrib[key]) for key in ("tests", "failures", "errors", "skipped")]
-    except (ET.ParseError, OSError, ValueError, KeyError):
+    except (ET.ParseError, OSError, ValueError, LookupError):
         return False, "missing or invalid JUnit result"
     cases = suite.findall("testcase")
+    names = {case.get("name", "") for case in cases}
+    if (len(names) != len(cases) or not all(name.strip() for name in names)
+            or len(cases) != len(suite.findall(".//testcase")) or not names.issuperset(required)):
+        return False, "missing or duplicate JUnit cases"
     valid = (suite.tag == "testsuite" and suite.get("name") == cls and len(cases) > 0
              and counts == [len(cases), 0, 0, 0] and all(case.get("classname") == cls for case in cases)
              and not any(suite.find(".//" + tag) is not None for tag in ("skipped", "failure", "error")))
@@ -121,9 +128,10 @@ def ledger_check(path, target):
 
 def checks(root, spec):
     yield from story_checks(root, spec["story"])
+    methods = spec["requiredMethods"]
     for module, classes in spec["suites"].items():
         for cls in classes:
-            yield cls, *suite_check(root / module, cls)
+            yield cls, *suite_check(root / module, cls, methods.get(cls, ()))
     for name in spec["documents"]["required"]:
         file = root / name
         size = file.stat().st_size if file.is_file() and not file.is_symlink() else 0

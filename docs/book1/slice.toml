@@ -24,6 +24,14 @@ count = 625
 "sim" = ["studio.sim.FinalCampaignTest"]
 "script/cli" = ["studio.script.cli.ScanBundleTest"]
 
+# A filtered green JUnit report must still cover every required method.
+[requiredMethods]
+"studio.app.E1SliceTest" = ["firstRight", "otherRegion", "voiceAndSecondChance", "allEngineOutcomes"]
+"studio.app.SeasonUiSmokeTest" = ["firstRight", "seeded"]
+"studio.app.A11yAuditTest" = ["episodeOnePicturesAndLabels", "largeText", "doubleText"]
+"studio.app.AbuseRunTest" = ["interruptionsAndRecreationPreserveTheBESTRoute"]
+"studio.app.ReleaseAuditTest" = ["bothReleaseHostsAndSecondaryDexAreChecked", "inspectReleaseOrVerifyTheChecks"]
+
 [documents]
 required = [
   "docs/book1/campaign-final.md", "docs/book1/device-report.md", "docs/size.md",
