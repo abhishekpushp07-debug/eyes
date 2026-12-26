@@ -15,6 +15,7 @@ import studio.apps.evidence.detail.PinDestination
 import studio.ui.kit.StudioTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -30,23 +31,27 @@ internal class DetailActionTest {
         withShell({ StudioTheme { answers.Answers("pin", "Station clock") } }) { view ->
             fun click() = view.shellNodes().single { it.config.contains(SemanticsActions.OnClick) }
 
-            fun offer() {
+            fun offer(): () -> Boolean {
                 assertTrue(assertNotNull(click().config[SemanticsActions.OnClick].action)())
                 view.settleShell()
                 val text = view.shellNodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }
                 assertTrue(text.any { "Station clock" in it.text })
+                assertFalse(assertNotNull(click().config[SemanticsActions.OnClick].action)())
+                view.advanceShell(ViewConfiguration.getDoubleTapTimeout().toLong())
+                view.settleShell()
+                val ready = click().config
+                assertFalse(ready.contains(SemanticsProperties.Disabled))
                 assertTrue(events.isEmpty())
+                return assertNotNull(ready[SemanticsActions.OnClick].action)
             }
-            offer()
+            val retired = offer()
             open = listOf(first.copy(interaction = "replacement"))
             view.settleShell()
-            offer()
-            view.advanceShell(ViewConfiguration.getDoubleTapTimeout().toLong())
-            view.settleShell()
-            val confirm = assertNotNull(click().config[SemanticsActions.OnClick].action)
+            val confirm = offer()
+            assertFalse(retired())
             assertTrue(events.isEmpty())
             assertTrue(confirm())
-            assertTrue(confirm())
+            assertFalse(confirm())
             assertEquals(listOf("thread", "replacement pin"), events)
         }
     }
