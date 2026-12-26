@@ -18,6 +18,8 @@ import studio.script.model.ir.EpisodePack
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
+import studio.ui.phone.plugin.EvidenceAnchors
+import studio.ui.phone.plugin.LocalEvidenceAnchors
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
@@ -59,6 +61,7 @@ internal class TimelinePassage(
         viewport: ChatViewport = ChatViewport(),
         dark: Boolean = false,
         reduced: Boolean = false,
+        anchors: EvidenceAnchors? = null,
         inspect: (ComposeView, InstalledChat) -> Unit,
     ) {
         val title = fixture.title
@@ -77,6 +80,7 @@ internal class TimelinePassage(
                 StudioTheme(dark = dark, reduceMotion = reduced) {
                     CompositionLocalProvider(
                         LocalTimelineObservation provides counters,
+                        LocalEvidenceAnchors provides anchors,
                         LocalStudioLexicon provides host.lex,
                     ) {
                         plugin.Screen(route, host)

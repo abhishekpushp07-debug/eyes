@@ -4,6 +4,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inspector.WindowInspector
 import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -14,10 +15,17 @@ import org.robolectric.annotation.Config
 import studio.apps.chat.list.SearchEntry
 import studio.apps.chat.list.SearchScope
 import studio.apps.chat.list.searchControl
+import studio.engine.director.Pace
+import studio.engine.session.Intent
 import studio.kernel.ThreadId
+import studio.script.model.ContactKind
 import studio.script.model.LexKeys
+import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
+import studio.ui.phone.plugin.EvidenceAnchors
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -95,6 +103,78 @@ internal class SearchEntryTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun moreCanRevealClippedTextWithoutMovingTheThreadOnOpen() {
+        val fixture = MediaSessionFixture()
+        val pack = scrollableThread(fixture)
+        fixture.playing(pack).use { time ->
+            val chat = TimelinePassage(fixture, time, pack)
+            chat.session.intent(Intent.SetPace(Pace.INSTANT))
+            chat.open()
+            chat.until { it.director.ready?.text == "Ready" }
+            chat.readThrough(chat.items.size)
+            val before = chat.session.state.value.committedInputs
+            chat.mount(reduced = true, anchors = EvidenceAnchors()) { view, graph ->
+                val words = view.clipUpperText()
+                val clipped = view.messageNode(words).boundsInRoot
+                val lex = graph.host.lex
+                val more = view.chatNodes().single { it.chatLabel() == lex.text(LexKeys.CHAT_MORE) }
+                TimelineFinger(view, more.boundsInRoot.center).lift()
+                view.layoutChat()
+                val option = popupNodes(view).single { lex.text(LexKeys.MEDIA_SHOW_IN_CHAT) in it.labels() }
+                assertTrue(lex.text(LexKeys.CHAT_EARLIER_MESSAGE) in option.labels())
+                assertTrue(option.boundsInRoot.width >= 48f && option.boundsInRoot.height >= 48f)
+                assertEquals(clipped, view.messageNode(words).boundsInRoot)
+                val show = checkNotNull(option.config[SemanticsActions.OnClick].action)
+                assertTrue(show())
+                assertFalse(show())
+                view.settleChat()
+                assertTrue(view.messageNode(words).boundsInRoot.height >= 48f)
+                assertEquals(before, chat.session.state.value.committedInputs)
+            }
+        }
+    }
+
+    private fun scrollableThread(fixture: MediaSessionFixture): EpisodePack {
+        val sender =
+            fixture.cast.contacts
+                .single { it.kind != ContactKind.ME }
+                .id
+        val player =
+            fixture.cast.contacts
+                .single { it.kind == ContactKind.ME }
+                .id
+        val steps =
+            buildList {
+                add(Op.Enter(fixture.context))
+                repeat(30) { add(Op.Say(sender, Body.Text("Check the upper edge\nLine $it."))) }
+                add(Op.Say(player, Body.Text("Ready")))
+                add(Op.Lock("Done", true))
+            }
+        return EpisodePack(fixture.pack.header, steps, emptyList()).withHashes()
+    }
+
+    private fun ComposeView.clipUpperText(): String {
+        settleChat()
+        assertTrue(checkNotNull(timelineNode().config[SemanticsActions.ScrollToIndex].action)(10))
+        settleChat()
+        val top = timelineNode().boundsInRoot.top
+        val row =
+            mediaNodes(merged = true)
+                .filter {
+                    it.boundsInRoot.top > top && it.boundsInRoot.height >= 48f &&
+                        SemanticsActions.OnLongClick in it.config
+                }.minBy { it.boundsInRoot.top }
+        val words = checkNotNull(row.chatLabel())
+        val scroll = checkNotNull(timelineNode().config[SemanticsActions.ScrollBy].action)
+        assertTrue(scroll(0f, top + 17f - row.boundsInRoot.bottom))
+        settleChat(36)
+        val clip = messageNode(words).boundsInRoot
+        assertEquals(top, clip.top)
+        assertEquals(17f, clip.height)
+        return words
     }
 
     private fun SemanticsNode.labels(): List<String> =

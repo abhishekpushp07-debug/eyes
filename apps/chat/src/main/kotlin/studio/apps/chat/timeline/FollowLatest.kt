@@ -27,10 +27,13 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import studio.apps.chat.ChatStrings
+import studio.apps.chat.composer.CHAT_TARGET_DP
 import studio.apps.chat.live.arrivalDistance
 import studio.engine.world.Item
 import studio.kernel.ContactId
+import studio.kernel.ThreadId
 import studio.ui.kit.Studio
+import studio.ui.phone.plugin.EvidenceAnchors
 
 private const val AT_BOTTOM = 0
 private const val NO_DISTANCE = 0f
@@ -67,6 +70,14 @@ internal class FollowLatest(
 
     // With motion, retain the existing key until the appended rows have their first layout.
     val followBottom get() = reduced && !holding && pending == null
+
+    fun earlierSlice(
+        thread: ThreadId,
+        anchors: EvidenceAnchors,
+    ): EarlierSlice? {
+        if (holding || obscured || spring != null || list.isScrollInProgress || !list.canScrollForward) return null
+        return list.earlierSlice(rows, thread, anchors, CHAT_TARGET_DP * density)
+    }
 
     private fun distancePx(): Float {
         if (!list.canScrollBackward) return NO_DISTANCE
@@ -264,6 +275,7 @@ internal fun rememberFollowLatest(
         remember(state, density, reduced, unread) {
             FollowLatest(state, scope, density, reduced, FollowLatest.Opening(rows, unread))
         }
+    bindEarlierAccess(follow)
     SideEffect { follow.published(rows, player, covered) }
     LaunchedEffect(follow) {
         if (unread != null) state.placedLayout()
