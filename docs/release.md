@@ -16,8 +16,21 @@ The private folder contains the AAB, the single unfiltered release APK, the R8 m
 
 ## Evidence for a fresh checkout
 
-Use one full checkout on the private runner. Run the ordinary gate with the
-complete debug catalog. Select the approved titles for the release tasks only.
+Use one clean checkout with full history on the private runner. The script runs
+the reference-only debug test first, then the ordinary gate with the complete
+debug catalog. For a manual run, prepare the solo result before the gate.
+
+```sh
+reference=$(head -n 1 script/model/src/test/fixtures/catalog-ids.txt)
+./gradlew --no-build-cache "-Pstudio.solo=$reference" :app:testDebugUnitTest --tests studio.app.SecondTitleTest
+```
+
+Keep both JUnit directories under `app/build/test-results`. The solo run writes
+`soloDebugUnitTest`. The gate writes `testDebugUnitTest` and restores the full
+catalog. The reader requires one passing `shippedCatalogAndSaves` in each
+directory with its actual mode and the current Git revision. Do not switch
+revisions, clean outputs or filter the hub results before reading them.
+Select the approved titles for the release tasks only.
 The release invocation includes `:sim:finalCampaign` and writes both its own
 JUnit result and `build/reports/campaign-final.json`. Keep these files beside the
 size and release reports until the slice reader finishes. Missing results fail.

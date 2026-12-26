@@ -26,6 +26,11 @@ case "${STUDIO_KEYSTORE:+1}${STUDIO_KEYSTORE_PASSWORD:+1}${STUDIO_KEY_ALIAS:+1}$
         echo "No signing configuration. Unsigned artifacts cannot be installed." >&2 ;;
     *) echo "Incomplete signing configuration" >&2; exit 1 ;;
 esac
+# Measure the reference alone first. The unselected gate then restores the complete debug catalog.
+reference=$(head -n 1 script/model/src/test/fixtures/catalog-ids.txt)
+[[ "$reference" =~ ^[a-z][a-z0-9_-]*$ ]] || exit 2
+./gradlew "${props[@]}" --no-build-cache "-Pstudio.solo=$reference" :app:testDebugUnitTest --tests studio.app.SecondTitleTest
+clean
 ./gradlew "${props[@]}" gate
 release=("${props[@]}" "-Pstudio.titles=$STUDIO_TITLES" "-Pstudio.internalUnsigned=$([[ $signing == unsigned ]] && echo true || echo false)")
 review=0

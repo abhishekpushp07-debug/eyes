@@ -22,6 +22,7 @@ class InternalExport(unittest.TestCase):
                 return path
 
             script = put('tools/release/build-internal.sh', Path(__file__).with_name('build-internal.sh').read_text())
+            put('script/model/src/test/fixtures/catalog-ids.txt', 'reference\nfixture\n')
             put('git', '''#!/bin/sh
 case "$1" in
   rev-parse) echo testcommit ;;
@@ -40,8 +41,13 @@ case "$*" in
       staged) printf x >> "$(cat checked-apk)" ;;
       ?*) printf x >> "app/build/outputs/$CHANGE" ;;
     esac ;;
-  *:sim:finalCampaign*) touch campaign ;;
-  *gate*) touch gate ;;
+  *"-Pstudio.solo=reference :app:testDebugUnitTest --tests studio.app.SecondTitleTest")
+    test ! -e solo && test ! -e gate || exit 97
+    test "$REJECT" != solo || exit 34
+    touch solo ;;
+  *studio.solo*) exit 97 ;;
+  *:sim:finalCampaign*) test -f gate && touch campaign ;;
+  *gate*) test -f solo && touch gate ;;
   *) exit 99 ;;
 esac
 ''')
@@ -89,6 +95,12 @@ if test "$ext" = "$REJECT"; then exit 34; fi
                         archive.writestr(folder + 'sample/' + relative, data)
             env = dict(PATH=f'{root}:/usr/bin:/bin', STUDIO_TITLES='sample', REJECT=reject, CHANGE=change)
             trial = subprocess.run(['bash', script, out], env=env, cwd=root, capture_output=True, text=True)
+            if reject == 'solo':
+                self.assertEqual(trial.returncode, 34)
+                for receipt in ('gate', 'campaign', 'slice', 'checked-aab', 'checked-apk'):
+                    self.assertFalse((root / receipt).exists())
+                self.assertFalse(out.exists())
+                return
             if drift:
                 self.assertFalse(out.exists(), 'Delivered archives disagree with compiler output')
                 self.assertEqual(trial.returncode, 1, trial.stderr)
@@ -148,6 +160,9 @@ if test "$ext" = "$REJECT"; then exit 34; fi
 
     def test_mismatched_pack_bytes_prevent_delivery(self):
         self.trial(mismatch=True)
+
+    def test_rejected_reference_stops_before_gate_or_release(self):
+        self.trial('solo')
 
     def test_rejected_bundle_stops_before_export(self):
         self.trial('aab')
