@@ -12,6 +12,7 @@ import studio.engine.vm.Input
 import studio.kernel.PinId
 import studio.kernel.TitleId
 import studio.script.model.pack.PackCodec
+import studio.script.model.pack.PackReader
 import studio.testkit.Fixtures
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -28,12 +29,20 @@ internal class SecondTitleTest {
         val assets = RuntimeEnvironment.getApplication().assets
         val catalog = assets.open("titles/catalog").bufferedReader().use { it.readLines() }
         if (BuildConfig.SOLO_TITLE.isNotEmpty()) {
-            assertEquals(listOf(BuildConfig.SOLO_TITLE), catalog)
-            if (BuildConfig.SOLO_TITLE != DEMO.value) assertTrue(assets.list("titles/${DEMO.value}").isNullOrEmpty())
+            val selected = TitleId(BuildConfig.SOLO_TITLE)
+            assertTrue(catalog == listOf(selected.value), "Unexpected solo catalog")
+            val entries = assets.list("titles").orEmpty().sorted()
+            assertTrue(entries == listOf("catalog", selected.value).sorted(), "Unexpected solo assets")
+            if (selected != DEMO) assertTrue(assets.list("titles/${DEMO.value}").isNullOrEmpty())
+            val bytes = assets.open("titles/${selected.value}/title.pack").use { it.readBytes() }
+            assertTrue(PackReader.readTitle(bytes, selected).getOrNull() != null, "Invalid solo title pack")
+            val mode = if (selected != DEMO && selected == referenceId()) "soloReference" else "soloOther"
+            System.out.appendLine("secondTitleProof=$mode")
             return
         }
         assertTrue(catalog.containsAll(listOf(DEMO.value, referenceId().value)))
         SlicePlayer(frames).use { it.playBoth() }
+        System.out.appendLine("secondTitleProof=hub")
     }
 
     private fun SlicePlayer.openDemo() {
