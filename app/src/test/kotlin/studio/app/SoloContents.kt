@@ -1,6 +1,7 @@
 package studio.app
 
 import java.io.File
+import java.io.InputStream
 import java.util.Properties
 import java.util.zip.ZipFile
 
@@ -13,10 +14,11 @@ internal fun Class<*>.unitResourceArchive(): File {
     return file
 }
 
-// AAPT omits ZIP directory entries. Inspect every member and bind the two runtime reads to this archive.
+// AAPT omits ZIP directory entries. Inspect every member and bind each leaf to its mounted bytes.
 internal fun verifySoloContents(
     archive: File,
     selected: String,
+    mounted: (String) -> InputStream,
 ): Pair<ByteArray, ByteArray> =
     ZipFile(archive).use { zip ->
         val root = "assets/titles/"
@@ -35,8 +37,19 @@ internal fun verifySoloContents(
         }
         check(catalog in names && title in names && prefix + "index.json" in names)
         check(names.any { it.startsWith(prefix) && episode.matches(it.removePrefix(prefix)) })
-        zip.getInputStream(zip.getEntry(catalog)).use { it.readBytes() } to
-            zip.getInputStream(zip.getEntry(title)).use { it.readBytes() }
+        var index: ByteArray? = null
+        var pack: ByteArray? = null
+        for (name in names) {
+            val entry = zip.getEntry(name)
+            if (entry.isDirectory) continue
+            val live = mounted(name.removePrefix("assets/")).use { it.readBytes() }
+            check(zip.getInputStream(entry).use { live.contentEquals(it.readBytes()) }) { "Solo asset mismatch" }
+            when (name) {
+                catalog -> index = live
+                title -> pack = live
+            }
+        }
+        checkNotNull(index) to checkNotNull(pack)
     }
 
-private val episode = Regex("""[^/]+/e[0-9]+\.pack""")
+private val episode = Regex("""[^/]+/e[0-9]{2,}\.pack""")
