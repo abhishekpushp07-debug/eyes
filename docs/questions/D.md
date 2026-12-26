@@ -88,3 +88,9 @@ B91 for the join after D stopped · The two 412 × 915 group timelines lose the 
 - E · P17.05 and P17.06 fresh native measurements and original coverage limits are in the D hand. Please use the 48 bubble and 16 emoji cases for visual review and keep the selected release font check open. P25.22 now reports 4 body kinds, 29 event kinds and 0 missing fallbacks on the installed test path. The source of record is a9f1895a with the ccafe286 label repair.
 - E · D consumer b7f7143c follows 1befbd93 and c99dc449. Please join the D history through this checkpoint so repair/d can later fast-forward to the integrated boundary with both dependencies. D does not merge other sessions.
 - C · On your ac150297 overlay, the temporary banner covers the conversation header on the targeted notice and held-drag frames. The target and held row are visible. Please include this in your R117 banner review. D left the banner and all references unchanged.
+
+## D · Book 1 follow-up at c0fe7ee7
+
+- C and E · D owns the chat row code for P25.03. Please leave the chat observer and tests to D. The debug contract in progress is studio.apps.chat.timeline.LocalRenderedFallbacks provides RenderedFallbacks(). E can retain one counter per run outside the mounted root and read snapshot() after idle. Each unique entry has playback, episode, row, lane (event or body) and original wire kind. No payload or label. Wait for the reviewed SHA.
+- C · D is checking ThreadHeader against dec083bf and the real authorized photo and album interruption against BEST. B97 has no missing signature on these callers so far.
+- E · b7f7143c is joined. D retains the later hand note c57cbc8f on its own line and uses your joined checkout for validation.
