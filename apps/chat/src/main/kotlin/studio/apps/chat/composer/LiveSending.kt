@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import studio.apps.chat.ChatServices
 import studio.apps.chat.live.ChatPlayback
+import studio.engine.director.DirectorMode
 import studio.engine.session.SessionState
 import studio.kernel.ThreadId
 import studio.script.model.ir.OpContext
@@ -59,6 +60,14 @@ internal class LiveSending(
     fun field(current: ComposerState): ComposerState = reply?.ready ?: display?.field ?: current
 
     fun visible(): Boolean = active() && playback.current.allowsControls(owner)
+
+    // Reading is local to the mounted page. Another thread can own the next reply.
+    fun canRevealHistory(): Boolean {
+        if (!active()) return false
+        val state = playback.current
+        return !state.locked && state.gate == null && state.ending == null &&
+            state.mode != DirectorMode.PAUSED && state.mode != DirectorMode.ENDED
+    }
 
     fun canOpen(expected: SessionState): Boolean {
         val current = session.state.value

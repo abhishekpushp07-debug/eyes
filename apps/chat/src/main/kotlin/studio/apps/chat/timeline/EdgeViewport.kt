@@ -192,6 +192,8 @@ internal class EdgeViewport {
                     targets.keys.firstOrNull { frame.localToRoot(down.position) in it.bounds }
                         ?: return@awaitEachGesture
                 val press = targets[button] ?: return@awaitEachGesture
+                // Reserve this press even if reflow invalidates the button before release.
+                down.consume()
                 val up = waitForUpOrCancellation() ?: return@awaitEachGesture
                 if ((up.position - down.position).getDistance() > viewConfiguration.touchSlop) return@awaitEachGesture
                 if (frame.isAttached && frame.localToRoot(up.position) in button.bounds && press()) up.consume()
@@ -207,7 +209,7 @@ internal class EdgeViewport {
         val anchors = LocalEvidenceAnchors.current ?: return
         val frame = coordinates ?: return
         if (LocalArchivedConversation.current) return
-        val sender = LocalFlight.current?.sender ?: return
+        val sender = LocalFlight.current?.sender?.takeIf { it.canRevealHistory() } ?: return
         val px = with(LocalDensity.current) { Studio.dimens.minTouchTarget.roundToPx() }
         val edges = remember(list, rows, thread, anchors, px) { Edges(list, rows, thread, anchors, px) }
         val idle by remember(list) { derivedStateOf { list.restingLayout() } }
@@ -221,7 +223,7 @@ internal class EdgeViewport {
             for (button in buttons) {
                 key(button) {
                     control(button) {
-                        sender.visible() && edges.current(button, frame)
+                        sender.canRevealHistory() && edges.current(button, frame)
                     }
                 }
             }
@@ -233,13 +235,13 @@ internal class EdgeViewport {
         button: EdgeButton,
         current: () -> Boolean,
     ) {
+        val access = LocalEarlierAccess.current ?: return
         var used by remember { mutableStateOf(false) }
         val press =
             rememberControlAction {
                 if (used || !current()) return@rememberControlAction false
-                used = true
-                button.reveal.show()
-                true
+                used = access.reveal(button.reveal)
+                used
             }
         DisposableEffect(button, press) {
             targets[button] = press
