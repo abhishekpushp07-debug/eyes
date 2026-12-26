@@ -4,11 +4,13 @@ import org.w3c.dom.Element
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
-import javax.xml.XMLConstants
 import javax.xml.parsers.DocumentBuilderFactory
 
 /** Only the default-size method records pictures. Other scales have independent verdicts. */
 internal object CaptureReport {
+    // Android omits the two XMLConstants fields for these standard JAXP properties.
+    private const val ACCESS_EXTERNAL_DTD = "http://javax.xml.XMLConstants/property/accessExternalDTD"
+    private const val ACCESS_EXTERNAL_SCHEMA = "http://javax.xml.XMLConstants/property/accessExternalSchema"
     private const val SUITE = "studio.app.A11yAuditTest"
     private const val METHOD = "episodeOnePicturesAndLabels"
     private const val REPORT = "app/build/test-results/testDebugUnitTest/TEST-$SUITE.xml"
@@ -50,8 +52,8 @@ internal object CaptureReport {
         require(Files.isRegularFile(path, NOFOLLOW_LINKS) && path.toRealPath() == path)
         val factory = DocumentBuilderFactory.newDefaultInstance()
         factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
-        factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "")
-        factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "")
+        factory.setAttribute(ACCESS_EXTERNAL_DTD, "")
+        factory.setAttribute(ACCESS_EXTERNAL_SCHEMA, "")
         return Files.newInputStream(path, NOFOLLOW_LINKS).use { factory.newDocumentBuilder().parse(it).documentElement }
     }
 }
