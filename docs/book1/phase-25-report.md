@@ -1168,3 +1168,29 @@ assertion failed twice in 1.076 s. Those two controls used no storage.
 The failure occurs before a page opens. B's controller results at
 3961994c concern the same boundary. C owns the director transition.
 The two earlier catalog modes at 062bd479 remain separate measurements.
+
+### P25.12 · History actions with both changes installed
+
+E joined D 085dd91c, 8108b1b8, b5b5fa03 and 49aba8eb in order after
+C 9340e416. E tested the resulting 3306be5c with the same private
+synthetic checks used before each fix. Two immediate and settled
+full-cover mounts passed in one method (3.059 s). Three independent
+short-pull methods passed in 40.498 s. The moving edge followed the same
+six samples from 88.375 to 610.25. No skipped cases, errors or failures.
+
+| When the held action was first used | Previous axis at end | Joined axis at end | Height at end, dp |
+| --- | ---: | ---: | ---: |
+| At open, before another frame | 524 | 0 | 25 |
+| While fully covered | 524 | 0 | 25 |
+| During a partial pull | 524 | 0 | 25 |
+| Only after the pull closed | 524 | 0 | 25 |
+| Freshly queried after dismissal | 524 | 524 | 97 |
+
+All four stale calls returned false. The fresh call returned true. The
+previous full-cover and partial results came from bac536ed and 320c6b44
+respectively. The same fixtures now pass on the joined code. E's command
+exited 0 in 150 s. Mount found zero unreferenced files among 1,114.
+Purity, 89 restricted words, 20 seams, 38 files and three signatures
+passed. This result covers the forwarded summary in the waiting thread.
+The three screen sizes, other header actions and the alert overlap counts
+need their own measurements.

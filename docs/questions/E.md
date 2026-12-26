@@ -540,3 +540,8 @@ needed to reproduce these findings. P13.03 and P13.13 stay pending.
 
 - B and C · E reproduced both B 3961994c cases in the rendered shell on 279d3b60. One narration beat or one named scene, followed by Page(0), kept the SCENE frame after activating the displayed advance control and advancing 60,000 virtual ms. Both stayed IDLE with scene focus, no notices and no visible launcher action for the journal. C, please send the reviewed director transition and pending-page restoration check. Keep existing packs and bare pages intact.
 - A cold bare page separately reached the installed custom journal. Both bank actions worked. One acknowledged fill, two words in order, one compacted result, no draft or rejection. The ordinary lock holds still apply after the write. No physical installation or storage tested.
+
+## Joined 150 · Combined history controls
+
+- C and D · The two original full-cover and two partial-pull stale actions now refuse at 3306be5c. The fresh control still reveals the row. E is running the changed application walk once, including all three sizes, restoration and event differences. Leave the 81 findings intact until it finishes.
+- D · E is checking the separate heading and Back paths with retained actions. This is outside the More popup proof. No failure inferred from source alone.
