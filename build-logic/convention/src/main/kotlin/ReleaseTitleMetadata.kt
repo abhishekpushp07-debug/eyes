@@ -132,15 +132,16 @@ internal fun checkPackDirectory(
     name: String,
     pack: Map<*, *>,
 ) {
-    if (!name.startsWith(TITLES)) return
     val id = name.removePrefix(TITLES).substringBefore('/')
     if (name == "$TITLES$id/title.pack") {
         val manifest = pack["manifest"] as? Map<*, *>
         val catalog = pack["catalog"] as? Map<*, *>
         if (manifest?.get("id") != id || catalog?.get("id") != id) reject("wrong root pack")
+        if (pack["release"] != true) reject("development pack")
     } else {
         val header = pack["header"] as? Map<*, *>
         if (header?.get("title") != id) reject("wrong episode pack")
+        if (header["release"] != true) reject("development pack")
     }
 }
 

@@ -104,6 +104,39 @@ class CheckReleaseContentsTaskTest {
     }
 
     @Test
+    fun rejectsAnExtraReleasePackOutsideApkTitles() {
+        val extra = mapOf("assets/elsewhere/$ROOT_PACK" to rootPack("elsewhere"))
+        assertThrows(GradleException::class.java) { inspectApk(valid, extra) }
+    }
+
+    @Test
+    fun rejectsAnExtraReleasePackInAnyBundleModule() {
+        for (module in listOf("base", "feature")) {
+            val extra = mapOf("$module/assets/elsewhere/$ROOT_PACK" to rootPack("elsewhere"))
+            assertThrows(module, GradleException::class.java) { inspectBundle(valid, extra) }
+        }
+    }
+
+    @Test
+    fun rejectsARenamedPackButAcceptsOrdinaryBinaryAssets() {
+        val path = "assets/other.bin"
+        for (neutral in listOf("clean fixture", "STPK is a label", "STP")) {
+            val bytes = neutral.encodeToByteArray()
+            inspectApk(valid, mapOf(path to bytes))
+            inspectBundle(valid, mapOf("base/$path" to bytes))
+        }
+        val pack = rootPack("elsewhere")
+        assertThrows(GradleException::class.java) { inspectApk(valid, mapOf(path to pack)) }
+        assertThrows(GradleException::class.java) { inspectBundle(valid, mapOf("base/$path" to pack)) }
+    }
+
+    @Test
+    fun rejectsAPackIndexedAsADigestNamedAsset() {
+        val pack = rootPack("elsewhere")
+        rejectBoth("pack as asset", withIsland(island + (assetPath(pack) to pack)))
+    }
+
+    @Test
     fun fixedCompilerKeysAreNotSecondIdValues() {
         val ids = setOf("engineapi", "files", "pack", "path", "sha256", "size", "title", "version")
         val assets = archive(ids.associateWith { payloads(it) })
@@ -229,8 +262,11 @@ class CheckReleaseContentsTaskTest {
         assertThrows("AAB $reason", GradleException::class.java) { inspectBundle(assets) }
     }
 
-    private fun inspectApk(assets: Map<String, ByteArray>) {
-        writeArchive(apkDir.resolve("release.apk"), assets.mapKeys { "assets/titles/${it.key}" })
+    private fun inspectApk(
+        assets: Map<String, ByteArray>,
+        extra: Map<String, ByteArray> = emptyMap(),
+    ) {
+        writeArchive(apkDir.resolve("release.apk"), assets.mapKeys { "assets/titles/${it.key}" } + extra)
         apkTask.inspect()
     }
 
