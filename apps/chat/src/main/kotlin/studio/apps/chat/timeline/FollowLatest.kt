@@ -17,11 +17,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import studio.apps.chat.ChatStrings
 import studio.apps.chat.live.arrivalDistance
@@ -51,7 +54,8 @@ internal class FollowLatest(
     private var rows = initial.rows
     private var pending by mutableStateOf(initial.unread)
     private var holding by mutableStateOf(false)
-    private var footerAtTouch by mutableStateOf<Boolean?>(null)
+    private var heldHeight by mutableStateOf<Int?>(null)
+    private var clipped = AT_BOTTOM
     private var awaitingReturn = false
     private var measuredKey: Any? = null
     private var measuredOffsets = IntArray(AT_BOTTOM)
@@ -63,11 +67,6 @@ internal class FollowLatest(
 
     // With motion, retain the existing key until the appended rows have their first layout.
     val followBottom get() = reduced && !holding && pending == null
-
-    // A chip that appears during a gesture must leave the held viewport at its original height.
-    fun footer(covered: Boolean): Boolean = !covered && footerAtTouch != false
-
-    fun overlay(covered: Boolean): Boolean = !covered && footerAtTouch == false
 
     private fun distancePx(): Float {
         if (!list.canScrollBackward) return NO_DISTANCE
@@ -169,14 +168,24 @@ internal class FollowLatest(
     }
 
     /** Watch without consuming any input. The lazy list owns scrolling and the row owns the click. */
-    fun watch(): Modifier = pointer
+    fun watch(): Modifier {
+        val held = heldHeight ?: return pointer
+        if (pending == null && !far) return pointer
+        // Keep the reverse list anchored under the finger. Clip the held page at the new footer.
+        return pointer.clipToBounds().layout { measurable, constraints ->
+            val height = maxOf(held, constraints.maxHeight)
+            clipped = height - constraints.maxHeight
+            val child = measurable.measure(constraints.copy(maxHeight = height))
+            layout(child.width, constraints.maxHeight) { child.place(AT_BOTTOM, AT_BOTTOM) }
+        }
+    }
 
     private val pointer =
         Modifier.pointerInput(this) {
             awaitEachGesture {
                 awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                 val interrupted = spring?.isActive == true
-                footerAtTouch = pending != null || far
+                if (heldHeight == null && pending == null && !far) heldHeight = list.layoutInfo.viewportSize.height
                 spring?.cancel()
                 var dragged = false
                 holding = true
@@ -188,13 +197,30 @@ internal class FollowLatest(
                     } while (event.changes.any { it.pressed })
                 } finally {
                     holding = false
-                    footerAtTouch = null
                     val request = motion.release(followDistance(obscured))
                     val resume = interrupted && !dragged && !obscured && pending == null
                     issue(if (resume) ScrollRequest.SpringToBottom else request, obscured)
+                    releaseViewport()
                 }
             }
         }
+
+    // Let a fling finish, then keep the same visible pixels when the footer takes its permanent place.
+    private fun releaseViewport() {
+        if (clipped == AT_BOTTOM) {
+            heldHeight = null
+            return
+        }
+        scope.launch {
+            snapshotFlow { list.isScrollInProgress || spring != null }.first { !it }
+            if (holding || heldHeight == null) return@launch
+            if (list.canScrollBackward && (pending != null || far)) {
+                list.requestScrollToItem(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset + clipped)
+            }
+            clipped = AT_BOTTOM
+            heldHeight = null
+        }
+    }
 
     @Composable
     fun chip(
@@ -202,7 +228,8 @@ internal class FollowLatest(
         modifier: Modifier,
     ) {
         val count = pending?.count
-        if (count == null && !far && footerAtTouch != true) return
+        val keepFooter = holding && heldHeight == null
+        if (count == null && !far && !keepFooter) return
         val label = if (count == null) words.latest else words.divider(count)
         val style = PillStyle(Studio.colors.surface3, Studio.type.label.copy(color = Studio.colors.accent))
         newMessagesChip(DOWN + label, style, ::tapChip, modifier)

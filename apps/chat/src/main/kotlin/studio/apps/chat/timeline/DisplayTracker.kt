@@ -7,7 +7,12 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import studio.apps.chat.ChatRoute
@@ -39,6 +44,12 @@ internal class ConversationVisit(
 ) {
     val divider = playback?.divider(route.threadId)
     private val arrivals = ArrivalWindow()
+    private var height by mutableIntStateOf(Int.MAX_VALUE)
+    val viewport = Modifier.onSizeChanged { height = it.height }
+
+    // A reversed list can extend below the visible edge while the player holds it still.
+    fun visibleStart(layout: LazyListLayoutInfo): Int =
+        maxOf(layout.viewportStartOffset, layout.viewportEndOffset - height)
 
     @Composable
     fun publish(
@@ -49,7 +60,7 @@ internal class ConversationVisit(
     ) {
         val lifecycle = LocalLifecycleOwner.current.lifecycle
         if (playback != null) {
-            observeViewport(playback, state, route.threadId, covered)
+            observeViewport(playback, this, covered)
             if (!covered) announceArrivals(playback, route.threadId, messages, player)
         }
         val reduced = Studio.reduceMotion
@@ -89,10 +100,11 @@ internal object DisplayClock : WallClock {
 @Composable
 private fun observeViewport(
     playback: ChatPlayback,
-    state: LazyListState,
-    thread: ThreadId,
+    visit: ConversationVisit,
     covered: Boolean,
 ) {
+    val state = visit.state
+    val thread = visit.route.threadId
     val viewport =
         remember(playback, state, thread) {
             VisitViewport(thread) { visible ->
@@ -104,18 +116,22 @@ private fun observeViewport(
         }
     observeVisitViewport(viewport, ConversationFocus(thread, covered)) {
         val layout = state.layoutInfo
+        val bottom = visit.visibleStart(layout)
         layout.visibleItemsInfo.mapNotNullTo(mutableSetOf()) { row ->
-            (row.key as? Long)?.takeIf { it > ZERO && layout.exposes(row) }
+            (row.key as? Long)?.takeIf { it > ZERO && layout.exposes(row, bottom) }
         }
     }
 }
 
 // Ignore the sliver exposed when the previous bubble loses its trailing gap during a hold.
 // Require half a row, or half a viewport for messages taller than the screen.
-private fun LazyListLayoutInfo.exposes(row: LazyListItemInfo): Boolean {
-    val start = maxOf(row.offset, viewportStartOffset)
+private fun LazyListLayoutInfo.exposes(
+    row: LazyListItemInfo,
+    bottom: Int,
+): Boolean {
+    val start = maxOf(row.offset, bottom)
     val end = minOf(row.offset + row.size, viewportEndOffset)
-    val readable = minOf(row.size, viewportEndOffset - viewportStartOffset)
+    val readable = minOf(row.size, viewportEndOffset - bottom)
     val shown = end - start
     return shown > NO_PIXELS && shown >= readable - shown
 }
