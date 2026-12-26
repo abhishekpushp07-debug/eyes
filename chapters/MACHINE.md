@@ -84,7 +84,7 @@
 
 | Lines | Messages | Questions | Answers | Flags set | Flags read |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 827 | 355 | 21 | 47 | 0 | 0 |
+| 827 | 355 | 21 | 47 | 11 | 34 |
 
 | Phone pieces | Pictures | Voice notes | Films | Writer notes |
 | ---: | ---: | ---: | ---: | ---: |
@@ -92,4 +92,4 @@
 
 | Code | Line | Guidance |
 | --- | ---: | --- |
-| `PARSE_TIME` | 1 | Invalid time. Use 24-hour HH:mm. |
+| `SEMANTIC_CLOCK_BACK` | 619 | Time moves backwards. Check the order and day of both messages. |
