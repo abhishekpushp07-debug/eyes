@@ -43,7 +43,6 @@ private const val GAP = 12
 private const val MIN_HEIGHT = 64
 private const val FILL = 1f
 private const val SINGLE = 1
-private const val PREVIEW_LINES = 2
 
 internal enum class NoticeLayout { PREVIEW, ENDING, ENDING_WITH_AVATAR }
 
@@ -62,7 +61,7 @@ internal data class NoticePalette(
             BasicText(row.preview, style = detail)
         } else {
             BasicText(row.sender, style = title, maxLines = SINGLE, overflow = TextOverflow.Ellipsis)
-            BasicText(row.preview, style = detail, maxLines = PREVIEW_LINES, overflow = TextOverflow.Ellipsis)
+            noticePreview(row.preview, detail)
         }
     }
 }
