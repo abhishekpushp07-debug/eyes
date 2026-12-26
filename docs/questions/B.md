@@ -204,3 +204,8 @@ The focused JVM checks on 95bc4d70 used existing local compiled test packs from 
 
 - E · Take f6ba301c, 1af40d3d and dadcb3eb after f5df256e. The existing size report keeps the source rule count and packaged byte total. The binary check now requires a decoded rule in every supplied profile. The two cold median labels and six memory keys in bytes are unchanged. Keep per-driver failures authoritative even if a complete over-budget memory table exists.
 - The host reported zero attached devices. The new synthetic controls cannot prove startup cost, a save after force-stop, screen identity, benchmark performance or a physical memory result. Keep both device tables pending. The paired reports at 3aac34a1 predate the new solo check.
+
+### Joined 82 · Native package and compiler follow-up
+
+- E · Take e51bcf64 after the Joined 74 handoff. The two original build-logic files match at eae3b092. Keep the actual final ARM package checks, nativeReport and measured device download budgets on the same selection. If an approved library fails, the failure names the path and ELF reason. Preserve that evidence and do not work around it.
+- E · Add one JVM method to the earlier shared 16 only once. The committed mini box geometry case passed. Keep the remaining episode binding fixture separate and report its result only from an authorized fixture run. No device or release result follows from these controls.

@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from kill_robot import Frame, observations, play, verify
+from kill_robot import Frame, observations, play, uptime_ms, verify
 
 
 class KillRobotTest(unittest.TestCase):
@@ -17,12 +17,68 @@ class KillRobotTest(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             observations(log, "123", 9)
 
+    def read_frames(self, *frames):
+        log = "\n".join(f"123 {f.event} 8 {f.inputs} {f.digest} {f.revealed} {f.elapsed}" for f in frames)
+        return observations(log, "123", 8)
+
+    def test_prediction_can_precede_an_older_count_acknowledgement(self):
+        pending = Frame("NEXT", 6, "c" * 64, 12, 1002)
+        frames = [self.after._replace(elapsed=999), *self.shown[1:], pending, self.shown[-1]._replace(elapsed=1003)]
+        self.assertEqual(frames, self.read_frames(*frames))
+
+    def test_rejects_duplicate_or_out_of_order_launch_events(self):
+        before = self.after._replace(event="BEFORE")
+        ended = self.after._replace(event="ENDED")
+        for frames in [(self.after, self.after), (before, self.after), (ended, before),
+                       (self.after._replace(event="UNKNOWN"),)]:
+            with self.subTest(frames=frames), self.assertRaises((RuntimeError, ValueError)):
+                self.read_frames(*frames)
+
+    def test_new_count_requires_one_matching_prediction(self):
+        prediction = Frame("NEXT", 6, "c" * 64, 11, 9000)
+        ack = prediction._replace(event="BEFORE")
+        self.assertEqual([self.after, prediction, ack], self.read_frames(self.after, prediction, ack))
+        for tail in [(ack,), (prediction, prediction), (prediction, ack._replace(digest="d" * 64)),
+                     (prediction._replace(inputs=7),), (prediction._replace(revealed=12),),
+                     (ack._replace(inputs=5),), (ack._replace(inputs=4),)]:
+            with self.subTest(tail=tail), self.assertRaises(RuntimeError):
+                self.read_frames(self.after, *tail)
+
+    def test_rejects_elapsed_time_moving_backwards(self):
+        with self.assertRaises((RuntimeError, ValueError)):
+            self.read_frames(self.after, self.after._replace(event="BEFORE", elapsed=8999))
+
+    def test_counts_and_elapsed_time_are_unsigned_decimal_fields(self):
+        for field in ("inputs", "revealed", "elapsed"):
+            for value in ("-1", "+1", "1_0", "unknown"):
+                with self.subTest(field=field, value=value), self.assertRaises((RuntimeError, ValueError)):
+                    self.read_frames(self.after._replace(**{field: value}))
+
+    def test_failure_hides_run_id_and_raw_detail(self):
+        token = "960015321"
+        detail = "synthetic-private-detail"
+        with self.assertRaises(RuntimeError) as failure:
+            observations(f"{token} FAIL 8 {detail}", token, 8)
+        self.assertNotIn(token, str(failure.exception))
+        self.assertNotIn(detail, str(failure.exception))
+
     def test_read_the_last_published_checkpoint_not_the_first(self):
         verify(self.shown, 3000, self.after)
         for bad in [self.after._replace(inputs=4, digest="a" * 64), self.after._replace(digest="a" * 64),
                     self.after._replace(inputs=6), self.after._replace(revealed=10)]:
             with self.assertRaises(RuntimeError):
                 verify(self.shown, 3000, bad)
+
+    def test_uptime_preserves_the_exact_two_second_deadline(self):
+        checkpoint = self.shown[-1]._replace(elapsed=10)
+        shown = [self.shown[0]._replace(elapsed=9), checkpoint]
+        killed = uptime_ms("2.01 0.00\r\n")
+        self.assertEqual(2010, killed)
+        with self.assertRaises(RuntimeError):
+            verify(shown, killed, self.after)
+        for report in ["-1.00 0.00", "", "NaN", "2.01", "2.01 0.00\n3.25 0.00"]:
+            with self.subTest(report=report), self.assertRaises(ValueError):
+                uptime_ms(report)
 
     def test_deadline_uses_kill_time_not_last_event_or_restart_time(self):
         verify(self.shown, 3000, self.after)
@@ -41,14 +97,15 @@ class KillRobotTest(unittest.TestCase):
         stopped = False
         stops = 0
 
-        def adb(cmd, text):
+        def adb(cmd, text, **kwargs):
             nonlocal launch, stopped, stops
             if cmd[1] == "logcat":
                 def frame(event, n):
                     return f"123 {event} {launch} {n} {n:064x} {n} 1000\n"
                 log = frame("AFTER", launch + 1) if launch else ""
                 log += frame("BEFORE", launch + 1)
-                return log + frame("BEFORE", launch + 2) if stopped else log
+                pending = f"123 NEXT {launch} {launch+2} {launch+2:064x} {launch+1} 1000\n"
+                return log + pending + frame("BEFORE", launch + 2) if stopped else log
             if "start" in cmd:
                 launch += 1
                 stopped = False
