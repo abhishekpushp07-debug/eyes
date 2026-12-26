@@ -58,7 +58,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Kisi ki taraf se, apni taraf se, ya usko intezaar karne do. Har baar tumhaari baat alag rahegi.
 - **Where the answer is**: The question with his name, a question in your own voice, or no message. No food photograph. Keep all three histories through the gate.
 
-### Q08 · line 456 · 15:12 · Vikrant · Files
+### Q08 · line 458 · 15:12 · Vikrant · Files
 
 - **Question**: Batti jhapki tab tak?
 - **Kind**: Deduction
@@ -66,7 +66,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Pehle ghoont pe batti waapas seedhi ho gayi thi. Jab jhuki toh jug mein se kya sunaayi diya?
 - **Where the answer is**: Tip at 9, pour from 10, light dips at 11. Retain the clock if player picks the word instead of dragging.
 
-### Q09 · line 472 · 15:24 · Vikrant · Files
+### Q09 · line 474 · 15:24 · Vikrant · Files
 
 - **Question**: Wahi batti do jagah kahaan dikhi?
 - **Kind**: Deduction
@@ -74,7 +74,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Uske sar se apni daayin taraf ungli le jaao. Kaala kinaara agar hila nahi toh saamne jo jhuka woh kis cheez mein hai?
 - **Where the answer is**: Wardrobe behind her left shoulder, right side of the audience picture. This second glimpse is in the same frame.
 
-### Q10 · line 500 · 16:18 · Vikrant · Munshi
+### Q10 · line 502 · 16:18 · Vikrant · Munshi
 
 - **Question**: Itne pe bhej doon main?
 - **Kind**: Proof
@@ -82,7 +82,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Batti hilte waqt ek haath dekh lo toh bhi agle pal kaun bataayega?
 - **Where the answer is**: A dress match or a frozen moment leaves the time unresolved. Request the complete original.
 
-### Q11 · line 556 · 21:16 · Vikrant · Files
+### Q11 · line 558 · 21:16 · Vikrant · Files
 
 - **Question**: Kisko saath leke aage chalaaoon?
 - **Kind**: Deduction
@@ -90,7 +90,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Ek sabse neeche se alag aata hai. Uske pehle kaunsi do kalai pehle se ek hi aadmi ki aasteen se baahar thin?
 - **Where the answer is**: Track from A's face and shoulders to the hands for the full interval. A third hand near the base cannot be imputed to him.
 
-### Q12 · line 576 · 21:48 · Vikrant · DCP
+### Q12 · line 578 · 21:48 · Vikrant · DCP
 
 - **Question**: Mujhe bhi neeche naam likhna hai.
 - **Kind**: Proof
@@ -98,7 +98,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Jo pehli arzi thi usmein kahaan se kahaan tak dekhna tha? Utna hi tumhein phir se dikhaana hai.
 - **Where the answer is**: P1159 and P1164. A single instant cannot disprove a reach in the next second. Include what is still unknown.
 
-### Q13 · line 739 · 22:45 · Mysa · Kadam, Unit 9 (teen line)
+### Q13 · line 741 · 22:45 · Mysa · Kadam, Unit 9 (teen line)
 
 - **Question**: Kya tab bhi karna tay tha?
 - **Kind**: Proof
@@ -106,7 +106,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Mere phone pe sawaal pehle aaye the. Uske pehle kabhi usne paani ka naam liya tha? Dono par jo dikha wahi lagao.
 - **Where the answer is**: P1168/P1169 identifies one number across both devices. Message anticipates the request. It does not prove an act. The detective alone held P0902.
 
-### Q14 · line 748 · 22:46 · Mysa · Papa
+### Q14 · line 750 · 22:46 · Mysa · Papa
 
 - **Question**: Papa.
 - **Kind**: Choice
@@ -114,7 +114,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Aapko darr hai ki aap usse poochhne ki jagah uski taraf se khud hi bol dogi.
 - **Where the answer is**: What does she want him here for? Warmth only. Ticks stay grey.
 
-### Q15 · line 758 · 23:40 · Mysa · GROUP · Court Room 6
+### Q15 · line 760 · 23:40 · Mysa · GROUP · Court Room 6
 
 - **Question**: Kaun laaya tha use mere paas?
 - **Kind**: Proof

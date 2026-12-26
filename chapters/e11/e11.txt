@@ -379,6 +379,7 @@
 - [ok] "14.00. Ms. Sahay. Aapne khaya?" => * Do tick. {KHUD11}
 - [ok] Rehne doon. => * Tumne phone jeb mein daal diya. {CHUP11}
 % IF NAAM11 | relay
+@ Adv. Sahay
 14:01 Mysa: Khaya.
 14:01 Mysa: Unki mummy ne khilaaya.
 14:01 Mysa: Unko pata hai aapne bheja?
@@ -390,6 +391,7 @@
 * Abhishek: "Aap aise hi rahoge?"
 % END
 % IF KHUD11 | himself
+@ Adv. Sahay
 14:01 Mysa: Aapne kab se poochhna shuru kiya?
 14:01 ME: 14.01. Aaj se.
 14:01 Mysa: Abhi khaya.
