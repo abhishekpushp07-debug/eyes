@@ -16,6 +16,7 @@ import studio.engine.director.DirectorMode
 import studio.engine.session.SessionStatus
 import java.time.Duration
 
+private const val INVISIBLE = 0f
 private const val BASE = 1f
 private const val LARGE = 1.5f
 private const val HALF = 2
@@ -45,7 +46,12 @@ internal fun hasOpeningLock(
     locked: Boolean,
     label: String,
     nodes: List<SemanticsNode>,
-): Boolean = locked && nodes.any { !it.boundsInWindow.isEmpty && label in it.labels() && it.action() != null }
+): Boolean =
+    locked &&
+        nodes.any {
+            !it.boundsInWindow.isEmpty && it.computeEffectiveAlpha() > INVISIBLE &&
+                label in it.labels() && it.action() != null
+        }
 
 internal fun SlicePlayer.disturb(
     event: Disturbance,
