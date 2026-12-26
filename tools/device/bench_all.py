@@ -5,6 +5,7 @@ import json
 import math
 import os
 import re
+import stat
 import subprocess
 import sys
 import tempfile
@@ -97,6 +98,40 @@ def write_table(path, data, tier):
     path.write_text(before + marker + '\n' + '\n'.join(lines) + '\n' + marker + after)
 
 
+def memory_readings(path, previous, marker, log):
+    # The driver archives the old inode and links a complete six-point report,
+    # including on a budget miss. Never reuse the archive or follow a link.
+    try:
+        if not stat.S_ISREG(path.lstat().st_mode):
+            return {}
+        with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)) as report:
+            current = os.fstat(report.fileno())
+            if (not stat.S_ISREG(current.st_mode) or current.st_mtime_ns < marker.stat().st_mtime_ns
+                    or previous and os.path.samestat(previous, current)):
+                return {}
+            pairs = json.load(report, object_pairs_hook=tuple)
+        if not isinstance(pairs, tuple) or len(pairs) != 6:
+            return {}
+        samples = dict(pairs)
+        output = log.read_text().splitlines()
+    except (OSError, ValueError):
+        return {}
+    points = ('hub', 'title', 'chat-2000', 'photo', 'viewer-3d', 'returned')
+    if (samples.keys() != set(points)
+            or any(type(n) is not int or not 0 < n <= sys.maxsize for n in samples.values())):
+        return {}
+    # A concurrent driver can replace the tier file after publication. Match
+    # every reading to the lines captured privately from this invocation.
+    delta = abs(samples['returned'] - samples['hub']) / 1e6
+    expected = [f'{name} {samples[name]/1e6} MB' for name in points]
+    expected.append(f'Absolute return delta {delta} MB')
+    labels = tuple(name+' ' for name in (*points, 'Absolute return delta'))
+    if [line for line in output if line.startswith(labels) and line.endswith(' MB')] != expected:
+        return {}
+    return dict(chatPssMb=samples['chat-2000']/1e6, viewerPssMb=samples['viewer-3d']/1e6,
+                returnMb=delta)
+
+
 def collect(tier):
     if not os.environ.get('ANDROID_SERIAL') or output('adb', 'get-state') != 'device':
         sys.exit('Select one physical phone with ANDROID_SERIAL')
@@ -114,6 +149,8 @@ def collect(tier):
     REPORTS.mkdir(parents=True, exist_ok=True)
     target = REPORTS / (tier+'.json')
     # A failed or interrupted run must never look like an untested phone.
+    if target.is_symlink():
+        sys.exit('Expected a regular device report')
     target.write_text('{}\n')
     app = os.environ.get('APP_ID', 'studio.app.measurements')
     if not re.fullmatch(r'[a-zA-Z][\w]*(?:\.[a-zA-Z][\w]*)+', app, flags=re.ASCII):
@@ -128,7 +165,11 @@ def collect(tier):
         if name == 'cold-start':
             option = 'app/build/outputs/apk/benchmark/app-benchmark.apk'
         if name == 'meminfo':
-            (REPORTS/(tier+'-pss.json')).unlink(missing_ok=True)
+            memory = REPORTS/(tier+'-pss.json')
+            try:
+                previous = memory.lstat()
+            except FileNotFoundError:
+                previous = None
         marker = work / (name+'.start')
         marker.touch()
         log = work / (name+'.log')
@@ -149,12 +190,7 @@ def collect(tier):
                 (work/'chat.json').write_bytes(raw)
                 data['scrollP95Ms'], data['jankPercent'] = measure(json.loads(raw))
         if name == 'meminfo':
-            memory = REPORTS/(tier+'-pss.json')
-            if memory.is_file():
-                samples = json.loads(memory.read_text())
-                data['chatPssMb'] = samples['chat-2000']/1e6
-                data['viewerPssMb'] = samples['viewer-3d']/1e6
-                data['returnMb'] = abs(samples['returned']-samples['hub'])/1e6
+            data.update(memory_readings(memory, previous, marker, log))
     # Explicitly attach touch traces and the two timing probes not emitted by AndroidX.
     extra = os.environ.get('DEVICE_OBSERVATIONS')
     if extra:
