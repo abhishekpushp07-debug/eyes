@@ -9,7 +9,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -17,10 +21,14 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import studio.apps.chat.media.ArtPlaceholder
 import studio.apps.chat.media.LocalPhotoViewer
+import studio.apps.chat.media.PhotoActions
+import studio.apps.chat.media.PhotoBounds
+import studio.apps.chat.media.PhotoBubble
 import studio.apps.chat.media.ViewerActions
 import studio.apps.chat.media.ViewerDetails
 import studio.apps.chat.media.ZoomState
 import studio.apps.chat.media.artPlaceholderView
+import studio.apps.chat.media.photoBubbleView
 import studio.apps.chat.media.photoViewer
 import studio.script.model.pack.PackCodec
 import studio.testkit.Fixtures
@@ -66,6 +74,52 @@ class ArtPlaceholderCompositionTest {
             }
         }
     }
+
+    @Test
+    fun constrainedThumbnailKeepsTheSpokenBylineAndOpensAtItsOriginalSize() {
+        withDebug(true) {
+            for (height in listOf(LANDSCAPE, WIDE)) {
+                val image = card.copy(sender = "Marina Campbell", widthPx = THUMBNAIL, heightPx = height)
+                val area = ChatViewport(THUMBNAIL, height, DOUBLE_TYPE)
+                val opened = mutableListOf<PhotoBounds>()
+                withConversation(area, {
+                    StudioTheme {
+                        val size = DpSize(THUMBNAIL.dp, height.dp)
+                        photoBubbleView(PhotoBubble(image.time, false), size, PhotoActions(opened::add, {})) {
+                            artPlaceholderView(image, true, Modifier.fillMaxSize()) { MARKER }
+                        }
+                    }
+                }) { view ->
+                    val spoken = "${image.sender} · ${image.time}"
+                    assertTrue(spoken in view.mediaLabels(merged = true))
+                    val byline = view.textNode(spoken)
+                    val layouts = mutableListOf<TextLayoutResult>()
+                    assertTrue(byline.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) == true)
+                    val line = layouts.single()
+                    assertFalse(line.hasVisualOverflow)
+                    assertFalse(line.isLineEllipsized(NONE))
+                    assertTrue(
+                        line.layoutInput.text.text
+                            .startsWith("Mar"),
+                    )
+                    assertEquals(line.size.height.toFloat(), byline.boundsInRoot.height)
+                    val stamp = view.textNode(image.time)
+                    assertTrue(byline.boundsInRoot.bottom <= stamp.boundsInRoot.top)
+                    TimelineFinger(view, byline.boundsInRoot.center).lift()
+                    assertEquals(THUMBNAIL.toFloat(), opened.single().width)
+                    assertEquals(height.toFloat(), opened.single().height)
+                }
+            }
+        }
+    }
+
+    private fun ComposeView.textNode(value: String) =
+        mediaNodes().single { node ->
+            node.config
+                .getOrNull(SemanticsProperties.Text)
+                .orEmpty()
+                .any { it.text == value }
+        }
 
     @Test
     fun longDescriptionsDoNotPaintOverTheTimestamp() {
@@ -163,6 +217,10 @@ class ArtPlaceholderCompositionTest {
         const val SCREEN_WIDTH = 360
         const val SCREEN_HEIGHT = 640
         const val LARGE_TYPE = 1.3f
+        const val THUMBNAIL = 256
+        const val LANDSCAPE = 192
+        const val WIDE = 128
+        const val DOUBLE_TYPE = 2f
         const val CARD_WIDTH = 240
         const val CARD_HEIGHT = 180
         const val LONG_TEXT = 300

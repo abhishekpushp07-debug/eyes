@@ -260,7 +260,7 @@ internal fun excerpt(
     }
 }
 
-private fun TextMeasurer.fitExcerpt(
+internal fun TextMeasurer.fitExcerpt(
     text: String,
     style: TextStyle,
     width: Int,
