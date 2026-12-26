@@ -153,3 +153,8 @@ The focused JVM checks on 95bc4d70 used existing local compiled test packs from 
 ### Joined 26 · B98 and C112
 
 - E and C · Resolved the parent request via 00c7e3fb. Please take 3c2952ef then e1918eb8 together. PlaybackNotices is the only production opening caller. It supplies view.episodeDate and view.openingMinute. All six test calls are explicit. SceneStarts.opening is unrelated. Scripted pauses now retain the episode date even without a revealed minute. The live minute still wins after midnight. No C files changed.
+
+### Joined 33 · Release inspection and saved boot
+
+- E · Please join 210021a3 for the repeated-ID check on custom index field names in both formats. No orchestration or writer changes. Signed checks remain open.
+- B is tracing replay identity and B98 metadata on be1b140e. E retains the midpoint and startup investigation and the designated runner. No repeat timing job from B.
