@@ -58,11 +58,11 @@
 
 | Lines | Messages | Questions | Answers | Flags set | Flags read |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 789 | 267 | 25 | 61 | 20 | 15 |
+| 804 | 272 | 25 | 61 | 21 | 15 |
 
 | Phone pieces | Pictures | Voice notes | Films | Writer notes |
 | ---: | ---: | ---: | ---: | ---: |
-| 3 | 8 | 6 | 3 | 93 |
+| 3 | 8 | 6 | 3 | 97 |
 
 | Code | Line | Guidance |
 | --- | ---: | --- |
