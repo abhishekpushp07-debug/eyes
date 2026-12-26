@@ -9,6 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from slice_check import budget_checks, checks, ledger_check, story_checks, suite_check
+from test_campaign_proof import fixture as campaign_fixture
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -156,6 +157,9 @@ class SliceChecks(unittest.TestCase):
             case = ET.SubElement(suite, "testcase", classname=cls, name=method)
             if method == skipped:
                 ET.SubElement(case, "skipped")
+        if cls == CAMPAIGN and output is None:
+            self.enterContext(patch("slice_check.current_revision", return_value=REVISION))
+            output = campaign_fixture(self.root, REVISION)
         if output is not None:
             ET.SubElement(suite, "system-out").text = output
         ET.ElementTree(suite).write(xml)

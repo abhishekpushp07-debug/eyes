@@ -1,0 +1,168 @@
+"""Only synthetic inputs. No campaign, title source, archive or device is needed."""
+import gzip
+import hashlib
+import json
+import tempfile
+import unittest
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from unittest.mock import patch
+
+from slice_check import CAMPAIGN, suite_check
+
+HEAD = "a" * 40
+METHOD = "shippingSeason"
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def fixture(root, revision):
+    """The index sorts paths. Playback instead follows two seasons with restarted numbering."""
+    ids = root / "script/model/src/test/fixtures/catalog-ids.txt"
+    ids.parent.mkdir(parents=True, exist_ok=True)
+    ids.write_text("sample\nother\n")
+    folder = root / "build/releaseTitles/sample"
+    seasons = [dict(id=key, episodes=[dict(number=i) for i in range(1, 4)]) for key in ("z", "a")]
+    title = json.dumps(dict(release=True, manifest=dict(id="sample", seasons=seasons))).encode()
+    body = gzip.compress(title, compresslevel=6, mtime=0)
+    packs = {"title.pack": b"STPK\x01" + body[:9] + b"\xff" + body[10:]}
+    for season in seasons:
+        for entry in season["episodes"]:
+            path = f"{season['id']}/e{entry['number']:02}.pack"
+            packs[path] = path.encode()
+    entries = []
+    for name, raw in sorted({**packs, "catalog.days": bytes(24)}.items()):
+        path = folder / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(raw)
+        entries.append(dict(path=name, size=len(raw), sha256=sha(raw)))
+    (folder / "index.json").write_text(json.dumps(dict(title="sample", files=entries)))
+    metrics = b'{"runs":24000,"faults":0,"deadEnds":0,"ruleViolations":0,"elapsedMs":80000}'
+    table = b"Sample table\n"
+    reports = root / "build/reports"
+    reports.mkdir(exist_ok=True)
+    (reports / "campaign-final.json").write_bytes(metrics)
+    (reports / "campaign-final.md").write_bytes(table)
+    hashes = ",".join(map(sha, packs.values()))
+    return f"campaignProof={revision} packs={hashes} metrics={sha(metrics)} table={sha(table)}"
+
+
+class CampaignProofChecks(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.revision = self.enterContext(patch("slice_check.current_revision", return_value=HEAD))
+        self.line = fixture(self.root, HEAD)
+        self.packs = self.root / "build/releaseTitles/sample"
+        self.module = self.root / "sim"
+        source = self.module / "src/test/kotlin/studio/sim/FinalCampaignTest.kt"
+        source.parent.mkdir(parents=True)
+        source.write_text("package studio.sim\ninternal class FinalCampaignTest\n")
+        self.path = self.module / "build/test-results/finalCampaign" / f"TEST-{CAMPAIGN}.xml"
+        self.path.parent.mkdir(parents=True)
+        self.suite = ET.Element("testsuite", name=CAMPAIGN, tests="1", failures="0", errors="0", skipped="0")
+        self.case = ET.SubElement(self.suite, "testcase", classname=CAMPAIGN, name=METHOD + "()")
+        self.out = ET.SubElement(self.suite, "system-out")
+        self.out.text = "other output\n" + self.line + "\n"
+
+    def check(self, expected):
+        ET.ElementTree(self.suite).write(self.path)
+        passed, message = suite_check(self.module, CAMPAIGN)
+        self.assertIs(passed, expected)
+        for token in (HEAD, "campaignProof", "other output", "sample", "packs="):
+            self.assertNotIn(token, message)
+
+    def test_one_passing_shipping_case_in_this_revision(self):
+        self.check(True)
+        for revision in (None, "b" * 40):
+            self.revision.return_value = revision
+            self.check(False)
+        self.revision.return_value = HEAD
+        self.case.set("name", "campaign")
+        self.check(False)
+        self.case.set("name", METHOD)
+        self.check(True)
+        self.suite.set("tests", "2")
+        ET.SubElement(self.suite, "testcase", classname=CAMPAIGN, name="unrelated")
+        self.check(False)
+
+    def test_proof_is_unique_and_exact_only_in_direct_suite_output(self):
+        for text in ("", "prefix " + self.line, self.line + " ", self.line + "\n" + self.line,
+                     self.line.replace(HEAD, HEAD.upper()), self.line.replace(" packs=", "  packs=")):
+            self.out.text = text
+            self.check(False)
+        self.out.text = self.line
+        self.case.set("other", self.line)
+        self.check(False)
+        del self.case.attrib["other"]
+        self.case.tail = "campaignProof=extra"
+        self.check(False)
+        self.case.tail = "campaignProof = stale"
+        self.check(False)
+        self.case.tail = None
+        self.check(True)
+        ET.SubElement(self.suite, "system-err").text = self.line
+        self.check(False)
+        self.out.text = ""
+        self.check(False)
+
+    def test_all_raw_hashes_and_order_are_required(self):
+        prefix, rest = self.line.split(" packs=")
+        packed, reports = rest.split(" metrics=")
+        hashes = packed.split(",")
+        for changed in (hashes[:-1], hashes[::-1], hashes + hashes[:1], sorted(hashes)):
+            self.out.text = f"{prefix} packs={','.join(changed)} metrics={reports}"
+            self.check(False)
+        self.out.text = self.line
+        for path in [*self.packs.glob("**/*.pack"), *sorted((self.root / "build/reports").iterdir())]:
+            data = path.read_bytes()
+            path.write_bytes(data + b"\n")
+            self.check(False)
+            path.write_bytes(data)
+        self.check(True)
+
+    def test_index_cannot_add_drop_redirect_or_repeat_a_pack(self):
+        index = self.packs / "index.json"
+        original = json.loads(index.read_bytes())
+        rows = original["files"]
+        for changed in (rows[:-1], rows + rows[-1:], rows + [dict(rows[-1], path="z/e04.pack")],
+                        [dict(row, sha256="0" * 64) for row in rows], [dict(row, size=True) for row in rows]):
+            index.write_text(json.dumps(dict(original, files=changed)))
+            self.check(False)
+        index.write_text(json.dumps(original))
+        extra = self.packs / "z/e07.pack"
+        extra.write_bytes(b"extra")
+        self.check(False)
+        extra.unlink()
+        self.check(True)
+        real = self.packs / "z"
+        outside = self.root / "moved"
+        real.rename(outside)
+        real.symlink_to(outside, target_is_directory=True)
+        self.check(False)
+
+    def test_rehashed_trailing_gzip_and_duplicate_season_are_still_rejected(self):
+        # An internally consistent file hash cannot override the pack format.
+        title = self.packs / "title.pack"
+        index = self.packs / "index.json"
+        original = title.read_bytes()
+        rowset = json.loads(index.read_bytes())
+        row = next(entry for entry in rowset["files"] if entry["path"] == title.name)
+        decoded = json.loads(gzip.decompress(original[5:]))
+        seasons = decoded["manifest"]["seasons"]
+        seasons[1]["id"] = seasons[0]["id"]
+        other = gzip.compress(json.dumps(decoded).encode(), compresslevel=6, mtime=0)
+        for invalid in (original + original[5:], original[:15] + other[10:]):
+            title.write_bytes(invalid)
+            row.update(size=len(invalid), sha256=sha(invalid))
+            index.write_text(json.dumps(rowset))
+            self.out.text = self.line.replace(sha(original), sha(invalid))
+            self.check(False)
+
+    def test_report_link_rejected_even_if_bytes_match(self):
+        table = self.root / "build/reports/campaign-final.md"
+        copy = self.root / "copy"
+        table.rename(copy)
+        table.symlink_to(copy)
+        self.check(False)

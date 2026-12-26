@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Read the Book 1 facts from compiled data and JUnit. Never print game text or XML diagnostics."""
 import csv
+import hashlib
 import json
 import math
 import operator
@@ -10,6 +11,11 @@ import sys
 import tomllib
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from runpy import run_path
+
+# Gradle runs with -I. Load only the adjacent verifier, without adding a search path.
+selected_packs = run_path(str(Path(__file__).with_name("campaign_packs.py")))["selected_packs"]
+CAMPAIGN = "studio.sim.FinalCampaignTest"
 
 OPS = {"maximum": ("<=", operator.le), "minimum": (">=", operator.ge),
        "exact": ("=", operator.eq), "below": ("<", operator.lt)}
@@ -80,7 +86,7 @@ def suite_check(module, cls, required=()):
     if module.name == "app" and cls == "studio.app.ReleaseAuditTest":
         # Only this task sets audit.output and inspects the packaged release.
         folder = "releaseAudit"
-    elif module.name == "sim" and cls == "studio.sim.FinalCampaignTest":
+    elif module.name == "sim" and cls == CAMPAIGN:
         folder = "finalCampaign"
     xml = module / "build/test-results" / folder / f"TEST-{cls}.xml"
     try:
@@ -92,6 +98,12 @@ def suite_check(module, cls, required=()):
         return False, "source missing"
     if module.name == "app" and cls == "studio.app.SecondTitleTest":
         return title_pair(module.parent, xml, cls, required)
+    if cls == CAMPAIGN:
+        try:
+            marker = campaign_marker(module.parent)
+        except (OSError, RuntimeError, ValueError):
+            return False, "missing or invalid campaign inputs"
+        return junit(xml, cls, (*required, "shippingSeason"), marker)
     return junit(xml, cls, required)
 
 
@@ -121,14 +133,30 @@ def title_pair(root, hub, cls, required):
     return True, "2 title modes"
 
 
+def campaign_marker(root):
+    revision = current_revision(root)
+    if not revision:
+        raise ValueError
+
+    def digest(suffix):
+        path = root / "build/reports" / ("campaign-final." + suffix)
+        if not local_file(path) or path.stat().st_size == 0:
+            raise ValueError
+        with path.open("rb") as stream:
+            return hashlib.file_digest(stream, "sha256").hexdigest()
+
+    packs = ",".join(selected_packs(root))
+    return f"campaignProof={revision} packs={packs} metrics={digest('json')} table={digest('md')}"
+
+
 def unique_marker(suite, marker):
     output = suite.findall("system-out")
     if len(output) != 1 or len(output[0]) or marker not in (output[0].text or "").splitlines():
         return False
     # Count additional claims even in properties, diagnostics or a different mode.
+    claim = re.compile(re.escape(marker.partition("=")[0]) + r"\s*=")
     fields = (v for element in suite.iter() for v in element.attrib.values())
-    return sum(text.count("secondTitleProof=") for text in suite.itertext()) + sum(
-        v.count("secondTitleProof=") for v in fields) == 1
+    return len(claim.findall("".join(suite.itertext()))) == 1 and not any(claim.search(v) for v in fields)
 
 
 COUNT = r"(0|[1-9][0-9]{0,9})"
@@ -210,7 +238,7 @@ def junit(xml, cls, required, marker=None):
         return False, "missing or invalid JUnit result"
     cases = suite.findall("testcase")
     if marker and (len(cases) != 1 or not unique_marker(suite, marker)):
-        return False, "invalid title mode"
+        return False, "invalid campaign identity" if cls == CAMPAIGN else "invalid title mode"
     names = {case.get("name", "") for case in cases}
     # JVM runners may append () to a zero-argument method. Check uniqueness after normalization.
     if not cls.startswith("studio.app."):
