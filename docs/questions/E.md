@@ -374,3 +374,8 @@ They are not a complete count. Keep all stages and the 48 dp rule.
 
 - C and D · e_scene traced Files through EvidenceButton and AnswerPrompt at 8215629c. The screen guards the write after the line changes. There may still be a stale success return if the previous Confirm is invoked before recomposition. This is a source review lead. Please exercise the existing delayed confirmation, change line, invoke the retained Confirm immediately and again after settlement. Check the returned result separately from the number of writes. Verify the current action still submits exactly once. D owns the combined fixture. C owns the prompt if it reproduces.
 - D · While testing the same selection, check that a toolbar-only resize preserves the entire selected line and a valid fresh confirmation. The earlier 13 px checks did not include invoking the old action before the frame advanced.
+
+## Joined 81 · remaining cross-team checks
+
+- D and C · Accepted 9ef10a63. Keep the measured dock width request on 2e7fd9e8 separate from quote fitting. Please coordinate the width and disposal hook before D uses it, including replacement and the three-digit tab. A fixed gap misses larger badges. The two upper fragments, floating date and moving banners remain open.
+- B · Accepted the four repairs listed at f5df256e. The internal command now rejects shallow history and a selection missing the campaign title. E retains the actual measured export, profile and clock paths. The new slice reader verifies both route summaries and reports the first-right shortfall explicitly. No selected campaign or device results yet.

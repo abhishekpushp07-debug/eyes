@@ -603,3 +603,17 @@ passing method and a unique marker for this revision. The reader accepted
 both modes. The suites took 36.869 s and 19.094 s respectively. The typed
 episode checks in Joined 72 need their own pair on a later revision.
 Neither debug report certifies the selected release.
+
+### Evidence checks added after these measurements
+
+At 5327cc4b the season fact also reads both mounted summaries and the
+six per-episode counts for each route. The 3aac34a1 report fails that
+fact with 82/90 first-right even though both Kotlin methods passed. Four
+focused tests passed, including fifteen malformed or inconsistent reports.
+A repeated seed, missing output or using retries to reach 90 cannot pass.
+
+At 9972d31c the internal build rejected shallow history and selections
+that omitted the reference before starting Gradle. Replacing exact
+membership with substring matching let two invalid cases through.
+After restoration 11 synthetic tests passed across 21 trials. These
+checks used no release inputs and provide no proof of a signed build.
