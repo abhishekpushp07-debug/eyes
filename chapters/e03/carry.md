@@ -13,6 +13,6 @@ On Vikrant's phone preserve this in Notes for his next opening. At 18.51 Sai sen
 
 ## Contacts and voices
 
-- Hira Mhatre, copy desk. Mysa saves her as “Hira · Copy”. Wiry, wide awake, pencil behind the ear. Her group picture is the white back of a visiting card in a brown frame. Marathi vowels, with “Ji” tacked on after a pause when she thinks she has been too plain. Distinct from Hirabai Tandel.
+- Hira Mhatre, copy desk. Mysa saves her as “Hira · Copy”. Wiry, wide awake, pencil behind the ear. Her group picture is the white back of a visiting card in a brown frame. Marathi vowels, with “Ji” tacked on after a pause when she thinks she has been too plain. Hira alone handles copies here and the pitch later.
 - “Fort · Gate” is the desk number with a brass plate avatar. The morning guard types as Gate, a little too literally. Watchman at Sewri speaks in person only, one hand always on the back of his chair.
 - Preserve Shinde from the wedding and Raju from 02. The new unit name on the insurance copy is an employer, no new caller.
