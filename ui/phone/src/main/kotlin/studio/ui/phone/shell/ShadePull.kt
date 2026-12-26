@@ -52,8 +52,11 @@ internal class ShadePull(
 ) {
     var fraction by mutableFloatStateOf(CLOSED)
         private set
-    var shown by mutableStateOf(false)
+
+    // Never revive a held action, even if the shade opens and closes between frames.
+    var uncoveredInterval by mutableStateOf<Any?>(Any())
         private set
+    val shown: Boolean get() = uncoveredInterval == null
     var ready by mutableStateOf(false)
         private set
     private var height = UNMEASURED
@@ -137,7 +140,7 @@ internal class ShadePull(
 
     private fun shift(pixels: Float) {
         fraction = (fraction + pixels / height).coerceIn(CLOSED, OPEN)
-        if (fraction > CLOSED) shown = true
+        if (fraction > CLOSED) uncoveredInterval = null
     }
 
     private fun open(): Boolean {
@@ -151,7 +154,7 @@ internal class ShadePull(
     private fun settle(open: Boolean) {
         settling?.cancel()
         ready = false
-        shown = open || shown
+        if (open) uncoveredInterval = null
         val target = if (open) OPEN else CLOSED
         settling =
             scope.launch {
@@ -161,7 +164,7 @@ internal class ShadePull(
                     }
                 }
                 fraction = target
-                shown = open
+                if (!open && shown) uncoveredInterval = Any()
                 ready = open
             }
     }
@@ -175,6 +178,20 @@ internal fun rememberShadePull(animation: () -> FiniteAnimationSpec<Float>): Sha
 }
 
 internal val LocalShadePull = staticCompositionLocalOf<ShadePull?> { null }
+
+private val standaloneAccess: () -> Boolean = { true }
+
+/**
+ * Page actions are unavailable while the shade covers the page. Capture this callback
+ * with the action and check it on activation. Even a cancelled pull retires the old
+ * callback. Outside a shade layer access stays open. Callers still own action lifetime.
+ */
+@Composable
+public fun rememberPageAccess(): (() -> Boolean)? {
+    val pull = LocalShadePull.current ?: return standaloneAccess
+    val interval = pull.uncoveredInterval ?: return null
+    return remember(pull, interval) { { pull.uncoveredInterval === interval } }
+}
 
 /** Mount above the phone page. During travel neither the shade nor the page accepts a fresh tap. */
 @Composable
