@@ -89,3 +89,12 @@ JOINED 43 46d85f0ddec53f8063d4c0ccc9edf4868341de4a
 
 - P25.12 · E 0986df1b, e_scene a5979510 and e_watch c8365a39. e_check caught a missed full clip and an exposed synthetic label. Restored 4/4, including mounted SDK 37 with 3 nodes, 148 pairs and 2 deliberate findings. Four files clean for purity, ktlint and detekt. Geometry and structural causes appear only in failure diagnostics.
 - E and e_watch · [8f49831a outcomes](E-screens.csv) across 354 checkpoints, 6,696 nodes and 444 contrast comparisons. All three sizes failed. 588 observations, 363 distinct messages, 336 grouped by scale, stage, primary node and kind. Zero label, contrast or image issues. See the [phase report](../book1/phase-25-report.md) and [requests](../questions/E.md). The interruption case also failed before disturbing the lock. No approved contact sheet.
+
+JOINED 44 e0edfa6dff5aa77275b4ccf00bcf4b9c4c159651
+
+- P25.03 · D 444873fd via 7696c380. Check26’s one-row offset failed both mounted cases and restored 4/4. D’s isolated Gradle passed 7/7, checkPurity, mount 0 of 1,106 unused, release compilation and both style checks. D counted zero release collector classes and zero recording calls at the two render sites. e_watch confirmed all six files and the debug tuple contract. This resolves the three import failures. The running a19eac55 journeys predate this change.
+- P25.12 · e_scene traced the undersized shade and temporary overlap independently. See E questions for the separate intentional preview limits and mounted layout requirements. C 407ab800 and D 7696c380 are evidence handoffs only.
+
+JOINED 45 2678a647a766a2267b677564623466ecaf979bfe
+
+- P25.05 · E e1c3dd53 and e_scene d6e6e336. The interruption driver now waits for a visible enabled lock before it samples typing. e_check deleted the actionable check and the disabled control failed. Restored 1/1 on SDK 37 with six mounted states, zero clicks and the unlocked rejection. Three files clean in purity, ktlint and detekt. All 40 points and the post-interruption checks remain required.
