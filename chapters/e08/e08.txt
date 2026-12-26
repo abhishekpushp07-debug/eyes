@@ -222,9 +222,9 @@
 # HINT 1: Saamne waale ne kaunsi baat bataayi aur kaunsi baat kisi se kehne ko boli?
 # HINT 2: Police waale jinko aaj tak woh bataata hai, unko kya bolne waala hai?
 ? Ek baat do baar sunega toh hi faayda hai. Kaunsi?
-- [pin P804] Chhote se aayega toh police nahi milegi. => * Usne kaagaz mod ke tumhein diya. "Ye bhejna aapke haath mein hai."
-- [pin P803 x] Naye number pe police nahi milegi. => * "Ye number yahaan maanga bhi nahi hai."
-- [pin P804 x] Bade pe police nahi hai. => * "Bade pe toh hum khade dikh rahe hain."
+- [ok] Chhote se aayega toh police nahi milegi. => * Usne kaagaz mod ke tumhein diya. "Ye bhejna aapke haath mein hai."
+- [x] Naye number pe police nahi milegi. => * "Ye number yahaan maanga bhi nahi hai."
+- [x] Bade pe police nahi hai. => * "Bade pe toh hum khade dikh rahe hain."
 * 17:02 · Hisaab ki list ke aage tumhaara chhota gol photo aa gaya.
 @ Hira · Copy
 17:02 Hira: Madam purana mil gaya
@@ -269,8 +269,8 @@
 # HINT 1: Jab saari baat pehle se maaloom ho toh tum kabhi kya nahi poochhti?
 # HINT 2: Kis baat pe Philo ne saamne aake poochha?
 ? Yahi likhti toh pata chal jaata ki mujhe maaloom tha.
-- [pin P805] Noted. => * "Do minute pehle hi pata chal gaya tha."
-- [pin P805 x] Theek. => * "Tumhaara driver ispe doosra sawaal karta. Philo pehle pe hi kyun aa gayi?"
+- [ok] Noted. => * "Do minute pehle hi pata chal gaya tha."
+- [x] Theek. => * "Tumhaara driver ispe doosra sawaal karta. Philo pehle pe hi kyun aa gayi?"
 * 17:11 · Khidki band ki. Saamne bade phatak ka naksha andar ki taraf phir se mod diya. Aankhon ke saamne achanak ek baat ruk gayi.
 @ Ira D. (junior)
 17:11 Ira: Ma'am
@@ -483,13 +483,15 @@
 * Dusra sandesa · Daftar se kuch nahi.
 % END
 * 17:46 · DCP gaadi ki doosri taraf. Idhar tumhaare teen. Shinde se pehle Tambe aaya. Gawde ne bag utaar ke seat pe rakha. Teeno sun sakte hain.
-* DCP: "Ye aankh neeche kyon hai abhi tak? Kisika jawaab maang rahe ho toh waapas karo."
+* DCP ne tumhaari taraf dekha. Baaki logon se kuch nahi kaha.
+@ DCP
+17:46 DCP: Uske phone se hi lagaao. Pehle mujhe dikhaao kaunsa.
 # HOW: case. Privately put two pins beside the plate. Datta actively consents to this one return. Play the ring only after both are selected.
 # HINT 1: Mistri ko phone isne kiya. Baahar se aayi hui baat ka waqt dhundho.
 # HINT 2: Jis waqt tumne ek jhooth chhe logon ko bola, isko phone aaya. Daftar mein jawaab bhi tab tak aaya nahi tha.
 ? Haath mein uska phone hai. Kaunsi ghanti waapas milaaoon?
 - [pin P810/P811] 17.15. Aakhir chaurasi. => * DCP ne pura number dobara suna. Tumne ek baar dabaaya.
-- [pin P811 x] 17.37. Aakhri waali. => * Mistri ka phone tumhaare saamne hi uske kaan pe hai. "Aapko milaaya tha ki woh aapke paas hai?"
+- [pin P811 x] 17.37. Aakhri waali. => * Mistri abhi bhi wahin hai. Usko toh khud Kale ne lagaaya tha.
 * 17:47 · Ghun.
 * Tumne apne phone pe dekha. Screen kaali.
 * Ghun.

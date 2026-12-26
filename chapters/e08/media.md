@@ -54,7 +54,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### V0801 · Sai
 
-- **Line**: Vikrant · Sai · 521
+- **Line**: Vikrant · Sai · 523
 - **Kind**: Sai · film 15 · personal message · 10 s · portrait propped at floor level. Sound of drawers and hallway fan. One take.
 - **Shows**: Dono haath dikhte hain. Oopar ke teen drawer mein se do khule aur ek band. Dono haathon se kheench ke teesra bhi khola. Neeche waala patla hai, usmein haath nahi jaata. Neeche ka bhi jab baahar aaya peechhe ki taraf ek chhota neela lifaafa hilaa. Sab khule hain.
 - **To be found**: 0–2 camera propped against schoolbag at an angle. 2–4 third drawer pulled, count four horizontal handles, one low. 4–6 both hands reach around the low drawer. 6–9 let the rear envelope rock clearly in view without showing through paper, a small round bulge. 9–10 thumb covers lens. One uninterrupted domestic recording, two tasks.

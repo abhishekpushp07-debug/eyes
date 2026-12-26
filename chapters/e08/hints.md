@@ -29,7 +29,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 ### Q04 · line 224 · 17:01 · Mysa · Notes
 
 - **Question**: Ek baat do baar sunega toh hi faayda hai. Kaunsi?
-- **Kind**: Proof
+- **Kind**: Deduction
 - **Hint 1**: Saamne waale ne kaunsi baat bataayi aur kaunsi baat kisi se kehne ko boli?
 - **Hint 2**: Police waale jinko aaj tak woh bataata hai, unko kya bolne waala hai?
 - **Where the answer is**: P804. Neither team has been told two conflicting things. Three copies to compare, including silence.
@@ -37,7 +37,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 ### Q05 · line 271 · 17:10 · Mysa · Files
 
 - **Question**: Yahi likhti toh pata chal jaata ki mujhe maaloom tha.
-- **Kind**: Proof
+- **Kind**: Deduction
 - **Hint 1**: Jab saari baat pehle se maaloom ho toh tum kabhi kya nahi poochhti?
 - **Hint 2**: Kis baat pe Philo ne saamne aake poochha?
 - **Where the answer is**: P805 and Philo. Select the word to keep off the screen, not a line to send.
@@ -74,7 +74,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Deewaar pe aadmi hain. Wahaan tak jaane ki bhi zaroorat nahi. Kya chahta hai woh?
 - **Where the answer is**: Protect the instant of custody, or take personal responsibility for the delay.
 
-### Q10 · line 490 · 17:46 · Vikrant · Files
+### Q10 · line 492 · 17:46 · Vikrant · DCP
 
 - **Question**: Haath mein uska phone hai. Kaunsi ghanti waapas milaaoon?
 - **Kind**: Proof
@@ -82,7 +82,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Jis waqt tumne ek jhooth chhe logon ko bola, isko phone aaya. Daftar mein jawaab bhi tab tak aaya nahi tha.
 - **Where the answer is**: P810 and P811. The call and briefing coincide. Do not default to the most recent contact.
 
-### Q11 · line 526 · 17:52 · Vikrant · Sai
+### Q11 · line 528 · 17:52 · Vikrant · Sai
 
 - **Question**: Teesre ke baad kitne aur?
 - **Kind**: Deduction
@@ -90,7 +90,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Jitni pakad hain unmein se ek sabse neeche ki hai. Jab teesra khola tab kitni reh gayin?
 - **Where the answer is**: Hold after the third, not the end.
 
-### Q12 · line 536 · 17:53 · Vikrant · Sai
+### Q12 · line 538 · 17:53 · Vikrant · Sai
 
 - **Question**: Kaun si jagah main apne aap pehchaan nahi paa raha?
 - **Kind**: Deduction
@@ -98,7 +98,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Jahaan pakda tha wahaan nahi. Poore peechhe.
 - **Where the answer is**: The loose envelope, independent spoken identification by Gawde.
 
-### Q13 · line 548 · 17:55 · Vikrant · Sai
+### Q13 · line 550 · 17:55 · Vikrant · Sai
 
 - **Question**: Saamne se kuch aur lena hai?
 - **Kind**: Choice
@@ -106,7 +106,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Saamne waali se ek aur ghar ki baat poochh sakte ho. Tab tak Sai ko do shabd.
 - **Where the answer is**: No contact. His daughter gets an answer immediately on either road.
 
-### Q14 · line 625 · 19:38 · Mysa · Kadam, Unit 9 (teen line)
+### Q14 · line 627 · 19:38 · Mysa · Kadam, Unit 9 (teen line)
 
 - **Question**: Iske kehne se kaunsa jawaab poora nahi hota?
 - **Kind**: Proof
@@ -114,7 +114,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Raju ko paise mile ye dono ne kaha. Uske baad ki baat kisne akele kahi?
 - **Where the answer is**: P815 and P816. A statement is not a test.
 
-### Q15 · line 702 · 20:08 · Mysa · Ira D. (junior)
+### Q15 · line 704 · 20:08 · Mysa · Ira D. (junior)
 
 - **Question**: Baat hone ke baad kitna waqt tha?
 - **Kind**: Proof
@@ -122,7 +122,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Shaadi ke aakhri do waqt ka farq yaad karo. Kis call se kis naam tak jaata hai?
 - **Where the answer is**: P818 fixes whom. P819 fixes the fall. The words are entirely unproved.
 
-### Q16 · line 719 · 22:30 · Mysa · Papa
+### Q16 · line 721 · 22:30 · Mysa · Papa
 
 - **Question**: Papa ko sabse pehle kya bataaoon?
 - **Kind**: Choice
@@ -130,7 +130,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Ek baat abhi likhne ke liye ruki hai. Ek jo tumne khud dekh ke bhi nahi poochhi.
 - **Where the answer is**: Personal only.
 
-### Q17 · line 768 · 23:40 · Mysa · GROUP · Court Room 6
+### Q17 · line 770 · 23:40 · Mysa · GROUP · Court Room 6
 
 - **Question**: Ispe mera kaam?
 - **Kind**: Proof
