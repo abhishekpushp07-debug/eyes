@@ -123,11 +123,11 @@
 
 | Lines | Messages | Questions | Answers | Flags set | Flags read |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 838 | 350 | 15 | 32 | 4 | 12 |
+| 860 | 355 | 15 | 32 | 4 | 14 |
 
 | Phone pieces | Pictures | Voice notes | Films | Writer notes |
 | ---: | ---: | ---: | ---: | ---: |
-| 11 | 6 | 2 | 2 | 79 |
+| 11 | 6 | 2 | 2 | 80 |
 
 | Code | Line | Guidance |
 | --- | ---: | --- |
