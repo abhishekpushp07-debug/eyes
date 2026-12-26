@@ -29,6 +29,7 @@ import studio.ui.phone.plugin.isAnonymousNumber
 import studio.ui.phone.plugin.maskedNumber
 
 private const val SEED = 2505L
+private const val FIRST_RECEIPT = 1
 private const val POINTS = 40
 private const val SETTLE = 28
 private const val QUERY = "probe"
@@ -100,7 +101,8 @@ private class InterruptedRun(
         }
 
     private fun SlicePlayer.checkDeliveries(complete: Boolean = false) {
-        val view = state.view
+        val (view, director) = state
+        check(director.receipts.keys.all { it in FIRST_RECEIPT..director.revealed }) { "Out-of-range receipt" }
         val threads = (if (complete) reference else twin).step.world.threads
         for (thread in title.cast.threads) {
             val rows = threads[thread.id]?.items.orEmpty()
@@ -138,9 +140,8 @@ private class InterruptedRun(
         val focus = state.director.focus as? OpContext.InThread ?: return
         val visible = nodes().filter(SemanticsNode::visibleAtCheckpoint).filter { it.action() != null }
         val bubbles = state.view.items(focus).filterIsInstance<Item.Bubble>()
-        val images =
-            reference.pack.header.assetRefs
-                .filter { it.kind == "image" }
+        val assets = reference.pack.header.assetRefs
+        val images = assets.filter { it.kind == "image" }
         bubbles.forEach { item ->
             if ((item.body as? Body.Media)?.kind !in setOf("photo", "screenshot", "scan")) return@forEach
             val op = session.mediaOrigin(focus.id, item)?.operation ?: return@forEach
