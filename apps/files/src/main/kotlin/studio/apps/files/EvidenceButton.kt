@@ -58,8 +58,8 @@ internal fun fileActionButton(
         QuietButton(label, click, enabled = enabled)
         return
     }
-    val scope = rememberCoroutineScope()
-    val latest by rememberUpdatedState(click)
+    // A new offer may reuse the focused button on the same line. Retire only its old action.
+    val scope = key(click) { rememberCoroutineScope() }
     val allowed by rememberUpdatedState(enabled)
     // A second click can arrive before the state change has removed or disabled the button.
     val press: () -> Boolean =
@@ -70,7 +70,7 @@ internal fun fileActionButton(
                 if (active) {
                     pending = true
                     scope.launch { withFrameNanos { pending = false } }
-                    latest()
+                    click()
                 }
                 active
             }

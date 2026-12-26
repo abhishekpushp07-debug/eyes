@@ -2,6 +2,7 @@ package studio.apps.files.doc
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
@@ -14,12 +15,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.launch
 import studio.ui.phone.media.ZoomState
+import kotlin.math.ceil
 
 internal class DocumentViewport(
     size: IntSize,
@@ -64,3 +69,35 @@ internal fun searchHit(query: String?): Modifier {
         }
     }
 }
+
+// The column measures the action bar first. Offset only the part of its growth that would
+// hide the chosen line, before the list is placed. Later scrolling belongs to the reader.
+internal class DocumentPosition(
+    private val list: LazyListState,
+) {
+    private var bounds: LayoutCoordinates? = null
+    private var room: Float? = null
+    private var height = NO_BAR
+
+    val viewport = Modifier.onPlaced { bounds = it }
+    val bar =
+        Modifier.onSizeChanged { size ->
+            val gap = room
+            room = null
+            val growth = size.height - height
+            height = size.height
+            if (gap != null && growth > NO_BAR && growth > gap) {
+                val shift = ceil(growth - gap).toInt()
+                list.requestScrollToItem(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset + shift)
+            }
+        }
+
+    fun select(line: LayoutCoordinates?) {
+        val view = bounds ?: return
+        if (line == null || !line.isAttached || !view.isAttached) return
+        val bottom = view.localPositionOf(line, Offset.Zero.copy(y = line.size.height.toFloat())).y
+        room = view.size.height - bottom
+    }
+}
+
+private const val NO_BAR = 0
