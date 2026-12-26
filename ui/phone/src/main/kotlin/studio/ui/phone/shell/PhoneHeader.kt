@@ -17,14 +17,18 @@ import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.offset
 import studio.ui.kit.tokens.Dimens
 import studio.ui.phone.plugin.AppRoute
 
 private const val ORIGIN_PX = 0
+private const val NO_HEADERS = 0
 
 private class HeaderSpace {
+    val headers = mutableIntStateOf(NO_HEADERS)
     val desktopList = mutableStateOf(false)
     val holdsWindow = mutableStateOf(false)
+    val windowInset = mutableIntStateOf(ORIGIN_PX)
     val bottom = HorizontalAlignmentLine { a, b -> maxOf(a, b) }
     val body = HorizontalAlignmentLine { a, b -> maxOf(a, b) }
     val requested = mutableIntStateOf(ORIGIN_PX)
@@ -36,15 +40,25 @@ private class HeaderSpace {
             null -> false
         }
 
+    // An unmarked app has no header to reserve a gap. Keep its bottom edge fixed.
+    fun pageInset(available: Int): Int {
+        if (headers.intValue != NO_HEADERS) return ORIGIN_PX
+        val gap = requested.intValue.takeIf { it <= available } ?: ORIGIN_PX
+        holdsWindow.value = gap > ORIGIN_PX
+        return gap
+    }
+
     // A retained list may still report its previous gap. Never place a banner over its first row.
     fun fits(
         page: Placeable,
         top: Int,
         height: Int,
         list: Boolean,
+        inset: Int,
     ): Boolean {
-        if (height > page.height - top) return false
-        return !list || top == ORIGIN_PX || page[body] == top + height
+        if (!list) return height <= page.height - top
+        if (headers.intValue == NO_HEADERS) return inset == height
+        return height <= page.height - top && page[body] == top + height
     }
 }
 
@@ -65,12 +79,30 @@ internal fun trackDesktopList(currentIsRoot: Boolean) {
 internal fun windowAlert(): State<Boolean>? =
     if (LocalPhonePreview.current) null else LocalHeaderSpace.current?.holdsWindow
 
+/** Inset the app alone so the launcher does not jump as a retained window closes. */
+@Composable
+internal fun Modifier.windowNoticeSpace(): Modifier {
+    val space = LocalHeaderSpace.current ?: return this
+    if (LocalPhonePreview.current) return this
+    return layout { measurable, constraints ->
+        val inset = space.windowInset.intValue
+        val child = measurable.measure(constraints.offset(vertical = -inset))
+        layout(child.width, child.height + inset) { child.placeRelative(ORIGIN_PX, inset) }
+    }
+}
+
 /** Mark the whole header before sizing or padding it, so the list can make room below its measured bottom. */
 @Composable
 public fun Modifier.reportPhoneHeader(): Modifier {
     val space = LocalHeaderSpace.current ?: return this
     if (LocalPhonePreview.current) return this
-    DisposableEffect(space) { onDispose { space.holdsWindow.value = false } }
+    DisposableEffect(space) {
+        space.headers.intValue++
+        onDispose {
+            space.headers.intValue--
+            if (space.headers.intValue == NO_HEADERS) space.holdsWindow.value = false
+        }
+    }
     return layout { measurable, constraints ->
         val header = measurable.measure(constraints)
         // Keep the header fixed. Only reserve a complete notice with a usable row below it.
@@ -112,7 +144,10 @@ internal fun phonePage(
         val reserve = space.reservesSlot(visible)
         val notice = if (reserve) children.last().measure(bounds) else null
         space.requested.intValue = notice?.height ?: ORIGIN_PX
-        val page = children.first().measure(constraints)
+        val gap = space.pageInset(constraints.maxHeight - Dimens.minTouchTarget.roundToPx())
+        val inset = if (space.desktopList.value) ORIGIN_PX else gap
+        space.windowInset.intValue = gap - inset
+        val page = children.first().measure(constraints.offset(vertical = -inset))
         // A missing alignment line is Int.MIN_VALUE, so headerless pages start at zero.
         val top =
             if (visible is PhoneRoute.App<*> ||
@@ -123,9 +158,9 @@ internal fun phonePage(
                 ORIGIN_PX
             }
         val slot = notice ?: children.last().measure(bounds.copy(maxHeight = page.height - top))
-        val fits = space.fits(page, top, slot.height, reserve)
-        layout(page.width, page.height) {
-            page.placeRelative(ORIGIN_PX, ORIGIN_PX)
+        val fits = space.fits(page, top, slot.height, reserve, gap)
+        layout(page.width, page.height + inset) {
+            page.placeRelative(ORIGIN_PX, inset)
             if (fits) slot.placeRelative(ORIGIN_PX, top)
         }
     }
