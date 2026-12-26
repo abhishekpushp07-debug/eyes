@@ -2,18 +2,22 @@
 
 ## Measured checkpoint
 
-The Book 1 review at `ee2b5d053a838fa83b1c4e33b09e856d3c83d906` records the
+The Book 1 review at `7da7bc04c89316a4ab5f26f8518101cc612d249d` records the
 [latest checkpoint](book1/exit-report.md) and the [ledger](ledger.csv).
-Its 550 done marks include historical results awaiting audit evidence.
+Of 625 distinct pockets, 551 carry done marks and 27 await a physical check.
+The remaining 47 are waiting. No pocket is marked blocked. Some done marks
+are historical and still need audit evidence.
 The [contract register](seams.md) describes extension points for the engine,
 phone, plugins, content and saved progress.
 
 ## Open work
 
-The ledger records 48 waits in Phases 23–25 and no blocked rows. It has
-unresolved [acceptance findings](book1/ledger-audit.md), [upstream questions](questions/E.md)
-and [physical checks](book1/pending-device.md). Owner play and feedback on
-a selected build remain unrecorded. Release approval is pending.
+All 47 waits belong to Phases 23–25. Those phases also have 23 done marks
+and five pending-device rows. Of the original 581 [audit findings](book1/ledger-audit.md),
+506 have supporting evidence and 75 remain open. The full selected-history
+audit remains due. See the [upstream questions](questions/E.md) and
+[physical checks](book1/pending-device.md). Owner play, feedback and a
+decision on the integrated build have not been recorded.
 
 ## Inferred priorities after acceptance and owner approval
 

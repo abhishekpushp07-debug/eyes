@@ -2,11 +2,13 @@
 
 ## Measured on the joined branch
 
-At `1216ec95` the ledger contains 625 distinct pockets.
+At `7da7bc04` the ledger contains 625 distinct pockets.
 It records 551 done, 27 pending-device, 47 waiting and 0 blocked. The 75
 Phase 23–25 rows include 23 done, 5 pending-device and 47 waiting.
 The [restart audit](ledger-audit.md) measured 581 findings at de1d644d.
-The later row reviews do not establish a clean audit or a passing gate.
+The row reviews support 506 of them. The remaining 75 comprise four
+with D, two with B, one with C and 68 with E. A clean audit and gate
+are still required.
 
 The last hosted gate at 00f0c052 and the private preview at 088cc012
 used different code. The pending candidate must supply its own results.
@@ -19,16 +21,16 @@ The table below records earlier measurements and identifies their scope.
 | [Binding and pack checks](phase-25-report.md) | Four coverage measures at 100%, 6 packs, 0 compiler errors | Practice episodes |
 | TareekhE1BindingTest | 1 passed | First episode binding |
 | EarlierMessageGrantTest and PinFactsTest | 9 passed | Engine grant checks after D at `80adb489` |
-| ContactSheetTest | 7 passed | 60 reference screens, 6 theme pairs, complete journey outstanding |
+| ContactSheetTest | 8/8 synthetic checks, including a stale capture rejection | 60 reference screens, 6 theme pairs, complete journey outstanding |
 | D 30624c96 integration | 52/52 Android checks, 35/35 compiler checks after the guide correction | 16 Android suites, no skips |
 | Debug hub | 37,765,024 bytes, three catalog entries, zero requested permissions | Private APK, archive and signature checked |
 | PlaytestLogTest and HurryObserverTest | Earlier 2/2 joined, later 2/2 export checks | Local recording only, no owner data |
-| A11yAuditTest | 2 rule tests passed, 5 truncations in a bounded double-size probe | 291 nodes, 34 checkpoints |
+| A11yAuditTest | 354 checkpoints, 6,696 nodes, 588 observations | All three scales failed at 8f49831a, 363 distinct messages |
 | DeferredFeaturesTest | D recorded 0 missing of 29 event kinds after ccafe286, with 4 message body kinds | Earlier seven missing labels resolved. Per-playback use still open |
 | SizeBudgetTest | 6 passed | Archive limits and comparison identity |
 | Seam check | 20 contracts, 38 files, 3 JVM signatures | Both selector mutations detected |
-| [Ledger audit](ledger-audit.md) | 985 diagnostics on the measured revision | Open obligations included |
-| [Simplicity review](simplicity-report.md) | 24 module paths, 667 unchanged reference images at the earlier review | Refresh after D changed references |
+| [Ledger audit](ledger-audit.md) | 581 findings across 368 IDs at de1d644d | 75 unresolved after review, no fresh exit result |
+| [Simplicity review](simplicity-report.md) | 25 module paths, 241,973 Kotlin lines at 7da7bc04 | No image files changed from e4f1dcb9, actual comparison pending |
 
 ## Measured budgets and outstanding evidence
 
@@ -46,9 +48,17 @@ The earlier mounted runs recorded at de1d644d reached six endings and
 five committed pages on both routes. The first-right route settled 82
 of 90 definitions in 82 submissions. The seeded route settled 81 in 108
 submissions. See [the per-episode accounting](phase-25-report.md) for the
-conditional skips. A count of published items cannot establish which
-fallback rows were actually rendered. Updated journey, interruption and
-large-text checks must all use the selected candidate.
+conditional skips. The two route tables span 85 distinct questions. Neither
+route proves 90 first-right answers.
+
+On a19eac55 the seeded route rendered five generic events, all app.notice,
+and zero generic message bodies. First-right stopped at Episode 5 input 8.
+Ten lifecycle journeys retained zero watched objects. The demo passed both
+episodes and kept its save separate. The midpoint restored correctly 12/12
+times but its nine-read median was 152.649237 ms against 120 ms. On 04c61399
+the interruption case reached all 40 points and the correct final hash but
+failed the older-chat scroll assertion. Those measurements predate the
+latest integration. The final results must use the same selected revision.
 
 P13.21 rejected two required metadata fields in an unsigned 15,995,739-byte
 trial bundle with 16 stand-ins. The later P25.11 scanner passed 11 fixture

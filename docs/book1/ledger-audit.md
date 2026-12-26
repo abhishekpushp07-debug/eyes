@@ -34,8 +34,8 @@ There is one matching subject for 62 of these IDs. The other 182 have several
 candidate commits. Owners should link the change that delivered the work.
 
 The two remaining E evidence gaps are the final release scan (P25.11)
-and the fresh-clone exit checks (P25.25). The 22 historical E notes still
-need resolution evidence. Phase 20–22 references, evidence and notes now
+and the fresh-clone exit checks (P25.25). The restart list included 22 historical E notes.
+Three now have resolution references, leaving 19 open. Phase 20–22 references, evidence and notes now
 pass all three checks. No earlier owner's marks were changed in this audit.
 
 The previous 20 audit tests passed. Replacing a measured value with `ok` adds a
