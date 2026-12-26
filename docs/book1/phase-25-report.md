@@ -1289,3 +1289,19 @@ uncaught threads. Both quality checks covered both files. Mount reported
 0/1,114 unreferenced main files. Twenty seams, 38 files, three signatures,
 purity and genericity passed in the same 68 s invocation. These synthetic
 mounts test fault propagation. They do not replace a joined journey.
+
+### P25.23 · Pack reader compatibility at joined 154
+
+The first seam check on 42dda91d named pack-format. E and w_watch
+independently reproduced the one differing source fingerprint, line 15
+of 38. The reader from B 7fdb0335 passes the same serializer with an empty
+content field and uses the bounded inflated size as a buffer hint. B's
+new equal-width key test compares bytes against an independent encoder.
+
+E checked three synthetic V1 cases with 65,537 extra spaces, an escaped
+Unicode character and trailing whitespace. Legacy decode preserved the
+pack. Current decode preserved both identity and re-encoded bytes. A
+stale identity remained rejected. All three passed in 3.939 s. After
+recording just the reviewed reader fingerprint, seamCheck passed 20
+seams, 38 files and three JVM signatures. No API dump or visual reference
+changed. The existing two selector mutations are separate evidence.

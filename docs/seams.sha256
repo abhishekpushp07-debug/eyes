@@ -12,7 +12,7 @@ haptic-ids ui/kit/src/main/kotlin/studio/ui/kit/tokens/Haptics.kt 8942ae1af19a2c
 lexicon script/compiler/src/main/kotlin/studio/script/compiler/read/LexiconReader.kt 6c954e205b7be20a4d19150b7c9bebac2d0edeb48d9aba01e4f639727d0f35ab
 lexicon script/model/src/main/kotlin/studio/script/model/LexKeys.kt 5a6b8fdc224081ce95e1a8d09cd4b7f03b67067679afefabcf54d167e536a985
 pack-format script/model/src/main/kotlin/studio/script/model/ir/EpisodePack.kt 6c4a6c1d25cad5fd4e6a1e7af3c1bf51ec69debe9f8f6b6c81a38c97da6e817e
-pack-format script/model/src/main/kotlin/studio/script/model/pack/PackCodec.kt d8b97e19b1a945584e18b35ba2dd0dc0f78b07ee2ed7da52bff097332f5e3a2c
+pack-format script/model/src/main/kotlin/studio/script/model/pack/PackCodec.kt 1298050057f3562c0f7421a78696e48df0ccb8cefd5c41b293f144a7b9c6c10c
 pack-format script/model/src/main/kotlin/studio/script/model/pack/PackHeader.kt 040dcd354fae4e183d95b293209d0444942925865e81b3d62de36c59b341c38e
 pack-format script/model/src/main/kotlin/studio/script/model/pack/PackReader.kt d417801cb348bd92a01f6e83308a4ce098e1bb999bc340d33270013d4edc293c
 pack-format script/model/src/main/kotlin/studio/script/model/pack/TitlePack.kt 65712e9add005a3768b5fdb212cc5fb0a529168841d8e19e8174db6ede5c592e

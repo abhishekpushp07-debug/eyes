@@ -536,3 +536,7 @@ JOINED 154 42dda91dce065c84a940dd3521cabeb195666044
 - P25.14 · C 3eb53e00 from 6c4b2d72. C lead, c60_check, c60_watch, w_scene and E checked scene expiry, restored focus and explicit app context. C supplied 24/24 engine, 3/3 controller, 2/2 restore checks with B and mutations failing 3/6, 4/6, 1/6 before 6/6 restored. E is checking both previously stuck mounted preludes.
 - P23.25 · C c86d70cf from 6c4b2d72. C lead, c60_impl, w_scene and E verified the cold preview uses the authored minute before the two distinct queued times. C reproduced the old failure, passed 9/9 phone checks, caught two mutations and restored 1/1. The three C files passed both quality checks and the engine API passed. This fixture does not resolve D's chat-list walk.
 - The measurements from B are synthetic. Keep all four timing failures and the passing 103.382915 ms saved boot at 40dd5131 until the next eligible hosted run. D's reviewed notice scroll, heading and Back are still needed. Do not launch a duplicate gate.
+
+## P25.23 · Joined 154 compatibility
+
+- E and w_watch reviewed the one changed pack-format body against 74203e08. At 42dda91d the old fingerprint correctly rejected it. B 7fdb0335 includes the key-order oracle. E verified legacy, normalized current and stale inputs 3/3 in 3.939 s. Only the reviewed pack row changed. The check passed with 20 seams, 38 files and three unchanged API signatures. Mount, purity and genericity also passed. [Results](../book1/phase-25-report.md#p2523--pack-reader-compatibility-at-joined-154).
