@@ -1,14 +1,23 @@
+import ReleaseArchiveFixture.DAYS
+import ReleaseArchiveFixture.EPISODE
+import ReleaseArchiveFixture.EPOCH_DAY
+import ReleaseArchiveFixture.ROOT_PACK
+import ReleaseArchiveFixture.archive
+import ReleaseArchiveFixture.assetPath
+import ReleaseArchiveFixture.days
+import ReleaseArchiveFixture.episodePack
+import ReleaseArchiveFixture.index
+import ReleaseArchiveFixture.inventory
+import ReleaseArchiveFixture.payloads
+import ReleaseArchiveFixture.rootPack
+import ReleaseArchiveFixture.sha256
+import ReleaseArchiveFixture.writeArchive
 import org.gradle.api.GradleException
 import org.gradle.testfixtures.ProjectBuilder
 import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.io.ByteArrayOutputStream
-import java.io.File
-import java.util.zip.GZIPOutputStream
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 
 class CheckReleaseContentsTaskTest {
     @get:Rule
@@ -19,15 +28,9 @@ class CheckReleaseContentsTaskTest {
     private val bundleFile by lazy { temp.root.resolve("release.aab") }
     private val apkTask by lazy { inspector("inspectApk").apply { packages.set(apkDir) } }
     private val bundleTask by lazy { inspector("inspectBundle").apply { bundle.set(bundleFile) } }
-
-    private val valid =
-        mapOf(
-            "catalog" to "harbour\nisland\n",
-            "harbour/index.json" to index("harbour"),
-            "island/index.json" to index("island"),
-            "harbour/title.pack" to pack("harbour"),
-            "island/title.pack" to pack("island"),
-        )
+    private val titles = listOf("harbour", "island").associateWith { payloads(it) }
+    private val island = titles.getValue("island")
+    private val valid = archive(titles)
 
     @Test
     fun acceptsCompleteApkAndBundleMetadata() {
@@ -36,46 +39,24 @@ class CheckReleaseContentsTaskTest {
     }
 
     @Test
+    fun theIndexMayFollowItsPayloadsInTheArchive() {
+        val reversed = valid.toList().asReversed().toMap()
+        inspectBundle(reversed)
+        inspectApk(reversed)
+    }
+
+    @Test
     fun requiresACatalogAndAnIndexForEveryApprovedId() {
-        for (path in valid.keys) rejectBoth("missing $path", valid - path)
+        for (path in listOf("catalog", "harbour/index.json", "island/index.json")) {
+            rejectBoth("missing $path", valid - path)
+        }
+        rejectBoth("root pack absent from files and archive", withIsland(island - ROOT_PACK))
+        rejectBoth("days absent from files and archive", withIsland(island - DAYS))
     }
 
     @Test
-    fun bothRootIdsAndEachEpisodeMustBelongToTheDirectory() {
-        val path = "island/title.pack"
-        rejectBoth("wrong manifest", valid + (path to pack("harbour", "island")))
-        rejectBoth("wrong catalog", valid + (path to pack("island", "harbour")))
-        rejectBoth("development pack", valid + (path to pack("island").replace("true", "false")))
-        val episode = """{"header":{"title":"island","release":true}}"""
-        val file = "island/episode.pack"
-        inspectBundle(valid + (file to episode))
-        rejectBoth("wrong episode", valid + (file to episode.replace("island", "harbour")))
-    }
-
-    @Test
-    fun fixedCompilerKeysAreNotSecondIdValues() {
-        val ids = setOf("files", "pack", "title", "version")
-        bundleTask.requestedTitles.set(ids)
-        val assets = ids.associate { "$it/index.json" to index(it) } + ids.associate { "$it/title.pack" to pack(it) }
-        inspectBundle(assets + ("catalog" to "files\npack\ntitle\nversion\n"))
-    }
-
-    @Test
-    fun theSeasonMayStartWithADigitAndShareItsIdWithTheTitle() {
-        bundleTask.requestedTitles.set(setOf("2-east"))
-        inspectBundle(
-            mapOf(
-                "catalog" to "2-east\n",
-                "2-east/index.json" to index("2-east").replace("title.pack", "2-east/e01.pack"),
-                "2-east/title.pack" to pack("2-east"),
-            ),
-        )
-    }
-
-    @Test
-    fun unrelatedPathPropertiesCannotHideASecondTitleId() {
-        val metadata = index("island").replace("\"size\":24", "\"size\":24,\"note\":{\"path\":\"island/e01.pack\"}")
-        rejectBoth("repeated ID in another path", valid + ("island/index.json" to metadata))
+    fun bothArchivesRejectAMissingListedEpisode() {
+        rejectBoth("missing listed episode", valid - "island/$EPISODE")
     }
 
     @Test
@@ -84,6 +65,63 @@ class CheckReleaseContentsTaskTest {
         val partial = (valid - "island/index.json").mapKeys { "assets/titles/${it.key}" }
         writeArchive(apkDir.resolve("partial.apk"), partial)
         assertThrows(GradleException::class.java) { apkTask.inspect() }
+    }
+
+    @Test
+    fun rejectsDuplicateIndexedPathsAndUnlistedPayloads() {
+        val files = inventory(island)
+        rejectBoth("duplicate indexed path", withIndex("island", index("island", listOf(files.first()) + files)))
+        val orphan = "unlisted fixture".encodeToByteArray()
+        rejectBoth("unlisted asset", valid + ("island/${assetPath(orphan)}" to orphan))
+    }
+
+    @Test
+    fun eachListedPayloadMustMatchBothSizeAndDigest() {
+        val oldDays = island.getValue(DAYS)
+        val longer = days(EPOCH_DAY, EPOCH_DAY.inc())
+        val resized = island + (DAYS to longer)
+        val wrongSize = index("island", inventory(resized, daysSize = oldDays.size))
+        rejectBoth("longer payload with matching digest", withIsland(resized) + ("island/index.json" to wrongSize))
+        rejectBoth("same length with changed bytes", valid + ("island/$DAYS" to days(EPOCH_DAY.inc())))
+        val digest = sha256(oldDays)
+        val original = valid.getValue("island/index.json").decodeToString()
+        val uppercase = original.replace(digest, digest.uppercase()).encodeToByteArray()
+        rejectBoth("uppercase digest", withIndex("island", uppercase))
+    }
+
+    @Test
+    fun bothRootIdsAndEachEpisodeMustBelongToTheDirectory() {
+        rejectBoth("wrong manifest", withIsland(island + (ROOT_PACK to rootPack("harbour", "island"))))
+        rejectBoth("wrong catalog", withIsland(island + (ROOT_PACK to rootPack("island", "harbour"))))
+        rejectBoth("development pack", withIsland(island + (ROOT_PACK to rootPack("island", release = false))))
+        rejectBoth("wrong episode", withIsland(island + (EPISODE to episodePack("harbour"))))
+    }
+
+    @Test
+    fun aListedAssetStillRejectsSeedVocabulary() {
+        val leak = "harbour".encodeToByteArray()
+        rejectBoth("listed seed vocabulary", withIsland(island + (assetPath(leak) to leak)))
+    }
+
+    @Test
+    fun fixedCompilerKeysAreNotSecondIdValues() {
+        val ids = listOf("files", "pack", "title", "version")
+        bundleTask.requestedTitles.set(ids.toSet())
+        inspectBundle(archive(ids.associateWith { payloads(it) }))
+    }
+
+    @Test
+    fun theSeasonMayStartWithADigitAndShareItsIdWithTheTitle() {
+        bundleTask.requestedTitles.set(setOf("2-east"))
+        inspectBundle(archive(mapOf("2-east" to payloads("2-east", "2-east/e01.pack"))))
+    }
+
+    @Test
+    fun unrelatedPathPropertiesCannotHideASecondTitleId() {
+        val files = inventory(island)
+        val note = """"note":{"path":"island/e01.pack"},"""
+        val withNote = files.map { "{${note}${it.removePrefix("{")}" }
+        rejectBoth("repeated ID in another path", withIndex("island", index("island", withNote)))
     }
 
     @Test
@@ -96,27 +134,37 @@ class CheckReleaseContentsTaskTest {
                 "island\nharbour\n",
                 "harbour\nisland/extra\n",
             )
-        for (catalog in invalid) rejectBoth("invalid catalog $catalog", valid + ("catalog" to catalog))
+        for (catalog in invalid) {
+            rejectBoth("invalid catalog $catalog", valid + ("catalog" to catalog.encodeToByteArray()))
+        }
     }
 
     @Test
     fun checksTheRootIndexIdAndEveryOtherIndexField() {
-        for (id in listOf("harbour", "island")) {
-            val path = "$id/index.json"
-            val original = valid.getValue(path)
-            val otherId = if (id == "harbour") "island" else "harbour"
+        for ((id, payload) in titles) {
+            val other = if (id == "harbour") "island" else "harbour"
+            val files = inventory(payload)
+            val original = index(id, files).decodeToString()
+            val repeated = files.map { """{"note":{"title":"$id"},${it.removePrefix("{")}""" }
+            val missing =
+                index(
+                    id,
+                    repeated,
+                ).decodeToString().replace(",\"title\":\"$id\",\"version\":", ",\"version\":")
             val invalid =
                 listOf(
-                    index(otherId),
-                    index("extra"),
-                    "{bad-index",
-                    original.replace("title.pack", "${id.uppercase()}.pack"),
-                    original.replace("title.pack", id),
-                    original.replace("\"title\":", "\"title\":\"$otherId\",\"title\":"),
-                    original.replace("\"size\":24", "\"size\":24,\"note\":{\"title\":\"$id\"}"),
-                    """{"files":[{"title":"$id"}]}""",
+                    index(other, files),
+                    index("extra", files),
+                    "{bad-index".encodeToByteArray(),
+                    original.replace("\"title\":", "\"title\":\"$other\",\"title\":").encodeToByteArray(),
+                    index(id, repeated),
+                    missing.encodeToByteArray(),
                 )
-            for (body in invalid) rejectBoth("invalid index at $path: $body", valid + (path to body))
+            for (body in invalid) rejectBoth("invalid index for $id", withIndex(id, body))
+            for (path in listOf("${id.uppercase()}.pack", id)) {
+                val extra = payload + (path to episodePack(id))
+                rejectBoth("invalid compiler path $path", archive(titles + (id to extra)))
+            }
         }
     }
 
@@ -124,12 +172,12 @@ class CheckReleaseContentsTaskTest {
     fun rejectsUnapprovedDirectoriesAndIndexesAtAlternatePaths() {
         val unexpected =
             listOf(
-                "mini/label" to "clean",
-                "extra/label" to "clean",
-                "extra/index.json" to index("extra"),
-                "harbour/copy/index.json" to index("harbour"),
-                "island/copy/index.json" to index("island"),
-                "catalog.json" to "harbour\n",
+                "mini/label" to "clean".encodeToByteArray(),
+                "extra/label" to "clean".encodeToByteArray(),
+                "extra/index.json" to index("extra", inventory(payloads("extra"))),
+                "harbour/copy/index.json" to valid.getValue("harbour/index.json"),
+                "island/copy/index.json" to valid.getValue("island/index.json"),
+                "catalog.json" to "harbour\n".encodeToByteArray(),
             )
         for ((path, content) in unexpected) rejectBoth("unexpected $path", valid + (path to content))
     }
@@ -141,10 +189,10 @@ class CheckReleaseContentsTaskTest {
             inspectBundle(valid - "catalog", mapOf("extra/assets/titles/catalog" to valid.getValue("catalog")))
         }
         assertThrows("duplicate catalog outside the base module", GradleException::class.java) {
-            inspectBundle(valid, mapOf("extra/assets/titles/catalog" to "island\n"))
+            inspectBundle(valid, mapOf("extra/assets/titles/catalog" to "island\n".encodeToByteArray()))
         }
         assertThrows("duplicate index outside the base module", GradleException::class.java) {
-            inspectBundle(valid, mapOf("extra/assets/titles/island/index.json" to index("island")))
+            inspectBundle(valid, mapOf("extra/assets/titles/island/index.json" to valid.getValue("island/index.json")))
         }
     }
 
@@ -153,60 +201,34 @@ class CheckReleaseContentsTaskTest {
             mapping.set(temp.root.resolve("mapping").apply { writeText("") })
             seed.set(temp.root.resolve("seed").apply { writeText("harbour") })
             template.set(temp.root.resolve("template").apply { writeText("id = \"starter\"") })
-            requestedTitles.set(setOf("harbour", "island"))
+            requestedTitles.set(titles.keys)
         }
 
     private fun rejectBoth(
         reason: String,
-        assets: Map<String, String>,
+        assets: Map<String, ByteArray>,
     ) {
         assertThrows("APK $reason", GradleException::class.java) { inspectApk(assets) }
         assertThrows("AAB $reason", GradleException::class.java) { inspectBundle(assets) }
     }
 
-    private fun inspectApk(assets: Map<String, String>) {
+    private fun inspectApk(assets: Map<String, ByteArray>) {
         writeArchive(apkDir.resolve("release.apk"), assets.mapKeys { "assets/titles/${it.key}" })
         apkTask.inspect()
     }
 
     private fun inspectBundle(
-        assets: Map<String, String>,
-        extraEntries: Map<String, String> = emptyMap(),
+        assets: Map<String, ByteArray>,
+        extra: Map<String, ByteArray> = emptyMap(),
     ) {
-        writeArchive(bundleFile, assets.mapKeys { "base/assets/titles/${it.key}" } + extraEntries)
+        writeArchive(bundleFile, assets.mapKeys { "base/assets/titles/${it.key}" } + extra)
         bundleTask.inspect()
     }
 
-    private fun writeArchive(
-        file: File,
-        entries: Map<String, String>,
-    ) {
-        ZipOutputStream(file.outputStream()).use { zip ->
-            for ((name, text) in entries) {
-                zip.putNextEntry(ZipEntry(name))
-                if (name.endsWith(".pack")) zip.writePack(text) else zip.write(text.encodeToByteArray())
-                zip.closeEntry()
-            }
-        }
-    }
+    private fun withIsland(payload: Map<String, ByteArray>) = archive(titles + ("island" to payload))
 
-    private fun ZipOutputStream.writePack(text: String) {
-        write("STPK".encodeToByteArray())
-        write(PACK_VERSION)
-        val buffer = ByteArrayOutputStream()
-        GZIPOutputStream(buffer).use { it.write(text.encodeToByteArray()) }
-        buffer.writeTo(this)
-    }
-
-    private fun pack(
-        manifest: String,
-        catalog: String = manifest,
-    ): String = """{"manifest":{"id":"$manifest"},"catalog":{"id":"$catalog"},"release":true}"""
-
-    private fun index(id: String): String =
-        """{"engineApi":1,"files":[{"path":"title.pack","sha256":"abcd","size":24}],"title":"$id","version":1}"""
-
-    private companion object {
-        const val PACK_VERSION = 1
-    }
+    private fun withIndex(
+        id: String,
+        bytes: ByteArray,
+    ) = valid + ("$id/index.json" to bytes)
 }

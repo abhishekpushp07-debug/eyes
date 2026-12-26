@@ -2,27 +2,78 @@ import groovy.json.JsonException
 import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 import org.gradle.api.GradleException
+import java.security.MessageDigest
+import java.util.HexFormat
 
-// Only the exact identifiers emitted by StudioTitleAssets and writeTitle may repeat a forbidden title word.
-internal fun scanContent(
-    name: String,
-    bytes: ByteArray,
-    requested: Set<String>,
-): ByteArray {
-    if (name == CATALOG) {
-        val expected = requested.sorted().joinToString("\n", postfix = "\n")
-        if (requested.isEmpty() || !bytes.contentEquals(expected.encodeToByteArray())) reject("invalid title catalog")
-        return byteArrayOf()
+/** One inventory per ZIP. Compare the bytes observed in the same pass, in either entry order. */
+internal class ReleaseTitleInventory(
+    private val requested: Set<String>,
+) {
+    private data class Payload(
+        val size: Int,
+        val sha256: String,
+    )
+
+    private val listed = mutableMapOf<String, Payload>()
+    private val observed = mutableMapOf<String, Payload>()
+    private val digest = MessageDigest.getInstance("SHA-256")
+
+    // Only the exact identifiers emitted by StudioTitleAssets and writeTitle can be masked.
+    fun scanContent(
+        name: String,
+        bytes: ByteArray,
+    ): ByteArray {
+        if (!name.startsWith(TITLES)) return bytes
+        if (name == CATALOG) {
+            val expected = requested.sorted().joinToString("\n", postfix = "\n")
+            if (requested.isEmpty() ||
+                !bytes.contentEquals(expected.encodeToByteArray())
+            ) {
+                reject("invalid title catalog")
+            }
+            return byteArrayOf()
+        }
+        val index = titleIndex.matchEntire(name)
+        if (index != null) return readIndex(index.destructured.component1(), bytes)
+        val payload = Payload(bytes.size, HexFormat.of().formatHex(digest.digest(bytes)))
+        if (observed.put(name, payload) != null) reject("duplicate title payload")
+        return bytes
     }
-    val (id) = titleIndex.matchEntire(name)?.destructured ?: return bytes
-    if (id !in requested) reject("unexpected title directory")
-    val payload = scanIndex(bytes, id)
-    val values = payload.withoutCompilerPaths()
-    for (title in requested) {
-        val token = Regex("(?i)(?<![a-z0-9_-])${Regex.escape(title)}(?![a-z0-9_-])")
-        if (values.repeatsId(token)) reject("repeated title ID")
+
+    private fun readIndex(
+        id: String,
+        bytes: ByteArray,
+    ): ByteArray {
+        if (id !in requested) reject("unexpected title directory")
+        val payload = scanIndex(bytes, id)
+        val values = payload.withoutCompilerPaths()
+        for (title in requested) {
+            val token = Regex("(?i)(?<![a-z0-9_-])${Regex.escape(title)}(?![a-z0-9_-])")
+            if (values.repeatsId(token)) reject("repeated title ID")
+        }
+        val files = payload["files"] as? List<*> ?: reject("missing file list")
+        addFiles(files, id)
+        return JsonOutput.toJson(payload).encodeToByteArray()
     }
-    return JsonOutput.toJson(payload).encodeToByteArray()
+
+    private fun addFiles(
+        files: List<*>,
+        id: String,
+    ) {
+        for (row in files) {
+            val file = row as? Map<*, *> ?: reject("invalid file entry")
+            val path = file["path"] as? String ?: reject("missing file path")
+            if (!compilerPath.matches(path)) reject("unexpected indexed path")
+            val size = file["size"] as? Int ?: reject("invalid file size")
+            val sha = file["sha256"] as? String ?: reject("missing file digest")
+            if (path.startsWith("assets/") && path != "assets/$sha") reject("unexpected asset digest")
+            if (listed.put("$TITLES$id/$path", Payload(size, sha)) != null) reject("duplicate indexed path")
+        }
+    }
+
+    fun verify() {
+        if (listed != observed) reject("title payloads inconsistent with the index")
+    }
 }
 
 private fun Map<*, *>.withoutCompilerPaths(): Map<*, *> {
