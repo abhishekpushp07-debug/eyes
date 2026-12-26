@@ -1,21 +1,26 @@
 package studio.ui.phone
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Density
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AnswerPrompt
 import studio.ui.phone.plugin.answerLine
@@ -32,6 +37,55 @@ internal class AnswerPromptTest {
     private var source by mutableStateOf(FIRST)
     private var showing by mutableStateOf(true)
     private val answers = mutableListOf<String>()
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun narrowPreviewShowsTheSelectedFirstWordAndKeepsTheFullSpokenPrompt() {
+        var scale by mutableFloatStateOf(NORMAL)
+        withShell({
+            CompositionLocalProvider(LocalDensity provides Density(MDPI, scale)) {
+                StudioTheme {
+                    val selection = rememberAnswerPrompt()
+                    SideEffect { prompt = selection }
+                    selection.Show()
+                }
+            }
+        }) { view ->
+            view.resizeShell(NARROW_WIDTH, HEIGHT)
+            assertEquals("Answer with this? Red", view.visibleOffer("Red", NORMAL))
+            val clipped = view.visibleOffer("Blue square in the middle of the second row", NORMAL)
+            assertTrue(clipped.startsWith("Answer with this? Blue") && clipped.endsWith("…"))
+            scale = DOUBLE
+            for (word in listOf("Red", "Blue")) {
+                val visible = view.visibleOffer("$word square in the middle of the second row", DOUBLE)
+                assertTrue(word in visible)
+            }
+        }
+    }
+
+    private fun ComposeView.visibleOffer(
+        item: String,
+        scale: Float,
+    ): String {
+        offer(item)
+        val full = "Answer with this? $item"
+        val preview =
+            shellNodes().single {
+                it.config
+                    .getOrNull(SemanticsProperties.Text)
+                    ?.singleOrNull()
+                    ?.text == full
+            }
+        val layouts = mutableListOf<TextLayoutResult>()
+        assertTrue(preview.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) == true)
+        val layout = layouts.single()
+        assertEquals(scale, layout.layoutInput.density.fontScale)
+        assertEquals(ONE_LINE, layout.lineCount)
+        assertFalse(layout.hasVisualOverflow)
+        assertFalse(layout.isLineEllipsized(FIRST_LINE))
+        return layout.layoutInput.text.text
+            .take(layout.getLineEnd(FIRST_LINE, visibleEnd = true))
+    }
 
     @Test
     fun aRetainedConfirmationCannotClickADetachedDocumentLine() =
@@ -189,6 +243,12 @@ internal class AnswerPromptTest {
         const val FIRST = "Line one"
         const val SECOND = "Line two"
         const val TARGET_PX = 48f
+        const val MDPI = 1f
+        const val NORMAL = 1f
+        const val DOUBLE = 2f
+        const val NARROW_WIDTH = 320
+        const val FIRST_LINE = 0
+        const val ONE_LINE = 1
         const val WIDTH = 360
         const val HEIGHT = 640
         const val AFTER_DOUBLE_TAP = 28
