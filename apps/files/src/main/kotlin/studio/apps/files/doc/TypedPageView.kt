@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.semantics
@@ -23,7 +24,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 
 internal val DocumentLineIndex = SemanticsPropertyKey<Int>("DocumentLineIndex")
 internal val DocumentLineText = SemanticsPropertyKey<String>("DocumentLineText")
@@ -44,22 +47,33 @@ internal fun typedPageView(
     modifier: Modifier = Modifier,
     zoom: Float = NORMAL,
 ) {
-    page.drawTypedPage(paper, ink, modifier, zoom) { line, style -> selectableLine(line, style) }
+    page.drawTypedPage(paper, ink, page.paperSize(modifier), zoom) { line, style -> selectableLine(line, style) }
 }
+
+// Preserve A4 dimensions on ordinary pages. Long text continues in the same list and logical page.
+internal fun TypedPage.readerPaper(): Modifier {
+    if (excerpt) return paperSize()
+    return Modifier.fillMaxWidth().layout { measurable, limits ->
+        val paper = limits.constrainHeight((limits.maxWidth / TypedPage.ASPECT).roundToInt())
+        val sheet = measurable.measure(limits.copy(minHeight = paper))
+        layout(sheet.width, sheet.height) { sheet.place(FIRST, FIRST) }
+    }
+}
+
+// Excerpts use only their text height. Previews and comparisons keep the fixed paper outline.
+private fun TypedPage.paperSize(modifier: Modifier = Modifier): Modifier =
+    if (excerpt) modifier.fillMaxWidth() else modifier.fillMaxWidth().aspectRatio(TypedPage.ASPECT)
 
 @Composable
 internal fun TypedPage.drawTypedPage(
     paper: Color,
     ink: Color,
-    modifier: Modifier = Modifier,
+    paperSize: Modifier = paperSize(),
     zoom: Float = NORMAL,
     lineContent: @Composable (DocumentLine, TextStyle) -> Unit,
 ) {
     val page = this
     val visibleZoom = if (zoom.isFinite()) zoom.coerceIn(NORMAL, MAXIMUM) else NORMAL
-    // A filename sheet has unbounded vertical space. Measure the excerpt by its text
-    // without reserving the unseen rest of the A4 page or drawing a false footer.
-    val paperSize = if (page.excerpt) modifier.fillMaxWidth() else modifier.fillMaxWidth().aspectRatio(TypedPage.ASPECT)
     val layer =
         paperSize.graphicsLayer {
             transformOrigin = TransformOrigin(TOP_LEFT, TOP_LEFT)
@@ -73,7 +87,7 @@ internal fun TypedPage.drawTypedPage(
         val typeSize = maxWidth * TEXT_SCALE
         val size = with(LocalDensity.current) { typeSize.toSp() }
         val style = TextStyle(color = ink, fontFamily = font, fontSize = size, lineHeight = size * LEADING)
-        val height = if (page.excerpt) maxWidth else maxHeight
+        val height = if (page.excerpt) maxWidth else minHeight
         val inset =
             Modifier.padding(
                 start = maxWidth * margins.left,
@@ -81,8 +95,10 @@ internal fun TypedPage.drawTypedPage(
                 top = height * margins.top,
                 bottom = height * margins.bottom,
             )
-        Column(inset) { pageBody(page, style, typeSize, lineContent) }
-        if (!page.excerpt && page.template.footerLine) {
+        val hasFooter = !page.excerpt && page.template.footerLine
+        val footer = if (!constraints.hasBoundedHeight && hasFooter) FOOTER.dp else FIRST.dp
+        Column(inset.padding(bottom = footer)) { pageBody(page, style, typeSize, lineContent) }
+        if (hasFooter) {
             Spacer(
                 Modifier
                     .align(Alignment.BottomCenter)

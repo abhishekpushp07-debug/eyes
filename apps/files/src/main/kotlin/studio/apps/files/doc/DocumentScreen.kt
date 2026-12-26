@@ -13,12 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -41,14 +39,13 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentSetOf
 import studio.apps.files.evidenceButton
+import studio.apps.files.fileActionButton
 import studio.kernel.AssetId
 import studio.kernel.Fold
 import studio.script.model.LexKeys
 import studio.script.model.ir.Target
 import studio.ui.kit.Studio
-import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
-import studio.ui.phone.media.ZoomState
 import studio.ui.phone.plugin.LocalArgumentLinks
 
 internal class DocumentActions(
@@ -69,6 +66,11 @@ internal fun Iterable<Target.Line>.savedLines(file: AssetId): ImmutableSet<Int> 
 internal class DocumentLocation(
     val line: Int,
     val search: String,
+)
+
+// Returning to a line must not revive the previous opening's actions.
+private class LineSelection(
+    val number: Int,
 )
 
 /** One-based line addresses do not depend on line wrapping, selection or pinch scale. */
@@ -92,18 +94,20 @@ internal fun documentScreen(
                 }
             }
         }
-    var selection by remember(viewer) { mutableStateOf(viewer.selected) }
+    var selection by remember(viewer) { mutableStateOf(viewer.selected?.let(::LineSelection)) }
     val list =
         rememberLazyListState(starts.pageOf(location?.line).coerceIn(FIRST, pages.lastIndex.coerceAtLeast(FIRST)))
     Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
-        if (selection != null) lineActions(viewer, actions)
+        selection?.let { owner ->
+            key(owner) { lineActions(viewer, actions) { selection === owner } }
+        }
         LazyColumn(Modifier.padding(Studio.dimens.space12), state = list) {
             itemsIndexed(pages) { pageIndex, page ->
-                pageLayer(page) { line, style, zoom ->
+                pageLayer(page) { line, style, viewport ->
                     val number = starts[pageIndex] + line.index.inc()
                     val hit = location?.takeIf { it.line == number }?.search
-                    zoom.fileLine(line, style, selection == number, hit) {
-                        if (viewer.select(pageIndex.inc(), line.index.inc())) selection = viewer.selected
+                    viewport.fileLine(line, style, selection?.number == number, hit) {
+                        if (viewer.select(pageIndex.inc(), line.index.inc())) selection = LineSelection(number)
                     }
                 }
                 pageFooter(pageIndex.inc(), pages.size)
@@ -135,32 +139,36 @@ private fun List<Int>.pageOf(line: Int?): Int = if (line == null) FIRST else ind
 private fun lineActions(
     viewer: DocViewer<AssetId>,
     actions: DocumentActions,
+    current: () -> Boolean,
 ) {
     val line = checkNotNull(viewer.answer(Target::Line, null))
     Row(Modifier.fillMaxWidth().background(Studio.colors.surface2)) {
         if (line.number !in actions.saved) {
-            actions.save?.let { save -> QuietButton(Studio.lexicon.text(LexKeys.EVIDENCE_SAVE), { save(line) }) }
+            actions.save?.let { save ->
+                fileActionButton(Studio.lexicon.text(LexKeys.EVIDENCE_SAVE), current) { save(line) }
+            }
         }
         val preview = checkNotNull(viewer.answer(null) { it })
         val answer =
             actions.answer?.let { use ->
                 {
-                    if (viewer.selected == line.number) {
+                    if (current()) {
                         use(if (actions.acceptsLine) line else Target.Text(Fold.normalize(preview)))
                     }
                 }
             }
-        evidenceButton(LocalArgumentLinks.current?.offer(line), answer, preview)
+        evidenceButton(LocalArgumentLinks.current?.offer(line), answer, preview, current)
     }
 }
 
 @Composable
 private fun pageLayer(
     page: TypedPage,
-    content: @Composable (DocumentLine, TextStyle, ZoomState) -> Unit,
+    content: @Composable (DocumentLine, TextStyle, DocumentViewport) -> Unit,
 ) {
     var size by remember(page) { mutableStateOf(IntSize.Zero) }
-    val zoom = remember(page, size) { ZoomState(size, size) }
+    val viewport = remember(page, size) { DocumentViewport(size) }
+    val zoom = viewport.zoom
     val gesture =
         rememberTransformableState { centroid, factor, pan, _ ->
             if (factor != FIT || zoom.layer.scale > FIT) {
@@ -172,6 +180,7 @@ private fun pageLayer(
         Modifier
             .clipToBounds()
             .onSizeChanged { size = it }
+            .then(viewport.taps)
             .transformable(gesture, canPan = { zoom.layer.scale > FIT })
             .graphicsLayer {
                 scaleX = zoom.layer.scale
@@ -180,7 +189,7 @@ private fun pageLayer(
                 translationY = zoom.layer.offset.y
             },
     ) {
-        page.drawTypedPage(Studio.colors.paper, Studio.colors.onPaper) { line, style ->
+        page.drawTypedPage(Studio.colors.paper, Studio.colors.onPaper, paperSize = page.readerPaper()) { line, style ->
             val writing =
                 if (page.template.face ==
                     DocumentFace.SERIF
@@ -189,13 +198,13 @@ private fun pageLayer(
                 } else {
                     style
                 }
-            content(line, writing, zoom)
+            content(line, writing, viewport)
         }
     }
 }
 
 @Composable
-private fun ZoomState.fileLine(
+private fun DocumentViewport.fileLine(
     line: DocumentLine,
     style: TextStyle,
     chosen: Boolean,
@@ -205,17 +214,9 @@ private fun ZoomState.fileLine(
     val accent = Studio.colors.accent.copy(alpha = MARKER)
     val content = remember(line, hit, accent) { line.highlighted(hit, accent) }
     val rule = Studio.colors.onPaper.copy(alpha = RULE)
-    val focus =
-        if (hit == null) {
-            Modifier
-        } else {
-            val bring = remember { BringIntoViewRequester() }
-            LaunchedEffect(bring) { bring.bringIntoView() }
-            Modifier.bringIntoViewRequester(bring)
-        }
     BasicText(
         content,
-        focus
+        searchHit(hit)
             .fillMaxWidth()
             .drawBehind {
                 if (chosen) drawRect(accent)
@@ -227,7 +228,7 @@ private fun ZoomState.fileLine(
             }.combinedClickable(
                 onClick = select,
                 onLongClick = select,
-                onDoubleClick = { doubleTap(Offset(viewport.width / HALF, viewport.height / HALF)) },
+                onDoubleClick = ::doubleTap,
             ).semantics {
                 this[DocumentLineIndex] = line.index
                 this[DocumentLineText] = line.text
