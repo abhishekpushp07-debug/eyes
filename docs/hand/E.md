@@ -2,7 +2,7 @@
 
 BASE de1d644d6f220fedc40f3eb3ca422f2bf57307b1
 
-- Reopened 26 Dec for Book 1. Pin this base for the next repairs. B 5b09c963, C 7473dd70 and D c289f8d7 are already ancestors, as are both joins, cfbd03fc and fcdd852a. No new repair tip was merged. The owner preview used 088cc012. The last failed gate used 00f0c052.
+- Reopened 26 Dec for Book 1. This is the restart base. Use the latest JOINED entry for new repairs. B 5b09c963, C 7473dd70 and D c289f8d7 are already ancestors, as are both joins, cfbd03fc and fcdd852a. No new repair tip was merged. The owner preview used 088cc012. The last failed gate used 00f0c052.
 - Publish each reviewed SHA, files, checks, failed mutation, restored result and reviewer in your hand. B98 before C112. C’s R123 hooks precede D’s consumers. [Requests](../questions/E.md) include the five carried failures. E alone integrates named commits and starts the joined run.
 - [Audit at BASE](E-audit.csv) lists all 581 findings by ID and owner. B 137, C 229, D 131, E 84. Of 625 rows, 538 are marked done, 27 pending-device and 60 waiting. The 244 commit references, 248 missing measurements, 60 acceptances and 29 blocker dispositions need independent evidence. e_watch verified 581/581 entries across 368 distinct IDs against the audit output.
 - Lead owns hand, shared drivers, inventory, ledger, release proofs and publication. e_scene builds the 3D loader and lifecycle repairs, e_check verifies with mutations, e_watch reviews mounted behavior and proofs. D retains camera, gestures, hotspot math, picker and quality. No shared file edits.
@@ -65,7 +65,7 @@ JOINED 37 f4a007604d7eaddb6aad5c54fe4cce9be18b5c24
 
 - P25.01 · e_scene d4a47d2d, e_watch 75f28d77. All three new checks failed before the change. The restored reader passed 10/10. Three independent mutations rejected. Five named suites require 12 methods. A debug-only run cannot stand in for releaseAudit.
 - P25.03 · E 64933724, e_watch test at 793ced7f. e_check restored 1/1 in 49.284 s after the premature scroll reproduced the failure. Zero background scrolls and one enabled choice. Four files clean in ktlint, detekt and the purity checker. This synthetic retry does not prove the seeded result.
-- P23.23 / P25.24 · e_watch matched 3/3 staging times, 27 cue counts and 18 input counts. P23.23 accepted at 1216ec95. Original P25.02 availability issue resolved at be1b140e, acceptance still waiting. 506/581 original findings have evidence, 75 remain. P23.25 needs the joined gate. [Current waits](E-waiting.csv).
+- P23.23 / P25.24 · e_watch matched 3/3 staging times, 27 cue counts and 18 input counts. P23.23 accepted at 1216ec95. Original P25.02 availability issue resolved at be1b140e, acceptance still waiting. 506/581 original findings have evidence, 75 remain. P23.25 needs the joined gate. [Phase 23–24 waits](E-waiting.csv).
 - Next · The reserved interruptions and three accessibility sizes are running at 8f49831a. D’s three import corrections remain due. No new hosted gate, release export or physical result.
 
 JOINED 38 79897e9318b3a99d3ecd99bb7df768f1c2a84f29
@@ -220,3 +220,8 @@ JOINED 81 9258c842230b67676769d58892ff606bdf96cb61
 - P25.06 · B aa369c26. receipt66, check66 and e_watch. Both negative controls failed with the substring rule, restored 2/2. 10/10 simulated profile tests. No real device or performance result. These four B changes were checked in that order. B reported scoped ktlint, detekt and zero unreferenced of 1,107.
 - P25.12 · D 9ef10a63 via 2e7fd9e8. Check26, D lead, e_scene and e_watch. Sent quotes retain one source jump with full speech. The picker alone expands. Disabling fit failed 3/3, restored 3/3, 62/47/32 visible characters with target heights 84/102/126 dp. ProofFlowShotsTest 4/4 and ProofMessageTargetTest 2/2, zero reference changes. These measurements do not settle the clipped list targets, floating date or dock.
 - 8215629c is still the pinned interruption and title check. The later reader and preflight changes affect evidence and export. The D change affects chat and requires the next joined visual check. The B changes affect compiler and release checks. Keep these scopes separate.
+
+JOINED 82 546409dc0aaf8a42e5ed836e98f38ec57727b35a
+
+- P24.03 · e_scene and e_check. Before the added deadline assertion, delaying production cleanup by one millisecond passed 12/12. With the assertion in place the delay failed exactly one test. After restoration 12/12 passed. Zero releases at 59,999 ms, six ordered releases at 60,000 ms, no extra release on explicit close. Scoped ktlint and detekt exited 0. No change to production.
+- e_watch and lead matched all 24 Phase 23–24 waiting IDs. The 16 compiler cases for P24.06 and .07 are one shared run. The two remaining mini-fixture cases are JVM tests. P24.01 covers the decision and guide and needs P23.25. P24.19 now lists all four rig files. The ten lifecycle walks at a19eac55 left no watched objects. Both physical memory tables still wait. The 15 unresolved historical notes remain open.

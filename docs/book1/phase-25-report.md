@@ -88,7 +88,8 @@ adds no second entry. The switch requires a second session and its
 player. In the synthetic identity test, using value equality retained a
 count of one where the test held two equal objects alive. The restored
 test passed. The historical ten journeys at b581ac03 predate this check.
-The joined run and six measurements on each phone remain outstanding.
+At a19eac55 all ten joined journeys passed with zero retained objects in
+48.381 s. Six measurements on each phone remain outstanding.
 
 ## P25.09 · Size budgets
 
@@ -172,18 +173,19 @@ connected below in P25.11.
   and three confirmations. This isolated probe does not cover the full routes.
 - P25.03. Two model plans matched the per-episode hashes through six endings,
   with 82 and 108 replies and choices. The later five episodes used 18 and 33
-  tools and 9 and 13 proofs. Removing carry broke the third episode. Interface
-  runs are still due after the preceding phases.
+  tools and 9 and 13 proofs. Removing carry broke the third episode. Both
+  mounted runs completed at 3aac34a1. First-right reached 82/90, so the
+  required season fact failed when checked with 5327cc4b.
 - P25.08. A component test released the watched objects on all ten journeys.
-  The merged phone still needs the final lifetime check and both memory tables.
+  The joined run at a19eac55 also passed. Both phone memory tables are open.
 - P25.12. A bounded double-size probe reached 13 inputs, 34 checkpoints and
   291 nodes. It checked 148 contrast pairs and found five truncations. Removing
   the label rule reduced the six expected findings to five and failed the test.
-  The full journey and human screen-reader pass are open.
+  The later full audit failed all three sizes. A human reader pass is open.
 - P25.14. The two-episode demonstration used 53 and 56 lines. The model scan
   found 128 and 25,948 states with zero dead ends or faults. ContinueTest
   passed on the joined hub. Forcing every restore to advance failed it.
-  The hub and solo measurements on two revisions appear below.
+  The separate results and the matched debug pair at 3aac34a1 appear below.
 - P25.22. An equal-time control exposed seven event kinds with no extra
   accessible label. Four bodies, the generic fallback and the missed-call
   check passed. See [the cases for C](../questions/E.md).

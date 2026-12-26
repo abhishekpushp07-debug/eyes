@@ -132,7 +132,7 @@ The corrected burst run matched 80 live sound outputs to distinct events at the 
 
 The benchmark reader passed 25 simulated command and report checks. It now checks all five runs in all four scenarios, pairs timings with deadlines within each run, checks the heat response and propagates command failures. The independent reviewer exercised seven cases again, including incomplete timings and a failed reset.
 
-The benchmark and personal review still require phones. Use [the benchmark](../../tools/device/bench-effects.sh) and [the feel sheet](../../tools/device/feel-sheet.md). The [original records](../hand/E-inherited.csv) retain the inherited measurements. [Open prerequisites](../hand/E-waiting.csv) include P12.07, P13.03, P19.08 and P22.25.
+The benchmark and personal review still require phones. Use [the benchmark](../../tools/device/bench-effects.sh) and [the feel sheet](../../tools/device/feel-sheet.md). The [original records](../hand/E-inherited.csv) retain the inherited measurements. P12.07 carries a done mark. P13.03, P19.08 and P22.25 await device evidence. The [Phase 23–24 wait list](../hand/E-waiting.csv) tracks P23.25 separately against the joined gate.
 
 ### Live settings and accessibility
 

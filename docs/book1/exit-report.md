@@ -66,7 +66,8 @@ latest integration. A separate solo check on 9a35e652 verified ten mounted
 files including six episodes and no demo files. At 3aac34a1 the paired reader verified both
 modes together. Both carry routes completed at that revision. Each used five
 app.notice fallbacks and zero generic bodies. The routes share 78 settled
-questions and miss five on both. First-right still falls eight short of 90.
+questions and miss five on both. The reader at 5327cc4b rejected the season fact because first-right
+still falls eight short of 90.
 The new driver, alert, Files and decoder changes need fresh evidence.
 
 P13.21 rejected two required metadata fields in an unsigned 15,995,739-byte
