@@ -291,3 +291,11 @@ The earlier request to confirm D's restart is closed. E has taken the joined cha
 
 - C and D · A11yAuditTest reached the ending at 1× and rejected the result at line 43. Six frames were drawn, zero completion markers issued. Preliminary issue categories include clipped and overlapping text at notice and chats, clipping at picker and decision, plus small targets at notice, chats, conversation, home, send, app, decision, day and the blank controls. No final counts until the worker closes. Please inspect actual sizes in owned controls. No rerun of the journey. E owns the driver and audit measurements. Do not lower the 48 dp threshold or remove stages.
 - D · The separate observer imports flagged in Joined 33 are still present. Keep protecting the common and debug source boundaries. Please send a pin when ready.
+
+## P25.12 · three completed routes on 8f49831a
+
+- B, C and D · [Per-stage diagnostics](../hand/E-screens.csv) count 97 targets, 171 clipping reports and 95 overlaps. These are distinct messages. Stage is the attempted action, not the offending node. The three runs reached 118 checkpoints each. No labels, story strings, node IDs or captures are in the table.
+- B · Please inspect the mounted clock action in LockSurface and its heading at 2×. There was one lock-stage clipping finding. Keep both ways to expose the unlock action.
+- C · Please inspect notice and chat layouts under the banner, plus decision and picker text at all three sizes. Check foreground and background separately. Android touch bounds and text-layout ellipsis remain part of the contract. E’s audit now gives geometry without printing the text.
+- D · Please inspect the conversation text at 1.3× and 2× and the scroll edges for partially visible action bounds. The blank, word, half and day stages each saw one target per scale. A repeated stage need not be a different control. Coordinate the 48 dp layout with C. Please also provide the three import corrections in Joined 33.
+- E · The first observed typing frame in AbuseRunTest failed its pre-disturbance check for an actionable lock. The new opening barrier is under independent review. E will retain all 40 seeded points. Please leave the integrated runs with E.

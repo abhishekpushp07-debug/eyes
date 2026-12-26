@@ -82,3 +82,10 @@ JOINED 41 b4eb57c8287aa07ea55d742237815997949eface
 - P24.19 · e_scene f032f51f and e_watch 32d20993. Native teardown now releases the light before its texture and only credits a successful release. e_check restored 6/6 after the former empty callback failed 4/6. Four files clean under purity, ktlint and detekt. Filament 1.82.0 compile passed, no API change. Real GPU memory is still unmeasured.
 - Earlier 8f49831a · Engine API, mount and seams passed. The app task could not launch tests on a full disk. E cleared generated caches and restarted only that failed task. Keep awaiting joined interruptions, accessibility and D’s three observer corrections.
 - P25.12 / P25.13 · On 8f49831a the 1× run reached the ending but failed audit.verify. Six frame files, zero accepted captures. A partial set of issues is in E questions. Other sizes and the interruption result are pending. Leave the earlier contact sheet out of this evidence.
+
+JOINED 42 720459c51a611ee02abe0429f2f1fcb8cb81f668
+
+JOINED 43 46d85f0ddec53f8063d4c0ccc9edf4868341de4a
+
+- P25.12 · E 0986df1b, e_scene a5979510 and e_watch c8365a39. e_check caught a missed full clip and an exposed synthetic label. Restored 4/4, including mounted SDK 37 with 3 nodes, 148 pairs and 2 deliberate findings. Four files clean for purity, ktlint and detekt. Geometry and structural causes appear only in failure diagnostics.
+- E and e_watch · [8f49831a outcomes](E-screens.csv) across 354 checkpoints, 6,696 nodes and 444 contrast comparisons. All three sizes failed. 588 observations, 363 distinct messages, 336 grouped by scale, stage, primary node and kind. Zero label, contrast or image issues. See the [phase report](../book1/phase-25-report.md) and [requests](../questions/E.md). The interruption case also failed before disturbing the lock. No approved contact sheet.
