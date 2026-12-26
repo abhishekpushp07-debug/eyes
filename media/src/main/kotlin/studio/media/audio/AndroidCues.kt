@@ -26,6 +26,9 @@ internal class AndroidCues(
     private val cues = CuePool(this, report)
     private val samples = SparseArray<Recent>()
     private var interrupted = false
+    private var previewing = false
+    private val recovery = GainRamp()
+    private var recoveryGain = UNITY
 
     init {
         pool.setOnLoadCompleteListener { _, id, status ->
@@ -48,29 +51,94 @@ internal class AndroidCues(
     fun cue(
         id: String,
         gain: Float,
+        preview: Boolean = false,
     ) {
-        cues.play(id, SystemClock.elapsedRealtime(), gain)
+        // CuePool dispatches synchronously on the main thread.
+        val previous = previewing
+        previewing = preview
+        try {
+            cues.play(id, SystemClock.elapsedRealtime(), gain)
+        } finally {
+            previewing = previous
+        }
     }
 
     @Synchronized
     fun pause(transient: Boolean = false) {
         pool.autoPause()
         interrupted = transient
-        if (transient) return
-        repeat(samples.size()) { index ->
-            val ids = samples.valueAt(index).ids
-            for (id in ids) if (id != INVALID_ID) pool.stop(id)
-            ids.fill(INVALID_ID)
+        recovery.initialize(UNITY)
+        recoveryGain = UNITY
+        if (!transient) stop(includePreviews = true)
+    }
+
+    @Synchronized
+    fun applyMute(
+        soundEnabled: Boolean,
+        interfaceVolume: Float,
+        previousInterfaceVolume: Float?,
+    ) {
+        if (!soundEnabled) {
+            pause()
+        } else if (interfaceVolume == SILENT && previousInterfaceVolume != SILENT) {
+            stop(includePreviews = false)
+        }
+    }
+
+    private fun stop(includePreviews: Boolean) {
+        forEachStream { recent, index ->
+            if (includePreviews || !recent.previews[index]) {
+                pool.stop(recent.ids[index])
+                recent.ids[index] = INVALID_ID
+            }
         }
     }
 
     @Synchronized
-    fun resume() {
+    fun resume(
+        nowMs: Long,
+        rampMs: Int,
+    ) {
         // Auto-resume could resurrect an old tap after a mute or a trip to the launcher.
         if (!interrupted) return
         interrupted = false
-        repeat(samples.size()) { index ->
-            for (id in samples.valueAt(index).ids) if (id != INVALID_ID) pool.resume(id)
+        recovery.initialize(SILENT)
+        recovery.target(UNITY, nowMs, rampMs)
+        recoveryGain = recovery.at(nowMs)
+        var resumed = false
+        forEachStream { recent, index ->
+            val id = recent.ids[index]
+            val level = recent.gains[index] * recoveryGain
+            pool.setVolume(id, level, level)
+            pool.resume(id)
+            resumed = true
+        }
+        if (!resumed) {
+            recovery.initialize(UNITY)
+            recoveryGain = UNITY
+        }
+    }
+
+    @Synchronized
+    fun tick(nowMs: Long): Boolean {
+        val gain = recovery.at(nowMs)
+        if (gain != recoveryGain) {
+            recoveryGain = gain
+            forEachStream { recent, index ->
+                val level = recent.gains[index] * gain
+                val id = recent.ids[index]
+                pool.setVolume(id, level, level)
+            }
+        }
+        return gain < UNITY
+    }
+
+    private inline fun forEachStream(action: (Recent, Int) -> Unit) {
+        repeat(samples.size()) { sample ->
+            val recent = samples.valueAt(sample)
+            for (index in recent.ids.indices) {
+                if (recent.ids[index] != INVALID_ID) action(recent, index)
+            }
         }
     }
 
@@ -100,9 +168,12 @@ internal class AndroidCues(
         rate: Float,
     ): Boolean {
         val recent = samples[sample] ?: return false
-        val stream = pool.play(sample, gain, gain, PRIORITY, PLAY_ONCE, rate)
+        val level = gain * recovery.at(SystemClock.elapsedRealtime())
+        val stream = pool.play(sample, level, level, PRIORITY, PLAY_ONCE, rate)
         if (stream == INVALID_ID) return false
         recent.ids[recent.next] = stream
+        recent.gains[recent.next] = gain
+        recent.previews[recent.next] = previewing
         recent.next = recent.next.inc() % STREAMS
         return true
     }
@@ -117,6 +188,8 @@ internal class AndroidCues(
     // A long tap can outlive many other samples while only two streams overlap.
     private class Recent {
         val ids = IntArray(STREAMS)
+        val gains = FloatArray(STREAMS)
+        val previews = BooleanArray(STREAMS)
         var next = ids.indices.first
     }
 
