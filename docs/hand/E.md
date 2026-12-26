@@ -563,3 +563,11 @@ JOINED 156 4a646712e86d2ca674ec0ce00f9559fdca4ae3fa
 - P12.22 and P23.25 · B d0e207da and 2fd1f1e0 under 7b80d797. B lead, history150, review150 and replay150 supplied 11/11 checker tests and one failing mutation restored 1/1. E, w_check and w_watch checked the two matching preimages and retained 89 names, consolidated one duplicate and admitted only 14 named stable-input value providers. No unstable parameters, widgets or packages were exempted. Review future same-name overloads separately.
 - w_scene and E verified the older B parent differed on both debug files. Resolved those two conflicts to the offered postimages 3120a2b5 and a9b6703f. Four added and five removed lines against 3cbc1645. The live preference flow remains inside the opt-in check. The joined sampler and cancellation logic are unchanged. No motor measurement.
 - [Joined compiler results](../book1/phase-23-report.md#p2325--compose-report-on-joined-156) · Five failures remain, four with D and one with C. The app has 33 entries, 32 skippable and zero unstable. Mount, purity and genericity passed. The 40dd5131 timing and gate evidence is unchanged.
+
+- E and w_scene · The private SDK 37 opt-in [host walk](../book1/phase-23-report.md#p2325--live-debug-preferences-at-4a646712) passed 1/1 in 26.439 s. Subscribers 1 while mounted, 0 after actual exit, 0 title or file accesses. No physical result.
+
+JOINED 157 479a8ef41afc737b12482e3e94a0a15a7e68685a
+JOINED 158 fe332cb09a9a83eb00119831d63486fe9622b37f
+
+- P23.25 · D d0e790ba at 63acd6ae. D lead, Check32, Watch32, E and w_scene matched the exact scroll fix 9163eb5a. D reproduced the nested measurement and caught the wrong tail. E's prior three notice cases and the private carried 82/90 apply to that one change. No new season claim on this join.
+- P25.12 · D ccb90f33. D lead and Check32 restored six cases and a callback that still navigated failed four controls. E and w_scene verified all five preimages for the first two patches. E is checking heading and Back with the earlier six independent mounts.

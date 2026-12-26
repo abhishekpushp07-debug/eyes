@@ -496,3 +496,21 @@ checks unstable parameters on every symbol, including named providers.
 See [the exact five failures](../questions/E.md#joined-156--five-compose-failures-confirmed-at-4a646712).
 These are the current compiler findings. The older hosted run showed
 only the task name. The hosted gate remains failed on its original pin.
+
+### P23.25 · Live debug preferences at 4a646712
+
+The opt-in sampler mounted with the actual RootHost on SDK 37 under
+Robolectric. One preference subscription stayed live through disable
+and enable. Earlier controls disappeared, the simulated ring stopped
+on disable, a fresh ring worked on enable and removing the panel stopped
+the ring. The subscriber count returned to zero on exit. One method
+passed in 26.439 s with no uncaught errors, title source or store access.
+
+The first probe did not compile because it ignored three return values.
+Calling a removed Compose node directly then threw inside the detached
+framework control. The mounted check now verifies the old node is absent
+as the existing sampler tests do. Disposing an attached view before
+advancing frames left one subscriber, so the exit check removes the
+actual view and verifies detachment. This covers mounted switching and
+exit. It makes no claim about invoking a detached callback, persistence
+or physical vibration.
