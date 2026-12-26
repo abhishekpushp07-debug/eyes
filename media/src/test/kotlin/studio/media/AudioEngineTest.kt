@@ -39,6 +39,15 @@ internal class AudioEngineTest {
         mixer.setBusGain(Bus.CLIP, UNITY)
         mixer.tick()
         assertEquals(HALF * HALF, sink.gains[Bus.CLIP])
+        sink.writes.clear()
+        now += MIDDLE
+        mixer.tick()
+        assertEquals(HALF * MID_GAIN, sink.gains[Bus.CLIP])
+        now += MIDDLE
+        mixer.tick()
+        assertEquals(HALF, sink.gains[Bus.CLIP])
+        mixer.tick()
+        assertEquals(listOf(Bus.CLIP to HALF * MID_GAIN, Bus.CLIP to HALF), sink.writes)
     }
 
     @Test

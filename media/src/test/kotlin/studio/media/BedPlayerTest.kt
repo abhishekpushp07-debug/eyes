@@ -1,6 +1,7 @@
 package studio.media
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.media.audio.Bed
@@ -29,6 +30,27 @@ internal class BedPlayerTest {
     }
 
     @Test
+    fun requestedBedTakesOverAtTheEndOfItsOwnFade() {
+        val next = bed.copy(id = "b")
+        player.change(bed, ZERO, ZERO)
+        player.change(next, CHANGE_MS, ZERO)
+        assertEquals(listOf(bed, next), tracks.map { it.source })
+        val (outgoing, incoming) = tracks
+        assertEquals(UNITY, outgoing.volume)
+        assertEquals(SILENT, incoming.volume)
+        player.tick(CHANGE_MS / TWO)
+        for (track in tracks) {
+            assertFalse(track.stopped)
+            assertEquals(HALF_POWER, track.volume * track.volume, EPSILON)
+        }
+        player.tick(CHANGE_MS.dec())
+        assertFalse(outgoing.stopped)
+        player.tick(CHANGE_MS)
+        assertTrue(outgoing.stopped && outgoing.volume == SILENT)
+        assertTrue(!incoming.stopped && incoming.volume == UNITY)
+    }
+
+    @Test
     fun changeCutAndReleaseUseTheTwoPlayers() {
         player.change(bed, ZERO, ZERO)
         player.change(bed.copy(id = "b"), OVERLAP, ZERO)
@@ -36,7 +58,7 @@ internal class BedPlayerTest {
         assertEquals(tracks.first().volume, tracks.last().volume, EPSILON)
         player.change(null, ZERO, HALFWAY)
         assertTrue(tracks.all { it.volume == SILENT && it.stopped })
-        player.tick(HALFWAY + RELEASE - STEP)
+        player.tick(HALFWAY + RELEASE.dec())
         assertTrue(tracks.none { it.released })
         player.tick(HALFWAY + RELEASE)
         assertTrue(tracks.all { it.released })
@@ -45,6 +67,7 @@ internal class BedPlayerTest {
     private class Track : BedTrack {
         override var volume = SILENT
         override var positionMs = ZERO
+        var source: Bed? = null
         var released = false
         var stopped = false
 
@@ -52,6 +75,7 @@ internal class BedPlayerTest {
             bed: Bed,
             atMs: Long,
         ) {
+            source = bed
             positionMs = atMs
             stopped = false
         }
@@ -71,6 +95,9 @@ internal class BedPlayerTest {
         const val END = 10_000L
         const val OVERLAP = 2000L
         const val HALFWAY = 1000L
+        const val CHANGE_MS = 1500L
+        const val TWO = 2
+        const val HALF_POWER = 0.5f
         const val RELEASE = 30_000L
         const val STEP = 50L
         const val EPSILON = 0.01f
