@@ -15,6 +15,7 @@ import studio.engine.session.SessionStatus
 import studio.engine.vm.Input
 import studio.engine.world.AttemptState
 import studio.engine.world.Carry
+import studio.engine.world.EpisodeResult
 import studio.engine.world.Item
 import studio.script.model.ContactKind
 import studio.script.model.LexKeys
@@ -76,13 +77,8 @@ internal class SeasonUiSmokeTest {
             val finished = mutableListOf(player.playEpisodeOne { checkKinds() })
             player.checkSave(plans.first())
             for (plan in plans.drop(FIRST)) {
-                val carry =
-                    checkNotNull(
-                        finished
-                            .last()
-                            .step.world.result,
-                    ).carry
-                finished.add(player.playLater(plan, carry))
+                val previous = finished.last()
+                finished.add(player.playLater(plan, checkNotNull(previous.step.world.result).carry))
             }
             check(finished.sumOf { it.pack.interactions.size } == DEFINED)
             val submissions =
@@ -91,10 +87,14 @@ internal class SeasonUiSmokeTest {
                 }
             val pages = finished.sumOf { it.pages.size }
             check(finished.size == SEASON_LENGTH && pages == PAGES)
-            val answered = finished.sumOf { it.answered(random) }
+            val coverage = finished.map { it.coverage(random) }
+            val answered = coverage.sumOf { it.answered }
             val expectedSubmissions = if (random) SEEDED_SUBMISSIONS else answered
             check(submissions == expectedSubmissions) { "Expected $expectedSubmissions submissions, got $submissions" }
             (player.activity.application as SeasonFrameApp).reportRenderedFallbacks()
+            for ((episode, _, unseen, recordedUnsettled) in coverage) {
+                System.out.appendLine("episode=$episode unseen=$unseen recordedUnsettled=$recordedUnsettled")
+            }
             System.out.appendLine(
                 "seeded=$random choices=$answered submissions=$submissions definitions=$DEFINED " +
                     "skipped=${DEFINED - answered} pages=$pages endings=${finished.size}",
@@ -104,18 +104,33 @@ internal class SeasonUiSmokeTest {
     }
 }
 
-private fun SliceTwin.answered(random: Boolean): Int {
+private fun SliceTwin.coverage(random: Boolean): SeasonCoverage {
     val number = pack.header.episode
-    val resolved =
-        checkNotNull(step.world.result)
-            .attempts
-            .filter { it.state == AttemptState.RESOLVED && it.settled != null }
-            .map { it.index }
-            .toSet()
-    val omissions = if (random) seededSkips else skipped
-    val expected = pack.interactions.indices.toSet() - omissions[number.dec()]
-    check(resolved == expected) { "Episode $number expected=$expected resolved=$resolved" }
-    return resolved.size
+    val omissions = (if (random) seededSkips else skipped)[number.dec()]
+    return seasonCoverage(number, pack.interactions.indices, omissions, checkNotNull(step.world.result))
+}
+
+internal data class SeasonCoverage(
+    val number: Int,
+    val answered: Int,
+    val unseen: Int,
+    val recordedUnsettled: Int,
+)
+
+internal fun seasonCoverage(
+    number: Int,
+    indices: IntRange,
+    omissions: Set<Int>,
+    result: EpisodeResult,
+): SeasonCoverage {
+    check(omissions.all { it in indices }) { "Episode $number invalid omission" }
+    val attempts = result.attempts
+    val recorded = attempts.map { it.index }.toSet()
+    check(recorded.size == attempts.size && recorded.all { it in indices }) { "Episode $number invalid records" }
+    val resolved = attempts.filter { it.state == AttemptState.RESOLVED && it.settled != null }
+    val expected = indices.toSet() - omissions
+    check(resolved.map { it.index }.toSet() == expected) { "Episode $number settled interactions differ" }
+    return SeasonCoverage(number, resolved.size, (omissions - recorded).size, (omissions intersect recorded).size)
 }
 
 private fun SlicePlayer.nextEpisodeButton() =
