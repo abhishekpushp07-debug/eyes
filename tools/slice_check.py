@@ -263,6 +263,10 @@ def junit(xml, cls, required, marker=None):
     valid = (suite.tag == "testsuite" and suite.get("name") == cls and len(cases) > 0
              and counts == [len(cases), 0, 0, 0] and all(case.get("classname") == cls for case in cases)
              and not any(suite.find(".//" + tag) is not None for tag in ("skipped", "failure", "error")))
+    # A failed window coroutine can leave an otherwise successful JUnit result.
+    if valid and any(re.search(r'(?m)^[ \t]*Exception in thread "[^\r\n]*" \S', "".join(node.itertext()))
+                     for node in suite.iter() if node.tag in ("system-err", "system-out")):
+        return False, "uncaught JVM exception"
     if valid and cls == "studio.app.SeasonUiSmokeTest":
         if names != {"firstRight", "seeded"}:
             return False, "missing or duplicate JUnit cases"

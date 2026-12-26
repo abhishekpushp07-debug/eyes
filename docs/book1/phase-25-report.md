@@ -1233,3 +1233,20 @@ run on 3306be5caa7208c258a1918f51e4ca55a33634f0 passed
 names that exact revision. The other two methods in the same invocation
 failed, so the task failed in 322 s. There was no new solo run. Keep the
 pair on 062bd479 separate and retain both prelude failures on 279d3b60.
+
+### P25.01 · Uncaught exceptions in journey results
+
+The two failed first-right reports each contained one JVM uncaught
+exception. Nine other app reports from the same investigation had zero.
+The reader previously accepted otherwise passing reports carrying such
+a failure. It now checks the start of each line in both JUnit streams at
+suite and method level. It returns a fixed reason and never copies the
+diagnostic. Already failed reports retain their original failure counts.
+
+On the unchanged reader, nine of 17 synthetic examples exposed the gap.
+The revised reader passed all 17 including the eight harmless examples.
+All 24 reader tests passed in 2.790 s. A separate version that checked
+only direct children missed two failures. The restored reader passed
+six independent cases, including split text and nested output, without
+echoing any of the sample output. This checks how reports are accepted.
+The slice still needs a full set of reports from one approved revision.

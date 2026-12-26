@@ -513,3 +513,8 @@ JOINED 150 3306be5caa7208c258a1918f51e4ca55a33634f0
 
 - E reproduced the first-right failure twice, 229.851 s and 260.654 s. Episode 2 had saved 22 inputs. Episode 3 reached 22 inputs and the matching end state. w_scene's private failure-only probe counted 2,053,577 frames, 32,857,232 virtual ms, seven nodes and zero enabled actions in the 35 s ending wait. Activity resumed, same owner, no dialog, director ended.
 - Both reports contained the same uncaught measurement failure before that wait. [D repair request](../questions/E.md#d--episode-3-notice-scroll-at-mountedposition-line-25). E owns the app checks. Counts from the earlier successful runs remain separate. The 90-answer requirement stays open.
+
+## P25.01 · Uncaught thread failures
+
+- At fe7e422c w_watch supplied 17 controls. E demonstrated nine false passes before the fix and 24/24 tests passing after it. w_check independently narrowed the search to direct children, observed two false passes and verified 6/6 restored. [Reader details](../book1/phase-25-report.md#p2501--uncaught-exceptions-in-journey-results).
+- The common reader still requires both title modes and the selected campaign marker. A JVM thread failure invalidates an otherwise green report without exposing the trace. The two first-right failures are the only such reports among the 11 app XMLs examined. No new acceptance.

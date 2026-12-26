@@ -5,6 +5,8 @@ import tempfile
 import tomllib
 import unittest
 import xml.etree.ElementTree as ET
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
@@ -167,6 +169,37 @@ class SliceChecks(unittest.TestCase):
     def app_result(self, cls, methods, task="testDebugUnitTest", skipped=None):
         self.suite_xml(cls, methods, task, skipped, SEED + FIRST if cls == SEASON else None)
         return self.results()[cls]
+
+    def test_uncaught_jvm_exception_invalidates_green_reports_without_echoing_output(self):
+        app = self.root / "app"
+        xml = app / "build/test-results/testDebugUnitTest" / f"TEST-{INTERRUPTIONS}.xml"
+        self.suite_xml(INTERRUPTIONS, BEST_RUN)
+        report = ET.parse(xml)
+        suite = report.getroot()
+        crash = 'Exception in thread "Test worker 2" java.lang.IllegalStateException: private-canary'
+        for stream in ("system-err", "system-out"):
+            for parent in (suite, suite.find("testcase")):
+                output = ET.SubElement(parent, stream)
+                for text, valid in (
+                    (crash, False),
+                    ("startup\n" + crash + "\n\tat example.Work.run(Work.kt:3)", False),
+                    ("diagnostic example: " + crash, True),
+                    ("Exception in thread pool handled\njava.lang.IllegalStateException: private-canary", True),
+                ):
+                    with self.subTest(stream=stream, parent=parent.tag, valid=valid):
+                        output.text = text
+                        report.write(xml)
+                        captured = StringIO()
+                        with redirect_stdout(captured), redirect_stderr(captured):
+                            passed, detail = suite_check(app, INTERRUPTIONS, BEST_RUN)
+                        self.assertIs(passed, valid)
+                        self.assertNotIn("private-canary", detail + captured.getvalue())
+                parent.remove(output)
+
+    def test_complete_season_summary_does_not_override_an_uncaught_exception(self):
+        passed, detail = self.season_result(FIRST + SEED + 'Exception in thread "main" java.lang.Error: private-canary')
+        self.assertFalse(passed)
+        self.assertNotIn("private-canary", detail)
 
     def test_jvm_reports_require_distinct_complete_method_names(self):
         for module, classes in self.spec["suites"].items():
