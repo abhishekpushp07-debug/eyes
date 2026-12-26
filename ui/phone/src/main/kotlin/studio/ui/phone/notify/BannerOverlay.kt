@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import studio.ui.phone.shell.LocalNoticePlaced
 import studio.ui.phone.shell.LocalShadePull
 import kotlin.math.abs
 
@@ -64,10 +65,14 @@ internal fun <C : Any> bannerOverlay(
     }
     if (accessibilityFocus == null) return content(layer, open, dismiss)
     key(row.seq) {
+        val press = remember { BannerPress() }
         val report by rememberUpdatedState(accessibilityFocus)
-        if (bannerAccessibilityEnabled()) {
+        // A nested accessibility root can stay active even after its parent stops placing it.
+        if (LocalNoticePlaced.current?.value == false) {
+            measureBanner(row, style, layer)
+        } else if (bannerAccessibilityEnabled()) {
             accessibleBanner(layer, { report(row.seq, it) }) {
-                accessibleBannerActions(open, dismiss, { current.value?.seq == row.seq }, content)
+                accessibleBannerActions(press, open, dismiss, { current.value?.seq == row.seq }, content)
             }
         } else {
             DisposableEffect(Unit) { onDispose { report(row.seq, false) } }
@@ -76,20 +81,27 @@ internal fun <C : Any> bannerOverlay(
     }
 }
 
+// A new host for the same arrival must not reopen it.
+private class BannerPress {
+    var handled = false
+}
+
 @Composable
 private fun accessibleBannerActions(
+    press: BannerPress,
     open: () -> Unit,
     onDismiss: () -> Unit,
     showing: () -> Boolean,
     content: @Composable (Modifier, () -> Unit, () -> Unit) -> Unit,
 ) {
+    val placed = LocalNoticePlaced.current
     val shade = LocalShadePull.current
-    var handled by remember { mutableStateOf(false) }
-    DisposableEffect(Unit) { onDispose { handled = true } }
+    var retired by remember { mutableStateOf(false) }
+    DisposableEffect(Unit) { onDispose { retired = true } }
 
     fun perform(action: () -> Unit): Boolean {
-        if (handled || shade?.shown == true) return false
-        handled = true
+        if (retired || press.handled || placed?.value == false || shade?.shown == true) return false
+        press.handled = true
         action()
         return true
     }

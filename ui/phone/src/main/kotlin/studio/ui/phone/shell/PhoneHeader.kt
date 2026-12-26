@@ -78,6 +78,8 @@ private class HeaderSpace {
     }
 }
 
+internal val LocalNoticePlaced = staticCompositionLocalOf<State<Boolean>?> { null }
+
 private val LocalHeaderSpace = staticCompositionLocalOf<HeaderSpace?> { null }
 
 /** Follow the mounted list until its closing window actually leaves the desktop. */
@@ -145,6 +147,7 @@ internal fun phonePage(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val space = remember { HeaderSpace() }
+    val placed = remember { mutableStateOf(false) }
     val thread = space.thread
     val visible = state.visibleRoute()
     Layout(
@@ -153,7 +156,9 @@ internal fun phonePage(
             CompositionLocalProvider(LocalHeaderSpace provides space, LocalThreadNoticeSlot provides thread) {
                 Box(Modifier.fillMaxSize(), content = content)
             }
-            Box(Modifier.clipToBounds()) { if (state.scene == null) transient() }
+            CompositionLocalProvider(LocalNoticePlaced provides placed) {
+                Box(Modifier.clipToBounds()) { if (state.scene == null) transient() }
+            }
         },
     ) { children, constraints ->
         val bounds = constraints.copy(minHeight = ORIGIN_PX)
@@ -175,6 +180,7 @@ internal fun phonePage(
         val fits = space.fits(page, top, slot.height, reserve, gap)
         layout(page.width, page.height + inset) {
             page.placeRelative(ORIGIN_PX, inset)
+            placed.value = fits
             if (fits) slot.placeRelative(ORIGIN_PX, top)
         }
     }
