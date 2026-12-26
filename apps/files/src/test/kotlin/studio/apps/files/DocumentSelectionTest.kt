@@ -1,0 +1,221 @@
+package studio.apps.files
+
+import android.view.View.MeasureSpec
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.apps.files.doc.DocTemplates
+import studio.apps.files.doc.DocumentActions
+import studio.apps.files.doc.DocumentLineIndex
+import studio.apps.files.doc.DocumentLineText
+import studio.apps.files.doc.DocumentLocation
+import studio.apps.files.doc.TypedPage
+import studio.apps.files.doc.documentScreen
+import studio.kernel.AssetId
+import studio.kernel.ThreadId
+import studio.script.model.LexKeys
+import studio.script.model.ir.Target
+import studio.ui.kit.Studio
+import studio.ui.kit.StudioTheme
+import studio.ui.phone.plugin.ArgumentOffers
+import studio.ui.phone.plugin.LocalArgumentLinks
+import studio.ui.testkit.ViewFrames
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+internal class DocumentSelectionTest {
+    private val frames = ViewFrames()
+    private val file = AssetId("notes")
+    private val first = Target.Line(file, FIRST_LINE)
+    private val second = Target.Line(file, SECOND_LINE)
+    private val writes = mutableListOf<Target.Line>()
+    private val attached = mutableListOf<Target>()
+    private val board =
+        object : ArgumentOffers {
+            override fun offer(target: Target): () -> Boolean = { attached.add(target) }
+
+            override fun message(
+                thread: ThreadId,
+                seq: Int,
+            ): () -> Boolean = { error("Unexpected message offer") }
+        }
+    private var label = ""
+
+    @Test
+    fun movingToTheNextLineRetiresSaveBeforeAndAfterTheNextFrame() =
+        document {
+            select(first)
+            val previous = lineActions(first).single()
+            select(second)
+            verifyIgnored(previous)
+            val current = lineActions(second).single()
+            verifyIgnored(previous)
+            assertTrue(current())
+            assertFalse(current())
+            assertTrue(lineActions(second).isEmpty())
+            assertEquals(listOf(second), writes)
+        }
+
+    @Test
+    fun savingOneLineStillOffersSaveForTheNextLine() =
+        document {
+            select(first)
+            assertTrue(lineActions(first).single().invoke())
+            assertTrue(lineActions(first).isEmpty())
+            assertEquals(listOf(first), writes)
+            select(second)
+            assertTrue(lineActions(second).single().invoke())
+            assertTrue(lineActions(second).isEmpty())
+            assertEquals(listOf(first, second), writes)
+        }
+
+    @Test
+    fun onlyTheNewLineCanBeAttachedToTheBoard() =
+        document(LexKeys.ARGUMENT_USE, board) {
+            replaceAndUse()
+            assertEquals(listOf<Target>(second), attached)
+        }
+
+    @Test
+    fun switchingLinesRetiresThePreviousUseButton() =
+        document(LexKeys.EVIDENCE_USE) {
+            replaceAndUse()
+            assertTrue(lineActions(second).isEmpty())
+        }
+
+    private fun ComposeView.replaceAndUse() {
+        select(first)
+        val previous = lineActions(first).single()
+        select(second)
+        val current = lineActions(second).single()
+        assertFalse(previous())
+        assertTrue(attached.isEmpty())
+        assertTrue(current())
+        assertFalse(current())
+    }
+
+    @Test
+    fun searchShowsTheLastLineEvenWhenThePageOutgrowsItsPaper() {
+        val template = DocTemplates.resolve("typewriter")
+        val rows = List(LONG_PAGE) { if (it == LONG_PAGE.dec()) "Last entry" else "Note $it" }
+        val firstPage = TypedPage(template, listOf("Start"))
+        val secondPage = TypedPage(template, listOf(rows.joinToString("\n")))
+        val pages = persistentListOf(firstPage, secondPage)
+        val location = DocumentLocation(LONG_PAGE.inc(), "Last")
+        frames.mount { view ->
+            view.setContent {
+                StudioTheme {
+                    label = Studio.lexicon.text(LexKeys.EVIDENCE_SAVE)
+                    documentScreen(file, pages, DocumentActions(writes::add), location)
+                }
+            }
+            val line = view.nodes().single { it.config.getOrNull(DocumentLineText) == rows.last() }
+            assertTrue(line.boundsInRoot.height > ZERO)
+            assertEquals(line.size.height.toFloat(), line.boundsInRoot.height)
+            assertTrue(line.config[SemanticsActions.OnClick].action?.invoke() == true)
+            val save =
+                view.nodes().single { node ->
+                    node.config
+                        .getOrNull(SemanticsProperties.Text)
+                        .orEmpty()
+                        .any { it.text == label }
+                }
+            assertTrue(save.config[SemanticsActions.OnClick].action?.invoke() == true)
+            assertEquals(listOf(Target.Line(file, location.line)), writes)
+        }
+    }
+
+    private fun verifyIgnored(previous: () -> Boolean) {
+        val handled = previous()
+        assertTrue(!handled)
+        assertTrue(writes.isEmpty(), "A retained Save wrote a line after selection changed (handled=$handled)")
+    }
+
+    private fun document(
+        action: String = LexKeys.EVIDENCE_SAVE,
+        offers: ArgumentOffers? = null,
+        inspect: ComposeView.() -> Unit,
+    ) {
+        val pages = persistentListOf(TypedPage(DocTemplates.resolve("plain"), listOf("North", "South")))
+        val saved = mutableStateOf(persistentSetOf<Int>())
+        val save: (Target.Line) -> Unit = { line ->
+            writes.add(line)
+            saved.value = saved.value.adding(line.number)
+        }
+        frames.mount { view ->
+            view.setContent {
+                StudioTheme(dark = false) {
+                    label = Studio.lexicon.text(action)
+                    val actions =
+                        if (action == LexKeys.EVIDENCE_SAVE) {
+                            DocumentActions(save, saved = saved.value)
+                        } else {
+                            DocumentActions(null, answer = { error("Submitted without confirmation") })
+                        }
+                    CompositionLocalProvider(LocalArgumentLinks provides offers) {
+                        documentScreen(file, pages, actions)
+                    }
+                }
+            }
+            view.inspect()
+        }
+    }
+
+    private fun ComposeView.select(line: Target.Line) {
+        val node = nodes().single { it.config.getOrNull(DocumentLineIndex) == line.number.dec() }
+        assertTrue(node.config[SemanticsActions.OnLongClick].action?.invoke() == true)
+    }
+
+    private fun ComposeView.lineActions(line: Target.Line): List<() -> Boolean> {
+        val visible = nodes()
+        val selected = visible.single { it.config.getOrNull(SemanticsProperties.Selected) == true }
+        assertEquals(line.number.dec(), selected.config[DocumentLineIndex])
+        return visible
+            .filter { node ->
+                node.config
+                    .getOrNull(SemanticsProperties.Text)
+                    .orEmpty()
+                    .any { it.text == label }
+            }.map { checkNotNull(it.config[SemanticsActions.OnClick].action) }
+    }
+
+    private fun ComposeView.nodes(): List<SemanticsNode> {
+        repeat(FRAMES) {
+            frames.advance(FRAME_MS)
+            measure(
+                MeasureSpec.makeMeasureSpec(WIDTH, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(HEIGHT, MeasureSpec.EXACTLY),
+            )
+            layout(ZERO, ZERO, WIDTH, HEIGHT)
+            (getChildAt(ZERO) as RootForTest).measureAndLayoutForTest()
+        }
+        val root = getChildAt(ZERO) as RootForTest
+        return root.semanticsOwner.getAllSemanticsNodes(true).filter { !it.boundsInRoot.isEmpty }
+    }
+
+    private companion object {
+        const val ZERO = 0
+        const val FIRST_LINE = 1
+        const val SECOND_LINE = 2
+        const val LONG_PAGE = 40
+        const val WIDTH = 360
+        const val HEIGHT = 640
+        const val FRAMES = 4
+        const val FRAME_MS = 16L
+    }
+}
