@@ -45,7 +45,8 @@ internal fun SlicePlayer.proof(
     val quote = messages.single { it.seq == anchor.seq } as Item.Bubble
     val words = (quote.body as Body.Text).text
     val attach = title.lexicon[LexKeys.EVIDENCE_ATTACH] ?: Lexicons.defaults.text(LexKeys.EVIDENCE_ATTACH)
-    val unique = messages.count { ((it as? Item.Bubble)?.body as? Body.Text)?.text == words } == ONE
+    val unique =
+        messages.count { ((it as? Item.Bubble)?.body as? Body.Text)?.text?.contains(words) == true } == ONE
     val visible = if (unique) nodes().singleOrNull { it.offersProof(words, attach) } else null
     val line = visible ?: proofAnchor(anchor.seq, words, ::nodes, attach) { settle(ONE) }
     mark("conversation")
@@ -69,7 +70,7 @@ internal fun proofAnchor(
     seq: Int,
     words: String,
     nodes: () -> List<SemanticsNode>,
-    attach: String = Lexicons.defaults.text(LexKeys.EVIDENCE_ATTACH),
+    attach: String,
     step: () -> Unit,
 ): SemanticsNode {
     val key = seq.toLong()
