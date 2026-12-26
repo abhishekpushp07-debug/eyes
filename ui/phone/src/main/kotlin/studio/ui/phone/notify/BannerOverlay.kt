@@ -24,7 +24,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import studio.ui.phone.shell.LocalNoticePlaced
-import studio.ui.phone.shell.LocalShadePull
+import studio.ui.phone.shell.rememberPageAccess
 import kotlin.math.abs
 
 private const val ENTERED = 1f
@@ -95,12 +95,12 @@ private fun accessibleBannerActions(
     content: @Composable (Modifier, () -> Unit, () -> Unit) -> Unit,
 ) {
     val placed = LocalNoticePlaced.current
-    val shade = LocalShadePull.current
+    val access = rememberPageAccess()
     var retired by remember { mutableStateOf(false) }
     DisposableEffect(Unit) { onDispose { retired = true } }
 
     fun perform(action: () -> Unit): Boolean {
-        if (retired || press.handled || placed?.value == false || shade?.shown == true) return false
+        if (retired || press.handled || placed?.value == false || access?.invoke() != true) return false
         press.handled = true
         action()
         return true

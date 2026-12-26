@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import studio.ui.kit.effects.glass
 import studio.ui.phone.shell.LocalNoticePlaced
 import studio.ui.phone.shell.LocalShadePull
+import studio.ui.phone.shell.rememberPageAccess
 
 private const val LOCK_GLASS = 1
 private const val CARD_RADIUS = 20
@@ -182,10 +183,10 @@ internal fun rememberTapGuard(
     floating: Boolean,
 ): () -> Boolean {
     val placed = if (floating) LocalNoticePlaced.current else null
-    val shade = LocalShadePull.current
+    val access = rememberPageAccess()
     val alert = if (floating) remember(seq) { AlertLifetime() } else null
     if (alert != null) DisposableEffect(alert) { onDispose { alert.retired = true } }
-    return { placed?.value != false && shade?.shown != true && alert?.retired != true }
+    return { placed?.value != false && access?.invoke() == true && alert?.retired != true }
 }
 
 /** Only interactive alerts float above the launcher. List rows and the ending keep their usual inset. */
