@@ -167,13 +167,17 @@ private fun <C : Any> noticeBody(
     }
 }
 
+@Composable
+internal fun noticeCovered(): Boolean =
+    LocalNoticePlaced.current?.value == false || LocalShadePull.current?.shown == true
+
 private class AlertLifetime {
     var retired = false
 }
 
 /** Exit remains interactive until the row leaves composition or a different sequence replaces it. */
 @Composable
-private fun rememberTapGuard(
+internal fun rememberTapGuard(
     seq: Long,
     floating: Boolean,
 ): () -> Boolean {
