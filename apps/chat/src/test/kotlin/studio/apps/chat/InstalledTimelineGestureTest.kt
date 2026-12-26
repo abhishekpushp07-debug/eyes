@@ -199,11 +199,17 @@ internal class InstalledTimelineGestureTest {
 
     private fun ComposeView.tapQuote() {
         val preview = timelineText(QUESTION)
-        val original = messageNode(QUESTION).boundsInRoot
-        val before = original.top
+
+        // The sent proof also speaks the full question. Measure the original selectable message.
+        fun sourceTop() =
+            chatNodes()
+                .single {
+                    it.chatLabel() == QUESTION && SemanticsActions.OnLongClick in it.config && !it.boundsInRoot.isEmpty
+                }.boundsInRoot.top
+        val before = sourceTop()
         TimelineFinger(this, preview.boundsInRoot.center).lift()
         settleChat(SETTLE)
-        val after = messageNode(QUESTION).boundsInRoot.top
+        val after = sourceTop()
         val card = timelineText(PASS).boundsInRoot.bottom
         assertTrue(after > before, "The quote did not move its source into the middle")
         assertEquals(timelineNode().boundsInRoot.center.y, (after + card) / TWO, CARD_PADDING)
