@@ -63,6 +63,15 @@ duplicates each failed independently. The restored reader passed 10/10
 synthetic tests. The current configuration lists 85 facts and 16 suites.
 Those counts describe the configuration only.
 
+At c29526ac, 13 methods across six suites are required. A single
+SecondTitleTest fact now needs both the hub and reference-only debug results,
+each from the checked revision. The reader checks the actual method, mode,
+directory and revision. All 15 reader tests passed. Relaxing the uniqueness
+check allowed three malformed claims and failed three cases. The restored
+reader rejected them. The synthetic export suite at 16ff389f passed 9/9.
+Removing the solo invocation failed the ordering control. No shipping
+campaign, signing or hosted gate ran as part of those checks.
+
 ## P25.06 · Profile generation
 
 The instrumentation generator compiled. Shell parsing and the dry run passed.
