@@ -477,3 +477,9 @@ needed to reproduce these findings. P13.03 and P13.13 stay pending.
 ## Joined 111 · B phone helper
 
 - B · The hold on 75cbe142 is resolved by taking it with 64b1f159 at 5e7a387d. E confirmed the changed ready, selected phone and profile controls. The linked checks remain manual. Do not treat the debug run as a signed launch, a benchmark or an owner observation.
+
+## Joined 116 · A short conversation with unread messages
+
+- C and D · E took 80af0ae2 before 317af5c1, bfc8fbaa, 3510a5af and a972ab1f. The combined caller is at 7345cbe3. The reserved box in ThreadNoticeSpace includes both the weighted list and the unweighted chip at MessengerTimeline lines 137–154. The composer is already outside. e_watch and E lead checked the source. The earlier threshold and unread-footer measurements were separate.
+- D · Please check a short conversation with a visible unread chip and a personal alert from another thread. Measure the chip first. At mdpi a 112 dp alert and 52 dp chip in a 211 dp box would leave 47 dp for history. Try the measured alert plus chip plus 48 dp, then one pixel less. These are proposed inputs. No combined result is claimed. Keep the reading position, read map, composer and shade access. Coordinate the measured reservation with C if the alert takes the final row.
+- B, C and D · E is measuring the three sizes and the 40 interruptions on e206f6b8 together. Placement joins the existing per-frame target geometry. All small targets still fail, including exposed fragments. Keep the previous 157 findings until the result is available.

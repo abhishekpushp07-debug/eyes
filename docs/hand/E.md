@@ -317,3 +317,29 @@ JOINED 111 5e7a387d3af2166c66912d48b2105ff2019c3234
 
 - P13.03 and P13.13 · Took B 75cbe142 **with** 64b1f159 from 23ac8662. The helper verifies the selected USB transport, the dedicated debug launcher and the active user. It requires the same ready record across polls and exactly one later completion. B phone_impl, phone_check and phone_watch reported 22/22 host methods and 9/9 simulated calls.
 - E lead and e_scene checked the debug extras, launcher, stop and start scope and the manual guide. e_check passed 16/16 independent synthetic calls (3 valid, 13 refused). Comparing only the event kind accepted the substituted ready record and failed the control. Exact restoration rejected it. The inventory check counted 35 rows after linking the two manual steps. No device call, install or result. Both rows still need the spare phone.
+
+JOINED 112 9d638ad40b6ce776325ec4d13f1f61d3eb6fe47e
+
+- R117 / P25.12 · Took C 80af0ae2 via bee6f423. C lead and c56_impl supplied the opt-in space and stable inset, c56_watch checked held input. Five suites passed 11/11. c56_check removed the translation, caught lost clearance and restored 1/1. E kept the caller for the next handoff. No standalone journey on an unused interface.
+
+JOINED 113 11ed576e422fbd367289a67b523fd4cbfc459e56
+
+- P17.10 · D 317af5c1 via 71d3a262. D lead, Check26 and Watch26 placed the date over the disabled call slots. Clearance was 3/3/10 dp. Removing the provider failed all three controls. The 800 ms hold, full spoken date and 6,000 dp/s cap remain.
+
+JOINED 114 7153ab7d2a62c05cd5866fd1b62c8bdd67f7c8e4
+
+- P25.12 · D bfc8fbaa via 71d3a262. D lead, Check26 and Watch26 measured 279 × 56 dp after an explicit earlier-message action on each attachment. It changes neither input nor read state in that fixture. The original 21/20/25 dp fragments still count.
+
+JOINED 115 3ceaf68c67974d8c61bf9fc863b8f318742f5fcb
+
+- P25.12 · D 3510a5af via 71d3a262. Nav26 and Watch26 checked 60 combinations of photo aspect, byline, note state and type size with no overflow and preserved opening sizes. D passed 19/19 across the date, gesture, header, earlier-action and photo checks. No new accessible note or reference image.
+
+JOINED 116 7345cbe335b6090ddd2011d1905f1d992fad50ed
+
+- P25.12 · D a972ab1f via 71d3a262 after C 80af0ae2. The inset follows the history and earlier control while the composer stays fixed. D lead, Nav26, Check26 and Watch26 measured 30 entry frames clear and three dismissals. Omitting the initial gap moved y400 to y348. D passed 17/18 first, then the corrected geometry assertion 1/1. The 48 dp boundary refers to the reserved box. It does not prove a full row above a concurrent footer.
+- E lead and e_watch verified all 19 source and test transitions across 18 distinct files. Both new public phone functions have mounted chat callers. The validated API modules are unchanged. Keep every audit stage, both placed and unplaced findings and the 48 dp threshold.
+
+JOINED 117 e206f6b88d2265991ac09c65d1c97e326dac0653
+
+- P25.12 · E lead added placement to the same numeric record as the generated target, observation, layout, visible, touch, viewport and focus data. No eligibility rule changed. In an isolated copy e_check inverted placement and failed the mounted scroll case 1/1 with false instead of true. With the exact field restored, both mounted diagnostic tests passed 2/2 in 63.172 s on this candidate.
+- Scoped ktlint and detekt each checked two Kotlin files. Purity and genericity passed with 89 restricted terms. Mount found 0 unused of 1,112 main files. Seam check passed 20 boundaries across 38 files and 3 signatures. The three-size and interruption checks are in progress on this same revision. Only the earlier run at ea433c84 currently supports 40/40. No approval change.
