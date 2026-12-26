@@ -4,6 +4,7 @@ import android.os.SystemClock
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -15,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.boundsInRoot
@@ -46,6 +48,14 @@ import studio.script.model.ir.OpContext
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
 import studio.ui.kit.icons.Icons
+
+internal class ProofGestures(
+    val reserved: (Float) -> Boolean,
+    val tick: () -> Unit,
+)
+
+/** Only the installed selectable text row can take ownership of the proof action. */
+internal val LocalMessageProof = staticCompositionLocalOf<Modifier> { Modifier }
 
 /** One live proof. The picker sees held identifiers. An accessibility action uses only its own row. */
 @Stable
@@ -138,15 +148,21 @@ public class ConversationProof internal constructor(
             content()
             return
         }
-        CurrentBubble(row.value.item, outgoing, reserved, tick, content)
+        CurrentBubble(
+            row.value.item,
+            outgoing,
+            ProofGestures(reserved, tick),
+            selectableText = false,
+            content = content,
+        )
     }
 
     @Composable
     internal fun CurrentBubble(
         item: Item,
         outgoing: Boolean,
-        reserved: (Float) -> Boolean,
-        tick: () -> Unit,
+        gestures: ProofGestures,
+        selectableText: Boolean,
         content: @Composable () -> Unit,
     ) {
         if (!controller.permits(thread, item)) {
@@ -158,14 +174,21 @@ public class ConversationProof internal constructor(
             val label = Studio.lexicon.text(LexKeys.EVIDENCE_ATTACH)
             val pick = rememberControlAction { controller.swipe(seq).also { if (it) refresh() } }
             val action = Modifier.semantics { customActions = listOf(CustomAccessibilityAction(label, pick)) }
-            action.proofSwipe(outgoing, reserved, tick, { if (controller.swipe(seq)) refresh() }) {
+            val swipe = if (selectableText) Modifier else action
+            val message: @Composable () -> Unit =
+                if (selectableText) {
+                    { CompositionLocalProvider(LocalMessageProof provides action, content = content) }
+                } else {
+                    content
+                }
+            swipe.proofSwipe(outgoing, gestures.reserved, gestures.tick, { if (controller.swipe(seq)) refresh() }) {
                 if (mode == ProofMode.Explicit && controller.anchoredAt(seq)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.weight(ROW_SHARE)) { content() }
+                        Box(Modifier.weight(ROW_SHARE)) { message() }
                         Icon(Icons.Pin, label, tint = Studio.colors.accent)
                     }
                 } else {
-                    content()
+                    message()
                 }
             }
         }

@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import studio.apps.chat.proof.LocalMessageProof
 import studio.apps.chat.rememberControlAction
 
 private const val TINT = 0.2f
@@ -49,15 +50,16 @@ internal fun Modifier.selectMessage(
                 true
             }
         val clear = rememberControlAction { selection.clear() }
-        semantics {
-            onLongClick(label = longPressLabel, action = select)
-            onClick(action = clear)
-        }.combinedClickable(
-            onLongClickLabel = longPressLabel,
-            onLongClick = { if (!select()) return@combinedClickable },
-            hapticFeedbackEnabled = false,
-            onClick = { if (!clear()) return@combinedClickable },
-        )
+        then(LocalMessageProof.current)
+            .semantics {
+                onLongClick(label = longPressLabel, action = select)
+                onClick(action = clear)
+            }.combinedClickable(
+                onLongClickLabel = longPressLabel,
+                onLongClick = { if (!select()) return@combinedClickable },
+                hapticFeedbackEnabled = false,
+                onClick = { if (!clear()) return@combinedClickable },
+            )
     }
 
 @Composable
