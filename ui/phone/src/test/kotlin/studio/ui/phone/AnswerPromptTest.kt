@@ -112,6 +112,43 @@ internal class AnswerPromptTest {
         }
     }
 
+    @Test
+    fun changedSelectionRejectsTheOldConfirmationBeforeTheNextFrame() {
+        var attempts = NO_ATTEMPTS
+        withShell({
+            StudioTheme {
+                val selected = source
+                key(selected) {
+                    val selection = rememberAnswerPrompt()
+                    SideEffect { prompt = selection }
+                    if (selection.visible) selection.Show { source == selected }
+                }
+            }
+        }) { view ->
+            view.resizeShell(WIDTH, HEIGHT)
+            prompt.select(FIRST) {
+                attempts++
+                if (source == FIRST) answers.add(FIRST)
+            }
+            view.settleShell(AFTER_DOUBLE_TAP)
+            val old = view.confirmation(enabled = true)
+            source = SECOND
+            val accepted = old()
+            assertTrue(answers.isEmpty())
+            assertFalse(accepted)
+            assertEquals(NO_ATTEMPTS, attempts)
+            assertTrue(prompt.visible)
+
+            view.settleShell()
+            assertFalse(old())
+            val fresh = view.offer(SECOND)
+            assertFalse(old())
+            assertTrue(fresh())
+            assertFalse(fresh())
+            assertEquals(listOf(SECOND), answers)
+        }
+    }
+
     private fun mounted(check: (ComposeView) -> Unit) {
         withShell({
             StudioTheme {
@@ -148,6 +185,7 @@ internal class AnswerPromptTest {
     }
 
     private companion object {
+        const val NO_ATTEMPTS = 0
         const val FIRST = "Line one"
         const val SECOND = "Line two"
         const val TARGET_PX = 48f

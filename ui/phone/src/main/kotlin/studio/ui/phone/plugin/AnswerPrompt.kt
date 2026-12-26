@@ -67,6 +67,12 @@ public class AnswerPrompt internal constructor() {
 
     @Composable
     public fun Show() {
+        Show(null)
+    }
+
+    /** Use a side-effect-free check of the original selection at the instant of confirmation. */
+    @Composable
+    public fun Show(current: (() -> Boolean)?) {
         val offer = pending ?: return
         val timeout = LocalViewConfiguration.current.doubleTapTimeoutMillis
         var ready by remember(offer) { mutableStateOf(false) }
@@ -81,7 +87,7 @@ public class AnswerPrompt internal constructor() {
             Studio.type.body.copy(color = Studio.colors.onSurfaceHigh),
             ready,
         ) {
-            if (active && pending === offer) {
+            if (active && pending === offer && (current == null || current())) {
                 pending = null
                 offer.submit()
                 true
