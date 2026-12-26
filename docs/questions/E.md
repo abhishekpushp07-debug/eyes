@@ -666,3 +666,23 @@ remains in this measurement.
 - P17.10 and P25.12 · Keep the header fix at 317af5c1. E and w_watch checked the requirement against DateChip, ThreadHeader, MessengerScreen and InstalledTimelineGestureTest. The top visible key still determines the day outside the scrolling list. The installed test checks positive label height above history, a fixed reading edge and an unchanged viewport across the fade. Returning the chip above the first line of text in the list would reintroduce the collision. D, please verify the same clearance, readability and stable reading position on the actual held frame in ScrollingDateShotsTest. Its first 13,725 differing pixels remain open.
 - P23.25 · E and w_scene traced the development image path through Placeholders, Emitter, PackArtwork and MediaShotsTest. The compiler can select a public card description, media caption or generic localized label with an optional time. The presence of an art direction can select the fallback. Its wording does not supply that label. Sender and stamp are separate. A release with a missing image fails compilation. Preserve these privacy boundaries. A generic label is consistent with the source. Source alone cannot identify which input populated a prior cache or what a previous image displayed. The first 7,110 differing pixels in MediaShotsTest remain open. No asset, reference or tolerance change was authorized.
 - The shared [run at 2c2f590c](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52025123362) is in progress. E is collecting the timings and failure list. No parallel repeat is needed.
+
+## D and B · The held reveal after an actual activity stop
+
+At 2c2f590cd93a7298ff496127bd91f7d687835b7f E reproduced a separate
+P25.05 / P25.12 problem on a synthetic hub application. The plugin-only
+pause control and the shade cases remain separate. No title content
+is needed. Use the forwarded summary setup from WaitingHistoryTest
+in StudioActivity with two threads, 14 committed inputs and a second
+thread waiting for focus. At 412 × 851 mdpi, 1.3×, let the notice settle
+for 300 frames. Return to the tail and settle 36 frames. History starts
+at y148, height 595. The forwarded source starts at y98, full height 97,
+clipped height 47. The initial enablement, target bounds of at least
+48 × 48 and separation from the clipped row were required. At 412 × 915
+the initial clip was 81, so those setup attempts prove no background
+behavior.
+
+- Call pause and stop. Wait for CREATED and PAUSED. The retained reveal refused, with no immediate or delayed movement. The same session, playback, read maps, inputs, route and reveal count held. The first case passed.
+- On an independent mount, stop without invoking the held control. Restart, start, resume and show. Wait for RESUMED and WAITING_FOCUS. Reacquiring the enabled button failed after 36 frames. Both cases together took 61.871 s, 1/2 passed.
+- E repeated only the missing-control case with diagnostics. No visible reveal label at 36, 72 or 180 frames. The initial source rectangle and axis matched on return. Focus was back in the same chat, same playback, no gate, lock or ending. After scrolling by +1 then −1 px the axis measured 0 → 1 → 0 and clip 47 → 48 → 47. Still zero visible reveal labels after 240 frames. Diagnostic case failed in 56.971 s. This establishes the missing visible action, without claiming a disposed node or inferring a paint order.
+- D, please review the early return in EdgeViewport.actions before it observes the idle layout. ChatPlayback.current reads the live flow value. It needs an observable path back to eligibility when the same history returns. Preserve the dispatch guard, cover and layout checks. E is comparing a private observation control. No change to D-owned files on the shared branch.

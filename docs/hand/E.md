@@ -597,3 +597,7 @@ JOINED 164 ff5558595247dc31daddbcbb3add117a95dc2a64
 - [History review](../book1/ledger-audit.md#inventory-and-history-check-at-756122a4) · E and w_check traced the 72nd finding to a P07.17 subject collision with 360c0ed3 and matched the original evidence byte for byte to 1e5250d8. The P25.03 deviation tag disappeared from a later note. Restored the reason and kept all later checks, including the third-episode failure. No accepted status, duration or answer count changed.
 
 - E measured 6b70c236c52cf40df4d1da6f554c4699710ac178 across 3,359 commits. Both deviations printed. The open items matched the prior 71 diagnostics on 53 IDs exactly. Audit exit 1, 625 distinct rows, 551 marked done, 27 pending-device, 47 waiting and zero blocked. Of those waits, 38 are integration only, eight mixed and one needs feedback. Five historical done marks still have audit findings. No release eligibility.
+
+## P25.05 and P25.12 · Activity stop on 2c2f590c
+
+- w_scene and E mounted a synthetic StudioActivity. w_check and w_watch independently reviewed the state, frame order, scope and geometry. [Reproduction for D and B](../questions/E.md#d-and-b--the-held-reveal-after-an-actual-activity-stop) · 1/2 passed. The held action refused while stopped. The fresh action did not reappear after restart. The single diagnostic confirmed zero visible reveal labels even after 180 frames and a one-pixel round trip. Neither the earlier 40 disturbances nor the plugin control covers this exact action. No status or reference changes.
