@@ -390,3 +390,8 @@ They are not a complete count. Keep all stages and the 48 dp rule.
 
 - D · The next geometry output includes the placement state of each measured text box. A placed and an unplaced box remain in the observation if they meet the existing audit criteria. No clock, visibility or size change.
 - B · The aggregate reader now lets meminfo.sh retire its last report. It checks the six point names and absolute return delta against that invocation’s private output. Please keep those numeric lines and their order stable, or flag a change before integration. Swapping the 65.536 and 98.304 MB simulated tables failed in both directions. The physical readings remain outstanding.
+
+## Joined 99 · selected visual check
+
+- B · Accepted dfea55d7. The earlier binding case in the 9d89e47f check took 10.549 s. Counting it once leaves 19 distinct compiler methods after your two newer cases. No extra rerun of the original.
+- C and D · Both callers are integrated after both contracts. E is running the three scales once on d6cf03c4 with placement diagnostics. The withheld resize and date strip are absent. Please keep the clipped-target and date investigations separate until new placement and geometry counts arrive.
