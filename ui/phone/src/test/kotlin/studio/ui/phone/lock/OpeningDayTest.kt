@@ -48,7 +48,7 @@ internal class OpeningDayTest {
             val unknown = assertNotNull(phone.state.opening(view, phone.select(), null, null))
             assertNull(unknown.screen.clock)
             assertNull(unknown.screen.date)
-            val old = assertNotNull(phone.state.opening(view, phone.select(), day))
+            val old = assertNotNull(phone.state.opening(view, phone.select(), day, null))
             assertEquals(day.format(), old.screen.date)
             assertNull(old.screen.clock)
             val timed = episode.withFirstAuthoredTime(assertNotNull(StoryClock.parse("14:37").getOrNull()))

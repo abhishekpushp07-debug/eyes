@@ -107,7 +107,7 @@ internal class DirectorLockTest {
             assertEquals(EndingStage.SLEEP, start.state.stage)
             assertEquals(DirectorMode.ENDED, playback.state.mode)
             assertTrue(playback.select().notices.isEmpty())
-            assertNull(playback.state.opening(playback.view, playback.select()))
+            assertNull(playback.state.opening(playback.view, playback.select(), minute.date, minute))
             val black = start.state.advance(onset.atMs + sleep.sleepMs).state
             assertEquals(EndingStage.BLACK, black.stage)
             val wake = black.advance(black.enteredMs + 1_000L).state
