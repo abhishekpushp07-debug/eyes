@@ -23,18 +23,11 @@ internal fun Playback.enqueueInput(step: Step) {
 
         is Block.NeedsChoice -> {
             val question = step.world.pending.attempt(block.interaction)
-            if (question.context == OpContext.InScene && question.presentation == Presentation.TOOL) {
-                // The phone hosts the tool. Keep its current app focus on a retry or a later restore.
-                queue.add { readScene() }
-                queue.add { if (current.scene != null) current = current.copy(scene = null, focus = null) }
-            } else {
-                if (question.context == OpContext.InScene) queue.add { readScene() }
-                enqueueFocus(question.context)
-            }
+            enqueueDecision(question.context, onPhone = question.presentation == Presentation.TOOL)
         }
 
         is Block.NeedsPage -> {
-            enqueueFocus(step.world.context)
+            enqueueDecision(step.world.context, onPhone = true)
         }
 
         Block.Faulted, Block.Ended -> {
@@ -43,8 +36,17 @@ internal fun Playback.enqueueInput(step: Step) {
     }
 }
 
-private fun Playback.enqueueFocus(ctx: OpContext) {
-    if (ctx != OpContext.InScene) queue.add { requireFocus(ctx, title.inputNotice(ctx)) }
+private fun Playback.enqueueDecision(
+    ctx: OpContext,
+    onPhone: Boolean,
+) {
+    if (ctx != OpContext.InScene) {
+        queue.add { requireFocus(ctx, title.inputNotice(ctx)) }
+        return
+    }
+    queue.add { readScene() }
+    // The phone hosts tools and notebook pages. A restored editor may already own focus.
+    if (onPhone) queue.add { if (current.scene != null) current = current.copy(scene = null, focus = null) }
 }
 
 private fun Playback.enqueueComposer(step: Step) {
