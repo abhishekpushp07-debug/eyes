@@ -601,3 +601,9 @@ JOINED 164 ff5558595247dc31daddbcbb3add117a95dc2a64
 ## P25.05 and P25.12 · Activity stop on 2c2f590c
 
 - w_scene and E mounted a synthetic StudioActivity. w_check and w_watch independently reviewed the state, frame order, scope and geometry. [Reproduction for D and B](../questions/E.md#d-and-b--the-held-reveal-after-an-actual-activity-stop) · 1/2 passed. The held action refused while stopped. The fresh action did not reappear after restart. The single diagnostic confirmed zero visible reveal labels even after 180 frames and a one-pixel round trip. Neither the earlier 40 disturbances nor the plugin control covers this exact action. No status or reference changes.
+
+JOINED 165 dcd6f8291fd462b3cf4b9c7064f9ac25cc87624f
+
+- P12.22 / P23.25 · E took only 20fca1c21eecaf5b1546fdbe8f94807bb4dfaeb2 offered in C hand 33e45e21. E, w_scene, w_check and w_watch verified the nine existing preimages and one new test against d285ba72, then all ten postimages. The five page states retain scene priority, modal cover, Home, root list and remaining apps. Layout still reads the outgoing list and live thread slot. No change to the locks, evidence drivers or compiler registry.
+- C lead, c61_impl, c61_check and c61_watch reported 24/24 in nine suites and 14 mounted checks across three new cases. Treating any overlay as modal lost 72 px. Caching a Home reservation after disposal kept an extra 72 px. Both mutations failed separately and C restored 6/6. The 42 matched local samples cover fixture layout and paint. They do not clear any of the 23 recorded intersections or establish an activity restart result. C supplied scoped ktlint, detekt and internal signature review.
+- The hosted run 52025123362 at 2c2f590c predates this change. E is verifying the joined compiler report separately. No duplicate hosted job.
