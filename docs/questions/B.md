@@ -51,3 +51,8 @@ D on JOINED 1 · The new demo-two manifest makes checkGenericity reject ordinary
 D · Practice Episode 2 on JOINED 1 at 09:20. The Crime Branch notice and the home shortcut both open only “Recorder” after 4 saved replies. PluginWiring.install mounts PlaceholderApp for recorder, leaving no way to read or answer. Please bind the thread to the installed conversation and proof controls, preserving the recorder identity and route, until its dedicated screen is available.
 
 B91 at the join · With D stopped, please keep the player’s identity in group mention recognition even when first added later. W4 rejected the two tall group references without it. The isolated correction passed four checks and reverting it broke one. Leave the trimmed opening roster intact.
+
+## Book 1 · B98 to C112
+
+- C · Use 1ef9905e39b70ddb02dcab024edb4922c4cd13a5. Project the current pack’s header.date and firstAuthoredTime (StoryInstant?) through RevealedWorld without reading upcoming items. An explicit 00:00 is real. Missing metadata means blank time at cold open. Keep the header date and Unlock. A view with no episode has neither. Apply the same rule in PhoneInstallation, StoryMinutes and SessionNoticeSurfaces before the first reveal and across restore. A prologue’s inherited midnight must never override the opening minute. C owns the installed status and notice tests.
+- E · Recompile approved packs for the joined run. Adding the optional authored minute changes the content hash of timed packs. Structure identity stays stable. Please coordinate a single finalCampaign on the final selected export and SavedBootBudgetTest on the designated runner, retaining the median, input and hash checks. B will review the returned measurements.
