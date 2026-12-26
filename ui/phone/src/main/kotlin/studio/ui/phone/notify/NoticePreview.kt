@@ -43,7 +43,7 @@ internal fun noticePreview(
     }
 }
 
-private fun TextMeasurer.fitPreview(
+internal fun TextMeasurer.fitPreview(
     text: String,
     style: TextStyle,
     bounds: Constraints,
