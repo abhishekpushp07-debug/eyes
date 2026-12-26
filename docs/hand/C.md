@@ -1,5 +1,4 @@
 # Session C · Book 1 resumption
-
 - Joined de1d644d includes C’s earlier handoff and evidence at 7473dd70. C owns C112, evidence reconciliation and handoffs. B owns the lock and B98. D consumes the R123 hooks.
 - E owns the shared app driver, ledger, phase reports and joined gate. Keep device, TalkBack and owner observations pending until observed.
 - C112 requires B98’s authored-time model 1ef9905e and lock 3327db21. E has both. R116 keeps the six synthetic checkpoints as an oracle. Real touch evidence below.
@@ -37,4 +36,5 @@
 - P25.05 · b34d33cc. Lead and c55_watch caught transparent controls in a six-node mount. c55_check caught and restored dismissal 1/1. E confirmed the stricter driver on ea433c84, 40/40 across six types, cursor 26 restored, matching hash and no delivery discrepancies. See docs/questions/C.md for measurements and dependencies.
 - P21.06 / P25.12 · 27f1ee37. c55_audio, c55_watch and lead kept the first word visible in 18/18 samples, up from 11/18. Phone 13/13 and three private probes passed. c55_check caught the missing word and restored 1/1. E · Preserve all 157 findings at d6cf03c4. Full results and dependencies in docs/questions/C.md.
 - R117 / P25.12 · d13ca2dc. Lead and c56_watch reproduced a headerless heading collision. Phone 11/11, taps and resize 3/3. Zero intersections across 78 traveling samples with an alert. c56_check moved the launcher 150 dp and restored 1/1. Checks and next D and E steps in docs/questions/C.md. E joined at 9e9e8879. Human TalkBack remains open.
-- R117 / P25.12 · 80af0ae2. c56_impl and lead added opt-in timeline space. c56_watch checked held input. Phone 11/11. c56_check removed translation, failed and restored 1/1. D header at 0fc8d712 cleared both 2× samples. D needs the timeline mount and held-height adjustment in docs/questions/C.md. E owns the joined audit.
+- R117 / P25.12 · 80af0ae2. c56_impl and lead added opt-in timeline space. c56_watch checked held input. Phone 11/11. c56_check removed translation, failed and restored 1/1. D header at 0fc8d712 cleared both 2× samples. D mounted a972ab1f, 18/18. E joined at 7345cbe3.
+- R116 / P25.05 · b6672b3c. c57_impl and lead required placed targets in both app checks. c57_watch reviewed. c57_check caught two mutations, restored 2/2. E driver overlay 3/3. E · Keep e206f6b8 running. See docs/questions/C.md before the next joined run. R117 hidden virtual action reproduced separately.
