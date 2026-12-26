@@ -33,7 +33,7 @@ import kotlin.test.assertTrue
 // Numeric literals identify synthetic operations and gesture positions.
 @Suppress("MagicNumber")
 internal class ListShadeWalk {
-    private var held: Float? = null
+    private var held: ReadingPlace? = null
     private val example = ArtworkEpisode()
     private val original = example.titlePack
     private val hostApp =
@@ -101,18 +101,21 @@ internal class ListShadeWalk {
     fun run() =
         ExchangeSlot(title, pack).use { slot ->
             val session = slot.open()
-            try {
-                start(slot, session)
-                val before = slot.committed(session)
-                assertEquals(listOf(Input.Send), before)
-                mount(slot, session)
-                assertEquals(before, slot.committed(session))
-            } finally {
-                slot.release(session)
-            }
+            val saved =
+                try {
+                    start(slot, session)
+                    val before = slot.committed(session)
+                    assertEquals(listOf(Input.Send), before)
+                    mount(slot, session)
+                    assertEquals(before, slot.committed(session))
+                    assertNotNull(session.state.value.viewState.scroll[inserted.id])
+                } finally {
+                    slot.release(session)
+                }
             val restored = slot.open()
             try {
                 assertEquals(inserted.id, restored.state.value.viewState.openThread)
+                assertEquals(saved, restored.state.value.viewState.scroll[inserted.id])
                 mount(slot, restored)
             } finally {
                 slot.release(restored)
@@ -147,14 +150,14 @@ internal class ListShadeWalk {
         val graph = InstalledChat(session, title, pack)
         val plugins = Plugins(ChatPlugins.forTitle(title), listOf(ExchangeSheet))
         val phone = PhoneInstallation(session, title, plugins, slot.timer.clock) { graph.services }
-        graph.host.use {
+        graph.host.use { host ->
             withConversation(ChatViewport(412, 915), {
                 StudioTheme(title.manifest.phone, reduceMotion = true) {
                     StoryPhone(phone, { null }, emit = {}, leave = {})
                 }
             }) { view ->
                 view.settleChat(SETTLE)
-                held?.let { return@withConversation assertEquals(it, view.readingPlace()) }
+                held?.let { return@withConversation view.checkRestoredReadingPlace(it, host.lex) }
                 if (view.visibleLabels().none { it == "Chats" }) SemanticDriver(view).tap("Home")
                 SemanticDriver(view).tap("Chats")
                 view.readRising(slot, session)
@@ -195,12 +198,16 @@ internal class ListShadeWalk {
         settleChat(SETTLE)
         val before = listAnchor()
         val context = OpContext.InThread(inserted.id)
-        advanceUntil(slot) {
+
+        fun arrivals() =
             session.state.value.view
                 .items(context)
-                .size == UNREAD
-        }
-        assertEquals(before, listAnchor())
+                .size
+
+        advanceUntil(slot) { arrivals() == 1 }
+        dismissFirstNotice(before)
+        advanceUntil(slot) { arrivals() == UNREAD }
+        checkNotice(before)
         pullShade()
         val notice =
             chatNodes().single { node ->
@@ -219,20 +226,15 @@ internal class ListShadeWalk {
         slot.timer.advance(NOW)
         held = readingPlace()
         back()
+        checkTurn(before)
         slot.timer.advance(NOW)
         finger.lift()
-        assertEquals(before, listAnchor())
+        checkTurn(before)
         scrollTo(0)
         val latest = listRows().single { it.chatLabel()?.contains(LAST_UNREAD) == true }
         SemanticDriver(this).tap(assertNotNull(latest.chatLabel()))
         advanceUntil(slot) { session.state.value.viewState.openThread == inserted.id }
         assertEquals(held, readingPlace())
-    }
-
-    // Compare to the dock, as the keyboard can change height when the process is rebuilt.
-    private fun ComposeView.readingPlace(): Float {
-        val row = listRows().single { it.chatLabel()?.startsWith("Dispatch note 10.") == true }
-        return timelineNode().boundsInRoot.bottom - row.boundsInRoot.top
     }
 
     private fun ComposeView.advanceUntil(
@@ -248,17 +250,6 @@ internal class ListShadeWalk {
             settleChat()
         }
         error("The expected playback state was never reached")
-    }
-
-    private fun ComposeView.listRows() =
-        chatNodes()
-            .filter {
-                it.config.contains(SemanticsActions.OnLongClick) && !it.boundsInRoot.isEmpty && it.chatLabel() != null
-            }.sortedBy { it.boundsInRoot.top }
-
-    private fun ComposeView.listAnchor(): Pair<String?, Float> {
-        val row = listRows().filter { it.chatLabel()?.startsWith("Desk ") == true }[1]
-        return row.chatLabel() to row.boundsInRoot.top
     }
 
     private fun ComposeView.back() {
