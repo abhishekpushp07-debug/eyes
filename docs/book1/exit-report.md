@@ -2,7 +2,7 @@
 
 ## Measured on the joined branch
 
-At `ea433c84` the ledger contains 625 distinct pockets.
+At `3ffb1420` the ledger contains 625 distinct pockets.
 It records 551 done, 27 pending-device, 47 waiting and 0 blocked. The 75
 Phase 23–25 rows include 23 done, 5 pending-device and 47 waiting.
 The [restart audit](ledger-audit.md) measured 581 findings at de1d644d.
@@ -35,10 +35,15 @@ The table below records earlier measurements and identifies their scope.
 | SecondTitleTest | 2/2 typed modes at 8215629c, 29.872 s and 17.265 s | One paired fact, debug only |
 | A11yAuditTest | 354 observations, 6,611 nodes and 157 findings at d6cf03c4 | 46 targets, 4 clips and 107 overlaps. All sizes failed. No accepted captures |
 | AbuseRunTest | 40/40 at ea433c84 with stricter visibility, 278.692 s | Six kinds, seven required states, restored at 26 before the notice, final hash matched, zero delivery errors |
+| A11yAuditTest | 354 observations, 6,567 nodes, 444 contrast checks and 81 findings at e206f6b8 | 19, 33 and 29 by scale. 58 short targets, 23 overlaps, 0 clips. No accepted captures |
+| AbuseRunTest | 40/40 at e206f6b8 in 190.197 s and 40/40 at 1f0d204e in 310.720 s | Both restored the scrolled chat at input 26 before the notice. Both final hashes matched. The latter includes stricter lock and pane checks |
+| SecondTitleTest | 2/2 modes at 1f0d204e, 21.630 s solo and 22.170 s hub | Reverse primary save verified in memory. The combined command failed one formatting check, fixed and rechecked at b9077f06 |
+| Mounted controls | 3/3 at 3ffb1420 in a 280 s command | Nested alert, installed touch through the first answer and 34 registry rows. 28 positive differences and six status-only zeros |
+| Campaign and staged exports | 51/51 reader and export tests at 0ec07044 | Synthetic data only. Switched campaign, swapped paths and wrong revision all rejected |
 | SizeBudgetTest | 6 passed | Archive limits and comparison identity |
 | Seam check | 20 contracts, 38 files, 3 JVM signatures | Both selector mutations detected |
 | [Ledger audit](ledger-audit.md) | 581 findings across 368 IDs at de1d644d | 71 unresolved after review, no fresh exit result |
-| [Simplicity review](simplicity-report.md) | 25 module paths, 241,973 Kotlin lines at 7da7bc04 | No image files changed from e4f1dcb9, actual comparison pending |
+| [Simplicity review](simplicity-report.md) | 25 modules, 249,155 Kotlin lines, 112,080 production, 254 public decisions and 33 interface pairs at c0c2f850 | No image changes since 7da7bc04. Coverage and comparison pending |
 
 ## Measured budgets and outstanding evidence
 
@@ -50,9 +55,9 @@ The table below records earlier measurements and identifies their scope.
 | Apply input and season search | P95 limit 2 ms per input, 10 ms per search | Both pending. Replay throughput cannot establish latency |
 | Mid-episode save | [LoaderTest](phase-10-report.md) measured 11.301 ms median over 11 opens against 40 ms | Joined run and 80 ms phone check pending |
 | Phone budgets | [Floor and reference limits](device-report.md) include cold start, lock, response, scroll, memory, decode and save | All [hardware observations](pending-device.md) pending |
-| Robot campaign | 24,000 runs, zero faults or dead ends, under 90 s | Final packs pending |
+| Robot campaign | Three mini seasons and three planted violations detected | Target of 24,000 seasons with zero faults or dead ends in under 90 s pending on final packs |
 
-The earlier mounted runs recorded at de1d644d reached six endings and
+The mounted runs at 3aac34a1 reached six endings and
 five committed pages on both routes. The first-right route settled 82
 of 90 definitions in 82 submissions. The seeded route settled 81 in 108
 submissions. See [the per-episode accounting](phase-25-report.md) for the
@@ -72,8 +77,10 @@ modes together. Both carry routes completed at that revision. Each used five
 app.notice fallbacks and zero generic bodies. The routes share 78 settled
 questions and miss five on both. The reader at 5327cc4b rejected the season fact because first-right
 still falls eight short of 90.
-The later 8215629c driver and typed checks passed. The next candidate
-must include the subsequent chat and alert changes in the same run.
+The later 8215629c driver and typed checks passed. At e206f6b8 all three
+text sizes failed. At 1f0d204e the revised interruption driver and both
+catalog modes passed their tests. A new joined journey must include the
+subsequent chat and alert changes and use one revision for all evidence.
 
 P13.21 rejected two required metadata fields in an unsigned 15,995,739-byte
 trial bundle with 16 stand-ins. The later P25.11 scanner passed 11 fixture
@@ -88,7 +95,11 @@ ASTC. [Filament 1.82.0](../questions/E.md) chooses ETC2, BC3 or RGBA8 in its
 native loader and exposes no ASTC override through the Android API.
 
 The R123 mounted checks cover chat departure and re-entry on the D pin.
-The interrupted journey passed at 8215629c and ea433c84. The final
+At ae6bf065 with the four proposed chat files from 631700a9, a separate
+single-thread probe exposed an enabled history action that rejected a
+fresh press while focus was absent. The same row remained 21 dp high
+and reached 56 dp when refocused. The proposed action is held outside
+the joined code. The 81 earlier findings remain open. The final
 candidate still needs matching evidence for the chat and header,
 both focus paths and a reviewed sheet of captures.
 The preview omits unreached journey frames. Internal staging adds clearly marked
