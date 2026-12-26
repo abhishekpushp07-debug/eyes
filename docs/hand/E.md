@@ -9,6 +9,7 @@ BASE de1d644d6f220fedc40f3eb3ca422f2bf57307b1
 - Apply the phase 23–25 exit checks and each pocket’s Done when. Preserve the three routes, twelve scenarios and both carry runs on the same candidate. No acceptance by test count alone. Physical measurements, approved export inputs, the joined gate and the owner decision are still outstanding.
 
 ### Reviewed checkpoints
+- C evidence at c7b2a549 · e_check verified 144 references, 73 labelled outcomes and six historical resolutions. e_scene and e_watch checked the measurements. Of 229 findings, six remain open across five IDs. See [requests](../questions/E.md). No acceptance changes.
 
 - P01.16 / P25.19 · 047fb868 is the workflow pocket. Hosted run 51672422477 on 1a2d73ae passed in 885 s. Actionlint reported zero diagnostics. e_watch verified both labels, rejected four bad inventories and restored 35/35 rows. No physical launch. Next, P25.18 and a dedicated phone.
 

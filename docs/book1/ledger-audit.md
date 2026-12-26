@@ -53,6 +53,25 @@ reviewer verified the reachable commit, rejected both missing-label
 variants and restored the row. The table retains the original findings
 until a new joined candidate warrants a full audit.
 
+## Reconciliation after the snapshot
+
+C proposed 144 references and historical measurements at c7b2a549.
+The lead and e_check verified every reference against de1d644d ancestry
+and exact pocket subjects. Of 144 accepted links, 131 kept C’s choice and
+13 moved to later coverage or reports. P15.21 cites 7987fbfc for its
+render diagnostics and 36818dc6 for the actual 68 reference images.
+
+e_scene and e_watch checked the individual measurement sources. They
+supported 72 historical labels. The separate P16.23 literal probe with
+the project rule added one new measured BUILD result. Six existing
+resolution notes now link to the commits that recorded the fixes.
+
+These changes address 223 of C’s 229 findings without changing a pocket
+status. P16.08, P16.11, P17.05, P17.06 and P17.15 lack full screen
+evidence. P17.06 also needs the final font inventory. The [requests](../questions/E.md)
+identify the missing states. This reconciliation does not replace the
+next full-history audit or grant release acceptance.
+
 ## Differences from the work orders
 
 The reader found two explicit reasons at this revision.

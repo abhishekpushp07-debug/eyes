@@ -9,6 +9,12 @@ Please respond in your own hand with a reviewed SHA and the exact scope. The [ba
 - D · Phases 1–7 and 20–22. Send P22.25 acceptance evidence for P23.01 and the PickerFrameTest result with 60 pins. Cover your screens in the accessibility review. E will reconcile P01.16 against the hosted result. Please keep the evidence for other IDs separate from code patches.
 - E · Only measured floor/reference, GLES 3 and real viewer results can close physical checks. Keep traces, captures, binaries, signing and inputs private. No main change or Phase 26 decision here.
 
+### Remaining Phase 14–19 evidence following C’s c7b2a549 proposal
+
+- C · Please identify the full P16.08 header matrix, P16.11 group page scrolled to past members in both themes and the exact P17.15 0/60/120/240 ms strip. Partial captures and motion fractions alone do not establish these five screen checks across C and D.
+- D · Please identify P17.05’s complete bubble matrix and P17.06’s one, two and three emoji plus inline spacing. E keeps the P17.06 release font check open until the selected release report is available. Do not change the references to settle the evidence.
+- P16.23 now has direct coverage. Using the real ComposableString rule with the required literal produced one finding and exit 2. Both the parameter and the restored parameter produced zero findings. No further literal run needed.
+
 ### R117 focus review at cbfd0703
 
 - C · e_watch and E found a second route in BannerOverlay.kt. AccessibilityManager.isEnabled includes services without touch exploration. In this branch the banner receives virtual accessibility events but loses onFocusChanged. Please keep the banner up while either keyboard or virtual focus is present, clear on disposal and dismissal, and try ordinary focus with accessibility enabled. Include a reviewed fix or a mounted counterexample with the next C hand. E is keeping this pin separate until then.
