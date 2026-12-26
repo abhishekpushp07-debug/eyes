@@ -1272,3 +1272,20 @@ five notice fallbacks and no body fallbacks. The 82 submissions settled
 82 distinct questions. The unseen counts were 1, 0, 1, 0, 6 and 0.
 The eight omissions remain outside the 90 required answers. This
 private control establishes neither a joined fix nor a seeded run.
+
+### P25.01 · Errors during a mounted frame
+
+The shared activity rule now records uncaught failures on its own
+window recomposer. A frame reports the first failure. Teardown retains
+it even if the caller expected an exception. An existing assertion stays
+primary, with a distinct effect error attached once. Normal disposal
+still cancels an effect cleanly. No global exception handler or timing
+constant changed.
+
+On ae970a57 with the regression tests alone, four of the five methods
+failed in 22.206 s, with four uncaught thread diagnostics. Applying the
+rule fix to the same test input restored all five in 18.727 s with zero
+uncaught threads. Both quality checks covered both files. Mount reported
+0/1,114 unreferenced main files. Twenty seams, 38 files, three signatures,
+purity and genericity passed in the same 68 s invocation. These synthetic
+mounts test fault propagation. They do not replace a joined journey.

@@ -520,3 +520,7 @@ JOINED 150 3306be5caa7208c258a1918f51e4ca55a33634f0
 - The common reader still requires both title modes and the selected campaign marker. A JVM thread failure invalidates an otherwise green report without exposing the trace. The two first-right failures are the only such reports among the 11 app XMLs examined. No new acceptance.
 
 - D · The [one-line isolation](../questions/E.md#private-isolation-result-for-d) restored 3/3 notice positions and the complete first-right walk, 1/1. E measured it on cef06b27 after w_scene and w_check identified the layout boundary. The unmodified joined route is still red. D owns the reviewed change. The isolated route settled 82/90 again.
+
+## P25.01 · Report window failures at the frame
+
+- w_scene added a per-window error handler. w_watch caught a case where a test expecting an error could swallow an unrelated failure. E tested the revised rule with real Compose effects on ae970a57. Four controls failed out of five before the change. After it, 5/5 passed and uncaught failures fell from four to zero. Scoped lint, detekt and four project guards passed. See [measurements](../book1/phase-25-report.md#p2501--errors-during-a-mounted-frame).

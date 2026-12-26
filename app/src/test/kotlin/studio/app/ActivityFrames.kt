@@ -14,6 +14,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.junit.rules.TestRule
@@ -25,6 +27,7 @@ import studio.engine.session.PackSource
 import studio.platform.AssetPackSource
 import studio.testkit.TestDispatchers
 import java.time.Duration
+import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.test.assertTrue
 
 /** The activity, session, and save worker share one queue. Compose frames remain lifecycle-aware. */
@@ -42,6 +45,11 @@ internal open class FrameApp : StudioApp() {
 @OptIn(InternalComposeUiApi::class, ExperimentalCoroutinesApi::class)
 internal class ActivityFrames : TestRule {
     private val clock = BroadcastFrameClock()
+    private val failures = ConcurrentLinkedQueue<Throwable>()
+    private val handler =
+        CoroutineExceptionHandler { _, failure ->
+            if (failure !is CancellationException) failures.add(failure)
+        }
     private val scheduler get() = (RuntimeEnvironment.getApplication() as FrameApp).tasks.scheduler
 
     override fun apply(
@@ -52,17 +60,30 @@ internal class ActivityFrames : TestRule {
             override fun evaluate() {
                 val factory =
                     WindowRecomposerFactory { root ->
-                        root.createLifecycleAwareWindowRecomposer(Dispatchers.Main.immediate + clock)
+                        root.createLifecycleAwareWindowRecomposer(Dispatchers.Main.immediate + clock + handler)
                     }
-                try {
-                    WindowRecomposerPolicy.withFactory(factory) { base.evaluate() }
-                } finally {
-                    scheduler.runCurrent()
-                }
+                val result = runCatching { WindowRecomposerPolicy.withFactory(factory) { base.evaluate() } }
+                runCatching { scheduler.runCurrent() }.onFailure { failures.add(it) }
+                reportFailure(result.exceptionOrNull())
             }
         }
 
+    private fun reportFailure(primary: Throwable?) {
+        val cause = primary ?: failures.poll() ?: return
+        while (true) {
+            val next = failures.poll() ?: break
+            if (next !== cause && cause.suppressed.none { it === next }) cause.addSuppressed(next)
+        }
+        throw cause
+    }
+
+    // An expected exception in a test must never consume an uncaught effect failure.
+    private fun checkEffects() {
+        failures.peek()?.let { throw it }
+    }
+
     fun step() {
+        checkEffects()
         val main = shadowOf(Looper.getMainLooper())
         val tasks = scheduler
         tasks.advanceTimeBy(FRAME_MS)
@@ -73,6 +94,7 @@ internal class ActivityFrames : TestRule {
         tasks.runCurrent()
         Snapshot.sendApplyNotifications()
         main.idle()
+        checkEffects()
     }
 
     private companion object {
