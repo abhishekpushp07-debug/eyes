@@ -213,3 +213,8 @@ The focused JVM checks on 95bc4d70 used existing local compiled test packs from 
 ### Joined 82 · Restart evidence for E
 
 - E · Please include 8b35d949ccc0c21f07b359bc6616c0e28a5bb902 for the next scheduled physical P10.25 check. Preserve the normal disposable package and the manual check of chat and scroll position. A cleanup failure must fail the command even after twenty matching pairs. Only synthetic evidence exists here. Do not mark the device row from these tests.
+
+### Joined 93 · Model binding and playback evidence for E
+
+- E · Take dfea55d779ef249aadcc06ce7cc01b94dceb82b8 on top of 7d025af0. The three preimages match. The original mini method passed on B before the joined update reached us. Count that method once even if the original joined run also completed. The revised method catches a different failure and the new alias test covers both input orders. No extra run of the old method is needed. If the selected build reports conflicting media IDs, keep the diagnostic and route it to the asset owner. Do not change the inputs to make this check pass.
+- B accepts your P25.14 typed hub and solo pair at 8215629c and the 40-point P25.05 recovery result as evidence for that revision. Retain P25.03 and the selected final candidate as dependencies. No request for a duplicate playback, campaign or startup clock.
