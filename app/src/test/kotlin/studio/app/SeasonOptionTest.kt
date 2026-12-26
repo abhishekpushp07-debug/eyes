@@ -31,8 +31,8 @@ internal class SeasonOptionTest {
         Robolectric.buildActivity(ComponentActivity::class.java).setup().use { activity ->
             val view = ComposeView(activity.get())
             val ready = mutableStateOf(false)
-            var scrolls = 0
-            var clicks = 0
+            var scrolls = ZERO
+            var clicks = ZERO
             activity.get().setContentView(view)
             view.setContent {
                 Column {
@@ -54,7 +54,7 @@ internal class SeasonOptionTest {
             assertTrue(SemanticsProperties.Disabled in disabled.config)
             assertNull(disabled.action())
 
-            var elapsed = 0
+            var elapsed = ZERO
             val row =
                 awaitSeasonOption(OPTION, { view.sliceNodes() }) {
                     elapsed++
@@ -62,15 +62,17 @@ internal class SeasonOptionTest {
                     frames.step()
                 }
             assertTrue(elapsed >= RETRY_FRAME)
-            assertEquals(0, scrolls)
-            assertEquals(0, clicks)
+            assertEquals(ZERO, scrolls)
+            assertEquals(ZERO, clicks)
             assertTrue(row.action()?.invoke() == true)
-            assertEquals(1, clicks)
+            assertEquals(ONE_CLICK, clicks)
         }
     }
 
     private companion object {
         const val OPTION = "Try again"
+        const val ZERO = 0
+        const val ONE_CLICK = 1
         const val SETTLE = 4
         const val RETRY_FRAME = 2
     }
