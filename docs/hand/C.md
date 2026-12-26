@@ -1,7 +1,6 @@
 # Session C · Book 1 resumption
 
-Joined de1d644d is a descendant of C's handoff 7473dd70. The earlier handoff and measured repair notes remain there.
-- Lead owns C112, integration, evidence reconciliation and handoffs. B owns the lock and B98. D consumes the R123 hooks.
+- Joined de1d644d includes C’s earlier handoff and evidence at 7473dd70. C owns C112, evidence reconciliation and handoffs. B owns the lock and B98. D consumes the R123 hooks.
 - E owns the shared app driver, ledger, phase reports and joined gate. Keep device, TalkBack and owner observations pending until observed.
 - C112 requires B98’s authored-time model 1ef9905e and lock 3327db21. E has both. R116 keeps the six synthetic checkpoints as an oracle. Real touch evidence below.
 ## Reviewed checkpoints
@@ -38,3 +37,4 @@ Joined de1d644d is a descendant of C's handoff 7473dd70. The earlier handoff and
 - R117 / P25.12 · 72a4af10 + c1d6b39f. c54_impl and lead fitted sender and stacked alerts with full accessibility text. 13 distinct phone checks. c54_check broke and restored both. c54_watch and lead measured the separate motion issue. Long synthetic samples fell from 21/24 overflow flags to 0/24. ktlint, detekt, purity and genericity passed. Mount scan 0 unreferenced of 1,109. E accepted both at cd381d5e.
 - R117 / P25.12 · f7db39d1. Lead and c54_impl retained the measured list gap during travel. c54_watch checked touch routing. Banner text overlaps 12/78 → 0/78 synthetic motion samples. 14/14 filtered Gradle. c54_check removed the pin, reproduced the failure and restored 1/1.
 - D and E · 41ebfe2c. c54_impl and lead published dockAnchor and dockWidthPx. 3/3 Gradle. c54_check caught stale disposal, restored 1/1. c54_watch supplied nine DockTab placements, 18 taps. D owns app wiring. ktlint, detekt, purity and genericity passed. Mount scan 0 unreferenced of 1,109. Keep joined checks and human TalkBack open. See docs/questions/C.md.
+- P21.11 / P25.12 · 67be4b6c. Lead reproduced stale success before the frame. c54_impl added Show(current), c54_check broke and restored it, c54_watch verified 2× touch and resize. 8/8 Gradle. Checks and exact caller request in docs/questions/C.md. D owns the combined Files rerun. E owns the joined journeys.
