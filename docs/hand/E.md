@@ -428,3 +428,8 @@ JOINED 137 8be0daa08ba521c8c5a5edccddb544fa2836b5fd
 JOINED 138 ee282442eeb0fe591525849f09f800dd199b6aa9
 
 - P25.25 · E lead and e_watch separated the different measurement revisions in the exit report and handoff. No go decision. Remaining requirements include the reviewed D history fix, the 90-answer contract, the 81 screen findings, the startup timing and matching evidence on one candidate. No owner feedback, release campaign, signed export, phone proof or new hosted gate was inferred. The last checks saw B 239701ce, C 80632ac0 and D 56d08201. Please use the exact next reviewed commits in your hands.
+
+## Joined 138 · Combined check on 8b7cba62
+
+- P25.05 · E lead and e_check verified 40/40 distinct interruptions, seven mandatory, six kinds, input 26 before the notice, no missed or duplicate deliveries and equal hash through close. Suite 149.882 s. This predates C 8da3ef66.
+- P25.12 / .13 · All sizes reached final verification, 435.108 s. Across 354 observations, 6,567 nodes and 444 contrast pairs we retained 19/33/29 findings and zero capture sets. e_scene matched 58/58 geometry samples with placement to e206f6b8. e_watch matched 23 overlaps, 17 with one placed and six with neither. Zero clips. Only `:app:testDebugUnitTest` failed, command exit 1 in 612 s. C58 and D's new edge set arrived during this run.

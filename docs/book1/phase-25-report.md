@@ -970,3 +970,30 @@ with no unexplained blank. The method samples compiled operations in
 short constructed conversations. It does not exercise every occurrence
 in the carried season. P25.22 still waits for P25.03. No full route,
 accessibility audit, physical measurement or final gate ran on this pin.
+
+## Combined verification on 8b7cba62c909acf93f73f25240be4a2f579e43a5
+
+The new placed-notice selector, 2f273010 alert and 6e67c001 chip caller
+ran together. The three paths reached the end and failed in final audit
+verification, 435.108 s. No capture set completed. The sole failing task
+was `:app:testDebugUnitTest`, command exit 1 after 612 s.
+
+| Scale | Observations | Nodes | Contrast pairs | Short | Placed short | Overlaps | Clips | Findings |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1× | 118 | 2,355 | 148 | 16 | 3 | 3 | 0 | 19 |
+| 1.3× | 118 | 2,278 | 148 | 24 | 9 | 9 | 0 | 33 |
+| 2× | 118 | 1,934 | 148 | 18 | 7 | 11 | 0 | 29 |
+| All | 354 | 6,567 | 444 | 58 | 19 | 23 | 0 | 81 |
+
+All 58 layout, visible, touch and viewport rectangles matched e206f6b8
+by scale and placement, including the seven 279 dp samples. Overlap pairs
+had one placed element in 17 cases and none in six cases. These counts
+and bounds cannot identify an individual message. Retain all findings.
+
+Seed 2505 completed 40 distinct interruptions including seven mandatory
+points. Recreation, rotation, half-width and font changes ran seven times
+each. Theme and time in background ran six times each. The history
+returned before the notice at input 26. The delivery assertions, final
+hash, close and audio verification passed. Suite 149.882 s, method
+149.802 s. These results predate the new receipt bound, shade recovery
+and corrected history control.
