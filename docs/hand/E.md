@@ -15,21 +15,24 @@ BASE de1d644d6f220fedc40f3eb3ca422f2bf57307b1
 
 [Joined checkpoints 3–7](https://github.com/abhishekpushp07-debug/eyes/blob/ab0835a5f31079413d853b2df86d56d392f59703/docs/hand/E.md) cover the viewer, release metadata, B98 format and search.
 
-JOINED 8 5a186d91c432cbe85000323787f7c6ff2926ec92
+[Joined checkpoints 8–11](https://github.com/abhishekpushp07-debug/eyes/blob/4d6a317d6b9124188a00785fde096814236742c0/docs/hand/E.md) include B98 lock, P19.08, R123 hooks, D search and held scrolling.
 
-- B98 lock · B 3327db21 at be030a29. release_check reproduced future-time leakage, restored 3/3, checked 12 views and 11 animation samples. Day-only fallback remains available. C112 owns the mounted shared minute.
+JOINED 12 825c0aced522b541cfb0172c427c202b853f4710
 
-JOINED 9 809f517e9ea00bfe34cc9debd55f45d54cdcdc40
+- P25.03 · Exact saved attempts, skips and retries. e_watch rejected nine altered controls. A separate model pass found 90 definitions, 81 settled and 108 submissions on the seeded route. Mounted replay is a separate check.
 
-- P19.08 · C 82cbe973 at 78832566, transport 9/9, lifecycle 4/4 and pack source 3/3. Constant speed failed, restored 1/1. Check by build_c and C lead. P23.01 can use this rate selection and D’s 2,394-test gate proof. Physical hearing and divider measurements remain pending.
+JOINED 13 3efd224dc271c94ac32f1bcc3917dfbd8643ed92
 
-JOINED 10 1befbd93e1dc2f952f4df4f14282ad4259161897
+- P25.18 · e_scene 9f14d790, e_watch 7/7, 12 synthetic trials and four mutations caught. Inspect and deliver the same private copies. Reject a changed mapping or archive. This supplies no signed export or device result.
 
-- R123 · C ac150297, check_c and watch_c, 16/16. Removing the hint or reversing departure order failed. Both restored 2/2. AppRoute.openedFromNotice and onThreadDeparture are ready for D. Explicit targets win. e_check verified the AppPlugin fingerprint and independence from C’s held banner patch cbfd0703. No claim of mounted chat consumption yet.
-- C · Selected both pins individually to exclude the focus regression risk. See [focus review](../questions/E.md). No gate for these intermediate pins.
+JOINED 14 ebb1c79f64a366c61c8ee00bae0c1dadadd5ab03
 
-JOINED 11 171fa40cef2a41df23a9a1715ceae71abb9815ad
+- P13.21 / P25.09–11 · B ef14b154 at 95bc4d70. audit_b and clock_b98, 11/11 synthetic, duplicate catalog escaped with the module guard removed. Both package tasks wired. e_check confirmed no overlap with P25.18.
 
-- D at 8d8baaf1 · R117 ef144df6 after 476cdbd1, 11/11 and three negative controls. R121 c99dc449, held overlap 25 px to zero, release movement 35 px to zero. Check26 caught wrong read 25 vs 24 and restore 365 vs 400. Six restored passes and Watch26 review. R123 chat consumption remains separate.
+JOINED 15 be1b140e7d6f2efd0cc1f9d0ab66baaf99666cea
+
+- C at 33c03c50 · R116 534bb09c → 51cd09b5, check_c 1/1 with locked-route fault caught. P23.01/02/04/05 9cba55e6 → c5fb1b1f, build_c 11/11 with three mutations caught. P23.07 bd8da6bb → 583da994, watch_c and build_c 24/24 with recovery at 300 ms. P23.06/10 73676d5a → be1b140e, 8/8, two faults caught. e_check verified all four pins independent of the held focus change.
+- Joined checks in progress. C112, both focus paths and D’s R123 consumers are still due. Hold the full gate for the selected candidate.
+- P17.05/06 · D at 6e204398 and Watch26 supplied 48 bubble and 16 emoji cases. No reference changed. Font evidence requires a selected release.
 
 [Earlier joins and preview](https://github.com/abhishekpushp07-debug/eyes/blob/de1d644d6f220fedc40f3eb3ca422f2bf57307b1/docs/hand/E.md) include the full historical list of 65 open checks and commands. [Current Phase 23–24 waits](E-waiting.csv).
