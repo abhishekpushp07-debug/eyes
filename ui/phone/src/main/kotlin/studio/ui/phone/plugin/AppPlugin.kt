@@ -17,6 +17,8 @@ public data class AppRoute(
     val thread: ThreadId? = null,
     /** Transient message target. The destination must resolve it against its own revealed rows. */
     val at: Long? = null,
+    /** A notice can arrive before its first unread row. This hint is never saved. */
+    val openedFromNotice: Boolean = false,
 )
 
 /** The installation owns the service set. The shell supplies typed routing and selectors. */

@@ -32,13 +32,14 @@ internal fun DirectorState.awaitingInput(context: Ctx): Boolean =
 internal class SessionNavigation<R>(
     private val controller: ShellController<R>,
     private val owner: TitleSession,
+    private val notice: ((Ctx) -> PhoneRoute.App<R>?)? = null,
     private val route: (Ctx) -> PhoneRoute.App<R>?,
 ) {
     private val playback = owner.state.value.playback
     private var pending: (() -> Unit)? = null
 
     fun open(context: Ctx) {
-        val target = route(context)
+        val target = (notice ?: route)(context)
         if (target == null) {
             Log.w { LogEvent.PLUGIN_APP_UNAVAILABLE }
             return home()
@@ -72,7 +73,9 @@ internal class SessionNavigation<R>(
 
     fun focus(context: Ctx?) {
         val current = owner.state.value
-        if (current.playback == playback && current.status == SessionStatus.PLAYING) owner.intent(Intent.Focus(context))
+        if (current.playback != playback || current.status != SessionStatus.PLAYING) return
+        controller.history.beforeFocus?.invoke((context as? OpContext.InThread)?.id)
+        owner.intent(Intent.Focus(context))
     }
 
     private fun request(

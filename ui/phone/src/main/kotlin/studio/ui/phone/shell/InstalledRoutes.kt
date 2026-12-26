@@ -32,19 +32,19 @@ internal class InstalledRoutes(
         return PhoneRoute.App(target.app, target).takeIf { target.app in installed }
     }
 
-    /** A notice opens the first unread message from this playback. Saving the route omits the one-shot jump. */
+    /** A notice without a revealed target still takes precedence over the saved scroll position. */
     fun destination(
         context: Ctx,
         frame: SessionState,
     ): PhoneRoute.App<AppRoute>? {
         val target = destination(context) ?: return null
         val id = target.route.thread ?: return target
-        val incoming = frame.view.incomingMessages()[id] ?: return target
+        val incoming = frame.view.incomingMessages()[id].orEmpty()
         val through = frame.readThrough[id] ?: BEFORE_FIRST
         val found = incoming.binarySearch(through)
         val first = if (found < BEFORE_FIRST) found.inv() else found.inc()
-        val seq = incoming.getOrNull(first) ?: return target
-        return PhoneRoute.App(target.app, target.route.copy(at = seq.toLong()))
+        val seq = incoming.getOrNull(first)
+        return target.copy(route = target.route.copy(at = seq?.toLong(), openedFromNotice = seq == null))
     }
 
     fun restore(
