@@ -199,3 +199,11 @@ ambiguous subject lookup. It does not change the historical measurement
 or establish throughput on the joined build. The same audit printed
 only one deviation. E restored the P25.03 reason from 40dd5131 alongside
 the later notice findings. The first-right requirement remains 90.
+
+### Result after the two evidence corrections
+
+At 6b70c236c52cf40df4d1da6f554c4699710ac178 the audit read 3,359
+reachable commits in a clean checkout. Exit 1. The diagnostics matched
+the earlier 71 lines on 53 IDs in [the open list](../hand/E-open.csv).
+Both deviations printed, including the updated third-episode context.
+No device work was resumed. The full exit check remains open.
