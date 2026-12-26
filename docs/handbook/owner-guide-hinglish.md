@@ -7,20 +7,25 @@
    se file kholi hai usko thodi der ke liye ijazat do. **Install** dabao,
    phir woh ijazat band kar do. Agar phone purani app hataane ko kahe,
    wahin ruk jao. Purana khel mit sakta hai.
-2. Pehli copy mein kuch photo aur awaazein abhi misaal ke liye hain.
-   Studio ne jis kahani ka naam diya hai, woh chuno. **Play** dabao aur kahani ka
-   phone kholo. Naya sandesh padho, jawaab chuno aur zaroorat par pehle
-   mila saboot dikhao. **Continue** se chhoda hua khel phir khulta hai.
-3. Pehle das minute ki screen recording rakho, yaani phone par jo dikha
-   uska video. Apne asli sandesh chhupa lena. Ek baar apni chaal se khelo.
-   Baad mein [pehli baar ka panna](../book1/playtest-sheet.md) bharo.
+2. Pehle apne asli sandesh aur doosri apps ki soochnaayein chhupa do.
+   Microphone band rakho. **Screen recording** shuru karo, yaani phone par jo
+   dikhega uska video banao. Video isi phone par rakho.
+3. Studio ne jis kahani ka naam diya hai, woh chuno. **Play** dabao aur
+   kahani ka phone kholo. Naya sandesh padho, jawaab chuno aur zaroorat
+   par pehle mila saboot dikhao. Kuch photo aur awaazein abhi misaal ke liye hain.
+   Pehle das minute ka video rakho. Bina khel roke recording band kar
+   sako toh kar do. Warna hissa poora karke band karo.
+   Apni chaal se khelo. Agar khel chhoot jaaye toh **Continue** se phir kholo.
+4. Hissa poora hone par [pehli baar ka panna](../book1/playtest-sheet.md) bharo.
    Kahaan mann laga, kahaan intezaar lamba tha, kahaan jawaab samajh
    nahi aaya, aur kya agla hissa aaj hi khelna chahoge?
-4. Sirf studio ki jaanch waali copy mein, khelne ke baad teen ungliyaan
-   screen par daba kar rakho. **Export playtest log** chuno. Isse ek **CSV**
-   milti hai, yaani harkaton aur unke samay ki ek table. Ismein kahani ke
-   bol nahi hote. Agar yeh vikalp na dikhe toh apne likhe note hi kaafi hain.
-   File aur video apne paas rakho aur sirf studio ke saath niji taur par baanto.
+5. Sirf studio ki jaanch waali copy mein, chaaho toh teen ungliyaan screen
+   par daba kar rakho. **Export playtest log** chuno. Phone par apni niji
+   jagah chuno aur **Save** dabao. Is **CSV** file mein khel ke dauraan
+   kya kiya aur kitna waqt laga, uski table hai. Ismein kahani ke bol
+   nahi hote, par isi copy mein pehle khele gaye hisson ka hisaab bhi ho sakta hai.
+   Agar file na mile toh apne likhe note hi kaafi hain.
+   Video aur file pehle khud dekh lo. Sirf studio ke saath niji taur par baanto.
 
 ## Report kaise padhein
 
