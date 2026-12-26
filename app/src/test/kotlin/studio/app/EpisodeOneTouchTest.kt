@@ -4,19 +4,11 @@ import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.unit.dp
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -225,12 +217,42 @@ internal class OpeningTargetTest {
 
     @Test
     fun onlyThePlacedControlReceivesThePressAfterAReplacement() {
+        afterReplacement { candidates, hits ->
+            val visible = candidates.single { it.visibleAtCheckpoint() }
+            val target = checkNotNull(candidates.openingTarget { true })
+            check(target.id == visible.id)
+            check(hasOpeningLock(true, LABEL, listOf(target)))
+            val point = target.boundsInWindow.center
+            val down = SystemClock.uptimeMillis()
+            sendFinger(point, down, MotionEvent.ACTION_DOWN, LABEL)
+            sendFinger(point, down, MotionEvent.ACTION_UP, LABEL)
+            repeat(PRESS_FRAMES) { frames.step() }
+            check(hits == listOf("new"))
+        }
+    }
+
+    @Test
+    fun registryCountsOnlyLabelsStillOnScreen() {
+        afterReplacement { candidates, _ ->
+            check(candidates.registryLabels() == listOf(LABEL))
+        }
+    }
+
+    @Test
+    fun bannerSearchRejectsTheRetainedAndTransparentActions() {
+        afterReplacement { candidates, _ ->
+            val visible = candidates.single { it.visibleAtCheckpoint() }
+            check(candidates.filter { it.isBannerButton() }.map { it.id } == listOf(visible.id))
+        }
+    }
+
+    private fun afterReplacement(verify: ComponentActivity.(List<SemanticsNode>, List<String>) -> Unit) {
         val replace = mutableStateOf(false)
         val hits = mutableListOf<String>()
         Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
             val view = ComposeView(owner.get())
             owner.get().setContentView(view)
-            view.setContent { controls(replace.value, hits) }
+            view.setContent { replacementControls(LABEL, replace.value, hits) }
             repeat(PRESS_FRAMES) { frames.step() }
             val old = checkNotNull(view.sliceNodes().openingTarget { LABEL in it.labels() })
             replace.value = true
@@ -246,44 +268,13 @@ internal class OpeningTargetTest {
             check(!hasOpeningLock(true, LABEL, listOf(retained)))
             val hidden = candidates.single { it.computeEffectiveAlpha() == INVISIBLE }
             check(hidden.layoutInfo.isPlaced && listOf(hidden).openingTarget { true } == null)
-            val visible = candidates.single { it.visibleAtCheckpoint() }
-            val target = checkNotNull(candidates.openingTarget { true })
-            check(target.id == visible.id)
-            check(hasOpeningLock(true, LABEL, listOf(target)))
-            val point = target.boundsInWindow.center
-            val down = SystemClock.uptimeMillis()
-            owner.get().sendFinger(point, down, MotionEvent.ACTION_DOWN, LABEL)
-            owner.get().sendFinger(point, down, MotionEvent.ACTION_UP, LABEL)
-            repeat(PRESS_FRAMES) { frames.step() }
-            check(hits == listOf("new"))
-        }
-    }
-
-    @Composable
-    private fun controls(
-        replaced: Boolean,
-        hits: MutableList<String>,
-    ) {
-        val button = Modifier.size(BUTTON.dp)
-        Layout(content = {
-            BasicText(LABEL, button.clickable { hits.add("old") })
-            BasicText(LABEL, button.alpha(INVISIBLE).clickable { hits.add("hidden") })
-            BasicText(LABEL, button.clickable { hits.add("new") })
-        }) { children, bounds ->
-            val child = bounds.copy(minWidth = ORIGIN, minHeight = ORIGIN)
-            val (old, hidden, fresh) = children.map { it.measure(child) }
-            layout(bounds.maxWidth, bounds.maxHeight) {
-                if (replaced) fresh.place(old.width, ORIGIN) else old.place(ORIGIN, ORIGIN)
-                hidden.place(ORIGIN, old.height)
-            }
+            owner.get().verify(candidates, hits)
         }
     }
 
     private companion object {
-        const val ORIGIN = 0
         const val INVISIBLE = 0f
         const val BUTTONS = 3
-        const val BUTTON = 64
         const val LABEL = "Open"
     }
 }

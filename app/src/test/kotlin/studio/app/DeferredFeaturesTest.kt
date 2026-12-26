@@ -2,6 +2,7 @@ package studio.app
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.SemanticsNode
 import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.Rule
 import org.junit.Test
@@ -178,19 +179,19 @@ private class SampleScreen(
                 advance()
                 frames.step()
             }
-            val words =
-                content
-                    .sliceNodes()
-                    .filter { !it.boundsInRoot.isEmpty }
-                    .flatMap { it.labels() }
-                    .map { it.trim() }
-                    .filter { it.isNotEmpty() && !CLOCK.matches(it) }
+            val words = content.sliceNodes().registryLabels()
             check(words.any { START in it }) { "No active conversation" }
             content.disposeComposition()
             words
         }
     }
 }
+
+internal fun List<SemanticsNode>.registryLabels(): List<String> =
+    filter { it.visibleAtCheckpoint() }
+        .flatMap { it.labels() }
+        .map { it.trim() }
+        .filter { it.isNotEmpty() && !CLOCK.matches(it) }
 
 private data class Example(
     val source: EpisodePack,

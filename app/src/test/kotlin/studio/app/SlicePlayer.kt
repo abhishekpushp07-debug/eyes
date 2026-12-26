@@ -122,7 +122,7 @@ internal class SlicePlayer(
                 val descriptions = semantics.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
                 val lockCard = locked && descriptions.isNotEmpty()
                 val pill = !locked && descriptions.any { title.isLeadingAlert(it) }
-                (live || lockCard || pill) && node.action() != null
+                (live || lockCard || pill) && node.action() != null && node.visibleAtCheckpoint()
             }
         advanceUntil("$stage at input ${state.committedInputs}, reveal ${before.revealed}") { findNotice() != null }
         settle(ARRIVAL_FRAMES)
@@ -272,9 +272,7 @@ private fun ViewGroup.addBannerButtons(nodes: MutableList<SemanticsNode>) {
     }
 }
 
-private const val TRANSPARENT = 0f
-
-private fun SemanticsNode.isBannerButton(): Boolean =
+internal fun SemanticsNode.isBannerButton(): Boolean =
     config.getOrNull(SemanticsProperties.Role) == Role.Button &&
         SemanticsProperties.LiveRegion in config && SemanticsActions.Dismiss in config &&
-        action() != null && !boundsInWindow.isEmpty && computeEffectiveAlpha() > TRANSPARENT
+        action() != null && visibleAtCheckpoint()
