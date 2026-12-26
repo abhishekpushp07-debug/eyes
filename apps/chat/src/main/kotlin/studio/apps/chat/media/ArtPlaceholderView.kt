@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -61,6 +62,9 @@ private const val ONE_LINE = 1
 private const val SIDES = 2
 private const val NO_SPACE = 0
 
+// Keep any spare pixel at the bottom, like the aspect-ratio layout inside a fixed thumbnail.
+private val centerImage = Alignment.Vertical { size, space -> (space - size) / SIDES }
+
 @Composable
 internal fun artPlaceholderView(
     card: ArtPlaceholder,
@@ -74,7 +78,9 @@ internal fun artPlaceholderView(
     val expanded = LocalPhotoViewer.current && brief != null
     val palette = LocalMediaPalette.current
     val shade = lerp(palette.surface, Color.hsl(card.hue, SATURATION, LIGHTNESS), TINT)
-    Box(modifier.clip(MediaTokens.rounded).background(shade)) {
+    val single = LocalPhotoTime.current != null && LocalImageTile.current == null
+    val frame = if (single) modifier.wrapContentHeight(centerImage) else modifier
+    Box(frame.clip(MediaTokens.rounded).background(shade)) {
         // A bucketed thumbnail can have a different aspect. Keep its labels inside the actual image bounds.
         val image = if (expanded) Modifier.fillMaxSize() else Modifier.fillMaxWidth().aspectRatio(card.ratio)
         hatch(palette.ink, image)
