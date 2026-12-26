@@ -1344,3 +1344,25 @@ checks passed across four files. The fixture reported 12 nodes, 148
 contrast pairs and the same single rejection. No test label appeared
 in the diagnostic. Mount, purity and genericity passed. The earlier
 81 app findings remain recorded.
+
+### P25.12 · Three mounted walks at 3cbc1645
+
+E ran only A11yAuditTest with the new pair reporting on the joined app.
+All three methods reached JourneyAudit.verify and failed there. Suite
+353.462 s, invocation 378 s. Zero skipped or uncaught thread failures.
+No accepted captures. The older five truncations remain separate.
+
+| Scale | Observations | Nodes | Contrast pairs | Small targets | Overlaps | Both placed | One placed | Neither placed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 118 | 2,358 | 148 | 16 | 3 | 0 | 3 | 0 |
+| 1.3 | 118 | 2,287 | 148 | 24 | 9 | 0 | 7 | 2 |
+| 2 | 118 | 1,939 | 148 | 18 | 11 | 0 | 7 | 4 |
+| Total | 354 | 6,584 | 444 | 58 | 23 | 0 | 17 | 6 |
+
+The 23 measured pairs match the 23 failure records by scale, both node
+IDs and clipped bounds. Across 15 observations each pair shared a scroll
+viewport. Every line intersection retained positive area inside its
+viewport. The later node in semantics traversal always had an unplaced
+layout ancestor or was itself unplaced. Actual paint order and applied
+notice inset remain unknown. Keep all 81 findings. The same totals at
+3306be5c predate this instrumentation.

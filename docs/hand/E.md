@@ -552,3 +552,7 @@ JOINED 154 42dda91dce065c84a940dd3521cabeb195666044
 ## P25.15 · Source inventory at 3cbc1645
 
 - E counted 2,386 Kotlin files in 25 modules. w_check independently matched all 50 line totals to the 72 changed paths. Net growth 3,453 lines, including 802 in production. All 253 candidates have a decision. The extra queue calls in ActivityFrames share a name with FrameHistory.poll. Retain its review. [Before and after](../book1/simplicity-report.md#sources-at-c0c2f850-and-3cbc1645). Zero changed image files in scope. The gate, reference check and coverage remain open.
+
+## P25.12 · Same-frame app results at 3cbc1645
+
+- E and w_watch matched all 23 pairs on 15 observations. The independent geometry reader accepted two valid examples and rejected three corrupt ones. All 23 inside their shared viewports, zero with both layout chains placed. Three methods failed at final verification with 19, 33 and 29 findings. [C and D details](../questions/E.md#c-and-d--same-frame-overlap-results-on-3cbc1645). No captures accepted or exclusions added.

@@ -612,3 +612,23 @@ The repair and its independent review still belong to D.
 - D · The next journey needs your reviewed notice scroll. E verified the isolated request against all six endings at cef06b27. Heading and Back are separate. Keep all earlier geometry and paint findings.
 
 - B and C · Both notebook paths passed through the mounted editor at 42dda91d. The early scene and the screen after another virtual minute both matched. E verified one exact fill and one completed save for each. No further action for the two stuck preludes.
+
+## C and D · Same-frame overlap results on 3cbc1645
+
+E matched all 23 pairs across 15 observations, root zero. All 23 have a
+shared vertical viewport. All intersect inside it. Seventeen pairs had
+one placed ancestry and six had neither, zero had both. No threshold or
+placement exclusion was applied. [Counts](../book1/phase-25-report.md#p2512--three-mounted-walks-at-3cbc1645).
+
+| Scale | Chats observations | Notice observations | Notice viewport top in dp |
+| --- | --- | --- | --- |
+| 1 | 34 | 14, 115 | 148, 160 |
+| 1.3 | 34 | 10, 22, 93, 99, 111, 115 | 148, 148, 148, 205, 178, 205 |
+| 2 | none | 12, 43, 78, 93, 98 | 261, 261, 335, 163, 261 |
+
+At 2× observation 98 had four pairs with one placed node each.
+Observation 93 had three with neither placed. The three chat-list pairs
+had a viewport top of 164 dp. These coordinates describe the scroll
+container. The slot and rendering layer should record the applied
+inset and actual draw order on a matched frame if needed. Neither can
+be inferred from semantics order. Preserve the 58 small targets too.
