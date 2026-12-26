@@ -1,6 +1,6 @@
 # Chapter check
 
-15 chapters, 1 problems
+15 chapters, 0 problems
 
 ## Chapter 01
 
@@ -188,12 +188,11 @@
 
 | Lines | Messages | Questions | Answers | Flags set | Flags read |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1587 | 290 | 17 | 55 | 46 | 423 |
+| 1589 | 290 | 17 | 55 | 46 | 423 |
 
 | Phone pieces | Pictures | Voice notes | Films | Writer notes |
 | ---: | ---: | ---: | ---: | ---: |
-| 14 | 13 | 2 | 1 | 152 |
+| 14 | 13 | 2 | 1 | 153 |
 
 | Code | Line | Guidance |
 | --- | ---: | --- |
-| `SEMANTIC_EPISODE_NO_ENDING` | 1587 | The episode has no closing notification. End it with a ! line. |
