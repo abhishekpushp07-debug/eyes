@@ -1,7 +1,5 @@
 import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
-import groovy.json.JsonException
-import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
@@ -12,6 +10,7 @@ import org.gradle.api.provider.SetProperty
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
@@ -34,33 +33,47 @@ internal fun Project.installReleaseInspection() {
         val name = variant.name.replaceFirstChar { it.uppercase() }
         val output = variant.artifacts.get(SingleArtifact.APK)
         val obfuscation = variant.artifacts.get(SingleArtifact.OBFUSCATION_MAPPING_FILE)
-        val validation =
-            tasks.register<CheckReleaseContentsTask>("checkReleaseContents$name") {
-                group = "verification"
-                packages.set(output)
-                mapping.set(obfuscation)
-                seed.set(seeds)
-                template.set(starter)
-                requestedTitles.set(
-                    requested.orNull
-                        .orEmpty()
-                        .split(',')
-                        .map(String::trim)
-                        .filter(String::isNotEmpty)
-                        .toSet(),
-                )
-            }
+        val outputBundle = variant.artifacts.get(SingleArtifact.BUNDLE)
+
+        fun inspection(
+            task: String,
+            choose: CheckReleaseContentsTask.() -> Unit,
+        ) = tasks.register<CheckReleaseContentsTask>(task) {
+            group = "verification"
+            choose()
+            mapping.set(obfuscation)
+            seed.set(seeds)
+            template.set(starter)
+            requestedTitles.set(
+                requested.orNull
+                    .orEmpty()
+                    .split(',')
+                    .map(String::trim)
+                    .filter(String::isNotEmpty)
+                    .toSet(),
+            )
+        }
+
+        val validation = inspection("checkReleaseContents$name") { packages.set(output) }
+        val bundleCheck = inspection("checkBundleContents$name") { bundle.set(outputBundle) }
         tasks.matching { it.name == "assemble$name" || it.name == "bundle$name" }.configureEach {
             dependsOn(validation)
+            if (this.name == "bundle$name") dependsOn(bundleCheck)
         }
     }
 }
 
 @DisableCachingByDefault(because = "Validates final packaged content")
 abstract class CheckReleaseContentsTask : DefaultTask() {
+    @get:Optional
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val packages: DirectoryProperty
+
+    @get:Optional
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val bundle: RegularFileProperty
 
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
@@ -92,13 +105,13 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
     @TaskAction
     fun inspect() {
         val apks =
-            packages
-                .get()
-                .asFile
-                .walkTopDown()
-                .filter { it.extension == "apk" }
-                .toList()
-        if (apks.isEmpty()) throw GradleException("No release APK to inspect")
+            packages.orNull
+                ?.asFile
+                ?.walkTopDown()
+                ?.filter { it.extension == "apk" }
+                ?.toList()
+                .orEmpty()
+        if (apks.isEmpty() && (packages.isPresent || !bundle.isPresent)) reject("no release APK")
         val forbidden =
             seed
                 .get()
@@ -108,19 +121,46 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
                 .filter(String::isNotEmpty)
         val originals = developmentClasses(mapping.get().asFile)
         for (apk in apks) {
-            ZipFile(apk).use { inspectArchive(it, forbidden, originals) }
+            ZipFile(apk).use { inspectArchive(it, forbidden, originals, "") }
         }
-        logger.lifecycle("Release APKs inspected=${apks.size}")
+        bundle.orNull?.let { file ->
+            ZipFile(file.asFile).use { inspectArchive(it, forbidden, originals, "base/") }
+        }
+        logger.lifecycle("Release APKs inspected=${apks.size}, bundle inspected=${bundle.isPresent}")
     }
 
     private fun inspectArchive(
         archive: ZipFile,
         forbidden: List<String>,
         originals: Set<String>,
+        prefix: String,
     ) {
+        val missing = requestedTitles.get().mapTo(mutableSetOf()) { "$TITLES$it/index.json" }
+        requestedTitles.get().mapTo(missing) { "$TITLES$it/title.pack" }
+        missing.add(CATALOG)
         for (entry in archive.entries().asSequence().filterNot { it.isDirectory }) {
+            val name = entry.name.removePrefix(prefix)
+            if (TITLES in entry.name && !entry.name.startsWith(prefix + TITLES)) reject("misplaced title assets")
+            if (name.startsWith(TITLES)) validateLocation(name, missing)
             val bytes = archive.getInputStream(entry).use { it.readBytes() }
-            inspectEntry(entry.name, bytes, forbidden, originals)
+            inspectEntry(name, bytes, forbidden, originals)
+        }
+        if (missing.isNotEmpty()) reject("missing title metadata")
+    }
+
+    private fun validateLocation(
+        name: String,
+        missing: MutableSet<String>,
+    ) {
+        if (name == CATALOG || name.endsWith("/index.json") || name.endsWith("/title.pack")) {
+            if (!missing.remove(name)) reject("duplicate or unexpected title metadata")
+        } else {
+            val path = name.removePrefix(TITLES).split('/')
+            val id = path.first()
+            if (id in fixtures && id !in requestedTitles.get()) reject("unrequested fixture")
+            if (id !in requestedTitles.get() || path.any(invalidSegments::contains)) {
+                reject("unexpected title directory")
+            }
         }
     }
 
@@ -132,12 +172,8 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
     ) {
         val parts = name.lowercase().split('/')
         if ("builders" in parts) reject("authoring directory")
-        if (name.startsWith("assets/titles/")) {
-            val id = name.removePrefix("assets/titles/").substringBefore('/')
-            if (id in fixtures && id !in requestedTitles.get()) reject("unrequested fixture")
-        }
         if (name.endsWith(".pack")) {
-            requireReleasePack(bytes)
+            requireReleasePack(name, bytes)
             return
         }
         if (name.endsWith(".dex")) {
@@ -152,40 +188,7 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
     }
 }
 
-// Only the exact identifiers emitted by StudioTitleAssets and writeTitle may repeat a forbidden title word.
-private fun scanContent(
-    name: String,
-    bytes: ByteArray,
-    requested: Set<String>,
-): ByteArray {
-    if (name == "assets/titles/catalog") {
-        val expected = requested.sorted().joinToString("\n", postfix = "\n")
-        if (requested.isEmpty() || !bytes.contentEquals(expected.encodeToByteArray())) reject("invalid title catalog")
-        return byteArrayOf()
-    }
-    val (id) = titleIndex.matchEntire(name)?.destructured ?: return bytes
-    if (id !in requested) reject("unexpected title directory")
-    return scanIndex(bytes, id)
-}
-
-private fun scanIndex(
-    bytes: ByteArray,
-    id: String,
-): ByteArray {
-    val index =
-        try {
-            JsonSlurper().parse(bytes) as? Map<*, *> ?: reject("invalid title index")
-        } catch (_: JsonException) {
-            reject("invalid title index")
-        }
-    // The compiler emits canonical JSON. A round trip also exposes duplicate keys collapsed by the parser.
-    if (index["title"] != id || !bytes.contentEquals(JsonOutput.toJson(index).encodeToByteArray())) {
-        reject("invalid title index")
-    }
-    return JsonOutput.toJson(index.mapValues { if (it.key == "title") "" else it.value }).encodeToByteArray()
-}
-
-private val titleIndex = Regex("""assets/titles/([^/]+)/index\.json""")
+private val invalidSegments = setOf("", ".", "..")
 private val development = Regex("""(?:^|[./])(debug|gallery)(?:[./]|$)""")
 private const val PACK_MAGIC = "STPK"
 private const val PREFIX = 5
@@ -194,12 +197,16 @@ private const val PACK_PROBE = PACK_LIMIT + 1
 
 private fun String.utf16AsBytes(): String = toByteArray(Charsets.UTF_16LE).toString(Charsets.ISO_8859_1)
 
-private fun requireReleasePack(bytes: ByteArray) {
+private fun requireReleasePack(
+    name: String,
+    bytes: ByteArray,
+) {
     if (bytes.size <= PREFIX || bytes.decodeToString(endIndex = PACK_MAGIC.length) != PACK_MAGIC) reject("invalid pack")
     val input = ByteArrayInputStream(bytes, PREFIX, bytes.size - PREFIX)
     val json = GZIPInputStream(input).use { it.readNBytes(PACK_PROBE) }
     if (json.size > PACK_LIMIT) reject("oversized pack")
     val pack = JsonSlurper().parse(json) as? Map<*, *> ?: reject("invalid pack data")
+    checkPackDirectory(name, pack)
     val metadata = pack["header"] as? Map<*, *> ?: pack
     if (metadata["release"] != true) reject("development pack")
 }
