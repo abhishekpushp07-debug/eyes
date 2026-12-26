@@ -619,3 +619,34 @@ that omitted the reference before starting Gradle. Replacing exact
 membership with substring matching let two invalid cases through.
 After restoration 11 synthetic tests passed across 21 trials. These
 checks used no release inputs and provide no proof of a signed build.
+
+## Interruption recovery and typed catalogs at 8215629cb07bdff83dc004eb61cbf46b50eef502
+
+P25.05 passed 1/1 in 323.692 s. The test method took 318.384 s. With seed
+2505 the mounted BEST route completed the 40 distinct planned positions.
+They included all seven mandatory states. The two-way checks covered seven
+half-width changes, seven font changes, seven rotations and six theme changes.
+There were seven recreations and six simulated hours in the background.
+No position was counted twice. The final world hash matched and delivery
+lists had zero mismatches.
+
+At committed input 26 a scroll into older messages succeeded before opening
+the notice. After recreation the mounted positive offset and saved position
+matched. Returning to the latest row cleared the stored position. This
+addresses the failed assertion on 3aac34a1. The evidence covers application
+recreation in the test environment. Physical restart checks remain pending.
+
+P25.14 passed with one matched pair of title reports. The reference-only
+suite took 29.872 s. It checked each declared episode against the mounted
+bytes, including the cast, title, season and episode identity. The hub test
+took 17.265 s. Both demo episodes completed and the demo save remained
+unchanged after the other save was written. The reader checked both
+revision markers and recognized two distinct modes.
+
+The two commands exited 0 in 710 s and 502 s. The second checked purity,
+genericity (89 terms), 20 seams across 38 files with three signatures and
+zero unused main files of 1,110. e_check reviewed the interruption sequence
+and e_watch reviewed the typed pair. The checks predate the later changes to
+chat, alert movement and model compilation. No new screenshots, hardware,
+campaign or signed release were measured. P25.05 still needs P25.02 and
+P25.14 still needs P25.03.

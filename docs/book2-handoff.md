@@ -13,9 +13,10 @@ phone, plugins, content and saved progress.
 At that revision the three routes, twelve model scenarios, ten later episode
 walks and two debug catalog modes passed. First-right settled 82 of 90
 questions. The three text sizes had 168 observations in total. All 40
-interruptions ran but the scrolled chat check failed. Later changes to
-alerts, Files, the interruption driver and the catalog test still need
-matching measurements on the final candidate.
+interruptions ran but the scrolled chat check failed. At 8215629c
+all 40 passed across six kinds. The scrolled chat was restored at
+cursor 26 and both typed catalog checks passed together. The final
+candidate needs fresh measurements after later chat and alert changes.
 
 ## Open work
 
