@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,15 +54,17 @@ internal fun CueAudition(
     ) {
         Text("Sounds and touch", style = Studio.type.header)
         Text(current)
-        QuietButton(if (running) "Stop" else "Play all", { running = !running })
-        QuietButton("Close", close)
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-            for ((name, sample) in entries) {
-                QuietButton(name, {
-                    running = false
-                    current = name
-                    sample()
-                })
+        CompositionLocalProvider(LocalHapticPlayer provides { _ -> }) {
+            QuietButton(if (running) "Stop" else "Play all", { running = !running })
+            QuietButton("Close", close)
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                for ((name, sample) in entries) {
+                    QuietButton(name, {
+                        running = false
+                        current = name
+                        sample()
+                    })
+                }
             }
         }
     }
