@@ -66,11 +66,23 @@ supported 72 historical labels. The separate P16.23 literal probe with
 the project rule added one new measured BUILD result. Six existing
 resolution notes now link to the commits that recorded the fixes.
 
-These changes address 223 of C’s 229 findings without changing a pocket
-status. P16.08, P16.11, P17.05, P17.06 and P17.15 lack full screen
-evidence. P17.06 also needs the final font inventory. The [requests](../questions/E.md)
-identify the missing states. This reconciliation does not replace the
-next full-history audit or grant release acceptance.
+The first reconciliation addressed 223 of C’s 229 findings. D and Watch26
+then supplied two independent component matrices at 6e204398. P17.05
+covered 48 bubble cases, P17.06 covered 16 emoji cases. e_watch verified
+the scope. Four findings remain. P16.08, P16.11 and P17.15 lack complete
+screen evidence and P17.06 needs the selected release font inventory.
+
+D’s [proposal](../hand/D-audit.csv) at a5e74a11 covers 131 findings.
+P01.16 accounts for three already corrected. e_check and e_scene confirmed
+15 additional reachable references and the lead applied 109 labelled
+measurements after review. All earlier results and acceptance marks remain.
+The original two P03.25 build exits are absent. A later successful gate
+and a count of ledger rows cannot establish either exit. P06.09 lacks
+an independently confirmable public count. P07.12 retains its open
+self-jump specification conflict. These four findings stay open.
+
+The [requests](../questions/E.md) list outstanding evidence. These are
+row-level checks, separate from a full audit of the selected candidate.
 
 ## Differences from the work orders
 
