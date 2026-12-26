@@ -122,7 +122,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Chhe ko Maa ko padhne ke liye us kamre tak jaana padta. Woh phone kaun unke paas laaya?
 - **Where the answer is**: The diary at 22.44 and the cue at 22.46 put Ira inside before the 22.47 return. Maa herself read at 19.30 on 9 March. No impossible typing rate inferred.
 
-### Q16 · line 1321 · 15:01 · Vikrant · Abhishek (detective)
+### Q16 · line 1333 · 15:01 · Vikrant · Abhishek (detective)
 
 - **Question**: Apni taraf se rakhoon?
 - **Kind**: Choice
@@ -130,7 +130,7 @@ Give one hint at a time when asked. Keep the last field off the phone. Each gest
 - **Hint 2**: Dono tareeke uske apne hain. Isse baat aage kisi aur ko nahi jaayegi.
 - **Where the answer is**: Change only the officer's own display label. Use that name at the end of this exchange. No edit to the other phone.
 
-### Q17 · line 1376 · 09:07 · Vikrant · Sai
+### Q17 · line 1388 · 09:07 · Vikrant · Sai
 
 - **Question**: Kaise bulaaoon?
 - **Kind**: Choice

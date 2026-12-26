@@ -1233,9 +1233,26 @@
 * Abhishek: "Saare padhne mein ek minute se zyaada lagta."
 * Mysa: "Main abhi hoon."
 % END
-% IF REPLY15 | the only answer
 # PHONE: Mysa, from 14:03
-* Mysa ka phone · Maa ka number · tumne kal ki awaaz kholne ko haath lagaaya. Aaj waali pe pehle ungli gayi.
+* Mysa ka phone · Shukravaar · Dadar · Kinaare pe abhi bhi kal ke peetal ki zara si peeli lakeer hai.
+# HOW: common cut at 14.03. On the unattended road show only the unlit handset as a physical object. No open, contact change, touch or sound.
+% IF PRAISE15-REPLY15-DIYA-SCREW | unattended
+* Ghar ki dono chaabiyon ke beech rakha hai. Screen kaali hai.
+% END
+% IF ROW15-REPLY15+SAATH | beside him
+* Tumne haath badha ke dono phone ek saath ulte rakh diye. Katori beech mein aa gayi.
+% END
+% IF OWN15-REPLY15+SAATH | beside him
+* Tumne haath badha ke dono phone ek saath ulte rakh diye. Katori beech mein aa gayi.
+% END
+% IF ROW15-REPLY15+UDHAAR | still deciding
+* Uski aakhri line abhi tak baahar se padh rahi ho. Kal maang raha hoon.
+% END
+% IF OWN15-REPLY15+UDHAAR | still deciding
+* Uski aakhri line abhi tak baahar se padh rahi ho. Kal maang raha hoon.
+% END
+% IF REPLY15 | the only answer
+* Maa ka number · tumne kal ki awaaz kholne ko haath lagaaya. Aaj waali pe pehle ungli gayi.
 @ Maa
 # MEDIA: A1501
 14:03 Maa: [voice note, 0.09]
@@ -1247,8 +1264,7 @@
 * Tumne dono awaaz same jagah se phir suni. Unke baaju mein ek aurat thi jo apna naam leke aayi thi. Uski nahi sun paayin.
 % END
 % IF ROW15-REPLY15+AKELI | one place
-# PHONE: Mysa, from 14:04
-* Mysa ka phone · Do baje se uski thaali ki photo nahi aayi. Tumhein pehla nivaala lene mein waqt laga. Doosra bina soche aa gaya.
+* Do baje se uski thaali ki photo nahi aayi. Tumhein pehla nivaala lene mein waqt laga. Doosra bina soche aa gaya.
 * Apne phone se ek photo li. Pehli baar bina thandi kiye poori thaali khatam ki thi.
 @ Maa
 # MEDIA: P1504
@@ -1257,8 +1273,7 @@
 * Ghar mein rasoi se paani aane ki awaaz aayi. Tumne thaali uthaa li. Maa udhar thi.
 % END
 % IF OWN15-REPLY15+AKELI | one place
-# PHONE: Mysa, from 14:04
-* Mysa ka phone · Do baje se uski thaali ki photo nahi aayi. Tumhein pehla nivaala lene mein waqt laga. Doosra bina soche aa gaya.
+* Do baje se uski thaali ki photo nahi aayi. Tumhein pehla nivaala lene mein waqt laga. Doosra bina soche aa gaya.
 * Apne phone se ek photo li. Pehli baar bina thandi kiye poori thaali khatam ki thi.
 @ Maa
 # MEDIA: P1504
@@ -1267,7 +1282,7 @@
 * Ghar mein rasoi se paani aane ki awaaz aayi. Tumne thaali uthaa li. Maa udhar thi.
 % END
 % IF REPLY15+AKELI | one place
-* Mysa ka phone · Do baje se uski thaali ki photo nahi aayi. Tumhein pehla nivaala lene mein waqt laga. Doosra bina soche aa gaya.
+* Do baje se uski thaali ki photo nahi aayi. Tumhein pehla nivaala lene mein waqt laga. Doosra bina soche aa gaya.
 * Apne phone se ek photo li. Pehli baar bina thandi kiye poori thaali khatam ki thi.
 @ Maa
 # MEDIA: P1504
@@ -1276,8 +1291,7 @@
 * Ghar mein rasoi se paani aane ki awaaz aayi. Tumne thaali uthaa li. Maa udhar thi.
 % END
 % IF PRAISE15-REPLY15+DIYA | one place
-# PHONE: Mysa, from 14:04
-* Mysa ka phone · Do baje se uski thaali ki photo nahi aayi. Tumhein pehla nivaala lene mein waqt laga. Doosra bina soche aa gaya.
+* Do baje se uski thaali ki photo nahi aayi. Tumhein pehla nivaala lene mein waqt laga. Doosra bina soche aa gaya.
 * Apne phone se ek photo li. Pehli baar bina thandi kiye poori thaali khatam ki thi.
 @ Maa
 # MEDIA: P1504
@@ -1286,8 +1300,7 @@
 * Ghar mein rasoi se paani aane ki awaaz aayi. Tumne thaali uthaa li. Maa udhar thi.
 % END
 % IF PRAISE15-REPLY15-DIYA+SCREW | one place
-# PHONE: Mysa, from 14:04
-* Mysa ka phone · Do baje se uski thaali ki photo nahi aayi. Tumhein pehla nivaala lene mein waqt laga. Doosra bina soche aa gaya.
+* Do baje se uski thaali ki photo nahi aayi. Tumhein pehla nivaala lene mein waqt laga. Doosra bina soche aa gaya.
 * Apne phone se ek photo li. Pehli baar bina thandi kiye poori thaali khatam ki thi.
 @ Maa
 # MEDIA: P1504
@@ -1296,8 +1309,7 @@
 * Ghar mein rasoi se paani aane ki awaaz aayi. Tumne thaali uthaa li. Maa udhar thi.
 % END
 % IF CHAIR15-REPLY15 | one place
-# PHONE: Mysa, from 14:04
-* Mysa ka phone · Do baje se uski thaali ki photo nahi aayi. Tumhein pehla nivaala lene mein waqt laga. Doosra bina soche aa gaya.
+* Do baje se uski thaali ki photo nahi aayi. Tumhein pehla nivaala lene mein waqt laga. Doosra bina soche aa gaya.
 * Apne phone se ek photo li. Pehli baar bina thandi kiye poori thaali khatam ki thi.
 @ Maa
 # MEDIA: P1504
@@ -1387,6 +1399,8 @@
 * Tumne usko phone de diya. Usne kisi ko bhi diya nahi. Tumhaari ek jeb se dono ribbon nikaale. Doosri mein phone rakha. Rumaal ki jagah tumhaari aasteen se apne haath ponchhe.
 * Sai: "AB DEKHO."
 * Pair rakha. Ek aage. Doosra milaaya. Tumne uske khatam karne tak apni jeb ko haath nahi lagaaya.
+# PHONE: Abhishek, from 09:08
+* Abhishek ka phone · Dadar · Gulaal se bachaane ko jeb mein kaagaz lapeta tha. Kholte hi angoothe ki ek laal chaap pad gayi.
 # HOW: last picture. Show the dated archive and the closing list as a player-side overlay, never a message from a phone or a second visit. Keep the list in the margin above the picture. Return to the specified moment. Show the actual change of day and place on the card. These are memories or still objects, not new acts by the player on a lost phone. No score or additional full stop after the last line.
 % IF REPLY15 | Jawaab
 * 9 March · Kamra 6 · Usi thaale mein rakhe phone ke peeche se jaate hue sirf do pair dikhte hain. Jab chalna band karte hain toh unke beech patthar ki ek poori lakeer dikhti hai.
@@ -1467,8 +1481,7 @@
 ! 09:08 · Abhiyojan · "Ma'am ne kuch poochha?"
 % END
 % IF CHAIR15-REPLY15 | Paanchvi kursi
-# PHONE: Abhishek, from 09:08
-* Abhishek ka phone · Dadar · baahar rang hai. Uski taraf se pehle kaam aaya. Pehle din waale ki agli tareekh. Saath likha, "Aap iske liye aaoge?"
+* Uski taraf se pehle kaam aaya. Pehle din waale ki agli tareekh. Saath likha, "Aap iske liye aaoge?"
 * Tumne sirf iske liye haan kar di.
 @ Vakeel sahiba
 * Unki taraf se jo jo aaya tha usmein se tumne kuch nahi hataaya. Tumhaara apna kuch unke paas pahuncha tha toh woh wahin rahega.

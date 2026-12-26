@@ -1,6 +1,6 @@
 # 15 · Internal playthrough and season checks
 
-This pass covers the Hinglish scripts and authored assets. A first-right read is estimated at 43.5 minutes. Different roads have different lengths. This is an internal estimate. No unbriefed human playtest or rendered media is certified here.
+This pass covers the Hinglish scripts and authored assets. A first-right read is estimated at 44 minutes. Different roads have different lengths. This is an internal estimate. No unbriefed human playtest or rendered media is certified here.
 
 ## What changed after the three reads
 
@@ -14,7 +14,7 @@ This pass covers the Hinglish scripts and authored assets. A first-right read is
 Chapter reader, paired messages, time order, real-time coverage, reachable branches, paper availability, hint positions, transcripts, lengths, repeated media and season handoffs passed the internal fault checks. Calibration included the reference chapter and 22 in-memory changes to exercise error detection.
 
 1. Crossed four inspection states, four placements, two decisions about the incoming item, two filing states and seventeen draft choices. All 1,088 combinations are reachable. Every one reaches exactly one closing notification. Other earlier choices can still distinguish the final picture.
-2. Checked the conditions for every ending, the two independent assents for the spoken name, both prices for the register, inquiry, surviving statement, three lunch outcomes and a lost phone. The seven conditional phone headers flagged for inspection are intentional. At most one handoff to Mysa in the afternoon. The only switch away from Vikrant on the final picture is to Abhishek on the fifth chair.
+2. Checked the conditions for every ending, the two independent assents for the spoken name, both prices for the register, inquiry, surviving statement, three lunch outcomes and a lost phone. The first branch report split seven conditions at their phone headers. Every phone change now sits outside the conditions. Verify the actual cut first, then distinguish an unopened handset from a live conversation and a closed folder from individual deletions.
 3. Matched D01–D16 to all sixteen paired sends. Checked every remaining deletion by slot. Exactly fifteen with a gap and sixteen without. No extra send. Checked each of the four lock predictions against the earlier selection and every media duration against the manifest.
 4. The season reader also reports 53 answer markers without a later conditional read. Their responses occur on the answer itself. They do not provide access to later scenes. Four advisories belong to the untouched e01 source, on its edit, timing label, spoken-option notation and original wall duration. See season.md for the exact 25-second wall conform.
 

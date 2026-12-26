@@ -64,7 +64,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### P1504 · Outgoing plate, M to her mother. No return expected. Vertical fourth minute past two, her own viewpoint.
 
-- **Line**: Mysa · Maa · 1255
+- **Line**: Mysa · Maa · 1271
 - **Kind**: Outgoing plate, M to her mother. No return expected. Vertical fourth minute past two, her own viewpoint.
 - **Shows**: Thoda sa achaar chhoda. Katori ulti ki hai. Chamach rakhi toh thodi si daal uske neeche aake wahin ruk gayi. Khaali thaali mein maathe ka zara sa gol nazar aa raha hai.
 - **To be found**: Her reflection cannot be reconstructed. Self-conscious overhead angle with two knuckles blurred at the edge and no companion place setting. Mark of a circular base beside the last piece of pickle.
@@ -74,7 +74,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### P1505 · A photograph pulled from a family envelope. Single print. Square crop. Do not invent any recorded testimony.
 
-- **Line**: Last picture · Dadar · family print · 1413
+- **Line**: Last picture · Dadar · family print · 1427
 - **Kind**: A photograph pulled from a family envelope. Single print. Square crop. Do not invent any recorded testimony.
 - **Shows**: Vahi din. Neeche ka kapda bhi wahi. Gown bagal mein hai. Ek haath se hawa mein nikli hui pin pakad ke rakhni padi hai. Hansi aisi ki dono aankh bandh.
 - **To be found**: Match the former photograph's same sari and curls. A candid, adulthood at graduation, a cotton band round rolled gown. Sunlight, nothing instructional. No other person in frame.
@@ -84,7 +84,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### P1506 · Flower card on the unattended lock, dawn. Single image preselected earlier by the judge. Preserve unread badge.
 
-- **Line**: Last picture · Mysa · unattended lock · 10 March 06.00 · 1436
+- **Line**: Last picture · Mysa · unattended lock · 10 March 06.00 · 1450
 - **Kind**: Flower card on the unattended lock, dawn. Single image preselected earlier by the judge. Preserve unread badge.
 - **Shows**: Safed kinaare ke andar ek gulaabi phool ka aadha hissa. Jis ungli ne kal dhoop se bachne ko parda kheencha tha usi taraf dhoop badhne lagi hai.
 - **To be found**: The same judge forward design. Over the physical cover light advances to a raised fold of sheet. Card remains flat. Text is part of card, not typed by someone now.
