@@ -114,3 +114,14 @@ JOINED 47 8601aea09a0b7ce196eaf5e61ae768b00dd5611c
 - P25.13 · E 1c2fd885 through f5b5a935, e_watch 5cebea4d. e_check passed 8/8 after catching a changed PNG with the same visible pixels when the digest comparison was disabled. Six per-frame hashes must now match a passing debug capture case. Preview remains independent. No new live contact sheet is certified.
 - P25.03 · On a19eac55, seed 2503 passed in 444.945 s. 81 resolved, 108 submissions, 9 unsettled of 90, 5 pages, 6 endings. Five mounted app.notice fallback events, zero body uses. First-right stopped in Episode 5 at input 8 before the proof swipe, 410.461 s. e_watch confirmed 85 distinct resolved across this seeded result and the earlier first-right pass on be1b140e. No joint acceptance.
 - P25.03 · e_scene e7f83080 and beb2f4b5, E d6b72ee7. e_check caught six counting defects and restored 6/6. Narrowing the live timeline key failed 2/2 on a mounted reverse list. Restored 2/2 including a duplicate at index 48, target at index 2 and zero unrelated scrolls. The real swipe remains mandatory. Both carried routes and all three opening routes need one final revision after shared repairs.
+
+JOINED 48 66b7aca82e94338ffbfd367433df46b13f4eb9a8
+
+- P13.10 · B e3aa9ed9 via 5f8fbc11. c_plan caught the extra spelling scan and restored 2/2. d_plan restored 5/5 with no discarded scan. B’s saved synthetic input passed 1/1. E counted the actual installed debug vocabulary on 04c61399 with PackReader, 238 defaults, 238 supplied, 0 extra. The 152.649237 ms miss on a19eac55 stands. The clock and timing limit are unchanged. C owns historical receipts before the next joined verification.
+
+JOINED 49 b2d9b9f36e169231d7bbaecc36e90d2211d04e28
+JOINED 50 45f8b84d800c94b63d0c24fb4f989f29f262a77a
+JOINED 51 05317424ad84a9cd4cfcaa7a7554aec8ebcc8b27
+
+- D e8127f4b, 677e302f and 840d4b21 in order via 36bfdafe. Check26 and Watch26 verified 48 taps across two widths, three sizes and two directions. Removing receipt space failed 4/4 and restoring it passed 4/4. The headers passed all 24 spoken and visual checks. Clipped lines went from 20 to 0 in D’s samples. The intentional P16.03 excerpt keeps the full accessible label. No proof quote experiment or reference changes were accepted.
+- P20.09 · D tested 60 pins, ten warm-ups and nine readings. Earlier medians 16.795037 and 19.982844 ms exceeded 16 ms. Final local median 9.211354 ms. Check26 caught both width failures and restored 2/2. Nav26 and Watch26 verified 12 aligned cards and four filtered taps. Partial exposures need separate measurements under the same 48 dp minimum. The joined clock and device result remain due.
