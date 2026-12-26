@@ -149,7 +149,7 @@
 
 | Lines | Messages | Questions | Answers | Flags set | Flags read |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 719 | 87 | 15 | 33 | 9 | 22 |
+| 728 | 87 | 15 | 33 | 9 | 24 |
 
 | Phone pieces | Pictures | Voice notes | Films | Writer notes |
 | ---: | ---: | ---: | ---: | ---: |
