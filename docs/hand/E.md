@@ -17,6 +17,10 @@ JOINED 3 c1b41d77ff409a2a91238a8149c35dff313d8c0a
 - P13.21 · Selected B d4b6d5a4 from the hand at e0d1b0cd. Only the release inspector and its tests changed. B’s release_check rejected a removed ID comparison, restored 3/3, and reported clean lint and detekt. Exact catalog and matching root title only. Other index fields remain scanned. The real selected archives are pending. No joined gate for this intermediate commit.
 - P25.24 · c7d126c8 records the baseline and deviations. e_watch confirmed all six phase ranges, zero ID omissions and two remaining E measurement gaps. Do not use the preview to attest to the final campaign.
 
+JOINED 4 3c250b49f9a3d888dcadd16b8582eb6389240cf9
+
+- R117 · B 476cdbd1 at 60bbf1d3 supplies SEARCH_COUNT_ONE for D. B clock_b98 broke the singular and saw one failure, restored 5/5, API and lint passed. Only the LexKeys source fingerprint changed in the seam list. D owns displayed, spoken and time-filter counts. Waiting on B98 and C’s R123 before dependent repairs.
+
 ## Earlier preview and handoff
 
 JOINED 1 87c5d4cc83a3c3a65a40b0ae2e5544d1511062df
