@@ -59,7 +59,7 @@ private val seededSkips =
 @Config(
     shadows = [SliceAudio::class],
     sdk = [Config.NEWEST_SDK],
-    application = FrameApp::class,
+    application = SeasonFrameApp::class,
     qualifiers = "w412dp-h915dp-mdpi",
 )
 internal class SeasonUiSmokeTest {
@@ -93,6 +93,7 @@ internal class SeasonUiSmokeTest {
             val answered = finished.sumOf { it.answered(random) }
             val expectedSubmissions = if (random) SEEDED_SUBMISSIONS else answered
             check(submissions == expectedSubmissions) { "Expected $expectedSubmissions submissions, got $submissions" }
+            (player.activity.application as SeasonFrameApp).reportRenderedFallbacks()
             System.out.appendLine(
                 "seeded=$random choices=$answered submissions=$submissions definitions=$DEFINED " +
                     "skipped=${DEFINED - answered} pages=$pages endings=${finished.size}",
