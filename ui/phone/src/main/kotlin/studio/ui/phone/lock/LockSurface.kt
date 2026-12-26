@@ -132,8 +132,8 @@ private fun LockHeading.show(
                 }
             }
         BasicText(clockText, action, style = clock)
-        screen.date?.let { BasicText(it, style = date) }
     }
+    screen.date?.let { BasicText(it, style = date) }
 }
 
 /** Claim upward pulls before the notice list scrolls, leaving the original tap target intact until slop. */

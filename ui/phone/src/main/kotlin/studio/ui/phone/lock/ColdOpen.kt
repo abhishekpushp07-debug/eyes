@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.ui.phone.notify.Arrival
 import studio.ui.phone.notify.NoticeGroup
@@ -18,8 +19,9 @@ internal data class ColdOpen<C : Any>(
     val rows: PersistentList<NoticeGroup<C>> = persistentListOf(),
     val nudged: Boolean = false,
     val opened: C? = null,
+    val openingDay: StoryDate? = null,
 ) {
-    val screen: LockScreen<C> get() = LockScreen(firstMinute, rows)
+    val screen: LockScreen<C> get() = LockScreen(firstMinute, rows, openingDay = openingDay)
 
     fun alpha(elapsedMs: Long): Float = elapsedMs.coerceIn(ZERO, FADE_MS).toFloat() / FADE_MS
 
