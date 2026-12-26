@@ -1,0 +1,369 @@
+owner,id,findings
+D,P01.01,BUILD#1 BUILD#2
+D,P01.02,BUILD#1 DOC#1
+D,P01.03,BUILD#1 BUILD#2
+D,P01.04,BUILD#1 BUILD#2
+D,P01.05,BUILD#1 BUILD#2
+D,P01.07,BUILD#1 BUILD#2
+D,P01.08,BUILD#1 BUILD#2
+D,P01.09,BUILD#1 BUILD#2
+D,P01.10,BUILD#1 BUILD#2
+D,P01.11,DOC#1 BUILD#1
+D,P01.13,SHOT#1 BUILD#1
+D,P01.14,BUILD#1 BUILD#2
+D,P01.15,BUILD#1 BUILD#2
+D,P01.16,commit BUILD#1 DOC#1
+D,P01.17,DOC#1 DOC#2
+D,P01.18,BUILD#1 BUILD#2
+D,P01.20,BUILD#1 DOC#1
+D,P01.21,BUILD#1 BUILD#2
+D,P01.22,BUILD#1 BUILD#2
+D,P01.23,BUILD#1 BUILD#2
+D,P01.24,commit BUILD#1 JVM#1
+D,P01.25,BUILD#1 DOC#1 BUILD#2
+D,P02.06,JVM#1 JVM#2
+D,P02.12,DOC#1 BUILD#1
+D,P02.21,BUILD#1 DOC#1
+D,P02.24,BUILD#1 BUILD#2
+D,P02.25,BUILD#1 BUILD#2 JVM#1
+D,P03.02,JVM#1 DOC#1
+D,P03.03,SIM#1 DOC#1
+D,P03.04,DOC#1 SIM#1
+D,P03.15,JVM#1 JVM#2
+D,P03.17,BUILD#1 BUILD#2
+D,P03.19,JVM#1 BUILD#1
+D,P03.23,JVM#1 SIM#1
+D,P03.25,BUILD#1 DOC#1 BUILD#2
+D,P04.01,JVM#1 DOC#1
+D,P04.09,commit
+D,P04.21,JVM#1 JVM#2
+D,P04.24,JVM#1 JVM#2
+D,P04.25,BUILD#1 JVM#1 DOC#1
+D,P05.02,JVM#1 JVM#2
+D,P05.04,JVM#1 JVM#2
+D,P05.08,JVM#1 JVM#2
+D,P05.13,commit JVM#1 JVM#2
+D,P05.15,commit JVM#1 JVM#2
+D,P05.18,commit
+D,P05.23,JVM#1 SIM#1
+D,P05.24,JVM#1 DOC#1
+D,P05.25,BUILD#1 JVM#1 DOC#1
+D,P06.01,commit
+D,P06.07,commit
+D,P06.08,JVM#1 JVM#2
+D,P06.09,JVM#1 DOC#1
+D,P06.11,commit
+D,P06.12,commit
+D,P06.18,commit
+D,P06.19,BUILD#1 BUILD#2
+D,P06.21,commit
+D,P06.22,commit
+D,P06.25,BUILD#1 DOC#1 BUILD#2
+D,P07.01,DOC#1 BUILD#1
+D,P07.10,commit
+D,P07.12,blocker
+D,P07.15,commit
+D,P07.20,commit
+D,P07.24,JVM#1 JVM#2
+D,P07.25,BUILD#1 DOC#1
+B,P08.05,commit JVM#1 JVM#2
+B,P08.06,commit
+B,P08.11,commit
+B,P08.21,commit
+B,P08.24,BUILD#1 DOC#1
+B,P08.25,BUILD#1 DOC#1
+B,P09.01,DOC#1 JVM#1
+B,P09.02,commit
+B,P09.08,commit
+B,P09.13,commit
+B,P09.23,commit
+B,P09.25,JVM#1 DOC#1
+B,P10.01,commit
+B,P10.02,commit
+B,P10.03,commit
+B,P10.04,commit
+B,P10.05,commit
+B,P10.06,commit
+B,P10.07,commit
+B,P10.08,commit
+B,P10.09,commit
+B,P10.10,commit
+B,P10.11,commit
+B,P10.12,commit
+B,P10.13,commit
+B,P10.14,commit
+B,P10.15,commit
+B,P10.16,commit
+B,P10.17,commit
+B,P10.18,commit
+B,P10.19,commit
+B,P10.20,commit
+B,P10.21,commit
+B,P10.23,commit
+B,P10.24,commit
+B,P10.25,commit BUILD#1 DOC#1
+B,P11.02,commit
+B,P11.05,commit
+B,P11.13,commit BUILD#1 BUILD#2
+B,P11.14,commit
+B,P11.21,commit JVM#1 BUILD#1
+B,P11.24,commit BUILD#1 DOC#1
+B,P11.25,commit SIM#1 BUILD#1 DOC#1
+B,P12.01,commit
+B,P12.02,commit
+B,P12.03,commit SHOT#1 JVM#1
+B,P12.04,commit
+B,P12.05,commit JVM#1 BUILD#1
+B,P12.06,commit JVM#1 BUILD#1
+B,P12.07,commit
+B,P12.08,commit
+B,P12.09,SHOT#1 JVM#1
+B,P12.10,commit
+B,P12.11,commit SHOT#1 JVM#1
+B,P12.12,commit
+B,P12.13,commit
+B,P12.14,commit
+B,P12.15,commit SHOT#1 BUILD#1
+B,P12.16,commit
+B,P12.17,commit
+B,P12.18,commit
+B,P12.19,commit
+B,P12.20,commit
+B,P12.21,commit
+B,P12.22,BUILD#1 BUILD#2
+B,P12.23,commit
+B,P12.24,commit
+B,P12.25,commit BUILD#1 DOC#1
+B,P13.01,commit
+B,P13.02,commit
+B,P13.03,commit
+B,P13.04,commit
+B,P13.05,commit
+B,P13.06,commit
+B,P13.07,commit
+B,P13.08,commit
+B,P13.09,JVM#1
+B,P13.10,commit JVM#1 JVM#2
+B,P13.11,commit
+B,P13.12,commit SHOT#1 JVM#1
+B,P13.13,commit
+B,P13.14,SHOT#1
+B,P13.15,commit
+B,P13.16,commit
+B,P13.17,commit
+B,P13.18,commit
+B,P13.19,commit BUILD#1 BUILD#2
+B,P13.20,commit BUILD#1 JVM#1
+B,P13.21,commit BUILD#1 BUILD#2
+B,P13.22,commit
+B,P13.23,commit JVM#1 SHOT#1
+B,P13.25,commit BUILD#1 DOC#1
+C,P14.01,commit
+C,P14.02,commit
+C,P14.03,commit
+C,P14.05,commit SHOT#1 JVM#1
+C,P14.06,commit SHOT#1 JVM#1
+C,P14.07,commit SHOT#1 JVM#1
+C,P14.08,commit
+C,P14.09,commit
+C,P14.10,commit SHOT#1 JVM#1
+C,P14.11,commit
+C,P14.12,commit
+C,P14.13,commit
+C,P14.14,commit SHOT#1 JVM#1
+C,P14.15,commit
+C,P14.16,commit
+C,P14.17,commit SHOT#1 JVM#1
+C,P14.18,commit
+C,P14.19,commit
+C,P14.20,commit
+C,P14.21,JVM#1 DOC#1
+C,P14.22,commit
+C,P14.23,commit
+C,P14.24,commit
+C,P14.25,BUILD#1 DOC#1
+C,P15.01,commit
+C,P15.02,commit
+C,P15.03,commit
+C,P15.04,commit SHOT#1 JVM#1
+C,P15.05,commit
+C,P15.06,commit
+C,P15.07,commit SHOT#1 JVM#1
+C,P15.08,commit
+C,P15.09,commit JVM#1 DOC#1
+C,P15.10,commit
+C,P15.11,commit
+C,P15.12,commit
+C,P15.13,commit JVM#1 SHOT#1
+C,P15.14,commit
+C,P15.15,commit
+C,P15.16,commit
+C,P15.17,commit blocker
+C,P15.18,commit
+C,P15.19,commit
+C,P15.20,commit
+C,P15.21,commit
+C,P15.22,commit
+C,P15.23,commit
+C,P15.24,commit
+C,P15.25,commit BUILD#1 DOC#1
+C,P16.01,commit
+C,P16.02,commit blocker
+C,P16.03,commit
+C,P16.04,commit
+C,P16.05,commit
+C,P16.06,commit blocker
+C,P16.07,blocker
+C,P16.08,commit SHOT#1 JVM#1
+C,P16.09,commit blocker
+C,P16.10,commit blocker
+C,P16.11,commit SHOT#1 JVM#1
+C,P16.12,commit
+C,P16.13,commit
+C,P16.14,commit
+C,P16.15,commit
+C,P16.16,commit
+C,P16.17,commit
+C,P16.18,commit
+C,P16.19,commit
+C,P16.20,commit
+C,P16.21,commit
+C,P16.22,commit
+C,P16.23,JVM#1 BUILD#1
+C,P16.24,commit
+C,P16.25,commit JVM#1 BUILD#1 DOC#1
+C,P17.01,commit
+C,P17.02,commit
+C,P17.03,commit
+C,P17.04,commit
+C,P17.05,commit SHOT#1 JVM#1
+C,P17.06,commit SHOT#1 BUILD#1
+C,P17.07,commit
+C,P17.08,commit
+C,P17.09,commit
+C,P17.10,commit SHOT#1 JVM#1
+C,P17.11,commit SHOT#1 JVM#1
+C,P17.12,commit
+C,P17.13,commit
+C,P17.14,commit
+C,P17.15,commit SHOT#1 JVM#1
+C,P17.16,commit SHOT#1 JVM#1
+C,P17.17,commit SHOT#1 JVM#1
+C,P17.18,commit
+C,P17.19,commit
+C,P17.20,commit
+C,P17.21,commit
+C,P17.22,commit
+C,P17.23,commit
+C,P17.24,commit
+C,P17.25,commit BUILD#1 DOC#1
+C,P18.01,commit SHOT#1 JVM#1
+C,P18.02,commit JVM#1 SHOT#1
+C,P18.03,commit
+C,P18.04,commit SHOT#1 JVM#1
+C,P18.05,commit SHOT#1 JVM#1
+C,P18.06,commit
+C,P18.07,commit
+C,P18.08,commit
+C,P18.09,commit
+C,P18.10,commit
+C,P18.11,commit SHOT#1 JVM#1
+C,P18.12,commit
+C,P18.13,commit
+C,P18.14,commit
+C,P18.15,commit
+C,P18.16,commit
+C,P18.17,commit
+C,P18.18,commit
+C,P18.20,commit
+C,P18.21,commit
+C,P18.22,commit
+C,P18.23,commit
+C,P18.24,commit
+C,P18.25,commit BUILD#1 DOC#1
+C,P19.01,commit
+C,P19.02,commit
+C,P19.03,commit SHOT#1 JVM#1
+C,P19.04,commit
+C,P19.05,commit JVM#1 SHOT#1
+C,P19.06,commit
+C,P19.07,commit
+C,P19.08,commit
+C,P19.09,commit SHOT#1 JVM#1
+C,P19.10,commit SIM#1 JVM#1
+C,P19.11,commit SHOT#1 JVM#1
+C,P19.12,commit
+C,P19.13,commit
+C,P19.14,commit SHOT#1 JVM#1
+C,P19.15,commit
+C,P19.16,commit SHOT#1 JVM#1
+C,P19.17,commit
+C,P19.18,commit
+C,P19.19,commit
+C,P19.20,commit
+C,P19.21,commit
+C,P19.22,commit
+C,P19.23,commit
+C,P19.24,commit
+C,P19.25,commit BUILD#1 DOC#1
+E,P23.01,acceptance
+E,P23.02,acceptance
+E,P23.03,acceptance
+E,P23.04,acceptance
+E,P23.05,acceptance
+E,P23.06,acceptance
+E,P23.07,acceptance
+E,P23.08,acceptance
+E,P23.10,acceptance
+E,P23.11,acceptance
+E,P23.14,acceptance
+E,P23.22,acceptance
+E,P23.23,acceptance
+E,P23.25,acceptance
+E,P24.01,acceptance
+E,P24.02,acceptance
+E,P24.03,acceptance
+E,P24.04,acceptance
+E,P24.05,acceptance
+E,P24.06,acceptance
+E,P24.07,acceptance
+E,P24.08,acceptance
+E,P24.09,acceptance
+E,P24.10,acceptance
+E,P24.11,acceptance
+E,P24.12,acceptance
+E,P24.13,acceptance
+E,P24.14,acceptance
+E,P24.15,acceptance
+E,P24.16,acceptance
+E,P24.17,acceptance
+E,P24.18,acceptance
+E,P24.19,acceptance
+E,P24.20,acceptance
+E,P24.21,acceptance
+E,P24.22,acceptance
+E,P24.25,acceptance
+E,P25.01,acceptance blocker
+E,P25.02,acceptance blocker
+E,P25.03,acceptance blocker
+E,P25.04,acceptance blocker
+E,P25.05,acceptance blocker
+E,P25.06,acceptance blocker
+E,P25.08,acceptance blocker
+E,P25.09,acceptance blocker
+E,P25.10,acceptance blocker
+E,P25.11,acceptance BUILD#1 blocker
+E,P25.12,acceptance blocker
+E,P25.13,acceptance blocker
+E,P25.14,acceptance blocker
+E,P25.15,acceptance blocker
+E,P25.16,acceptance
+E,P25.17,acceptance blocker
+E,P25.18,acceptance blocker
+E,P25.19,blocker
+E,P25.20,acceptance blocker
+E,P25.21,acceptance blocker
+E,P25.22,acceptance blocker
+E,P25.23,acceptance
+E,P25.24,acceptance blocker
+E,P25.25,acceptance BUILD#1 blocker

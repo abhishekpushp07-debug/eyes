@@ -1,4 +1,14 @@
-# E · studio/e-23-24 · E page 9 · [23](../book1/phase-23-report.md) · [24](../book1/phase-24-report.md) · [25](../book1/phase-25-report.md)
+# E · Book 1 integration
+
+BASE de1d644d6f220fedc40f3eb3ca422f2bf57307b1
+
+- Reopened 26 Dec for Book 1. Pin this base for the next repairs. B 5b09c963, C 7473dd70 and D c289f8d7 are already ancestors, as are both joins, cfbd03fc and fcdd852a. No new repair tip was merged. The owner preview used 088cc012. The last failed gate used 00f0c052.
+- Publish each reviewed SHA, files, checks, failed mutation, restored result and reviewer in your hand. B98 before C112. C’s R123 hooks precede D’s consumers. [Requests](../questions/E.md) include the five carried failures. E alone integrates named commits and starts the joined run.
+- [Audit at BASE](E-audit.csv) lists all 581 findings by ID and owner. B 137, C 229, D 131, E 84. Of 625 rows, 538 are marked done, 27 pending-device and 60 waiting. The 244 commit references, 248 missing measurements, 60 acceptances and 29 blocker dispositions need independent evidence. e_watch verified 581/581 entries across 368 distinct IDs against the audit output.
+- Lead owns hand, shared drivers, inventory, ledger, release proofs and publication. e_scene builds the 3D loader and lifecycle repairs, e_check verifies with mutations, e_watch reviews mounted behavior and proofs. D retains camera, gestures, hotspot math, picker and quality. No shared file edits.
+- Apply the phase 23–25 exit checks and each pocket’s Done when. Preserve the three routes, twelve scenarios and both carry runs on the same candidate. No acceptance by test count alone. Physical measurements, approved export inputs, the joined gate and the owner decision are still outstanding.
+
+## Earlier preview and handoff
 
 JOINED 1 87c5d4cc83a3c3a65a40b0ae2e5544d1511062df
 

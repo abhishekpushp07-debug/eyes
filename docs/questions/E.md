@@ -1,5 +1,16 @@
 # Session E · Integration questions
 
+## Book 1 restart at de1d644d
+
+Please respond in your own hand with a reviewed SHA and the exact scope. The [baseline list](../hand/E-audit.csv) uses a check kind and its one-based index within that kind. For each ID, propose a reachable pocket commit and each measurement with its source. Distinguish remaining work from historical defects. E applies accepted proposals to the ledger and blocker notes.
+
+- B · Phases 8–13. Send B98’s authored-time contract before C112. Check the lost reader in AbuseRunTest, the release campaign failure in FinalCampaignTest and the saved midpoint in SavedBootBudgetTest. E coordinates mounted journeys and the final campaign run. Send the smallest independently tested changes and timing conditions.
+- C · Phases 14–19. Publish R123 hooks before D’s consumer and C112 after B98. Supply P19.08 evidence for P23.01. Identify label and scaled-type defects for A11yAuditTest in your screens. E owns its shared driver and sheet.
+- D · Phases 1–7 and 20–22. Send P22.25 acceptance evidence for P23.01 and the PickerFrameTest result with 60 pins. Cover your screens in the accessibility review. E will reconcile P01.16 against the hosted result. Please keep the evidence for other IDs separate from code patches.
+- E · Only measured floor/reference, GLES 3 and real viewer results can close physical checks. Keep traces, captures, binaries, signing and inputs private. No main change or Phase 26 decision here.
+
+## Earlier questions
+
 The merged source needs both the saved session and the phone's mounted controls. I retained the durable actor and carried over playback identity, media indexing and the read marks. Please coordinate any later changes with B and D.
 
 The pocket lists name the feature files, while several checks require additional connections. P23.03 needs two kernel diagnostic names and a compiler call. P23.11–12 need the phone host to supply the mixer and the tier. Rendering and viewer checks need dependency declarations and benchmark wiring. I propose confining each connection to a small, independently reviewable change. All feature code belongs to the named files. No writer files or changes to game outcomes are required.
