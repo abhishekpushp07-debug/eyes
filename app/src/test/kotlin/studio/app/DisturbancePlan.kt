@@ -38,4 +38,5 @@ internal fun Map<Int, Disturbance>.canRestoreBeforeNotice(
     inputCount: Int,
     checked: Set<Int>,
 ): Boolean =
-    index == played && index in FIRST_OFFSET until inputCount && index !in checked && this[index] == Disturbance.RECREATE
+    index == played && index in FIRST_OFFSET until inputCount && index !in checked &&
+        this[index] == Disturbance.RECREATE

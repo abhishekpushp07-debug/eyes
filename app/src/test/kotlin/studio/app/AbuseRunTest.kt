@@ -186,54 +186,54 @@ private class InterruptedRun(
 
     private fun checkpoint(kind: Breakpoint) = if (visited(kind)) Unit else interrupt(count + kind.ordinal)
 
+    private fun SlicePlayer.plannedTimeline(index: Int): InterruptedTimeline? {
+        if (slots[index] != null || plan[index] != Disturbance.RECREATE || checkedAnchor) return null
+        return prepareTimeline { declined += "${state.director.mode} $it" }
+    }
+
     private fun interrupt(
         index: Int,
         beforeNotice: Boolean = false,
-    ) =
-        with(player) {
-            val action = plan[index] ?: return@with
-            val checkpoint = slots[index]
-            val timeline =
-                if (checkpoint == null && action == Disturbance.RECREATE && !checkedAnchor) {
-                    prepareTimeline { declined += "${state.director.mode} $it" }
-                } else {
-                    null
-                }
-            if (beforeNotice && timeline == null) return@with
+    ) = with(player) {
+        val action = plan[index] ?: return@with
+        val checkpoint = slots[index]
+        val timeline = plannedTimeline(index)
+        if (beforeNotice && timeline == null) return@with
+        checkDeliveries()
+        val before = state
+        if (beforeNotice) check(before.director.mode == DirectorMode.WAITING_FOCUS)
+        val hash = session.debugHash()
+        val mounted = mountedPlace(checkpoint)
+        var previous = before
+        disturb(action) {
+            check(session.debugHash() == hash && state.committedInputs == before.committedInputs)
+            val current = state
+            check(current.director.revealed >= previous.director.revealed)
+            check(current.view.revealed >= previous.view.revealed)
             checkDeliveries()
-            val before = state
-            val hash = session.debugHash()
-            val mounted = mountedPlace(checkpoint)
-            var previous = before
-            disturb(action) {
-                check(session.debugHash() == hash && state.committedInputs == before.committedInputs)
-                val current = state
-                check(current.director.revealed >= previous.director.revealed)
-                check(current.view.revealed >= previous.view.revealed)
-                checkDeliveries()
-                check(previous.readThrough.all { (id, mark) -> checkNotNull(current.readThrough[id]) >= mark })
-                val receipts = current.director.receipts
-                check(previous.director.receipts.all { (id, phase) -> checkNotNull(receipts[id]) >= phase })
-                if (timeline != null) {
-                    check(before.viewState.scroll == current.viewState.scroll)
-                    timeline.verify()
-                }
-                previous = current
-                check(current.viewState.route == before.viewState.route)
-                check(current.viewState.openThread == before.viewState.openThread)
-                check(current.viewState.draft == before.viewState.draft)
-                check(current.director.focus == before.director.focus)
-                check(current.director.locked == before.director.locked)
-                check(mountedPlace(checkpoint) == mounted) { "Mounted view changed during $action" }
-            }
+            check(previous.readThrough.all { (id, mark) -> checkNotNull(current.readThrough[id]) >= mark })
+            val receipts = current.director.receipts
+            check(previous.director.receipts.all { (id, phase) -> checkNotNull(receipts[id]) >= phase })
             if (timeline != null) {
-                timeline.latest()
-                check(state.viewState.scroll[checkNotNull(before.viewState.openThread)] == null)
-                checkedAnchor = true
-                System.out.appendLine("restoredTimeline input=$index beforeNotice=$beforeNotice")
+                check(before.viewState.scroll == current.viewState.scroll)
+                timeline.verify()
             }
-            check(checked.add(index))
+            previous = current
+            check(current.viewState.route == before.viewState.route)
+            check(current.viewState.openThread == before.viewState.openThread)
+            check(current.viewState.draft == before.viewState.draft)
+            check(current.director.focus == before.director.focus)
+            check(current.director.locked == before.director.locked)
+            check(mountedPlace(checkpoint) == mounted) { "Mounted view changed during $action" }
         }
+        if (timeline != null) {
+            timeline.latest()
+            check(state.viewState.scroll[checkNotNull(before.viewState.openThread)] == null)
+            checkedAnchor = true
+            System.out.appendLine("restoredTimeline input=$index beforeNotice=$beforeNotice")
+        }
+        check(checked.add(index))
+    }
 }
 
 private fun SemanticsNode.shows(alt: String) = alt in config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
