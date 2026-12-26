@@ -18,6 +18,7 @@ import org.robolectric.annotation.Config
 import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
 import studio.engine.session.Intent
+import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.session.ViewState
 import studio.engine.vm.Input
@@ -40,6 +41,7 @@ import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.EvidenceAnchors
 import studio.ui.phone.plugin.LocalEvidenceAnchors
 import studio.ui.phone.plugin.Plugins
+import studio.ui.phone.shell.LocalPhoneFrame
 import studio.ui.phone.shell.PhoneInstallation
 import studio.ui.phone.shell.StoryPhone
 import kotlin.coroutines.ContinuationInterceptor
@@ -88,7 +90,22 @@ internal class WaitingHistoryTest {
     @Test
     fun revealTallPhotoLeavesRoomForTheLatestMessagesChip() = checkHistory(photo = true)
 
-    private fun checkHistory(photo: Boolean) {
+    @Test
+    fun retainedCornerRefusesAsTheShadeOpens() = checkHistory(photo = false, press = HistoryPress.IMMEDIATE)
+
+    @Test
+    fun retainedCornerRefusesBehindTheShade() = checkHistory(photo = false, press = HistoryPress.SETTLED)
+
+    @Test
+    fun shadeCancelsPhotoRevealBeforeFooterLayout() = checkHistory(photo = true, press = HistoryPress.BEFORE_LAYOUT)
+
+    @Test
+    fun shortShadeDragRetiresTheCornerBeforeSnapBack() = checkHistory(photo = false, press = HistoryPress.SHORT_DRAG)
+
+    private fun checkHistory(
+        photo: Boolean,
+        press: HistoryPress? = null,
+    ) {
         val pack = passage(photo)
         val time: MediaSession =
             VirtualDirector(
@@ -116,13 +133,14 @@ internal class WaitingHistoryTest {
             val items = frame.view.items(context)
             session.intent(Intent.Read(chat.id, items.last().seq, frame.playback))
             time.advance(0)
-            time.checkPhone(pack, photo)
+            time.checkPhone(pack, photo, press?.let(::CoveredHistory))
         }
     }
 
     private fun MediaSession.checkPhone(
         pack: EpisodePack,
         photo: Boolean,
+        shade: CoveredHistory?,
     ) {
         val images =
             object : SessionPhotosTest.RecordingImages() {
@@ -135,11 +153,14 @@ internal class WaitingHistoryTest {
         graph.host.use { host ->
             withConversation(ChatViewport(412, 915, 1.3f), {
                 StudioTheme(demo.manifest.phone, reduceMotion = true) {
-                    CompositionLocalProvider(LocalEvidenceAnchors provides anchors) {
+                    CompositionLocalProvider(
+                        LocalEvidenceAnchors provides anchors,
+                        LocalPhoneFrame provides shade?.publish,
+                    ) {
                         StoryPhone(phone, { null }, emit = {}, leave = {})
                     }
                 }
-            }) { view -> view.revealClipped(this, host.lex, photo) }
+            }) { view -> view.revealClipped(this, host.lex, photo, shade) }
         }
     }
 
@@ -156,6 +177,7 @@ internal class WaitingHistoryTest {
         time: MediaSession,
         words: Lexicon,
         photo: Boolean,
+        shade: CoveredHistory?,
     ) {
         settleChat(26)
         val reply = words.text(LexKeys.LIVE_REPLY_ACTION)
@@ -179,13 +201,22 @@ internal class WaitingHistoryTest {
         val held = clippedReply(reply, history.top)
         assertEquals(source.id, held.id)
         assertEquals(clipped, held.boundsInRoot)
-        TimelineFinger(this, target.center).lift()
+        if (shade == null) {
+            TimelineFinger(this, target.center).lift()
+        } else {
+            if (photo) assertEquals(clipped, image?.boundsInRoot)
+            shade.check(this, button, held) { time.checkUnchanged(before) }
+        }
         layoutChat()
         settleChat(24)
         checkRevealed(clippedReply(reply, history.top), source.id, image, expected, history)
-        time.advance(0)
-        val after = time.director.state.value
+        time.checkUnchanged(before)
         assertEquals(alert, messageNode("Arrival").boundsInRoot)
+    }
+
+    private fun MediaSession.checkUnchanged(before: SessionState) {
+        advance(0)
+        val after = director.state.value
         assertEquals(before.director.mode, after.director.mode)
         assertEquals(before.director.focus, after.director.focus)
         assertEquals(before.director.notices, after.director.notices)
