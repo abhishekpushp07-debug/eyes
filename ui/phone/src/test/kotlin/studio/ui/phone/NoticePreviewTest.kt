@@ -59,6 +59,28 @@ internal class NoticePreviewTest {
     }
 
     @Test
+    fun longSenderFitsOneLineAndKeepsTheNameAndTarget() {
+        val sender = "A\u0301B\u0327".repeat(UNBROKEN_REPEATS)
+        val row = Arrival(SEQUENCE, "thread", sender, "Brief")
+        val group = mutableStateOf(NoticeGroup(row, GROUP_COUNT))
+        var opened: Arrival<String>? = null
+
+        withPreview(group, { DOUBLE_SCALE }, { opened = it }) { view ->
+            view.resizeShell(NARROW_WIDTH, PHONE_HEIGHT)
+            view.fittedPreview(sender, TITLE_LINES)
+            assertEquals(
+                row.preview,
+                view
+                    .previewLayout(row.preview)
+                    .layoutInput.text.text,
+            )
+            val card = view.shellNodes().single { it.noticeDescription() == style.description(row) }
+            assertTrue(card.config[SemanticsActions.OnClick].action?.invoke() == true)
+            assertEquals(row, opened)
+        }
+    }
+
+    @Test
     fun narrowUnbrokenPreviewKeepsTheFullDescriptionAndOpenTarget() {
         val body = "A\u0301B\u0327".repeat(UNBROKEN_REPEATS)
         val original = Arrival(SEQUENCE, "thread", "Name", body)
@@ -91,14 +113,17 @@ internal class NoticePreviewTest {
         }
     }, check)
 
-    private fun ComposeView.fittedPreview(original: String): TextLayoutResult {
+    private fun ComposeView.fittedPreview(
+        original: String,
+        lines: Int = Previews.MAX_LINES,
+    ): TextLayoutResult {
         val layout = previewLayout(original)
         val excerpt = layout.layoutInput.text.text
         assertTrue(excerpt.endsWith("…"))
         val prefix = excerpt.removeSuffix("…")
         assertTrue(prefix.isNotEmpty())
         assertEquals(prefix, Graphemes.take(original, Graphemes.count(prefix)))
-        assertEquals(Previews.MAX_LINES, layout.lineCount)
+        assertEquals(lines, layout.lineCount)
         assertFalse(layout.hasVisualOverflow)
         repeat(layout.lineCount) { assertFalse(layout.isLineEllipsized(it)) }
         return layout
@@ -112,7 +137,8 @@ internal class NoticePreviewTest {
                         .getOrNull(SemanticsProperties.Text)
                         ?.singleOrNull()
                         ?.text
-                text != null && original.startsWith(text.removeSuffix("…"))
+                // The sample avatar also contains the sender’s first character.
+                text != null && text != original.first().toString() && original.startsWith(text.removeSuffix("…"))
             }
         val layouts = mutableListOf<TextLayoutResult>()
         assertTrue(detail.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) == true)
@@ -123,6 +149,7 @@ internal class NoticePreviewTest {
         const val SEQUENCE = 5L
         const val GROUP_COUNT = 12
         const val SINGLE_NOTICE = 1
+        const val TITLE_LINES = 1
         const val MESSAGE_REPEATS = 12
         const val UNBROKEN_REPEATS = 40
         const val PHONE_WIDTH = 412

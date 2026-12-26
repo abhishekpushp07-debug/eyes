@@ -23,13 +23,15 @@ private const val LEFT_EDGE = 0f
 internal fun noticePreview(
     text: String,
     style: TextStyle,
+    maxLines: Int = Previews.MAX_LINES,
 ) {
     val measurer = rememberTextMeasurer(cacheSize = NO_CACHE)
     BoxWithConstraints {
         val bounds = Constraints(maxWidth = constraints.maxWidth, maxHeight = constraints.maxHeight)
-        val excerpt = remember(text, style, bounds, measurer) { measurer.fitPreview(text, style, bounds) }
+        val excerpt =
+            remember(text, style, bounds, maxLines, measurer) { measurer.fitPreview(text, style, bounds, maxLines) }
         // Use the same paragraph layout for drawing and accessibility as the measurer.
-        if (excerpt != null) BasicText(AnnotatedString(excerpt), style = style, maxLines = Previews.MAX_LINES)
+        if (excerpt != null) BasicText(AnnotatedString(excerpt), style = style, maxLines = maxLines)
     }
 }
 
@@ -37,6 +39,7 @@ private fun TextMeasurer.fitPreview(
     text: String,
     style: TextStyle,
     bounds: Constraints,
+    maxLines: Int,
 ): String? {
     if (bounds.maxWidth == NO_ROOM || bounds.maxHeight == NO_ROOM) return null
     val full =
@@ -44,7 +47,7 @@ private fun TextMeasurer.fitPreview(
             text,
             style,
             overflow = TextOverflow.Ellipsis,
-            maxLines = Previews.MAX_LINES,
+            maxLines = maxLines,
             constraints = bounds,
         )
     if (full.fitsPreview()) return text
@@ -55,7 +58,7 @@ private fun TextMeasurer.fitPreview(
     while (capacity > NO_ROOM) {
         val excerpt = Previews.fit(text, capacity)
         if (excerpt != text) {
-            val measured = measure(excerpt, style, maxLines = Previews.MAX_LINES, constraints = bounds)
+            val measured = measure(excerpt, style, maxLines = maxLines, constraints = bounds)
             if (measured.fitsPreview()) return excerpt
         }
         capacity--
