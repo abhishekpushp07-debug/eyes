@@ -143,6 +143,7 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
             if (TITLES in entry.name && !entry.name.startsWith(prefix + TITLES)) reject("misplaced title assets")
             if (name.startsWith(TITLES)) validateLocation(name, missing)
             val bytes = archive.getInputStream(entry).use { it.readBytes() }
+            if (!name.endsWith(".pack") && bytes.hasPackEnvelope()) reject("disguised title pack")
             inspectEntry(name, inventory.scanContent(name, bytes), forbidden, originals)
         }
         if (missing.isNotEmpty()) reject("missing title metadata")
@@ -191,25 +192,33 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
 private val titleMetadata = listOf("/index.json", "/title.pack", "/catalog.days")
 private val invalidSegments = setOf("", ".", "..")
 private val development = Regex("""(?:^|[./])(debug|gallery)(?:[./]|$)""")
-private const val PACK_MAGIC = "STPK"
+private val packMagic = "STPK".encodeToByteArray()
 private const val PREFIX = 5
 private const val PACK_LIMIT = 4 * 1024 * 1024
 private const val PACK_PROBE = PACK_LIMIT + 1
 
 private fun String.utf16AsBytes(): String = toByteArray(Charsets.UTF_16LE).toString(Charsets.ISO_8859_1)
 
+private fun ByteArray.hasPackMagic(): Boolean =
+    size >= packMagic.size && packMagic.indices.all { this[it] == packMagic[it] }
+
+// The version byte separates STPK from the gzip member. Plain text can also start with STPK.
+private fun ByteArray.hasPackEnvelope(): Boolean =
+    size >= PREFIX + Short.SIZE_BYTES &&
+        hasPackMagic() &&
+        ByteBuffer.wrap(this).order(ByteOrder.LITTLE_ENDIAN).getShort(PREFIX) == GZIPInputStream.GZIP_MAGIC.toShort()
+
 private fun requireReleasePack(
     name: String,
     bytes: ByteArray,
 ) {
-    if (bytes.size <= PREFIX || bytes.decodeToString(endIndex = PACK_MAGIC.length) != PACK_MAGIC) reject("invalid pack")
+    if (!name.startsWith(TITLES)) reject("misplaced title pack")
+    if (bytes.size <= PREFIX || !bytes.hasPackMagic()) reject("invalid pack")
     val input = ByteArrayInputStream(bytes, PREFIX, bytes.size - PREFIX)
     val json = GZIPInputStream(input).use { it.readNBytes(PACK_PROBE) }
     if (json.size > PACK_LIMIT) reject("oversized pack")
     val pack = JsonSlurper().parse(json) as? Map<*, *> ?: reject("invalid pack data")
     checkPackDirectory(name, pack)
-    val metadata = pack["header"] as? Map<*, *> ?: pack
-    if (metadata["release"] != true) reject("development pack")
 }
 
 private fun developmentClasses(file: File): Set<String> =

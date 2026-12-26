@@ -31,6 +31,25 @@ class ReleaseTitleInventoryTest {
         }
     }
 
+    @Test
+    fun releaseFlagMatchesThePackKind() {
+        val rootPath = "${root}title.pack"
+        val episodePath = "${root}s1/e01.pack"
+        val identity = mapOf("id" to "demo")
+        val rootPack = mapOf("catalog" to identity, "manifest" to identity, "release" to true)
+        val episodeHeader = mapOf("title" to "demo", "release" to true)
+        checkPackDirectory(rootPath, rootPack)
+        checkPackDirectory(episodePath, mapOf("header" to episodeHeader))
+
+        assertThrows(GradleException::class.java) {
+            checkPackDirectory(rootPath, rootPack + mapOf("release" to false, "header" to mapOf("release" to true)))
+        }
+        assertThrows(GradleException::class.java) {
+            val developmentHeader = episodeHeader + ("release" to false)
+            checkPackDirectory(episodePath, mapOf("release" to true, "header" to developmentHeader))
+        }
+    }
+
     private fun index(asset: String): ByteArray {
         val row = """{"path":"assets/$asset","sha256":"$emptyHash","size":0}"""
         return """{"files":[$row],"title":"demo"}""".encodeToByteArray()
