@@ -334,8 +334,8 @@ the actual decision. A restart or backup recovery also fails the check.
 The six practice episodes define 90 questions. On the first-right path the
 model settled 82 distinct questions. Eight others sit behind conditional
 jumps. The [earlier coverage test](phase-08-report.md) used seven paths to
-reach all 90. The count below is a model result. Interface playback still
-has to match it on the joined app.
+reach all 90. The count below is a model result. The mounted run at
+3aac34a1 matched it on the joined app.
 
 | Episode | Defined | Settled | Skipped question indices, starting at zero |
 | --- | ---: | ---: | --- |
@@ -358,8 +358,8 @@ and includes its published fallback items before dismissing the ending.
 Removing a settlement and swapping Episode 5 index 8 for index 9 each
 failed, even though the number of inputs stayed the same. Restoring the
 original records passed. The Episode 1 model produced 26 events, 160
-messages, seven media rows and five text fallback items. Actual screen
-counts still require the uninterrupted joined journey. The seeded plan’s
+messages, seven media rows and five text fallback items. Mounted counts
+are recorded below at 3aac34a1. The seeded plan’s
 108 submissions include retries.
 
 ### Saved attempts and conditional skips
@@ -529,3 +529,77 @@ passed 4/4 on synthetic archives. Replacing the byte comparison with
 a length comparison missed a changed episode and failed one test.
 The restored reader rejected the change. No private path or text was
 needed in the diagnostics.
+
+## Mounted measurements on 3aac34a11a5e628123cdd7d4db74d0fb23925259
+
+The reference-only run exited 0 in 89 seconds. The selected hub tests took
+2,226 seconds and exited 1. Only `:app:testDebugUnitTest` failed. Seven of
+11 methods passed, four failed, none errored or skipped. Mount found zero
+unreferenced main files of 1,108. Purity, genericity (89 words) and seams
+(20 contracts, 38 files and 3 signatures) passed. No gate ran here.
+
+### Routes and counts
+
+E1SliceTest passed 4/4 in 336.713 s. The three mounted walks reached eight
+stages each. The fourth method checked twelve model scenarios. The cue
+and input maps in [P25.02](../ledger.csv) matched all three output lines
+at this revision, including six saved pins on each route.
+
+| Route | Incoming | Sent | Confirmations | Send | Choose | Present | Act | PinIt | Fill |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| BEST | 134 | 23 | 3 | 17 | 13 | 3 | 1 | 1 | 1 |
+| OTHER | 131 | 22 | 2 | 16 | 12 | 2 | 1 | 1 | 1 |
+| SECOND_CHANCE | 135 | 24 | 3 | 17 | 14 | 3 | 1 | 1 | 1 |
+
+SeasonUiSmokeTest passed 2/2 in 982.165 s. Both runs began with BEST
+and carried the results through episodes 2–6. The earlier Episode 5 stop
+at a19eac55 did not recur. Each run had five committed pages, six endings
+and zero recorded but unsettled questions in all six episodes.
+
+| Route | Seconds | Submitted | Settled | Unseen by episode | Generic bodies | Generic events |
+| --- | ---: | ---: | ---: | --- | ---: | --- |
+| First-right | 351.136 | 82 | 82 | 1, 0, 1, 0, 6, 0 | 0 | 5 app.notice |
+| Seed 2503 | 630.940 | 108 | 81 | 1, 0, 1, 0, 6, 1 | 0 | 5 app.notice |
+
+The collector counts distinct mounted items by playback, episode, row,
+lane and kind. The seeded route submitted 27 extra answers. The two
+sets of settled questions share 78 entries, with four more on first-right
+and three more on the seeded path. This covers 85 of 90 distinct questions.
+The five unseen on both routes are zero-based indices 15 in Episode 1,
+7 in Episode 3 and 9, 12 and 14 in Episode 5. The requested 90 on
+first-right remains unmet. e_watch checked this against the omission sets.
+
+### Remaining journey failures
+
+AbuseRunTest failed at line 95 in a 215.952 s suite. All 40 planned points
+including the seven mandatory positions ran, the final hash matched and
+the delivery comparison found no duplicates or omissions. At inputs 6, 15,
+22, 26 and 31 no scrollable timeline was available. Input 27 had a pane.
+Zero older chat positions were verified. The final six-kind assertion did
+not run. The same-input sampling change in Joined 67 came later.
+
+A11yAuditTest failed 3/3 at JourneyAudit line 73 in 539.360 s.
+Each scale reached 118 checkpoints with 148 contrast pairs. e_check
+verified the totals from the three methods.
+
+| Scale | Nodes | Targets | Clipped | Overlaps | Observations | Primary groups |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1× | 2,368 | 15 | 2 | 27 | 44 | 40 |
+| 1.3× | 2,297 | 17 | 2 | 34 | 53 | 46 |
+| 2× | 1,946 | 14 | 8 | 49 | 71 | 58 |
+| Total | 6,611 | 46 | 12 | 110 | 168 | 144 |
+
+All 46 targets crossed the upper viewport edge. None had focus.
+All 12 clips combined an ellipsis with height overflow. The 168
+observations and 144 groups use different counting rules. The earlier
+588 observations and 363 distinct messages at 8f49831a remain historical.
+No size passed and no capture qualifies for the contact sheet. Confirm,
+Files and the new alert repairs arrived after this run.
+
+### Two mounted catalogs
+
+The reference-only and hub reports for SecondTitleTest each had one
+passing method and a unique marker for this revision. The reader accepted
+both modes. The suites took 36.869 s and 19.094 s respectively. The typed
+episode checks in Joined 72 need their own pair on a later revision.
+Neither debug report certifies the selected release.
