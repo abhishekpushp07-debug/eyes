@@ -26,6 +26,18 @@ internal class StoryClockViewTest {
     private val pack = fixture.second
 
     @Test
+    fun packMetadataBeforeTheFirstRevealDoesNotInventARevealedMinute() {
+        val world = World.start(title, pack)
+        val opening = RevealedWorld(world, NONE, pack)
+        assertEquals(pack.header.date, opening.episodeDate)
+        assertEquals("06:00", opening.openingMinute?.clock?.format())
+        assertNull(opening.storyClock)
+        assertNull(opening.storyDate)
+        assertNull(RevealedWorld(world, NONE).episodeDate)
+        assertNull(RevealedWorld(world, NONE).openingMinute)
+    }
+
+    @Test
     fun episodeOneTracksTheFourOpeningTimesOnlyAsTheirItemsAppear() {
         val opening = CheckedVm.run(pack, World.start(title, pack))
         assertEquals(Block.NeedsSend, opening.block)

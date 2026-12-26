@@ -36,9 +36,8 @@ public class PhoneInstallation(
 
     internal val session = PhoneSession(owner)
     internal val book = PhoneTitle(title)
-    internal val start =
-        owner.state.value.view
-            .let { it.firstStoryTime ?: it.nextTimed }
+    internal val start = owner.state.value.view.openingMinute
+    internal val openingDay = owner.state.value.view.episodeDate
     internal val apps =
         title.manifest.apps
             .mapNotNull { app -> plugins.app(app.kind)?.let { app to it } }

@@ -81,14 +81,16 @@ internal fun SessionNotices.sessionLock(
                 }
 
                 current.opening != null -> {
-                    val opening = current.opening.copy(firstMinute = minute?.value ?: current.opening.firstMinute)
+                    val displayed = if (minute == null) current.opening.firstMinute else minute.value
+                    val opening = current.opening.copy(firstMinute = displayed)
                     coldOpenSurface(opening, openingTime(opening), style, unlock) { step ->
                         step.routeAndFocus?.let { tap(playback, it, open) }
                     }
                 }
 
                 current.lock != null -> {
-                    val lock = current.lock.copy(minute = minute?.value ?: current.lock.minute)
+                    val displayed = if (minute == null) current.lock.minute else minute.value
+                    val lock = current.lock.copy(minute = displayed)
                     lockSurface(lock, style) { action ->
                         when (action) {
                             Unlock.Home -> unlock()

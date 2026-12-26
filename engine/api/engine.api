@@ -472,10 +472,12 @@ public final class studio/engine/director/RevealedWorld {
 	public fun <init> (Lstudio/engine/world/World;ILstudio/script/model/ir/EpisodePack;)V
 	public synthetic fun <init> (Lstudio/engine/world/World;ILstudio/script/model/ir/EpisodePack;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getEnded ()Z
+	public final fun getEpisodeDate ()Lstudio/kernel/StoryDate;
 	public final fun getFirstStoryTime-zJeHqNA ()Lstudio/kernel/StoryInstant;
 	public final fun getInteraction ()Lstudio/engine/query/InteractionView;
 	public final fun getNextTimed-zJeHqNA ()Lstudio/kernel/StoryInstant;
 	public final fun getOffers ()Lkotlinx/collections/immutable/PersistentMap;
+	public final fun getOpeningMinute-zJeHqNA ()Lstudio/kernel/StoryInstant;
 	public final fun getRevealed ()I
 	public final fun getStoryClock-zJeHqNA ()Lstudio/kernel/StoryInstant;
 	public final fun getStoryDate ()Lstudio/kernel/StoryDate;

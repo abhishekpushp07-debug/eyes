@@ -15,6 +15,7 @@ import studio.kernel.EngineApi
 import studio.kernel.EpisodeId
 import studio.kernel.SeasonId
 import studio.kernel.StoryDate
+import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.kernel.TitleId
 import studio.script.model.AppDef
@@ -99,6 +100,7 @@ internal class NoticeProgram(
     ops: List<Op>,
     follow: Boolean,
     ending: Boolean = false,
+    opening: StoryInstant? = null,
 ) {
     private val player = NoticePlayback.player
     private val sender = NoticePlayback.sender
@@ -140,7 +142,7 @@ internal class NoticeProgram(
             emptyMap(),
             false,
         )
-    private val header = PackHeader(id, SeasonId("s1"), 1, "Alerts", StoryDate(2024, 2, 10), "")
+    private val header = PackHeader(id, SeasonId("s1"), 1, "Alerts", opening?.date ?: StoryDate(2024, 2, 10), "")
     private val ask =
         InteractionDef(Presentation.DIALOG, null, Resolution.COMMIT, "Wait", null, listOf(OptionDef("OK")))
 
@@ -151,7 +153,9 @@ internal class NoticeProgram(
             ops.lastOrNull() is Op.Ask -> emptyList()
             else -> listOf(Op.Enter(OpContext.InScene), Op.Ask(0))
         }
-    val episode = EpisodePack(header, ops + stop + Op.Lock("Final", true), listOf(ask))
+    val episode =
+        EpisodePack(header, ops + stop + Op.Lock("Final", true), listOf(ask))
+            .withFirstAuthoredTime(opening?.clock)
 
     fun session(episode: EpisodePack = this.episode): VirtualDirector<TitleSession, SessionState> =
         VirtualDirector(

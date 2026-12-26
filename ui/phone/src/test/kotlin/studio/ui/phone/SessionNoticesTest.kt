@@ -36,7 +36,7 @@ internal class SessionNoticesTest {
             Op.Enter(group),
             Op.Say(sender, Body.Text("Second"), StoryInstant(361L)),
         )
-    private val fixture = NoticeProgram(ops, follow = true)
+    private val fixture = NoticeProgram(ops, follow = true, opening = StoryInstant(360L))
     private val gap = with(fixture.title.manifest.pacing) { bubbleGapMs + minTypingMs }
 
     private fun session(program: NoticeProgram = fixture) =

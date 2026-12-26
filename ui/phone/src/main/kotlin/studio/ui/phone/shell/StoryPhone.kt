@@ -148,7 +148,7 @@ private fun InstalledSurfaces.installedPages(
 ) {
     val sheet = Studio.motion.sheetUp.spec
     val pull = key(mount.controller.state.scene != null) { rememberShadePull { sheet } }
-    val date by remember(minute) { derivedStateOf { minute.value.shadeDate() } }
+    val date by remember(minute, installation) { derivedStateOf { minute.value.shadeDate(installation.openingDay) } }
     val seenIntros = rememberSeenIntros(installation)
     shellSignals(mount, installation.tools.clock, pull, overrides)
     installedEnding(installation, mount, theme) {

@@ -37,11 +37,13 @@ internal class StatusBarShotsTest {
         val profile = StatusProfile("Carrier", 72, null)
         withShell({ statusBar(minute, profile, TextStyle.Default, {}) {} }) { view ->
             assertEquals("", minute.value.shadeDate())
+            val day = StoryInstant(1_440L).date
+            assertEquals(day.format(), minute.value.shadeDate(day))
             assertFalse("00:00" in view.shellText())
             assertTrue("72%" in view.shellText())
             minute.value = StoryInstant(0)
             view.settleShell()
-            assertEquals(StoryInstant(0).date.format(), minute.value.shadeDate())
+            assertEquals(StoryInstant(0).date.format(), minute.value.shadeDate(day))
             assertTrue("00:00" in view.shellText())
         }
     }
