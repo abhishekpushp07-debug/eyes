@@ -26,6 +26,7 @@ import studio.script.model.ir.Presentation
 import java.util.concurrent.TimeUnit
 
 private const val SETTLED = 28
+private const val SINGLE_FRAME = 1
 private const val FIRST = 1
 private const val DEFINED = 90
 private const val SEEDED_SUBMISSIONS = 108
@@ -193,26 +194,30 @@ private fun SlicePlayer.laterAction(
         }
 
         is Input.Choose -> {
-            val prompt = checkNotNull(state.interaction)
-            check(prompt.index == input.interaction)
-            val answer = prompt.options.single { it.index == input.option && !it.tried }
-            val tool = prompt.present == Presentation.TOOL
-            if (tool && nodes().none { answer.label in it.labels() && it.action() != null }) {
-                showOptions(prompt.prompt)
-            }
-            if (prompt.present == Presentation.REPLY) {
-                (prompt.context as? OpContext.InThread)?.let { chat(it.id) }
-            }
-            val row =
-                awaitSeasonOption(answer.label, ::nodes, ::optionProgress) { settle(1) }
-            press("option", row)
-            if (tool) return prompt.tool ?: "card"
+            return chooseLater(input)
         }
 
         else -> {
             act(pack, input)
         }
     }
+    return null
+}
+
+private fun SlicePlayer.chooseLater(input: Input.Choose): String? {
+    val prompt = checkNotNull(state.interaction)
+    check(prompt.index == input.interaction)
+    val answer = prompt.options.single { it.index == input.option && !it.tried }
+    val tool = prompt.present == Presentation.TOOL
+    if (tool && nodes().none { answer.label in it.labels() && it.action() != null }) {
+        showOptions(prompt.prompt)
+    }
+    if (prompt.present == Presentation.REPLY) {
+        (prompt.context as? OpContext.InThread)?.let { chat(it.id) }
+    }
+    val row = awaitSeasonOption(answer.label, ::nodes, ::optionProgress) { settle(SINGLE_FRAME) }
+    press("option", row)
+    if (tool) return prompt.tool ?: "card"
     return null
 }
 
