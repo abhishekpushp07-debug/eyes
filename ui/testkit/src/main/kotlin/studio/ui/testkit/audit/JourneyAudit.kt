@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.toSize
 import studio.ui.kit.tokens.ColorTokens
 
 /** Inspect a mounted window before the driver acts. Never retain its text or a view. */
@@ -24,6 +25,7 @@ public class JourneyAudit(
     private var screens = ZERO
     private var nodes = ZERO
     private var pairs = ZERO
+    internal var reportTarget: (String) -> Unit = { System.out.appendLine(it) }
 
     public fun observe(
         stage: String,
@@ -34,6 +36,7 @@ public class JourneyAudit(
         check(windows.isNotEmpty()) { "No mounted window at $stage" }
         val scale = root.resources.configuration.fontScale
         check(scale == fontScale)
+        val density = root.resources.displayMetrics.density
         val frames =
             windows.map { owner ->
                 owner.measureAndLayoutForTest()
@@ -41,7 +44,7 @@ public class JourneyAudit(
                     stage,
                     dark,
                     scale,
-                    owner.readNodes(root.resources.displayMetrics.density, stage in critical),
+                    owner.readNodes(density, stage in critical),
                 )
             }
         val result = A11yAudit.inspect(frames, emptySet())
@@ -54,6 +57,7 @@ public class JourneyAudit(
         if (result.issues.isNotEmpty()) {
             val bounds = frames.flatMap { it.nodes }.associate { it.tag to it.bounds }
             for (issue in result.issues) issues += issue.withBounds(bounds)
+            windows.reportTargets(result.issues, density) { reportTarget("$it observation=$screens") }
         }
     }
 
@@ -97,6 +101,39 @@ public class JourneyAudit(
             }
         }
 }
+
+// Use the audit's actual failures so the diagnostic never has its own target-size rule.
+private fun List<RootForTest>.reportTargets(
+    issues: List<String>,
+    density: Float,
+    report: (String) -> Unit,
+) {
+    val targets =
+        issues
+            .filter { it.endsWith(TARGET_SUFFIX) }
+            .map { it.removeSuffix(TARGET_SUFFIX).substringAfterLast(' ') }
+            .toSet()
+    if (targets.isEmpty()) return
+    for (owner in this) {
+        for (node in owner.semanticsOwner.getAllSemanticsNodes(true)) {
+            if ("control${node.id}" in targets) report(node.geometry(density))
+        }
+    }
+}
+
+private fun SemanticsNode.geometry(density: Float): String {
+    val viewport =
+        generateSequence(parent) { it.parent }
+            .firstOrNull { SemanticsProperties.VerticalScrollAxisRange in it.config }
+    val layout = Rect(positionInRoot, size.toSize())
+    val focused = config.getOrNull(SemanticsProperties.Focused) == true
+    return "target=control$id layout.dp=${layout.coordinates(density)} " +
+        "visible.dp=${boundsInRoot.coordinates(density)} touch.dp=${touchBoundsInRoot.coordinates(density)} " +
+        "viewport.dp=${viewport?.boundsInRoot?.coordinates(density) ?: "none"} focused=$focused"
+}
+
+private fun Rect.coordinates(density: Float): String =
+    with(dp(density)) { "$left,$top,${right - left},${bottom - top}" }
 
 // Keep only generated node IDs and root-relative dp coordinates. Overlaps name both nodes.
 private fun String.withBounds(nodes: Map<String, Bounds>): String =
@@ -224,6 +261,7 @@ private fun TextLayoutResult.clipReasons(): String {
 }
 
 private const val ONE_PIXEL = 1f
+private const val TARGET_SUFFIX = " target"
 
 private const val ZERO = 0
 private const val ZERO_FLOAT = 0f
