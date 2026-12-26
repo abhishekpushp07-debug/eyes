@@ -2,7 +2,9 @@ package studio.app
 
 import studio.apps.chat.timeline.RenderedFallbacks
 
-internal class SeasonFrameApp : FrameApp(), RenderedFallbackOwner {
+internal class SeasonFrameApp :
+    FrameApp(),
+    RenderedFallbackOwner {
     override val renderedFallbacks = RenderedFallbacks()
     private var mounted = false
     private var reported = false
