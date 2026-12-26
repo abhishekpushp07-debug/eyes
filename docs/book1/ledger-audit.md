@@ -35,7 +35,7 @@ candidate commits. Owners should link the change that delivered the work.
 
 The two remaining E evidence gaps are the final release scan (P25.11)
 and the fresh-clone exit checks (P25.25). The restart list included 22 historical E notes.
-Five now have resolution references, leaving 17 open. Phase 20–22 references, evidence and notes now
+Six now have resolution references, leaving 16 open. Phase 20–22 references, evidence and notes now
 pass all three checks. No earlier owner's marks were changed in this audit.
 
 The previous 20 audit tests passed. Replacing a measured value with `ok` adds a
@@ -104,15 +104,17 @@ Two more original availability gaps have been distinguished from acceptance.
 P25.05 at 04c61399 has a mounted 40-point restoration runner, but its scroll
 assertion failed. P25.12 at 8f49831a has all three measured journeys and
 both token palettes. All scales failed. The [measurements](phase-25-report.md)
-and the ledger keep both failures visible. Of 22 historical notes, 17 are open.
+and the ledger keep both failures visible. The P25.14 hub check at a19eac55 and the mounted
+solo archive check at 9a35e652 supply a sixth historical reference.
+Of 22 historical notes, 16 remain open. The 47 waiting marks are unchanged.
 
 The [requests](../questions/E.md) list outstanding evidence. These are
 row-level checks, separate from a full audit of the selected candidate.
 
 ### Outstanding items from the restart list
 
-After the two availability reviews, 508 of 581 original findings have evidence.
-The remaining 73 are a reconciliation against the original list. A new
+After the availability reviews, 509 of 581 original findings have evidence.
+The remaining 72 are a reconciliation against the original list. A new
 full-history audit may reveal additional issues.
 
 | Scope | Outstanding | Breakdown |
@@ -120,7 +122,7 @@ full-history audit may reveal additional issues.
 | D | 4 | 2 original build exits, 1 document check and 1 specification decision |
 | B | 2 | Both P13.21 release checks |
 | C | 1 | Selected release font report |
-| E | 66 | 47 acceptance marks, 17 unresolved notes and 2 build results |
+| E | 65 | 47 acceptance marks, 16 unresolved notes and 2 build results |
 
 ## Differences from the work orders
 

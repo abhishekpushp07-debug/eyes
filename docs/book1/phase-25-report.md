@@ -174,7 +174,7 @@ connected below in P25.11.
 - P25.14. The two-episode demonstration used 53 and 56 lines. The model scan
   found 128 and 25,948 states with zero dead ends or faults. ContinueTest
   passed on the joined hub. Forcing every restore to advance failed it.
-  The later hub result appears below. The solo build remains outstanding.
+  The hub and solo measurements on two revisions appear below.
 - P25.22. An equal-time control exposed seven event kinds with no extra
   accessible label. Four bodies, the generic fallback and the missed-call
   check passed. See [the cases for C](../questions/E.md).
@@ -238,7 +238,7 @@ changed six data files and added one manifest candidate. The unfiltered
 historical `git diff --numstat 1404eb3f af10390b` also shows five Kotlin
 files. Library, RootHost and SessionHolder added Continue for every title.
 ContinueTest and SecondTitleTest added coverage. The hub journey passed at a19eac55.
-The solo exclusion still needs a separate build.
+The separate solo measurement appears below.
 
 Reproduce the paired measurement from the repository root.
 
@@ -264,7 +264,7 @@ The same compiled StudioTitlePackPlugin selected two entries before the
 demo and three afterwards, counting Mini in both. With Tareekh selected
 alone the result contained exactly one title. Removing the root ID line
 from the scratch manifest failed discovery. Restoration matched the joined
-catalog. This checks selection, leaving the actual solo archive to inspect.
+catalog. This first measurement checks selection alone.
 
 ## P25.01 · Supporting tests and measurements
 
@@ -497,3 +497,26 @@ through simulator coverage. At 08898da0 exactly two tasks left that plan,
 compileReleaseTitles and finalCampaign. Both were present in the separate
 release campaign plan. The plans executed zero campaigns and zero gates.
 The actual release campaign is required once with the approved selection.
+
+## Solo resource archive
+
+In the separate solo test the catalog check passed on 08898da0. The test
+then assumed the root listing contained exactly two entries. On c0d02706
+the runtime returned ten. Neither failure proved an extra title was present.
+The active unit-test archive had ten files and zero explicit directory
+entries. The app test now uses the selected variant’s Android resource
+archive and compares each packaged file with the bytes opened by the app.
+
+On 9a35e652, SecondTitleTest in reference-only mode passed 1/1 in a
+17.128 s suite. The test decoded the selected pack with PackReader.
+One catalog and nine files in one title directory included six episode
+packs. All ten files matched the mounted bytes. No demo file was present.
+The earlier 28.247 s hub result at a19eac55 covered both demo episodes
+and isolated saves. These checks used different revisions. Neither
+certifies either of the signed release archives.
+
+The extracted reader at bd38c9ea and independent tests at a016468c
+passed 4/4 on synthetic archives. Replacing the byte comparison with
+a length comparison missed a changed episode and failed one test.
+The restored reader rejected the change. No private path or text was
+needed in the diagnostics.

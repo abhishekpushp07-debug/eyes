@@ -6,8 +6,8 @@ At `7da7bc04` the ledger contains 625 distinct pockets.
 It records 551 done, 27 pending-device, 47 waiting and 0 blocked. The 75
 Phase 23–25 rows include 23 done, 5 pending-device and 47 waiting.
 The [restart audit](ledger-audit.md) measured 581 findings at de1d644d.
-The row reviews support 508 of them. The remaining 73 comprise four
-with D, two with B, one with C and 66 with E. A clean audit and gate
+The row reviews support 509 of them. The remaining 72 comprise four
+with D, two with B, one with C and 65 with E. A clean audit and gate
 are still required.
 
 The last hosted gate at 00f0c052 and the private preview at 088cc012
@@ -58,7 +58,9 @@ episodes and kept its save separate. The midpoint restored correctly 12/12
 times but its nine-read median was 152.649237 ms against 120 ms. On 04c61399
 the interruption case reached all 40 points and the correct final hash but
 failed the older-chat scroll assertion. Those measurements predate the
-latest integration. The final results must use the same selected revision.
+latest integration. A separate solo check on 9a35e652 verified ten mounted
+files including six episodes and no demo files. The hub and solo results
+need the same final revision.
 
 P13.21 rejected two required metadata fields in an unsigned 15,995,739-byte
 trial bundle with 16 stand-ins. The later P25.11 scanner passed 11 fixture
