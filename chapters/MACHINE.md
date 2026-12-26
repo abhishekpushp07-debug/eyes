@@ -1,6 +1,6 @@
 # Chapter check
 
-15 chapters, 14 problems
+15 chapters, 1 problems
 
 ## Chapter 01
 
@@ -188,25 +188,12 @@
 
 | Lines | Messages | Questions | Answers | Flags set | Flags read |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1574 | 290 | 17 | 55 | 46 | 220 |
+| 1587 | 290 | 17 | 55 | 46 | 423 |
 
 | Phone pieces | Pictures | Voice notes | Films | Writer notes |
 | ---: | ---: | ---: | ---: | ---: |
-| 19 | 13 | 2 | 1 | 151 |
+| 14 | 13 | 2 | 1 | 152 |
 
 | Code | Line | Guidance |
 | --- | ---: | --- |
-| `PARSE_BRANCH_UNCLOSED` | 1236 | The branch reaches the end of the episode. Add a matching % END. |
-| `PARSE_BRANCH_STRAY` | 1248 | The branch ending has no opening. Remove it or supply the corresponding branch. |
-| `PARSE_BRANCH_UNCLOSED` | 1249 | The branch reaches the end of the episode. Add a matching % END. |
-| `PARSE_BRANCH_STRAY` | 1258 | The branch ending has no opening. Remove it or supply the corresponding branch. |
-| `PARSE_BRANCH_UNCLOSED` | 1259 | The branch reaches the end of the episode. Add a matching % END. |
-| `PARSE_BRANCH_STRAY` | 1268 | The branch ending has no opening. Remove it or supply the corresponding branch. |
-| `PARSE_BRANCH_UNCLOSED` | 1278 | The branch reaches the end of the episode. Add a matching % END. |
-| `PARSE_BRANCH_STRAY` | 1287 | The branch ending has no opening. Remove it or supply the corresponding branch. |
-| `PARSE_BRANCH_UNCLOSED` | 1288 | The branch reaches the end of the episode. Add a matching % END. |
-| `PARSE_BRANCH_STRAY` | 1297 | The branch ending has no opening. Remove it or supply the corresponding branch. |
-| `PARSE_BRANCH_UNCLOSED` | 1298 | The branch reaches the end of the episode. Add a matching % END. |
-| `PARSE_BRANCH_STRAY` | 1307 | The branch ending has no opening. Remove it or supply the corresponding branch. |
-| `PARSE_BRANCH_UNCLOSED` | 1469 | The branch reaches the end of the episode. Add a matching % END. |
-| `PARSE_BRANCH_STRAY` | 1476 | The branch ending has no opening. Remove it or supply the corresponding branch. |
+| `SEMANTIC_EPISODE_NO_ENDING` | 1587 | The episode has no closing notification. End it with a ! line. |
