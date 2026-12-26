@@ -21,22 +21,9 @@ internal fun verifySoloContents(
     mounted: (String) -> InputStream,
 ): Pair<ByteArray, ByteArray> =
     ZipFile(archive).use { zip ->
-        val root = "assets/titles/"
-        val catalog = root + "catalog"
-        val prefix = "$root$selected/"
+        val prefix = "$ROOT$selected/"
         val title = prefix + "title.pack"
-        val names = mutableSetOf<String>()
-        for (entry in zip.entries()) {
-            val name = entry.name
-            if (!name.startsWith(root)) continue
-            check(names.add(name)) { "Duplicate entry in solo assets" }
-            if (name == root || name == catalog || name == prefix) continue
-            check(name.startsWith(prefix)) { "Unexpected title in solo archive" }
-            val path = name.removePrefix(prefix).removeSuffix("/")
-            check('\\' !in path && path.split('/').none { it.isEmpty() || it == "." || it == ".." })
-        }
-        check(catalog in names && title in names && prefix + "index.json" in names)
-        check(names.any { it.startsWith(prefix) && episode.matches(it.removePrefix(prefix)) })
+        val names = zip.soloNames(prefix)
         var index: ByteArray? = null
         var pack: ByteArray? = null
         for (name in names) {
@@ -45,11 +32,35 @@ internal fun verifySoloContents(
             val live = mounted(name.removePrefix("assets/")).use { it.readBytes() }
             check(zip.getInputStream(entry).use { live.contentEquals(it.readBytes()) }) { "Solo asset mismatch" }
             when (name) {
-                catalog -> index = live
+                CATALOG -> index = live
                 title -> pack = live
             }
         }
         checkNotNull(index) to checkNotNull(pack)
     }
 
+private fun ZipFile.soloNames(prefix: String): Set<String> {
+    val names = mutableSetOf<String>()
+    for (entry in entries()) {
+        val name = entry.name
+        if (!name.startsWith(ROOT)) continue
+        check(names.add(name)) { "Duplicate entry in solo assets" }
+        if (name != ROOT && name != CATALOG && name != prefix) checkMember(name, prefix)
+    }
+    check(CATALOG in names && prefix + "title.pack" in names && prefix + "index.json" in names)
+    check(names.any { it.startsWith(prefix) && episode.matches(it.removePrefix(prefix)) })
+    return names
+}
+
+private fun checkMember(
+    name: String,
+    prefix: String,
+) {
+    check(name.startsWith(prefix)) { "Unexpected title in solo archive" }
+    val path = name.removePrefix(prefix).removeSuffix("/")
+    check('\\' !in path && path.split('/').none { it.isEmpty() || it == "." || it == ".." })
+}
+
+private const val ROOT = "assets/titles/"
+private const val CATALOG = ROOT + "catalog"
 private val episode = Regex("""[^/]+/e[0-9]{2,}\.pack""")
