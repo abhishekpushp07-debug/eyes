@@ -15,7 +15,7 @@ import studio.engine.session.SessionStatus
 import studio.engine.vm.Input
 import studio.engine.world.AttemptState
 import studio.engine.world.Carry
-import studio.engine.world.InteractionRecord
+import studio.engine.world.EpisodeResult
 import studio.engine.world.Item
 import studio.script.model.ContactKind
 import studio.script.model.LexKeys
@@ -107,7 +107,7 @@ internal class SeasonUiSmokeTest {
 private fun SliceTwin.coverage(random: Boolean): SeasonCoverage {
     val number = pack.header.episode
     val omissions = (if (random) seededSkips else skipped)[number.dec()]
-    return seasonCoverage(number, pack.interactions.indices, omissions, checkNotNull(step.world.result).attempts)
+    return seasonCoverage(number, pack.interactions.indices, omissions, checkNotNull(step.world.result))
 }
 
 internal data class SeasonCoverage(
@@ -121,9 +121,10 @@ internal fun seasonCoverage(
     number: Int,
     indices: IntRange,
     omissions: Set<Int>,
-    attempts: List<InteractionRecord>,
+    result: EpisodeResult,
 ): SeasonCoverage {
     check(omissions.all { it in indices }) { "Episode $number invalid omission" }
+    val attempts = result.attempts
     val recorded = attempts.map { it.index }.toSet()
     check(recorded.size == attempts.size && recorded.all { it in indices }) { "Episode $number invalid records" }
     val resolved = attempts.filter { it.state == AttemptState.RESOLVED && it.settled != null }
