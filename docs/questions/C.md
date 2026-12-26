@@ -87,15 +87,49 @@ The ledger audit returned 229 findings across 148 of 150 rows in phases 14–19.
 
 Six blocker notes describe completed checks but lack a recognized resolution line. Please review their actual note commits for the `Resolved` field. P15.17 9cbd6599, P16.02 8dc21a6f, P16.06 b598f588, P16.07 7db03bbd, P16.09 6126d9cc and P16.10 11f77012. No owner acknowledgement is implied.
 
-The other 79 findings are missing individual check labels on 39 rows. The following figures are historical from the existing ledger and the phase reports under `docs/book1`. These are proposals for E to verify by check, with zero new device or joined results. For the image rows the first figure is the JVM count and the second is the image or frame count where recorded. A named suite with a pass total covers multiple tests and does not establish a separate image count.
+E · Of 79 missing labels on 39 historical rows, watch_c mapped the measurements below. Each kind restarts at 1 on each row. L is the row in [the ledger](../ledger.csv) at de1d644d. R14 through R19 refer to line numbers in the corresponding `docs/book1/phase-NN-report.md` at the same revision. **Partial** means the source does not establish the full check in isolation. Keep device, owner and joined-run work separate.
 
-- P14 · .05 3/8, .06 2/8, .07 4/22, .10 4/4, .14 3/2, .17 1/1. For .21 one performance test covered four probes and the document lists 10 rules.
-- P15 · .04 12 with BannerShots at 360 and 840 dp, .07 8 including EpisodeEndingShots, .13 three phone and four engine checks with four arrivals and three visible. Verify the stacked frame separately. For .09 seven checks and 27 cue table cells.
-- P16 · .08 six including ThreadHeaderShots, .11 eleven including GroupInfoShots. Fifteen references were reviewed across the list and info suites. For .23 five checks and 54 keys. Five earlier literal rejections need the specific detekt probe confirmed. For .25 the two named suites passed 3/3.
-- P17 · .05 three including BubbleShots, .06 three including EmojiShots, .10 two including DateChipShots, .11 three including PillsShots, .15 six including ArrivalShots, .16 twelve including TypingRowShots and TypingSwapShots, .17 eight including TicksShots. For .06 the recorded zero library fonts still needs release-size proof.
-- P18 · .01 11/10, .02 23 with four flight positions, .04 20/3 across two contexts, .05 3/4, .11 15/3.
-- P19 · .03 15/4, .05 10/3, .09 11/4, .11 3/2, .14 10/4, .16 8/3. For .10 three checks and the earlier 64 peaks from a one-second clip. Confirm fixture generation separately.
-- Phase-end build and document proposals in ascending order · 984 s and 15 checkpoints, 1138 s and six arrivals, 1576 s and three inbox checkpoints, 1391 s and 2,000 replayed rows, 1433 s and 40 saved inputs, 1466 s and 200 image actions. All six recorded gate exits were zero on those revisions. P15.25, P17.25, P18.25 and P19.25 retain their pending device work.
+| Row | Proposed check measurements and source |
+| --- | --- |
+| P14.05 | SHOT#1 8 reviewed images across both themes, clock extremes and one or three indicators (L, R14:156). JVM#1 3 passed, zero failed/skipped, zero extra recompositions within the minute (L, R14:36,156). |
+| P14.06 | SHOT#1 8 images across 2 themes and 2 windows (R14:168). JVM#1 2 passed, one badge updated with zero icon redraws, and 10 glyph/tile pairs exceeded 4.5:1 (L, R14:36–37,168). |
+| P14.07 | SHOT#1 22 fixed frames in 2 directions, including 0/80/160/320 ms (L, R14:122,169). JVM#1 4 passed with one reversal and measured velocity/collector isolation (L, R14:45–49,169). |
+| P14.10 | SHOT#1 4 reviewed images, with the requested third episode-four opening capture repeating the full state after 2 authored beats (R14:133–134,158). JVM#1 4 passed with zero failures/skips, including route restoration (L, R14:158). |
+| P14.14 | SHOT#1 2 reviewed images (R14:172). JVM#1 3 passed with zero failures/skips, covering action index and prompt closure. The wrong index failed the named suite (L, R14:172,209). |
+| P14.17 | SHOT#1 1 composite image showing 3 states (R14:163). JVM#1 1 passed with 40 key changes and zero parent redraws. The lit-key mutation was detected (L, R14:36,163,210). |
+| P14.21 | JVM#1 1 test with 4 probes, 3 transitions and 6 layer updates per transition, measuring zero extra compositions (L, R14:170). DOC#1 10 rules documented (L, R14:170). |
+| P14.25 | BUILD#1 hosted run 51693398074, 984 s, exit 0 (L, R14:321). DOC#1 15 navigation checkpoints and 75 images recorded (L, R14:176). |
+| P15.04 | SHOT#1 **Partial**. `BannerShotsTest` named with 360/840 dp coverage, with no separate banner image count (R15:161,187). JVM#1 12 passed across four named suites, covering banner swipe/shade retention and label clearance (L, R15:161,187). |
+| P15.07 | SHOT#1 **Partial**. `EpisodeEndingShotsTest` named, with no separate count of images or visual review results (R15:164,193). JVM#1 8 passed across ending suites, with 2500 ms hold and one Continue action (L, R15:164,193). |
+| P15.09 | JVM#1 7 passed in notification and arrival cue suites (R15:166,189). DOC#1 27 cells covering 9 notice types × 3 cue channels, with title per-channel overrides (L, R15:166,189). |
+| P15.13 | JVM#1 3 phone and 4 engine checks, with 4 arrivals and 3 visible banners (L, R15:170,198). SHOT#1 **Partial**. The stacked state is recorded as behavior and has no separately identified stacked screenshot (R15:170,198). |
+| P15.25 | BUILD#1 hosted run 51695694703, 1138 s, exit 0 (L, R15:217). DOC#1 6 arrivals, 32 read marks and 68 images (L, R15:208), with 6 separately listed scripted flows (R15:182). Opening and haptic device checks remain pending (L). |
+| P16.08 | SHOT#1 **Partial**. `ThreadHeaderShotsTest` named, with no separate image count (R16:96,188). JVM#1 6 passed in two suites, with zero extra header compositions across 50 live messages (L, R16:48,96,188). |
+| P16.11 | SHOT#1 **Partial**. Two shot suites named. The 15 images cover list and info together, with no row-specific count (R16:31,40,99,193). JVM#1 11 passed across four group info, behavior, lexicon and projection suites (L, R16:99,193). |
+| P16.23 | JVM#1 5 passed across 2 suites. 54 keys were checked and a missing default was detected (L, R16:111,197). BUILD#1 **Partial**. Historical rejected literals and two phase-level hardcode probes are recorded. The sources lack a separate result for this row’s specific Detekt check (L, R16:40). |
+| P16.25 | JVM#1 3 passed in `E1ListCheckpoints` and `ListCheckpointPrivacy` (R16:113). BUILD#1 hosted run 51705319934, 1576 s, exit 0 (L, R16:180). DOC#1 3 inbox checkpoints documented with the ordered list fixture (L, R16:7,203). |
+| P17.05 | SHOT#1 **Partial**. `BubbleShots` named without a row-specific image count (R17:108). JVM#1 3 passed across `BubbleTest`, `BubbleShots` and `BubbleRender` (L, R17:108). |
+| P17.06 | SHOT#1 **Partial**. The report names `EmojiShots` and `EmojiTypography` with 3 aggregate cases, without a separate capture count (R17:109). BUILD#1 **Partial**. Release-library scan found zero bundled fonts. The sources give no release package size delta (L, R17:71). |
+| P17.10 | SHOT#1 **Partial**. `timeline-date-*.png` references and two shot suites are named with no separate image count (R17:113,144). JVM#1 2 passed in `DateChipShots` and `ScrollingDateShots` (L, R17:113). |
+| P17.11 | SHOT#1 2 event registry images totaling 64,802 bytes, with 15 registered kinds and a raw fallback across themes (R17:19). JVM#1 3 passed across `PillsShots` and `InstalledPillsShots` (L, R17:114). |
+| P17.15 | SHOT#1 **Partial**. `ArrivalShots` named with no separate count of images or visual review results (R17:118). JVM#1 6 passed across arrival shots, routing, layer and window suites (L, R17:118). |
+| P17.16 | SHOT#1 **Partial**. `TypingRowShots` and `TypingSwapShots` named. The historical 3 frame checks ending at 160 ms give no separate image count (L, R17:119). JVM#1 12 passed across 5 suites, with 3 handoff cases recorded in the older measurement (L, R17:119). |
+| P17.17 | SHOT#1 **Partial**. `TicksShots` named. Historical receipt differences of 38 and 76 pixels and zero outside-glyph changes give no independent capture count (L, R17:120). JVM#1 8 passed across `TicksShots` and `ReceiptBubble`, with zero remeasurements or recompositions historically recorded (L, R17:120). |
+| P17.25 | BUILD#1 hosted run 51708868842, 1391 s, exit 0 (L, R17:194). DOC#1 2,000-row replay documented, with device scroll metrics pending (L, R17:185,196). |
+| P18.01 | SHOT#1 10 images for 5 states across 2 themes (R18:209). JVM#1 11 passed. The isolated field had zero extra compositions in a 30-arrival burst, while the mounted app field and send control composed once per message (L, R18:209). |
+| P18.02 | JVM#1 23 passed with press feedback in the first 16 ms (L, R18:210). SHOT#1 4 flight positions sampled over 0–220 ms. No separate still-image count is recorded (L, R18:210). |
+| P18.04 | SHOT#1 3 tray images with 2–4 options (R18:212). JVM#1 20 passed with two contexts, up to 45 words and the fourth item reachable at 1.3× type (L, R18:212). |
+| P18.05 | SHOT#1 4 draft images from entry to deletion (R18:213). JVM#1 3 passed with Send disabled in all 91 press samples (L, R18:213). |
+| P18.11 | SHOT#1 3 references including exact midnight and date-only views (R18:219). JVM#1 15 passed across 9 binding/pack and 6 chat checks, with one valid file action and zero unrelated or stale actions (L, R18:219). |
+| P18.25 | BUILD#1 hosted run 51712028164, 1433 s, exit 0 (L, R18:304). DOC#1 40 stored inputs and 10 checkpoints with independently replayed hashes. 10 owner scores remain pending (L, R18:229,266–267,295). |
+| P19.03 | SHOT#1 4 references across 2 aspect ratios and 2 themes (R19:185). JVM#1 latest scoped total 15 passed with zero released brief labels (L, R19:185). |
+| P19.05 | JVM#1 10 passed, zero extra bubble compositions and the conversation stayed covered during viewer replacement. The older baseline records 120 gesture updates and zero error at 2 pinch anchors (L, R19:187). SHOT#1 3 viewer references (R19:187). |
+| P19.09 | SHOT#1 4 images (R19:191). JVM#1 11 passed, zero extra compositions in 60 updates, and 40% seek on a 38 s clip landed at 15.2 s (L, R19:191). |
+| P19.10 | SIM#1 the peaks tool reproduced the supplied 1,000 ms envelope with all 64 levels matching. This is fixture reproducibility evidence (L, R19:45,227,231). JVM#1 3 passed across `VoiceWaveform` and `PackedWaveform`, covering matching missing-peak forms and differences by clip and duration (L, R19:192). |
+| P19.11 | SHOT#1 2 images cover a three-line transcript and disabled state (R19:193). JVM#1 3 passed, with quote removal restricted to matched outer quotes (L, R19:193). |
+| P19.14 | SHOT#1 4 images for 2 templates at 1× and 2× zoom (L, R19:196). JVM#1 10 passed, including protection of rendered lines from caller edits (R19:196). |
+| P19.16 | SHOT#1 3 images for initial state and 2 updates (R19:198). JVM#1 8 passed with zero extra sibling compositions (L, R19:198). |
+| P19.25 | BUILD#1 hosted run 51715257982, 1466 s, exit 0 (L, R19:270). DOC#1 phase walk records 200 image actions. Phone voice checks remain pending (L, R19:207,272). |
 
 ## D, E and B · Mounted integrations on the Book 1 base
 
