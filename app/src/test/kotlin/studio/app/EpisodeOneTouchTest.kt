@@ -108,7 +108,7 @@ private fun SlicePlayer.openNextNotice() {
     val message = title.lexicon["notice.from"] ?: "New message from {sender}"
     val prefix = message.substringBefore("{sender}")
     val suffix = message.substringAfter("{sender}", "")
-    touch("next notice") { node ->
+    touch("next notice", includeBanner = true) { node ->
         node.config.contains(SemanticsProperties.LiveRegion) ||
             node.labels().any {
                 it.startsWith("$turn, ") ||
@@ -140,9 +140,11 @@ private fun SlicePlayer.commitTouch(
 // Semantics locates the target. Both halves of the press travel through the activity's touch dispatcher.
 private fun SlicePlayer.touch(
     stage: String,
+    includeBanner: Boolean = false,
     matches: (SemanticsNode) -> Boolean,
 ) {
-    fun target() = nodes().firstOrNull { !it.boundsInWindow.isEmpty && matches(it) && it.action() != null }
+    fun target() =
+        root.sliceNodes(includeBanner).firstOrNull { !it.boundsInWindow.isEmpty && matches(it) && it.action() != null }
     advanceUntil(stage) { target() != null }
     settle(ARRIVAL_FRAMES)
     val point = checkNotNull(target()).boundsInWindow.center
