@@ -57,7 +57,7 @@ internal class HotspotMathTest {
         picker.pick(TAP, TAP, pose, hits::add)
         picker.pick(TAP, TAP, pose, hits::add)
         parts.add(narrow)
-        pending.first()(world)
+        pending.first()(null)
         pending.last()(world)
         pending.last()(world)
         picker.pick(TAP, TAP, pose, hits::add)
