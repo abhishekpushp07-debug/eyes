@@ -26,11 +26,14 @@ internal class A11yAuditTest {
     private fun inspect(scale: Float) {
         val previous = RuntimeEnvironment.getFontScale()
         val pictures = if (scale == DEFAULT) EpisodePictures() else null
-        val audit = JourneyAudit(CRITICAL, scale)
+        val layoutStages = CRITICAL.toMutableSet()
+        val audit = JourneyAudit(layoutStages, scale)
         var dark = true
         try {
             RuntimeEnvironment.setFontScale(scale)
             SlicePlayer(frames) { stage, root ->
+                // A route can bypass the chat list or the transient banner. Audit either when mounted.
+                if (stage in ADDITIONAL_LAYOUT) layoutStages.add(stage)
                 audit.observe(stage, root, dark)
                 pictures?.observe(stage, root, dark)
             }.use { player ->
@@ -50,5 +53,6 @@ internal class A11yAuditTest {
         const val LARGE = 1.3f
         const val DOUBLE = 2f
         val CRITICAL = setOf("lock", "conversation", "picker", "decision", "day")
+        val ADDITIONAL_LAYOUT = setOf("chats", "notice")
     }
 }
