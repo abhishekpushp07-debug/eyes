@@ -288,6 +288,39 @@ messages, seven media rows and five text fallback items. Actual screen
 counts still require the uninterrupted joined journey. The seeded plan’s
 108 submissions include retries.
 
+### Saved attempts and conditional skips
+
+The earlier two mounted journeys took 563.867 seconds in total, as
+recorded at de1d644d. Each reached six endings and five committed pages.
+At 825c0ace the driver also checks the saved attempt vector against the
+played sequence. The independent checker rejected nine changes, including
+a same-count swap and an extra retry. The following seeded counts come
+from a separate model pass. They do not certify the new mounted driver.
+
+| Episode | Defined | Settled | Submissions | Skipped, zero-based |
+| --- | ---: | ---: | ---: | --- |
+| 1 | 18 | 17 | 17 | 15 |
+| 2 | 14 | 14 | 23 | None |
+| 3 | 16 | 15 | 22 | 7 |
+| 4 | 15 | 15 | 24 | None |
+| 5 | 15 | 9 | 9 | 5, 6, 8, 9, 12, 14 |
+| 6 | 12 | 11 | 13 | 11 |
+| Total | 90 | 81 | 108 | 9 |
+
+### Deferred events and delivery
+
+The seven missing text fallbacks were repaired at ccafe286. D recorded
+zero missing in 4 body and 29 event kinds in 6e204398. Six status updates
+are exempt. This covers each kind in the registry, separate from the
+number of times players encounter each fallback.
+
+The release script scans the staged copies and verifies both the copies
+and their sources. A synthetic run on 9f14d790 showed the same omission
+or replacement could survive in both archives. At aa1d9a3e the compiler
+inventory caught all three pairs. A names-only comparison missed one
+and a subset comparison missed two. The restored suite passed 8/8.
+Signed artifacts, reproducibility and phone launch are still outstanding.
+
 ## App test imports at JOINED 1
 
 The joined replay fixtures use four types in `app/src/test` only.
