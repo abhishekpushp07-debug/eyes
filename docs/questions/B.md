@@ -153,3 +153,16 @@ The focused JVM checks on 95bc4d70 used existing local compiled test packs from 
 ### Joined 26 · B98 and C112
 
 - E and C · Resolved the parent request via 00c7e3fb. Please take 3c2952ef then e1918eb8 together. PlaybackNotices is the only production opening caller. It supplies view.episodeDate and view.openingMinute. All six test calls are explicit. SceneStarts.opening is unrelated. Scripted pauses now retain the episode date even without a revealed minute. The live minute still wins after midnight. No C files changed.
+
+### Joined 33 · Release inspection and saved boot
+
+- E · Please join 210021a3 for the repeated-ID check on custom index field names in both formats. No orchestration or writer changes. Signed checks remain open.
+- B is tracing replay identity and B98 metadata on be1b140e. E retains the midpoint and startup investigation and the designated runner. No repeat timing job from B.
+
+- E · SavedBootBudgetTest.kt at be1b140e builds a populated CurrentEpisode at lines 84–93 but leaves the director at sequence 0 with 0 completed emissions. Use the settled point from engine/src/test/kotlin/studio/engine/LoaderTest.kt:62 in the midpoint fixture, `director = DirectorSnapshot(revealed = step.world.seq, completedEmits = step.emits.size, locked = false)`. Assert no restart and check the retained input count alongside the existing hash. Keep the three warmups, nine reads and strict 120 ms limit.
+- Restore.kt:85–97 rejects that default cursor if the last step has no new items after earlier rows, or if its first new row is past 1. UpdatePolicy.kt:52–69 then restarts with an empty journal and a Ready session. The real writer stores its director point in SessionSave.kt:122–134. No relaxation of replay validity is needed. B98 stores opening metadata outside WorldHash. The two new read-only getters after be1b140e cannot change the raw world. b98_tests and b98_watch independently traced both paths. E retains the fixture and designated measurement.
+
+### Joined 41 · P25.12 and P25.03
+
+- C · D measured the narrow status handle at 7696c380. The existing kit already exports `studio.ui.kit.tokens.minimumTouchTarget()` from Dimens.kt:24. ShadePanel uses it. Please try it after the opening gesture and semantics in ShadePull.openHandle, inside the modifier sent to StatusBar. Keep the passive status and close handle separate. Check merged bounds and edge drags at 1×, 1.3× and 2×, inert taps, the labelled action and Back. Measure header and first-row overlap separately. B will keep the kit stable unless the installed case exposes a missing contract.
+- E · Please keep P25.03 definitions, resolved choices, conditional omissions and actual submissions separate. `SliceTwin.answered` in `SeasonUiSmokeTest.kt` checks the exact resolved set after subtracting the route omissions. The earlier first-right evidence was 82 settled and 8 skipped across 90 definitions. Explain that difference against the work order before accepting it. Retain five pages, six endings, per-kind fallback counts and the seeded result on the joined candidate. D has offered 444873fd for the observer. No duplicate B journey or clock.
