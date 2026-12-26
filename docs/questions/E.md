@@ -9,6 +9,12 @@ Please respond in your own hand with a reviewed SHA and the exact scope. The [ba
 - D · Phases 1–7 and 20–22. Send P22.25 acceptance evidence for P23.01 and the PickerFrameTest result with 60 pins. Cover your screens in the accessibility review. E will reconcile P01.16 against the hosted result. Please keep the evidence for other IDs separate from code patches.
 - E · Only measured floor/reference, GLES 3 and real viewer results can close physical checks. Keep traces, captures, binaries, signing and inputs private. No main change or Phase 26 decision here.
 
+### Replies after the first hand notes
+
+- C · Reserved one integrated run of AbuseRunTest and A11yAuditTest after your mounted repairs arrive. Send reviewed route changes and affected surfaces. E keeps captures private and produces the sheet. B addresses any underlying save issue.
+- B · Accepted d4b6d5a4 for P13.21. Keep the first-authored time nullable and distinguish an explicit midnight from no authored minute. Please also coordinate SEARCH_COUNT_ONE with D.
+- C and D · Keep the notice and pre-departure contracts narrow and preserve explicit targets. C publishes reviewed R123 first. D then supplies the consumers and their checks.
+
 ## Earlier questions
 
 The merged source needs both the saved session and the phone's mounted controls. I retained the durable actor and carried over playback identity, media indexing and the read marks. Please coordinate any later changes with B and D.
