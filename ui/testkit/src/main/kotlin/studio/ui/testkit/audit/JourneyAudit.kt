@@ -26,6 +26,7 @@ public class JourneyAudit(
     private var nodes = ZERO
     private var pairs = ZERO
     internal var reportTarget: (String) -> Unit = { System.out.appendLine(it) }
+    internal var reportOverlap: (String) -> Unit = { System.out.appendLine(it) }
 
     public fun observe(
         stage: String,
@@ -38,17 +39,21 @@ public class JourneyAudit(
         check(scale == fontScale)
         val density = root.resources.displayMetrics.density
         val placement = mutableMapOf<String, Boolean>()
+        val overlaps = OverlapFrame(screens.inc()) { it.coordinates(density) }
         val frames =
-            windows.map { owner ->
+            windows.mapIndexed { index, owner ->
                 owner.measureAndLayoutForTest()
                 AuditScreen(
                     stage,
                     dark,
                     scale,
-                    owner.readNodes(density, stage in critical, placement),
+                    owner.readNodes(density, stage in critical, placement, index, overlaps),
                 )
             }
-        val result = A11yAudit.inspect(frames, emptySet())
+        val result =
+            A11yAudit.inspect(frames, emptySet()) { first, second ->
+                reportOverlap(overlaps.describe(first, second))
+            }
         if (stage in critical && frames.none { frame -> frame.nodes.any { it.lines.isNotEmpty() } }) {
             issues += "missing measured text at $stage"
         }
@@ -165,6 +170,8 @@ private fun RootForTest.readNodes(
     density: Float,
     layoutCheck: Boolean,
     placement: MutableMap<String, Boolean>,
+    root: Int,
+    overlaps: OverlapFrame,
 ): List<AuditNode> =
     buildList {
         for (node in semanticsOwner.getAllSemanticsNodes(true).filter { it.visible() }) {
@@ -175,13 +182,17 @@ private fun RootForTest.readNodes(
         }
         val visible = semanticsOwner.getAllSemanticsNodes(false).filter { it.visible() }
         val pane = visible.lastOrNull { SemanticsProperties.PaneTitle in it.config }
-        for (node in visible) {
+        for ((ordinal, node) in visible.withIndex()) {
             val role = node.config.getOrNull(SemanticsProperties.Role)
             if (role == Role.Image) {
                 val image = ContentSemantics(node.description(), false, ImageRole.Content)
                 add(AuditNode("image${node.id}", node.boundsInRoot.dp(density), image, null, false))
             }
-            if (layoutCheck) addAll(node.textLines(pane, density, placement))
+            if (layoutCheck) {
+                val text = node.textLines(pane, density, placement)
+                overlaps.record(root, ordinal, node, text)
+                addAll(text)
+            }
         }
     }
 

@@ -100,15 +100,24 @@ internal object A11yAudit {
     fun inspect(
         screens: List<AuditScreen>,
         critical: Set<String>,
+    ): AuditResult = inspect(screens, critical) { _, _ -> }
+
+    fun inspect(
+        screens: List<AuditScreen>,
+        critical: Set<String>,
+        overlap: (AuditNode, AuditNode) -> Unit,
     ): AuditResult {
         val issues = mutableListOf<String>()
         if (screens.isEmpty()) issues += "no screens"
         for (key in critical) issues += missingVariants(key, screens)
-        for (screen in screens) issues += checkScreen(screen)
+        for (screen in screens) issues += checkScreen(screen, overlap)
         return AuditResult(screens.size, screens.sumOf { it.nodes.size }, issues)
     }
 
-    private fun checkScreen(screen: AuditScreen): List<String> {
+    private fun checkScreen(
+        screen: AuditScreen,
+        overlap: (AuditNode, AuditNode) -> Unit,
+    ): List<String> {
         val issues = mutableListOf<String>()
         val scope = "${screen.key} dark=${screen.dark} scale=${screen.fontScale}"
         if (screen.nodes.isEmpty()) issues += "$scope empty"
@@ -120,7 +129,10 @@ internal object A11yAudit {
             if (node.clipped) issues += "$id clipped"
             if (node.lines.isEmpty()) continue
             for (other in visible) {
-                if (node.lines.any { other.lines.any(it::overlaps) }) issues += "$id overlaps ${other.tag}"
+                if (node.lines.any { other.lines.any(it::overlaps) }) {
+                    issues += "$id overlaps ${other.tag}"
+                    overlap(node, other)
+                }
             }
             visible += node
         }

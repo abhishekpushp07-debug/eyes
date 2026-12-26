@@ -1323,3 +1323,24 @@ the exact expected replay order and no unfinished slot. No uncaught
 thread errors. E used synthetic packs and the real mounted editor.
 The two catalog modes and final carried journeys still need the same
 candidate. These checks do not establish physical behavior.
+
+### P25.12 · Matching a pair to the frame that failed
+
+The audit still counts every intersecting pair. Each actual finding now
+reports both generated IDs with the observation, the zero-based Compose
+root and the first intersecting line rectangles in that frame. Both
+nodes have clipped layout bounds, a vertical scroll viewport if present,
+placement through the layout ancestry and an index in the visible
+unmerged semantics traversal. That index cannot establish paint order.
+The report leaves paint order and applied notification inset unknown.
+
+The new mounted test checked two roots in two observations. Overlapping
+control bounds alone produced no finding. Intersecting lines still
+failed verification. Fixing the reported root at zero failed 1/1 in
+20.873 s. Restored, the three audit classes passed 6/6. The static
+check found a 42-line method over its 41-line limit. After extracting
+the pair checks the affected test passed in 22.406 s and both quality
+checks passed across four files. The fixture reported 12 nodes, 148
+contrast pairs and the same single rejection. No test label appeared
+in the diagnostic. Mount, purity and genericity passed. The earlier
+81 app findings remain recorded.

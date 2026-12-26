@@ -544,3 +544,7 @@ JOINED 154 42dda91dce065c84a940dd3521cabeb195666044
 ## P25.14 · Both notebook transitions recovered
 
 - Joined 154 at 42dda91d. E and w_scene corrected the probe start after a full drain skipped both scenes. Mounted narration and named place passed 2/2 in 42.438 s after C 3eb53e00 and B 4e65cd15. Two exact saved replays, zero drafts, unfinished slots or uncaught errors. [Measured boundaries](../book1/phase-25-report.md#p2514--notebook-after-either-prelude). Keep P25.03 and the same-revision requirement open.
+
+## P25.12 · Same-frame geometry
+
+- w_scene extended the existing failure path. w_check supplied two mounted roots and w_watch checked the audit predicate, traversal and output privacy. E caught the wrong-root mutation 1/1, restored 6/6 and verified the final shorter test 1/1 plus four-file ktlint and detekt. [Scope](../book1/phase-25-report.md#p2512--matching-a-pair-to-the-frame-that-failed). Geometry cannot prove paint order or applied inset.
