@@ -30,3 +30,12 @@ internal fun disturbancePlan(
     val (order, _) = cursor.shuffled(List(INTERRUPTION_COUNT) { kinds[it % kinds.size] })
     return selected.sorted().zip(order).toMap()
 }
+
+// Keep the original random plan. A named checkpoint cannot consume an ordinary input position.
+internal fun Map<Int, Disturbance>.canRestoreBeforeNotice(
+    index: Int,
+    played: Int,
+    inputCount: Int,
+    checked: Set<Int>,
+): Boolean =
+    index == played && index in FIRST_OFFSET until inputCount && index !in checked && this[index] == Disturbance.RECREATE

@@ -64,7 +64,7 @@ private class InterruptedRun(
     private val plan = disturbancePlan(SEED, slots.indices.associateWith { slots[it] })
     private lateinit var photo: String
     private val checked = mutableSetOf<Int>()
-    private val declined = mutableMapOf<Int, String>()
+    private val declined = mutableSetOf<String>()
     private var checkedAnchor = false
     private val twin = SliceTwin(player.episode.title, reference.pack)
 
@@ -77,7 +77,7 @@ private class InterruptedRun(
                 check(state.committedInputs == index)
                 if (hasSheet()) checkpoint(Breakpoint.SHEET)
                 if (input == Input.Send && !visited(Breakpoint.VIEWER)) tryPhoto()
-                interrupt(index)
+                if (index !in checked) interrupt(index)
                 act(reference.pack, input)
                 advanceUntil("commit $index") { state.committedInputs > index || state.lastRejection != null }
                 check(state.committedInputs == index.inc() && state.lastRejection == null)
@@ -116,6 +116,14 @@ private class InterruptedRun(
             fresh && !visited(Breakpoint.SEND_RECEIPT) -> checkpoint(Breakpoint.SEND_RECEIPT)
             live.typing.isNotEmpty() -> checkpoint(Breakpoint.TYPING)
             live.mode == DirectorMode.HOLDING -> checkpoint(Breakpoint.HOLD)
+        }
+        // A notification can leave a long chat for a short one without committing an input.
+        val state = player.state
+        val index = state.committedInputs
+        if (!checkedAnchor && state.director.mode == DirectorMode.WAITING_FOCUS &&
+            plan.canRestoreBeforeNotice(index, twin.inputs.size, count, checked)
+        ) {
+            interrupt(index, beforeNotice = true)
         }
     }
 
@@ -179,18 +187,22 @@ private class InterruptedRun(
 
     private fun SlicePlayer.readOlder(action: Disturbance): InterruptedTimeline? {
         if (action != Disturbance.RECREATE || checkedAnchor) return null
-        return prepareTimeline { declined[state.committedInputs] = it }
+        return prepareTimeline { declined += "${state.committedInputs}:${state.director.mode} $it" }
     }
 
     private fun visited(kind: Breakpoint) = count + kind.ordinal in checked
 
     private fun checkpoint(kind: Breakpoint) = if (visited(kind)) Unit else interrupt(count + kind.ordinal)
 
-    private fun interrupt(index: Int) =
+    private fun interrupt(
+        index: Int,
+        beforeNotice: Boolean = false,
+    ) =
         with(player) {
             val action = plan[index] ?: return@with
             val checkpoint = slots[index]
             val timeline = if (checkpoint == null) readOlder(action) else null
+            if (beforeNotice && timeline == null) return@with
             checkDeliveries()
             val before = state
             val hash = session.debugHash()
@@ -221,6 +233,7 @@ private class InterruptedRun(
                 timeline.latest()
                 check(state.viewState.scroll[checkNotNull(before.viewState.openThread)] == null)
                 checkedAnchor = true
+                System.out.appendLine("restoredTimeline input=$index beforeNotice=$beforeNotice")
             }
             check(checked.add(index))
         }
