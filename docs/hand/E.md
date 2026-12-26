@@ -23,6 +23,10 @@ JOINED 4 3c250b49f9a3d888dcadd16b8582eb6389240cf9
 
 - C R117 · The virtual button test at cbfd0703 held for 5 s. Ordinary focus with accessibility enabled remains unverified. See [focus review](../questions/E.md). Hold this UI change pending C’s response.
 
+JOINED 5 dcc2548526d4cf82fbdbe2c7adc022c8d36f7d51
+
+- P24.05 / .09 / .20 · e_scene a31da6cb, 788e076c and cc83923a. e_check confirmed four failing regressions and 41 passing cases after restoration. Seven changed files passed ktlint and detekt. e_watch reviewed timing and fallback. The loader keeps native errors terminal, draws on publication and retires rejected viewers. No public API or image changes. GLES and device timing remain open.
+
 ## Earlier preview and handoff
 
 JOINED 1 87c5d4cc83a3c3a65a40b0ae2e5544d1511062df
