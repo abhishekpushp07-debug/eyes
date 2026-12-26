@@ -6,8 +6,8 @@ At `3abde573` the ledger contains 625 distinct pockets.
 It records 551 done, 27 pending-device, 47 waiting and 0 blocked. The 75
 Phase 23–25 rows include 23 done, 5 pending-device and 47 waiting.
 The [restart audit](ledger-audit.md) measured 581 findings at de1d644d.
-The row reviews support 509 of them. The remaining 72 comprise four
-with D, two with B, one with C and 65 with E. A clean audit and gate
+The row reviews support 510 of them. The remaining 71 comprise four
+with D, two with B, one with C and 64 with E. A clean audit and gate
 are still required.
 
 The last hosted gate at 00f0c052 and the private preview at 088cc012
@@ -29,7 +29,7 @@ The table below records earlier measurements and identifies their scope.
 | DeferredFeaturesTest | D recorded 0 missing of 29 event kinds after ccafe286, with 4 message body kinds | Earlier seven missing labels resolved. Per-playback use still open |
 | SizeBudgetTest | 6 passed | Archive limits and comparison identity |
 | Seam check | 20 contracts, 38 files, 3 JVM signatures | Both selector mutations detected |
-| [Ledger audit](ledger-audit.md) | 581 findings across 368 IDs at de1d644d | 72 unresolved after review, no fresh exit result |
+| [Ledger audit](ledger-audit.md) | 581 findings across 368 IDs at de1d644d | 71 unresolved after review, no fresh exit result |
 | [Simplicity review](simplicity-report.md) | 25 module paths, 241,973 Kotlin lines at 7da7bc04 | No image files changed from e4f1dcb9, actual comparison pending |
 
 ## Measured budgets and outstanding evidence
