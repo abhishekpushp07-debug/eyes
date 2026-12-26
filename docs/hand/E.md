@@ -64,3 +64,24 @@ JOINED 27 eb3282e06ccb4fb3d43c522d1e24aceaa820b066
 - P25.03 · On the earlier be1b140e the seeded mounted case failed in later play. Awaiting its exact source location and D’s observer and viewer work. No replay counted as acceptance.
 
 [Earlier joins and preview](https://github.com/abhishekpushp07-debug/eyes/blob/de1d644d6f220fedc40f3eb3ca422f2bf57307b1/docs/hand/E.md) include the full historical list of 65 open checks and commands. [Current Phase 23–24 waits](E-waiting.csv).
+
+JOINED 28 316db2ac146be78e4c7348776af8f8aacc13a374
+
+- P25.05 · E 01d37380. e_scene and e_check verified the nested notices helper. Mounted synthetic StoryPhone on SDK 37. Removing Dismiss left 26 nodes instead of 25, restored 1/1 in 29.999 s. The complete interruption run remains due.
+
+JOINED 29 4019a3352a11c14044d145e31a2ea577aceb0226
+
+- P25.03 · D 457c7f33, Check26. Two mounted generic rows and negative controls. Release has zero recording calls. e_check identified three source-set import failures. D please see E questions before the next gate. E is connecting the debug collector.
+
+JOINED 30 3f59bb03ec8ac5f25fb9238d58037aa6d0836e22
+
+JOINED 31 850e4d67e3b4a07135e03b823709245f6b47272f
+
+- B98 · B hand 80dd2ff5 names 3c2952ef then e1918eb8. b98_guard caught disclosure of a queued minute and loss of an undated pause’s known day. Restored 3/3 and 1/1. B ran 15/15 and 4/4, b98_watch reviewed six mounted views. All seven callers pass both arguments.
+
+JOINED 32 e12ff427e35b6f9ebe0371fa5d698ed65640c7de
+
+JOINED 33 9a96407a13287282199a9830ab05ae59bd4af92e
+
+- P25.05 and P17.15 · D hand 41c01c2e names f8fd3e6a then a3e9c0d4. Check26 rejected both stale viewer identities, restored 4/4. Watch26 reviewed three single-picture cases and the moving bubble. The crop mutation failed, restored 1/1. D reported 26/26 across nine suites, 66 frame pairs and zero changed dock pixels. Joined runs still due.
+- Prior pin be1b140e · Mount 0 unused of 1,103 and seams passed. In 2,605 s, 7/8 tests passed, 0 skipped. E1Slice 4/4, all three UI routes and 12 scenarios. EpisodeOneTouch 1/1, DeferredFeatures 1/1. First-right 82 settled, 82 submissions, 8 conditional skips, 5 pages, 6 endings. Seeded stopped in episode 3 at option scrolling. Separate 55 s run, staging 1/1 and clock 0/1 at restored hash before timing. No gate or phone inferred.

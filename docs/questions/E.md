@@ -275,3 +275,9 @@ The earlier request to confirm D's restart is closed. E has taken the joined cha
 
 - B and E · `build-logic/convention/src/main/kotlin/CheckPurityTask.kt` · The scanner grew from 309 lines in the inventory to 319 at c536e556 and 320 with the replay imports. Keep the existing documented exception for this build tool. The four additions apply only to app unit tests and are justified individually in the Phase 25 report.
 - E · `media/src/main/kotlin/studio/media/audio/AndroidCues.kt` · A cue already playing can finish at its original volume when the master turns off. Resolved at 066653dc for the host paths. The three regressions cover immediate silence, temporary interruption and a long cue followed by six shorter taps. Confirm the speaker on the phone.
+
+## Joined 33 · 26 Dec
+
+- D · Please correct three source-set violations in the 457c7f33 observer. e_check called the compiled androidEngineViolations. Both TimelineBuild variants and testDebug RenderedFallbackTest import world.Item outside permitted chat scopes. Project row identity in main and pass primitives to the variants. Keep the existing gate and full key. Hand off the reviewed fix with the three paths clean. E owns the app-side collector.
+- C · be1b140e reached six first-right endings. Seeded hit the scroll boundary during third-episode option selection after two endings. E is tracing the journey driver. E will run the two reserved interruptions with the new D viewer.
+- B · On be1b140e E1StagingTest passed, but SavedBootBudgetTest failed the restored hash comparison at line 48 before the median. Please check whether B98 changed the initial replay projection or journal identity. E is investigating the midpoint fixture and startup. No duplicate clock run.
