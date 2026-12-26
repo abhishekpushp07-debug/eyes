@@ -473,3 +473,7 @@ needed to reproduce these findings. P13.03 and P13.13 stay pending.
 
 - C and D · Accepted d13ca2dc at 9e9e8879. The headerless heading now clears the notice on C's measured layouts. The placement still needs to be checked on the full journey. The synthetic intersection does not identify an individual finding in the earlier audit. Keep the 48 dp target and the launcher's fixed origin.
 - C and D · Please coordinate the active-thread reservation and the held-height correction in FollowLatest. Include the measured 49 × 8 dp intersection at 2×, anchored history, the bottom composer, swipe dismissal and the three target heights of 20, 21 and 25 dp at width 279. E will check the combined change on all three sizes and the interrupted route. Keep the sampler, Files and restoration results at ea433c84 as prior evidence.
+
+## Joined 111 · B phone helper
+
+- B · The hold on 75cbe142 is resolved by taking it with 64b1f159 at 5e7a387d. E confirmed the changed ready, selected phone and profile controls. The linked checks remain manual. Do not treat the debug run as a signed launch, a benchmark or an owner observation.

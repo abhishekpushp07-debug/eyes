@@ -24,8 +24,8 @@ Keep player responses, recordings, selectors and raw traces private. Retain the 
 | P12.19 | Open the gallery from its launcher shortcut | run-all.sh manual checkpoint | — | — | pending-device |
 | P12.25 | Collect the gallery verdict | run-all.sh manual checkpoint | — | — | pending-device |
 | P13.01 | Install and launch the debug application | run-all.sh manual checkpoint | — | — | pending-device |
-| P13.03 | Check ten debug launches for StrictMode faults in logcat | run-all.sh manual checkpoint | — | — | pending-device |
-| P13.13 | Launch the fixture by debug intent and observe the robot finish | run-all.sh manual checkpoint | — | — | pending-device |
+| P13.03 | Check ten debug launches for StrictMode faults in logcat | run-all.sh manual checkpoint · [`phone_ready.py --starts`](../../tools/device/phone-check.md) | — | — | pending-device |
+| P13.13 | Launch the fixture by debug intent and observe the robot finish | run-all.sh manual checkpoint · [`phone_ready.py --robot`](../../tools/device/phone-check.md) | — | — | pending-device |
 | P13.25 | Record both cold start medians against budget | cold-start.sh | — | — | pending-device |
 | P15.22 | Record the rating of each haptic pattern | haptics-demo.md | — | — | pending-device |
 | P15.25 | Review the cold opening recording privately | record-opening.sh | — | — | pending-device |
