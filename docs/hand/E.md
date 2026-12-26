@@ -433,3 +433,15 @@ JOINED 138 ee282442eeb0fe591525849f09f800dd199b6aa9
 
 - P25.05 · E lead and e_check verified 40/40 distinct interruptions, seven mandatory, six kinds, input 26 before the notice, no missed or duplicate deliveries and equal hash through close. Suite 149.882 s. This predates C 8da3ef66.
 - P25.12 / .13 · All sizes reached final verification, 435.108 s. Across 354 observations, 6,567 nodes and 444 contrast pairs we retained 19/33/29 findings and zero capture sets. e_scene matched 58/58 geometry samples with placement to e206f6b8. e_watch matched 23 overlaps, 17 with one placed and six with neither. Zero clips. Only `:app:testDebugUnitTest` failed, command exit 1 in 612 s. C58 and D's new edge set arrived during this run.
+
+JOINED 139 21fa4395aa44005b8898f47be5a333d8446461b6
+JOINED 140 987735cd483e363770900d18de8ccba96864684b
+JOINED 141 424cfb96b49cfc86c94e022ecbba12ca49806c27
+JOINED 142 a2efbdf3b7dd02a09120b7b816280878ac1d8b5a
+JOINED 143 bac536ed59e9535df41758a94cedda995b6eb67a
+
+- Joined 139 records the 8b7cba62 measurements. C 1ed8b6a6 offered 8da3ef66, babbb96b and 1022ace6, reviewed by C lead, c58_impl, c58_check and c58_watch. E lead and e_check took the three specified receipt and asset hunks, keeping E's newer timeline driver. All 18 C receipt controls passed after four mutations. This guard checks keys against the revealed range. It cannot show that every possible receipt occurred.
+- E lead and e_watch checked eight exact C source, test and guide transitions. C measured shelf choices 2/2/0/2 and kept eight shell blocks unchanged. The shade and stack changes rejected all 18 hidden activations, with three fresh refits. C measured 18/18 across seven suites. Two focused failures caught and restored 2/2. No new public signatures. The 293/326/377 stack heights are separate from the personal alert and unread geometry.
+- D 445b59e5 offered 631700a9 together with a8b67995, e7eaa0c9, 2c976919 and a130ef84. E lead, e_scene and e_watch verified 17 exact file transitions, 12 paths, and the final chat tree. We integrated the five changes together. D lead, attach30, edge30 and evidence30 measured 27/27 and a separate 1/1 null-focus check. The earlier rejected version was never selected alone.
+- On bac536ed E measured 5/5 across SearchEntryTest 2 in 47.106 s, WaitingHistoryTest 2 in 4.093 s and SessionHeaderTest 1 in 10.014 s. The null-focus 21 dp fragment reached 56 dp, as it did on a fresh press after refocusing. Both notice examples regained their measured full bounds and retained identity. The stale reply failed and its fresh replacement worked. Formatting and static analysis passed on the adapted driver. Mount 0/1,113, purity, 89 restricted words, 20 seams, 38 files and 3 signatures passed. Command exit 0 in 241 s.
+- P25.05 / P25.12 / P25.13 / P25.22 · The changed combined application measurement is running once on bac536ed. Keep all 81 prior findings. A separate retained-action check with the shade opening is under preparation. No final candidate approval.
