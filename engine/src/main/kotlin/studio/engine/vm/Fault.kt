@@ -15,7 +15,6 @@ internal fun Execution.raiseFault(
     block = Block.Faulted
 }
 
-internal fun Execution.contentFault(): Step {
+internal fun Execution.contentFault() {
     fault(ProblemCode.ENGINE_OP_INVALID, "Invalid compiled instruction data")
-    return finish()
 }

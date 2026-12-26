@@ -7,7 +7,7 @@ import studio.script.model.ir.Op
 internal fun Execution.execute(op: Op) {
     when (op) {
         is Op.Enter -> enter(op.context)
-        is Op.Say -> bubble(op)
+        is Op.Say -> return bubble(op, consume = true)
         is Op.Sys -> system(op)
         is Op.Narrate -> narrate(op)
         is Op.Scene -> scene(op)
