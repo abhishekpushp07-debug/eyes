@@ -45,7 +45,10 @@ android {
         // AGP applies these options after assigning the default JUnit directory shared with the hub.
         val soloReports = layout.buildDirectory.dir("reports/slice/soloDebugUnitTest")
         testOptions.unitTests.all { task ->
-            if (task.name == "testDebugUnitTest") task.reports.junitXml.outputLocation.set(soloReports)
+            if (task.name == "testDebugUnitTest") {
+                val xml = task.reports.junitXml
+                xml.outputLocation.set(soloReports)
+            }
         }
     }
     sourceSets
