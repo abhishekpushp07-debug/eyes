@@ -21,6 +21,7 @@ import studio.script.model.pack.TitlePack
 import studio.testkit.TestDispatchers
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.TimeSource
 
@@ -46,6 +47,7 @@ internal class SavedBootBudgetTest {
                     val elapsed = start.elapsedNow()
                     try {
                         val session = assertIs<BootResult.Ready>(result).session
+                        assertNull(session.state.value.notice)
                         assertEquals(expectedHash, session.debugHash())
                         assertEquals(
                             slot.current
