@@ -5,6 +5,7 @@ import studio.kernel.PackFormat
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
+import studio.script.model.CanonicalJson
 import studio.script.model.ir.EpisodePack
 import java.io.IOException
 
@@ -25,7 +26,9 @@ private object CanonicalGzip : PackCodec {
         decodeEnvelope(bytes) { json ->
             val pack = EpisodePack.decode(json).getOrNull() ?: return@decodeEnvelope null
             val header = pack.header
-            val hash = PackEnvelope.hash(pack.withContentHash("").encode())
+            // The bounded inflated payload estimates the canonical buffer size even for legacy packs.
+            val canonical = CanonicalJson.encode(EpisodePack.serializer(), pack.withContentHash(""), json.size)
+            val hash = PackEnvelope.hash(canonical)
             // Original V1 files omitted the structure field. Validate their original canonical bytes.
             pack.takeIf {
                 header.formatVersion == PackFormat.CURRENT && header.contentHash == hash &&

@@ -23,31 +23,50 @@ public object CanonicalJson {
     public fun <T> encode(
         serializer: SerializationStrategy<T>,
         value: T,
+    ): ByteArray = encode(serializer, value, DEFAULT_CAPACITY)
+
+    internal fun <T> encode(
+        serializer: SerializationStrategy<T>,
+        value: T,
+        capacity: Int,
     ): ByteArray {
         val tree = format.encodeToJsonElement(serializer, value)
-        // Repeated fields share their escaped JSON spelling only within this document.
-        val keys = mutableMapOf<String, String>()
-        return buildString { write(tree, serializer.descriptor, keys) }.encodeToByteArray()
+        return buildString(capacity) { write(tree, serializer.descriptor, Fields()) }.encodeToByteArray()
+    }
+
+    // Cache one field order per object size within this document. Equal sizes alone do not imply equal keys.
+    private class Fields {
+        val quoted = mutableMapOf<String, String>()
+        private val orders = mutableMapOf<Int, Array<String>>()
+
+        fun sorted(node: JsonObject): Array<String> {
+            val previous = orders[node.size]
+            if (previous != null && previous.all { it in node }) return previous
+            val keys = node.keys.toTypedArray()
+            keys.sort()
+            orders[node.size] = keys
+            return keys
+        }
     }
 
     private fun StringBuilder.write(
         node: JsonElement,
         type: SerialDescriptor?,
-        keys: MutableMap<String, String>,
+        fields: Fields,
     ) {
         when (node) {
             is JsonObject -> {
                 append('{')
-                node.keys.sorted().forEachIndexed { index, key ->
+                fields.sorted(node).forEachIndexed { index, key ->
                     if (index != FIRST) append(',')
-                    append(keys.getOrPut(key) { JsonPrimitive(key).toString() }).append(':')
-                    write(node.getValue(key), type?.valueType(key), keys)
+                    append(fields.quoted.getOrPut(key) { JsonPrimitive(key).toString() }).append(':')
+                    write(node.getValue(key), type?.valueType(key), fields)
                 }
                 append('}')
             }
 
             is JsonArray -> {
-                writeArray(node, type, keys)
+                writeArray(node, type, fields)
             }
 
             is JsonPrimitive -> {
@@ -71,17 +90,17 @@ public object CanonicalJson {
     private fun StringBuilder.writeArray(
         node: JsonArray,
         type: SerialDescriptor?,
-        keys: MutableMap<String, String>,
+        fields: Fields,
     ) {
         val itemType = type?.takeIf { it.kind == StructureKind.LIST }?.getElementDescriptor(FIRST)
         append('[')
         if (type?.serialName?.removeSuffix("?") == setName) {
-            val values = node.map { item -> buildString { write(item, itemType, keys) } }
+            val values = node.map { item -> buildString { write(item, itemType, fields) } }
             values.sorted().joinTo(this, separator = ",")
         } else {
             node.forEachIndexed { index, item ->
                 if (index != FIRST) append(',')
-                write(item, itemType, keys)
+                write(item, itemType, fields)
             }
         }
         append(']')
@@ -97,5 +116,6 @@ public object CanonicalJson {
         return decimal.toPlainString()
     }
 
+    private const val DEFAULT_CAPACITY = 16
     private const val ZERO = 0
 }

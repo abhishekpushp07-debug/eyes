@@ -28,4 +28,18 @@ internal class CanonicalStringTest {
         val expected = Json.encodeToString(codec, rows).encodeToByteArray()
         assertContentEquals(expected, CanonicalJson.encode(codec, rows))
     }
+
+    @Test
+    fun equalWidthsAndHashCollisionsCannotReuseDifferentKeys() {
+        val rows =
+            listOf(
+                mapOf("z" to "first", "Aa" to "a"),
+                mapOf("BB" to "b", "z" to "second"),
+                mapOf("z" to "third", "BB" to "c"),
+                emptyMap(),
+            )
+        val codec = ListSerializer(MapSerializer(String.serializer(), String.serializer()))
+        val expected = Json.encodeToString(codec, rows.map { it.toSortedMap() }).encodeToByteArray()
+        assertContentEquals(expected, CanonicalJson.encode(codec, rows))
+    }
 }
