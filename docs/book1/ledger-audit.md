@@ -134,7 +134,7 @@ The reader found two explicit reasons at this revision.
 | Pocket | Measured difference and reason |
 | --- | --- |
 | [P24.10](phase-24-report.md) | The Android loader has no ASTC override. Preflight budgets for the actual provider choices of ETC2, BC3 or RGBA8. Hardware confirmation is open. |
-| [P25.03](phase-25-report.md) | 90 authored questions include eight conditional alternatives outside the first-right path. The earlier mounted run confirmed 82 distinct answers and 82 submissions. The seeded journey settled 81 in 108 submissions. Repeat on the selected candidate. |
+| [P25.03](phase-25-report.md) | 90 authored questions include eight conditional alternatives outside the first-right path. On 3aac34a1 first-right settled 82 in 82 submissions and the seeded journey settled 81 in 108 submissions. The union was 85. The 90-answer requirement remains open. |
 
 Older rows still describe changes in free text. Reconcile these with their
 owners before acceptance. The screen preview, isolated media and paired

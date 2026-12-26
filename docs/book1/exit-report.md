@@ -2,7 +2,7 @@
 
 ## Measured on the joined branch
 
-At `3abde573` the ledger contains 625 distinct pockets.
+At `3aac34a1` the ledger contains 625 distinct pockets.
 It records 551 done, 27 pending-device, 47 waiting and 0 blocked. The 75
 Phase 23–25 rows include 23 done, 5 pending-device and 47 waiting.
 The [restart audit](ledger-audit.md) measured 581 findings at de1d644d.
@@ -26,7 +26,11 @@ The table below records earlier measurements and identifies their scope.
 | Debug hub | 37,765,024 bytes, three catalog entries, zero requested permissions | Private APK, archive and signature checked |
 | PlaytestLogTest and HurryObserverTest | Earlier 2/2 joined, later 2/2 export checks | Local recording only, no owner data |
 | A11yAuditTest | 354 checkpoints, 6,696 nodes, 588 observations | All three scales failed at 8f49831a, 363 distinct messages |
-| DeferredFeaturesTest | D recorded 0 missing of 29 event kinds after ccafe286, with 4 message body kinds | Earlier seven missing labels resolved. Per-playback use still open |
+| DeferredFeaturesTest | D recorded 0 missing of 29 event kinds after ccafe286, with 4 message body kinds | Earlier seven missing labels resolved. Both later walks measured at 3aac34a1 |
+| E1SliceTest and SeasonUiSmokeTest | 4/4 and 2/2 at 3aac34a1 | Three routes, twelve model scenarios and ten later episode walks |
+| SecondTitleTest | 2/2 modes with matching revision at 3aac34a1 | Before the additional episode decoder assertions |
+| A11yAuditTest | 354 checkpoints, 6,611 nodes, 168 observations at 3aac34a1 | 46 undersized targets, 12 clipped texts and 110 overlaps. No accepted captures |
+| AbuseRunTest | 40/40 points at 3aac34a1, hash matched, 0 delivery mismatches | Scrolled chat failed. The final six-kind check did not run |
 | SizeBudgetTest | 6 passed | Archive limits and comparison identity |
 | Seam check | 20 contracts, 38 files, 3 JVM signatures | Both selector mutations detected |
 | [Ledger audit](ledger-audit.md) | 581 findings across 368 IDs at de1d644d | 71 unresolved after review, no fresh exit result |
@@ -59,8 +63,11 @@ times but its nine-read median was 152.649237 ms against 120 ms. On 04c61399
 the interruption case reached all 40 points and the correct final hash but
 failed the older-chat scroll assertion. Those measurements predate the
 latest integration. A separate solo check on 9a35e652 verified ten mounted
-files including six episodes and no demo files. The hub and solo results
-need the same final revision.
+files including six episodes and no demo files. At 3aac34a1 the paired reader verified both
+modes together. Both carry routes completed at that revision. Each used five
+app.notice fallbacks and zero generic bodies. The routes share 78 settled
+questions and miss five on both. First-right still falls eight short of 90.
+The new driver, alert, Files and decoder changes need fresh evidence.
 
 P13.21 rejected two required metadata fields in an unsigned 15,995,739-byte
 trial bundle with 16 stand-ins. The later P25.11 scanner passed 11 fixture
@@ -83,8 +90,9 @@ voice slots. Neither stand-in playback nor a reference image measures suspense.
 
 ## Pending evidence and owner decision
 
-Final season playback, interruption recovery, the second game, campaign, release
-audit, complete coverage and the fresh-clone checks remain open. Obtain the
+The final candidate still needs both carried walks, interruption recovery,
+paired title checks, an accessibility pass, the campaign, a release audit,
+complete coverage and the fresh-clone checks. Obtain the
 owner's decision after an uninterrupted session and review the remaining
 [art and sound work](../sound-brief.md) and [model brief](../model-brief.md).
 There is no completion tag or distribution approval.

@@ -2,13 +2,20 @@
 
 ## Measured checkpoint
 
-The Book 1 review at `7da7bc04c89316a4ab5f26f8518101cc612d249d` records the
-[latest checkpoint](book1/exit-report.md) and the [ledger](ledger.csv).
+The Book 1 measurements at `3aac34a11a5e628123cdd7d4db74d0fb23925259` inform the
+[current report](book1/exit-report.md) and the [ledger](ledger.csv).
 Of 625 distinct pockets, 551 carry done marks and 27 await a physical check.
 The remaining 47 are waiting. No pocket is marked blocked. Some done marks
 are historical and still need audit evidence.
 The [contract register](seams.md) describes extension points for the engine,
 phone, plugins, content and saved progress.
+
+At that revision the three routes, twelve model scenarios, ten later episode
+walks and two debug catalog modes passed. First-right settled 82 of 90
+questions. The three text sizes had 168 observations in total. All 40
+interruptions ran but the scrolled chat check failed. Later changes to
+alerts, Files, the interruption driver and the catalog test still need
+matching measurements on the final candidate.
 
 ## Open work
 
