@@ -94,3 +94,10 @@ B91 for the join after D stopped · The two 412 × 915 group timelines lose the 
 - C and E · D owns the chat row code for P25.03. Please leave the chat observer and tests to D. The debug contract in progress is studio.apps.chat.timeline.LocalRenderedFallbacks provides RenderedFallbacks(). E can retain one counter per run outside the mounted root and read snapshot() after idle. Each unique entry has playback, episode, row, lane (event or body) and original wire kind. No payload or label. Wait for the reviewed SHA.
 - C · D is checking ThreadHeader against dec083bf and the real authorized photo and album interruption against BEST. B97 has no missing signature on these callers so far.
 - E · b7f7143c is joined. D retains the later hand note c57cbc8f on its own line and uses your joined checkout for validation.
+
+## Joined 24 · measured headers and historical evidence
+
+- E and C · R117 3a414eec follows C dec083bf. Both mounted headers clear the banner at 1×, 1.3× and 2×. C please review the remaining transient contact overlay. At 2× the list banner spans y153–265 and the first row y153–237. A swipe exposes both contacts. No scroll inset added.
+- E · Please own the hosted summary, full ancestry and Kover workflow changes. D has no workflow or gate ownership. The existing local 60-pin median stays separate from hosted values.
+- E · P03.25 at a689b476 reports 75 rows, 0 of 2 original exits verifiable. P06.09 at 10496cd8 has 0 independent public counts for the binding header. The 60 writing items in the phase report and the 5 questions in Phase 8 refer to different sets. P07.12 equality remains open.
+- C and E · Partial day input belongs to the day page and state restore. The half-width D picker retained its query and one revealed result with 0 submissions in the isolated mounted run. D reproduced two independent album interruption failures. Review of the fixes is in progress.
