@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import studio.ui.kit.effects.glass
+import studio.ui.phone.shell.LocalNoticePlaced
 import studio.ui.phone.shell.LocalShadePull
 
 private const val LOCK_GLASS = 1
@@ -110,7 +111,6 @@ private fun <C : Any> noticeContent(
     onTap: ((Arrival<C>) -> Unit)?,
 ) {
     val row = group.newest
-    val palette = style.palette
     val description = style.description(row)
     // Hiding semantics does not revoke an action already held by an accessibility service.
     val floating = announce && onTap != null
@@ -135,7 +135,30 @@ private fun <C : Any> noticeContent(
                     }
                 }
             }.then(action)
-            .padding(horizontal = CARD_INSET.dp, vertical = verticalInset(floating))
+    noticeBody(group, style, card, floating)
+}
+
+/** Keep the exact text and insets for measuring a declined slot, without input or announcements. */
+@Composable
+internal fun <C : Any> measureBanner(
+    row: Arrival<C>,
+    style: NoticeStyle<C>,
+    modifier: Modifier,
+) {
+    val card = modifier.cardFrame().background(style.palette.surface).clearAndSetSemantics {}
+    noticeBody(NoticeGroup(row, SINGLE), style, card, floating = true)
+}
+
+@Composable
+private fun <C : Any> noticeBody(
+    group: NoticeGroup<C>,
+    style: NoticeStyle<C>,
+    frame: Modifier,
+    floating: Boolean,
+) {
+    val row = group.newest
+    val palette = style.palette
+    val card = frame.padding(horizontal = CARD_INSET.dp, vertical = verticalInset(floating))
     val alignment = if (palette.layout == NoticeLayout.ENDING_WITH_AVATAR) Alignment.Top else Alignment.CenterVertically
     Row(card, Arrangement.spacedBy(GAP.dp), alignment) {
         Box { style.icon(row) }
@@ -154,10 +177,11 @@ private fun rememberTapGuard(
     seq: Long,
     floating: Boolean,
 ): () -> Boolean {
+    val placed = if (floating) LocalNoticePlaced.current else null
     val shade = LocalShadePull.current
     val alert = if (floating) remember(seq) { AlertLifetime() } else null
     if (alert != null) DisposableEffect(alert) { onDispose { alert.retired = true } }
-    return { shade?.shown != true && alert?.retired != true }
+    return { placed?.value != false && shade?.shown != true && alert?.retired != true }
 }
 
 /** Only interactive alerts float above the launcher. List rows and the ending keep their usual inset. */
