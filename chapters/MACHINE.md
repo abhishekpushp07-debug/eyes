@@ -84,11 +84,11 @@
 
 | Lines | Messages | Questions | Answers | Flags set | Flags read |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 827 | 355 | 21 | 47 | 11 | 34 |
+| 838 | 357 | 21 | 47 | 11 | 37 |
 
 | Phone pieces | Pictures | Voice notes | Films | Writer notes |
 | ---: | ---: | ---: | ---: | ---: |
-| 6 | 9 | 2 | 1 | 90 |
+| 6 | 9 | 2 | 1 | 91 |
 
 | Code | Line | Guidance |
 | --- | ---: | --- |
