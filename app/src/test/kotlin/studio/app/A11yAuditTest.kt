@@ -41,11 +41,11 @@ internal class A11yAuditTest {
                 dark = profile.dark
                 player.playEpisodeOne { check(state.status == SessionStatus.EPISODE_ENDED) }
                 audit.verify(profile.tokens)
-                pictures?.finish()
             }
         } finally {
             RuntimeEnvironment.setFontScale(previous)
         }
+        pictures?.finish()
     }
 
     private companion object {

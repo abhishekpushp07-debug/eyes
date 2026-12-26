@@ -33,6 +33,7 @@ for (preview in listOf(false, true)) {
             outputs.file(layout.buildDirectory.file("reports/screens-preview.html"))
         } else {
             inputs.dir(root.dir("app/build/reports/episode-one"))
+            inputs.file(root.file("app/build/test-results/testDebugUnitTest/TEST-studio.app.A11yAuditTest.xml"))
             outputs.file(root.file("docs/book1/screens/index.html"))
         }
         outputs.doNotCacheIf("Private screen captures") { true }

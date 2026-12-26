@@ -8,8 +8,10 @@ and test reports local.
 
 Use the complete journey from the gate when it is available on the same
 revision. Check the result of `A11yAuditTest.episodeOnePicturesAndLabels`
-and the date of its six frames and completion file. A cached test result
-does not restore these private files. If the test failed or never started,
+and the date of its six frames and completion file. The full sheet checks the debug JUnit report for a passing default-size
+method and matches each original PNG against its SHA-256 in that report.
+The other two scales have separate results. The six captures must all use
+one theme at 1.0×. A cached test result does not restore these private files. If the test failed or never started,
 an earlier contact sheet may still be on disk.
 
 For a separate design review with no current captures, use an isolated

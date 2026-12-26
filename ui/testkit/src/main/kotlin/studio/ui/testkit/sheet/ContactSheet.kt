@@ -18,6 +18,7 @@ internal data class JourneyFrame(
     val light: Path,
     val dark: Path? = null,
     val placement: Placement = Placement(),
+    val captureHash: String? = null,
 )
 
 /** Root is the checkout containing each module's test snapshots. The caller supplies story order. */
@@ -43,7 +44,7 @@ internal object ContactSheet {
                     append("<h2 id=\"${chapter.name}\">${chapter.label}</h2>")
                 }
                 val mode = if (frame.placement.night) "night" else "notnight"
-                val first = images.read(frame.module, frame.light, mode, frame.placement.episode)
+                val first = images.read(frame.module, frame.light, mode, frame.placement.episode, frame.captureHash)
                 val pair = frame.dark
                 val layout = if (pair == null) "single" else "pair"
                 append("<figure class=\"$layout\">")
@@ -109,6 +110,7 @@ private class Snapshots(
         file: Path,
         theme: String,
         episode: Boolean = false,
+        captureHash: String? = null,
     ): Screenshot {
         val directory =
             if (episode) {
@@ -130,6 +132,11 @@ private class Snapshots(
         DataInputStream(Files.newInputStream(path, NOFOLLOW_LINKS)).use { input ->
             input.readFully(bytes)
             require(input.read() == EOF)
+        }
+        if (episode) {
+            require(MessageDigest.getInstance("SHA-256").digest(bytes).toHexString() == captureHash) {
+                "Episode capture does not match the passing run"
+            }
         }
         val png = SnapshotPng(profile, bytes)
         val image = png.validate()

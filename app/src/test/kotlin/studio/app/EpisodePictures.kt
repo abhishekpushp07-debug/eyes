@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Picture
 import android.view.View
+import studio.kernel.Hash
 import java.io.File
 
 /** The contact sheet only sees a completed run. Checkpoint names never contain story text. */
@@ -50,6 +51,10 @@ internal class EpisodePictures {
 
     fun finish() {
         check(names.keys == required) { "Missing captures ${required - names.keys}" }
+        for (file in names.values) {
+            val hash = Hash.sha256(File(folder, file).readBytes())
+            System.out.appendLine("episodePicture=$file sha256=${hash.hex}")
+        }
         manifest.writeText(names.values.joinToString("\n", postfix = "\n"))
     }
 

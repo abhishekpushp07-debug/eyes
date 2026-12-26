@@ -33,7 +33,7 @@ internal object SheetGenerator {
                 folder.resolve("index.html")
             }
         val guide = Files.readAllLines(folder.resolve("guide.tsv")).map(::reference)
-        val journey = if (preview) emptyList() else live(root.resolve(EPISODE_FOLDER))
+        val journey = if (preview) emptyList() else live(root)
         val frames = (guide + journey).sortedBy { it.placement.chapter }
         val counts = census(root)
         val document = ContactSheet.render(root, frames, counts)
@@ -67,17 +67,25 @@ internal object SheetGenerator {
         return JourneyFrame(module, caption, path, other, Placement(Chapter.valueOf(chapter.uppercase()), night))
     }
 
-    private fun live(folder: Path): List<JourneyFrame> {
+    private fun live(root: Path): List<JourneyFrame> {
+        val folder = root.resolve(EPISODE_FOLDER)
         val manifest = folder.resolve("complete.txt")
         require(Files.isRegularFile(manifest, NOFOLLOW_LINKS) && manifest.toRealPath() == manifest) {
             "Run the Episode 1 capture test before building the complete sheet"
         }
         val names = Files.readAllLines(manifest)
         require(names.size == checkpoints.size) { "Incomplete Episode 1 capture set" }
+        val hashes = CaptureReport.read(root, names)
         return checkpoints.map { (stage, entry) ->
             val file = names.single { it.startsWith("$stage-w") }
             val placement = Placement(entry.first, night = file.contains("-night-"), episode = true)
-            JourneyFrame(":app", entry.second, folder.resolve(file), placement = placement)
+            JourneyFrame(
+                ":app",
+                entry.second,
+                folder.resolve(file),
+                placement = placement,
+                captureHash = hashes.getValue(file),
+            )
         }
     }
 
