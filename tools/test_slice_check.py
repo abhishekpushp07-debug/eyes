@@ -24,6 +24,27 @@ INTERRUPTIONS = "studio.app.AbuseRunTest"
 BEST_RUN = ("interruptionsAndRecreationPreserveTheBESTRoute",)
 RELEASE = "studio.app.ReleaseAuditTest"
 AUDITS = ("bothReleaseHostsAndSecondaryDexAreChecked", "inspectReleaseOrVerifyTheChecks")
+CAMPAIGN = "studio.sim.FinalCampaignTest"
+SHIPPING = "shippingSeason"
+ANDROID = {
+    **MOUNTED, INTERRUPTIONS: BEST_RUN, RELEASE: AUDITS, SECOND: (SHIP,),
+    "studio.app.LeakTest": ("releaseEachJourneyBeforeOpeningTheNext",),
+    "studio.app.ContinueTest": ("launchRestoresOnlyPlayAdvancesAndFailuresReleaseTheWriter",),
+    "studio.app.StrictJourneyTest": ("androidDiskReportsFailTheJourneyAndRestoreThePreviousListener",),
+    "studio.app.PlaytestLogTest": ("activeTimesEventsAndExportAgreeWithoutDialogue",
+                                   "pickerWaitsForQueuedWritesAndRefusesMissingOrFailedCapture"),
+    "studio.app.DeferredFeaturesTest": ("everyCompiledBodyAndEventHasAMountedRoute",),
+}
+JVM = {
+    CAMPAIGN: (SHIPPING,),
+    "studio.engine.director.PacingTuneTest": ("installedProfileIsValidAndWaitingForTheFirstPlaytest",),
+    "studio.engine.HurryObserverTest": ("onlyLiveDebugReaderReportsAttemptsAndOldDetachIsHarmless",),
+    "studio.script.compiler.TareekhE1BindingTest": ("explicitDecisionsCoverTheWholeFirstEpisode",),
+    "studio.script.cli.ScanBundleTest": (
+        "locationsOnlyAcrossAssetsResourcesAndCode", "modifiedUtf8CodeStringFailsWithoutPrintingTheNote",
+        "releaseNotesCannotHideInsideCompressedEpisodes", "regionDescriptionsStayPublicWhileLabelsAndBriefsDoNot",
+        "privateFieldsRemainProtectedThroughCsvAndJsonQuoting"),
+}
 
 
 def season_output(summary, unseen, unsettled=(0,) * 6):
@@ -46,6 +67,7 @@ class SliceChecks(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
         self.report = self.root / "facts.json"
+        self.spec = tomllib.loads((ROOT / "docs/book1/slice.toml").read_text())
 
     def test_missing_source_invalidates_an_earlier_accepted_result(self):
         app = self.root / "app"
@@ -74,38 +96,57 @@ class SliceChecks(unittest.TestCase):
             self.assertFalse(suite_check(app, "demo.GameTest")[0])
 
     def test_only_the_release_campaign_task_supplies_campaign_results(self):
-        sim = self.root / "sim"
-        cls = "studio.sim.FinalCampaignTest"
-        src = sim / "src/test/kotlin/studio/sim/FinalCampaignTest.kt"
-        src.parent.mkdir(parents=True)
-        src.write_text("package studio.sim\nclass FinalCampaignTest\n")
-        result = sim / "build/test-results"
-        xml = result / "test" / f"TEST-{cls}.xml"
-        xml.parent.mkdir(parents=True)
-        xml.write_text(f'<testsuite name="{cls}" tests="1" skipped="0" errors="0" failures="0">'
-                       f'<testcase name="campaign" classname="{cls}"/></testsuite>')
-        self.assertFalse(suite_check(sim, cls)[0])
-        campaign = result / "finalCampaign"
-        campaign.mkdir()
-        xml.rename(campaign / xml.name)
-        self.assertTrue(suite_check(sim, cls)[0])
+        self.suite_xml(CAMPAIGN, (SHIPPING,), task="test", module="sim")
+        self.assertFalse(self.results()[CAMPAIGN])
+        self.suite_xml(CAMPAIGN, (SHIPPING,), task="finalCampaign", module="sim")
+        self.assertTrue(self.results()[CAMPAIGN])
 
-    def test_required_methods_match_the_mounted_and_release_sources(self):
-        spec = tomllib.loads((ROOT / "docs/book1/slice.toml").read_text())
-        for cls, methods in {**MOUNTED, INTERRUPTIONS: BEST_RUN, RELEASE: AUDITS, SECOND: (SHIP,)}.items():
-            with self.subTest(cls=cls):
-                self.assertIn(cls, spec["suites"]["app"])
-                self.assertCountEqual(spec.get("requiredMethods", {}).get(cls, []), methods)
-                source = ROOT / "app/src/test/kotlin" / (cls.replace(".", "/") + ".kt")
-                declared = re.findall(r"(?m)^\s*@Test\s+fun\s+(\w+)\s*\(", source.read_text())
-                self.assertCountEqual(declared, methods)
+    def test_green_campaign_metrics_cannot_replace_the_shipping_method(self):
+        report = self.root / self.spec["budgets"]["campaign"]["report"]
+        report.parent.mkdir(parents=True)
+        report.write_text(json.dumps(dict(runs=24000, faults=0, deadEnds=0, ruleViolations=0, elapsedMs=80000)))
+        self.suite_xml(CAMPAIGN, ("campaign",), task="finalCampaign", module="sim")
+        results = self.results()
+        for field in ("runs", "faults", "deadEnds", "ruleViolations", "elapsedMs"):
+            self.assertTrue(results["campaign." + field])
+        self.assertFalse(results[CAMPAIGN])
 
-    def app_xml(self, cls, methods, task="testDebugUnitTest", skipped=None, output=None):
+    def test_missing_empty_or_duplicate_requirements_cannot_certify_a_passing_campaign(self):
+        self.suite_xml(CAMPAIGN, (SHIPPING,), task="finalCampaign", module="sim")
+        required = self.spec["requiredMethods"]
+        self.assertTrue(self.results()[CAMPAIGN])
+        del required[CAMPAIGN]
+        self.assertFalse(self.results()[CAMPAIGN])
+        for invalid in ([], [SHIPPING, SHIPPING], {SHIPPING: True}, [[SHIPPING]]):
+            with self.subTest(required=invalid):
+                required[CAMPAIGN] = invalid
+                self.assertFalse(self.results()[CAMPAIGN])
+
+    def test_required_methods_match_the_suite_sources(self):
+        expected = ANDROID | JVM
+        self.assertCountEqual(self.spec["requiredMethods"], expected.keys())
+        self.assertCountEqual((cls for group in self.spec["suites"].values() for cls in group), expected.keys())
+        for module, classes in self.spec["suites"].items():
+            for cls in classes:
+                with self.subTest(cls=cls):
+                    self.assertCountEqual(self.spec["requiredMethods"][cls], expected[cls])
+                    variant = "testDebug" if cls == "studio.app.PlaytestLogTest" else "test"
+                    source = ROOT / module / "src" / variant / "kotlin" / (cls.replace(".", "/") + ".kt")
+                    # A file can also declare a fixture class outside the task's include filter.
+                    body = source.read_text().split("class " + cls.rsplit(".", 1)[1] + " {", 1)[1].split("\n}", 1)[0]
+                    declared = re.findall(r"(?m)^\s*@Test\s+fun\s+(\w+)\s*\(", body)
+                    self.assertCountEqual(declared, expected[cls])
+
+    def results(self):
+        return {label: passed for label, passed, _ in checks(self.root, self.spec)}
+
+    def suite_xml(self, cls, methods, task="testDebugUnitTest", skipped=None, output=None, module="app"):
         package, name = cls.rsplit(".", 1)
-        source = self.root / "app/src/test/kotlin" / (cls.replace(".", "/") + ".kt")
+        variant = "testDebug" if cls == "studio.app.PlaytestLogTest" else "test"
+        source = self.root / module / "src" / variant / "kotlin" / (cls.replace(".", "/") + ".kt")
         source.parent.mkdir(parents=True, exist_ok=True)
         source.write_text(f"package {package}\ninternal class {name}\n")
-        xml = self.root / "app/build/test-results" / task / f"TEST-{cls}.xml"
+        xml = self.root / module / "build/test-results" / task / f"TEST-{cls}.xml"
         xml.parent.mkdir(parents=True, exist_ok=True)
         suite = ET.Element("testsuite", name=cls, tests=str(len(methods)), failures="0", errors="0",
                            skipped="0" if skipped is None else "1")
@@ -118,10 +159,38 @@ class SliceChecks(unittest.TestCase):
         ET.ElementTree(suite).write(xml)
 
     def app_result(self, cls, methods, task="testDebugUnitTest", skipped=None):
-        self.app_xml(cls, methods, task, skipped, SEED + FIRST if cls == SEASON else None)
-        spec = tomllib.loads((ROOT / "docs/book1/slice.toml").read_text())
-        result, = (passed for label, passed, _ in checks(self.root, spec) if label == cls)
-        return result
+        self.suite_xml(cls, methods, task, skipped, SEED + FIRST if cls == SEASON else None)
+        return self.results()[cls]
+
+    def test_jvm_reports_require_distinct_complete_method_names(self):
+        for module, classes in self.spec["suites"].items():
+            for cls in classes:
+                if cls not in JVM:
+                    continue
+                names = JVM[cls]
+                task = "finalCampaign" if cls == CAMPAIGN else "test"
+                called = tuple(name + "()" for name in names)
+                for cases, valid in (
+                    (names, True), (called[::-1], True), (names[:-1], False),
+                    (names[:-1] + ("renamed",), False), (names + names[:1], False),
+                    (names + called[:1], False), (names[:-1] + (names[-1] + "(1)",), False),
+                    (names[:-1] + (names[-1] + "()()",), False),
+                ):
+                    with self.subTest(cls=cls, cases=cases):
+                        self.suite_xml(cls, cases, task, module=module)
+                        self.assertIs(self.results()[cls], valid)
+
+    def test_android_cases_keep_exact_names(self):
+        for cls, names in ANDROID.items():
+            if cls == SECOND:
+                continue  # Both title modes are exercised in SecondTitleChecks.
+            task = "releaseAudit" if cls == RELEASE else "testDebugUnitTest"
+            with self.subTest(cls=cls):
+                self.assertTrue(self.app_result(cls, names, task))
+                self.assertFalse(self.app_result(cls, names[:-1], task))
+                self.assertFalse(self.app_result(cls, names + names[:1], task))
+                self.assertFalse(self.app_result(cls, names[:-1] + (names[-1] + "()",), task))
+                self.assertFalse(self.app_result(cls, names[:-1] + (names[-1] + "[37]",), task))
 
     def test_debug_xml_cannot_substitute_for_the_release_audit(self):
         with self.subTest(case="only debug"):
@@ -152,7 +221,7 @@ class SliceChecks(unittest.TestCase):
                     self.assertFalse(self.app_result(cls, methods, skipped=method))
 
     def season_result(self, output):
-        self.app_xml(SEASON, MOUNTED[SEASON], output=output)
+        self.suite_xml(SEASON, MOUNTED[SEASON], output=output)
         return suite_check(self.root / "app", SEASON)
 
     def test_season_reports_each_route_with_its_own_fallback_count(self):
@@ -324,6 +393,7 @@ class SecondTitleChecks(unittest.TestCase):
                 return xml.replace('tests="1"', 'tests="2"').replace("<system-out>", case + "<system-out>")
 
             for invalid in (extra_case(SHIP), extra_case("unrelated"), xml.replace(SHIP, "unrelated"),
+                            xml.replace(SHIP, SHIP + "()"),
                             xml.replace(SECOND, "demo.OtherTest"),
                             xml.replace('tests="1"', ""), xml.replace('errors="0"', 'errors="1"'),
                             xml.replace("/>", "><skipped/></testcase>", 1),

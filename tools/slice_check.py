@@ -197,6 +197,9 @@ def junit(xml, cls, required, marker=None):
     if marker and (len(cases) != 1 or not unique_marker(suite, marker)):
         return False, "invalid title mode"
     names = {case.get("name", "") for case in cases}
+    # JVM runners may append () to a zero-argument method. Check uniqueness after normalization.
+    if not cls.startswith("studio.app."):
+        names = {name.removesuffix("()") for name in names}
     if (len(names) != len(cases) or not all(name.strip() for name in names)
             or len(cases) != len(suite.findall(".//testcase")) or not names.issuperset(required)):
         return False, "missing or duplicate JUnit cases"
@@ -248,10 +251,16 @@ def ledger_check(path, target):
 
 def checks(root, spec):
     yield from story_checks(root, spec["story"])
-    methods = spec["requiredMethods"]
+    methods = spec.get("requiredMethods", {})
     for module, classes in spec["suites"].items():
         for cls in classes:
-            yield cls, *suite_check(root / module, cls, methods.get(cls, ()))
+            required = methods.get(cls)
+            if (not isinstance(required, list) or not required
+                    or not all(isinstance(method, str) and method.strip() for method in required)
+                    or len(set(required)) != len(required)):
+                yield cls, False, "missing or duplicate method requirements"
+                continue
+            yield cls, *suite_check(root / module, cls, required)
     for name in spec["documents"]["required"]:
         file = root / name
         size = file.stat().st_size if file.is_file() and not file.is_symlink() else 0

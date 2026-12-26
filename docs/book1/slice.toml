@@ -26,12 +26,31 @@ count = 625
 
 # A filtered green JUnit report must still cover every required method.
 [requiredMethods]
+"studio.script.compiler.TareekhE1BindingTest" = ["explicitDecisionsCoverTheWholeFirstEpisode"]
 "studio.app.SecondTitleTest" = ["shippedCatalogAndSaves"]
 "studio.app.E1SliceTest" = ["firstRight", "otherRegion", "voiceAndSecondChance", "allEngineOutcomes"]
 "studio.app.SeasonUiSmokeTest" = ["firstRight", "seeded"]
 "studio.app.A11yAuditTest" = ["episodeOnePicturesAndLabels", "largeText", "doubleText"]
 "studio.app.AbuseRunTest" = ["interruptionsAndRecreationPreserveTheBESTRoute"]
 "studio.app.ReleaseAuditTest" = ["bothReleaseHostsAndSecondaryDexAreChecked", "inspectReleaseOrVerifyTheChecks"]
+"studio.app.LeakTest" = ["releaseEachJourneyBeforeOpeningTheNext"]
+"studio.app.ContinueTest" = ["launchRestoresOnlyPlayAdvancesAndFailuresReleaseTheWriter"]
+"studio.app.StrictJourneyTest" = ["androidDiskReportsFailTheJourneyAndRestoreThePreviousListener"]
+"studio.app.PlaytestLogTest" = [
+  "activeTimesEventsAndExportAgreeWithoutDialogue",
+  "pickerWaitsForQueuedWritesAndRefusesMissingOrFailedCapture",
+]
+"studio.app.DeferredFeaturesTest" = ["everyCompiledBodyAndEventHasAMountedRoute"]
+"studio.engine.director.PacingTuneTest" = ["installedProfileIsValidAndWaitingForTheFirstPlaytest"]
+"studio.engine.HurryObserverTest" = ["onlyLiveDebugReaderReportsAttemptsAndOldDetachIsHarmless"]
+"studio.sim.FinalCampaignTest" = ["shippingSeason"]
+"studio.script.cli.ScanBundleTest" = [
+  "locationsOnlyAcrossAssetsResourcesAndCode",
+  "modifiedUtf8CodeStringFailsWithoutPrintingTheNote",
+  "releaseNotesCannotHideInsideCompressedEpisodes",
+  "regionDescriptionsStayPublicWhileLabelsAndBriefsDoNot",
+  "privateFieldsRemainProtectedThroughCsvAndJsonQuoting",
+]
 
 [documents]
 required = [
