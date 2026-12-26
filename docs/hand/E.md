@@ -413,3 +413,18 @@ JOINED 134 d38ea4ba8eb44c810dc59c5882d9579e14a59171
 - P25.15 · E lead inventoried c0c2f850. e_check reconciled 25/25 totals and production counts by diff. e_scene reviewed 120 Kotlin paths and zero image changes. e_watch checked 254/254 decisions, 200 recorded callers and 33 unchanged pairs. Keep the public dock used by the chat test. 249,155 Kotlin lines, 112,080 production, 1 long file and 0 long functions. No coverage or image verdict.
 - P25.12 · Confirmed the held D issue independently. E lead mounted e_scene's single-thread probe on ae6bf065 plus the four exact D files at 631700a9. At 412 × 915 and 1.3× the freshly queried action appeared enabled while waiting for focus, but activation failed. The source stayed at 21 dp. With focus restored, the same fixture exposed 56 dp. No read or committed input change. The final assertion failed 1/1 in 69.076 s, command exit 1 in 425 s, only :apps:chat:testDebugUnitTest. The checkout is clean again. This experiment is separate from the 81 previous findings. D repair required before accepting the edge control.
 - Historical evidence remains 510/581 supported. E lead and e_watch retained P06.09 DOC#1 as a proposal, P07.12 as a contradictory equality contract, and P03.25's two original exits as unknown. Ledger unchanged at 551 done, 47 waiting and 27 pending-device. No joined gate or new device evidence.
+
+## Joined 134 · Mounted checks on 3ffb14200f0b2274d6624eac00bc353db0689253
+
+- P25.02 / P25.12 / P25.22 · The first-answer touch simulation, nested banner and registry passed 3/3 in a 280 s command. Mount 0/1,112, purity, 89 restricted words, 20 seams, 38 files and 3 signatures passed. This pin includes C's alert and D's measured history caller. It excludes the held edge action. These checks do not replace the three routes or the three text sizes.
+
+JOINED 135 2d9e8c3d1cbb09a073fd75c6c0a450373fc1976c
+JOINED 136 b0131b35afd22422d19fe4e0cf65cf7318a3918c
+
+- P25.12 / P25.22 · E lead applied visibility to the nested banner reader and main notice search. e_scene applied it to registry labels. e_check restored the two old selectors in isolation. Both failed on their own assertion after mounting, 2/2 in 23.074 s, command exit 1 in 55 s. e_watch requested explicit identification of the label source. The restored case checks each candidate as well as the group. The audit still sees every node.
+- E lead measured 6/6 passes at b0131b35 in 173 s. The three replacement checks, nested alert, registry and hub ran. Formatting and static analysis passed on four files. e_check verified all four fresh originals, six cases and one matching hub revision. e_scene independently matched all 34 registry differences to 3ffb1420, 28 positive, six status-only zeros, no blanks. This is a hub-only result. Preserve 1f0d204e as the measured pair. The full journey and P25.03 remain open.
+
+JOINED 137 8be0daa08ba521c8c5a5edccddb544fa2836b5fd
+JOINED 138 ee282442eeb0fe591525849f09f800dd199b6aa9
+
+- P25.25 · E lead and e_watch separated the different measurement revisions in the exit report and handoff. No go decision. Remaining requirements include the reviewed D history fix, the 90-answer contract, the 81 screen findings, the startup timing and matching evidence on one candidate. No owner feedback, release campaign, signed export, phone proof or new hosted gate was inferred. The last checks saw B 239701ce, C 80632ac0 and D 56d08201. Please use the exact next reviewed commits in your hands.
