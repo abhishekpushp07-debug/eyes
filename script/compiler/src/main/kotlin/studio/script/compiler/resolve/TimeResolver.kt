@@ -27,6 +27,31 @@ public object TimeResolver {
     }
 }
 
+internal fun Item.authoredClock(classify: (String) -> EventDef?): String? =
+    when (this) {
+        is Item.Message -> {
+            time.takeIf { ':' in it }
+        }
+
+        is Item.Event -> {
+            clockPrefix(text) ?: classify(text)?.takeIf { it.kind == EventKinds.CALL_MISSED }?.fields?.get("at")
+        }
+
+        is Item.Notif -> {
+            clockPrefix(text)
+        }
+
+        else -> {
+            null
+        }
+    }
+
+private val timestamp = Regex("""^(\d{1,2}:\d{2}) · """)
+
+internal fun Item.Notif.withoutClockPrefix(): String = text.replaceFirst(timestamp, "")
+
+private fun clockPrefix(text: String): String? = timestamp.find(text)?.groupValues?.last()
+
 private class Timeline(
     private val classify: (String) -> EventDef?,
 ) {
@@ -40,35 +65,21 @@ private class Timeline(
     fun read(item: Item) {
         val ref = item.ref
         when (item) {
-            is Item.Message -> message(item)
-            is Item.Event -> event(item)
-            is Item.Notif -> prefix(item.text)?.let { clock(it, ref) }
+            is Item.Message -> if (':' !in item.time) dateLabel(item)
             is Item.BranchOpen -> branch = ref
             is Item.BranchClose -> branch = null
-            is Item.Choice, is Item.Pin, is Item.ThreadSwitch, is Item.Note, is Item.LedgerLine -> Unit
+            else -> Unit
         }
+        item.authoredClock(classify)?.let { clock(it, ref) }
         val open = branch
         if (open != null) branches.getOrPut(open) { mutableListOf() }.add(ref)
         main.add(if (open == null) clocks[ref] else null)
     }
 
-    private fun event(item: Item.Event) {
-        val time =
-            prefix(item.text)
-                ?: classify(item.text)?.takeIf { it.kind == EventKinds.CALL_MISSED }?.fields?.get("at")
-        if (time != null) clock(time, item.ref)
-    }
-
-    private fun prefix(text: String): String? = timestamp.find(text)?.groupValues?.last()
-
-    private fun message(item: Item.Message) {
-        if (':' in item.time) {
-            clock(item.time, item.ref)
-        } else {
-            val date = StoryDate.parse(item.time)
-            problems.addAll(date.problemsOrEmpty().map { it.copy(ref = item.ref) })
-            date.getOrNull()?.let { archive[item.ref] = StoryInstant(it, StoryClock(MIDNIGHT)) }
-        }
+    private fun dateLabel(item: Item.Message) {
+        val date = StoryDate.parse(item.time)
+        problems.addAll(date.problemsOrEmpty().map { it.copy(ref = item.ref) })
+        date.getOrNull()?.let { archive[item.ref] = StoryInstant(it, StoryClock(MIDNIGHT)) }
     }
 
     private fun clock(
@@ -102,7 +113,6 @@ private class Timeline(
     }
 
     private companion object {
-        val timestamp = Regex("""^(\d{1,2}:\d{2}) · """)
         const val MIDNIGHT = 0
     }
 }

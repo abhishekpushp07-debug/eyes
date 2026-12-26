@@ -1654,6 +1654,7 @@ public final class studio/script/model/ir/EpisodePack {
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAssets ()Ljava/util/List;
 	public final fun getDirection ()Ljava/util/Map;
+	public final fun getFirstAuthoredTime-zJeHqNA ()Lstudio/kernel/StoryInstant;
 	public final fun getFormatMinor ()I
 	public final fun getHeader ()Lstudio/script/model/ir/PackHeader;
 	public final fun getInfoPages ()Ljava/util/List;
@@ -1666,6 +1667,7 @@ public final class studio/script/model/ir/EpisodePack {
 	public fun toString ()Ljava/lang/String;
 	public final fun withAssets (ZLjava/util/List;)Lstudio/script/model/ir/EpisodePack;
 	public final fun withContentHash (Ljava/lang/String;)Lstudio/script/model/ir/EpisodePack;
+	public final fun withFirstAuthoredTime-xhigEwM (Lstudio/kernel/StoryClock;)Lstudio/script/model/ir/EpisodePack;
 	public final fun withHashes ()Lstudio/script/model/ir/EpisodePack;
 	public final fun withInfoPages (Ljava/util/Collection;)Lstudio/script/model/ir/EpisodePack;
 }

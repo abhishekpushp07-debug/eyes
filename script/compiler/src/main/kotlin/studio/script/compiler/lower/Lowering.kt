@@ -4,6 +4,7 @@ import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.Severity
 import studio.kernel.SourceRef
+import studio.kernel.StoryClock
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
 import studio.script.compiler.ast.Option
@@ -14,6 +15,7 @@ import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.Context
 import studio.script.compiler.resolve.SeasonEpisode
 import studio.script.compiler.resolve.SeasonTree
+import studio.script.compiler.resolve.withoutClockPrefix
 import studio.script.compiler.sem.Beats
 import studio.script.compiler.sem.ChoiceContext
 import studio.script.compiler.sem.Effects
@@ -88,6 +90,7 @@ private class LoweringRun(
     private var entered: OpContext? = null
     private val branches = Branches()
     private var beforeBranch: OpContext? = null
+    private var firstAuthoredTime: StoryClock? = null
 
     fun run(): Outcome<LoweredEpisode> {
         problems.addAll(Endings.check(ast, season, grammar, episode.entry.file))
@@ -120,6 +123,7 @@ private class LoweringRun(
                 branches.resolve(ops),
                 interactions.toList(),
                 pages.toList(),
+                firstAuthoredTime = firstAuthoredTime,
             ).direct(overrides, refs, player)
         val pack = makePack(source.manifest, season.season.id, ast, timeline, season.pins, narration.places.toMap())
         return Outcome.Ok(LoweredEpisode(pack, OpSourceMap(refs.toList())), problems)
@@ -168,7 +172,7 @@ private class LoweringRun(
             }
 
             is Item.Notif -> {
-                listOf(Op.Lock(item.text.replaceFirst(clockPrefix, ""), item == ast.items.lastOrNull(), at))
+                listOf(Op.Lock(item.withoutClockPrefix(), item == ast.items.lastOrNull(), at))
             }
 
             is Item.Note, is Item.ThreadSwitch, is Item.BranchOpen, is Item.BranchClose, is Item.LedgerLine -> {
@@ -274,6 +278,9 @@ private class LoweringRun(
         if (emitted.isEmpty()) return
         val context = if (item is Item.Choice) choiceContexts.getValue(item.ref) else contexts.getValue(item.ref)
         val next = if (emitted.first() is Op.Scene) OpContext.InScene else context.toIr()
+        if (firstAuthoredTime == null && !branches.active) {
+            firstAuthoredTime = season.openingClock(item, next, source.cast, grammar)
+        }
         if (entered != next) {
             append(Op.Enter(next), item.ref)
             entered = next
@@ -287,9 +294,5 @@ private class LoweringRun(
     ) {
         ops.add(op)
         refs.add(ref)
-    }
-
-    private companion object {
-        val clockPrefix = Regex("""^\d{1,2}:\d{2} · """)
     }
 }

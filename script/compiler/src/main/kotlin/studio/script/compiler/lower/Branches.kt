@@ -7,6 +7,8 @@ internal class Branches {
     private var open: Int? = null
     private val targets = mutableMapOf<Int, Int>()
 
+    val active: Boolean get() = open != null
+
     fun open(index: Int) {
         check(open == null)
         open = index
