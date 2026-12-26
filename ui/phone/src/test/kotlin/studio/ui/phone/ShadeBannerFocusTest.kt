@@ -37,6 +37,7 @@ import studio.ui.phone.shell.PhoneReducer
 import studio.ui.phone.shell.PhoneUiState
 import studio.ui.phone.shell.ShadePull
 import studio.ui.phone.shell.StatusProfile
+import studio.ui.phone.shell.pageLayout
 import studio.ui.phone.shell.phonePage
 import studio.ui.phone.shell.rememberShadePull
 import studio.ui.phone.shell.reportPhoneHeader
@@ -181,7 +182,7 @@ internal class ShadeBannerFocusTest {
             val alerts = sessionAlertContents(notices, theme.alert, BannerMotion(0, true), theme.pill, open)
             Column(Modifier.fillMaxSize()) {
                 statusBar(clock, profile, Studio.type.meta, pull.openHandle("Alerts")) {}
-                phonePage(inbox, alerts.transient, Modifier.fillMaxSize()) {
+                phonePage(inbox.pageLayout(), alerts.transient, Modifier.fillMaxSize()) {
                     Column(Modifier.fillMaxSize()) {
                         Box(Modifier.fillMaxWidth().reportPhoneHeader().height(48.dp))
                         Box(Modifier.fillMaxWidth().height(48.dp))

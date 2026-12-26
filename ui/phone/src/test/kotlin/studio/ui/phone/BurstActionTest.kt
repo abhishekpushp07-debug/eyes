@@ -24,6 +24,7 @@ import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.shell.PhoneAction
 import studio.ui.phone.shell.PhoneReducer
 import studio.ui.phone.shell.PhoneUiState
+import studio.ui.phone.shell.pageLayout
 import studio.ui.phone.shell.phonePage
 import studio.ui.phone.shell.reportPhoneHeader
 import kotlin.test.Test
@@ -43,7 +44,7 @@ internal class BurstActionTest {
         val palette = noticeStyle(false).palette
         var dismissals = 0
         withShell({
-            phonePage(inbox, {
+            phonePage(inbox.pageLayout(), {
                 burstSurface(rows, palette, BannerMotion(0, true)) { dismissals++ }
             }, Modifier.fillMaxSize()) {
                 Column(Modifier.fillMaxSize()) {

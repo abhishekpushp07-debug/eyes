@@ -36,12 +36,9 @@ private class HeaderSpace {
     val body = HorizontalAlignmentLine { a, b -> maxOf(a, b) }
     val requested = mutableIntStateOf(ORIGIN_PX)
 
-    fun reservesSlot(visible: PhoneRoute<*>?): Boolean =
-        when (visible) {
-            PhoneRoute.Home -> desktopList.value
-            is PhoneRoute.App<*> -> visible.route.let { it is AppRoute && it.thread == null }
-            null -> false
-        }
+    // The launcher can keep an outgoing list mounted while Home is already current.
+    fun reservesSlot(page: PhonePageLayout): Boolean =
+        page == PhonePageLayout.ROOT_LIST || (page == PhonePageLayout.HOME && desktopList.value)
 
     // Reserve once, either below the list header or inside the timeline above its composer.
     fun requestSpace(
@@ -134,14 +131,38 @@ public fun Modifier.reportPhoneHeader(): Modifier {
     }
 }
 
-// The launcher can keep an outgoing app mounted during its closing animation.
-private fun PhoneUiState<*>.visibleRoute(): PhoneRoute<*>? =
-    current.takeIf { scene == null && !locked && modal == null }
+internal enum class PhonePageLayout {
+    SCENE,
+    COVERED,
+    HOME,
+    ROOT_LIST,
+    APP,
+    ;
+
+    val appVisible: Boolean get() = this == ROOT_LIST || this == APP
+    val routeVisible: Boolean get() = this == HOME || appVisible
+}
+
+// Keep arbitrary plugin routes out of the layout boundary. Mount and size are read during measure.
+internal fun PhoneUiState<*>.pageLayout(): PhonePageLayout {
+    if (scene != null) return PhonePageLayout.SCENE
+    if (locked || modal != null) return PhonePageLayout.COVERED
+    return when (val page = current) {
+        PhoneRoute.Home -> {
+            PhonePageLayout.HOME
+        }
+
+        is PhoneRoute.App<*> -> {
+            val route = page.route
+            if (route is AppRoute && route.thread == null) PhonePageLayout.ROOT_LIST else PhonePageLayout.APP
+        }
+    }
+}
 
 /** Root lists make space below their marked header. Threads opt in inside their own viewport. */
 @Composable
 internal fun phonePage(
-    state: PhoneUiState<*>,
+    pageLayout: PhonePageLayout,
     transient: @Composable () -> Unit,
     modifier: Modifier,
     content: @Composable BoxScope.() -> Unit,
@@ -149,7 +170,6 @@ internal fun phonePage(
     val space = remember { HeaderSpace() }
     val placed = remember { mutableStateOf(false) }
     val thread = space.thread
-    val visible = state.visibleRoute()
     Layout(
         modifier = modifier,
         content = {
@@ -157,13 +177,14 @@ internal fun phonePage(
                 Box(Modifier.fillMaxSize(), content = content)
             }
             CompositionLocalProvider(LocalNoticePlaced provides placed) {
-                Box(Modifier.clipToBounds()) { if (state.scene == null) transient() }
+                Box(Modifier.clipToBounds()) { if (pageLayout != PhonePageLayout.SCENE) transient() }
             }
         },
     ) { children, constraints ->
         val bounds = constraints.copy(minHeight = ORIGIN_PX)
-        val reserve = space.reservesSlot(visible)
-        val notice = if (reserve || (thread.mounted && visible != null)) children.last().measure(bounds) else null
+        val reserve = space.reservesSlot(pageLayout)
+        val needsSpace = reserve || (thread.mounted && pageLayout.routeVisible)
+        val notice = if (needsSpace) children.last().measure(bounds) else null
         space.requestSpace(notice, reserve)
         val gap = space.pageInset(constraints.maxHeight - Dimens.minTouchTarget.roundToPx())
         val inset = if (space.desktopList.value) ORIGIN_PX else gap
@@ -171,7 +192,7 @@ internal fun phonePage(
         val page = children.first().measure(constraints.offset(vertical = -inset))
         // A missing alignment line is Int.MIN_VALUE, so headerless pages start at zero.
         val top =
-            if (visible is PhoneRoute.App<*> || notice != null) {
+            if (pageLayout.appVisible || notice != null) {
                 page[space.bottom].coerceIn(ORIGIN_PX, page.height)
             } else {
                 ORIGIN_PX
