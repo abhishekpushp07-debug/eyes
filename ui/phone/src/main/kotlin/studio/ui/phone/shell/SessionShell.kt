@@ -35,6 +35,7 @@ internal class PluginRoutes<R, Request>(
     val destination: (Ctx) -> PhoneRoute.App<R>?,
     val thread: (AppId, R) -> ThreadId?,
     val present: (Request) -> Unit,
+    val notice: (Ctx) -> PhoneRoute.App<R>? = destination,
 )
 
 internal fun <R, Request, Services> ShellController<R>.mount(
@@ -44,9 +45,11 @@ internal fun <R, Request, Services> ShellController<R>.mount(
     services: Services,
     cue: (String) -> Unit,
 ): PhoneMount<R, Request, Services> {
+    thread = routes.thread
     val navigator = ShellNavigator<R, Request>(::dispatch, { back() }, routes.present)
     val host = SessionPhoneHost(owner, title, navigator, services, cue)
-    return PhoneMount(this, host, SessionNavigation(this, owner, routes.destination), routes.thread)
+    val navigation = SessionNavigation(this, owner, routes.notice, routes.destination)
+    return PhoneMount(this, host, navigation, routes.thread)
 }
 
 private fun SessionState.visibleRun(): Long? =

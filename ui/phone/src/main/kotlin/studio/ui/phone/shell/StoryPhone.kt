@@ -68,7 +68,7 @@ public fun StoryPhone(
         val travel = remember { Animatable(if (mount.controller.state.current is PhoneRoute.App) FULL else STILL) }
         bindNavigation(installation.session, mount.controller, mount.navigation, mount.thread) { travel.value }
         surfaces.observe()
-        val history = remember { HistoryPlace() }
+        val history = mount.controller.history
         noticeWindow(notices, travel.isRunning || mount.controller.state.modal != null, history.reading)
         noticeCues(notices, emit, overrides.notifications)
         val palette = phoneWallpaperPalette()
@@ -123,9 +123,10 @@ private fun rememberMount(
             }
         val links =
             PluginRoutes<AppRoute, studio.ui.phone.plugin.SurfaceRequest>(
-                { context -> routes.destination(context, session.state.value) },
+                routes::destination,
                 { _, route -> route.thread },
                 surfaces::present,
+                { context -> routes.destination(context, session.state.value) },
             )
         controller.mount(session, title, links, installation.services()) { signal(it) }.also {
             surfaces.attach(it)

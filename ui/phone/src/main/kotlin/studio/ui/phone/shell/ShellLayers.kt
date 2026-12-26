@@ -21,7 +21,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.rememberLifecycleOwner
 import studio.engine.session.SessionState
+import studio.kernel.AppId
 import studio.kernel.PlaceId
+import studio.kernel.ThreadId
 import studio.ui.kit.layout.PhoneFrame
 import studio.ui.kit.layout.safeBottom
 import studio.ui.kit.layout.safeTop
@@ -138,6 +140,8 @@ internal class ShellController<R>(
 ) {
     var state by mutableStateOf(initial)
         private set
+    val history = HistoryPlace()
+    var thread: (AppId, R) -> ThreadId? = { _, _ -> null }
 
     fun leave() = leaveTitle()
 
@@ -166,11 +170,22 @@ internal class ShellController<R>(
 
     fun synchronize(frame: SessionState) = commit(state.withDirector(frame))
 
+    private fun PhoneUiState<R>.visibleThread(): ThreadId? {
+        val page = current as? PhoneRoute.App ?: return null
+        if (locked || scene != null || modal?.coversContext == true) return null
+        return thread(page.app, page.route)
+    }
+
     private fun commit(next: PhoneUiState<R>) {
         val previous = state
         if (previous === next) return
+        val save = next.locked != previous.locked || next.stack != previous.stack
+        // A jump within this thread keeps the same page and receives no new focus event.
+        if (history.beforeFocus != null && previous.visibleThread() != next.visibleThread()) {
+            history.beforeFocus?.invoke(null)
+        }
         state = next
-        if (next.locked != previous.locked || next.stack != previous.stack) changed(next.snapshot())
+        if (save) changed(next.snapshot())
     }
 
     private fun applyAction(action: PhoneAction<R>) {
