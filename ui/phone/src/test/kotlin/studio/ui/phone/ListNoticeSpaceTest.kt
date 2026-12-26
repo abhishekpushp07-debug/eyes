@@ -34,6 +34,7 @@ import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.shell.PhoneAction
 import studio.ui.phone.shell.PhoneReducer
 import studio.ui.phone.shell.PhoneUiState
+import studio.ui.phone.shell.pageLayout
 import studio.ui.phone.shell.phonePage
 import studio.ui.phone.shell.reportPhoneHeader
 import kotlin.test.Test
@@ -59,7 +60,7 @@ internal class ListNoticeSpaceTest {
         val alerts: @Composable () -> Unit = {
             bannerOverlay(banner, style, BannerMotion(IMMEDIATE, reduceMotion = true)) { error("Banner tapped") }
         }
-        phonePage(state, alerts, Modifier.fillMaxSize()) {
+        phonePage(state.pageLayout(), alerts, Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
                 BasicText(
                     "Inbox",

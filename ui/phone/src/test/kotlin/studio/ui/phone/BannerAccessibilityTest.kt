@@ -41,6 +41,7 @@ import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.shell.PhoneAction
 import studio.ui.phone.shell.PhoneReducer
 import studio.ui.phone.shell.PhoneUiState
+import studio.ui.phone.shell.pageLayout
 import studio.ui.phone.shell.phonePage
 import studio.ui.phone.shell.reportPhoneHeader
 import kotlin.test.Test
@@ -184,9 +185,8 @@ internal class BannerAccessibilityTest {
         val theme = arrivalTheme()
         if (!inPage) return sessionAlerts(notices, theme.alert, BannerMotion(0, true), theme.pill, open)
         val alerts = sessionAlertContents(notices, theme.alert, BannerMotion(0, true), theme.pill, open)
-        val home = PhoneUiState<AppRoute>(locked = false)
-        val inbox = PhoneReducer.reduce(home, PhoneAction.OpenApp(app, AppRoute(app)))
-        phonePage(inbox, {
+        val inbox = PhoneReducer.reduce(PhoneUiState(locked = false), PhoneAction.OpenApp(app, AppRoute(app)))
+        phonePage(inbox.pageLayout(), {
             Box(Modifier.testTag("slot")) { alerts.transient() }
         }, Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {

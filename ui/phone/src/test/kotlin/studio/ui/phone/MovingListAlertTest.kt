@@ -28,6 +28,7 @@ import studio.ui.phone.shell.PhoneReducer
 import studio.ui.phone.shell.PhoneUiState
 import studio.ui.phone.shell.WindowMotion
 import studio.ui.phone.shell.appWindow
+import studio.ui.phone.shell.pageLayout
 import studio.ui.phone.shell.phonePage
 import studio.ui.phone.shell.reportPhoneHeader
 import studio.ui.phone.shell.trackDesktopList
@@ -52,7 +53,7 @@ internal class MovingListAlertTest {
 
     @Composable
     private fun page() {
-        phonePage(state, {
+        phonePage(state.pageLayout(), {
             if (showing) Box(Modifier.fillMaxWidth().height(150.dp).testTag("notice"))
         }, Modifier.fillMaxSize()) {
             appWindow(state == inbox, motion, launcher = {

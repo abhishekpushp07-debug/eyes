@@ -43,6 +43,7 @@ import studio.ui.phone.shell.PhoneAction
 import studio.ui.phone.shell.PhoneReducer
 import studio.ui.phone.shell.PhoneUiState
 import studio.ui.phone.shell.ThreadNoticeSlot
+import studio.ui.phone.shell.pageLayout
 import studio.ui.phone.shell.phonePage
 import studio.ui.phone.shell.reportPhoneHeader
 import studio.ui.phone.shell.threadNoticeInset
@@ -87,7 +88,7 @@ internal class ThreadNoticeSpaceTest : BannerFixture() {
 
     @Composable
     private fun page(list: LazyListState) {
-        phonePage(thread, { alerts() }, Modifier.fillMaxSize()) {
+        phonePage(thread.pageLayout(), { alerts() }, Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
                 Box(
                     Modifier
@@ -228,7 +229,7 @@ internal class ThreadNoticeSpaceTest : BannerFixture() {
     private fun datedHistory(list: LazyListState) {
         StudioTheme {
             val theme = arrivalTheme()
-            phonePage(thread, {
+            phonePage(thread.pageLayout(), {
                 bannerOverlay(current, style, theme.motion) {
                     if (it is BannerAction.DismissOverlay) current.value = null
                 }

@@ -198,7 +198,7 @@ private fun pageLayers(
         alerts.pill()
         // A scene can stop on a question in another chat. Keep its final beat readable until the tap.
         if (state.scene != null) alerts.transient()
-        phonePage(state, alerts.transient, Modifier.weight(FULL)) {
+        phonePage(state.pageLayout(), alerts.transient, Modifier.weight(FULL)) {
             shellLayers(mount.controller::state, slots, surfaces::back)
             if (state.scene == null && state.allowsAlerts) installation.tools.dock(this, mount.host)
         }

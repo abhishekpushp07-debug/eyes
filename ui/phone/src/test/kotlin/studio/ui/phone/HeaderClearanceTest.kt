@@ -27,6 +27,7 @@ import studio.ui.phone.shell.LocalPhonePreview
 import studio.ui.phone.shell.PhoneAction
 import studio.ui.phone.shell.PhoneReducer
 import studio.ui.phone.shell.PhoneUiState
+import studio.ui.phone.shell.pageLayout
 import studio.ui.phone.shell.phonePage
 import studio.ui.phone.shell.reportPhoneHeader
 import kotlin.test.Test
@@ -48,7 +49,7 @@ internal class HeaderClearanceTest {
     private fun page() {
         Column(Modifier.fillMaxSize()) {
             Spacer(Modifier.height(23.dp))
-            phonePage(state, { arrivals() }, Modifier.weight(1f).testTag("page")) {
+            phonePage(state.pageLayout(), { arrivals() }, Modifier.weight(1f).testTag("page")) {
                 CompositionLocalProvider(LocalPhonePreview provides true) {
                     Box(Modifier.fillMaxWidth().height(250.dp).reportPhoneHeader())
                 }
