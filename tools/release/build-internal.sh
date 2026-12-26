@@ -109,8 +109,24 @@ bundle, apk, _ = copies
 hashes = inspect(bundle, 'base/')
 if not hashes or hashes != inspect(apk, ''):
     sys.exit("No matching pack set")
-if {key.split('/')[2] for key in hashes} != set(os.environ['STUDIO_TITLES'].split(',')):
+selected = set(os.environ['STUDIO_TITLES'].split(','))
+if {key.split('/')[2] for key in hashes} != selected:
     sys.exit("Unexpected release selection")
+# Two archives can lose the same episode. Compare both against the compiler's own inventory.
+compiled = {}
+for title in sorted(selected):
+    index = json.loads((Path('build/releaseTitles') / title / 'index.json').read_bytes())
+    if index['title'] != title:
+        sys.exit("Unexpected compiler title")
+    for entry in index['files']:
+        name = entry['path']
+        if name.endswith('.pack'):
+            key = f'assets/titles/{title}/{name}'
+            if key in compiled:
+                sys.exit("Duplicate compiler pack")
+            compiled[key] = entry['sha256']
+if hashes != compiled:
+    sys.exit("Release packs differ from compiler output")
 versions = tomllib.loads(Path('gradle/libs.versions.toml').read_text())['versions']
 info = dict(reviewMedia=(review=="1"), commit=commit, versionName=version, versionCode=int(count), signing=signing,
             packs=hashes, date=datetime.datetime.now(datetime.timezone.utc).isoformat(),

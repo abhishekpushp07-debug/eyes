@@ -9,7 +9,7 @@ from zipfile import ZipFile
 
 
 class InternalExport(unittest.TestCase):
-    def trial(self, reject='', *, change='', wrong_root='', mismatch=False, payload=b'synthetic'):
+    def trial(self, reject='', *, change='', wrong_root='', mismatch=False, payload=b'synthetic', drift=''):
         with tempfile.TemporaryDirectory() as temp:
             base = Path(temp)
             root, out = base / 'checkout', base / 'delivery'
@@ -57,17 +57,43 @@ if test "$ext" = "$REJECT"; then exit 34; fi
             put(builds + 'mapping/release/mapping.txt', 'sample')
             apk = dict(outputFile='test.apk', filters=[], versionName='testtag', versionCode=42)
             put(builds + 'apk/release/output-metadata.json', json.dumps(dict(variantName='release', elements=[apk])))
+            def index(files):
+                entries = [dict(path=name, size=len(data), sha256=hashlib.sha256(data).hexdigest())
+                           for name, data in sorted(files.items())]
+                return json.dumps(dict(title='sample', version=1, engineApi=1, files=entries),
+                                  sort_keys=True, separators=(',', ':'))
+
+            compiled = {'title.pack': b'root', 's1/e01.pack': b'first', 's1/e02.pack': payload, 'catalog.days': bytes(8)}
+            put('build/releaseTitles/sample/index.json', index(compiled))
+            packaged = compiled.copy()
+            if drift in ('root-only', 'subset'):
+                del packaged['s1/e02.pack']
+            if drift == 'root-only':
+                del packaged['s1/e01.pack']
+            if drift == 'wrong-hash':
+                packaged['s1/e02.pack'] = b'synThetic'
             for name, prefix in [('bundle/release/app-release.aab', 'base/'), ('apk/release/test.apk', '')]:
                 path = root / builds / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 if path.suffix == wrong_root:
                     prefix = '' if prefix else 'base/'
-                data = b'different' if mismatch and path.suffix == '.apk' else payload
+                files = packaged.copy()
+                if mismatch and path.suffix == '.apk':
+                    files['s1/e02.pack'] = b'different'
                 with ZipFile(path, 'w') as archive:
-                    archive.writestr(prefix + 'assets/titles/sample/unit.pack', data)
+                    folder = prefix + 'assets/titles/'
+                    archive.writestr(folder + 'catalog', b'sample\n')
+                    # The two archives can agree even when both carry a stale index and payloads.
+                    archive.writestr(folder + 'sample/index.json', index(files))
+                    for relative, data in files.items():
+                        archive.writestr(folder + 'sample/' + relative, data)
             env = dict(PATH=f'{root}:/usr/bin:/bin', STUDIO_TITLES='sample', REJECT=reject, CHANGE=change)
             trial = subprocess.run(['bash', script, out], env=env, cwd=root, capture_output=True, text=True)
-            if change or wrong_root or mismatch:
+            if drift:
+                self.assertFalse(out.exists(), 'Delivered archives disagree with compiler output')
+                self.assertEqual(trial.returncode, 1, trial.stderr)
+                self.assertIn('Release packs differ from compiler output', trial.stderr)
+            elif change or wrong_root or mismatch:
                 error = ('Artifact changed' if change else 'Invalid pack entry' if wrong_root else 'No matching pack set')
                 self.assertEqual(trial.returncode, 1, trial.stderr)
                 self.assertIn(error, trial.stderr)
@@ -96,9 +122,16 @@ if test "$ext" = "$REJECT"; then exit 34; fi
 
     def test_clean_scans_allow_unsigned_export(self):
         first = self.trial()
-        self.assertEqual({'assets/titles/sample/unit.pack': hashlib.sha256(b'synthetic').hexdigest()}, first)
+        expected = {'title.pack': b'root', 's1/e01.pack': b'first', 's1/e02.pack': b'synthetic'}
+        self.assertEqual({'assets/titles/sample/' + name: hashlib.sha256(data).hexdigest()
+                          for name, data in expected.items()}, first)
         self.assertEqual(first, self.trial())
         self.assertNotEqual(first, self.trial(payload=b'changed'))
+
+    def test_matching_archives_must_match_the_compiler(self):
+        for drift in ('root-only', 'subset', 'wrong-hash'):
+            with self.subTest(drift=drift):
+                self.trial(drift=drift)
 
     def test_changed_outputs_after_scanning_prevent_delivery(self):
         for name in ('bundle/release/app-release.aab', 'apk/release/test.apk', 'mapping/release/mapping.txt'):
