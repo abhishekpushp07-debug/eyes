@@ -16,6 +16,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import studio.apps.chat.ChatRoute
+import studio.apps.chat.chatPlayback
 import studio.apps.chat.live.ChatPlayback
 import studio.apps.chat.live.ConversationFocus
 import studio.apps.chat.live.VisitViewport
@@ -30,6 +31,7 @@ import studio.kernel.WallClock
 import studio.script.model.ir.OpContext
 import studio.ui.kit.Studio
 import studio.ui.phone.notify.trackReadExposure
+import studio.ui.phone.plugin.AppPluginHost
 
 private const val ZERO = 0L
 private const val NO_PIXELS = 0
@@ -44,12 +46,26 @@ internal class ConversationVisit(
 ) {
     val divider = playback?.divider(route.threadId)
     private val arrivals = ArrivalWindow()
+    private var coveredByOverlay = false
     private var height by mutableIntStateOf(Int.MAX_VALUE)
     val viewport = Modifier.onSizeChanged { height = it.height }
 
     // A reversed list can extend below the visible edge while the player holds it still.
     fun visibleStart(layout: LazyListLayoutInfo): Int =
         maxOf(layout.viewportStartOffset, layout.viewportEndOffset - height)
+
+    // A retained lazy slot can remain attached with its old bounds after it leaves the list.
+    fun shows(
+        host: AppPluginHost,
+        key: Long,
+    ): Boolean {
+        if (coveredByOverlay || host.chatPlayback() !== playback) return false
+        val layout = state.layoutInfo
+        val bottom = visibleStart(layout)
+        return layout.visibleItemsInfo.any { row ->
+            row.key == key && row.offset < layout.viewportEndOffset && row.offset + row.size > bottom
+        }
+    }
 
     @Composable
     fun publish(
@@ -71,7 +87,10 @@ internal class ConversationVisit(
                         lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
                 arrivals.prepare(messages.items, player, visible, DisplayClock.monotonicMs())
             }
-        SideEffect(batch.commit)
+        SideEffect {
+            coveredByOverlay = covered
+            batch.commit()
+        }
         content(batch)
     }
 }

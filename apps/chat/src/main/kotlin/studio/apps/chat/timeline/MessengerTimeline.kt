@@ -25,8 +25,10 @@ import studio.apps.chat.live.rememberChatCues
 import studio.apps.chat.live.typingSpeaker
 import studio.apps.chat.media.LocalViewerCoverage
 import studio.apps.chat.media.liveAttachment
+import studio.apps.chat.messageBounds
 import studio.apps.chat.rememberEarlierEpisodes
 import studio.apps.chat.thread.unreadDivider
+import studio.apps.chat.withMessageActions
 import studio.engine.director.Typing
 import studio.engine.world.Item
 import studio.kernel.StoryDate
@@ -213,7 +215,9 @@ private class Display(
             visibleReplacement(item, outgoing) { shown ->
                 if (shown is Item.Bubble) {
                     graphics.groupRow(shown, first, last) {
-                        gestures.bubble(shown, outgoing) { enter(shown, first, last, batch, previous.typedAt()) }
+                        withMessageActions({ visit.shows(host, key) }) {
+                            gestures.bubble(shown, outgoing) { enter(shown, first, last, batch, previous.typedAt()) }
+                        }
                     }
                 } else {
                     quoted.event(shown, previous, next, events)
@@ -270,7 +274,7 @@ private class Display(
         typed: StoryInstant?,
     ) {
         val key = item.seq.toLong()
-        forwardedPanel(item, layer.evidenceSource(thread.id, item.seq)) { source ->
+        forwardedPanel(item, layer.messageBounds().evidenceSource(thread.id, item.seq)) { source ->
             if (item.body is Body.Text) {
                 val modifier = source.selectMessage(key, selection.state, menu)
                 val input = remember(item, first, typed) { graphics.cast.input(item, first, typed) }

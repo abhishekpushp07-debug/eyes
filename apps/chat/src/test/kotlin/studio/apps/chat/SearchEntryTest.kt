@@ -173,6 +173,12 @@ internal class SearchEntryTest {
         }
     }
 
+    @Test
+    fun unplacedAttachmentRejectsARetainedReply() {
+        val fixture = MediaSessionFixture()
+        fixture.checkRetainedReply(scrollableThread(fixture, attachment = true)) { clipAttachment(it) }
+    }
+
     private fun ComposeView.checkEdgeReveal(
         reply: String,
         show: String,
