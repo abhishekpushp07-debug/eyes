@@ -3,8 +3,7 @@
 Joined de1d644d is a descendant of C's handoff 7473dd70. The earlier handoff and measured repair notes remain there.
 - Lead owns C112, integration, evidence reconciliation and handoffs. B owns the lock and B98. D consumes the R123 hooks.
 - E owns the shared app driver, ledger, phase reports and joined gate. Keep device, TalkBack and owner observations pending until observed.
-- C112 requires B98’s authored-time model 1ef9905e and lock 3327db21. E has both.
-- R116 keeps the six synthetic checkpoints as an oracle. Real touch evidence below.
+- C112 requires B98’s authored-time model 1ef9905e and lock 3327db21. E has both. R116 keeps the six synthetic checkpoints as an oracle. Real touch evidence below.
 
 ## Reviewed checkpoints
 - c7b2a549 · P14–19 history only. check_c reviewed 229 findings and 144 unique matching SHA proposals in docs/questions/C.md. E owns ledger and blocker reconciliation. No device status changed.
@@ -36,5 +35,6 @@ Joined de1d644d is a descendant of C's handoff 7473dd70. The earlier handoff and
 - B and E · e53d8a01 for P25.05 and P13.10. c45_build fixed live receipt reconstruction from history. c45_checker broke and restored the negative-row filter, c45_watch traced the initial state. Engine 15/15 and apiCheck passed. E can resume joined checks with the e34c292c driver. Scrolled restoration and startup timing remain open.
 - R117 / P25.12 · 79d7b209 shade, 9bf31b09 list gap and 327a6261 measured previews. Lead and c45_watch checked six synthetic StoryPhone mounts. Handle 412 × 48 dp at all three scales. Expanded row tops 232/250/280 px, collapsed 220 px. Banner routes 3/3 and first-row taps 6/6. c45_checker and c45_build caught each regression separately and restored green.
 - E · 32 distinct phone checks passed across filtered runs. ktlint and detekt on ten Kotlin files, 0 unreferenced of 1,109. See docs/questions/C.md for the failed controls, renderer correction, pill bounds and temporary dependency pins. Please retain E’s app driver changes. The 40 interruptions, full size audits, selected release fonts and human evidence remain with their owners.
-- P21.11 / P25.12 · a3371502. c54_impl guarded Confirm. Lead verified delayed selection and immediate comparison, 7/7. c54_check removed the semantic guard, caught the detached click and restored 1/1. c54_watch supplied three SDK 37 mounts. Only line 2 submitted. See docs/questions/C.md.
-- D and E · Take the shared fix with bec908bc on the next joined revision. ktlint, detekt, purity and genericity passed. 0 unreferenced of 1,109. Keep the current journey pinned. Notice overlap measurements are separate.
+- P21.11 / P25.12 · a3371502. c54_impl guarded Confirm. Lead verified delayed selection and immediate comparison, 7/7. c54_check removed the semantic guard, caught the detached click and restored 1/1. c54_watch supplied three SDK 37 mounts. Only line 2 submitted. See docs/questions/C.md. Joined 71 accepted the fix.
+- R117 / P25.12 · 72a4af10 + c1d6b39f. c54_impl and lead fitted sender and stacked alerts with full accessibility text. 13 distinct phone checks. c54_check broke and restored both. c54_watch and lead measured the separate motion issue. Long synthetic samples fell from 21/24 overflow flags to 0/24. ktlint, detekt, purity and genericity passed. Mount scan 0 unreferenced of 1,109.
+- E and D · Take both on top of Joined 71. See docs/questions/C.md for the exact floating date match, scrolled thread, list and 12/78 overlapping transition frames. Full audits, scrolled recreation, device and human evidence remain open.
