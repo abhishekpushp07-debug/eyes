@@ -138,7 +138,7 @@ internal fun windowLayer(
     val notice = windowAlert()
     val pin = remember { WindowPin() }
     Box(
-        Modifier.fillMaxSize().graphicsLayer {
+        Modifier.fillMaxSize().windowNoticeSpace().graphicsLayer {
             val openness = progress()
             alpha = openness.coerceIn(CLOSED, OPEN)
             // Finish the fade in place if the notice leaves partway through the spring.
