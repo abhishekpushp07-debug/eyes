@@ -2,6 +2,7 @@
 
 import contextlib
 import io
+import os
 import subprocess
 import sys
 import unittest
@@ -19,19 +20,29 @@ DEVICE = f"{SERIAL}  device product:test model:PRIVATE_MODEL transport_id:27"
 HEADER = "List of devices attached\n"
 DETAILS = f"  Package [{APP}] (232):\n    pkgFlags=[ HAS_CODE DEBUGGABLE ]"
 LAUNCHER = f"{APP}/studio.app.StudioActivity"
-READS = {
+USER = "231"
+OTHER_USER = "232"
+USB = {
     ("devices", "-l"): HEADER + DEVICE,
     ("-d", "get-serialno"): SERIAL,
     ("-t", "27", "shell", "getprop", "ro.kernel.qemu"): "",
     ("-t", "27", "shell", "getprop", "ro.boot.qemu"): "0",
     ("-t", "27", "shell", "getprop", "ro.product.cpu.abilist"): "arm64-v8a,armeabi-v7a",
-    ("-t", "27", "shell", "dumpsys", "package", APP): DETAILS,
-    ("-t", "27", "shell", "cmd", "package", "resolve-activity", "--brief", "-a",
-     "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", APP): "priority=0\n" + LAUNCHER,
 }
+WHO = ("-t", "27", "shell", "am", "get-current-user")
+DUMP = ("-t", "27", "shell", "dumpsys", "package", APP)
+RESOLVE = ("-t", "27", "shell", "cmd", "package", "resolve-activity", "--brief", "--user", USER, "-a",
+           "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", APP)
+VERIFY = [DUMP, WHO, RESOLVE]
+PREFLIGHT = [*USB, WHO, *VERIFY]
 
 
 class PhoneReady(unittest.TestCase):
+    def setUp(self):
+        serial = patch.dict(os.environ, {"ANDROID_SERIAL": ""})
+        serial.start()
+        self.addCleanup(serial.stop)
+
     def test_only_one_authorized_usb_transport(self):
         for row in ("", DEVICE + "\nOTHER device transport_id:30", DEVICE + "\nOTHER offline transport_id:30",
                     DEVICE.replace(" device ", " offline "), DEVICE.replace(" device ", " unauthorized "),
@@ -59,7 +70,7 @@ class PhoneReady(unittest.TestCase):
             adb = Mock(return_value=dump)
             with self.subTest(dump=dump):
                 with self.assertRaises(RuntimeError) as error:
-                    phone.check_install(adb)
+                    phone.check_install(adb, USER)
                 adb.assert_called_once_with("shell", "dumpsys", "package", APP)
                 self.assertNotIn("PRIVATE", str(error.exception))
 
@@ -67,50 +78,70 @@ class PhoneReady(unittest.TestCase):
         for activity in ("", "PRIVATE/" + LAUNCHER, APP + "/studio.app.OtherActivity", LAUNCHER + ".other"):
             with self.subTest(activity=activity):
                 with self.assertRaises(RuntimeError) as error:
-                    phone.check_install(Mock(side_effect=[DETAILS, activity]))
+                    phone.check_install(Mock(side_effect=[DETAILS, USER, activity]), USER)
                 self.assertNotIn("PRIVATE", str(error.exception))
-        phone.check_install(Mock(side_effect=[DETAILS.replace("pkgFlags", "flags"), LAUNCHER]))
+        phone.check_install(Mock(side_effect=[DETAILS.replace("pkgFlags", "flags"), "0", LAUNCHER]), "0")
+
+    def run_cli(self, args, expected, *, users=(USER, USER, USER), choice="", refused=False):
+        profiles = iter(users)
+        reads = {**USB, DUMP: DETAILS, RESOLVE: "priority=0\n" + LAUNCHER}
+        run = Mock(side_effect=lambda *cmd: next(profiles) if cmd == WHO else reads[cmd])
+        output = io.StringIO()
+        with patch.object(sys, "argv", ["phone_ready.py", *args]), \
+                patch.object(phone, "find_adb", return_value="fake"), \
+                patch.object(phone, "adb_command", return_value=run), patch("builtins.input", return_value=choice), \
+                patch.object(phone, "robot", return_value=37) as robot, \
+                patch.object(phone, "strict_starts", return_value=[172] * 10) as starts, \
+                contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            if refused:
+                with self.assertRaises(RuntimeError) as error:
+                    phone.main()
+                print(error.exception)
+            else:
+                phone.main()
+        if refused or not choice:
+            starts.assert_not_called()
+            robot.assert_not_called()
+        else:
+            selected, other = (starts, robot) if choice == "1" else (robot, starts)
+            other.assert_not_called()
+            selected.assert_called_once()
+            adb, package, user = selected.call_args.args
+            self.assertEqual((APP, USER), (package, user))
+            self.assertEqual(USER, adb("shell", "am", "get-current-user"))
+            self.assertIn("10/10" if choice == "1" else "EPISODE_ENDED", output.getvalue())
+        self.assertEqual(run.call_args_list, [call(*cmd) for cmd in expected])
+        for identifier in ("PRIVATE", USER, OTHER_USER):
+            self.assertNotIn(identifier, output.getvalue())
 
     def test_default_and_cancel_are_read_only_and_private(self):
-        for args in ([], ["--guide"]):
-            run = Mock(side_effect=lambda *args: READS[args])
-            output = io.StringIO()
-            with self.subTest(args=args), patch.object(sys, "argv", ["phone_ready.py", *args]), \
-                    patch.object(phone, "find_adb", return_value="fake"), \
-                    patch.object(phone, "adb_command", return_value=run), \
-                    patch("builtins.input", return_value=""), patch.object(phone, "robot") as robot, \
-                    patch.object(phone, "strict_starts") as starts, contextlib.redirect_stdout(output), \
-                    contextlib.redirect_stderr(output):
-                phone.main()
-                self.assertEqual(run.call_args_list, [call(*args) for args in READS])
-                starts.assert_not_called()
-                robot.assert_not_called()
-                self.assertNotIn("PRIVATE", output.getvalue())
+        self.run_cli([], PREFLIGHT)
+        self.run_cli(["--guide"], PREFLIGHT)
+
+    def test_selected_serial_must_match_before_any_device_command(self):
+        os.environ["ANDROID_SERIAL"] = SERIAL + "_OTHER"
+        self.run_cli(["--robot"], [("devices", "-l")], refused=True)
+        os.environ["ANDROID_SERIAL"] = SERIAL
+        self.run_cli([], PREFLIGHT)
+
+    def test_invalid_user_stops_before_inspecting_the_app(self):
+        for value in ("", "-1", "all", "01", "21475", "１２", "1\n2", "PRIVATE_PROFILE"):
+            with self.subTest(value=value):
+                self.run_cli(["--starts"], [*USB, WHO], users=[value], refused=True)
+
+    def test_switch_before_resolving_launcher_stops_preflight(self):
+        self.run_cli(["--starts"], [*USB, WHO, DUMP, WHO], users=[USER, OTHER_USER], refused=True)
+
+    def test_switch_during_guide_cannot_retarget_either_check(self):
+        for choice in ("1", "2"):
+            with self.subTest(choice=choice):
+                self.run_cli(["--guide"], [*PREFLIGHT, DUMP, WHO],
+                             users=[USER, USER, OTHER_USER], choice=choice, refused=True)
 
     def test_guide_runs_only_the_chosen_check_on_the_pinned_transport(self):
-        for answer in ("1", "2"):
-            with self.subTest(answer=answer):
-                events = []
-
-                def observe(adb, package):
-                    self.assertEqual(APP, package)
-                    self.assertEqual("arm64-v8a,armeabi-v7a", adb("shell", "getprop", "ro.product.cpu.abilist"))
-                    events.append(package)
-                    return [172] * 10 if answer == "1" else 37
-
-                with patch.object(sys, "argv", ["phone_ready.py", "--guide"]), \
-                        patch.object(phone, "find_adb", return_value="fake"), \
-                        patch.object(phone, "adb_command", return_value=lambda *args: READS[args]), \
-                        patch("builtins.input", return_value=answer), \
-                        patch.object(phone, "robot", side_effect=observe) as robot, \
-                        patch.object(phone, "strict_starts", side_effect=observe) as starts, \
-                        contextlib.redirect_stdout(io.StringIO()) as output:
-                    phone.main()
-                self.assertEqual([APP], events)
-                self.assertEqual(answer == "1", starts.called)
-                self.assertEqual(answer == "2", robot.called)
-                self.assertIn("10/10" if answer == "1" else "EPISODE_ENDED", output.getvalue())
-                self.assertNotIn(SERIAL, output.getvalue())
+        for choice in ("1", "2"):
+            with self.subTest(choice=choice):
+                self.run_cli(["--guide"], [*PREFLIGHT, *VERIFY, WHO], users=[USER] * 4, choice=choice)
 
     def test_never_expand_short_flags_into_actions(self):
         for option in ("--r", "--s"):

@@ -9,9 +9,9 @@ import subprocess
 import sys
 
 if __package__:
-    from .phone_checks import robot, strict_starts
+    from .phone_checks import foreground_user, robot, strict_starts
 else:
-    from phone_checks import robot, strict_starts
+    from phone_checks import foreground_user, robot, strict_starts
 
 
 PACKAGE = "studio.app.phonecheck"
@@ -59,6 +59,9 @@ def select_phone(run):
     if fields[1:2] != ["device"]:
         raise RuntimeError("Phone offline hai. Cable reconnect karke phone unlock karein.")
     serial = fields[0]
+    requested = os.environ.get("ANDROID_SERIAL")
+    if requested and requested != serial:
+        raise RuntimeError("Selected phone USB device se match nahi karta. Test start nahi hua.")
     ids = [s.removeprefix("transport_id:") for s in fields[2:] if s.startswith("transport_id:")]
     if len(ids) != 1 or not re.fullmatch("[1-9][0-9]*", ids[0]):
         raise RuntimeError("ADB transport missing. Android Platform Tools update karein.")
@@ -77,7 +80,7 @@ def select_phone(run):
     return adb
 
 
-def check_install(adb):
+def check_install(adb, user):
     # The dedicated identity avoids force-stopping a player's app, a release or a benchmark build.
     details = adb("shell", "dumpsys", "package", PACKAGE)
     package_names = re.findall(r"^\s*Package \[([^\]]+)\]", details, re.M)
@@ -86,7 +89,8 @@ def check_install(adb):
     flags = re.findall(r"^\s*(?:pkgFlags|flags)=\[([^\]]*)\]", details, re.M)
     if not any("DEBUGGABLE" in value.split() for value in flags):
         raise RuntimeError("Test app debug build verify nahi hui. App start nahi ki.")
-    activity = adb("shell", "cmd", "package", "resolve-activity", "--brief", "-a",
+    foreground_user(adb, user)
+    activity = adb("shell", "cmd", "package", "resolve-activity", "--brief", "--user", user, "-a",
                    "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", PACKAGE)
     if activity.splitlines()[-1:] != [COMPONENT]:
         raise RuntimeError("Eyes launcher verify nahi hua. App start nahi ki.")
@@ -101,8 +105,9 @@ def main():
     if args.guide and (args.starts or args.robot):
         parser.error("Use --guide alone.")
     adb = select_phone(adb_command(find_adb()))
+    user = foreground_user(adb)
     print("USB Android phone connected.")
-    check_install(adb)
+    check_install(adb, user)
     print("Eyes phonecheck debug app ready. No game tests run yet.")
     if args.guide:
         print("1  Test app 10 baar restart hogi. Last-played badal sakta hai (P13.03)")
@@ -113,14 +118,14 @@ def main():
         if choice not in {"1", "2"}:
             raise RuntimeError("Invalid choice. Koi test start nahi hua.")
         args.starts, args.robot = choice == "1", choice == "2"
-        check_install(adb)
+        check_install(adb, user)
     if args.starts:
         print("P13.03 running. Screen unlocked rakhein.", flush=True)
-        times = strict_starts(adb, PACKAGE)
+        times = strict_starts(adb, PACKAGE, user)
         print("P13.03 10/10 launches, no detected faults. TotalTime ms", *times, flush=True)
     if args.robot:
         print("P13.13 Mini auto-play running. Screen unlocked rakhein.", flush=True)
-        revealed = robot(adb, PACKAGE)
+        revealed = robot(adb, PACKAGE, user)
         print("P13.13 EPISODE_ENDED. Revealed", revealed)
 
 

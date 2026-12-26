@@ -8,6 +8,8 @@ else:
     from phone_checks import robot, strict_starts
 
 PACKAGE = 'studio.app.phonecheck'
+USER = '10'
+CURRENT = ('shell', 'am', 'get-current-user')
 COMPONENT = PACKAGE + '/studio.app.StudioActivity'
 PLAY = ('--es', 'studio.debug.title', 'mini', '--ez', 'studio.debug.play', 'true',
         '--es', 'studio.debug.policy', 'FIRST', '--el', 'studio.debug.seed', '1')
@@ -22,37 +24,53 @@ OTHER = END.replace('{pid}', '6112')
 
 
 class PhoneChecks(unittest.TestCase):
-    def trial(self, check, report=COLD, logs=(LAUNCH,), final_pid='{pid}'):
+    def trial(self, check, report=COLD, logs=(LAUNCH,), final_pid='{pid}', switch_at=None):
         def script():
             for index in range(10 if check is strict_starts else 1):
                 now, pid = 1766588000 + 2 * index, str(4100 + index)
                 start = f'{now}.123456789'
-                yield ('shell', 'am', 'force-stop', PACKAGE), ''
+                yield CURRENT, USER
+                yield ('shell', 'am', 'force-stop', '--user', USER, PACKAGE), ''
                 yield ('shell', 'date', '+%s.%N'), start
                 extra = PLAY if check is robot else ()
-                yield ('shell', 'am', 'start', '-W', '-n', COMPONENT, *extra), report.replace('{ms}', str(102 + index))
+                launch = ('shell', 'am', 'start', '--user', USER, '-W', '-n', COMPONENT, *extra)
+                yield CURRENT, USER
+                yield launch, report.replace('{ms}', str(102 + index))
                 yield ('shell', 'pidof', PACKAGE), pid
                 for reply in logs:
                     dump = ('logcat', '-d', '--pid=' + pid, '-T', start, '-v', 'epoch', '-v', 'usec', '*:V')
                     yield dump, reply.format(now=now, pid=pid) if isinstance(reply, str) else reply
                     yield ('shell', 'pidof', PACKAGE), final_pid.format(pid=pid)
+                    yield CURRENT, USER
 
         calls = script()
 
         def adb(*args):
+            nonlocal switch_at
+            self.assertNotEqual(switch_at, 0, 'ADB command after user switch')
             command, reply = next(calls)
             self.assertEqual(args, command)
+            if command == CURRENT and switch_at is not None:
+                switch_at -= 1
+                if switch_at == 0:
+                    return '11'
             if isinstance(reply, RuntimeError):
                 raise reply
             return reply
 
         with patch('time.sleep', lambda _: None):
-            result = check(adb, PACKAGE)
+            result = check(adb, PACKAGE, USER)
         self.assertIsNone(next(calls, None))
         return result
 
     def test_ten_cold_starts(self):
         self.assertEqual(self.trial(strict_starts), list(range(102, 112)))
+
+    def test_stops_immediately_on_foreground_user_change(self):
+        for check, logs, last_read in ((strict_starts, (LAUNCH,), 30), (robot, (READY, READY + END), 4)):
+            for read in (1, 2, 3, last_read):
+                with self.subTest(check=check, read=read), self.assertRaises(RuntimeError):
+                    self.trial(check, logs=logs, switch_at=read)
 
     def test_rejects_reused_or_ambiguous_starts(self):
         for report in (COLD.replace('COLD', 'WARM'), COLD.replace('LaunchState: COLD\r\n', ''),
@@ -90,7 +108,15 @@ class PhoneChecks(unittest.TestCase):
 
     def test_waits_for_one_current_robot_result(self):
         pending = '--------- beginning of main\n' + READY
-        self.assertEqual(self.trial(robot, logs=(pending, pending + END)), 37)
+        self.assertEqual(self.trial(robot, logs=(LAUNCH, pending, pending, pending + END)), 37)
+
+    def test_rejects_changed_or_duplicate_ready_across_polls(self):
+        later = READY.replace('.351000', '.681000')
+        other_thread = READY.replace('{pid} I', '5120 I')
+        for polls in ((READY, later + END), (READY + later, later + END),
+                      (READY, other_thread + END), (READY, LAUNCH, READY + END)):
+            with self.subTest(polls=polls), self.assertRaises(RuntimeError):
+                self.trial(robot, logs=polls)
 
     def test_requires_one_title_ready_before_completion(self):
         for logs in (LAUNCH + END, READY.replace('Studio ', 'StudioX') + END,
