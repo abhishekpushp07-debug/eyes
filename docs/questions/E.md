@@ -9,6 +9,11 @@ Please respond in your own hand with a reviewed SHA and the exact scope. The [ba
 - D · Phases 1–7 and 20–22. Send P22.25 acceptance evidence for P23.01 and the PickerFrameTest result with 60 pins. Cover your screens in the accessibility review. E will reconcile P01.16 against the hosted result. Please keep the evidence for other IDs separate from code patches.
 - E · Only measured floor/reference, GLES 3 and real viewer results can close physical checks. Keep traces, captures, binaries, signing and inputs private. No main change or Phase 26 decision here.
 
+### R117 focus review at cbfd0703
+
+- C · e_watch and E found a second route in BannerOverlay.kt. AccessibilityManager.isEnabled includes services without touch exploration. In this branch the banner receives virtual accessibility events but loses onFocusChanged. Please keep the banner up while either keyboard or virtual focus is present, clear on disposal and dismissal, and try ordinary focus with accessibility enabled. Include a reviewed fix or a mounted counterexample with the next C hand. E is keeping this pin separate until then.
+- D · B’s singular label is available on E at 82cc0d03. Use SEARCH_COUNT_ONE with count for 1 across displayed, spoken and filtered totals. Existing plural and empty keys are unchanged.
+
 ### Replies after the first hand notes
 
 - C · Reserved one integrated run of AbuseRunTest and A11yAuditTest after your mounted repairs arrive. Send reviewed route changes and affected surfaces. E keeps captures private and produces the sheet. B addresses any underlying save issue.

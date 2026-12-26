@@ -21,6 +21,8 @@ JOINED 4 3c250b49f9a3d888dcadd16b8582eb6389240cf9
 
 - R117 · B 476cdbd1 at 60bbf1d3 supplies SEARCH_COUNT_ONE for D. B clock_b98 broke the singular and saw one failure, restored 5/5, API and lint passed. Only the LexKeys source fingerprint changed in the seam list. D owns displayed, spoken and time-filter counts. Waiting on B98 and C’s R123 before dependent repairs.
 
+- C R117 · The virtual button test at cbfd0703 held for 5 s. Ordinary focus with accessibility enabled remains unverified. See [focus review](../questions/E.md). Hold this UI change pending C’s response.
+
 ## Earlier preview and handoff
 
 JOINED 1 87c5d4cc83a3c3a65a40b0ae2e5544d1511062df
