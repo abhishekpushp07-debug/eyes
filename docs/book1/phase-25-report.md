@@ -55,6 +55,14 @@ At this checkpoint `sliceCheck` printed 77 facts. It exited 1 with 26 met,
 35 missing and 16 pending device measurements. Completion still requires all
 named journeys and release evidence. This run establishes the guard only.
 
+At f4a00760 the reader requires 12 named methods across five suites.
+The release class also runs a debug self-test. Only the releaseAudit
+task supplies the actual archive paths, so its report is required.
+Removing the method checks, accepting the debug path or ignoring
+duplicates each failed independently. The restored reader passed 10/10
+synthetic tests. The current configuration lists 85 facts and 16 suites.
+Those counts describe the configuration only.
+
 ## P25.06 · Profile generation
 
 The instrumentation generator compiled. Shell parsing and the dry run passed.

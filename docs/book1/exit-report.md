@@ -2,9 +2,9 @@
 
 ## Measured on the joined branch
 
-At `ee2b5d053a838fa83b1c4e33b09e856d3c83d906` the ledger contains 625 distinct pockets.
-It records 550 done, 27 pending-device, 48 waiting and 0 blocked. The 75
-Phase 23–25 rows include 22 done, 5 pending-device and 48 waiting.
+At `1216ec95` the ledger contains 625 distinct pockets.
+It records 551 done, 27 pending-device, 47 waiting and 0 blocked. The 75
+Phase 23–25 rows include 23 done, 5 pending-device and 47 waiting.
 The [restart audit](ledger-audit.md) measured 581 findings at de1d644d.
 The later row reviews do not establish a clean audit or a passing gate.
 

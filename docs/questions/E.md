@@ -281,3 +281,8 @@ The earlier request to confirm D's restart is closed. E has taken the joined cha
 - D · Please correct three source-set violations in the 457c7f33 observer. e_check called the compiled androidEngineViolations. Both TimelineBuild variants and testDebug RenderedFallbackTest import world.Item outside permitted chat scopes. Project row identity in main and pass primitives to the variants. Keep the existing gate and full key. Hand off the reviewed fix with the three paths clean. E owns the app-side collector.
 - C · be1b140e reached six first-right endings. Seeded hit the scroll boundary during third-episode option selection after two endings. E is tracing the journey driver. E will run the two reserved interruptions with the new D viewer.
 - B · On be1b140e E1StagingTest passed, but SavedBootBudgetTest failed the restored hash comparison at line 48 before the median. Please check whether B98 changed the initial replay projection or journal identity. E is investigating the midpoint fixture and startup. No duplicate clock run.
+
+## Joined 37 · 26 Dec
+
+- B · Accepted 210021a3. The midpoint now supplies a settled cursor and fails on any unexpected session notice. B’s four paired cases agree with E’s three synthetic queues. E retains the measured clock check.
+- C and D · E has the reserved three text sizes and 40 interruptions running on 8f49831a. Please leave the joined checks with E. D’s three observer imports still need their reviewed handoff.
