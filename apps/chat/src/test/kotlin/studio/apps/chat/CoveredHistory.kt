@@ -10,6 +10,8 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import studio.apps.chat.timeline.FOLLOW_LATEST_DP
+import studio.kernel.Lexicon
+import studio.script.model.LexKeys
 import studio.ui.phone.shell.PhoneFrameTag
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -17,19 +19,22 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 private const val SHADE_FRAMES = 36
+private const val MINIMUM_TARGET = 48f
 private const val ONE_FRAME = 1
 private const val TRANSPARENT = 0f
+private const val RETURN_FRAMES = 48
 private const val SHORT_DRAG_PX = 160f
 private const val PRESS_MS = 0L
 private const val MOVE_MS = 300L
 private const val RELEASE_MS = 450L
 private const val NO_META = 0
 
-internal enum class HistoryPress { IMMEDIATE, SETTLED, BEFORE_LAYOUT, SHORT_DRAG }
+internal enum class HistoryPress { IMMEDIATE, SETTLED, BEFORE_LAYOUT, SHORT_DRAG, AFTER_DRAG, HEADER }
 
 internal class CoveredHistory(
     private val press: HistoryPress,
 ) {
+    private val partial = press == HistoryPress.SHORT_DRAG || press == HistoryPress.AFTER_DRAG
     private val page = PhoneFrameTag(PhoneFrameTag.Screen.CHAT, null)
     private var frame: PhoneFrameTag? = null
     val publish: (PhoneFrameTag?) -> Unit = { frame = it }
@@ -38,6 +43,7 @@ internal class CoveredHistory(
         view: ComposeView,
         corner: SemanticsNode,
         row: SemanticsNode,
+        words: Lexicon,
         unchanged: () -> Unit,
     ) {
         assertEquals(page, frame)
@@ -46,14 +52,14 @@ internal class CoveredHistory(
         val show = assertNotNull(corner.chatLabel())
         val current = view.messageNode(show)
         assertEquals(corner.id, current.id)
-        val retained = assertNotNull(current.config[SemanticsActions.OnClick].action)
+        val retained = if (press == HistoryPress.HEADER) view.headerOffer(words, retained = true) else current.click()
 
         fun stationary(
             accepted: Boolean,
             covered: Boolean = true,
         ) {
             val samples =
-                List(SHADE_FRAMES) {
+                List(if (press == HistoryPress.AFTER_DRAG) RETURN_FRAMES else SHADE_FRAMES) {
                     view.settleChat(ONE_FRAME)
                     view.position(list, row.id)
                 }.distinct()
@@ -64,12 +70,45 @@ internal class CoveredHistory(
         }
 
         val handle = view.handle()
-        if (press == HistoryPress.SHORT_DRAG) {
+        if (partial) {
             view.shortDrag(handle, retained) { stationary(it) }
         } else {
             view.openShade(handle, retained, row.size.height - original.clipped.height) { stationary(it) }
         }
-        view.restore(corner, retained) { stationary(it, covered = false) }
+        view.restore(corner, words, retained) { stationary(it, covered = false) }
+    }
+
+    private fun SemanticsNode.click() = assertNotNull(config[SemanticsActions.OnClick].action)
+
+    private fun ComposeView.headerOffer(
+        words: Lexicon,
+        retained: Boolean,
+    ): () -> Boolean {
+        val label = words.text(LexKeys.CHAT_EARLIER_MESSAGE)
+
+        fun SemanticsNode.hasText(value: String) =
+            config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == value }
+
+        assertFalse(popupNodes(this).any { it.hasText(label) })
+        val more = messageNode(words.text(LexKeys.CHAT_MORE)).click()
+        assertTrue(more())
+        layoutChat()
+        val options = popupNodes(this)
+
+        val option = options.single { it.hasText(label) }
+        assertTrue(option.boundsInRoot.width >= MINIMUM_TARGET && option.boundsInRoot.height >= MINIMUM_TARGET)
+        val touch = option.touchBoundsInRoot
+        assertTrue(touch.width >= MINIMUM_TARGET && touch.height >= MINIMUM_TARGET)
+        val earlier = option.click()
+        if (!retained) return earlier
+        val info = options.single { it.hasText(words.text(LexKeys.CHAT_INFO)) }.click()
+        return {
+            val accepted = earlier()
+            val opened = more()
+            val selected = info()
+            assertFalse(accepted || opened || selected, "Earlier=$accepted More=$opened Info=$selected")
+            accepted
+        }
     }
 
     private fun ComposeView.openShade(
@@ -88,6 +127,7 @@ internal class CoveredHistory(
         assertFalse(open.action())
         if (press == HistoryPress.SETTLED) stationary(false)
         stationary(press != HistoryPress.BEFORE_LAYOUT && retained())
+        if (press == HistoryPress.HEADER) stationary(retained())
         (context as ComponentActivity).onBackPressedDispatcher.onBackPressed()
     }
 
@@ -124,7 +164,7 @@ internal class CoveredHistory(
         settleChat()
         // TimelineFinger pumps a frame after each move. Call the retained action before that first frame.
         send(MotionEvent.ACTION_MOVE, start.y + SHORT_DRAG_PX, MOVE_MS)
-        val accepted = retained()
+        val accepted = press == HistoryPress.SHORT_DRAG && retained()
         assertFalse(open.action())
         stationary(accepted)
         send(MotionEvent.ACTION_UP, start.y + SHORT_DRAG_PX, RELEASE_MS)
@@ -132,16 +172,18 @@ internal class CoveredHistory(
 
     private fun ComposeView.restore(
         corner: SemanticsNode,
+        words: Lexicon,
         retained: () -> Boolean,
         stationary: (Boolean) -> Unit,
     ) {
         settleChat(SHADE_FRAMES)
         assertEquals(page, frame)
+        if (press == HistoryPress.AFTER_DRAG) stationary(false)
         stationary(retained())
         val restored = messageNode(assertNotNull(corner.chatLabel()))
         val subject = corner.config[SemanticsProperties.StateDescription]
         assertEquals(subject, restored.config[SemanticsProperties.StateDescription])
-        val fresh = assertNotNull(restored.config[SemanticsActions.OnClick].action)
+        val fresh = if (press == HistoryPress.HEADER) headerOffer(words, retained = false) else restored.click()
         assertTrue(fresh())
         assertFalse(fresh())
     }
@@ -149,7 +191,7 @@ internal class CoveredHistory(
     private fun ComposeView.checkShade(show: String) {
         assertEquals(page.copy(surface = PhoneFrameTag.Surface.SHADE), frame)
         assertFalse(chatNodes().any { it.chatLabel() == show })
-        if (press == HistoryPress.SHORT_DRAG) return
+        if (partial) return
         val notice = messageNode("Arrival")
         assertTrue(notice.layoutInfo.isPlaced && notice.computeEffectiveAlpha() > TRANSPARENT)
         assertNotNull(notice.config[SemanticsActions.OnClick].action)

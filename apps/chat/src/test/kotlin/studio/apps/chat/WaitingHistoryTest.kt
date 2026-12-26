@@ -102,6 +102,12 @@ internal class WaitingHistoryTest {
     @Test
     fun shortShadeDragRetiresTheCornerBeforeSnapBack() = checkHistory(photo = false, press = HistoryPress.SHORT_DRAG)
 
+    @Test
+    fun firstUseAfterShortShadeDragStillRefuses() = checkHistory(photo = false, press = HistoryPress.AFTER_DRAG)
+
+    @Test
+    fun headerOffersRetireWhenTheShadeOpens() = checkHistory(photo = false, press = HistoryPress.HEADER)
+
     private fun checkHistory(
         photo: Boolean,
         press: HistoryPress? = null,
@@ -205,7 +211,7 @@ internal class WaitingHistoryTest {
             TimelineFinger(this, target.center).lift()
         } else {
             if (photo) assertEquals(clipped, image?.boundsInRoot)
-            shade.check(this, button, held) { time.checkUnchanged(before) }
+            shade.check(this, button, held, words) { time.checkUnchanged(before) }
         }
         layoutChat()
         settleChat(24)

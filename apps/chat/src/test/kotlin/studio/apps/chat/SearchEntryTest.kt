@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.core.view.forEach
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -276,24 +277,24 @@ internal class SearchEntryTest {
 
     private fun SemanticsNode.labels(): List<String> =
         config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+}
 
-    private fun popupNodes(screen: View): List<SemanticsNode> {
-        val nodes = mutableListOf<SemanticsNode>()
+internal fun popupNodes(screen: View): List<SemanticsNode> {
+    val nodes = mutableListOf<SemanticsNode>()
 
-        fun visit(node: SemanticsNode) {
-            nodes.add(node)
-            node.children.forEach(::visit)
-        }
-
-        fun inspect(view: View) {
-            if (view is RootForTest) {
-                view.measureAndLayoutForTest()
-                visit(view.semanticsOwner.rootSemanticsNode)
-            } else if (view is ViewGroup) {
-                for (i in 0 until view.childCount) inspect(view.getChildAt(i))
-            }
-        }
-        WindowInspector.getGlobalWindowViews().filter { it !== screen.rootView }.forEach(::inspect)
-        return nodes
+    fun visit(node: SemanticsNode) {
+        nodes.add(node)
+        node.children.forEach(::visit)
     }
+
+    fun inspect(view: View) {
+        if (view is RootForTest) {
+            view.measureAndLayoutForTest()
+            visit(view.semanticsOwner.rootSemanticsNode)
+        } else if (view is ViewGroup) {
+            view.forEach { inspect(it) }
+        }
+    }
+    WindowInspector.getGlobalWindowViews().filter { it !== screen.rootView }.forEach(::inspect)
+    return nodes
 }
