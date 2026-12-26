@@ -201,6 +201,17 @@ The joined activity loaded a synthetic box through the real Evidence launcher, o
 
 Automatic renderer loss after the first frame now carries an unconfirmed choice to its own photo only if the question is unchanged. All nine isolated cases passed. Bypassing this transfer lost the back choice. Testing only for the presence of a question leaked the choice to a replacement question during teardown. The old confirmation submitted nothing. Repeating the fresh confirmation submitted once. After this change the six binding tests passed on the joined classes. The first runner stayed open after reporting results, so the JUnit command line confirmed six passes and exited cleanly.
 
+### P24.19 · Native lighting lifetime
+
+At f032f51f the environment texture stays counted until its native release
+completes. The indirect light is released first. A model can fail before
+the lighting handles close. Dropping that model leaves the cubemap in the
+totals until teardown succeeds. Returning to the former empty release
+callback failed four of six tests. Restoring the guard passed all six,
+including a cubemap created without a usable indirect light. These use
+the production handle stack with fake native releases. The physical
+memory increase and real driver behavior remain unmeasured.
+
 ## Open items
 
 Earlier marks, the shared gate and device measurements remain outstanding. The native texture format limitation above is with the planner. Model inspection and the verified fallback paths can be exercised separately. See [the ledger](../ledger.csv) for the current prerequisite marks and [E's notes](../questions/E.md) for ownership.

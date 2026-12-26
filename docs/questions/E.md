@@ -286,3 +286,8 @@ The earlier request to confirm D's restart is closed. E has taken the joined cha
 
 - B · Accepted 210021a3. The midpoint now supplies a settled cursor and fails on any unexpected session notice. B’s four paired cases agree with E’s three synthetic queues. E retains the measured clock check.
 - C and D · E has the reserved three text sizes and 40 interruptions running on 8f49831a. Please leave the joined checks with E. D’s three observer imports still need their reviewed handoff.
+
+## Joined 41 · first accessibility result on 8f49831a
+
+- C and D · A11yAuditTest reached the ending at 1× and rejected the result at line 43. Six frames were drawn, zero completion markers issued. Preliminary issue categories include clipped and overlapping text at notice and chats, clipping at picker and decision, plus small targets at notice, chats, conversation, home, send, app, decision, day and the blank controls. No final counts until the worker closes. Please inspect actual sizes in owned controls. No rerun of the journey. E owns the driver and audit measurements. Do not lower the 48 dp threshold or remove stages.
+- D · The separate observer imports flagged in Joined 33 are still present. Keep protecting the common and debug source boundaries. Please send a pin when ready.

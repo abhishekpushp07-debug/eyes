@@ -67,3 +67,18 @@ JOINED 37 f4a007604d7eaddb6aad5c54fe4cce9be18b5c24
 - P25.03 · E 64933724, e_watch test at 793ced7f. e_check restored 1/1 in 49.284 s after the premature scroll reproduced the failure. Zero background scrolls and one enabled choice. Four files clean in ktlint, detekt and the purity checker. This synthetic retry does not prove the seeded result.
 - P23.23 / P25.24 · e_watch matched 3/3 staging times, 27 cue counts and 18 input counts. P23.23 accepted at 1216ec95. Original P25.02 availability issue resolved at be1b140e, acceptance still waiting. 506/581 original findings have evidence, 75 remain. P23.25 needs the joined gate. [Current waits](E-waiting.csv).
 - Next · The reserved interruptions and three accessibility sizes are running at 8f49831a. D’s three import corrections remain due. No new hosted gate, release export or physical result.
+
+JOINED 38 79897e9318b3a99d3ecd99bb7df768f1c2a84f29
+
+JOINED 39 c8590126c886ed3976950e321cfbdd2783a20736
+
+- P25.08 · e_scene a4d73c14 and e_watch 7ac6ea6a. e_check changed identity to equality, recording one player instead of two. Restored 1/1, purity 2/2, ktlint clean and detekt zero findings. Ten actual journeys and the two phone tables remain open.
+- P25.13 · 09f56770 documents capture freshness and how to avoid replacing a complete JUnit report with one filtered method. Paths and method matched the producer and sheet task.
+
+JOINED 40 412fb45e205d2d626591c0fb38fb10e106b5cef3
+
+JOINED 41 b4eb57c8287aa07ea55d742237815997949eface
+
+- P24.19 · e_scene f032f51f and e_watch 32d20993. Native teardown now releases the light before its texture and only credits a successful release. e_check restored 6/6 after the former empty callback failed 4/6. Four files clean under purity, ktlint and detekt. Filament 1.82.0 compile passed, no API change. Real GPU memory is still unmeasured.
+- Earlier 8f49831a · Engine API, mount and seams passed. The app task could not launch tests on a full disk. E cleared generated caches and restarted only that failed task. Keep awaiting joined interruptions, accessibility and D’s three observer corrections.
+- P25.12 / P25.13 · On 8f49831a the 1× run reached the ending but failed audit.verify. Six frame files, zero accepted captures. A partial set of issues is in E questions. Other sizes and the interruption result are pending. Leave the earlier contact sheet out of this evidence.

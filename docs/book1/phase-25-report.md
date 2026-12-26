@@ -71,6 +71,16 @@ device query. The initial 17 baseline and 7 startup rules are seeds. Regenerate 
 hardware before reporting generated counts or the two ten-launch medians.
 The unsigned trial below checks packaging only. Device-generated profiles remain open.
 
+## P25.08 · Watching replacement players
+
+At a4d73c14 each label keeps a weak reference to every distinct instance
+seen on that journey. A recomposition registering the same instance
+adds no second entry. The switch requires a second session and its
+player. In the synthetic identity test, using value equality retained a
+count of one where the test held two equal objects alive. The restored
+test passed. The historical ten journeys at b581ac03 predate this check.
+The joined run and six measurements on each phone remain outstanding.
+
 ## P25.09 · Size budgets
 
 Six release budget tests passed. Changing an archive size or substituting
