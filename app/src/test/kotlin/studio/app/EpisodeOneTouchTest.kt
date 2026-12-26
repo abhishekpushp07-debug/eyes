@@ -235,6 +235,10 @@ internal class OpeningTargetTest {
     fun registryCountsOnlyLabelsStillOnScreen() {
         afterReplacement { candidates, _ ->
             check(candidates.registryLabels() == listOf(LABEL))
+            for (node in candidates) {
+                val expected = if (node.visibleAtCheckpoint()) listOf(LABEL) else emptyList()
+                check(listOf(node).registryLabels() == expected)
+            }
         }
     }
 
