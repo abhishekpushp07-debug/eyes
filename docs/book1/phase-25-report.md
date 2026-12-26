@@ -476,3 +476,24 @@ The saved midpoint was operation 146 of 253 after 26 inputs. All 12
 restores matched the hash and retained inputs without a recovery notice.
 After three warm-ups the nine-read median was 152.649237 ms, exceeding
 the 120 ms limit by 32.649237 ms. No hosted clock result is implied.
+
+## Interruption and layout follow-up
+
+On 04c61399 the first lock became usable. All 40 scheduled interruptions
+ran across seven mandatory states. The final engine hash and ordered
+delivery checks passed before line 94 rejected the run. No deliberately
+scrolled chat had been restored. The case took 274.271 s. A successful
+rerun still needs the exact saved anchor, visible offset and final checks.
+
+At the default scale the earlier 160 observations recurred in 118 screens
+with 2,395 nodes and 148 contrast pairs. With bounds attached there were
+88 distinct messages, 41 small targets, 32 ellipsized height overflows
+and 15 intersections. These describe the earlier interface before D’s
+excerpt, header and picker changes. They do not add a fourth scale or
+replace the 354-checkpoint three-size audit. No capture was accepted.
+
+The unselected plan at 90d7c70f mistakenly requested the final campaign
+through simulator coverage. At 08898da0 exactly two tasks left that plan,
+compileReleaseTitles and finalCampaign. Both were present in the separate
+release campaign plan. The plans executed zero campaigns and zero gates.
+The actual release campaign is required once with the approved selection.
