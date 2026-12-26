@@ -38,6 +38,17 @@ internal class ScanBundleTest {
     }
 
     @Test
+    fun mixedCaseBuilderDirectoriesProtectBothApkAndBundleEntries() {
+        // Keep the scanner populated even if it misses the mixed-case directory.
+        work.newFolder("docs").resolve("model-brief.md").writeText(PRIVATE)
+        work.newFolder("titles", "fixture", "BuIlDeRs").resolve("case.txt").writeText(REVIEW_SENTINEL)
+        for (entry in listOf("assets/menu", "base/assets/menu")) {
+            verify(entry, REVIEW_SENTINEL.encodeToByteArray(), CONTENT_ERROR, "$entry byte 0")
+            verify(entry, PUBLIC.encodeToByteArray(), SUCCESS, "passed")
+        }
+    }
+
+    @Test
     fun modifiedUtf8CodeStringFailsWithoutPrintingTheNote() {
         val note = "🔍 $REVIEW_SENTINEL"
         work.newFolder("docs").resolve("model-brief.md").writeText(note)

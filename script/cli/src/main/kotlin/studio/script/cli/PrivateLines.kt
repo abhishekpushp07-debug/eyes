@@ -32,7 +32,7 @@ private fun readLines(
     val parts = relative.map { it.toString() }
     val name = parts.last()
     return when {
-        "builders" in parts -> Files.readAllLines(path)
+        parts.any { it.equals("builders", ignoreCase = true) } -> Files.readAllLines(path)
         privateDocument.matches(name) -> reportLines(path)
         !title || "seasons" !in parts -> emptyList()
         name.endsWith(".txt") || name.endsWith(".story") -> notes(path)
