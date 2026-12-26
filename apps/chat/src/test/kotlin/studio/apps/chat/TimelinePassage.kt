@@ -5,6 +5,7 @@ import android.view.MotionEvent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -14,12 +15,15 @@ import studio.engine.query.selectors
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.world.Item
+import studio.kernel.Lexicon
+import studio.script.model.LexKeys
 import studio.script.model.ir.EpisodePack
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.EvidenceAnchors
 import studio.ui.phone.plugin.LocalEvidenceAnchors
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
@@ -112,6 +116,36 @@ internal fun ComposeView.timelineText(label: String): SemanticsNode =
                 .orEmpty()
                 .any { it.text == label }
     }
+
+private const val ALERT_SETTLE_FRAMES = 32
+private const val ALERT_SWIPE_PX = 80f
+
+private fun ComposeView.currentAlert() =
+    chatNodes()
+        .single { it.layoutInfo.isPlaced && it.config.contains(SemanticsProperties.LiveRegion) }
+        .boundsInRoot
+
+internal fun ComposeView.openFirstContactAfterAlert(lex: Lexicon) {
+    val search = messageNode(lex.text(LexKeys.CHAT_SEARCH)).boundsInRoot
+    val title = timelineText(lex.text(LexKeys.CHAT_TITLE)).boundsInRoot
+    val alert = currentAlert()
+    assertTrue(!alert.isEmpty && alert.top >= maxOf(search.bottom, title.bottom))
+    val row = chatNodes().first { it.layoutInfo.isPlaced && it.config.contains(SemanticsActions.OnLongClick) }
+    assertEquals(alert.bottom, row.boundsInRoot.top)
+    val rowId = row.id
+    TimelineFinger(this, search.center).lift()
+    settleChat()
+    val swipe = TimelineFinger(this, currentAlert().center)
+    swipe.moveBy(-ALERT_SWIPE_PX)
+    swipe.lift()
+    settleChat(ALERT_SETTLE_FRAMES)
+    val first = messageNode("Arrival")
+    assertEquals(rowId, first.id)
+    // Search can move the header. The same contact now occupies the banner’s old slot relative to it.
+    val currentTitle = timelineText(lex.text(LexKeys.CHAT_TITLE)).boundsInRoot
+    assertEquals(alert.top - title.bottom, first.boundsInRoot.top - currentTitle.bottom)
+    TimelineFinger(this, first.boundsInRoot.center).lift()
+}
 
 /** Dispatch through the host so lazy scrolling, row selection and the follow policy share the same gesture. */
 internal class TimelineFinger(

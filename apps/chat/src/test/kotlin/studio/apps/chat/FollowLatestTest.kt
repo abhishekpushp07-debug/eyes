@@ -1,14 +1,18 @@
 package studio.apps.chat
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
@@ -21,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.apps.chat.timeline.FollowLatest
 import studio.apps.chat.timeline.NewRows
 import studio.apps.chat.timeline.RowKind
 import studio.apps.chat.timeline.Timeline
@@ -84,6 +89,64 @@ class FollowLatestTest {
                 }
             }
         }, check = check)
+    }
+
+    private fun ComposeView.heldRowTop(): Float {
+        val row = chatNodes().single { it.config.getOrNull(SemanticsProperties.TestTag) == "row-19" }
+        return row.positionInRoot.y
+    }
+
+    @Test
+    fun heldRowResistsNoticeReplacementAndAConcurrentFooter() {
+        val top = mutableIntStateOf(64)
+        val bottom = mutableIntStateOf(0)
+        withConversation(ChatViewport(height = 800), content = {
+            StudioTheme(reduceMotion = true) {
+                val rows = feed.value
+                val scope = rememberCoroutineScope()
+                val follow = remember { FollowLatest(state, scope, 1f, true, FollowLatest.Opening(rows, null, top)) }
+                SideEffect { follow.published(rows, player, false) }
+                Column(Modifier.fillMaxSize().padding(top = top.intValue.dp, bottom = bottom.intValue.dp)) {
+                    conversationTimeline(rows, state, follow.watch().weight(1f), follow.followBottom) { item ->
+                        Box(Modifier.fillMaxWidth().height(80.dp).semantics { testTag = "row-${item?.seq}" })
+                    }
+                    follow.chip(words, Modifier.height(48.dp))
+                }
+            }
+        }) { view ->
+            val start = view.heldRowTop()
+            val finger = TimelineFinger(view, view.timelineNode().boundsInRoot.center)
+            view.settleChat()
+            top.intValue = 112
+            bottom.intValue = 96
+            feed.value = rows(25)
+            repeat(9) {
+                view.settleChat(1)
+                assertEquals(start, view.heldRowTop())
+            }
+            assertTrue(view.chatTexts().single().contains(words.divider(1)))
+            // The footer is already present. Removing the notice must not unlock the page.
+            top.intValue = 0
+            view.settleChat()
+            assertEquals(start, view.heldRowTop())
+            view.assertStableRelease(finger, start)
+        }
+    }
+
+    private fun ComposeView.assertStableRelease(
+        finger: TimelineFinger,
+        start: Float,
+    ) {
+        finger.moveBy(32f)
+        finger.moveBy(132f)
+        settleChat()
+        val moved = heldRowTop()
+        assertTrue(moved > start)
+        finger.moveBy(0f)
+        settleChat()
+        finger.lift()
+        settleChat()
+        assertEquals(moved, heldRowTop())
     }
 
     @Test
