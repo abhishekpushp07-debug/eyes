@@ -7,8 +7,11 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import studio.kernel.AssetId
 import studio.kernel.PinId
+import studio.kernel.ProblemCode
+import studio.kernel.Severity
 import studio.script.compiler.assets.GlbInspector
 import studio.script.compiler.assets.Inspection
+import studio.script.compiler.bind.BoundModel
 import studio.script.compiler.bind.CameraBinding
 import studio.script.compiler.bind.ModelBinding
 import studio.script.compiler.bind.ModelIssue
@@ -16,11 +19,17 @@ import studio.script.compiler.bind.ModelPart
 import studio.script.compiler.bind.ModelSource
 import studio.script.compiler.bind.diagnostic
 import studio.script.compiler.bind.validate
+import studio.script.compiler.emit.AssetFacts
+import studio.script.compiler.emit.AssetFile
+import studio.script.compiler.emit.AssetManifest
 import studio.script.compiler.emit.Emitter
+import studio.script.compiler.emit.digest
 import studio.script.compiler.read.ManifestReader
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
 import studio.script.model.pack.PackExpectation
 import studio.script.model.pack.PackReader
+import studio.script.model.pack.TitlePack
 import studio.testkit.Fixtures
 import java.nio.file.Files
 
@@ -68,15 +77,10 @@ internal class ModelBindingTest {
         val expected = PackExpectation(title.manifest.id, season.id, season.episodes.first().number, title.cast)
         val bytes = checkNotNull(result.files["s1/e01.pack"]) { result.compilation.problems.toString() }
         val episode = checkNotNull(PackReader.read(bytes, expected).getOrNull())
-        assertGrantStills(episode)
         val tree = result.seasons.first().tree
         val episodeTree = tree.episodes.first()
         val bindings = episodeTree.bindings.overrides
-        val parts =
-            bindings.models.values
-                .single()
-                .binding.parts
-        assertEquals(setOf("front", "back"), parts.map { it.region }.toSet())
+        assertGrantStills(episode, bindings.models.values.single())
 
         fun rejects(
             block: String,
@@ -91,17 +95,61 @@ internal class ModelBindingTest {
         rejects(BLOCK.replace("rig='desk'", "pitch=91"), ModelIssue.BIND_MODEL_CAMERA_INVALID)
         rejects(BLOCK.substringBefore("[[model.stills]]"), ModelIssue.BIND_MODEL_NO_STILLS, strict = true)
         rejects("[[pin]]\nid='P01'\nmodel='box'\n", ModelIssue.BIND_MODEL_NO_STILLS)
+
+        Files.move(stills.resolve("box-front.webp"), stills.resolve("box.webp"))
+        Files.writeString(path, BLOCK.replace("asset='box-front'", "asset='box'"))
+        val collision = checkNotNull(ManifestReader.read(root).getOrNull())
+        val rejected = Emitter.prepare(collision, CompileOptions())
+        assertTrue(rejected.files.isEmpty())
+        val problems = rejected.compilation.problems
+        assertTrue(problems.any { it.code == ProblemCode.ASSET_DUPLICATE && it.severity == Severity.ERROR })
     }
 
-    private fun assertGrantStills(episode: EpisodePack) {
+    private fun assertGrantStills(
+        episode: EpisodePack,
+        bound: BoundModel,
+    ) {
+        val pairs = bound.binding.parts.map { it.node to it.region }
+        assertEquals(listOf("front" to "front", "back" to "back"), pairs)
+        val regions = mapOf(asset("box-front") to listOf("front"), asset("box-back") to listOf("back"))
+        assertEquals(regions, bound.regions.mapValues { (_, areas) -> areas.map { it.id } })
         val grant =
             episode.direction.keys
                 .single { it.startsWith("model.") }
                 .substringAfter('.')
                 .toInt()
-        val images = episode.header.assetRefs.filter { it.id.startsWith("box-") }
-        assertEquals(setOf("box-front", "box-back"), images.map { it.id }.toSet())
-        assertTrue(images.all { it.op == grant && it.picture == null && it.details == null })
+        assertEquals(bound.binding.source.pin, (episode.ops[grant] as Op.Grant).pin)
+        assertEquals(bound.block.data, episode.direction.getValue("model.$grant"))
+        val refs = episode.header.assetRefs.filter { it.op == grant }
+        val expected = mapOf("box" to "model", "box-front" to "image", "box-back" to "image")
+        assertEquals(expected.size, refs.size)
+        assertEquals(expected, refs.associate { it.id to it.kind })
+        assertTrue(refs.all { !it.placeholder && it.hash != null && it.picture == null && it.details == null })
+    }
+
+    @Test
+    fun crossEpisodeStillAliasesMustHaveTheSameHash() {
+        val mini = Fixtures.repoRoot().resolve("titles/_fixtures/mini")
+        val source = checkNotNull(ManifestReader.read(mini).getOrNull())
+        val original = "first".encodeToByteArray()
+        val first =
+            AssetFile("assets/img/e1/box-front.webp", "image", original.size.toLong(), digest(original), AssetFacts())
+        val alias = first.copy(path = "assets/img/e2/box-front.webp")
+
+        fun prepare(files: List<AssetFile>) =
+            Emitter.prepare(source, CompileOptions(), AssetManifest(files, emptySet(), emptyList()))
+
+        val bytes = prepare(listOf(first, alias)).files.getValue("title.pack")
+        val pack = checkNotNull(TitlePack.decode(bytes).getOrNull())
+        assertEquals(mapOf("box-front" to first.sha256), pack.assets)
+
+        val changed = alias.copy(sha256 = digest("other".encodeToByteArray()))
+        for (files in listOf(listOf(first, changed), listOf(changed, first))) {
+            val rejected = prepare(files)
+            assertTrue(rejected.files.isEmpty())
+            val problems = rejected.compilation.problems
+            assertTrue(problems.any { it.code == ProblemCode.ASSET_DUPLICATE && it.severity == Severity.ERROR })
+        }
     }
 
     @Test
