@@ -30,7 +30,7 @@ internal object Previews {
         return prefix + breaks.replace(body, " ")
     }
 
-    /** The layout supplies the measured capacity of both lines together, including the ellipsis. */
+    /** The layout supplies the measured grapheme capacity, including the ellipsis. */
     fun fit(
         text: String,
         capacity: Int,

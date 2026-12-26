@@ -29,7 +29,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -60,7 +59,7 @@ internal data class NoticePalette(
             BasicText(row.sender, style = title)
             BasicText(row.preview, style = detail)
         } else {
-            BasicText(row.sender, style = title, maxLines = SINGLE, overflow = TextOverflow.Ellipsis)
+            noticePreview(row.sender, title, maxLines = SINGLE)
             noticePreview(row.preview, detail)
         }
     }

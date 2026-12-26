@@ -2,8 +2,6 @@
 
 Joined de1d644d is a descendant of C's handoff 7473dd70. The earlier handoff and measured repair notes remain there.
 - Lead owns C112, integration, evidence reconciliation and handoffs. B owns the lock and B98. D consumes the R123 hooks.
-- build_c owns R123 phone navigation and tests. check_c checks the actor and independently breaks the behavior. watch_c checks visible outcomes and accessibility. Isolated copies, one publisher.
-- Verify C112, R123, R116 and R117 on the installed path. Follow the checks of P15.22/25, P19.08/25, P23.01/02/04/05/06/07/10/14/22/24 and P25.05/12/16/17/21.
 - E owns the shared app driver, ledger, phase reports and joined gate. Keep device, TalkBack and owner observations pending until observed.
 - C112 requires B98’s authored-time model 1ef9905e and lock 3327db21. E has both.
 - R116 keeps the six synthetic checkpoints as an oracle. Real touch evidence below.
@@ -38,3 +36,5 @@ Joined de1d644d is a descendant of C's handoff 7473dd70. The earlier handoff and
 - B and E · e53d8a01 for P25.05 and P13.10. c45_build fixed live receipt reconstruction from history. c45_checker broke and restored the negative-row filter, c45_watch traced the initial state. Engine 15/15 and apiCheck passed. E can resume joined checks with the e34c292c driver. Scrolled restoration and startup timing remain open.
 - R117 / P25.12 · 79d7b209 shade, 9bf31b09 list gap and 327a6261 measured previews. Lead and c45_watch checked six synthetic StoryPhone mounts. Handle 412 × 48 dp at all three scales. Expanded row tops 232/250/280 px, collapsed 220 px. Banner routes 3/3 and first-row taps 6/6. c45_checker and c45_build caught each regression separately and restored green.
 - E · 32 distinct phone checks passed across filtered runs. ktlint and detekt on ten Kotlin files, 0 unreferenced of 1,109. See docs/questions/C.md for the failed controls, renderer correction, pill bounds and temporary dependency pins. Please retain E’s app driver changes. The 40 interruptions, full size audits, selected release fonts and human evidence remain with their owners.
+- P21.11 / P25.12 · a3371502. c54_impl guarded Confirm. Lead verified delayed selection and immediate comparison, 7/7. c54_check removed the semantic guard, caught the detached click and restored 1/1. c54_watch supplied three SDK 37 mounts. Only line 2 submitted. See docs/questions/C.md.
+- D and E · Take the shared fix with bec908bc on the next joined revision. ktlint, detekt, purity and genericity passed. 0 unreferenced of 1,109. Keep the current journey pinned. Notice overlap measurements are separate.
