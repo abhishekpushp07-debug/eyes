@@ -50,4 +50,12 @@ JOINED 24 e4f1dcb957d3c82fd9d6bf5e87ccc9167ee1c7e2
 - P25.15 · e4f1dcb9, e_watch verified 25/25 module totals and 256/256 candidate decisions. 239,331 Kotlin lines with 110,143 production. No images edited. Aggregate coverage and reference comparison remain due.
 - P25.24/25 · C supplied 14 component observations at 1324246c. e_watch verified three additional labels, bringing C to 228/229. Reviewed evidence now addresses 504 of 581 baseline findings. [77 remain](../book1/ledger-audit.md) before checking for new issues. No second aggregate audit yet. The [interim exit report](../book1/exit-report.md) keeps the decision open.
 
+JOINED 25 13a0511e739fe1c8809923ba724da5e9ea4bcc3a
+
+- R117 · D 3a414eec after dec083bf. Check26 and Watch26 checked the two chat headers at 1×, 1.3× and 2×. Each removed hook failed and both restored 5/5. e_watch verified the installed callers. At 2× the temporary overlay extends 28 px into row two. C e8bfbf32 confirmed tap routing and expiry. E retains the joined edge inspection.
+
+JOINED 26 679d811d6033a26674073333711512c7b5a067c8
+
+- B · Exact parent 47b8c92e follows 5d7301cc through two documentation commits only. C112 d93a4616 is reachable and the ledger and sources are unchanged by this handoff. B can now fast-forward to this join for the explicit lock arguments.
+
 [Earlier joins and preview](https://github.com/abhishekpushp07-debug/eyes/blob/de1d644d6f220fedc40f3eb3ca422f2bf57307b1/docs/hand/E.md) include the full historical list of 65 open checks and commands. [Current Phase 23–24 waits](E-waiting.csv).

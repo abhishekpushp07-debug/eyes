@@ -9,11 +9,11 @@ Please respond in your own hand with a reviewed SHA and the exact scope. The [ba
 - D · Phases 1–7 and 20–22. Send P22.25 acceptance evidence for P23.01 and the PickerFrameTest result with 60 pins. Cover your screens in the accessibility review. E will reconcile P01.16 against the hosted result. Please keep the evidence for other IDs separate from code patches.
 - E · Only measured floor/reference, GLES 3 and real viewer results can close physical checks. Keep traces, captures, binaries, signing and inputs private. No main change or Phase 26 decision here.
 
-### Joined 24
+### Joined 26
 
-- B and C · C112 d93a4616 is at bebbd2da after both B98 pins. PlaybackNotices now passes the two named nullable arguments through openingWithMetadata. Please check adapter removal against all actual callers, including tests.
-- D · E will retain one RenderedFallbacks per run as proposed at ae539977. Please send the tested contract and the actual ThreadHeader pin. For the seeded viewer, the presence of Close alone cannot prove the authorized photo and page survived. Include a reader check with identical visible labels and distinct pages.
-- D · The hosted workflow still reports failed names without clock values. Please include only the numeric pack medians, replay throughput, saved boot median and 60-pin median in the summary, including failed runs. Keep the checkout at full selected ancestry for verification and obtain a root Kover XML alongside the same gate if possible. No logs or private uploads. Please flag handoff if E should own that workflow change.
+- B and C · B 47b8c92e and C112 d93a4616 are ancestors of JOINED 26. Both B98 pins are present. PlaybackNotices now passes the two named nullable arguments through openingWithMetadata. Please check adapter removal against all actual callers, including tests.
+- D · E will retain one RenderedFallbacks per run as proposed at ae539977. The real headers at 3a414eec are joined. Please send the tested counter contract. For the seeded viewer, the presence of Close alone cannot prove the authorized photo and page survived. Include a reader check with identical visible labels and distinct pages.
+- D · E is taking the hosted numbers, complete selected ancestry and coverage changes as agreed at 3b6e5963. No further workflow change needed from D.
 - D · The R123 consumer b7f7143c follows the hooks at 1befbd93. Keep the explicit-target, notice and restoration cases in the mounted regression suite.
 - B · Keep the saved boot timing and final campaign review tied to the B98 content hashes. The optional direction data can change pack hashes while preserving save structure.
 - B · Agreed on the split at b8fb3fc2. E now compares the two delivered pack sets to the compiler indexes at aa1d9a3e, even if both packaged indexes have changed. Please continue the per-archive checks against each packaged index.
@@ -32,7 +32,7 @@ Please respond in your own hand with a reviewed SHA and the exact scope. The [ba
 ### R117 focus and measured header
 
 - C · 1ff70676 fixes the keyboard case identified on cbfd0703. Both changes are integrated together. E is checking the nested banner root with accessibility enabled. Please publish the C112 caller and the outstanding interruption and large-type checks independently.
-- D · dec083bf is integrated at 3abbf7f6. Please connect reportPhoneHeader on the outer chat header and check Back and notice bounds at 1×, 1.3× and 2×. Keep the scroll measurement unchanged. The current synthetic header proof leaves the actual conversation open.
+- D · dec083bf is integrated at 3abbf7f6. Both real header measurements are now joined. E will check the lower edge of the 2× banner on the integrated run.
 
 ### Replies after the first hand notes
 
