@@ -30,6 +30,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -38,8 +41,10 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import studio.apps.chat.composer.CHAT_TARGET_DP
+import studio.apps.chat.list.excerpt
 import studio.apps.chat.rememberControlAction
 import studio.engine.world.Item
+import studio.script.model.LexKeys
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
 import studio.ui.kit.icons.Icons
@@ -57,6 +62,8 @@ internal data class QuotedLine(
     val sender: String,
     val preview: String,
     val accent: Color,
+    // Only the picker owns expansion. Sent quotes navigate to their source.
+    val expanded: Boolean? = null,
 )
 
 @Composable
@@ -152,30 +159,45 @@ internal fun quoteBlock(
     surface: Color,
     jump: (Long) -> Unit,
     pin: @Composable () -> Unit = {},
-) = key(quote, jump) {
+) = key(quote.key, quote.sender, quote.preview, quote.accent, jump) {
+    // Keep keyboard focus on the button. Retire only the action for the previous state.
     val active =
-        rememberControlAction {
-            jump(quote.key)
-            true
+        key(quote.expanded) {
+            rememberControlAction {
+                jump(quote.key)
+                true
+            }
         }
+    val spoken = quote.pickerLabel()
     Column(
         Modifier
             .fillMaxWidth()
             .heightIn(min = CHAT_TARGET_DP.dp)
-            .semantics { onClick(action = active) }
-            .clickable(role = Role.Button) { if (!active()) return@clickable }
+            .semantics {
+                onClick(action = active)
+                if (spoken != null) {
+                    contentDescription = spoken
+                    if (quote.expanded == true) collapse(action = active) else expand(action = active)
+                }
+            }.clickable(role = Role.Button) { if (!active()) return@clickable }
             .background(quote.accent)
             .padding(start = BAR.dp)
             .background(surface)
             .padding(INSET.dp),
     ) {
-        BasicText(
-            quote.sender,
-            style = style.copy(color = quote.accent),
-            maxLines = SINGLE,
-            overflow = TextOverflow.Ellipsis,
-        )
-        BasicText(quote.preview, style = style, maxLines = SINGLE, overflow = TextOverflow.Ellipsis)
+        val senderStyle = style.copy(color = quote.accent)
+        if (quote.expanded == false) {
+            excerpt(quote.sender, senderStyle)
+            excerpt(quote.preview, style)
+        } else {
+            val lines = if (quote.expanded == true) Int.MAX_VALUE else SINGLE
+            BasicText(quote.sender, style = senderStyle, maxLines = lines, overflow = TextOverflow.Ellipsis)
+            BasicText(quote.preview, style = style, maxLines = lines, overflow = TextOverflow.Ellipsis)
+        }
         pin()
     }
 }
+
+@Composable
+private fun QuotedLine.pickerLabel(): String? =
+    if (expanded == null) null else Studio.lexicon.text(LexKeys.LIVE_ANNOUNCE, "sender" to sender, "body" to preview)
