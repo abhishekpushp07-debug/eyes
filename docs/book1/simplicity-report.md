@@ -190,3 +190,37 @@ CheckPurityTask.kt at 320 lines. Keep the shared position calculations.
 Zero block functions exceeded 60 lines. No tracked PNG, JPEG or WebP
 changed. Aggregate branch coverage, actual reference comparison and the
 gate remain outstanding on the selected candidate.
+
+## Sources at c0c2f850 and 3cbc1645
+
+The source inventory covered 2,386 tracked Kotlin files across the
+same 25 modules. Seventy-two paths changed, adding 3,696 lines and
+removing 243. The net change was 3,453 lines, including 802 production
+lines. Eight modules changed.
+
+| Module | Earlier | Joined | Production earlier | Production joined |
+| --- | ---: | ---: | ---: | ---: |
+| `app` | 18,664 | 18,881 | 5,470 | 5,470 |
+| `apps/chat` | 51,620 | 53,516 | 20,936 | 21,564 |
+| `engine` | 35,753 | 36,213 | 15,297 | 15,319 |
+| `render/scene3d` | 6,275 | 6,280 | 3,757 | 3,757 |
+| `script/compiler` | 22,915 | 23,024 | 12,103 | 12,119 |
+| `script/model` | 6,407 | 6,444 | 4,301 | 4,324 |
+| `ui/phone` | 29,219 | 29,713 | 11,613 | 11,644 |
+| `ui/testkit` | 2,128 | 2,363 | 1,284 | 1,366 |
+| All 25 | 249,155 | 252,608 | 112,080 | 112,882 |
+
+All 253 current visibility candidates have a decision in
+[simplicity-review.csv](simplicity-review.csv). Retain the earlier
+decision for FrameHistory.poll as well. The activity test rule calls
+poll on a concurrent queue. The shared spelling removed the method
+from the name-based list. ViewerActivity still calls FrameHistory.poll
+when measuring submitted frames. Keep rememberPageAccess public because
+MessengerScreen in apps/chat uses it to check the active phone page.
+
+The same 33 interfaces have one implementation. Keep the shared scanner
+in CheckPurityTask.kt, the only file above 300 lines at 320. No block
+function exceeded 60 lines. The comparison found no changes to tracked
+PNG, JPEG or WebP references in scope. The actual reference comparison,
+aggregate branch coverage and a passing gate on the same revision
+remain outstanding.

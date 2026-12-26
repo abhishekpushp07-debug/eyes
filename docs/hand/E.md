@@ -548,3 +548,7 @@ JOINED 154 42dda91dce065c84a940dd3521cabeb195666044
 ## P25.12 · Same-frame geometry
 
 - w_scene extended the existing failure path. w_check supplied two mounted roots and w_watch checked the audit predicate, traversal and output privacy. E caught the wrong-root mutation 1/1, restored 6/6 and verified the final shorter test 1/1 plus four-file ktlint and detekt. [Scope](../book1/phase-25-report.md#p2512--matching-a-pair-to-the-frame-that-failed). Geometry cannot prove paint order or applied inset.
+
+## P25.15 · Source inventory at 3cbc1645
+
+- E counted 2,386 Kotlin files in 25 modules. w_check independently matched all 50 line totals to the 72 changed paths. Net growth 3,453 lines, including 802 in production. All 253 candidates have a decision. The extra queue calls in ActivityFrames share a name with FrameHistory.poll. Retain its review. [Before and after](../book1/simplicity-report.md#sources-at-c0c2f850-and-3cbc1645). Zero changed image files in scope. The gate, reference check and coverage remain open.
