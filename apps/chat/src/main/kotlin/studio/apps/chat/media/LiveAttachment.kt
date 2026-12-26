@@ -2,12 +2,10 @@ package studio.apps.chat.media
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidedValue
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -178,8 +176,7 @@ private fun mountedPicture(row: Attachment) {
     val photos = row.media.photos
     val pages = remember(row) { photos.pages(row.thread, row.item) }
     if (pages.isEmpty()) return unavailable(row)
-    val key = ArtworkKey(photos.episode, row.thread, row.item)
-    var opened by remember(row.host, key) { mutableStateOf<OpenedPage?>(null) }
+    var opened by rememberPicture(row.host, photos, row.page)
     if (pages.size == FIRST) {
         val actions = PhotoActions({ opened = OpenedPage(row.page, it) }, row.select)
         photos.bubble(row.page, row.size, actions, row.owner.receipts)
@@ -190,12 +187,6 @@ private fun mountedPicture(row: Attachment) {
     }
     opened?.let { openedPicture(row.host, photos, it) { opened = null } }
 }
-
-@Immutable
-internal class OpenedPage(
-    val target: PhotoPage,
-    val origin: PhotoBounds? = null,
-)
 
 @Composable
 internal fun openedPicture(
@@ -222,9 +213,12 @@ internal fun openedPicture(
             if (assets.size > FIRST) {
                 albumViewer(
                     assets.size,
-                    target.page,
+                    page.settledPage,
                     item.albumKind(),
-                    controls = { albumControls(host, photos, target, it, AlbumActions(close, save)) },
+                    controls = {
+                        page.trackPage(it.settledPage)
+                        albumControls(host, photos, target, it, AlbumActions(close, save))
+                    },
                 ) { index ->
                     photos.fullImage(PhotoPage(target.thread, item, index), window, Modifier.fillMaxSize())
                 }

@@ -3,6 +3,7 @@ package studio.apps.chat
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.os.Bundle
 import android.os.Looper
 import android.view.View.MeasureSpec
 import androidx.activity.ComponentActivity
@@ -32,6 +33,7 @@ private const val SHADE = 40
 private const val UNIT = 1f
 private const val WIDTH = 360
 private const val HEIGHT = 640
+private const val SAVED_COMPOSE_VIEW_ID = 0x7e0121
 
 internal data class ChatViewport(
     val width: Int = WIDTH,
@@ -83,14 +85,25 @@ internal fun withConversation(
     viewport: ChatViewport = ChatViewport(),
     content: @Composable () -> Unit,
     check: (ComposeView) -> Unit,
+) = withRestorableConversation(viewport, null, null, content, check)
+
+internal fun withRestorableConversation(
+    viewport: ChatViewport = ChatViewport(),
+    restore: Bundle? = null,
+    save: Bundle? = null,
+    content: @Composable () -> Unit,
+    check: (ComposeView) -> Unit,
 ) {
-    Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
+    val activity = Robolectric.buildActivity(ComponentActivity::class.java)
+    val mounted = if (restore == null) activity.setup() else activity.setup(restore)
+    mounted.use { owner ->
         val host = ChatClock(viewport)
         val scope = CoroutineScope(Dispatchers.Main.immediate + host.clock)
         val recomposer = Recomposer(scope.coroutineContext)
         scope.launch { recomposer.runRecomposeAndApplyChanges() }
         val view = ComposeView(owner.get())
         try {
+            if (restore != null || save != null) view.id = SAVED_COMPOSE_VIEW_ID
             view.tag = host
             view.setParentCompositionContext(recomposer)
             owner.get().setContentView(view, android.view.ViewGroup.LayoutParams(viewport.width, viewport.height))
@@ -99,6 +112,7 @@ internal fun withConversation(
             }
             view.layoutChat()
             check(view)
+            if (save != null) owner.pause().saveInstanceState(save)
         } finally {
             view.disposeComposition()
             recomposer.cancel()
