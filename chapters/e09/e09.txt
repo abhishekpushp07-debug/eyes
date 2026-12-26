@@ -158,7 +158,7 @@
 08:02 Ira: Nahi. Jaise kaha tha aapne. Uske ird gird ki koi baat nahi hai.
 08:03 ME: Tumhaare dastakhat hain?
 08:03 Ira: Mere bhi hain.
-+ P901 | Gawaahi se ek line | Ira ne poora jawaab bheja. Sawaal nahi.
++ P901 | Gawaahi se ek line | Jawaab puraana hai. Uske neeche hamaara sawaal naya.
 08:03 ME: Aaj main bhi baahar hi rahoongi.
 @ Revaa (W-1)
 09:40 Revaa: Call your man.
@@ -236,12 +236,12 @@
 @ Files
 + P904 | Jod ke waapas | Likha hua shuru mein hi tha. Neeche dono naam aa sakte hain.
 @ Chaudah · Nirmit
-10:37 ME: Mini ko kaam tu aaj ka de de. Jo sambhaal sake woh lene de.
-10:37 Nirmit: Aur tera.
+10:37 ME: Teri shart padh li.
+10:37 Nirmit: Toh bolo.
 # HINT 1: Aaj ka kaam uske ghar ka nahi hai. Baat likhne waala kaun hai?
 # HINT 2: Akele bolne ka nateeja ek hi hai. Doosra khaana khula rakho.
 ? Mere waale mein kya likhoon?
-- [ok] "Main rok raha hoon. Mera naam daal. Mini ka nahi." => Nirmit: "Kal koi bulayega toh bhej dena usko." {SOLO9}
+- [ok] "Main rok raha hoon. Mera naam daal. Mini ko kaam de de." => Nirmit: "Kal koi bulayega toh bhej dena usko." {SOLO9}
 - [ok] "Nahi kar sakta. Aapka jo bhi likha tha maanta hoon." => Nirmit: "Theek hai. Hisaab mil jaayega."
 10:38 Nirmit: Kar diya. Aaj apne ko chaabi deke jaana.
 @ Mini
@@ -289,6 +289,7 @@
 * Jaipur, 2023 · puraani film · 0.07
 # MEDIA: V0103
 * Pune, 2026 · puraani film · 0.08
+* 0–2 · Teeno mein uske haath mein poora peda hai. Toota toh saath khade aadmi ka haath khula. Uske haath mein jo bacha woh doosra tukda tha.
 # HOW: films V0101, V0102 and V0103 side by side, second 0 to 2. Prior cuts only.
 # HINT 1: Jab tak batti hai, uske paas doosra kaun hai?
 # HINT 2: Doosri taraf har baar naya aadmi hai. Unke paas kya aaya?
@@ -367,10 +368,10 @@
 18:00 Mini: maam mujhe kabootar dikh rahe hain ek number hall ke andar
 18:00 Mini: naye ladke ne video chalaaya nahi hai
 18:00 Mini: parda girne ki awaaz sunna ek baar
-18:00 ME: Mujhe apne bhai se milwaa do.
+18:00 ME: Mujhe apne us hero se milwaa do.
 18:00 Mini: sir se
-18:00 Mini: kaise pata
-18:00 ME: Uski jagah tum hi toh mujhse ladti ho.
+18:00 Mini: woh kabse hero ho gaye
+18:00 ME: Jabse tum uski taraf se gundon ko maarne lagi.
 18:01 Mini: maam baahar dekhiye
 * 18:01 · Usne phone jeans ki pichhli jeb mein daala aur jaali ke neeche se ek kone se muda kaagaz badhaaya.
 * Mini: "Pehle dekh lo. Woh abhi laaye the na aapko gate pe dikhane. Dekha aapka photo utaar rahe hain toh udhar chale gaye."
@@ -553,7 +554,7 @@
 @ DCP
 19:20 DCP: Pehle ye bhejo ki usne haath lagaaya tha kya.
 % IF WENT | outer cap
-# HINT 1: Lawn pe usne tumhaari baat nahi maani thi.
+# HINT 1: Lawn pe tumne usko kya kholte dekha tha?
 # HINT 2: Report ke neeche ek hi cheez hai jiske baahar usne haath lagaaya tha.
 ? Jitna kaagaz pe hai.
 - [pin P914] Dhakkan pe nishaan hain. Usne khol ke diya. => DCP: "Jod do."
@@ -571,7 +572,10 @@
 19:21 DCP: Woh bhi.
 @ Files
 + P916 | Saath mein kya jaayega | Sawaal padhte hi tick lag gaya tha.
-* Tumne aakhri do linein chuni. Ungli ek baar Asal shabd pe lagi. Saamne ka tick hat gaya.
+* Upar ki dono baaton pe nishaan hai. Teesre pe bhi.
+# HOW: tap the checked words on P916 to unselect the original. The button reads “Asal shabd abhi hataao”.
+* Asal shabd abhi hataao.
+* ✓ Asal shabd → □ Asal shabd.
 * 19:22 · Tumne ungli neeche kar di. Upar ki do gayin. Neeche waali nahi.
 @ DCP
 19:22 ME: 19.22. File bheji. Bhatia ke shabd subah.
@@ -720,12 +724,12 @@
 ? Meri pehli galti?
 - [pin P922] Sahi baat. Teen ghante pehle ki. => Vikrant: "Ab?"
 - [pin P901 x] Pehle poochha tha woh wahaan apni marzi se thi ki nahi. => Vikrant: "Aap kis saal mein hain."
-22:11 ME: Aath pachpan pe woh neeche thi. Aapko likh ke bhi deti hoon. Us waqt woh Daksh ke saath thi.
+22:11 ME: Aath chauvan pe neeche thi. Chhappan pe bhi. Beech ka mujhe nahi maaloom.
 22:11 Vikrant: Pehle bhi aapne likh ke diya tha.
 22:11 ME: Jo upar thi. Haan.
 22:11 Vikrant: Aapke ghar pe tab se hai?
 22:11 ME: Jis din chhoda tha aapne, us din se.
-22:11 Vikrant: Toh usse poochha? Paani chhua?
+22:11 Vikrant: Toh usse poochha? Pede ke waqt peti ka paani chhua?
 * Ira ne tumhaare munh se 'upar' sunke takiye se sir uthaaya. Usne apne haath se kaan ke paas phone laga ke dikhaaya. Mere liye hai?
 * Tumne haath se rukne ko bola.
 22:11 ME: Haan.

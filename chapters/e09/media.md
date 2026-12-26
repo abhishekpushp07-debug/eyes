@@ -9,12 +9,12 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 - **Shows**: Ek neechi mez ka kona aur peechhe sofa. Dus mahine ki bachchi haath tikaye ghutnon pe hai. Pair andar karke usne apne ko upar kheench liya. Papa jhuk ke dono haath paas laate hain. Usne ek haath hata ke Papa ke haath ke oopar rakh diya. Doosre se abhi bhi sofa pakda hua hai. Peechhe kisi ki hansi.
 - **To be found**: 0–2 frame tips up slightly, settles. 2–4 a clothed little girl in profile steadies herself at the cushion. 4–7 knees to staggered feet, pulls up with both hands, heel at floor. 7–9 father kneels just to the right offering both palms clear, never lifts. 9–12 one small palm rests on his, other on sofa continuously. 12–15 he steadies her at the middle as she sits, she laughs. One take. Do not add a fall.
 - **Never**: No view out of doors, no name, date of birth, studio, other family photograph or additional screen. No clue in any private detail of the child. No soundtrack.
-- **Blind**: Papa ke bolne se pehle hi woh sofa ke sahaare uthi. Unhone khaali haath aage rakhe. Usne apna ek haath unke haath pe rakha. Doosra wahi peeche.
+- **Blind**: Papa ke haath aage aane se pehle hi woh sofa ke sahaare uthi. Unhone khaali haath aage rakhe. Usne apna ek haath unke haath pe rakha. Doosra wahi peeche.
 - **Words**: 0–2 [cloth] “Ruk ruk.” 2–5 [quick little breath, fabric scrunch] 5–7 “Arey.” 7–10 “Ye dekha? Dono haath yahaan hain mere.” 10–12 [small tap] “Ho gaya tera?” 12–15 [a laugh, then two].
 
 ### P0901 · Lunch
 
-- **Line**: Abhishek · Vakeel sahiba · 323
+- **Line**: Abhishek · Vakeel sahiba · 324
 - **Kind**: Lunch · landscape still · 1440 × 1080
 - **Shows**: Katori jhuki hai. Saamne aadha peela mez. Baaju mein ek akeli mirchi plate ke baahar kaam ki parchi pe hai. Jeb ke kinaare kaali dori.
 - **To be found**: Use a narrow hard shadow, steel bowl on edge. Stain stays around the hole on the corner of the blank staff slip.
@@ -24,7 +24,7 @@ Follow the palette of e01 and the faces in CAST and carry. No real people or bra
 
 ### P0902 · A guest's own second still
 
-- **Line**: Abhishek · Mini · 663
+- **Line**: Abhishek · Mini · 667
 - **Kind**: A guest's own second still · landscape, 1800 × 1200, taken from the aisle immediately before the ritual as an attendant photographed a line of greetings.
 - **Shows**: Bilkul kone pe ek sipahi apni kaali patti kandhe se utaar rahi hai. Paas khadi Ira ka kapde ka jhola mez ke oopar tika hai. Sipahi ka chhota bag usi mez ki khunti pe hai. Peti ke oopar ka hissa peechhe se hatheliyon ne dhaka hua hai. Pede ka tukda nahi hua.
 - **To be found**: Same tent, adjacent guest supplied a still, not a frame from any guest's recording. Photo clock 20.53. Match Gawde sling, Ira tote and P0111 wardrobe. Show the sling clear of shoulder by the table hook and a fold of the tote exactly touching outer rim. Both faces visible, five-person group still gathering, photographer and assistant different people.
