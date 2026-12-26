@@ -1,7 +1,6 @@
 package studio.apps.chat.media
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -123,5 +122,5 @@ private fun imageCell(
             .padding(MediaTokens.small)
             .galleryAction(open)
             .clearAndSetSemantics { contentDescription = label }
-    Box(square, propagateMinConstraints = true) { thumbnail() }
+    imageTile(square, content = thumbnail)
 }

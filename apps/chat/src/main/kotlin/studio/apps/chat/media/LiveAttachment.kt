@@ -185,9 +185,7 @@ private fun mountedPicture(row: Attachment) {
         val actions = PhotoActions({ opened = OpenedPage(row.page, it) }, row.select)
         photos.bubble(row.page, row.size, actions, row.owner.receipts)
     } else {
-        albumGrid(pages.size, { opened = OpenedPage(PhotoPage(row.thread, row.item, it)) }) { index ->
-            photos.thumbnail(PhotoPage(row.thread, row.item, index), row.size)
-        }
+        photos.album(row.page, pages, row.size) { opened = OpenedPage(PhotoPage(row.thread, row.item, it)) }
     }
     opened?.let { openedPicture(row.host, photos, it) { opened = null } }
 }
