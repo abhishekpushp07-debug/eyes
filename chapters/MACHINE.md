@@ -32,11 +32,11 @@
 
 | Lines | Messages | Questions | Answers | Flags set | Flags read |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 832 | 302 | 31 | 80 | 19 | 18 |
+| 844 | 298 | 32 | 82 | 20 | 20 |
 
 | Phone pieces | Pictures | Voice notes | Films | Writer notes |
 | ---: | ---: | ---: | ---: | ---: |
-| 3 | 18 | 3 | 1 | 131 |
+| 3 | 18 | 3 | 1 | 136 |
 
 | Code | Line | Guidance |
 | --- | ---: | --- |
