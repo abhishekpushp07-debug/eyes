@@ -60,6 +60,26 @@ internal class GlbInspectorTest {
     }
 
     @Test
+    fun rejectsNodesThatReferenceAMissingMesh() {
+        val bytes = modelBytes(layout = ModelLayout(mesh = "1"))
+        assertTrue(GlbInspector.inspect(bytes) is Inspection.Invalid)
+    }
+
+    @Test
+    fun rejectsAQuotedMeshIndexEvenWhenTheMeshExists() {
+        val bytes = modelBytes(layout = ModelLayout(mesh = "\"0\""))
+        assertTrue(GlbInspector.inspect(bytes) is Inspection.Invalid)
+    }
+
+    @Test
+    fun requiresTheWholeKtx2HeaderInsideTheImageView() {
+        for (length in listOf(KTX_DIMENSIONS_END, IMAGE_HEADER.dec())) {
+            val bytes = modelBytes(layout = ModelLayout(imageBytes = length))
+            assertTrue("view length $length", GlbInspector.inspect(bytes) is Inspection.Invalid)
+        }
+    }
+
+    @Test
     fun malformedMetadataAndChunkSizesAreContained() {
         val bytes = modelBytes()
         for (size in listOf(NEGATIVE, UNALIGNED, Int.MAX_VALUE, Int.SIZE_BYTES)) {
@@ -69,9 +89,9 @@ internal class GlbInspectorTest {
         }
         val bad =
             listOf(
-                modelBytes(positionCount = Int.MAX_VALUE),
-                modelBytes(positionCount = NEGATIVE),
-                modelBytes(indices = MISSING_INDEX),
+                modelBytes(layout = ModelLayout(positionCount = Int.MAX_VALUE)),
+                modelBytes(layout = ModelLayout(positionCount = NEGATIVE)),
+                modelBytes(layout = ModelLayout(indices = MISSING_INDEX)),
                 modelBytes(width = EMPTY),
                 modelBytes(triangles = EMPTY),
             )
@@ -102,6 +122,7 @@ internal class GlbInspectorTest {
         const val EMPTY = 0
         const val UNALIGNED = 1
         const val MISSING_INDEX = 9
+        const val KTX_DIMENSIONS_END = 28
         const val JSON_LENGTH_OFFSET = 12
         const val JSON_START = 20
     }
@@ -133,12 +154,18 @@ internal data class ModelExtensions(
     val vkFormat: Int = KTX_FORMAT,
 )
 
+internal data class ModelLayout(
+    val positionCount: Int = VERTICES,
+    val indices: Int = INDEX_ACCESSOR,
+    val mesh: String = "0",
+    val imageBytes: Int = IMAGE_HEADER,
+)
+
 internal fun modelBytes(
     triangles: Int = TRIANGLES,
     width: Int = WIDTH,
     extensions: ModelExtensions = ModelExtensions(),
-    positionCount: Int = VERTICES,
-    indices: Int = INDEX_ACCESSOR,
+    layout: ModelLayout = ModelLayout(),
 ): ByteArray {
     val indexBytes = triangles * INDEX_BYTES_PER_TRIANGLE
     val imageOffset = (POSITION_BYTES + indexBytes + CHUNK_PADDING) and ALIGN_MASK
@@ -151,14 +178,14 @@ internal fun modelBytes(
         {"asset":{"version":"2.0"},"buffers":[{"byteLength":$dataLength}],
          "bufferViews":[{"buffer":0,"byteLength":288},
           {"buffer":0,"byteOffset":288,"byteLength":$indexBytes},
-          {"buffer":0,"byteOffset":$imageOffset,"byteLength":80}],
-         "accessors":[{"bufferView":0,"componentType":5126,"count":$positionCount,
+          {"buffer":0,"byteOffset":$imageOffset,"byteLength":${layout.imageBytes}}],
+         "accessors":[{"bufferView":0,"componentType":5126,"count":${layout.positionCount},
             "type":"VEC3","min":[-1,-2,-3],"max":[1,2,3]},
           {"bufferView":1,"componentType":5123,"count":${triangles * CORNERS},"type":"SCALAR"}],
-         "materials":[{}],"nodes":[{"name":"box","mesh":0},{"name":"front"},{"name":"back"}],
+         "materials":[{}],"nodes":[{"name":"box","mesh":${layout.mesh}},{"name":"front"},{"name":"back"}],
          "images":[{"bufferView":2,"mimeType":"image/ktx2"}],
          "textures":[{"extensions":{"KHR_texture_basisu":{"source":0}$selected}}],
-         "meshes":[{"primitives":[{"indices":$indices,"attributes":{"POSITION":0},"material":0}]}],
+         "meshes":[{"primitives":[{"indices":${layout.indices},"attributes":{"POSITION":0},"material":0}]}],
          "extensionsUsed":["$extension"$declared],"extensionsRequired":["$extension"],
          "animations":[{}],"skins":[{}]}
         """.trimIndent().encodeToByteArray()
