@@ -916,3 +916,57 @@ the set of hashes missed the swapped paths. Restoring path equality
 rejected them again. These isolated trials used a real reader and shell
 script with synthetic data, build and scan commands. They do not count as
 release builds or signing runs.
+
+## Joined controls on 3ffb1420
+
+The installed first-answer touch simulation passed in 42.692 s. The
+nested banner opened the requested conversation in 1.948 s. The registry
+test passed in 59.861 s with four body kinds, 29 event kinds and narration
+across the six compiled episodes. Of 34 rows, 28 contributed visible
+differences and six exercised status-only exemptions. Zero unexplained
+blanks. This was one registry method.
+
+The three tests passed in one 280 s command. The main-file check found
+0 unreferenced of 1,112. Purity, 89 restricted words, 20 seams across
+38 files and three signatures passed. The held history control was absent.
+The three checks do not replace a full route, human review or captures.
+
+## Visibility controls on 2d9e8c3d
+
+A mounted replacement kept the previous button with its old bounds and
+positive opacity. A second, placed control was transparent. The fresh
+button was the only visible one. All three shared the same label, role,
+live announcement and dismiss action. In an isolated checkout, accepting
+any nonempty root bounds for the registry and accepting any positive
+opacity with nonempty window bounds for the banner each failed its own
+assertion. Two failures, no skips or errors, suite 23.074 s, command
+exit 1 in 55 s. Only `:app:testDebugUnitTest` failed.
+
+## Placed labels and actions on b0131b35
+
+The restored registry helper checks placement, both bounds and opacity
+before counting labels. The new assertion checks each node separately
+because all three have identical labels. The banner reader and main
+notice search also require visibility. The unfiltered audit retains
+every observed node.
+
+| Selected method | Seconds |
+| --- | ---: |
+| Physical tap simulation on the replacement | 24.036 |
+| Registry labels after replacement | 0.183 |
+| Banner eligibility after replacement | 0.187 |
+| Nested banner activation | 1.128 |
+| Mounted kind registry | 22.626 |
+| Hub catalog and saves | 45.859 |
+
+All six passed without skips. The combined command exited 0 in 173 s.
+Formatting and static analysis passed on the four changed Kotlin files.
+The two restored selector checks passed. The hub marker matched b0131b35.
+The single-title run at 1f0d204e stays paired with its own hub result.
+The installed first-answer touch simulation remains at 3ffb1420.
+
+The registry again measured 34 rows, 28 positive and six status-only zeros,
+with no unexplained blank. The method samples compiled operations in
+short constructed conversations. It does not exercise every occurrence
+in the carried season. P25.22 still waits for P25.03. No full route,
+accessibility audit, physical measurement or final gate ran on this pin.

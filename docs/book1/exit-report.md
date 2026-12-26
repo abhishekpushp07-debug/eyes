@@ -25,11 +25,11 @@ The table below records earlier measurements and identifies their scope.
 | D 30624c96 integration | 52/52 Android checks, 35/35 compiler checks after the guide correction | 16 Android suites, no skips |
 | Debug hub | 37,765,024 bytes, three catalog entries, zero requested permissions | Private APK, archive and signature checked |
 | PlaytestLogTest and HurryObserverTest | Earlier 2/2 joined, later 2/2 export checks | Local recording only, no owner data |
-| A11yAuditTest | 354 checkpoints, 6,696 nodes, 588 observations | All three scales failed at 8f49831a, 363 distinct messages |
+| A11yAuditTest | 354 checkpoints, 6,696 nodes, 588 findings | All three scales failed at 8f49831a, 363 distinct messages |
 | DeferredFeaturesTest | D recorded 0 missing of 29 event kinds after ccafe286, with 4 message body kinds | Earlier seven missing labels resolved. Both later walks measured at 3aac34a1 |
 | E1SliceTest and SeasonUiSmokeTest | 4/4 and 2/2 at 3aac34a1 | Three routes, twelve model scenarios and ten later episode walks |
 | SecondTitleTest | 2/2 modes with matching revision at 3aac34a1 | Before the additional episode decoder assertions |
-| A11yAuditTest | 354 checkpoints, 6,611 nodes, 168 observations at 3aac34a1 | 46 undersized targets, 12 clipped texts and 110 overlaps. No accepted captures |
+| A11yAuditTest | 354 checkpoints, 6,611 nodes, 168 findings at 3aac34a1 | 46 undersized targets, 12 clipped texts and 110 overlaps. No accepted captures |
 | AbuseRunTest | 40/40 points at 3aac34a1, hash matched, 0 delivery mismatches | Scrolled chat failed. The final six-kind check did not run |
 | AbuseRunTest | 40/40 across six kinds and seven mandatory states at 8215629c | Scrolled chat restored before the notice at cursor 26, hash matched, zero delivery errors |
 | SecondTitleTest | 2/2 typed modes at 8215629c, 29.872 s and 17.265 s | One paired fact, debug only |
@@ -39,6 +39,7 @@ The table below records earlier measurements and identifies their scope.
 | AbuseRunTest | 40/40 at e206f6b8 in 190.197 s and 40/40 at 1f0d204e in 310.720 s | Both restored the scrolled chat at input 26 before the notice. Both final hashes matched. The latter includes stricter lock and pane checks |
 | SecondTitleTest | 2/2 modes at 1f0d204e, 21.630 s solo and 22.170 s hub | Reverse primary save verified in memory. The combined command failed one formatting check, fixed and rechecked at b9077f06 |
 | Mounted controls | 3/3 at 3ffb1420 in a 280 s command | Nested alert, installed touch through the first answer and 34 registry rows. 28 positive differences and six status-only zeros |
+| Visible controls | 6/6 at b0131b35, including both restored selectors | Registry 28 positive differences and 6 status-only zeros. Hub only. No new route or screen audit |
 | Campaign and staged exports | 51/51 reader and export tests at 0ec07044 | Synthetic data only. Switched campaign, swapped paths and wrong revision all rejected |
 | SizeBudgetTest | 6 passed | Archive limits and comparison identity |
 | Seam check | 20 contracts, 38 files, 3 JVM signatures | Both selector mutations detected |
@@ -97,8 +98,8 @@ native loader and exposes no ASTC override through the Android API.
 The R123 mounted checks cover chat departure and re-entry on the D pin.
 At ae6bf065 with the four proposed chat files from 631700a9, a separate
 single-thread probe exposed an enabled history action that rejected a
-fresh press while focus was absent. The same row remained 21 dp high
-and reached 56 dp when refocused. The proposed action is held outside
+fresh press while focus was absent. The same row remained 21 dp high.
+After refocusing and clipping again, a fresh press exposed 56 dp. The proposed action is held outside
 the joined code. The 81 earlier findings remain open. The final
 candidate still needs matching evidence for the chat and header,
 both focus paths and a reviewed sheet of captures.
