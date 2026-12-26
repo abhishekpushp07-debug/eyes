@@ -25,5 +25,6 @@ The separate [debug audition](../tools/device/haptics-demo.md) checks every prim
 primitive use the waveform. Without amplitude control, every nonzero segment uses the device default.
 Samples play once. The audition respects the game preference and silent mode and suppresses the button's
 own tap feedback. Use the [phone review sheet](../tools/device/haptics-demo.md) to rate these patterns.
-During normal play the current host uses Android’s system tick for enabled arrival feedback until the
-pattern player is connected.
+During normal play, PhoneFeedback sends enabled patterns to DeviceHaptics. Without vibration
+permission the player asks Android for a system tick. Use the separate audition to rate all ten
+patterns. A tick from the normal app cannot verify the timing or strength of a waveform.

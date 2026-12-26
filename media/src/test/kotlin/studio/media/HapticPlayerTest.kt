@@ -49,6 +49,20 @@ internal class HapticPlayerTest {
     }
 
     @Test
+    fun aMissingPrimitiveUsesTheWholeWaveformAndRespectsLightHaptics() {
+        val player = player(hardware)
+        val mixed = parts + Primitive(MISSING_ID, FULL, DELAY, durationMs = NATIVE)
+        val rest = Pulse(DELAY.toLong(), ZERO)
+        val fallback = listOf(Pulse(DURATION, AMP), rest, Pulse(DURATION, AMP))
+        val next = fallback.sumOf { it.durationMs }
+        assertTrue(player.request(HapticPriority.ORDINARY, mixed, fallback, gate.copy(light = false), START))
+        assertFalse(player.request(HapticPriority.ORDINARY, mixed, fallback, gate, next.dec()))
+        assertTrue(player.request(HapticPriority.ORDINARY, mixed, fallback, gate, next))
+        val lighter = listOf(Pulse(DURATION, LIGHT), rest, Pulse(DURATION, LIGHT))
+        assertEquals(listOf(Playback.Waveform(fallback), Playback.Waveform(lighter)), effects)
+    }
+
+    @Test
     fun onlyHigherPriorityCanReplaceAndAnyDisabledGateCancels() {
         val player = player(hardware)
 
@@ -131,5 +145,6 @@ internal class HapticPlayerTest {
         const val FULL = 1f
         const val HALF = 0.5f
         const val ID = 1
+        const val MISSING_ID = 2
     }
 }
