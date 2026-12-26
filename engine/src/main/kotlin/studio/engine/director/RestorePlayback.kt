@@ -20,7 +20,11 @@ internal fun Playback.rehydrate(world: World) {
     require(current.revealed <= world.seq)
     val visible = RevealedWorld(world, current.revealed, pack)
     val contexts = world.threads.keys.map { OpContext.InThread(it) } + world.timelines.keys
-    val events = contexts.flatMap { ctx -> visible.items(ctx).map { Emit.ItemAdded(ctx, it) } }
+    // Seeded history is visible but never played as an arrival.
+    val events =
+        contexts.flatMap { ctx ->
+            visible.items(ctx).mapNotNull { if (it.seq > START) Emit.ItemAdded(ctx, it) else null }
+        }
     for ((context, item) in events.sortedBy { it.item.seq }) {
         dots.reveal(context, item)
         receipts.reveal(context, item, current.pace)
