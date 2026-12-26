@@ -42,7 +42,6 @@ import studio.engine.session.SessionStatus
 import studio.kernel.WallClock
 import studio.platform.Settings
 import studio.render.fx.LocalFxAllowance
-import studio.script.model.Lexicons
 import studio.script.model.pack.TitlePack
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.Studio
@@ -115,7 +114,7 @@ private fun TitleLayer(
     val settings = host.loadedSettings()
     val rendering = host.graph.recovery.rendering
     val profile = pack?.manifest?.phone
-    val lexicon = remember(pack) { pack?.let { Lexicons.layered(it.lexicon).value } ?: Lexicons.defaults }
+    val lexicon = remember(pack) { titleLexicon(pack?.lexicon) }
     val wallpaper = rememberWallpaper(host, selection, preferences.reduceMotion)
     StudioTheme(profile, profile?.dark ?: true, preferences.textScale, preferences.reduceMotion) {
         CompositionLocalProvider(
