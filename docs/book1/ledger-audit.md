@@ -107,8 +107,8 @@ row-level checks, separate from a full audit of the selected candidate.
 
 ### Outstanding items from the restart list
 
-Including C’s evidence at 1324246c, the reviews address 504 of 581 baseline findings.
-The remaining 77 are a reconciliation against the original list. A new
+Including C’s evidence at 1324246c and P23.23 at be1b140e, the reviews address 505 of 581 baseline findings.
+The remaining 76 are a reconciliation against the original list. A new
 full-history audit may reveal additional issues.
 
 | Scope | Outstanding | Breakdown |
@@ -116,7 +116,7 @@ full-history audit may reveal additional issues.
 | D | 4 | 2 original build exits, 1 document check and 1 specification decision |
 | B | 2 | Both P13.21 release checks |
 | C | 1 | Selected release font report |
-| E | 70 | 48 acceptance marks, 20 unresolved notes and 2 build results |
+| E | 69 | 47 acceptance marks, 20 unresolved notes and 2 build results |
 
 ## Differences from the work orders
 
