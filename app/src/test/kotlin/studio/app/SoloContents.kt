@@ -14,6 +14,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.Properties
 import java.util.zip.GZIPInputStream
+import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 
 // AGP supplies the exact resource archive for this unit-test variant. Never pick a nearby build output.
@@ -34,43 +35,37 @@ internal fun verifySoloContents(
     ZipFile(archive).use { zip ->
         val prefix = "$ROOT$selected/"
         val title = prefix + "title.pack"
+        val index = prefix + "index.json"
         val names = zip.soloNames(prefix)
         val files = sortedMapOf<String, JsonObject>()
-        var catalog: ByteArray? = null
-        var index: ByteArray? = null
         var pack: ByteArray? = null
         for (name in names) {
-            val entry = zip.getEntry(name)
-            if (entry.isDirectory) continue
-            val live = mounted(name.removePrefix("assets/")).use { it.readBytes() }
-            check(zip.getInputStream(entry).use { live.contentEquals(it.readBytes()) }) { "Solo asset mismatch" }
-            when (name) {
-                CATALOG -> {
-                    catalog = live
-                }
-
-                prefix + "index.json" -> {
-                    index = live
-                }
-
-                else -> {
-                    val path = name.removePrefix(prefix)
-                    files[path] = payload(path, live)
-                    if (name == title) pack = live
-                }
-            }
+            if (name == CATALOG || name == index || name.endsWith('/')) continue
+            val path = name.removePrefix(prefix)
+            val live = zip.mountedBytes(name, mounted)
+            files[path] = payload(path, live)
+            if (name == title) pack = live
         }
-        checkNotNull(index).verifyIndex(selected, files.values.toList())
-        checkNotNull(catalog) to checkNotNull(pack)
+        zip.mountedBytes(index, mounted).verifyIndex(selected, files.values.toList())
+        zip.mountedBytes(CATALOG, mounted) to checkNotNull(pack)
     }
+
+private fun ZipFile.mountedBytes(
+    name: String,
+    mounted: (String) -> InputStream,
+): ByteArray {
+    val entry = checkNotNull(getEntry(name)) { "Missing solo asset" }
+    check(!entry.isDirectory) { "Invalid solo asset" }
+    val live = mounted(name.removePrefix("assets/")).use { it.readBytes() }
+    check(getInputStream(entry).use { live.contentEquals(it.readBytes()) }) { "Solo asset mismatch" }
+    return live
+}
 
 private fun ZipFile.soloNames(prefix: String): Set<String> {
     val names = mutableSetOf<String>()
     for (entry in entries()) {
         val name = entry.name
-        if (!entry.isDirectory && !name.endsWith(".pack")) {
-            check(!getInputStream(entry).use { it.hasPackEnvelope() }) { "Disguised pack in solo archive" }
-        }
+        checkEnvelope(entry)
         if (!name.startsWith(ROOT)) {
             check(ROOT !in name && !name.endsWith(".pack", ignoreCase = true)) { "Misplaced solo content" }
             continue
@@ -81,6 +76,12 @@ private fun ZipFile.soloNames(prefix: String): Set<String> {
     check(prefix + "catalog.days" in names)
     check(names.any { episode.matches(it.removePrefix(prefix)) })
     return names
+}
+
+private fun ZipFile.checkEnvelope(entry: ZipEntry) {
+    if (!entry.isDirectory && !entry.name.endsWith(".pack")) {
+        check(!getInputStream(entry).use { it.hasPackEnvelope() }) { "Disguised pack in solo archive" }
+    }
 }
 
 // Match the compiler's sorted index against every observed leaf, including asset digest paths.
