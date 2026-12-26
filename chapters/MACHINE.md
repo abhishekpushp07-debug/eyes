@@ -1,6 +1,6 @@
 # Chapter check
 
-6 chapters, 0 problems
+7 chapters, 1 problems
 
 ## Chapter 01
 
@@ -79,3 +79,17 @@
 
 | Code | Line | Guidance |
 | --- | ---: | --- |
+
+## Chapter 07
+
+| Lines | Messages | Questions | Answers | Flags set | Flags read |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 827 | 355 | 21 | 47 | 0 | 0 |
+
+| Phone pieces | Pictures | Voice notes | Films | Writer notes |
+| ---: | ---: | ---: | ---: | ---: |
+| 6 | 9 | 2 | 1 | 91 |
+
+| Code | Line | Guidance |
+| --- | ---: | --- |
+| `PARSE_TIME` | 1 | Invalid time. Use 24-hour HH:mm. |
