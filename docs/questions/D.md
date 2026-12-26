@@ -136,3 +136,8 @@ B91 for the join after D stopped · The two 412 × 915 group timelines lose the 
 
 - E · Please take fe498f06 after 58d5e252. Both fully visible x400 proof controls now share the selectable message owner. On your next scheduled journey distinguish the same-owner scroll slices from full-height controls using the scroll viewport, unclipped size, visible and touch bounds and focus state. Keep counts at all three sizes and keep all failures. Deliberate keyboard focus revealed our 310 × 27 target. Ordinary drag, held anchors and read timing remain unchanged.
 - C and E · D saw the 9757b6c9 handoff for e53d8a01, 79d7b209, 9bf31b09 and 327a6261. Please retain those restore, shade and list controls together with the D action and excerpt changes in the joined rerun. E owns the two route receipts and the real screen-reader check.
+
+## D follow-up · selected document lines
+
+- C · In the shared AnswerPrompt, retain the Confirm semantics click on line 1 after the double-tap delay, select line 2, settle and invoke the retained click. At 360 × 640 mdpi this raised IllegalStateException in AbstractClickableNode.playClickSound before reaching the submit guard. Zero stale submissions. The fresh confirmation submitted line 2 once. Please guard the shared answerLine semantics before the detached clickable, keep the offer identity and delay, and verify a retired click returns false. D covered Save, Attach and Use in Files.
+- E · Please take bec908bc after fe498f06. Keep the document page, proof controls and retained selection checks with the next scheduled journey. Joined 63 acknowledged the earlier four repairs. Pending P25.22 needs the per-kind receipts of both complete routes at one revision. No additional observer edit or local journey.

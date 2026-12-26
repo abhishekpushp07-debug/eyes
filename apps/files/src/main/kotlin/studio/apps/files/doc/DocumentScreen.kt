@@ -27,6 +27,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -97,17 +99,21 @@ internal fun documentScreen(
     var selection by remember(viewer) { mutableStateOf(viewer.selected?.let(::LineSelection)) }
     val list =
         rememberLazyListState(starts.pageOf(location?.line).coerceIn(FIRST, pages.lastIndex.coerceAtLeast(FIRST)))
+    val position = remember(viewer, list) { DocumentPosition(list) }
     Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
         selection?.let { owner ->
-            key(owner) { lineActions(viewer, actions) { selection === owner } }
+            key(owner) { lineActions(viewer, actions, position.bar) { selection === owner } }
         }
-        LazyColumn(Modifier.padding(Studio.dimens.space12), state = list) {
+        LazyColumn(Modifier.padding(Studio.dimens.space12).then(position.viewport), state = list) {
             itemsIndexed(pages) { pageIndex, page ->
                 pageLayer(page) { line, style, viewport ->
                     val number = starts[pageIndex] + line.index.inc()
                     val hit = location?.takeIf { it.line == number }?.search
                     viewport.fileLine(line, style, selection?.number == number, hit) {
-                        if (viewer.select(pageIndex.inc(), line.index.inc())) selection = LineSelection(number)
+                        if (viewer.select(pageIndex.inc(), line.index.inc())) {
+                            position.select(it)
+                            selection = LineSelection(number)
+                        }
                     }
                 }
                 pageFooter(pageIndex.inc(), pages.size)
@@ -139,10 +145,11 @@ private fun List<Int>.pageOf(line: Int?): Int = if (line == null) FIRST else ind
 private fun lineActions(
     viewer: DocViewer<AssetId>,
     actions: DocumentActions,
+    toolbar: Modifier,
     current: () -> Boolean,
 ) {
     val line = checkNotNull(viewer.answer(Target::Line, null))
-    Row(Modifier.fillMaxWidth().background(Studio.colors.surface2)) {
+    Row(toolbar.fillMaxWidth().background(Studio.colors.surface2)) {
         if (line.number !in actions.saved) {
             actions.save?.let { save ->
                 fileActionButton(Studio.lexicon.text(LexKeys.EVIDENCE_SAVE), current) { save(line) }
@@ -209,14 +216,17 @@ private fun DocumentViewport.fileLine(
     style: TextStyle,
     chosen: Boolean,
     hit: String?,
-    select: () -> Unit,
+    select: (LayoutCoordinates?) -> Unit,
 ) {
     val accent = Studio.colors.accent.copy(alpha = MARKER)
     val content = remember(line, hit, accent) { line.highlighted(hit, accent) }
     val rule = Studio.colors.onPaper.copy(alpha = RULE)
+    var placed by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val choose = { select(placed) }
     BasicText(
         content,
         searchHit(hit)
+            .onPlaced { placed = it }
             .fillMaxWidth()
             .drawBehind {
                 if (chosen) drawRect(accent)
@@ -226,8 +236,8 @@ private fun DocumentViewport.fileLine(
                     drawLine(rule, Offset(FIRST.toFloat(), size.height), Offset(size.width, size.height))
                 }
             }.combinedClickable(
-                onClick = select,
-                onLongClick = select,
+                onClick = choose,
+                onLongClick = choose,
                 onDoubleClick = ::doubleTap,
             ).semantics {
                 this[DocumentLineIndex] = line.index

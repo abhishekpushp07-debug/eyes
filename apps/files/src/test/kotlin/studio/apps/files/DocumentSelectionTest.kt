@@ -2,6 +2,7 @@ package studio.apps.files
 
 import android.view.View.MeasureSpec
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
@@ -85,6 +86,23 @@ internal class DocumentSelectionTest {
         }
 
     @Test
+    fun acceptingAFileOfferCannotTurnItsRetainedSaveIntoAPersonalBookmark() {
+        val accepted = mutableListOf<Target.Line>()
+        val save = mutableStateOf<(Target.Line) -> Unit>({ accepted.add(it) })
+        document(currentSave = save) {
+            select(first)
+            val offer = lineActions(first).single()
+            assertTrue(offer())
+            save.value = { writes.add(it) }
+            val bookmark = lineActions(first).single()
+            verifyIgnored(offer)
+            assertTrue(bookmark())
+            assertEquals(listOf(first), accepted)
+            assertEquals(listOf(first), writes)
+        }
+    }
+
+    @Test
     fun onlyTheNewLineCanBeAttachedToTheBoard() =
         document(LexKeys.ARGUMENT_USE, board) {
             replaceAndUse()
@@ -124,12 +142,16 @@ internal class DocumentSelectionTest {
                     documentScreen(file, pages, DocumentActions(writes::add), location)
                 }
             }
-            val line = view.nodes().single { it.config.getOrNull(DocumentLineText) == rows.last() }
+            val line = view.nodes(SETTLED).single { it.config.getOrNull(DocumentLineText) == rows.last() }
             assertTrue(line.boundsInRoot.height > ZERO)
             assertEquals(line.size.height.toFloat(), line.boundsInRoot.height)
             assertTrue(line.config[SemanticsActions.OnClick].action?.invoke() == true)
+            val selected = view.nodes()
+            val last = selected.single { it.config.getOrNull(DocumentLineText) == rows.last() }
+            assertTrue(last.config[SemanticsProperties.Selected])
+            assertEquals(line.size.height.toFloat(), last.boundsInRoot.height)
             val save =
-                view.nodes().single { node ->
+                selected.single { node ->
                     node.config
                         .getOrNull(SemanticsProperties.Text)
                         .orEmpty()
@@ -149,6 +171,7 @@ internal class DocumentSelectionTest {
     private fun document(
         action: String = LexKeys.EVIDENCE_SAVE,
         offers: ArgumentOffers? = null,
+        currentSave: State<(Target.Line) -> Unit>? = null,
         inspect: ComposeView.() -> Unit,
     ) {
         val pages = persistentListOf(TypedPage(DocTemplates.resolve("plain"), listOf("North", "South")))
@@ -163,7 +186,7 @@ internal class DocumentSelectionTest {
                     label = Studio.lexicon.text(action)
                     val actions =
                         if (action == LexKeys.EVIDENCE_SAVE) {
-                            DocumentActions(save, saved = saved.value)
+                            DocumentActions(currentSave?.value ?: save, saved = saved.value)
                         } else {
                             DocumentActions(null, answer = { error("Submitted without confirmation") })
                         }
@@ -194,8 +217,8 @@ internal class DocumentSelectionTest {
             }.map { checkNotNull(it.config[SemanticsActions.OnClick].action) }
     }
 
-    private fun ComposeView.nodes(): List<SemanticsNode> {
-        repeat(FRAMES) {
+    private fun ComposeView.nodes(count: Int = FRAMES): List<SemanticsNode> {
+        repeat(count) {
             frames.advance(FRAME_MS)
             measure(
                 MeasureSpec.makeMeasureSpec(WIDTH, MeasureSpec.EXACTLY),
@@ -212,7 +235,8 @@ internal class DocumentSelectionTest {
         const val ZERO = 0
         const val FIRST_LINE = 1
         const val SECOND_LINE = 2
-        const val LONG_PAGE = 40
+        const val LONG_PAGE = 80
+        const val SETTLED = 36
         const val WIDTH = 360
         const val HEIGHT = 640
         const val FRAMES = 4
