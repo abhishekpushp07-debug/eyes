@@ -6,6 +6,8 @@ import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
 import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -51,6 +53,26 @@ internal class BundleTextScanTest {
     }
 
     @Test
+    fun modifiedUtf8InDexKeepsTheFirstByteOfTheSurrogatePair() {
+        val note = "😀" + "Mixed case text in a compiled string" + "🎬"
+        val bytes = ByteArrayOutputStream()
+        DataOutputStream(bytes).use { it.writeUTF(note.uppercase()) }
+        val scanner = BundleTextScan(sequenceOf(note))
+        val offset = PREFIX - Short.SIZE_BYTES
+        val payload = ByteArray(offset) + bytes.toByteArray()
+        assertEquals(listOf(BundleHit(ENTRY, PREFIX.toLong())), scanner.inspect(archive(payload)))
+    }
+
+    @Test
+    fun isolatedHighSurrogateCannotSwallowTheNextDexString() {
+        val bytes = ByteArrayOutputStream()
+        DataOutputStream(bytes).use { it.writeUTF("\uD800" + marker) }
+        val offset = DEFAULT_BUFFER_SIZE - Short.SIZE_BYTES - SURROGATE_BYTES
+        val payload = ByteArray(offset) + bytes.toByteArray()
+        assertEquals(DEFAULT_BUFFER_SIZE.toLong(), scanner.firstHit(payload.inputStream()))
+    }
+
+    @Test
     fun sensitiveEntryNamesCannotLeakIntoTheReport() {
         val hits = scanner.inspect(archive(marker.encodeToByteArray(), marker))
         assertFalse(hits.isEmpty())
@@ -68,6 +90,7 @@ internal class BundleTextScanTest {
         const val ENTRY = "base/dex/classes.dex"
         const val HALF = 12
         const val CODEPOINTS = 24
+        const val SURROGATE_BYTES = 3
         const val UNALIGNED = 7
         const val PREFIX = DEFAULT_BUFFER_SIZE - 1
     }
