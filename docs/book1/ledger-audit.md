@@ -178,3 +178,24 @@ Older rows still describe changes in free text. Reconcile these with their
 owners before acceptance. The screen preview, isolated media and paired
 title comparison are limited evidence. The full journey, final release
 and physical checks remain open.
+
+## Inventory and history check at 756122a4
+
+The pending inventory at 2c2f590c contained exactly 35 active entries,
+one for each of 27 queued and eight mixed obligations. Neither P01.16
+nor P11.21 remained in the queue. The standalone reader previously
+accepted three invalid tables. It now counts active occurrences and
+rejects stale, duplicate and out-of-book IDs. A control that collapsed
+duplicates failed one of five cases. Restoring the reader passed all
+five. The complete unit suite passed 25/25 in 4.012 s. Completed history
+and prose stay outside the active inventory.
+
+The first full check with this reader at 756122a4 covered 3,358 reachable
+commits. Exit 1 with 72 findings on 54 IDs. The additional finding was
+a second subject starting with P07.17 after 360c0ed3. The original
+row and its 200-journal result appear verbatim in
+1e5250d83e4b0527048a0340c1043274ebf51649. That full ID replaces the
+ambiguous subject lookup. It does not change the historical measurement
+or establish throughput on the joined build. The same audit printed
+only one deviation. E restored the P25.03 reason from 40dd5131 alongside
+the later notice findings. The first-right requirement remains 90.

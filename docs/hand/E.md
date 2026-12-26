@@ -590,3 +590,8 @@ JOINED 164 ff5558595247dc31daddbcbb3add117a95dc2a64
 
 - P23.25 · E verified studio/e-23-24 and gate/e at 2c2f590cd93a7298ff496127bd91f7d687835b7f. [Run 52025123362](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52025123362), attempt 1, started after the 74 commits since 40dd5131. This measures the B history work, C cold start, D notice and chat repairs, and E fault handling together. The previous nine failed tasks and 18 method identifiers remain separate. w_check confirmed unchanged clock workloads. Timing publication can succeed while a limit is missed.
 - P17.10 / P23.25 / P25.12 · E, w_scene and w_watch reviewed [the two image differences](../questions/E.md#d-and-b--media-and-day-label-review-on-joined-164) at source level. Neither comparison is accepted. No device, export or owner step.
+
+## P25.24 · Active rows and reachable evidence
+
+- E, w_scene, w_check and w_watch used four copies. w_scene implemented the inventory check at 756122a46f64cf08963864dbe69d947013cc7639. w_check reproduced three missed cases, broke duplicate detection and restored 5/5. E ran 25/25 tests. w_watch matched all 35 pending IDs, zero duplicates and zero stale workflow entries at 2c2f590c.
+- [History review](../book1/ledger-audit.md#inventory-and-history-check-at-756122a4) · E and w_check traced the 72nd finding to a P07.17 subject collision with 360c0ed3 and matched the original evidence byte for byte to 1e5250d8. The P25.03 deviation tag disappeared from a later note. Restored the reason and kept all later checks, including the third-episode failure. No accepted status, duration or answer count changed.
