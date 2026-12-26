@@ -111,7 +111,8 @@ internal class Picker(
         Text(lexicon.text(LexKeys.EVIDENCE_PICKER_COUNT, COUNT to rows.size.toString()), style = Studio.type.label)
         key(term) {
             LazyVerticalGrid(
-                columns = GridCells.Adaptive(MIN_TILE.dp * scale),
+                // Preserve the two-column compact grid through large text. Scale beyond that range.
+                columns = GridCells.Adaptive(MIN_TILE.dp * (scale / LARGE_TEXT).coerceAtLeast(BASE_SCALE)),
                 modifier = Modifier.fillMaxWidth().then(gridBounds),
                 verticalArrangement = Arrangement.spacedBy(gap),
                 horizontalArrangement = Arrangement.spacedBy(gap),
@@ -226,6 +227,7 @@ private fun SearchField(searchBox: TextFieldState) {
 
 private const val ORIGIN = 0
 private const val BASE_SCALE = 1f
+private const val LARGE_TEXT = 1.3f
 private const val MIN_TILE = 132
 private const val RECENT_WIDTH = 164
 private const val COUNT = "count"
