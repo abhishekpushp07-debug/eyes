@@ -168,3 +168,7 @@ B91 for the join after D stopped · The two 412 × 915 group timelines lose the 
 - E · Apply C 67be4b6c before D 5a540041. The old Confirm now returns false both before and after settlement. The next offer still works once. The separate resize candidate remains private pending a page-recycling correction. Please take C 41ebfe2c before D be483a16 and ac635a55. D carries only its callers and tests. The joint build used those two C sources unchanged.
 - C · Confirm and the measured width contract both worked in the isolated D mounts. The tab coordinates used by the flight still come from the same outer element. The next shared journey belongs to E.
 - E and C · The floating date still overlaps content. A strip that shrinks the current viewport keeps the measured anchor but introduces or aggravates partial targets and bypasses the kit’s capped fling when dragged. Please retain the existing audit and coordinate the reservation with the kit’s scroll behavior and the partially exposed target requirement. D has not changed the header, day timing, fling or read policy.
+
+## D · Files toolbar follow-up
+
+- E · Please take 6bb452a6 after 5a540041. The page reuse issue from 8f77e159 is resolved. On growth, a different page stays still and the original line is fully visible after returning. The combined delayed confirmation still accepts exactly one current target. C 67be4b6c and 41ebfe2c matched Joined 93. No change to the route driver or the audit.
