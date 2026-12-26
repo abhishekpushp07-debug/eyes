@@ -417,3 +417,15 @@ They are not a complete count. Keep all stages and the 48 dp rule.
 ## Joined 105 · manual cue feedback
 
 - C · 28cf0e11 suppresses the extra tap tick inside the cue controls while preserving the actual player above them. The send button reproduced it in E's direct test. Both the sound and Soft checks passed after restoration. The enabled vibration sampler is being checked separately for pause and exit.
+
+## Joined 99 · sampling and the floating date
+
+- D and C · e_scene traced 45 of the 46 partial targets to immediate inspection paths with no explicit scroll or alignment. Of those, 34 run before the notice action after 26 frames, five before send, five at a decision and one at home. The remaining chats-list case may follow the conditional 420 dp search step. The trace does not establish that it did. The explicit jump to a proof is inspected at conversation, which had zero target reports.
+- D · With a 388 dp viewport, the 4/5 bubble cap gives 310 dp at x12 or x90. The 24 dp avatar inset gives x36. The 4 dp pill inset predicts the measured date positions y100, y152 and y115. These matches suggest a reproduction path. Try reserving space within the existing header or positioning the date where it clears measured text, preserving the history viewport and anchor. At 240 ms and 416 ms the 800 ms hold is still active. Keep those observations and the fade.
+- C and D · Preserve the 6,000 dp/s cap, the full gesture surface and the 48 dp target. Keep movement to an older message under explicit user control. Do not cover a neighboring row to enlarge a partial target. Keep all three sizes and all findings in the next joined measurement.
+- D · E grouped all 46 target measurements at d6cf03c4 by touch geometry. In 39, the measured touch box began 24 dp above the viewport and was exactly 24 dp taller than the visible box. Four other controls also began 24 dp above the viewport. Their full layout heights were 33 dp in three cases and 47 dp in one. The remaining three touch boxes matched the visible box exactly. All three were 279 dp wide, with heights of 21 dp at 1.3× and 20 and 25 dp at 2×. Filtering for a width of 310 dp would omit these three targets. The widths alone do not identify their parents. Across all sizes the visible heights ranged from 1 to 25 dp and touch heights from 20 to 47 dp.
+
+## Joined 106 · debug vibration
+
+- C · ea433c84 closes E's two manual sampler issues. The sound and Soft touch tests now detect both unwanted ticks. The opt-in sampler stops on pause, collapse, disable and disposal and retires the old controls. It leaves a later vibration running after its own pattern expires. The independent checks used a simulated motor. No physical rating or new permission was added.
+- D and C · The next check on ea433c84 covers Files toolbar and confirmation, manual controls and the interrupted journey after the visibility change. It does not repeat the unchanged three-size measurement.

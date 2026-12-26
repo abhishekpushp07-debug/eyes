@@ -336,3 +336,23 @@ two choices through both touch and accessibility actions. One of two
 tests failed on the original touch path. Both passed after the change.
 These results concern requests only. The ten pattern ratings and the
 physical performance and feel checks are still open.
+
+## Debug vibration lifecycle at ea433c84
+
+A fresh frame clock per screen exposed a second unwanted tick on the
+original Soft touch path. The original send and Soft buttons now both
+fail the control test. With the repair, the two methods pass for both
+touch and accessibility activation.
+
+The separate opt-in sampler follows the vibration setting. Pausing,
+collapsing, disabling and leaving stop an active sample. The test pressed
+a retained button immediately after pause, before the next frame. It
+remained silent. On resume the old button was gone and a new tap worked.
+
+An earlier correction could stop a newer vibration when leaving after
+the sample ended. One of four tests failed. With cancellation limited to
+the duration of the sample, all four passed. Android cancellation can
+still affect a replacement vibration from the same app within that time
+window. These SDK 37 tests used a simulated motor and synthetic settings.
+The ordinary debug and release permissions are unchanged. Physical
+ratings and frame measurements remain open.
