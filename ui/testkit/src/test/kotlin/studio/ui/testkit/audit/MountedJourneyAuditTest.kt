@@ -18,6 +18,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
@@ -51,13 +52,16 @@ internal class MountedJourneyAuditTest {
                         Box(button.clickable(onClickLabel = GOOD) {})
                         Box(button.scale(HALF, FULL).clickable(onClickLabel = SMALL) {})
                     }
-                    BasicText(
-                        SENTINEL.repeat(REPEATS),
-                        Modifier.width(TARGET.dp),
-                        maxLines = SINGLE,
-                        overflow = TextOverflow.Ellipsis,
-                        onTextLayout = { ellipsized = it.isLineEllipsized(FIRST) },
-                    )
+                    Box {
+                        BasicText(
+                            SENTINEL.repeat(REPEATS),
+                            Modifier.width(TARGET.dp),
+                            maxLines = SINGLE,
+                            overflow = TextOverflow.Ellipsis,
+                            onTextLayout = { ellipsized = it.isLineEllipsized(FIRST) },
+                        )
+                        BasicText(OVERLAY)
+                    }
                 }
             }
             measure(view)
@@ -133,7 +137,6 @@ internal class MountedJourneyAuditTest {
         fun button(label: String): Rect =
             nodes.single { it.config.getOrNull(SemanticsActions.OnClick)?.label == label }.touchBoundsInRoot
 
-        val text = nodes.single { SemanticsActions.GetTextLayoutResult in it.config }.boundsInRoot
         val small = button(SMALL)
         assertEquals(TARGET, button(GOOD).width)
         assertEquals(TARGET, button(GOOD).height)
@@ -144,11 +147,39 @@ internal class MountedJourneyAuditTest {
         audit.observe(STAGE, view, dark = true)
         val failure = assertFailsWith<IllegalStateException> { audit.verify(emptyMap()) }
         val message = checkNotNull(failure.message)
-        assertFalse(SENTINEL in message || SMALL in message || GOOD in message)
+        assertEquals(ISSUES, message.lines().size)
+        assertFalse(listOf(SENTINEL, OVERLAY, SMALL, GOOD).any { it in message })
         val target = message.lines().single { " target " in it }
-        val clipped = message.lines().single { " clipped " in it }
         assertTrue(small.diagnostic() in target)
-        assertTrue("ellipsis" in clipped && text.diagnostic() in clipped)
+        assertFalse(".placed=" in target)
+        verifyOverlap(message, root.semanticsOwner.getAllSemanticsNodes(false))
+    }
+
+    private fun verifyOverlap(
+        message: String,
+        nodes: List<SemanticsNode>,
+    ) {
+        fun label(value: String) =
+            nodes.single {
+                it.config
+                    .getOrNull(SemanticsProperties.Text)
+                    ?.singleOrNull()
+                    ?.text == value
+            }
+
+        val under = label(SENTINEL.repeat(REPEATS))
+        val over = label(OVERLAY)
+        assertTrue(under.layoutInfo.isPlaced && over.layoutInfo.isPlaced)
+        assertTrue(under.boundsInRoot.overlaps(over.boundsInRoot))
+        val clipped = message.lines().single { " clipped " in it }
+        val tag = clipped.substringBefore(" clipped ").substringAfterLast(' ')
+        assertTrue(tag.startsWith("text${under.id}[ellipsis") && tag.endsWith("]"))
+        val geometry = "$tag${under.boundsInRoot.diagnostic()} $tag.placed=true"
+        assertTrue(geometry in clipped)
+        val overlap = message.lines().single { " overlaps " in it }
+        assertTrue(geometry in overlap)
+        val other = "text${over.id}"
+        assertTrue("$other${over.boundsInRoot.diagnostic()} $other.placed=true" in overlap)
     }
 
     private fun Rect.diagnostic(): String = ".dp=$left,$top,$width,$height"
@@ -163,6 +194,8 @@ internal class MountedJourneyAuditTest {
         const val HALF = 0.5f
         const val FULL = 1f
         const val REPEATS = 8
+        const val ISSUES = 3
+        const val OVERLAY = "OverlayCanary"
         const val STAGE = "synthetic"
         const val GOOD = "CanaryGoodLabel"
         const val SMALL = "CanaryShortLabel"

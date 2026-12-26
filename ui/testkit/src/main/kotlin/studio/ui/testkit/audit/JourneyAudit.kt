@@ -37,6 +37,7 @@ public class JourneyAudit(
         val scale = root.resources.configuration.fontScale
         check(scale == fontScale)
         val density = root.resources.displayMetrics.density
+        val placement = mutableMapOf<String, Boolean>()
         val frames =
             windows.map { owner ->
                 owner.measureAndLayoutForTest()
@@ -44,7 +45,7 @@ public class JourneyAudit(
                     stage,
                     dark,
                     scale,
-                    owner.readNodes(density, stage in critical),
+                    owner.readNodes(density, stage in critical, placement),
                 )
             }
         val result = A11yAudit.inspect(frames, emptySet())
@@ -56,7 +57,7 @@ public class JourneyAudit(
         nodes += result.nodes
         if (result.issues.isNotEmpty()) {
             val bounds = frames.flatMap { it.nodes }.associate { it.tag to it.bounds }
-            for (issue in result.issues) issues += issue.withBounds(bounds)
+            for (issue in result.issues) issues += issue.withBounds(bounds, placement)
             windows.reportTargets(result.issues, density) { reportTarget("$it observation=$screens") }
         }
     }
@@ -135,8 +136,11 @@ private fun SemanticsNode.geometry(density: Float): String {
 private fun Rect.coordinates(density: Float): String =
     with(dp(density)) { "$left,$top,${right - left},${bottom - top}" }
 
-// Keep only generated node IDs and root-relative dp coordinates. Overlaps name both nodes.
-private fun String.withBounds(nodes: Map<String, Bounds>): String =
+// Keep only generated tags, root-relative dp coordinates and placement. Overlaps name both nodes.
+private fun String.withBounds(
+    nodes: Map<String, Bounds>,
+    placement: Map<String, Boolean>,
+): String =
     buildString {
         append(this@withBounds)
         for (tag in this@withBounds.split(' ')) {
@@ -144,6 +148,7 @@ private fun String.withBounds(nodes: Map<String, Bounds>): String =
             with(bounds) {
                 append(" $tag.dp=$left,$top,${right - left},${bottom - top}")
             }
+            placement[tag]?.let { append(" $tag.placed=$it") }
         }
     }
 
@@ -158,6 +163,7 @@ private fun View.owners(): List<RootForTest> =
 private fun RootForTest.readNodes(
     density: Float,
     layoutCheck: Boolean,
+    placement: MutableMap<String, Boolean>,
 ): List<AuditNode> =
     buildList {
         for (node in semanticsOwner.getAllSemanticsNodes(true).filter { it.visible() }) {
@@ -174,13 +180,14 @@ private fun RootForTest.readNodes(
                 val image = ContentSemantics(node.description(), false, ImageRole.Content)
                 add(AuditNode("image${node.id}", node.boundsInRoot.dp(density), image, null, false))
             }
-            if (layoutCheck) addAll(node.textLines(pane, density))
+            if (layoutCheck) addAll(node.textLines(pane, density, placement))
         }
     }
 
 private fun SemanticsNode.textLines(
     pane: SemanticsNode?,
     density: Float,
+    placement: MutableMap<String, Boolean>,
 ): List<AuditNode> {
     if (pane != null && generateSequence(this) { it.parent }.none { it.id == pane.id }) return emptyList()
     val read = config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: return emptyList()
@@ -188,7 +195,7 @@ private fun SemanticsNode.textLines(
     if (!read(layouts)) return emptyList()
     return layouts.mapIndexed { index, layout ->
         val tag = if (index == ZERO) "text$id" else "text$id.$index"
-        measured(layout, density, tag)
+        measured(layout, density, tag).also { placement[it.tag] = layoutInfo.isPlaced }
     }
 }
 
