@@ -18,6 +18,7 @@ internal data class Placement(
     val chapter: Chapter = Chapter.OPEN,
     val night: Boolean = false,
     val episode: Boolean = false,
+    val captureHash: String? = null,
 )
 
 internal fun StringBuilder.introduction(frames: List<JourneyFrame>) {

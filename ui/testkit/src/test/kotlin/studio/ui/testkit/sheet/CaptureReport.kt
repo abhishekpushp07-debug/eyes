@@ -11,6 +11,7 @@ internal object CaptureReport {
     // Android omits the two XMLConstants fields for these standard JAXP properties.
     private const val ACCESS_EXTERNAL_DTD = "http://javax.xml.XMLConstants/property/accessExternalDTD"
     private const val ACCESS_EXTERNAL_SCHEMA = "http://javax.xml.XMLConstants/property/accessExternalSchema"
+    private const val FIRST_CHILD = 0
     private const val SUITE = "studio.app.A11yAuditTest"
     private const val METHOD = "episodeOnePicturesAndLabels"
     private const val REPORT = "app/build/test-results/testDebugUnitTest/TEST-$SUITE.xml"
@@ -23,7 +24,7 @@ internal object CaptureReport {
         names: List<String>,
     ): Map<String, String> {
         val themes = names.map { requireNotNull(frame.matchEntire(it)).groupValues.last() }
-        require(themes.distinct().size == 1)
+        require(themes.distinct().singleOrNull() != null)
         val suite = load(root.resolve(REPORT))
         require(suite.tagName == "testsuite" && suite.getAttribute("name") == SUITE)
         val case = suite.children("testcase").singleOrNull { it.getAttribute("name") == METHOD }
@@ -47,7 +48,7 @@ internal object CaptureReport {
     }
 
     private fun Element.children(tag: String? = null): Sequence<Element> =
-        (0 until childNodes.length)
+        (FIRST_CHILD until childNodes.length)
             .asSequence()
             .mapNotNull { childNodes.item(it) as? Element }
             .filter { tag == null || it.tagName == tag }

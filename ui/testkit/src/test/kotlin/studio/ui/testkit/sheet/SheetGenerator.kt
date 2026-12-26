@@ -78,14 +78,14 @@ internal object SheetGenerator {
         val hashes = CaptureReport.read(root, names)
         return checkpoints.map { (stage, entry) ->
             val file = names.single { it.startsWith("$stage-w") }
-            val placement = Placement(entry.first, night = file.contains("-night-"), episode = true)
-            JourneyFrame(
-                ":app",
-                entry.second,
-                folder.resolve(file),
-                placement = placement,
-                captureHash = hashes.getValue(file),
-            )
+            val placement =
+                Placement(
+                    entry.first,
+                    night = file.contains("-night-"),
+                    episode = true,
+                    captureHash = hashes.getValue(file),
+                )
+            JourneyFrame(":app", entry.second, folder.resolve(file), placement = placement)
         }
     }
 
