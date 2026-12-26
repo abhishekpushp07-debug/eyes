@@ -51,7 +51,12 @@ public object CanonicalJson {
             }
 
             is JsonPrimitive -> {
-                append(literal(node))
+                // Avoid a temporary quoted string for text that needs no JSON escaping.
+                if (node.isString && node.content.none { it < ' ' || it == '"' || it == '\\' }) {
+                    append('"').append(node.content).append('"')
+                } else {
+                    append(literal(node))
+                }
             }
         }
     }
