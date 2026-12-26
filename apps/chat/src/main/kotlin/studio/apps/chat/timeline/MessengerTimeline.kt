@@ -135,7 +135,7 @@ private class Display(
         val day = clock?.date
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
-                val watch = follow.watch()
+                val watch = visit.viewport.then(follow.watch())
                 val placement = if (visit.route.at == null) watch else with(selection.jump) { watch.listFade() }
                 timelineRows(rows, state, placement.weight(HISTORY_WEIGHT), follow.rowAlignment(covered)) { index ->
                     val item = rows[index]
@@ -151,9 +151,8 @@ private class Display(
                         row(model, rows.key(index), today, gestures, arrival)
                     }
                 }
-                if (follow.footer(covered)) follow.chip(words, Modifier.align(Alignment.CenterHorizontally))
+                if (!covered) follow.chip(words, Modifier.align(Alignment.CenterHorizontally))
             }
-            if (follow.overlay(covered)) follow.chip(words, Modifier.align(Alignment.BottomCenter))
             floatingDateChip(state, messages::dateFor, Modifier.align(Alignment.TopCenter), dates) {
                 Pill(words.dateLabel(it, day))
             }

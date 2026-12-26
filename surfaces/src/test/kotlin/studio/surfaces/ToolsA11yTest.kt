@@ -16,8 +16,8 @@ class ToolsA11yTest {
     @Test
     fun burstsAnnounceOnlyLatestCountAtOneSecondIntervals() =
         runTest {
-            val source = MutableStateFlow<Int?>(FIRST)
-            val announced = mutableListOf<Int?>()
+            val source = MutableStateFlow<Int>(FIRST)
+            val announced = mutableListOf<Int>()
             val reader =
                 launch(start = CoroutineStart.UNDISPATCHED) {
                     announceCounts(source) { announced.add(it) }

@@ -31,27 +31,17 @@ private const val INITIAL_POSITION = 1
 @Composable
 internal fun saveTimelineAnchor(
     state: LazyListState,
-    save: (TimelineAnchor?, Int) -> Unit,
+    save: () -> Unit,
 ) {
     val callback = rememberUpdatedState(save)
     DisposableEffect(state) {
-        onDispose { state.reportAnchor(callback.value) }
+        onDispose { callback.value() }
     }
     LaunchedEffect(state) {
         snapshotFlow { state.isScrollInProgress }.drop(INITIAL_POSITION).collect { moving ->
-            if (!moving) state.reportAnchor(callback.value)
+            if (!moving) callback.value()
         }
     }
-}
-
-private fun LazyListState.reportAnchor(save: (TimelineAnchor?, Int) -> Unit) {
-    val index = firstVisibleItemIndex
-    val offset = firstVisibleItemScrollOffset
-    val row = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index } ?: return
-    val key = row.key as? Long ?: return
-    if (key !in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) return
-    val anchor = TimelineAnchor.fromViewport(key, index, offset)
-    save(anchor, row.size)
 }
 
 private class AppendState(

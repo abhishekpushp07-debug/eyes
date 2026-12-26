@@ -66,11 +66,12 @@ internal class InstalledTimelineGestureTest {
             val visit = TimelinePassage(fixture, time, pack)
             visit.open()
             visit.reveal(HISTORY)
-            visit.readThrough(visit.items.size)
-            val previous = visit.items.last().seq
+            visit.readThrough(visit.items.size - TWO)
+            val previous = visit.items[visit.items.size - TWO].seq
             val session = visit.session.state
 
             visit.mount { view, _ ->
+                view.settleChat(TWO)
                 val list = view.timelineNode().boundsInRoot
                 val top = view.messageNode(LAST).boundsInRoot.top
                 val finger = TimelineFinger(view, Offset(list.right - EDGE, list.top + INSET))
@@ -80,7 +81,7 @@ internal class InstalledTimelineGestureTest {
                 view.settleChat(DWELL_FRAMES)
                 time.advance(NOW)
                 assertEquals(top, view.messageNode(LAST).boundsInRoot.top)
-                assertTrue("↓ " + words.divider(ONE) in view.chatTexts())
+                view.checkChip("↓ " + words.divider(ONE))
                 assertEquals(previous, session.value.readThrough[fixture.thread])
 
                 finger.lift()
@@ -139,13 +140,15 @@ internal class InstalledTimelineGestureTest {
         visit.reveal(HISTORY + THREE)
         settleChat(HOLD)
         assertEquals(old, messageNode(ARRIVAL).boundsInRoot.top)
-        assertTrue("↓ " + words.divider(ONE) in chatTexts())
+        checkChip("↓ " + words.divider(ONE))
         finger.moveBy(SLOP)
         finger.moveBy(DRAG)
         settleChat(HOLD)
+        val held = messageNode(READING).boundsInRoot.top
         finger.moveBy(BOTTOM)
         finger.lift()
         settleChat(HOLD)
+        assertEquals(held, messageNode(READING).boundsInRoot.top)
         assertTrue(distance() > BOTTOM)
         val day = words.dateLabel(stamp.date, stamp.date)
         assertTrue(day in chatTexts(), "The floating day did not appear")
@@ -155,7 +158,14 @@ internal class InstalledTimelineGestureTest {
         visit.reveal(HISTORY + FOUR)
         settleChat(SETTLE)
         assertEquals(anchor, messageNode(READING).boundsInRoot.top)
-        assertTrue(latest in chatTexts())
+        checkChip(latest)
+    }
+
+    private fun ComposeView.checkChip(text: String) {
+        val chip = timelineText(text).boundsInRoot
+        val send = chatNodes().single { it.chatLabel() == fixture.words.text(LexKeys.LIVE_SEND) }
+        assertTrue(timelineNode().boundsInRoot.bottom <= chip.top)
+        assertTrue(chip.bottom <= send.boundsInRoot.top)
     }
 
     private fun ComposeView.tapLatest() {
