@@ -156,6 +156,7 @@ internal fun InstalledDesktop.desktop(
             }
         }) {
             if (current != null) {
+                trackDesktopList(currentIsRoot = current.thread == null)
                 searchInsets { padding, _ ->
                     Box(Modifier.fillMaxSize().background(Studio.colors.surface0).then(padding)) {
                         key(current.app) { renderers[current.app]?.Screen(current, host) }

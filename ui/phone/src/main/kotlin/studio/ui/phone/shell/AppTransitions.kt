@@ -32,6 +32,10 @@ private const val CENTER = 0.5f
 private const val UNMEASURED = 0
 private const val ACCEPT_WITHIN_PX = 3f
 
+private class WindowPin {
+    var held = false
+}
+
 @Stable
 internal data class WindowMotion(
     val anchor: () -> Rect,
@@ -131,17 +135,26 @@ internal fun windowLayer(
     progress: () -> Float,
     content: @Composable () -> Unit,
 ) {
+    val notice = windowAlert()
+    val pin = remember { WindowPin() }
     Box(
         Modifier.fillMaxSize().graphicsLayer {
             val openness = progress()
             alpha = openness.coerceIn(CLOSED, OPEN)
-            val icon = if (motion.reduced || openness == OPEN) Rect.Zero else motion.anchor()
+            // Finish the fade in place if the notice leaves partway through the spring.
+            pin.held = notice?.value == true || (pin.held && openness > CLOSED && openness < OPEN)
+            val icon = if (motion.reduced || openness == OPEN || pin.held) Rect.Zero else motion.anchor()
             if (!icon.isEmpty && size.width > CLOSED && size.height > CLOSED) {
                 val remaining = OPEN - openness
                 scaleX = openness + remaining * icon.width / size.width
                 scaleY = openness + remaining * icon.height / size.height
                 translationX = (icon.center.x - size.width * CENTER) * remaining
                 translationY = (icon.center.y - size.height * CENTER) * remaining
+            } else {
+                scaleX = OPEN
+                scaleY = OPEN
+                translationX = CLOSED
+                translationY = CLOSED
             }
         },
     ) { content() }
