@@ -1,0 +1,865 @@
+= EP 7 | Untees February | 28 Feb 2028 | Sister ne chaar gine the. Maine bhi. Phir usne paanchvi ungli kyun kholi?
+# Recap on the tile only. Pichhli tareekh
+# Main kaanch ke peechhe thi. Phone baahar tha. Mera message mujhse pehle kisne padh liya?
+# Lata ka naam kat gaya. Matunga mein police ab bhi hai.
+# Bachche ke papa ghar pe nahi mile. Unko ek baat Lata se khud poochhni hai.
+
+# PHONE: Mysa, from 00:01
+* Somvaar, 28 February · Mysa ka phone · Dadar · pairon ke talwe abhi bhi dukh rahe hain
+@ +91 ••417
+* Ravivaar 23.59 · abhi khola
+# MEDIA: P0701
+27 Feb 2028 Unknown: [3 photos]
+27 Feb 2028 Unknown: Teen sawaal. Teeno aapke hain. Naam maine kaat diya hai.
+# HOW: compare all three in P0701. Let the user cover the handwritten number with a thumb or select one caption.
+# HINT 1: Meri lakeer ke saath pehle kya likha hai? Aur kaali patti ke pehle?
+# HINT 2: Teenon baar kiska shabd kaata hai, sawaal waale ka ya uske pehle kisi aur ka?
+? Teenon mein meri kaunsi baat kaati?
+- [x] Jaane ka waqt. => * Waqt nahi, taraf poochhi hai. Kaatne waali jagah judge ke aage hai.
+- [ok] Ek bhi nahi. Oopar ki line kaati hai. => * Mere sawaal abhi bhi poore hain. {SALAM7}
+- [x] Pata. => * Woh toh maine khud kaha nahi padhoongi. Kaatne waale ko kya karna pada?
+00:02 ME: Tumhaare paas kitne hain?
+* +91 ••417 · do sleti tick
+@ Notes
++ P701 | Kal ki roshni | Apni likhi hui parchi.
+* 06:00 · Dadar · joote abhi tak mez ke neeche hain. Pichhli raat se phone wahin rakha hai.
+@ Judge Sahab (forward)
+06:00 Judge: [forwarded] Suprabhat. Jo aaj kiya jaa sakta hai use kal tak mat taaliye. 🌻
+@ Ira D. (junior)
+06:19 Ira: Ma'am
+06:19 Ira: Pen bhar diya. Cap baayin taraf hai.
+06:20 Ira: Neeli file laaun ya aapko sirf woh do din chahiye?
+06:20 ME: Dono din. Aakhri panna tumhaara waala.
+@ Philo (diary)
+06:42 Philo: Madam, jo log aapse milne aayenge unko aaj neeche ek ek parchi doongi. Number aapka hoga. Upar bhejoongi tab laal kaat doongi. — P
+06:43 ME: Pehli mujhe dena.
+@ Abhishek (bill mat dena)
+# SAME: M0701
+07:12 ME: Kahan ho?
+* Abhishek (bill mat dena) · do neele tick
+* 07:26 · Fort · bahar lohe ka bada gate khula. Sadak ke bilkul paas ki mez pe tala band hai.
+% IF PITCH6 | the pitch
+* 19 · pehla khaana · chhat ke neeche machine. Khidki ke saamne geeli bori mein lage hue paudhe ko koi paani deke gaya hai.
+% END
+% IF -PITCH6 | hours
+* Naukri aur nakal · nau baje se pehle baayi khidki. Band. Saamne geeli bori mein paudha.
+% END
+* Fort · seedhi pe Shinde ki edi hai. Upar se ek ek karke pehle chabiyon ki awaaz aayi phir kaanch mein aage peechhe bhaagti lakeer dikhi.
+* Hira: "Ab baith sakti hoon?"
+* Vikrant: "Do minute."
+* Hira: "Madam, aapke liye hi laayi. Naa bol deti toh kal jaana hi nahi padta."
+* Philo: "Madam. Parchi."
+* Mysa: "Inko de do pehle."
+* Philo: "Ek number aapne bola tha. Woh phaad diya toh aap uske peechhe likhoge kya?"
+* Daftar · pehla number Hira ne us waqt liya jab koi aur tha hi nahi. Vikrant ka haath mez se upar hai, kisi cheez pe pada nahi hai.
+@ Files
++ P702 | Aane jaane ka | Neeche rahi hui chowki. Hira ka naam aur darwaaza.
+# MEDIA: P0704
+07:30 ME: [photo] Inspector ki li hui
++ P703 | Do taraf | Usi sawaal ki do jagah.
+* Vikrant: "Ye jo khula hai. Inka hai?"
+# HOW: use the two alignments or flip sender tabs. Restore Hira's incoming question beside the timings in P701.
+# HINT 1: Hira ke mobile pe bheja hua sawaal idhar kidhar hai?
+# HINT 2: Jo cheez Hira ki taraf se chali hai, woh idhar aayi hai. Aur kaun aise bacha ke rakhta hai usko?
+? COMPARE · Hira baithi thi. Khula kiska tha?
+- [x] Usi ka. Oopar Hira ka naam likha hai. => * Apna naam kisi ko daftar mein Hira · Copy rakhna tha? Woh toh meri taraf se hai.
+- [ok] Mera. Hira ne bheja, mujhe aaya. => * Papa ke neeche naam bhi mera rakha hua hai. {PAPA7}
+* Hira: "Idhar se jawaab likha tha aapne?"
+* Mysa: "Likhne ke waqt toh main Andheri mein thi. Tumne kab padha?"
+* Hira: "Aap nahin kholin toh main idhar se dekhne lagi ki kahin upar typing toh nahi aa raha."
+* Mysa: "Do second mein?"
+* Hira: "Mobile se bheja. Nazar seedhi yahaan. Mouse pe toh mera pehle se haath tha. Ghar waali bus pakadni thi. Aap kehti nahi chahiye toh pehle hi de deti jiski copy hai."
+* Mysa: "Maine phone uthaaya bhi nahi tha. Tumhaare paas do neele tick aa gaye."
+* Hira: "Phir kaise bataati ki maine hi khol diya hai aapka."
+@ Files
+% IF DANCE | recording retained privately
+* Vikrant: "Dono ki likhi hui baat hai. Film ki zaroorat padi toh aap dono se poochhoonga."
+% END
+% IF -DANCE | no recording retained
+* Vikrant: "Film mein utna bacha nahi. Mini ka bhi bayaan lena hoga."
+% END
++ P704 | Saath khula | Inspector ka rakha hua hisaab.
+07:34 ME: [note] Neeche ka samay dekh liya.
+* Vikrant: "Kal ka haath inka hai. Baaki ka pata?"
+@ Kadam, Unit 9 (teen line)
+07:35 Vikrant: 07.35. Isse pehle ka bhi inke naam likhoon.
+# HOW: case
+# HINT 1: Khaata kisne khola us waqt, aur kaun kaun khol sakta tha?
+# HINT 2: Police ke paas do ghadiyaan hain. Kaam kisne kab kiya waala toh neeche kitaab mein hai.
+? Inspector ko kitni baat likhne doon?
+- [pin P702/P704] Kal ki shaam Hira. Baaki ke liye teen logon ki baari dekho. => * Teenon ke waqt maange gaye.
+- [pin P701 x] Kal Hira ne padha tha. Puraane message bhi usi ne khole honge. => * Kal kaun tha likha hai. Usse pehle ka ek bhi din nahi.
+# HOW: player only. Reopen the first envelope with its original label and mark. No actor sees the guess.
+* Lifaafa ek · Adalat ko aapke daftar ki baat kaun pahunchaata hai?
+% IF KEY5 | keyboard
+* Sirf keyboard. · Usne woh bhi rakha tha jo tumne bheja hi nahi. Idhar puraana bhi khula.
+% END
+% IF HAND5 | physical
+* Koi phone dekhta hai. · Phone ke bagair bhi padhi hai kisine.
+% END
+% IF OPEN5 | no wager
+* Khula chhodta hoon. · Tumne nahi chuna tha. Ab pehle panne se mila lo.
+% END
+% IF LIF1 | correct
+* Daftar ka doosra screen. · Ek tareekh aur mili.
++ P705 | Kabse | Purana saathi.
+% END
+@ Files
++ P706 | Mere din | Inspector ne mujhe mere hi chaar panne utha ke diye.
+# HOW: In P706 keep the historical stamps as written. Allow a return to the two earlier removals. On a miss keep all three times together. Then let Vikrant turn the sheet back to Yash.
+# HINT 1: Baais ko kisko khabar mili thi?
+# HINT 2: 22.12 ke baad pehli baar mere phone pe waqt kiske naam se aaya?
+? Nau minute mein se aath kahaan gaye?
+- [ok] Doctor ke waqt se Inspector ke message tak. => Vikrant: "Ek aur minute."
+- [x] Inspector ke message se naam katne tak. => Vikrant: "Mera 22.20. Naam 22.21. Baaki aath uske pehle."
+* Mysa: "Ye jo aakhri minute hai. Aapne mere alaawa kisko likha?"
+* Vikrant: "Maine? Aapko."
+* Usne panna waapas mod ke 7 August pe rakha.
+* Vikrant: "Kisi ne padha toh zaroori nahi ki aapne padha."
+* Mysa ko lagaa haath poora kaagaz chhod dega. Abhi tak usne poora naakhun sirf ek waqt ke neeche laga rakha hai.
+@ Yash Bhatia
+7 Aug 2026 Yash: Mysa didi, kisi ne mujhe ek ajeeb group mein daal kar tareekh bheji hai. "9 August." Legal notice ban sakta hai kya? Papa ko mat batana, hansenge.
+* 7 August · padha 11.02
+* Inspector ne upar dekh ke kalam ko ungli se ek baar dabaaya. Usi waqt tumhaare phone pe Lata ka naam aaya.
+# HOW: phone or face
+# HINT 1: Doosre ka naam abhi nahi nikla. Apni baat kis had tak yaad hai?
+# HINT 2: Woh tumhe ek bahana de raha hai ya apna imaan bacha raha hai? Ikraar tum karo.
+? Inspector ko saamne se bataaoon ya likh doon?
+- [ok] Vikrant ko saamne se bataaoon. => Mysa: "Yash waala maine khud padha tha. Gyarah do pe." {MUH7}
+- [ok] Panne pe apna naam aur waqt saath likh de. => * Jahaan naakhun tha wahaan apna naam likha. Vikrant ne padhaa.
+* Vikrant: "Jawaab?"
+* Mysa: "Aapko de rahi hoon. Usko nahi diya tha."
+
+@ Sister Lata (bari)
+07:38 Lata: Madam unka phone nahi aaya
+07:38 Lata: Ravivaar ko unki biwi ne bola ki woh nikal gaye
+07:38 ME: Unki patni se police milne gayi hai. Unko sab bataana.
+@ Files
++ P707 | Nikli kitni | Jo chhapa uska roz ka likha hua.
+* Hira: "Aaj tum hi bol do. Meri naukri jaayegi?"
+* Mysa: "Jo court se nikalne mein manaahi thi woh diya kisko?"
+* Hira: "Kisne kya bola tha us din. Gawaah apne ghar pe bolti hai toh koi kehta hai tu abhi bana rahi hai. Ghar pe woh mere ko leke jaayegi kya, bataane ki haan yahi bola tha?"
+* Mysa: "Kisko diya?"
+* Hira: "Us din aap leke chali gayi thin apna. Usko apna hi nahi de rahe the."
+* Mysa: "Naam poochh rahi hoon."
+* Hira: "Aapko toh maloom hoga."
+* Hira ne aaj ki pehli parchi ulat ke apna naam likh diya.
+* Hira: "Ye likh ke deti hoon. Mere se hi gayi us din. Ab meri bhi do copy kar de."
+@ Files
++ P708 | Gola | Raat ki teen tasveeron ko saath rakho.
++ P709 | Do din | Upar se adtees tak. Sirf mere saare sawaal, beech mein jahaan jahaan kisi ne uska naam bola.
++ P710 | Agla | Ira ne ghar se bheji hui working copy mein yahaan tak type kiya hai.
+@ Ira D. (junior)
+08:11 Ira: Ma'am
+08:11 Ira: Aap poochhengi toh bhar doongi.
+08:11 ME: Wo tumhaari copy mein hi kyun hai?
+08:11 Ira: Jab tak aap sawaal nahi bolengi, daftar waali mein kaise daaloon?
+* 13:59 · Fort · maine neeche do baar dekha. Wahaan chai ke liye itni bheed thi mujhe ek bhi safed shirt pehchaan nahi aayi
+@ Abhishek (bill mat dena)
+# MEDIA: P0705
+14:00 Abhishek: [photo]
+14:00 Abhishek: Chaar star. Aadha per side kaat liya.
+# SAME: M0702
+14:00 Abhishek: Tumne khaya, Vakeel sahiba?
+14:01 ME: Mera ek sawaal subah se pada hai.
+* 19:05 · Fort · seedhi pe aakhri milne waala ruk gaya tha. Jis takhti pe aaj number daal rahe the uspe ek kaagaz chipka hai.
++ P711 | Kal ka pehla | Aaj ka bacha hua.
+@ Sister Lata (bari)
+# MEDIA: V0701
+19:07 Lata: [video, 0.14] aaj neeche se aayi toh dekha
+19:07 Lata: "Dekho madam. Idhar meri tarah sabka likha hai. Kal main bolungi toh sunega koi?"
+# HOW: film V0701, second 3 to 7
+# HINT 1: Jab tak angutha hai tab tak pehla shabd kahaan hai?
+# HINT 2: Din ke kis hisse waale logon ke liye hai?
+? Naam kiska likha hai?
+- [ok] Raat waali sab behnon ka. => Lata: "Haan ji. Mere time ka bhi hua na."
+- [x] Doctor ka. => Lata: "Unka gate pe hai. Ye neeche waala dekho."
+# HOW: film V0701, second 10 to 13
+# HINT 1: Kursi ke haath se kaun si cheez chhoo rahi hai?
+# HINT 2: Kone chaaron ek taraf kab aate hain?
+? Kisi ne woh shawl odha hai kya?
+- [x] Haan, wapas rakh gaye. => Lata: "Kisi ne khola bhi nahi. Udhar dekho bilkul naya hai."
+- [ok] Abhi bhi tah mein hai. => Lata: "Woh log bolte hain meri photo ismein aayegi."
+19:08 ME: Kal tum jab bologi toh main sunoongi. Chahe koi aur aaye ya nahi.
+19:08 Lata: Aapne alarm lagaaya?
+19:08 ME: Pehle hi.
+19:09 Lata: Ab rakh rahi hoon. Neeche se dono police waale mere saath duty pe jaayenge.
+
+# PHONE: Abhishek, from 20:42
+* Abhishek ka phone · Fort · jis seedhi pe badi si takhti lagi hai uske neeche hi dhoop subah se ek deewaar pe chadh ke gayi hai
+# AWAY: 07:12 to 20:42
+@ Vakeel sahiba
+# SAME: M0701
+# SEEN: 07:12
+07:12 Mysa: Kahan ho?
+@ Mini
+07:27 Mini: sir dekh rahi hoon aapko
+07:27 Mini: upar aao
+07:28 ME: In logon ko milne do. Main thodi der mein.
+@ Vakeel sahiba
+# MEDIA: P0705
+14:00 ME: [photo]
+# SAME: M0702
+14:00 ME: Tumne khaya, Vakeel sahiba?
+@ Ira ji
+# MEDIA: P0705
+14:00 ME: [forwarded] [photo]
+14:01 Ira: Teen star. Namak kam.
+14:01 Ira: Sir
+14:01 Ira: Neeche waali dukaan se badal ke le lo.
+# AWAY END
+@ Vakeel sahiba
+* Chhoti parchi hawa mein ek baar seedhi hui. Uska number hi nahi hai. Neeche se ek laal kinara kaat ke de diya tha.
+* 20:43 · You are typing…
+# DRAFT: D07
+* Draft, saved at 20.43 · "Kahan ho ka jawaab toh bhej sakta tha. Main tumhare daftar ke neeche tha."
+* Drafts (7)
+* Seedhi pe andhera hai. Maine kaha tha thodi der. Upar band kamre mein ab bhi meri parchi ka number nahi aaya.
+
+# PHONE: Mysa, from 21:00
+* Mysa ka phone · Dadar · ghadi mein ikkis. Rasoi mein aaj ki goli glass ke saath hai.
+* 21:00 · Reminder · "Tablet"
+@ Maa
+# MEDIA: A0701
+22:30 Maa: [voice note, 0.06]
+22:30 Maa: "Mysu, abhi darwaaza mat khol. Main tere peeche hoon. Mujhe mere ghar ki chaabi se karne de."
+@ Papa
+# HINT 1: Papa ki ek line wahaan bhi khuli thi. Ab band hai.
+# HINT 2: Pehli baar jab tumne woh panna bheja tha tab kya chahti thin?
+? Ab kis baat ka darr hai?
+- [ok] "Papa, ab toh aapke siva koi nahi padhega."
+- [ok] "Papa, aaj raat ko bhi jawaab nahi de paayi."
+- [ok] "Papa, kya aap sach mein har ek ka naam yaad rakhte the?"
+# TICKS: two grey ticks
+* Papa · do sleti tick
+@ GROUP · Court Room 6
+23:40 ~Khata: Do din ki jirah mein usko uske naam se kitni baar pukaara. Sawaal kitne, naam kitni baar. Sirf ginti bhejein.
+# HOW: search "█████" in P709 · finds 9
+# HOW: filter by speaker. Answer and count only, never release any pages.
+# HINT 1: Patti gino, phir har patti ke baayin taraf dekho.
+# HINT 2: Ek upar. Paanch doosri taraf ki vakeel ke. Teen aur kiske?
+? Sirf mere munh se. Kitni baar?
+- [pin P709 x] Nau. => * Paanch sarkaari vakeel. Teen judge. Ek sabse upar.
+- [pin P708 x] Har panne pe ek baar. => * Unme se kisi ek mein bhi kaali patti mere sawaal mein nahi hai.
+- [pin P709] Ek baar bhi nahi. => * Ek sau iktees mein ek bhi nahi. {WATER7}
+K | Do din [Sawaal 1 se 131]
+% IF WATER7 | count only
+23:40 ME: 131. Shunya.
+% END
+% IF -WATER7 | count only
+23:40 ME: 131. Nau.
+% END
+% IF WATER7 | the offer
+23:40 ~Khata: Unteesvaan panna. Darj.
++ P712 | Mod khula | Naam ki jagah ab bhi kaala.
+% END
+% IF -WATER7 | form
+23:40 ~Khata: Jirah ka panna. Darj.
++ P713 | Nayi copy | Kisi ka naam nahi.
+% END
+* Roznama · 28 February · agla din 29 February
+% IF DOCTOR | a date
+* 3. Dr Hemant Wadhwa — 29 February.
+% END
+% IF -DOCTOR | no substitute
+* 3. Lata Pawar — 29 February. Naam kata. Darj.
+% END
+* 00:00 · Mangalvaar, 29 February · Dadar · deewaar waali ghadi mein aaj ka din nahi aaya. Maa ne apni ungli se ek baar aur dabaaya.
+@ +91 ••417
+00:01 Unknown: Aaj uski barsi hai. Teesri.
+
+# PHONE: Vikrant, from 01:26
+* Vikrant ka phone · Matunga · police ki gaadi ke aage ek doodh ka tempo khada hai. Darwaaza khol ke do aadmi ek stretcher nikaal rahe hain. Uspe koi nahi hai.
+@ Notes
++ P714 | Report · 26 February | Shanivaar.
++ P715 | Report · 27 February | Ravivaar.
++ P716 | Report · 28 February | Somvaar.
+@ Sai
+26 Feb 2028 Sai: BABA MAIN AAPKI GHADI PEHEN LOON KAL BHI??
+26 Feb 2028 ME: Haan. Abhi kya baja hai.
+26 Feb 2028 Sai: ABHI BHI AAPKA WAQT HAI
+27 Feb 2028 Sai: BABA AAPKI GHADI EK MINUTE AAGE HAI.
+27 Feb 2028 ME: 19.04. Sahi hai.
+27 Feb 2028 Sai: AB MAIN BHI
+28 Feb 2028 Sai: GHAR PE KAUN SULAANE AAYEGA??
+28 Feb 2028 ME: 22.10. Pehle saamne waali tai. Phir Maushi.
+@ GROUP · Unit 9
+01:26 ME: 01.26. Matunga ki badli 01.47. Baaki abhi. Chhe log khabar dein.
+01:26 Shinde: Ho saheb
+01:26 Tambe: Pohch gaya saheb
+01:26 Munshi: Team andar hai, Saheb.
+01:27 More: Neela gate saheb. Dadar pe doosra aa gaya
+01:27 Sawle: Saheb aspataal waali gaadi saath hai
+* 01:27 · Incoming voice call · PC Gawde
+@ CALL · PC Gawde
+01:27 Gawde: Saheb, duty chhod sakti hoon ab? Phone aaya hai Sai ka. Unko neend nahi aa rahi hai.
+01:27 ME: Badli?
+01:27 Gawde: Aa gayi. Main idhar hi neeche thi. Aap bole toh jaaun?
+01:27 ME: Ho. Darwaaza khud khol.
+* Voice call ended · PC Gawde · 0 min 21 sec
+@ Notes
++ P717 | Matunga · ek manzil | Hospital ke do hisse. Doctor ko ward mein ek kaam hai. Lautne ki koi ghadi nahi.
+01:28 ME: [note] Doctor ki gaadi ghar pe hai. Khud andar hai. Police ne bataya phir bhi duty nahi chhodi.
+@ PC Shinde
+01:29 Shinde: Saheb Lata ko andar de diya
+01:29 Shinde: Nurse ne liya
+01:29 Shinde: Datta ki tasveer security ne pehchaani nahi
+* 01:30 · Incoming voice call · Sister Pawar
+# REAL TIME: from 01:30 to 01:52 · player's pace
+# HOW: one live line throughout. Spoken questions and answers are private, not a text record. Keep an accessible rail for events heard over radio. Do not open other chats. A partner speaks the radio orders while Vikrant stays on the call.
+@ CALL · Sister Pawar
+01:30 Lata: Saheb.
+01:30 ME: Ho.
+01:30 Lata: Photo waala.
+01:30 Lata: Mere saamne hai.
+* Vikrant ne driver ki taraf do ungliyaan kar di. Do log gaadi chhod ke andar ki taraf gaye.
+01:30 ME: Madad bheji. Aap dikhti ho usko?
+01:30 Lata: Main abhi peechhe hui. Aapko phone milaate milaate abhi peechhe ho gayi.
+01:30 ME: Achha kiya.
+01:30 Lata: Woh bachchon ke saamne hai saheb.
+01:30 Lata: Main to unhi ke liye nikli thi. Mujhe jaane ka hai.
+* Gaadi ke paas Munshi ne radio pe doosri line khulwaayi. Pehla jawaab aaya, "Ward mein staff hai. Kundi hai."
+# HINT 1: Madad dono taraf gayi hai. Usko kuch karne mat bhejo.
+# HINT 2: Aapke paas uska phone hai. Uske doosre haath mein abhi kya hai?
+? Pehle use kahaan rakhoon?
+- [ok] "Andar hi rahiye. Peeth kispe hai?" => Lata: "Bada sa bundle hai. Kapda ka." {CLOTH7}
+- [ok] "Jahaan ho wahin raho. Haath mein kya hai?" => Lata: "Bheega chaadar li thi. Abhi tak haath mein thi. Gir gayi."
+01:31 ME: Ek hi baar bolo. Kaunsa kamra.
+01:31 Lata: Linen. Jisko idhar hum log safed bolte hain.
+01:31 Lata: Phone dheere se bolna. Main kaan pe lagaa ke hoon.
+01:31 ME: Itna?
+01:31 Lata: Aur.
+01:31 ME: Ab?
+01:31 Lata: Haan.
+01:31 ME: Ward mein kaun hai.
+01:31 Lata: Savita sister. Geeta. Do bai. Ek doctor niche se aaya hai.
+01:31 ME: Wadhwa?
+01:31 Lata: Nahi. Doosra.
+* Radio · "Dono lift waalon ko khabar. Round roko. Doctor ko milwaao." Munshi ne tumhaari notebook pe ek tik laga diya.
+01:32 Lata: Saheb woh udhar kya kar raha hai.
+01:32 ME: Aap bolo. Main bahar hoon.
+01:32 Lata: Abhi sheeshe ke ekdum paas gaya. Dikh raha hai. Neele mein sab safed sa dikh raha hai.
+01:32 Lata: Aapki photo ka color galat hai. Ye zyaada kaala hai.
+01:32 ME: Photo kaun si.
+01:32 Lata: Wedding waali. Jiska police waale gate pe poochhe. Light waala. Patla sa.
+01:32 ME: Datta Kale.
+01:32 Lata: Madam ne bola tha na nahi mila. Abhi bachchon ke saamne kyun hai.
++ P718 | Maine suna | Munshi ki kalam abhi tumhaari diary pe hai.
+# HOW: separate a view through a surface from an entry into the ward. Leave an empty box until known.
+# HINT 1: Bolte hue ek baar nurse ne bhi do alag shabd lagaaye.
+# HINT 2: Jo sheeshe ke saamne hai woh andar hai, ye bolne ke liye kya dekhna padta?
+? JIRAH · Andar khabar kya bhejoon?
+- [ok] "Sheeshe ke bahar. Wahaan se hila toh bolna." => Lata: "Haan. Maine uske pair pakad ke rakhe hain. Nazar se."
+- [x] "Woh ward mein hai." => Lata: "Nahi saheb. Bahar se hai. Mere beech mein ek bhi darwaaza nahi."
+01:33 Lata: Ek.
+01:33 ME: Kya hua.
+01:33 Lata: Do.
+01:33 Lata: Saheb, bataati hoon.
+01:33 Lata: Teen.
+* Phone pe kapde ki ghis ghis. Hindi mein kisi ne door se kaha ki joote bahar rakh do.
+01:33 Lata: Chaar. Saheb, woh bhi mere saath gin raha hai.
+01:33 ME: Muh chal raha hai?
+01:33 Lata: Nahi. Ungli. Angootha aise. Chhoti pe. Uske baad baaju waali pe.
+01:34 ME: Aap kya gin rahi ho.
+01:34 Lata: Palne.
+01:34 Lata: Ekdum woh apne se bolte hain na aaj itne hain. Shift liya toh pehla kaam. Main bhi ginni shuru ki.
+01:34 ME: Chaar.
+01:34 Lata: Haan. Chaar.
+01:34 ME: Pakka chaar hain?
+01:34 Lata: Main duty pe aayi hoon koi ghoomne aayi hoon?
+01:34 ME: Ho. Maaf kijiye.
+01:34 Lata: Aapko kya laga tha?
+01:34 ME: Woh bhi ginti kyun kar raha hai.
+01:34 Lata: Main kaise boloon?
+01:34 ME: Pata karna hai.
+* Munshi ne daayin taraf ki khaali jagah pe likh ke dikhaaya. "Ward se chaar. Bahar saheb, waqt?"
+01:35 Lata: Ab dekho. Main gini sab. Woh wahin pe hai.
+01:35 Lata: Phir ek kiya.
+01:35 ME: Bistar badla?
+01:35 Lata: Bistar idhar se koi nahi badalta hai.
+01:35 ME: Phir aur kaun gaya.
+01:35 Lata: Savita ke saath waali sister. Uske peechhe gayi. Ward ki khidki tak.
+01:35 ME: Aur kaun.
+01:35 Lata: Nahi, usse pehle joote waali bai. Joote uthaane aati hai bag mein.
+01:35 ME: Dono kitni baar.
+01:35 Lata: Ek ek baar.
+01:35 Lata: Abhi toh mere chaar hi hain.
++ P719 | Doosri ginti | Lafz uske, kaagaz tumhaara.
+# HOW: compare running totals, both stamped by the officer and in the same live call
+# HINT 1: Ginti badhi tab palnon mein farq pada?
+# HINT 2: Pehle bai, phir sister. Kis jagah se dono guzrin?
+? COMPARE · Ungli ek aur baar kab uthi?
+- [ok] "Jab koi uske paas se guzra." => Lata: "Haan. Bai ke liye bhi." {COUNT7}
+- [x] "Jab ward mein koi andar gaya." => Lata: "Sister gayi. Bai toh idhar hi thi. Usko bhi gina."
+01:36 ME: Nurse ko usne dekha?
+01:36 Lata: Bilkul. Woh andar chali gayi. Isne ek baar jhuk ke neeche dekha. Phir seedha ho gaya.
+01:36 ME: Aapko uski peeth dikhti hai ki muh.
+01:36 Lata: Dono mein se ek hi dikhega?
+01:36 ME: Jitna hai.
+01:36 Lata: Mujhe toh dono dikh raha hai.
+* Radio · ghargharahat mein se sirf do shabd aaye. "Hamaara aadmi." Munshi ne kaan pe haath rakh ke phir poochha.
+01:36 Lata: Darwaaze ke chhote kaanch mein aapka aadmi aaya. Mujhe dekh ke tik gaya wahin.
+01:36 ME: Aapko signal diya?
+01:37 Lata: Haan. Maine kapde ka hissa andar kheench liya. Abhi yahaan koi nahi hai.
+* Radio · "Aanewaale rok diye. Woh dono khaali haath dikhaaye bina aage badh raha tha. Ab usne sirf ek baat boli. Paas aaye toh darwaaza khol doonga."
+01:37 ME: Munshi. Sab wahin rukein. Jaanch ki team ko bulaao.
+01:37 ME: Woh aadmi, uski peeth ya chehra. Ek baar aur.
+01:37 Lata: Idhar kandha dikhta hai. Peechhe sheeshe mein uska muh hai. Aapko kaise boloon.
+01:37 ME: Aise hi.
+01:37 Lata: Main agar darwaaze ke peeche se do ungli aur nikloon na main aapko uski photo leke…
+01:37 ME: Thamba.
+01:37 Lata: Sirf phone.
+01:37 ME: Nahi. Photo nahi.
+01:37 ME: Sister. Uske joote ka munh kidhar hai?
+01:38 Lata: Arrey dekho.
+01:38 Lata: Saheb wo toh saamne hai.
+01:38 ME: Saamne kya hai.
+01:38 Lata: Uske saamne ki mere saamne?
+01:38 ME: Aap apna pair dekho.
+01:38 Lata: Mere ko nahi dekhna hai. Aapko bataati hoon.
+01:38 Lata: Apne yahaan se sheesha baayin taraf. Saamne deewaar hai door jaake. Beech mein raasta.
+01:38 Lata: Udhar joote hain kaale. Ghis gaya hai ek bilkul safed ho gaya hai. Woh waali edi baayin taraf hai.
+01:38 Lata: Dono aage se daayin taraf.
++ P720 | Abhi ki jagah | Lata ke paas khade ho. Baayein aur daayein uske.
+# HOW: pin the heel to P720 from Lata’s side only. “Meri baayin taraf”, “Meri daayin taraf” are always Lata’s. Never ask for a photo or movement. Keep P720 available without a suggested answer. On a miss replay the heel and both toes, then turn to the question at 01.39.
+# HINT 1: Kaale jooton mein safed jagah kaunsi hai?
+# HINT 2: Edi apni jagah pe hai. Ungliyaan usse kis taraf hain?
+? TALAASH · "Sister, uske dono panje?"
+- [ok] "Aapke daayein." => Lata: "Haan. Ab uska munh idhar kaise aa gaya?" {JUTA7}
+- [x] "Aapke baayein." => Lata: "Idhar sirf edi. Wahi ghisi waali. Abhi bhi wahin hai."
+01:39 ME: Wahi poochh raha hoon. Agar aadmi udhar dekh ke khada hai toh aapko sheeshe mein uska muh kaise dikha.
+01:39 Lata: Mudta hai na. Saheb aap kabse mere ko uska muh poochh rahe the. Kabhi hai kabhi nahi.
+01:39 ME: Jab tak muh dikhe tab tak bolna.
+01:39 Lata: Ab hai.
+01:39 Lata: Hai.
+01:39 Lata: Ab nahi.
+* Gaadi ke is taraf Munshi ne pen ka dhakkan khola aur kaagaz pe teen chhoti lakeerein banaayi.
+01:39 Lata: Ab hai.
+01:39 ME: Uske bagal mein?
+01:39 Lata: Do moze hain. Ek dhaage pe latkaaye hain kapdewaali. Woh hain neele.
+01:40 Lata: Aur ek koi bolta hua.
+01:40 ME: Boliye.
+01:40 Lata: Nahi nahi. Khud bol ke dekh raha hai. Line padh raha hai.
+01:40 Lata: Udhar saamne naam hai ulta aa raha hai.
+01:40 ME: Kya likha.
+01:40 Lata: Seekha tha school mein ulti taraf se padhna. Abhi bhi yaad hai.
+01:40 Lata: Sirf staff.
+01:40 ME: Woh takhti kiski hai.
+01:40 Lata: Store ka. Lekin main jaise dekh rahi hoon na woh neeche aayi hai. Ward mein.
+* Radio · "Humne is taraf ki baithak khaali kar di hai. Udhar ki khidki pe apne do log. Kaanch se mat jaana. Woh mud ke dekh raha hai."
+01:41 Lata: Saheb woh phir gina. Is baar koi andar nahi gaya.
+01:41 ME: Kahaan se aaya?
+01:41 Lata: Meri taraf se toh nahi aaya. Doosri taraf se aurat thi. Store ke saamne. Haath aisa kiya.
+01:41 ME: Kaun.
+01:41 Lata: Woh. Jisne gina. Bola nahi. Usne aurat ko idhar se nikaal diya.
+01:41 ME: Usne mud ke dekha?
+01:41 Lata: Nahi.
+01:41 Lata: Saheb woh idhar bhi dekh sakta hai?
+
+01:42 ME: Aap andar hain. Rehne do.
+01:42 Lata: Usne dekha abhi.
+01:42 ME: Kya.
+01:42 Lata: Idhar ka bundle hatega toh dikhoongi main. Isko isne kal yahaan rakhwaaya tha na. Kabse bol rahi hoon jagah nahi hai. Aaj isi ke peechhe khadi hoon.
+01:42 ME: Kisne rakhwaaya?
+01:42 Lata: Linen waali. Subah ki. Abhi bhi meri uski baat nahi hoti. Mangal ko aake boloongi aise hi rakhna.
+01:42 ME: Aaj Mangal hai.
+01:42 Lata: Arrey haan.
+* Munshi · "Saheb, yahaan se saamne ki tek leke asli darwaaza kaunsa hai woh bataana padega. Khaali kar rahe hain. Kisi ne haath nahi lagaaya."
++ P721 | Do darwaaze | Phone pe jitna sun sakte the utna hai.
+# HOW: pin two separate observations to the caller's statement. No one moves while the choice is open.
+01:42 Lata: Aapko bhi laga tha na woh andar ke liye rukaa hai?
+# HINT 1: Jo cheez kaanch ke peechhe hoti hai woh seedhi padhti hai. Ulta kya tha?
+# HINT 2: Usne jab haath badhaaya tab aurat kaunsa kaam karne jaa rahi thi?
+? Pehli baat jo mujhe galat samajh aayi?
+- [pin P718 x] Usko dekh ke Lata dar gayi thi. => Lata: "Woh toh ab bhi hai. Doosri taraf jo chakkar laga raha hai woh dekho."
+- [pin P719/P721] Andar ki ginti. Uski nazar is taraf se jaane waalon pe hai. => Lata: "Haan saheb. Kaanch ko woh peechhe dekhne ke liye le raha hai."
+- [pin P717 x] Andar koi nahi hai. => Lata: "Abhi Savita sister ko wahaan chhod ke aayi hoon. Sheeshe mein chaar hamaare hain."
+01:43 ME: Jis jagah se usne aurat ko lautaaya. Aapko kab jaana tha wahaan.
+01:43 Lata: Mere ko?
+01:43 ME: Ho.
+01:43 Lata: Main toh usi ke liye nikli. Pehle maila waala. Phir dhula hua idhar se. Kambal aur chhota chaadar. Ginti se kam nikla toh saamne se. Chaabi mere paas.
+01:43 ME: Sirf aapke paas?
+01:43 Lata: Teen chaar hongi. Night round mein doctor ko bhi jaane ka hai. Kabhi poora pehle se rakha hoga tab bhi unki aadat hai ek baar dekhne ki.
+01:43 ME: Hamesha kaun pehle.
+01:43 Lata: Main.
+01:43 ME: Aaj nahi.
+01:43 Lata: Nahi.
+* Radio · "Doctor ki team ne bol diya woh neeche ki duty khatam kar ke andar se nikal gaye. Baahar ka guard abhi tak unka wait kar raha hai."
+01:43 ME: Munshi. Wadhwa ko rokna hai. Jahaan bhi mile.
+* Munshi ne ek haath ghumaaya, doosra kaan pe hai.
+* Munshi: "Neeche ki badli aa gayi bol rahe hain."
+* Vikrant: "Kisne dekha?"
+* Munshi: "Gate tak aayi hai."
+* Vikrant: "Dono ko ek saath bolne do. Tab tak koi nahi hatega."
+01:44 Lata: Saheb.
+01:44 ME: Ho.
+01:44 Lata: Aap abhi bole kya?
+01:44 ME: Doctor ko rokna hai.
+01:44 Lata: Woh nahi.
+01:44 Lata: Mere ko kisi ne bulaaya.
+* Tumhaare kaan pe phone ke andar ek baar kuch aur baja. Tumne volume badha diya. Screen pe abhi bhi sirf Sister Pawar.
+01:44 Lata: Pawar sister.
+01:44 ME: Ho. Boliye.
+01:44 Lata: Aapko nahi bol rahi hoon. Usne mere ko bola.
+01:44 Datta: Pawar sister. Usi ke andar raho.
+01:44 Lata: Ye aapne suna?
+01:44 ME: Suna.
+01:44 Lata: Suno. Ye toh uske papa ki awaaz hai. Unka phone aaya tha na itwaar ko?
+01:44 ME: Aapke paas?
+01:44 Lata: Nahi. Madam ke woh bill waale ladke ke paas. Main lagaayi toh ghar pe unki biwi mili.
+* Gaadi ke kaanch pe Shinde ka aadmi ek kaagaz ulta laga ke hat gaya. Peechhe se naam padh nahi raha. Munshi ne kheench ke tumhaari taraf kiya.
++ P722 | Mil gaya | Sunanda ki baat.
+# HOW: private distinction, caption remains available while keeping caller on line
+# HINT 1: Sunanda ke ghar se jo ek phone hua, uske baad mile kya? Raat bhar ghar kaun aaya?
+# HINT 2: Kiski awaaz ek baar ghar pe aur usse pehle ward ke telephone pe suni hogi?
+? Ravivaar ko baat kyun reh gayi thi?
+- [ok] Lata ka phone ghar pe gaya. Baap tab tak nikal gaya tha. => * Aaj phir uske saamne hai. Maang sirf ek jawaab ki thi.
+- [x] Sister uthana bhool gayi thin. => * Usne khud milaaya. Uthaaya bhi kisine. Wahi aurat jisne abhi abhi pehchaana.
+01:45 Lata: Saheb, inka beta tha.
+01:45 ME: Ho.
+01:45 Lata: Aapko pata tha?
+01:45 ME: Ye dono ek hi aadmi hain, abhi maloom hua.
+01:45 Lata: Unka pehli raat phone aaya tha toh maine bol diya tha ab aap darna band karo. Ghar mein kisiko yahi bolte rahe. Maine rakha nahi tha. Unko laga kat gaya.
+01:45 Lata: Main yahaan hi hoon. Bol doon?
+01:45 ME: Baahar nahi jaana. Woh bhi paas nahi aayega.
+01:45 Lata: Yeh yahin pe hai. Do kadam bhi nahin le raha hai.
+01:45 Lata: Arrey, uske papa.
+01:45 Datta: Ji.
+01:45 Lata: Aap mere se bol rahe ho?
+01:45 Datta: Aur kisi ko bhi mat aane do na, sister. Main bhi bol raha hoon toh aate hain. Aapne us din bhi mere ko dekha tha. Tab seedha gate ke baahar kiya.
+01:46 Lata: Aap us din phone pe ek baat bole the.
+01:46 Datta: Gussa tha madam. Aaj bhi hoon.
+01:46 Lata: Uske baad ghar pe mile tab aap gussa the. Main baat kar rahi hoon us din ki jab mere paas tha woh.
+* 01:46 · Munshi ne tumhein kaagaz pe dikhaaya. “Aa gaye. Saamne.” Neeche ek aur line thi. “Kaun se saamne?”
+* Munshi ne poochhne ke liye tumhaari taraf dekha. Tumne ungli honth pe rakhi.
+01:46 Datta: Aapne use kabhi uske naam se bulaaya tha?
+01:46 Lata: Usko naam waali patti mein sirf aapki wife ka tha. Aapne poochha tha na. Mere ne bola tha abhi itna hi aata hai.
+01:46 Datta: Barahven din uska naam Ganesh rakhna tha.
+01:46 Lata: Wahi bolne waali thi.
+01:46 Lata: Aapne kisiko phone diya tha na. Rakhne mein der hui. Aap udhar bolte the ki pehle barah din ka hone toh de, phir Ganesh.
+01:46 Datta: Aap suni thin?
+01:47 Lata: Haan.
+01:47 Datta: Bulaaya?
+01:47 Lata: Ganesh. Teen baar.
+01:47 Lata: Kyunki uska apna koi naam nahi tha na.
+* Kuch der dono ki taraf se kapde ke hilne ki bhi awaaz nahi aayi. Sirf kisi aur ki chappal se ek hi jagah chat chat ho rahi hai.
+01:47 Lata: Us din aur kisine nahi suna. Main mere se hi teen baar boli.
+01:47 Datta: Aaj aapne bola. Do log ho gaye.
+* Lata ne phone kaan se hataaya. Ab saans door hai. Chappal aur paas.
+01:47 Lata: Saheb rakhna mat. Aaj ye doosri baat bol rahe hain. Aapke liye.
+01:47 Datta: Inspector ko bolna jo lagaa ke gaya tha woh yahi hai. Woh aapke liye tha. Aapka naam madam ne nikaal liya. Ab aap haath nahi lagaana.
+01:47 ME: Sister. Phone kaan pe.
+01:48 Lata: Yahin hai.
+01:48 ME: Darwaaza. Kaunsa?
+01:48 Lata: Darwaaze pe kuch nahi dikhta hai.
+01:48 Datta: Darwaaza hi.
+01:48 Lata: Abhi mujhe lagta hai doctor bhi aa rahe hain.
+* Radio · "Andar pehle se team. Doctor beech se aa rahe hain, phone nahi hai. Saheb, saamne ke dono darwaaze. Hum inke beech waale mod pe hain. Kis taraf pehle?"
++ P723 | Pehle ek kadam | Jo saath ke kamre mein hai usko saamne ka sirf ek hissa dikhta hai.
+01:48 Lata: Sir aap log ka aadmi idhar udhar dekh raha hai.
+# HOW: P720, P721 and P723 stay open with “Pair”, “Ginti”, “Round”. Read the chosen record verbatim. Keep the Ganesh exchange free of prompts and radio. At 01.47 leave “Chappal paas. Saans door.” in audio text. The order is final, with no timer, retry or verdict.
+# HINT 1: Pahunchna aasaan kahaan hai? Doctor ko jaana kahaan hai?
+# HINT 2: Ulti patti, woh aurat aur doctor ka roz ka chakkar. Teeno ko saath rakho.
+? Shinde ko pehle kahaan bhejoon?
+- [ok] "Ward. Doctor ko sheeshe ke paas roko." => * Munshi ne radio pe dohraaya. "Ward."
+- [ok] "Store. Doctor ko darwaaze pe roko." => * Munshi ne radio pe dohraaya. "Store." {STORE7}
+% IF STORE7 | officer reaches him first
+01:49 Lata: Mera naam leke koi chillaaya.
+01:49 Shinde: Doctor, haath neeche. Idhar.
+01:49 Lata: Aapka aadmi beech mein aa gaya. Chashme waale dhapp se baith gaye.
+01:49 ME: Kaun.
+01:49 Lata: Doctor. Saheb, pata hai woh kya bol rahe hain?
+01:49 ME: Boliye.
+01:49 Lata: Tum duty pe nahi hoti toh raat ko main khud chaadarein gin gin ke deta baithoon sabko.
+01:49 Lata: Lete hi nahi toh bhi chalta.
+01:49 ME: Hilein nahi. Shinde?
+01:49 Shinde: Haath nahi laga saheb. Doctor mere paas.
+* Munshi · "Store band. Doctor ne khud apna naam bola hai."
+% END
+% IF -STORE7-DOCTOR | the father protects the undated man
+01:49 Lata: Aapke log mere se baayin taraf aaye. Woh wala aadmi hat gaya.
+01:49 Lata: Nahi hataa. Dubara aaya.
+01:49 Datta: Doctor! Wahi ruk jaa na!
+01:49 Datta: Teri bhi nahi hai.
+01:49 Lata: Saheb. Doctor ne haath waapas le liya.
+01:49 ME: Officer.
+01:49 Lata: Haan patla waala saamne se aa raha hai.
+01:49 Shinde: Store se haath kheench liya saheb. Doctor mere paas.
+01:49 Lata: Woh bol rahe the teri bhi nahi hai. Meri kya nahi hai?
+01:49 ME: Tareekh.
+* Munshi · "Store band. Bachche andar. Doctor bol rahe hain."
+% END
+% IF -STORE7+DOCTOR | no warning
+01:49 Lata: Woh log baayin taraf. Sab log baayin taraf kyun jaa rahe hain?
+01:49 Lata: Doctor! Sir!
+* Phone kapde mein kahin dab gaya. Aage jo hua uska kuch bhi tumhe nahi suna.
+* Radio · "Nahi rok paaye. Doctor ke liye team. Ward band hi rakhna."
+01:49 ME: Lata.
+01:49 ME: Lata. Phone.
+01:49 Lata: Idhar hi hoon. Woh khaali khada tha. Usko dikh raha tha doctor ko haath lagaate hue. Awaaz bhi nahi di.
+01:49 ME: Aap andar raho.
+01:49 Lata: Mere se pehle bola tha na usne mat aana. Unko kyun nahi bola.
+01:49 ME: Lata. Abhi aap kuch bhi nahi karogi.
+* Munshi ne haath se roka. Gaadi se teesri team nikli. Doctor ke liye.
+% END
+01:50 ME: Doosra koi gaya?
+01:50 Lata: Sabko abhi bol diya hai. Koi nahi gaya. Idhar toh mujhe leke bhi jaane nahi de rahe.
+01:50 ME: Achha hai.
+01:50 Lata: Aap udhar se ek minute ruko.
+01:50 Lata: Savita hai. Usko kuch bolne ka hai.
+01:50 ME: Ho.
+01:50 Lata: Nahi, main usko boloongi. Ye bachche ke papa ka naam ab card pe daalenge kya?
+01:50 ME: Baap ka?
+01:50 Lata: Nahi. Baap ko jo likhne ka tha.
+* Munshi ke haath mein do kaagaz hain. Ek police ka. Doosre pe upar se naam ke neeche pehle din ka bistar hai.
+# HOW: choose the first person she'll tell. Keep the name off any altered medical record. The registrar must consider the request in 14.
+# HINT 1: Jo woh bolna chahti hai usko likh ke lenge. Lekin purana kaagaz badal kaun sakta hai?
+# HINT 2: Bachche ko aaj jo do log bula rahe hain dono hi is baat ko alag se bol sakte hain.
+? Abhi kya boloon?
+- [ok] "Bachche ki maa ko khud bataana. Aap saath chalo." => Lata: "Milwa doge?" {MOTHER7}
+- [ok] "Likh ke denge. Manzoori mere haath mein nahi hai." => Lata: "Naam aap mere saamne likh lo."
+01:51 ME: Khud likhoonga. Aap bhi likho. Mere paas aayega.
+01:51 Lata: Haan. Woh jo raat ko patrak bharne waala hai woh bol raha hai chhota sa naam hai. Koi bhi likh sakta hai.
+01:51 ME: Koi bhi nahi likhega. Jinke ghar ka hai unke poochhne pe hoga.
+01:51 Lata: Aap gussa kar rahe ho?
+01:51 ME: Nahi.
+01:51 Lata: Saheb, woh pehle kya bole aap?
+01:51 ME: Kab.
+01:51 Lata: Abhi main peechhe hui tab.
+01:51 ME: Achha kiya.
+01:51 Lata: Ye mere ko udhar likh ke doge?
+01:51 ME: Kidhar.
+01:51 Lata: Jidhar chhe baar phone kiya tha na. Uske baaju mein.
+% IF CLOTH7 | held the right place
+01:51 ME: Peeth bundle pe hai?
+01:51 Lata: Haan. Poora geela ho gaya pasine se.
+% END
+% IF -CLOTH7 | hands
+01:51 ME: Haath khaali?
+01:51 Lata: Ek ke andar phone hai. Ek Savita ne liya hai.
+% END
+01:51 ME: Zaroorat pe phone kiya. Chhe baar kiya. Achha kiya.
+* Radio · "Manzil seal ki. Jaanch waale pahunch gaye. Duty doctor ka jawaab milte hi bolta hoon."
+01:52 Lata: Sir, phone rakhoon?
+01:52 ME: Sister ko do.
+01:52 Savita: Main unke saath hoon. Police bhi. Ab darwaaze ko unki jaanch se pehle koi kholega nahi.
+01:52 ME: Ho. Line aap band karo.
+* Voice call ended · Sister Pawar · 22 min 08 sec
+
+* Matunga · call khatam hote hi screen pe ek chhota sa ek bana hua hai. Ghar ka hai.
+@ Sai
+* 01:52 · Pehle ka ek message · 01.44 pe aaya tha. Abhi padha.
+# SEEN: 01:52
+29 Feb 2028 Sai: BABA SUNITA MAUSHI AA GAYI. AB MAIN SO JAAUN??
+@ Sai
+01:52 ME: Ho. Ab so jaa.
+01:52 Sai: AAPKA PHONE BUSY THA
+01:52 ME: Ab nahi.
+01:52 Sai: MAUSHI AAPKO KARE TOH UTHANA MAT ABHI
+01:52 ME: Kyon.
+01:53 Sai: UNKO BHI NEEND AA RAHI HAI
+01:53 ME: Ho.
+@ GROUP · Unit 9
+01:53 Shinde: Saheb yeh pehle se nikal gaya
+01:53 ME: Kitne baje.
+01:53 Shinde: Saheb 01.49. Main doctor tak gaya. Doosra logon ko rok raha tha.
+01:53 Shinde: Neeche 01.47 pe hat gaye. Saamne bole toh unko laga apne darwaaze pe aa gaye. Naye waale bade gate pe the saheb.
+01:53 Tambe: Saheb baithak khaali karvaate waqt unhone bola neeche ki badli jaldi aa rahi hai
+01:54 ME: Kisne.
+01:54 Tambe: Jisko nikalna tha saheb
+01:54 Tambe: Jaane waali bai ko sun ke laga puraani duty ka hai. Jab Pawar ko bulaaya awaaz pehchaani usne
+01:54 ME: Awaaz aapne suni. Usko badli ka kisne bola.
+01:54 Munshi: Saheb, jis waqt aapne gaadi se kaha tha chhe logon ne sun liya tha. Sabka jawaab mere paas hai.
++ P724 | Chhe khabrein | Munshi ka page. Kal ki raat aur aaj ki duty dono yahin shuru hui.
+01:55 Munshi: Main likh raha hoon sab ne yahin par haan ki.
+# HOW: case
+# HINT 1: Ho sakta hai koi bhi naam bata sakta ho. Saare jawaab tum padh sakte ho?
+# HINT 2: Ghar mein jo aaj chaabi se ghusa uski bhi ginti yahaan hui thi.
+? Main ismein se kis baat pe dastakhat nahi karoonga?
+- [pin P724] Ek jawaab likha hua nahi hai. => Munshi: "Saheb, paanch idhar. Gawde madam ne aapko kiya."
+- [pin P717 x] Chhe mein doctor bhi the. => Munshi: "Unka alag hai. Ginti mein sirf Unit."
+@ Notes
++ P725 | Pehle kisse poochhoon | Pehle andar ke teen. Phir jo khabar deke gayi.
+% IF STORE7 | secured
++ P726 | Report · 29 February | Doctor ne jawaab diya.
+% END
+% IF -STORE7-DOCTOR | father
++ P727 | Report · 29 February | Shinde ne chillaane waale ka naam likha.
+% END
+% IF -STORE7+DOCTOR | signed confirmation
+@ GROUP · Unit 9
+02:06 Munshi: Saheb, unke ghar waalon ko bata diya hai. Ab aap naam poora likhiye.
+@ Notes
++ P728 | Report · 29 February | Doctor ka naam poora.
+% END
+@ Adv. Sahay
+# SAME: M0703
+02:14 ME: 02.14. Lata Pawar theek hain. Subah mil lijiye.
+* Matunga · pahunche hue logon mein ek baar Lata ka sar dikha. Tumne kaha ruko. Woh jhuk ke apni chappal ki doosri taraf dhoondhne lagi.
+* Vikrant: "Naam likh liya hai."
+* Lata: "Kitni baar?"
+* Vikrant: "Ek."
+* Unhone do ungliyaan aur utha ke rukne ko kaha. Saath waali ko bhi bolna tha. Usko bhi bolna tha.
+* 06:28 · Bandstand · geele patthar ki pehli chadhai pe ek aadmi peechhe ki taraf chal raha hai. Aage se teen log uski photo le rahe hain.
+* Neeche ki seedhi ke baad woh teeno khatam. Joote geele na hon isliye Inspector ka koi kadam nahi ruka.
+@ Notes
++ P729 | Aane ki tareekh | Private. Apne phone se nikaali.
+* Saamne ek jodi joote hain. Jiska ek feeta khul gaya hai woh aadmi chai chhod de toh baandh bhi sakta hai.
+* Woh nahi chhod raha hai.
+# HINT 1: Woh itni der se ek hi jagah kyun khada hai?
+# HINT 2: Uski aankh uthe bina tumhe jawaab mil sakta hai?
+? Wahaan tak jaaoon?
+- [ok] Uske bagal mein jaake khada ho jaa. => * Chal ke bhi wahi khaali jagah dono ke beech bach gayi. {ROCKS7}
+- [ok] Khada reh. Pehle usko dekhne de. => * Lehar aayi toh woh khud do kadam idhar aa gaya.
+* 06:39 · Bandstand · Inspector ne usko dekha.
+
+# PHONE: Abhishek, from 06:40
+* Abhishek ka phone · Bandstand · Inspector ko dekha. Uske joote se paani nikal ke mere joote mein aa raha hai.
+@ Notes
++ P730 | Pichhli baar | Aaj bhi wahi din.
+* Bandstand · usne pehle usi kinaare ki taraf dekha jahaan tum dekh rahe the. Phir tumhaari taraf dekha.
+# HINT 1: Kisi ko aana hota hai toh chaar saal ki tareekh rok ke rakhta hai?
+# HINT 2: Us raat ka aaj kaunsa din hai, aur tum dono pehli baar kab mile the?
+? Aaj tak usse ek bhi baar poochha nahi.
+- [ok] "Pehli baar aap bhi sone nahi gaye the?" => Vikrant: "Us din pehli baar so ke aaya tha. Agle din se nahi." {NEEND7}
+- [ok] Cup neeche rakh de. => * Inspector ne haath badha ke pakad liya. Tumhe laga khud piyega. Pehli lehar nikli toh wahin rakh diya.
+% IF NEEND7 | the cup on the ledge
+* Cup dono ke beech rakh diya. Paani uske neeche se hokar laut gaya.
+% END
+% IF ROCKS7 | two prints
+* Vikrant: "Aapko yahaan tak aata dekha."
+* Abhishek: "Maine bhi. Aakhri do kadam aap chaloge ki nahi wahi dekhna tha."
+% END
+% IF -ROCKS7 | one move
+* Vikrant: "Udhar chhod ke kyun aaye."
+* Abhishek: "Paani aa gaya."
+* Vikrant: "Chaar saal lag gaye?"
+% END
+* Abhishek: "Ek baat bataao. Us din jo maine kaha tha, uski report mili aapko?"
+* Vikrant: "Chaar shabd."
+* Abhishek: "Aapki bhi nahi mili mujhe."
+* Vikrant: "Aapne bhi kaunsi maangi."
+* 06:40 · Abhishek ne phone bina oopar uthaaye ek photo le li. Cup utha ke haath mein rakh liya.
+* Paani gaya toh dono ne ek hi jagah dekha. Jooton ke saamne patthar pe ek chhoti si boond bhi nahi thi.
+@ Vakeel sahiba
+* Kal ka ek sawaal bina jawaab ka hai · "Kahan ho?"
+* 06:46 · You are typing…
+# DRAFT: D08
+* Draft, saved at 06.46 · "Aaj ka din chaar saal baad aayega. Tumhari diary mein abhi se koi case laga hai kya?"
+* Drafts (8)
+@ Notes
+* Abhishek ka niyam 7 · "Pehle din taali bajaane kisko bulaaya tha? Wahi bataayega kiski film thi."
++ P731 | Niyam | 7. Producer. Pehle din taali bajaane kisko bulaaya tha? Wahi bataayega kiski film thi.
+
+@ Ira ji
+# HOW: No auto-send. Keep the Tuesday lunch exchange from carry in this chat when restored in 08.
+* Ira ji · kal ka aakhri jawaab · Neeche waali dukaan se badal ke le lo.
+
+# PHONE: Mysa, from 10:00
+* Mysa ka phone · Matunga · usi hall ke bahar abhi ek hi chamak waali takhti hai
+# AWAY: 02:14 to 10:00
+@ Kadam, Unit 9 (teen line)
+# SAME: M0703
+02:14 Vikrant: 02.14. Lata Pawar theek hain. Subah mil lijiye.
+@ Judge Sahab (forward)
+06:00 Judge: [forwarded] Suprabhat. Jinse milne ka samay nahin mila unhe aaj yaad kar lein. 🌼
+@ Ira D. (junior)
+07:40 Ira: Ma'am
+07:40 Ira: Pen bhar diya. Cap baayin taraf hai.
+@ Philo (diary)
+08:16 Philo: Madam, aaj ka kaam ka ek bhi nahi hai. Chaar saal se ek kone mein likha hua hai ki kisiko lena nahi. — P
+# AWAY END
+@ Sister Lata (bari)
+10:00 Lata: Madam idhar hoon
+10:00 Lata: Jo peetal hai usi ke peechhe
+% IF DOCTOR+STORE7 | both deeds
+* Matunga · poora staff andar khada hai. Doctor ne us chhote se group ki taraf awaaz ki jahaan pichhli raat ki behnein khadi hain.
+* Wadhwa: "Do baje main nahi tha. Aap log yahi poochhne ke liye aaye the na?"
+* Lata: "Aur mere ko kya nahi karne aaya?"
+* Wadhwa: "Aapne phone kiya tha. Likha bhi hai."
+* Lata: "Ek baar?"
+* Wadhwa: "Chhe baar. Mere ghar pe."
+* Savita bilkul peechhe se haath utha ke boli, "Aap yahaan boliye. In logon ne nahi suna."
+* Wadhwa ne kursi se uth ke woh baat unko bhi bataayi. Lata ka haath uski choti tak gaya. Khaali. Aaj dono clip uski maa ne lagaayi hain.
+* Lata: "Ab ye shawl unke saamne meri maa ko de do."
+% END
+% IF -DOCTOR | private correction
+* Matunga · Doctor ne lifaafe mein wahi parchi wapas bheji hai. Shawl waali kursi ke saamne ka hall bilkul khaali hai. Lata ne apna kaagaz nikaala. Apni awaaz mein padha.
+* Lata: "Mujhe sabke saamne padhna tha. Aap tab bhi aati?"
+* Mysa: "Haan."
+* Lata: "Main toh wahin padhoongi. Idhar aao."
+* Lata ne tumko hall ki aakhri row mein bithaaya. Dobaara poora padha.
+% END
+% IF DOCTOR-STORE7 | remaining chair
+* Matunga · hall ke darwaaze pe safed kaagaz laga hai. Dr Hemant Wadhwa nahi rahe. Lata ne apna panna nikala.
+* Lata: "Maine socha tha main khud unse ye boloongi. Namaste sir. Suna aapne?"
+* Mysa: "Main yahaan hoon."
+* Lata: "Aapne suna toh kya wahi baat ho jaayegi?"
+* Mysa: "Nahi."
+* Lata ne pehle tumhaari teen kaati hui linein padhin. Phir apni. Kisi ne jawaab nahi diya.
+% END
+@ Sister Lata (bari)
+10:22 Lata: Madam jo kal raat aaye the na uski biwi ke paas aap mera ye bhej do
+10:22 Lata: main jaag rahi thi tab unka naam boli thi
+10:22 Lata: aur unke papa ko bolna naam teen baar liya tha
+@ Abhishek (bill mat dena)
+# MEDIA: P0706
+14:00 Abhishek: [photo]
+14:00 Abhishek: Teen star. Uss taraf ka namak is taraf aa gaya.
+14:00 Abhishek: Tumne khaya, Vakeel sahiba?
+14:00 ME: Aaj kahaan ho?
+14:00 Abhishek: Bandstand. Mat poochho.
+14:01 ME: Kal ka poochha tha.
+* Abhishek (bill mat dena) · do neele tick · koi jawaab nahi
+@ Revaa (W-1)
+17:54 Revaa: I kept your first day.
+17:54 ME: Mera?
+17:55 Revaa: You were good at it.
+# MEDIA: P0707
+17:55 Revaa: [photo]
++ P732 | Usi shaam | Muhurat ki parchi.
+17:56 Revaa: I thought you'd ask.
+# HOW: case
+# HINT 1: Tumne usse aaj ka din kab ka likha dekha hai?
+# HINT 2: Jo neeche likha hai woh kisi aur ne kiya tha toh tumhaara haath kyun hai tasveer mein?
+? Is din main kahaan thi?
+- [pin P709 x] Court mein. Us din main wohi sawaal poochh rahi thi. => Revaa: "That was December."
+- [pin P732] Ratan ki film ki pehli taali maine bajaayi thi. => Revaa: "Yes."
+18:04 ME: Ye film tumhe kab mili thi?
+18:05 Revaa: Nice.
+18:05 Revaa: Ask me when it's just us.
+18:05 ME: Abhi?
+18:05 Revaa: In person.
+* 18:05 · Tumhaari ungli tasveer ke upar se hati. Peechhe seep jaisa laal rang taarikh pe chadh gaya hai.
+* 21:00 · Reminder · "Tablet"
+@ Maa
+# MEDIA: A0702
+22:30 Maa: [voice note, 0.07]
+22:30 Maa: "Aaj ki tareekh main kahaan likhoon, Mysu? Ismein athaais ke baad seedha ek diya hai."
+@ Papa
+# HINT 1: Ek din aisa hai jiska panna nahi. Aur ek jiski tasveer hai.
+# HINT 2: Kis aadmi ko baat yaad dilaane ki zaroorat nahi thi?
+? Main kahaan likhoon?
+- [ok] "Papa, aapke baad pehli baar jab ye din aaya tha, main khush thi."
+- [ok] "Papa, aaj sabse pehle main usse poochhti."
+- [ok] "Papa, aap jab ghar aaye tab main thi nahi."
+# TICKS: two grey ticks
+* Papa · do sleti tick
+@ GROUP · Court Room 6
+23:40 ~Khata: Jis aadmi se aapne poochha tha ki kahaan ho. Usne ek March 2016 ko chaar shabd likhe. Woh chaar shabd likhein.
+# HOW: case, deferred. The report has not been released. His first words at 07.12 were seen before the disconnect. No later message intercepted.
+K | Ek March [chaar shabd baaki]
+23:40 ~Khata: Sawaal baaki. Darj.
+% IF DOCTOR+STORE7 | public
++ P733 | Roznama · 29 February | Aaj ka samay gaya.
+% END
+% IF DOCTOR-STORE7 | loss
++ P734 | Roznama · 29 February | Aaj ka samay gaya.
+% END
+% IF -DOCTOR | no date
++ P735 | Roznama · 29 February | Teesri jagah khaali rahi.
+% END
+@ Abhishek (bill mat dena)
+# MEDIA: P0708
+* Lock screen · Abhishek (bill mat dena) · ek tasveer
+! 23:41 · Abhishek (bill mat dena) · "Aaj bhi hum dono the."

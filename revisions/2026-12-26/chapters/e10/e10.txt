@@ -1,0 +1,879 @@
+= EP 10 | Live | 3 Mar 2028 | Maine usse poochha tak nahi ki uske ghar mein kaun dekh raha hoga.
+# Recap on the tile only. Pichhli tareekh
+# Revaa ki beti ki tasveer parde pe jaane se bach gayi. Ab Revaa khud sabke saamne aayegi.
+# Paani badla. Kisne badla woh nahi dikha. Paas mein Gawde aur Ira dono thin.
+# Mujhe Mysa ne likh ke diya hai ki usne poochh liya. Maine aage nahi bheja ek kaagaz.
+
+# PHONE: Vikrant, from 06:30
+* Shukravaar · Worli · Vikrant ka phone · tumhaari kursi apni taraf kheench ke Revaa dono pair uske oopar rakh ke baith gayi.
+@ DCP
+06:30 DCP: File laao. Unko kya chahiye subah subah?
+* Revaa: "Send the one who questioned that line."
+* Vikrant: "Madam ko bulaaya hai."
+* Revaa: "The one behind her."
+* Vikrant: "Kal."
+* Revaa: "Yes. During."
+* Vikrant: "Nahi."
+* Revaa: "Then I need a car at five tomorrow."
+@ PC Shinde
+06:31 ME: 06.31. Worli. Purana studio. Kitne log.
+06:31 Shinde: saheb kal saat tak koi nahi hilega bolte hain
+06:31 Shinde: Mombatti baahar se laane nahi de rahe hain idhar hi le lo bolte hain
+* Vikrant: "Unko baad mein dikhaa dena. Jo bolna hai."
+* Revaa: "If I say it to a camera, I can always ask for another take. She won't give me one."
+* Vikrant: "Woh bagal ke kamre mein. Darwaaza band. Donon taraf phone."
+* Revaa: "And if I say it wrong?"
+* Vikrant: "Wahin se rokengi. Donon ko sunaayi dega."
+* Revaa: "I’ll say I didn’t hear her."
+* Vikrant: "Main wahaan rahoonga."
+* Revaa: "I know."
+* Uski dono aediyaan kursi pe rakhe kaagaz mein dhans gayin.
+* Revaa: "I’ll say it anyway."
+* Uske pairon ke neeche se ek kaagaz nikla. Haath mein liya toh uski dono aediyaan uspe bani thin.
+@ Files
++ P1051 | Uska kaagaz | Jawaab ab bhi khaali hai.
++ P1052 | Wahaan | Studio mein paas waali jagah bhi kal bhar jaayegi.
+@ DCP
+06:39 DCP: Kisliye bula rahi hai use? Karna kya hai Ira ko udhar?
+# HOW: case
+# HINT 1: Mukhya vakeel ka naam bhi usi kaagaz pe hai. Kaam kisne shuru kiya?
+# HINT 2: Usko jawaab dena hai. Sawaal seedhe munh pe kisne poochha tha?
+? Dono mein se ek hi kyun?
+- [pin P1052 x] Woh log studio mein sirf inko andar lenge. => DCP: "Idhar bhi tum dono ko mana kar sakte ho."
+- [pin P1051] Marzi ki baat Ira ne saamne poochhi. => DCP: "Poochhne tak hi rakho."
+@ Abhishek (detective)
+06:42 ME: 06.42. Ira ko bulaaya hai.
+06:42 Abhishek: Na Gawde ji na ye. Aapne hi kaha tha. Dono ke jhole dikhaaye na aapko?
+06:43 ME: 06.43. Koi puraani baat ho toh abhi.
+06:43 Abhishek: Zaroorat padne tak bhool jaate hain aap log hum bhi police waale hi kaam mein hain.
+06:44 ME: 06.44. Aaj zaroorat hai.
+* 06:45 · Abhishek (detective) is typing…
+* 06:46 · Abhishek (detective) · last seen today at 06.45
+@ Munshi
+07:06 Munshi: Saheb Ira Deshmukh apne vakeel ke saath aa gayin. Naya panna kholoon?
+07:06 ME: 07.06. Haan. Sahay ka likha mat dikhaana.
+* 07:19 · Unit 9 · Ira ne ungli se deewaar pe dikhaaya, "Us din udhar ghadi thi."
+% IF SLOW | the long wait on the 23rd
+* Ira: "Us din ek baj ke das minute pe dobara dekhna pada na aapko."
+% END
+* Vikrant: "Teen baje aapne paani diya tha. Ab sirf raat ki baat. Peda toota tab kya liya?"
+* Ira: "Aadha peda."
+* Vikrant: "Aapne unko kya diya."
+* Ira: "Maine unko kuch nahi diya tha."
+* Vikrant: "Paani."
+* Ira: "Unko? Nahi."
+* Vikrant: "Paani ki zimmedaari?"
+* Ira: "Hamaari thi. Main nahi ruki paas mein. Aap ispe mera naam likh do."
+* Vikrant: "Diya nahi. Chhua tha? Paani ya peti, kuch bhi?"
+* Ira: "Jhola rakha tha kinaare pe. Peti ko haath lag sakta hai. Paani ke baare mein jo maine nahi dekha woh main likh ke nahi doongi."
+* Munshi: "Saheb phir ek baar…"
+* Vikrant: "Sahay se poochhta hoon. Unhone likh ke diya hai."
+* Ira: "Kal studio mein mil sakti hoon unse? Kal se ek hi baat poochh rahi hoon. Mujhe jawaab nahi detin."
+@ Notes
++ P1053 | Peti | Usne bola usi kram mein.
+% IF FIRM9 | firm
++ P1054 | Saath mein aaya | 2 March, 22.13. Isse hi kaam pe uska naam hai.
+% END
+% IF -FIRM9 | personal
++ P1055 | Saath mein aaya | 2 March, 22.13. Isse hi kaam pe uska naam hai.
+% END
+@ Munshi
+07:32 Munshi: Saheb dono ke bayaan mein teesri baat daal doon? Paani ko haath nahi lagaaya?
+# HOW: case. Compare the wording, only the junior's lines are in the pin offered as genuine.
+# HINT 1: Teen kaam hain. Liya. Diya. Chhua. Ek hi baat poochhi thi kya?
+# HINT 2: Junior ne jhole ka jawaab dete waqt kisko dene ki baat ki? Akela likha uska dekho.
+? Junior ke apne naam se kya likhoon?
+- [x] Haath laga hi nahi. => Munshi: "Saheb woh toh Sahay madam ka likha hai."
+- [pin P1053] Unko kuch diya nahi. => Munshi: "Ji. Dena."
+07:33 ME: 07.33. Chhoone ka jawaab alag rakho. Neeche Sahay.
+07:33 Munshi: Ji Saheb. Sahay madam aayi hain.
+* 07:34 · Unit 9 · Tumne shuru yahin se kiya.
+* Vikrant: "Unse aapne poochha tha kya, kis waqt chhua tha paani."
+* Mysa: "Kal raat ko likh ke diya aapko."
+* Vikrant: "Ek mauka hai. Aap badlein toh."
+* Mysa: "Nahi."
+* Vikrant: "Toh aapke likhe pe akeli aa sakti hain?"
+* Mysa: "Kaam hai kya?"
+* Vikrant: "Hai."
+* Mysa: "Haan."
+@ DCP
+07:47 DCP: Achha. Jagah ki report do.
++ P1056 | Do jagah | Uske apne daftar ki baat bhi likhi hai.
+07:48 DCP: Ispe ek baat kaati hai aapne. Ab kis bharose?
+# HOW: place P1053 beside P1056. Keep the objection, crossed assurance and witness duty readable together.
+# HINT 1: Doosre kamre se baat karne ko mana kiya toh kahaan jaayengi?
+# HINT 2: Kamre mein aane dena aur kisi cheez ko haath lagaane dena, ye dono kisne alag likhe hain?
+? Mulaaqaat ki haan mere naam pe hai. Kyon?
+- [pin P1053 x] Junior ne bhi chhoone se inkaar kiya. => DCP: "Aap hi ne kaata hai woh."
+- [pin P1056] Bheed se achha apna pehra. => DCP: "Saamaan kaun ginega."
+07:49 ME: 07.49. Main. Sahay ne gawaah ke liye likh ke diya hai.
+07:49 DCP: Aur paani?
+07:49 ME: Tambe dega. Baahar se kuch nahi.
+07:49 DCP: Ab aapki baat ho gayi. Kaagaz kidhar hai.
+* Mysa ka haath abhi bhi mez pe rakha hai. Sabse oopar jo file hai uspe uske daftar ka naam hai. Neeche kaunsa panna reh gaya hai use ye bhi maaloom nahi.
+@ Notes
++ P1057 | Subah · 3 March | Wahi jiska subah se intezaar hai.
+* 07:50 · Reminder · Kal. Subah chhe.
+@ Sai
+08:14 Sai: BABA MERI TAI SE BAAT KARO
+08:14 ME: Ho. Kya hua.
+08:14 Sai: BOL RAHI HAI AAPKO SAAT BAJE TV DEKHNA HAI KAL
+08:14 ME: Phone pe.
+08:14 Sai: MERA KAISA DEKHOGE PHIR??
+08:14 ME: Kitne baje hai tera?
+08:14 Sai: MERA BHI TOH SAAT BAJE HAI
+08:14 Sai: EK HI HOUR HAI KYA BOMBAY MEIN
+08:15 ME: Apne phone se kisi ko bol ke rakh. Dono dekh loonga.
+08:15 Sai: AAPKA NAHI AATA HAI AISE
+08:15 Sai: AAP EK BAAR MEIN EK HI DEKHTE HO
+
+# PHONE: Mysa, from 10:00
+* Mysa ka phone · Unit 9 ke baahar · tumse pehle Ira nikal gayi.
+# AWAY: 06:00 to 10:00
+@ Judge Sahab (forward)
+06:00 Judge: [forwarded] Suprabhat. Jahaan chah wahaan raah. Raah mein milen toh pehchaan lijiyega. 🌼
+@ Ira D. (junior)
+06:34 Ira: Ma'am
+06:34 Ira: Pen bhar diya. Cap baayin taraf hai.
+@ Philo (diary)
+08:10 Philo: Madam, Ira ke kaam ki chit pe aapke dastakhat karwa ke hi bhejoongi. — P
+@ RB (fees)
+09:51 Ratan: Beta.
+09:51 Ratan: Jo likh ke milta hai usko ek baar padh toh liya karo.
+# AWAY END
+@ Revaa (W-1)
+10:04 Revaa: Ask him why he paid me before I went.
++ P1058 | Ratan Bhatia · Kaam 01 | Tumhaari taali se pehle din ka.
++ P1059 | Kaam 02 | Laal pen ki doosri ginti.
++ P1060 | Kaam 03 | Unka jama kiya aakhri panna.
+10:05 Revaa: Three.
+10:05 ME: Ek din mein teen karaar?
+10:05 Revaa: The signatures were days apart.
+10:05 Revaa: The money wasn't.
+10:05 ME: Mere paas ek message hai.
+@ RB (fees)
+24 Feb 2016 ME: Mujhe mat batao
+10:06 Ratan: Beta. Toh bata diya usne.
+10:06 ME: Pehli film jis din di uske badle kya karna tha?
+10:06 Ratan: Beta. Aadhe se aage suna nahi toh poori baat main hi bhool jaaoon?
+10:06 ME: Ye teenon ka bola tha aapne.
+10:07 Ratan: Ek baat pe.
+10:07 Ratan: Usne ki bhi kahaan. Tasveer sambhaal ke rakhna. Achhi lag rahi thi.
+@ Revaa (W-1)
+10:08 ME: Sauda tabhi ho gaya tha. Baad mein ye likhaai hui.
+10:08 Revaa: That was the first time you called it that.
+10:08 ME: Tumne baat ki thi?
+10:08 Revaa: Yes.
+10:08 ME: Usne waapas li?
+10:09 Revaa: No.
+10:09 Revaa: I kept it.
+10:09 ME: Kya?
+10:09 Revaa: Everything.
+10:10 Revaa: You were in the front. He was on your left. Where was I?
+# MEDIA: P0707
+* Album · 29 February · dono haath abhi tak ek hi clap pe hain.
+# HOW: compare the original still with P1058. Do not introduce the archive of the message supplied on 7 January.
+# HINT 1: Usme bolne waali aur poochhne waali dono ko ek hi kaam ke liye kisne bulaaya tha?
+# HINT 2: Pehli baar pehli film ka naam likha hai. Usi ke neeche tumhaara bhi hai.
+? Meri jagah saamne. Tum?
+- [pin P1060 x] "Teesri film thi. Tum wahaan nahi thin." => Revaa: "It's my hand."
+- [pin P1058] "Mera haath tumne thoda upar kiya tha. Pehli baar kar rahi thi." => Revaa: "So was I."
+10:11 Revaa: We got it wrong anyway. It was upside down.
+10:11 ME: Do baar kiya tha?
+10:11 Revaa: Three. The last time the light went.
+10:11 Revaa: Go and ask him for another picture now.
+* Tumne tasveer pe apna haath rakha. Sirf uski aasteen saamne reh gayi.
+@ Zarine (partner)
+10:23 Zarine: You've certified a junior's work when you're a witness.
+10:24 Zarine: The firm's name is on today's assignment slip.
+@ Abhishek (bill mat dena)
+# SAME: M1001
+# MEDIA: P1001
+14:00 Abhishek: [photo]
+14:00 Abhishek: Do star. Hamaari bhi ab tak itni hi aankh khuli hai.
+# SAME: M1002
+14:00 Abhishek: Tumne khaya, Vakeel sahiba?
+14:00 ME: Nahi.
+14:01 Abhishek: Main aaoon?
+14:01 ME: Khaane?
+14:01 Abhishek: Nahi. Mana karne. Akele mein.
+14:01 ME: Samundar pe aa jaao.
+* 15:24 · Dadar ki ret pe tumhaara pair dhansa. Usne haath nahi diya. Aaj dono mein dabbe hain.
+* Abhishek: "Unko bolo ki usko bhool jaayein. Phir milke karogi kya?"
+* Mysa: "Use pehle kahaan dekh rakha hai tumne?"
+* Abhishek: "Roz saamne dekhta hoon."
+* Mysa: "Usko dekh ke darr lagta hai?"
+* Abhishek: "Nahi. Tumhein dekh ke lagta hai. Tum uske liye kahaan tak jaaogi."
+* Mysa: "Wahaan toh tum bhi pehle hi pahunche hue ho."
+* Jo laaya tha usne dono ghutnon ke beech rakha. Ek steel ka glass bhi hai.
+* Mysa: "Main usko baar baar boloon ki galti ho gayi thi, tumhein jaane diya. Aise nahi boloongi."
+* Abhishek: "Kuch pata hai jo tum mujhe nahi bol rahi?"
+* Mysa: "Tum?"
+* Do baar usne glass khada karke dekha. Teesri baar tumne apni chappal aage ki. Uske oopar rakh ke do ghoont tumne piye.
+* Abhishek: "Ab dekho. Paani peete waqt bhi tumhaara hi naam dikhta hai."
+* Glass ke neeche khod ke likha tha. Tumne phir se uthaake dekha.
+@ Revaa (W-1)
+18:04 Revaa: Sameer called. She still won't wear any shoes.
+18:05 Revaa: Can you ask him if she's eaten? He thinks I don't trust him.
+18:06 ME: Main poochh lungi.
+18:06 Revaa: I do.
+18:06 Revaa: I just want to hear what she had.
+
+* 18:11 · Voice call ended · Sameer · 1 min 04 sec
+@ Revaa (W-1)
+18:12 ME: Chaawal. Ek hi gajar mein se kaat ke teen naav banaayin. Teenon khaa li.
+18:12 Revaa: Thank you.
+18:12 Revaa: Does he make the sail?
+18:13 ME: Agli baar poochh loongi.
+* 21:00 · Reminder · "Tablet"
+
+# PHONE: Abhishek, from 21:25
+* Abhishek ka phone · Mahim · sadak pe ek hi jodi chappal jiske dono pair ki lambai alag. Dukaan pe baitha ladka tumhein dikha raha hai ki kahaan teeka lagta hai.
+# AWAY: 14:00 to 21:25
+@ Vakeel sahiba
+# SAME: M1001
+# MEDIA: P1001
+14:00 ME: [photo]
+# SAME: M1002
+14:00 ME: Tumne khaya, Vakeel sahiba?
+@ Ira ji
+# MEDIA: P1001
+14:00 ME: [forwarded] [photo]
+14:01 Ira: Teen star. Namak kam.
+# AWAY END
+@ Ira ji
+21:25 ME: Tum kal jaa kyun rahi ho.
+21:25 Ira: Sir
+21:25 Ira: Wahi aapko poochhna tha. Aapko bhi lagta hai ki mujhe nahi jaana chahiye?
+21:26 ME: Haan.
+21:26 Ira: Woh ye sab kar rahi hain. Main wahaan nahi rahoongi toh kiski taraf dekh ke bolengi?
+21:27 Ira: Sir
+21:27 Ira: Aap kabhi nahi bologe.
+* 21:28 · Ira ji · last seen today at 21.27
+* Bagal ka bartan waala dukaan band kar raha tha. Tumne ek steel ka glass liya. Woh bola "Neeche naam likh doon?"
+@ Vakeel sahiba
+* 21:29 · You are typing…
+# DRAFT: D11
+* Draft, saved at 21.29 · "Maine bhi steel ka glass khareeda hai. Tumhare yahan waale mein neeche tumhara naam khuda hai. Ismein kya likhwaun?"
+* Drafts (11)
+* Dukaan waale ko likh ke dena tha. Kal. Kal tak apna naam toh yaad rahega.
+
+# PHONE: Mysa, from 22:30
+* Mysa ka phone · Dadar · mez pe tumhaara ulta glass
+@ Maa
+# MEDIA: A1001
+22:30 Maa: [voice note, 0.08]
+22:30 Maa: "Mysu aaj iske bag mein rakh de. Kal khaali karna padega. Wapas leke bhi aana haan. Ghar pe ab chaar hi hain."
+@ Papa
+# HINT 1: Woh ghar ka glass. Neeche se uthaa ke dekhe bina kya nahi dikhta?
+# HINT 2: Diya bhi jala tha. Uske naam ki kabhi kisi ne taali nahi bajaayi.
+? Aaj neeche naam kiska likhoon?
+- [ok] "Papa, apna naam khud likhna aapne kab sikhaaya tha?"
+- [ok] "Papa, woh mera sab leke chali gayi toh mujhe kya bura lagna chahiye?"
+- [ok] "Papa, doosri baar kisi ko bolna ki sach bataao zyaada mushkil hai."
+# TICKS: two grey ticks
+* Papa · do sleti tick
+@ GROUP · Court Room 6
+23:40 ~Khata: Woh taali pehli film ki thi. Teenon kiski keemat thin. Lene aur dene waalon ki likhaai saath rakhein.
+# HOW: case. Identify all three signature leaves, send only the reference and parties.
+# HINT 1: Akele taali bajaa ke tumne kiski taraf haath badhaaya tha?
+# HINT 2: Teen alag kaagaz hain. Dene waala pehle mein hi baaki ki baat karta hai.
+? Kiski keemat?
+- [pin P1058 x] Sirf jis pe taali baji uska. Baaki do ka alag tha. => * Aakhri do ka paisa kis din mila tha phir.
+- [pin P1058/P1059/P1060] Revaa ko Ratan se teenon kaam ek hi baat pe mile. => * Kaagaz ke neeche teen alag din ki baat hai. {DATES10}
+K | Revaa [Ratan ki teen manzoori]
+% IF DATES10 | dates
+23:40 ~Khata: Pehla dastakhat chaubees ko. Phir sattaais. Phir untees ki subah. Darj.
++ P1061 | Karaar | Peshgi pehli. Kaam teen.
+% END
+% IF -DATES10 | cast
+23:40 ~Khata: Pehli film ke log. Darj.
++ P1062 | Parda | Ghar ka Pata.
+% END
++ P1063 | Roznama · 3 March | Raat mein abhi bhi uska naam hai.
+
+# PHONE: Vikrant, from 07:00
+* Shanivaar · 4 March · Worli ki subah · Vikrant ka phone · ghadi ko ek haath se daba rakha hai. Uski chhoti si kundi kho gayi hai.
+# AWAY: 06:00 to 07:00
+@ Notes
+* 06:00 · Reminder · Bhatia. Agli subah.
+@ Sai
+06:27 Sai: CHAPPAL AAP MERE LIYE BATA ANA
+06:27 Sai: LEKE AANA
+06:27 ME: Ho. Kaunsi?
+06:27 Sai: JO MAINE RAKHI HAI EKDUM SEEDHI
+# AWAY END
+@ PC Tambe
+07:00 Tambe: saheb mehmaan ko poochhna hai aaj ghar ka kuch le loon kya
+07:00 ME: 07.00. Nahi.
+07:00 Tambe: saheb aapse poochhne ko kaha unhone bol ke
+07:00 ME: Kya chahiye.
+07:00 Tambe: ek bachchon wali kursi bol rahi hain idhar hai upar rakhi si
+07:01 ME: 07.01. Sai ko poochhta hoon.
+@ Sai
+07:01 ME: Chhoti kursi de doon?
+07:01 Sai: MAT DO UNKO
+07:01 ME: Kyon.
+07:01 Sai: PAANCH MINUTE MEIN BATAATI HOON
+07:01 ME: Theek hai.
+* 07:06 · Darwaaze ke neeche ungli aayi. Phir kaagaz pe moti pencil se do akshar. SA. Awaaz aayi "IDHAR."
+@ Sai
+07:06 Sai: USPE YE CHIPKAO
+07:06 Sai: PHIR DE DO
+07:06 ME: Apna poora naam bhi?
+07:06 Sai: NAHI BABA
+07:06 Sai: MERE SE SAATH NAHI NAACHENGI
+07:06 Sai: ISKO SAATH MEIN RAKHENGI MAAN LO MERA HO GAYA
+* Kursi pe ek taang pehle se chhoti hai. Tumne uske neeche kaagaz dabaa ke dekha. Barabar ho gaya.
+@ PC Tambe
+07:10 ME: 07.10. Rakhi hai andar. Kiske liye?
+07:10 Tambe: saheb bol rahi hai meri behen ke liye
+07:10 ME: 07.10. Usi ki?
+07:10 Tambe: saheb boli aaj wo dekh rahi hogi toh uske liye
+07:11 ME: 07.11. Theek hai.
+@ Notes
++ P1064 | Baithak | Jaisa kamra hai.
+@ DCP
+08:30 DCP: Meri file.
+08:30 ME: 08.30. Yaad hai.
+08:30 DCP: Main kabse keh raha hoon.
+08:30 ME: 08.30. Subah tak.
+08:30 DCP: Pichhli baari maine apne aadmi pe bharosa kiya tha yaad hai na kaun tha.
+@ Notes
++ P1065 | Report · 3 March | Chauthi roz ki tarah kaati.
+* 10:44 · Seedhiyon pe lakdi zor se takraayi. Door se tumne pehle poochha "Lagi toh nahi?"
+* Peechhe se kisi aur ne kaha, "Mere saath hi thi."
+@ Sai
+10:45 Sai: KHATAM
+10:45 ME: Kya.
+10:45 Sai: DANCE
+10:45 ME: Raat ko hai.
+10:45 Sai: AREY AAPKE LIYE
+# MEDIA: V1001
+10:45 Sai: [video, 0.08]
+10:45 Sai: "ARRE. PHIR SE?"
+10:45 Sai: KAISA THA??
+# HOW: film V1001, second 1 to 3
+# HINT 1: Jahaan se usne shuru kiya wahaan pehle ek rang hai.
+# HINT 2: Halki si haraai kahaan gayi jab usne pehli baar zor se zameen pe pair rakha?
+? Pehla pair?
+- [x] "Baayaan." => Sai: "UDHAR TOH MEREKO GHOOMNA THA BABA"
+- [ok] "Daayaan." => Sai: "THEEK"
+10:45 Sai: POORA DEKHA??
+# HOW: film V1001, second 5 to 7
+# HINT 1: Jo awaaz aayi woh lakdi ki nahi thi.
+# HINT 2: Upar dekhna chhod ke jahaan pair rakhna tha udhar dekho.
+? Kaun si baat main aise hi nahi bol sakta?
+- [ok] "Joota gaya. Pair sahi jagah aaya." => Sai: "AUR HAATH??"
+- [x] "Peechhe tune sabse pehle haath uthaaya tha." => Sai: "AAYA BHI NAHI"
+10:46 ME: Neeche reh gaya phone.
+10:46 Sai: TOH AAPNE POORA DEKHA HI NAHI BABA
+10:46 ME: Phir se dikha.
+10:46 Sai: RAAT KO UNKO HI DEKHOGE PHIR
+* 10:46 · Sai ki awaaz paas waale kamre se aayi. "Unko nahi. Meri taraf dekho."
+* Tumne apne ghar se nazar hataayi. Jaali mein se usne ek baar haath hawa mein khola.
+* Vikrant: "Poora dekhoonga. Yahin baith ke. Bol diya."
+* 10:47 · Jaali mein se ghadi di. Usne patte ki kundi theek karke lauta di.
+
+# PHONE: Mysa, from 11:00
+* Mysa ka phone · Dadar · chhoti mez pe saamne kaagaz saaf hai. Ghar ki doosri ghadi ganpati ke peeche se aaj nikli hai.
+# AWAY: 06:00 to 11:00
+@ Judge Sahab (forward)
+06:00 Judge: [forwarded] Suprabhat. Aankh lag gayi toh aaj saat ki gaadi chhoot jaayegi. Uthiye. 🌼
+@ Philo (diary)
+07:30 Philo: Madam, kal aapne kaagaz ki teesri copy par ghadi nahi daali. Mujhe din bhar ka kaam palatna padega. — P
+07:31 Philo: Aapne andar rakh ke ghar pe jo phool dabaaya tha, maine usko bhi copy kar diya. Aapki teenon ek jaisi hain. — P
+@ Ira D. (junior)
+07:56 Ira: Ma'am
+07:56 Ira: Pen bhar diya. Cap baayin taraf hai.
+07:56 Ira: Kal aap khud kar lena. Subah kis waqt ghar aaoongi pata nahi.
+@ Revaa (W-1)
+08:30 Revaa: I want my own words back.
+08:30 ME: Wahi karoongi.
+08:30 Revaa: Even the stupid ones.
+# AWAY END
+@ RB (fees)
+11:02 Ratan: Beta. Aaj tumhaare saath baithoon kya?
+11:03 ME: Kiske liye?
+11:03 Ratan: Jo bolna hai bolo. Maine ye nahi bola ki usne gawaahi di uske paise hain.
+11:03 ME: Wahi toh main bhi likhwaa rahi hoon.
+11:03 Ratan: Samajh gayi.
+11:03 Ratan: Phir mujhe kya dikkat hai.
+@ Revaa (W-1)
+11:04 ME: Karjat. Party waali raat ko gaadi kisne bheji thi?
+11:04 Revaa: I did. I wanted ten minutes alone with Daksh.
+11:04 ME: Behen ko bola?
+11:04 Revaa: I said we'd go together. She asked me to tell the driver to wait.
+11:04 Revaa: I said yes.
+11:04 Revaa: I'd sent him home already.
+11:05 ME: Tumne usko ghar kyun nahi bheja gaadi se?
+11:05 Revaa: Because she wouldn't leave me there alone.
+11:06 Revaa: Leave that in.
+@ Files
++ P1066 | Saaf kiya hua | Tumne likh ke bhejne se pehle bol ke padha.
+@ Revaa (W-1)
+11:12 ME: Ye hua.
+11:12 Revaa: What did I say?
+11:12 ME: Padh lo.
+11:12 Revaa: No. Why didn’t I send her home?
+11:12 Revaa: Did he make the sails?
+# HINT 1: Ek baat subah usne bol ke rakhne ko kaha tha. Doosri baat tum kar ke rakhne ko boli thin.
+# HINT 2: Pichhle din gajar ka kya bana tha? Usi ke pehle waali line khol ke dekho.
+? Pehle kis baat ka jawaab doongi?
+- [ok] "Jo tumko pata tha woh maine halka kar diya. Phir se bhejti hoon." => Revaa: "Yes." {FULL10}
+- [ok] Kal ka chat khol ke Sameer ko phone lagaaoon. => * Phone lag gaya. Woh abhi bhi chilla ke baat kar raha hai.
+% IF FULL10 | restored first
+11:13 ME: Woh mujhe akeli chhod ke nahi jaati.
+11:13 Revaa: Now the other one.
+* 11:14 · Voice call ended · Sameer · 0 min 41 sec
+% END
+% IF -FULL10 | answered first
+* 11:13 · Voice call ended · Sameer · 0 min 41 sec
+@ Revaa (W-1)
+11:14 ME: Woh tumhein akeli chhod ke nahi jaati. Tum yahi boli thi.
+% END
+@ Revaa (W-1)
+11:14 ME: Kheere ka. Upar karke lagaata hai. Har baar naye sire se kaat ke.
+11:14 Revaa: He does.
+11:14 Revaa: What a waste of time making it.
+11:14 ME: Haan.
+11:14 Revaa: Thank you.
+11:16 Revaa: I want to sign it now before I ask you to change it back.
+11:16 ME: Police bhej rahi hoon.
+* Voice call ended · Kadam, Unit 9 (teen line) · 0 min 25 sec
+@ Ira D. (junior)
+12:26 Ira: Ma'am
+12:26 Ira: Main kuch bhi nahi le jaa rahi hoon. Daftar ki ek chit banaa dogi? Udhar jama karna hai neeche.
+12:26 ME: Apna kaam tha tumhaara. Aaj bhi hai. Maine pehle hi diya.
+12:26 Ira: Ji.
+12:26 Ira: Aapka mera koi aur kaam hai aaj?
+12:27 ME: Wapas aaogi toh neeche ki dukaan se jo tumhein khaana achha lagta hai woh le aana. Aaj hum donon khaayenge.
+12:27 Ira: Ma'am
+12:27 Ira: Mujhe toh wahaan ka kuch bhi achha nahi lagta.
+12:27 ME: Roz tum hi toh leke aati ho.
+12:27 Ira: Aapke liye na.
+@ Abhishek (bill mat dena)
+# SAME: M1003
+# MEDIA: P1002
+14:00 Abhishek: [photo]
+14:00 Abhishek: Chaar star. Ek idli ko khud samajh nahi aa raha kitni gol ho.
+# SAME: M1004
+14:00 Abhishek: Tumne khaya, Vakeel sahiba?
+14:00 ME: Usi dukaan pe baithi hoon jahaan se roz Ira leke aati hai. Wahaan ka use kuch pasand nahi hai.
+14:01 Abhishek: Aur tumhein?
+14:01 ME: Mujhe lagta tha uski pasand hai.
+* 14:02 · Tumne do ka paisa diya. Ek baar kisi se poochhna chaha ki idhar isse achha khaana kahaan milega.
+@ Revaa (W-1)
+16:40 Revaa: Sent.
+16:40 ME: Police ki gaadi lekar aa rahi hai. Dono copy saath hain?
+16:40 Revaa: And a third. For him.
+16:41 ME: Haan.
+16:41 Revaa: Why can't I see her?
+16:41 ME: Ab baat karaaoon?
+16:41 Revaa: No.
+16:42 Revaa: She'd be asleep.
+* 16:43 · Unit 9 ki gaadi baahar aake lagi. Darwaaza kholte hue Munshi ne roka.
+* Munshi: "Neeche aapka bhi naam hai. Pehle udhar padhiye."
+@ Files
++ P1067 | Aakhri copy | Revaa ki likhaai. Neeche uska dono naam se ek hi dastakhat.
+* Munshi: "Idhar. Aapne padha. Aapne sahi sahi jama kiya. Aapko chahiye toh apna jawaab alag se likh do."
+* Mysa: "Jaisa hai waisa le chaliye."
+* 18:25 · Unit 9 · Panne ka kona utha hua hai. Tumne apna haath neeche se lagaaya. Munshi ne ek ek baar teenon gina. Uske peeche woh khidki hai jahaan log apni baat likhwaate hain. Aaj kursi nahi maangi tumne.
+@ Kadam, Unit 9 (teen line)
+18:26 ME: Aap wahin rahiye. Main de rahi hoon.
+18:26 Vikrant: 18.26. Ratan pe kitna hai.
+# HOW: case
+# HINT 1: Jab behen nahi maani toh kya hua? Tumhein usi pe toh sawaal tha.
+# HINT 2: Pehle pe haath tha tumhaara. Jiske neeche apna naam likha usne kitni baat khud li hai?
+? Sirf jo usne khud maana.
+- [pin P1067] "Teenon li. Behen nahi maani." => Vikrant: "18.26. Poora lo."
+- [pin P1058 x] "Pehli gawaahi khareedi thi." => Vikrant: "18.26. Woh pehle ki hai."
+* 18:30 · Mohar chamdi ke upar se tumhaare angoothe ko chhoo gayi. Jab uthaaya toh neeche gol nishaan ke kinaare tumhaara bhi thoda sa neela tha.
++ P1068 | Police ne liya | Mysa ki di hui.
+@ GROUP · Court Room 6
+18:30 ME: Unhone apna gunaah police ko likh kar de diya.
+18:30 ME: Paane ki raseed.
+18:30 ~Khata: 4. Narmada Salunke. Niyam 2. Naam kata. Darj.
+18:30 ~Khata: Unke khilaaf koi taameel na ho. Darj.
++ P1069 | Ab se | Saat bajne mein abhi tees minute hain.
+@ Revaa (W-1)
+18:31 ME: Naam kat gaya. Ab rok doon?
+18:31 Revaa: You still have that clip of her standing up?
+18:31 ME: Woh humne mita diya.
+18:31 Revaa: Good. Don't turn it off till I've said it.
+18:32 ME: Ira ko lekar aayenge saat baje. Ye bhi tumhaari marzi hai?
+18:32 Revaa: Yes.
+18:32 Revaa: I'm turning off your noise.
+18:32 Revaa: Did she eat the sail?
+18:32 ME: Sabse pehle.
+* 18:32 · Revaa (W-1) · last seen today at 18.32
+@ Kadam, Unit 9 (teen line)
+# SAME: M1005
+18:33 ME: Ab kuch nahi hoga.
+
+# PHONE: Vikrant, from 18:33
+* Vikrant ka phone · Worli · seedhi ke neeche
+@ Adv. Sahay
+# SAME: M1005
+18:33 Mysa: Ab kuch nahi hoga.
+18:33 ME: 18.33. Ho.
+* Ek haath se gale ka button khola. Peeth se kameez pehli baar chhooti.
+@ PC Tambe
+18:34 Tambe: saheb ye baar baar baith rahi hai light fir girri hai hum log ka stand itna hai nahi
+18:34 ME: 18.34. Band karo. Baahar se koi nahi.
+18:34 Tambe: saheb mehmaan bol rahi hai mobile ka camera light ke bina bhi dikhaayega poora ghar lekin chehra nahi
+18:35 Tambe: saheb naam aa raha hai kaanch pe plate ka oopar
+18:35 ME: 18.35. Dhako.
+18:35 Tambe: saheb wohi toh dhak rahe hain toh gir raha
+@ Files
++ P1070 | Andar | Police ki parchi. Kisi ka ghar bolte hi fail jaayega.
+@ DCP
+18:37 DCP: Jo ladka subah se bayaan ke liye baahar baitha hai usko ghar bhej diya?
+18:37 ME: 18.37. Abhi nahi.
+18:37 DCP: Kisliye ruka hai.
+18:38 ME: 18.38. Kaam hai. Kamre se naam hatwaana hai.
+* Apne phone pe Tambe ne ek tasveer dikhaayi. Roshni mein sirf uski hi naak dikh rahi thi. Peechhe ulta seedha apni hi bacchi ka naam tum padh sakte the.
+* Vikrant: "Kisne bola ki ghanta bhar karna hai?"
+* Tambe: "Pauna minute nahi hai saheb. Bol ke band karegi. Aap udhar dikhe toh sach mein bolke band kar degi."
+* Vikrant: "Tum udhar se kahin nahi jaaoge. Ye aadmi sirf batti dekhega. Talaashi poori."
+@ Abhishek (detective)
+# SAME: M1006
+18:40 ME: 18.40. Oopar aao. Batti theek karo.
+@ DCP
+18:40 DCP: Studio ke baahar dhakka lag raha hai. Tum neeche aao. Udhar sambhaalo.
+18:40 ME: 18.40. Ho.
+@ Sai
+18:40 ME: Kaam pe jaana hai.
+18:40 Sai: MAIN TAI KO BOL DOONGI
+18:40 Sai: WOH BHI WAHI LAGA KE BAITHI HAIN
+
+# PHONE: Abhishek, from 18:40
+* Abhishek ka phone · Worli · neeche phatak pe chhote chhote aksharon mein likha hua hai. Paani ki motor ka waqt badal gaya hai.
+# AWAY: 14:00 to 18:40
+@ Vakeel sahiba
+# SAME: M1003
+# MEDIA: P1002
+14:00 ME: [photo]
+# SAME: M1004
+14:00 ME: Tumne khaya, Vakeel sahiba?
+@ Ira ji
+# MEDIA: P1002
+14:00 ME: [forwarded] [photo]
+14:01 Ira: Teen star. Namak kam.
+14:01 ME: Khaya?
+14:02 Ira: Sir
+14:02 Ira: Aaj mujhe sirf chup rehna hai. Theek hai?
+14:02 ME: Theek hai.
+# AWAY END
+@ Insp. Kadam
+# SAME: M1006
+18:40 Vikrant: 18.40. Oopar aao. Batti theek karo.
+@ Vakeel sahiba
+* 18:41 · You are typing…
+# DRAFT: D12
+* Draft, saved at 18.41 · "Sab bataane ke baad agar tum uth ke chali gayi toh main kis muh se bill maangunga?"
+* Drafts (12)
+@ Ira ji
+* 18:41 · You are typing…
+* Likha hai · "Ira ji, Revaa ko bata doon…"
+* 18:42 · Patthar pe baitha ladka tumhaare saath utha. Peechhe deewar se tik ke Ira khadi thi. Tumne phone usko dikhaane ke liye ek baar uthaaya. Andar se kisi ne kaha, "Agar aap chaahein toh abhi aake unko bata sakte ho."
+* Ira ne kameez pe se dhool jhaad ke seedhe tumhaari taraf dekha. Tumhein dekh ke keh rahi hai "Haan."
+* Usne awaaz se nahi kaha. Pata nahi kya kaha.
+# HOW: erase the unfinished line by touch or the “Poora mitaao” button. Keep D12.
+* Poora mitaao.
+* Draft, deleted at 18.42 · "Ira ji, Revaa ko bata doon…"
+* Tumne phone neeche kar liya.
+* Shinde: "Saheb udhar hi hain."
+* Abhishek: "Meri baat ho gayi."
+* Shinde: "Jo likha hai woh poora hai?"
+* Abhishek: "Poora."
+@ Notes
+* Abhishek ka niyam 10 · "Tum hataoge toh saamne waala dikhega. Pehle yaad rakhna apne haath se kya hataaya tha."
++ P1071 | Niyam | 10. Flare. Tum hataoge toh saamne waala dikhega. Pehle yaad rakhna apne haath se kya hataaya tha.
+* 18:46 · Talaashi · Ek phone, puraana pass aur rupaye jama. Do haath seedhe upar. Bag ko bhi bina maange kholke rakh diya.
+* 18:50 · Kamra · Tumse pehle tumhaari aankhein andar aa gayi thin. Ek taraf ek chhoti kursi thi jiske neeche se do akshar baahar nikal rahe hain. Pehchaana. Poochha nahi.
+* Revaa: "Bill."
+* Abhishek: "Kiska?"
+* Revaa: "Just tell me you sent it."
+* Abhishek: "Unko lagega ki aapne bol ke karwaaya."
+* Revaa: "Good."
+* 18:53 · Tumne batti ka munh moda. Kamre ki thandi roshni aate hi kaanch se akshar chale gaye. Batti tumhaare haath ke neeche zara si hili. Bhaari hai.
+* Abhishek: "Ye jo oopar neeche hota hai na. Band bhi ho toh chhodna nahi hai isko. Utha ke rakhoonga."
+* Tambe: "Main hoon idhar."
+* Revaa: "Who's the chair for?"
+* Tambe: "Madam aap hi bole na aapki behen ka."
+* Revaa ne chhoti kursi apne ghutnon ke beech kheench li. "Kal main yahaan baithi. Kal idhar ek bhi baar soya nahi gaya. Maine socha, shaayad sirf meri awaaz sunegi toh bhi mujhe maaf kar degi."
+* Usne dekhne ki koshish ki. Tumne batti neeche ki.
+* Revaa: "Pehle usko meri har picture pe kuch bolna hota tha. Poore aakhri naam jab chal jaate na uske baad bolti thi."
+* Usne cursor se bhi chhoti si jagah hawa mein dikhaayi.
+* Revaa: "Yahaan pe usko bitha ke main usko kya bolne deti?"
+* Revaa: "Hataa do."
+* 18:57 · Revaa ke phone pe upar ek naam aa gaya. Sameer. Revaa tumse kuch kehna chaah rahi hai.
+# HOW: phone or face
+# HINT 1: Uske paas baithe ho. Ghar se kaun bol raha hai?
+# HINT 2: Jo neeche rakha tha uski ek taang aaj kaagaz se theek hui thi.
+? Pehle?
+- [ok] Uski baat sunoon. => Revaa: "Uska aadha naam laga hai na neeche. Woh de dena uske Baba ko." {SEATBACK10}
+- [ok] Sameer ka naam usko bata doon. => Revaa: "I know. Please read it."
+* Screen ke oopar se Sameer ka message neeche khola usne. “Usko bolo haath mat hilaana. Jab bhi hilaati hai, ye chhod ke tumhe pakadne jaati hai.”
+* Revaa ne haath apni god mein rakh liye.
+* 18:58 · Tambe kursi leke darwaaze pe gaya. Bulaya, "Beti ki hai. Inko de do." Mudaa toh taang ke neeche ka kaagaz kaaleen pe reh gaya. Waapas aaya tab haath mein ek jug tha.
+* 18:59 · Baahar se awaaz aayi. "Phone ab diya hai inhone. Aa rahi hain." Ab tumhaare haath ke paas se ek baar uski aankhein aage nikal gayin. Ghadi mein ab bhi ek minute hai. Daayin taraf mez hai. Glass mein roshni aa ke ek chhoti si lakeer chhod rahi hai.
+* Revaa: "How will I know it's started?"
+* Abhishek: "Kaali patti pe likha aayega."
+* Revaa: "I can't see that far."
+* Abhishek: "Main bataaoonga."
+* 19:00 · Tambe ne darwaaza khola. Ira ko saamne kar ke band kiya. Uske haath ki ek bhi cheez saath nahi aayi hai. Tum batti ke peechhe ho. Revaa ki nazar phone ke neeche kaali patti pe hai.
+* Phone aur batti agal bagal hain. Yahin se uske phone pe tumhein bhi uska chehra dikh raha hai.
+* Abhishek: "Ho gaya."
+@ Live · Revaa
+# HOW: Abhishek at the light. One unmirrored outgoing frame. A timed line is read only as its moment occurs. Do not expose later words or descriptions in history, resume, captions or speech. Bind the complete transcript below to V1002 time marks. A replay plays through the completed move without offering it a second time.
+# MEDIA: V1002
+19:00 Revaa: [video, 0.25]
+19:00 Revaa: "Maine kaha tha woh apni marzi se ruki thi. Maine jhooth bola. Paani. Tu?"
+# HOW: V1002 at 4–7. Hold the neutral breath loop at 5 with no countdown. Show or read the observation below. A touch on “Gaal” repeats “Lakeer gaal pe hai. Neeche ek aur.” A touch on “Kinaara” or drag left moves only the empty glass. Word route always offers “Glass baayin taraf sarkaao”. A hint is optional, never another decision. One tap performs the same full uninterrupted move, releasing the hold automatically. On an interrupted drag, return to the untouched loop. After a completed slide resume at 7 without repeating it.
+* 00.04 · Revaa ke daayein gaal pe ek safed lakeer. Tasveer mein baayin taraf neeche khaali glass. Uske kinaare pe bhi.
+# HOW: optional help “Kiski chamak hai?” then “Glass ka kinaara dekho.” On the first touch of the rim keep the left hand on the light. Read the next two actions in motion, with no second prompt.
+* Tumhaara ek haath batti pe raha. Doosre se glass ko chhua. Zara sa saraka toh uske gaal ki lakeer chhoti ho gayi.
+* Baayin taraf zara sa aur. Glass baahar. Ab uska poora chehra dikha.
+* "Maine jhooth bola."
+* "Paani."
+* Jug ka munh. Bharne ki awaaz. Batti tumhaari taraf aayi. Kisi ne neeche se pakda.
+* Ab waapas aaya glass. Bagal mein se.
+* Ira ke baayein haath mein.
+* Revaa ne phone se aankh hataaye bina le liya. Piya. Bolne ke liye ab kisi aur ki taraf mud gayi.
+* Revaa: "Tu?"
+* 25 · Kaaleen.
+* 26
+* 27
+* 28
+* 29
+* 30
+* 31
+* Live ended.
+
+# PHONE: Vikrant, from 19:00
+* Vikrant ka phone · Worli · puraane studio ke baahar · hawa se mombatti bachaane ke liye dono haathon ki aad bana rakhi hai logon ne. Raaste mein makhmal ka laal kaaleen hai. Uspe ek jagah roshni kaanp rahi hai.
+* 19:00 · Incoming voice call · PC Shinde
+@ CALL · PC Shinde
+19:00 Shinde: saheb doctor aa gaye andar bula liya hai
+19:00 ME: Gaadi.
+19:00 Shinde: bula li saheb
+19:00 ME: Raasta khaali rakh. Ghar ka number kisi ko mat dena. Kisi ko jaane mat dena.
+19:01 Shinde: saheb ladki keh rahi hai main deke aayi unko
+19:01 ME: Unko aur usko alag rakho. Doctor ko dekhne do.
+19:01 Shinde: ji saheb
+* Voice call ended · PC Shinde · 0 min 44 sec
+@ DCP
+19:01 ME: 19.01. Mere ghar. Doctor pahunch gaye. Jitne log hain sabko roka hai. Team bhejiye.
+19:01 DCP: Apni taraf se aage kuch nahi. Main aa raha hoon.
+@ PC Tambe
+19:02 Tambe: saheb batti ko main roka aur unhone paani uthaa bhi liya
+19:02 Tambe: laga batti waale ka haath gaya saheb phir. danda tha beech mein
+19:02 ME: 19.02. Hona kya tha.
+19:02 Tambe: saheb main khud dene waala tha
+19:02 Tambe: main bola rukna
+19:03 ME: 19.03. Wahin. Kisika naam mat lo. Wapas dekho bhi mat. Jo dekha hai abhi likho.
+@ Notes
++ P1072 | Pehle | Tumhaara apna likha. Jis din batti utaari thi us din bhi.
+* Saamne se gaadi ki neeli batti guzri. Idhar khade logon ne phir haath khol diye. Police ne kaha, "Unke liye nahi hai ye gaadi. Side mein raho."
+@ PC Shinde
+19:07 Shinde: saheb ghar se aspataal nikle hum
+19:07 ME: 19.07. Pati?
+19:07 Shinde: saheb madam ne unko phone laga diya hai
+@ Sai
+19:10 Sai: BABA AAP BAITH GAYE THE??
+19:10 ME: Nahi.
+19:10 Sai: BAAD MEIN BOLNA
+19:10 ME: Baahar hoon. Tai se de.
+19:10 Sai: UNKE PAAS HI HOON
+19:11 Sai: HUMAARE GHAR SE LEKE GAYE??
+19:11 ME: Ho.
+19:11 Sai: TAI NE PHONE PE MUJHE BHI DIKHAAYA
+19:11 Sai: MAINE TUMKO BOLAA THA
+19:11 Sai: MERI TARAF DEKHO
+19:11 ME: Ho.
+* 19:16 · Studio ke baahar ek ladki ne apne phone mein film peechhe ki. Haath aate hi rok li. Tumhaare ekdum aage khadi thi. Usne kaha "Dekho ye idhar waala haath kiska hai?"
+* Tumne jawaab nahi diya. Apne haath mein phone neeche kiya aur usse kaha, "Woh bujhega." Usne hatheli phir se mombatti pe kar di.
+@ DCP
+19:31 DCP: Sameer se baat karwa di hai doctor ki.
+19:31 ME: 19.31. Kya kaha.
+19:32 DCP: Abhi unko baat kar lene do.
+* 19:35 · Incoming voice call · DCP
+@ CALL · DCP
+19:35 DCP: Kadam.
+19:35 ME: Ho.
+19:35 DCP: Aspataal se likh ke aa raha hai. Unki death ho gayi.
+19:35 ME: Ho.
+19:35 DCP: Bachchi ko kisi se milne nahi dena. Tum kahaan ho?
+19:35 ME: Saamne.
+19:35 DCP: Saamne kahaan.
+19:35 ME: Studio.
+19:35 DCP: Beta tum meri baat sun rahe ho?
+19:35 ME: Ho.
+* Voice call ended · DCP · 0 min 35 sec
+* 19:36 · Mombatti waali ladki ne tumhaara haath pakad ke hataaya. "Dekh ke na." Tumhaari kameez ka kinaara kaala ho gaya tha.
+@ Adv. Sahay
+19:37 ME: 19.37. Doctor ne unke pati se kaha hai. Nahi rahin.
+19:37 Mysa: Kahaan ho aap?
+19:37 ME: 19.37. Studio.
+19:37 Mysa: Main wahin hoon. Neeche.
+19:38 ME: 19.38. Hilo mat.
+@ PC Tambe
+19:40 Tambe: saheb madam ne mere se poochha ki main daaru peeta hoon kya
+19:40 Tambe: maine jo dekha wahi likha
+19:40 ME: 19.40. Udhar jama karo. Mera phone nahi.
+@ Notes
++ P1073 | Report · 4 March | Idhar bheed dekh rahi thi.
+@ Adv. Sahay
+19:43 ME: 19.43. Worli. Aspataal se maut ki khabar.
+19:43 ME: Jaanch DCP ke paas.
+19:43 ME: Gawaah 3.
+19:43 Mysa: Kaun kaun?
+* 19:44 · Darwaaze pe usne tumhein dekha aur bag daayein se baayein kar liya. Phone uske haath mein tha. Tumne chauthi line tak likh li thi.
+# HINT 1: Beti ne phone tumko kiya tha. Tumhein waapas lagaayegi.
+# HINT 2: Chauthi line padh li toh beti ko kaun jawaab dega?
+? Chauthi line?
+- [ok] "19.44. Sai dekh rahi thi." => * Uske phone pe upar se naam dikha. {SAI10}
+- [ok] Kaat doon. => * Report pe bhi kaata · ~~19.44. Sai dekh rahi thi.~~
+% IF SAI10 | M takes his call
+* 19:44 · Incoming voice call · Sai
+* Vikrant: "Aap."
+* Mysa ne tumhaare haath se phone liya. Uski haan abhi tumne suni nahi thi.
+% END
+% IF -SAI10 | V takes it
+* 19:44 · Incoming voice call · Sai
+@ CALL · Sai
+19:44 ME: Bolo.
+19:44 Sai: AAP ABHI GHAR MAT AANA
+19:44 ME: Kyon.
+19:44 Sai: MAIN AAJ AAPKE BED PE SO JAATI HOON
+19:44 ME: Nahin. Main tere paas aaoonga.
+19:44 Sai: MAIN ABHI KUCH KAROON??
+19:44 ME: Meri ghadi ki kundi phir nikal gayi.
+19:44 Sai: USKO AAP AISA MAT KIYA KARO
+19:44 ME: Nahi karoonga.
+* Voice call ended · Sai · 0 min 28 sec
+% END
+
+% IF SAI10 | M speaks in place of V on his handed-over phone, no new number
+@ CALL · Sai
+19:44 ME: Haan beta.
+19:44 Sai: AAP UNKI VAKIL HO NA??
+19:44 ME: Haan.
+19:44 Sai: UNHONE WOH KURSI USE KI??
+19:44 ME: Nahi.
+19:44 Sai: WAPAS DENA ZARA
+19:44 ME: De rahi hoon Baba ko.
+19:44 Sai: NAHI AAP
+19:44 Sai: WOH KURSI
+19:44 ME: Haan.
+* Voice call ended · Sai · 0 min 27 sec
+* Mysa ne tumhaare haath mein phone de diya. Tumne dheere se apna haath chhudaaya.
+% END
+
+# PHONE: Mysa, from 19:45
+* Mysa · Worli · Inspector tumhaare paas hain. Paanv ke neeche se kisi ne laal kaaleen kheencha toh khade rehne ko jagah mili.
+@ GROUP · Court Room 6
+* 19:45 · Abhi padha · 19.39 pe aaya tha
+4 Mar 2028 ~Khata: Is adalat ke kehne se nahi hua. Naam katne ke baad kuch karne ki manaahi thi. Darj.
+* Vikrant: "Ye usne ghar pe likh ke diya hai. Padho."
+# REAL TIME: from 19:46 to 19:47 · player's pace
+* 19:46 · Apni aawaaz, do raat pehle waali. "Maine poochha. Usne bola nahi chhua."
+@ Files
++ P1074 | Doosra sawaal | Aaj. Ira ka bayaan.
+% IF FIRM9 | copy one
+* Neeche tumhaara · "Adv. Mysa Sahay. Mere daftar ki taraf se main zimmedaar hoon."
+% END
+% IF -FIRM9 | copy two
+* Neeche tumhaara · "Mysa Sahay. Is baat ki zimmedaari meri hai."
+% END
+* 19:46 · Ab bhi peeth ke peechhe deewaar ki thandak lag rahi hai. Parson takiya usne wahaan rakha tha. Ek baar sir uthaaya. Kaan se ungli lagaayi thi.
+@ Notes
+* Sawaal do · Kisi aur waqt peti ko haath lagaaya tha?
+# HOW: compare the question with what was actually said in 09. Do not make her ask it now.
+# HINT 1: Usne saamne dekh ke apni ungli kahaan lagaayi thi?
+# HINT 2: Tumhein khud usse kehna tha. Usne kya poochha tha?
+? Maine usse tab kya kaha tha?
+- [x] "Pede ke waqt peti ka paani chhua tha tumne?" => * Ye us aadmi ki awaaz thi. Abhi bhi saamne hai woh.
+- [ok] "Tumhaare liye toh nahi tha. So jaao." => * Uske sawaal ka jawaab. Wahi.
+* 19:47 · Ek minute poora hua toh tumne wahi baat bol ke likhwaayi.
+@ Kadam, Unit 9 (teen line)
+* Tumne dono kaagaz pe tareekh daali. Police ko pehli copy di. Doosri pe kisi aur ka naam aane nahi diya.
+19:47 ME: Maine nahi poochha tha. Jhooth bola tha. Ira ko kaam pe rakhne ka faisla mera tha. Ispe mere dastakhat hain.
+19:47 Vikrant: 19.47. Jaanch waale ko de diya.
+@ GROUP · Court Room 6
+% IF FIRM9 | both signed records
++ P1077 | Meri taraf se | Dono meri likhaai mein.
+% END
+% IF -FIRM9 | both signed records
++ P1078 | Meri taraf se | Dono meri likhaai mein.
+% END
+* 19:48 · Tumne apni tasdeek aur use waapas lene ka bayaan ek saath bheja.
+19:48 ME: Do March ko maine bachaane ke liye jhooth bola tha. Dono pe mere dastakhat hain.
+19:48 ~Khata: Niyam 3. Jo naam hai usi ke neeche likha. 6. Mysa Sahay — 9 March. Darj.
+19:48 ~Khata: Jinke kaam ke liye diya tha, unko dono kaagaz bheje. Darj.
+@ Zarine (partner)
+19:52 Zarine: Is the signature yours?
+19:52 ME: Haan.
+19:52 Zarine: So is the denial?
+19:52 ME: Haan.
+% IF FIRM9 | office
+19:52 Zarine: Who said you could sign for me?
+19:52 ME: Kisi ne nahi. Jo waapas liya hai woh bhi laga do. Usi ke neeche.
+% END
+% IF -FIRM9 | personal
+19:52 Zarine: You signed alone. Why am I reading it at work?
+19:52 ME: Usse kaam pe maine rakha tha. Aakhri panna bhi padho.
+% END
+19:53 Zarine: We are voting at eight.
+19:53 ME: Apni baat mat bhoolna.
+19:53 Zarine: I can't.
+20:08 Zarine: Three to one. As of tonight you don't head the chamber.
+20:08 ME: Ek?
+20:08 Zarine: Me.
+20:09 Zarine: I will not let whoever sent me this run my office.
+20:09 ME: Woh tumhaara ghar toh hai.
+20:09 Zarine: It's yours too.
+20:09 Zarine: Don't come in the morning.
+@ Philo (diary)
+20:11 Philo: Madam, oopar waali kursi aapke bagal mein rakh doon ya neeche jaayegi. — P
+20:11 ME: Neeche jaayegi.
+* 21:00 · Reminder · "Tablet"
+@ Maa
+# MEDIA: A1002
+22:30 Maa: [voice note, 0.06]
+22:30 Maa: "Mysu, ghar aa jaa. Ab choolha band hai. Hamaare liye jo banaaya tha woh tu hi khaa le."
+@ Papa
+# HINT 1: Abhi bhi tumhaari apni jagah kaunsi hai?
+# HINT 2: Neeche se kursi utha ke koi upar nahi laayega aaj.
+? Papa ke paas.
+- [ok] "Papa, aaj tumhaari jagah se utha diya."
+- [ok] "Papa, kal usko bolti ki mera naam le le."
+- [ok] "Papa, aaj baat kar lo."
+# TICKS: two grey ticks
+* Papa · do sleti tick
+@ GROUP · Court Room 6
+23:40 ~Khata: Aaj kab se unka naam soochi mein nahi tha. Mool kaagaz.
+# HINT 1: Unke pati ka ya tumhaara phone nahi.
+# HINT 2: Jispe apni hi ungli pe mohar aayi thi. Uske baad tumne likha tha ki ab kuch nahi hoga.
+? Kiske baad rok diya tha?
+- [pin P1074 x] Paani ka jawaab dene ke baad. => * Us waqt likhne ko kuch baaki nahi tha.
+- [pin P1069] 18.30. Gunaah likh ke dene pe. => * Naam usi waqt kata.
+K | 18.30 [Naam kata]
+23:40 ~Khata: Hukm nahi tha. Phir bhi hua. Darj.
++ P1075 | Roznama · 4 March | Uska naam kata hai. Uski jagah kisi aur ka nahi aaya.
+
+# PHONE: Vikrant, from 23:41
+* Vikrant ka phone · Unit 9 · baahar bheed nahi thi. Dhoop mein jo chai peene ka board lagta hai uske peechhe ek ladki baithi hai. Uske haath mein dabba hai.
+@ Files
++ P1076 | Raat ka bayaan | Tumne poora padh ke saamne rakh diya hai.
+@ DCP
+23:41 DCP: Kal tak ke liye tum bhi apna bayaan de dena. Kamra tumhaara. Faisla us din ki likhaai pe liya tha?
+23:41 ME: 23.41. Ho.
+23:41 DCP: Agar ladka pehle bata deta jo chhupa raha hai?
+23:41 ME: 23.41. Mujhe maaloom nahi kya hai.
+23:41 DCP: Andar hai. Kal khud poochh lena.
+* Screen band ki. Pakadne ka waqt ek hi baar pehle dekha tha. Tumne phir se dekha. 22.14.
+* Usi kaagaz ke neeche wahi soochi abhi baaki hai · 4 kaata hua. 5 aur 6. Tareekh 9 March.
+! 23:42 · Unit 9 · Giraftaari · 22.14 · Abhishek.
