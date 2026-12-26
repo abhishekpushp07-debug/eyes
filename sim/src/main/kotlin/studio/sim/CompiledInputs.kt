@@ -1,5 +1,6 @@
 package studio.sim
 
+import studio.kernel.Hash
 import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
@@ -20,8 +21,12 @@ internal class CompiledInputs private constructor(
     val episodes: List<EpisodePack>,
 ) {
     companion object {
-        fun read(directory: Path): Outcome<CompiledInputs> {
+        fun read(
+            directory: Path,
+            recordDigest: ((String) -> Unit)? = null,
+        ): Outcome<CompiledInputs> {
             val header = bytes(directory.resolve("title.pack")) ?: return invalid()
+            recordDigest?.invoke(Hash.sha256(header).hex)
             return TitlePack.decode(header).flatMap { title ->
                 val episodes = mutableListOf<EpisodePack>()
                 for (season in title.manifest.seasons) {
@@ -29,7 +34,7 @@ internal class CompiledInputs private constructor(
                     val path = directory.resolve(id.value)
                     if (!Files.isDirectory(path, NOFOLLOW_LINKS)) return@flatMap invalid()
                     for (episode in season.episodes) {
-                        val result = readEpisode(title, path, id, episode.number)
+                        val result = readEpisode(title, path, id, episode.number, recordDigest)
                         if (result is Outcome.Err) return@flatMap result
                         episodes.add(requireNotNull(result.getOrNull()))
                     }
@@ -43,9 +48,11 @@ internal class CompiledInputs private constructor(
             directory: Path,
             season: SeasonId,
             number: Int,
+            recordDigest: ((String) -> Unit)?,
         ): Outcome<EpisodePack> {
             val name = "e" + number.toString().padStart(DIGITS, '0') + ".pack"
             val bytes = bytes(directory.resolve(name)) ?: return invalid()
+            recordDigest?.invoke(Hash.sha256(bytes).hex)
             val expected = PackExpectation(title.manifest.id, season, number, title.cast, title.release)
             return PackReader.read(bytes, expected)
         }

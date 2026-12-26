@@ -50,6 +50,17 @@ tasks.register<Test>("finalCampaign") {
     testClassesDirs = tests.output.classesDirs
     classpath = tests.runtimeClasspath
     include(finalCampaignClass)
+    val head =
+        providers.exec {
+            workingDir(rootDir)
+            commandLine("git", "rev-parse", "--verify", "HEAD")
+        }
+    val revision =
+        head.standardOutput.asText
+            .get()
+            .trim()
+    inputs.property("campaignRevision", revision)
+    systemProperty("studio.campaignRevision", revision)
     inputs.dir(rootProject.layout.buildDirectory.dir("releaseTitles"))
     outputs.files(
         rootProject.layout.buildDirectory.file("reports/campaign-final.json"),
