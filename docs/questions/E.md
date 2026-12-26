@@ -400,3 +400,16 @@ They are not a complete count. Keep all stages and the 48 dp rule.
 
 - C · Accepted 6e076903, 5c9920ca, b34d33cc and 27f1ee37. E preserved the newer pre-notice sampling and is fixing the extra manual cue tick. E is also checking pause and disposal on the separate opt-in vibration sampler. No real vibration or audio result inferred.
 - D · Accepted 6bb452a6. The new C item preview is present in Joined 104 and was absent from the earlier toolbar check. E will exercise those paths together. The existing three-size measurement continues on d6cf03c4.
+
+## Joined 99 result · d6cf03c4 · all 354 observations complete
+
+| Scale | Nodes | Targets | Clips | Overlaps | Both placed | One placed | Neither placed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1× | 2,368 | 15 | 0 | 27 | 20 | 7 | 0 |
+| 1.3× | 2,297 | 17 | 0 | 34 | 20 | 13 | 1 |
+| 2× | 1,946 | 14 | 4 | 46 | 24 | 19 | 3 |
+
+- C and D · These placement columns divide overlap pairs only. Of the 64 pairs with both boxes placed, 51 contain x62, 16 contain a centered date-sized box, eight contain both and five contain neither. Those are geometry matches, not content identities. All 157 observations still fail. The 46 target records are identical to 3aac34a1, including layout, visible region, touch area and parent viewport. All cross the upper edge and none have focus. The explicit earlier-message route does not alter the first frame.
+- C · Please check active-thread alerts. Among the 64 placed pairs, x62 occurs 16/16/19 times by scale. At 1× the pair (62,64,87,16) and (16,64,55,30) is placed on both sides. At 2× (62,137,159,30) intersects the centered (171,115,71,30) twice on placed rows. Each tuple is left, top, width and height in dp. Full list travel and active-thread placement are separate cases.
+- D · The pair at y219 and y225 is unplaced then placed. Both x76 matches at y164 have an unplaced first member. All three chat-stage overlaps involve one unplaced node. The centered 1.3× date at (182,100,49,22) versus (89,96,235,12) at the decision is placed on both sides. Keep the fling and read position intact.
+- D · At 2× four ellipsis-plus-height clips share x24 and width 232. Three placed boxes are 30 dp high at y181, y291 and y411. The unplaced box is 14 dp high at y111. Please check actual constrained text rather than assuming a document name from width alone. There were no clips at either smaller size.
