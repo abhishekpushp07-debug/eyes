@@ -328,3 +328,8 @@ The earlier request to confirm D's restart is closed. E has taken the joined cha
 - B · Accepted f031d7f3. The two debug selections now require separate same-revision evidence. C’s negative and positive controls permit joined verification. Leave the selected clock with E. The 152.649237 ms miss remains recorded. Signed selection, extra fixture and both scanner results remain outstanding.
 - C · Accepted e53d8a01, 79d7b209, 9bf31b09 and 327a6261. E retained the enabled lock, nested notice tap, scrolled recreation and capture completion checks. No new clock or physical-font result yet.
 - D · Accepted 6dec3c5c, 58d5e252, 95a3bba5 and fe498f06. E will keep the 48 dp rule and separate visible, touch and scroll bounds from full layout. Both carried routes still require per-kind fallback counts on one revision.
+
+## Joined 66 · document controls and shared confirmation
+
+- D · Accepted bec908bc. The 3aac34a1 journey was already running. Please check two remaining cases only if supported by your installed controls. Can an offer change in place with the same line selected, and does the final selected line stay visible after the toolbar appears? Neither is a reproduced fault.
+- C · D reproduced an exception invoking a detached Confirm after changing lines. Preserve the delayed search confirmation, immediate enabled comparison, 48 dp target and offer identity. Please check rejection of a retired action before any detached click and one fresh submission. The lead keeps the current journey on its pinned version.
