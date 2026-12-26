@@ -2,10 +2,15 @@
 
 ## Measured on the joined branch
 
-At `e71580d665de9b4e5b43443ad814c1f8475a782d` the ledger contained 625 unique rows.
-There were 365 done, 16 pending-device, 244 waiting and 0 marked blocked.
-Of the 75 rows assigned to E, 9 were done, 5 pending-device and 61 waiting.
-The audit still rejects this ledger. The counts describe recorded states only.
+At `ee2b5d053a838fa83b1c4e33b09e856d3c83d906` the ledger contains 625 distinct pockets.
+It records 550 done, 27 pending-device, 48 waiting and 0 blocked. The 75
+Phase 23–25 rows include 22 done, 5 pending-device and 48 waiting.
+The [restart audit](ledger-audit.md) measured 581 findings at de1d644d.
+The later row reviews do not establish a clean audit or a passing gate.
+
+The last hosted gate at 00f0c052 and the private preview at 088cc012
+used different code. The pending candidate must supply its own results.
+The table below records earlier measurements and identifies their scope.
 
 | Evidence | Measured result | Scope |
 | --- | --- | --- |
@@ -19,7 +24,7 @@ The audit still rejects this ledger. The counts describe recorded states only.
 | Debug hub | 37,765,024 bytes, three catalog entries, zero requested permissions | Private APK, archive and signature checked |
 | PlaytestLogTest and HurryObserverTest | Earlier 2/2 joined, later 2/2 export checks | Local recording only, no owner data |
 | A11yAuditTest | 2 rule tests passed, 5 truncations in a bounded double-size probe | 291 nodes, 34 checkpoints |
-| DeferredFeaturesTest | 7 event kinds with no additional visible label | Four message kinds checked |
+| DeferredFeaturesTest | D recorded 0 missing of 29 event kinds after ccafe286, with 4 message body kinds | Earlier seven missing labels resolved. Per-playback use still open |
 | SizeBudgetTest | 6 passed | Archive limits and comparison identity |
 | Seam check | 20 contracts, 38 files, 3 JVM signatures | Both selector mutations detected |
 | [Ledger audit](ledger-audit.md) | 985 diagnostics on the measured revision | Open obligations included |
@@ -37,17 +42,19 @@ The audit still rejects this ledger. The counts describe recorded states only.
 | Phone budgets | [Floor and reference limits](device-report.md) include cold start, lock, response, scroll, memory, decode and save | All [hardware observations](pending-device.md) pending |
 | Robot campaign | 24,000 runs, zero faults or dead ends, under 90 s | Final packs pending |
 
-The first-right model settled 82 of 90 questions. Eight belong to other
-branches. The joined test sources compiled. Interface counts remain open.
-The earlier continuous test of the Episode 1 player matched 14 inputs and
-then stopped while opening the earlier conversation. The previous result does
-not prove the ending. Separate checkpoint probes are diagnostic only.
-See [integration questions](../questions/E.md) for the focus transition and
-the display review at double text size.
+The earlier mounted runs recorded at de1d644d reached six endings and
+five committed pages on both routes. The first-right route settled 82
+of 90 definitions in 82 submissions. The seeded route settled 81 in 108
+submissions. See [the per-episode accounting](phase-25-report.md) for the
+conditional skips. A count of published items cannot establish which
+fallback rows were actually rendered. Updated journey, interruption and
+large-text checks must all use the selected candidate.
 
 P13.21 rejected two required metadata fields in an unsigned 15,995,739-byte
 trial bundle with 16 stand-ins. The later P25.11 scanner passed 11 fixture
-checks. Its scan of the real release is pending. Download size remains open.
+checks. At 5d7301cc the individual archive checks passed 19/19
+and at aa1d9a3e the independent export checks passed 8/8. Both use fixtures.
+The real signed pair, two matching exports and download size remain open.
 
 ## Inferred risks and deviations
 
@@ -55,8 +62,9 @@ P24.10 remains open for hardware verification. The standalone selector supports
 ASTC. [Filament 1.82.0](../questions/E.md) chooses ETC2, BC3 or RGBA8 in its
 native loader and exposes no ASTC override through the Android API.
 
-The missing focus transition may prevent other conversations from reopening.
-Verify it on each uninterrupted route after the upstream change arrives.
+The R123 mounted checks cover chat departure and re-entry on the D pin.
+The selected app still needs the exact interrupted journey, real chat
+header placement, both focus paths and a reviewed sheet of captures.
 The preview omits unreached journey frames. Internal staging adds clearly marked
 photo and card placeholders and reuses existing ambience for three missing
 voice slots. Neither stand-in playback nor a reference image measures suspense.

@@ -2,18 +2,18 @@
 
 ## Measured checkpoint
 
-Review the E join at `e71580d665de9b4e5b43443ad814c1f8475a782d`, including
-D through `30624c96`. [Book 1 verification](book1/exit-report.md) and the
-[ledger](ledger.csv) remain authoritative. The prior D-only totals are historical.
+The Book 1 review at `ee2b5d053a838fa83b1c4e33b09e856d3c83d906` records the
+[latest checkpoint](book1/exit-report.md) and the [ledger](ledger.csv).
+Its 550 done marks include historical results awaiting audit evidence.
 The [contract register](seams.md) describes extension points for the engine,
 phone, plugins, content and saved progress.
 
 ## Open work
 
-The measured ledger has no row marked blocked. It records 244 waits, including 61 in E. It still has unresolved
-[acceptance findings](book1/ledger-audit.md), [upstream questions](questions/E.md)
-and [physical checks](book1/pending-device.md). The owner has yet to play the
-joined build. Do not treat this checkpoint as a release.
+The ledger records 48 waits in Phases 23–25 and no blocked rows. It has
+unresolved [acceptance findings](book1/ledger-audit.md), [upstream questions](questions/E.md)
+and [physical checks](book1/pending-device.md). Owner play and feedback on
+a selected build remain unrecorded. Release approval is pending.
 
 ## Inferred priorities after acceptance and owner approval
 

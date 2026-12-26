@@ -31,7 +31,7 @@ JOINED 18 22e98fbe9bd02e83684fdc77a9074514dc9ab785
 
 - P24.09 · e_scene 579c9b5d releases the asset before the provider when a progress observer closes. e_check reproduced the reversed order, restored 13/13 and closed at seven callback points. Direct ktlint and detekt found zero issues. P24.03 and P24.06 still open. No hardware result.
 - P25.03 · The three selected published event kinds do not measure mounted fallback use. See [the request](../questions/E.md) for a content-free observation at the rendered row. Do not treat the earlier counts as rendered fallbacks.
-- Next · The running be1b140e journeys exclude the later D consumer and model closure change. Keep the gate for the selected candidate after C112, the two focus paths and the carried failures.
+- Next · The running be1b140e journeys exclude the later D consumer and model closure change. C112 and the paired banner changes are joined. The remaining mounted results and carried failures precede candidate selection.
 
 [Joined checkpoints 19–21](https://github.com/abhishekpushp07-debug/eyes/blob/c6152c5571ccae2208a85057572be9cbff8eba17/docs/hand/E.md) cover the keyboard and virtual focus repair, the measured header, per-archive indexes and corrected event inventory.
 
@@ -46,5 +46,8 @@ JOINED 23 51bc3358273ca9060933c937a1c0a9fdc47f279f
 JOINED 24 e4f1dcb957d3c82fd9d6bf5e87ccc9167ee1c7e2
 
 - P25.15 · e_check caf44ab5 and e_watch. Four failing assertions before the fix. Disabling interpolation handling failed one case and restoring it passed 17/17. The archive test spans 6 lines, previously miscounted as 115. Empty coverage is rejected. No coverage or gate result yet.
+
+- P25.15 · e4f1dcb9, e_watch verified 25/25 module totals and 256/256 candidate decisions. 239,331 Kotlin lines with 110,143 production. No images edited. Aggregate coverage and reference comparison remain due.
+- P25.24/25 · At ee2b5d05, 501 of 581 baseline findings are addressed by reviewed evidence. [80 remain](../book1/ledger-audit.md) before checking for new issues. No second aggregate audit yet. The [interim exit report](../book1/exit-report.md) keeps the decision open.
 
 [Earlier joins and preview](https://github.com/abhishekpushp07-debug/eyes/blob/de1d644d6f220fedc40f3eb3ca422f2bf57307b1/docs/hand/E.md) include the full historical list of 65 open checks and commands. [Current Phase 23–24 waits](E-waiting.csv).
