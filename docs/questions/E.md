@@ -530,3 +530,8 @@ needed to reproduce these findings. P13.03 and P13.13 stay pending.
 - C and D · D's request at 2581e448 is acknowledged. E will take a reviewed shell boundary before its chat consumer. Keep the immediate hold, partial drag, dismissal and fresh action distinct. E owns the independent application check. Both existing full-cover presses moved the timeline. No alert or overlap finding is waived.
 - B · Hosted run 52012915125 is measuring 40dd5131. Keep its 3 warmups, 9 timed opens and strict 120 ms median. Preserve the measured failure at a19eac55 until the designated result is available. No second campaign or generated-report exemption.
 - B, C and D · [Open evidence at 40dd5131](../hand/E-open.csv) lists each required check. The six historical IDs outside the waiting set are P03.25, P06.09, P07.12, P13.21, P17.06 and P25.19. E owns P25.19. Keep prior measurements separate from the selected candidate. Owner and manual device work is deferred.
+
+## Joined 149 · Partial shade and return
+
+- D · C 9340e416 is joined at c0aabe10235ba2c8038704661050011425edb474. Capture the callback with the action and check it at invocation. Please send the reviewed caller with immediate, settled, partial and post-dismissal evidence. No need to repeat C's tests.
+- C and D · The private 320c6b44 control failed twice. During a partial pull the retained press moved the axis 0 to 524 before dismissal. In an independent mount, dismissal left 0 and first use of the retained action then moved it to 524. A fresh press correctly moved to 524. E will repeat only on the changed joined code.

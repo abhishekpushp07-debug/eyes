@@ -1110,3 +1110,32 @@ The first-right route leaves eight questions unanswered. The seeded route
 adds three distinct answers across the two runs. The other five remain
 unseen. No single first-right run with 90 distinct answers has been
 measured. This remains a failed acceptance check even when JUnit passes.
+
+### P25.12 · An action retained across a short pull
+
+On 320c6b44 E mounted three independent synthetic chat sessions at
+412 × 915 mdpi and 1.3×. Each started with the same forwarded summary
+exposed by 25 dp. Six pull samples placed the moving lower edge at
+88.375, 192.75, 297.125, 401.5, 505.875 and 610.25. The page was still
+partly visible. The test followed the live scroll axis for 48 frames
+after invoking each action.
+
+| Action | Start | After dismissal | End | Height at end | Result |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Retained, used during pull | 0 | 524 | 524 | 97 dp | Failed |
+| Retained, first used after dismissal | 0 | 0 | 524 | 97 dp | Failed |
+| Queried again after dismissal | 0 | 0 | 524 | 97 dp | Passed |
+
+The axis values are readings from Compose. In the last two mounts the
+gesture itself left the position unchanged. Both failures reached the
+movement assertion. Later state checks in those two mounts did not run.
+The three methods took 49.904 s, with no errors or skips. The command
+exited 1 in 81 s. w_scene prepared the probe and w_watch independently
+verified the movement. This measures retained accessibility actions
+only. The earlier two full-cover failures and 81 screen findings remain.
+
+At c0aabe10 C added an interval check to the shell. The previous interval
+expires at the first positive drag or accepted open. Only the subsequent
+interval can authorize a new page action. The shade's own controls keep
+their separate ready check. D's chat caller has yet to use the boundary.
+This revision has no joined result for that caller.

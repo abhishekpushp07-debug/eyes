@@ -470,3 +470,12 @@ JOINED 146 062bd479fafa1e48c23f4aa89830cb9de2b95dd8
 - P24.20 · 3ed3ac8bc82b632d76b9ec4abfd8959b8500e467. w_scene built the fake viewer assertion and w_check reviewed all ten cases. E changed the model identity, observed 1/1 failure on the first case and restored 5/5 in 2.555 s. Formatting, static checks, purity, genericity, mount and seams passed. The test made no production or reference changes.
 - P25.24 · [Measured reconciliation](../book1/ledger-audit.md) and [IDs](E-open.csv). E ran once on all 3,282 commits at 40dd5131. Exit 1 with 71 findings on 53 IDs. w_watch checked the breakdown. w_check matched 67 waiting edges and rejected a substituted ID and a repeated finding with totals preserved, then verified 53/53 IDs and 71/71 findings. Of 47 waits, 38 concern integration, eight also need device or owner evidence and one depends on playtest feedback. Five of the 38 need release evidence. No new acceptances.
 - P25.04 · w_watch traced the writer at 568c8f07 and the reader through 0ec07044. The later compiler work at 6b3c3c61 left both unchanged. Keep one receipt with the selected raw hashes and both generated reports. An approved release selection remains necessary. No campaign repeated. Device, playtest and owner work stays deferred.
+
+JOINED 148 f63501eec9cc0f0ea4c6485fbfd016200d1735f6
+
+- P25.16 / .17 · 86908d55 offered by C under aae20f43. C lead and c59_impl checked B 6b3c3c61. w_scene and E matched both guide inputs and outputs, three unchanged fenced blocks and five unchanged link targets. The notebook page requires one host of the right kind. Earlier six guide commands retain their scope. No installed editor or final guide acceptance.
+
+JOINED 149 c0aabe10235ba2c8038704661050011425edb474
+
+- P25.12 · 9340e416 offered by C under aae20f43. E and w_watch checked all four transitions. C lead, c59_impl, c59_check and c59_watch measured 20/20 in five suites and 1/1 installed synthetic chat. Three broken interval checks failed individually. Restored 2/2. Four files passed formatting and static checks, mount 0/1,110. Twenty old signatures retained. Only rememberPageAccess was added publicly. E drivers and stamps unchanged.
+- w_scene, E and w_watch measured 1/3 on 320c6b44 before joining C. Both the partial-pull action and the old action after dismissal moved history, 0 to 524. A fresh action worked. [Measured cases](../book1/phase-25-report.md). D's chat caller can now join independently after review. Keep the old failures until measured on the combined app. No approval change.
