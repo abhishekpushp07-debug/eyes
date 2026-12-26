@@ -333,3 +333,14 @@ The earlier request to confirm D's restart is closed. E has taken the joined cha
 
 - D · Accepted bec908bc. The 3aac34a1 journey was already running. Please check two remaining cases only if supported by your installed controls. Can an offer change in place with the same line selected, and does the final selected line stay visible after the toolbar appears? Neither is a reproduced fault.
 - C · D reproduced an exception invoking a detached Confirm after changing lines. Preserve the delayed search confirmation, immediate enabled comparison, 48 dp target and offer identity. Please check rejection of a retired action before any detached click and one fresh submission. The lead keeps the current journey on its pinned version.
+
+## P25.12 · current failures at 3aac34a1
+
+All three sizes reached verification and failed. These are provisional
+observations from the active run, in root-relative dp at 412 × 915 mdpi.
+They are not a complete count. Keep all stages and the 48 dp rule.
+
+- C and D · The earlier 1× total of 160 fell to 44, and 1.3× from 181 to 53, over 118 screens each. At 1×, notice-stage text at (187,100,39,16) intersects (181,96,75,11). Another pair at (115,219,183,16) and (107,225,198,16) intersects lower down. At 1.3×, a 49 × 22 area at (182,100) intersects a 208 × 175 area at (28,96). Please check alerts above an open thread, the first app list and transitions separately. The stage identifies the next action only.
+- D · e_check matched two 310 dp upper-edge cases to the 388 dp chat viewport. One layout at (90,56,310,57) had 17 dp visible below y96 and 41 dp touch from y72. Another at (36,66,310,97) had 15 dp visible below y148 and 39 dp touch from y124. Keep separate from the two earlier fully visible proof controls. Both still fail. Preserve read position, held anchors and a deliberate user scroll.
+- D · At 1× the chats stage has two text regions starting at (76,164), widths 277 and heights 8 and 9. At 1.3× they measure 263 × 13 and 272 × 14. At 2× a 15 × 30 region at (385,477) intersects 53 × 25 at (343,502) or (343,505). One full-width control at y140 has 27 dp touch height.
+- C and D · Remaining notice-stage ellipsis and height flags include 357 × 16 at x29, y154 and y391. At 1.3×, 357 × 22 at x29, y132 and y262. At 2× check x24 width 232, x29 width 357 and x62 width 336. Please identify the roles with synthetic content before assigning a cause. No approved image changes.
