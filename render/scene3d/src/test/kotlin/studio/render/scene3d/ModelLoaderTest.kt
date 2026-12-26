@@ -6,6 +6,7 @@ import org.junit.Test
 import studio.render.scene3d.filament.LoadState
 import studio.render.scene3d.filament.ModelDriver
 import studio.render.scene3d.filament.ModelLoader
+import studio.render.scene3d.filament.SceneFault
 import java.util.concurrent.Executor
 import java.util.concurrent.RejectedExecutionException
 
@@ -23,8 +24,10 @@ internal class ModelLoaderTest {
     }
 
     private class Driver : ModelDriver<Int, Byte> {
+        override var failure = SceneFault.MODEL
         val calls = mutableListOf<String>()
         val live = mutableSetOf<Byte>()
+        var duringRead: () -> Unit = {}
         var duringCreate: () -> Unit = {}
         var duringPublish: () -> Unit = {}
         var duringDestroy: () -> Unit = {}
@@ -33,6 +36,7 @@ internal class ModelLoaderTest {
 
         override fun read(id: Int): ByteArray {
             calls += "read$id"
+            duringRead()
             return byteArrayOf(id.toByte())
         }
 
@@ -124,13 +128,56 @@ internal class ModelLoaderTest {
 
     @Test
     fun loaderErrorCarriesIdAndReleasesAsset() {
+        driver.failure = SceneFault.RESOURCE
         driver.updates.addFirst(Float.NaN)
         loader.load(BROKEN)
         io.drain()
         main.drain()
         repeat(EXTRA_PUMPS) { loader.pump() }
-        assertEquals(LoadState.Failed(BROKEN), states.last())
+        assertEquals(LoadState.Failed(BROKEN, SceneFault.RESOURCE), states.last())
         assertTrue(driver.live.isEmpty())
+    }
+
+    @Test
+    fun linkageFailureStopsTheLoaderBeforeAnotherRequestCanStart() {
+        val missing = { throw UnsatisfiedLinkError() }
+        val drivers =
+            listOf(
+                Driver().apply { duringRead = missing },
+                Driver().apply { duringCreate = missing },
+                Driver().apply { duringPublish = missing },
+            )
+        for (local in drivers) {
+            states.clear()
+            val active = ModelLoader(io, main, local, {}, states::add)
+            active.load(FIRST)
+            io.drain()
+            main.drain()
+            repeat(EXTRA_PUMPS) { active.pump() }
+            active.load(SECOND)
+            io.drain()
+            main.drain()
+            val failure = LoadState.Failed(FIRST, SceneFault.NATIVE_LOAD)
+            assertEquals(listOf(failure), states.filterIsInstance<LoadState.Failed<Int>>())
+            assertEquals(failure, states.last())
+            assertTrue("read2" !in local.calls)
+            assertTrue(local.live.isEmpty())
+        }
+    }
+
+    @Test
+    fun queuedReplacementCannotHideANativeFailure() {
+        driver.duringCreate = {
+            loader.load(SECOND)
+            throw UnsatisfiedLinkError()
+        }
+        loader.load(FIRST)
+        io.drain()
+        main.drain()
+        loader.pump()
+        io.drain()
+        assertEquals(LoadState.Failed(FIRST, SceneFault.NATIVE_LOAD), states.last())
+        assertEquals(listOf("read1", "create"), driver.calls)
     }
 
     @Test
@@ -235,7 +282,7 @@ internal class ModelLoaderTest {
         const val IDLE = 0
         const val SINGLE = 1
         const val RECEIVED = 2
-        const val REQUESTED = 7
+        const val REQUESTED = 6
         const val EXTRA_PUMPS = 8
         const val EARLY = 0.25f
         const val HALFWAY = 0.5f

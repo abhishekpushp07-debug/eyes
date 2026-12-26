@@ -51,12 +51,17 @@ public class FilamentScene3d(
     internal val assets get() = app.assets
     internal val rigs = LightRigs(policy.rigs.mapNotNullValues()) { Log.w(LOG_TAG, "Using desk for unknown rig") }
 
+    // Retire a failed engine before another viewer opens. Only rejected delivery comes from IO.
+    internal fun onMain(action: () -> Unit) {
+        if (Thread.currentThread() === handler.looper.thread) action() else handler.post(action)
+    }
+
     internal fun background(token: String): Int = policy.background(token)
 
     internal fun allowance(): Int = policy.allowance()
 
     override fun open(model: ModelRef): Viewer3d {
-        if (closed || Looper.myLooper() != Looper.getMainLooper()) return refused(model, Refusal.ENGINE)
+        if (closed || Looper.myLooper() != Looper.getMainLooper()) return status.refused(model, Refusal.ENGINE)
         return try {
             val manager = app.getSystemService(ActivityManager::class.java)
             val version = manager?.deviceConfigurationInfo?.reqGlEsVersion ?: DISABLED
@@ -64,7 +69,7 @@ public class FilamentScene3d(
             val holder = ProcessEngine.holder
             val lease =
                 holder.open(probe) { ProcessEngine.viewer?.replace() }
-                    ?: return refused(model, holder.refusal ?: Refusal.ENGINE)
+                    ?: return status.refused(model, holder.refusal ?: Refusal.ENGINE)
             if (!registered) {
                 app.registerComponentCallbacks(callbacks)
                 registered = true
@@ -76,26 +81,13 @@ public class FilamentScene3d(
             next.start()
             next
         } catch (_: LinkageError) {
-            disable()
-            refused(model, Refusal.ENGINE)
+            status.refused(model, Refusal.ENGINE, ::disable)
         } catch (_: Exception) {
-            disable()
-            refused(model, Refusal.ENGINE)
+            status.refused(model, Refusal.ENGINE, ::disable)
         }
     }
 
-    private fun refused(
-        model: ModelRef,
-        reason: Refusal,
-    ): Viewer3d {
-        val next = Availability.Unavailable(reason.name)
-        if (status.value != next) Log.w(LOG_TAG, reason.name)
-        status.value = next
-        return FakeViewer3d(model).also { it.fail(reason.name) }
-    }
-
     internal fun disable() {
-        viewer?.close()
         ProcessEngine.holder.fail()
         status.value = Availability.Unavailable(Refusal.ENGINE.name)
     }
@@ -130,6 +122,20 @@ public class FilamentScene3d(
                 }
             }
         }
+}
+
+internal fun MutableStateFlow<Availability>.refused(
+    model: ModelRef,
+    reason: Refusal,
+    retire: (() -> Unit)? = null,
+    log: (String) -> Unit = { Log.w(LOG_TAG, it) },
+): Viewer3d {
+    val next = Availability.Unavailable(reason.name)
+    // Retirement also sets availability, so compare with the status before retiring.
+    if (value != next) log(reason.name)
+    retire?.invoke()
+    value = next
+    return FakeViewer3d(model).also { it.fail(reason.name) }
 }
 
 public data class ScenePolicy(
@@ -192,7 +198,7 @@ internal object ProcessEngine : EngineDriver<NativeEngine> {
         resource: Resource,
     ) {
         when (resource) {
-            Resource.VIEWS -> viewer?.close()
+            Resource.VIEWS -> viewer?.replace()
             Resource.SCENES, Resource.ASSETS, Resource.RENDERER, Resource.SWAP_CHAIN -> Unit
             Resource.ENGINE -> check(accounting.releaseIdle { engine.engine.destroy() })
         }

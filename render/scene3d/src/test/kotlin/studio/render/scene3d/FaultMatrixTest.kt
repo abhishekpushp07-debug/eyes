@@ -1,14 +1,21 @@
 package studio.render.scene3d
 
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import studio.kernel.AssetId
+import studio.render.scene3d.api.Availability
+import studio.render.scene3d.api.ModelRef
+import studio.render.scene3d.api.ViewerState
 import studio.render.scene3d.filament.Accounting
 import studio.render.scene3d.filament.FaultSink
 import studio.render.scene3d.filament.Faults
+import studio.render.scene3d.filament.Refusal
 import studio.render.scene3d.filament.Resources
 import studio.render.scene3d.filament.SceneFault
+import studio.render.scene3d.filament.refused
 
 internal class FaultMatrixTest {
     private class Sink : FaultSink {
@@ -49,6 +56,27 @@ internal class FaultMatrixTest {
         override fun log(reason: SceneFault) {
             calls += "log $reason"
         }
+    }
+
+    @Test
+    fun openingFailureLogsOnceEvenWhenRetirementAlsoSetsUnavailable() {
+        val status = MutableStateFlow<Availability>(Availability.Ready)
+        val model = ModelRef(AssetId("box"))
+        val log = mutableListOf<String>()
+        val reason = Refusal.ENGINE
+        val unavailable = Availability.Unavailable(reason.name)
+        var retired = false
+        val retire = {
+            retired = true
+            status.value = unavailable
+        }
+        val failed = status.refused(model, reason, retire, log::add)
+        assertTrue(retired)
+        assertEquals(unavailable, status.value)
+        val retry = status.refused(model, reason, log = log::add)
+        assertEquals(ViewerState.Failed(model.asset, reason.name), failed.state.value)
+        assertEquals(failed.state.value, retry.state.value)
+        assertEquals(listOf(reason.name), log)
     }
 
     @Test

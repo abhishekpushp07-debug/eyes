@@ -5,6 +5,8 @@ import java.util.concurrent.FutureTask
 
 /** Only read runs off the renderer thread. Destroy also cancels any outstanding resource loads. */
 internal interface ModelDriver<Id : Any, A : Any> {
+    val failure: SceneFault get() = SceneFault.MODEL
+
     fun read(id: Id): ByteArray
 
     fun create(bytes: ByteArray): A
@@ -30,6 +32,7 @@ internal sealed interface LoadState<out Id> {
 
     data class Failed<Id>(
         val id: Id,
+        val reason: SceneFault = SceneFault.MODEL,
     ) : LoadState<Id>
 }
 
@@ -114,51 +117,59 @@ internal class ModelLoader<Id : Any, A : Any>(
     }
 
     private fun readAndPost(request: Request) {
+        var failure: SceneFault? = null
         val bytes =
             try {
                 driver.read(request.id)
             } catch (_: Exception) {
                 null
             } catch (_: LinkageError) {
+                failure = SceneFault.NATIVE_LOAD
                 null
             }
         try {
-            main.execute { receive(request, bytes) }
+            main.execute { receive(request, bytes, failure) }
         } catch (_: Exception) {
-            rejected(request)
+            rejected(request, failure ?: SceneFault.MODEL)
         } catch (_: LinkageError) {
-            rejected(request)
+            rejected(request, SceneFault.NATIVE_LOAD)
         }
     }
 
     @Synchronized
-    private fun rejected(request: Request) {
+    private fun rejected(
+        request: Request,
+        reason: SceneFault,
+    ) {
         if (!active(request) || request.stage != Stage.READING) return
         closed = true
         current = null
         request.read = null
-        onState(LoadState.Failed(request.id))
+        onState(LoadState.Failed(request.id, reason))
     }
 
     @Synchronized
     private fun receive(
         request: Request,
         bytes: ByteArray?,
+        failure: SceneFault?,
     ) {
         if (!active(request)) return
         request.read = null
         if (bytes == null || bytes.isEmpty()) {
-            fail(request)
+            fail(request, failure ?: driver.failure)
             return
         }
         request.bytes = bytes
         guard(request) { advance(request, Stage.CREATING, BYTES_READY) }
     }
 
+    /** Publication happens inside a frame. Draw it now without requesting a second frame. */
     @Synchronized
-    fun pump() {
-        val request = current ?: return
-        if (busy || !active(request)) return
+    fun pump(): Boolean {
+        val request = current
+        if (request == null || busy || !active(request)) return false
+        if (request.stage == Stage.READY) return true
         busy = true
         try {
             guard(request) { step(request) }
@@ -166,6 +177,7 @@ internal class ModelLoader<Id : Any, A : Any>(
             busy = false
             drain()
         }
+        return active(request) && request.stage == Stage.READY
     }
 
     private fun step(request: Request) {
@@ -198,7 +210,6 @@ internal class ModelLoader<Id : Any, A : Any>(
                 if (!active(request)) return
                 request.stage = Stage.READY
                 onState(LoadState.Ready(request.id))
-                if (active(request)) requestFrame()
             }
         }
     }
@@ -224,16 +235,24 @@ internal class ModelLoader<Id : Any, A : Any>(
         try {
             action()
         } catch (_: Exception) {
-            fail(request)
+            fail(request, driver.failure)
         } catch (_: LinkageError) {
-            fail(request)
+            fail(request, SceneFault.NATIVE_LOAD)
         }
     }
 
-    private fun fail(request: Request) {
-        if (!active(request)) return
+    private fun fail(
+        request: Request,
+        reason: SceneFault,
+    ) {
+        if (reason.processWide && current === request) {
+            closed = true
+            pending = null
+        } else if (!active(request)) {
+            return
+        }
         dispose(request)
-        if (pending == null) onState(LoadState.Failed(request.id))
+        if (pending == null) onState(LoadState.Failed(request.id, reason))
     }
 
     private fun dispose(request: Request): Boolean {
