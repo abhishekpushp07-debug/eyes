@@ -92,7 +92,7 @@ internal fun DirectorSnapshot.restore(): DirectorState =
         locked = locked,
         pace = pace,
         notices = notices,
-        receipts = receipts,
+        receipts = liveReceipts(),
         gate = gate,
         lockText = lockText,
         ending = ending,
@@ -100,3 +100,12 @@ internal fun DirectorSnapshot.restore(): DirectorState =
         tension = tension,
         ambient = ambient,
     )
+
+/** Older snapshots can contain receipts for seeded history. Clean both the public state and the timer input. */
+private fun DirectorSnapshot.liveReceipts(): PersistentMap<Int, Receipt> {
+    var live = receipts
+    for (seq in receipts.keys) if (seq !in FIRST..revealed) live = live.removing(seq)
+    return live
+}
+
+private const val FIRST = 1
