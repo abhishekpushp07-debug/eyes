@@ -133,12 +133,12 @@ private class LoweringRun(
         item: Item.LedgerLine,
         index: Int,
     ): Int {
-        val lines =
-            ast.items
-                .subList(index, ast.items.size)
-                .takeWhile {
-                    it is Item.LedgerLine
-                }.filterIsInstance<Item.LedgerLine>()
+        val remaining = ast.items.subList(index, ast.items.size)
+        val lines = remaining.takeWhile { it is Item.LedgerLine }.filterIsInstance<Item.LedgerLine>()
+        ledger.hostProblem(item.ref)?.let {
+            problems.add(it)
+            return lines.size
+        }
         emit(item, listOf(Op.Page(pages.size)))
         val page = ledger.page(pages.size, lines)
         val bank = overrides.banks[pages.size]

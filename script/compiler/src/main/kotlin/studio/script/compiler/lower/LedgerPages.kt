@@ -1,6 +1,10 @@
 package studio.script.compiler.lower
 
+import studio.kernel.Problem
+import studio.kernel.ProblemCode
 import studio.kernel.Rng
+import studio.kernel.Severity
+import studio.kernel.SourceRef
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
 import studio.script.compiler.read.TitleSource
@@ -18,6 +22,8 @@ internal class LedgerPages(
     season: SeasonTree,
     grammar: EventGrammar,
 ) {
+    // The notebook reader requires a unique host, regardless of its ID or display name.
+    private val host = source.manifest.apps.singleOrNull { it.kind == "ledger" }
     private val seed = Rng(SEED).fork(source.manifest.id.value).fork(episode.number.toString())
     private val unknown = source.manifest.vocab.unknownToken
     private val times =
@@ -48,6 +54,16 @@ internal class LedgerPages(
                     }
                 digits.findAll(text).map { it.value }
             }.distinct()
+
+    fun hostProblem(ref: SourceRef): Problem? {
+        if (host != null) return null
+        return Problem(
+            ProblemCode.SEMANTIC_APP_UNKNOWN,
+            Severity.ERROR,
+            "Declare exactly one app of kind ledger to use a notebook page.",
+            ref,
+        )
+    }
 
     fun page(
         index: Int,
