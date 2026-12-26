@@ -200,7 +200,21 @@ private fun SlicePlayer.laterAction(
             if (tool && nodes().none { answer.label in it.labels() && it.action() != null }) {
                 showOptions(prompt.prompt)
             }
-            select("option", answer.label)
+            if (prompt.present == Presentation.REPLY) {
+                (prompt.context as? OpContext.InThread)?.let { chat(it.id) }
+            }
+            val row =
+                try {
+                    awaitSeasonOption(answer.label, ::nodes) { settle(1) }
+                } catch (failure: IllegalStateException) {
+                    val tried = prompt.options.count { it.tried }
+                    val focused = state.director.focus == prompt.context
+                    error(
+                        "Episode ${pack.header.episode}, input ${state.committedInputs}, question ${prompt.index}, " +
+                            "kind=${prompt.present} tried=$tried focused=$focused mode=${state.director.mode}. ${failure.message}",
+                    )
+                }
+            press("option", row)
             if (tool) return prompt.tool ?: "card"
         }
 
