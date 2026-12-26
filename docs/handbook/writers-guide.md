@@ -32,6 +32,8 @@ The numbers are the original line numbers.
   starting another.
   `% END`
 - **71 · Ledger.** Put the answer to a blank in square brackets.
+  If `SEMANTIC_APP_UNKNOWN` points to the first line of a notebook page,
+  ask the studio to check that exactly one app has `kind = "ledger"`.
   `K | The slot was [ten minutes fast]. The card belonged to [the hatch].`
 - **73 · Lock notification.** The last one closes the episode.
   `! 23:59 · Catalogue · Your reservation is ready.`
