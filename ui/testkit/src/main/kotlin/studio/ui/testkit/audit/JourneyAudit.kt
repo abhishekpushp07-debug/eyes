@@ -130,7 +130,8 @@ private fun SemanticsNode.geometry(density: Float): String {
     val focused = config.getOrNull(SemanticsProperties.Focused) == true
     return "target=control$id layout.dp=${layout.coordinates(density)} " +
         "visible.dp=${boundsInRoot.coordinates(density)} touch.dp=${touchBoundsInRoot.coordinates(density)} " +
-        "viewport.dp=${viewport?.boundsInRoot?.coordinates(density) ?: "none"} focused=$focused"
+        "viewport.dp=${viewport?.boundsInRoot?.coordinates(density) ?: "none"} focused=$focused " +
+        "placed=${layoutInfo.isPlaced}"
 }
 
 private fun Rect.coordinates(density: Float): String =

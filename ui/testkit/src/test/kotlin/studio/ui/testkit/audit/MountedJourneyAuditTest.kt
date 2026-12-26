@@ -123,7 +123,7 @@ internal class MountedJourneyAuditTest {
         assertEquals(
             "target=$id layout${layout.diagnostic()} visible${partial.boundsInRoot.diagnostic()} " +
                 "touch${partial.touchBoundsInRoot.diagnostic()} " +
-                "viewport${viewport.boundsInRoot.diagnostic()} focused=false observation=1",
+                "viewport${viewport.boundsInRoot.diagnostic()} focused=false placed=true observation=1",
             reports.single(),
         )
         assertTrue("$id target " in message.lines().single())
