@@ -3,14 +3,21 @@ package studio.media
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import studio.kernel.AssetId
+import studio.kernel.ContentHash
 import studio.media.audio.ClipLifecycle
 import studio.media.audio.ClipPhase
 import studio.media.audio.ClipPlayer
 import studio.media.audio.ClipSpeed
 import studio.media.audio.ClipTransport
+import studio.media.audio.PackAudio
 import studio.media.image.PackKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -70,6 +77,40 @@ class ClipLifecycleTest : LifecycleOwner {
     }
 
     @Test
+    fun togglingAnotherRowPublishesItsOwnRateFromTheFirstLoadingFrame() {
+        val next = AssetId("next")
+        val hash = ContentHash("a".repeat(HASH_DIGITS))
+        val clips = mapOf(key.asset to hash, next to hash)
+        val audio =
+            PackAudio(RuntimeEnvironment.getApplication(), lifecycle, key.title, clips) { _, _, _ ->
+                error("The loading observer pauses before opening any bytes")
+            }
+        lifecycle.currentState = Lifecycle.State.STARTED
+        audio.use {
+            val seen = mutableListOf<Pair<AssetId, Float>>()
+            runBlocking {
+                val observer =
+                    launch(Dispatchers.Unconfined) {
+                        audio.playback.collect { frame ->
+                            if (frame.phase == ClipPhase.LOADING) {
+                                seen += checkNotNull(frame.clip) to frame.rate
+                                audio.pause()
+                            }
+                        }
+                    }
+                for (rate in listOf(ClipSpeed.NORMAL.rate, ClipSpeed.QUICK.rate)) {
+                    audio.toggle(key.asset, ClipSpeed.DOUBLE.rate)
+                    audio.toggle(next, Float.NaN)
+                    audio.toggle(next, rate)
+                }
+                observer.cancel()
+            }
+            val fast = key.asset to ClipSpeed.DOUBLE.rate
+            assertEquals(listOf(fast, next to ClipSpeed.NORMAL.rate, fast, next to ClipSpeed.QUICK.rate), seen)
+        }
+    }
+
+    @Test
     fun anAlreadyDestroyedGraphCannotConstructAPlayer() {
         lifecycle.currentState = Lifecycle.State.CREATED
         lifecycle.currentState = Lifecycle.State.DESTROYED
@@ -103,6 +144,7 @@ class ClipLifecycleTest : LifecycleOwner {
     }
 
     private companion object {
+        const val HASH_DIGITS = 64
         const val NONE = 0
         const val ONE = 1
         const val START = 0L

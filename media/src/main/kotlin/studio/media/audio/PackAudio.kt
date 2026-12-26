@@ -86,8 +86,7 @@ public class PackAudio private constructor(
             pause()
         } else {
             if (sound?.prepareVoice(owner) == false) return
-            owner.play(PackKey(title, clip))
-            if (current.clip?.asset == clip) owner.speed(speed)
+            owner.play(PackKey(title, clip), speed)
         }
     }
 
