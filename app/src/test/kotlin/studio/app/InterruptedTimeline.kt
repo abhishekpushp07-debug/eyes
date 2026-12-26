@@ -3,7 +3,6 @@ package studio.app
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import studio.script.model.ir.OpContext
 
 private const val FIRST = 0
@@ -12,17 +11,21 @@ private const val SCROLL_FRAMES = 48
 
 // A focused chat can persist its position while awaiting a choice as well as a send.
 internal fun SlicePlayer.prepareTimeline(declined: (String) -> Unit): InterruptedTimeline? {
+    val before = state
+
     fun skip(reason: String): InterruptedTimeline? {
-        declined(reason)
+        declined("input=${before.committedInputs} $reason")
         return null
     }
-    val screen = state.director
+    val screen = before.director
     val thread = screen.focus as? OpContext.InThread ?: return skip("no chat")
-    if (screen.locked || screen.gate != null || state.viewState.openThread != thread.id) return skip("inactive")
-    if (nodes().any { SemanticsProperties.PaneTitle in it.config && !it.boundsInWindow.isEmpty }) return skip("pane")
-    val row = state.view.items(thread).lastOrNull() ?: return skip("empty")
+    if (screen.locked || screen.gate != null || before.viewState.openThread != thread.id) return skip("inactive")
+    val rows = before.view.items(thread)
+    val row = rows.lastOrNull() ?: return skip("empty")
     val timeline = InterruptedTimeline(row.seq, ::nodes) { settle(ONE_FRAME) }
-    if (!timeline.readOlder()) return skip("no scrollable timeline")
+    if (!timeline.readOlder()) return skip("rows=${rows.size} ${timeline.diagnosis}")
+    check(state.committedInputs == before.committedInputs && state.director.focus == thread)
+    check(state.viewState.openThread == thread.id)
     checkNotNull(state.viewState.scroll[thread.id]) { "Missing settled chat anchor at input ${state.committedInputs}" }
     return timeline
 }
@@ -34,6 +37,8 @@ internal class InterruptedTimeline(
     private val step: () -> Unit,
 ) {
     private var held = NO_SHIFT
+    var diagnosis = ""
+        private set
 
     fun readOlder(): Boolean {
         val list = timeline() ?: return false
@@ -68,16 +73,29 @@ internal class InterruptedTimeline(
     }
 
     private fun offset(): Float {
-        val list = checkNotNull(timeline()) { "Expected one mounted chat timeline" }
+        val list = checkNotNull(timeline()) { "Expected one mounted chat timeline, $diagnosis" }
         return list.config[SemanticsProperties.VerticalScrollAxisRange].value()
     }
 
-    private fun timeline(): SemanticsNode? =
-        nodes().singleOrNull { node ->
-            val axis = node.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
-            val key = node.config.getOrNull(SemanticsProperties.IndexForKey)
-            !node.boundsInWindow.isEmpty && node.computeEffectiveAlpha() > NO_SHIFT &&
-                axis?.reverseScrolling == true && SemanticsActions.ScrollToIndex in node.config &&
-                key != null && key(seq.toLong()) >= FIRST
+    // Sample once. A declined window must not advance the waiting director or open a notice.
+    private fun timeline(): SemanticsNode? {
+        val shown = nodes().filterNot { it.boundsInWindow.isEmpty }
+        if (shown.any { SemanticsProperties.PaneTitle in it.config }) {
+            diagnosis = "pane"
+            return null
         }
+        val vertical =
+            shown.filter {
+                SemanticsProperties.VerticalScrollAxisRange in it.config && it.computeEffectiveAlpha() > NO_SHIFT
+            }
+        val reverse = vertical.filter { it.config[SemanticsProperties.VerticalScrollAxisRange].reverseScrolling }
+        val keyed = reverse.filter { SemanticsProperties.IndexForKey in it.config }
+        val matching = keyed.filter { it.config[SemanticsProperties.IndexForKey](seq.toLong()) >= FIRST }
+        val list = matching.singleOrNull()
+        val axis = list?.config?.get(SemanticsProperties.VerticalScrollAxisRange)
+        val position = if (axis == null) "range=none" else "range=${axis.maxValue()} current=${axis.value()}"
+        diagnosis =
+            "vertical=${vertical.size} reverse=${reverse.size} keyed=${keyed.size} matching=${matching.size} $position"
+        return list?.takeIf { SemanticsActions.ScrollToIndex in it.config && SemanticsActions.ScrollBy in it.config }
+    }
 }
