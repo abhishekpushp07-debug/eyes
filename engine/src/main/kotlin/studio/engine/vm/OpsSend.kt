@@ -11,9 +11,10 @@ internal fun Execution.send(): String? {
     if (world.pending.interaction != null || world.pending.page != null) return "Another input is pending"
     val line = world.cursor.current(pack) as? Op.Say ?: return "No message waits to be sent"
     if (!waitsForSend(line)) return "Message does not require a send"
-    visited.add(world.cursor.pc)
-    origin = world.cursor.pc
-    bubble(line)
-    advance()
+    if (publish) {
+        visited.add(world.cursor.pc)
+        origin = world.cursor.pc
+    }
+    bubble(line, consume = true)
     return null
 }

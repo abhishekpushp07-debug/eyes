@@ -8,4 +8,7 @@ internal fun ThreadState.append(item: Item): ThreadState {
     return ThreadState(items.adding(item), members, online, lastSeen)
 }
 
-internal fun World.append(item: Item): World = recordItem(item)
+internal fun World.append(
+    item: Item,
+    next: Cursor = cursor,
+): World = recordItem(item, next)

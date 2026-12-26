@@ -4,7 +4,6 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.world.Status
 import studio.engine.world.World
-import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.script.model.ir.EpisodePack
 
@@ -28,29 +27,35 @@ public object Replayer {
         pack: EpisodePack,
         start: World,
         journal: Journal,
-    ): ReplayResult = replay(pack, start, journal) {}
+    ): ReplayResult = replay(pack, start, journal, null)
 
     internal fun replay(
         pack: EpisodePack,
         start: World,
         journal: Journal,
-        accepted: (Step) -> Unit,
+        accepted: ((Step) -> Unit)?,
     ): ReplayResult {
-        var current = Vm.run(pack, start).also(accepted)
+        // Without an observer only the last accepted step needs immutable copies of its events and visits.
+        var current = Execution(pack, start)
+        current.runRecorded()
+        var published = accepted?.let { current.snapshot().also(it) }
         for ((index, input) in journal.inputs.withIndex()) {
-            when (val result = Vm.applyRecorded(pack, current.world, input)) {
-                is Outcome.Ok -> {
-                    // Closing bookmarks update the carry without replacing the director's last reveal queue.
-                    val next = result.value.also(accepted)
-                    current = if (current.block == Block.Ended) current.copy(world = next.world) else next
-                }
-
-                is Outcome.Err -> {
-                    return ReplayResult.Rejected(index, current, result.problems.toPersistentList())
-                }
+            val next = Execution(pack, current.world)
+            val error = next.runRecorded(input)
+            if (error != null) {
+                return ReplayResult.Rejected(index, published ?: current.snapshot(), error.problems.toPersistentList())
+            }
+            val step = accepted?.let { next.snapshot().also(it) }
+            if (current.block == Block.Ended) {
+                // Closing bookmarks update the carry without replacing the director's last reveal queue.
+                current.world = next.world
+                published = published?.copy(world = next.world)
+            } else {
+                current = next
+                published = step
             }
         }
-        return ReplayResult.Finished(current)
+        return ReplayResult.Finished(published ?: current.snapshot())
     }
 }
 

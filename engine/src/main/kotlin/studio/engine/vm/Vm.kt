@@ -47,11 +47,8 @@ public object Vm {
         world: World,
     ): Step {
         val execution = Execution(pack, world)
-        return try {
-            execution.finish()
-        } catch (_: RuntimeException) {
-            execution.contentFault()
-        }
+        execution.runRecorded()
+        return execution.snapshot()
     }
 
     public fun apply(
@@ -60,7 +57,7 @@ public object Vm {
         input: Input,
     ): Outcome<Step> {
         if (world.status != Status.RUNNING) return invalid("Episode is no longer running")
-        return accept(pack, world, input)
+        return applyRecorded(pack, world, input)
     }
 
     /** Only the session and its journal can add a bookmark while the ending is still playing. */
@@ -68,33 +65,34 @@ public object Vm {
         pack: EpisodePack,
         world: World,
         input: Input,
-    ): Outcome<Step> = if (world.endingBookmark(input)) accept(pack, world, input) else apply(pack, world, input)
-
-    private fun accept(
-        pack: EpisodePack,
-        world: World,
-        input: Input,
     ): Outcome<Step> {
         val execution = Execution(pack, world)
-        return try {
-            val issue = execution.accept(input)
-            if (issue != null) invalid(issue) else Outcome.Ok(execution.finish())
-        } catch (_: RuntimeException) {
-            Outcome.Ok(execution.contentFault())
-        }
+        return execution.runRecorded(input) ?: Outcome.Ok(execution.snapshot())
     }
-
-    private fun invalid(reason: String): Outcome.Err =
-        Outcome.Err(listOf(Problem(ProblemCode.ENGINE_INPUT_INVALID, Severity.ERROR, reason)))
 }
+
+private fun invalid(reason: String): Outcome.Err =
+    Outcome.Err(listOf(Problem(ProblemCode.ENGINE_INPUT_INVALID, Severity.ERROR, reason)))
 
 internal fun World.endingBookmark(input: Input): Boolean =
     status == Status.ENDED && (input is Input.SavePin || input is Input.DropPin)
 
-internal fun Execution.finish(): Step {
-    drive()
-    return Step(world, emits.toPersistentList(), block ?: Block.Faulted, visited.toPersistentList())
+/** The opening has no input. A rejected entry never replaces the preceding execution. */
+internal fun Execution.runRecorded(input: Input? = null): Outcome.Err? {
+    if (input != null && world.status != Status.RUNNING && !world.endingBookmark(input)) {
+        return invalid("Episode is no longer running")
+    }
+    try {
+        if (input != null) accept(input)?.let { return invalid(it) }
+        drive()
+    } catch (_: RuntimeException) {
+        contentFault()
+    }
+    return null
 }
+
+internal fun Execution.snapshot(): Step =
+    Step(world, emits.toPersistentList(), block ?: Block.Faulted, visited.toPersistentList())
 
 /** Advance to the next input boundary, whether the caller needs a published Step or only the final world. */
 internal fun Execution.drive() {

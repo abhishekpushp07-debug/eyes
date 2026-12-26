@@ -2,8 +2,10 @@ package studio.engine.vm
 
 import studio.engine.world.AttemptState
 import studio.engine.world.Ctx
+import studio.engine.world.Cursor
 import studio.engine.world.Item
 import studio.engine.world.World
+import studio.engine.world.advance
 import studio.engine.world.append
 import studio.kernel.PinId
 import studio.script.model.ir.Body
@@ -27,14 +29,20 @@ internal class Execution(
     fun item(
         value: Item,
         mediaOrigin: MediaOrigin? = null,
+        next: Cursor = world.cursor,
     ) {
-        world = world.append(value)
+        world = world.append(value, next)
         if (publish) emits.add(Emit.ItemAdded(world.context, value, origin, mediaOrigin))
     }
 
-    fun bubble(op: Op.Say) {
+    /** Dispatched lines consume their instruction. A generated proof reply keeps the waiting cursor. */
+    fun bubble(
+        op: Op.Say,
+        consume: Boolean = false,
+    ) {
         val message = Item.Bubble(world.nextSeq, op.at ?: world.clock, op.from, op.body, op.meta)
-        item(message, mediaOrigin(op))
+        val next = if (consume) world.cursor.advance(pack) else world.cursor
+        item(message, if (publish) mediaOrigin(op) else null, next)
     }
 
     /** A reply outcome has its own cursor. Its parent operation cannot name the reply's artwork. */
@@ -81,6 +89,6 @@ internal class Execution(
                 optional = pending.optional.removing(interaction),
             )
         world = world.copy(pending = next)
-        emits.add(Emit.Closed(interaction, reason))
+        if (publish) emits.add(Emit.Closed(interaction, reason))
     }
 }
