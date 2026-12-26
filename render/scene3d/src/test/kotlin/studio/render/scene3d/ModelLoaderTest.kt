@@ -6,6 +6,8 @@ import org.junit.Test
 import studio.render.scene3d.filament.LoadState
 import studio.render.scene3d.filament.ModelDriver
 import studio.render.scene3d.filament.ModelLoader
+import studio.render.scene3d.filament.NativeHandles
+import studio.render.scene3d.filament.Resource
 import studio.render.scene3d.filament.SceneFault
 import java.util.concurrent.Executor
 import java.util.concurrent.RejectedExecutionException
@@ -75,6 +77,12 @@ internal class ModelLoaderTest {
     private var frames = IDLE
     private val loader = ModelLoader(io, main, driver, { frames++ }, states::add)
 
+    private fun ModelLoader<Int, Byte>.readModel(id: Int) {
+        load(id)
+        io.drain()
+        main.drain()
+    }
+
     @Test
     fun stagesAreOrderedAndOnlyCommittedProgressIsReported() {
         loader.load(FIRST)
@@ -114,13 +122,9 @@ internal class ModelLoaderTest {
     fun staleResultsCannotPublishOverReplacement() {
         loader.load(FIRST)
         io.drain()
-        loader.load(SECOND)
-        io.drain()
-        main.drain()
+        loader.readModel(SECOND)
         loader.pump()
-        loader.load(THIRD)
-        io.drain()
-        main.drain()
+        loader.readModel(THIRD)
         loader.pump()
         assertEquals("read1 read2 create destroy2 read3 create", driver.calls.joinToString(" "))
         loader.close()
@@ -130,9 +134,7 @@ internal class ModelLoaderTest {
     fun loaderErrorCarriesIdAndReleasesAsset() {
         driver.failure = SceneFault.RESOURCE
         driver.updates.addFirst(Float.NaN)
-        loader.load(BROKEN)
-        io.drain()
-        main.drain()
+        loader.readModel(BROKEN)
         repeat(EXTRA_PUMPS) { loader.pump() }
         assertEquals(LoadState.Failed(BROKEN, SceneFault.RESOURCE), states.last())
         assertTrue(driver.live.isEmpty())
@@ -150,13 +152,9 @@ internal class ModelLoaderTest {
         for (local in drivers) {
             states.clear()
             val active = ModelLoader(io, main, local, {}, states::add)
-            active.load(FIRST)
-            io.drain()
-            main.drain()
+            active.readModel(FIRST)
             repeat(EXTRA_PUMPS) { active.pump() }
-            active.load(SECOND)
-            io.drain()
-            main.drain()
+            active.readModel(SECOND)
             val failure = LoadState.Failed(FIRST, SceneFault.NATIVE_LOAD)
             assertEquals(listOf(failure), states.filterIsInstance<LoadState.Failed<Int>>())
             assertEquals(failure, states.last())
@@ -171,9 +169,7 @@ internal class ModelLoaderTest {
             loader.load(SECOND)
             throw UnsatisfiedLinkError()
         }
-        loader.load(FIRST)
-        io.drain()
-        main.drain()
+        loader.readModel(FIRST)
         loader.pump()
         io.drain()
         assertEquals(LoadState.Failed(FIRST, SceneFault.NATIVE_LOAD), states.last())
@@ -182,9 +178,7 @@ internal class ModelLoaderTest {
 
     @Test
     fun directCloseExposesNativeFailureOnceEvenAfterPublication() {
-        loader.load(FIRST)
-        io.drain()
-        main.drain()
+        loader.readModel(FIRST)
         repeat(EXTRA_PUMPS) { loader.pump() }
         assertEquals(LoadState.Ready(FIRST), states.last())
         driver.destroyFails = true
@@ -198,9 +192,7 @@ internal class ModelLoaderTest {
 
     @Test
     fun secondaryLoadCannotProceedAfterNativeDestroyFails() {
-        loader.load(FIRST)
-        io.drain()
-        main.drain()
+        loader.readModel(FIRST)
         loader.pump()
         driver.destroyFails = true
         loader.load(SECOND)
@@ -214,9 +206,7 @@ internal class ModelLoaderTest {
         val reentrant = ModelLoader(io, main, driver, {}, states::add)
         driver.updates.addFirst(Float.NaN)
         driver.duringDestroy = { reentrant.load(SECOND) }
-        reentrant.load(BROKEN)
-        io.drain()
-        main.drain()
+        reentrant.readModel(BROKEN)
         repeat(EXTRA_PUMPS) { reentrant.pump() }
         io.drain()
         assertEquals(LoadState.Failed(BROKEN), states.last())
@@ -238,11 +228,24 @@ internal class ModelLoaderTest {
     }
 
     @Test
+    fun progressObserverClosesAssetBeforeNativeProvider() {
+        val handles = NativeHandles()
+        handles.keep("provider", Resource.ASSETS) { driver.calls += it }
+        val active =
+            ModelLoader(io, main, driver, {}) {
+                if (it is LoadState.Loading && driver.live.isNotEmpty()) handles.close()
+            }
+        handles.keep(active, Resource.ASSETS) { it.close() }
+        active.readModel(FIRST)
+        active.pump()
+        assertEquals("read1 create destroy1 provider", driver.calls.joinToString(" "))
+        assertTrue(driver.live.isEmpty())
+    }
+
+    @Test
     fun closeInsideCreateDisposesTheReturnedAssetExactlyOnce() {
         driver.duringCreate = loader::close
-        loader.load(FIRST)
-        io.drain()
-        main.drain()
+        loader.readModel(FIRST)
         loader.pump()
         loader.close()
         assertEquals("read1 create destroy1", driver.calls.joinToString(" "))
@@ -253,9 +256,7 @@ internal class ModelLoaderTest {
     @Test
     fun replacementInsideCreateCannotOrphanTheOldAsset() {
         driver.duringCreate = { loader.load(SECOND) }
-        loader.load(FIRST)
-        io.drain()
-        main.drain()
+        loader.readModel(FIRST)
         loader.pump()
         driver.duringCreate = {}
         io.drain()
@@ -269,9 +270,7 @@ internal class ModelLoaderTest {
     @Test
     fun closingInsidePublishSuppressesReady() {
         driver.duringPublish = loader::close
-        loader.load(FIRST)
-        io.drain()
-        main.drain()
+        loader.readModel(FIRST)
         repeat(EXTRA_PUMPS) { loader.pump() }
         assertEquals("destroy1", driver.calls.last())
         assertTrue(driver.live.isEmpty())

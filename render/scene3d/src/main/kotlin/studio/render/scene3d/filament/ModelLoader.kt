@@ -64,6 +64,7 @@ internal class ModelLoader<Id : Any, A : Any>(
     private var pending: Id? = null
     private var closed = false
     private var busy = false
+    private var reporting = false
     var teardownFailed = false
         private set
 
@@ -78,6 +79,8 @@ internal class ModelLoader<Id : Any, A : Any>(
     override fun close() {
         closed = true
         pending = null
+        // An observer can release the native provider as soon as close returns.
+        if (reporting) busy = false
         drain()
     }
 
@@ -209,7 +212,7 @@ internal class ModelLoader<Id : Any, A : Any>(
                 driver.publishAndFrame(checkNotNull(request.asset))
                 if (!active(request)) return
                 request.stage = Stage.READY
-                onState(LoadState.Ready(request.id))
+                report(LoadState.Ready(request.id))
             }
         }
     }
@@ -223,9 +226,18 @@ internal class ModelLoader<Id : Any, A : Any>(
         request.stage = stage
         if (progress > request.progress) {
             request.progress = progress
-            onState(LoadState.Loading(request.id, progress))
+            report(LoadState.Loading(request.id, progress))
         }
         if (active(request)) requestFrame()
+    }
+
+    private fun report(state: LoadState<Id>) {
+        reporting = true
+        try {
+            onState(state)
+        } finally {
+            reporting = false
+        }
     }
 
     private inline fun guard(
