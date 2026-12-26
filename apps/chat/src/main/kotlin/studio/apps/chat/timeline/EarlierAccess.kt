@@ -68,7 +68,7 @@ internal fun LazyListState.earlierSlice(
     anchors: EvidenceAnchors,
     minHeight: Float,
 ): EarlierSlice? {
-    val item = firstLiveText(rows) ?: return null
+    val item = firstLiveMessage(rows) ?: return null
     val source = anchors.source(thread, item.seq) ?: return null
     val visible = source.boundsInRoot()
     val missing = visible.top - source.positionInRoot().y
@@ -77,9 +77,10 @@ internal fun LazyListState.earlierSlice(
     return EarlierSlice(this, item.seq, firstVisibleItemIndex, firstVisibleItemScrollOffset, step)
 }
 
-private fun LazyListState.firstLiveText(rows: Timeline<Item?>): Item.Bubble? {
+private fun LazyListState.firstLiveMessage(rows: Timeline<Item?>): Item.Bubble? {
     val entry = layoutInfo.visibleItemsInfo.maxByOrNull { it.index } ?: return null
     if (entry.index >= rows.size) return null
     val item = rows[entry.index] as? Item.Bubble ?: return null
-    return item.takeIf { it.body is Body.Text && !it.meta.forwarded && entry.key == it.seq.toLong() }
+    if (item.body !is Body.Text && item.body !is Body.Media) return null
+    return item.takeIf { !it.meta.forwarded && entry.key == it.seq.toLong() }
 }

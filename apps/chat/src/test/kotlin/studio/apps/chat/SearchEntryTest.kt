@@ -137,7 +137,68 @@ internal class SearchEntryTest {
         }
     }
 
-    private fun scrollableThread(fixture: MediaSessionFixture): EpisodePack {
+    @Test
+    fun moreRevealsTheSameClippedAttachmentOnlyOnRequest() {
+        val fixture = MediaSessionFixture()
+        val pack = scrollableThread(fixture, attachment = true)
+        fixture.playing(pack).use { time ->
+            val chat = TimelinePassage(fixture, time, pack)
+            chat.session.intent(Intent.SetPace(Pace.INSTANT))
+            chat.open()
+            chat.until { it.director.ready?.text == "Ready" }
+            chat.readThrough(chat.items.size)
+            val before = chat.session.state.value
+            chat.mount(ChatViewport(412, 915, 1.3f), reduced = true, anchors = EvidenceAnchors()) { view, graph ->
+                val lex = graph.host.lex
+                val reply = lex.text(LexKeys.LIVE_REPLY_ACTION)
+                val clipped = view.clipAttachment(reply)
+                val beforeMenu = clipped.boundsInRoot
+                val more = view.chatNodes().single { it.chatLabel() == lex.text(LexKeys.CHAT_MORE) }
+                TimelineFinger(view, more.boundsInRoot.center).lift()
+                view.layoutChat()
+                val option = popupNodes(view).single { lex.text(LexKeys.CHAT_EARLIER_MESSAGE) in it.labels() }
+                assertTrue(option.boundsInRoot.height >= 48f)
+                assertEquals(beforeMenu, view.attachment(reply).boundsInRoot)
+                val show = checkNotNull(option.config[SemanticsActions.OnClick].action)
+                assertTrue(show())
+                assertFalse(show())
+                view.settleChat()
+                val revealed = view.attachment(reply)
+                assertEquals(clipped.id, revealed.id)
+                assertTrue(revealed.touchBoundsInRoot.height >= 48f)
+                assertEquals(before.committedInputs, chat.session.state.value.committedInputs)
+                assertEquals(before.readThrough, chat.session.state.value.readThrough)
+            }
+        }
+    }
+
+    private fun ComposeView.attachment(reply: String): SemanticsNode =
+        mediaNodes(merged = true).single { node ->
+            !node.boundsInRoot.isEmpty && SemanticsActions.OnLongClick !in node.config &&
+                node.config
+                    .getOrNull(SemanticsActions.CustomActions)
+                    .orEmpty()
+                    .any { it.label == reply }
+        }
+
+    private fun ComposeView.clipAttachment(reply: String): SemanticsNode {
+        settleChat()
+        assertTrue(checkNotNull(timelineNode().config[SemanticsActions.ScrollToIndex].action)(8))
+        layoutChat()
+        val top = timelineNode().boundsInRoot.top
+        val scroll = checkNotNull(timelineNode().config[SemanticsActions.ScrollBy].action)
+        assertTrue(scroll(0f, top + 21f - attachment(reply).boundsInRoot.bottom))
+        settleChat(38)
+        val node = attachment(reply)
+        assertEquals(top, node.boundsInRoot.top)
+        assertEquals(21f, node.touchBoundsInRoot.height)
+        return node
+    }
+
+    private fun scrollableThread(
+        fixture: MediaSessionFixture,
+        attachment: Boolean = false,
+    ): EpisodePack {
         val sender =
             fixture.cast.contacts
                 .single { it.kind != ContactKind.ME }
@@ -149,7 +210,17 @@ internal class SearchEntryTest {
         val steps =
             buildList {
                 add(Op.Enter(fixture.context))
-                repeat(30) { add(Op.Say(sender, Body.Text("Check the upper edge\nLine $it."))) }
+                repeat(30) {
+                    val body =
+                        if (attachment &&
+                            it == 14
+                        ) {
+                            Body.Media("attachment")
+                        } else {
+                            Body.Text("Check the upper edge\nLine $it.")
+                        }
+                    add(Op.Say(sender, body))
+                }
                 add(Op.Say(player, Body.Text("Ready")))
                 add(Op.Lock("Done", true))
             }
