@@ -686,7 +686,7 @@ found zero unused main files of 1,111.
 
 The three placement columns account for all 107 overlap pairs. Of the
 four clipped items, three were placed. No finding was suppressed.
-The 157 observations generated 157 distinct diagnostics. All 46 target
+The 354 screen observations yielded 157 distinct findings. All 46 target
 geometry records matched 3aac34a1, including the visible region and actual
 touch size. The [geometry handoff](../questions/E.md) distinguishes
 matching dimensions from a verified component identity. The run preceded

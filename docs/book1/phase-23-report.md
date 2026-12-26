@@ -325,3 +325,14 @@ The table lists files changed here. A dash indicates retained code that was chec
 | P23.23 · done | `app/src/test/kotlin/studio/app/E1StagingTest.kt` `titles/tareekh/seasons/s1/e1.bind.toml` `ui/phone/src/main/kotlin/studio/ui/phone/notify/ArrivalCues.kt` `ui/phone/src/main/kotlin/studio/ui/phone/notify/DirectedNotices.kt` `ui/phone/src/main/kotlin/studio/ui/phone/notify/NoticeCuePlayer.kt` `ui/phone/src/main/kotlin/studio/ui/phone/notify/NotifyCues.kt` `ui/phone/src/main/kotlin/studio/ui/phone/notify/SessionNotices.kt` `ui/phone/src/test/kotlin/studio/ui/phone/ArrivalCuesTest.kt` | staging_tests=1, paths=3, hash_changes=0, added_ms=5300, plain_ms=647660/619760/653860, staged_ms=652960/625060/659160, inputs=36/33/37, hash_mutations_caught=1, joined_binding_tests=30, verified_pack_files=12, joined_boot_paths=5, d59_boot_tests=6, d59_staging_tests=1, d59_restore_tests=2, tension_mutations_caught=1, d816_routes=3, changed_route_times=0, d7b_join_tests=53, d7b_api_checks=2, d7b_join_failures=0, answer_lookups=0, joined_inputs=106 | 3 | 4 |
 | P23.24 · pending-device | `app/src/benchmark/kotlin/studio/app/EffectsWorkload.kt` `app/src/benchmark/kotlin/studio/app/VariantTools.kt` `app/src/debug/kotlin/studio/app/debug/CueAudition.kt` `app/src/debug/kotlin/studio/app/debug/DebugMenu.kt` `app/src/testDebug/kotlin/studio/app/debug/CueAuditionTest.kt` `benchmark/src/androidTest/kotlin/studio/benchmark/EffectsBenchmark.kt` `docs/performance.md` `tools/device/bench-effects.sh` `tools/device/feel-sheet.md` | benchmark_compiles=2, audition_tests=1, scripted_checks=25, phones=0, mounted_benchmarks=4, feed_rows=2000, peak_enabled=1, peak_disabled=0, active_photo_strips=10, effect_driver_checks=25, p95_mutations_caught=1 | 3 | 4 |
 | P23.25 · waiting | `app/src/hubTest/kotlin/studio/app/BootPhone.kt` `app/src/test/kotlin/studio/app/LinksTest.kt` `app/src/test/kotlin/studio/app/ManifestTest.kt` `app/src/testDebug/kotlin/studio/app/debug/CueAuditionTest.kt` `docs/book1/phase-23-report.md` `docs/ledger.csv` `docs/sound-brief.md` | gate_exit=1, tasks=776, tests=1517, passed=1504, failed=13, skipped=0, phones=0, bytes=220090, cues_shader_download=17303, all_asset_download=176357, BUILD#1=gate_exit=1, DOC#1=docs/book1/phase-23-report.md docs/sound-brief.md | 2 | 3 |
+
+## Manual samples at 28cf0e11
+
+On a mounted debug screen, a finger tap on a sound button also requested
+the button's ordinary tick. That request could compete with a selected
+vibration. The sampler now captures the real player above its controls
+and suppresses their automatic tick. Four fresh SDK 37 mounts exercised
+two choices through both touch and accessibility actions. One of two
+tests failed on the original touch path. Both passed after the change.
+These results concern requests only. The ten pattern ratings and the
+physical performance and feel checks are still open.

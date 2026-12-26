@@ -273,5 +273,10 @@ JOINED 104 45baadf134f894dca20fbb94b8dd5ab0656ab901
 
 ## Joined 99 measured result · d6cf03c49f37cd9a17bab75f318ad5d9228bb7d9
 
-- P25.12/.13 · Only :app:testDebugUnitTest failed. 0/3 sizes passed. All three failed the final audit at JourneyAudit line 74, 573.882 s suite and 1,088 s command. The 354 screen observations covered 6,611 nodes and 444 contrast checks. 157 observations and 157 distinct reports, 46 targets, 4 clips and 107 overlaps. Of the overlaps, 64 had two placed nodes, 39 had one and four had none. No finding was excluded. Zero accepted captures. Mount 0 unused of 1,111. Purity, genericity (89 terms) and seams (20/38/3) passed. See [the geometry requests](../questions/E.md).
+- P25.12/.13 · Only :app:testDebugUnitTest failed. 0/3 sizes passed. All three failed the final audit at JourneyAudit line 74, 573.882 s suite and 1,088 s command. The 354 screen observations covered 6,611 nodes and 444 contrast checks. 157 findings and 157 distinct reports, 46 targets, 4 clips and 107 overlaps. Of the overlaps, 64 had two placed nodes, 39 had one and four had none. No finding was excluded. Zero accepted captures. Mount 0 unused of 1,111. Purity, genericity (89 terms) and seams (20/38/3) passed. See [the geometry requests](../questions/E.md).
 - Compared with 3aac34a1, the four clips are down from twelve, overlaps from 110 to 107. The 46 target geometries are unchanged. The new diagnostic records both placement flags. Joined 100–104 was absent here. No new gate or physical result.
+
+JOINED 105 28cf0e11ab4f0d49dc65916f110cada10f0fe5cf
+
+- P23.24 · e_scene and e_check. Manual cue buttons no longer add their own tick. The production handler still receives the chosen pattern. Four SDK 37 mounts exercised touch and accessibility activation of the send cue and Soft. The earlier touch path added a tick to the sound and failed one of two tests. With the correction, both passed. Scoped ktlint, detekt and purity passed. This does not measure a motor or rate a pattern. E retains the separate opt-in sampler checks and the combined run.
+- e_scene checked the three-size arithmetic at d6cf03c4. The 354 screen observations produced 157 distinct findings. Of 24 overlap reports with two placed nodes at 2×, two shared the same geometry. A match to a centered date-sized box remains a lead for reproduction.
