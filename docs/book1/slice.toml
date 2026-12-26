@@ -1,4 +1,4 @@
-# Run gate and :sim:finalCampaign before sliceCheck on the same checkout.
+# Follow docs/release.md for the solo test, hub gate, selected archives and campaign before sliceCheck.
 [story]
 report = "build/reports/slice/episodes.json"
 coverage = 100

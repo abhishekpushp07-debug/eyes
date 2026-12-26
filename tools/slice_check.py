@@ -91,7 +91,7 @@ def current_revision(root):
 
 
 def title_pair(root, hub, cls, required):
-    solo = hub.parent.parent / "soloDebugUnitTest" / hub.name
+    solo = root / "app/build/reports/slice/soloDebugUnitTest" / hub.name
     revision = current_revision(root)
     invalid = False, "missing or invalid title mode evidence"
     try:

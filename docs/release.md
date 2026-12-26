@@ -25,9 +25,10 @@ reference=$(head -n 1 script/model/src/test/fixtures/catalog-ids.txt)
 ./gradlew --no-build-cache "-Pstudio.solo=$reference" :app:testDebugUnitTest --tests studio.app.SecondTitleTest
 ```
 
-Keep both JUnit directories under `app/build/test-results`. The solo run writes
-`soloDebugUnitTest`. The gate writes `testDebugUnitTest` and restores the full
-catalog. The reader requires one passing `shippedCatalogAndSaves` in each
+Keep both JUnit directories. The solo run writes
+`app/build/reports/slice/soloDebugUnitTest` outside the ordinary test search
+path. The gate writes `app/build/test-results/testDebugUnitTest` and restores
+the full catalog. The reader requires one passing `shippedCatalogAndSaves` in each
 directory with its actual mode and the current Git revision. Do not switch
 revisions, clean outputs or filter the hub results before reading them.
 Select the approved titles for the release tasks only.

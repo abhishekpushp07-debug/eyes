@@ -199,7 +199,7 @@ class SecondTitleChecks(unittest.TestCase):
                           "    @Test fun shippedCatalogAndSaves() {}\n}\n")
         results = self.app / "build/test-results"
         self.hub = results / "testDebugUnitTest" / f"TEST-{SECOND}.xml"
-        self.solo = results / "soloDebugUnitTest" / self.hub.name
+        self.solo = self.app / "build/reports/slice/soloDebugUnitTest" / self.hub.name
         for path, mode in ((self.hub, "hub"), (self.solo, "soloReference")):
             path.parent.mkdir(parents=True)
             path.write_text(self.xml(mode))
@@ -227,6 +227,10 @@ class SecondTitleChecks(unittest.TestCase):
         self.assertEqual(result(), (True, "2 title modes"))
         self.assertEqual(suite_check(self.app, SECOND), (True, "2 title modes"))
         self.solo.unlink()
+        # An auxiliary result in the ordinary gate's discovery tree cannot stand in for the solo proof.
+        legacy = self.hub.parent.parent / "soloDebugUnitTest" / self.hub.name
+        legacy.parent.mkdir()
+        legacy.write_text(self.xml("soloReference"))
         self.assertFalse(result()[0])
         self.solo.write_text(self.xml("soloReference"))
         self.hub.unlink()
