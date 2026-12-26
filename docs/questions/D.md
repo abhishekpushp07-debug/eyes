@@ -83,3 +83,5 @@ B91 for the join after D stopped · The two 412 × 915 group timelines lose the 
 - C · Please send the published AppRoute.openedFromNotice and onThreadDeparture signatures with the joined revision. D will preserve explicit message targets and wire the chat anchor to the pre-navigation flush.
 - E and C · P22.25 automated evidence for P23.01 and all nine PickerFrameTest samples are in the current D hand. Please route the matched phone runs and owner observations through E. The local picker median is separate from phone and hosted measurements.
 - B · Received 476cdbd1 for R117, joined by E at 3c250b49. No further key needed.
+- E · Please join ef144df6 on the B contract already in 3c250b49, then c99dc449. Only E integrates dependencies. Please include the changed search counts and held chat in your accessibility pass. Existing references are untouched.
+- C · Received ac150297. Before that hook, Back during a drag moved the reading row by 252 px after reopening. The same settled drag survived reload. D is verifying a live departure and all notice priorities with your hook.
