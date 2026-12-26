@@ -56,6 +56,7 @@ internal class DocumentSelectionTest {
             ): () -> Boolean = { error("Unexpected message offer") }
         }
     private var label = ""
+    private var confirm = ""
 
     @Test
     fun movingToTheNextLineRetiresSaveBeforeAndAfterTheNextFrame() =
@@ -116,6 +117,30 @@ internal class DocumentSelectionTest {
             assertTrue(lineActions(second).isEmpty())
         }
 
+    @Test
+    fun switchingLinesRetiresDelayedConfirmationBeforeAnotherFrame() {
+        val answers = mutableListOf<Target>()
+        document(LexKeys.EVIDENCE_USE, answer = { answers.add(it) }) {
+            select(first)
+            assertTrue(lineActions(first).single().invoke())
+            nodes(SETTLED)
+            val old = lineActions(first, confirm).single()
+            select(second)
+            val immediate = old()
+            assertTrue(answers.isEmpty())
+            val use = lineActions(second).single()
+            assertFalse(old())
+            assertTrue(answers.isEmpty())
+            assertTrue(use())
+            nodes(SETTLED)
+            val current = lineActions(second, confirm).single()
+            assertTrue(current())
+            assertFalse(current())
+            assertEquals(listOf<Target>(second), answers)
+            assertFalse(immediate, "A superseded confirmation reported success before the next frame")
+        }
+    }
+
     private fun ComposeView.replaceAndUse() {
         select(first)
         val previous = lineActions(first).single()
@@ -172,6 +197,7 @@ internal class DocumentSelectionTest {
         action: String = LexKeys.EVIDENCE_SAVE,
         offers: ArgumentOffers? = null,
         currentSave: State<(Target.Line) -> Unit>? = null,
+        answer: (Target) -> Unit = { error("Submitted without confirmation") },
         inspect: ComposeView.() -> Unit,
     ) {
         val pages = persistentListOf(TypedPage(DocTemplates.resolve("plain"), listOf("North", "South")))
@@ -184,11 +210,12 @@ internal class DocumentSelectionTest {
             view.setContent {
                 StudioTheme(dark = false) {
                     label = Studio.lexicon.text(action)
+                    confirm = Studio.lexicon.text(LexKeys.DECISION_CONFIRM)
                     val actions =
                         if (action == LexKeys.EVIDENCE_SAVE) {
                             DocumentActions(currentSave?.value ?: save, saved = saved.value)
                         } else {
-                            DocumentActions(null, answer = { error("Submitted without confirmation") })
+                            DocumentActions(null, answer = answer)
                         }
                     CompositionLocalProvider(LocalArgumentLinks provides offers) {
                         documentScreen(file, pages, actions)
@@ -204,7 +231,10 @@ internal class DocumentSelectionTest {
         assertTrue(node.config[SemanticsActions.OnLongClick].action?.invoke() == true)
     }
 
-    private fun ComposeView.lineActions(line: Target.Line): List<() -> Boolean> {
+    private fun ComposeView.lineActions(
+        line: Target.Line,
+        text: String = label,
+    ): List<() -> Boolean> {
         val visible = nodes()
         val selected = visible.single { it.config.getOrNull(SemanticsProperties.Selected) == true }
         assertEquals(line.number.dec(), selected.config[DocumentLineIndex])
@@ -213,7 +243,7 @@ internal class DocumentSelectionTest {
                 node.config
                     .getOrNull(SemanticsProperties.Text)
                     .orEmpty()
-                    .any { it.text == label }
+                    .any { it.text == text }
             }.map { checkNotNull(it.config[SemanticsActions.OnClick].action) }
     }
 
