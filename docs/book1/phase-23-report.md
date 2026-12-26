@@ -466,3 +466,12 @@ zero unreferenced files among 1,114 main sources. Twenty seams, 38 files
 and three signatures passed. Purity and genericity passed. The scoped
 invocation took 86 s. This repairs the fixture for P13.14 and P13.23 on
 the joined app. It leaves the hosted result on 40dd5131 unchanged.
+
+The review also found that the synthetic operations inherited the base
+structure hash and that setting the clock emptied the content hash. The
+fixture now recalculates both after construction, following the adjacent
+root recovery test. The invalid question still fails on execution. E ran
+the fault walk against cef06b27 with only FlowApp blob
+`74529709ab6976633d0488ba6f2baa30d17bcdb4` changed. It passed in 43.261 s
+with zero uncaught thread errors, both quality checks on one file and
+all four project guards passing in 74 s.

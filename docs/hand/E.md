@@ -506,3 +506,5 @@ JOINED 150 3306be5caa7208c258a1918f51e4ca55a33634f0
 
 - w_check traced and patched the synthetic opening clock. w_watch independently matched the installed lock path. E saw the original fail at BootFlowTest line 228 in 37.123 s, then 1/1 pass in 35.716 s with only the [test fixture](../book1/phase-23-report.md#fault-recovery-control-after-the-hosted-run) changed. Production, deadlines and assertions did not change. No claim about archive integrity.
 - On 3306be5c with FlowApp blob 9df824d00, both quality checks passed for the one file. Zero unmounted of 1,114, 20 seams, 38 files, three signatures, purity and genericity passed. The hosted job remains failed. Do not repeat it for this isolated fix.
+
+- w_watch identified stale synthetic save metadata and w_check verified the construction order. On cef06b27 E refreshed both fixture hashes, kept the invalid question and verified the full fault walk again, 1/1, no uncaught errors, 43.261 s. All six scoped checks passed. No change to the shipping loader.
