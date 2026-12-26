@@ -407,3 +407,32 @@ in a scratch copy broke the replay check and rejected the staging import.
   on first-right. Counting retries would conceal a missing question.
 - The P25.14 paired comparison holds the hub constant. Its historical
   implementation commit also changed five Kotlin files, detailed above.
+
+## Interruption and accessibility checks on 8f49831a
+
+The engine API, mount scan and seams passed. The first app task ran out
+of disk space during dependency preparation, before any test executed.
+After freeing generated caches, the isolated app task took 929 seconds.
+All four methods failed. None were skipped.
+
+The three accessibility routes reached their endings. Each measurement
+counts observations before actions, so a screen can appear more than once.
+
+| Scale | Screens | Nodes | Contrast pairs | Findings | Distinct targets | Distinct clipping | Distinct overlaps |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1.0 | 118 | 2,395 | 148 | 160 | 38 | 32 | 15 |
+| 1.3 | 118 | 2,313 | 148 | 181 | 30 | 44 | 32 |
+| 2.0 | 118 | 1,988 | 148 | 247 | 29 | 95 | 48 |
+
+The 588 observations reduce to 363 distinct diagnostic lines. Grouping
+by scale, stage, primary node and failure kind yields 336 entries because
+one text node can overlap several others. A stage describes where the
+driver was about to act. It does not identify which visible control
+failed. No contrast, image description or missing label failure appeared.
+Six captures were drawn at the default size. The audit correctly withheld
+the completion file. The previous preview cannot stand in for this run.
+
+The interruption case stopped in 2.185 seconds. The first typing check
+saw a locked director without an actionable Unlock in the visible tree.
+This occurred before applying the disturbance at that point. Neither
+restore behavior nor hash equality after 40 interruptions was established.
