@@ -54,33 +54,60 @@ print(Path(directory)/name)
 PY
 )
 [[ -s "$bundle" && -s "$mapping" && -s "$apk" ]]
-scan=script/cli/build/install/studioc/bin/studioc
-"$scan" scan-bundle "$bundle"
-"$scan" scan-bundle "$apk"
-./gradlew "${props[@]}" sliceCheck
-clean
-python3 - "$out" "$review" "$commit" "$version" "$count" "$signing" "$bundle" "$apk" "$mapping" <<'PY'
-import datetime, hashlib, json, os, shutil, sys, tempfile, tomllib, zipfile
+# Keep both scans and delivery on the same private copies, even during a concurrent rebuild.
+scratch=$(mktemp -d "$(dirname "$out")/.studio-internal.XXXXXXXX")
+trap 'rm -rf -- "$scratch"' EXIT
+stage=$scratch/delivery
+mkdir "$stage"
+artifacts=("$bundle" "$apk" "$mapping")
+expected=$(python3 - "$stage" "${artifacts[@]}" <<'PY'
+import hashlib, shutil, sys
 from pathlib import Path
 
-out, review, commit, version, count, signing, bundle, apk, mapping = sys.argv[1:]
-out = Path(out)
-def inspect(archive):
+for source in map(Path, sys.argv[2:]):
+    copy = Path(sys.argv[1])/source.name
+    shutil.copyfile(source, copy)
+    with copy.open('rb') as stream:
+        print(hashlib.file_digest(stream, 'sha256').hexdigest())
+PY
+)
+scan=script/cli/build/install/studioc/bin/studioc
+"$scan" scan-bundle "$stage/${bundle##*/}"
+"$scan" scan-bundle "$stage/${apk##*/}"
+./gradlew "${props[@]}" sliceCheck
+clean
+python3 - "$out" "$review" "$commit" "$version" "$count" "$signing" "$stage" "$expected" "${artifacts[@]}" <<'PY'
+import datetime, hashlib, json, os, sys, tomllib, zipfile
+from pathlib import Path
+
+out, review, commit, version, count, signing, stage, expected, *artifacts = sys.argv[1:]
+out, stage = Path(out), Path(stage)
+
+def inspect(archive, prefix):
     packs = {}
     with zipfile.ZipFile(archive) as z:
         for entry in z.infolist():
             name = entry.filename
             if not name.endswith('.pack'):
                 continue
-            key = name.removeprefix('base/')
-            if not key.startswith('assets/titles/') or key in packs:
+            key = name.removeprefix(prefix)
+            if not name.startswith(prefix + 'assets/titles/') or key in packs:
                 sys.exit("Invalid pack entry")
             with z.open(entry) as stream:
                 packs[key] = hashlib.file_digest(stream, 'sha256').hexdigest()
     return packs
 
-hashes = inspect(bundle)
-if not hashes or hashes != inspect(apk):
+copies = [stage/Path(path).name for path in artifacts]
+if set(stage.iterdir()) != set(copies):
+    sys.exit("Unexpected staged files")
+for source, copy, digest in zip(artifacts, copies, expected.split(), strict=True):
+    for path in (source, copy):
+        with open(path, 'rb') as stream:
+            if hashlib.file_digest(stream, 'sha256').hexdigest() != digest:
+                sys.exit("Artifact changed before delivery")
+bundle, apk, _ = copies
+hashes = inspect(bundle, 'base/')
+if not hashes or hashes != inspect(apk, ''):
     sys.exit("No matching pack set")
 if {key.split('/')[2] for key in hashes} != set(os.environ['STUDIO_TITLES'].split(',')):
     sys.exit("Unexpected release selection")
@@ -88,14 +115,9 @@ versions = tomllib.loads(Path('gradle/libs.versions.toml').read_text())['version
 info = dict(reviewMedia=(review=="1"), commit=commit, versionName=version, versionCode=int(count), signing=signing,
             packs=hashes, date=datetime.datetime.now(datetime.timezone.utc).isoformat(),
             tools={k: versions[k] for k in ('gradle', 'agp', 'kotlin', 'buildTools', 'bundletool')})
-with tempfile.TemporaryDirectory(dir=out.parent) as temp:
-    stage = Path(temp)/'delivery'
-    stage.mkdir()
-    for artifact in map(Path, (bundle, apk, mapping)):
-        shutil.copyfile(artifact, stage/artifact.name)
-    (stage/'provenance.json').write_text(json.dumps(info, indent=2, sort_keys=True)+'\n')
-    if os.path.lexists(out):
-        sys.exit("Destination already occupied")
-    stage.rename(out)
+(stage/'provenance.json').write_text(json.dumps(info, indent=2, sort_keys=True)+'\n')
+if os.path.lexists(out):
+    sys.exit("Destination already occupied")
+stage.rename(out)
 PY
 echo "Exported $signing internal build."

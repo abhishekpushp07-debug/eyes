@@ -1,4 +1,5 @@
 """Exercise both archive checks without a checkout, signing material or real build."""
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -8,7 +9,7 @@ from zipfile import ZipFile
 
 
 class InternalExport(unittest.TestCase):
-    def trial(self, reject):
+    def trial(self, reject='', *, change='', wrong_root='', mismatch=False, payload=b'synthetic'):
         with tempfile.TemporaryDirectory() as temp:
             base = Path(temp)
             root, out = base / 'checkout', base / 'delivery'
@@ -32,7 +33,13 @@ esac
 ''')
             put('gradlew', '''#!/bin/sh
 case "$*" in
-  *sliceCheck*) touch slice ;;
+  *sliceCheck*)
+    test -f checked-aab && test -f checked-apk || exit 98
+    touch slice
+    case "$CHANGE" in
+      staged) printf x >> "$(cat checked-apk)" ;;
+      ?*) printf x >> "app/build/outputs/$CHANGE" ;;
+    esac ;;
   *:sim:finalCampaign*) touch campaign ;;
   *gate*) touch gate ;;
   *) exit 99 ;;
@@ -41,7 +48,7 @@ esac
             put('script/cli/build/install/studioc/bin/studioc', '''#!/bin/sh
 test "$1" = scan-bundle && test -f "$2" && test -f gate && test -f campaign || exit 98
 ext=${2##*.}
-touch "checked-$ext"
+printf '%s\n' "$2" >> "checked-$ext"
 if test "$ext" = "$REJECT"; then exit 34; fi
 ''')
             tools = ['gradle', 'agp', 'kotlin', 'buildTools', 'bundletool']
@@ -53,23 +60,61 @@ if test "$ext" = "$REJECT"; then exit 34; fi
             for name, prefix in [('bundle/release/app-release.aab', 'base/'), ('apk/release/test.apk', '')]:
                 path = root / builds / name
                 path.parent.mkdir(parents=True, exist_ok=True)
+                if path.suffix == wrong_root:
+                    prefix = '' if prefix else 'base/'
+                data = b'different' if mismatch and path.suffix == '.apk' else payload
                 with ZipFile(path, 'w') as archive:
-                    archive.writestr(prefix + 'assets/titles/sample/unit.pack', b'synthetic')
-            env = dict(PATH=f'{root}:/usr/bin:/bin', STUDIO_TITLES='sample', REJECT=reject)
+                    archive.writestr(prefix + 'assets/titles/sample/unit.pack', data)
+            env = dict(PATH=f'{root}:/usr/bin:/bin', STUDIO_TITLES='sample', REJECT=reject, CHANGE=change)
             trial = subprocess.run(['bash', script, out], env=env, cwd=root, capture_output=True, text=True)
-            self.assertEqual(trial.returncode, 34 if reject else 0, trial.stderr)
-            self.assertTrue((root / 'checked-aab').exists())
-            self.assertEqual((root / 'checked-apk').exists(), reject != 'aab')
+            if change or wrong_root or mismatch:
+                error = ('Artifact changed' if change else 'Invalid pack entry' if wrong_root else 'No matching pack set')
+                self.assertEqual(trial.returncode, 1, trial.stderr)
+                self.assertIn(error, trial.stderr)
+            else:
+                self.assertEqual(trial.returncode, 34 if reject else 0, trial.stderr)
+            for name in ('app-release.aab', 'test.apk'):
+                receipt = root / ('checked-' + name.rsplit('.', 1)[1])
+                if reject == 'aab' and name == 'test.apk':
+                    self.assertFalse(receipt.exists())
+                    continue
+                scanned, = receipt.read_text().splitlines()
+                path = Path(scanned)
+                self.assertEqual(path.name, name)
+                self.assertEqual(path.parent.parent.parent, base)
+                self.assertEqual(path.parent.name, 'delivery')
+                self.assertFalse(path.parent.parent.exists())
             self.assertEqual((root / 'slice').exists(), not reject)
-            if reject:
+            if trial.returncode:
                 self.assertFalse(out.exists())
             else:
                 self.assertEqual({p.name for p in out.iterdir()},
                                  {'app-release.aab', 'test.apk', 'mapping.txt', 'provenance.json'})
-                self.assertEqual(json.loads((out / 'provenance.json').read_text())['signing'], 'unsigned')
+                info = json.loads((out / 'provenance.json').read_text())
+                self.assertEqual(info['signing'], 'unsigned')
+                return info['packs']
 
     def test_clean_scans_allow_unsigned_export(self):
-        self.trial('')
+        first = self.trial()
+        self.assertEqual({'assets/titles/sample/unit.pack': hashlib.sha256(b'synthetic').hexdigest()}, first)
+        self.assertEqual(first, self.trial())
+        self.assertNotEqual(first, self.trial(payload=b'changed'))
+
+    def test_changed_outputs_after_scanning_prevent_delivery(self):
+        for name in ('bundle/release/app-release.aab', 'apk/release/test.apk', 'mapping/release/mapping.txt'):
+            with self.subTest(name=name):
+                self.trial(change=name)
+
+    def test_staged_copy_changed_after_scanning_prevents_delivery(self):
+        self.trial(change='staged')
+
+    def test_pack_roots_are_specific_to_each_archive(self):
+        for extension in ('.aab', '.apk'):
+            with self.subTest(extension=extension):
+                self.trial(wrong_root=extension)
+
+    def test_mismatched_pack_bytes_prevent_delivery(self):
+        self.trial(mismatch=True)
 
     def test_rejected_bundle_stops_before_export(self):
         self.trial('aab')
