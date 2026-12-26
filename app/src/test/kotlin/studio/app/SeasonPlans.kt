@@ -94,17 +94,17 @@ internal fun SlicePlayer.checkKinds() {
         val media = row.body as? Body.Media ?: continue
         check(media.kind in MEDIA) { "Unreviewed media kind in episode ${state.episode.episode}" }
     }
-    val generic = pills.filter { it.kind in RAW }.groupingBy { it.kind }.eachCount()
+    val selected = TRACKED_EVENTS.associateWith { kind -> pills.count { it.kind == kind } }
     System.out.appendLine(
         "episode=${state.episode.episode} publishedEvents=${pills.size} " +
-            "publishedMessages=${messages.size} textFallbackItems=$generic",
+            "publishedMessages=${messages.size} selectedPublishedEventsByKind=$selected",
     )
 }
 
 private val MEDIA = setOf("photo", "voice")
-private val RAW = setOf("app.notice", "draft.deleted", "typing.start")
+private val TRACKED_EVENTS = setOf("app.notice", "draft.deleted", "typing.start")
 private val EVENTS =
-    RAW +
+    TRACKED_EVENTS +
         setOf(
             "perm.request",
             "group.added",
