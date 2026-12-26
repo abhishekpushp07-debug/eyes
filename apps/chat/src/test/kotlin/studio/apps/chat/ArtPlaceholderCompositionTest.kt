@@ -113,6 +113,40 @@ class ArtPlaceholderCompositionTest {
         }
     }
 
+    @Test
+    fun aShallowPhotoHasRoomForItsSenderAndTimestampWithOrWithoutABrief() {
+        val image = card.copy(sender = "Marina Campbell", widthPx = SIXTEEN, heightPx = NINE)
+        val spoken = "${image.sender} · ${image.time}"
+        val brief = mutableStateOf<String?>(MARKER)
+        val area = ChatViewport(NARROW, SHALLOW, DOUBLE_TYPE)
+        val opened = mutableListOf<PhotoBounds>()
+        withDebug(true) {
+            withConversation(area, {
+                StudioTheme {
+                    val size = DpSize(NARROW.dp, SHALLOW.dp)
+                    photoBubbleView(PhotoBubble(image.time, false), size, PhotoActions(opened::add, {})) {
+                        artPlaceholderView(image, true, Modifier.fillMaxSize()) { brief.value }
+                    }
+                }
+            }) { view ->
+                for (note in listOf(MARKER, null)) {
+                    brief.value = note
+                    view.layoutChat()
+                    val labels = view.mediaLabels(merged = true)
+                    assertTrue(spoken in labels && "PHOTO" in labels && MARKER !in labels)
+                    val stamp = view.textNode(image.time).boundsInRoot
+                    val sender = view.textNode(spoken).boundsInRoot
+                    val badge = view.textNode("PLACEHOLDER").boundsInRoot
+                    assertFalse(sender.overlaps(stamp))
+                    assertFalse(badge.overlaps(sender) || badge.overlaps(stamp))
+                    TimelineFinger(view, sender.center).lift()
+                    assertEquals(NARROW.toFloat(), opened.last().width)
+                    assertEquals(SHALLOW.toFloat(), opened.last().height)
+                }
+            }
+        }
+    }
+
     private fun ComposeView.textNode(value: String) =
         mediaNodes().single { node ->
             node.config
@@ -217,6 +251,10 @@ class ArtPlaceholderCompositionTest {
         const val SCREEN_WIDTH = 360
         const val SCREEN_HEIGHT = 640
         const val LARGE_TYPE = 1.3f
+        const val NARROW = 192
+        const val SHALLOW = 96
+        const val SIXTEEN = 16
+        const val NINE = 9
         const val THUMBNAIL = 256
         const val LANDSCAPE = 192
         const val WIDE = 128
