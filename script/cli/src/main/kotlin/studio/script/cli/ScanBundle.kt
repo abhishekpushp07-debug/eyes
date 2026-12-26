@@ -57,8 +57,8 @@ internal class BundleTextScan(
         words: FoldedWords,
     ) {
         private val utf8 = Utf8(words.Cursor())
-        private val little = Array(PARITIES) { Utf16(words.Cursor()) }
-        private val big = Array(PARITIES) { Utf16(words.Cursor()) }
+        private val little = Array(PARITIES) { Scalars(words.Cursor()) }
+        private val big = Array(PARITIES) { Scalars(words.Cursor()) }
         private var previous = NONE
         private var offset = START
 
@@ -78,10 +78,13 @@ internal class BundleTextScan(
         }
     }
 
-    private class Utf16(
+    // A DEX string encodes each UTF-16 code unit separately in modified UTF-8.
+    // Keep the first byte of a pair, even if the two units cross a read boundary.
+    private class Scalars(
         private val cursor: FoldedWords.Cursor,
     ) {
         private var high = NONE
+        private var highOffset = START
 
         fun accept(
             value: Int,
@@ -89,12 +92,14 @@ internal class BundleTextScan(
         ): Long {
             val prior = high
             high = NONE
-            if (prior != NONE && Character.isLowSurrogate(value.toChar())) {
+            val unit = Character.isBmpCodePoint(value)
+            if (prior != NONE && unit && Character.isLowSurrogate(value.toChar())) {
                 val point = Character.toCodePoint(prior.toChar(), value.toChar())
-                return cursor.accept(point, offset - Char.SIZE_BYTES)
+                return cursor.accept(point, highOffset)
             }
-            if (prior != NONE) cursor.accept(REPLACEMENT, offset - Char.SIZE_BYTES)
-            if (Character.isHighSurrogate(value.toChar())) {
+            if (prior != NONE) cursor.accept(REPLACEMENT, highOffset)
+            if (unit && Character.isHighSurrogate(value.toChar())) {
+                highOffset = offset
                 high = value
                 return NO_HIT
             }
@@ -103,8 +108,9 @@ internal class BundleTextScan(
     }
 
     private class Utf8(
-        private val cursor: FoldedWords.Cursor,
+        cursor: FoldedWords.Cursor,
     ) {
+        private val scalars = Scalars(cursor)
         private var remaining = NO_TAIL
         private var scalar = Character.MIN_CODE_POINT
         private var start = START
@@ -118,17 +124,17 @@ internal class BundleTextScan(
                     scalar = (scalar shl TAIL_BITS) or (value and TAIL_MASK)
                     remaining--
                     if (remaining > NO_TAIL) return NO_HIT
-                    return cursor.accept(if (Character.isValidCodePoint(scalar)) scalar else REPLACEMENT, start)
+                    return scalars.accept(if (Character.isValidCodePoint(scalar)) scalar else REPLACEMENT, start)
                 }
-                cursor.accept(REPLACEMENT, start)
+                scalars.accept(REPLACEMENT, start)
             }
             if (value < ASCII_END) {
                 remaining = NO_TAIL
-                return cursor.accept(value, offset)
+                return scalars.accept(value, offset)
             }
             start = offset
             remaining = followingBytes(value)
-            if (remaining == NO_TAIL) return cursor.accept(REPLACEMENT, offset)
+            if (remaining == NO_TAIL) return scalars.accept(REPLACEMENT, offset)
             scalar = value and (TAIL_MASK shr remaining)
             return NO_HIT
         }

@@ -14,6 +14,7 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.PackHeader
 import studio.script.model.pack.PackCodec
 import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
 import java.io.PrintStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -34,6 +35,16 @@ internal class ScanBundleTest {
         verify("resources.arsc", REVIEW_SENTINEL.toByteArray(Charsets.UTF_16LE), CONTENT_ERROR, "resources.arsc byte 0")
         verify(REVIEW_SENTINEL, byteArrayOf(), CONTENT_ERROR, "entry-0 byte 0")
         verify("assets/image.webp", "An ordinary caption".encodeToByteArray(), SUCCESS, "passed")
+    }
+
+    @Test
+    fun modifiedUtf8CodeStringFailsWithoutPrintingTheNote() {
+        val note = "🔍 $REVIEW_SENTINEL"
+        work.newFolder("docs").resolve("model-brief.md").writeText(note)
+        val encoded = ByteArrayOutputStream()
+        DataOutputStream(encoded).use { it.writeUTF(note) }
+        verify("base/dex/classes2.dex", encoded.toByteArray(), CONTENT_ERROR, "classes2.dex byte 2")
+        verify("classes.dex", "An ordinary caption".encodeToByteArray(), SUCCESS, "passed")
     }
 
     @Test
