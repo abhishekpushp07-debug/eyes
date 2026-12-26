@@ -27,9 +27,10 @@ internal class ArrivalLayerTest {
     fun incomingBubbleMovesAndFadesWithoutRemeasurement() {
         val visible = mutableStateOf(false)
         val batch = ArrivalBatch(mapOf(1L to Arrival.Enter(0L))) {}
+        val side = 16
         var measured = 0
         val probe =
-            Modifier.size(16.dp).layout { child, limits ->
+            Modifier.size(side.dp).layout { child, limits ->
                 measured++
                 val row = child.measure(limits)
                 layout(row.width, row.height) { row.place(0, 0) }
@@ -50,6 +51,8 @@ internal class ArrivalLayerTest {
                     val image = view.captureChat()
                     val y = (0 until image.height).firstOrNull { image.getPixel(8, it) ushr 24 > 0 }
                     val alpha = y?.let { image.getPixel(8, it + 2) ushr 24 } ?: 0
+                    // Sample inside the moving lower edge, allowing a pixel for fractional translation.
+                    if (y != null) assertTrue(image.getPixel(8, y + side - 2) ushr 24 > 0, "Clipped at y=$y")
                     image.recycle()
                     (y ?: 12) to alpha
                 }

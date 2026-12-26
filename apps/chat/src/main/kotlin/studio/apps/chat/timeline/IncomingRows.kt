@@ -6,6 +6,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.LayerOutsets
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -16,6 +17,7 @@ import studio.ui.kit.tokens.MotionTokens
 private const val START = 0
 private const val UNSET = -1
 private const val FINISH = 1f
+private val travelOutsets = LayerOutsets(bottom = Arrival.TRAVEL_DP.dp)
 
 /** Commit a batch only after its frame was applied. Retain a count, a reveal boundary and the burst clock. */
 internal class ArrivalWindow {
@@ -85,7 +87,9 @@ internal fun arrivalLayer(
         remember(amount) {
             Modifier.graphicsLayer {
                 alpha = amount.value
-                translationY = (FINISH - amount.value) * Arrival.TRAVEL_DP.dp.toPx()
+                translationY = (FINISH - alpha) * Arrival.TRAVEL_DP.dp.toPx()
+                // The fade buffer needs room below the settled row while the bubble rises.
+                outsets = if (alpha < FINISH) travelOutsets else LayerOutsets.Zero
             }
         }
     content(layer)
