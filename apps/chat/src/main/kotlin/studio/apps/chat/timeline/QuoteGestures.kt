@@ -17,6 +17,7 @@ import studio.apps.chat.gesture.showWithLexicon
 import studio.apps.chat.live.ChatCues
 import studio.apps.chat.live.ChatEvent
 import studio.apps.chat.media.LocalMediaWords
+import studio.apps.chat.proof.ProofGestures
 import studio.engine.world.Item
 import studio.script.model.ir.Body
 import studio.ui.kit.components.Icon
@@ -26,8 +27,11 @@ import studio.ui.kit.icons.Icons
 internal class QuoteGestures(
     private val tick: () -> Unit,
     private val quote: (Item.Bubble) -> Unit,
+    private val selectableText: Boolean = false,
     private val reserved: (Float) -> Boolean,
 ) {
+    private val proofGestures = ProofGestures(reserved, tick)
+
     @Composable
     fun bubble(
         item: Item.Bubble,
@@ -40,7 +44,8 @@ internal class QuoteGestures(
         }
         val proof = LocalConversationProof.current
         if (proof != null) {
-            proof.CurrentBubble(item, outgoing, reserved, tick, content)
+            val selected = selectableText && item.body is Body.Text
+            proof.CurrentBubble(item, outgoing, proofGestures, selected, content)
             return
         }
         val swipe =
@@ -61,7 +66,7 @@ internal fun rememberQuoteGestures(cues: ChatCues): QuoteGestures {
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
     return remember(quote, cues, root, bounds, density, direction) {
-        QuoteGestures({ cues.request(ChatEvent.SWIPE) }, quote) { x ->
+        QuoteGestures({ cues.request(ChatEvent.SWIPE) }, quote, selectableText = true) { x ->
             x < bounds.getLeft(density, direction) || x >= root.width - bounds.getRight(density, direction)
         }
     }
