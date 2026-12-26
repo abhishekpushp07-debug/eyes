@@ -32,6 +32,7 @@ internal data class GridItem(
 internal class MediaGrid(
     thread: String,
     items: Sequence<GridItem>,
+    val unavailable: (String) -> Boolean = { false },
     private val isRevealed: (ArtworkKey) -> Boolean,
 ) {
     /** Stable sorting leaves pages of the same message in their authored order. */

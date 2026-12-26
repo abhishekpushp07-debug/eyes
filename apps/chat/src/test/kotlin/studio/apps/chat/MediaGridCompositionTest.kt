@@ -1,20 +1,26 @@
 package studio.apps.chat
 
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.unit.IntSize
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.apps.chat.media.AssetFailures
 import studio.apps.chat.media.GridItem
 import studio.apps.chat.media.GridKind
 import studio.apps.chat.media.MediaGrid
 import studio.apps.chat.media.mediaGridView
 import studio.apps.chat.media.mediaText
+import studio.script.model.ir.AssetRef
+import studio.ui.phone.plugin.PhoneImage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -71,7 +77,42 @@ class MediaGridCompositionTest {
         }
     }
 
+    @Test
+    fun failedImageAnnouncesItsStateWithoutReplacingTheAltOrExposingTheThumbnail() {
+        val images = SessionPhotosTest.RecordingImages(speakLabel = true)
+        val slot = SessionImages(images, AssetFailures { _, _ -> }) { true }
+        val asset = AssetRef("sample", "image", false, "4:3", op = FIRST)
+        val image = GridItem(gridKey("A", FIRST), asset.id, GridKind.PHOTO, "Blue square")
+        val other = image.copy(assetId = "other", label = "Red square", page = FIRST)
+        val grid = MediaGrid("A", sequenceOf(image, other), unavailable = slot::unavailable) { true }
+        val visits = mutableListOf<GridItem>()
+        withConversation(content = {
+            mediaGridView(grid, visits::add) { item ->
+                val page = if (item == image) asset else asset.copy(id = item.assetId)
+                slot.Image(PhoneImage(page), IntSize(SIDE, SIDE), Modifier, "Decorative thumbnail")
+            }
+        }) { view ->
+            fun tile(item: GridItem) = view.mediaNodes(true).single { it.chatLabel() == item.label }
+            val initial = tile(image)
+            val hit = initial.touchBoundsInRoot
+            assertNull(initial.config.getOrNull(SemanticsProperties.StateDescription))
+            slot.failed(asset)
+            view.settleChat()
+            val failed = tile(image)
+            assertTrue(failed.layoutInfo.isPlaced && failed.computeEffectiveAlpha() > TRANSPARENT)
+            assertEquals(initial.id, failed.id)
+            assertEquals(hit, failed.touchBoundsInRoot)
+            assertEquals("Unavailable", failed.config.getOrNull(SemanticsProperties.StateDescription))
+            assertNull(tile(other).config.getOrNull(SemanticsProperties.StateDescription))
+            assertFalse("Decorative thumbnail" in view.mediaLabels(merged = true))
+            assertTrue(checkNotNull(failed.config[SemanticsActions.OnClick].action)())
+            assertEquals(listOf(image), visits)
+        }
+    }
+
     private companion object {
+        const val TRANSPARENT = 0f
+        const val SIDE = 96
         const val FIRST = 1
     }
 }

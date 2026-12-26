@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import studio.apps.chat.rememberControlAction
 import studio.script.model.LexKeys
 import studio.ui.kit.tokens.minimumTouchTarget
@@ -52,7 +53,7 @@ internal fun mediaGridView(
                     items(entries, key = GridItem::id, contentType = GridItem::kind) { item ->
                         key(grid, item) {
                             val active = rememberControlAction { grid.open(item, open) }
-                            imageCell(item, active) { thumbnail(item) }
+                            imageCell(item, active, grid.unavailable(item.assetId)) { thumbnail(item) }
                         }
                     }
                 }
@@ -113,6 +114,7 @@ private fun Modifier.galleryAction(active: () -> Boolean): Modifier =
 private fun imageCell(
     item: GridItem,
     open: () -> Boolean,
+    failed: Boolean,
     thumbnail: @Composable () -> Unit,
 ) {
     val label = item.label.takeUnless(String::isBlank) ?: LocalMediaWords.current.text(LexKeys.CHAT_PHOTO)
@@ -121,6 +123,9 @@ private fun imageCell(
             .aspectRatio(SQUARE)
             .padding(MediaTokens.small)
             .galleryAction(open)
-            .clearAndSetSemantics { contentDescription = label }
+            .clearAndSetSemantics {
+                contentDescription = label
+                if (failed) stateDescription = UNAVAILABLE
+            }
     imageTile(square, content = thumbnail)
 }

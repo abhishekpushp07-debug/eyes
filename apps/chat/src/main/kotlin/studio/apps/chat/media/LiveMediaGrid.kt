@@ -53,7 +53,7 @@ internal fun liveMediaGrid(
     val grid =
         remember(pages, media) {
             val expected = pages.values.associateBy { it.item.seq }
-            MediaGrid(thread.value, pages.keys.asSequence()) { key ->
+            MediaGrid(thread.value, pages.keys.asSequence(), unavailable = media.photos::unavailable) { key ->
                 val latest = playback.session.state.value
                 val rows = latest.view.items(OpContext.InThread(thread))
                 val index = rows.binarySearchBy(key.seq) { it.seq }
