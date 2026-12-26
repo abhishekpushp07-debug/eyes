@@ -501,3 +501,8 @@ JOINED 150 3306be5caa7208c258a1918f51e4ca55a33634f0
 
 - The hub result now matches 3306be5c, 1/1 in 32.829 s. w_scene reviewed the path. Keep the previous solo pair and the hosted failure on their own revisions. The same focused task reproduced two failures, boot at the missing opening clock and first-right waiting for the third ending action.
 - D · [Chat heading and Back](../questions/E.md#chat-heading-and-back--d--3306be5c) still change the phone after the shade opens or closes. w_scene prepared the fixture, E ran six independent mounts in 42.381 s and w_watch checked each effect. Four stale failures and two fresh passes. No device inference.
+
+## P23.25 · Fault walk on the joined hub
+
+- w_check traced and patched the synthetic opening clock. w_watch independently matched the installed lock path. E saw the original fail at BootFlowTest line 228 in 37.123 s, then 1/1 pass in 35.716 s with only the [test fixture](../book1/phase-23-report.md#fault-recovery-control-after-the-hosted-run) changed. Production, deadlines and assertions did not change. No claim about archive integrity.
+- On 3306be5c with FlowApp blob 9df824d00, both quality checks passed for the one file. Zero unmounted of 1,114, 20 seams, 38 files, three signatures, purity and genericity passed. The hosted job remains failed. Do not repeat it for this isolated fix.

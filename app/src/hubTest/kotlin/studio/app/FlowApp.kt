@@ -44,6 +44,7 @@ internal class FlowApp : FrameApp() {
         val arrival = pack.ops.filterIsInstance<Op.Say>().first { it.from != player.id && it.at != null }
         val line = Op.Say(player.id, Body.Text("Send"))
         return EpisodePack(pack.header, listOf(Op.Enter(context), arrival, line, Op.Ask(FIRST)))
+            .withFirstAuthoredTime(checkNotNull(arrival.at).clock)
     }
 }
 

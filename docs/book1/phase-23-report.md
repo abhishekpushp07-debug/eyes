@@ -449,3 +449,20 @@ are sufficient to fail that check. The 951 direct dependencies of done
 rows contained no invalid status. Missing XML results cannot be ruled out.
 The separate [full-history audit](ledger-audit.md) has 71 open findings.
 The phase stays waiting. Physical work remains deferred.
+
+### Fault recovery control after the hosted run
+
+On 3306be5c the unmodified fault walk failed after 37.123 s in
+`BootFlowTest.open` at line 228. The synthetic pack had a timed arrival
+and omitted the opening clock used by the locked phone. A missing clock
+prevented the walk reaching the injected error. The same pin with only
+FlowApp blob `9df824d00f91d0a2e0d027b5f2e32105c0bbc716` passed the walk
+in 35.716 s. The original pack is the failing control. The clock comes
+from that first timed arrival. The malformed question, support code,
+unsent message, recovery, Back and exit assertions are unchanged.
+
+Both ktlint and detekt checked the one changed Kotlin file. Mount found
+zero unreferenced files among 1,114 main sources. Twenty seams, 38 files
+and three signatures passed. Purity and genericity passed. The scoped
+invocation took 86 s. This repairs the fixture for P13.14 and P13.23 on
+the joined app. It leaves the hosted result on 40dd5131 unchanged.
