@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -109,7 +110,8 @@ internal fun documentScreen(
                 pageLayer(page) { line, style, viewport ->
                     val number = starts[pageIndex] + line.index.inc()
                     val hit = location?.takeIf { it.line == number }?.search
-                    viewport.fileLine(line, style, selection?.number == number, hit) {
+                    val selected = if (selection?.number == number) position else null
+                    viewport.fileLine(line, style, selected, hit) {
                         if (viewer.select(pageIndex.inc(), line.index.inc())) {
                             position.select(it)
                             selection = LineSelection(number)
@@ -214,7 +216,7 @@ private fun pageLayer(
 private fun DocumentViewport.fileLine(
     line: DocumentLine,
     style: TextStyle,
-    chosen: Boolean,
+    position: DocumentPosition?,
     hit: String?,
     select: (LayoutCoordinates?) -> Unit,
 ) {
@@ -222,12 +224,18 @@ private fun DocumentViewport.fileLine(
     val content = remember(line, hit, accent) { line.highlighted(hit, accent) }
     val rule = Studio.colors.onPaper.copy(alpha = RULE)
     var placed by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val chosen = position != null
+    if (position != null) {
+        DisposableEffect(position) { onDispose { position.release(placed) } }
+    }
     val choose = { select(placed) }
     BasicText(
         content,
         searchHit(hit)
-            .onPlaced { placed = it }
-            .fillMaxWidth()
+            .onPlaced {
+                placed = it
+                position?.select(it)
+            }.fillMaxWidth()
             .drawBehind {
                 if (chosen) drawRect(accent)
                 if (style.fontStyle ==
