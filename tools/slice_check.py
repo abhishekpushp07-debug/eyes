@@ -5,6 +5,7 @@ import hashlib
 import json
 import math
 import operator
+import os
 import re
 import subprocess
 import sys
@@ -38,11 +39,16 @@ def unique_object(pairs):
     return fields
 
 
-def report(path):
+def snapshot(path):
     try:
-        if not local_file(path):
-            return {}
-        data = json.loads(path.read_bytes(), object_pairs_hook=unique_object)
+        return path.read_bytes() if local_file(path) else b""
+    except (OSError, RuntimeError):
+        return b""
+
+
+def report(path, raw=None):
+    try:
+        data = json.loads(snapshot(path) if raw is None else raw, object_pairs_hook=unique_object)
         return data if isinstance(data, dict) else {}
     except (OSError, ValueError, RuntimeError):
         return {}
@@ -70,7 +76,7 @@ def story_checks(root, spec):
             f"{size if number(size) else 'invalid'} in 1..{spec['packBytes']}")
 
 
-def suite_check(module, cls, required=()):
+def suite_check(module, cls, required=(), *, campaign=None, receipt=None):
     # Refuse orphaned green XML after a test has been removed or renamed.
     package, short = cls.rsplit(".", 1)
     # The internal playtest suite lives with the debug variant. Never accept a release-only
@@ -100,10 +106,13 @@ def suite_check(module, cls, required=()):
         return title_pair(module.parent, xml, cls, required)
     if cls == CAMPAIGN:
         try:
-            marker = campaign_marker(module.parent)
+            marker, identity = campaign_marker(module.parent, campaign)
         except (OSError, RuntimeError, ValueError):
             return False, "missing or invalid campaign inputs"
-        return junit(xml, cls, (*required, "shippingSeason"), marker)
+        result = junit(xml, cls, (*required, "shippingSeason"), marker)
+        if result[0] and receipt is not None:
+            receipt.update(identity)
+        return result
     return junit(xml, cls, required)
 
 
@@ -133,20 +142,18 @@ def title_pair(root, hub, cls, required):
     return True, "2 title modes"
 
 
-def campaign_marker(root):
+def campaign_marker(root, raw):
     revision = current_revision(root)
-    if not revision:
+    reports = root / "build/reports"
+    metrics = snapshot(reports / "campaign-final.json") if raw is None else raw
+    table = snapshot(reports / "campaign-final.md")
+    if not revision or not metrics or not table:
         raise ValueError
-
-    def digest(suffix):
-        path = root / "build/reports" / ("campaign-final." + suffix)
-        if not local_file(path) or path.stat().st_size == 0:
-            raise ValueError
-        with path.open("rb") as stream:
-            return hashlib.file_digest(stream, "sha256").hexdigest()
-
-    packs = ",".join(selected_packs(root))
-    return f"campaignProof={revision} packs={packs} metrics={digest('json')} table={digest('md')}"
+    inventory = selected_packs(root)
+    packs = ",".join(inventory.values())
+    marker = (f"campaignProof={revision} packs={packs} metrics={hashlib.sha256(metrics).hexdigest()} "
+              f"table={hashlib.sha256(table).hexdigest()}")
+    return marker, dict(revision=revision, packs=inventory)
 
 
 def unique_marker(suite, marker):
@@ -271,9 +278,9 @@ def absent_report(path):
         return False
 
 
-def budget_checks(root, name, spec):
+def budget_checks(root, name, spec, *, raw=None):
     path = root / spec["report"]
-    data = report(path)
+    data = report(path, raw)
     device = spec.get("device", False)
     missing = device and absent_report(path)
     wrong_build = False
@@ -309,7 +316,10 @@ def ledger_check(path, target):
     return len(ids) == len(unique) == target and all(unique), f"rows={len(ids)} unique={len(unique)} target={target}"
 
 
-def checks(root, spec):
+def checks(root, spec, *, receipt=None):
+    # The XML identity and numeric limits must refer to the same bytes.
+    path = "build/reports/campaign-final.json"
+    campaign = snapshot(root / path) if spec["budgets"].get("campaign", {}).get("report") == path else b""
     yield from story_checks(root, spec["story"])
     methods = spec.get("requiredMethods", {})
     for module, classes in spec["suites"].items():
@@ -320,7 +330,7 @@ def checks(root, spec):
                     or len(set(required)) != len(required)):
                 yield cls, False, "missing or duplicate method requirements"
                 continue
-            yield cls, *suite_check(root / module, cls, required)
+            yield cls, *suite_check(root / module, cls, required, campaign=campaign, receipt=receipt)
     for name in spec["documents"]["required"]:
         file = root / name
         size = file.stat().st_size if file.is_file() and not file.is_symlink() else 0
@@ -328,17 +338,29 @@ def checks(root, spec):
     ledger = spec["ledger"]
     yield "ledger", *ledger_check(root / ledger["path"], ledger["count"])
     for name, spec in spec["budgets"].items():
-        yield from budget_checks(root, name, spec)
+        yield from budget_checks(root, name, spec, raw=campaign if name == "campaign" else None)
 
 
 def main(root):
     with (root / "docs/book1/slice.toml").open("rb") as stream:
         spec = tomllib.load(stream)
     failed = False
-    for name, passed, detail in checks(root, spec):
+    receipt = {}
+    for name, passed, detail in checks(root, spec, receipt=receipt):
         state = {True: "met", False: "not met", None: "pending-device"}[passed]
         print(f"{name} | {state} | {detail}")
         failed |= passed is False
+    destination = os.environ.get("STUDIO_CAMPAIGN_RECEIPT")
+    if destination and not failed:
+        try:
+            path = Path(destination)
+            if not receipt or not path.is_absolute() or path.resolve() != path:
+                raise ValueError
+            with path.open("x", encoding="ascii") as stream:
+                json.dump(receipt, stream)
+        except (OSError, ValueError, RuntimeError):
+            print("Campaign receipt unavailable", file=sys.stderr)
+            return 1
     return int(failed)
 
 

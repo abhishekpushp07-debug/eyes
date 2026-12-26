@@ -10,7 +10,7 @@ from zipfile import ZipFile
 
 class InternalExport(unittest.TestCase):
     def trial(self, reject='', *, change='', wrong_root='', mismatch=False, payload=b'synthetic', drift='',
-              shallow=False, titles='sample'):
+              shallow=False, titles='sample', receipt='valid'):
         with tempfile.TemporaryDirectory() as temp:
             base = Path(temp)
             root, out = base / 'checkout', base / 'delivery'
@@ -39,6 +39,12 @@ case "$*" in
   *sliceCheck*)
     test -f checked-aab && test -f checked-apk || exit 98
     touch slice
+    case "$*" in *--no-configuration-cache*) ;; *) exit 95 ;; esac
+    case "$RECEIPT" in
+      missing) ;;
+      redirect) ln -s "$PWD/receipt" "$STUDIO_CAMPAIGN_RECEIPT" ;;
+      *) cp receipt "$STUDIO_CAMPAIGN_RECEIPT" || exit 96 ;;
+    esac
     case "$CHANGE" in
       staged) printf x >> "$(cat checked-apk)" ;;
       ?*) printf x >> "app/build/outputs/$CHANGE" ;;
@@ -72,12 +78,23 @@ if test "$ext" = "$REJECT"; then exit 34; fi
                                   sort_keys=True, separators=(',', ':'))
 
             compiled = {'title.pack': b'root', 's1/e01.pack': b'first', 's1/e02.pack': payload, 'catalog.days': bytes(8)}
+            compiled.update({f's1/e{i:02}.pack': bytes([i]) for i in range(3, 7)})
             put('build/releaseTitles/sample/index.json', index(compiled))
+            prefix = 'assets/titles/sample/'
+            proof = {prefix + k: hashlib.sha256(v).hexdigest() for k, v in compiled.items() if k.endswith('.pack')}
+            if receipt == 'swap':
+                a, b = prefix + 's1/e01.pack', prefix + 's1/e02.pack'
+                proof[a], proof[b] = proof[b], proof[a]
+            revision = 'other' if receipt == 'revision' else 'testcommit'
+            data = json.dumps(dict(revision=revision, packs=proof))
+            if receipt == 'duplicate':
+                data = '{"revision":"other",' + data[1:]
+            put('receipt', data)
             packaged = compiled.copy()
             if drift in ('root-only', 'subset'):
                 del packaged['s1/e02.pack']
             if drift == 'root-only':
-                del packaged['s1/e01.pack']
+                packaged = {'title.pack': compiled['title.pack'], 'catalog.days': bytes(8)}
             if drift == 'wrong-hash':
                 packaged['s1/e02.pack'] = b'synThetic'
             for name, prefix in [('bundle/release/app-release.aab', 'base/'), ('apk/release/test.apk', '')]:
@@ -95,7 +112,7 @@ if test "$ext" = "$REJECT"; then exit 34; fi
                     archive.writestr(folder + 'sample/index.json', index(files))
                     for relative, data in files.items():
                         archive.writestr(folder + 'sample/' + relative, data)
-            env = dict(PATH=f'{root}:/usr/bin:/bin', STUDIO_TITLES=titles, REJECT=reject, CHANGE=change,
+            env = dict(PATH=f'{root}:/usr/bin:/bin', STUDIO_TITLES=titles, RECEIPT=receipt, REJECT=reject, CHANGE=change,
                        SHALLOW=str(shallow).lower())
             trial = subprocess.run(['bash', script, out], env=env, cwd=root, capture_output=True, text=True)
             if reject == 'preflight':
@@ -113,6 +130,9 @@ if test "$ext" = "$REJECT"; then exit 34; fi
                 self.assertFalse(out.exists(), 'Delivered archives disagree with compiler output')
                 self.assertEqual(trial.returncode, 1, trial.stderr)
                 self.assertIn('Release packs differ from compiler output', trial.stderr)
+            elif receipt != 'valid':
+                self.assertEqual(trial.returncode, 1, trial.stderr)
+                self.assertIn('Campaign does not match staged release', trial.stderr)
             elif change or wrong_root or mismatch:
                 error = ('Artifact changed' if change else 'Invalid pack entry' if wrong_root else 'No matching pack set')
                 self.assertEqual(trial.returncode, 1, trial.stderr)
@@ -143,10 +163,16 @@ if test "$ext" = "$REJECT"; then exit 34; fi
     def test_clean_scans_allow_unsigned_export(self):
         first = self.trial()
         expected = {'title.pack': b'root', 's1/e01.pack': b'first', 's1/e02.pack': b'synthetic'}
+        expected.update({f's1/e{i:02}.pack': bytes([i]) for i in range(3, 7)})
         self.assertEqual({'assets/titles/sample/' + name: hashlib.sha256(data).hexdigest()
                           for name, data in expected.items()}, first)
         self.assertEqual(first, self.trial())
         self.assertNotEqual(first, self.trial(payload=b'changed'))
+
+    def test_campaign_must_match_the_staged_reference_by_path_and_revision(self):
+        for receipt in ('missing', 'redirect', 'duplicate', 'revision', 'swap'):
+            with self.subTest(receipt=receipt):
+                self.trial(receipt=receipt)
 
     def test_matching_archives_must_match_the_compiler(self):
         for drift in ('root-only', 'subset', 'wrong-hash'):

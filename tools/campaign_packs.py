@@ -73,8 +73,8 @@ def _pack_names(folder):
                 yield leaf.relative_to(folder).as_posix()
 
 
-def selected_packs(root: Path) -> tuple[str, ...]:
-    """Return title then six episode digests in manifest order, or fail without disclosing paths."""
+def selected_packs(root: Path) -> dict[str, str]:
+    """Map archive paths to digests in title and manifest order."""
     try:
         with _open(root / "script/model/src/test/fixtures/catalog-ids.txt") as stream:
             selected = stream.readline(51).removesuffix(b"\n").removesuffix(b"\r").decode("ascii")
@@ -88,13 +88,13 @@ def selected_packs(root: Path) -> tuple[str, ...]:
         _require(set(_pack_names(folder)) == set(order))
         for name in entries:
             _require(name in order or name == "catalog.days" or re.fullmatch(r"assets/[a-f0-9]{64}", name))
-        digests = []
+        digests = {}
         for name in order:
             row = entries[name]
             raw = title if name == "title.pack" else _read(folder / name)
             digest = hashlib.sha256(raw).hexdigest()
             _require(type(row["size"]) is int and row["size"] == len(raw) and row["sha256"] == digest)
-            digests.append(digest)
-        return tuple(digests)
+            digests[f"assets/titles/{selected}/{name}"] = digest
+        return digests
     except (OSError, ValueError, TypeError, KeyError, RuntimeError, zlib.error):
         raise ValueError("Invalid campaign pack inventory") from None

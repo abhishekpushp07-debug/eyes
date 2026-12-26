@@ -1,14 +1,17 @@
 """Only synthetic inputs. No campaign, title source, archive or device is needed."""
+import contextlib
 import gzip
 import hashlib
+import io
 import json
+import os
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest.mock import patch
 
-from slice_check import CAMPAIGN, suite_check
+from slice_check import CAMPAIGN, checks, main, suite_check
 
 HEAD = "a" * 40
 METHOD = "shippingSeason"
@@ -166,3 +169,53 @@ class CampaignProofChecks(unittest.TestCase):
         table.rename(copy)
         table.symlink_to(copy)
         self.check(False)
+
+    def slice_spec(self):
+        ET.ElementTree(self.suite).write(self.path)
+        (self.root / "ledger.csv").write_text("id\nsample\n")
+        (self.root / "facts.json").write_text('{"errors":0,"bindingErrors":0,"episodes":[]}')
+        return dict(story=dict(report="facts.json", fields=[], episodes=[], errors=0),
+                    suites={"sim": [CAMPAIGN]}, requiredMethods={CAMPAIGN: [METHOD]},
+                    documents=dict(required=[]), ledger=dict(path="ledger.csv", count=1),
+                    budgets=dict(campaign=dict(report="build/reports/campaign-final.json", exact=dict(faults=0))))
+
+    def test_campaign_limits_use_the_exact_bytes_in_the_verified_marker(self):
+        spec = self.slice_spec()
+        metrics = self.root / spec["budgets"]["campaign"]["report"]
+        raw = metrics.read_bytes()
+        faulty = raw.replace(b'"faults":0', b'"faults":1')
+        metrics.write_bytes(faulty)
+        self.out.text = self.line.replace(sha(raw), sha(faulty))
+        rows = checks(self.root, self.slice_spec())
+        for name, passed, _ in rows:
+            if name == CAMPAIGN:
+                self.assertTrue(passed)
+                metrics.write_bytes(raw)
+                break
+        else:
+            self.fail("Missing campaign case")
+        self.assertFalse({name: passed for name, passed, _ in rows}["campaign.faults"])
+
+    def test_receipt_written_once_only_after_the_complete_slice_succeeds(self):
+        spec = self.slice_spec()
+        config = self.root / "docs/book1/slice.toml"
+        config.parent.mkdir(parents=True)
+        config.touch()
+        dest = self.root / "private.json"
+        self.enterContext(patch.dict(os.environ, STUDIO_CAMPAIGN_RECEIPT=str(dest)))
+        self.enterContext(patch("slice_check.tomllib.load", return_value=spec))
+        output = self.enterContext(contextlib.redirect_stdout(io.StringIO()))
+        self.enterContext(contextlib.redirect_stderr(output))
+        spec["ledger"]["count"] = 2
+        self.assertEqual(main(self.root), 1)
+        self.assertFalse(dest.exists())
+        spec["ledger"]["count"] = 1
+        self.assertEqual(main(self.root), 0)
+        inventory = {"assets/titles/sample/" + p.relative_to(self.packs).as_posix(): sha(p.read_bytes())
+                     for p in self.packs.rglob("*.pack")}
+        self.assertEqual(json.loads(dest.read_bytes()), dict(revision=HEAD, packs=inventory))
+        dest.write_text("existing")
+        self.assertEqual(main(self.root), 1)
+        self.assertEqual(dest.read_text(), "existing")
+        self.assertNotIn("assets/titles", output.getvalue())
+        self.assertNotIn(HEAD, output.getvalue())

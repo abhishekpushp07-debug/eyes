@@ -40,6 +40,12 @@ passing campaign against the checkout revision, the title pack, six
 episode packs in manifest order and both raw report hashes. The export
 must also match both archive inventories to that same compiler index.
 Keep the full output, including the one campaign proof line.
+The export calls the reader once with a fresh private receipt location.
+It checks the budget against the same JSON bytes used for the campaign
+proof. After the reader succeeds, delivery requires the recorded revision
+and all seven reference pack paths and hashes to match the staged archives.
+The temporary receipt stays outside the delivery directory. Keep a dedicated
+checkout for this run. Other reports still require stable build outputs.
 
 The final verification can also run `gate sliceCheck` after preparing that
 release evidence on the same checkout. Leave the release selection unset for

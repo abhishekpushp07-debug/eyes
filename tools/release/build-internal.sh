@@ -81,13 +81,15 @@ PY
 scan=script/cli/build/install/studioc/bin/studioc
 "$scan" scan-bundle "$stage/${bundle##*/}"
 "$scan" scan-bundle "$stage/${apk##*/}"
-./gradlew "${props[@]}" sliceCheck
+# A concurrent build can replace even a clean checkout's ignored outputs.
+# Bind this slice invocation to the private copies, not a later index read alone.
+STUDIO_CAMPAIGN_RECEIPT="$scratch/campaign.json" ./gradlew "${props[@]}" --no-configuration-cache sliceCheck
 clean
-python3 - "$out" "$review" "$commit" "$version" "$count" "$signing" "$stage" "$expected" "${artifacts[@]}" <<'PY'
+python3 - "$out" "$review" "$commit" "$version" "$count" "$signing" "$stage" "$expected" "$reference" "${artifacts[@]}" <<'PY'
 import datetime, hashlib, json, os, sys, tomllib, zipfile
 from pathlib import Path
 
-out, review, commit, version, count, signing, stage, expected, *artifacts = sys.argv[1:]
+out, review, commit, version, count, signing, stage, expected, reference, *artifacts = sys.argv[1:]
 out, stage = Path(out), Path(stage)
 
 def inspect(archive, prefix):
@@ -134,6 +136,23 @@ for title in sorted(selected):
             compiled[key] = entry['sha256']
 if hashes != compiled:
     sys.exit("Release packs differ from compiler output")
+def unique_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError
+    return fields
+
+receipt = stage.parent / 'campaign.json'
+prefix = f'assets/titles/{reference}/'
+measured = {k: v for k, v in hashes.items() if k.startswith(prefix)}
+try:
+    if not receipt.is_file() or receipt.resolve(strict=True) != receipt:
+        raise ValueError
+    proof = json.loads(receipt.read_bytes(), object_pairs_hook=unique_fields)
+    if len(measured) != 7 or proof != dict(revision=commit, packs=measured):
+        raise ValueError
+except (OSError, RuntimeError, ValueError):
+    sys.exit("Campaign does not match staged release")
 versions = tomllib.loads(Path('gradle/libs.versions.toml').read_text())['versions']
 info = dict(reviewMedia=(review=="1"), commit=commit, versionName=version, versionCode=int(count), signing=signing,
             packs=hashes, date=datetime.datetime.now(datetime.timezone.utc).isoformat(),
