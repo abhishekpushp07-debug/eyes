@@ -1,6 +1,6 @@
 # Chapter check
 
-3 chapters, 0 problems
+4 chapters, 0 problems
 
 ## Chapter 01
 
@@ -37,6 +37,19 @@
 | Phone pieces | Pictures | Voice notes | Films | Writer notes |
 | ---: | ---: | ---: | ---: | ---: |
 | 3 | 18 | 3 | 1 | 136 |
+
+| Code | Line | Guidance |
+| --- | ---: | --- |
+
+## Chapter 04
+
+| Lines | Messages | Questions | Answers | Flags set | Flags read |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1003 | 343 | 26 | 62 | 16 | 73 |
+
+| Phone pieces | Pictures | Voice notes | Films | Writer notes |
+| ---: | ---: | ---: | ---: | ---: |
+| 5 | 8 | 2 | 1 | 99 |
 
 | Code | Line | Guidance |
 | --- | ---: | --- |
