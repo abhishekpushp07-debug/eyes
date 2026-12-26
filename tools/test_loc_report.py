@@ -17,6 +17,30 @@ class LocReportTest(unittest.TestCase):
         self.assertEqual([("example", 1, 4)], list(functions(cleaned(sample))))
         self.assertIsNone(missed_when_lines(None))
 
+    def test_template_literals_do_not_extend_functions(self):
+        sample = (
+            'class Example {\n'
+            '    fun decorate() {\n'
+            '        val prefix = """"note":"ok","""\n'
+            '        val rows = items.map { "{${prefix}${it.removePrefix("{")}" }\n'
+            '    }\n'
+            '    fun next() = Unit\n'
+            '}\n'
+        )
+        self.assertEqual([("decorate", 2, 4), ("next", 6, 1)], list(functions(cleaned(sample))))
+
+    def test_raw_template_skips_nested_strings_comments_and_lambda_braces(self):
+        sample = (
+            'fun render() {\n'
+            '    val text = """${items.map { /* } */ "${it.removePrefix("""{""")}" }}"""\n'
+            '    done()\n'
+            '}\n'
+        )
+        result = cleaned(sample)
+        self.assertEqual(len(sample), len(result))
+        self.assertEqual("    val text =", result.splitlines()[1].rstrip())
+        self.assertEqual([("render", 1, 4)], list(functions(result)))
+
     def test_exclusions_and_thresholds(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -174,16 +198,32 @@ class LocReportTest(unittest.TestCase):
             self.assertEqual([], inventory(root, files, set())["unused_public_candidates"])
             self.assertIsNone(approved_file(root, "../other.kt"))
 
+    def test_empty_coverage_cannot_report_zero_missed_branches(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            report = Path(temporary) / "coverage.xml"
+            args = ["loc_report.py", "--root", temporary, "--coverage", report.name]
+            for xml in ("<report/>", '<report><package name="app"><sourcefile name="A.kt">'
+                                     '<line nr="1" mi="0" ci="0"/></sourcefile></package></report>'):
+                report.write_text(xml, encoding="utf-8")
+                error = StringIO()
+                with self.subTest(xml=xml), patch("subprocess.check_output", return_value=b""), \
+                        patch("sys.argv", args), redirect_stderr(error), redirect_stdout(StringIO()):
+                    with self.assertRaises(SystemExit) as failure:
+                        main()
+                    self.assertEqual(2, failure.exception.code)
+                    self.assertIn("no executable lines", error.getvalue())
+
     def test_coverage_cli_reads_only_regular_project_paths(self):
         with tempfile.TemporaryDirectory() as temporary:
             base = Path(temporary)
             root = base / "project"
             root.mkdir()
             valid = root / "coverage.xml"
-            valid.write_text("<report/>", encoding="utf-8")
+            valid.write_text('<report><package name="app"><sourcefile name="A.kt">'
+                             '<line nr="1" mi="0" ci="1"/></sourcefile></package></report>', encoding="utf-8")
             (root / "alias.xml").symlink_to(valid)
             outside = base / "outside.xml"
-            outside.write_text("<report/>", encoding="utf-8")
+            outside.write_bytes(valid.read_bytes())
             args = ["loc_report.py", "--root", str(root), "--coverage"]
             missing = b"app/src/main/kotlin/Removed.kt\0"
             with patch("loc_report.subprocess.check_output", return_value=missing):
