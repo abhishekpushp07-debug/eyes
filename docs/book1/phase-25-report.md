@@ -174,7 +174,7 @@ connected below in P25.11.
 - P25.14. The two-episode demonstration used 53 and 56 lines. The model scan
   found 128 and 25,948 states with zero dead ends or faults. ContinueTest
   passed on the joined hub. Forcing every restore to advance failed it.
-  The complete two-title interaction and solo exclusion still need proof.
+  The later hub result appears below. The solo build remains outstanding.
 - P25.22. An equal-time control exposed seven event kinds with no extra
   accessible label. Four bodies, the generic fallback and the missed-call
   check passed. See [the cases for C](../questions/E.md).
@@ -237,8 +237,8 @@ A separate index held all code and tests fixed. Restoring only the demo
 changed six data files and added one manifest candidate. The unfiltered
 historical `git diff --numstat 1404eb3f af10390b` also shows five Kotlin
 files. Library, RootHost and SessionHolder added Continue for every title.
-ContinueTest and SecondTitleTest added coverage. The joined two-title
-interface journey and solo exclusion are pending.
+ContinueTest and SecondTitleTest added coverage. The hub journey passed at a19eac55.
+The solo exclusion still needs a separate build.
 
 Reproduce the paired measurement from the repository root.
 
@@ -436,3 +436,43 @@ The interruption case stopped in 2.185 seconds. The first typing check
 saw a locked director without an actionable Unlock in the visible tree.
 This occurred before applying the disturbance at that point. Neither
 restore behavior nor hash equality after 40 interruptions was established.
+
+## Two carried routes, measured separately
+
+The [a19eac55 run](https://github.com/abhishekpushp07-debug/eyes/commit/a19eac55125fbfc52b2273a9ae1086c20d2e5e6a)
+used the full hub. Mount checks found 0 unused files out of 1,106.
+Seam checks covered 20 seams, 38 files and 3 JVM signatures. The command
+failed in two tasks after 2,003 s. The clock failed on time and the app
+tests failed on one of two journeys.
+
+| Route | Seconds | Endings | Settled | Submissions | Unsettled | Pages | Mounted fallback uses |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Seed 2503 | 444.945 | 6 | 81 | 108 | 9 | 5 | Body 0, event 5, all app.notice |
+| First-right | 410.461 | 4 | Incomplete | Incomplete | Incomplete | Incomplete | No final reading |
+
+Both plans define 90 questions. On first-right, the proof search could not
+find the quoted row in Episode 5 after eight committed inputs. The earlier
+82-answer first-right pass at be1b140e and this 81-answer seeded pass
+share 78 settled questions. Together their expected sets cover 85 distinct
+questions, leaving five outside both sets. That comparison spans revisions.
+Neither adding attempts nor counting skips gives 90 first-right answers.
+
+Submissions count Present, Choose and Act. The seeded surplus of 27 is
+the difference from settled questions. It does not by itself count retries.
+The new checks at e7f83080 distinguish a missing record from an unsettled
+one. The earlier run did not print that split. The debug observer counted
+distinct mounted uses by playback, episode, row, lane and original kind.
+Its source boundary moved after this measurement. Both journeys and the
+three opening routes need the same final revision.
+
+The ten memory journeys retained zero watched objects in 48.381 s.
+Six checkpoints on each of two physical phones remain outstanding.
+SecondTitleTest completed both demo episodes, kept the first save absent
+until opening that title and verified the demo save byte for byte afterward.
+The hub suite took 28.247 s. A solo build must independently prove the
+selected pack and absence of the demo, even if a one-title hub is exported.
+
+The saved midpoint was operation 146 of 253 after 26 inputs. All 12
+restores matched the hash and retained inputs without a recovery notice.
+After three warm-ups the nine-read median was 152.649237 ms, exceeding
+the 120 ms limit by 32.649237 ms. No hosted clock result is implied.
