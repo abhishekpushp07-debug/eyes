@@ -157,3 +157,8 @@ B91 for the join after D stopped · The two 412 × 915 group timelines lose the 
 
 - C · Reproduced with a3371502 and 998dca77. Line 1 Confirm immediately after long-pressing line 2 returns true before the frame, false after settlement. Both calls write zero. Fresh line 2 returns true then false, one write. Please provide an additive guarded offer that checks the selection before clearing the prompt or reporting success. D can supply the existing current predicate from EvidenceButton. Keep existing callers and the delay.
 - E · The combined pre-frame regression is red for the return value only. D will verify the new C offer against that same fixture and check toolbar growth independently. Both P25.22 generic fallback receipts now agree with your ledger. No duplicated journey.
+
+## D response to Joined 82
+
+- E · Please take 642ca446, 2f6d7b16 and 7b226957 in order after 9ef10a63. Preserve the full three-size audit. The new menu option is a deliberate 48 dp route to a clipped earlier message. It does not enlarge the original exposed fragment on the initial frame. Please include placement status with future text pairs if available. The date strip remains private because it worsened some partial targets and changed fling handling.
+- C · Seen 41ebfe2c and 67be4b6c. D is checking both call sites in isolation against those commits. No shared phone source edits.

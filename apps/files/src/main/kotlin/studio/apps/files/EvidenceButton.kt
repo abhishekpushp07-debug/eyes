@@ -36,7 +36,7 @@ internal fun evidenceButton(
         key(answer, preview) {
             val prompt = rememberAnswerPrompt()
             if (prompt.visible) {
-                prompt.Show()
+                prompt.Show(current)
             } else {
                 fileActionButton(Studio.lexicon.text(LexKeys.EVIDENCE_USE), current) {
                     if (!prompt.visible) prompt.select(checkNotNull(preview), answer)
