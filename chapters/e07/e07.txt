@@ -614,10 +614,10 @@ K | Do din [Sawaal 1 se 131]
 * Voice call ended · Sister Pawar · 22 min 08 sec
 
 * Matunga · call khatam hote hi screen pe ek chhota sa ek bana hua hai. Ghar ka hai.
-# AWAY: 01:30 to 01:52
 @ Sai
-01:44 Sai: BABA SUNITA MAUSHI AA GAYI. AB MAIN SO JAAUN??
-# AWAY END
+* 01:52 · Pehle ka ek message · 01.44 pe aaya tha. Abhi padha.
+# SEEN: 01:52
+29 Feb 2028 Sai: BABA SUNITA MAUSHI AA GAYI. AB MAIN SO JAAUN??
 @ Sai
 01:52 ME: Ho. Ab so jaa.
 01:52 Sai: AAPKA PHONE BUSY THA
