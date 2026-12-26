@@ -45,7 +45,9 @@ import studio.apps.chat.media.ViewerCoverage
 import studio.apps.chat.thread.HEADER_AVATAR_DP
 import studio.apps.chat.thread.sessionHeader
 import studio.apps.chat.timeline.EarlierAccess
+import studio.apps.chat.timeline.HeaderDate
 import studio.apps.chat.timeline.LocalEarlierAccess
+import studio.apps.chat.timeline.LocalHeaderDate
 import studio.apps.chat.timeline.messengerTimeline
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
@@ -186,7 +188,8 @@ private fun ChatPlugin.messengerThread(
                 if (anchors == null || playback == null) return@remember null
                 EarlierAccess(route.threadId, anchors) { host.chatPlayback() === playback }
             }
-        CompositionLocalProvider(LocalEarlierAccess provides access) {
+        val date = remember(host, route) { mutableStateOf<HeaderDate?>(null) }
+        CompositionLocalProvider(LocalEarlierAccess provides access, LocalHeaderDate provides date) {
             Column(Modifier.fillMaxSize()) {
                 sessionHeader(local, route.threadId, style, shared, entry)
                 messengerTimeline(host, route, covered || searching, shared)

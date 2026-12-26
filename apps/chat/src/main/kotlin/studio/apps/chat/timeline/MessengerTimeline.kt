@@ -153,9 +153,7 @@ private class Display(
                 }
                 if (!covered) follow.chip(words, Modifier.align(Alignment.CenterHorizontally))
             }
-            floatingDateChip(state, messages::dateFor, Modifier.align(Alignment.TopCenter), dates) {
-                Pill(words.dateLabel(it, day))
-            }
+            threadDateChip(state, messages::dateFor, dates) { words.dateLabel(it, day) }
         }
     }
 

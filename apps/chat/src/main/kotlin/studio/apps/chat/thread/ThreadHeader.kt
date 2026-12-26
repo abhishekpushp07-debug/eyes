@@ -1,7 +1,9 @@
 package studio.apps.chat.thread
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -10,10 +12,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -21,6 +26,9 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import studio.apps.chat.LocalChatSkin
 import studio.apps.chat.Skin
@@ -29,12 +37,20 @@ import studio.apps.chat.list.ThreadLabel
 import studio.apps.chat.list.excerpt
 import studio.apps.chat.proof.PatienceIndicator
 import studio.apps.chat.proof.PatiencePips
+import studio.apps.chat.timeline.HeaderDate
+import studio.apps.chat.timeline.LocalHeaderDate
+import studio.kernel.StoryDate
 import studio.script.model.ThreadKind
+import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
+import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
 import studio.ui.phone.shell.reportPhoneHeader
 
 private const val TARGET = 48
+private const val DATE_LINES = 1
+private const val PAD_SIDES = 2
+private const val NO_ROOM = 0
 internal const val HEADER_AVATAR_DP = 40
 private const val GAP = 10
 private const val WEIGHT = 1f
@@ -125,10 +141,59 @@ internal fun HeaderActions.threadHeader(
             }
             PatienceIndicator(pips)
         }
-        control(Icons.Phone, callDisabled, style, null)
-        control(Icons.Video, videoDisabled, style, null)
+        callControls(style)
         options()
     }
+}
+
+// Keep the same two disabled targets. During a scroll their glyphs share the
+// 48 dp header with the date, leaving every pixel of the history draggable.
+@Composable
+private fun HeaderActions.callControls(style: RowStyle) {
+    val chip = LocalHeaderDate.current?.value
+    val day = chip?.day
+    Box(contentAlignment = Alignment.BottomCenter) {
+        Row {
+            control(Icons.Phone, callDisabled, style, null, raised = day != null)
+            control(Icons.Video, videoDisabled, style, null, raised = day != null)
+        }
+        if (day != null) {
+            BoxWithConstraints(Modifier.matchParentSize(), contentAlignment = Alignment.BottomCenter) {
+                headerDay(chip, day, constraints.maxWidth)
+            }
+        }
+    }
+}
+
+@Composable
+private fun headerDay(
+    chip: HeaderDate,
+    day: StoryDate,
+    width: Int,
+) {
+    val label = chip.format(day)
+    val type = Studio.type.meta
+    val pad = Studio.dimens.space4
+    val limit = with(LocalDensity.current) { (width - pad.roundToPx() * PAD_SIDES).coerceAtLeast(NO_ROOM) }
+    val measurer = rememberTextMeasurer()
+    val shown =
+        remember(label, day, type, measurer, limit) {
+            val full = measurer.measure(label, type, maxLines = DATE_LINES, constraints = Constraints(maxWidth = limit))
+            // StoryDate.format is "day Mon year". The in-list date and speech retain the full label.
+            if (full.hasVisualOverflow) day.format().substringBeforeLast(' ') else label
+        }
+    val speech = if (shown == label) Modifier else Modifier.semantics { contentDescription = label }
+    Text(
+        shown,
+        Modifier
+            .graphicsLayer { alpha = chip.opacity.value }
+            .padding(bottom = Studio.dimens.space2)
+            .background(Studio.colors.pill, Studio.shapes.pill)
+            .padding(horizontal = pad, vertical = Studio.dimens.outline)
+            .then(speech),
+        style = type,
+        maxLines = DATE_LINES,
+    )
 }
 
 @Composable
@@ -137,6 +202,7 @@ private fun control(
     label: String,
     style: RowStyle,
     click: (() -> Unit)?,
+    raised: Boolean = false,
 ) {
     val action = if (click == null) Modifier else Modifier.clickable(role = Role.Button, onClick = click)
     val icon =
@@ -152,5 +218,13 @@ private fun control(
                 }
             }
         }
-    Box(icon, contentAlignment = Alignment.Center) { Icon(glyph, null, tint = style.palette.title.color) }
+    Box(icon, contentAlignment = Alignment.Center) {
+        val image =
+            if (raised) {
+                Modifier.align(Alignment.TopCenter).padding(top = Studio.dimens.space2).size(Studio.dimens.space16)
+            } else {
+                Modifier
+            }
+        Icon(glyph, null, image, tint = style.palette.title.color)
+    }
 }

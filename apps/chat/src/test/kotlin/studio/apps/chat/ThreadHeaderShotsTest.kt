@@ -2,6 +2,7 @@ package studio.apps.chat
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
@@ -19,7 +20,11 @@ import studio.apps.chat.thread.HeaderState
 import studio.apps.chat.thread.HeaderWords
 import studio.apps.chat.thread.subtitle
 import studio.apps.chat.thread.threadHeader
+import studio.apps.chat.timeline.HeaderDate
+import studio.apps.chat.timeline.LocalHeaderDate
+import studio.kernel.StoryDate
 import studio.script.model.ThreadKind
+import studio.ui.kit.StudioTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -112,6 +117,37 @@ internal class ThreadHeaderShotsTest {
         assertEquals(1, layout.lineCount)
         assertTrue(!layout.isLineEllipsized(0) && !layout.didOverflowHeight)
         assertTrue(layout.getLineRight(0) - layout.getLineLeft(0) <= layout.size.width + 1f)
+    }
+
+    @Test
+    fun aLongDateAtDoubleSizeKeepsTheHeadingAndSpeaksTheYear() {
+        val date = StoryDate(2099, 5, 29)
+        val slot = mutableStateOf<HeaderDate?>(null)
+        val state = mutableStateOf(base.copy(online = true))
+        val actions = HeaderActions("Back", {}, {}, "Call unavailable", "Video unavailable")
+        val style = sampleStyle()
+        // A 320 dp screen after the menu's 48 dp reservation.
+        withConversation(ChatViewport(width = 272, scale = 2f), {
+            StudioTheme {
+                CompositionLocalProvider(LocalHeaderDate provides slot) {
+                    threadHeader(state, style, words, actions)
+                }
+            }
+        }) { view ->
+            fun heading() = view.chatNodes().single { SemanticsProperties.Heading in it.config }.boundsInRoot
+            val before = heading()
+            slot.value = HeaderDate(mutableStateOf(date), mutableStateOf(1f), mutableStateOf(StoryDate::format))
+            view.settleChat()
+            assertEquals(before, heading())
+            val chip = view.chatNodes().single { it.chatLabel() == date.format() }
+            val measured = mutableListOf<TextLayoutResult>()
+            val read = checkNotNull(chip.config[SemanticsActions.GetTextLayoutResult].action)
+            assertTrue(read(measured))
+            val line = measured.single()
+            assertEquals("29 May", line.layoutInput.text.text)
+            assertTrue(!line.isLineEllipsized(0) && !line.didOverflowHeight)
+            assertTrue(!before.overlaps(chip.boundsInRoot))
+        }
     }
 
     @Test
