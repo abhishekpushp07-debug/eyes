@@ -6,7 +6,22 @@ Complete the six memory checkpoints interactively or set `CHECKPOINT_DRIVER` to 
 
 Set `DEVICE_OBSERVATIONS` to a private JSON file with the matching `model` and `android` strings from getprop, full Git `revision`, `tier` observed `lockMs` from title selection to the first visible lock frame, and observed `touchFrames` from the response trace. Include `decodeMs` and `loadMs` from the pack and save timing probes on floor. The boot readiness log is retained only as a diagnostic because it can precede the visible lock. Missing observations leave the report incomplete. No device measurements have been recorded yet.
 
-The runner updates the sections below and writes private logs to `build/reports/device`. A phone with no run is pending. Once collection begins, the slice check fails on an incomplete run or any failed driver. The tier JSON retains measured budget misses and the failed driver count. The comparison uses raw values before display formatting. Positive margin means headroom, a negative margin means a miss. Enter accepted measurements manually under the matching tier in `docs/budgets-regression.toml` after review. A positive percentage there means slower or larger.
+The runner updates the sections below and writes private logs to `build/reports/device`.
+Collect both tiers on the same clean revision before changing the profiles.
+The generated table in this file can change between runs. The collector
+checks the revision and working tree before and after the drivers.
+
+Keep the original `floor.json` and `reference.json` in that checkout for
+`sliceCheck`. Each summary carries the full revision, tier, readings and
+driver failure count. A missing file is pending. A present file with the
+wrong revision or tier, a missing measurement, a failed driver or a
+budget miss fails the check. If the candidate changes, collect new
+measurements. Do not relabel an earlier report.
+
+The comparison uses raw values before display formatting. Positive margin
+means headroom, a negative margin means a miss. Enter accepted measurements
+manually under the matching tier in `docs/budgets-regression.toml` after
+review. A positive percentage there means slower or larger.
 
 ## Floor
 

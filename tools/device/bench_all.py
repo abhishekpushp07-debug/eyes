@@ -132,34 +132,64 @@ def memory_readings(path, previous, marker, log):
                 returnMb=delta)
 
 
+def full_revision(value):
+    return isinstance(value, str) and re.fullmatch(r'[0-9a-f]{40}', value) is not None
+
+
+def clean_revision():
+    if output('git', 'status', '--porcelain', '--untracked-files=normal', '--', '.', ':!docs/book1/device-report.md'):
+        sys.exit('Benchmark a clean revision')
+    revision = output('git', 'rev-parse', 'HEAD')
+    if not full_revision(revision):
+        sys.exit('Missing build identity')
+    return revision
+
+
+def unique_observations(pairs):
+    values = dict(pairs)
+    if len(pairs) != len(values):
+        sys.exit('Duplicate device observation')
+    return values
+
+
+def local_path(path):
+    if path.is_symlink() or any(parent.is_symlink() for parent in path.parents):
+        sys.exit('Redirected device report path')
+    return path
+
+
+def write_readings(target, values):
+    local_path(target).write_text(json.dumps(values, allow_nan=False)+'\n')
+
+
 def collect(tier):
+    if tier not in TIERS:
+        sys.exit('Unknown phone tier')
     if not os.environ.get('ANDROID_SERIAL') or output('adb', 'get-state') != 'device':
         sys.exit('Select one physical phone with ANDROID_SERIAL')
     def prop(name):
         return output('adb', 'shell', 'getprop', 'ro.'+name).replace('|', ' ')
     if prop('kernel.qemu') == '1':
         sys.exit('Physical phone required')
-    if output('git', 'status', '--porcelain', '--untracked-files=no', '--', '.', ':!docs/book1/device-report.md'):
-        sys.exit('Benchmark a clean revision')
-    model, android, revision = prop('product.model'), prop('build.version.release'), output('git', 'rev-parse', 'HEAD')
-    if not model or not android or not revision:
+    revision = clean_revision()
+    model, android = prop('product.model'), prop('build.version.release')
+    if not model or not android:
         sys.exit('Missing device or build identity')
-    data = dict(model=model, android=android, revision=revision,
+    data = dict(model=model, android=android, revision=revision, tier=tier,
                 date=datetime.now(timezone.utc).date().isoformat(), drivers={})
-    REPORTS.mkdir(parents=True, exist_ok=True)
-    target = REPORTS / (tier+'.json')
-    # A failed or interrupted run must never look like an untested phone.
-    if target.is_symlink():
-        sys.exit('Expected a regular device report')
-    target.write_text('{}\n')
     app = os.environ.get('APP_ID', 'studio.app.measurements')
     if not re.fullmatch(r'[a-zA-Z][\w]*(?:\.[a-zA-Z][\w]*)+', app, flags=re.ASCII):
         sys.exit('Invalid benchmark package')
+    local_path(REPORT)
+    local_path(REPORTS).mkdir(parents=True, exist_ok=True)
+    target = REPORTS / (tier+'.json')
+    # Only an actual collection retires a previous result.
+    write_readings(target, {})
     env = dict(os.environ, APP_ID=app, CHAT_ACTION=app+'.action.CHAT_SCROLL', CHAT_LIST_ID='chat_timeline')
     env["ORG_GRADLE_PROJECT_studio.applicationId"] = app
     env.update({k+'_PACKAGE':app for k in ('CHAT','PICKER','SEARCH','COMPARE','EFFECTS','VIEWER')})
     subprocess.run(['./gradlew', ':app:assembleBenchmark', '-Pstudio.applicationId='+app], check=True)
-    work = Path(tempfile.mkdtemp(prefix=tier+'-', dir=REPORTS))
+    work = Path(tempfile.mkdtemp(prefix=tier+'-', dir=local_path(REPORTS)))
     for name in DRIVERS:
         option = 'mid' if name == 'bench-3d' and tier == 'floor' else tier
         if name == 'cold-start':
@@ -170,9 +200,9 @@ def collect(tier):
                 previous = memory.lstat()
             except FileNotFoundError:
                 previous = None
-        marker = work / (name+'.start')
+        marker = local_path(work / (name+'.start'))
         marker.touch()
-        log = work / (name+'.log')
+        log = local_path(work / (name+'.log'))
         print(f'Running {name} on {model}', flush=True)
         with log.open('w') as capture:
             status = subprocess.run(['bash', 'tools/device/'+name+'.sh', option], env=env, stdout=capture)
@@ -187,30 +217,36 @@ def collect(tier):
                      if f.stat().st_mtime_ns > marker.stat().st_mtime_ns]
             if len(files) == 1:
                 raw = files[0].read_bytes()
-                (work/'chat.json').write_bytes(raw)
+                local_path(work/'chat.json').write_bytes(raw)
                 data['scrollP95Ms'], data['jankPercent'] = measure(json.loads(raw))
         if name == 'meminfo':
             data.update(memory_readings(memory, previous, marker, log))
     # Explicitly attach touch traces and the two timing probes not emitted by AndroidX.
     extra = os.environ.get('DEVICE_OBSERVATIONS')
     if extra:
-        facts = json.loads(Path(extra).read_text())
-        if any(facts[k] != data[k] for k in ('model','android','revision')) or facts['tier'] != tier:
+        facts = json.loads(Path(extra).read_text(), object_pairs_hook=unique_observations)
+        if not isinstance(facts, dict) or any(facts.get(k) != data[k] for k in ('model','android','revision','tier')):
             sys.exit('Observations belong to another build or phone')
         for name in ('lockMs','touchFrames','decodeMs','loadMs'):
             if name in limits(tier):
                 data[name] = numeric(facts[name], True)
-    write_table(REPORT, data, tier)
-    (work/'run.json').write_text(json.dumps(data, indent=2)+'\n')
+    if clean_revision() != revision:
+        sys.exit('Build revision changed during collection')
+    write_table(local_path(REPORT), data, tier)
+    local_path(work/'run.json').write_text(json.dumps(data, indent=2)+'\n')
     return finish(target, data, tier)
 
 
 def finish(target, data, tier):
+    revision = data.get('revision')
+    if tier not in TIERS or data.get('tier') != tier or not full_revision(revision):
+        write_readings(target, {})
+        sys.exit('Invalid device report identity')
     readings = {key: data.get(key) for key in limits(tier)}
     missing = readings.keys() - data.keys()
     passed = not missing and valid(data, tier)
     failures = sum(data['drivers'].get(name) != 0 for name in DRIVERS)
-    target.write_text(json.dumps(dict(readings, driverFailures=failures), allow_nan=False)+'\n')
+    write_readings(target, dict(readings, driverFailures=failures, revision=revision, tier=tier))
     if missing:
         sys.exit('Incomplete device record. Missing '+', '.join(sorted(missing)))
     if failures:

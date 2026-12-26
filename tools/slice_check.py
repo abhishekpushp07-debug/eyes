@@ -235,23 +235,39 @@ def metric(name, actual, op, limit, *, whole=True):
     return name, test(actual, limit), f"{actual} {symbol} {limit}"
 
 
+def absent_report(path):
+    # A dangling link in the file or its parent directories is an invalid report.
+    try:
+        return not path.exists() and path.resolve() == path.absolute()
+    except (OSError, RuntimeError):
+        return False
+
+
 def budget_checks(root, name, spec):
     path = root / spec["report"]
     data = report(path)
+    device = spec.get("device", False)
+    missing = device and absent_report(path)
+    wrong_build = False
+    if device and not missing:
+        revision = current_revision(root)
+        wrong_build = not revision or data.get("revision") != revision or data.get("tier") != name
     for op in OPS:
         for key, limit in spec.get(op, {}).items():
             label = f"{name}.{key}"
-            # Release producers write whole bytes and whole milliseconds for 24,000 runs.
-            if key in ("baseBytes", "largestEpisodeBytes", "elapsedMs") and (
+            # Only an absent phone report is pending. Once started, every reading is required.
+            if missing:
+                yield label, None, f"limit {OPS[op][0]} {limit}"
+            elif wrong_build:
+                yield label, False, "missing or mismatched device report identity"
+            elif key in ("baseBytes", "largestEpisodeBytes", "elapsedMs") and (
                     type(data.get(key)) is not int or data[key] <= 0):
                 yield label, False, "expected a positive integer"
-            elif spec.get("device") and key not in data and (not path.exists() or data):
-                yield label, None, f"limit {OPS[op][0]} {limit}"
-            elif (spec.get("device") and op == "maximum" and key not in ("jankPercent", "returnMb")
+            elif (device and op == "maximum" and key not in ("jankPercent", "returnMb")
                   and data.get(key) == 0):
                 yield label, False, "expected a positive reading, got 0"
             else:
-                whole = not spec.get("device") or key == "driverFailures"
+                whole = not device or key == "driverFailures"
                 yield metric(label, data.get(key), op, limit, whole=whole)
 
 

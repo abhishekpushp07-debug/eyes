@@ -12,6 +12,7 @@ from slice_check import budget_checks, checks, ledger_check, story_checks, suite
 
 
 ROOT = Path(__file__).resolve().parents[1]
+REVISION = "a" * 40
 SEASON = "studio.app.SeasonUiSmokeTest"
 MOUNTED = {
     "studio.app.E1SliceTest": ("firstRight", "otherRegion", "voiceAndSecondChance", "allEngineOutcomes"),
@@ -65,7 +66,7 @@ class SliceChecks(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.root = Path(folder.name)
+        self.root = Path(folder.name).resolve()
         self.report = self.root / "facts.json"
         self.spec = tomllib.loads((ROOT / "docs/book1/slice.toml").read_text())
 
@@ -266,6 +267,7 @@ class SliceChecks(unittest.TestCase):
 
     def test_only_missing_device_readings_may_wait(self):
         spec = {"report": self.report.name, "below": {"ms": 90}}
+        self.enterContext(patch("slice_check.current_revision", return_value=REVISION))
 
         def outcome():
             return next(budget_checks(self.root, "timing", spec))[1]
@@ -273,11 +275,11 @@ class SliceChecks(unittest.TestCase):
         self.assertFalse(outcome())
         spec["device"] = True
         self.assertIsNone(outcome())
-        for value in (90, 91, -1, True, None, "0", float("nan")):
-            self.report.write_text(json.dumps({"ms": value}))
-            self.assertIs(outcome(), False)
         self.report.write_text('{"ms":89.9}')
-        self.assertTrue(outcome())
+        self.assertIs(outcome(), False)
+        for value in (90, 91, -1, True, None, "0", float("nan"), 89.9):
+            self.report.write_text(json.dumps(dict(ms=value, tier="timing", revision=REVISION)))
+            self.assertIs(outcome(), value == 89.9)
 
     def test_release_producers_require_positive_whole_readings(self):
         spec = tomllib.loads((Path(__file__).parents[1] / "docs/book1/slice.toml").read_text())
@@ -293,13 +295,16 @@ class SliceChecks(unittest.TestCase):
                     self.assertIs(results[f"{name}.{key}"], expected)
 
     def test_device_readings_at_zero(self):
+        self.enterContext(patch("slice_check.current_revision", return_value=REVISION))
         spec = tomllib.loads((Path(__file__).parents[1] / "docs/book1/slice.toml").read_text())
         for tier in ("floor", "reference"):
             budget = dict(spec["budgets"][tier], report=self.report.name)
             limits = budget["maximum"]
             for key in limits:
                 with self.subTest(tier=tier, key=key):
-                    self.report.write_text(json.dumps({**limits, key: 0, "driverFailures": 0}))
+                    data = dict(limits, driverFailures=0, tier=tier, revision=REVISION)
+                    data[key] = 0
+                    self.report.write_text(json.dumps(data))
                     failed = {name for name, ok, _ in budget_checks(self.root, tier, budget) if not ok}
                     expected = set() if key in ("jankPercent", "returnMb") else {f"{tier}.{key}"}
                     self.assertEqual(failed, expected)
@@ -316,7 +321,7 @@ class SecondTitleChecks(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.root = Path(folder.name)
+        self.root = Path(folder.name).resolve()
         self.app = self.root / "app"
         source = self.app / "src/test/kotlin/studio/app/SecondTitleTest.kt"
         source.parent.mkdir(parents=True)
