@@ -3,6 +3,7 @@ package studio.apps.chat
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -10,7 +11,11 @@ import studio.apps.chat.timeline.FallbackUse
 import studio.apps.chat.timeline.LocalRenderedFallbacks
 import studio.apps.chat.timeline.RenderedFallbacks
 import studio.engine.director.Pace
+import studio.engine.save.AtomicStore
 import studio.engine.session.Intent
+import studio.engine.session.SessionStatus
+import studio.engine.session.SessionStorage
+import studio.engine.session.TitleSession
 import studio.script.model.ContactKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
@@ -18,6 +23,7 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.SysEvent
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
+import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -92,6 +98,78 @@ internal class RenderedFallbackTest {
         }
     }
 
+    @Test
+    fun archivedAndCurrentPillsWithTheSameSequenceCountSeparately() {
+        val archived = Op.Sys(SysEvent("extension.test", mapOf("text" to "Archived label")))
+        val current = Op.Sys(SysEvent("extension.test", fields))
+        val enter = Op.Enter(fixture.context)
+        val end = Op.Lock("Done", true)
+        val previous = EpisodePack(pack.header, listOf(enter, archived, end)).withHashes()
+        val next =
+            EpisodePack(
+                pack.header.copy(episode = NEXT),
+                listOf(enter, current, Op.Say(player, Body.Text("Continue")), end),
+            ).withHashes()
+        val stats = RenderedFallbacks()
+        val plugin = ChatPlugins.forTitle(fixture.title).single { it.kind == "chat" }
+        val thread = fixture.cast.threads.single()
+        val route = AppRoute(thread.host, thread.id)
+        archivedSession(previous, next).use { time ->
+            val session = time.director
+            val run = time.openNext()
+            val old = FallbackUse(run, previous.header.episode, EVENT_SEQ, "event", "extension.test")
+            InstalledChat(session, fixture.title, next).host.use { host ->
+                withConversation(content = {
+                    StudioTheme(reduceMotion = true) {
+                        CompositionLocalProvider(LocalRenderedFallbacks provides stats) { plugin.Screen(route, host) }
+                    }
+                }) { view ->
+                    time.advanceUntilIdle()
+                    view.layoutChat()
+                    val drawn = view.chatTexts()
+                    assertTrue("Archived label" in drawn && "Shared label" in drawn)
+                    assertEquals(setOf(old, old.copy(episode = NEXT)), stats.snapshot())
+                }
+            }
+        }
+    }
+
+    private fun MediaSession.openNext(): Long {
+        fun open() {
+            director.intent(Intent.SetPace(Pace.INSTANT))
+            director.intent(Intent.Unlock())
+            director.intent(Intent.Focus(fixture.context))
+            advanceUntilIdle()
+        }
+
+        open()
+        assertEquals(SessionStatus.EPISODE_ENDED, director.state.value.status)
+        director.intent(Intent.StartEpisode(NEXT))
+        advanceUntilIdle()
+        open()
+        assertEquals(NEXT, director.state.value.episode.episode)
+        return director.state.value.playback
+    }
+
+    private fun archivedSession(
+        previous: EpisodePack,
+        next: EpisodePack,
+    ) = MediaSession(
+        { scope, clock ->
+            val queue = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+            TitleSession(
+                scope,
+                fixture.title,
+                previous,
+                clock,
+                dispatcher = queue,
+                episodes = { if (it == NEXT) next else previous },
+                storage = SessionStorage(AtomicStore(ExchangeDisk()), queue),
+            )
+        },
+        { it.state },
+    )
+
     private fun expectedUses(playback: Long): Set<FallbackUse> {
         val episode = pack.header.episode
         return setOf(
@@ -102,6 +180,7 @@ internal class RenderedFallbackTest {
 
     private companion object {
         // Enter emits no row. Four events and two registered media rows precede the unknown body.
+        const val NEXT = 2
         const val EVENT_SEQ = 1
         const val BODY_SEQ = 7
         const val FIRST = 0

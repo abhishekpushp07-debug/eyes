@@ -99,15 +99,15 @@ internal class Counters {
 }
 
 @Composable
-internal inline fun withRowEpisode(
+internal fun withRowEpisode(
     messages: RevealedRows,
     model: MessageRow,
-    crossinline draw: @Composable () -> Unit,
+    draw: @Composable () -> Unit,
 ) {
     val history = if (TimelineBuild.COUNTERS && model.item is Item.Pill) messages.historyAt(model.index) else null
     if (history == null) {
         draw()
     } else {
-        CompositionLocalProvider(LocalRowEpisode provides history.episode) { draw() }
+        CompositionLocalProvider(LocalRowEpisode provides history.episode, content = draw)
     }
 }
