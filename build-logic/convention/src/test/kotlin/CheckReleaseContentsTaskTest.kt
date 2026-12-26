@@ -105,9 +105,18 @@ class CheckReleaseContentsTaskTest {
 
     @Test
     fun fixedCompilerKeysAreNotSecondIdValues() {
-        val ids = listOf("files", "pack", "title", "version")
-        bundleTask.requestedTitles.set(ids.toSet())
-        inspectBundle(archive(ids.associateWith { payloads(it) }))
+        val ids = setOf("engineapi", "files", "pack", "path", "sha256", "size", "title", "version")
+        val assets = archive(ids.associateWith { payloads(it) })
+        apkTask.requestedTitles.set(ids)
+        bundleTask.requestedTitles.set(ids)
+        val key = "path/index.json"
+        val original = assets.getValue(key).decodeToString()
+        val neutral = original.replaceFirst("\"title\":", "\"note\":1,\"title\":")
+        val allowed = assets + (key to neutral.encodeToByteArray())
+        inspectApk(allowed)
+        inspectBundle(allowed)
+        val misplaced = neutral.replaceFirst("\"note\":", "\"path\":")
+        rejectBoth("file key at index root", assets + (key to misplaced.encodeToByteArray()))
     }
 
     @Test
@@ -118,6 +127,14 @@ class CheckReleaseContentsTaskTest {
 
     @Test
     fun unrelatedPathPropertiesCannotHideASecondTitleId() {
+        val original = valid.getValue("island/index.json").decodeToString()
+        val root = original.replaceFirst("\"title\":", "\"island\":1,\"title\":")
+        val file = original.replaceFirst("\"path\":", "\"island\":1,\"path\":")
+        val nested = original.replaceFirst("\"path\":", "\"note\":{\"island\":1},\"path\":")
+        rejectBoth("ID as root key", withIndex("island", root.encodeToByteArray()))
+        rejectBoth("ID as file key", withIndex("island", file.encodeToByteArray()))
+        rejectBoth("ID as nested key", withIndex("island", nested.encodeToByteArray()))
+
         val files = inventory(island)
         val note = """"note":{"path":"island/e01.pack"},"""
         val withNote = files.map { "{${note}${it.removePrefix("{")}" }

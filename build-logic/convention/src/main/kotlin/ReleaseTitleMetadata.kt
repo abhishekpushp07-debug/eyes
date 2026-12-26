@@ -46,24 +46,27 @@ internal class ReleaseTitleInventory(
     ): ByteArray {
         if (id !in requested) reject("unexpected title directory")
         val payload = scanIndex(bytes, id)
-        val values = payload.withoutCompilerPaths()
+        val files = payload["files"] as? List<*> ?: reject("missing file list")
+        val fields = mutableListOf<Any?>()
+        fields.collectFields(payload, indexKeys, "files")
+        addFiles(files, id, fields)
         for (title in requested) {
             val token = Regex("(?i)(?<![a-z0-9_-])${Regex.escape(title)}(?![a-z0-9_-])")
-            if (values.repeatsId(token)) reject("repeated title ID")
+            if (fields.repeatsId(token)) reject("repeated title ID")
         }
-        val files = payload["files"] as? List<*> ?: reject("missing file list")
-        addFiles(files, id)
         return JsonOutput.toJson(payload).encodeToByteArray()
     }
 
     private fun addFiles(
         files: List<*>,
         id: String,
+        fields: MutableList<Any?>,
     ) {
         for (row in files) {
             val file = row as? Map<*, *> ?: reject("invalid file entry")
             val path = file["path"] as? String ?: reject("missing file path")
             if (!compilerPath.matches(path)) reject("unexpected indexed path")
+            fields.collectFields(file, fileKeys, "path")
             val size = file["size"] as? Int ?: reject("invalid file size")
             val sha = file["sha256"] as? String ?: reject("missing file digest")
             if (path.startsWith("assets/") && path != "assets/$sha") reject("unexpected asset digest")
@@ -76,20 +79,24 @@ internal class ReleaseTitleInventory(
     }
 }
 
-private fun Map<*, *>.withoutCompilerPaths(): Map<*, *> {
-    val files = this["files"] as? List<*> ?: return this
-    val values =
-        files.map { item ->
-            val file = item as? Map<*, *> ?: return@map item
-            val path = file["path"] as? String ?: return@map file
-            if (compilerPath.matches(path)) file.filterKeys { it != "path" } else file
-        }
-    return mapValues { if (it.key == "files") values else it.value }
+// Writer keys are structural only at the level where writeTitle emits them.
+private val indexKeys = setOf("engineApi", "files", "title", "version")
+private val fileKeys = setOf("path", "sha256", "size")
+
+private fun MutableList<Any?>.collectFields(
+    source: Map<*, *>,
+    keys: Set<String>,
+    handled: String,
+) {
+    for ((key, value) in source) {
+        if (key !in keys) add(key)
+        if (key != handled) add(value)
+    }
 }
 
 private fun Any?.repeatsId(token: Regex): Boolean =
     when (this) {
-        is Map<*, *> -> values.any { it.repeatsId(token) }
+        is Map<*, *> -> any { (key, value) -> key.repeatsId(token) || value.repeatsId(token) }
         is List<*> -> any { it.repeatsId(token) }
         is String -> token.containsMatchIn(this)
         else -> false
