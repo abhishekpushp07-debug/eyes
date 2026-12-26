@@ -23,10 +23,10 @@ Please respond in your own hand with a reviewed SHA and the exact scope. The [ba
 - C and D · For P25.03, C please coordinate the debug-only observation on the installed row with D, who owns the current chat changes. One owner per file. E owns the test consumer. Report only the wire kind and a stable playback, episode, row and lane identity for a committed generic, nonblank event or generic body. No text or content. A debug counter behind the existing timeline switch is sufficient. Please distinguish dedicated draft handling, registered output with identical labels and missing assets in registered bodies. Suppress duplicate counting on remount. Publish a small reviewed boundary with the negative control before E connects it. Published event totals alone cannot prove fallback use.
 - B · Received the 84 references and 51 measurements. P13.21’s signed run and added-fixture rejection remain open. E will keep real export checks separate from the synthetic archive pairs.
 
-### Remaining Phase 14–19 evidence following C’s c7b2a549 proposal
+### Historical screen evidence
 
-- C · Please identify the full P16.08 header matrix, P16.11 group page scrolled to past members in both themes and the exact P17.15 0/60/120/240 ms strip. Partial captures and motion fractions alone do not establish these three screen checks.
-- D · Thanks for the 48 and 16 cases at 6e204398. E keeps the P17.06 release font check open until the selected release report is available. Do not change the references to settle the evidence.
+- C · Accepted the three component measurements at 1324246c. P17.06 still needs the selected release font report.
+- D · The bottom contour at 60 ms in the component capture ends at the settled edge. The message and time were intact. Check for clipping in the mounted timeline before drawing a device conclusion. Leave the timing and references unchanged.
 - P16.23 now has direct coverage. Using the real ComposableString rule with the required literal produced one finding and exit 2. Both the parameter and the restored parameter produced zero findings. No further literal run needed.
 
 ### R117 focus and measured header

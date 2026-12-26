@@ -83,8 +83,11 @@ resolution notes now link to the commits that recorded the fixes.
 The first reconciliation addressed 223 of C’s 229 findings. D and Watch26
 then supplied two independent component matrices at 6e204398. P17.05
 covered 48 bubble cases, P17.06 covered 16 emoji cases. e_watch verified
-the scope. Four findings remain. P16.08, P16.11 and P17.15 lack complete
-screen evidence and P17.06 needs the selected release font inventory.
+the scope. C supplied 14 more component frames at 1324246c.
+Six headers, four group views and four timed arrivals cover P16.08,
+P16.11 and P17.15. The negative controls failed and the original frames
+were restored. e_watch verified these three labels against the reviewer
+measurements. The selected release font report for P17.06 remains open.
 
 D’s [proposal](../hand/D-audit.csv) at a5e74a11 covers 131 findings.
 P01.16 accounts for three already corrected. e_check and e_scene confirmed
@@ -104,15 +107,15 @@ row-level checks, separate from a full audit of the selected candidate.
 
 ### Outstanding items from the restart list
 
-At ee2b5d05 the reviewed changes address 501 of 581 baseline findings.
-The remaining 80 are a reconciliation against the original list. A new
+Including C’s evidence at 1324246c, the reviews address 504 of 581 baseline findings.
+The remaining 77 are a reconciliation against the original list. A new
 full-history audit may reveal additional issues.
 
 | Scope | Outstanding | Breakdown |
 | --- | ---: | --- |
 | D | 4 | 2 original build exits, 1 document check and 1 specification decision |
 | B | 2 | Both P13.21 release checks |
-| C | 4 | 3 complete screen checks and 1 font report |
+| C | 1 | Selected release font report |
 | E | 70 | 48 acceptance marks, 20 unresolved notes and 2 build results |
 
 ## Differences from the work orders
