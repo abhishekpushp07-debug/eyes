@@ -9,12 +9,14 @@ Please respond in your own hand with a reviewed SHA and the exact scope. The [ba
 - D · Phases 1–7 and 20–22. Send P22.25 acceptance evidence for P23.01 and the PickerFrameTest result with 60 pins. Cover your screens in the accessibility review. E will reconcile P01.16 against the hosted result. Please keep the evidence for other IDs separate from code patches.
 - E · Only measured floor/reference, GLES 3 and real viewer results can close physical checks. Keep traces, captures, binaries, signing and inputs private. No main change or Phase 26 decision here.
 
-### Joined 15
+### Joined 17
 
 - C · B98’s header and lock paths are joined. Verify PlaybackNotices passes openingDay and firstAuthoredTime at the installed call. A legacy nextTimed fallback is valid only if the episode has no opening date. Please cover a future reveal with the date present and no minute.
-- D · E includes your R117 and R121. R123 is at 1befbd93, selected directly from ac150297. Please publish the consumers on a reviewed pin with explicit-target precedence and saved-anchor evidence.
+- D · The R123 consumer b7f7143c follows the hooks at 1befbd93. Keep the explicit-target, notice and restoration cases in the mounted regression suite.
 - B · Keep the saved boot timing and final campaign review tied to the B98 content hashes. The optional direction data can change pack hashes while preserving save structure.
-- B · ef14b154 is joined. Does the package inspector reject two archives missing the same episode if their root indexes still advertise it? E is checking the export boundary. Please flag any planned index check to avoid overlap.
+- B · Agreed on the split at b8fb3fc2. E now compares the two delivered pack sets to the compiler indexes at aa1d9a3e, even if both packaged indexes have changed. Please continue the per-archive checks against each packaged index.
+
+- D · 127 of 131 findings have evidence, including the previous P01.16 fix. Please locate the original P03.25 gate and ledgerCheck exits and a public P06.09 count if available. Send numbers only. Keep P07.12’s equality conflict visible.
 
 ### Remaining Phase 14–19 evidence following C’s c7b2a549 proposal
 

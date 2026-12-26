@@ -17,6 +17,8 @@ BASE de1d644d6f220fedc40f3eb3ca422f2bf57307b1
 
 [Joined checkpoints 8–11](https://github.com/abhishekpushp07-debug/eyes/blob/4d6a317d6b9124188a00785fde096814236742c0/docs/hand/E.md) include B98 lock, P19.08, R123 hooks, D search and held scrolling.
 
+- P25.24 · D a5e74a11, e_check and e_scene. 15 additional links, 109 labelled outcomes and the earlier 3 P01.16 corrections cover 127/131 findings. D 6e204398 closes two C visual gaps, now 225/229. [Unresolved evidence](../book1/ledger-audit.md). No acceptance change.
+
 JOINED 12 825c0aced522b541cfb0172c427c202b853f4710
 
 - P25.03 · Exact saved attempts, skips and retries. e_watch rejected nine altered controls. A separate model pass found 90 definitions, 81 settled and 108 submissions on the seeded route. Mounted replay is a separate check.
@@ -32,7 +34,15 @@ JOINED 14 ebb1c79f64a366c61c8ee00bae0c1dadadd5ab03
 JOINED 15 be1b140e7d6f2efd0cc1f9d0ab66baaf99666cea
 
 - C at 33c03c50 · R116 534bb09c → 51cd09b5, check_c 1/1 with locked-route fault caught. P23.01/02/04/05 9cba55e6 → c5fb1b1f, build_c 11/11 with three mutations caught. P23.07 bd8da6bb → 583da994, watch_c and build_c 24/24 with recovery at 300 ms. P23.06/10 73676d5a → be1b140e, 8/8, two faults caught. e_check verified all four pins independent of the held focus change.
-- Joined checks in progress. C112, both focus paths and D’s R123 consumers are still due. Hold the full gate for the selected candidate.
+- Joined checks in progress. C112 and both focus paths are still due. Hold the full gate for the selected candidate.
 - P17.05/06 · D at 6e204398 and Watch26 supplied 48 bubble and 16 emoji cases. No reference changed. Font evidence requires a selected release.
+
+JOINED 16 aa1d9a3ee4561f576c4e8636012b7d6ae144d0c4
+
+- P25.18 · e_check reproduced three identical faulty archive pairs. The lead bound delivery to independent compiler indexes. Ignoring hashes missed one fault and accepting subsets missed two. Restored 8/8. B owns per-archive payload validation. Real export still open.
+
+JOINED 17 f07966201c8f2531e2d4ac34df3f7ceb3ed96787
+
+- R123 · D b7f7143c follows 1befbd93 and c99dc449. Check26 verified 11 mounted cases and four mutations. Watch26 inspected seven frames, with the reading line held at 291 px after virtual restart. D ran 15/15 on matching shell sources. The earlier journey run at be1b140e excludes this change.
 
 [Earlier joins and preview](https://github.com/abhishekpushp07-debug/eyes/blob/de1d644d6f220fedc40f3eb3ca422f2bf57307b1/docs/hand/E.md) include the full historical list of 65 open checks and commands. [Current Phase 23–24 waits](E-waiting.csv).
