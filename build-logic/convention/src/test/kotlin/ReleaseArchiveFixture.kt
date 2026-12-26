@@ -10,6 +10,8 @@ import java.util.zip.ZipOutputStream
 internal object ReleaseArchiveFixture {
     private const val PACK_VERSION = 1
     const val ROOT_PACK = "title.pack"
+    const val FIRST_EPISODE = 1
+    const val SECOND_EPISODE = 2
     const val EPISODE = "s1/e01.pack"
     const val DAYS = "catalog.days"
     const val EPOCH_DAY = 20_000
@@ -32,9 +34,11 @@ internal object ReleaseArchiveFixture {
         episode: String = EPISODE,
     ): Map<String, ByteArray> {
         val asset = "clean fixture".encodeToByteArray()
+        val season = episode.substringBefore('/')
+        val number = episode.substringAfter("/e").substringBefore('.').toInt()
         return mapOf(
             ROOT_PACK to rootPack(id),
-            episode to episodePack(id),
+            episode to episodePack(id, season, number),
             DAYS to days(EPOCH_DAY),
             assetPath(asset) to asset,
         )
@@ -76,7 +80,11 @@ internal object ReleaseArchiveFixture {
         release: Boolean = true,
     ): ByteArray = pack("""{"catalog":{"id":"$catalog"},"manifest":{"id":"$manifest"},"release":$release}""")
 
-    fun episodePack(id: String): ByteArray = pack("""{"header":{"release":true,"title":"$id"}}""")
+    fun episodePack(
+        id: String,
+        season: String = "s1",
+        episode: Int = FIRST_EPISODE,
+    ): ByteArray = pack("""{"header":{"episode":$episode,"release":true,"season":"$season","title":"$id"}}""")
 
     private fun pack(json: String): ByteArray =
         ByteArrayOutputStream()
