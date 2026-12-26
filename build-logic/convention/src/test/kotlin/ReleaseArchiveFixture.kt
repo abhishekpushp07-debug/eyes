@@ -8,7 +8,12 @@ import java.util.zip.ZipOutputStream
 
 /** Index the actual compressed test bytes before a test changes the payload or its declaration. */
 internal object ReleaseArchiveFixture {
+    private const val PACK_MAGIC = "STPK"
     private const val PACK_VERSION = 1
+    private const val INVALID_VERSION: Byte = 0
+    private const val NONZERO_BYTE: Byte = 1
+    private const val GZIP_MTIME_OFFSET = 4
+    private const val GZIP_TRAILER_SIZE = 8
     const val ROOT_PACK = "title.pack"
     const val FIRST_EPISODE = 1
     const val SECOND_EPISODE = 2
@@ -74,6 +79,45 @@ internal object ReleaseArchiveFixture {
     ): ByteArray =
         """{"engineApi":1,"files":[${files.joinToString(",")}],"title":"$id","version":1}""".encodeToByteArray()
 
+    fun invalidIndexes(
+        id: String,
+        files: List<String>,
+    ): List<ByteArray> {
+        val other = if (id == "harbour") "island" else "harbour"
+        val original = index(id, files).decodeToString()
+        val repeated = files.map { """{"note":{"title":"$id"},${it.removePrefix("{")}""" }
+        val nested = index(id, repeated)
+        val missing = nested.decodeToString().replace(",\"title\":\"$id\",\"version\":", ",\"version\":")
+        return listOf(
+            index(other, files),
+            index("extra", files),
+            "{bad-index".encodeToByteArray(),
+            original.replace("\"title\":", "\"title\":\"$other\",\"title\":").encodeToByteArray(),
+            nested,
+            missing.encodeToByteArray(),
+        )
+    }
+
+    fun invalidEnvelopes(pack: ByteArray): Map<String, ByteArray> {
+        val version = PACK_MAGIC.length
+        val mtime = version + Byte.SIZE_BYTES + GZIP_MTIME_OFFSET
+        val trailer = pack.size - GZIP_TRAILER_SIZE
+        val length = pack.size - Int.SIZE_BYTES
+        return mapOf(
+            "version zero" to pack.copyOf().apply { this[version] = INVALID_VERSION },
+            "future version" to pack.copyOf().apply { this[version] = PACK_VERSION.inc().toByte() },
+            "appended pack" to pack + pack,
+            "second gzip member" to pack + pack.copyOfRange(version + Byte.SIZE_BYTES, pack.size),
+            "trailing byte" to pack + NONZERO_BYTE,
+            "duplicate trailer" to pack + pack.copyOfRange(trailer, pack.size),
+            "nonzero mtime" to pack.copyOf().apply { this[mtime] = NONZERO_BYTE },
+            "wrong CRC" to pack.copyOf().apply { this[trailer] = this[trailer].inc() },
+            "wrong length" to pack.copyOf().apply { this[length] = this[length].inc() },
+            "truncated body" to pack.copyOf(trailer - Byte.SIZE_BYTES) +
+                pack.copyOfRange(trailer, pack.size),
+        )
+    }
+
     fun rootPack(
         manifest: String,
         catalog: String = manifest,
@@ -89,7 +133,7 @@ internal object ReleaseArchiveFixture {
     private fun pack(json: String): ByteArray =
         ByteArrayOutputStream()
             .apply {
-                write("STPK".encodeToByteArray())
+                write(PACK_MAGIC.encodeToByteArray())
                 write(PACK_VERSION)
                 GZIPOutputStream(this).use { it.write(json.encodeToByteArray()) }
             }.toByteArray()

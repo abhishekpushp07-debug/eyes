@@ -8,6 +8,8 @@ import ReleaseArchiveFixture.assetPath
 import ReleaseArchiveFixture.days
 import ReleaseArchiveFixture.episodePack
 import ReleaseArchiveFixture.index
+import ReleaseArchiveFixture.invalidEnvelopes
+import ReleaseArchiveFixture.invalidIndexes
 import ReleaseArchiveFixture.inventory
 import ReleaseArchiveFixture.payloads
 import ReleaseArchiveFixture.rootPack
@@ -99,6 +101,13 @@ class CheckReleaseContentsTaskTest {
         rejectBoth("wrong number", withIsland(island + (EPISODE to episodePack("island", episode = SECOND_EPISODE))))
         rejectBoth("episode zero", withIsland(payloads("island", "s1/e00.pack")))
         rejectBoth("excess padding", withIsland(payloads("island", "s1/e001.pack")))
+    }
+
+    @Test
+    fun rejectsReindexedPacksWithInvalidEnvelopes() {
+        for ((reason, pack) in invalidEnvelopes(island.getValue(EPISODE))) {
+            rejectBoth(reason, withIsland(island + (EPISODE to pack)))
+        }
     }
 
     @Test
@@ -205,25 +214,9 @@ class CheckReleaseContentsTaskTest {
     @Test
     fun checksTheRootIndexIdAndEveryOtherIndexField() {
         for ((id, payload) in titles) {
-            val other = if (id == "harbour") "island" else "harbour"
-            val files = inventory(payload)
-            val original = index(id, files).decodeToString()
-            val repeated = files.map { """{"note":{"title":"$id"},${it.removePrefix("{")}""" }
-            val missing =
-                index(
-                    id,
-                    repeated,
-                ).decodeToString().replace(",\"title\":\"$id\",\"version\":", ",\"version\":")
-            val invalid =
-                listOf(
-                    index(other, files),
-                    index("extra", files),
-                    "{bad-index".encodeToByteArray(),
-                    original.replace("\"title\":", "\"title\":\"$other\",\"title\":").encodeToByteArray(),
-                    index(id, repeated),
-                    missing.encodeToByteArray(),
-                )
-            for (body in invalid) rejectBoth("invalid index for $id", withIndex(id, body))
+            for (body in invalidIndexes(id, inventory(payload))) {
+                rejectBoth("invalid index for $id", withIndex(id, body))
+            }
             for (path in listOf("${id.uppercase()}.pack", id)) {
                 val extra = payload + (path to episodePack(id))
                 rejectBoth("invalid compiler path $path", archive(titles + (id to extra)))
