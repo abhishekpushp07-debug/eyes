@@ -181,6 +181,45 @@ class LedgerAuditTest(unittest.TestCase):
         )
         self.assertEqual({"P01.02", "P01.03"}, pending_ids(path))
 
+    def write_inventory(self, *rows):
+        path = self.root / "docs/book1/pending-device.md"
+        path.parent.mkdir(parents=True)
+        path.write_text("\n".join(rows) + "\n", encoding="utf-8")
+
+    def test_inventory_rejects_a_stale_workflow_after_completion(self):
+        i = IDS.index("P01.16")
+        self.index[i]["checks"] = [{"kind": "BUILD"}, {"kind": "DOC"}]
+        self.rows[i].update(status="done", checks="BUILD#1=2; DOC#1=1")
+        self.write_inventory("| P01.16 | GitHub | pending-device |")
+        self.assertEqual(["P01.16 unexpected in pending-device.md"], self.errors())
+
+    def test_inventory_rejects_two_active_rows_for_one_device_check(self):
+        self.index[1]["checks"].append({"kind": "DEV"})
+        self.rows[1].update(status="pending-device")
+        self.write_inventory("| P01.02 | handset | pending-device |", "| `P01.02` | handset | Pending |")
+        self.assertEqual(["P01.02 duplicate in pending-device.md"], self.errors())
+
+    def test_inventory_rejects_a_well_formed_id_outside_book_one(self):
+        self.write_inventory("| P26.01 | handset | pending-device |")
+        self.assertEqual(["P26.01 unexpected in pending-device.md"], self.errors())
+
+    def test_inventory_keeps_a_mixed_waiting_row_in_the_device_queue(self):
+        self.index[0]["checks"].append({"kind": "DEV"})
+        self.rows[0].update(status="waiting")
+        self.write_inventory("| P01.01 | handset | pending-device |")
+        self.assertEqual(["P01.01 awaiting acceptance"], self.errors())
+
+    def test_inventory_ignores_completed_rows_and_prose(self):
+        self.index[1]["checks"].append({"kind": "DEV"})
+        self.rows[1].update(status="pending-device")
+        self.write_inventory(
+            "| P01.16 | GitHub | done |",
+            "P26.01 is outside the book. P01.16 is no longer pending-device.",
+            "| P01.02 | old handset | done |",
+            "| P01.02 | needs P01.16 | pending-device |",
+        )
+        self.assertEqual([], self.errors())
+
     def test_pending_device_is_not_owner_consent_or_a_handset_name(self):
         note = self.root / "docs/blockers/P01.01.md"
         note.parent.mkdir(parents=True)

@@ -37,16 +37,18 @@ def report_path(root, relative, *, directory=False):
     return path if valid else None
 
 
-def pending_ids(path):
+def _pending_rows(path):
     """Cross-references and completed rows are not pending device checks."""
-    pending = set()
     if path is None:
-        return pending
+        return
     for row in path.read_text(encoding="utf-8").splitlines():
         fields = [cell.strip().strip("`") for cell in row.strip().strip("|").split("|")]
         if len(fields) >= 2 and POCKET.fullmatch(fields[0]) and fields[-1].casefold() in {"pending", "pending-device"}:
-            pending.add(fields[0])
-    return pending
+            yield fields[0]
+
+
+def pending_ids(path):
+    return set(_pending_rows(path))
 
 
 def history(root):
@@ -141,7 +143,8 @@ def audit(root, rows, index, commits):
     status_by_id = {row["id"]: row["status"] for row in rows}
     if len(index) != len(IDS) or set(definitions) != set(IDS):
         errors.append("expected the complete unique Book 1 index")
-    pending = pending_ids(report_path(root, "docs/book1/pending-device.md"))
+    pending = Counter(_pending_rows(report_path(root, "docs/book1/pending-device.md")))
+    expected_pending = set()
     seen = Counter(row["id"] for row in rows)
     for key in sorted(set(IDS) | set(seen)):
         if key not in IDS:
@@ -179,8 +182,10 @@ def audit(root, rows, index, commits):
             recorded = named and named[1].strip().casefold() not in PLACEHOLDERS
             if status == "done" and not recorded:
                 errors.append(f"{key} device not named")
-            elif status != "done" and key not in pending:
-                errors.append(f"{key} missing from pending-device.md")
+            elif status != "done":
+                expected_pending.add(key)
+                if key not in pending:
+                    errors.append(f"{key} missing from pending-device.md")
         elif status == "pending-device":
             errors.append(f"{key} has no DEV check")
         for match in DEVIATION.finditer(row["notes"]):
@@ -189,6 +194,11 @@ def audit(root, rows, index, commits):
                 errors.append(f"{key} missing deviation reason")
             else:
                 deviations.append((key, reason))
+    for key, count in sorted(pending.items()):
+        if count > 1:
+            errors.append(f"{key} duplicate in pending-device.md")
+        if key not in expected_pending:
+            errors.append(f"{key} unexpected in pending-device.md")
     folder = report_path(root, "docs/blockers", directory=True)
     if folder is None and ((root / "docs/blockers").exists() or (root / "docs/blockers").is_symlink()):
         errors.append("invalid blocker directory")
