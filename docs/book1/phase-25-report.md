@@ -691,3 +691,24 @@ geometry records matched 3aac34a1, including the visible region and actual
 touch size. The [geometry handoff](../questions/E.md) distinguishes
 matching dimensions from a verified component identity. The run preceded
 the later change to one-line confirmations and the toolbar repair.
+
+## Interrupted play with the visibility repair at ea433c8460dd6d50b9cfe21394472fa8f9f37de6
+
+P25.05 passed after the stricter visibility check at 9102d56a. The
+interruption suite took 278.692 s and its single method took 275.052 s.
+Seed 2505 exercised 40 distinct positions including all seven required
+states. Half width, font size, rotation and recreation ran seven times
+each. Theme and a simulated hour away ran six times each. At input 26
+the older chat position was restored before the notice. Its positive
+offset and saved position matched. Returning to the newest row cleared
+the saved position. The final world hash matched the reference and
+there were zero delivery mismatches. This covers one restored scroll
+anchor on the BEST route under Robolectric.
+
+On the same revision, both Files toolbar methods and the delayed
+confirmation after a change of line passed, 3/3. Seven debug control
+checks passed. All 11 selected methods ran without skips. The command
+took 525 s. The mount scan found zero unreferenced files in 1,111. The
+seam check covered 20 seams, 38 files and three JVM signatures. Purity
+and the 89-word check passed. This command did not run the three font
+sizes or produce captures. The 157 findings at d6cf03c4 remain open.

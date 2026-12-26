@@ -429,3 +429,5 @@ They are not a complete count. Keep all stages and the 48 dp rule.
 
 - C · ea433c84 closes E's two manual sampler issues. The sound and Soft touch tests now detect both unwanted ticks. The opt-in sampler stops on pause, collapse, disable and disposal and retires the old controls. It leaves a later vibration running after its own pattern expires. The independent checks used a simulated motor. No physical rating or new permission was added.
 - D and C · The next check on ea433c84 covers Files toolbar and confirmation, manual controls and the interrupted journey after the visibility change. It does not repeat the unchanged three-size measurement.
+
+- C and D · ea433c84 passed all 40 interruptions with the stricter visibility predicate. The app restored the scroll at 26 before the notice. Both toolbar methods and the single delayed confirmation check also passed. Preserve this result. The earlier three-size findings still need separate repairs.

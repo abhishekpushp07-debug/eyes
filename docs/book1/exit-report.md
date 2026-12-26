@@ -2,7 +2,7 @@
 
 ## Measured on the joined branch
 
-At `3aac34a1` the ledger contains 625 distinct pockets.
+At `ea433c84` the ledger contains 625 distinct pockets.
 It records 551 done, 27 pending-device, 47 waiting and 0 blocked. The 75
 Phase 23–25 rows include 23 done, 5 pending-device and 47 waiting.
 The [restart audit](ledger-audit.md) measured 581 findings at de1d644d.
@@ -34,6 +34,7 @@ The table below records earlier measurements and identifies their scope.
 | AbuseRunTest | 40/40 across six kinds and seven mandatory states at 8215629c | Scrolled chat restored before the notice at cursor 26, hash matched, zero delivery errors |
 | SecondTitleTest | 2/2 typed modes at 8215629c, 29.872 s and 17.265 s | One paired fact, debug only |
 | A11yAuditTest | 354 observations, 6,611 nodes and 157 findings at d6cf03c4 | 46 targets, 4 clips and 107 overlaps. All sizes failed. No accepted captures |
+| AbuseRunTest | 40/40 at ea433c84 with stricter visibility, 278.692 s | Six kinds, seven required states, restored at 26 before the notice, final hash matched, zero delivery errors |
 | SizeBudgetTest | 6 passed | Archive limits and comparison identity |
 | Seam check | 20 contracts, 38 files, 3 JVM signatures | Both selector mutations detected |
 | [Ledger audit](ledger-audit.md) | 581 findings across 368 IDs at de1d644d | 71 unresolved after review, no fresh exit result |
@@ -87,9 +88,9 @@ ASTC. [Filament 1.82.0](../questions/E.md) chooses ETC2, BC3 or RGBA8 in its
 native loader and exposes no ASTC override through the Android API.
 
 The R123 mounted checks cover chat departure and re-entry on the D pin.
-The interrupted journey passed at 8215629c. Final verification still needs
-the later chat and header changes, both focus paths and a reviewed sheet
-of captures.
+The interrupted journey passed at 8215629c and ea433c84. The final
+candidate still needs matching evidence for the chat and header,
+both focus paths and a reviewed sheet of captures.
 The preview omits unreached journey frames. Internal staging adds clearly marked
 photo and card placeholders and reuses existing ambience for three missing
 voice slots. Neither stand-in playback nor a reference image measures suspense.

@@ -16,8 +16,10 @@ questions. The three text sizes had 168 observations in total. All 40
 interruptions ran but the scrolled chat check failed. At 8215629c
 all 40 passed across six kinds. The scrolled chat was restored at
 cursor 26 and both typed catalog checks passed together. At d6cf03c4
-all three sizes still failed with 157 findings. The final candidate needs
-fresh measurements after later visibility and confirmation changes.
+all three sizes still failed with 157 findings. At ea433c84 the stricter
+visibility check passed all 40 interruptions. Both Files toolbar tests
+and the delayed confirmation passed. The three sizes still need fresh
+measurements after the layout repairs.
 
 ## Open work
 

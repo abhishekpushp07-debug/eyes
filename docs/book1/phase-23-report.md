@@ -356,3 +356,9 @@ still affect a replacement vibration from the same app within that time
 window. These SDK 37 tests used a simulated motor and synthetic settings.
 The ordinary debug and release permissions are unchanged. Physical
 ratings and frame measurements remain open.
+
+The joined Gradle run on the same revision then passed the existing screen
+check, two sound and touch checks and four vibration checks, 7/7 with
+zero skips. The debug app compiled against the actual preferences type.
+The simulated vibration checks mount the sampler body directly, so the
+physical build's opt-in path and the feedback ratings still need a phone.
