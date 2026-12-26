@@ -1411,7 +1411,7 @@
 # MEDIA: A1501
 * "Haan Mysu. Dikh rahi thi. Main idhar baithi thi tere baaju mein. Tu meri taraf dekhti toh main haath hilaati."
 * Roznama · 5. Ratan Bhatia · Waqt gaya. 6. Mysa Sahay · Jawaab nahi aaya. 7. ~~Ira Deshmukh~~.
-! 09:08 · Jawaab · Phone neeche kiya toh baaju mein sirf purse rakhne ki jagah thi.
+* 09:08 · Jawaab · Phone neeche kiya toh baaju mein sirf purse rakhne ki jagah thi.
 % END
 % IF OWN15-REPLY15 | the order
 * 11 March · Dadar · Mysa ke ghar · Maa ne ek mohar laga lifaafa khola. Ulta khola tha. Neeche tumhaare dastakhat the jo tumne khud kiye the. Usko dekh ke woh thodi ruk gayin.
@@ -1428,7 +1428,7 @@
 * Mysa: "Aapko kaun si achhi lagti hai?"
 * Maa ne pehli waali tumhaare haath mein di.
 * Roznama · 5. Ratan Bhatia · Do bayaan. Poochhtaach. 6. ~~Mysa Sahay~~ · Apna jhooth likha. 7. ~~Ira Deshmukh~~.
-! 09:08 · Likha · Doosri waali lagaane ke liye unko ek keel bhi nahi badalni padi.
+* 09:08 · Likha · Doosri waali lagaane ke liye unko ek keel bhi nahi badalni padi.
 % END
 % IF OWN15-REPLY15+VOICE15 | Papa ki beti
 * Mysa: "Abhi khaali rehne do."
@@ -1441,7 +1441,7 @@
 * Mysa: "Main Mysa Sahay?"
 * Maa: "Main."
 * Roznama · 5. Ratan Bhatia · Do bayaan. Poochhtaach. 6. ~~Mysa Sahay~~ · Apna jhooth likha. 7. ~~Ira Deshmukh~~.
-! 09:08 · Papa ki beti · Chhe baje ke neeche dono din khaali.
+* 09:08 · Papa ki beti · Chhe baje ke neeche dono din khaali.
 % END
 % IF PRAISE15-REPLY15-DIYA-SCREW | Taameel
 * 10 March · Dadar · Subah chhe baje ghar mein ek phone do baar hila. Chadar pe thodi jagah jama ho gayi. Wahi safed patte pe ek phool jo unhone poore hafte daba ke rakha tha phir khul gaya.
@@ -1450,35 +1450,35 @@
 * Judge Sahab (forward) · Suprabhat. Har subah ek nayi tareekh le kar aati hai.
 * Maa ne subah ke chhe se ek bhi aawaaz apne aap chalne nahi di. Kukar pehle utaar liya. Darwaaze ki bell pe kaagaz lagaa diya. Iski unhein yaad nahi thi.
 * Roznama · 5. Ratan Bhatia · Waqt gaya. 6. Mysa Sahay · Taameel. 7. ~~Ira Deshmukh~~.
-! 09:08 · Taameel · Ek anpadha aur badh gaya.
+* 09:08 · Taameel · Ek anpadha aur badh gaya.
 % END
 % IF PRAISE15-REPLY15+DIYA-FILE | Bari
 * 11 March · Dadar · Darwaaze ke neeche se ek kaagaz. Kaam ki ek line. Neeche poore din jod ke ek hi rakam. Shuru usi shaam se kiya hai jab pehli baar tumne bola tha ki bill mat dena.
 + P1578 | Pehla bill | Pata ghar ka hai.
 * Tumne ek ek din gin ke dekha. Woh nau minute abhi bhi kahin nahi the. Tumko unke bina rakam poori karna nahi aaya.
 * Roznama · 5. Ratan Bhatia · Waqt gaya. 6. Mysa Sahay · Bari. 7. ~~Ira Deshmukh~~.
-! 09:08 · Bari · Pata usne ghar ka daala tha.
+* 09:08 · Bari · Pata usne ghar ka daala tha.
 % END
 % IF PRAISE15-REPLY15-DIYA+SCREW-FILE | Bari
 * 11 March · Dadar · Darwaaze ke neeche se ek kaagaz. Kaam ki ek line. Neeche poore din jod ke ek hi rakam. Shuru usi shaam se kiya hai jab pehli baar tumne bola tha ki bill mat dena.
 + P1580 | Pehla bill | Pata ghar ka hai.
 * Tumne ek ek din gin ke dekha. Woh nau minute abhi bhi kahin nahi the. Tumko unke bina rakam poori karna nahi aaya.
 * Roznama · 5. Ratan Bhatia · Waqt gaya. 6. Mysa Sahay · Bari. 7. ~~Ira Deshmukh~~.
-! 09:08 · Bari · Pata usne ghar ka daala tha.
+* 09:08 · Bari · Pata usne ghar ka daala tha.
 % END
 % IF PRAISE15-REPLY15+DIYA+FILE | Abhiyojan
 * 9 March · Kamra 6 · Chaar naam aur neeche ek tumhaara. Tumne apne waale ke neeche do baar kalam chalaayi thi. Ek boond neeche utar aayi.
 * Subah officer ne ek baat bataayi jo usne apne bayaan mein likhne nahi di thi.
 * Pata deke woh chupchaap baith gayi. Pandrahon ko mila lo toh saath chalenge. Aakhri ka number mila. Usne wahaan se hilne se pehle sirf itna poochha tha.
 * Roznama · 5. Ratan Bhatia · Waqt gaya. 6. Mysa Sahay · Chaar par shikaayat. Bahi mili. 7. ~~Ira Deshmukh~~.
-! 09:08 · Abhiyojan · "Ma'am ne kuch poochha?"
+* 09:08 · Abhiyojan · "Ma'am ne kuch poochha?"
 % END
 % IF PRAISE15-REPLY15-DIYA+SCREW+FILE | Abhiyojan
 * 9 March · Kamra 6 · Chaar naam aur neeche ek tumhaara. Tumne apne waale ke neeche do baar kalam chalaayi thi. Ek boond neeche utar aayi.
 * Subah officer ne ek baat bataayi jo usne apne bayaan mein likhne nahi di thi.
 * Pata deke woh chupchaap baith gayi. Pandrahon ko mila lo toh saath chalenge. Aakhri ka number mila. Usne wahaan se hilne se pehle sirf itna poochha tha.
 * Roznama · 5. Ratan Bhatia · Waqt gaya. 6. Mysa Sahay · Chaar par shikaayat. Bahi mili. 7. ~~Ira Deshmukh~~.
-! 09:08 · Abhiyojan · "Ma'am ne kuch poochha?"
+* 09:08 · Abhiyojan · "Ma'am ne kuch poochha?"
 % END
 % IF CHAIR15-REPLY15 | Paanchvi kursi
 * Uski taraf se pehle kaam aaya. Pehle din waale ki agli tareekh. Saath likha, "Aap iske liye aaoge?"
@@ -1540,7 +1540,7 @@
 * "Iske liye haan."
 * Uske baad pehli baar likhne waali jagah mein jagah jitni mili thi utni hi reh gayi.
 * Roznama · 5. Ratan Bhatia · Waqt gaya. 6. ~~Mysa Sahay~~ · Bachaav ki kursi. Agli pandrah tareekhein lagin. 7. ~~Ira Deshmukh~~.
-! 09:08 · Paanchvi kursi · Drafts (0)
+* 09:08 · Paanchvi kursi · Drafts (0)
 % END
 % IF ROW15-REPLY15-BENCH | one answer
 * 9 March · Fort · Teesri row mein purse ke neeche waali jagah thodi si dabi hai. Tum apni copy leke wahaan baith gayin.
@@ -1548,7 +1548,7 @@
 * 132 ke neeche tumne jaisa suna tha likh liya. "Pehchaan lengi."
 * "Iske pehle kya likhoon?"
 * Roznama · 5. Ratan Bhatia · Waqt gaya. 6. Mysa Sahay · Suna. Bahi mili. 7. ~~Ira Deshmukh~~.
-! 09:08 · Teesri row · Gaadi ka darwaaza band ho gaya.
+* 09:08 · Teesri row · Gaadi ka darwaaza band ho gaya.
 % END
 % IF ROW15-REPLY15+BENCH-WHOLE | one answer
 * 9 March · Fort · Teesri row mein purse ke neeche waali jagah thodi si dabi hai. Tum apni copy leke wahaan baith gayin.
@@ -1556,7 +1556,7 @@
 * 132 ke neeche tumne jaisa suna tha likh liya. "Pehchaan lengi."
 * "Iske pehle kya likhoon?"
 * Roznama · 5. Ratan Bhatia · Waqt gaya. 6. Mysa Sahay · Suna. Bahi mili. 7. ~~Ira Deshmukh~~.
-! 09:08 · Teesri row · Gaadi ka darwaaza band ho gaya.
+* 09:08 · Teesri row · Gaadi ka darwaaza band ho gaya.
 % END
 % IF ROW15-REPLY15+BENCH+WHOLE-NAME | one answer
 * 9 March · Fort · Teesri row mein purse ke neeche waali jagah thodi si dabi hai. Tum apni copy leke wahaan baith gayin.
@@ -1564,7 +1564,7 @@
 * 132 ke neeche tumne jaisa suna tha likh liya. "Pehchaan lengi."
 * "Iske pehle kya likhoon?"
 * Roznama · 5. Ratan Bhatia · Waqt gaya. 6. Mysa Sahay · Suna. Bahi mili. 7. ~~Ira Deshmukh~~.
-! 09:08 · Teesri row · Gaadi ka darwaaza band ho gaya.
+* 09:08 · Teesri row · Gaadi ka darwaaza band ho gaya.
 % END
 % IF ROW15-REPLY15+BENCH+WHOLE+NAME | Khata band
 * 9 March · Kamra 6 · Tumne dekha ab likhne ko teeno ke paas apni apni kalam hai. Pata nahi kiski chalne ka intezaar hai.
@@ -1583,5 +1583,7 @@
 * Nau baj chuke hain. Usne pehli baar baithne ko peeth lagaayi. Uski kursi ne thodi si awaaz ki.
 * Tumne kaagaz usi taraf rehne diya. Pen rakh diya.
 * Roznama · 5. Ratan Bhatia · Waqt gaya. 6. Mysa Sahay · Suna. Bahi mili. 7. ~~Ira Deshmukh~~.
-! 09:08 · Khata band · "Aur?"
+* 09:08 · Khata band · "Aur?"
 % END
+# HOW: one lock card. The line below is the silent masthead above the chosen final line and its picture. Keep the exact body from the active 09.08 event visible and last in reading order. No second ping, new sender, navigation, choice or spoken words after it.
+! 09:08 · Tareekh
