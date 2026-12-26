@@ -151,3 +151,42 @@ the only file over 300 lines, at 320. No block function exceeded 60 lines.
 All 255 public candidates have decisions in the 256-row historical review.
 The extra row covers reportPhoneHeader. ThreadHeader.kt now uses the modifier
 from another module, confirming the original decision to keep it public.
+
+## Joined source check at c0c2f850
+
+Since 7da7bc04, 87 Kotlin files changed and 33 were added. The diff
+added 7,799 lines and removed 617. Production gained 1,584 lines. The
+remaining increase covers 5,202 test lines, 334 debug test lines and 62
+app debug lines. The two Gradle scripts are outside these totals.
+Fourteen modules changed. Eleven retained both counts.
+
+| Module | Earlier | Joined | Production earlier | Production joined |
+| --- | ---: | ---: | ---: | ---: |
+| `app` | 17,330 | 18,664 | 5,470 | 5,470 |
+| `apps/chat` | 50,090 | 51,620 | 20,363 | 20,936 |
+| `apps/evidence` | 10,653 | 10,779 | 4,458 | 4,476 |
+| `apps/files` | 4,295 | 5,107 | 2,218 | 2,415 |
+| `build-logic/convention` | 5,434 | 6,172 | 4,112 | 4,319 |
+| `engine` | 35,522 | 35,753 | 15,284 | 15,297 |
+| `media` | 6,778 | 6,817 | 3,422 | 3,425 |
+| `render/scene3d` | 6,274 | 6,275 | 3,757 | 3,757 |
+| `script/cli` | 3,525 | 3,576 | 2,096 | 2,102 |
+| `script/compiler` | 22,802 | 22,915 | 12,075 | 12,103 |
+| `script/model` | 6,371 | 6,407 | 4,296 | 4,301 |
+| `sim` | 6,803 | 6,850 | 3,169 | 3,176 |
+| `ui/phone` | 27,237 | 29,219 | 11,132 | 11,613 |
+| `ui/testkit` | 1,986 | 2,128 | 1,238 | 1,284 |
+| All 25 | 241,973 | 249,155 | 110,496 | 112,080 |
+
+All 254 current visibility candidates have a decision. The earlier review
+keeps two additional rows for declarations now used across modules.
+SessionThreadListTest in apps/chat mounts EvidenceDockTab to check
+clearance and independent taps. Keep the public entry point for this
+test. The earlier suggestion to remove it assumed only a local caller.
+The decision for reportPhoneHeader stands.
+
+All 33 interface pairs are unchanged. The single long file remains
+CheckPurityTask.kt at 320 lines. Keep the shared position calculations.
+Zero block functions exceeded 60 lines. No tracked PNG, JPEG or WebP
+changed. Aggregate branch coverage, actual reference comparison and the
+gate remain outstanding on the selected candidate.
