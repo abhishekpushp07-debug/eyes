@@ -32,6 +32,7 @@ import studio.apps.chat.proof.PatiencePips
 import studio.script.model.ThreadKind
 import studio.ui.kit.components.Icon
 import studio.ui.kit.icons.Icons
+import studio.ui.phone.shell.reportPhoneHeader
 
 private const val TARGET = 48
 internal const val HEADER_AVATAR_DP = 40
@@ -98,7 +99,7 @@ internal fun HeaderActions.threadHeader(
     val skin = LocalChatSkin.current
     val subtitle = data.subtitle(skin, words, style.typing)
     val keepsPresenceLine = skin.online && data.label.kind == ThreadKind.CHAT
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().reportPhoneHeader(), verticalAlignment = Alignment.CenterVertically) {
         control(Icons.Back, backLabel, style, this@threadHeader.back)
         val area =
             Modifier

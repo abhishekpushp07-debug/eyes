@@ -3,6 +3,7 @@ package studio.apps.chat
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -12,10 +13,13 @@ import studio.apps.chat.thread.HeaderProjection
 import studio.apps.chat.thread.sessionHeader
 import studio.engine.session.Intent
 import studio.engine.session.TitleSession
+import studio.engine.session.ViewState
 import studio.engine.world.Item
 import studio.kernel.AppId
 import studio.kernel.ContactId
+import studio.kernel.Lexicon
 import studio.kernel.StoryInstant
+import studio.kernel.ThreadId
 import studio.script.model.Cast
 import studio.script.model.Contact
 import studio.script.model.ContactKind
@@ -28,9 +32,14 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
+import studio.script.model.pack.TitlePack
 import studio.testkit.VirtualDirector
+import studio.ui.kit.StudioTheme
+import studio.ui.phone.plugin.Plugins
 import studio.ui.phone.plugin.SessionPhoneHost
+import studio.ui.phone.shell.PhoneInstallation
 import studio.ui.phone.shell.PhoneNavigator
+import studio.ui.phone.shell.StoryPhone
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -68,14 +77,104 @@ internal class SessionHeaderTest {
                 add(Op.Say(me.id, Body.Text("Send")))
                 add(Op.Lock("Finish", true))
             }
-        val pack = EpisodePack(sample.pack.header, ops)
-        return VirtualDirector(
+        return playing(title, EpisodePack(sample.pack.header, ops))
+    }
+
+    private fun playing(
+        title: TitlePack,
+        pack: EpisodePack,
+    ): MediaSession =
+        VirtualDirector(
             { scope, clock ->
                 val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
                 TitleSession(scope, title, pack, clock, dispatcher = dispatcher)
             },
             { it.state },
         )
+
+    @Test
+    fun anAlertFromAnotherThreadKeepsTheMountedHeaderAndBackClear() {
+        for (scale in listOf(1f, 1.3f, 2f)) checkAlert(scale)
+    }
+
+    private fun arrivalOps(group: ThreadId) =
+        listOf(
+            Op.Enter(OpContext.InThread(thread)),
+            Op.Say(peer.id, Body.Text("Earlier")),
+            Op.Enter(OpContext.InThread(group)),
+            Op.Say(third.id, Body.Text("Arrival")),
+            Op.Say(me.id, Body.Text("Continue")),
+            Op.Lock("Finished", true),
+        )
+
+    private fun checkAlert(scale: Float) {
+        val group = ThreadDef(ThreadId("team"), "Team", ThreadKind.GROUP, "Team", app, listOf(me.id, third.id))
+        val demo = title.copy(cast = Cast(cast.contacts, listOf(definition, group)))
+        val pack = EpisodePack(sample.pack.header, arrivalOps(group.id))
+        playing(demo, pack).use { time ->
+            val owner = time.director
+            time.advanceUntilIdle()
+            val notices = owner.state.value.director.notices
+            owner.intent(Intent.View(ViewState(route = "app/${app.value}", openThread = thread)))
+            owner.intent(Intent.Unlock(notices.single()))
+            time.advanceUntilIdle()
+            var searched = false
+            val graph =
+                InstalledChat(owner, demo, pack) { scope, close ->
+                    SideEffect {
+                        searched = scope == null
+                        close()
+                    }
+                }
+            val plugins = Plugins(ChatPlugins.forTitle(demo), listOf(ExchangeSheet))
+            val phone = PhoneInstallation(owner, demo, plugins, time.clock) { graph.services }
+            graph.host.use { host ->
+                withConversation(ChatViewport(412, 915, scale), {
+                    StudioTheme(demo.manifest.phone, reduceMotion = true) {
+                        StoryPhone(phone, { null }, emit = {}, leave = {})
+                    }
+                }) { view ->
+                    view.settleChat(32)
+                    view.backBesideAlert(host.lex, time)
+                    assertTrue(searched)
+                    assertEquals(group.id, owner.state.value.viewState.openThread)
+                }
+            }
+        }
+    }
+
+    private fun ComposeView.backBesideAlert(
+        lex: Lexicon,
+        time: MediaSession,
+    ) {
+        val back = messageNode(lex.text(LexKeys.CHAT_BACK)).boundsInRoot
+        val heading = chatNodes().single { it.config.contains(SemanticsProperties.Heading) }.boundsInRoot
+        val arrival = messageNode("Arrival")
+        assertTrue(arrival.config.contains(SemanticsProperties.LiveRegion))
+        val banner = arrival.boundsInRoot
+        assertTrue(!back.isEmpty && !heading.isEmpty && !banner.isEmpty && arrival.computeEffectiveAlpha() > 0f)
+        assertTrue(banner.top >= maxOf(back.bottom, heading.bottom))
+        assertTrue(banner.bottom <= messageNode("Earlier").boundsInRoot.top)
+        assertEquals(thread, time.director.state.value.viewState.openThread)
+        TimelineFinger(this, back.center).lift()
+        time.advance(0L)
+        settleChat(32)
+        assertNull(time.director.state.value.viewState.openThread)
+        val search = messageNode(lex.text(LexKeys.CHAT_SEARCH)).boundsInRoot
+        val title = timelineText(lex.text(LexKeys.CHAT_TITLE)).boundsInRoot
+        val alert = chatNodes().single { it.config.contains(SemanticsProperties.LiveRegion) }.boundsInRoot
+        assertTrue(!alert.isEmpty && alert.top >= maxOf(search.bottom, title.bottom))
+        val row = chatNodes().first { it.config.contains(SemanticsActions.OnLongClick) }.boundsInRoot
+        TimelineFinger(this, search.center).lift()
+        settleChat()
+        val swipe = TimelineFinger(this, alert.center)
+        swipe.moveBy(-80f)
+        swipe.lift()
+        settleChat(32)
+        val first = messageNode("Arrival").boundsInRoot
+        assertEquals(row.top - title.bottom, first.top - timelineText(lex.text(LexKeys.CHAT_TITLE)).boundsInRoot.bottom)
+        TimelineFinger(this, first.center).lift()
+        time.advance(0L)
     }
 
     @Test
