@@ -60,8 +60,8 @@ internal class StudioLight(
         val texture = RigTexture(handles, ProcessEngine.accounting) { cube?.let(engine::destroyTexture) }
         texture.indirect { light?.let(engine::destroyIndirectLight) }
         checkNotNull(cube)
-        val indirect = checkNotNull(light)
         texture.track(environment.id, files.environment.size.toLong())
+        val indirect = checkNotNull(light)
         val theta = Math.toRadians(environment.rotation)
         val c = cos(theta).toFloat()
         val s = sin(theta).toFloat()
