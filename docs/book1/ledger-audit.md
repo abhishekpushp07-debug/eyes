@@ -98,17 +98,17 @@ and a count of ledger rows cannot establish either exit. P06.09 lacks
 an independently confirmable public count. P07.12 retains its open
 self-jump specification conflict. These four findings stay open.
 
-The original obstacle notes for P25.03 and P25.22 now cite 8b040210
-and ccafe286. Both remain waiting in the ledger. Of the 22 historical
-E notes, 20 still describe missing prerequisites or direct checks.
+The original obstacle notes for P25.02, P25.03 and P25.22 now cite
+be1b140e, 8b040210 and ccafe286. All three remain waiting in the ledger.
+Of the 22 historical E notes, 19 still lack resolution evidence.
 
 The [requests](../questions/E.md) list outstanding evidence. These are
 row-level checks, separate from a full audit of the selected candidate.
 
 ### Outstanding items from the restart list
 
-Including C’s evidence at 1324246c and P23.23 at be1b140e, the reviews address 505 of 581 baseline findings.
-The remaining 76 are a reconciliation against the original list. A new
+Including C’s evidence at 1324246c and the staging and route evidence at be1b140e, the reviews address 506 of 581 baseline findings.
+The remaining 75 are a reconciliation against the original list. A new
 full-history audit may reveal additional issues.
 
 | Scope | Outstanding | Breakdown |
@@ -116,7 +116,7 @@ full-history audit may reveal additional issues.
 | D | 4 | 2 original build exits, 1 document check and 1 specification decision |
 | B | 2 | Both P13.21 release checks |
 | C | 1 | Selected release font report |
-| E | 69 | 47 acceptance marks, 20 unresolved notes and 2 build results |
+| E | 68 | 47 acceptance marks, 19 unresolved notes and 2 build results |
 
 ## Differences from the work orders
 

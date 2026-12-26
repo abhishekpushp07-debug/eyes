@@ -272,6 +272,36 @@ items across four categories. The [owner’s guide](../handbook/owner-guide-hing
 explains that only the test copy offers playtest export. A scratch check
 rejected omissions on all six pages. Owner feedback remains outstanding.
 
+## Mounted journeys on be1b140e
+
+In 2,605 seconds, seven of eight tests passed. Only the seeded season
+failed. No test was skipped. The mount scan found no unused main files
+among 1,103, and the seam check passed. This is an intermediate revision.
+
+| Route | Planned inputs | Cues | Stages |
+| --- | ---: | ---: | ---: |
+| BEST | 36 | 173 | 8 |
+| OTHER | 33 | 168 | 8 |
+| SECOND_CHANCE | 37 | 175 | 8 |
+
+The three mounted routes and twelve engine scenarios passed in four tests
+taking 637.342 s. P25.02 in the ledger records each category. The separate
+staging check turns two, one and two planned choices into tool submissions
+respectively. Each route retains the same total. EpisodeOneTouch passed in
+39.188 s and DeferredFeatures passed in 90.894 s.
+
+The first-right journey passed in 571.278 s with six endings, five pages,
+82 settled questions, 82 submissions and eight conditional skips. Its
+saved attempts matched. Seeded reached two endings, then failed in episode
+three while selecting an option, at 363.679 s. No mounted fallback count
+was available on this revision. Both routes need a matching final run.
+
+The separate saved-boot test created a slot at operation 146 of 253
+after 26 inputs. Its default reveal position described the opening. The
+reader rejected that combination and the test failed hash equality before
+a median was available. The revised fixture uses the settled cursor of
+the actual decision. A restart or backup recovery also fails the check.
+
 ## P25.03 · How the questions are counted
 
 The six practice episodes define 90 questions. On the first-right path the
