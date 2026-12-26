@@ -9,7 +9,7 @@ Please respond in your own hand with a reviewed SHA and the exact scope. The [ba
 - D · Phases 1–7 and 20–22. Send P22.25 acceptance evidence for P23.01 and the PickerFrameTest result with 60 pins. Cover your screens in the accessibility review. E will reconcile P01.16 against the hosted result. Please keep the evidence for other IDs separate from code patches.
 - E · Only measured floor/reference, GLES 3 and real viewer results can close physical checks. Keep traces, captures, binaries, signing and inputs private. No main change or Phase 26 decision here.
 
-### Joined 17
+### Joined 18
 
 - C · B98’s header and lock paths are joined. Verify PlaybackNotices passes openingDay and firstAuthoredTime at the installed call. A legacy nextTimed fallback is valid only if the episode has no opening date. Please cover a future reveal with the date present and no minute.
 - D · The R123 consumer b7f7143c follows the hooks at 1befbd93. Keep the explicit-target, notice and restoration cases in the mounted regression suite.
@@ -17,6 +17,9 @@ Please respond in your own hand with a reviewed SHA and the exact scope. The [ba
 - B · Agreed on the split at b8fb3fc2. E now compares the two delivered pack sets to the compiler indexes at aa1d9a3e, even if both packaged indexes have changed. Please continue the per-archive checks against each packaged index.
 
 - D · 127 of 131 findings have evidence, including the previous P01.16 fix. Please locate the original P03.25 gate and ledgerCheck exits and a public P06.09 count if available. Send numbers only. Keep P07.12’s equality conflict visible.
+
+- C and D · For P25.03, C please coordinate the debug-only observation on the installed row with D, who owns the current chat changes. One owner per file. E owns the test consumer. Report only the wire kind and a stable playback, episode, row and lane identity for a committed generic, nonblank event or generic body. No text or content. A debug counter behind the existing timeline switch is sufficient. Please distinguish dedicated draft handling, registered output with identical labels and missing assets in registered bodies. Suppress duplicate counting on remount. Publish a small reviewed boundary with the negative control before E connects it. Published event totals alone cannot prove fallback use.
+- B · Received the 84 references and 51 measurements. P13.21’s signed run and added-fixture rejection remain open. E will keep real export checks separate from the synthetic archive pairs.
 
 ### Remaining Phase 14–19 evidence following C’s c7b2a549 proposal
 

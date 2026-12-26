@@ -22,30 +22,15 @@ BASE de1d644d6f220fedc40f3eb3ca422f2bf57307b1
 - P23.01–08, 10, 11, 14 and 22 · 12 waiting rows accepted after checking the prerequisite marks, individual mutations and visual evidence. e_watch reviewed the chain. E 11/11 controls, C 11/11 media, 24/24 focus and 8/8 tension and pulse, with overlapping coverage. Mount scan at be1b140e found 0 of 1,103 unreferenced. P23.23 awaits staging with the B98 compiler. P23.25 still needs the gate.
 - Current marks · 550 done, 27 pending-device, 48 waiting, 0 blocked. These totals include historical marks with outstanding audit evidence.
 
-JOINED 12 825c0aced522b541cfb0172c427c202b853f4710
+- B ca68bba0 · e_watch verified 84/84 links. 43 carry two separate references, including 24 whose original subject only recorded status. e_scene verified 51/53 labels. P13.21 still needs the actual release run and fixture rejection. Historical timing is separate from the new packs.
+- E Phase 25 · e_watch examined all 22 original notes. Only the two historical gaps at P25.03 and P25.22 have resolution evidence. Both rows remain waiting. The two journeys and selection counts still need one candidate.
 
-- P25.03 · Exact saved attempts, skips and retries. e_watch rejected nine altered controls. A separate model pass found 90 definitions, 81 settled and 108 submissions on the seeded route. Mounted replay is a separate check.
+[Joined checkpoints 12–17](https://github.com/abhishekpushp07-debug/eyes/blob/09fb168931b9bcffef964fb615839f215f777c4b/docs/hand/E.md) include the saved attempts, archive checks, media and touch changes and chat restoration.
 
-JOINED 13 3efd224dc271c94ac32f1bcc3917dfbd8643ed92
+JOINED 18 22e98fbe9bd02e83684fdc77a9074514dc9ab785
 
-- P25.18 · e_scene 9f14d790, e_watch 7/7, 12 synthetic trials and four mutations caught. Inspect and deliver the same private copies. Reject a changed mapping or archive. This supplies no signed export or device result.
-
-JOINED 14 ebb1c79f64a366c61c8ee00bae0c1dadadd5ab03
-
-- P13.21 / P25.09–11 · B ef14b154 at 95bc4d70. audit_b and clock_b98, 11/11 synthetic, duplicate catalog escaped with the module guard removed. Both package tasks wired. e_check confirmed no overlap with P25.18.
-
-JOINED 15 be1b140e7d6f2efd0cc1f9d0ab66baaf99666cea
-
-- C at 33c03c50 · R116 534bb09c → 51cd09b5, check_c 1/1 with locked-route fault caught. P23.01/02/04/05 9cba55e6 → c5fb1b1f, build_c 11/11 with three mutations caught. P23.07 bd8da6bb → 583da994, watch_c and build_c 24/24 with recovery at 300 ms. P23.06/10 73676d5a → be1b140e, 8/8, two faults caught. e_check verified all four pins independent of the held focus change.
-- Joined checks in progress. C112 and both focus paths are still due. Hold the full gate for the selected candidate.
-- P17.05/06 · D at 6e204398 and Watch26 supplied 48 bubble and 16 emoji cases. No reference changed. Font evidence requires a selected release.
-
-JOINED 16 aa1d9a3ee4561f576c4e8636012b7d6ae144d0c4
-
-- P25.18 · e_check reproduced three identical faulty archive pairs. The lead bound delivery to independent compiler indexes. Ignoring hashes missed one fault and accepting subsets missed two. Restored 8/8. B owns per-archive payload validation. Real export still open.
-
-JOINED 17 f07966201c8f2531e2d4ac34df3f7ceb3ed96787
-
-- R123 · D b7f7143c follows 1befbd93 and c99dc449. Check26 verified 11 mounted cases and four mutations. Watch26 inspected seven frames, with the reading line held at 291 px after virtual restart. D ran 15/15 on matching shell sources. The earlier journey run at be1b140e excludes this change.
+- P24.09 · e_scene 579c9b5d releases the asset before the provider when a progress observer closes. e_check reproduced the reversed order, restored 13/13 and closed at seven callback points. Direct ktlint and detekt found zero issues. P24.03 and P24.06 still open. No hardware result.
+- P25.03 · The three selected published event kinds do not measure mounted fallback use. See [the request](../questions/E.md) for a content-free observation at the rendered row. Do not treat the earlier counts as rendered fallbacks.
+- Next · The running be1b140e journeys exclude the later D consumer and model closure change. Keep the gate for the selected candidate after C112, the two focus paths and the carried failures.
 
 [Earlier joins and preview](https://github.com/abhishekpushp07-debug/eyes/blob/de1d644d6f220fedc40f3eb3ca422f2bf57307b1/docs/hand/E.md) include the full historical list of 65 open checks and commands. [Current Phase 23–24 waits](E-waiting.csv).
