@@ -5,11 +5,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.rememberLifecycleOwner
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -27,6 +31,8 @@ import studio.engine.session.ScrollAnchor
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
+import studio.ui.kit.StudioTheme
+import studio.ui.phone.plugin.AppRoute
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -39,6 +45,7 @@ internal class MountedPositionTest {
     private val thread = episode.thread
     private val list = LazyListState()
     private val visiting = mutableStateOf(true)
+    private val stage = mutableStateOf(Lifecycle.State.RESUMED)
     private val gesture = mutableStateOf(false)
     private val release = CompletableDeferred<Unit>()
     private val jump = JumpMotion()
@@ -81,6 +88,32 @@ internal class MountedPositionTest {
     }
 
     @Test
+    fun cancellingASameThreadBackPreviewLeavesTheActivePositionAlone() {
+        stage.value = Lifecycle.State.CREATED
+        withSavedPosition(noticeIndex = 25) { view, time, initial ->
+            val visible = list.layoutInfo.visibleItemsInfo
+            assertTrue(visible.isNotEmpty() && visible.none { it.key == initial.seq.toLong() })
+            visiting.value = false
+            view.settleChat(6)
+            time.advanceUntilIdle()
+            assertEquals(initial, time.director.state.value.viewState.scroll[thread])
+        }
+    }
+
+    @Test
+    fun stoppingAnActiveThreadFlushesTheHeldRow() {
+        withSavedPosition { view, time, initial ->
+            gesture.value = true
+            view.settleChat(6)
+            assertTrue(list.isScrollInProgress)
+            stage.value = Lifecycle.State.CREATED
+            view.settleChat(6)
+            time.advanceUntilIdle()
+            assertEquals(initial.copy(offset = 21), time.director.state.value.viewState.scroll[thread])
+        }
+    }
+
+    @Test
     fun aNoticeTargetTakesPrecedenceOverTheSavedReadingPlace() {
         withSavedPosition(noticeIndex = 25) { _, time, initial ->
             val notice =
@@ -94,8 +127,54 @@ internal class MountedPositionTest {
         }
     }
 
+    @Test
+    fun aNoticeUsesTheFirstUnreadRowIfItArrivesBeforeMount() {
+        withSavedPosition(openedFromNotice = true) { _, time, initial ->
+            val items =
+                time.director.state.value.view
+                    .items(episode.context)
+            val visible = list.layoutInfo.visibleItemsInfo.map { it.key }
+            assertTrue(items.first().seq.toLong() in visible)
+            assertTrue(initial.seq.toLong() !in visible)
+        }
+    }
+
+    @Test
+    fun anUntargetedNoticeOpensTheTailEvenWithAStoredReadingPlace() {
+        val pack = conversation()
+        episode.playing(pack).use { time ->
+            val session = time.director
+            val owner = open(time)
+            val items =
+                session.state.value.view
+                    .items(episode.context)
+            session.intent(Intent.Read(thread, items.last().seq, owner))
+            session.intent(Intent.Scroll(thread, ScrollAnchor(items[10].seq, 13), owner, 40))
+            time.advanceUntilIdle()
+            val plugin = ChatPlugins.forTitle(episode.title).single { it.kind == "chat" }
+            val app =
+                episode.cast.threads
+                    .single()
+                    .host
+            val route = mutableStateOf(AppRoute(app, thread))
+            InstalledChat(session, episode.title, pack).host.use { host ->
+                withConversation(content = {
+                    StudioTheme(reduceMotion = true) { plugin.Screen(route.value, host) }
+                }) { view ->
+                    view.settleChat(12)
+                    val history = view.visibleLabels()
+                    assertTrue(history.any { "Received 10" in it } && history.none { "Received 29" in it })
+                    route.value = AppRoute(app, thread, openedFromNotice = true)
+                    view.settleChat(12)
+                    assertTrue(view.visibleLabels().any { "Received 29" in it })
+                }
+            }
+        }
+    }
+
     private fun withSavedPosition(
         noticeIndex: Int? = null,
+        openedFromNotice: Boolean = false,
         check: (ComposeView, MediaSession, ScrollAnchor) -> Unit,
     ) {
         episode.playing(conversation()).use { time ->
@@ -108,13 +187,16 @@ internal class MountedPositionTest {
             session.intent(Intent.Scroll(thread, initial, owner, 40))
             time.advanceUntilIdle()
             val rows = Timeline(items.map { it.seq.toLong() }, { it }, { RowKind.BUBBLE })
-            val route = ChatRoute.Thread(thread, noticeIndex?.let { items[it].seq.toLong() })
+            val route = ChatRoute.Thread(thread, noticeIndex?.let { items[it].seq.toLong() }, openedFromNotice)
             val visit = ConversationVisit(route, ChatPlayback(session, owner), null, list)
             withConversation(ChatViewport(height = 240), content = {
                 if (visiting.value) {
-                    visit.position(rows, jump, reduced = true)
-                    conversationTimeline(rows, list) { Spacer(Modifier.fillMaxWidth().height(40.dp)) }
-                    dragUntilReleased()
+                    val owner = rememberLifecycleOwner(stage.value)
+                    CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+                        visit.position(rows, jump, reduced = true)
+                        conversationTimeline(rows, list) { Spacer(Modifier.fillMaxWidth().height(40.dp)) }
+                        dragUntilReleased()
+                    }
                 }
             }) { view ->
                 view.settleChat(6)

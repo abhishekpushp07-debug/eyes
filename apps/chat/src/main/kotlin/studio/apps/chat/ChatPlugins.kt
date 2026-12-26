@@ -76,7 +76,7 @@ private class Messenger(
                 .singleOrNull { it.id == route.app && it.kind == kind } ?: return
         key(host, app.id) {
             val plugin = remember { ChatPlugin.fromManifest(app.id, skin, host.title.cast.threads) }
-            val target = route.thread?.let { ChatRoute.Thread(it, route.at) } ?: ChatRoute.List
+            val target = route.thread?.let { ChatRoute.Thread(it, route.at, route.openedFromNotice) } ?: ChatRoute.List
             val inventory =
                 if (target is ChatRoute.Thread && (host.services as? ChatServices)?.proof != null) {
                     host.session.pins.collectAsStateWithLifecycle(initialValue = null)
