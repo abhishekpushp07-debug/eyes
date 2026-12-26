@@ -29,6 +29,7 @@ import studio.ui.phone.plugin.isAnonymousNumber
 import studio.ui.phone.plugin.maskedNumber
 
 private const val SEED = 2505L
+private const val POINTS = 40
 private const val SETTLE = 28
 private const val QUERY = "probe"
 
@@ -90,7 +91,7 @@ private class InterruptedRun(
             check(state.status == SessionStatus.EPISODE_ENDED)
             check(session.debugHash() == reference.hash)
             checkDeliveries(complete = true)
-            check(checked == plan.keys && checked.size == INTERRUPTION_COUNT) { "Missed points ${plan.keys - checked}" }
+            check(checked == plan.keys && checked.size == POINTS) { "Missed points ${plan.keys - checked}" }
             check(checkedAnchor) { "No scrolled chat was restored, skipped inputs $declined" }
             check(plan.values.toSet() == Disturbance.entries.toSet())
             System.out.appendLine("seed=$SEED interruptions=${plan.values.groupingBy { it }.eachCount()}")
@@ -118,12 +119,9 @@ private class InterruptedRun(
         }
         // A notification can leave a long chat for a short one without committing an input.
         val state = player.state
+        if (checkedAnchor || state.director.mode != DirectorMode.WAITING_FOCUS) return
         val index = state.committedInputs
-        if (!checkedAnchor && state.director.mode == DirectorMode.WAITING_FOCUS &&
-            plan.canRestoreBeforeNotice(index, twin.inputs.size, count, checked)
-        ) {
-            interrupt(index, beforeNotice = true)
-        }
+        if (plan.canRestoreBeforeNotice(index, twin.inputs.size, count, checked)) interrupt(index, beforeNotice = true)
     }
 
     fun surface(stage: String) {
