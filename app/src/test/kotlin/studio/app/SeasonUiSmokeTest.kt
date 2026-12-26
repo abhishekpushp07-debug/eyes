@@ -28,6 +28,7 @@ import java.util.concurrent.TimeUnit
 private const val SETTLED = 28
 private const val FIRST = 1
 private const val DEFINED = 90
+private const val SEEDED_SUBMISSIONS = 108
 private const val PAGES = 5
 private const val DELTA = 16f
 private const val MOVES = 5
@@ -41,6 +42,18 @@ private const val E5_FIRST = 9
 private const val E5_LAST = 14
 private val skipped =
     listOf(setOf(E1_REPLY), emptySet(), setOf(E3_REPLY), emptySet(), (E5_FIRST..E5_LAST).toSet(), emptySet())
+
+// Seed 2503 follows BEST in Episode 1. Its skipped question IDs differ in Episodes 5 and 6.
+// These are zero-based fixture IDs, independent of the recorded attempts in the mounted run.
+private const val CHANGED_EPISODES = 2
+private const val E5_PAIR_START = 5
+private const val E5_PAIR_END = 6
+private const val E5_BEFORE_BRANCH = 8
+private const val E5_LATE = 12
+private const val E6_SEED_SKIP = 11
+private val seededSkips =
+    skipped.dropLast(CHANGED_EPISODES) +
+        listOf(setOf(E5_PAIR_START, E5_PAIR_END, E5_BEFORE_BRANCH, E5_FIRST, E5_LATE, E5_LAST), setOf(E6_SEED_SKIP))
 
 @RunWith(RobolectricTestRunner::class)
 @Config(
@@ -60,6 +73,7 @@ internal class SeasonUiSmokeTest {
         SlicePlayer(frames).use { player ->
             val plans = SeasonPlans(player.episode, random).plans
             val finished = mutableListOf(player.playEpisodeOne { checkKinds() })
+            player.checkSave(plans.first())
             for (plan in plans.drop(FIRST)) {
                 val carry =
                     checkNotNull(
@@ -77,10 +91,11 @@ internal class SeasonUiSmokeTest {
             val pages = finished.sumOf { it.pages.size }
             check(finished.size == SEASON_LENGTH && pages == PAGES)
             val answered = finished.sumOf { it.answered(random) }
-            if (!random) check(submissions == answered)
+            val expectedSubmissions = if (random) SEEDED_SUBMISSIONS else answered
+            check(submissions == expectedSubmissions) { "Expected $expectedSubmissions submissions, got $submissions" }
             System.out.appendLine(
                 "seeded=$random choices=$answered submissions=$submissions definitions=$DEFINED " +
-                    "pages=$pages endings=${finished.size}",
+                    "skipped=${DEFINED - answered} pages=$pages endings=${finished.size}",
             )
         }
         SliceAudio.verifyClosed()
@@ -95,10 +110,9 @@ private fun SliceTwin.answered(random: Boolean): Int {
             .filter { it.state == AttemptState.RESOLVED && it.settled != null }
             .map { it.index }
             .toSet()
-    if (!random) {
-        val expected = pack.interactions.indices.toSet() - skipped[number.dec()]
-        check(resolved == expected) { "Episode $number expected=$expected resolved=$resolved" }
-    }
+    val omissions = if (random) seededSkips else skipped
+    val expected = pack.interactions.indices.toSet() - omissions[number.dec()]
+    check(resolved == expected) { "Episode $number expected=$expected resolved=$resolved" }
     return resolved.size
 }
 
@@ -162,11 +176,10 @@ private fun SlicePlayer.checkSave(plan: SliceTwin) {
     val store = host.graph.store(referenceId())
     val saved = checkNotNull(store.load().getOrNull())
     check(saved.season.results.size == number)
-    check(
-        saved.season.results
-            .last()
-            .flags == checkNotNull(plan.step.world.result).flags,
-    )
+    val recorded = saved.season.results.last()
+    val expected = checkNotNull(plan.step.world.result)
+    check(recorded.flags == expected.flags)
+    check(recorded.attempts == expected.attempts) { "Episode $number saved attempts differ from the engine" }
 }
 
 private fun SlicePlayer.laterAction(
