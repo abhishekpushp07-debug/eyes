@@ -64,6 +64,7 @@ private class InterruptedRun(
     private val plan = disturbancePlan(SEED, slots.indices.associateWith { slots[it] })
     private lateinit var photo: String
     private val checked = mutableSetOf<Int>()
+    private val declined = mutableMapOf<Int, String>()
     private var checkedAnchor = false
     private val twin = SliceTwin(player.episode.title, reference.pack)
 
@@ -91,7 +92,7 @@ private class InterruptedRun(
             check(session.debugHash() == reference.hash)
             checkDeliveries(complete = true)
             check(checked == plan.keys && checked.size == POINTS) { "Missed points ${plan.keys - checked}" }
-            check(checkedAnchor) { "No scrolled chat was restored" }
+            check(checkedAnchor) { "No scrolled chat was restored, skipped inputs $declined" }
             check(plan.values.toSet() == Disturbance.entries.toSet())
             System.out.appendLine("seed=$SEED interruptions=${plan.values.groupingBy { it }.eachCount()}")
             finishEpisode()
@@ -176,19 +177,9 @@ private class InterruptedRun(
         return if (checkpoint == Breakpoint.PARTIAL_PAGE) panes + pageBlanks(visible) else panes
     }
 
-    private fun SlicePlayer.readOlder(action: Disturbance): Float? {
-        if (action != Disturbance.RECREATE || checkedAnchor || state.director.ready == null) return null
-        val list = timeline() ?: return null
-        val range = list.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) ?: return null
-        val start = range.value()
-        if (range.maxValue() <= start) return null
-        check(list.config[SemanticsActions.ScrollBy].action?.invoke(NO_SHIFT, LIST_STEP) == true)
-        settle(SETTLE)
-        val thread = checkNotNull(state.viewState.openThread)
-        val offset = timelineOffset()
-        if (offset <= start) return null
-        checkNotNull(state.viewState.scroll[thread])
-        return offset
+    private fun SlicePlayer.readOlder(action: Disturbance): InterruptedTimeline? {
+        if (action != Disturbance.RECREATE || checkedAnchor) return null
+        return prepareTimeline { declined[state.committedInputs] = it }
     }
 
     private fun visited(kind: Breakpoint) = count + kind.ordinal in checked
@@ -199,7 +190,7 @@ private class InterruptedRun(
         with(player) {
             val action = plan[index] ?: return@with
             val checkpoint = slots[index]
-            val offset = if (checkpoint == null) readOlder(action) else null
+            val timeline = if (checkpoint == null) readOlder(action) else null
             checkDeliveries()
             val before = state
             val hash = session.debugHash()
@@ -214,10 +205,9 @@ private class InterruptedRun(
                 check(previous.readThrough.all { (id, mark) -> checkNotNull(current.readThrough[id]) >= mark })
                 val receipts = current.director.receipts
                 check(previous.director.receipts.all { (id, phase) -> checkNotNull(receipts[id]) >= phase })
-                if (offset != null) {
+                if (timeline != null) {
                     check(before.viewState.scroll == current.viewState.scroll)
-                    check(timelineOffset() == offset)
-                    checkedAnchor = true
+                    timeline.verify()
                 }
                 previous = current
                 check(current.viewState.route == before.viewState.route)
@@ -226,6 +216,11 @@ private class InterruptedRun(
                 check(current.director.focus == before.director.focus)
                 check(current.director.locked == before.director.locked)
                 check(mountedPlace(checkpoint) == mounted) { "Mounted view changed during $action" }
+            }
+            if (timeline != null) {
+                timeline.latest()
+                check(state.viewState.scroll[checkNotNull(before.viewState.openThread)] == null)
+                checkedAnchor = true
             }
             check(checked.add(index))
         }
@@ -250,12 +245,6 @@ private fun SlicePlayer.photoLabels(item: Item.Bubble): Pair<String, String> {
     val alt = words.text(LexKeys.MEDIA_PHOTO_ALT, "sender" to sender, "time" to time)
     return alt to if (time.isBlank()) sender else byline
 }
-
-private fun SlicePlayer.timeline() =
-    nodes().singleOrNull { it.config.contains(SemanticsActions.ScrollToIndex) && !it.boundsInRoot.isEmpty }
-
-private fun SlicePlayer.timelineOffset() =
-    checkNotNull(timeline()).config[SemanticsProperties.VerticalScrollAxisRange].value()
 
 private fun searchField(rows: List<SemanticsNode>) = rows.single { it.config.contains(SemanticsActions.SetText) }
 
