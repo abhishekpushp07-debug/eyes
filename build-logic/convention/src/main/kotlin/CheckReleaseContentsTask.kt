@@ -135,24 +135,25 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
         originals: Set<String>,
         prefix: String,
     ) {
-        val missing = requestedTitles.get().mapTo(mutableSetOf()) { "$TITLES$it/index.json" }
-        requestedTitles.get().mapTo(missing) { "$TITLES$it/title.pack" }
-        missing.add(CATALOG)
+        val inventory = ReleaseTitleInventory(requestedTitles.get())
+        val missing = mutableSetOf(CATALOG)
+        for (id in requestedTitles.get()) titleMetadata.mapTo(missing) { "$TITLES$id$it" }
         for (entry in archive.entries().asSequence().filterNot { it.isDirectory }) {
             val name = entry.name.removePrefix(prefix)
             if (TITLES in entry.name && !entry.name.startsWith(prefix + TITLES)) reject("misplaced title assets")
             if (name.startsWith(TITLES)) validateLocation(name, missing)
             val bytes = archive.getInputStream(entry).use { it.readBytes() }
-            inspectEntry(name, bytes, forbidden, originals)
+            inspectEntry(name, inventory.scanContent(name, bytes), forbidden, originals)
         }
         if (missing.isNotEmpty()) reject("missing title metadata")
+        inventory.verify()
     }
 
     private fun validateLocation(
         name: String,
         missing: MutableSet<String>,
     ) {
-        if (name == CATALOG || name.endsWith("/index.json") || name.endsWith("/title.pack")) {
+        if (name == CATALOG || titleMetadata.any { name.endsWith(it) }) {
             if (!missing.remove(name)) reject("duplicate or unexpected title metadata")
         } else {
             val path = name.removePrefix(TITLES).split('/')
@@ -179,15 +180,15 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
         if (name.endsWith(".dex")) {
             checkClasses(bytes, originals)
         }
-        val content = scanContent(name, bytes, requestedTitles.get())
-        val ascii = content.toString(Charsets.ISO_8859_1)
-        val plain = content.toString(Charsets.UTF_8)
+        val ascii = bytes.toString(Charsets.ISO_8859_1)
+        val plain = bytes.toString(Charsets.UTF_8)
         if (forbidden.any { plain.contains(it, true) || ascii.contains(it.utf16AsBytes(), true) }) {
             reject("title vocabulary outside a pack")
         }
     }
 }
 
+private val titleMetadata = listOf("/index.json", "/title.pack", "/catalog.days")
 private val invalidSegments = setOf("", ".", "..")
 private val development = Regex("""(?:^|[./])(debug|gallery)(?:[./]|$)""")
 private const val PACK_MAGIC = "STPK"
