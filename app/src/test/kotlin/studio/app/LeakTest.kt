@@ -189,7 +189,7 @@ internal class Watched {
     fun retained(): Map<String, Int> =
         targets
             .mapValues { (_, references) -> references.count { it.get() != null } }
-            .filterValues { it > 0 }
+            .filterValues { it > NONE }
 
     fun verify(screen: Journey) {
         check(targets.keys.containsAll(setOf("host", "session", "bitmap", "player")))
@@ -212,6 +212,7 @@ internal class Watched {
     }
 
     private companion object {
+        const val NONE = 0
         const val RETRIES = 5
     }
 }
