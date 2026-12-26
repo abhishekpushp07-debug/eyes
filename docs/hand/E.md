@@ -8,6 +8,10 @@ BASE de1d644d6f220fedc40f3eb3ca422f2bf57307b1
 - Lead owns hand, shared drivers, inventory, ledger, release proofs and publication. e_scene builds the 3D loader and lifecycle repairs, e_check verifies with mutations, e_watch reviews mounted behavior and proofs. D retains camera, gestures, hotspot math, picker and quality. No shared file edits.
 - Apply the phase 23–25 exit checks and each pocket’s Done when. Preserve the three routes, twelve scenarios and both carry runs on the same candidate. No acceptance by test count alone. Physical measurements, approved export inputs, the joined gate and the owner decision are still outstanding.
 
+### Reviewed checkpoints
+
+- P01.16 / P25.19 · 047fb868 is the workflow pocket. Hosted run 51672422477 on 1a2d73ae passed in 885 s. Actionlint reported zero diagnostics. e_watch verified both labels, rejected four bad inventories and restored 35/35 rows. No physical launch. Next, P25.18 and a dedicated phone.
+
 ## Earlier preview and handoff
 
 JOINED 1 87c5d4cc83a3c3a65a40b0ae2e5544d1511062df

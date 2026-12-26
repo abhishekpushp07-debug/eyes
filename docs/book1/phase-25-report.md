@@ -78,10 +78,12 @@ Lock time requires a visual observation. No phone readings have been supplied.
 
 ## P25.19 · Physical checks
 
-The inventory matched 36 rows including 33 DEV checks. Removing P24.23 failed
-the worker's inventory check. The two launch parser tests and the complete
-device dry run passed. Zero phone launches are claimed. Perform the real
-sequence only with the signed build on a dedicated device.
+The earlier 36-row inventory still listed P01.16 after its workflow passed.
+At the Book 1 restart, e_watch confirmed 35 rows, including 33 DEV checks
+and two other physical checks, P01.06 and P13.01. Four independent variants
+each exited 1 for a stale, missing, duplicate or unknown ID. The restored
+check exited 0. The earlier two launch parser tests and dry run still apply.
+Physical launches measured here remain at zero. The signed device run is pending.
 
 ### Profile packaging check
 

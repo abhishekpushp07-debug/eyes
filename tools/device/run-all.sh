@@ -24,6 +24,9 @@ for row in (docs/'pending-device.md').read_text().splitlines():
 missing=expected-rows.keys()
 unknown=(expected | rows.keys())-ledger.keys()
 duplicate=[k for k,v in rows.items() if v!=1]
+stale=(rows.keys() & ledger.keys())-expected
+if stale:
+    sys.exit(f'Stale device inventory rows: {sorted(stale)}')
 if missing or unknown or duplicate:
     sys.exit(f'Device inventory mismatch: missing={sorted(missing)}, unknown={sorted(unknown)}, duplicate={duplicate}')
 print('Device inventory verified:',len(rows),'rows')

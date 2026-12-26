@@ -1,6 +1,6 @@
 # Device checks for Book 1
 
-Run `tools/device/run-all.sh --check` to reconcile the ledger and all 25 phase specifications. The single CI row below uses the upstream ledger status and does not require a phone. Use `--dry-run` to preview the order. Commands in this table live under `tools/device/` unless a document names another location.
+Run `tools/device/run-all.sh --check` to reconcile the ledger and all 25 phase specifications. The hosted checks for P01.16 and P11.21 passed and are recorded in the ledger. Neither requires a phone. Use `--dry-run` to preview the order. Commands in this table live under `tools/device/` unless a document names another location.
 
 Use an unlocked, dedicated physical phone without personal saves. On a clean checkout, set `ANDROID_SERIAL`, `APP_ID` for the signed application, and absolute paths for `OPENING_ROUTE`, `PROFILE_ROUTE` and `DEVICE_OBSERVATIONS`. See `device-report.md` and the header of `make-profile.sh`. The release installation and the benchmark package must be distinct. Use the following invocation for each tier with its own measured inputs.
 
@@ -18,7 +18,6 @@ Keep player responses, recordings, selectors and raw traces private. Retain the 
 | Pocket | What to verify | Driver or protocol | Device | Date | Result |
 | --- | --- | --- | --- | --- | --- |
 | P01.06 | Install and time ten launcher starts | first-run.sh | — | — | pending-device |
-| P01.16 | Confirm the first green upstream CI workflow, a ledger prerequisite independent of the phone | GitHub Actions workflow | — | — | pending-device |
 | P10.06 | Validate Android file space reporting on hardware | run-all.sh | — | — | pending-device |
 | P10.18 | Back up and restore a save using bmgr on a disposable test installation | run-all.sh manual checkpoint | — | — | pending-device |
 | P10.25 | Recover after each of twenty process deaths | kill-test.sh | — | — | pending-device |
