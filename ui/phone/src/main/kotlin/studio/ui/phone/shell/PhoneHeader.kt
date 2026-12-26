@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,6 +29,8 @@ private class HeaderSpace {
     val headers = mutableIntStateOf(NO_HEADERS)
     val desktopList = mutableStateOf(false)
     val holdsWindow = mutableStateOf(false)
+    val thread = ThreadNoticeSlot()
+    val pinned = derivedStateOf { holdsWindow.value || thread.inset.intValue > ORIGIN_PX }
     val windowInset = mutableIntStateOf(ORIGIN_PX)
     val bottom = HorizontalAlignmentLine { a, b -> maxOf(a, b) }
     val body = HorizontalAlignmentLine { a, b -> maxOf(a, b) }
@@ -39,6 +42,16 @@ private class HeaderSpace {
             is PhoneRoute.App<*> -> visible.route.let { it is AppRoute && it.thread == null }
             null -> false
         }
+
+    // Reserve once, either below the list header or inside the timeline above its composer.
+    fun requestSpace(
+        notice: Placeable?,
+        list: Boolean,
+    ) {
+        val height = notice?.height ?: ORIGIN_PX
+        requested.intValue = if (list) height else ORIGIN_PX
+        thread.requested.intValue = if (list) ORIGIN_PX else height
+    }
 
     // An unmarked app has no header to reserve a gap. Keep its bottom edge fixed.
     fun pageInset(available: Int): Int {
@@ -56,7 +69,10 @@ private class HeaderSpace {
         list: Boolean,
         inset: Int,
     ): Boolean {
-        if (!list) return height <= page.height - top
+        if (!list) {
+            val cleared = thread.requested.intValue == ORIGIN_PX || thread.inset.intValue == height
+            return cleared && height <= page.height - top
+        }
         if (headers.intValue == NO_HEADERS) return inset == height
         return height <= page.height - top && page[body] == top + height
     }
@@ -76,8 +92,7 @@ internal fun trackDesktopList(currentIsRoot: Boolean) {
 }
 
 @Composable
-internal fun windowAlert(): State<Boolean>? =
-    if (LocalPhonePreview.current) null else LocalHeaderSpace.current?.holdsWindow
+internal fun windowAlert(): State<Boolean>? = if (LocalPhonePreview.current) null else LocalHeaderSpace.current?.pinned
 
 /** Inset the app alone so the launcher does not jump as a retained window closes. */
 @Composable
@@ -121,7 +136,7 @@ public fun Modifier.reportPhoneHeader(): Modifier {
 private fun PhoneUiState<*>.visibleRoute(): PhoneRoute<*>? =
     current.takeIf { scene == null && !locked && modal == null }
 
-/** Root lists make space below their marked header. A thread keeps its timeline viewport. */
+/** Root lists make space below their marked header. Threads opt in inside their own viewport. */
 @Composable
 internal fun phonePage(
     state: PhoneUiState<*>,
@@ -130,11 +145,12 @@ internal fun phonePage(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val space = remember { HeaderSpace() }
+    val thread = space.thread
     val visible = state.visibleRoute()
     Layout(
         modifier = modifier,
         content = {
-            CompositionLocalProvider(LocalHeaderSpace provides space) {
+            CompositionLocalProvider(LocalHeaderSpace provides space, LocalThreadNoticeSlot provides thread) {
                 Box(Modifier.fillMaxSize(), content = content)
             }
             Box(Modifier.clipToBounds()) { if (state.scene == null) transient() }
@@ -142,17 +158,15 @@ internal fun phonePage(
     ) { children, constraints ->
         val bounds = constraints.copy(minHeight = ORIGIN_PX)
         val reserve = space.reservesSlot(visible)
-        val notice = if (reserve) children.last().measure(bounds) else null
-        space.requested.intValue = notice?.height ?: ORIGIN_PX
+        val notice = if (reserve || (thread.mounted && visible != null)) children.last().measure(bounds) else null
+        space.requestSpace(notice, reserve)
         val gap = space.pageInset(constraints.maxHeight - Dimens.minTouchTarget.roundToPx())
         val inset = if (space.desktopList.value) ORIGIN_PX else gap
         space.windowInset.intValue = gap - inset
         val page = children.first().measure(constraints.offset(vertical = -inset))
         // A missing alignment line is Int.MIN_VALUE, so headerless pages start at zero.
         val top =
-            if (visible is PhoneRoute.App<*> ||
-                reserve
-            ) {
+            if (visible is PhoneRoute.App<*> || notice != null) {
                 page[space.bottom].coerceIn(ORIGIN_PX, page.height)
             } else {
                 ORIGIN_PX
