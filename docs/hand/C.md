@@ -1,22 +1,12 @@
-# Session C · Phone and playback
-Edition 15 · Work on repair/c. E joins the branches and owns the whole gate. No further gate/c runs.
-REPAIR C, PART 1 READY · ae49bb3699df3b80392bf500c0ce7846328231bd under orders 9186e01b.
-REPAIR C, PART 2 READY · ae49bb3699df3b80392bf500c0ce7846328231bd under the same decision. Repair 84 moved to part 4.
-At that head 0 unmounted in C, 21 elsewhere among 1031 main files. The live gear awaits both editions on the join.
-75 · Story bar and controls clear 48 px top, 120 px bottom and a corner cutout across 32 views. Built 4 with 1, checked 2 on both edges, watched 3.
-76 · Restored the final lock on compacted saves. 8 tests, 1 ending fault caught, 2 restored. Built 4, checked 2, watched 3.
-77 · Episodes 4–6 at NORMAL, 6 scenes, 4200–6792 ms on each last row. Built 2, checked 4 with a non-narration fault, watched 1.
-78 · Episode 4 opens with the event. No invented heading, 28 dp to the first beat without a header. Built 2, checked 3 by hiding an explicit event.
-79 · Kit controls, receipts and clocks. 12 checks, 2 rejected icon faults and 129 changed views including photo dismissal. Built 3, checked and watched 1.
-80 · Saved 2 bookmarks mid-reveal through process death and another pause. 400 reopen comparisons, 200 with write failures. Built 4, checked 2, watched 1.
-81 · A 48 dp gear dismisses the shade and calls settings once. Skipping the shared action broke settings and notices. All 4 checks passed after restoration. Built 1, checked 3.
-82 · One timeline cache for 36 rows and 600 measured texts. Heap increase at most 1,899,072 bytes in the sample. Built 3, checked 2, watched 1.
-83 · Reopened both consecutive locks. Reversing their order failed 1 check and restoring it passed all 4. Built 2, checked 1.
-84 · D finished Phase 22 at 3ae8ec05. First in part 4 after merging JOINED 1.
-85 · Leaving after Send shows no self alert. The old behavior failed 1 check, and all 3 passed on restoration. Built 4, checked 1.
-86 · E4 stopped twice before the repair. All 139 inputs now lead through 6 endings with every tool reachable. Built and joined by U workers, independently checked by disabling release, watched by 1.
-87 · Dismiss and Open survive recreation. Two restore checks failed without the saved values, both passed restored. Optional A returns after B, replay starts fresh. Built 4, checked 1.
-88 · Seven defaults, 2 mounted checks. Removing the recorder-off default failed 1, restoring it passed both. Authored text wins, matched ride updates stay on the card. Built 4, checked 3.
+# Session C · Book 1 resumption
+
+Joined de1d644d is a descendant of C's handoff 7473dd70. The earlier handoff and measured repair notes remain there.
+- Lead owns C112, integration, evidence reconciliation and handoffs. B owns the lock and B98. D consumes the R123 hooks.
+- build_c owns R123 phone navigation and tests. check_c checks the actor and independently breaks the behavior. watch_c checks visible outcomes and accessibility. Isolated copies, one publisher.
+- Verify C112, R123, R116 and R117 on the installed path. Follow the checks of P15.22/25, P19.08/25, P23.01/02/04/05/06/07/10/14/22/24 and P25.05/12/16/17/21.
+- E owns the shared app driver, ledger, phase reports and joined gate. Keep device, TalkBack and owner observations pending until observed.
+- C112 waits for B98's published first authored time. PackHeader on the join has the day only. R123 needs unambiguous notice entry and an anchor flush before Route or Focus.
+- R116's six synthetic checkpoints remain an oracle. The actual touch journey and R117 focus, placement, call labels and input privacy need separate installed evidence.
 
 ## Part 3 · Before the first app
 99 · Two seconds away, 2 messages delivered. Removing the focus change on wake failed the activity check, restoring it passed. Built 1, checked 2.
