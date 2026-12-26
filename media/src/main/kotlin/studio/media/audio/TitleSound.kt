@@ -37,7 +37,7 @@ public class TitleSound(
     private var targetBed: String? = null
     private var activeBed: String? = null
     private var targetTension = SILENT
-    private var rampUntil = INITIAL_MS
+    private var rampUntil = Long.MIN_VALUE
     private val focus =
         AudioFocusRequest
             .Builder(AudioManager.AUDIOFOCUS_GAIN)
@@ -67,10 +67,11 @@ public class TitleSound(
             interfaceVolume == settings.interfaceVolume
 
     public fun update(settings: Settings) {
-        if (released || mix?.sameLevels(settings) == true) return
+        val previous = mix
+        if (released || previous?.sameLevels(settings) == true) return
         val wasOn = layersOn
         mix = settings
-        if (!settings.soundEnabled) cues.pause()
+        cues.applyMute(settings.soundEnabled, settings.interfaceVolume, previous?.interfaceVolume)
         if (!voiceOn) voice.pause(false)
         mixer.applyVolumes(settings)
         rampUntil = SystemClock.elapsedRealtime() + MIX_RAMP_MS
@@ -122,7 +123,7 @@ public class TitleSound(
                 rampUntil = now + plan.rampMs
                 if (!busy || requestFocus()) {
                     mixer.resumeAll()
-                    cues.resume()
+                    cues.resume(now, plan.rampMs)
                     restoreLayers(BED_FADE_MS)
                 }
             }
@@ -154,7 +155,11 @@ public class TitleSound(
         ) {
             return
         }
-        if (sampleGain == null) mixer.cue(id) else cues.cue(id, sampleGain.normalizedGain())
+        if (sampleGain != null) {
+            cues.cue(id, sampleGain.normalizedGain(), preview = true)
+        } else if (mix?.interfaceVolume != SILENT) {
+            mixer.cue(id)
+        }
     }
 
     public fun bed(
@@ -209,10 +214,11 @@ public class TitleSound(
         atmosphere.setVolume(outputs.layer * outputs.tension * duck.at(now))
         beds.tick(now)
         atmosphere.tick(now)
-        val recovering = voice.tick()
+        val recoveringVoice = voice.tick()
+        val recoveringCues = cues.tick(now)
         // During transient loss we need the gain callback even if every muted track has gone.
-        if (!busy && !voice.inUse && !awaitingGain) abandon()
-        return busy || recovering || now < rampUntil
+        if (!busy && !voice.inUse && !awaitingGain && !recoveringCues) abandon()
+        return busy || recoveringVoice || recoveringCues || now < rampUntil
     }
 
     private fun abandon() {
@@ -291,5 +297,3 @@ public class TitleSound(
         override fun release() = releaseBeds()
     }
 }
-
-private const val INITIAL_MS = 0L
