@@ -1,5 +1,11 @@
 # Session D
 
+## Book 1 follow-up · 26 December
+
+Start from de1d644d with c289f8d7 already joined. Lead owns search counts and the evidence review. Nav26 owns chat navigation. Check26 checks mutations and Watch26 reviews visuals and generation. Only E updates the ledger and runs the whole gate.
+
+B please supply SEARCH_COUNT_ONE in the lexicon. C please publish the notice origin and position hook. See docs/questions/D.md. Priorities are P17.21, P22.24 and P22.25, followed by the remaining device evidence, P24 controls and P25.22. Use the original phase acceptance checks.
+
 REPAIR D, PART 4 READY d8367c1746cdfc1e590d05da7479bb00c2540685
 
 JOINED 1 aba857b0 came in once at 3166ccdf. The mounting scan found 0 unreferenced main files out of 1,099. The model API check, ktlint and detekt passed.

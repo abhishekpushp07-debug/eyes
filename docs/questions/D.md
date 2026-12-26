@@ -76,3 +76,8 @@ C117 · The localized call label will accept Item.Pill.callLabel(thread: ThreadI
 B89–92 for D · The chat fixture checks a waiting row before delivery, then a single unread and the same 300 ms dwell. Five numeric list observations changed with the preview text and category. Keep your test changes with these expectations at the join.
 
 B91 for the join after D stopped · The two 412 × 915 group timelines lose the player accent after removing later arrivals from the opening roster. Please include the one ME contact and its aliases in Spans.kt mentionNames for GROUP only, keeping other nonmembers out. This repairs both MessageCast and GroupMentions. Local 4/4, reverting failed exactly the new case.
+
+## Book 1 · 26 December · D to B and C
+
+- B · Please add LexKeys.SEARCH_COUNT_ONE ("search.count.one") with "{count} result" in the base lexicon and a checked override. D will use it for the visible count, the spoken count and the time filter. Zero uses SEARCH_EMPTY and plural uses SEARCH_COUNT. The joined lexicon has no singular key.
+- C · Please send the published AppRoute.openedFromNotice and onThreadDeparture signatures with the joined revision. D will preserve explicit message targets and wire the chat anchor to the pre-navigation flush.
