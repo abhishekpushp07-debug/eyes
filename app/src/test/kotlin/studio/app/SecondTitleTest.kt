@@ -1,5 +1,6 @@
 package studio.app
 
+import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -7,15 +8,18 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import studio.engine.save.AtomicStore
+import studio.engine.save.SaveFile
+import studio.engine.session.PackSource
 import studio.engine.session.SessionStatus
 import studio.engine.vm.Input
 import studio.kernel.PinId
 import studio.kernel.TitleId
 import studio.script.model.pack.PackCodec
 import studio.testkit.Fixtures
-import kotlin.test.assertContentEquals
+import studio.testkit.TestDispatchers
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -103,8 +107,34 @@ internal class SecondTitleTest {
         reachDecision()
         tap("first title", "Send")
         advanceUntil("first save") { state.committedInputs >= FIRST }
-        assertEquals(referenceId(), reference.load().getOrNull()?.titleId)
-        assertContentEquals(before, slot.files.read(AtomicStore.MAIN))
+        val saved = checkNotNull(reference.load().getOrNull())
+        assertEquals(referenceId(), saved.titleId)
+        assertTrue(before.contentEquals(slot.files.read(AtomicStore.MAIN)), "Demo save changed")
+        verifyDemoWrite(host.graph.packs, saved)
+    }
+
+    // Replay the opposite write order in a fresh graph without disturbing the live reader.
+    private fun verifyDemoWrite(
+        packs: PackSource,
+        saved: SaveFile,
+    ) = runTest {
+        val graph = TestGraph(TestDispatchers(testScheduler).dispatchers, packs).graph
+        val first = graph.store(saved.titleId)
+        checkNotNull(first.save(saved).getOrNull())
+        val before = checkNotNull(first.files.read(AtomicStore.MAIN))
+        val demo = graph.store(DEMO)
+        assertFalse(demo.exists())
+        val holder = SessionHolder(graph, this)
+        try {
+            val session = assertIs<BootResult.Ready>(holder.open(DEMO)).session
+            assertTrue(session.flush())
+        } finally {
+            holder.close()
+        }
+        val started = checkNotNull(demo.load().getOrNull())
+        assertEquals(DEMO, started.titleId)
+        assertEquals(FIRST, started.current?.key?.episode)
+        assertTrue(before.contentEquals(first.files.read(AtomicStore.MAIN)), "Reference save changed")
     }
 
     private fun SlicePlayer.play(
