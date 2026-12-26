@@ -1,9 +1,11 @@
 package studio.apps.chat.list
 
+import android.icu.text.BreakIterator
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -24,15 +26,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import studio.apps.chat.LocalChatSkin
 import studio.apps.chat.timeline.readTick
@@ -48,6 +54,9 @@ internal const val AVATAR_DP = 48
 private const val SIDE = 16
 private const val GAP = 12
 private const val DETAIL_GAP = 4
+
+// Two fallback-font lines need 48 + 44 px at mdpi and double text. Allow for density rounding.
+private const val LABEL_BAND = 48
 private const val RECEIPT_ICON_DP = 16
 private const val BADGE = 22
 private const val BADGE_PAD = 6
@@ -104,7 +113,7 @@ internal class RowStyle(
 
 internal val LocalPreviewLine =
     staticCompositionLocalOf<@Composable (ThreadId, String, TextStyle) -> Unit> {
-        { _, text, style -> singleLine(text, style) }
+        { _, text, style -> excerpt(text, style) }
     }
 
 internal val LocalBadgeEffect = staticCompositionLocalOf<@Composable (Int) -> Modifier> { { Modifier } }
@@ -141,7 +150,7 @@ internal fun threadRow(
     val item =
         modifier
             .fillMaxWidth()
-            .height(ROW_HEIGHT_DP.dp)
+            .height(maxOf(ROW_HEIGHT_DP.dp, (LABEL_BAND * LocalDensity.current.fontScale + DETAIL_GAP).dp))
             // Expose the row's callbacks instead of retaining the clickable node after detachment.
             .clearAndSetSemantics {
                 val preview = if (signal?.value == true) style.typing else row.preview
@@ -158,7 +167,7 @@ internal fun threadRow(
             style.avatar(data.label)
         }
         Column(Modifier.weight(WEIGHT), Arrangement.spacedBy(DETAIL_GAP.dp)) {
-            singleLine(data.label.title, title)
+            excerpt(data.label.title, title)
             preview(row, signal, style)
         }
         stamp(data, palette)
@@ -229,4 +238,49 @@ internal fun singleLine(
     style: TextStyle,
 ) {
     BasicText(text, style = style, maxLines = ONE, overflow = TextOverflow.Ellipsis)
+}
+
+/** Use the width left by the avatar, receipt and stamp. The row still speaks the original text. */
+@Composable
+internal fun excerpt(
+    text: String,
+    style: TextStyle,
+) {
+    val measurer = rememberTextMeasurer(cacheSize = ZERO)
+    BoxWithConstraints {
+        val width = constraints.maxWidth
+        val shown =
+            remember(text, style, width, measurer) {
+                measurer.fitExcerpt(text, style, width)
+            }
+        singleLine(shown, style)
+    }
+}
+
+private fun TextMeasurer.fitExcerpt(
+    text: String,
+    style: TextStyle,
+    width: Int,
+): String {
+    val line =
+        measure(
+            text,
+            style,
+            overflow = TextOverflow.Ellipsis,
+            maxLines = ONE,
+            constraints = Constraints(maxWidth = width),
+        )
+    if (!line.isLineEllipsized(ZERO)) return text
+
+    // Joining scripts can reshape the final letter when the rest of its word is removed.
+    val characters = BreakIterator.getCharacterInstance()
+    characters.setText(text)
+    var end = line.getLineEnd(ZERO, visibleEnd = true)
+    if (!characters.isBoundary(end)) end = characters.preceding(end)
+    var candidate = text.take(end) + "…"
+    while (end > ZERO && measure(candidate, style, maxLines = ONE).size.width > width) {
+        end = characters.preceding(end)
+        candidate = text.take(end) + "…"
+    }
+    return candidate
 }
