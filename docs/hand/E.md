@@ -303,3 +303,7 @@ JOINED 109 87050cfac8749ce5ea31af7f584b16845da91ef3
 
 - P25.07 and .01 · e_scene built the collector, lead updated the reader and preflight, e_check verified collection and e_watch checked the reader. A mismatched phone summary previously passed all 11 floor or nine reference fields. The summary now requires the current full revision and tier. The checks retain prior results through preflight and treat a partial collection as a failure. A missing phone report stays pending.
 - Synthetic results · 16/16 collector and 13/13 focused reader methods. Reordering validation failed two preservation cases, accepting a prefix failed two identity cases. Both restored. e_check matched 11+9 fields across writer and reader. Lead verified the 19-line dry run, eight scripts, 10+8 limits and nine host entries. Zero phones. Next need physical measurements for both tiers on the same clean build. The app sources and the 157 screen findings are unchanged.
+
+## B physical check review at 0ef5d42f
+
+- P13.03 and .13 · E held 75cbe142 from hand 84579187. Two different ready events across two snapshots produced an accepted Mini completion at sequence 37. e_check and lead confirmed both variants. e_watch and lead confirmed that the selected USB phone could differ from the requested one. e_scene identified an unscoped stop across profiles. [Reproductions and requested controls](../questions/E.md). The E branch has no copy of the proposed helper. No USB command, device result or acceptance change.

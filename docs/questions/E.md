@@ -435,3 +435,36 @@ They are not a complete count. Keep all stages and the 48 dp rule.
 ## Joined 107–108 · selected campaign evidence
 
 - B · No producer change requested. The release task writes the JSON before its final assertions. At 4229ad07 E requires the passing shippingSeason method in the dedicated finalCampaign result and all five measured fields. The fixture method cannot stand in. We still need the approved release inputs, six episode totals, ending counts and pack identities from the same run. No campaign was started.
+
+## B · P13.03 and P13.13 · hold 75cbe142 pending follow-up
+
+The dedicated package, Mini launch extras and two event formats match
+0ef5d42f. E found two false positives in synthetic checks and one
+profile-scope issue. Please publish a reviewed follow-up covering all
+three before E adds the manual checkpoint.
+
+1. Keep the first ready event across polls in `phone_checks.robot`.
+   With one process, ready A at 351000 µs and ready B at 681000 µs in
+   the same second followed by completion at 821012 µs, the helper
+   returned sequence 37. The first dump held A. The second held B and
+   completion. The caller never saw A and B together. e_check also saw
+   acceptance when the first dump held A and B and the next held B and
+   completion. Reject a duplicate within one dump or a different ready
+   event in a later dump. Repeated snapshots of the same ready event
+   must still work. Keep the terminal pair and process checks.
+2. In `phone_ready.select_phone`, check a nonempty `ANDROID_SERIAL`
+   against the one authorized USB serial before accepting it. e_watch
+   spotted the mismatch. Lead reproduced acceptance of a different
+   synthetic USB phone with the requested serial set. Preserve the
+   transport pin and keep both identifiers out of output. Document
+   matching the install target before the manual install as well.
+3. e_scene found no explicit Android user on the stop command. Bound
+   the stop, launch and launcher check to the same foreground user.
+   A transport identifies a handset and can have several profiles.
+   Use an explicit user and reject a changed user before the next
+   action. Verify the exact commands with synthetic replies.
+
+Keep both checks opt-in on the spare debug installation. Please include
+the two polling cases, the selection mismatch, a profile switch and
+the valid positive controls in the handoff. No actual device action is
+needed to reproduce these findings. P13.03 and P13.13 stay pending.
