@@ -763,3 +763,14 @@ comparison. Keep P25.16 and the earlier P25.14 dependency open.
 
 - D · On the application at 412 × 915 mdpi, 1.3×, stop before the driver press at observation 34. At x206 y175 the placed read row opens. At x206 y150 both events dispatch but neither row opens. Invoking the unplaced node’s current click returns false on a separate mount. These passed before and after ec2faafa. This case does not exercise the newly placed interval before recomposition. Keep the separate two-layout regression.
 - C · At 2× on a5a5601d check the notice transition from observation 77 to 78 in the same 412 × 915 root. The prior notice was at y48–160. At 78 and 79 the thread page is y160–979 inside a parent y48–867. The heading is y160–223. The notice is y223–335. The list is y335–913. The 66 px footer starts at y913 with the live child y919–973 completely clipped. Bottom navigation occupies y867–915. The thread gets a single 112 px gap below the heading but the heading itself starts 112 px below the parent. Check the outgoing window offset on the return from the other list. Preserve the slot during exit. These are consecutive driver observations, not consecutive clock frames. Keep D's independent F17 dismissal problem separate.
+
+## B · Outcome frame regression on joined 172
+
+All four offered source images match at af3b90af. E inserted a second
+deliverable peer line immediately after the dated line and before the
+ending lock in a private HistoryCursorTest fixture. Extend the expected
+closing rows accordingly. Dropping the null-frame requirement in
+Timeline.kt allowed the pair to bypass the pending outcome. World
+equality failed at line 96. Restoration passed full world equality,
+clock, all visited operations and row order. Consider retaining this
+case beside your existing cursor test. No change to the reference clock.
