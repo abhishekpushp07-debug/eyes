@@ -56,6 +56,7 @@ internal class FollowLatest(
         val noticeInset: State<Int>?,
     )
 
+    val edges = EdgeViewport()
     private val motion = AutoScroll(initial.unread)
     private var rows = initial.rows
     private var pending by mutableStateOf(initial.unread)
@@ -82,7 +83,7 @@ internal class FollowLatest(
         anchors: EvidenceAnchors,
     ): EarlierSlice? {
         if (holding || obscured || spring != null || list.isScrollInProgress || !list.canScrollForward) return null
-        return list.earlierSlice(rows, thread, anchors, CHAT_TARGET_DP * density)
+        return edges.viewport?.let { list.earlierSlice(rows, thread, anchors, CHAT_TARGET_DP * density, it) }
     }
 
     fun reveal(request: HistoryRequest) = reveal.request(request, pending == null && !far, distancePx(), density)

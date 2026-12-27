@@ -1,5 +1,7 @@
 package studio.apps.chat.timeline
 
+import androidx.compose.foundation.lazy.LazyListItemInfo
+import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -33,6 +35,20 @@ internal fun LayoutCoordinates.edgeArea(
         minOf(viewport.width, floor(end.x).toInt()),
         minOf(viewport.height, floor(end.y).toInt()),
     ).takeIf { it.width >= target && it.height >= target }
+}
+
+// The reverse list reports offsets from the bottom, including slots outside the host.
+internal fun LazyListLayoutInfo.edgeSlot(
+    area: IntRect,
+    top: Boolean,
+): LazyListItemInfo? {
+    val slots = visibleItemsInfo
+    for (index in if (top) slots.indices.reversed() else slots.indices) {
+        val slot = slots[index]
+        val bottom = viewportSize.height - slot.offset
+        if (maxOf(bottom - slot.size, area.top) < minOf(bottom, area.bottom)) return slot
+    }
+    return null
 }
 
 internal fun LayoutCoordinates.revealDistance(

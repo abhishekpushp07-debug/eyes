@@ -1,5 +1,6 @@
 package studio.apps.chat.timeline
 
+import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -8,7 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import studio.engine.world.Item
@@ -123,20 +124,22 @@ internal fun LazyListState.earlierSlice(
     thread: ThreadId,
     anchors: EvidenceAnchors,
     minHeight: Float,
+    viewport: LayoutCoordinates,
 ): EarlierSlice? {
-    val item = firstLiveMessage(rows) ?: return null
+    val area = viewport.edgeArea(layoutInfo.viewportSize, ZERO) ?: return null
+    val entry = layoutInfo.edgeSlot(area, top = true) ?: return null
+    val item = entry.liveMessage(rows) ?: return null
     val source = anchors.source(thread, item.seq) ?: return null
-    val visible = source.boundsInRoot()
+    val visible = source.visibleInRoot()
     val missing = visible.top - source.positionInRoot().y
     if (visible.isEmpty || visible.height >= minHeight || missing <= ZERO) return null
     val step = ceil(missing).toInt().coerceAtMost(layoutInfo.viewportSize.height / HALF)
     return EarlierSlice(this, item.seq, firstVisibleItemIndex, firstVisibleItemScrollOffset, step)
 }
 
-private fun LazyListState.firstLiveMessage(rows: Timeline<Item?>): Item.Bubble? {
-    val entry = layoutInfo.visibleItemsInfo.maxByOrNull { it.index } ?: return null
-    if (entry.index >= rows.size) return null
-    val item = rows[entry.index] as? Item.Bubble ?: return null
+private fun LazyListItemInfo.liveMessage(rows: Timeline<Item?>): Item.Bubble? {
+    if (index >= rows.size) return null
+    val item = rows[index] as? Item.Bubble ?: return null
     if (item.body !is Body.Text && item.body !is Body.Media && item.body !is Body.Forward) return null
-    return item.takeIf { !it.meta.forwarded && entry.key == it.seq.toLong() }
+    return item.takeIf { !it.meta.forwarded && key == it.seq.toLong() }
 }

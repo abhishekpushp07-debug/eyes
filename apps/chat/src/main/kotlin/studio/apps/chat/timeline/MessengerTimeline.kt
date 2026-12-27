@@ -109,7 +109,6 @@ private class Display(
     val events = PillRegistry.standard(host.lex)
     val menu = host.lex.text(LexKeys.LIVE_MENU_INFO)
     private val dates = InlineDates()
-    private val edges = EdgeViewport()
     private val earlier = words.earlier(host.title.seeds, thread.id)
 
     @Composable
@@ -131,6 +130,7 @@ private class Display(
         visit.position(rows, selection.jump, Studio.reduceMotion)
         quoted.listen(rows, state, selection.jump)
         val follow = rememberFollowLatest(state, rows, graphics.cast.player, area.covered, unread)
+        val edges = follow.edges
         val clock by host.session.storyClock.collectAsStateWithLifecycle(initialValue = host.session.currentClock)
         val day = clock?.date
         area.history(follow, words, edges.modifier) {

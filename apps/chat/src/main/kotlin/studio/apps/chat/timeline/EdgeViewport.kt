@@ -117,12 +117,11 @@ private class Edges(
         frame: LayoutCoordinates,
         top: Boolean,
     ): EdgeButton? {
-        val visible = info.visibleItemsInfo
-        val slot = (if (top) visible.lastOrNull() else visible.firstOrNull()) ?: return null
+        val area = frame.edgeArea(info.viewportSize, target) ?: return null
+        val slot = info.edgeSlot(area, top) ?: return null
         val item = bubble(slot) ?: return null
         val source = anchors.source(thread, item.seq) ?: return null
         val crop = clipped(source, top) ?: return null
-        val area = frame.edgeArea(info.viewportSize, target) ?: return null
         val left = if (crop.center.x < frame.visibleInRoot().center.x) area.right - target else area.left
         val offset = IntOffset(left, if (top) area.top else area.bottom - target)
         val corner = frame.localToRoot(Offset(offset.x.toFloat(), offset.y.toFloat()))
@@ -166,6 +165,7 @@ private fun LazyListState.restingLayout() = if (isScrollInProgress) null else la
 internal class EdgeViewport {
     private var placement by mutableStateOf<Triple<LayoutCoordinates, Offset, Rect>?>(null)
     private val targets = mutableMapOf<EdgeButton, () -> Boolean>()
+    val viewport: LayoutCoordinates? get() = placement?.first
 
     // The list keeps the complete drag stream. Only take an unconsumed tap in a clear gutter.
     val modifier =
@@ -175,7 +175,7 @@ internal class EdgeViewport {
             }.pointerInput(this) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
-                    val frame = placement?.first?.takeIf { it.isAttached } ?: return@awaitEachGesture
+                    val frame = viewport?.takeIf { it.isAttached } ?: return@awaitEachGesture
                     if (down.isConsumed) return@awaitEachGesture
                     val button =
                         targets.keys.firstOrNull { frame.localToRoot(down.position) in it.bounds }
@@ -198,7 +198,7 @@ internal class EdgeViewport {
         list: LazyListState,
     ) {
         val anchors = LocalEvidenceAnchors.current ?: return
-        val frame = placement?.first ?: return
+        val frame = viewport ?: return
         if (LocalArchivedConversation.current) return
         // Keep observing resume even when returning before the list subscribes to layout.
         val sender = LocalFlight.current?.takeUnless { it.paused.value }?.sender ?: return
