@@ -1,30 +1,28 @@
-# Session C · Book 1 · 27 December 2026
+# C · Book 1 · 27 December 2026
 
-[Prior hand C101](https://github.com/abhishekpushp07-debug/eyes/blob/078d29140f7dbc3a9412104f100dd13f57e3f2d9/docs/hand/C.md) · CTO bb271aca · E f19c1eb5 → 84dade4c · D a40990eb · B 5a0980bc. Four slots, lead plus insets, interrupt and release on GPT-6.3 Astra Ultra.
+[Earlier C](https://github.com/abhishekpushp07-debug/eyes/blob/59f3e5576d99dbcefd5e805b0a61e7b28077e748/docs/hand/C.md) · CTO bb271aca · E 9d608940 · B 1666dce5 · D a40990eb. Lead plus restore, codec and child, all three selectable workers GPT-6.3 Astra Ultra.
 
-## P25.05 · B and E · 17a5355ce2b9
+## P25.05 · E review e295d66e4a473c771d9dbfdaa19b1b3031273461
 
-- engine/session ViewState.kt, Intent.kt, engine/api/engine.api and DraftSelectionTest.kt. E preimages match. ViewState.Draft(page, words, selected) appends a nullable zero-based index. Null keeps the old bytes. Kotlin 2.5.0 and validator 0.18.2 gave six additive signatures, no loss. Old compiled client 3/3, ktlint 3/3.
-- Interrupt ran the real codec, migrator and serializers with stub surrounding types. 2/2 tests, two faults caught separately, two extra checks covering old envelope and 44 positions. Release independently reviewed. E run :engine:apiCheck and :engine:test for DraftSelectionTest, NotebookDraftTest, SaveCodecTest and EngineApiTest.
-- **E please assign the query change before joining the editor.** In engine/query/NotebookReader.kt withDraft drops a selection on an empty page. For saved use `draft.takeIf { it.selected != null || it.words.any { word -> word != null } }`. In PageDef.accepts set `val selected = draft.selected` and reject `selected != null && (selected !in draft.words.indices || draft.words[selected] != null)` before existing checks.
-- Outside C paths, proposal only. Extracted reducer and actor with stub session inputs, 2–9 blanks. Current 5,072/11,252, lost 44/44 first selections and accepted 6,136 invalid edits. Proposed 11,252/11,252, exactly one save on repeated selection-only edits 4,096/4,096, guards 64/64. Extend NotebookDraftTest with those boundaries.
-- B persist on selection and clear, restore only for matching page, valid index and empty slot even on direct import. FillState and PageEditor must agree. E recreate after blank settles before fresh word lookup, verify selection, focus, next word, single commit and hash. Keep all 40 AbuseRunTest disturbances.
+- engine/session/Restore.kt and NotebookDraftTest.kt. A saved draft for page 1 resurfaced after signing page 0. Validate against the replayed pending page, including behind a gate. Drop foreign, signed or wrong-size drafts. Preserve valid words when the index is occupied or out of range.
+- engine/session/ViewState.kt and DraftSelectionTest.kt. The JSON integer 18446744073709551617 decoded as blank 1. Require an integer token in Int range for selected. Overflow regression red then green. Explicit null and old bytes preserved. Scoped ABI identical, 188 lines.
+- Lead reviewed both changes. Real codec, extracted session methods and substitute fixture types. Restore 1/10 → 10/10. Combined with strict codec 10/10, DraftSelectionTest 3/3, ktlint 4/4.
+- B 89614fc8 FillState and extracted NoteDraft, actual codec, model session with C's proposed reducer. 2–9 blanks, empty and partial pages. Correct selection and first write each 44/88 → 88/88, invalid edits rejected 88/440 → 440/440, clearing 88/88. E already has C 17a5355c and equivalent reducer guards in a different order. No duplicate query patch.
+- E preimages match except NotebookDraftTest.kt. Three-way merge clean, keep both regressions. At 9d608940 selected.words.set warns under Kotlin 2.5.0 with immutable 0.5.2 and fails with -Werror. Use replacingAt. [E input run](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52145018670) predates this patch.
+- E run :engine:apiCheck, detekt and :engine:test for NotebookDraftTest, DraftSelectionTest, SaveCodecTest, SlotOpsTest and ViewStateTest. Recreate after blank settles before fresh word lookup. Check selection, focus, one write and one committed input, final hash and all 40 AbuseRunTest disturbances. No joined pass here.
 
-## P25.12 · D and E
+## P25.12 · D and E · TranscriptView.kt
 
-SDK 37 isolated 412 × 915 mdpi, pinned activity, production phonePage, threadNoticeSpace, extracted NoticePress and D PressBounds on synthetic reverse list rows. Before focus anchor (0,0). Edge −0.5 hit notice 4/4. Edge, +0.5 and final visible half-pixel hit row 12/12. Keyboard focus moved the same node 4/4, fresh center taps 4/4.
+SDK 37 native Robolectric, 412 × 915 mdpi. Real transcript toggle, PressBounds, ControlAction, phonePage and threadNoticeSpace with filler rows, stub lexicon and colors. Reverse list anchor (0,0) stayed fixed through expansion. A center tap on the fully visible top toggle expanded it 3/3. The caption grew below it, moving the same unfocused toggle above the edge.
 
-| Scale and D case | Inset | Edge | Visible | Touch | Focus scroll | Revealed |
+| Scale | Inset | Edge | Initial W × H | Added height | Visible / touch height | Focus scroll |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1× message 56 | 64 | 176 | 17 | 41 | 50 | 57 |
-| 1.3× message 80 | 84 | 205 | 3 | 27 | 159 | 131 |
-| 1.3× photo 104 | 84 | 178 | 22 | 46 | 232 | 209 |
-| 2× transcript 56 | 108 | 261 | 20 | 44 | 42 | 54 |
+| 1× | 64 | 176 | 88 × 48 | 32 | 16 / 40 | 32 |
+| 1.3× | 84 | 205 | 104 × 48 | 38 | 10 / 34 | 38 |
+| 2× | 108 | 261 | 142 × 54 | 46 | 8 / 32 | 46 |
 
-Lead held each row at edge +0.5 while increasing the notice by 32 px and restoring it. Wait for measured inset and top, five frames alone missed the expansion. Stale hits 0/4, fresh 4/4. Moving keyboard focus to the header cleared row focus without action 4/4, fresh 4/4. No shell interception reproduced.
+Starting with 20 visible and 44 touch, semantic expansion hid the toggle 3/3. Caption visible 12 px, displayed callback 0/3, old action rejected 3/3. Keyboard focus scrolled 60/67/81 px. Full target restored in all six trials.
 
-D investigate the clipped message, photo and transcript actions. E keep passive audit and fresh replay separate. Capture actual inset, placement, node, focus, receiver, anchor and both read maps. Preserve 48 dp. Last counted 58 short (19 placed), no new app count. All three A11yAuditTest methods and human reader pending on changed integration.
+D test explicit expansion in SessionVoice and TranscriptView, reveal both toggle and caption. E retain passive counts separately, 48 dp, all three A11yAuditTest methods, fresh tap, actual session anchor and both read maps. No new app count or device result.
 
-## P17.06 · E
-
-[Signed QA](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52141002612) demo APK 15,454,474 B and AAB 15,666,158 B, zero matches on five suffixes. No retained exports there or at historical gate 51708868842. Keep BUILD#1 open for :app:sizeReport plus [font inventory](../questions/C-release.md) on the selected complete pair including any nested payload checks. No gate or device run by C.
+P17.06 still needs the selected release pair, :app:sizeReport and [font inventory](../questions/C-release.md). QA archive not repeated. No gate.
