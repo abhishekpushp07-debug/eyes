@@ -46,6 +46,19 @@ class SliceReports(unittest.TestCase):
             return {junit(self.path, "sample.C", ("probe",))[0]}
         return set(self.budget("floor").values())
 
+    def test_junit_counts_require_ascii_decimal_digits(self):
+        xml = ('<testsuite name="sample.C" tests="01" failures="0" errors="0" skipped="0">'
+               '<testcase classname="sample.C" name="probe"/></testsuite>')
+        self.path = self.root / "report.xml"
+        self.path.write_text(xml)
+        self.assertEqual(self.statuses(), {True})
+        for field, value in (("tests", "0_1"), ("tests", "\u0661"), ("failures", "-0"),
+                             ("errors", " 0 "), ("skipped", "+0"), ("skipped", "")):
+            with self.subTest(field=field, value=value):
+                old = "01" if field == "tests" else "0"
+                self.path.write_text(xml.replace(f'{field}="{old}"', f'{field}="{value}"'), encoding="utf-8")
+                self.assertEqual(junit(self.path, "sample.C", ("probe",)), (False, "missing or invalid JUnit result"))
+
     def test_redirected_reports_cannot_substitute_an_earlier_success(self):
         xml = ('<testsuite name="sample.C" tests="1" failures="0" errors="0" skipped="0">'
                '<testcase classname="sample.C" name="probe"/></testsuite>')

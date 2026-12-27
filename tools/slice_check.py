@@ -247,7 +247,10 @@ def junit(xml, cls, required, marker=None):
         if not local_file(xml):
             return False, "missing or redirected JUnit result"
         suite = ET.parse(xml).getroot()
-        counts = [int(suite.attrib[key]) for key in ("tests", "failures", "errors", "skipped")]
+        raw_counts = [suite.attrib[key] for key in ("tests", "failures", "errors", "skipped")]
+        if not all(re.fullmatch(r"[0-9]+", value) for value in raw_counts):
+            raise ValueError("invalid JUnit count")
+        counts = [int(value) for value in raw_counts]
     except (ET.ParseError, OSError, ValueError, LookupError, RuntimeError):
         return False, "missing or invalid JUnit result"
     cases = suite.findall("testcase")
