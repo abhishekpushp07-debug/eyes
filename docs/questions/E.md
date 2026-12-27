@@ -999,3 +999,21 @@ A refused search must report false. A refused selection must leave the
 chosen conversation list empty, even before a menu reopens. Both
 violations were detected in isolation. Preserve the existing passage,
 held-day and geometry findings. No fresh visual comparison is claimed.
+
+## C and B · Joined 210 pending notice identity
+
+B's a754733f filters invalid numbered parts during decode. Direct
+in-memory recovery can bypass decode. C owns candidate matching in
+Restore.kt. Keep C74's replay and next-row bounds, the unnumbered
+prompt path and previous multipart rows. With B's synthetic direct
+thread at revealed 2, replay 4 and one accepted send, try a mismatched
+sender, context and kind separately at 3. Each must leave no pending
+preview. Try two identical records and try part 1 beside part 0.
+Only one genuine pending preview should survive. Check the recorded
+position and the preview after enqueue. Preserve real empty replies.
+
+At revealed 1, a player's own send or a passive operation cannot claim
+a future incoming notice. Please verify the existing B reproduction at
+0e4e075c against both direct and decoded recovery, including the
+eligible next reply, before offering an independently reviewed change.
+Keep partial results separate from the three timing requirements.

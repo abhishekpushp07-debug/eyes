@@ -59,7 +59,7 @@ entries. Device work and the owner decision are deferred.
 | SizeBudgetTest | 6 passed | Archive limits and comparison identity |
 | Seam check | 20 contracts, 38 files, 3 JVM signatures | Both selector mutations detected |
 | [Ledger audit](ledger-audit.md) | 71 findings across 53 IDs at 4bbd51aa | Exit 1 across 3,493 reachable commits |
-| [Simplicity review](simplicity-report.md) | 25 modules, 257,250 Kotlin lines, 113,619 production, 252 public decisions and 33 interface pairs at 04efd89d | No image changes since ac865d96. Coverage and comparison pending |
+| [Simplicity review](simplicity-report.md) | 25 modules, 257,256 Kotlin lines, 113,621 production, 252 public decisions and 33 interface pairs at 6436ccdc | No image changes since ac865d96. Coverage and comparison pending |
 
 ### Later joined checks
 
@@ -96,6 +96,11 @@ entries. Device work and the owner decision are deferred.
 - At 04efd89d [22 chat list and menu checks](phase-25-report.md#p2512--chat-list-and-menu-at-04efd89d)
   passed. The restored controls cover interruptions, search and
   selection. The three-scale and image findings remain open.
+
+- At 2a79031e the [twenty multipart recovery checks](phase-25-report.md#p2523--multipart-notices-at-6436ccdc)
+  passed after the decoder review. Direct in-memory pending notice
+  matching still needs the C follow-up. These scoped results supply
+  no replacement for the interrupted hosted job.
 
 ## Measured budgets and outstanding evidence
 

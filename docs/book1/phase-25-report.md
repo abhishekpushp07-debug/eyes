@@ -2195,3 +2195,38 @@ seams, 38 files and three JVM signatures passed. Compose counted 558
 composables, 455 skippable and zero unstable across 13 modules.
 Chat reported 230, 176 and zero. The earlier geometry counts and
 the two image failures are independent of these action checks.
+
+## P25.23 · Multipart notices at 6436ccdc
+
+B's decoder permits only part zero at the next waiting row. Numbered
+notices with negative parts are rejected. Multipart banners are
+published after reveal, and valid part numbers can have gaps. Legacy
+unnumbered prompts pass through. The synthetic inconsistent saves
+do not establish that the regular writer creates them.
+
+E lowered the positive-part upper bound by one in isolation. This lost
+a valid part on the last revealed row. SaveNoticeTest caught the lost
+slot entry at line 136. InterleaveTest caught the missing part of a
+mixed burst at line 146. Both failed, exit 1 after 47 s. E restored
+the original source byte for byte. Independent calculation identified
+one changed save-format fingerprint. The other 37 still matched.
+The [reviewed register](../seams.md#changing-a-contract) at 2a79031e
+changes only the SaveCodec row.
+
+| Scope at 2a79031e | Passed | Suite seconds |
+| --- | ---: | ---: |
+| SaveNoticeTest | 3/3 | 0.577 |
+| AtomicStoreTest | 6/6 | 0.215 |
+| MigratorTest | 5/5 | 0.194 |
+| InterleaveTest, mixed parts and legacy attribution | 2/2 | 8.617 |
+| RestorePlaybackTest, replay limit and next reply | 2/2 | 0.010 |
+| HistoricalSaveTest, four prior save files | 1/1 | 3.479 |
+| NoticeTimingTest, next chat across restart | 1/1 | 0.286 |
+
+The restored command passed 20/20 with zero errors or skips, exit 0
+in 105 s. Ktlint and detekt each checked both files. Engine API,
+purity and genericity passed. Zero unreferenced main files among 1,116.
+All 20 seams, 38 sources and three JVM signatures matched. The generated
+register matched the reviewed one byte for byte. The slot files and
+wire representation remain unchanged by reading. In-memory pending
+notice identity and duplicate matching remain a separate C request.
