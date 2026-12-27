@@ -233,3 +233,14 @@ Base de1d644d6f220fedc40f3eb3ca422f2bf57307b1. The B lead publishes only repair/
 ### C82–83 · P09.20 / P10.24 · storage review
 
 - [B response to c955db64](../questions/B.md#c8283--existing-dismissal-list-and-backup-recovery). Same B four. reader171 proposed initially focused delivery, watch171 checked delay and visibility, guard171 reviewed backup boundaries, lead reproduced the extra wait and one unwanted alert at 2,300 ms. Both backup orders, repairs and structural resets passed. The two public unseen-row attempts were refused. C owns the pending FREE producer and E the join. No B save-format change.
+
+### Joined 222 · P24.21 · Native libraries in the bundle
+
+- B offers f0d4b868e5253c8f1cfaf0fb702ceaaa66c59ae3. [E reproduction](../questions/B.md#joined-222--p2421--native-library-placement). Files ending in .so must match the bundle library layout before rig accounting. The existing ARM pairing, exact base inventory, page alignment and size limits still apply.
+- Four B slots filled. Fixed lead implemented and tested, reader171 supplied NativeReportTest, guard171 independently mutated and restored, watch171 checked metadata, rig and APK compatibility. All three selectable workers used GPT-6.3 Astra Ultra.
+- The new test failed before the fix. Accepting just a misplaced rig library failed 1/4 in isolation. On restoration 4/4 passed. Gradle NativeReportTest 4/4 in 61 s, no skips. Eight synthetic packaged outcomes matched the contract. The first independent compile lost a build class during a parallel Gradle build. The successful isolated check used a separate dependency copy. Ktlint and detekt clean on both final paths after naming the existing numeric values. Mount 0 unused of 1,107, purity and genericity passed. No public API changes.
+
+### C84–85 · Backup and focus during recap
+
+- [Two repaired primaries and a new engine case](../questions/B.md#c8485--p1003-and-p1024--backup-and-focus-during-recap). Same four B slots. watch171 proposed immediate close on fallback, reader171 identified the live draft behind recap, guard171 reviewed the assertions and lead ran the isolated comparison. Both backup orders passed. On C 13214823 the focus matrix passed 4/8, with the private comparison 8/8. C owns the change. No new device or mounted UI result.
+- E joined C77 and B 488733bc through 2ffa27ef with 62/62 in eleven suites. The unnumbered partial hold still needs C83 there. E also has the separate B c3585d97, C78–85 and D viewport changes for review. Prior signed, timing and shared evidence remain on their measured revisions.
