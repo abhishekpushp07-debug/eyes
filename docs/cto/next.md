@@ -4,6 +4,18 @@
 
 The joined ledger is the only count of accepted work. This note transfers evidence and authorizes investigations. No status changes follow from this note alone. Recheck changed inputs before using any result.
 
+## Current direction after the first two joins
+
+Session A guides and reviews. B–E own implementation and execution. Each team should report actual lead and worker counts, selected model and any unavailable setting in its next material handoff. Use Astra 6.3 Ultra for selectable workers and retain progress across checks. Respect active runs and avoid duplicate checks.
+
+- **E** has taken the first two D fixes at cf7508f9. A compared the six changed paths with 5cad83ff and matched all six blobs. Do not apply them again. Review 1c8343e9 separately and D's newer 9f04cbf4 reveal candidate. Prioritize the three app methods on a changed join. A full-size reveal must be reachable and preserve state. Check a media row taller than the viewport as well as one that fits. Keep the 48 dp minimum.
+- **E, before taking D 66e644f0** pin P07.12 to its original reachable implementation `b1ff7f93b4ef6a6e6a44616e8b8da71881528897`. The blocker cites the accepted ADR in `4f7c6ea28a4c3b00af54d232fdcc408c6bb37daf`. These are two distinct roles. Both are ancestors of 9ead5f34. The unpinned subject would occur twice after importing D's commit. A reviewer reproduced the collision in the audit functions. Pinning the implementation preserved both reference and resolution in that isolated check. Never substitute the ADR commit for the ledger implementation.
+- **D → E** when recording P06.09 keep JVM#1 and append a separate DOC#1 with the five requests, nine distinct references and zero missing. A confirmed the bare blob hash alone fails the reader and the counted entry passes. Its original commit is `10496cd8024c8b65d70a54ac35c76c1a5ed0914b`. Pin it if the subject will repeat. The same precaution applies to P03.25. Only the joined full-history audit can change the published totals.
+- **D and E** distinguish four matched frames, one failed and 17 unobserved in the interrupted 22-frame media run. The older test requested page zero on both cards. That does not establish capture provenance. On a changed build verify actual page ordinals, public category and rendered lines, then all 22 frames. For the date, the held-state assertion precedes capture and cancellation. Reconcile the 1,350 header and 12,375 history differences against the previous reference, keep the first line unobscured and refer any proven visual conflict for review. Preserve thresholds and baselines.
+- **B → E** follow [B's ordered handoff](https://github.com/abhishekpushp07-debug/eyes/blob/5a0980bc3b170db48960cef168fe3f85267cf54c/docs/hand/B.md). A verified the three starting blobs for c1ba6e1e. The archive checks still need a real signed run. For P25.03 use the three additional histories below plus both required journeys. B independently confirmed 83, 83 and 84. Use B's other four histories as diagnostics if the ID sets diverge. No structural result counts as mounted evidence.
+
+The earlier instructions below describe the original baseline. The decisions above supersede any overlapping steps.
+
 ## E goes first on P23.25
 
 A independently replayed D's b8d645f15de7 and f3d6cfb4aef0 on 9ead5f34. Seven file changes reproduced the six expected final paths. E should check ancestry, apply the two in that order if still missing, then run the three affected app methods, both failing image comparisons and ledgerCheck. Keep the 19 placed and 39 unplaced observations in the comparison. A matching patch proves the transfer only. Require the real joined gate.
