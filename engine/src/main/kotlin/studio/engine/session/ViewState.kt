@@ -139,12 +139,13 @@ public class ViewState(
     @Serializable
     @OptIn(ExperimentalSerializationApi::class, ExperimentalVersionOverloading::class)
     public data class Draft(
+        @Serializable(with = SavedDraftIndex::class)
         val page: Int,
         @Serializable(with = SavedList::class)
         val words: PersistentList<String?>,
         @IntroducedAt("1.3")
         @EncodeDefault(EncodeDefault.Mode.NEVER)
-        @Serializable(with = SavedSelection::class)
+        @Serializable(with = SavedDraftIndex::class)
         val selected: Int? = null,
     )
 
@@ -175,12 +176,14 @@ public class ViewState(
 private const val START = 0
 private const val FACTOR = 31
 
-// Read the original integer token so oversized JSON indices cannot wrap to a valid blank.
-private object SavedSelection : KSerializer<Int> by Int.serializer() {
+// Read the original integer token so oversized JSON indices cannot wrap to a valid page or blank.
+private object SavedDraftIndex : KSerializer<Int> by Int.serializer() {
     override fun deserialize(decoder: Decoder): Int {
         if (decoder !is JsonDecoder) return decoder.decodeInt()
         val token = decoder.decodeJsonElement().jsonPrimitive
         require(!token.isString)
-        return token.content.toInt()
+        val index = token.content.toInt()
+        require(token.content == index.toString() || token.content == "-0")
+        return index
     }
 }
