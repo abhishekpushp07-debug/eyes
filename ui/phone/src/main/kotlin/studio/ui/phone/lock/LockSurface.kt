@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +37,9 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import studio.ui.kit.Studio
 import studio.ui.kit.layout.toEdges
 import studio.ui.phone.notify.NoticeGroup
@@ -70,6 +74,16 @@ internal class LockStyle<C : Any>(
     val wallpaper: @Composable () -> Unit,
 )
 
+/** The finger target, drag and unlock actions expire together even between frames. */
+@Stable
+private class LockInput<C : Any>(
+    active: Boolean,
+) {
+    var active by mutableStateOf(active)
+    var travel by mutableFloatStateOf(NO_TRAVEL)
+    var held by mutableStateOf<List<NoticeGroup<C>>?>(null)
+}
+
 @Composable
 internal fun <C : Any> lockSurface(
     screen: LockScreen<C>,
@@ -79,24 +93,37 @@ internal fun <C : Any> lockSurface(
     onUnlock: (Unlock<C>) -> Unit,
 ) {
     val shade = LocalShadePull.current
-    val home: () -> Unit = { if (shade?.shown != true) onUnlock(Unlock.Home) }
-    var travel by remember { mutableFloatStateOf(NO_TRAVEL) }
+    val owner = LocalLifecycleOwner.current
+    val interval = shade?.uncoveredInterval
+    var current by remember(owner, shade, interval) {
+        mutableStateOf(LockInput<C>(owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)))
+    }
+    LifecycleResumeEffect(shade, interval, lifecycleOwner = owner) {
+        if (!current.active) current = LockInput(true)
+        onPauseOrDispose { current.active = false }
+    }
+    val input = current
+    val home = {
+        val allowed = input.active && (shade == null || (interval != null && shade.uncoveredInterval === interval))
+        if (allowed) onUnlock(Unlock.Home)
+        allowed
+    }
     val latest by rememberUpdatedState(home)
-    val page = Modifier.fillMaxSize().unlockSwipe({ travel = it }) { latest() }
+    val page = Modifier.fillMaxSize().unlockSwipe(input) { latest() }
     Box(page) {
         lockGround(style.wallpaper)
         val content =
             Modifier
                 .fillMaxSize()
-                .graphicsLayer { translationY = travel }
+                .graphicsLayer { translationY = input.travel }
                 .padding(start = SIDE.dp, end = SIDE.dp, top = LOCK_TOP.dp, bottom = FOOT.dp)
         Column(content, horizontalAlignment = Alignment.CenterHorizontally) {
-            style.heading.show(screen, home)
+            key(input) { style.heading.show(screen, home) }
             screen.lockText?.let { BasicText(it, style = style.heading.date) }
             Box(Modifier.weight(EMPTY_WEIGHT).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     widgets()
-                    lockRows(screen, style, decorate) { onUnlock(Unlock.Open(it)) }
+                    lockRows(screen, style, decorate, input) { onUnlock(Unlock.Open(it)) }
                 }
             }
         }
@@ -114,23 +141,19 @@ internal fun lockGround(wallpaper: @Composable () -> Unit) {
 @Composable
 private fun LockHeading.show(
     screen: LockScreen<*>,
-    home: () -> Unit,
+    home: () -> Boolean,
 ) {
     val clockText = screen.clock
+    val action = Modifier.semantics { onClick(unlockLabel, home) }
     if (clockText == null) {
         BasicText(
             unlockLabel,
-            Modifier.clickable(role = Role.Button, onClick = home).padding(Studio.dimens.space16),
+            action
+                .clickable(role = Role.Button) { if (!home()) return@clickable }
+                .padding(Studio.dimens.space16),
             style = date,
         )
     } else {
-        val action =
-            Modifier.semantics {
-                onClick(unlockLabel) {
-                    home()
-                    true
-                }
-            }
         BasicText(clockText, action, style = clock)
     }
     screen.date?.let { BasicText(it, style = date) }
@@ -138,15 +161,15 @@ private fun LockHeading.show(
 
 /** Claim upward pulls before the notice list scrolls, leaving the original tap target intact until slop. */
 private fun Modifier.unlockSwipe(
-    move: (Float) -> Unit,
-    unlock: () -> Unit,
+    input: LockInput<*>,
+    unlock: () -> Boolean,
 ): Modifier =
-    pointerInput(Unit) {
+    pointerInput(input) {
         val threshold = SWIPE_DP.dp.toPx()
         awaitEachGesture {
-            val distance = trackPull(move)
-            move(NO_TRAVEL)
-            if (distance >= threshold) unlock()
+            val distance = trackPull { input.travel = it }
+            input.travel = NO_TRAVEL
+            if (distance >= threshold && !unlock()) return@awaitEachGesture
         }
     }
 
@@ -171,26 +194,26 @@ private fun <C : Any> lockRows(
     screen: LockScreen<C>,
     style: LockStyle<C>,
     decorate: (Long) -> Modifier,
+    input: LockInput<C>,
     open: (C) -> Unit,
 ) {
     val insertionSpec =
         Studio.motion.bannerIn.spec
             .takeIf { style.insertionMs > NO_INSERTION }
-    var held by remember { mutableStateOf<List<NoticeGroup<C>>?>(null) }
     val latest by rememberUpdatedState(screen)
-    val rows = held ?: screen.rows
+    val rows = input.held ?: screen.rows
     val list =
         Modifier
             .fillMaxWidth()
             .semantics { collectionInfo = CollectionInfo(rows.size, SINGLE_COLUMN) }
-            .pointerInput(Unit) {
+            .pointerInput(input) {
                 awaitPointerEventScope {
                     while (true) {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
                         if (event.changes.any { it.pressed }) {
-                            if (held == null) held = latest.rows
+                            if (input.held == null) input.held = latest.rows
                         } else {
-                            held = null
+                            input.held = null
                         }
                     }
                 }
@@ -198,8 +221,10 @@ private fun <C : Any> lockRows(
     LazyColumn(list, verticalArrangement = Arrangement.spacedBy(SPACE.dp, Alignment.Bottom)) {
         items(rows, key = { it.newest.seq }, contentType = { "notice" }) { group ->
             val insertion = Modifier.animateItem(fadeInSpec = insertionSpec, placementSpec = null)
-            lockCard(group, style.card, insertion.then(decorate(group.newest.seq))) { row ->
-                if (latest.rows.any { it.newest.context == row.context }) open(row.context)
+            key(input) {
+                lockCard(group, style.card, insertion.then(decorate(group.newest.seq))) { row ->
+                    if (input.active && latest.rows.any { it.newest.context == row.context }) open(row.context)
+                }
             }
         }
     }
