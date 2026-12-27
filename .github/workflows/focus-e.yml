@@ -275,6 +275,7 @@ jobs:
           status=0
           ./gradlew -p build-logic --max-workers=2 --console=plain :convention:test \
             --tests CheckNativeLibsTaskTest --tests ReleaseApkNativeTest \
+            --tests ReleaseTitleInventoryTest.releaseEpisodesRejectDevelopmentMediaEvenAfterAValidReference \
             --tests studio.build.NativeReportTest --tests studio.build.SizeBudgetTest \
             >"$RUNNER_TEMP/convention" 2>&1 || status=$?
           echo "convention_exit=$status"
@@ -298,6 +299,9 @@ jobs:
                   "namesTheLibraryWithAMisalignedSecondLoadInTheSecondApk",
                   "rejectsAnArm64HeaderWithTheWrongMachine",
                   "rejectsUnexpectedAbiNameAndLocation",
+              }),
+              ("build-logic/convention/build/test-results/test", "ReleaseTitleInventoryTest", {
+                  "releaseEpisodesRejectDevelopmentMediaEvenAfterAValidReference",
               }),
               ("build-logic/convention/build/test-results/test", "studio.build.NativeReportTest", {
                   "rejectsRendererLibrariesInThePre3dDownloadBaseline",
@@ -479,6 +483,8 @@ jobs:
               extra+=(--tests studio.sim.CampaignProofTest)
               app_extra+=(--tests studio.app.ReleaseAuditTest)
             fi
+            extra+=(:script:compiler:test --tests studio.script.compiler.GlbInspectorTest
+                     --tests studio.script.compiler.ModelBindingTest)
             "${gradle[@]}" --continue "${extra[@]}" :apps:chat:testDebugUnitTest \
               --tests studio.apps.chat.TranscriptExpansionTest \
               --tests studio.apps.chat.TranscriptEdgeTest \
@@ -493,6 +499,8 @@ jobs:
               --tests studio.apps.chat.MessagePlacementTest \
               --tests studio.apps.chat.PhotoActionTest \
               --tests studio.apps.chat.PhotoCompositionTest \
+              --tests studio.apps.chat.PhotoRouteTest \
+              --tests studio.apps.chat.WaitingHistoryTest \
               --tests studio.apps.chat.PhotoReentryTest \
               --tests studio.apps.chat.ProofMessageTargetTest \
               --tests studio.apps.chat.MediaShotsTest.render \
@@ -507,7 +515,8 @@ jobs:
               --tests studio.ui.testkit.audit.MountedTargetContextTest \
               :ui:phone:testDebugUnitTest --tests '*.MovingBannerPressTest' --tests '*.BannerAccessibilityTest' \
               --tests '*.ThreadNoticeSpaceTest' --tests studio.ui.phone.ListNoticeSpaceTest \
-              :app:testDebugUnitTest --tests studio.app.ChatEdgeRecipientTest --tests studio.app.A11yAuditTest "${app_extra[@]}" >"$RUNNER_TEMP/tests" 2>&1 || tests=$?
+              :app:testDebugUnitTest --tests studio.app.ChatEdgeRecipientTest --tests studio.app.NoticePhotoRecipientTest \
+              --tests studio.app.A11yAuditTest "${app_extra[@]}" >"$RUNNER_TEMP/tests" 2>&1 || tests=$?
           fi
           sed -nE '/^> Task :[a-zA-Z0-9_:-]+ FAILED$/p' "$RUNNER_TEMP/tests"
           sed -nE 's/^.*\/([A-Za-z0-9_]+\.kt:[0-9]+:[0-9]+).*\[([A-Za-z]{3,60})\]$/\1 \2/p' "$RUNNER_TEMP/tests" | head -40 || true
@@ -542,6 +551,34 @@ jobs:
           from pathlib import Path
           green = runpy.run_path("tools/gate_metrics.py")["green_report"]
           suites = [
+              ("script/compiler/build/test-results/test", "studio.script.compiler.GlbInspectorTest", {
+                  "committedMiniObjectHasTwoNamedFacesAndTrueMetreBounds",
+                  "indexedBoundsCountsAndTextureHeaders",
+                  "everyTruncationAndWrongMagicHaveAnOffset",
+                  "requiredExtensionsAreReportedByName",
+                  "rejectsNodesThatReferenceAMissingMesh",
+                  "rejectsAQuotedMeshIndexEvenWhenTheMeshExists",
+                  "allVertexAttributesMustExistAndMatchPositionCount",
+                  "sparseNormalsNeedAValidShapeAndBothDataRanges",
+                  "requiresTheWholeKtx2HeaderInsideTheImageView",
+                  "aBasisTextureCannotHideAnExternalFallback",
+                  "aBasisTextureCannotHideAMissingFallbackImage",
+                  "unusedImagesMustAlsoBeEmbedded",
+                  "malformedMetadataAndChunkSizesAreContained",
+                  "rejectsDuplicateJsonAndInvalidUtf8WithoutLeakingPayloads",
+              }),
+              ("script/compiler/build/test-results/test", "studio.script.compiler.ModelBindingTest", {
+                  "episodeBindingReachesTheGrantAndBothSelectableStills",
+                  "crossEpisodeStillAliasesMustHaveTheSameHash",
+                  "twoPartsAcrossTwoDistinctStills",
+                  "stillsAreMandatoryEvenWhenNoPartsExist",
+                  "onlyKtx2TexturesCanBeBoundToAnEpisode",
+                  "gpuSpecificKtx2CanBeInspectedButCannotBeBoundAsBasis",
+                  "onlySelectedWebpOverridesAreUnsupported",
+                  "bindingDiagnosticNamesTheUnsupportedRequiredExtension",
+                  "respectsBothTitleAndViewerCeilings",
+                  "rejectsNonFiniteCameraAndPartAndUnsupportedFormat",
+              }),
               ("ui/testkit/build/test-results/testDebugUnitTest", "studio.ui.testkit.audit.MountedInnerWindowTest", {
                   "intermediateParentsLimitDispatchEvenWhenTheyAllowDrawingOutside",
               }),
@@ -745,6 +782,7 @@ jobs:
           if os.environ["MATRIX_ONLY"] != "true":
               diagnostic("date", chat + "ScrollingDateShotsTest.xml")
               diagnostic("app", "app/build/test-results/testDebugUnitTest/TEST-studio.app.A11yAuditTest.xml")
+              diagnostic("notice", "app/build/test-results/testDebugUnitTest/TEST-studio.app.NoticePhotoRecipientTest.xml")
               diagnostic("recipient", "app/build/test-results/testDebugUnitTest/TEST-studio.app.ChatEdgeRecipientTest.xml")
               diagnostic("expansion", chat + "TranscriptExpansionTest.xml")
               diagnostic("page", "apps/ledger/build/test-results/testDebugUnitTest/TEST-studio.apps.ledger.PageEntryTest.xml")
@@ -755,6 +793,7 @@ jobs:
 
           def check(name, expected):
               module, package = {"A11yAuditTest": ("app", "studio.app."),
+                                 "NoticePhotoRecipientTest": ("app", "studio.app."),
                                  "ChatEdgeRecipientTest": ("app", "studio.app."),
                                  "MovingBannerPressTest": ("ui/phone", "studio.ui.phone."),
                                  "BannerAccessibilityTest": ("ui/phone", "studio.ui.phone."),
@@ -863,6 +902,7 @@ jobs:
                   "menuWithdrawsTheOptionWhenTheHostHidesThePhoto",
                   "menuRevealsMediaEvenWhenTheVisibleParentIsExactlyOneTargetHigh",
                   "menuRestoresAnExpandedTranscriptInsideALargerVoiceRow",
+                  "returningPhotoRequiresFreshMenuActions",
               })
               check("MessagePlacementTest", {"unplacedParentRetiresActionsEvenWhenTheKeyStaysVisible",
                                              "detachingThePreviousSourceLeavesTheReplacementActive"})
@@ -878,6 +918,25 @@ jobs:
                   "aNewInsetCannotOpenOrSelectTheCoveredPartOfAPhoto",
                   "sharedOriginComesFromTheTranslatedImageAtTapTime",
                   "openingAndClosingASiblingOverlayLeavesTheBubbleComposedOnce",
+              })
+              check("PhotoRouteTest", {
+                  "clippedActionsMoveToMoreAndOnlyFreshOnesReturn",
+                  "childClippingAndHeaderAvailabilityAreIndependent",
+                  "aShortParentDoesNotTakeAwayTheFullPhoto",
+                  "aShortSwipeStillCrossesTheCornerWithoutArmingReply",
+                  "waitingForFocusCannotClaimOrQueueAReply",
+              })
+              check("WaitingHistoryTest", {
+                  "revealClippedForwardWhileAnotherThreadWaitsForFocus",
+                  "clippedForwardCanBeRevealedAgainAfterPlaybackResumes",
+                  "retainedCornerExpiresBeforeTheFirstPauseFrame",
+                  "revealTallPhotoLeavesRoomForTheLatestMessagesChip",
+                  "retainedCornerRefusesAsTheShadeOpens",
+                  "retainedCornerRefusesBehindTheShade",
+                  "shadeCancelsPhotoRevealBeforeFooterLayout",
+                  "shortShadeDragRetiresTheCornerBeforeSnapBack",
+                  "firstUseAfterShortShadeDragStillRefuses",
+                  "headerOffersRetireWhenTheShadeOpens",
               })
               check("PhotoReentryTest", {"cachedPhotoCannotReviveItsReplyOpenOrHold", "swipeCannotFinishOnTheNextPlacementOfThePhoto",
                                          "holdCannotFinishOnTheNextPlacementOfThePhoto"})
@@ -908,6 +967,15 @@ jobs:
           if os.environ["MATRIX_ONLY"] == "true":
               require(aligned and media == failed and not media and not missing)
               sys.exit(0)
+          notice, _ = check("NoticePhotoRecipientTest", {
+              "revealedNoticePhotoOpensTheViewer",
+              "revealedNoticePhotoHoldOpensTheMessageMenu",
+          })
+          for line in (notice.findtext("system-out") or "").splitlines():
+              if re.fullmatch(r"notice=104 visible=[0-9.]+ touch=[0-9.]+ revealed=[0-9.]+", line):
+                  print(line)
+              if re.fullmatch(r"noticeReply accepted=(true|false) dismissVisible=false", line):
+                  print(line)
           check("ChatEdgeRecipientTest", {
               "firstTapOnTheTopVisibleRowOpensItsOwnThread",
               "firstTapAfterRevealingTheTopRowOpensItsOwnThread",
