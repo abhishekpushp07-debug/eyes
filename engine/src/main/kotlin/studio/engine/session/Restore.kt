@@ -12,6 +12,7 @@ import studio.engine.director.Recap
 import studio.engine.director.attention
 import studio.engine.director.banners
 import studio.engine.director.displayedLockIndex
+import studio.engine.director.draft
 import studio.engine.director.notice
 import studio.engine.files.FileTimeline
 import studio.engine.save.SaveFile
@@ -126,16 +127,12 @@ private fun DirectorSnapshot.previews(
     if (notices.isEmpty()) return notices
     // A notice may lead disclosure by one row, but replay may already have stopped for input.
     val through = minOf(world.seq.toLong(), revealed.toLong().inc()).toInt()
-    val reachable =
-        notices.removingAll {
-            val seq = it.seq
-            seq != null && seq !in FIRST_OCCURRENCE..through
-        }
+    val reachable = notices.removingAll { !it.reachableThrough(through) }
     if (reachable.isEmpty()) return reachable
     val candidates = mutableMapOf<Notice, ArrayDeque<Notice>>()
     val unaddressed = mutableMapOf<Pair<Int?, Int>, Notice>()
     for (event in world.noticeEvents(through)) {
-        for (notice in event.previews(title, revealed)) {
+        for (notice in event.previews(title, this)) {
             if (notice.kind == NoticeKind.BURST) {
                 unaddressed[notice.seq to notice.part] = notice
             } else {
@@ -154,6 +151,11 @@ private fun DirectorSnapshot.previews(
     return restored.asReversed().toPersistentList()
 }
 
+private fun Notice.reachableThrough(through: Int): Boolean {
+    val occurrence = seq ?: return true
+    return part >= INITIAL && occurrence in FIRST_OCCURRENCE..through
+}
+
 private fun World.noticeEvents(limit: Int): List<Emit.ItemAdded> =
     buildList {
         for ((thread, state) in threads) {
@@ -167,10 +169,14 @@ private fun World.noticeEvents(limit: Int): List<Emit.ItemAdded> =
 
 private fun Emit.ItemAdded.previews(
     title: TitlePack,
-    revealed: Int,
+    point: DirectorSnapshot,
 ): List<Notice> {
-    val pending = item.seq > revealed
-    if (pending && !title.attention(context, item, focus = null).notify) return emptyList()
+    val pending = item.seq > point.revealed
+    if (pending) {
+        val alert = title.attention(context, item, point.focus)
+        // Only a focus wait or a draft can suspend playback between posting and revealing this row.
+        if (!alert.notify || (!alert.waitForFocus && title.draft(context, item).isEmpty())) return emptyList()
+    }
     val banners = title.banners(context, item)
     return when {
         banners.isNotEmpty() -> banners

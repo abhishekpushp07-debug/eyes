@@ -10,8 +10,10 @@ import studio.engine.session.SessionStatus
 import studio.engine.session.rebuild
 import studio.engine.session.restoring
 import studio.engine.vm.Block
+import studio.engine.vm.Emit
 import studio.engine.vm.Input
 import studio.engine.vm.Journal
+import studio.engine.world.Item
 import studio.engine.world.World
 import studio.script.model.ThreadKind
 import studio.script.model.ir.Body
@@ -49,6 +51,43 @@ internal class PendingNoticeTest {
     @Test
     fun aDifferentKindCannotClaimTheReply() {
         verify(afterSend(next.copy(kind = NoticeKind.GROUP)))
+    }
+
+    @Test
+    fun aNumberedReplyCannotSkipTheDelayInTheFocusedChat() {
+        verify(afterSend(next).copy(focus = chat))
+    }
+
+    @Test
+    fun waitingInAnotherChatKeepsTheReplyEvenWhenPaused() {
+        val other =
+            OpContext.InThread(
+                title.cast.threads
+                    .first { it.id != thread.id }
+                    .id,
+            )
+        val playback = playback(fixture.second, afterSend().copy(focus = other, locked = false))
+        playback.attend(Emit.ItemAdded(chat, Item.Bubble(FIRST_REPLY, null, peer, Body.Text(REPLY))))
+        assertEquals(DirectorMode.WAITING_FOCUS, playback.current.mode)
+        verify(playback.capture(), announced)
+        playback.freeze()
+        assertEquals(DirectorMode.PAUSED, playback.current.mode)
+        verify(playback.capture(), announced)
+    }
+
+    @Test
+    fun aNegativePartCannotSurviveOnAnEarlierRow() {
+        verify(afterSend(next.copy(seq = OPENING, part = NEGATIVE_PART)))
+    }
+
+    @Test
+    fun earlierPartsSurviveIndependentlyOfThePendingReply() {
+        val first = next.copy(seq = OPENING)
+        val second = first.copy(part = SECOND_PART)
+        val third = first.copy(part = SECOND_PART.inc())
+        verify(afterSend(second, next).copy(focus = chat), Recovery(SEND_ROW, listOf(second)))
+        val saved = afterSend(first, first.copy(part = NEGATIVE_PART), third, next)
+        verify(saved, Recovery(FIRST_REPLY, listOf(first, third, preview)))
     }
 
     @Test
@@ -175,24 +214,28 @@ internal class PendingNoticeTest {
         assertEquals(Block.Ended, boot.step.block)
         assertEquals(LAST_REPLY, boot.step.world.seq)
         val point = assertNotNull(boot.point)
-        val screen = point.restore()
+        val playback = playback(episode, point)
+        val screen = playback.current
         val view = RevealedWorld(boot.step.world, screen.revealed, episode)
         val state = SessionState(view, screen, SessionStatus.PLAYING).restoring(boot, null)
-        val playback =
-            Playback(
-                title,
-                episode,
-                FakeWallClock(),
-                Sleeper { error("Unexpected wake") },
-                screen,
-                autoSend = false,
-                send = {},
-                profile = title.manifest.pacing,
-                progress = Progress(point),
-            )
         playback.enqueue(boot.step)
         return Recovery(state.restoredThrough, state.director.notices, playback.current.notices)
     }
+
+    private fun playback(
+        episode: EpisodePack,
+        point: DirectorSnapshot,
+    ) = Playback(
+        title,
+        episode,
+        FakeWallClock(),
+        Sleeper { error("Unexpected wake") },
+        point.restore(),
+        autoSend = false,
+        send = {},
+        profile = title.manifest.pacing,
+        progress = Progress(point),
+    )
 
     private data class Recovery(
         val through: Int,
@@ -205,6 +248,7 @@ internal class PendingNoticeTest {
         const val SEND_ROW = 2
         const val FIRST_REPLY = 3
         const val LAST_REPLY = 4
+        const val NEGATIVE_PART = -1
         const val SECOND_PART = 1
         const val SEND_ONLY = 1
         const val REPLY = "First reply"
