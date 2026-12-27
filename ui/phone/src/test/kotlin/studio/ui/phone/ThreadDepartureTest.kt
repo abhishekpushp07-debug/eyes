@@ -39,9 +39,16 @@ import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.HistoryPlace
 import studio.ui.phone.shell.LocalHistoryPlace
+import studio.ui.phone.shell.PhoneAction
 import studio.ui.phone.shell.PhoneInstallation
+import studio.ui.phone.shell.PhoneSession
+import studio.ui.phone.shell.PhoneUiState
+import studio.ui.phone.shell.SessionNavigation
+import studio.ui.phone.shell.ShellController
 import studio.ui.phone.shell.StoryPhone
+import studio.ui.phone.shell.bindNavigation
 import studio.ui.phone.shell.onThreadDeparture
+import studio.ui.phone.shell.route
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -70,6 +77,69 @@ internal class ThreadDepartureTest {
             checkNotNull(place.beforeFocus)(group.id)
             assertEquals(listOf(PAUSE, NOTICE), saves)
         }
+    }
+
+    @Test
+    fun backBeforeTheNextFrameLetsTheReturnedChatSaveItsNewOffset() {
+        val row = Op.Say(sender, Body.Text("Incoming"))
+        val script = NoticeProgram(listOf(Op.Enter(chat), row, row, Op.Enter(group), row), follow = true)
+        script.session().use { time ->
+            val (first, _) = time.restoreChat()
+            val owner = time.director
+            val run = owner.state.value.playback
+            val phone = ShellController(PhoneUiState<AppRoute>(locked = false), {}, {}) { owner.intent(it.route(run)) }
+            phone.thread = { _, route -> route.thread }
+            phone.dispatch(PhoneAction.OpenApp(app, AppRoute(app, chat.id)))
+            val nav = SessionNavigation(phone, owner) { null }
+            var offset = PAUSE
+            val saves = mutableListOf<Int>()
+            withShellActivity({
+                bindNavigation(PhoneSession(owner), phone, nav, phone.thread) { OPEN }
+                CompositionLocalProvider(LocalHistoryPlace provides phone.history) {
+                    onThreadDeparture(chat.id) {
+                        saves.add(offset)
+                        owner.intent(Intent.Scroll(chat.id, ScrollAnchor(first, offset), run, HEIGHT))
+                    }
+                }
+            }) { activity, view ->
+                time.advance(NOW)
+                assertEquals(chat, owner.state.value.director.focus)
+                phone.roundTripsWhilePaused(activity, view, saves)
+                time.advance(NOW)
+                phone.roundTrip(AppRoute(app, chat.id, first.toLong()))
+                assertEquals(listOf(PAUSE), saves)
+                offset = NOTICE
+                phone.roundTrip(AppRoute(app, group.id))
+                assertEquals(listOf(PAUSE, NOTICE), saves)
+                offset = BACK
+                phone.back()
+                assertEquals(listOf(PAUSE, NOTICE, BACK), saves)
+                time.advance(NOW)
+                assertNull(owner.state.value.viewState.openThread)
+                assertEquals(ScrollAnchor(first, BACK), owner.state.value.viewState.scroll[chat.id])
+            }
+        }
+    }
+
+    private fun ShellController<AppRoute>.roundTrip(route: AppRoute) {
+        dispatch(PhoneAction.Push(route))
+        back()
+    }
+
+    private fun ShellController<AppRoute>.roundTripsWhilePaused(
+        activity: ActivityController<ComponentActivity>,
+        view: ComposeView,
+        saves: List<Int>,
+    ) {
+        activity.pause()
+        view.settleShell()
+        assertEquals(listOf(PAUSE), saves)
+        val other = AppRoute(app, group.id)
+        roundTrip(other)
+        roundTrip(other)
+        assertEquals(listOf(PAUSE), saves)
+        activity.resume()
+        view.settleShell()
     }
 
     @Test
@@ -217,6 +287,7 @@ internal class ThreadDepartureTest {
     }
 
     private companion object {
+        const val OPEN = 1f
         const val NOW = 0L
         const val PAUSE = 7
         const val NOTICE = 13
