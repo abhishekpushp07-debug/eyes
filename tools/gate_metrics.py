@@ -36,6 +36,62 @@ def read_report(path):
         return data.decode("utf-8")
 
 
+def journey_metrics(lines):
+    """Pair TargetFrame's local placement with the immediately following rooted context."""
+    scales = {"1.0", "1.3", "2.0"}
+    targets, windows = {}, set()
+    pending = None
+    overlaps = 0
+    for line in lines:
+        if line.startswith(("target=", "targetContext=", "targetWindow=")):
+            fields = [field.split("=", 1) for field in line.split()]
+            data = dict(fields)
+            require(len(data) == len(fields))
+            kind, node = fields[0]
+            require(re.fullmatch(r"control-?[0-9]+", node))
+            observation = int(data["observation"])
+            if kind != "targetWindow":
+                require(data["placed"] in ("true", "false"))
+                placed = data["placed"] == "true"
+            if kind == "target":
+                require(pending is None)
+                pending = node, observation, data.get("root"), placed
+                continue
+            root = data["root"]
+            require(root.isdecimal())
+            key = node, observation, root
+            if kind == "targetContext":
+                require(pending and pending[:2] == key[:2] and pending[2] in (None, root))
+                require(key not in targets and (not placed or pending[3]))
+                targets[key] = pending[3], placed
+                pending = None
+            else:
+                require(pending is None and key in targets and key not in windows)
+                windows.add(key)
+        elif line.startswith("overlap="):
+            overlaps += 1
+        elif line.startswith("scale="):
+            m = re.fullmatch(r"scale=(1\.0|1\.3|2\.0) screens=(\d+) nodes=(\d+) contrastPairs=(\d+) issues=(\d+)", line)
+            require(m and m[1] in scales and pending is None)
+            scales.remove(m[1])
+            screens, nodes, pairs, issues = map(int, m.groups()[1:])
+            observations = {n for _, n, _ in targets}
+            require(min(screens, nodes, pairs) > 0 and all(0 < n <= screens for n in observations))
+            placed = sum(local for local, _ in targets.values())
+            chain = sum(live for _, live in targets.values())
+            rest = issues - len(targets) - overlaps
+            require(rest >= 0)
+            yield (f"scale={m[1]} screens={screens} nodes={nodes} pairs={pairs} issues={issues} "
+                   f"placed={placed} unplaced={len(targets)-placed} chain_placed={chain} affected={len(observations)} "
+                   f"overlaps={overlaps} other={rest}")
+            live = sum(targets[k][1] for k in windows)
+            yield f"window_links={len(windows)} placed={live} unplaced={len(windows)-live} unmatched=0"
+            windows.clear()
+            targets.clear()
+            overlaps = 0
+    require(not scales and pending is None and not targets and not overlaps and not windows)
+
+
 def clock(module, suite_name, method):
     path = f"{module}/build/test-results/clockTest/TEST-{suite_name}.xml"
     text = read_report(path)

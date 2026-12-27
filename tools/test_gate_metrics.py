@@ -1,3 +1,4 @@
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -12,6 +13,36 @@ BOOT = "app", "studio.app.SavedBootBudgetTest", "verifiedMidpointBootFitsTheJvmB
 RATE = "Replay: 200 journals, 8500 inputs, 45000.375 inputs/s"
 LAYOUT = "First layout samples in ms [5.0, 1.5, 7.1, 6.4, 2.2, 3.4, 9.0, 4.5, 8.0], median 5.0"
 CANARY = "never-print-this"
+
+
+class JourneyMetricsTest(unittest.TestCase):
+    target = "target=control8 layout.dp=0,0,48,48 placed=true observation=104"
+    context = "targetContext=control8 root=0 observation=104 placed=true"
+    window = "targetWindow=control8 root=0 observation=104 hit.dp=0,0,48,1"
+
+    def summaries(self, rows):
+        lines = rows + [
+            f"scale={scale} screens=118 nodes=2293 contrastPairs=148 issues={2 if scale == '1.3' else 0}"
+            for scale in ("1.3", "1.0", "2.0")
+        ]
+        return list(runpy.run_path(str(SCRIPT))["journey_metrics"](lines))
+
+    def test_root_from_context_and_unplaced_parent(self):
+        second = self.context.replace("root=0", "root=1").replace("true", "false")
+        rows = [self.target, self.context, self.window, self.target, second]
+        summaries = self.summaries(rows)
+        self.assertEqual(len(summaries), 6)
+        self.assertIn("placed=2 unplaced=0 chain_placed=1 affected=1", summaries[0])
+        self.assertIn("window_links=1 placed=1", summaries[1])
+        self.assertNotIn("control8", str(summaries))
+
+    def test_missing_duplicate_and_mismatched_evidence(self):
+        t, c, w = self.target, self.context, self.window
+        for rows in ([t], [c], [t, t, c], [t, c, t, c], [t, c, w, w], [t, c, w.replace("root=0", "root=1")],
+                     [t, c.replace("104", "105")], [t, c.replace("control8", "control9")],
+                     [t + " root=1", c], [t.replace("true", "false"), c]):
+            with self.subTest(rows=rows), self.assertRaises(ValueError):
+                self.summaries(rows)
 
 
 class GateMetricsTest(unittest.TestCase):
