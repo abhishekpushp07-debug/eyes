@@ -453,3 +453,16 @@ Across 25 modules there are 2,401 Kotlin files, 256,821 lines and
 decisions and all 33 interface pairs match. The 320-line file remains
 the only file over 300. No block function exceeds 60 lines. No reference
 image changed. Aggregate branch coverage and visual equality are open.
+
+## Source inventory at 2723d445
+
+B's lock input change and its joined tests add 223 lines and remove
+28 relative to 67d68822. The phone module moves from 30,918 to 31,113
+lines, with production growing from 11,923 to 11,948. e189_watch
+independently matched both adjusted files, including the no-frame test.
+
+The 25 modules contain 2,402 Kotlin files, 257,016 lines and 113,600
+production lines. All 252 public candidates retain their decisions.
+The 33 interface pairs are unchanged. One file has 320 lines and no
+block function exceeds 60. No reference image changed. Rendered equality
+and aggregate branch coverage remain open.
