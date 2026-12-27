@@ -53,11 +53,12 @@ internal class RouteHost(
         id: ThreadId,
         prompt: InteractionView?,
         ui: CoroutineScope,
+        current: () -> Boolean,
     ) {
         if (!acceptsRow(ui)) return
         val target = Target.Thread(id)
         if (prompt?.present == Presentation.ACTION && target in prompt.actTargets && direct(id)) {
-            actOnThread(target, prompt, ui)
+            actOnThread(target, prompt, ui, current)
         } else {
             push(ChatRoute.Thread(id))
         }
@@ -70,6 +71,7 @@ internal class RouteHost(
         target: Target.Thread,
         prompt: InteractionView,
         ui: CoroutineScope,
+        current: () -> Boolean,
     ) {
         val owner = source.chatPlayback()?.session ?: return
         val frame = owner.state.value
@@ -79,7 +81,10 @@ internal class RouteHost(
             ui.launch {
                 if (pending !== ui) return@launch
                 pending = null
-                if (accepted && owner.state.value.playback == frame.playback) push(ChatRoute.Thread(target.id))
+                // Input can commit after the player has covered or left this list.
+                if (accepted && current() && owner.state.value.playback == frame.playback) {
+                    push(ChatRoute.Thread(target.id))
+                }
             }
         }
     }
