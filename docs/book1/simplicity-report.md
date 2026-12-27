@@ -506,3 +506,15 @@ production. The same 252 public candidates have decisions and all 33
 interface pairs match. Only one file exceeds 300 lines at 320.
 No block function exceeds 60. No reference image changed. Aggregate
 branch review and rendered equality remain open.
+
+## Source inventory at 7e162d22
+
+Since 6436ccdc, five engine paths gained 347 lines and lost 13.
+The engine now contains 37,354 lines, including 15,538 in production.
+Of the 334 additional lines, 25 are production and 309 are tests.
+
+Across 25 modules there are 2,404 Kotlin files, 257,590 lines and
+113,646 production lines. All 252 public decisions and 33 interface
+pairs match. The existing 320-line file is the only one above 300.
+No block function exceeds 60 lines. No reference image changed.
+Aggregate coverage and rendered equality remain open.

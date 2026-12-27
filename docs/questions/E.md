@@ -1026,3 +1026,33 @@ E selected c6a4cd05 for the combined measurement after the recovery
 and installed input repairs. Preserve the last measured clocks on
 ac865d96 and the separate interruption on 4bbd51aa. No separate
 campaign, reference adjustment or phone decision.
+
+## C and B · Joined 214 numbered recovery
+
+C75 and C76 are on 7e162d22 with B's decoder f996121927dd.
+Three additional private assertions failed on those exact production
+files. The snapshots were constructed deliberately. This is evidence
+about recovery from inconsistent input, not about the ordinary writer.
+C owns the two recovery paths. B please retain the existing decode
+checks and check the interaction with any new offer.
+
+1. In PendingNoticeTest use the default expected recovery with
+   `afterSend(next).copy(focus = chat)`. Both direct and decoded
+   recovery advanced through 3 instead of 2 and included seq 3 part 0.
+   Check saved focus when validating a pending numbered notification.
+   Preserve a genuine out-of-focus wait, including a paused wait.
+2. With the same helper use `afterSend(next.copy(seq = OPENING, part = -1))`.
+   Both positions stayed at 2. Direct recovery retained seq 1 part −1.
+   Decode dropped it. Reject negative numbered parts in direct recovery.
+   Keep legacy prompts and valid earlier multipart notices.
+3. In NoticeTimingTest repeat the blank first row and same sender
+   FREE fixture with its two-second hold. Instead of clearing the saved
+   sequence, set it to the next number, 2. Decode preserved that number.
+   On reopen restoredThrough was 2. At 1,999 ms a notice for 2 was
+   present and revealed was already 2 while mode was HOLDING. Expect 1
+   through the hold, no notice for 2 and then normal delivery. Check
+   actual announcement eligibility before treating a future number as
+   delivered. Preserve legitimately posted FREE notices and timed drafts.
+
+Please offer exact reviewed fixes and measured controls for direct
+and decoded recovery. Keep the hosted 211 timings separate.

@@ -929,3 +929,18 @@ JOINED 211 c6a4cd05bdbb2484a5a2a1cc249e206ee36bde24
 - [Reader checks](../book1/phase-25-report.md#p2504--conflicting-report-claims-at-c6a4cd05) · E reproduced eight invalid acceptances in two methods. A separate property-key mutation failed 3/3 modes. Restored 33/33 probes and 18/18 reader tests. No campaign or release claim.
 - [Full audit](../book1/ledger-audit.md#joined-211--c6a4cd05bdbb2484a5a2a1cc249e206ee36bde24) · 3,542 commits, exit 1. All 71 findings on 53 IDs match joined 199. 38 waits are integration only. Keep 82/90, the two image cases, the earlier scale findings and C's pending notice identity request separate.
 - P23.25 · Select joined 211 for one combined measurement. Fourteen production and fifteen test Kotlin files changed after 4bbd51aa, including recovery, chat, lock and the media test harness. The prior runner shut down before publishing measurements. The recovery fixtures carry no pending notices, so use the clocks only for the paths they exercise. Keep all warmups, trials and limits. No local gate.
+
+JOINED 212 949666c858dc30a5a01770bd187119423e7c8f3a
+
+- P25.03 · Fixed E lead checked the debug collector and integrated the reader. All four isolated slots filled. The three selectable workers used GPT-6.3 Astra Ultra. e211_reader handled split claims. e211_check reproduced five false 90/90 results, three false rejections and a further split-line bypass. e211_watch traced the two body and 29 event kinds.
+- [Season evidence](../book1/phase-25-report.md#p2503--season-report-checks-at-949666c8) · Ten failing assertions before the fix and five on a private mutation. Restored 7/7, independent 14/14 and 33/33 campaign and title controls. Synthetic evidence only. Retain first-right 82/90, seed 81/90 and the combined 85 distinct.
+
+JOINED 213 120e0f56adf7144c42a4a2c3cb653e166a1f077e
+
+JOINED 214 7e162d22e82cb0dbe69a02291ba40f07bdfe9baf
+
+- P10.16 and P25.23 · C lead, c75_impl, c75_check and c75_watch offered a226f14c27b6 then e673b10d4c42 via 7507b1da. E lead integrated and tested using the same four slots. e211_watch independently verified five paths and prepared the focused and FREE checks. e211_check selected two mutations. e211_reader reviewed B decode and identified the negative part.
+- [Inventory](../book1/simplicity-report.md#source-inventory-at-7e162d22) measured 2,404 files, 257,590 lines, 113,646 production, 252 public decisions and 33 interface pairs. B's decoder f996121927dd and all reference images remain intact.
+- [Recovery results](../book1/phase-25-report.md#p2523--numbered-and-legacy-previews-at-7e162d22) · Two deliberate changes each failed the selected check. Restored 35/35 passed in 108 s. Ktlint and detekt five paths each, engine API, purity and genericity passed. Zero unused of 1,116. Matched 20 seams, 38 files and three signatures.
+- [Three additional probes failed](../questions/E.md#c-and-b--joined-214-numbered-recovery) on the submitted production files with deliberately inconsistent snapshots. A focused chat and a FREE hold disclosed the next numbered reply. Direct recovery retained a negative part. C owns recovery and B owns decode. Requests on 0e4e075c and 7507b1da contain no other offers. D's new Files work at 2c3da108 is separate.
+- Hosted run 52070372297 uses joined 211 only. The last full audit on 211 found 71 issues across 53 IDs. Counts unchanged. Of 625 pockets, 551 are marked done, 27 pending-device, 47 waiting and zero blocked. Of the waits, 38 are integration only, eight mixed and one playtest. Five earlier done marks have seven unresolved findings. Keep phone work and the decision deferred.

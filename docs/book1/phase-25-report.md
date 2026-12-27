@@ -2250,3 +2250,74 @@ one passing shipping method, numeric budgets and source guards remain
 unchanged. The test inputs were synthetic. Zero release seasons were
 run here. P25.02, both archive scans and the measured campaign on
 approved inputs remain outstanding.
+
+## P25.03 · Season report checks at 949666c8
+
+The reader accepted extra counts beside a synthetic 90/90 summary.
+The conflicting figures appeared in XML attributes, property names
+and keys, and text split by markup. A count split before the equals
+sign also bypassed line matching. Conversely, unrelated labels ending
+in a reserved name could invalidate a good report. The reader now
+checks the exact field, retaining the standard JUnit skipped count
+and the separate episode diagnostics.
+
+The debug collector permits two body kinds and 29 event kinds.
+The reader now checks each value in its lane, compares the two lists
+with the mounted collector in a regression test, and reports the
+reviewed counts by lane and kind. An unrecognized value fails without
+printing it.
+
+Ten assertions failed in the initial two tests. A separate split-line
+control reproduced the false acceptance. Removing both property and
+lane checks caused five failures. The final seven season tests passed
+in 0.176 s with no errors or skips. The independent XML probe improved
+from 6/14 to 14/14. The shared attribute check preserved 33/33 campaign
+and title controls. All figures here come from synthetic reports.
+
+The [mounted results at e71f2b66](#both-carried-journeys-at-e71f2b66)
+stay at 82/90 first-right, 81/90 seeded, 85 distinct across both.
+The synthetic 90/90 case adds no gameplay answer. P25.02 and the
+first-right requirement remain open.
+
+## P25.23 · Numbered and legacy previews at 7e162d22
+
+C75 and C76 entered in order as 120e0f56 and 7e162d22. The four
+original source files matched the joined base before each change and
+PendingNoticeTest was new. All five final source files match e673b10d.
+B's later SaveCodec remained f996121927dd. The mounted recovery path
+now consumes a matching incoming preview only once. During enqueue,
+only the last eligible unnumbered notice can claim the reply, and an
+existing numbered preview takes priority.
+
+Three additional synthetic checks failed against the unchanged
+production code. The command exited 1 in 201 s, three assertions,
+no errors or skips. A focused chat restored through 3 instead of 2
+in both direct and decoded recovery. A negative earlier part survived
+only direct recovery. Relabelling the first blank FREE alert with the
+next sequence exposed row 2 at 1,999 ms, before the two-second hold
+ended. These cases used deliberately inconsistent saves. They remain
+[open with C](../questions/E.md#c-and-b--joined-214-numbered-recovery).
+The private checks were removed before testing the submitted files.
+
+A separate private change read the last matching candidate without
+consuming it. Another allowed notification alone to fill the legacy
+preview. The duplicate test failed at PendingNoticeTest line 166 and
+the FREE hold test failed at NoticeTimingTest line 219. Both failures
+were assertions, no errors or skips, exit 1 in 127 s.
+
+After restoring all four files byte for byte, the command on
+7e162d22 passed 35/35, exit 0 in 108 s. There were no errors, skips
+or uncaught exceptions.
+
+| Suite | Passed | Seconds |
+| --- | ---: | ---: |
+| PendingNoticeTest | 14/14 | 0.858 |
+| NoticeTimingTest | 4/4 | 13.149 |
+| InterleaveTest | 7/7 | 0.295 |
+| RestorePlaybackTest | 7/7 | 0.980 |
+| SaveNoticeTest | 3/3 | 0.034 |
+
+Ktlint and detekt each checked five paths. Engine API, purity and
+genericity passed. Zero unreferenced of 1,116 main files. The seam
+check matched 20 seams, 38 files and three signatures. These results
+do not cover the three new probes or the hosted measurement on 211.
