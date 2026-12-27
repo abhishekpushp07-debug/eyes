@@ -5,11 +5,13 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import studio.kernel.Hash
 import studio.kernel.Outcome
+import studio.kernel.ProblemCode
 import studio.kernel.SeasonId
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.read.ManifestReader
 import studio.script.model.SeasonDef
 import studio.script.model.TitleManifest
+import studio.script.model.pack.TitlePack
 import studio.testkit.Fixtures
 import java.nio.file.Files
 import java.nio.file.Path
@@ -44,6 +46,26 @@ internal class CompiledInputsTest {
     }
 
     @Test
+    fun validChecksumCannotHideAStaleCatalogVersion() {
+        val target = emitMini()
+        val title = assertNotNull(CompiledInputs.read(target).getOrNull()).title
+        val manifest = title.manifest
+        val newer =
+            TitleManifest(
+                manifest.id,
+                manifest.name,
+                manifest.version.inc(),
+                manifest.engineApi,
+                seasons = manifest.seasons,
+            )
+        val raw = title.copy(manifest = newer).encode()
+        assertNotNull(TitlePack.decode(raw).getOrNull())
+        Files.write(target.resolve("title.pack"), raw)
+        val failure = assertIs<Outcome.Err>(CompiledInputs.read(target))
+        assertEquals(ProblemCode.PACK_INVARIANT, failure.problems.single().code)
+    }
+
+    @Test
     fun emptySeasonAddsNeitherDirectoryRequirementNorDigest() {
         val target = emitMini()
         val input = assertNotNull(CompiledInputs.read(target).getOrNull())
@@ -62,7 +84,10 @@ internal class CompiledInputsTest {
         Files.write(target.resolve("title.pack"), raw)
         val episodeHashes =
             input.episodes.map { pack ->
-                val number = pack.header.episode.toString().padStart(2, '0')
+                val number =
+                    pack.header.episode
+                        .toString()
+                        .padStart(2, '0')
                 val file = target.resolve(pack.header.season.value).resolve("e$number.pack")
                 Hash.sha256(Files.readAllBytes(file)).hex
             }
