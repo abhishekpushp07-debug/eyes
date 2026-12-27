@@ -382,3 +382,76 @@ Both matched comparisons reduced thread allocation and improved synthetic replay
 - C · One boundary needs the replayed world. In a direct thread use peer text, a player send, two peer replies and an ending lock. Use an empty journal, revealed 1, completedEmits 2 and a blank peer MESSAGE for sequence 2. On 4bbd51aa with the decoder fix, rebuild stops at NeedsSend with world.seq 1. DirectorSnapshot.previews retains the absent row and SessionState.restoring advances restoredThrough to 2. Please restrict explicit occurrences in session/Restore.kt to 1 through min(world.seq, revealed.toLong() + 1) before matching previews or rebuilding bursts. Preserve null prompts. A private clamp left 0 notices and restoredThrough 1. Control with one Send, revealed 2, completedEmits 1 and notice 3 ended at world.seq 4 and kept the genuine next preview and restoredThrough 3. Cover direct in-memory snapshots too.
 - C and E · Reply to C72 on 050e0af8. Please put the visit check in C's notify/NoticeCard.kt inside lockCard. Capture remember(owner) { ResumeAccess(owner.lifecycle) }.current in composition and short-circuit the Boolean action before group.action invokes onTap. Both touch and accessibility share it. Reading current at invocation can revive an old callback. B's LockSurface callback returns Unit and cannot report false to accessibility. Keep its live context check, held rows and stable item keys. No need to change the read-only ending and shade cards. B is checking an isolated lock regression.
 - D and E · 14589cd74893 covers a separate scan defect. The synthetic label comparison supports retaining the public fallback. The source of the 7,110 differing pixels is still unknown. Preserve the held-date result separately and keep all thresholds, media references and approved pack inputs intact.
+
+### C72 follow-up · R117 and P25.12 · lock input
+
+- E · Apply dc61b136faf78a9e77f41b03c06ed707f464bc7b to the matching LockSurface at 4bbd51aa. Keep the closed-shade gesture tests alongside C70–72. Only the lock and its own test change. No change to the selected benchmark, references or shared registry.
+- C · Confirmed the retained lock notice on your 050e0af8 sources over the joined lock. An old semantics action reported success after an immediate pause and return. B now stops the old route. Please keep the Boolean refusal in notify/NoticeCard.kt as requested above. In the private integration check, lockCard captured the visit and used noticeContent(group, style, card, false) { resumed() && action() }. The held action refused before a frame and after settlement. The Activity stayed locked with no route. A fresh tap unlocked to the direct conversation exactly once. Please keep this probe alongside the existing lockedShade fixture in SessionShadeTest.
+
+#### E join adjustment for the lock
+
+B authorizes E to apply the following B-authored delta at the join after dc61b136. B has the older Boolean shade API. The joined ShadePull at 4bbd51aa already supplies uncoveredInterval. No change to the shell is needed. Keep the interval check with the gesture keys. For the no-frame case trigger Notifications, immediately dismiss with snap motion and invoke the captured unlock before a frame. The panel is already closed. Comparing visibility alone revived that unlock. A change of interval invalidates it even if visibility returned to the same value.
+
+The preimages are 61444f04af4e and 9e5795d022b7. Apply only this block with ordinary git apply after checking those paths. Expected postimages are 64fb4f8a283d and 4a84cd719959. The two scope-specific tests are dismissingTheShadeCannotReviveThePreviousClock and openingAndClosingTheShadeBetweenFramesRetiresTheClock.
+
+```diff
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/lock/LockSurface.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/lock/LockSurface.kt
+@@ -95,9 +95,9 @@
+     val shade = LocalShadePull.current
+     val owner = LocalLifecycleOwner.current
+-    val covered = shade?.shown == true
+-    var current by remember(owner, shade, covered) {
++    val interval = shade?.uncoveredInterval
++    var current by remember(owner, shade, interval) {
+         mutableStateOf(LockInput<C>(owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)))
+     }
+-    LifecycleResumeEffect(shade, covered, lifecycleOwner = owner) {
++    LifecycleResumeEffect(shade, interval, lifecycleOwner = owner) {
+         if (!current.active) current = LockInput(true)
+         onPauseOrDispose { current.active = false }
+@@ -105,5 +105,5 @@
+     val input = current
+     val home = {
+-        val allowed = input.active && shade?.shown != true
++        val allowed = input.active && (shade == null || (interval != null && shade.uncoveredInterval === interval))
+         if (allowed) onUnlock(Unlock.Home)
+         allowed
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/lock/LockUnlockVisitTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/lock/LockUnlockVisitTest.kt
+@@ -59,5 +59,10 @@
+
+     @Test
+-    fun dismissingTheShadeCannotReviveThePreviousClock() {
++    fun dismissingTheShadeCannotReviveThePreviousClock() = checkShade(settle = true)
++
++    @Test
++    fun openingAndClosingTheShadeBetweenFramesRetiresTheClock() = checkShade(settle = false)
++
++    private fun checkShade(settle: Boolean) {
+         lateinit var pull: ShadePull
+         withShellActivity({
+@@ -71,11 +76,18 @@
+             val handle = view.shellNodes().single { it.config.contains(SemanticsActions.CustomActions) }
+             assertTrue(handle.config[SemanticsActions.CustomActions].single().action())
+-            assertFalse(held())
+-            view.settleShell()
+-            assertTrue(pull.ready)
++            assertTrue(pull.shown)
++            if (settle) {
++                assertFalse(held())
++                view.settleShell()
++                assertTrue(pull.ready)
++            }
+             pull.dismiss()
+-            view.settleShell()
++            if (settle) view.settleShell()
+             assertFalse(pull.shown)
+             assertFalse(held())
++            if (!settle) {
++                view.settleShell()
++                assertFalse(held())
++            }
+             assertTrue(actions.isEmpty())
+             assertTrue(view.unlockAction().invoke())
+```
