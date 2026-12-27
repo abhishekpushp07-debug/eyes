@@ -487,6 +487,7 @@ jobs:
               --tests studio.apps.chat.MediaLayoutTest \
               --tests studio.apps.chat.EdgePlacementTest \
               --tests studio.apps.chat.EdgeMenuTest \
+              --tests studio.apps.chat.EarlierAccessTest.sameSlotReplacementRequiresAFreshReveal \
               --tests studio.apps.chat.EdgeNeighborTest \
               --tests studio.apps.chat.HiddenEdgeTest \
               --tests studio.apps.chat.MessagePlacementTest \
@@ -834,6 +835,7 @@ jobs:
                   "phoneSmallRetainsBadgeAndTranscriptAtLargeFontScale",
                   "cardStackUsesTheSameTextInBothPalettes",
               })
+              check("EarlierAccessTest", {"sameSlotReplacementRequiresAFreshReveal"})
               check("EdgeNeighborTest", {
                   "expandedHitCrossesTheCornerWhileThePaintStaysClear",
                   "halfAPixelOfOverlapStillRetiresTheCorner",

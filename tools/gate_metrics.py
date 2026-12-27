@@ -64,6 +64,7 @@ def journey_metrics(lines):
         "targetWindow": {"owner.dp", "slot.dp", "paint.dp", "touch.dp", "hit.dp"},
     }
     targets, windows = {}, set()
+    actions = {}
     pending = None
     overlaps = 0
     for line in lines:
@@ -85,11 +86,22 @@ def journey_metrics(lines):
             placed = data["placed"] == "true"
             if kind == "target":
                 require(pending is None and key not in targets)
-                pending = key, placed
+                pending = key, placed, data["touch.dp"]
             else:
                 require(pending and pending[0] == key and (not placed or pending[1]))
                 require(data.get("host") in ("true", "false"))
                 targets[key] = pending[1], placed, data["host"] == "true"
+                require(data["tap"] in ("true", "false") and data["hold"] in ("true", "false"))
+                require(re.fullmatch(r"[0-9]+", data["custom"]) and re.fullmatch(r"-?[0-9]+", data["parent"]))
+                # Group by actionable geometry, never by content or generated semantics ID.
+                sizes = []
+                for rect in (pending[2], data["clip.dp"]):
+                    parts = rect.split(",")
+                    require(len(parts) == 4 and all(re.fullmatch("-?" + NUMBER, part) for part in parts))
+                    sizes.append("x".join(parts[2:]))
+                group = (f"root={key[2]} host={data['host']} live={int(placed)} tap={data['tap']} hold={data['hold']} "
+                         f"custom={int(data['custom'])} parent={int(data['parent'] != '-1')} touch={sizes[0]} clip={sizes[1]}")
+                actions.setdefault(group, []).append(key[1])
                 pending = None
         elif line.startswith("overlap="):
             overlaps += 1
@@ -112,6 +124,9 @@ def journey_metrics(lines):
                    f"overlaps={overlaps} other={rest}")
             live = sum(targets[k][1] for k in windows)
             yield f"window_links={len(windows)} placed={live} unplaced={len(windows)-live} unmatched=0"
+            for group, frames in sorted(actions.items(), key=lambda entry: -len(entry[1])):
+                yield f"short_scale={m[1]} count={len(frames)} {group} observations=" + ",".join(map(str, frames))
+            actions.clear()
             windows.clear()
             targets.clear()
             overlaps = 0

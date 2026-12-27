@@ -74,10 +74,22 @@ class JourneyMetricsTest(unittest.TestCase):
         second = self.context.replace("root=0", "root=1").replace("host=true placed=true", "host=false placed=false")
         rows = [self.target, self.context, self.window, self.target.replace("root=0", "root=1"), second]
         summaries = self.summaries(rows, total=2)
-        self.assertEqual(len(summaries), 6)
+        self.assertEqual(len(summaries), 8)
         self.assertIn("placed=2 unplaced=0 chain_placed=1 affected=1", summaries[0])
         self.assertIn("window_links=1 placed=1", summaries[1])
         self.assertNotIn("control8", str(summaries))
+
+    def test_rank_actions_without_ids_or_unvalidated_fields(self):
+        top = self.context.replace("host=true", "host=false")
+        rows = [self.target, top, self.target.replace("104", "105"), top.replace("104", "105")]
+        summary = self.summaries(rows, total=2)
+        self.assertIn("short_scale=1.3 count=2 root=0 host=false live=1 tap=true hold=false", summary[2])
+        self.assertIn("custom=0 parent=0 touch=48x48 clip=48x4 observations=104,105", summary[2])
+        self.assertNotIn("control8", str(summary))
+        for value in ("tap=true", "hold=false", "custom=0", "parent=-1", "clip.dp=0,0,48,4"):
+            bad = top.replace(value, value.split("=")[0] + "=" + CANARY)
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                self.summaries([self.target, bad])
 
     def test_window_required_only_for_host_nodes_at_the_recorded_scale(self):
         t, c, w = self.target, self.context, self.window
