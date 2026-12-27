@@ -1505,3 +1505,42 @@ success failed the private assertion. The result was 4/5 with zero
 skips or uncaught thread failures. The command exited 1 in 264 s.
 Both probes checked the resulting thread and focus, committed count,
 playback and rejection state. No real reader or physical tap was used.
+
+## P25.12 · Returning to a thread at 2e38b27f
+
+On joined 176 E stopped the 2× mounted app after observation 79.
+The window was 412 × 915 mdpi with origin (0,0). At 77 the notice
+remained at y48–160 and the list at y283–855. At both 78 and 79
+the 112 px carried offset had gone. The new and earlier measurements
+come from separate mounts with the same observation numbers.
+
+| Region | a5a5601d at 78 and 79 | 2e38b27f at 78 and 79 |
+| --- | --- | --- |
+| Page | y160–979 | y48–867 |
+| Heading | y160–223 | y48–111 |
+| Notice | y223–335 | y111–223 |
+| History, x12–400 | y335–913 | y223–801 |
+| Footer | y913–979, 2 px inside root | y801–867, 66 px inside root |
+| Live field, x16–288 | y919–973, empty clip | y807–861, 54 px inside root |
+
+Each new footer sample contained nine nodes, one button, one disabled
+node and zero enabled click actions. The field had effective alpha 1.
+At 78 the translated text bounds still matched one unplaced and two
+placed nodes. At 79 none of those exact bounds matched. This comparison
+does not dispose of the earlier overlap or target findings.
+
+After 79 the same mount received consecutive simulated touches at
+(206,834) and (382,834). For each touch five frames separated down and
+up and eight followed up. The activity accepted all four events. The
+route, open thread, focus, committed count, world hash and both read
+maps stayed equal after each touch, without rejection. The idle footer
+had no enabled action. This checks stability and bounds. It cannot
+identify the touch receiver, prove paint or establish button activation.
+C measured positive activation separately with a synthetic control.
+
+The private check passed 1/1 in 141.412 s, no skips or uncaught thread
+failures. Command exit 0 in 317 s. Thirteen modules reported 557
+composables, 454 skippable and zero unstable. Phone contributed 139,
+111 and zero. Mount, seam, purity and genericity checks passed. Keep
+the 81 earlier findings, five historical truncations and the separate
+same-frame duplicate success open.

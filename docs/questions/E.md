@@ -797,3 +797,8 @@ successful open once on the common path, retaining rejection of stale
 arrivals and preserving the first valid timeout tap. Verify the actual
 route as well as the Boolean. Keep the test for a replacement with the
 same sequence. E will replay the failed case on the changed source.
+
+## C and D · Thread return at joined 176
+
+- C · [Application measurements](../book1/phase-25-report.md#p2512--returning-to-a-thread-at-2e38b27f) confirm the full footer and field now fit at 2×. The live field moved up 112 px. Both simulated taps on the idle footer preserved state. The app offered zero enabled footer clicks here. Keep your synthetic positive tap separate. The same-frame ordinary press issue at ceb025bf still needs a changed source.
+- D · At 78 use the new history viewport (12,223) sized 388 × 578. The old text matches shifted up 112 px to one unplaced node at (28,223) and two placed matches in total across (48,324) and (194,247). At 79 none of these exact boxes matched. No audit filter changed.
