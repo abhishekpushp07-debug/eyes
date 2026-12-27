@@ -62,7 +62,6 @@ private fun BundleTextScan.payloads(zip: ZipFile): List<BundleHit> =
     buildList {
         require(zip.size() > NONE)
         zip.entries().asSequence().forEachIndexed { index, entry ->
-            if (entry.isDirectory) return@forEachIndexed
             val bytes = zip.readPack(entry) ?: return@forEachIndexed
             val offset = firstHit(bytes.inputStream())
             if (offset != NO_HIT) {
