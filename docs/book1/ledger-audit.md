@@ -250,3 +250,22 @@ The earlier 3,430-commit check printed only the P24.10 deviation.
 Joined 182 restored the missing P25.03 label. Both reasons printed
 at joined 183. The 82/90 first-right count remains below 90.
 No acceptance changed.
+
+### Joined 199 · 4bbd51aa6f0bec8b6b7b99f1dcbf002399641d83
+
+The isolated checkout was clean with 3,493 reachable commits. The audit
+exited 1. The result and every issue line match joined 183 exactly.
+All 625 ID and status pairs remain unchanged. Both P24.10 and P25.03
+deviations were present.
+
+| Check type | BUILD | DEV | DOC | JVM | SHOT | SIM |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Indexed | 113 | 33 | 72 | 490 | 112 | 11 |
+
+The [open list](../hand/E-open.csv) still covers 71 findings on 53 IDs.
+There are 47 waits, 16 open notes, seven missing build results and
+one missing documentation result. Five of the 551 historical done
+marks carry seven findings. There are 38 integration waits, eight
+mixed waits and one waiting for playtest feedback. The 27 device rows
+and eight mixed waits account for the 35 physical entries. No verdict
+changed because a narrower control passed.
