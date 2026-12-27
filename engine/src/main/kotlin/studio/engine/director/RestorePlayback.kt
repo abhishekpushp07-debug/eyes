@@ -99,16 +99,17 @@ private fun Playback.restoreLabels(
     lock: Emit.Locked?,
 ) {
     val items = step.emits.filterIsInstance<Emit.ItemAdded>()
+    val pending = legacyReply(items)
+    val match = pending?.let { current.notices.lastIndexOf(it.copy(seq = null, preview = "")) }
     val labels =
-        current.notices.map { old ->
-            if (old.preview.isNotEmpty()) return@map old
-            if (old.seq == null && old.sender == null && old.kind == NoticeKind.MESSAGE) {
-                return@map title.inputNotice(old.context)
+        current.notices.mapIndexed { index, old ->
+            when {
+                old.preview.isNotEmpty() -> old
+                old.seq != null -> refreshNumbered(old, items)
+                old.sender == null && old.kind == NoticeKind.MESSAGE -> title.inputNotice(old.context)
+                pending != null && index == match -> pending
+                else -> old
             }
-            // A blank label can belong to a delivered row. Only legacy notices lack an occurrence.
-            val seq = old.seq ?: current.revealed.inc()
-            val event = items.firstOrNull { it.context == old.context && it.item.seq == seq } ?: return@map old
-            title.notice(old.context, event.item)
         }
     current =
         current.copy(
@@ -116,4 +117,23 @@ private fun Playback.restoreLabels(
             lockText = current.lockText?.ifEmpty { lock?.text.orEmpty() },
             ending = current.ending?.let { EpisodeEnding(it.text.ifEmpty { lock?.text.orEmpty() }) },
         )
+}
+
+private fun Playback.refreshNumbered(
+    old: Notice,
+    items: List<Emit.ItemAdded>,
+): Notice {
+    val event = items.firstOrNull { it.context == old.context && it.item.seq == old.seq } ?: return old
+    return title.notice(old.context, event.item)
+}
+
+/** A numbered preview already owns the next row. Only a focus wait can identify a legacy reply. */
+private fun Playback.legacyReply(items: List<Emit.ItemAdded>): Notice? {
+    val notices = current.notices
+    if (notices.none { it.seq == null && it.preview.isEmpty() }) return null
+    val next = current.revealed.toLong().inc()
+    if (notices.any { it.seq?.toLong() == next }) return null
+    val event = items.firstOrNull { it.item.seq.toLong() == next } ?: return null
+    if (!title.attention(event.context, event.item, current.focus).waitForFocus) return null
+    return title.notice(event.context, event.item)
 }
