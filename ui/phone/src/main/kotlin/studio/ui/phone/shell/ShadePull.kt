@@ -72,10 +72,14 @@ internal class ShadePull(
 
     fun openHandle(label: String): Modifier {
         val resumed = access.current
+        val interval = uncoveredInterval
+        val action =
+            CustomAccessibilityAction(label) {
+                interval != null && interval === uncoveredInterval && resumed() && open()
+            }
         return dragHandle(opening = true)
-            .semantics {
-                customActions = listOf(CustomAccessibilityAction(label) { resumed() && open() })
-            }.minimumTouchTarget()
+            .semantics { customActions = listOf(action) }
+            .minimumTouchTarget()
     }
 
     val handle: Modifier get() = openHandle("Notifications")

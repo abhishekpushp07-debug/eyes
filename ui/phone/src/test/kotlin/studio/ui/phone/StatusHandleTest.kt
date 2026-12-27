@@ -16,6 +16,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import org.junit.runner.RunWith
@@ -75,26 +76,42 @@ internal class StatusHandleTest {
     }
 
     @Test
+    fun closingWithBackRequiresAFreshAlertsAction() {
+        mounted(NORMAL_TYPE, {}) { _, view ->
+            val retained = view.alerts().single()
+            assertTrue(retained.action())
+            view.settleShell()
+            assertTrue(pull.ready)
+            val covered = view.alerts(unmerged = true)
+            view.closeWithBack()
+            for (old in covered + retained) {
+                assertFalse(old.action())
+                assertFalse(pull.shown)
+            }
+            assertTrue(view.alerts().single().action())
+            view.closeWithBack()
+        }
+    }
+
+    @Test
     fun immediateActivityResumeRetiresTheOldAlertsAction() {
         mounted(NORMAL_TYPE, {}) { activity, view ->
-            fun alerts() =
-                view
-                    .shellNodes()
-                    .single { SemanticsActions.CustomActions in it.config }
-                    .config[SemanticsActions.CustomActions]
-                    .single { it.label == "Alerts" }
-
-            val retained = alerts()
+            val retained = view.alerts().single()
             activity.pause().resume()
             assertFalse(retained.action())
             assertFalse(pull.shown)
             view.settleShell()
             assertFalse(retained.action())
             assertFalse(pull.shown)
-            assertTrue(alerts().action())
+            assertTrue(view.alerts().single().action())
             view.closeWithBack()
         }
     }
+
+    private fun ComposeView.alerts(unmerged: Boolean = false) =
+        shellNodes(unmerged)
+            .flatMap { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty() }
+            .filter { it.label == "Alerts" }
 
     private fun mounted(
         scale: Float,
