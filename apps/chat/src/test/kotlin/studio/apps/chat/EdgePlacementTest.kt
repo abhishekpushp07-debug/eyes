@@ -1,0 +1,166 @@
+package studio.apps.chat
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.offset
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.engine.director.Pace
+import studio.engine.session.Intent
+import studio.script.model.ContactKind
+import studio.script.model.LexKeys
+import studio.script.model.ir.AssetRef
+import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.ui.kit.LocalStudioLexicon
+import studio.ui.kit.StudioTheme
+import studio.ui.phone.plugin.AppRoute
+import studio.ui.phone.plugin.EvidenceAnchors
+import studio.ui.phone.plugin.LocalEvidenceAnchors
+import studio.ui.phone.plugin.PhotoSlot
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+// Fixed history height isolates a change of origin from scrolling or remeasuring the list.
+@Suppress("MagicNumber")
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+internal class EdgePlacementTest {
+    private val fixture = MediaSessionFixture()
+    private val anchors = EvidenceAnchors()
+    private val inset = mutableIntStateOf(0)
+    private val photo = 15
+
+    @Test
+    fun tapRevealsTheClippedPhotoAtTheNewOrigin() = checkPlacement(returnToStart = false)
+
+    @Test
+    fun returningToTheSameOriginDoesNotReviveTheOldAction() = checkPlacement(returnToStart = true)
+
+    private fun passage(): EpisodePack {
+        val contacts = fixture.cast.contacts
+        val me = contacts.single { it.kind == ContactKind.ME }.id
+        val peer = contacts.single { it.id != me }.id
+        val ops =
+            buildList {
+                add(Op.Enter(fixture.context))
+                repeat(36) {
+                    val body = if (it + 1 == photo) Body.Media("photo") else Body.Text("Note $it")
+                    add(Op.Say(peer, body))
+                }
+                add(Op.Say(me, Body.Text("Ready")))
+                add(Op.Lock("Finished", true))
+            }
+        val image = AssetRef("landscape", "image", true, "4:3", op = photo)
+        return EpisodePack(fixture.pack.header, ops).withAssets(false, listOf(image)).withHashes()
+    }
+
+    private fun checkPlacement(returnToStart: Boolean) {
+        val pack = passage()
+        fixture.playing(pack).use { time ->
+            val chat = TimelinePassage(fixture, time, pack)
+            chat.session.intent(Intent.SetPace(Pace.INSTANT))
+            chat.open()
+            chat.until { it.director.ready?.text == "Ready" }
+            chat.readThrough(chat.items.size)
+            val before = chat.session.state.value
+            val images =
+                object : PhotoSlot by SessionPhotosTest.RecordingImages() {
+                    override fun thumbnailSize(bounds: IntSize): IntSize = bounds
+                }
+            val graph = InstalledChat(chat.session, fixture.title, pack, images)
+            graph.host.use { host ->
+                mount(graph) { checkReveal(host.lex.text(LexKeys.MEDIA_SHOW_IN_CHAT), returnToStart) }
+            }
+            val after = chat.session.state.value
+            assertEquals(before.director.focus, after.director.focus)
+            assertEquals(before.readThrough, after.readThrough)
+            assertEquals(before.viewState.readThrough, after.viewState.readThrough)
+            assertEquals(before.committedInputs, after.committedInputs)
+            assertEquals(before.playback, after.playback)
+        }
+    }
+
+    private fun mount(
+        graph: InstalledChat,
+        inspect: ComposeView.() -> Unit,
+    ) {
+        val plugin = ChatPlugins.forTitle(fixture.title).single { it.kind == "chat" }
+        val app =
+            fixture.cast.threads
+                .single()
+                .host
+        val route = AppRoute(app, fixture.thread)
+        withConversation(ChatViewport(412, 915, 1.3f), {
+            StudioTheme(reduceMotion = true) {
+                CompositionLocalProvider(
+                    LocalEvidenceAnchors provides anchors,
+                    LocalStudioLexicon provides graph.host.lex,
+                ) {
+                    Layout(
+                        content = { Box(Modifier.fillMaxSize()) { plugin.Screen(route, graph.host) } },
+                        modifier = Modifier.fillMaxSize(),
+                    ) { children, constraints ->
+                        val page = children.single().measure(constraints.offset(vertical = -221))
+                        layout(412, 915) { page.place(0, 130 + inset.intValue) }
+                    }
+                }
+            }
+        }, inspect)
+    }
+
+    private fun ComposeView.checkReveal(
+        label: String,
+        returnToStart: Boolean,
+    ) {
+        settleChat(30)
+        assertTrue(checkNotNull(timelineNode().config[SemanticsActions.ScrollToIndex].action)(16))
+        settleChat(36)
+        val source = assertNotNull(anchors.source(fixture.thread, photo))
+        val history = timelineNode().boundsInRoot
+        val scroll = checkNotNull(timelineNode().config[SemanticsActions.ScrollBy].action)
+        assertTrue(scroll(0f, history.top + 22f - source.boundsInRoot().bottom))
+        settleChat(40)
+        val slice = source.boundsInRoot()
+        assertEquals(22f, slice.height)
+        val old = checkNotNull(corner(label).config[SemanticsActions.OnClick].action)
+        inset.intValue = 64
+        settleChat(1)
+        assertEquals(history.translate(0f, 64f), timelineNode().boundsInRoot)
+        assertEquals(slice.translate(0f, 64f), source.boundsInRoot())
+        assertFalse(old())
+        if (returnToStart) {
+            inset.intValue = 0
+            settleChat(12)
+            assertEquals(slice, source.boundsInRoot())
+            assertFalse(old())
+        }
+        val button = corner(label)
+        val hit = button.touchBoundsInRoot
+        assertEquals(button.boundsInRoot, hit)
+        assertTrue(hit.width >= 48f && hit.height >= 48f && !hit.overlaps(source.boundsInRoot()))
+        val press = checkNotNull(button.config[SemanticsActions.OnClick].action)
+        if (returnToStart) assertTrue(press()) else TimelineFinger(this, hit.center).lift()
+        settleChat(36)
+        assertEquals(209f, source.boundsInRoot().height)
+        assertFalse(press())
+    }
+
+    private fun ComposeView.corner(label: String) =
+        chatNodes().single {
+            it.layoutInfo.isPlaced && it.chatLabel() == label && it.boundsInRoot.top == timelineNode().boundsInRoot.top
+        }
+}

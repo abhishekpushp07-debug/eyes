@@ -178,18 +178,18 @@ private const val DOWN = 90f
 
 private fun LazyListState.restingLayout() = if (isScrollInProgress) null else layoutInfo
 
-// Composition reads snapshot coordinates. Only pointer dispatch reads the private target map.
+// Coordinates can retain their identity when the viewport moves. Keep the rectangle from each placement.
 @Stable
 internal class EdgeViewport {
-    private var coordinates by mutableStateOf<LayoutCoordinates?>(null)
+    private var placement by mutableStateOf<Pair<LayoutCoordinates, Rect>?>(null)
     private val targets = mutableMapOf<EdgeButton, () -> Boolean>()
 
     // The list keeps the complete drag stream. Only take an unconsumed tap in a clear gutter.
     val modifier =
-        Modifier.onGloballyPositioned { coordinates = it }.pointerInput(this) {
+        Modifier.onGloballyPositioned { placement = it to it.boundsInRoot() }.pointerInput(this) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
-                val frame = coordinates?.takeIf { it.isAttached } ?: return@awaitEachGesture
+                val frame = placement?.first?.takeIf { it.isAttached } ?: return@awaitEachGesture
                 if (down.isConsumed) return@awaitEachGesture
                 val button =
                     targets.keys.firstOrNull { frame.localToRoot(down.position) in it.bounds }
@@ -210,7 +210,7 @@ internal class EdgeViewport {
         list: LazyListState,
     ) {
         val anchors = LocalEvidenceAnchors.current ?: return
-        val frame = coordinates ?: return
+        val frame = placement?.first ?: return
         if (LocalArchivedConversation.current) return
         // Keep observing resume even when returning before the list subscribes to layout.
         val sender = LocalFlight.current?.takeUnless { it.paused.value }?.sender ?: return
@@ -219,8 +219,8 @@ internal class EdgeViewport {
         val edges = remember(list, rows, thread, anchors, px) { Edges(list, rows, thread, anchors, px) }
         val idle by remember(list) { derivedStateOf { list.restingLayout() } }
         val layout = idle ?: return
-        var buttons by remember(edges, frame) { mutableStateOf(emptyList<EdgeButton>()) }
-        LaunchedEffect(edges, layout, frame) {
+        var buttons by remember(edges, placement) { mutableStateOf(edges.buttons(layout, frame)) }
+        LaunchedEffect(edges, layout, placement) {
             withFrameNanos { }
             buttons = edges.buttons(layout, frame)
         }
