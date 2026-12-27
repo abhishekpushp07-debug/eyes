@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import studio.kernel.StoryInstant
 import studio.ui.kit.Studio
@@ -44,7 +45,7 @@ internal class StatusHandleTest {
     fun labelledActionAndBothEdgesOpenTheShadeWithoutStealingTaps() {
         for (scale in listOf(NORMAL_TYPE, LARGE_TYPE, DOUBLE_TYPE)) {
             var taps = NO_TAPS
-            mounted(scale, { taps++ }) { view ->
+            mounted(scale, { taps++ }) { _, view ->
                 val nodes = view.shellNodes()
                 val handle = nodes.single { it.config.contains(SemanticsActions.CustomActions) }
                 val bounds = handle.boundsInRoot
@@ -73,12 +74,34 @@ internal class StatusHandleTest {
         }
     }
 
+    @Test
+    fun immediateActivityResumeRetiresTheOldAlertsAction() {
+        mounted(NORMAL_TYPE, {}) { activity, view ->
+            fun alerts() =
+                view
+                    .shellNodes()
+                    .single { SemanticsActions.CustomActions in it.config }
+                    .config[SemanticsActions.CustomActions]
+                    .single { it.label == "Alerts" }
+
+            val retained = alerts()
+            activity.pause().resume()
+            assertFalse(retained.action())
+            assertFalse(pull.shown)
+            view.settleShell()
+            assertFalse(retained.action())
+            assertFalse(pull.shown)
+            assertTrue(alerts().action())
+            view.closeWithBack()
+        }
+    }
+
     private fun mounted(
         scale: Float,
         onTap: () -> Unit,
-        check: (ComposeView) -> Unit,
+        check: (ActivityController<ComponentActivity>, ComposeView) -> Unit,
     ) {
-        withShell({
+        withShellActivity({
             val density = Density(LocalDensity.current.density, scale)
             CompositionLocalProvider(LocalDensity provides density) {
                 pull = rememberShadePull { snap() }
@@ -89,7 +112,7 @@ internal class StatusHandleTest {
                     }
                 }) { BasicText("Panel") }
             }
-        }, check)
+        }, check = check)
     }
 
     private fun ComposeView.closeWithBack() {
