@@ -16,10 +16,13 @@ import androidx.compose.ui.unit.dp
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
 import studio.engine.world.Ctx
 import studio.kernel.StoryInstant
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
+import studio.testkit.VirtualDirector
 import studio.ui.kit.Studio
 import studio.ui.phone.NoticePlayback.Companion.app
 import studio.ui.phone.NoticePlayback.Companion.chat
@@ -75,14 +78,41 @@ internal class ShadeBannerFocusTest {
     @Test
     fun closingTheShadeBeforeExpiryRestoresOnlyTheNewButton() = cover(closeEarly = true)
 
-    private fun cover(closeEarly: Boolean) {
-        enableBannerScreenReader()
+    @Test
+    fun virtualBannerRejectsClickAndDismissAfterImmediateActivityResume() {
         script.session().use { time ->
-            val notices = SessionNotices(time.director, script.title, time.clock, time.scope)
-            time.advanceUntilIdle()
-            notices.tap(notices.state.value.playback, NoticeTarget.Open(chat)) {}
-            val limit = time.nowMs + 10_000L
-            while (notices.state.value.center.banner == null && time.nowMs < limit) time.advance(10L)
+            val notices = groupBanner(time)
+            val routes = mutableListOf<Ctx>()
+            withShellActivity({ phone(notices) { routes.add(it) } }) { activity, view ->
+                val old = Button(view)
+                activity.pause().resume()
+                assertFalse(old.perform(AccessibilityNodeInfo.ACTION_CLICK))
+                assertFalse(old.perform(AccessibilityNodeInfo.ACTION_DISMISS))
+                assertTrue(routes.isEmpty())
+                view.settleShell()
+                time.advance(0L)
+                view.settleShell()
+                old.assertInactive()
+                Button(view).clickOnce()
+                time.advance(0L)
+                assertEquals(listOf<Ctx>(group), routes)
+            }
+        }
+    }
+
+    private fun groupBanner(time: VirtualDirector<TitleSession, SessionState>): SessionNotices {
+        enableBannerScreenReader()
+        val notices = SessionNotices(time.director, script.title, time.clock, time.scope)
+        time.advanceUntilIdle()
+        notices.tap(notices.state.value.playback, NoticeTarget.Open(chat)) {}
+        val limit = time.nowMs + 10_000L
+        while (notices.state.value.center.banner == null && time.nowMs < limit) time.advance(10L)
+        return notices
+    }
+
+    private fun cover(closeEarly: Boolean) {
+        script.session().use { time ->
+            val notices = groupBanner(time)
             val banner = assertNotNull(notices.state.value.center.banner)
             val deadline = notices.state.value.center.queue.shownAtMs + 4_000L
             val shade = notices.state.value.shade
@@ -137,10 +167,7 @@ internal class ShadeBannerFocusTest {
         view.settleShell(8)
         assertFalse(pull.shown)
         old.assertInactive()
-        val fresh = Button(view)
-        assertTrue(fresh.perform(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS))
-        assertTrue(fresh.perform(AccessibilityNodeInfo.ACTION_CLICK))
-        assertFalse(fresh.perform(AccessibilityNodeInfo.ACTION_CLICK))
+        Button(view).clickOnce()
     }
 
     private class Button(
@@ -157,6 +184,12 @@ internal class ShadeBannerFocusTest {
         fun focus() {
             assertTrue(card.requestFocusFromTouch())
             assertTrue(perform(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS))
+        }
+
+        fun clickOnce() {
+            assertTrue(perform(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS))
+            assertTrue(perform(AccessibilityNodeInfo.ACTION_CLICK))
+            assertFalse(perform(AccessibilityNodeInfo.ACTION_CLICK))
         }
 
         fun assertFocused() = assertTrue(card.hasFocus() && focused())
