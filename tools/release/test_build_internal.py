@@ -10,7 +10,7 @@ from zipfile import ZipFile
 
 class InternalExport(unittest.TestCase):
     def trial(self, reject='', *, change='', wrong_root='', mismatch=False, payload=b'synthetic', drift='',
-              shallow=False, titles='sample', receipt='valid', audit='valid'):
+              shallow=False, titles='sample', receipt='valid', audit='valid', metadata='valid'):
         with tempfile.TemporaryDirectory() as temp:
             base = Path(temp)
             root, out = base / 'checkout', base / 'delivery'
@@ -56,6 +56,12 @@ case "$*" in
   *studio.solo*) exit 97 ;;
   *:sim:finalCampaign*)
     test -f gate && touch campaign || exit 97
+    if test "$REJECT" = size; then
+      for task in :app:nativeReport :app:sizeReport :app:sizeBudget :app:releaseAudit; do
+        case " $* " in *" $task "*) ;; *) exit 94 ;; esac
+      done
+      exit 34
+    fi
     if test -n "$SWAP"; then printf x >> "app/build/outputs/$SWAP"; fi ;;
   *gate*) test -f solo && touch gate ;;
   *) exit 99 ;;
@@ -72,7 +78,21 @@ if test "$ext" = "$REJECT"; then exit 34; fi
             builds = 'app/build/outputs/'
             put(builds + 'mapping/release/mapping.txt', 'sample')
             apk = dict(outputFile='test.apk', filters=[], versionName='testtag', versionCode=42)
-            put(builds + 'apk/release/output-metadata.json', json.dumps(dict(variantName='release', elements=[apk])))
+            if metadata == 'nul':
+                apk['outputFile'] = 'te' + chr(0) + 'st.apk'
+            if metadata == 'string':
+                apk['versionCode'] = '42'
+            if metadata == 'fraction':
+                apk['versionCode'] = 42.9
+            if metadata == 'filters':
+                apk['filters'] = False
+            data = json.dumps(dict(variantName='release', elements=[apk]))
+            if metadata == 'duplicate':
+                data = data.replace('"versionCode": 42', '"versionCode": 17, "versionCode": 42')
+            meta = put(builds + 'apk/release/output-metadata.json', data)
+            if metadata == 'redirect':
+                meta.unlink()
+                meta.symlink_to(put('outside.json', data))
             def index(files):
                 entries = [dict(path=name, size=len(data), sha256=hashlib.sha256(data).hexdigest())
                            for name, data in sorted(files.items())]
@@ -142,6 +162,14 @@ if test "$ext" = "$REJECT"; then exit 34; fi
                     self.assertFalse((root / receipt).exists())
                 self.assertFalse(out.exists())
                 return
+            if reject == 'size' or metadata != 'valid':
+                self.assertEqual(trial.returncode, 34 if reject == 'size' else 1, trial.stderr)
+                if metadata != 'valid':
+                    self.assertIn('Expected a single matching release APK', trial.stderr)
+                self.assertFalse(out.exists())
+                for marker in ('checked-aab', 'checked-apk', 'slice'):
+                    self.assertFalse((root / marker).exists())
+                return
             if audit != 'valid':
                 self.assertEqual(trial.returncode, 1, trial.stderr)
                 self.assertIn('Release audit does not match staged artifacts', trial.stderr)
@@ -181,6 +209,14 @@ if test "$ext" = "$REJECT"; then exit 34; fi
                 info = json.loads((out / 'provenance.json').read_text())
                 self.assertEqual(info['signing'], 'unsigned')
                 return info['packs']
+
+    def test_selected_size_failure_prevents_export(self):
+        self.trial(reject='size')
+
+    def test_ambiguous_or_malformed_apk_metadata_stops_before_scans(self):
+        for metadata in ('duplicate', 'fraction', 'filters', 'nul', 'string', 'redirect'):
+            with self.subTest(metadata=metadata):
+                self.trial(metadata=metadata)
 
     def test_audited_files_cannot_change_before_staging(self):
         for key in ('bundleSha256', 'apkSha256', 'mappingSha256'):

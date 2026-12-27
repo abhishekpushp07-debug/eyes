@@ -43,7 +43,8 @@ if [[ -n ${STUDIO_REVIEW_MEDIA:-} ]]; then
     release+=("-Pstudio.internalReviewMedia=$media" "-Pstudio.applicationId=studio.eyes.review")
     echo "Internal review media selected. Do not distribute publicly." >&2
 fi
-./gradlew "${release[@]}" :script:cli:installDist :app:assembleRelease :app:bundleRelease :app:sizeBudget :app:releaseAudit :sim:finalCampaign
+./gradlew "${release[@]}" :script:cli:installDist :app:assembleRelease :app:bundleRelease \
+    :app:nativeReport :app:sizeReport :app:sizeBudget :app:releaseAudit :sim:finalCampaign
 base=app/build/outputs
 bundle=$base/bundle/release/app-release.aab
 mapping=$base/mapping/release/mapping.txt
@@ -51,11 +52,26 @@ apk=$(python3 - "$base/apk/release" "$version" "$count" <<'PY'
 from pathlib import Path
 import json, sys
 directory, version, count = sys.argv[1:]
-data = json.loads((Path(directory)/'output-metadata.json').read_text())
-item, = data['elements']
-name = item['outputFile']
-if (data['variantName'] != 'release' or item['filters'] or Path(name).name != name or
-        not name.endswith('.apk') or item['versionName'] != version or int(item['versionCode']) != int(count)):
+
+def unique_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError
+    return fields
+
+try:
+    metadata = Path(directory)/'output-metadata.json'
+    if not metadata.is_file() or metadata.resolve(strict=True) != metadata.absolute():
+        raise ValueError
+    data = json.loads(metadata.read_bytes(), object_pairs_hook=unique_fields)
+    item, = data['elements']
+    name = item['outputFile']
+    if (data['variantName'] != 'release' or item['filters'] != [] or '\0' in name or
+            Path(name).name != name or
+            not name.endswith('.apk') or item['versionName'] != version or
+            type(item['versionCode']) is not int or item['versionCode'] != int(count)):
+        raise ValueError
+except (KeyError, TypeError, ValueError, OSError, RuntimeError):
     sys.exit("Expected a single matching release APK")
 print(Path(directory)/name)
 PY
