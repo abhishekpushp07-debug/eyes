@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import studio.apps.chat.SessionImages
 import studio.apps.chat.live.Receipts
 import studio.apps.chat.live.messageTime
+import studio.apps.chat.timeline.LocalPhotoLabel
 import studio.engine.director.DirectorMode
 import studio.engine.query.mediaOrigin
 import studio.engine.query.selectors
@@ -176,8 +177,10 @@ internal class SessionPhotos(
                     current = { current(target.thread, item, run) && actions.current() },
                 )
             val reserved = with(LocalDensity.current) { DpSize(size.width.toDp(), size.height.toDp()) }
-            photoBubbleView(bubble, reserved, guarded, modifier) {
-                draw(target, run, PhoneImage(asset), size, Modifier.fillMaxSize())
+            CompositionLocalProvider(LocalPhotoLabel provides cast.photoLabel(target, asset)) {
+                photoBubbleView(bubble, reserved, guarded, modifier) {
+                    draw(target, run, PhoneImage(asset), size, Modifier.fillMaxSize())
+                }
             }
         }
     }
@@ -207,16 +210,7 @@ internal class SessionPhotos(
             artwork.resolve(target.thread, target.item, target.page)?.draw(frame)
         } else {
             SideEffect { enterWindow(target, current, asset, size) }
-            val sender = (target.item as? Item.Bubble)?.from
-            val name = cast.mediaSender(target.thread, sender).orEmpty()
-            val time =
-                (target.item as? Item.Bubble)
-                    ?.messageTime
-                    ?.clock
-                    ?.format()
-                    .orEmpty()
-            val label = MediaA11y.photo(asset.picture?.alt, name, time, LocalMediaWords.current)
-            slot.Image(image, size, frame, label)
+            slot.Image(image, size, frame, cast.photoLabel(target, asset))
         }
     }
 

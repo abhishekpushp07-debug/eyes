@@ -13,7 +13,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import kotlinx.collections.immutable.PersistentList
+import studio.apps.chat.live.messageTime
+import studio.engine.world.Item
+import studio.script.model.Cast
 import studio.script.model.LexKeys
+import studio.script.model.ir.AssetRef
 
 @Composable
 internal fun Modifier.photoDescription(
@@ -48,4 +52,20 @@ internal fun regionChoices(
             }
         }
     }
+}
+
+@Composable
+internal fun Cast.photoLabel(
+    target: PhotoPage,
+    asset: AssetRef,
+): String {
+    val item = target.item as? Item.Bubble
+    val sender = mediaSender(target.thread, item?.from).orEmpty()
+    val time =
+        item
+            ?.messageTime
+            ?.clock
+            ?.format()
+            .orEmpty()
+    return MediaA11y.photo(asset.picture?.alt, sender, time, LocalMediaWords.current)
 }

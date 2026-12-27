@@ -24,7 +24,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
@@ -36,10 +38,13 @@ import studio.apps.chat.PressBounds
 import studio.apps.chat.list.Receipt
 import studio.apps.chat.live.Receipts
 import studio.apps.chat.rememberControlAction
+import studio.apps.chat.timeline.LocalPhotoRoute
+import studio.apps.chat.timeline.PhotoRoute
 import studio.apps.chat.timeline.TickBounds
 import studio.apps.chat.timeline.TickLayer
 import studio.apps.chat.timeline.TickStyle
 import studio.apps.chat.timeline.receiptTicks
+import studio.apps.chat.timeline.visibleInRoot
 import studio.ui.kit.components.Icon
 
 @Stable
@@ -102,43 +107,73 @@ private fun photoGestures(
     actions: PhotoActions,
 ): Modifier {
     val press = remember(origin) { PressBounds(mutableStateOf(null)) }
-    val open =
-        rememberControlAction {
-            val coordinates = origin.coordinates
-            if (coordinates != null && coordinates.isAttached && actions.current()) {
-                val rect = coordinates.boundsInWindow()
-                actions.open(PhotoBounds(rect.left, rect.top, rect.width, rect.height))
-                true
-            } else {
-                false
-            }
-        }
+    val open = rememberControlAction { actions.openFrom(origin) }
     val select =
         rememberControlAction {
             val active = actions.current()
             if (active) actions.select()
             active
         }
+    val route = LocalPhotoRoute.current
+    route?.bindPhoto(press, open, select, actions.current, actions.description)
+    val bounds = if (route == null) press.modifier else press.photoBounds { route.photoShort = it }
+    val direct = press.directPhotoAction(route) { photoShort }
     // combinedClickable uses the latest callback even when DOWN belonged to another photo.
-    DisposableEffect(press, actions.open, actions.select) {
+    DisposableEffect(press, actions.open, actions.select, direct) {
         onDispose { press.interrupt() }
     }
-    return Modifier
-        .semantics {
-            actions.description?.let { contentDescription = it }
-            val issued = press.token
-            onClick { press.active(issued) && open() }
-            onLongClick { press.active(issued) && select() }
-        }.then(press.modifier)
-        .combinedClickable(
-            hapticFeedbackEnabled = false, // Selection owns the tick, including for accessibility.
-            onClick = { press.perform(open) },
-            onLongClick = { press.perform(select) },
-        )
+    val photo =
+        Modifier
+            .semantics(mergeDescendants = true) {
+                actions.description?.let { contentDescription = it }
+                if (direct != null) {
+                    val issued = press.token
+                    onClick { press.active(issued) && direct() && open() }
+                    onLongClick { press.active(issued) && direct() && select() }
+                }
+            }.then(bounds)
+    // A disabled combinedClickable still exports actions to accessibility.
+    if (direct == null) return photo
+    return photo.combinedClickable(
+        hapticFeedbackEnabled = false, // Selection owns the tick, including for accessibility.
+        onClick = { press.perform(direct, open) },
+        onLongClick = { press.perform(direct, select) },
+    )
 }
 
-private fun PressBounds.perform(action: () -> Boolean) {
-    if (!accepts() || !active() || !action()) return
+private fun PhotoActions.openFrom(origin: BubbleOrigin): Boolean {
+    val coordinates = origin.coordinates ?: return false
+    if (!coordinates.isAttached || !current()) return false
+    val rect = coordinates.boundsInWindow()
+    open(PhotoBounds(rect.left, rect.top, rect.width, rect.height))
+    return true
+}
+
+@Composable
+internal fun PressBounds.photoBounds(short: (Boolean) -> Unit): Modifier {
+    val minimum = with(LocalDensity.current) { MediaTokens.touch.toPx() }
+    return modifier.onGloballyPositioned {
+        val bounds = it.visibleInRoot()
+        short(!bounds.isEmpty && (bounds.width < minimum || bounds.height < minimum))
+    }
+}
+
+@Composable
+internal fun PressBounds.directPhotoAction(
+    route: PhotoRoute?,
+    short: PhotoRoute.() -> Boolean,
+): (() -> Boolean)? {
+    if (route == null) return { true }
+    if (route.short() && route.available()) return null
+    val issued = token
+    return rememberControlAction { active(issued) && !(route.short() && route.available()) }
+}
+
+private fun PressBounds.perform(
+    direct: () -> Boolean,
+    action: () -> Boolean,
+) {
+    if (!accepts() || !active() || !direct() || !action()) return
 }
 
 // A photo may leave the viewport without its enclosing message being unplaced.

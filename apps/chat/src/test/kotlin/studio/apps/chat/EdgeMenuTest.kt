@@ -119,6 +119,52 @@ internal class EdgeMenuTest : EdgePlacementFixture() {
             assertTrue(mediaNodes().any { it.config.getOrNull(SemanticsProperties.StateDescription) == "Collapsed" })
         }
 
+    @Test
+    fun returningPhotoRequiresFreshMenuActions() =
+        checkPlacement { label, source ->
+            val history = timelineNode().boundsInRoot
+            val before = source.boundsInRoot()
+            val reveal = openMenu(label)
+            val old = photoActions()
+            assertEquals(before, source.boundsInRoot())
+
+            shift.value = IntOffset(0, -history.top.toInt() - 22)
+            layoutChat()
+            assertEquals(-22f, timelineNode().boundsInRoot.top)
+            settleChat()
+            assertEquals(0f, source.boundsInRoot().bottom)
+            assertFalse(reveal())
+            assertTrue(old.none { it() })
+            assertNull(menuAction(Lexicons.defaults.text(LexKeys.LIVE_REPLY_ACTION)))
+
+            shift.value = IntOffset.Zero
+            layoutChat()
+            assertEquals(history, timelineNode().boundsInRoot)
+            settleChat()
+            assertEquals(before, source.boundsInRoot())
+            val fresh = photoActions()
+            assertTrue(old.none { it() })
+            assertTrue(fresh.first()())
+            assertTrue(fresh.none { it() })
+            settleChat()
+            assertTrue(chatNodes().any { it.chatLabel() == Lexicons.defaults.text(LexKeys.LIVE_QUOTE_DISMISS) })
+        }
+
+    private fun ComposeView.photoActions(): List<() -> Boolean> =
+        listOf(LexKeys.LIVE_REPLY_ACTION, LexKeys.CHAT_PHOTO, LexKeys.DECISION_SHOW_OPTIONS).map { key ->
+            val label = Lexicons.defaults.text(key)
+            val button =
+                popupNodes(this).single {
+                    it.config
+                        .getOrNull(SemanticsProperties.Text)
+                        ?.firstOrNull()
+                        ?.text == label
+                }
+            val hit = button.touchBoundsInRoot
+            assertTrue(hit.width >= 48f && hit.height >= 48f)
+            checkNotNull(button.config[SemanticsActions.OnClick].action)
+        }
+
     private fun ComposeView.openMenu(label: String): () -> Boolean {
         val more = chatNodes().single { it.chatLabel() == Lexicons.defaults.text(LexKeys.CHAT_MORE) }
         TimelineFinger(this, more.boundsInRoot.center).lift()

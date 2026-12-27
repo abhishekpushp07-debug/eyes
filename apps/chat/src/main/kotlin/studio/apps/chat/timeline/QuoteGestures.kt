@@ -3,6 +3,7 @@ package studio.apps.chat.timeline
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
@@ -53,7 +54,16 @@ internal class QuoteGestures(
                 val action = SwipeReply(outgoing, tick) { quote(item) }
                 SwipeTarget(action, outgoing, reserved)
             }
-        swipe.showWithLexicon(LocalMediaWords.current, item.body is Body.Text, { Icon(Icons.Reply, null) }, content)
+        val photos = LocalEarlierAccess.current?.photos
+        val route =
+            if (photos != null && (item.body as? Body.Media)?.kind == "photo") {
+                remember(photos, swipe, item) { PhotoRoute(photos, item.seq) }
+            } else {
+                null
+            }
+        CompositionLocalProvider(LocalPhotoRoute provides route) {
+            swipe.showWithLexicon(LocalMediaWords.current, item.body is Body.Text, { Icon(Icons.Reply, null) }, content)
+        }
     }
 }
 

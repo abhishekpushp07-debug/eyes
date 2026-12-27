@@ -37,6 +37,7 @@ import studio.apps.chat.live.typingSpeaker
 import studio.apps.chat.proof.PatiencePips
 import studio.apps.chat.rememberControlAction
 import studio.apps.chat.sessionAvatarStyle
+import studio.apps.chat.timeline.LocalEarlierAccess
 import studio.apps.chat.withSkin
 import studio.engine.director.Typing
 import studio.kernel.ThreadId
@@ -108,7 +109,8 @@ private fun HeaderHost.chatOptions(
             .size(MENU_TARGET.dp)
             .semantics { onClick(action = open) }
             .clickable(role = Role.Button) { if (!open()) return@clickable }
-    Box(target, contentAlignment = Alignment.Center) {
+    val more = LocalEarlierAccess.current?.photos?.more(target) ?: target
+    Box(more, contentAlignment = Alignment.Center) {
         Icon(Icons.More, lex.text(LexKeys.CHAT_MORE), tint = style.palette.title.color)
         if (opened) {
             val menu =

@@ -13,8 +13,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -35,6 +37,7 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import studio.apps.chat.ChatRoute
 import studio.apps.chat.LocalThreadAccess
+import studio.apps.chat.PressBounds
 import studio.apps.chat.ThreadAccess
 import studio.apps.chat.rememberControlAction
 import studio.apps.chat.timeline.LocalEarlierAccess
@@ -172,34 +175,60 @@ private fun rowMenuSurface(
                     menu.select(option)
                     true
                 }
-                menuItem(label(option), menu.hint(option), style, { session.choose(select) })
+                Modifier.menuItem(label(option), menu.hint(option), style, { session.choose(select) })
             }
-            earlierMessageOption(menu.thread, style, session)
+            messageOptions(menu.thread, style, session)
         }
     }
 }
 
 @Composable
-private fun earlierMessageOption(
+private fun messageOptions(
     thread: ThreadId,
     style: RowStyle,
     session: MenuSession,
 ) {
-    val reveal = LocalEarlierAccess.current?.offer(thread) ?: return
+    val access = LocalEarlierAccess.current ?: return
     val lex = Studio.lexicon
+    // A hold or narrow viewport can prevent a reveal while the photo is still actionable.
+    for (option in access.photos.options(thread)) {
+        key(option) {
+            val photo = remember { option }
+            messageOption(lex.text(LexKeys.LIVE_REPLY_ACTION), photo.description, style, session, photo.reply)
+            messageOption(lex.text(LexKeys.CHAT_PHOTO), photo.description, style, session, photo.open)
+            messageOption(lex.text(LexKeys.DECISION_SHOW_OPTIONS), photo.description, style, session, photo.select)
+        }
+    }
+    val reveal = access.offer(thread) ?: return
     val show = lex.text(LexKeys.MEDIA_SHOW_IN_CHAT)
-    menuItem(lex.text(LexKeys.CHAT_EARLIER_MESSAGE), null, style, { session.choose(reveal) }, show)
+    messageOption(lex.text(LexKeys.CHAT_EARLIER_MESSAGE), show, style, session, reveal)
 }
 
 @Composable
-private fun menuItem(
+private fun messageOption(
+    label: String,
+    detail: String?,
+    style: RowStyle,
+    session: MenuSession,
+    action: () -> Boolean,
+) {
+    // A clickable updates its callback even when DOWN belonged to a previous offer.
+    val press = remember { PressBounds() }
+    DisposableEffect(press, action) {
+        onDispose { press.interrupt() }
+    }
+    press.modifier.menuItem(label, null, style, { press.accepts() && session.choose(action) }, detail)
+}
+
+@Composable
+private fun Modifier.menuItem(
     label: String,
     hint: String?,
     style: RowStyle,
     select: () -> Boolean,
     detail: String? = hint,
 ) {
-    val item = Modifier.fillMaxWidth().defaultMinSize(minHeight = Studio.dimens.minTouchTarget)
+    val item = fillMaxWidth().defaultMinSize(minHeight = Studio.dimens.minTouchTarget)
     val target =
         if (hint == null) {
             val active = rememberControlAction(select)

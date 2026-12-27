@@ -20,6 +20,10 @@ internal class SwipeReply(
     var shiftDp = ZERO_DP
         private set
 
+    // Keep the moving layer and corner exclusion even when More owns the action.
+    fun guarded(current: (() -> Boolean)?): SwipeReply =
+        SwipeReply(outgoing, { if (current?.invoke() == true) tick() }, { if (current?.invoke() == true) onReply() })
+
     fun begin(edgeReserved: Boolean) {
         axis = if (edgeReserved) SwipeAxis.LIST else SwipeAxis.UNDECIDED
         notified = false
