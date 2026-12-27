@@ -60,18 +60,25 @@ internal class MountedScaledLineTest {
                 val bottom = START.y + line.bottom * scale
                 assertTrue(left > clip.x && START.y + line.top * scale < clip.y && clip.y < bottom)
                 for (gap in listOf(-STEP, ORIGIN, STEP)) {
-                    val probe =
-                        if (horizontal) {
-                            Offset(left - other.right - gap, START.y)
-                        } else {
-                            Offset(START.x, bottom - other.top + gap)
-                        }
+                    val probe = other.probeAt(horizontal, left, bottom, gap)
                     val view = activity.mount(clip, scale, probe)
                     view.checkPair(gap < ORIGIN, clip, scale, probe)
                 }
             }
         }
     }
+
+    private fun Rect.probeAt(
+        horizontal: Boolean,
+        leading: Float,
+        lowerEdge: Float,
+        gap: Float,
+    ): Offset =
+        if (horizontal) {
+            Offset(leading - right - gap, START.y)
+        } else {
+            Offset(START.x, lowerEdge - top + gap)
+        }
 
     private fun ComponentActivity.mount(
         clip: Offset,
