@@ -86,8 +86,8 @@ internal class MountedRootTargetTest {
                 assertTrue(node.boundsInWindow.top > node.boundsInRoot.top)
                 assertEquals(square(x, ZERO, SIDE), node.touchBoundsInRoot)
                 val inside = Rect(x.toFloat(), ORIGIN, PANEL.toFloat(), SIDE.toFloat())
-                outer.assertAudit(inner, NESTED, inside)
-                inner.assertAudit(inner, ZERO, inside)
+                outer.assertAudit(inner, NESTED, inside, host = true)
+                inner.assertAudit(inner, ZERO, inside, host = true)
             }
         }
     }
@@ -141,6 +141,7 @@ internal class MountedRootTargetTest {
         owner: ComposeView,
         index: Int,
         inside: Rect,
+        host: Boolean = false,
     ) {
         val audit = JourneyAudit(emptySet(), resources.configuration.fontScale)
         val targets = mutableListOf<String>()
@@ -160,7 +161,9 @@ internal class MountedRootTargetTest {
         val raw = targets.single()
         assertTrue("target=$tag " in raw && "touch.dp=${node.touchBoundsInRoot.fields()} " in raw)
         val context = contexts.single()
-        assertTrue("targetContext=$tag root=$index observation=1 placed=true " in context)
+        val identity = "$tag root=$index observation=1 scale=${resources.configuration.fontScale}"
+        assertTrue(raw.startsWith("target=$identity "))
+        assertTrue(context.startsWith("targetContext=$identity placed=true host=$host "))
         val root = Rect(ORIGIN, ORIGIN, owner.width.toFloat(), owner.height.toFloat())
         assertTrue("root.dp=${root.fields()} clip.dp=${inside.fields()} " in context)
     }

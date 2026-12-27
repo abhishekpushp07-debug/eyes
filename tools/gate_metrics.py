@@ -58,6 +58,11 @@ def green_report(path, suite, expected, *, robolectric=False):
 def journey_metrics(lines):
     """Pair TargetFrame's local placement with the immediately following rooted context."""
     scales = {"1.0", "1.3", "2.0"}
+    required = {
+        "target": {"layout.dp", "visible.dp", "touch.dp", "viewport.dp", "focused"},
+        "targetContext": {"root.dp", "clip.dp", "tap", "hold", "custom", "parent"},
+        "targetWindow": {"owner.dp", "slot.dp", "paint.dp", "touch.dp", "hit.dp"},
+    }
     targets, windows = {}, set()
     pending = None
     overlaps = 0
@@ -68,36 +73,38 @@ def journey_metrics(lines):
             require(len(data) == len(fields))
             kind, node = fields[0]
             require(re.fullmatch(r"control-?[0-9]+", node))
-            observation = int(data["observation"])
-            if kind != "targetWindow":
-                require(data["placed"] in ("true", "false"))
-                placed = data["placed"] == "true"
-            if kind == "target":
-                require(pending is None)
-                pending = node, observation, data.get("root"), placed
-                continue
-            root = data["root"]
-            require(root.isdecimal())
-            key = node, observation, root
-            if kind == "targetContext":
-                require(pending and pending[:2] == key[:2] and pending[2] in (None, root))
-                require(key not in targets and (not placed or pending[3]))
-                targets[key] = pending[3], placed
-                pending = None
-            else:
-                require(pending is None and key in targets and key not in windows)
+            require(all(data.get(field) for field in required[kind]))
+            require(data.get("scale") in scales and re.fullmatch(r"0|[1-9][0-9]*", data.get("root", "")))
+            require(re.fullmatch(r"[1-9][0-9]*", data.get("observation", "")))
+            key = data["scale"], int(data["observation"]), data["root"], node
+            if kind == "targetWindow":
+                require(pending is None and key in targets and targets[key][2] and key not in windows)
                 windows.add(key)
+                continue
+            require(data.get("placed") in ("true", "false"))
+            placed = data["placed"] == "true"
+            if kind == "target":
+                require(pending is None and key not in targets)
+                pending = key, placed
+            else:
+                require(pending and pending[0] == key and (not placed or pending[1]))
+                require(data.get("host") in ("true", "false"))
+                targets[key] = pending[1], placed, data["host"] == "true"
+                pending = None
         elif line.startswith("overlap="):
             overlaps += 1
         elif line.startswith("scale="):
-            m = re.fullmatch(r"scale=(1\.0|1\.3|2\.0) screens=(\d+) nodes=(\d+) contrastPairs=(\d+) issues=(\d+)", line)
+            m = re.fullmatch(
+                r"scale=(1\.0|1\.3|2\.0) screens=(\d+) nodes=(\d+) contrastPairs=(\d+) issues=(\d+) targets=(\d+)", line)
             require(m and m[1] in scales and pending is None)
             scales.remove(m[1])
-            screens, nodes, pairs, issues = map(int, m.groups()[1:])
-            observations = {n for _, n, _ in targets}
+            screens, nodes, pairs, issues, total = map(int, m.groups()[1:])
+            require(total == len(targets))
+            require(all(k[0] == m[1] and host == (k in windows) for k, (_, _, host) in targets.items()))
+            observations = {n for _, n, _, _ in targets}
             require(min(screens, nodes, pairs) > 0 and all(0 < n <= screens for n in observations))
-            placed = sum(local for local, _ in targets.values())
-            chain = sum(live for _, live in targets.values())
+            placed = sum(local for local, _, _ in targets.values())
+            chain = sum(live for _, live, _ in targets.values())
             rest = issues - len(targets) - overlaps
             require(rest >= 0)
             yield (f"scale={m[1]} screens={screens} nodes={nodes} pairs={pairs} issues={issues} "

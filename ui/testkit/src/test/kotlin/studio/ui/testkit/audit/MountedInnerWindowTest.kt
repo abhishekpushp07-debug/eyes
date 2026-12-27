@@ -151,10 +151,11 @@ internal class MountedInnerWindowTest {
         val tag = "control${child.button().id}"
         val scale = resources.configuration.fontScale
         val issue = "$STAGE dark=true scale=$scale $tag target $tag.dp=${hit.fields()}"
+        val identity = "$tag root=1 observation=1 scale=$scale"
         val raw = RAW.fields()
         val target =
-            "target=$tag layout.dp=$raw visible.dp=$raw touch.dp=$raw " +
-                "viewport.dp=none focused=false placed=true observation=1"
+            "target=$identity layout.dp=$raw visible.dp=$raw touch.dp=$raw " +
+                "viewport.dp=none focused=false placed=true"
         val outer = getChildAt(ZERO) as RootForTest
         val start = outer.semanticsOwner.rootSemanticsNode.boundsInWindow.topLeft
         val slot = start + Offset(ORIGIN, TOP.toFloat())
@@ -163,7 +164,7 @@ internal class MountedInnerWindowTest {
         val actual = if (hit.isEmpty) Rect.Zero else hit.translate(owner)
         val taps = if (hit.isEmpty) TAPS.map { ZERO } else TAPS
         val window =
-            "targetWindow=$tag root=1 observation=1 owner.dp=$area slot.dp=${RAW.translate(slot).fields()} " +
+            "targetWindow=$identity owner.dp=$area slot.dp=${RAW.translate(slot).fields()} " +
                 "paint.dp=$area touch.dp=$area hit.dp=${actual.fields()}"
         return Reading(taps, hit, issue, listOf(target), listOf(window))
     }

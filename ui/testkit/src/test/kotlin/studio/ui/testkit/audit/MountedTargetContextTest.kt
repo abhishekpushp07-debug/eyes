@@ -113,18 +113,21 @@ internal class MountedTargetContextTest {
         assertEquals(SLICE, clip.height)
         assertEquals(TARGET * HALF, child.touchBoundsInRoot.width)
         assertTrue("$tag target " in issue.lines().single())
+        val scale = resources.configuration.fontScale
         val original =
-            "target=$tag layout${layout.dpFields()} visible${visible.dpFields()} " +
+            "layout${layout.dpFields()} visible${visible.dpFields()} " +
                 "touch${child.touchBoundsInRoot.dpFields()} " +
                 "viewport${viewport.boundsInRoot.dpFields()} focused=false placed=true"
-        assertEquals(listOf("$original observation=1", "$original observation=2"), targets)
+        val first = "$tag root=0 observation=1 scale=$scale"
+        val second = "$tag root=1 observation=2 scale=$scale"
+        assertEquals(listOf("target=$first $original", "target=$second $original"), targets)
         val context =
-            "placed=true root.dp=0.0,0.0,$PANEL,$PANEL clip${clip.dpFields()} " +
+            "placed=true host=true root.dp=0.0,0.0,$PANEL,$PANEL clip${clip.dpFields()} " +
                 "tap=false hold=true custom=2 parent=${parent.id}"
         assertEquals(
             listOf(
-                "targetContext=$tag root=0 observation=1 $context",
-                "targetContext=$tag root=1 observation=2 $context",
+                "targetContext=$first $context",
+                "targetContext=$second $context",
             ),
             contexts,
         )

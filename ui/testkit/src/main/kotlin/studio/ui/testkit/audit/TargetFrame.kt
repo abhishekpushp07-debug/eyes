@@ -10,8 +10,8 @@ import androidx.compose.ui.unit.toSize
 /** The clip is geometry in this Compose root. It does not establish paint or touch dispatch. */
 internal fun SemanticsNode.reportTarget(
     audit: JourneyAudit,
-    root: Int,
-    observation: Int,
+    identity: String,
+    host: Boolean,
     bounds: Rect,
     density: Float,
 ) {
@@ -20,10 +20,10 @@ internal fun SemanticsNode.reportTarget(
     val layout = Rect(positionInRoot, size.toSize())
     val focused = config.getOrNull(SemanticsProperties.Focused) == true
     audit.reportTarget(
-        "target=control$id layout.dp=${layout.coordinates(density)} " +
+        "target=$identity layout.dp=${layout.coordinates(density)} " +
             "visible.dp=${boundsInRoot.coordinates(density)} touch.dp=${touchBoundsInRoot.coordinates(density)} " +
             "viewport.dp=${viewport?.coordinates(density) ?: "none"} focused=$focused " +
-            "placed=${layoutInfo.isPlaced} observation=$observation",
+            "placed=${layoutInfo.isPlaced}",
     )
 
     val placed = generateSequence(layoutInfo) { it.parentInfo }.all { it.isPlaced }
@@ -35,7 +35,7 @@ internal fun SemanticsNode.reportTarget(
     val custom = config.getOrNull(SemanticsActions.CustomActions).orEmpty().size
     val action = ancestors.firstOrNull { it.hasAction() }?.id ?: NO_PARENT
     audit.reportTargetContext(
-        "targetContext=control$id root=$root observation=$observation placed=$placed " +
+        "targetContext=$identity placed=$placed host=$host " +
             "root.dp=${bounds.coordinates(density)} clip.dp=${clip.coordinates(density)} " +
             "tap=$tap hold=$hold custom=$custom parent=$action",
     )

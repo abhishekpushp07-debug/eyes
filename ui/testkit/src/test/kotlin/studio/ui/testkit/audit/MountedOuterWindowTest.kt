@@ -140,10 +140,12 @@ internal class MountedOuterWindowTest {
         val failure = assertFailsWith<IllegalStateException> { audit.verify(emptyMap()) }
         val tag = "control${button.id}"
         assertTrue("$tag target " in checkNotNull(failure.message).lines().single())
+        val scale = resources.configuration.fontScale
+        val identity = "$tag root=1 observation=1 scale=$scale"
         val raw = area.fields()
         assertEquals(
-            "target=$tag layout.dp=$raw visible.dp=$raw touch.dp=$raw " +
-                "viewport.dp=none focused=false placed=true observation=1",
+            "target=$identity layout.dp=$raw visible.dp=$raw touch.dp=$raw " +
+                "viewport.dp=none focused=false placed=true",
             targets.single(),
         )
         val origin =
@@ -153,7 +155,7 @@ internal class MountedOuterWindowTest {
                 .boundsInWindow
                 .topLeft
         val window = windows.single()
-        assertTrue(window.startsWith("targetWindow=$tag root=1 observation=1 "), window)
+        assertTrue(window.startsWith("targetWindow=$identity "), window)
         assertTrue(window.endsWith(" hit.dp=${expected.translate(origin).fields()}"), window)
     }
 

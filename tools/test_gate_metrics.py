@@ -54,25 +54,40 @@ class GreenReportTest(unittest.TestCase):
 
 
 class JourneyMetricsTest(unittest.TestCase):
-    target = "target=control8 layout.dp=0,0,48,48 placed=true observation=104"
-    context = "targetContext=control8 root=0 observation=104 placed=true"
-    window = "targetWindow=control8 root=0 observation=104 hit.dp=0,0,48,1"
+    key = "control8 root=0 observation=104 scale=1.3"
+    target = (f"target={key} layout.dp=0,0,48,48 visible.dp=0,0,48,4 touch.dp=0,0,48,48 "
+              "viewport.dp=none focused=false placed=true")
+    context = (f"targetContext={key} host=true placed=true root.dp=0,0,50,60 clip.dp=0,0,48,4 "
+               "tap=true hold=false custom=0 parent=-1")
+    window = (f"targetWindow={key} owner.dp=0,0,48,60 slot.dp=0,0,48,4 paint.dp=0,0,48,4 "
+              "touch.dp=0,0,48,48 hit.dp=0,0,48,1")
 
-    def summaries(self, rows):
+    def summaries(self, rows, total=1):
         lines = rows + [
-            f"scale={scale} screens=118 nodes=2293 contrastPairs=148 issues={2 if scale == '1.3' else 0}"
+            f"scale={scale} screens=118 nodes=2293 contrastPairs=148 issues={2 if scale == '1.3' else 0} "
+            f"targets={total if scale == '1.3' else 0}"
             for scale in ("1.3", "1.0", "2.0")
         ]
         return list(runpy.run_path(str(SCRIPT))["journey_metrics"](lines))
 
     def test_root_from_context_and_unplaced_parent(self):
-        second = self.context.replace("root=0", "root=1").replace("true", "false")
-        rows = [self.target, self.context, self.window, self.target, second]
-        summaries = self.summaries(rows)
+        second = self.context.replace("root=0", "root=1").replace("host=true placed=true", "host=false placed=false")
+        rows = [self.target, self.context, self.window, self.target.replace("root=0", "root=1"), second]
+        summaries = self.summaries(rows, total=2)
         self.assertEqual(len(summaries), 6)
         self.assertIn("placed=2 unplaced=0 chain_placed=1 affected=1", summaries[0])
         self.assertIn("window_links=1 placed=1", summaries[1])
         self.assertNotIn("control8", str(summaries))
+
+    def test_window_required_only_for_host_nodes_at_the_recorded_scale(self):
+        t, c, w = self.target, self.context, self.window
+        top = c.replace("host=true", "host=false")
+        self.assertIn("window_links=0", self.summaries([t, top])[1])
+        for rows in ([], [t, c, w.split(" owner.dp")[0]], [t, c.replace(" clip.dp=0,0,48,4", ""), w],
+                     [t, c], [t, top, w], [t, c.replace(" host=true", ""), w],
+                     [t, c, w.replace("1.3", "2.0")], [s.replace("1.3", "1.0") for s in (t, c, w)]):
+            with self.subTest(rows=rows), self.assertRaises(ValueError):
+                self.summaries(rows)
 
     def test_missing_duplicate_and_mismatched_evidence(self):
         t, c, w = self.target, self.context, self.window

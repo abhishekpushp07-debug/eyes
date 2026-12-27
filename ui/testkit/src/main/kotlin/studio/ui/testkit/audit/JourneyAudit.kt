@@ -24,6 +24,7 @@ public class JourneyAudit(
     private var screens = ZERO
     private var nodes = ZERO
     private var pairs = ZERO
+    private var targets = ZERO
     internal var reportTarget: (String) -> Unit = { System.out.appendLine(it) }
     internal var reportTargetContext: (String) -> Unit = { System.out.appendLine(it) }
     internal var reportTargetWindow: (String) -> Unit = { System.out.appendLine(it) }
@@ -61,13 +62,15 @@ public class JourneyAudit(
         screens++
         nodes += result.nodes
         if (result.issues.isNotEmpty()) {
+            targets += result.issues.count { it.endsWith(TARGET_SUFFIX) }
             val bounds = frames.flatMap { it.nodes }.associate { it.tag to it.bounds }
             for (issue in result.issues) issues += issue.withBounds(bounds, placement)
             windows.reportTargets(result.issues) { node, index, rootBounds ->
-                node.reportTarget(this, index, screens, rootBounds, density)
-                windows[index].outer?.let { host ->
-                    val prefix = "targetWindow=control${node.id} root=$index observation=$screens"
-                    reportTargetWindow("$prefix ${host.describe(node, rootBounds, density)}")
+                val host = windows[index].outer
+                val identity = "control${node.id} root=$index observation=$screens scale=$scale"
+                node.reportTarget(this, identity, host != null, rootBounds, density)
+                if (host != null) {
+                    reportTargetWindow("targetWindow=$identity ${host.describe(node, rootBounds, density)}")
                 }
             }
         }
@@ -80,7 +83,8 @@ public class JourneyAudit(
             if (tokens.isNotEmpty()) checkPairs(palette.withOverrides(tokens).value)
         }
         System.out.appendLine(
-            "scale=$fontScale screens=$screens nodes=$nodes contrastPairs=$pairs issues=${issues.size}",
+            "scale=$fontScale screens=$screens nodes=$nodes contrastPairs=$pairs " +
+                "issues=${issues.size} targets=$targets",
         )
         check(issues.isEmpty()) { issues.distinct().joinToString("\n") }
     }
