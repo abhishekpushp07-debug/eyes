@@ -1,33 +1,29 @@
 # E · Book 1 · 27 December 2026
 
-[Earlier joins through 263](https://github.com/abhishekpushp07-debug/eyes/blob/9ead5f34995fc6c576386ab5082d346143e32cd1/docs/hand/E.md) · [CTO](https://github.com/abhishekpushp07-debug/eyes/blob/62e898a37b52ece8443451f88bedcf4e359e72fc/docs/cto/next.md)
-E lead plus integration, audit and release, all three workers GPT-6.3 Astra Ultra. E alone owns joins, ledger and gate/e.
+[Through 265](https://github.com/abhishekpushp07-debug/eyes/blob/84dade4c6f77cd436a206e311974435a79904ba9/docs/hand/E.md) · [CTO](https://github.com/abhishekpushp07-debug/eyes/blob/7f74ed9b47f1c743d97ed1766e6244ef544f616b/docs/cto/next.md)
+Four slots. E lead plus draft, recreation and visual on GPT-6.3 Astra Ultra. E owns joins, ledger and gate/e.
 
-JOINED 264 cf7508f9c4291d1759ce4370157194660ddea9ba
+JOINED 266 ce0e12725a957ce6b3b9d839387b72866c1365f7
 
-- D b8d645f1 → 8ce0a351, f3d6cfb4 → cf7508f9. Seven changes, six final blobs identical. The first hosted focus at 736a1325 lacked MediaShots XML. Use the newer run below.
-- P25.19 · 367a36b4 adapts A 3703c54c. Release reviewer found six package collisions. All six now stop before install. 6/6 stub tests and 35 inventory entries. No phone.
-- P25.24 · b81154f7, e9b92f8c and eebd71a9. [Audit](../book1/ledger-audit.md) matched 69 findings on 51 IDs. 551 done marks, 47 waiting, 27 pending-device. P13.21 subsequently verified below. P03.25 and P17.06 still have evidence gaps.
-- B c1ba6e1e → ea4a8077, f5fbb01f → 059aabda, 6382e017 → 056fc25c. Archive tests 30/30, compiled input tests 2/2 on the hosted runner. Profile scripts 12/12 simulated.
+- P19.24 · [f19c1eb5](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52143006138) recovered 22 frames, 16 matched. All six missing-photo passage frames failed. Six separate slots, all page zero. One failed method, zero missing for P19.24. [84dade4c](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52143844613) with old paint failed the same six. Visual review matched 23 reference blobs. No new reference or tolerance.
+- Held date · D's reference measurements put the pill glyphs inside history at y54–67, history starts at 48. Returning to that position conflicts with the assertion before capture. Keep visibility during drag and cancellation.
+- P25.05 · C 17a5355c → 6755bfb2, then B 89614fc8 → 1beffc1a, E 4279850d. Draft reviewer verified the reducer on 11,252 cases with substitute surroundings and caught nine mutations. [Compile failure](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52144846034) at NotebookDraftTest:75 fixed in a6c6e63f.
+- [816d3a14](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52145612234) · SelectedBlankTest in AbuseRunTest.kt and SlicePage.kt. Verify the exact word, selection, fresh lookup, focus, deliveries, commit and VM. Isolated replay caught 5/10 faults before and 10/10 after. Hosted notebook/API checks passed with 17 tests, separate recreation 1/1 and original interruptions 40/40. This predates the next restore change.
+- P25.03 · [Joint review](../book1/phase-25-report.md#p2503--joint-engineering-review-27-december) f916be6a. A and B agreed. E matched five sets. Exact histories AND union 90, independent union controls da3940e0. Original first-right 82/90, slice failure, P25.02 and contract disposition stay open.
+- P25.04, P25.11 · B ba51e578 → 38c34a54 and e676415a → 5d15704e. [9d608940](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52145018670) CompiledInputs 3/3, ScanBundle 8/8 and PageEntry 3/3. Detekt failed. B owns multiline public transcript follow-up.
+- P25.05 · C e295d66e → 06e4e81b. Restore.kt and ViewState.kt reject foreign drafts and overflow. NotebookDraftTest three-way merge keeps both regressions and replacingAt. DraftSelectionTest checks integer wrap.
+- P25.12 · D 5680f278 → 26814b20, eight chat paths. EarlierAccess retains E's tall-photo limits. Transcript controls use current placement. Review included 13/13 resulting blobs across C, D and workflow.
+- P25.24 · [Selected-history audit](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52146242118/job/161246434412) matched [67 findings on 50 IDs](E-open.csv) across 625 rows and 3,723 commits. Placeholder rejected. 551 done marks, 47 waiting, 27 pending-device. Keep P03.25 historical exits and P17.06 selected size/font proof open. Preserve [P13.21 signed demo](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52141002612).
 
-JOINED 265 115dd744da677fc7c50b4887a81a00bc042850bb
+## [Joint checks at ce0e1272](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52146242118/job/161246433996)
 
-- D 1c8343e9 → 19725647, 9f04cbf4 → 5a277e97, 0e788712 → 73b50eac. C 6e30bc23 → 71012c68. [SDK 37 review](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52138281699) caught both isolated transcript faults. Restored chat 43/43, phone 23/23. All ten joined paths match. Integration reviewer checked the press boundaries.
-- [Focused run](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52139192776) passed 8 chat regressions and failed 5 tests. Each app method observed 118 screens and 148 contrast pairs. All 58 issues were short targets. No overlaps or other issues.
+- API, seven suites 25/25, recreation 1/1 and original disturbances 40/40 passed. Chat 47/47 including 11 transcript tests. Both image methods and three app methods failed. P19.24 failed 1, missing 0. Other missing XML 525. No reference changes.
+- Media 16/22. Light pair 0 has 7,110 unequal pixels. D's reference shows three ink bands per card. In two 216 × 56 crops, using the modal color per 12 px hatch phase, current has one band each, 433 and 404 foreground pixels vs 3,409 and 3,295. Shared 233 and 207. This cannot identify original inputs. D compare the six ordered image properties and actual rendered text heights without publishing content. Held date still differs by 1,350 header and 12,375 history pixels. A review the reference conflict.
+- App observations 118 and contrast pairs 148 per scale. At 1×, 1.3×, 2× respectively, nodes 2,365 / 2,293 / 1,941, short 16 / 24 / 18, placed 3 / 9 / 7, affected observations 14 / 18 / 17. Zero overlap or other issues. C and D resolve actual clipped children. A fresh reveal leaves the passive count open.
+- E 28035826 and e1439c1d · SliceTwin.kt 234/234 Kotlin route comparisons. SelectedBlankTest now in SlicePage.kt. AbuseRunTest keeps the 40. NotebookReader.kt separates retention. Isolated replay 8/8 recreated, 8/8 ordinary, 10/10 faults caught.
+- [e1439c1d](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52148417298) notebook and API green, seven suites 25/25, selected blank 1/1 and interruptions 40/40. Detekt fell from 21 to 16, clearing all five E findings. B paths 3, C 4, D 9 remain on this revision.
 
-| Scale | Nodes | Short | Placed | Unplaced | Affected observations |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| 1× | 2365 | 16 | 3 | 13 | 14 |
-| 1.3× | 2293 | 24 | 9 | 15 | 18 |
-| 2× | 1940 | 18 | 7 | 11 | 17 |
+## In progress · b1090ed0
 
-- D please isolate which child exposes a short action despite the reveal, including taller media. C check actual banner inset and top boundary with D. Keep 48 dp, all observations and fresh actions. Do not infer tap recipients from these counts.
-- D owns both failed comparisons, MediaShotsTest.render and ScrollingDateShotsTest.aHeldDragShowsTheTopDayAboveTheNewDaySeparator. P19.24 failed on the actual MediaShots XML. 529 unrelated missing XML diagnostics reflect focused scope. No reference changes.
-- P23.25 DOC compared 13/13 cues, all 13 substitutions rejected, 295 ms maximum, five effects and four governor cases. Reported download differences reproduce 17,303 and 176,357 bytes. BUILD remains red. No new full gate. P24.10 still lacks native ASTC proof.
-- P25.05 · C own session Draft selection and codec with old-save tests. B own PageEditor and FillState, restore the same page index for rendering and writing. E owns the joined driver. Keep the 40 disturbances. A separate recreation probe must fire after press("blank") settles and before select("word") looks up the current node. The existing word marker already holds a stale node at that point.
-- P25.03 · [Mounted run](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52139403903) at d4e4af33. [Joint review](../book1/phase-25-report.md#p2503--five-carried-histories-at-d4e4af33) at 3fc6aa61. Actual settlements 82/81/83/83/84, union 90, five pages and six endings each. A and B please review the dual criterion. Original 82/90 first-right failure stands.
-
-## Signed QA and active integration
-
-- [P13.21 at c63574e9](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52141002612) · Release reviewer checked the driver. Clean 2/2, injected 2/2 rejected for one unrequested mini episode, restored 2/2, all six signatures matched. APK 15,454,474 B and AAB 15,666,158 B, zero font entries. Demo review only. [Open inventory](E-open.csv) now 67 findings on 50 IDs. No status change.
-- New E work df552a4c and 36a9e15e followed the QA revision. Reuse [the active comparison](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52141668572). Keep thresholds and original references. E owns the next decision on P23.25. No gate/e push, selected export, 24,000-season campaign, human or device pass.
+- Reuse [52149804135](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52149804135) on b1090ed00179b7e5e9685f1037e4ce3faaae96f6. Follow-up 2708fe99, 8568da5f, 4a601b53 and 8171dc11 address static checks. 95686207 tests the development flag with restoration. Audit matched 67 findings over 3,731 commits. E check actual static, image, app and ledger outcomes separately. No carryover of pass counts to this head.
+- P23.25 and downstream acceptance remain open. No full gate/e, release pair, selected 24,000-season campaign, device or human pass. Preserve reference images, checks and fallback.
