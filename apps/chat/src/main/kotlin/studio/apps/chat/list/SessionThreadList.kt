@@ -6,14 +6,21 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.node.LayoutAwareModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.UnplacedAwareModifierNode
 import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -155,8 +162,9 @@ private fun ListPage.content(
             val id = data.label.id
             val arriving = remember(known, id) { id !in known }
             if (arriving) SideEffect { known += id }
-            Box(placement.then(style.motion.appear(arriving))) {
-                threadRow(data, typing, row, actions.forRow(id, scroll))
+            val visit = remember(id) { mutableStateOf<Any?>(null) }
+            Box(placement.then(style.motion.appear(arriving)).then(RowPlacement(visit))) {
+                threadRow(data, typing, row, actions.forRow(id, scroll, visit))
                 popup(id)
             }
         }
@@ -168,12 +176,16 @@ private fun ListPage.content(
 private fun RowActions.forRow(
     id: ThreadId,
     scroll: LazyListState,
+    visit: State<Any?>,
 ): RowActions {
+    val interval = visit.value
     val access = rememberPageAccess()
     val visible = remember(scroll, id) { derivedStateOf { scroll.shows(id) } }
     val current =
         key(visible.value) {
-            rememberControlAction { active() && access?.invoke() == true && visible.value }
+            rememberControlAction {
+                interval != null && interval === visit.value && active() && access?.invoke() == true && visible.value
+            }
         }
     return remember(this, current) { RowActions(open, menu, current) }
 }
@@ -182,5 +194,33 @@ private fun LazyListState.shows(id: ThreadId): Boolean {
     val layout = layoutInfo
     return layout.visibleItemsInfo.any {
         it.key == id.value && it.offset < layout.viewportEndOffset && it.offset + it.size > layout.viewportStartOffset
+    }
+}
+
+// A cached list can retain all its visible keys while an ancestor stops placing it.
+private data class RowPlacement(
+    val visit: MutableState<Any?>,
+) : ModifierNodeElement<RowPlacement.Node>() {
+    override fun create(): Node = Node(visit)
+
+    override fun update(node: Node) {
+        node.onUnplaced()
+        node.visit = visit
+    }
+
+    class Node(
+        var visit: MutableState<Any?>,
+    ) : Modifier.Node(),
+        LayoutAwareModifierNode,
+        UnplacedAwareModifierNode {
+        override fun onPlaced(coordinates: LayoutCoordinates) {
+            if (visit.value == null) visit.value = Any()
+        }
+
+        override fun onUnplaced() {
+            visit.value = null
+        }
+
+        override fun onDetach() = onUnplaced()
     }
 }
