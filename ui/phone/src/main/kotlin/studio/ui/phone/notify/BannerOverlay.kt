@@ -35,13 +35,14 @@ private const val DISMISS_DP = 36
 
 internal class BannerAccess(
     val focus: (Long, Boolean) -> Unit,
-    val active: (Long) -> Boolean,
+    val active: (seq: Long, allowExit: Boolean) -> Boolean,
 )
 
 private fun BannerAccess?.allows(
     seq: Long,
     visible: Boolean,
-): Boolean = visible && (this == null || active(seq))
+    allowExit: Boolean,
+): Boolean = visible && (this == null || active(seq, allowExit))
 
 /** Place in the phone-column overlay slot below the status bar. Only the card owns pointer input. */
 @Composable
@@ -72,7 +73,7 @@ internal fun <C : Any> bannerOverlay(
     // Reserve the full slot before the first visible frame, without accepting a press or virtual focus.
     val visible by remember(progress) { derivedStateOf { progress.value > HIDDEN } }
     if (!visible) return measureBanner(row, style, layer)
-    val buttons = press.buttons(row, current, { access.allows(row.seq, visible) }, onAction)
+    val buttons = press.buttons(row, current, { access.allows(row.seq, visible, it) }, onAction)
     val content: @Composable (Modifier, BannerButtons) -> Unit = { placement, actions ->
         val card = placement.then(dismissGesture(row.seq, actions.dismiss))
         bannerCard(row, style, card, actions.open)
@@ -104,23 +105,30 @@ private class BannerPress {
     var handled = false
     private var dismissed = false
 
-    private fun available(active: () -> Boolean) = !handled && active()
+    private fun available(
+        active: (Boolean) -> Boolean,
+        allowExit: Boolean,
+    ) = !handled && active(allowExit)
 
     fun <C : Any> buttons(
         row: Arrival<C>,
         current: State<Arrival<C>?>,
-        active: () -> Boolean,
+        active: (Boolean) -> Boolean,
         send: (BannerAction<C>) -> Unit,
     ): BannerButtons {
         fun open(): Boolean {
             // A visible timeout exit still accepts taps. A swipe or a replacement revokes them immediately.
-            if (dismissed || !available(active) || (current.value?.seq ?: row.seq) != row.seq) return false
+            if (dismissed || !available(active, allowExit = true) ||
+                (current.value?.seq ?: row.seq) != row.seq
+            ) {
+                return false
+            }
             send(BannerAction.Open(row.context))
             return true
         }
 
         fun dismiss(): Boolean {
-            if (!available(active) || current.value?.seq != row.seq) return false
+            if (!available(active, allowExit = false) || current.value?.seq != row.seq) return false
             dismissed = true
             send(BannerAction.DismissOverlay(row.seq))
             return true

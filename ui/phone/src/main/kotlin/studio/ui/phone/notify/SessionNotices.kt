@@ -179,6 +179,28 @@ internal class SessionNotices(
         home()
     }
 
+    // A service may invoke a held action before the next composition or notice projection.
+    fun acceptsBanner(
+        playback: Long,
+        seq: Long,
+        allowExit: Boolean,
+    ): Boolean {
+        val frame = frames.value
+        val live = session.state.value
+        if (live.director.locked || !interactive(playback, frame, live) || !frame.showingAlerts()) return false
+        val window = controls.value.takeIf { it.playback == playback }?.window
+        if (window?.foreground == false || window?.dismissed == seq) return false
+        val current = frame.center.banner
+        if (current != null) return current.seq == seq
+        // Only a visible timeout exit may still open the same unread row. It cannot be dismissed again.
+        return allowExit && frame.timedOutWithUnreadRow(seq)
+    }
+
+    private fun NoticeFrame.timedOutWithUnreadRow(seq: Long) =
+        center.queue.timedOut == seq && leading.pill == null && shade.any { it.first().seq == seq }
+
+    private fun NoticeFrame.showingAlerts() = opening == null && lock == null && burst == null
+
     fun dismissBanner(
         playback: Long,
         seq: Long,
