@@ -6,6 +6,7 @@ import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.SeasonId
 import studio.kernel.Severity
+import studio.kernel.TitleId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.PackExpectation
 import studio.script.model.pack.PackReader
@@ -25,9 +26,10 @@ internal class CompiledInputs private constructor(
             directory: Path,
             recordDigest: ((String) -> Unit)? = null,
         ): Outcome<CompiledInputs> {
+            val titleId = TitleId.of(directory.fileName?.toString() ?: return invalid()).getOrNull() ?: return invalid()
             val header = bytes(directory.resolve("title.pack")) ?: return invalid()
             recordDigest?.invoke(Hash.sha256(header).hex)
-            return TitlePack.decode(header).flatMap { title ->
+            return PackReader.readTitle(header, titleId).flatMap { title ->
                 val episodes = mutableListOf<EpisodePack>()
                 for (season in title.manifest.seasons) {
                     val id = SeasonId.of(season.id.value).getOrNull() ?: return@flatMap invalid()
