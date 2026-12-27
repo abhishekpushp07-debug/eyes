@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -139,6 +140,18 @@ internal class ShellController<R>(
 ) {
     var state by mutableStateOf(initial)
         private set
+    private var visit by mutableStateOf(Any())
+    val pageVisit =
+        derivedStateOf {
+            val page = state
+            if (page.locked || page.scene != null || page.modal != null ||
+                page.current !is PhoneRoute.App
+            ) {
+                null
+            } else {
+                visit
+            }
+        }
     val history = HistoryPlace()
     var thread: (AppId, R) -> ThreadId? = { _, _ -> null }
 
@@ -178,13 +191,15 @@ internal class ShellController<R>(
     private fun commit(next: PhoneUiState<R>) {
         val previous = state
         if (previous === next) return
-        val save = next.locked != previous.locked || next.stack != previous.stack
+        val moved = next.stack != previous.stack
         // A jump within this thread keeps the same page and receives no new focus event.
         if (history.beforeFocus != null && previous.visibleThread() != next.visibleThread()) {
             history.beforeFocus?.invoke(null)
         }
+        // A notice and Back can restore the same stack before the next composition.
+        if (moved) visit = Any()
         state = next
-        if (save) changed(next.snapshot())
+        if (moved || next.locked != previous.locked) changed(next.snapshot())
     }
 
     private fun applyAction(action: PhoneAction<R>) {

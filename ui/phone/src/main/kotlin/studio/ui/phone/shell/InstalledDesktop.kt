@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -46,11 +47,12 @@ import studio.ui.phone.plugin.PhoneImage
 internal class InstalledDesktop(
     apps: Map<AppDef, AppPlugin>,
     val host: AppPluginHost,
-    val layout: HomeLayout,
     icons: Map<AppId, IconContent>,
+    val pageVisit: State<Any?>,
     val answer: @Composable () -> HomeAnswer?,
 ) {
     private val icons = icons.toMap()
+    val layout = host.title.launcher(apps.keys, this.icons)
     val renderers = apps.entries.associate { it.key.id to it.value }
     private var origin = Offset.Zero
 
@@ -91,7 +93,7 @@ internal fun rememberDesktop(
         }
     }
     return remember(apps, host, icons, owner, controller) {
-        InstalledDesktop(apps, host, host.title.launcher(apps.keys, icons), icons) {
+        InstalledDesktop(apps, host, icons, controller.pageVisit) {
             homeAnswer(installation.session) { controller.state.canAnswerAtHome() }
         }
     }
@@ -159,7 +161,9 @@ internal fun InstalledDesktop.desktop(
                 trackDesktopList(currentIsRoot = current.thread == null)
                 searchInsets { padding, _ ->
                     Box(Modifier.fillMaxSize().background(Studio.colors.surface0).then(padding)) {
-                        key(current.app) { renderers[current.app]?.Screen(current, host) }
+                        CompositionLocalProvider(LocalPageVisit provides pageVisit) {
+                            key(current.app) { renderers[current.app]?.Screen(current, host) }
+                        }
                     }
                 }
             }
