@@ -163,19 +163,28 @@ def unique_marker(suite, marker):
     # Count additional claims even in properties, diagnostics or a different mode.
     key = marker.partition("=")[0]
     claim = re.compile(re.escape(key) + r"\s*=")
+    return not has_claim_attribute(suite, (key,), claim) and len(claim.findall("".join(suite.itertext()))) == 1
+
+
+def has_claim_attribute(suite, keys, claim):
     for element in suite.iter():
         is_property = element.tag.rpartition("}")[2] == "property"
         for attr, value in element.attrib.items():
+            # The suite's own skipped count is required and checked by junit().
+            if element is suite and attr == "skipped" and re.fullmatch(r"0+", value):
+                continue
             name = attr.rpartition("}")[2]
-            named_claim = is_property and name in ("name", "key") and value.strip() == key
-            if name == key or named_claim or claim.search(value):
-                return False
-    return len(claim.findall("".join(suite.itertext()))) == 1
+            named_claim = is_property and name in ("name", "key") and value.strip() in keys
+            if name in keys or named_claim or claim.search(value):
+                return True
+    return False
 
 
 COUNT = r"(0|[1-9][0-9]{0,9})"
-SEASON_CLAIM = re.compile(r"(?:renderedFallbacks(?:ByLaneAndKind)?|unseen|recordedUnsettled|seeded|"
-                          r"choices|submissions|definitions|skipped|pages|endings)\s*=")
+SEASON_KEYS = ("renderedFallbacks", "renderedFallbacksByLaneAndKind", "unseen", "recordedUnsettled", "seeded",
+               "choices", "submissions", "definitions", "skipped", "pages", "endings")
+SEASON_FIELD = re.compile(r"(?:" + "|".join(SEASON_KEYS) + r")\s*=")
+SEASON_CLAIM = re.compile(r"\b" + SEASON_FIELD.pattern)
 FALLBACKS = re.compile(rf"renderedFallbacks={COUNT} "
                        r"renderedFallbacksByLaneAndKind=\{body=\{([^{}]*)\}, event=\{([^{}]*)\}\}")
 # Seed 2503 follows SeasonUiSmokeTest.seededSkips, counted by episode.
@@ -186,21 +195,38 @@ SEASON = re.compile(rf"seeded=(false|true) choices={COUNT} submissions={COUNT} d
                     rf"skipped={COUNT} pages=5 endings=6")
 
 
-def fallback_count(line):
+# Only these lane/kind pairs can be emitted by the mounted debug collector.
+FALLBACK_KINDS = {
+    "body": {"photo", "voice"},
+    "event": {
+        "app.notice", "banners", "call.dialing", "call.ended", "call.missed", "card",
+        "draft.deleted", "email", "group.added", "group.created", "group.joined", "group.left",
+        "group.removed", "ledger.open", "ledger.synced", "msg.delayed", "msg.deleted", "msg.media",
+        "msg.private", "perm.request", "presence.online", "presence.seen", "recorder.off", "recorder.on",
+        "reminder", "ride.shared", "ride.update", "typing.start", "typing.stop",
+    },
+}
+
+
+def fallback_usage(line):
     match = FALLBACKS.fullmatch(line)
     if not match:
         return None
     total, *lanes = match.groups()
     actual = 0
-    for lane in lanes:
+    usage = []
+    for name, lane in zip(("body", "event"), lanes, strict=True):
         kinds = set()
         for entry in lane.split(", ") if lane else ():
             item = re.fullmatch(r"([a-zA-Z][a-zA-Z0-9._-]{0,63})=([1-9][0-9]{0,9})", entry)
-            if not item or item[1] in kinds:
+            if not item or item[1] not in FALLBACK_KINDS[name] or item[1] in kinds:
                 return None
             kinds.add(item[1])
             actual += int(item[2])
-    return actual if actual == int(total) <= 2_147_483_647 else None
+            usage.append(f"{name}.{item[1]}={item[2]}")
+    if not actual == int(total) <= 2_147_483_647:
+        return None
+    return actual, ",".join(usage) or "none"
 
 
 def season_result(suite):
@@ -209,20 +235,35 @@ def season_result(suite):
     if len(outputs) != 1 or outputs[0] not in suite or len(outputs[0]) or outputs[0].attrib:
         return invalid
     output = outputs[0]
-    for node in suite.iter():
-        fields = (*node.attrib.values(), node.tail, node.text if node is not output else None)
-        if any(SEASON_CLAIM.search(value) for value in fields if value):
+    if has_claim_attribute(suite, SEASON_KEYS, SEASON_CLAIM):
+        return invalid
+    # XML markup can split a claim. Each field can also start one after an unrelated word.
+    fields = [suite.text or ""]
+    for node in suite:
+        if node is not output:
+            fields.extend(node.itertext())
+        fields.append(node.tail or "")
+    text = "".join(fields)
+    if SEASON_CLAIM.search(text):
+        return invalid
+    offset = 0
+    for field in fields:
+        if SEASON_FIELD.match(text, offset):
             return invalid
+        offset += len(field)
     # Ignore unrelated diagnostics such as published inventories and tool selections.
     lines = [line for line in (output.text or "").splitlines() if SEASON_CLAIM.search(line)]
-    if len(lines) != 16:
+    # Splitting the output first must not hide a key and its '=' on adjacent lines.
+    if len(lines) != 16 or len(SEASON_CLAIM.findall(output.text)) != sum(
+            len(SEASON_CLAIM.findall(line)) for line in lines):
         return invalid
     routes = {}
     for start in (0, 8):
-        fallbacks = fallback_count(lines[start])
+        usage = fallback_usage(lines[start])
         summary = SEASON.fullmatch(lines[start + 7])
-        if fallbacks is None or not summary or summary[1] in routes:
+        if usage is None or not summary or summary[1] in routes:
             return invalid
+        fallbacks, kinds = usage
         omissions = {}
         unseen = unsettled = 0
         for line in lines[start + 1:start + 7]:
@@ -242,7 +283,7 @@ def season_result(suite):
             return invalid
         detail = (f"{choices}/90 submissions={submissions} unseen={unseen} "
                   f"recordedUnsettled={unsettled} fallbacks={fallbacks} "
-                  f"skippedByEpisode={','.join(map(str, by_episode))}")
+                  f"skippedByEpisode={','.join(map(str, by_episode))} fallbackKinds={kinds}")
         routes[summary[1]] = choices, detail
     # A clean Kotlin run can still fall short of the first-right coverage contract.
     first, seeded = routes["false"], routes["true"]

@@ -10,7 +10,7 @@ from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
-from slice_check import budget_checks, checks, ledger_check, story_checks, suite_check
+from slice_check import FALLBACK_KINDS, budget_checks, checks, ledger_check, story_checks, suite_check
 from test_campaign_proof import fixture as campaign_fixture
 
 
@@ -263,6 +263,41 @@ class SliceChecks(unittest.TestCase):
         self.suite_xml(SEASON, MOUNTED[SEASON], output=output)
         return suite_check(self.root / "app", SEASON)
 
+    def test_season_claims_are_exclusive_to_the_route_blocks(self):
+        app = self.root / "app"
+        xml = app / "build/test-results/testDebugUnitTest" / f"TEST-{SEASON}.xml"
+        for expected, extra in (
+            (True, '<property name="cache" value="cache_pages=12"/>'),
+            (True, '<system-err>unseeded=1</system-err>'),
+            (False, '<row episode="5" unseen="8" recordedUnsettled="0"/>'),
+            (False, '<property name="choices" value="82"/>'),
+            (False, '<property key="skipped">8</property>'),
+            (False, '<property xmlns:x="urn:report" x:skipped="8"/>'),
+            (False, '<system-err>cho<b>ic</b>es=82</system-err>'),
+            (False, '<message>x<property>cho<b>ic</b>es=82</property></message>'),
+            (True, '<property>xc<b>hoices</b>=2</property>'),
+        ):
+            with self.subTest(extra=extra):
+                self.suite_xml(SEASON, MOUNTED[SEASON], output=FIRST + SEED)
+                report = ET.parse(xml)
+                report.getroot().append(ET.fromstring(extra))
+                report.write(xml)
+                self.assertEqual(suite_check(app, SEASON)[0], expected)
+
+    def test_season_rejects_unreviewed_or_misplaced_fallbacks(self):
+        for body, event in (("app.notice=5", ""), ("", "photo=5"), ("", "unreviewed=5")):
+            with self.subTest(body=body, event=event):
+                route = FIRST.replace("body={}, event={app.notice=5}", f"body={{{body}}}, event={{{event}}}")
+                passed, detail = self.season_result(route + SEED)
+                self.assertFalse(passed)
+                self.assertNotIn("unreviewed", detail)
+
+    def test_season_kinds_match_the_mounted_debug_collector(self):
+        path = ROOT / "app/src/testDebug/kotlin/studio/app/SeasonFrameApp.kt"
+        source = path.read_text().split("private val allowedKinds =", 1)[1]
+        lanes = re.findall(r'"(\w+)"\s+to\s+setOf\(([^)]*)\)', source)
+        self.assertEqual({lane: set(re.findall(r'"([^"]+)"', kinds)) for lane, kinds in lanes}, FALLBACK_KINDS)
+
     def test_season_reports_each_route_with_its_own_fallback_count(self):
         mixed = FIRST.replace("body={}, event={app.notice=5}", "body={photo=1}, event={app.notice=4}")
         seed = SEED.replace("renderedFallbacks=5", "renderedFallbacks=0").replace("app.notice=5", "")
@@ -270,6 +305,8 @@ class SliceChecks(unittest.TestCase):
         self.assertTrue(passed)
         self.assertIn("firstRight=90/90 submissions=90 unseen=0 recordedUnsettled=0 fallbacks=5", detail)
         self.assertIn("seeded=81/90 submissions=108 unseen=8 recordedUnsettled=1 fallbacks=0", detail)
+        self.assertIn("fallbackKinds=body.photo=1,event.app.notice=4", detail)
+        self.assertTrue(detail.endswith("fallbackKinds=none"))
 
     def test_season_counts_unique_answers_instead_of_definitions(self):
         # JUnit order and episode output order need not match the gameplay order.
@@ -293,6 +330,7 @@ class SliceChecks(unittest.TestCase):
             ("extra seed answer", FIRST + season_output("seeded=true choices=82 submissions=108", (1, 0, 1, 0, 5, 1))),
             ("too few submissions", FIRST + SEED.replace("submissions=108", "submissions=80")),
             ("missing episode", FIRST.replace("episode=3 unseen=0 recordedUnsettled=0\n", "") + SEED),
+            ("split field", FIRST + SEED + "choices\n=82\n"),
             ("duplicate episode", FIRST + SEED.replace("episode=2 unseen", "episode=4 unseen")),
             ("skips", FIRST + SEED.replace("skipped=9", "skipped=8")),
             ("unsettled", FIRST + SEED.replace("recordedUnsettled=1", "recordedUnsettled=0")),
