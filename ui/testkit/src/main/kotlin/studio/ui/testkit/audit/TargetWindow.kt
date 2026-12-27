@@ -34,25 +34,38 @@ internal fun RootForTest.outerWindow(): TargetWindow? {
         } else {
             slot.boundsInRoot.intersect(parent.semanticsOwner.rootSemanticsNode.boundsInRoot)
         }
-    return TargetWindow(child.toHost(host), slot.layoutInfo.coordinates, clip, outer)
+    val (matrix, dispatch) = child.toHost(host)
+    return TargetWindow(matrix, dispatch, slot.layoutInfo.coordinates, clip, outer)
 }
 
 // Stop at the host. Its placement and graphics layers are already in the slot coordinates.
-private fun View.toHost(host: View): Matrix {
+private fun View.toHost(host: View): Pair<Matrix, RectF> {
+    val dispatch = RectF(ORIGIN, ORIGIN, width.toFloat(), height.toFloat())
     val matrix = Matrix()
     var current = this
     while (current !== host) {
         val container = current.parent as View
+        val dx = (current.left - container.scrollX).toFloat()
+        val dy = (current.top - container.scrollY).toFloat()
         matrix.postConcat(current.matrix)
-        matrix.postTranslate((current.left - container.scrollX).toFloat(), (current.top - container.scrollY).toFloat())
+        matrix.postTranslate(dx, dy)
+        // clipChildren affects drawing. Default touch dispatch still checks every container.
+        if (!dispatch.isEmpty) {
+            current.matrix.mapRect(dispatch)
+            dispatch.offset(dx, dy)
+            if (!dispatch.intersect(ORIGIN, ORIGIN, container.width.toFloat(), container.height.toFloat())) {
+                dispatch.setEmpty()
+            }
+        }
         current = container
     }
-    return matrix
+    return matrix to dispatch
 }
 
 /** Short-lived projection for one observation. The audit retains only numbers. */
 internal class TargetWindow(
     private val toHost: Matrix,
+    private val dispatch: RectF,
     private val slot: LayoutCoordinates,
     private val clip: Rect,
     private val outer: TargetWindow?,
@@ -60,17 +73,21 @@ internal class TargetWindow(
     private fun project(point: Offset): Offset =
         if (outer == null) slot.localToWindow(point) else slot.localToRoot(point)
 
-    private fun project(bounds: Rect): Rect {
+    private fun project(
+        bounds: Rect,
+        forTouch: Boolean = false,
+    ): Rect {
         if (bounds.isEmpty) return Rect.Zero
         val box = RectF(bounds.left, bounds.top, bounds.right, bounds.bottom)
         toHost.mapRect(box)
+        if (forTouch && (dispatch.isEmpty || !box.intersect(dispatch))) return Rect.Zero
         val a = project(Offset(box.left, box.top))
         val b = project(Offset(box.right, box.bottom))
         return Rect(minOf(a.x, b.x), minOf(a.y, b.y), maxOf(a.x, b.x), maxOf(a.y, b.y))
     }
 
     private fun hit(bounds: Rect): Rect {
-        val cut = project(bounds).intersect(clip)
+        val cut = project(bounds, forTouch = true).intersect(clip)
         if (cut.isEmpty) return Rect.Zero
         return outer?.hit(cut) ?: cut
     }
@@ -110,3 +127,5 @@ internal class TargetWindow(
             "hit.dp=${hit(touch.intersect(root)).coordinates(density)}"
     }
 }
+
+private const val ORIGIN = 0f
