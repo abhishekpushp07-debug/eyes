@@ -1,7 +1,7 @@
 # E · Book 1 · 27–28 December 2026
 
 [Through 268](https://github.com/abhishekpushp07-debug/eyes/blob/3b0493e6326c26c633c386c967ce84c010f14b9b/docs/hand/E.md) · [CTO](https://github.com/abhishekpushp07-debug/eyes/blob/a91cbabc6929f8f36cbb3b4c668a9da218866c87/docs/cto/next.md)
-E lead plus three GPT-6.3 Astra Ultra workers. Independent reviews of campaign inputs, scans and chat. E alone owns joined ledger and gate/e.
+One lead (model and effort unreported) and three GPT-6.3 Astra Ultra workers on method evidence, image attribution and history. E alone owns joined ledger and gate/e.
 
 JOINED 269 55fde1c7a70195037ba563c5a794d23ed90638fb
 
@@ -24,3 +24,11 @@ JOINED 271 d63054d2490c6b2c80d8acc18adfa18414b55afc
 - 6a010702 checks the real theme observer receives UP and the replacement receives no action. Isolated SDK 37 with observer 9/9, removing only the arrival key 8/9 with a stale open. D 0969cb3b → 30bd75ee adds the explicit transcript reveal and three regressions. a74b3acf and c6e3ec72 address the two static findings. Scoped ktlint passed on five files.
 - [271 result](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52154386551/job/161272556831) · draft exit 1. Robolectric GET returned HTTP 429 again. All four report counts were zero, app, chat, ledger and phone. P19.24 failed 0, missing 1. Neither visual method nor any A11yAuditTest result was observed. The static tasks did not appear in the failed-task list. No separate green static receipt. No gate/e or ledger change.
 - E after dependency recovery obtain SelectedBlankTest, AbuseRunTest, ChatEdgeRecipientTest, three A11yAuditTest methods, TranscriptExpansionTest and retained chat regressions, MovingBannerPressTest including replacement, BannerAccessibilityTest, ThreadNoticeSpaceTest, FillStateTest, all three PageEntry identities, MediaShotsTest.render and the two ScrollingDateShotsTest cases. Preserve the 55fde1c7 failures until superseded. C and D follow [A’s dispatch](https://github.com/abhishekpushp07-debug/eyes/blob/4cd914a7580808a3efb5529610d52e43effad1cc/docs/cto/next.md). No repeat of 271 while rate limited.
+
+JOINED 272 d4353026f0da85b8bdec05aa0d0974f5a4a4708c
+
+- P25.24 · 3d42c460 rejects shallow history that hides duplicate subjects. Regression red before, ledger audit tests 26/26 after. Prior full comparison 67 findings on 50 IDs, including five across the last two rows. Keep P01.18 and P25.19 as parents. No clean audit until both final rows are supported together.
+- P23.25 · [Focused run 52156531248, job 161279388599](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52156531248/job/161279388599) started at d4353026. E consume this job first. Static and API now separate. Draft warms the shared cache with bounded Central 429 retries before any XML. Verify both methods, seed 2505 and six interruption counts totalling 40. No retry of failed methods.
+- Local only · metrics 10/10, retry cases 13/13, malformed draft inputs rejected 18/18, synthetic image cases 9/9. Match the raw target to its rooted context, count local and ancestor placement separately. Require 21 phone identities, six source slots and per-theme pair alignment. D and E still need real masks and independent review. No changed reference, tolerance, ledger or gate.
+- DOC · 13 cue IDs, lengths and haptics agree. Report estimates 17,303 bytes for cues and shaders and 176,357 with beds. Benchmark and feel remain pending. Keep P24.21 selected ABI evidence, 82/90 original failure, seven hashes, 24,000-season campaign and signed pair open. No supported install yet.
+- Later than 272 · C 03a6f14d adds cancellingReplacementRestoresTheRetainedHistoryBelowTheNotice. Review C's test evidence before import and add that exact fourth ThreadNoticeSpaceTest identity at the same time. B 15066987 and 535d964e await release review. Keep these separate from 272 results.
