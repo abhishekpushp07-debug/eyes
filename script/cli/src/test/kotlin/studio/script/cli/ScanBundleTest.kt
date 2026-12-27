@@ -105,6 +105,23 @@ internal class ScanBundleTest {
         verify("asset", pack(quotation), CONTENT_ERROR, "decoded byte")
     }
 
+    @Test
+    fun quotedTranscriptAndMultilineDirectionsKeepTheirColumns() {
+        val report = work.newFolder("build", "reports", "titles", "fixture").resolve("voice-brief.csv")
+        val transcript = "Ask \"one\",\"$PUBLIC\",\"three\"."
+        val csv = transcript.replace("\"", "\"\"")
+        report.writeText(
+            "\"transcript\",\"direction\",\"warning\"\n" +
+                "\"$csv\",\"$PRIVATE\",\"\"\n" +
+                "\"\",\"Wait.\n$REVIEW_SENTINEL\",\"\"",
+        )
+        for (entry in listOf("assets/menu", "base/assets/menu")) {
+            verify(entry, transcript.encodeToByteArray(), SUCCESS, "passed")
+            verify(entry, PRIVATE.encodeToByteArray(), CONTENT_ERROR, "$entry byte 0")
+            verify(entry, REVIEW_SENTINEL.encodeToByteArray(), CONTENT_ERROR, "$entry byte 0")
+        }
+    }
+
     private fun verify(
         name: String,
         data: ByteArray,
