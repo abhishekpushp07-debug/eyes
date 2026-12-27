@@ -686,3 +686,10 @@ The 20 added lines in the archive task come from e51bcf64 for APK
 native validation. The DEX test still matches. Retain the previous
 5/5 fixture result. The content rejection, P25.09 and the strict
 journey remain open. No generated paths were exempted.
+
+## P25.11 · Connected command after joined 170
+
+E and e167_scene matched 20 CLI build, main and scanner test files
+to 05aa4954. The command, decoded scan and host selector checks are
+wired. All six methods are required. There are zero new selected
+archive scans. Keep P25.10, both scans and BUILD#1 open.
