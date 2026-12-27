@@ -63,7 +63,7 @@ jobs:
           assert expected == found
           PY
   focus:
-    if: contains(github.event.head_commit.message, '[notebook-e]') || contains(github.event.head_commit.message, '[paint-e]') || contains(github.event.head_commit.message, '[draft-e]') || contains(github.event.head_commit.message, '[media-e]') || contains(github.event.head_commit.message, '[focus-e]') || contains(github.event.head_commit.message, '[season-e]') || contains(github.event.head_commit.message, '[archives-e]')
+    if: contains(github.event.head_commit.message, '[inputs-e]') || contains(github.event.head_commit.message, '[notebook-e]') || contains(github.event.head_commit.message, '[paint-e]') || contains(github.event.head_commit.message, '[draft-e]') || contains(github.event.head_commit.message, '[media-e]') || contains(github.event.head_commit.message, '[focus-e]') || contains(github.event.head_commit.message, '[season-e]') || contains(github.event.head_commit.message, '[archives-e]')
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
@@ -100,6 +100,36 @@ jobs:
         env:
           RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: bash tools/release/check-archives.sh
+      - name: Verify simulation inputs, release scans, page entries and code quality
+        if: contains(github.event.head_commit.message, '[inputs-e]')
+        shell: bash
+        run: |
+          result=0
+          ./gradlew --max-workers=2 --console=plain --continue -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64 \
+            :sim:test --tests '*.CompiledInputsTest' :script:cli:test --tests '*.ScanBundleTest' \
+            :apps:ledger:testDebugUnitTest --tests '*.PageEntryTest' :ktlintCheck :detekt >"$RUNNER_TEMP/inputs" 2>&1 || result=$?
+          echo "inputs_exit=$result"
+          sed -nE '/^> Task :[a-zA-Z0-9_:-]+ FAILED$/p' "$RUNNER_TEMP/inputs"
+          grep -Eo '[A-Za-z0-9_]+\.kt:[0-9]+:[0-9]+' "$RUNNER_TEMP/inputs" | sort -u | head -25 || true
+          python3 -BI - 2>"$RUNNER_TEMP/input-errors" <<'PY'
+          from pathlib import Path
+          import re
+          from xml.etree import ElementTree
+          for module, task, name in (("sim", "test", "CompiledInputsTest"), ("script/cli", "test", "ScanBundleTest"),
+                                     ("apps/ledger", "testDebugUnitTest", "PageEntryTest")):
+              path, = Path(module, "build/test-results", task).glob(f"TEST-*.{name}.xml")
+              root = ElementTree.parse(path).getroot()
+              cases = root.findall("testcase")
+              failures = root.findall(".//failure")
+              print(f"{name} tests={len(cases)} failures={len(failures)}")
+              for child in failures:
+                  for line in re.findall(r"\(" + name + r"\.kt:([0-9]+)\)", child.text or "")[:4]:
+                      print(f"{name}_line={line}")
+              assert cases and len(cases) == int(root.get("tests"))
+              assert root.get("skipped") == root.get("errors") == root.get("failures") == "0"
+              assert not failures and not root.findall(".//error") and not root.findall(".//skipped")
+          PY
+          test "$result" -eq 0
       - name: Verify notebook selection, legacy saves and public API
         if: contains(github.event.head_commit.message, '[notebook-e]')
         shell: bash
