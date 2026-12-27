@@ -27,11 +27,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toPersistentList
 import studio.apps.files.evidenceButton
+import studio.apps.files.readerColumn
+import studio.apps.files.withRowChoice
 import studio.kernel.AssetId
 import studio.kernel.StoryClock
 import studio.script.model.LexKeys
@@ -67,7 +70,7 @@ internal fun logScreen(
     var selection by remember(viewer) { mutableStateOf(RegisterSelection(viewer)) }
     val displayed = selection
     val first = displayed.first
-    Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
+    readerColumn(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
         if (first != null) {
             val gap = viewer.gap()?.let { StoryClock(it.first) to StoryClock(it.second) }
             val submit = if (gap == null) answers.row else answers.gap
@@ -134,23 +137,23 @@ private fun registerRow(
     choose: (Boolean) -> Unit,
 ) {
     val marker = if (matched) Modifier.border(Studio.dimens.space2, Studio.colors.accent) else Modifier
-    val style =
-        marker
-            .background(if (chosen) Studio.colors.surface3 else Studio.colors.surface0)
-            .clickable { choose(false) }
-            .semantics {
-                selected = chosen
-                if (gapLabel != null) {
-                    customActions =
-                        listOf(
-                            CustomAccessibilityAction(gapLabel) {
-                                choose(true)
-                                true
-                            },
-                        )
-                }
-            }
-    logLine(row.fields(), style)
+    withRowChoice(choose) { pick ->
+        val press = { pick(false) }
+        val style =
+            marker
+                .background(if (chosen) Studio.colors.surface3 else Studio.colors.surface0)
+                .semantics {
+                    selected = chosen
+                    onClick(action = press)
+                    if (gapLabel != null) {
+                        customActions =
+                            listOf(
+                                CustomAccessibilityAction(gapLabel) { pick(true) },
+                            )
+                    }
+                }.clickable { if (!press()) return@clickable }
+        logLine(row.fields(), style)
+    }
 }
 
 private fun logView(
