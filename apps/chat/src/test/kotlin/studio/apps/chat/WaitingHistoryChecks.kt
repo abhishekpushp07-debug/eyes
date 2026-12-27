@@ -15,6 +15,7 @@ import androidx.lifecycle.LifecycleRegistry
 import studio.engine.session.SessionState
 import studio.kernel.Lexicon
 import studio.script.model.LexKeys
+import studio.ui.phone.plugin.EvidenceAnchors
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -25,6 +26,7 @@ private const val NOW = 0L
 private const val TARGET = 48f
 private const val OUTSIDE = -1f
 private const val NO_META = 0
+private const val FIRST_OFFSET = 0
 
 internal fun ComposeView.clippedReply(
     reply: String,
@@ -48,6 +50,25 @@ internal fun MediaSession.checkHistoryUnchanged(before: SessionState) {
     assertEquals(before.readThrough, after.readThrough)
     assertEquals(before.viewState.readThrough, after.viewState.readThrough)
     assertEquals(before.committedInputs, after.committedInputs)
+}
+
+internal fun MediaSession.checkStationaryHistory(before: SessionState) {
+    checkHistoryUnchanged(before)
+    assertEquals(before.viewState.scroll, director.state.value.viewState.scroll)
+}
+
+internal fun MediaSession.checkHistoryAnchor(
+    before: SessionState,
+    anchors: EvidenceAnchors,
+) {
+    val thread = assertNotNull(before.viewState.openThread)
+    val after = director.state.value
+    val scroll = after.viewState.scroll
+    val anchor = assertNotNull(scroll[thread])
+    assertTrue(anchor != before.viewState.scroll[thread] && anchor.offset >= FIRST_OFFSET)
+    assertNotNull(anchors.source(thread, anchor.seq))
+    assertEquals(before.viewState.scroll - thread, scroll - thread)
+    assertEquals(before.lastRejection, after.lastRejection)
 }
 
 internal fun ComposeView.imageInside(source: SemanticsNode) =
