@@ -205,20 +205,22 @@ private fun threadControls(
     val anchors = LocalEvidenceAnchors.current
     val view = LocalView.current
     val pageAccess = rememberPageAccess()
-    val thread = remember(view, pageAccess) { ThreadAccess(view, pageAccess) }
+    var thread by remember(view, pageAccess) { mutableStateOf(ThreadAccess(view, null)) }
     var access by remember(host, route, anchors, playback, pageAccess) { mutableStateOf<EarlierAccess?>(null) }
-    if (anchors != null && playback != null && pageAccess != null) {
-        LifecycleResumeEffect(host, route, anchors, playback, pageAccess) {
-            // Pause can precede the director update and the next composition.
-            var resumed = true
+    LifecycleResumeEffect(host, route, anchors, playback, view, pageAccess) {
+        // A retained action belongs to this resume only, even if no frame separates pause and return.
+        var resumed = true
+        val visit = ThreadAccess(view) { resumed && pageAccess?.invoke() == true }
+        thread = visit
+        if (anchors != null && playback != null && pageAccess != null) {
             access =
                 EarlierAccess(route.threadId, anchors) {
-                    resumed && pageAccess() && host.chatPlayback() === playback
+                    visit.available() && host.chatPlayback() === playback
                 }
-            onPauseOrDispose {
-                resumed = false
-                access = null
-            }
+        }
+        onPauseOrDispose {
+            resumed = false
+            access = null
         }
     }
     val date = remember(host, route) { mutableStateOf<HeaderDate?>(null) }

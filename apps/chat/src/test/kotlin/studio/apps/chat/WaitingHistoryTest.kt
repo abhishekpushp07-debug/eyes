@@ -230,7 +230,7 @@ internal class WaitingHistoryTest {
         val rows = before.view.items(this@WaitingHistoryTest.context)
         assertEquals(14, rows.count { it is Item.Bubble && it.from == me })
         if (pause == Pause.LIFECYCLE) {
-            checkHistoryPause(messageNode(show), time)
+            checkHistoryPause(messageNode(show), words.text(LexKeys.CHAT_BACK), time)
         } else {
             time.director.intent(Intent.Pause)
             time.advance(0)

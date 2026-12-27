@@ -5,12 +5,12 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleRegistry
 import studio.engine.session.SessionState
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -73,20 +73,24 @@ internal fun ComposeView.checkRevealed(
 
 internal fun ComposeView.checkHistoryPause(
     button: SemanticsNode,
+    backLabel: String,
     time: MediaSession,
 ) {
     val lifecycle = (context as ComponentActivity).lifecycle as LifecycleRegistry
-    val retained = assertNotNull(button.config[SemanticsActions.OnClick].action)
+    val nodes = chatNodes()
+    val heading = nodes.single { SemanticsProperties.Heading in it.config && SemanticsActions.OnClick in it.config }
+    val back = nodes.single { it.chatLabel() == backLabel }
+    val retained = listOf(button, heading, back).map { assertNotNull(it.config[SemanticsActions.OnClick].action) }
     val before = time.director.state.value
     // Neither transition gets a frame to replace the retained action.
     lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
     assertEquals(Lifecycle.State.STARTED, lifecycle.currentState)
-    val paused = retained()
+    val paused = retained.map { it() }
     assertEquals(before, time.director.state.value)
     lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
     assertEquals(Lifecycle.State.RESUMED, lifecycle.currentState)
-    val resumed = retained()
+    val resumed = retained.map { it() }
     assertEquals(before, time.director.state.value)
-    assertFalse(paused)
-    assertFalse(resumed)
+    assertEquals(listOf(false, false, false), paused)
+    assertEquals(listOf(false, false, false), resumed)
 }
