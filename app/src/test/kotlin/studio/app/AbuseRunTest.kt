@@ -31,7 +31,7 @@ import studio.ui.phone.plugin.maskedNumber
 private const val SEED = 2505L
 private const val FIRST_RECEIPT = 1
 private const val POINTS = 40
-private const val SETTLE = 28
+internal const val CHECKPOINT_FRAMES = 28
 private const val QUERY = "probe"
 private const val TRANSPARENT = 0f
 
@@ -57,80 +57,6 @@ internal class AbuseRunTest {
     }
 }
 
-@RunWith(RobolectricTestRunner::class)
-@Config(
-    sdk = [Config.NEWEST_SDK],
-    application = InterruptionApp::class,
-    qualifiers = "w412dp-h915dp-mdpi",
-    shadows = [SliceAudio::class],
-)
-internal class SelectedBlankTest {
-    @get:Rule val frames = ActivityFrames()
-
-    @Test fun selectedBlankSurvivesRecreationBeforeWordLookup() {
-        SlicePlayer(frames).use { player ->
-            with(player) {
-                val reference = episode.simulate(SliceRoute.BEST)
-                val twin = SliceTwin(episode.title, reference.pack)
-                boot()
-                awaitOpeningLock()
-                var checked = false
-                afterBlank = { slot ->
-                    check(!checked)
-                    checkDraftRecreation(slot, twin)
-                    checked = true
-                }
-                for ((index, input) in reference.inputs.withIndex()) {
-                    reachDecision()
-                    settle(SETTLE)
-                    check(state.committedInputs == index)
-                    act(reference.pack, input)
-                    advanceUntil("page input") { state.committedInputs > index || state.lastRejection != null }
-                    check(state.committedInputs == index.inc() && state.lastRejection == null)
-                    twin.apply(input)
-                    check(session.debugHash() == twin.hash)
-                    if (checked) {
-                        checkDeliveries(twin)
-                        break
-                    }
-                    settle()
-                }
-                check(checked) { "No partial page reached" }
-            }
-        }
-        SliceAudio.verifyClosed()
-    }
-
-    private fun SlicePlayer.checkDraftRecreation(
-        slot: Int,
-        twin: SliceTwin,
-    ) {
-        val before = state
-        val saved = checkNotNull(before.viewState.draft)
-        check(saved.selected == slot && saved.words[slot] == null)
-        checkDeliveries(twin)
-        val old = activity
-        val hash = session.debugHash()
-        val labels = selectedDraft(slot)
-        disturb(Disturbance.RECREATE) {
-            check(state.viewState.draft == saved)
-            check(state.viewState.route == before.viewState.route && state.director.focus == before.director.focus)
-            check(state.committedInputs == before.committedInputs && session.debugHash() == hash)
-            checkDeliveries(twin)
-            check(selectedDraft(slot) == labels)
-        }
-        check(activity !== old)
-        check(selectedDraft(slot) == labels)
-    }
-
-    private fun SlicePlayer.selectedDraft(slot: Int): List<String> {
-        val rows = nodes().filter(SemanticsNode::visibleAtCheckpoint)
-        val gaps = rows.filter { it.action() != null && it.config.contains(SemanticsProperties.Selected) }
-        check(gaps.indices.filter { gaps[it].config[SemanticsProperties.Selected] } == listOf(slot))
-        return pageBlanks(rows)
-    }
-}
-
 private class InterruptedRun(
     private val player: SlicePlayer,
 ) {
@@ -149,7 +75,7 @@ private class InterruptedRun(
             progress = ::inFlight
             reference.inputs.forEachIndexed { index, input ->
                 reachDecision()
-                settle(SETTLE)
+                settle(CHECKPOINT_FRAMES)
                 check(state.committedInputs == index)
                 if (nodes().any(SemanticsNode::isVisibleSheet)) checkpoint(Breakpoint.SHEET)
                 if (input == Input.Send && !visited(Breakpoint.VIEWER)) tryPhoto()
@@ -214,10 +140,10 @@ private class InterruptedRun(
             val tags = listOf("PHOTO", "PLACEHOLDER", byline)
             val tile = visible.firstOrNull { it.shows(photo) || (image.placeholder && it.labels().containsAll(tags)) }
             press("open photo", tile ?: return@forEach)
-            settle(SETTLE)
+            settle(CHECKPOINT_FRAMES)
             checkpoint(Breakpoint.VIEWER)
             tap("close photo", "Close")
-            settle(SETTLE)
+            settle(CHECKPOINT_FRAMES)
             check(ShadowDialog.getLatestDialog()?.isShowing != true)
             return
         }
@@ -295,7 +221,7 @@ private class InterruptedRun(
     }
 }
 
-private fun SlicePlayer.checkDeliveries(
+internal fun SlicePlayer.checkDeliveries(
     twin: SliceTwin,
     complete: Boolean = false,
 ) {
@@ -334,18 +260,7 @@ private fun searchField(rows: List<SemanticsNode>) = rows.single { it.config.con
 private fun SlicePlayer.editQuery(value: String) {
     val action = searchField(nodes().filter { it.visibleAtCheckpoint() }).config[SemanticsActions.SetText].action
     check(action?.invoke(AnnotatedString(value)) == true)
-    settle(SETTLE)
-}
-
-private fun SlicePlayer.pageBlanks(rows: List<SemanticsNode>): List<String> {
-    val words = checkNotNull(state.viewState.draft).words
-    val gaps = rows.filter { it.action() != null && it.config.contains(SemanticsProperties.Selected) }
-    val labels = gaps.mapNotNull { it.config.getOrNull(SemanticsProperties.ContentDescription) }
-    check(words.any { it == null } && words.any { it != null } && labels.size == words.size)
-    words.forEachIndexed { index, word ->
-        if (word != null) check(labels[index].any { word in it }) { "Missing draft word at $index" }
-    }
-    return labels.flatten()
+    settle(CHECKPOINT_FRAMES)
 }
 
 private fun SlicePlayer.checkMountedRoute(visible: List<SemanticsNode>) {
