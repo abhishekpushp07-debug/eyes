@@ -12,6 +12,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onPlaced
+import studio.apps.chat.timeline.visibleInRoot
 
 // A banner can move or clip a placed target without sending a pointer move. Observe the
 // existing clickable's stream without consuming it or changing its scroll or hold timers.
@@ -49,6 +50,12 @@ internal class PressBounds {
                 }
             }
         }
+
+    // A child can be fully clipped while the rest of its message is still visible.
+    fun visible(): Boolean {
+        val frame = coordinates ?: return false
+        return frame.isAttached && !frame.visibleInRoot().isEmpty
+    }
 
     fun accepts(): Boolean {
         val original = initial ?: return true // Keyboard or accessibility.
