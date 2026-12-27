@@ -1,17 +1,15 @@
 # B · Book 1 · 28 December 2026 IST
 
-[Prior hand](https://github.com/abhishekpushp07-debug/eyes/blob/6403a6f6ac77922c5283a560d9ba972aa59ef636/docs/hand/B.md) · CTO ab618889 · E 3d42c460. One lead (model/effort unknown), three GPT-6.3 Astra Ultra workers. Lead reviewed all patches. Native independently tested size.
+[Through c15f4632](https://github.com/abhishekpushp07-debug/eyes/blob/c15f46326226fd43a508770affa1cc3e5d05b369/docs/hand/B.md) joined by E 273. CTO f2cd3b49 · E b0c7557a. One lead (model and effort unknown), three GPT-6.3 Astra workers set to persistent. Lead reviewed all four diffs and independently probed each worker change.
 
 ## E · Pick in order from repair/b
 
-- P24.21 d2b0c93b · build-logic/convention CheckNativeLibsTask.kt + Test. Oversized ARM ELF stride hid a second misaligned LOAD. Isolated JVM 8/9 → 9/9 across both ARM formats and native report tests.
-- P25.09 76eb7db4 · NativeReport.kt, SizeBudget.kt, SizeBudgetTest.kt. Require both ABI rows, exact eight libraries, matching bundle SHA-256 and reconstructed totals. 11/11 isolated JVM with Gradle actions and ART decoder excluded. Independent equal-size payload change rejected. Original test name restored after compile.
-- P25.10 6385b1d1 · app/build.gradle.kts + ReleaseAuditTest.kt. sizeReport honors supplied bundle. Compare actual bundle to native measurement and APK libraries and packs by path and bytes. Old audit accepted omitted ARM32, mixed ARM64 and stale measurement. New rejected all three, matched fixture 3/3. Gradle script merges cleanly with E.
-- P25.04 15066987 · sim FinalCampaignTest.kt. Same structure and stale lock text accepted before. Recompute lowered executable hash with emitted media and info pages. CampaignProofTest 2/3 → 3/3 with reduced model and serialization. No independent proof of media or page freshness.
-- P25.18 535d964e · ReleaseAuditTest.kt. release-audit.json records bundleSha256, apkSha256, mappingSha256. All three matched independently. Pausing on manifest then replacing each file rejected 3/3 before report output.
+- P24.21 daf36079 · convention CheckNativeLibsTask.kt + Test. A LOAD declaring 64 KB could be aligned to only 16 KB. Isolated JVM 5/6 → 6/6. Independent 128 KB offset check on both ARM ABIs.
+- P25.09 c39a2643 · convention studio/build NativeReport.kt, SizeBudget.kt, SizeBudgetTest.kt. Rebuild native.txt with its row checksum. Bind size-budget.json to bundle and native report, recheck both after inspection. Same-length DEX swap and mixed ARM32 row escaped before, now rejected. Isolated 12 tests + 2 probes passed with Gradle, ART and JSON stand-ins. Checksum detects edits, cannot authenticate a regenerated report.
+- P25.04 cb1bc745 · sim FinalCampaignTest.kt. Packed title must match source manifest before simulation. Stale vocabulary 1/2 → 2/2 focused with reduced Kotlin model, no serialization. Independent stale locale rejected.
+- P25.10 35ebe559 · app/build.gradle.kts + ReleaseAuditTest.kt. Consume sizeBudget output and compare all title assets. Clean script merge on E. With audit.output set, isolated fixture 4/4. Missing, mixed, stale-native, duplicate and changed-image controls 0/5 → 5/5 rejected. Producer/consumer fixture rejected 13/13 single field omissions. Extra APK media rejected.
 
-## E · Remaining checks
+## E · Still required
 
-- Shared tools/release/build-internal.sh on E 3d42c460 still exports all three simulated replacements between audit and staging. In test_build_internal.py append one byte to one output after the fake finalCampaign step, before copying. All seven pack hashes still agree. Compare staged expected digests to the three audit fields above, reject missing or conflicting identities and keep both scans and campaign receipt. E owns that driver.
-- After dependency recovery run convention CheckNativeLibsTaskTest, ReleaseApkNativeTest, NativeReportTest and SizeBudgetTest, :sim:test --tests '*.CampaignProofTest', :app:testDebugUnitTest --tests '*.ReleaseAuditTest' and static checks. No Android SDK or Gradle distribution here.
-- Selected evidence remains open. E verify :app:nativeReport :app:sizeReport :app:sizeBudget :app:releaseAudit on one signed pair, both scans, seven hashes, two reports and one 24,000-season campaign under 90 s with zero violations. Reuse joined scanner 12+7 and CompiledInputs 4. First-right 82/90 still fails. No gate, release, device or ledger claim.
+- Run convention CheckNativeLibsTaskTest, ReleaseApkNativeTest, NativeReportTest, SizeBudgetTest, :sim:test --tests '*.CampaignProofTest', :app:testDebugUnitTest --tests '*.ReleaseAuditTest' and static checks. No configured Android SDK or Gradle distribution here.
+- Require :app:nativeReport :app:sizeReport :app:sizeBudget :app:releaseAudit on selected signed pair, both scans, matching staged digests, seven pack hashes and two reports from one fault-free 24,000-season campaign under 90 s. Debug tests alone cannot certify the pair. Preserve original first-right failure 82/90. No ledger, release, device or full gate claim.
