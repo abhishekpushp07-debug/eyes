@@ -55,6 +55,35 @@ class ReleaseTitleInventoryTest {
     }
 
     @Test
+    fun releaseEpisodesRejectDevelopmentMediaEvenAfterAValidReference() {
+        val path = "${root}s1/e01.pack"
+        val image = mapOf("id" to "photo", "kind" to "image", "placeholder" to false, "hash" to emptyHash)
+
+        fun inspect(refs: Any?) {
+            checkPackDirectory(path, mapOf("header" to (episodeHeader + ("assetRefs" to refs))))
+        }
+
+        inspect(listOf(image, image + ("brief" to null)))
+        val invalid =
+            listOf(
+                image + ("brief" to "Private"),
+                image + mapOf("placeholder" to true, "hash" to null),
+                image + ("placeholder" to true),
+                image + ("placeholder" to "false"),
+                image - "placeholder",
+                image + ("hash" to null),
+                image + ("hash" to false),
+                image - "hash",
+                null,
+            )
+        for (ref in invalid) {
+            assertThrows(GradleException::class.java) { inspect(listOf(image, ref)) }
+        }
+        assertThrows(GradleException::class.java) { inspect(image) }
+        assertThrows(GradleException::class.java) { inspect(null) }
+    }
+
+    @Test
     fun episodeCoordinatesRequireAStringSeasonAndAnIntEpisode() {
         val path = "${root}s1/e01.pack"
         checkPackDirectory(path, mapOf("header" to episodeHeader))
