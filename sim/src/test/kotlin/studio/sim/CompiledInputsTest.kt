@@ -46,6 +46,14 @@ internal class CompiledInputsTest {
     }
 
     @Test
+    fun oversizedInputIsRejectedBeforeHashing() {
+        val target = output.newFolder("mini").toPath()
+        Files.write(target.resolve("title.pack"), ByteArray(OVERSIZED_BYTES))
+        val failure = assertIs<Outcome.Err>(CompiledInputs.read(target) { error("Oversized input was hashed") })
+        assertEquals(ProblemCode.PACK_INVARIANT, failure.problems.single().code)
+    }
+
+    @Test
     fun validChecksumCannotHideAStaleCatalogVersion() {
         val target = emitMini()
         val title = assertNotNull(CompiledInputs.read(target).getOrNull()).title
@@ -104,6 +112,7 @@ internal class CompiledInputsTest {
     }
 
     private companion object {
+        const val OVERSIZED_BYTES = 4 * 1024 * 1024 + 1
         const val EPISODE_DIGITS = 2
     }
 }
