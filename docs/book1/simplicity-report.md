@@ -312,3 +312,24 @@ The 320-line purity scanner remains the only file over 300 lines.
 No block function exceeded 60 lines. No reference file changed.
 The hosted coverage review was skipped at af3b90af. Coverage and
 actual image equality remain open on the newer revision.
+
+## Source inventory at ac865d96
+
+From e71f2b66 to ca8f4060, 13 Kotlin files gained 459 lines and lost
+52. The capture guards changed tests only. The three chat production
+files gained 42 lines net. The next two engine changes added 141 and
+48 lines while removing 26 and one respectively. Together they add 55
+production lines. All 21 other modules retain their prior counts.
+
+| Module | At e71f2b66 | At ac865d96 | Production at e71f2b66 | Production at ac865d96 |
+| --- | ---: | ---: | ---: | ---: |
+| `app` | 18,952 | 19,053 | 5,470 | 5,470 |
+| `apps/chat` | 54,564 | 54,747 | 21,677 | 21,719 |
+| `ui/testkit` | 2,363 | 2,486 | 1,366 | 1,366 |
+| `engine` | 36,385 | 36,547 | 15,380 | 15,435 |
+| All 25 | 254,718 | 255,287 | 113,219 | 113,316 |
+
+At joined 183 all 252 visibility decisions and 33 interface pairs
+still match across 2,398 files. Only the shared purity scanner exceeds
+300 lines, at 320. No block function exceeded 60 lines. No reference
+changed. Actual comparisons and coverage review remain open.
