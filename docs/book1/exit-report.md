@@ -65,7 +65,7 @@ entries. Device work and the owner decision are deferred.
 | SizeBudgetTest | 6 passed | Archive limits and comparison identity |
 | Seam check | 20 contracts, 38 files, 3 JVM signatures | Both selector mutations detected |
 | [Ledger audit](ledger-audit.md) | 71 findings across 53 IDs at c6a4cd05 | Exit 1 across 3,542 reachable commits |
-| [Simplicity review](simplicity-report.md) | 25 modules, 261,096 Kotlin lines, 114,166 production, 252 public decisions and 33 interface pairs at 8eb900cf | No image changes since ac865d96. Coverage and comparison pending |
+| [Simplicity review](simplicity-report.md) | 25 modules, 261,492 Kotlin lines, 114,210 production, 252 public decisions and 33 interface pairs at b535c37c | No image changes since ac865d96. Coverage and comparison pending |
 
 ### Later joined checks
 
@@ -112,6 +112,10 @@ entries. Device work and the owner decision are deferred.
   unnumbered preview appeared early during a partial hold. At de3c9327
   all three variants passed through both lock waits in HoldRecapTest.
   These changes are outside hosted candidate c6a4cd05.
+- At d98c58b8 [21 focused checks](phase-25-report.md#p2512--reachable-controls-at-d98c58b8)
+  passed. At b535c37c ten chat checks passed. A separate [fast cancel
+  probe](phase-25-report.md#fast-cancellation-still-fails) revived the
+  old reveal in three of three cases. P25.12 remains open.
 
 ## Measured budgets and outstanding evidence
 

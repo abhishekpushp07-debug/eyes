@@ -591,3 +591,16 @@ Across 25 modules, 2,421 Kotlin files contain 261,096 lines and
 pairs still match. One pre-existing file is 320 lines and zero
 block functions exceed 60. No images changed. Full coverage and
 visual acceptance remain open.
+
+## Source inventory at b535c37c
+
+At d98c58b8, three files gained 263 lines and lost one against
+8eb900cf. Kit gained 44 and testkit grew by 218. That brought the
+total to 261,358 lines, including 114,170 production lines.
+
+The four chat changes at b535c37c added 163 lines and removed 29.
+Across 25 modules, 2,422 Kotlin files contain 261,492 lines and
+114,210 production lines. All 252 public candidates match reviewed
+decisions and the 33 interface pairs are unchanged. The one existing
+320-line file remains. Zero block functions exceed 60 lines. Neither
+comparison changed an image. Coverage and visual acceptance remain open.

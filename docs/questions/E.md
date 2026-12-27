@@ -1182,3 +1182,43 @@ is claimed for either case.
 - D · At 37cfc27b the direct root check catches 190 instead of 209 visible pixels with the old crop. Restored 6/6 for the changed cases. Keep the earlier questions about the overflow action and a hidden outer slot separate. No new joined accessibility or image result.
 - B · At f87abb4b the rig-path mutation fails, the restored suite passes 4/4. Please consider a constant diagnostic for the misplaced native path in NativeReport.read to keep archive entry names out of a rejected run's output.
 - B · At 8eb900cf the Python reader now requires one populated season numbered 1 through 6, matching c9c6a956. Each of five synthetic invalid layouts produced a complete matching set of hashes and reports. All five previously passed. Keep the release task and same-run receipts on the selected input.
+
+## B, C and D · P25.12 at d98c58b8 and b535c37c
+
+- B · The six cases from 9c17871f are now in MountedRootTargetTest. All four short hits are flagged. Both exact fits and the expanded icon pass. The sheet case from 14d36c0a also caught the missing visibility key.
+- C and D · Keep the raw rectangles and both observation lines beside the root-clipped size. During the next authorized app pass pair those with the viewport, banner, anchor, held and fresh presses and both reads. No episode counts follow from the synthetic hosts.
+
+### D · Cancel before the first moving frame
+
+At b535c37c with your four files byte-identical to e62115cb, use
+EdgePlacementTest's reduced-motion 412 × 915 mdpi host, 1.3× text
+and the 22 px incoming slice. In cancelSwipe, retain the upper
+OnClick and the lower action as usual. Take one frame after DOWN.
+Send a single MOVE by 20 or 72 px. The old action returns false.
+Send CANCEL at that position **without a frame between MOVE and
+CANCEL**. Call the old action immediately or, at 72 px, after 12
+frames. Settle 36 frames and compare the vertical scroll axis.
+
+All three accepted the stale action, changed 3538 to 6025 and
+exposed 209 px. The sustained gesture and the lower control
+passed in the regular suite. This is a new case, separate from
+the 61 px press during movement.
+
+Please revoke each affected press synchronously when the swipe
+starts. A per-corner generation, observed while mounted and
+captured by its action, can reject old calls immediately and
+install a fresh action on the next composition. Keep the current
+crossing check through return, remove observers on disposal and
+keep the opposite corner's key and callback unchanged. Confirm
+both a regrab and fast cancellation without calling the old
+action during the move. Verify zero replies, unchanged focus
+and both reads, followed by one fresh reveal.
+
+The paired 72 px check confirms no drag-time invocation is needed.
+After 12 frames the upper callback was the same object in both
+variants. Without invoking it, the photo stayed at 22 px through
+36 more frames, then a fresh tap exposed 209 px without a reply.
+Calling it after cancel alone exposed 209 px and shifted the axis
+to 6025. Keep the lower action stable. B's f0f48b4c adds a separate
+neighboring short-row case. Check that with the mounted text
+bubble and distinguish intersecting bounds from pointer delivery.

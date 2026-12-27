@@ -2705,3 +2705,106 @@ found zero unnamed files among 1,120, and seams covered 20 contracts,
 38 files and three signatures. A release-only simulation of 24,000
 seasons, its actual pack hashes, both reports and timings on one
 approved build remain outstanding.
+
+## P25.12 · Reachable controls at d98c58b8
+
+B reported that a full touch rectangle could extend past its window.
+E reproduced all six placements using a 412 × 915 mdpi window with a
+child at (41, −19), once alone and once inside PhoneFrame. Before the
+fix, each raw touch rectangle measured 48 × 48. On 21889a43 plus the
+new test, four short targets escaped the check. So did one beyond
+the right edge and one inside a narrower nested window. All six
+negative controls reached the missing-exception assertion. The two
+exact fits and the expanded icon passed. That run took 247 s.
+
+JourneyAudit now intersects each actionable target with its own
+Compose root in pixels, then converts to dp. An empty intersection
+has zero extent. The minimum remains 48 dp. The failure message uses
+the reachable dimensions while the two diagnostics preserve raw
+touch, painted bounds, viewport, owner and observation. This check
+does not establish sibling occlusion or touch dispatch.
+
+B's reviewed 14d36c0a added a prepared-sheet test at 21889a43.
+The first build ran out of temporary space before the test started.
+After moving generated cache entries, E removed visibility from
+the remembered dismissal window in isolation. A retained action
+fired once while the sheet was parked. That failed the expected
+zero at PreparedSheetFocusTest line 95 in 175 s. This fault differs
+from B's check of the active flag.
+
+At d98c58b8 both sheet methods and all 19 testkit audit methods
+passed in one 578 s run, with zero skips. The old action sent no
+callback when parked or reopened and the fresh action sent one.
+All nine new audit tests passed, including these paired controls.
+
+| Local origin | In the root, px | Bare | PhoneFrame |
+| --- | --- | --- | --- |
+| 352, 0 | 19 × 29 | flagged | flagged |
+| 324, 19 | 47 × 48 | flagged | flagged |
+| 323, 19 | 48 × 48 | passed | passed |
+
+A bare control beyond the right edge was flagged at zero area.
+A 24 px icon with a full 48 px touch target passed. A 96 px
+nested window inside a 256 px host flagged a 47 px target and
+accepted the exact fit, both directly and from the outer view.
+
+Ktlint and detekt each checked three files. Purity and genericity
+passed. Mount found zero unnamed files among 1,120. Seams covered
+20 contracts, 38 files and three signatures. No public API changed.
+These synthetic checks supply no episode totals. The three app
+methods, two image comparisons and P19.24 remain open. The
+screen-reader walk is deferred.
+
+## P25.12 · The opposite corner at b535c37c
+
+D's e62115cb scoped moving rows to each history. While one row
+crosses its corner, a retained reveal must refuse the press even
+before redraw. The other corner should keep its identity and its
+callback. In an isolated mutation, including the moving rows in
+both composition keys replaced the unaffected corner. Its ID
+changed from 319 to 321. EdgePlacementTest failed at line 215
+in 966 s.
+
+Restored, all four placement cases, three swipe-layer methods and
+one case each for timeline position, reply and spoken photo passed
+in 694 s, 10/10 with zero skips. The affected control stayed retired
+at 61, 62 and 72 px while the lower action survived. A new press
+revealed all 209 px after cancellation. The test checks the focus,
+both read positions, inputs and playback against the opening state.
+
+Ktlint and detekt each covered four files. Purity and genericity
+passed. Mount reported 0/1,120 unnamed files. Seams covered 20
+contracts, 38 files and three signatures. Thirteen Compose reports
+showed 561 composables, 458 skippable and zero unstable. Chat
+accounted for 230, 176 and zero.
+
+### Fast cancellation still fails
+
+A separate local diagnostic used unchanged b535c37c production
+code with a private variant of EdgePlacementTest. In reduced
+motion, moving and cancelling before a frame let the retained
+action work again. The assertion failed three times in 92 s.
+There was no new press on the visible control.
+
+| Move, px | Frames waited after cancel | Retained action | Scroll axis | Visible photo, px |
+| --- | --- | --- | --- | --- |
+| 20 | 0 | accepted | 3538 → 6025 | 22 → 209 |
+| 72 | 0 | accepted | 3538 → 6025 | 22 → 209 |
+| 72 | 12 | accepted | 3538 → 6025 | 22 → 209 |
+
+The action had refused a press during each drag. Targets that need
+a composing frame to retire can outlive a fast cancel. The ten
+passing chat methods cover longer gestures. They do not resolve
+this separate case. See [the reproduction for D](../questions/E.md#d--cancel-before-the-first-moving-frame).
+P25.12 stays open. There is no new episode, image, device or gate result.
+
+A paired control took 267 s. Neither variant invoked the saved
+action during motion. Both moved 72 px, cancelled before redraw,
+settled 12 frames and confirmed the same callback identity and
+the original 22 px slice. With no saved press the axis stayed at
+3538 for another 36 frames. The fresh tap then exposed 209 px,
+with no quote and unchanged focus, reads, inputs and playback.
+The other variant invoked the saved action after cancellation.
+It returned true and moved the axis to 6025, exposing 209 px.
+This isolates the retained action from the cancel itself. It
+does not establish overlap during a drawn frame.

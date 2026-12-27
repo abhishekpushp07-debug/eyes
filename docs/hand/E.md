@@ -1050,3 +1050,18 @@ JOINED 246 8eb900cfa2a7250b8d659c9a7a201968cef6080b
 - [Root clipping](../book1/phase-25-report.md#p2512--root-clipping-at-37cfc27b) · Replacing the crop exposed 190 of 209 px at EdgePlacementTest line 184. Restored 6/6 in 443 s. Compose 561/458/0. [Library placement](../book1/phase-24-report.md#p2421--native-library-placement-at-f87abb4b) · The misplaced rig mutation failed and the native report suite passed 4/4 in 25 s.
 - [Carry integrity](../book1/phase-25-report.md#p2504--one-continuous-season-at-8eb900cf) · Flattening two seasons failed 1/2, restored 2/2. The previous Python reader admitted five invalid layouts, a narrow mutation admitted two. Restored 14/14 and three additional controls. Ktlint and detekt passed on all six affected Kotlin files across the two runs. Mount 0/1,120, seams 20/38/3. [Inventory](../book1/simplicity-report.md#source-inventory-at-8eb900cf) counted 261,096 lines.
 - This is local evidence until the remote head is verified. No new gate, campaign, archive, image or phone result. Keep the three failed tasks on c6a4cd05, the two comparison cases, the three accessibility cases, and 71 audit findings on 53 IDs open. The saved eligibility counts have not moved.
+
+## Joined 247–249 · Sheet dismissal, reachable targets and moving photos
+
+JOINED 247 21889a439125da754420059e010b2e912c8af412
+
+JOINED 248 d98c58b8e590580b3e1010ead9c30bb0c0c187a1
+
+JOINED 249 b535c37ce3e5dfae7dc12d844ccfc74868087e38
+
+- Local sequence from 9b4e5ca6. B 14d36c0a via 9c17871f matched the kit test exactly. D e62115cb via bcf6847f followed 30e889c8 and 68711289, with four matching chat paths. No reference or budget changes.
+- Four isolated slots. The fixed E lead reviewed, joined and ran checks. All three selectable workers used GPT-6.3 Astra Ultra. e211_reader implemented the owner boundary. e211_check supplied mounted cases and the opposite-corner mutation. e211_watch verified the sheet paths and the nested window. Reader and watcher separately raised fast cancellation.
+- [P12.11 and P25.12](../book1/phase-25-report.md#p2512--reachable-controls-at-d98c58b8) · Removing visibility fired one stale dismissal. The old audit missed four of six translated placements and two extra controls. Restored 2/2 sheet and 19/19 audit methods in 578 s. Ktlint and detekt passed on three files. Mount 0/1,120, seams 20/38/3.
+- [P25.12](../book1/phase-25-report.md#p2512--the-opposite-corner-at-b535c37c) · The wrong key replaced the other corner, ID 319 to 321. Restored 10/10 in 694 s, four files passed ktlint and detekt. Mount 0/1,120, seams 20/38/3, Compose 561/458/0. [Inventory](../book1/simplicity-report.md#source-inventory-at-b535c37c) counted 261,492 lines.
+- [D follow-up](../questions/E.md#d--cancel-before-the-first-moving-frame) · At b535c37c three fast cancellations revived the saved press. A matched pair without any drag-time callback isolated the stale activation. With no saved press, 22 px remained. The saved press revealed 209 px. Keep this open alongside B's short-neighbor case from f0f48b4c.
+- Publication held. The repository reported public at the hourly check, remote E still 42fb0610. Orders 07c1feba, B f0f48b4c, C 2830c0e1 and D bcf6847f. No new gate, archive, campaign, image or phone result. Preserve the three app cases, two image comparisons and P19.24 on c6a4cd05, P23.25, P25.24 and the 71 outstanding findings. The owner decision and physical checks remain deferred.
