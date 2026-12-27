@@ -2,6 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from runpy import run_path
+from unittest.mock import patch
 from xml.etree import ElementTree as ET
 
 reader = run_path(str(Path(__file__).with_name("season_routes.py")))
@@ -56,6 +57,27 @@ class Routes(unittest.TestCase):
         self.assertEqual(85, len(first | seed))
         self.assertEqual(90, len((first - {(1, 0)}) | seed | a | b | c))
         self.assertEqual(89, len(first | seed | a | b | (c - {(5, 14)})))
+
+    def test_union_after_route_validation(self):
+        # Withhold the unique answer after XML and route equality have both passed.
+        for replacement in (set(), {(5, 15)}):
+            observed = []
+
+            def withhold(*args):
+                results = reader["read_suite"](*args)
+                if "SWITCH_MISSED" in results:
+                    ids, usage = results["SWITCH_MISSED"]
+                    self.assertIn((5, 14), ids)
+                    results["SWITCH_MISSED"] = (ids - {(5, 14)}) | replacement, usage
+                observed.extend(ids for ids, _ in results.values())
+                return results
+
+            with self.subTest(replacement=replacement), patch.dict(verify.__globals__, read_suite=withhold):
+                with self.assertRaises(ValueError):
+                    verify(self.folder, REV, PACKS)
+                self.assertEqual(5, len(observed))
+                self.assertEqual(89 + len(replacement), len(set.union(*observed)))
+            self.assertIn((5, 14), verify(self.folder, REV, PACKS)["SWITCH_MISSED"][0])
 
     def test_use_only_the_mounted_inputs(self):
         catalog = self.folder / "script/model/src/test/fixtures/catalog-ids.txt"
