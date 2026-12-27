@@ -2113,3 +2113,47 @@ A retained lock notification can still report a successful accessibility
 action after the route is refused. The mounted clock tests do not cover
 the Boolean returned by that card. C owns the separate notification
 request. Keep the three-scale audit and image comparisons open.
+
+## P25.12 and P25.23 · Lock notices and replay at 171ca0e5
+
+The two C changes follow B's lock interval and save decoder changes.
+The mounted notice check retains a lock action across pause and
+immediate resume. Its first two attempts must fail before and after
+settlement without unlocking or routing. A fresh action must open the
+intended conversation exactly once.
+
+E also mounted the card with a private counting callback. This bypasses
+the outer lock's route guard, which can mask an expired dispatch. In
+the first control, eager Boolean evaluation still refused the tap but
+called the handler once instead of zero times. LockCardCallbackTest
+failed at line 33 in 37.461 s. In the second control the replay filter
+kept the genuine next row but the lookup considered only revealed rows.
+Its preview was empty. RestorePlaybackTest failed at line 97 in 4.311 s.
+The combined control command returned 1 in 192 s. Both original files
+were restored exactly and both runs used the same private probe.
+
+| Restored cases | Passed | Suite seconds |
+| --- | ---: | ---: |
+| SessionShadeTest, retained card and one route | 2/2 | 23.389 |
+| LockCardCallbackTest, isolated probe | 1/1 | 97.027 |
+| LockUnlockVisitTest, held row after resume | 1/1 | 1.861 |
+| RestorePlaybackTest, missing and waiting rows | 2/2 | 9.070 |
+| SaveNoticeTest, saved bookmark | 1/1 | 0.353 |
+| InterleaveTest, mixed and maximum-sequence bursts | 2/2 | 3.416 |
+| NoticeTimingTest, preview across restart | 1/1 | 4.934 |
+
+All ten cases passed with zero errors or skips, exit 0 in 406 s.
+Both expired attempts dispatched zero calls. One fresh tap dispatched
+once. The direct probe stayed outside Git. The empty journal stopped
+before the send at sequence 1 and restored through 1. After a send,
+replay reached 4 while disclosure allowed notices through 3. The
+previous row, unnumbered prompt and next preview kept their order.
+
+Ktlint and detekt covered all five changed sources. Engine API, purity
+and genericity passed. Mount found zero unreferenced of 1,116 main
+files. The 20 seams, 38 fingerprints and three JVM signatures matched.
+Compose reported 558 composables, 455 skippable and zero unstable in
+13 modules. Phone reported 139, 111 and zero. These results address
+the two earlier [lock](#p2512--lock-actions-at-2723d445) and
+[replay](#p2523--saved-notifications-at-67d68822) requests.
+The two image failures, three-scale audit and P25.15 remain open.

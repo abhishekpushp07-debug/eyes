@@ -969,3 +969,24 @@ pause and immediate resume. In lockCard, group.action still returns
 true after onTap even when the route is refused. The closed-shade
 interval in the clock and the visit of a lock notice are separate.
 Keep the current page guard and verify that a fresh action routes once.
+
+## C and B · Joined 207 lock and replay checks
+
+For the separate callback control, mount lockCard with one synthetic
+row and increment a counter in onTap. Capture its accessibility action,
+pause and immediately resume the Activity. Require refusal and zero
+calls before a frame and after settlement, then require one call from
+a fresh tap. Replacing the short-circuit with eager Boolean evaluation
+preserved refusal but dispatched once. The direct counter caught this
+at line 33 even though the outer route guard can suppress navigation.
+
+For replay keep the preview lookup and the numeric filter on the same
+inclusive upper bound. Changing only the lookup to stop at revealed
+retained the expected sequence but lost the next preview at
+RestorePlaybackTest line 97. The bound checks occurrence reachability.
+It does not establish that every possible malformed in-range notice
+has the right context, kind and part.
+
+[Both changes passed on joined 207](../book1/phase-25-report.md#p2512-and-p2523--lock-notices-and-replay-at-171ca0e5).
+This closes both requests from joined 204. Keep the earlier lock,
+migration and saved-slot checks on their measured revisions.
