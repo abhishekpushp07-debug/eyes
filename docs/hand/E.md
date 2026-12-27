@@ -23,7 +23,12 @@ JOINED 266 ce0e12725a957ce6b3b9d839387b72866c1365f7
 - E 28035826 and e1439c1d · SliceTwin.kt 234/234 Kotlin route comparisons. SelectedBlankTest now in SlicePage.kt. AbuseRunTest keeps the 40. NotebookReader.kt separates retention. Isolated replay 8/8 recreated, 8/8 ordinary, 10/10 faults caught.
 - [e1439c1d](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52148417298) notebook and API green, seven suites 25/25, selected blank 1/1 and interruptions 40/40. Detekt fell from 21 to 16, clearing all five E findings. B paths 3, C 4, D 9 remain on this revision.
 
-## In progress · b1090ed0
+JOINED 267 b1090ed00179b7e5e9685f1037e4ce3faaae96f6
 
 - Reuse [52149804135](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52149804135) on b1090ed00179b7e5e9685f1037e4ce3faaae96f6. Follow-up 2708fe99, 8568da5f, 4a601b53 and 8171dc11 address static checks. 95686207 tests the development flag with restoration. Audit matched 67 findings over 3,731 commits. E check actual static, image, app and ledger outcomes separately. No carryover of pass counts to this head.
 - P23.25 and downstream acceptance remain open. No full gate/e, release pair, selected 24,000-season campaign, device or human pass. Preserve reference images, checks and fallback.
+
+JOINED 268 a9ba7c5bcdd3baf8281a0d17742fb3b9e93ca8e9
+
+- E lead plus media, chat and scan, three GPT-6.3 Astra Ultra workers. [P19.24](../book1/phase-19-report.md#p1924--development-placeholder-comparison) · 5e0c2b50 traces all six references to 00f0c052, before fcdd852a changed which text the compiler selects. D compare public labels, never restore raw notes. SDK 37 synthetic cards retained 8 px timestamp clearance. E's isolated edge check with stub host passed 3/3, 20 → 54 px. [P25.24](../book1/ledger-audit.md#p2524--joined-audit-at-b1090ed0) reconciled at 1afe4c40.
+- B reuse a9ba7c5b, which supersedes the public transcript follow-up. E reproduced 12/12 false positives on three-line voice transcripts. After the repair, 0/12 public false positives and 12/12 private hits with real BundleTextScan and FoldedWords, synthetic archives and unrelated parser stubs. Eight filename and malformed cases passed. E read [the changed scan and static checks](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52150570457) before retrying. Keep release evidence separate.
