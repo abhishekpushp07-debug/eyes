@@ -5,7 +5,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -32,10 +31,12 @@ internal class PhotoRoutes(
     private var interval = Any()
 
     @Composable
-    fun more(modifier: Modifier): Modifier {
-        val press = remember(this) { PressBounds(mutableStateOf(null)) }
-        val minimum = with(LocalDensity.current) { TARGET_DP.dp.toPx() }
-        DisposableEffect(press) {
+    fun more(
+        modifier: Modifier,
+        press: PressBounds,
+    ): Modifier {
+        val minimum = with(LocalDensity.current) { TARGET_DP.dp.roundToPx() }
+        DisposableEffect(this, press) {
             onDispose { if (header === press) header = null }
         }
         return modifier.then(press.modifier).onGloballyPositioned {

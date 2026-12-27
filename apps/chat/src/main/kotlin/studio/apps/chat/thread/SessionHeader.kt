@@ -27,6 +27,7 @@ import studio.apps.chat.ChatRoute
 import studio.apps.chat.ChatStrings
 import studio.apps.chat.LocalChatSkin
 import studio.apps.chat.LocalThreadAccess
+import studio.apps.chat.PressBounds
 import studio.apps.chat.anonymousContacts
 import studio.apps.chat.list.RowMenu
 import studio.apps.chat.list.RowStyle
@@ -98,9 +99,12 @@ private fun HeaderHost.chatOptions(
     style: RowStyle,
     search: SearchEntry?,
 ) {
-    var opened by remember(this, thread, LocalThreadAccess.current) { mutableStateOf(false) }
+    val press = remember(this, thread, LocalThreadAccess.current) { PressBounds(mutableStateOf(null)) }
+    var opened by remember(press) { mutableStateOf(false) }
+    val issued = press.token
     val open =
         rememberControlAction {
+            if (issued == null || issued !== press.token || !press.visible()) return@rememberControlAction false
             opened = true
             true
         }
@@ -108,8 +112,8 @@ private fun HeaderHost.chatOptions(
         Modifier
             .size(MENU_TARGET.dp)
             .semantics { onClick(action = open) }
-            .clickable(role = Role.Button) { if (!open()) return@clickable }
-    val more = LocalEarlierAccess.current?.photos?.more(target) ?: target
+            .clickable(role = Role.Button) { if (!press.accepts() || !open()) return@clickable }
+    val more = LocalEarlierAccess.current?.photos?.more(target, press) ?: target.then(press.modifier)
     Box(more, contentAlignment = Alignment.Center) {
         Icon(Icons.More, lex.text(LexKeys.CHAT_MORE), tint = style.palette.title.color)
         if (opened) {

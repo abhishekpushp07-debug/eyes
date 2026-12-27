@@ -16,8 +16,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -108,6 +110,28 @@ internal class PhotoRouteTest {
             val fresh = row.routes.options(row.thread).single()
             assertTrue(fresh.open())
             assertEquals(listOf("reply", "open", "hold", "open"), row.hits)
+        }
+    }
+
+    @Test
+    fun moreAcceptsTheRoundedTargetButNotOnePixelLess() {
+        val row = RoutedPhoto()
+        row.height = 22
+        withConversation(content = {
+            // 168 dpi lays out 48 dp at 50 px and 47 dp at 49 px.
+            CompositionLocalProvider(LocalDensity provides Density(1.05f)) { row.show() }
+        }) { view ->
+            val first = row.routes.options(row.thread).single()
+            assertTrue(view.mediaNodes(true).none { SemanticsActions.OnLongClick in it.config })
+            row.header = 47
+            view.settleChat()
+            assertTrue(row.routes.options(row.thread).isEmpty())
+            row.header = 48
+            view.settleChat()
+            assertTrue(!first.open())
+            val fresh = row.routes.options(row.thread).single()
+            assertTrue(fresh.open())
+            assertEquals(listOf("open"), row.hits)
         }
     }
 
@@ -205,6 +229,7 @@ internal class PhotoRouteTest {
         var childOffset by mutableIntStateOf(0)
         var header by mutableIntStateOf(48)
         var allowed by mutableStateOf(true)
+        private val more = PressBounds(mutableStateOf(null))
         private val route = PhotoRoute(routes, 7) { allowed }
         private val actions = PhotoActions({ hits += "open" }, { hits += "hold" }, description = "Photo")
         private val swipe = SwipeTarget(SwipeReply(false, { hits += "tick" }, { hits += "reply" }), false) { false }
@@ -212,7 +237,7 @@ internal class PhotoRouteTest {
         @Composable
         fun show() {
             Box(Modifier.fillMaxSize().clipToBounds()) {
-                Box(routes.more(Modifier.offset(x = 280.dp).size(48.dp, header.dp)))
+                Box(routes.more(Modifier.offset(x = 280.dp).size(48.dp, header.dp), more))
                 withMessageActions({ true }) {
                     Box(Modifier.offset { IntOffset(0, height - 53) }.messageBounds()) {
                         CompositionLocalProvider(LocalPhotoRoute provides route) {
