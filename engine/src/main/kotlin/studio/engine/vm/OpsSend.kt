@@ -1,5 +1,6 @@
 package studio.engine.vm
 
+import studio.engine.MAX_OPS_PER_INPUT
 import studio.engine.world.current
 import studio.script.model.ir.Op
 
@@ -14,6 +15,13 @@ internal fun Execution.send(): String? {
     if (publish) {
         visited.add(world.cursor.pc)
         origin = world.cursor.pc
+    } else if (groupDeliveries) {
+        // The accepted send is an input. Only the following deliveries spend the new instruction budget.
+        val count = historyLines(MAX_OPS_PER_INPUT.inc(), line)
+        if (count > NO_DELIVERIES) {
+            deliveredAfterSend = count.dec()
+            return null
+        }
     }
     bubble(line, consume = true)
     return null

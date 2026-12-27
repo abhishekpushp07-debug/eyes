@@ -37,10 +37,13 @@ internal fun World.recordItem(
     return copy(timelines = updated, seq = item.seq, clock = instant, cursor = next)
 }
 
-/** A hold consumes one instruction without a row. Sends and expiring windows still use the ordinary dispatcher. */
-internal fun Execution.historyLines(limit: Int): Int {
+/** Only the first line may be a validated send. A hold consumes one instruction without a row. */
+internal fun Execution.historyLines(
+    limit: Int,
+    sent: Op.Say?,
+): Int {
     val pc = world.cursor.pc
-    if (!canGroupLines(pc, limit)) return NONE
+    if (!canGroupLines(pc, limit, sent)) return NONE
     val thread = (world.context as? OpContext.InThread)?.id ?: return NONE
     val current = world.threads[thread] ?: return NONE
     require(current.items.isEmpty() || current.items.last().seq < world.nextSeq)
@@ -49,7 +52,7 @@ internal fun Execution.historyLines(limit: Int): Int {
     var seq = world.seq
     var count = NONE
     while (count < limit) {
-        val op = delivery(pc + count) ?: break
+        val op = delivery(pc + count, sent) ?: break
         count++
         val item = historyItem(op, seq.inc(), clock)
         if (item != null) {
@@ -90,21 +93,27 @@ private fun Execution.historyItem(
 private fun Execution.canGroupLines(
     pc: Int,
     limit: Int,
+    sent: Op.Say?,
 ): Boolean =
     limit >= PAIR &&
         world.cursor.frame == null &&
         world.seq <= Int.MAX_VALUE - limit &&
-        delivery(pc)?.takeUnless { it is Op.Hold } != null &&
+        delivery(pc, sent)?.takeUnless { it is Op.Hold } != null &&
         delivery(pc.inc()) != null &&
         world.pending.optional.isEmpty() &&
         world.pending.offers.isEmpty()
 
-private fun Execution.delivery(pc: Int): Op? =
-    when (val op = pack.ops.getOrNull(pc)) {
+private fun Execution.delivery(
+    pc: Int,
+    sent: Op.Say? = null,
+): Op? {
+    if (sent != null && pc == world.cursor.pc) return sent
+    return when (val op = pack.ops.getOrNull(pc)) {
         is Op.Say -> op.takeUnless { waitsForSend(it) }
         is Op.Narrate, is Op.Hold -> op
         else -> null
     }
+}
 
 private const val NONE = 0
 private const val PAIR = 2

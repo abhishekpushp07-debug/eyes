@@ -96,7 +96,8 @@ internal fun Execution.snapshot(): Step =
 
 /** Advance to the next input boundary, whether the caller needs a published Step or only the final world. */
 internal fun Execution.drive() {
-    var remaining = MAX_OPS_PER_INPUT
+    var remaining = MAX_OPS_PER_INPUT - deliveredAfterSend
+    deliveredAfterSend = NO_DELIVERIES
     while (block == null) {
         block = waiting()
         if (block != null) break
@@ -104,7 +105,7 @@ internal fun Execution.drive() {
             fault(ProblemCode.ENGINE_RUNAWAY, "Instruction budget exceeded")
             break
         }
-        val lines = if (publish) NONE else historyLines(remaining)
+        val lines = if (!groupDeliveries) NONE else historyLines(remaining, sent = null)
         if (lines == NONE) {
             executeNext()
             remaining--
