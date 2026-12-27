@@ -3,6 +3,7 @@ package studio.apps.chat
 import android.os.SystemClock
 import android.view.MotionEvent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.platform.ComposeView
@@ -24,6 +25,26 @@ internal class EdgePlacementTest : EdgePlacementFixture() {
     private enum class Move { DOWN, ROUND_TRIP, CLIPPED }
 
     private enum class Probe { HELD, IMMEDIATE, DELAYED }
+
+    @Test
+    fun revealStopsAtTheOppositeEdgeWhenThePhotoIsTallerThanTheVisibleHistory() =
+        checkPlacement(74f) { label, source ->
+            val root = Rect(0f, 0f, width.toFloat(), height.toFloat())
+            shift.value = IntOffset(0, height - timelineNode().boundsInRoot.top.toInt() - 180)
+            settleChat(36)
+            assertEquals(209, source.size.height)
+            assertEquals(74f, source.boundsInRoot().intersect(root).height)
+            val target = corner(label)
+            val hit = target.touchBoundsInRoot
+            assertEquals(hit, hit.intersect(root))
+            assertTrue(hit.height >= 48f && hit.width >= 48f)
+            val saved = checkNotNull(target.config[SemanticsActions.OnClick].action)
+            TimelineFinger(this, hit.center).lift()
+            settleChat(36)
+            assertEquals(180f, source.boundsInRoot().intersect(root).height)
+            assertFalse(saved())
+            assertTrue(corners(label).isEmpty())
+        }
 
     @Test
     fun tapRevealsTheClippedPhotoAtTheNewOrigin() = checkOrigin(Move.DOWN)

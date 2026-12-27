@@ -125,7 +125,8 @@ internal fun Item.Bubble.needsReveal(
     minimum: Float,
     fullHeight: Int,
     available: Int,
-): Boolean = visibleHeight < minimum || (body is Body.Media && visibleHeight < fullHeight && fullHeight <= available)
+): Boolean =
+    visibleHeight < available && (visibleHeight < minimum || (body is Body.Media && visibleHeight < fullHeight))
 
 internal fun LazyListState.earlierSlice(
     rows: Timeline<Item?>,
@@ -142,7 +143,8 @@ internal fun LazyListState.earlierSlice(
     val missing = visible.top - source.positionInRoot().y
     if (visible.isEmpty || missing <= ZERO) return null
     if (!item.needsReveal(visible.height, minHeight, source.size.height, area.height)) return null
-    val step = ceil(missing).toInt().coerceAtMost(layoutInfo.viewportSize.height / HALF)
+    val space = area.height - visible.height.toInt()
+    val step = minOf(ceil(missing).toInt(), space, layoutInfo.viewportSize.height / HALF)
     return EarlierSlice(this, item.seq, firstVisibleItemIndex, firstVisibleItemScrollOffset, step)
 }
 

@@ -25,6 +25,22 @@ import kotlin.test.assertTrue
 @Config(sdk = [Config.NEWEST_SDK])
 internal class EdgeMenuTest : EdgePlacementFixture() {
     @Test
+    fun revealStopsAtTheOppositeEdgeWhenThePhotoIsTallerThanTheVisibleHistory() =
+        checkPlacement(74f) { label, source ->
+            val root = Rect(0f, 0f, width.toFloat(), height.toFloat())
+            shift.value = IntOffset(0, height - timelineNode().boundsInRoot.top.toInt() - 180)
+            settleChat(36)
+            assertEquals(209, source.size.height)
+            assertEquals(74f, source.boundsInRoot().intersect(root).height)
+            val saved = openMenu(label)
+            assertTrue(saved())
+            settleChat(36)
+            assertEquals(180f, source.boundsInRoot().intersect(root).height)
+            assertFalse(saved())
+            assertTrue(corners(label).isEmpty())
+        }
+
+    @Test
     fun openMenuRevealsTheSamePhotoAsTheCornerAfterHostMovement() =
         checkPlacement { label, source ->
             val root = Rect(0f, 0f, width.toFloat(), height.toFloat())

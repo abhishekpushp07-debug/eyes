@@ -129,6 +129,10 @@ jobs:
           tests=0 ledger=0 audit=0
           python3 -BI tools/ledger_audit.py >"$RUNNER_TEMP/audit" 2>"$RUNNER_TEMP/audit-errors" || audit=$?
           "${gradle[@]}" --continue :apps:chat:testDebugUnitTest \
+            --tests studio.apps.chat.EdgePlacementTest \
+            --tests studio.apps.chat.EdgeMenuTest \
+            --tests studio.apps.chat.EdgeNeighborTest \
+            --tests studio.apps.chat.HiddenEdgeTest \
             --tests studio.apps.chat.MessagePlacementTest \
             --tests studio.apps.chat.PhotoReentryTest \
             --tests studio.apps.chat.ProofMessageTargetTest \
@@ -202,12 +206,34 @@ jobs:
                   expected.remove(method)
                   require(len(case) <= 1 and all(child.tag == "failure" for child in case))
                   print(f"{name}.{method}_failed={len(case)}")
+                  for child in case:
+                      for line in re.findall(r"\(" + name + r"\.kt:([0-9]{1,5})\)", child.text or "")[:3]:
+                          print(f"{name}_line={line}")
               failures = sum(map(len, cases))
               require(root.get("failures") == str(failures) and len(list(root.iter("failure"))) == failures)
               require(not root.findall(".//skipped") and not root.findall(".//error"))
               runs.append(failures)
               return root, failures
 
+          check("EdgePlacementTest", {
+              "revealStopsAtTheOppositeEdgeWhenThePhotoIsTallerThanTheVisibleHistory",
+              "tapRevealsTheClippedPhotoAtTheNewOrigin",
+              "returningToTheSameOriginDoesNotReviveTheOldAction",
+              "bothTheButtonAndTheRevealedPhotoFitInsideTheRoot",
+              "swipingTheClippedPhotoRetiresItsCornerUntilCancel",
+              "shortSwipeRejectsTheOldPressBeforeTheNextFrame",
+              "longSwipeRejectsTheOldPressBeforeTheNextFrame",
+              "shortSwipeRejectsTheFirstOldPressAfterRest",
+              "longSwipeRejectsTheFirstOldPressAfterRest",
+              "aLargerMediaStripStillOffersAFullTargetForClippedChildren",
+          })
+          check("EdgeMenuTest", {
+              "revealStopsAtTheOppositeEdgeWhenThePhotoIsTallerThanTheVisibleHistory",
+              "openMenuRevealsTheSamePhotoAsTheCornerAfterHostMovement",
+              "menuWithdrawsTheOptionWhenTheHostHidesThePhoto",
+              "menuRevealsMediaEvenWhenTheVisibleParentIsExactlyOneTargetHigh",
+              "menuRestoresAnExpandedTranscriptInsideALargerVoiceRow",
+          })
           check("MessagePlacementTest", {"unplacedParentRetiresActionsEvenWhenTheKeyStaysVisible",
                                          "detachingThePreviousSourceLeavesTheReplacementActive"})
           check("PhotoReentryTest", {"cachedPhotoCannotReviveItsReplyOpenOrHold", "swipeCannotFinishOnTheNextPlacementOfThePhoto",
