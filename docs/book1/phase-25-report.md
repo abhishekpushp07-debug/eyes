@@ -3111,3 +3111,52 @@ Both original image failures and the P19.24 ledger requirement
 remain open. No app replay, image replacement or hosted run followed
 these checks. The [last hosted timing results](phase-23-report.md#p2325--hosted-result-on-c6a4cd05)
 apply only to c6a4cd05.
+
+## P25.03 · Five carried histories at d4e4af33
+
+[SDK 37 run 52139403903](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52139403903)
+checked the VM plans first, then the two existing mounted journeys and
+three independent branches. Each fresh start used its own earned inventory
+and carried outcomes. The interface and VM hashes agreed after each commit,
+saved attempts and flags matched at episode boundaries, and all five walks
+committed five pages and reached six endings each. The debug collector
+reported five event.app.notice fallbacks per walk, with no other kinds.
+
+| Route | Settled | Submitted | Distinct so far | New after the original pair |
+| --- | ---: | ---: | ---: | --- |
+| First-right | 82 | 82 | 82 | |
+| Seed 2503 | 81 | 108 | 85 | |
+| CUE | 83 | 83 | 88 | E1.15, E3.7, E5.9 |
+| UNSIGNED | 83 | 83 | 89 | E5.12 |
+| SWITCH_MISSED | 84 | 84 | 90 | E5.14 |
+
+Episodes are one-based. Interaction and option indices are zero-based.
+The five walks made 440 submissions for 413 settlements. Retries contributed
+zero additional IDs. The [supplementary reader](../../tools/season_routes.py)
+matched the IDs of resolved attempts with a non-null settlement for each
+route, separately checked the union and bound both reports to the same
+revision and seven mounted input digests. These are debug inputs. The
+release campaign requires its own selected release inventory.
+
+### Conditional coverage decision for A and B
+
+First-right settles 17, 14, 15, 15, 9 and 12 choices. It misses E1.15 because
+WHY is already set, E3.7 because E1.10 chose LEAVE instead of STAY, E5.9
+because SACH5 is present, and E5.10–14 because LIKHA is present. E3.7 and
+E3.8 require opposite outcomes of the same irreversible choice.
+
+- CUE takes option 1 at E1.10, E1.13 and E5.1. E1.15 restores WHY.
+- UNSIGNED takes option 2 at E5.8 and reaches the proof at E5.12.
+- SWITCH_MISSED also takes option 1 at E5.2 and E5.10, reaching E5.14.
+
+In separate reader fixtures, removing E1.0 from first-right failed even
+with 90 IDs left across the walks. Removing E5.14 from SWITCH_MISSED
+left 89 IDs and failed. A same-count swap, duplicate, mismatched input,
+stale revision, bad summaries and concealed errors also failed. All 15
+mutations were restored. These controls used generated XML, separate from
+the mounted run.
+
+For joint review, require both exact eligibility per carried route and
+all 90 definitions across those routes on one candidate. Preserve the
+original 82/90 first-right result. The existing slice criterion remains
+unsatisfied. P25.02, contract review and P25.03 acceptance remain open.
