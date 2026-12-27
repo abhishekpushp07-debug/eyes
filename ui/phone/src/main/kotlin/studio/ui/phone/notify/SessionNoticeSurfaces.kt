@@ -147,6 +147,22 @@ private val AlertPanel.showsPill: Boolean
 private fun NoticeFrame.alertPanel(): AlertPanel? =
     if (opening == null && lock == null && recap == null) AlertPanel(playback, center.banner, leading, burst) else null
 
+// Dispatch can precede recomposition. A visible timeout exit is still tappable until another alert takes over.
+private fun NoticeFrame.acceptsBanner(
+    playback: Long,
+    seq: Long,
+): Boolean {
+    val panel = alertPanel() ?: return false
+    if (panel.playback != playback || panel.burst != null || panel.showsPill) return false
+    return (panel.banner?.seq ?: seq) == seq
+}
+
+private fun SessionNotices.bannerAccess(playback: Long) =
+    BannerAccess(
+        focus = { seq, active -> bannerFocus(playback, seq, active) },
+        active = { seq -> state.value.acceptsBanner(playback, seq) },
+    )
+
 /** A persistent pill should announce the sender without repeating the banner preview. */
 @Composable
 internal fun sessionAlerts(
@@ -196,7 +212,7 @@ internal fun sessionAlertContents(
                     rememberUpdatedState(current.banner),
                     style,
                     motion,
-                    accessibilityFocus = { seq, active -> notices.bannerFocus(playback, seq, active) },
+                    notices.bannerAccess(playback),
                 ) { action ->
                     when (action) {
                         is BannerAction.Open -> notices.tap(playback, action.context, open)

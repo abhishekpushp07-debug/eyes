@@ -84,7 +84,18 @@ internal fun <C : Any> noticeCard(
     onTap: ((Arrival<C>) -> Unit)?,
 ) {
     val card = modifier.cardFrame().background(style.palette.surface)
-    noticeContent(group, style, card, announce, onTap)
+    noticeContent(group, style, card, announce, onTap?.let { group.action(it) })
+}
+
+@Composable
+internal fun <C : Any> bannerCard(
+    row: Arrival<C>,
+    style: NoticeStyle<C>,
+    modifier: Modifier,
+    open: () -> Boolean,
+) {
+    val card = modifier.cardFrame().background(style.palette.surface)
+    noticeContent(NoticeGroup(row, SINGLE), style, card, true, open)
 }
 
 @Composable
@@ -95,8 +106,14 @@ internal fun <C : Any> lockCard(
     onTap: (Arrival<C>) -> Unit,
 ) {
     val card = modifier.cardFrame().glass(LOCK_GLASS, style.palette.surface)
-    noticeContent(group, style, card, false, onTap)
+    noticeContent(group, style, card, false, group.action(onTap))
 }
+
+private fun <C : Any> NoticeGroup<C>.action(onTap: (Arrival<C>) -> Unit): () -> Boolean =
+    {
+        onTap(newest)
+        true
+    }
 
 private fun Modifier.cardFrame(): Modifier =
     fillMaxWidth()
@@ -109,7 +126,7 @@ private fun <C : Any> noticeContent(
     style: NoticeStyle<C>,
     modifier: Modifier,
     announce: Boolean,
-    onTap: ((Arrival<C>) -> Unit)?,
+    onTap: (() -> Boolean)?,
 ) {
     val row = group.newest
     val description = style.description(row)
@@ -120,7 +137,7 @@ private fun <C : Any> noticeContent(
         if (onTap == null) {
             Modifier
         } else {
-            Modifier.clickable(role = Role.Button) { if (canTap()) onTap(row) }
+            Modifier.clickable(role = Role.Button) { if (!canTap() || !onTap()) return@clickable }
         }
     val card =
         modifier
@@ -129,11 +146,7 @@ private fun <C : Any> noticeContent(
                 if (announce) liveRegion = LiveRegionMode.Polite
                 if (onTap != null) {
                     role = Role.Button
-                    onClick {
-                        if (!canTap()) return@onClick false
-                        onTap(row)
-                        true
-                    }
+                    onClick { canTap() && onTap() }
                 }
             }.then(action)
     noticeBody(group, style, card, floating)
