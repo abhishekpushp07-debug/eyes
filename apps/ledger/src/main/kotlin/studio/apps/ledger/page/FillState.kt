@@ -6,7 +6,6 @@ import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.setValue
 import java.util.Collections
 
-/** The saved value is just the list of words, with null for each unfilled gap. */
 internal class FillState(
     private val bank: WordBank,
     blankCount: Int,
@@ -22,6 +21,10 @@ internal class FillState(
         private set
     var selected by mutableStateOf<Int?>(null)
         private set
+
+    fun restoreSelection(index: Int?) {
+        selected = index?.takeIf { it in values.indices && values[it] == null }
+    }
 
     fun select(index: Int) {
         if (index in values.indices) selected = index

@@ -36,21 +36,31 @@ import studio.ui.kit.Studio
 @Stable
 internal class NoteDraft(
     initial: String? = null,
-    restored: List<String?> = emptyList(),
-    private val persist: (List<String?>) -> Unit = {},
+    private val number: Int = FIRST,
+    restored: ViewState.Draft? = null,
+    private val persist: (ViewState.Draft) -> Unit = {},
 ) {
     private var page by mutableStateOf(initial)
-    private var values by mutableStateOf(restored.toPersistentList())
+    private var saved by mutableStateOf(restored?.takeIf { it.page == number })
 
-    fun restore(id: String): List<String?> = if (page == id) values else emptyList()
+    fun restore(id: String): List<String?> = if (page == id) saved?.words.orEmpty() else emptyList()
+
+    fun restoreSelection(
+        id: String,
+        state: FillState,
+    ) {
+        state.restoreSelection(if (page == id) saved?.selected else null)
+    }
 
     fun save(
         id: String,
         words: List<String?>,
+        selected: Int? = null,
     ) {
         page = id
-        values = words.toPersistentList()
-        if (values.isNotEmpty()) persist(values)
+        val draft = if (words.isEmpty()) null else ViewState.Draft(number, words.toPersistentList(), selected)
+        saved = draft
+        if (draft != null) persist(draft)
     }
 }
 
@@ -61,13 +71,7 @@ internal fun LedgerPage.noteDraft(
     state: SessionState,
 ): NoteDraft {
     val playback = state.playback
-    val restored =
-        state.viewState.draft
-            ?.takeIf { it.page == number }
-            ?.words
-            .orEmpty()
-    return NoteDraft(key, restored) { words ->
-        val draft = ViewState.Draft(number, words.toPersistentList())
+    return NoteDraft(key, number, state.viewState.draft) { draft ->
         session.intent(Intent.EditPage(playback, draft))
     }
 }
@@ -86,27 +90,24 @@ internal fun NoteDraft.editPage(
     val id = page.key
     val dispatch by rememberUpdatedState(sign)
     key(id, draft) {
-        var saved by remember { mutableStateOf(draft.restore(id)) }
         var pending by remember { mutableStateOf(false) }
         var attempt by remember { mutableStateOf(FIRST) }
         val entry =
             remember(id, attempt) {
-                page.openEntry(token, saved) { input ->
-                    pending = true
-                    dispatch(input) { accepted ->
-                        if (accepted) {
-                            draft.save(id, emptyList())
-                        } else {
-                            pending = false
-                            attempt++
+                page
+                    .openEntry(token, draft.restore(id)) { input ->
+                        pending = true
+                        dispatch(input) { accepted ->
+                            if (accepted) {
+                                draft.save(id, emptyList())
+                            } else {
+                                pending = false
+                                attempt++
+                            }
                         }
-                    }
-                }
+                    }?.also { draft.restoreSelection(id, it.draft) }
             }
-        val change: (List<String?>) -> Unit = { values ->
-            saved = values
-            draft.save(id, values)
-        }
+        val change: (FillState) -> Unit = { draft.save(id, it.values, it.selected) }
         if (entry != null) editor(page, ink, entry, if (pending) null else change, label)
     }
 }
@@ -116,30 +117,22 @@ private fun editor(
     page: LedgerPage,
     ink: PageInk,
     entry: PageEntry,
-    changed: ((List<String?>) -> Unit)?,
+    changed: ((FillState) -> Unit)?,
     label: String,
 ) {
     val state = entry.draft
     val bounds = remember(entry) { mutableStateMapOf<Int, Rect>() }
-    var selected by remember(entry) { mutableStateOf<Int?>(null) }
-    var words by remember(entry) { mutableStateOf(entry.words) }
-
-    fun update() {
-        selected = state.selected
-        words = state.values
-        changed?.invoke(words)
-    }
 
     val lex = Studio.lexicon
     val actions =
         PageActions(
-            selected,
+            state.selected,
             lex::announceBlank,
             { index ->
                 entry.commit.cancel()
                 if (state.values[index] != null) state.clear(index)
                 state.select(index)
-                update()
+                changed?.invoke(state)
             },
             bounds,
         )
@@ -148,15 +141,15 @@ private fun editor(
             bounds,
             { word ->
                 state.write(word)
-                update()
+                changed?.invoke(state)
             },
             { word, index ->
                 state.write(word, index)
-                update()
+                changed?.invoke(state)
             },
         )
     pageColumn(ink) {
-        renderDayPage(page, words.toPersistentList(), ink, actions.takeIf { changed != null })
+        renderDayPage(page, entry.words.toPersistentList(), ink, actions.takeIf { changed != null })
         renderWordBank(entry.bank, ink, bank.takeIf { changed != null })
         if (changed != null) renderSignControl(entry.commit, label, ink.prose)
     }

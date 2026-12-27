@@ -7,6 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import studio.apps.ledger.page.FillState
+import studio.apps.ledger.page.NoteDraft
 import studio.apps.ledger.page.WordBank
 import studio.engine.session.ViewState
 
@@ -56,6 +57,45 @@ internal class FillStateTest {
     }
 
     @Test
+    fun recreationAfterBlankPressConsumesTheFirstWordOnce() {
+        val original = FillState(bank, COUNT)
+        original.write("z", FIRST)
+        original.select(SECOND)
+        val writes = mutableListOf<ViewState.Draft>()
+        val draft = NoteDraft(TODAY, FIRST) { writes.add(it) }
+        draft.save(TODAY, original.values, original.selected)
+        val encoded = Json.encodeToString(ViewState.Draft.serializer(), writes.single())
+        val restored = Json.decodeFromString(ViewState.Draft.serializer(), encoded)
+        val reopened = NoteDraft(TODAY, FIRST, restored)
+        val state = FillState(bank, COUNT, reopened.restore(TODAY))
+        reopened.restoreSelection(TODAY, state)
+        assertEquals(SECOND, state.selected)
+        state.write("a")
+        assertNull(state.selected)
+        state.write("?")
+        assertEquals(listOf("z", "a"), state.values)
+    }
+
+    @Test
+    fun anotherPageOrAnInvalidSlotCannotTakeTheNextWord() {
+        val words = listOf("z", null).toPersistentList()
+        val saved = ViewState.Draft(FIRST, words, SECOND)
+        val next = NoteDraft("next", SECOND, saved)
+        val state = FillState(bank, COUNT, next.restore("next"))
+        next.restoreSelection("next", state)
+        state.write("a")
+        assertEquals(listOf(null, null), state.values)
+        val today = NoteDraft(TODAY, FIRST, saved)
+        today.restoreSelection("next", state)
+        assertNull(state.selected)
+        val original = FillState(bank, COUNT, words)
+        original.restoreSelection(COUNT)
+        assertNull(original.selected)
+        original.restoreSelection(FIRST)
+        assertNull(original.selected)
+    }
+
+    @Test
     fun invalidWritesAndOutdatedSavedValuesAreIgnored() {
         val page = FillState(bank, COUNT, listOf("absent", "?", "a"))
         page.write("a")
@@ -65,6 +105,7 @@ internal class FillStateTest {
     }
 
     private companion object {
+        const val TODAY = "today"
         const val FIRST = 0
         const val SECOND = 1
         const val COUNT = 2
