@@ -168,6 +168,16 @@ internal fun checkPackDirectory(
         if (header?.get("title") != id) reject("wrong episode pack")
         if (header["release"] != true) reject("development pack")
         checkEpisodePath(name.removePrefix("$TITLES$id/"), header)
+        if ("assetRefs" in header) checkReleaseMedia(header["assetRefs"])
+    }
+}
+
+// Match PackReader's release rules even for a brief too short for the private text scan.
+private fun checkReleaseMedia(value: Any?) {
+    val refs = value as? List<*> ?: reject("invalid media references")
+    for (item in refs) {
+        val ref = item as? Map<*, *> ?: reject("invalid media reference")
+        if (ref["placeholder"] != false || ref["hash"] !is String || ref["brief"] != null) reject("development media")
     }
 }
 
