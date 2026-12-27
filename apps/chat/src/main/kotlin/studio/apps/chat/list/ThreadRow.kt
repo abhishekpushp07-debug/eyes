@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import studio.apps.chat.LocalChatSkin
+import studio.apps.chat.PressBounds
 import studio.apps.chat.timeline.readTick
 import studio.kernel.AssetId
 import studio.kernel.ThreadId
@@ -148,8 +149,12 @@ internal fun threadRow(
     val row = if (data.receipt == null) data else skin.row(data)
     val signal = typing.takeIf { skin.typing && data.label.kind != ThreadKind.ARCHIVE }
     val id = data.label.id
-    val tap = remember(actions, id) { { if (actions.active()) actions.open(id) } }
-    val menu = remember(actions, id) { actions.menu?.let { callback -> { if (actions.active()) callback(id) } } }
+    val press = remember(id) { PressBounds() }
+    val tap = remember(actions, id, press) { { if (press.accepts()) actions.perform(id, actions.open) } }
+    val menu =
+        remember(actions, id, press) {
+            actions.menu?.let { callback -> { if (press.accepts()) actions.perform(id, callback) } }
+        }
     val item =
         modifier
             .fillMaxWidth()
@@ -161,7 +166,8 @@ internal fun threadRow(
                 role = Role.Button
                 onClick { actions.perform(id, actions.open) }
                 actions.menu?.let { callback -> onLongClick { actions.perform(id, callback) } }
-            }.combinedClickable(role = Role.Button, onClick = tap, onLongClick = menu)
+            }.then(press.modifier)
+            .combinedClickable(role = Role.Button, onClick = tap, onLongClick = menu, hapticFeedbackEnabled = false)
             .padding(LocalRowPadding.current)
     val palette = style.palette
     val title = if (data.unread > ZERO) palette.title.copy(fontWeight = FontWeight.SemiBold) else palette.title
