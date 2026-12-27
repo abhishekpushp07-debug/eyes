@@ -74,8 +74,12 @@ internal class ChatEdgeRecipientTest {
         val scroll =
             generateSequence(row.parent) { it.parent }
                 .firstNotNullOfOrNull { it.config.getOrNull(SemanticsActions.ScrollBy)?.action }
+        val before = state
         check(scroll?.invoke(NO_SHIFT, delta) == true)
-        settle(SCROLL_FRAMES)
+        repeat(SCROLL_FRAMES) {
+            frames.step()
+            state.checkUnchanged(before)
+        }
     }
 
     private fun SlicePlayer.revealTopRow(initial: SemanticsNode): SemanticsNode {
@@ -164,7 +168,7 @@ internal class ChatEdgeRecipientTest {
         check(readThrough == viewState.readThrough)
         val anchor = viewState.scroll[id]
         if (anchor != null && anchor != before.viewState.scroll[id]) {
-            check(anchor.offset >= 0 && view.items(target).any { it.seq == anchor.seq })
+            check(anchor.offset >= MIN_OFFSET && view.items(target).any { it.seq == anchor.seq })
         }
         if (readThrough[id] != before.readThrough[id]) {
             val mark = checkNotNull(readThrough[id])
@@ -176,6 +180,7 @@ internal class ChatEdgeRecipientTest {
         const val SCROLL_FRAMES = 24
         const val SETTLE_FRAMES = 5
         const val DOUBLE = 2f
+        const val MIN_OFFSET = 0
         const val NO_FLAGS = 0
     }
 }

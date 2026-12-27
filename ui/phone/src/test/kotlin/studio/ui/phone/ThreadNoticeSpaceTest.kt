@@ -26,22 +26,14 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import studio.kernel.AppId
-import studio.kernel.ThreadId
-import studio.ui.kit.StudioTheme
-import studio.ui.kit.components.Pill
 import studio.ui.kit.components.StudioLazyColumn
 import studio.ui.phone.notify.BannerAction
 import studio.ui.phone.notify.BannerBurst
 import studio.ui.phone.notify.BannerMotion
 import studio.ui.phone.notify.bannerOverlay
 import studio.ui.phone.notify.burstSurface
-import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.shell.LocalPhonePreview
 import studio.ui.phone.shell.LocalThreadNoticeSlot
-import studio.ui.phone.shell.PhoneAction
-import studio.ui.phone.shell.PhoneReducer
-import studio.ui.phone.shell.PhoneUiState
 import studio.ui.phone.shell.ThreadNoticeSlot
 import studio.ui.phone.shell.pageLayout
 import studio.ui.phone.shell.phonePage
@@ -60,12 +52,7 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], qualifiers = "w412dp-h915dp-mdpi")
 internal class ThreadNoticeSpaceTest : BannerFixture() {
-    private val app = AppId("chat")
-    private val thread =
-        PhoneReducer.reduce(
-            PhoneUiState<AppRoute>(locked = false),
-            PhoneAction.OpenApp(app, AppRoute(app, ThreadId("thread"))),
-        )
+    private val thread = noticeThread()
     private val motion = BannerMotion(0, reduceMotion = true)
     private val style = noticeStyle(false)
     private val expanded = notice.copy(sender = "Sam", preview = "First update\nSecond update\nFull spoken detail")
@@ -266,38 +253,11 @@ internal class ThreadNoticeSpaceTest : BannerFixture() {
         }
     }
 
-    @Composable
-    private fun datedHistory(list: LazyListState) {
-        StudioTheme {
-            val theme = arrivalTheme()
-            phonePage(thread.pageLayout(), {
-                bannerOverlay(current, style, theme.motion) {
-                    if (it is BannerAction.DismissOverlay) current.value = null
-                }
-            }, Modifier.fillMaxSize()) {
-                Column(Modifier.fillMaxSize()) {
-                    Box(Modifier.fillMaxWidth().reportPhoneHeader().height(48.dp))
-                    Box(Modifier.fillMaxSize().threadNoticeSpace()) {
-                        list.StudioLazyColumn(
-                            reverseLayout = true,
-                            modifier = Modifier.fillMaxSize().testTag("history"),
-                        ) {
-                            items(150, key = { it }, contentType = { Unit }) { index ->
-                                Box(Modifier.fillMaxWidth().height(48.dp).testTag("row-$index"))
-                            }
-                        }
-                        Pill("Today", modifier = Modifier.align(Alignment.TopCenter).testTag("date"))
-                    }
-                }
-            }
-        }
-    }
-
     @Test
     fun draggingFromTheDateThenDismissingTheNoticeLeavesHistoryAtItsNewAnchor() {
         current.value = null
         val list = LazyListState(0, 9)
-        withShell({ datedHistory(list) }) { view ->
+        withShell({ thread.datedHistory(list, current, style) }) { view ->
             val original = view.bounds("history")
             val date = view.bounds("date")
             current.value = notice
