@@ -11,13 +11,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.LayoutAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.UnplacedAwareModifierNode
 import androidx.compose.ui.node.requireLayoutCoordinates
 import androidx.compose.ui.platform.LocalView
+import studio.apps.chat.timeline.visibleInRoot
 
 internal class ThreadAccess(
     val owner: View,
@@ -41,6 +41,16 @@ private class MessageScope(
         interval = Any()
     }
 
+    // A clipped row still owns its slot, but its previous actions must never become live again.
+    fun refresh(node: MessageBounds.Node) {
+        if (source !== node) return
+        if (node.bounds?.visibleInRoot()?.isEmpty != false) {
+            interval = null
+        } else if (interval == null) {
+            interval = Any()
+        }
+    }
+
     fun unplace(node: MessageBounds.Node) {
         if (source !== node) return
         source = null
@@ -49,7 +59,7 @@ private class MessageScope(
 
     fun available(issued: Any?): Boolean {
         val bounds = source?.bounds ?: return false
-        return issued != null && issued === interval && visible() && bounds.isAttached && !bounds.boundsInRoot().isEmpty
+        return issued != null && issued === interval && visible() && bounds.isAttached && !bounds.visibleInRoot().isEmpty
     }
 }
 
@@ -82,6 +92,7 @@ private data class MessageBounds(
         // Reusing a cached child may place only its inner coordinator, past a size modifier.
         override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
             if (bounds == null) onPlaced(requireLayoutCoordinates())
+            scope.refresh(this)
         }
 
         override fun onUnplaced() {
