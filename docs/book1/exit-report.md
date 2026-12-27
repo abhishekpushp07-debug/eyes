@@ -65,7 +65,7 @@ entries. Device work and the owner decision are deferred.
 | SizeBudgetTest | 6 passed | Archive limits and comparison identity |
 | Seam check | 20 contracts, 38 files, 3 JVM signatures | Both selector mutations detected |
 | [Ledger audit](ledger-audit.md) | 71 findings across 53 IDs at c6a4cd05 | Exit 1 across 3,542 reachable commits |
-| [Simplicity review](simplicity-report.md) | 25 modules, 263,037 Kotlin lines, 114,475 production, 252 public decisions and 33 interface pairs at 979d0c85 | No image changes since ac865d96. Coverage and comparison pending |
+| [Simplicity review](simplicity-report.md) | 25 modules, 263,265 Kotlin lines, 114,494 production, 252 public decisions and 33 interface pairs at 247a8809 | No image changes since ac865d96. Coverage and comparison pending |
 
 ### Later joined checks
 
@@ -128,6 +128,9 @@ entries. Device work and the owner decision are deferred.
   failed at 979d0c85 with 58 short targets in 354 observations.
   The audit measured 6,585 nodes and reported zero text overlaps and
   zero clipped text issues. All 58 targets remain open.
+- The [nested Android controls](phase-25-report.md#p2512--inner-android-dispatch-at-247a8809)
+  at 247a8809 passed 12 layouts and 48 taps. This separate test
+  does not clear the root-level application findings.
 
 ## Measured budgets and outstanding evidence
 

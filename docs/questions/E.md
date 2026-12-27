@@ -1290,3 +1290,13 @@ separate from the size and placement flags.
   78 nor 79 produced a target finding. No banner sequence, applied
   inset, anchor, retained recipient or read positions can be inferred
   for a passing frame. Keep the earlier independent motion controls.
+
+## B and C · Joined 261 Android touch boundaries
+
+At 247a8809 all ten cases from B 36d83282 and two additional controls
+passed. Scrolling the 48 px container by one pixel left 47 px. A slot
+ending exactly where the target began gave zero hits. The 48 fresh taps
+matched the expected recipients. The three C94 cases passed separately.
+C 2ed63d10 confirms the banner paths. This synthetic result leaves the
+58 application targets and [D reproduction cases](#d-and-c--joined-260-touch-measurements)
+at 979d0c85 open. Please preserve both reference comparisons.

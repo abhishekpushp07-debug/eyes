@@ -2990,3 +2990,49 @@ of each with the current placement and line measurement. No reference,
 threshold or target requirement changed. This run does not replace the
 two image comparisons, P19.24 ledgerCheck, the hosted gate or a device
 check. No contact sheet is approved from the failed picture method.
+
+## P25.12 · Inner Android dispatch at 247a8809
+
+B 36d83282 supplied ten synthetic layouts. E added a one-pixel parent
+scroll and exact edge contact. The Compose slot and its nested target
+were both 412 × 64. An intermediate Android container accepted only
+part of the input. On 979d0c85 all 48 fresh down/up sequences gave
+the expected recipients, but the verifier reported nine wrong heights
+and missed four short targets. The comparison failed at
+MountedInnerWindowTest line 59 in 163 s.
+
+| Inner height | Shift | Parent scroll | Draw beyond parent | Old hit height | Required height |
+| ---: | ---: | ---: | --- | ---: | ---: |
+| 47 | 0 | 0 | No | 64 | 47 |
+| 48 | 0 | 0 | No | 64 | 48 |
+| 49 | 0 | 0 | No | 64 | 49 |
+| 48 | 8 | 0 | No | 56 | 48 |
+| 48 | −1 | 0 | No | 63 | 47 |
+| 49 | −1 | 0 | No | 63 | 48 |
+| 49 | 16 | 0 | No | 48 | 48 |
+| 49 | 17 | 0 | No | 47 | 47 |
+| 47 | 9 | 0 | Yes | 55 | 47 |
+| 48 | 9 | 0 | Yes | 55 | 48 |
+| 48 | 0 | 1 | No | 63 | 47 |
+| 48 | 64 | 0 | No | 0 | 0 |
+
+At each Android ancestor the verifier now maps the reachable rectangle
+through the child matrix, accounts for placement and scroll, and limits
+the result to the container. An empty hit stays empty. The slot handles
+the remaining outer transform. The reported owner, paint and raw touch
+stay independent of this dispatch limit. This covers ordinary Android
+dispatch in the mounted layouts. Custom touch delegation and rotation
+were outside the measurement.
+
+At 247a8809 all 12 measured heights and 48 fresh taps matched the
+expected results. Six targets passed and six correctly failed, including
+the fully hidden case. The same 576 s run passed 24 verifier methods and
+the three separate C94 shell controls with zero skips. Both Kotlin paths
+passed ktlint and detekt. Purity and genericity passed, mount found
+0 unreferenced out of 1,122, seams covered 20 contracts, 38 files and
+3 signatures, and Compose reported 13 modules, 561 composables,
+458 skippable and 0 unstable.
+
+All 58 target findings on 979d0c85 were in root 0. The intermediate
+container correction concerns nested roots and supplies no replacement
+application result.
