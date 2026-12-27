@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.toSize
@@ -32,4 +33,15 @@ internal fun LayoutCoordinates.edgeArea(
         minOf(viewport.width, floor(end.x).toInt()),
         minOf(viewport.height, floor(end.y).toInt()),
     ).takeIf { it.width >= target && it.height >= target }
+}
+
+internal fun LayoutCoordinates.revealDistance(
+    crop: Rect,
+    height: Int,
+    top: Boolean,
+): Int {
+    val y = positionInRoot().y
+    val missing = if (top) crop.top - y else y + size.height - crop.bottom
+    val delta = minOf(ceil(missing).toInt(), height - crop.height.toInt())
+    return if (top) delta else -delta
 }
