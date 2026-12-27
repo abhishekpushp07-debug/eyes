@@ -164,6 +164,7 @@ androidComponents {
         val packages = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.APK)
         val bundle = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.BUNDLE)
         val measured = tasks.named<studio.build.NativeReportTask>("nativeReport").flatMap { it.report }
+        val budget = tasks.named<studio.build.SizeBudgetTask>("sizeBudget").flatMap { it.report }
         val destination = rootProject.layout.buildDirectory.file("reports/release-audit.json")
         val sources = rootProject.layout.projectDirectory
         val logs =
@@ -181,7 +182,7 @@ androidComponents {
             classpath = debug.classpath
             include("studio/app/ReleaseAuditTest.class")
             val usage = mapping.get().asFile.resolveSibling("usage.txt")
-            inputs.files(manifest, mapping, usage, packages, logs, bundle, measured)
+            inputs.files(manifest, mapping, usage, packages, logs, bundle, measured, budget)
             outputs.file(destination)
             outputs.upToDateWhen { false }
             systemProperty("audit.manifest", manifest.get().asFile.absolutePath)
@@ -189,6 +190,7 @@ androidComponents {
             systemProperty("audit.packages", packages.get().asFile.absolutePath)
             systemProperty("audit.bundle", bundle.get().asFile.absolutePath)
             systemProperty("audit.native", measured.get().asFile.absolutePath)
+            systemProperty("audit.size", budget.get().asFile.absolutePath)
             systemProperty("audit.output", destination.get().asFile.absolutePath)
             systemProperty("audit.sources", sources.asFile.absolutePath)
         }
