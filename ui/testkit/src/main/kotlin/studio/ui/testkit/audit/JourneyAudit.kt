@@ -193,7 +193,7 @@ private fun AuditRoot.readNodes(
             }
         }
         val visible = semanticsOwner.getAllSemanticsNodes(false).filter { it.visible() }
-        val pane = visible.lastOrNull { SemanticsProperties.PaneTitle in it.config }
+        val pane = visible.lastOrNull { SemanticsProperties.PaneTitle in it.config && it.fullyPlaced() }
         for ((ordinal, node) in visible.withIndex()) {
             val role = node.config.getOrNull(SemanticsProperties.Role)
             if (role == Role.Image) {
@@ -217,9 +217,10 @@ private fun SemanticsNode.textLines(
     val read = config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: return emptyList()
     val layouts = mutableListOf<TextLayoutResult>()
     if (!read(layouts)) return emptyList()
+    val placed = fullyPlaced()
     return layouts.mapIndexed { index, layout ->
         val tag = if (index == ZERO) "text$id" else "text$id.$index"
-        measured(layout, density, tag).also { placement[it.tag] = layoutInfo.isPlaced }
+        measured(layout, density, tag, placed).also { placement[it.tag] = placed }
     }
 }
 
@@ -248,22 +249,9 @@ private fun SemanticsNode.measured(
     layout: TextLayoutResult,
     density: Float,
     tag: String,
+    placed: Boolean,
 ): AuditNode {
-    val lines =
-        (ZERO until layout.lineCount).mapNotNull { line ->
-            val spare = layout.multiParagraph.width - layout.size.width
-            val ink = layout.getLineRight(line) - layout.getLineLeft(line)
-            val gap = layout.multiParagraph.width - ink
-            val offset = if (gap > ZERO_FLOAT) layout.getLineLeft(line) / gap * spare else ZERO_FLOAT
-            val rect =
-                Rect(
-                    layout.getLineLeft(line) - offset,
-                    layout.getLineTop(line),
-                    layout.getLineRight(line) - offset,
-                    layout.getLineBottom(line),
-                ).translate(positionInRoot).intersect(boundsInRoot)
-            if (rect.isEmpty) null else rect.dp(density)
-        }
+    val lines = if (placed) visibleLines(layout, density) else emptyList()
     val clipped = layout.didOverflowHeight || (ZERO until layout.lineCount).any { layout.clipped(it) }
     return AuditNode(
         if (clipped) tag + layout.clipReasons() else tag,
@@ -274,7 +262,7 @@ private fun SemanticsNode.measured(
     )
 }
 
-private fun Rect.dp(density: Float) = Bounds(left / density, top / density, right / density, bottom / density)
+internal fun Rect.dp(density: Float) = Bounds(left / density, top / density, right / density, bottom / density)
 
 // BasicText may report its full incoming width for a short line. Check the rendered line ends.
 private fun TextLayoutResult.clipped(line: Int): Boolean = isLineEllipsized(line) || tooWide(line)
