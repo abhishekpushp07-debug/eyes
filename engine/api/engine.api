@@ -1648,12 +1648,18 @@ public final class studio/engine/session/ViewState$Companion {
 public final class studio/engine/session/ViewState$Draft {
 	public static final field Companion Lstudio/engine/session/ViewState$Draft$Companion;
 	public fun <init> (ILkotlinx/collections/immutable/PersistentList;)V
+	public fun <init> (ILkotlinx/collections/immutable/PersistentList;Ljava/lang/Integer;)V
+	public synthetic fun <init> (ILkotlinx/collections/immutable/PersistentList;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()I
 	public final fun component2 ()Lkotlinx/collections/immutable/PersistentList;
+	public final fun component3 ()Ljava/lang/Integer;
 	public final fun copy (ILkotlinx/collections/immutable/PersistentList;)Lstudio/engine/session/ViewState$Draft;
+	public final fun copy (ILkotlinx/collections/immutable/PersistentList;Ljava/lang/Integer;)Lstudio/engine/session/ViewState$Draft;
 	public static synthetic fun copy$default (Lstudio/engine/session/ViewState$Draft;ILkotlinx/collections/immutable/PersistentList;ILjava/lang/Object;)Lstudio/engine/session/ViewState$Draft;
+	public static synthetic fun copy$default (Lstudio/engine/session/ViewState$Draft;ILkotlinx/collections/immutable/PersistentList;Ljava/lang/Integer;ILjava/lang/Object;)Lstudio/engine/session/ViewState$Draft;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getPage ()I
+	public final fun getSelected ()Ljava/lang/Integer;
 	public final fun getWords ()Lkotlinx/collections/immutable/PersistentList;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
