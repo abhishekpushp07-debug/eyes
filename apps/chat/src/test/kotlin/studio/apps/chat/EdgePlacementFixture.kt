@@ -45,17 +45,21 @@ internal abstract class EdgePlacementFixture {
     protected val shift = mutableStateOf(IntOffset.Zero)
     private val photo = 15
 
-    private fun passage(neighbor: Body?): EpisodePack {
+    private fun passage(
+        neighbor: Body?,
+        voice: Boolean,
+    ): EpisodePack {
         val contacts = fixture.cast.contacts
         val me = contacts.single { it.kind == ContactKind.ME }.id
         val peer = contacts.single { it.id != me }.id
+        val media = if (voice) Body.Media("voice", seconds = 30, transcript = "Sample line") else Body.Media("photo")
         val ops =
             buildList {
                 add(Op.Enter(fixture.context))
                 repeat(36) {
                     val body =
                         when {
-                            it + 1 == photo -> Body.Media("photo")
+                            it + 1 == photo -> media
                             it == photo && neighbor != null -> neighbor
                             else -> Body.Text("Note $it")
                         }
@@ -64,17 +68,23 @@ internal abstract class EdgePlacementFixture {
                 add(Op.Say(me, Body.Text("Ready")))
                 add(Op.Lock("Finished", true))
             }
-        val image = AssetRef("landscape", "image", true, "4:3", op = photo)
-        return EpisodePack(fixture.pack.header, ops).withAssets(false, listOf(image)).withHashes()
+        val asset =
+            if (voice) {
+                AssetRef("unavailable", "voice", true, op = photo)
+            } else {
+                AssetRef("landscape", "image", true, "4:3", op = photo)
+            }
+        return EpisodePack(fixture.pack.header, ops).withAssets(false, listOf(asset)).withHashes()
     }
 
     protected fun checkPlacement(
         height: Float = 22f,
         neighbor: Body? = null,
         scale: Float = 1.3f,
+        voice: Boolean = false,
         inspect: ComposeView.(String, LayoutCoordinates) -> Unit,
     ) {
-        val pack = passage(neighbor)
+        val pack = passage(neighbor, voice)
         fixture.playing(pack).use { time ->
             val chat = TimelinePassage(fixture, time, pack)
             chat.session.intent(Intent.SetPace(Pace.INSTANT))

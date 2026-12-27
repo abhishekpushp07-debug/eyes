@@ -61,6 +61,48 @@ internal class EdgeMenuTest : EdgePlacementFixture() {
             assertEquals(slice, source.boundsInRoot())
         }
 
+    @Test
+    fun menuRevealsMediaEvenWhenTheVisibleParentIsExactlyOneTargetHigh() =
+        checkPlacement(48f) { label, source ->
+            val corner = checkNotNull(corner(label).config[SemanticsActions.OnClick].action)
+            val reveal = openMenu(label)
+            assertTrue(reveal())
+            settleChat(36)
+            assertEquals(209f, source.boundsInRoot().height)
+            assertFalse(corner())
+            assertFalse(reveal())
+            assertTrue(corners(label).isEmpty())
+        }
+
+    @Test
+    fun menuRestoresAnExpandedTranscriptInsideALargerVoiceRow() =
+        checkPlacement(74f, scale = 2f, voice = true) { label, source ->
+            fun toggle() =
+                mediaNodes().single { it.config.getOrNull(SemanticsProperties.StateDescription) == "Expanded" }
+
+            val scroll = checkNotNull(timelineNode().config[SemanticsActions.ScrollBy].action)
+            val history = timelineNode().boundsInRoot
+            assertTrue(scroll(0f, source.size.height - source.boundsInRoot().height))
+            settleChat(36)
+            val full = toggle().boundsInRoot
+            assertTrue(full.height >= 48f)
+            assertTrue(scroll(0f, history.top + 20f - full.bottom))
+            settleChat(36)
+            assertEquals(20f, toggle().boundsInRoot.height)
+            assertTrue(source.boundsInRoot().height > 48f)
+
+            val reveal = openMenu(label)
+            assertTrue(reveal())
+            settleChat(36)
+            assertFalse(reveal())
+            val restored = toggle()
+            assertEquals(full.height, restored.boundsInRoot.height)
+            assertTrue(restored.touchBoundsInRoot.height >= 48f)
+            assertTrue(restored.touchBoundsInRoot.width >= 48f)
+            TimelineFinger(this, restored.boundsInRoot.center).lift()
+            assertTrue(mediaNodes().any { it.config.getOrNull(SemanticsProperties.StateDescription) == "Collapsed" })
+        }
+
     private fun ComposeView.openMenu(label: String): () -> Boolean {
         val more = chatNodes().single { it.chatLabel() == Lexicons.defaults.text(LexKeys.CHAT_MORE) }
         TimelineFinger(this, more.boundsInRoot.center).lift()
