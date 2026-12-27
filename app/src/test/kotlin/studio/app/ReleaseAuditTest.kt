@@ -87,15 +87,20 @@ internal class ReleaseAuditTest {
         val usage = mapping.resolveSibling("usage.txt")
         val apk = input("packages").walkTopDown().single { it.extension == "apk" }
         val bundle = input("bundle")
+        val artifacts = listOf(bundle, apk, mapping)
+        val identity = artifacts.map { it.inputStream().use(::sha256) }
         val measured = input("native").useLines { lines -> lines.single { it.startsWith("bundle sha256=") } }
-        check(measured == "bundle sha256=${bundle.inputStream().use(::sha256)}") { "Measured a different bundle" }
+        check(measured == "bundle sha256=${identity.first()}") { "Measured a different bundle" }
         check(samePayload(bundle, apk)) { "Release libraries or packs differ between bundle and APK" }
         val issues = manifest.inputStream().use { ReleaseManifestAudit.inspect(it, backup) }
         val shrinker = removedCode(usage, mapping) + unsafeLogs(input("sources"))
         val payload = packaged(apk)
+        check(identity == artifacts.map { it.inputStream().use(::sha256) }) { "Release changed during audit" }
+        val (bundleHash, apkHash, mappingHash) = identity
         output.parentFile?.mkdirs()
         output.writeText(
-            """{"manifestFindings":${issues.size},"shrinkerFindings":$shrinker,"apkFindings":$payload}""" + "\n",
+            """{"manifestFindings":${issues.size},"shrinkerFindings":$shrinker,"apkFindings":$payload,""" +
+                """"bundleSha256":"$bundleHash","apkSha256":"$apkHash","mappingSha256":"$mappingHash"}""" + "\n",
         )
         assertTrue(issues.isEmpty(), "Manifest findings $issues")
         assertEquals(NONE, shrinker, "Unexpected release code or logging")
