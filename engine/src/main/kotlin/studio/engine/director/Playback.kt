@@ -68,6 +68,9 @@ internal class Playback(
     var nudgeIn: Long? = null
     val queue = ArrayDeque<Playback.() -> Unit>()
     var previous: Item? = null
+
+    // Keep the authored duration separate from the running pause, gap or typing timer.
+    private var paidHoldMs = ZERO_MS
     private var timer: Job? = null
     private var started = ZERO_MS
     var waitMs = ZERO_MS
@@ -112,6 +115,7 @@ internal class Playback(
         queue.add {
             fixed = false
             progress.hold = ZERO_MS
+            paidHoldMs = plan.fixedMs
             waitMs = pacing.scale(plan.skippableMs, current.pace)
         }
     }
@@ -132,6 +136,7 @@ internal class Playback(
         // Check the focus at delivery. The reader may have moved during the gap.
         queue.add {
             typingMs = ZERO_MS
+            paidHoldMs = ZERO_MS
             attend(event)
         }
         enqueueDraft(ctx, item)
@@ -203,8 +208,10 @@ internal class Playback(
         val remaining = (waitMs - elapsed).coerceAtLeast(ZERO_MS)
         // A scene's skippable reading time can follow a completed, mandatory lock hold.
         val spent = if (readingScene) progress.hold else (progress.hold - remaining).coerceAtLeast(ZERO_MS)
+        // Instant can be reversed while paused. Only Fast changes the saved duration of a completed hold.
+        val paid = if (current.pace == Pace.FAST) pacing.scale(paidHoldMs, Pace.FAST) else paidHoldMs
         // A restored recap can be saved again before fixedWait consumes the offset.
-        return current.snapshot(maxOf(progress.offset, spent), progress.completed)
+        return current.snapshot(maxOf(progress.offset, spent, paid), progress.completed)
     }
 
     fun cancelWait() {
