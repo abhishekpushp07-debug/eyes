@@ -24,6 +24,61 @@ internal class ModelPreflightTest {
     }
 
     @Test
+    fun aBasisTextureChecksItsOrdinarySource() {
+        val preflight = ModelPreflight(caps, reference = false)
+        assertEquals(BLOCK_BYTES, preflight.inspect(model(BASIS, layout = Layout(source = "1"))).bytes)
+        for (source in listOf("2", "-1", "\"1\"")) {
+            val bytes = model(BASIS, layout = Layout(source = source))
+            assertThrows(IllegalArgumentException::class.java) { preflight.inspect(bytes) }
+            assertEquals(SceneFault.MODEL, preflight.failure)
+        }
+    }
+
+    @Test
+    fun theEmbeddedImageBufferAllowsOnlyAlignmentPadding() {
+        val preflight = ModelPreflight(caps, reference = false)
+        val view = """{"buffer":0,"byteOffset":120,"byteLength":4}"""
+        val padded = Layout(view = view, extent = BINARY_BYTES - PADDING)
+        assertEquals(BLOCK_BYTES, preflight.inspect(model(BASIS, layout = padded)).bytes)
+        val short = model(BASIS, layout = padded.copy(extent = padded.extent.dec()))
+        assertThrows(IllegalArgumentException::class.java) { preflight.inspect(short) }
+        assertEquals(SceneFault.MODEL, preflight.failure)
+    }
+
+    @Test
+    fun everyImageMustBeEmbedded() {
+        val preflight = ModelPreflight(caps, reference = false)
+        val external = """{"uri":"fallback.webp","mimeType":"image/webp"}"""
+        val mixed = """{"bufferView":1,"mimeType":"image/webp","uri":"fallback.webp"}"""
+        val invalid =
+            listOf(
+                Layout(second = mixed),
+                Layout(extent = BINARY_BYTES.dec()),
+                Layout(second = external),
+                Layout(source = "1", second = external),
+                Layout(second = """{"bufferView":1}"""),
+                Layout(second = """{"bufferView":2,"mimeType":"image/webp"}"""),
+                Layout(view = """{"buffer":1,"byteLength":8}"""),
+                Layout(view = """{"buffer":0,"byteOffset":121,"byteLength":8}"""),
+            )
+        for (layout in invalid) {
+            val bytes = model(BASIS, layout = layout)
+            assertThrows(IllegalArgumentException::class.java) { preflight.inspect(bytes) }
+            assertEquals(SceneFault.MODEL, preflight.failure)
+        }
+    }
+
+    @Test
+    fun onlyTheSelectedImageMustBeBasis() {
+        val preflight = ModelPreflight(caps, reference = false)
+        assertEquals(BLOCK_BYTES, preflight.inspect(model("", layout = Layout(source = "0"))).bytes)
+        // Reuse the valid header so this fails specifically on the selected MIME type.
+        val webp = Layout(source = "1", second = """{"bufferView":0,"mimeType":"image/webp"}""")
+        assertThrows(IllegalArgumentException::class.java) { preflight.inspect(model("", layout = webp)) }
+        assertEquals(SceneFault.MODEL, preflight.failure)
+    }
+
+    @Test
     fun nativeBlocksAreNotBasisInputEvenOnCapableDevices() {
         val preflight = ModelPreflight(caps.copy(astc = true), reference = true)
         assertEquals(BLOCK_BYTES, preflight.inspect(model(BASIS)).bytes)
@@ -62,19 +117,28 @@ internal class ModelPreflightTest {
         }
     }
 
+    private data class Layout(
+        val source: String? = null,
+        val second: String = """{"bufferView":1,"mimeType":"image/webp"}""",
+        val view: String = """{"buffer":0,"byteOffset":120,"byteLength":8}""",
+        val extent: Int = BINARY_BYTES,
+    )
+
     // Only metadata is read. The ordinary texture and optional alternative share the same container.
     private fun model(
         extensions: String,
         format: Int = VK_FORMAT_UNDEFINED,
         codec: Int = UASTC,
         scheme: Int = UNCOMPRESSED,
+        layout: Layout = Layout(),
     ): ByteArray {
+        val source = layout.source?.let { """"source":$it,""" }.orEmpty()
         val json =
             """
-            {"asset":{"version":"2.0"},"buffers":[{"byteLength":128}],
-             "bufferViews":[{"buffer":0,"byteLength":120},{"buffer":0,"byteOffset":120,"byteLength":8}],
-             "images":[{"bufferView":0,"mimeType":"image/ktx2"},{"bufferView":1,"mimeType":"image/webp"}],
-             "textures":[{"extensions":{$extensions}}],
+            {"asset":{"version":"2.0"},"buffers":[{"byteLength":${layout.extent}}],
+             "bufferViews":[{"buffer":0,"byteLength":120},${layout.view}],
+             "images":[{"bufferView":0,"mimeType":"image/ktx2"},${layout.second}],
+             "textures":[{$source"extensions":{$extensions}}],
              "extensionsRequired":["KHR_texture_basisu"]}
             """.trimIndent().encodeToByteArray()
         val length = (json.size + PADDING) and ALIGN

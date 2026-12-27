@@ -36,14 +36,17 @@ internal class ModelPreflight(
         require(textures.none { "EXT_texture_webp" in it.jsonObject["extensions"]?.jsonObject.orEmpty() })
         failure = SceneFault.MODEL
         require(root.array("buffers").none { "uri" in it.jsonObject })
-        val images = root.array("images")
         val views = root.array("bufferViews")
         val binary = source.slice().order(ByteOrder.LITTLE_ENDIAN)
+        val images = root.embeddedImages(views, binary.limit())
         val specs =
             textures.map {
                 val texture = it.jsonObject
+                val fallback = if ("source" in texture) texture.number("source") else null
+                if (fallback != null) require(fallback in images.indices)
                 val basis = texture["extensions"]?.jsonObject?.get("KHR_texture_basisu")
-                val image = images[(basis?.jsonObject ?: texture).number("source")].jsonObject
+                val index = basis?.jsonObject?.number("source") ?: requireNotNull(fallback)
+                val image = requireNotNull(images.getOrNull(index)).jsonObject
                 val view = views[image.number("bufferView")].jsonObject
                 spec(binary, image, view)
             }
@@ -51,16 +54,35 @@ internal class ModelPreflight(
         return requireNotNull(TextureChoice.plan(caps, reference, specs)).also { failure = SceneFault.MODEL }
     }
 
+    // Even unused images must be local. Only selected textures need a Basis header and a budget.
+    private fun JsonObject.embeddedImages(
+        views: JsonArray,
+        limit: Int,
+    ): JsonArray {
+        val images = array("images")
+        if (images.isEmpty()) return images
+        val extent = requireNotNull(array("buffers").firstOrNull()).jsonObject.number("byteLength")
+        require(extent > START && limit - extent in START..MAX_PADDING)
+        for (entry in images) {
+            val image = entry.jsonObject
+            require("uri" !in image)
+            require(image["mimeType"]?.jsonPrimitive?.isString == true)
+            val view = requireNotNull(views.getOrNull(image.number("bufferView"))).jsonObject
+            val size = view.number("byteLength")
+            require(view.number("buffer") == START && size > START && view.offset() in START..extent - size)
+        }
+        return images
+    }
+
     private fun spec(
         binary: ByteBuffer,
         image: JsonObject,
         view: JsonObject,
     ): TextureSpec {
-        require(image["mimeType"]?.jsonPrimitive?.content == "image/ktx2" && "uri" !in image)
-        require(view.number("buffer") == START)
-        val offset = view["byteOffset"]?.jsonPrimitive?.int ?: START
+        require(image["mimeType"]?.jsonPrimitive?.content == "image/ktx2")
+        val offset = view.offset()
         val size = view.number("byteLength")
-        require(size >= KTX_HEADER && offset in START..binary.limit() - size)
+        require(size >= KTX_HEADER)
         require(binary.getLong(offset) == KTX_MAGIC && binary.getInt(offset + Long.SIZE_BYTES) == KTX_SUFFIX)
         // gltfio transcodes Basis data. A device-specific KTX2 payload cannot substitute for it.
         require(binary.getInt(offset + KTX_FORMAT) == VK_FORMAT_UNDEFINED)
@@ -95,10 +117,17 @@ internal class ModelPreflight(
 
     private fun JsonObject.array(key: String): JsonArray = this[key]?.jsonArray ?: JsonArray(emptyList())
 
-    private fun JsonObject.number(key: String): Int = getValue(key).jsonPrimitive.int
+    private fun JsonObject.offset(): Int = if ("byteOffset" in this) number("byteOffset") else START
+
+    private fun JsonObject.number(key: String): Int {
+        val value = requireNotNull(this[key]).jsonPrimitive
+        require(!value.isString)
+        return value.int
+    }
 
     private companion object {
         const val START = 0
+        const val MAX_PADDING = 3
         const val LIMIT = 700_000
         const val GLB = 0x46546c67
         const val VERSION = 2
