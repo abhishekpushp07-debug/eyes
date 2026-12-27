@@ -3,6 +3,15 @@ package studio.engine.director
 import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.kernel.Graphemes
+import studio.script.model.AttentionMode
+
+/** A draft can be seen in focus or acknowledged and left before its row is revealed. */
+internal fun Playback.dismissedDraft(): Int? {
+    restoredDraft?.let { return it }
+    if (current.draft == null || title.manifest.attention != AttentionMode.FREE) return null
+    val seq = watching?.item?.seq ?: return null
+    return seq.takeUnless { current.notices.any { notice -> notice.seq == seq } }
+}
 
 internal fun Playback.enqueueDraft(
     ctx: Ctx,

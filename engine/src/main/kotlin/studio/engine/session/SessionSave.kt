@@ -35,6 +35,7 @@ internal data class Checkpoint(
     val carry: Carry,
     val seed: Long,
     val paused: Boolean = false,
+    val dismissedDraft: Int? = null,
 )
 
 private data class Revision(
@@ -80,7 +81,7 @@ internal class SessionSave(
         run: Int,
         replacement: Boolean,
     ) {
-        val view = frame.viewState
+        val view = frame.viewState.withDraftDismissal(state.dismissedDraft)
         val previous = latest.current
         if (previous == null && latest.season.results.size >= state.world.episode.episode) {
             // Repair a missing primary from its compacted backup without making the episode playable again.
