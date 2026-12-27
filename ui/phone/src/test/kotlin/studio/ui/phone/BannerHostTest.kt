@@ -42,7 +42,10 @@ internal abstract class BannerFixture {
 
     protected var compositions = 0
 
-    protected fun mounted(check: (ComposeView) -> Unit) {
+    protected fun mounted(
+        removeOnDismiss: Boolean = false,
+        check: (ComposeView) -> Unit,
+    ) {
         val style = noticeStyle(false)
         withShell({
             StudioTheme {
@@ -50,7 +53,10 @@ internal abstract class BannerFixture {
                     Column {
                         SideEffect { compositions++ }
                         Spacer(Modifier.height(28.dp))
-                        bannerOverlay(current, style, arrivalTheme().motion, onAction = { actions.add(it) })
+                        bannerOverlay(current, style, arrivalTheme().motion) {
+                            actions.add(it)
+                            if (removeOnDismiss && it is BannerAction.DismissOverlay) current.value = null
+                        }
                     }
                 }
             }
@@ -73,19 +79,33 @@ internal abstract class BannerFixture {
         dy: Float = 0f,
         frameAfterDown: Boolean = false,
     ) {
-        val start = SystemClock.uptimeMillis()
-        val events =
-            listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP)
-        for ((i, action) in events.withIndex()) {
-            val event = MotionEvent.obtain(start, start + i * 16L, action, x + dx * i, y + dy * i, 0)
-            try {
-                dispatchTouchEvent(event)
-            } finally {
-                event.recycle()
-            }
-            if (frameAfterDown && action == MotionEvent.ACTION_DOWN) settleShell(1)
-        }
+        swipeNotice(x, y, dx, dy, frameAfterDown)
         settleShell()
+    }
+}
+
+private const val NOTICE_FRAME_MS = 16L
+private const val NO_MODIFIERS = 0
+private const val NEXT_FRAME = 1
+
+internal fun ComposeView.swipeNotice(
+    x: Float,
+    y: Float,
+    dx: Float = 0f,
+    dy: Float = 0f,
+    frameAfterDown: Boolean = false,
+) {
+    val start = SystemClock.uptimeMillis()
+    val events =
+        listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP)
+    for ((i, action) in events.withIndex()) {
+        val event = MotionEvent.obtain(start, start + i * NOTICE_FRAME_MS, action, x + dx * i, y + dy * i, NO_MODIFIERS)
+        try {
+            dispatchTouchEvent(event)
+        } finally {
+            event.recycle()
+        }
+        if (frameAfterDown && action == MotionEvent.ACTION_DOWN) settleShell(NEXT_FRAME)
     }
 }
 
@@ -110,6 +130,31 @@ internal class BannerHostTest : BannerFixture() {
             assertFalse(retained())
             assertTrue(actions.isEmpty())
             assertEquals(before, compositions)
+        }
+
+    @Test
+    fun replacementRetiresTheOldPressBeforeTheNextFrame() =
+        mounted { view ->
+            val retained = view.tapAction()
+            val next = notice.copy(seq = 8L, context = "replacement")
+            current.value = next
+            assertFalse(retained())
+            assertTrue(actions.isEmpty())
+            view.settleShell(50)
+            assertTrue(view.tapAction()())
+            assertEquals(listOf<BannerAction<String>>(BannerAction.Open(next.context)), actions)
+        }
+
+    @Test
+    fun swipingAwayABannerRetiresItsPressThroughoutExit() =
+        mounted(removeOnDismiss = true) { view ->
+            val retained = view.tapAction()
+            view.gesture(180f, 60f, dy = -42f)
+            assertNull(current.value)
+            assertFalse(retained())
+            view.settleShell(14) // The gesture already advanced three frames after lift.
+            assertFalse(retained())
+            assertEquals(listOf<BannerAction<String>>(BannerAction.DismissOverlay(notice.seq)), actions)
         }
 
     @Test

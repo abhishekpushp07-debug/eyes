@@ -32,7 +32,16 @@ private const val ENTERED = 1f
 private const val HIDDEN = 0f
 private const val IMMEDIATE_MS = 0
 private const val DISMISS_DP = 36
-private const val SINGLE = 1
+
+internal class BannerAccess(
+    val focus: (Long, Boolean) -> Unit,
+    val active: (Long) -> Boolean,
+)
+
+private fun BannerAccess?.allows(
+    seq: Long,
+    visible: Boolean,
+): Boolean = visible && (this == null || active(seq))
 
 /** Place in the phone-column overlay slot below the status bar. Only the card owns pointer input. */
 @Composable
@@ -40,7 +49,7 @@ internal fun <C : Any> bannerOverlay(
     current: State<Arrival<C>?>,
     style: NoticeStyle<C>,
     motion: BannerMotion,
-    accessibilityFocus: ((Long, Boolean) -> Unit)? = null,
+    access: BannerAccess? = null,
     onAction: (BannerAction<C>) -> Unit,
 ) {
     val incoming = current.value
@@ -63,70 +72,94 @@ internal fun <C : Any> bannerOverlay(
     // Reserve the full slot before the first visible frame, without accepting a press or virtual focus.
     val visible by remember(progress) { derivedStateOf { progress.value > HIDDEN } }
     if (!visible) return measureBanner(row, style, layer)
-    val open = { onAction(BannerAction.Open(row.context)) }
-    val dismiss = { onAction(BannerAction.DismissOverlay(row.seq)) }
-    val content: @Composable (Modifier, () -> Unit, () -> Unit) -> Unit = { placement, activate, close ->
-        val swipes = dismissGesture(row.seq, close)
-        noticeCard(NoticeGroup(row, SINGLE), style, placement.then(swipes), announce = true) { activate() }
+    val buttons = press.buttons(row, current, { access.allows(row.seq, visible) }, onAction)
+    val content: @Composable (Modifier, BannerButtons) -> Unit = { placement, actions ->
+        val card = placement.then(dismissGesture(row.seq, actions.dismiss))
+        bannerCard(row, style, card, actions.open)
     }
-    if (accessibilityFocus == null) return content(layer, open, dismiss)
+    if (access == null) return content(layer, buttons)
     key(row.seq) {
-        val report by rememberUpdatedState(accessibilityFocus)
+        val report by rememberUpdatedState(access.focus)
         // A nested accessibility root can stay active even after its parent stops placing it.
         if (noticeCovered()) {
             measureBanner(row, style, layer)
         } else if (bannerAccessibilityEnabled()) {
             accessibleBanner(layer, { report(row.seq, it) }) {
-                accessibleBannerActions(press, open, dismiss, { current.value?.seq == row.seq }, content)
+                accessibleBannerActions(press, buttons, content)
             }
         } else {
             DisposableEffect(Unit) { onDispose { report(row.seq, false) } }
-            content(layer.onFocusChanged { report(row.seq, it.hasFocus) }, open, dismiss)
+            content(layer.onFocusChanged { report(row.seq, it.hasFocus) }, buttons)
         }
     }
 }
 
+private class BannerButtons(
+    val open: () -> Boolean,
+    val dismiss: () -> Boolean,
+)
+
 // A new host for the same arrival must not reopen it.
 private class BannerPress {
     var handled = false
+    private var dismissed = false
+
+    private fun available(active: () -> Boolean) = !handled && active()
+
+    fun <C : Any> buttons(
+        row: Arrival<C>,
+        current: State<Arrival<C>?>,
+        active: () -> Boolean,
+        send: (BannerAction<C>) -> Unit,
+    ): BannerButtons {
+        fun open(): Boolean {
+            // A visible timeout exit still accepts taps. A swipe or a replacement revokes them immediately.
+            if (dismissed || !available(active) || (current.value?.seq ?: row.seq) != row.seq) return false
+            send(BannerAction.Open(row.context))
+            return true
+        }
+
+        fun dismiss(): Boolean {
+            if (!available(active) || current.value?.seq != row.seq) return false
+            dismissed = true
+            send(BannerAction.DismissOverlay(row.seq))
+            return true
+        }
+
+        return BannerButtons(::open, ::dismiss)
+    }
 }
 
 @Composable
 private fun accessibleBannerActions(
     press: BannerPress,
-    open: () -> Unit,
-    onDismiss: () -> Unit,
-    showing: () -> Boolean,
-    content: @Composable (Modifier, () -> Unit, () -> Unit) -> Unit,
+    buttons: BannerButtons,
+    content: @Composable (Modifier, BannerButtons) -> Unit,
 ) {
     val placed = LocalNoticePlaced.current
     val access = rememberPageAccess()
     var retired by remember { mutableStateOf(false) }
     DisposableEffect(Unit) { onDispose { retired = true } }
 
-    fun perform(action: () -> Unit): Boolean {
-        if (retired || press.handled || placed?.value == false || access?.invoke() != true) return false
+    fun perform(action: () -> Boolean): Boolean {
+        if (retired || placed?.value == false || access?.invoke() != true || !action()) return false
         press.handled = true
-        action()
         return true
     }
 
+    val guarded = BannerButtons({ perform(buttons.open) }, { perform(buttons.dismiss) })
     val actions =
         Modifier.semantics {
-            onClick { perform(open) }
-            dismiss { showing() && perform(onDismiss) }
+            onClick(action = guarded.open)
+            dismiss(action = guarded.dismiss)
         }
-    content(
-        actions,
-        { perform(open) },
-        { if (showing()) perform(onDismiss) },
-    )
+    content(actions, guarded)
 }
 
 @Composable
 private fun dismissGesture(
     seq: Long,
-    dismiss: () -> Unit,
+    dismiss: () -> Boolean,
 ): Modifier {
     val latest by rememberUpdatedState(dismiss)
     return Modifier.pointerInput(seq) {
@@ -134,7 +167,10 @@ private fun dismissGesture(
         var travel = Offset.Zero
         detectDragGestures(
             onDragStart = { travel = Offset.Zero },
-            onDragEnd = { if (travel.y <= -threshold || abs(travel.x) >= threshold) latest() },
+            onDragEnd = {
+                val swiped = travel.y <= -threshold || abs(travel.x) >= threshold
+                if (swiped && !latest()) return@detectDragGestures
+            },
             onDrag = { _, delta -> travel += delta },
         )
     }

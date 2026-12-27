@@ -1,7 +1,5 @@
 package studio.ui.phone
 
-import android.os.SystemClock
-import android.view.MotionEvent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -184,17 +182,47 @@ internal class SessionNoticeSurfacesTest {
             }
         }
 
+    private fun Phone.openChatUntilBanner() {
+        time.advance(gap)
+        notices.tap(notices.state.value.playback, NoticeTarget.Open(chat)) {}
+        val end = time.nowMs + 10_000L
+        while (notices.state.value.center.banner == null && time.nowMs < end) time.advance(10L)
+    }
+
+    @Test
+    fun bannerCannotOpenTheWaitingPillBeforeTheNextFrame() =
+        Phone(ops).use { phone ->
+            phone.openChatUntilBanner()
+            val center = phone.notices.state.value.center
+            val banner = assertNotNull(center.banner)
+            assertEquals(NoticeTarget.Open(group), banner.context)
+            withShell({ phone.content() }) { view ->
+                val card = view.shellNodes().single { SemanticsProperties.LiveRegion in it.config }
+                assertEquals(banner.preview, card.noticeDescription())
+                val retained = assertNotNull(card.config[SemanticsActions.OnClick].action)
+
+                phone.time.advance(assertNotNull(center.queue.deadlineMs()) - phone.time.nowMs)
+                val next = phone.notices.state.value
+                assertNull(next.center.banner)
+                assertEquals(banner, next.leading.pill)
+                assertFalse(retained())
+                assertTrue(phone.routes.isEmpty())
+                assertEquals(chat, phone.session.state.value.director.focus)
+
+                view.settleShell()
+                view.tapNotice(banner.preview)
+                assertEquals(listOf<Ctx?>(group), phone.routes)
+            }
+        }
+
     @Test
     fun swipingTheBannerLeavesTheThreadWaitingAndDoesNotClearItsShadeRow() =
         Phone(ops).use { phone ->
-            phone.time.advance(phone.gap)
-            phone.notices.tap(phone.notices.state.value.playback, NoticeTarget.Open(chat)) {}
-            val end = phone.time.nowMs + 10_000L
-            while (phone.notices.state.value.center.banner == null && phone.time.nowMs < end) phone.time.advance(10L)
+            phone.openChatUntilBanner()
             val before = phone.notices.state.value
             val banner = assertNotNull(before.center.banner)
             withShell({ phone.content() }) { view ->
-                view.swipe(70f, 26f, 60f, 0f)
+                view.swipeNotice(70f, 26f, 60f, 0f)
                 phone.time.advance(0L)
                 view.settleShell()
                 val after = phone.notices.state.value
@@ -247,7 +275,7 @@ internal class SessionNoticeSurfacesTest {
         Phone(ops).use { phone ->
             phone.time.advance(phone.gap)
             withShell({ phone.content() }) { view ->
-                view.swipe(208f, 460f, 0f, -48f)
+                view.swipeNotice(208f, 460f, 0f, -48f)
                 phone.time.advance(0L)
                 view.settleShell()
                 assertEquals(listOf<Ctx?>(null), phone.routes)
@@ -259,23 +287,4 @@ internal class SessionNoticeSurfacesTest {
                 )
             }
         }
-
-    private fun ComposeView.swipe(
-        x: Float,
-        y: Float,
-        dx: Float,
-        dy: Float,
-    ) {
-        val start = SystemClock.uptimeMillis()
-        val events =
-            listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP)
-        for ((i, action) in events.withIndex()) {
-            val event = MotionEvent.obtain(start, start + i * 16L, action, x + dx * i, y + dy * i, 0)
-            try {
-                dispatchTouchEvent(event)
-            } finally {
-                event.recycle()
-            }
-        }
-    }
 }
