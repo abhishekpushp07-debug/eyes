@@ -4,8 +4,12 @@ import android.graphics.Bitmap
 import android.os.SystemClock
 import android.view.MotionEvent
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.toSize
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -28,11 +32,12 @@ import kotlin.test.assertTrue
 @Config(sdk = [Config.NEWEST_SDK])
 class ScrollingDateShotsTest {
     private val source = MediaSessionFixture()
+    private val config = ShotConfig.PhoneTall
     private val lines =
         listOf(
             "I've finished the first set of prints.",
             "The light in the courtyard turned out better than I expected.",
-            "Can you collect them in the morning?",
+            READING,
             "I'll leave two boxes under the long table.",
             "The small box has the test prints.",
             "The blue one has the photographs for the exhibition.",
@@ -73,6 +78,44 @@ class ScrollingDateShotsTest {
 
     @Test
     fun aHeldDragShowsTheTopDayAboveTheNewDaySeparator() {
+        lateinit var frame: Bitmap
+        withThread {
+            val end = dragThroughMidnight()
+            frame = captureChat()
+            end(MotionEvent.ACTION_CANCEL)
+        }
+        frame.captureInstalled("timeline-date", config)
+    }
+
+    @Test
+    fun heldHeaderDateClearsHistoryWithoutMovingTheReadingLine() {
+        withThread {
+            val end = dragThroughMidnight()
+            val history = timelineNode().boundsInRoot
+            val message = messageNode(READING)
+            val held = message.boundsInRoot
+            assertEquals(message.size.toSize(), held.size)
+            val today = placedDays().last().second.boundsInRoot
+            assertTrue(held.top >= history.top && held.bottom < today.top)
+
+            fun assertReadingPosition() {
+                assertEquals(history, timelineNode().boundsInRoot)
+                assertEquals(held, messageNode(READING).boundsInRoot)
+            }
+            end(MotionEvent.ACTION_UP)
+            assertDays()
+            assertReadingPosition()
+            repeat(FADE_FRAMES) {
+                settleChat(ONE)
+                assertReadingPosition()
+            }
+            val remaining = placedDays().single()
+            assertEquals("Today", remaining.first)
+            assertEquals(today, remaining.second.boundsInRoot)
+        }
+    }
+
+    private fun withThread(check: ComposeView.() -> Unit) {
         val pack = passage()
         source.playing(pack).use { time ->
             val session = time.director
@@ -97,23 +140,20 @@ class ScrollingDateShotsTest {
                     source.thread,
                 )
             val plugin = ChatPlugins.forTitle(source.title).single { it.kind == "chat" }
-            val config = ShotConfig.PhoneTall
             val viewport = ChatViewport(config.widthDp, config.heightDp, config.fontScale)
-            lateinit var frame: Bitmap
             graph.host.use { host ->
                 withConversation(viewport, {
                     StudioTheme(reduceMotion = true) { plugin.Screen(route, host) }
                 }) { view ->
                     view.settleChat(FRAMES)
                     view.layoutChat()
-                    frame = view.dragThroughMidnight()
+                    view.check()
                 }
             }
-            frame.captureInstalled("timeline-date", config)
         }
     }
 
-    private fun ComposeView.dragThroughMidnight(): Bitmap {
+    private fun ComposeView.dragThroughMidnight(): (Int) -> Unit {
         val down = SystemClock.uptimeMillis()
 
         fun send(
@@ -137,27 +177,62 @@ class ScrollingDateShotsTest {
         layoutChat()
         // The first row has left the list. Only the floating label can supply its date.
         assertDays()
-        return captureChat().also { send(MotionEvent.ACTION_CANCEL, END_Y) }
+        return { send(it, END_Y) }
     }
 
+    private fun ComposeView.assertHeldDate(
+        yesterday: SemanticsNode,
+        today: SemanticsNode,
+    ) {
+        val history = timelineNode().boundsInRoot
+        val date = yesterday.boundsInRoot
+        assertTrue(date.top >= ORIGIN && date.bottom <= history.top, "Header date overlaps history: $date, $history")
+        assertTrue(date.left >= ORIGIN && date.right <= width)
+        val separator = today.boundsInRoot
+        assertTrue(!separator.isEmpty && separator.top >= history.top && separator.bottom <= history.bottom)
+
+        val layouts = mutableListOf<TextLayoutResult>()
+        assertTrue(yesterday.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) == true)
+        val line = layouts.single()
+        assertEquals("Yesterday", line.layoutInput.text.text)
+        assertTrue(!date.isEmpty && yesterday.computeEffectiveAlpha() > CLEAR)
+        assertEquals(line.size.toSize(), date.size)
+        assertEquals(ONE, line.lineCount)
+        assertEquals("Yesterday".length, line.getLineEnd(FIRST, visibleEnd = true))
+        assertTrue(!line.isLineEllipsized(FIRST) && !line.didOverflowHeight)
+        // The semantics paragraph spans the slot. Only the rendered line must fit the label.
+        assertTrue(line.getLineLeft(FIRST) >= ORIGIN && line.getLineRight(FIRST) <= date.width)
+        assertTrue(line.layoutInput.style.color.alpha > CLEAR)
+    }
+
+    private fun ComposeView.placedDays() =
+        chatNodes()
+            .filter { it.layoutInfo.isPlaced }
+            .mapNotNull { node ->
+                val label =
+                    node.config
+                        .getOrNull(SemanticsProperties.Text)
+                        ?.singleOrNull()
+                        ?.text
+                if (label == "Yesterday" || label == "Today") label to node else null
+            }.sortedBy { it.second.boundsInRoot.top }
+
     private fun ComposeView.assertDays(clippedAt: Float? = null) {
-        val dates =
-            chatNodes()
-                .filter { it.layoutInfo.isPlaced }
-                .mapNotNull { node ->
-                    val label =
-                        node.config
-                            .getOrNull(SemanticsProperties.Text)
-                            ?.singleOrNull()
-                            ?.text
-                    if (label == "Yesterday" || label == "Today") label to node.boundsInRoot.top else null
-                }.sortedBy { it.second }
+        val placed = placedDays()
+        val dates = placed.map { (label, node) -> label to node.boundsInRoot.top }
         assertEquals(listOf("Yesterday", "Today"), dates.map { it.first })
         if (clippedAt != null) assertEquals(clippedAt, dates.first().second)
         assertTrue(dates.zipWithNext().all { (a, b) -> a.second < b.second })
+        if (clippedAt == null) assertHeldDate(placed.first().second, placed.last().second)
     }
 
     private companion object {
+        const val READING = "Can you collect them in the morning?"
+        const val ONE = 1
+        const val FIRST = 0
+        const val ORIGIN = 0f
+        const val CLEAR = 0f
+        const val FADE_FRAMES = 70
         const val START_MINUTE = 1432
         const val ZERO = 0L
         const val NO_MODIFIERS = 0
