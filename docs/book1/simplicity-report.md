@@ -405,3 +405,20 @@ and the same 33 single-implementation pairs remain. One file exceeds
 300 lines, zero block functions exceed 60 lines and there were zero
 reference image changes in scope. Actual pixel comparisons remain
 separate from this source inventory.
+
+## Source inventory at 4bbd51aa
+
+Since ba38cc26 five engine files gained 69 lines and lost 17. One
+161-line test file was added. The other 24 modules did not change.
+e189_watch independently matched both deltas.
+
+| Module | At ba38cc26 | At 4bbd51aa | Production at ba38cc26 | Production at 4bbd51aa |
+| --- | ---: | ---: | ---: | ---: |
+| `engine` | 36,547 | 36,760 | 15,435 | 15,487 |
+| All 25 | 256,065 | 256,278 | 113,429 | 113,481 |
+
+The 2,399 Kotlin files retain 252 reviewed visibility decisions and
+33 identical interface pairs. Only CheckPurityTask.kt exceeds 300
+lines at 320. No block function exceeds 60 lines. No reference file
+changed in scope. The failed passage comparison at 4d0c66a5 still
+needs resolution. Aggregate coverage remains open.
