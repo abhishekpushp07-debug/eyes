@@ -1968,3 +1968,35 @@ unreferenced main files among 1,115. All 20 seams, 38 files and three
 signatures passed. The 13 modules reported 557 composables, 454
 skippable, zero unstable. The chat module reported 229, 175 and zero.
 No new hosted verdict or device observation.
+
+## P25.12 · Retained controls and forwarded destinations at ba38cc26
+
+C68–69 precede D's ca679c4e and 6fb453d3. The six changed files
+match the offered outputs, including the new lifetime guard, the
+forwarded target check and both regressions. Only chat changed.
+
+E deliberately left the header closed for a new visit. The fresh
+heading failed at CoveredHeaderTest line 285 in 67.600 s. Forcing
+the forward to open the old second row after the source advanced
+failed at LiveForwardTest line 111 in 3.173 s. These faults guard
+against excessive refusal and a stale dispatch even when the original
+action check passes. They exited 1 together after 257 s.
+
+| Restored control | Seconds |
+| --- | ---: |
+| Fresh heading opens information | 37.257 |
+| Fresh Back returns to list | 2.345 |
+| Held corner at pause | 4.980 |
+| Reveal clipped forward after playback resumes | 3.933 |
+| Held corner while the shade opens | 3.088 |
+| Named and ambiguous sources | 0.298 |
+| Latest revealed source after refresh | 1.602 |
+
+The command passed 7/7 with zero errors, skips or uncaught exceptions,
+exit 0 in 284 s. Ktlint and detekt each checked six files. Purity
+and genericity passed. Zero unreferenced main files among 1,115.
+All 20 seams, 38 paths and three signatures passed. The 13 Compose
+modules reported 558 composables, 455 skippable, zero unstable. Chat
+reported 230, 176 and zero. Fresh action results refer to settled UI.
+There is no first-frame or physical-device result. Keep the earlier
+image and accessibility failures open.

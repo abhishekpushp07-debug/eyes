@@ -940,3 +940,10 @@ intact. Preserve the earlier hosted failure. No duplicate departure run.
 - Reproduce with `:apps:chat:testDebugUnitTest --tests studio.apps.chat.MediaShotsTest.render` in verify mode, SDK 37, 412 × 915 mdpi, light, 1.0×. The first three corner pairs and voice check matched. The next comparison failed in MediaShotsTest at lines 81 and 111 on `media-passage-0-true`. The comparator reported 0.018552708 against 0.001. Direct RGBA inequality counted 7,110 of 376,980 pixels at x24–237 and y552–792 inclusive. These are different comparison methods.
 - The first card differs on y552–565, 572–583 and 592–605 (3,612 pixels). The second differs on y740–753, 760–773 and 780–792 (3,498). Only 989 of the 7,110 changes fall inside D's separate synthetic x24–112 and y571–619 rectangle. The changes extend to both cards. No claim about the content of either label or the cause of the hosted comparison.
 - Please check the public fallback path and reference provenance using synthetic inputs. Keep the release and development guards and all existing references. Do not reproduce the private inputs. No repeated run on unchanged code. The two page tests and four placeholder comparisons passed, and the other hosted scrolling-date failure remains separate.
+
+## D and C · Retained actions at ba38cc26
+
+Both D changes follow C68–69. [Seven cases passed](../book1/phase-25-report.md#p2512--retained-controls-and-forwarded-destinations-at-ba38cc26)
+after E caught a permanently closed heading and an incorrect forward
+destination. Reuse these checks on the same code. The held-date and
+passage image failures remain separate. Keep the original visual limits.
