@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.ComposeView
@@ -106,6 +107,40 @@ internal class LiveSessionThreadListTest {
     @Test
     fun aWaitingPreviewStaysUnreadAndEmptyUntilTheVisit() = visitSecond(AttentionMode.FOLLOW)
 
+    @Test
+    fun aPressBeforeTheNewRowFadesInCannotOpenTheChatOrItsMenu() {
+        val title = titleFor(AttentionMode.FREE)
+        playing(title).use { time ->
+            time.advance(0L)
+            SessionPhoneHost(time.director, title, routes, Unit) {}.use { host ->
+                host.intent(Intent.Unlock())
+                val menu = mutableListOf<ThreadId>()
+                withConversation(content = { plugin.sessionThreadList(host, scroll, style, menu::add) }) { view ->
+                    publishSecond(view, time, AttentionMode.FREE)
+                    view.settleChat(2)
+                    val firstSlot = scroll.layoutInfo.visibleItemsInfo.first()
+                    assertEquals(next.value, firstSlot.key)
+                    val row = view.chatNodes().single { it.chatLabel()?.contains("Arrival") == true }
+                    val tap = checkNotNull(row.config[SemanticsActions.OnClick].action)
+                    val hold = checkNotNull(row.config[SemanticsActions.OnLongClick].action)
+                    assertFalse(tap())
+                    assertFalse(hold())
+                    val center = Offset(view.width / 2f, firstSlot.size / 2f)
+                    val finger = TimelineFinger(view, center)
+                    view.settleChat(6)
+                    finger.lift()
+                    assertEquals(ChatRoute.List, routes.current.value)
+                    assertFalse(tap())
+                    assertFalse(hold())
+                    assertTrue(menu.isEmpty())
+                    assertNull(time.director.state.value.readThrough[next])
+                    TimelineFinger(view, center).lift()
+                    assertEquals(ChatRoute.Thread(next), routes.current.value)
+                }
+            }
+        }
+    }
+
     private fun visitSecond(mode: AttentionMode) {
         val title = titleFor(mode)
         playing(title).use { time ->
@@ -130,7 +165,8 @@ internal class LiveSessionThreadListTest {
                         else -> visibleConversation(visit, session)
                     }
                 }) { view ->
-                    reachSecond(view, time, mode)
+                    publishSecond(view, time, mode)
+                    checkFade(view)
                     enter(view, time, host)
                     host.nav.back()
                     view.layoutChat()
@@ -143,7 +179,7 @@ internal class LiveSessionThreadListTest {
         }
     }
 
-    private fun reachSecond(
+    private fun publishSecond(
         view: ComposeView,
         time: MediaSession,
         mode: AttentionMode,
@@ -152,14 +188,11 @@ internal class LiveSessionThreadListTest {
         val state = time.director.state
         while (state.value.view.revealed < 1 && time.nowMs < deadline) time.advance(10L)
         view.layoutChat()
-        assertTrue(
-            view
-                .chatNodes()
-                .mapNotNull { it.chatLabel() }
-                .single()
-                .contains("Earlier"),
-        )
+        assertTrue("Earlier" in view.chatNodes().mapNotNull { it.chatLabel() }.single())
         awaitArrival(time, mode, deadline)
+    }
+
+    private fun checkFade(view: ComposeView) {
         view.layoutChat()
         val arriving = view.captureChat()
         view.settleChat(18)

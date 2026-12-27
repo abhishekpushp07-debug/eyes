@@ -7,16 +7,22 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import studio.ui.kit.tokens.MotionTokens
 
 private const val ENTER_MS = 200
@@ -67,10 +73,29 @@ internal class ListMotion(
         if (!newThread) return Modifier
         val amount = remember { Animatable(START) }
         LaunchedEffect(amount) { amount.animateTo(SHOWN, MotionTokens.timed(ENTER_MS)) }
-        val fade = Modifier.graphicsLayer { alpha = amount.value }
-        if (reducedMotion) return fade
-        return fade.drawWithContent {
-            clipRect(bottom = size.height * amount.value) { this@drawWithContent.drawContent() }
-        }
+        // Reserve the full row immediately. A press begun before the fade must not open it later.
+        val visible by remember(amount) { derivedStateOf { amount.value > START } }
+        return Modifier
+            .layout { measurable, constraints ->
+                val row = measurable.measure(constraints)
+                layout(row.width, row.height) {
+                    if (visible) row.place(IntOffset.Zero)
+                }
+            }.graphicsLayer {
+                alpha = amount.value
+                clip = !reducedMotion && alpha < SHOWN
+                if (clip) shape = RowReveal(alpha)
+            }
     }
+}
+
+// The entering row must use the same edge for clipping and hit testing.
+private class RowReveal(
+    private val progress: Float,
+) : Shape {
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Outline = Outline.Rectangle(Rect(START, START, size.width, size.height * progress))
 }
