@@ -2,7 +2,7 @@
 
 ## Measured on the joined branch
 
-At `3ffb1420` the ledger contains 625 distinct pockets.
+At `1fa5800b` the ledger contains 625 distinct pockets.
 It records 551 done, 27 pending-device, 47 waiting and 0 blocked. The 75
 Phase 23–25 rows include 23 done, 5 pending-device and 47 waiting.
 The [restart audit](ledger-audit.md) measured 581 findings at de1d644d.
@@ -10,9 +10,16 @@ The row reviews support 510 of them. The remaining 71 comprise four
 with D, two with B, one with C and 64 with E. A clean audit and gate
 are still required.
 
-The last hosted gate at 00f0c052 and the private preview at 088cc012
-used different code. The pending candidate must supply its own results.
-The table below records earlier measurements and identifies their scope.
+[Hosted run 52043947042](phase-23-report.md#p2325--hosted-result-on-ac865d96)
+at ac865d96 failed six tasks with eleven reported methods. The private
+preview at 088cc012 and later navigation fixes used different revisions.
+The selected candidate still needs its own measurements.
+
+The ledger counts are unchanged. Five of the 551 historical done marks
+have seven unresolved findings. Of the 47 waits, 38 are integration
+only, eight also require a device and one awaits playtest feedback.
+The 27 pending-device rows and eight mixed waits account for 35 physical
+entries. Device work and the owner decision are deferred.
 
 | Evidence | Measured result | Scope |
 | --- | --- | --- |
@@ -41,13 +48,26 @@ The table below records earlier measurements and identifies their scope.
 | Mounted controls | 3/3 at 3ffb1420 in a 280 s command | Nested alert, installed touch through the first answer and 34 registry rows. 28 positive differences and six status-only zeros |
 | Visible controls | 6/6 at b0131b35, including both restored selectors | Registry 28 positive differences and 6 status-only zeros. Hub only. No new route or screen audit |
 | History and notice controls | 5/5 chat and 4/7 application methods at bac536ed | All 40 interruptions passed. 81 findings across 354 observations and 6,584 nodes. No accepted captures |
-| Retained history under the shade | Two stale activations accepted at bac536ed | Separate synthetic case failed. No pointer or device claim |
+| Retained history under the shade | Two stale activations accepted at bac536ed. Four rejected and one fresh press accepted at 3306be5c | Separate synthetic probes. No pointer or device claim |
 | Title pair and narrow images | 2/2 title modes and 3/3 gallery and album cases at 062bd479 | Same revision verified. Installed notebook focus and physical behavior still unmeasured |
 | Campaign and staged exports | 51/51 reader and export tests at 0ec07044 | Synthetic data only. Switched campaign, swapped paths and wrong revision all rejected |
 | SizeBudgetTest | 6 passed | Archive limits and comparison identity |
 | Seam check | 20 contracts, 38 files, 3 JVM signatures | Both selector mutations detected |
-| [Ledger audit](ledger-audit.md) | 581 findings across 368 IDs at de1d644d | 71 unresolved after review, no fresh exit result |
-| [Simplicity review](simplicity-report.md) | 25 modules, 249,155 Kotlin lines, 112,080 production, 254 public decisions and 33 interface pairs at c0c2f850 | No image changes since 7da7bc04. Coverage and comparison pending |
+| [Ledger audit](ledger-audit.md) | 71 findings across 53 IDs at ac865d96 | Exit 1 across 3,434 reachable commits |
+| [Simplicity review](simplicity-report.md) | 25 modules, 255,617 Kotlin lines, 113,369 production, 252 public decisions and 33 interface pairs at ac7bcc2c | No image changes since ac865d96. Coverage and comparison pending |
+
+### Later joined checks
+
+- Both notebook transitions recovered at 42dda91d. Both carried journeys
+  at e71f2b66 passed their mounted checks. They reached 82/90 and 81/90
+  with 85 distinct answers combined. The slice still requires 90 first-right.
+- At ac865d96 the three accessibility checks reported 58 undersized
+  targets and 23 overlaps across 354 observations, 6,584 nodes and
+  444 contrast checks. Preserve the five earlier truncations separately.
+- The phone departure case passed 1/1 at 85d1563ec and all three
+  episode routes failed there. The private change on
+  ac7bcc2c passed 3/3. [D's review](../questions/E.md#d--p2221--the-second-press-on-ac7bcc2c)
+  remains open. The result applies to that experiment alone.
 
 ## Measured budgets and outstanding evidence
 
@@ -55,7 +75,9 @@ The table below records earlier measurements and identifies their scope.
 | --- | --- | --- |
 | Base and 3D | [5,161,409 / 15,000,000 bytes and 3,181,883 / 6,500,000](../size.md), packs excluded | Final paired size pending |
 | Episode pack and media | Staged maximum 20,206 / 60,000 bytes | Mean media against 8 MB and final asset limits pending |
-| Decode and replay | [P06.22](../questions/E.md) took 28.133 ms joined and 23.867 ms alone, both above 15 ms. P07.17 replayed 35,123.03 inputs/s in isolation | Both new measurements await `gate/e` |
+| Decode and replay | [Joined 183](phase-23-report.md#p2325--hosted-result-on-ac865d96) timed six medians from 3.147 to 14.866 ms | All six below 15 ms. Replay missed at 17,055.718 inputs/s against 20,000 |
+| History and late load | History took 14,943 µs and late load took 32,793 µs at ac865d96 | History missed the 10,000 µs bound. Late load passed below 40,000 µs |
+| Saved startup | Three warmups and nine trials at ac865d96 | 117.103911 ms passed below 120 ms |
 | Apply input and season search | P95 limit 2 ms per input, 10 ms per search | Both pending. Replay throughput cannot establish latency |
 | Mid-episode save | [LoaderTest](phase-10-report.md) measured 11.301 ms median over 11 opens against 40 ms | Joined run and 80 ms phone check pending |
 | Phone budgets | [Floor and reference limits](device-report.md) include cold start, lock, response, scroll, memory, decode and save | All [hardware observations](pending-device.md) pending |
@@ -104,7 +126,9 @@ single-thread probe exposed an enabled history action that rejected a
 fresh press while focus was absent. The same row remained 21 dp high.
 After refocusing and clipping again, a fresh press exposed 56 dp. The corrected version joined at
 bac536ed and passed the null-focus check. A retained action could still
-scroll the conversation behind the shade. The 81 findings remain open. The final
+scroll the conversation behind the shade there. The synthetic check
+at 3306be5c rejected all four stale actions. The 81 accessibility
+findings at ac865d96 remain open. The final
 candidate still needs matching evidence for the chat and header,
 both focus paths and a reviewed sheet of captures.
 The preview omits unreached journey frames. Internal staging adds clearly marked
