@@ -150,7 +150,7 @@ internal fun inspectStaged(
             val entry = requireNotNull(archive.getEntry(name))
             require(
                 entry.size == file.length() &&
-                    archive.getInputStream(entry).use(::packHash).contentEquals(file.inputStream().use(::packHash)),
+                    archive.getInputStream(entry).use(::sha256).contentEquals(file.inputStream().use(::sha256)),
             ) { "Pack differs from release staging: $name" }
         }
     }
@@ -161,7 +161,7 @@ private const val EMPTY_BYTES = 0L
 private const val BUFFER_START = 0
 private const val END_OF_STREAM = -1
 
-private fun packHash(input: InputStream): ByteArray {
+internal fun sha256(input: InputStream): ByteArray {
     val digest = MessageDigest.getInstance("SHA-256")
     val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
     while (true) {
@@ -196,7 +196,7 @@ abstract class SizeBudgetTask : DefaultTask() {
     @TaskAction
     fun measure() {
         val release = bundle.get().asFile
-        val metrics = arm64Measurement(nativeReport.get().asFile.readText())
+        val metrics = arm64Measurement(release, nativeReport.get().asFile.readText())
         val result = inspectStaged(release, metrics, staged.get().asFile)
         logger.lifecycle(result.report())
         val rules = profile.get().asFile.useLines { lines -> lines.count { it.isNotBlank() && !it.startsWith('#') } }
@@ -211,12 +211,26 @@ abstract class SizeBudgetTask : DefaultTask() {
     }
 }
 
-private val arm64 = Regex("""arm64-v8a download bytes before=(\d+) after=(\d+) delta=(-?\d+)""")
+private val downloadRow = Regex("""download bytes before=(\d+) after=(\d+) delta=-?\d+""")
 
-internal fun arm64Measurement(report: String): MeasuredDownload {
-    val line = report.lineSequence().filter { it.startsWith("arm64-v8a ") }.single()
-    val (before, after, delta) = requireNotNull(arm64.matchEntire(line)).destructured
-    return MeasuredDownload(before.toLong(), after.toLong()).also { require(it.delta == delta.toLong()) }
+internal fun arm64Measurement(
+    bundle: File,
+    report: String,
+): MeasuredDownload {
+    val measured =
+        ReleaseAbi.entries.associateWith { abi ->
+            val prefix = "${abi.id} "
+            val line = requireNotNull(report.lineSequence().singleOrNull { it.startsWith(prefix) }) {
+                "Missing or duplicate measurement for ${abi.id}"
+            }
+            val (before, after) = requireNotNull(downloadRow.matchEntire(line.removePrefix(prefix))).destructured
+            MeasuredDownload(before.toLong(), after.toLong())
+        }
+    val native = NativeReport.read(bundle, measured)
+    native.requireReleaseInventory()
+    // Rebuild all rows, including deltas, headroom and the digest of the selected bundle.
+    require(native.render() == report) { "Native report does not match the release bundle or measurements" }
+    return measured.getValue(ReleaseAbi.ARM64)
 }
 
 private val profileFiles =

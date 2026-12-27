@@ -24,14 +24,16 @@ class SizeBudgetTest {
         packs: Set<String>,
     ): SizeBudget = SizeBudget.inspect(bundle, measured, packs) { it.endsWith(".pack") }
 
-    private fun release(packSize: Int): File {
+    private fun release(
+        packSize: Int,
+        paths: Set<String> = releaseNativePaths(),
+    ): File {
         val bundle = directory.newFile()
         val entries =
             buildList {
                 add(pack to packSize)
                 add("base/dex/classes.dex" to 800)
-                add("base/lib/arm64-v8a/libfixture.so" to 400)
-                add("base/lib/armeabi-v7a/libfixture.so" to 400)
+                for (path in paths) add("base/lib/$path" to 100)
                 add("base/resources.pb" to 200)
                 repeat(9) { add("base/assets/studio-$it" to 100) }
             }
@@ -120,10 +122,27 @@ class SizeBudgetTest {
     }
 
     @Test
+    fun nativeEvidenceMustMatchTheWholeBundleAndBothMeasurements() {
+        val bundle = release(60_000)
+        val measurements = ReleaseAbi.entries.associateWith { atLimit }
+        val report = NativeReport.read(bundle, measurements).render()
+        assertEquals(atLimit, arm64Measurement(bundle, report))
+        for (abi in ReleaseAbi.entries) {
+            val row = report.lineSequence().first { it.startsWith("${abi.id} ") }
+            val invalid = listOf(report.replace("$row\n", ""), report + "$row\n", report.replace(row, row + "0"))
+            for (text in invalid) {
+                assertThrows(IllegalArgumentException::class.java) { arm64Measurement(bundle, text) }
+            }
+        }
+        assertThrows(IllegalArgumentException::class.java) { arm64Measurement(release(60_001), report) }
+        val other = release(60_000, ReleaseAbi.entries.mapTo(mutableSetOf()) { "${it.id}/libother.so" })
+        assertThrows(IllegalArgumentException::class.java) {
+            arm64Measurement(other, NativeReport.read(other, measurements).render())
+        }
+    }
+
+    @Test
     fun releaseRowsAndProfileInventoryAreMandatory() {
-        val line = "arm64-v8a download bytes before=8500000 after=15000000 delta=6500000"
-        assertEquals(atLimit, arm64Measurement(line))
-        assertThrows(IllegalArgumentException::class.java) { arm64Measurement(line + "0") }
         val bundle = release(60_000)
         assertThrows(IllegalArgumentException::class.java) { packagedProfile(bundle) }
         val result = inspect(bundle, atLimit, setOf(pack))

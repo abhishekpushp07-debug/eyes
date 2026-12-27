@@ -13,6 +13,7 @@ import org.gradle.api.tasks.TaskAction
 import org.gradle.work.DisableCachingByDefault
 import stripTitles
 import java.io.File
+import java.util.HexFormat
 import java.util.zip.ZipFile
 
 private const val ZERO_BYTES = 0L
@@ -43,7 +44,10 @@ internal data class MeasuredDownload(
     val delta: Long get() = afterBytes - beforeBytes
 }
 
+private fun File.bundleHash(): String = HexFormat.of().formatHex(inputStream().use(::sha256))
+
 internal class NativeReport private constructor(
+    val bundleHash: String,
     val downloads: Map<ReleaseAbi, MeasuredDownload>,
     val libraries: Map<String, Long>,
     val rigs: Map<String, Long>,
@@ -52,6 +56,11 @@ internal class NativeReport private constructor(
     val stackHeadroom: Long get() = STACK_BUDGET - arm64.delta
     val baseHeadroom: Long get() = BASE_BUDGET - arm64.afterBytes
 
+    fun requireReleaseInventory() {
+        val required = releaseNativePaths().mapTo(mutableSetOf()) { "base/lib/$it" }
+        require(libraries.keys == required) { "Unexpected packaged native inventory" }
+    }
+
     fun checkBudgets() {
         check(stackHeadroom >= ZERO_BYTES) { "3D arm64 download exceeds budget by ${-stackHeadroom} bytes" }
         check(baseHeadroom >= ZERO_BYTES) { "Base arm64 download exceeds budget by ${-baseHeadroom} bytes" }
@@ -59,6 +68,7 @@ internal class NativeReport private constructor(
 
     fun render(): String =
         buildString {
+            appendLine("bundle sha256=$bundleHash")
             for (abi in ReleaseAbi.entries) {
                 val item = downloads.getValue(abi)
                 appendLine(
@@ -106,7 +116,7 @@ internal class NativeReport private constructor(
             for ((abi, files) in inventory) {
                 require(files == expected) { "Native inventory mismatch in $abi" }
             }
-            return NativeReport(measured.toMap(), libraries, rigs)
+            return NativeReport(bundle.bundleHash(), measured.toMap(), libraries, rigs)
         }
     }
 }
@@ -132,6 +142,7 @@ abstract class NativeReportTask : DefaultTask() {
     @TaskAction
     fun measure() {
         val input = bundle.get().asFile
+        val originalHash = input.bundleHash()
         val base = temporaryDir.resolve("base.aab")
         stripTitles(input, base)
         val initial =
@@ -145,7 +156,11 @@ abstract class NativeReportTask : DefaultTask() {
                 MeasuredDownload(start, device.download(device.build(base, "native")))
             }
         val result = NativeReport.read(input, measurements)
+        result.requireReleaseInventory()
         verifyPackagedLibraries(input, result.libraries.keys)
+        check(result.bundleHash == originalHash && input.bundleHash() == originalHash) {
+            "Release bundle changed during native measurement"
+        }
         val summary = result.render()
         report.get().asFile.apply {
             parentFile.mkdirs()
@@ -161,8 +176,6 @@ abstract class NativeReportTask : DefaultTask() {
         input: File,
         entries: Set<String>,
     ) {
-        val required = releaseNativePaths().mapTo(mutableSetOf()) { "base/lib/$it" }
-        check(entries == required) { "Unexpected packaged native inventory" }
         val binary = temporaryDir.resolve("packaged.so")
         ZipFile(input).use { zip ->
             for (name in entries) {
