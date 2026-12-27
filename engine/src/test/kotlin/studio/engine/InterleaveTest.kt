@@ -9,13 +9,19 @@ import studio.engine.director.NoticeKind
 import studio.engine.director.Nudge
 import studio.engine.director.PacingMath
 import studio.engine.director.RevealLoop
+import studio.engine.director.RevealedWorld
 import studio.engine.director.attention
 import studio.engine.director.banners
+import studio.engine.director.notice
 import studio.engine.director.nudgeMs
+import studio.engine.director.restore
 import studio.engine.save.CurrentEpisode
 import studio.engine.save.SaveCodec
 import studio.engine.save.SaveFile
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
 import studio.engine.session.rebuild
+import studio.engine.session.restoring
 import studio.engine.session.wording
 import studio.engine.vm.Emit
 import studio.engine.world.Item
@@ -146,6 +152,45 @@ internal class InterleaveTest {
         assertEquals(legacy.notices.map { it.copy(preview = "") }, saved.toList())
         val restored = assertNotNull(rebuild(title, pack, decoded, current.seed).getOrNull()?.point)
         assertEquals(notices, restored.notices)
+    }
+
+    @Test
+    fun passiveRowsCannotAdvanceRestorePastAnEarlierBannerBatch() {
+        val header = fixture.second.header
+        val thread = title.cast.threads.first()
+        val app = OpContext.InApp(thread.host)
+        val batch = SysEvent("banners", mapOf("list" to "Desk: first · · ${b.id.value}: last"))
+        val pending =
+            listOf(
+                SysEvent("reminder", mapOf("label" to "Return")),
+                SysEvent("app.notice", mapOf("text" to "Alert")),
+                SysEvent("banners", mapOf("list" to "${b.id.value}: next")),
+            )
+        for (event in pending) {
+            val ops = listOf(Op.Enter(b), Op.Sys(batch), Op.Enter(app), Op.Sys(event), Op.Lock("End", true))
+            val pack = EpisodePack(header, ops)
+            val step = CheckedVm.run(pack, World.start(title, pack))
+            val (first, next) = step.emits.filterIsInstance<Emit.ItemAdded>()
+            val shown = title.banners(b, first.item)
+            assertEquals(listOf(NONE, ONE.inc()), shown.map { it.part })
+            val early =
+                if (event.kind == "banners") title.banners(app, next.item).single() else title.notice(app, next.item)
+            val saved = (shown + early).map { it.copy(preview = "") }.toPersistentList()
+            val point = DirectorSnapshot(revealed = ONE, completedEmits = step.emits.indexOf(next), notices = saved)
+            val current = CurrentEpisode(step.world.episode, header.contentHash, header.structureHash, director = point)
+            val file = SaveFile(title.manifest.id, title.manifest.version, current = current)
+            val decoded = assertNotNull(SaveCodec.decode(SaveCodec.encode(file)).getOrNull())
+            for (source in listOf(file, decoded)) {
+                val boot = assertNotNull(rebuild(title, pack, source, current.seed).getOrNull())
+                val screen = assertNotNull(boot.point).restore()
+                val view = RevealedWorld(boot.step.world, screen.revealed, pack)
+                val state = SessionState(view, screen, SessionStatus.PLAYING).restoring(boot, null)
+                assertEquals(shown, screen.notices, event.kind)
+                assertEquals(ONE, state.restoredThrough, event.kind)
+                assertEquals(first.item, view.items(b).last(), event.kind)
+                assertTrue(view.items(app).isEmpty(), event.kind)
+            }
+        }
     }
 
     @Test
