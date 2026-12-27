@@ -32,9 +32,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import studio.ui.kit.effects.glass
 import studio.ui.phone.shell.LocalNoticePlaced
 import studio.ui.phone.shell.LocalShadePull
+import studio.ui.phone.shell.ResumeAccess
 import studio.ui.phone.shell.rememberPageAccess
 
 private const val LOCK_GLASS = 1
@@ -106,7 +108,10 @@ internal fun <C : Any> lockCard(
     onTap: (Arrival<C>) -> Unit,
 ) {
     val card = modifier.cardFrame().glass(LOCK_GLASS, style.palette.surface)
-    noticeContent(group, style, card, false, group.action(onTap))
+    val owner = LocalLifecycleOwner.current
+    val resumed = remember(owner) { ResumeAccess(owner.lifecycle) }.current
+    val action = group.action(onTap)
+    noticeContent(group, style, card, false) { resumed() && action() }
 }
 
 private fun <C : Any> NoticeGroup<C>.action(onTap: (Arrival<C>) -> Unit): () -> Boolean =
