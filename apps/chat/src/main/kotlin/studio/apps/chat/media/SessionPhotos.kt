@@ -171,13 +171,15 @@ internal class SessionPhotos(
         key(this, run, id) {
             val bubble = remember { describe(item) }
             val layer = rememberPhotoTicks(receipts, item.seq.toLong(), bubble.outgoing)
+            val label = cast.photoLabel(target, asset)
             val guarded =
                 actions.copy(
                     ticks = layer,
+                    description = actions.description ?: label.takeIf { asset.placeholder },
                     current = { current(target.thread, item, run) && actions.current() },
                 )
             val reserved = with(LocalDensity.current) { DpSize(size.width.toDp(), size.height.toDp()) }
-            CompositionLocalProvider(LocalPhotoLabel provides cast.photoLabel(target, asset)) {
+            CompositionLocalProvider(LocalPhotoLabel provides label) {
                 photoBubbleView(bubble, reserved, guarded, modifier) {
                     draw(target, run, PhoneImage(asset), size, Modifier.fillMaxSize())
                 }

@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -159,6 +160,29 @@ internal class PhotoRouteTest {
         }
     }
 
+    @Test
+    fun waitingForFocusCannotClaimOrQueueAReply() {
+        val row = RoutedPhoto()
+        row.height = 22
+        row.allowed = false
+        withConversation(content = { row.show() }) { view ->
+            val parent = view.mediaNodes(true).single { SemanticsActions.CustomActions in it.config }
+            val saved = parent.config[SemanticsActions.CustomActions].single().action
+            val pending = row.routes.options(row.thread).single()
+            assertTrue(!pending.canReply && !pending.reply() && !saved())
+            assertTrue(pending.open() && pending.select())
+            row.allowed = true
+            view.settleChat()
+            assertTrue(!saved() && !pending.reply())
+            assertEquals(listOf("open", "hold"), row.hits)
+            val fresh = row.routes.options(row.thread).single()
+            assertTrue(fresh.canReply && fresh.reply())
+            row.allowed = false
+            assertTrue(!fresh.reply())
+            assertEquals(listOf("open", "hold", "reply"), row.hits)
+        }
+    }
+
     private fun ComposeView.sample(
         start: Long,
         action: Int,
@@ -180,7 +204,8 @@ internal class PhotoRouteTest {
         var height by mutableIntStateOf(53)
         var childOffset by mutableIntStateOf(0)
         var header by mutableIntStateOf(48)
-        private val route = PhotoRoute(routes, 7)
+        var allowed by mutableStateOf(true)
+        private val route = PhotoRoute(routes, 7) { allowed }
         private val actions = PhotoActions({ hits += "open" }, { hits += "hold" }, description = "Photo")
         private val swipe = SwipeTarget(SwipeReply(false, { hits += "tick" }, { hits += "reply" }), false) { false }
 

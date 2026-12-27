@@ -274,9 +274,9 @@ internal class WaitingHistoryTest {
         assertTrue(target.width >= 48f && target.height >= 48f)
         assertFalse(target.overlaps(clipped) || target.overlaps(alert))
         if (!photo) assertEquals(bundle, button.config[SemanticsProperties.StateDescription])
-        val image = if (photo) imageInside(source) else null
         val before = time.director.state.value
         assertEquals(DirectorMode.WAITING_FOCUS, before.director.mode)
+        val image = if (photo) checkClippedPhoto(source, words) else null
         settleChat(26)
         val held = clippedReply(reply, history.top)
         assertEquals(source.id, held.id)

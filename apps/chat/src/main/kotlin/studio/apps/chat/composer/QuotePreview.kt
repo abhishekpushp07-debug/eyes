@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,6 +47,8 @@ import studio.ui.phone.plugin.AppRoute
 
 private const val FULL = 1f
 
+internal val LocalCanQuote = staticCompositionLocalOf<() -> Boolean> { { false } }
+
 internal val LocalQuote = staticCompositionLocalOf<(Item.Bubble) -> Unit> { {} }
 
 private data class QuoteSelection(
@@ -63,6 +66,13 @@ internal fun quoteTimeline(
 ) {
     val playback = frame.value.playback
     var selected by remember(sender, playback) { mutableStateOf<QuoteSelection?>(null) }
+    // Observe focus changes, and recheck the live owner before dispatch between frames.
+    val allowed =
+        remember(
+            sender,
+            frame,
+        ) { derivedStateOf { frame.value.director.allowsControls(OpContext.InThread(sender.thread)) } }
+    val canQuote = remember(sender, allowed) { { allowed.value && sender.visible() } }
     val quote: (Item.Bubble) -> Unit =
         remember(sender, playback) {
             { item ->
@@ -73,7 +83,7 @@ internal fun quoteTimeline(
         }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(FULL)) {
-            CompositionLocalProvider(LocalQuote provides quote, content = timeline)
+            CompositionLocalProvider(LocalQuote provides quote, LocalCanQuote provides canQuote, content = timeline)
         }
         val preview = selected ?: return@Column
         val current = frame.value

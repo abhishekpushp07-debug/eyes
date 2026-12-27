@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import studio.apps.chat.composer.LocalArchivedConversation
+import studio.apps.chat.composer.LocalCanQuote
 import studio.apps.chat.composer.LocalConversationProof
 import studio.apps.chat.composer.LocalQuote
 import studio.apps.chat.gesture.SwipeReply
@@ -57,7 +58,8 @@ internal class QuoteGestures(
         val photos = LocalEarlierAccess.current?.photos
         val route =
             if (photos != null && (item.body as? Body.Media)?.kind == "photo") {
-                remember(photos, swipe, item) { PhotoRoute(photos, item.seq) }
+                val canQuote = LocalCanQuote.current
+                remember(photos, swipe, item, canQuote) { PhotoRoute(photos, item.seq, canQuote) }
             } else {
                 null
             }
