@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   focus:
-    if: contains(github.event.head_commit.message, '[focus-e]')
+    if: contains(github.event.head_commit.message, '[focus-e]') || contains(github.event.head_commit.message, '[review-e]')
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
@@ -41,7 +41,93 @@ jobs:
             sudo apt-get install -y --no-install-recommends ffmpeg >>"$RUNNER_TEMP/apt.log" 2>&1
           fi
           ffmpeg -version >/dev/null
+      - name: Check reviewed repairs in an isolated checkout
+        if: contains(github.event.head_commit.message, '[review-e]')
+        shell: bash
+        run: |
+          d=0e788712b991b90c7625be84e2106de479c228a9
+          c=6e30bc23724ee3ffc2f80551864cf7dad7efe66e
+          git fetch -q --no-tags --no-write-fetch-head origin "$d" "$c"
+          while read -r before after file; do
+            test "$(git hash-object "$file")" = "$before"
+            git cat-file blob "$after" >"$file"
+            test "$(git hash-object "$file")" = "$after"
+          done <<'FILES'
+          b7868a0ddb45bedb5fb9bc2a779210084b18727d 78426340a51f991d8d5b56559db0b2e1160bc0db apps/chat/src/main/kotlin/studio/apps/chat/PressBounds.kt
+          78c534e7214cbca3c84780c5e3600190645bc8b6 d5a198070a980784635a6e7fb9d948741303fa73 apps/chat/src/main/kotlin/studio/apps/chat/media/TranscriptView.kt
+          4f0b036ea0efb6fe05f9ef1137e682f451b52648 4b6fd608a9070df65d646ba97cf3f03fb1087064 apps/chat/src/test/kotlin/studio/apps/chat/TranscriptPressTest.kt
+          a6add4934e5667a6b39f019420e9c39b7b1bc72f 108159dfa2a88135d94d6df07598e01280724766 apps/chat/src/test/kotlin/studio/apps/chat/EdgeMenuTest.kt
+          e9da9d20b0a207838394b97737e39beb223f717e a38e322076785a077d077374e487ed7137c92959 apps/chat/src/test/kotlin/studio/apps/chat/EdgePlacementTest.kt
+          1680763ad1afa67690a4fa428675b117c2f552da bdbdeee7f6e334f63a2165ac2b476719a49722bd apps/chat/src/test/kotlin/studio/apps/chat/EdgePlacementFixture.kt
+          cc9494e57f0f5a7242d4679082cec7a25a2e43d7 779d62f0ed1b1c2b3c7c12dacc2208169161b6eb apps/chat/src/main/kotlin/studio/apps/chat/timeline/EarlierAccess.kt
+          d42d4182b77368cb502454ab29bbe71a11b78f12 557af5b6ac48eed91fd48e6bfb1b13fbcb4e1c6a apps/chat/src/main/kotlin/studio/apps/chat/timeline/EdgeViewport.kt
+          ec0ce56264237436fae2d256f86eedab7f0acdb5 94d2e4baeecb65230e3b27d99dad45bfad09bbc4 ui/phone/src/test/kotlin/studio/ui/phone/MovingBannerPressTest.kt
+          ae81f9480a41b23b61c89f6a571684e1ea7b18a0 186bea8143078b2bf3aa9bc0617cbbf1e4345060 ui/phone/src/main/kotlin/studio/ui/phone/notify/BannerOverlay.kt
+          FILES
+          git diff --check
+          gradle=(./gradlew --console=plain -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64)
+          chat=:apps:chat:testDebugUnitTest
+          transcript=studio.apps.chat.TranscriptPressTest
+          base=apps/chat/src/main/kotlin/studio/apps/chat
+          # Keep test text, compiler messages and raw XML in the ephemeral checkout.
+          verify() {
+            local tag=$1 status=0
+            shift
+            "${gradle[@]}" "$@" >"$RUNNER_TEMP/$tag" 2>&1 || status=$?
+            echo "$tag exit=$status"
+            sed -nE '/^> Task :[a-zA-Z0-9_:-]+ FAILED$/p' "$RUNNER_TEMP/$tag"
+            grep -Eo '[A-Za-z0-9_]+\.kt:[0-9]+:[0-9]+' "$RUNNER_TEMP/$tag" | sort -u | head -20 || true
+            return "$status"
+          }
+          evidence() {
+            python3 -BI - "$@" 2>"$RUNNER_TEMP/parse-errors" <<'PY'
+          import sys
+          from pathlib import Path
+          from xml.etree import ElementTree
+          module, task, expected, *suites = sys.argv[1:]
+          for suite in suites:
+              path, = Path(module, "build/test-results", task).glob(f"TEST-*{suite}.xml")
+              xml = path.read_bytes()
+              assert b"<!DOCTYPE" not in xml and b"<!ENTITY" not in xml
+              root = ElementTree.fromstring(xml)
+              cases = root.findall("testcase")
+              assert cases and int(root.get("tests")) == len(cases)
+              assert root.get("name").split(".")[-1] == suite
+              assert root.get("errors") == root.get("skipped") == "0"
+              failed = [case.get("name") for case in cases if case.find("failure") is not None]
+              print(f"{suite} tests={len(cases)} failed={len(failed)}", flush=True)
+              assert int(root.get("failures")) == len(failed)
+              assert failed == ([] if expected == "pass" else [expected])
+          PY
+          }
+          status=0
+          verify archive -p build-logic :convention:test --tests CheckReleaseContentsTaskTest --tests ReleaseTitleInventoryTest || status=1
+          evidence build-logic/convention test pass CheckReleaseContentsTaskTest ReleaseTitleInventoryTest || status=1
+          verify packs :sim:test --tests studio.sim.CompiledInputsTest || status=1
+          evidence sim test pass CompiledInputsTest || status=1
+          mutate() {
+            local file="$base/$1" method=$2
+            cp "$file" "$RUNNER_TEMP/original"
+            sed -i "$3" "$file"
+            ! cmp -s "$file" "$RUNNER_TEMP/original" || exit 1
+            if verify fault "$chat" --tests "$transcript.$method"; then status=1; fi
+            cp "$RUNNER_TEMP/original" "$file"
+            evidence apps/chat testDebugUnitTest "$method" TranscriptPressTest || status=1
+          }
+          mutate media/TranscriptView.kt clippingRetiresAccessibilityActionsEvenWithoutAPress 's/issued === exposure.value && //'
+          mutate PressBounds.kt aFullyClippedButtonCannotResumeItsPressOnReturn 's/if (interrupted) return false/if (interrupted \&\& false) return false/'
+          chats=(TranscriptPressTest EdgePlacementTest EdgeMenuTest EdgeNeighborTest HiddenEdgeTest PhotoReentryTest MessagePlacementTest ProofMessageTargetTest SessionVoiceTest MediaLayoutTest)
+          phones=(MovingBannerPressTest BannerAccessibilityTest BurstHandoffTest ThreadNoticeSpaceTest)
+          args=("$chat")
+          for suite in "${chats[@]}"; do args+=(--tests "studio.apps.chat.$suite"); done
+          args+=(:ui:phone:testDebugUnitTest)
+          for suite in "${phones[@]}"; do args+=(--tests "*.$suite"); done
+          verify restored --continue "${args[@]}" || status=1
+          evidence apps/chat testDebugUnitTest pass "${chats[@]}" || status=1
+          evidence ui/phone testDebugUnitTest pass "${phones[@]}" || status=1
+          exit "$status"
       - name: Check selected tests and ledger evidence privately
+        if: contains(github.event.head_commit.message, '[focus-e]')
         shell: bash
         run: |
           gradle=(./gradlew --no-daemon --console=plain -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64)
