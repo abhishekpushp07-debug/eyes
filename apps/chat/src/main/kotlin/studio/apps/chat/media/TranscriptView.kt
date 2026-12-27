@@ -43,6 +43,17 @@ internal fun transcriptView(
 }
 
 @Composable
+private fun rememberTranscriptPress(): PressBounds {
+    val press = remember { PressBounds(mutableStateOf(null)) }
+    val access = LocalEarlierAccess.current ?: return press
+    DisposableEffect(access, press) {
+        access.transcripts.add(press)
+        onDispose { access.transcripts.remove(press) }
+    }
+    return press
+}
+
+@Composable
 private fun transcriptToggle(
     text: String?,
     expanded: MutableState<Boolean>,
@@ -50,23 +61,14 @@ private fun transcriptToggle(
     val color = LocalMediaPalette.current
     val words = LocalMediaWords.current
     if (text == null) {
-        mediaText(
+        return mediaText(
             words.text(LexKeys.MEDIA_NO_TRANSCRIPT),
             Modifier.minimumTouchTarget().padding(MediaTokens.inset),
             MediaTokens.detail,
             color.muted,
         )
-        return
     }
-    val exposure = remember { mutableStateOf<Any?>(null) }
-    val press = remember { PressBounds(exposure) }
-    val access = LocalEarlierAccess.current
-    if (access != null) {
-        DisposableEffect(access, press) {
-            access.transcripts.add(press)
-            onDispose { access.transcripts.remove(press) }
-        }
-    }
+    val press = rememberTranscriptPress()
     val toggle =
         rememberControlAction {
             if (!press.visible()) return@rememberControlAction false
@@ -75,8 +77,8 @@ private fun transcriptToggle(
         }
     val semantics =
         Modifier.semantics {
-            val issued = exposure.value
-            onClick { issued != null && issued === exposure.value && toggle() }
+            val issued = press.token
+            onClick { issued != null && issued === press.token && toggle() }
             stateDescription = if (expanded.value) "Expanded" else "Collapsed"
             if (!expanded.value) contentDescription = words.text(LexKeys.MEDIA_SPOKEN, "text" to text)
         }

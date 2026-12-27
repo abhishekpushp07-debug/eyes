@@ -32,9 +32,7 @@ import studio.apps.chat.composer.CHAT_TARGET_DP
 import studio.apps.chat.live.arrivalDistance
 import studio.engine.world.Item
 import studio.kernel.ContactId
-import studio.kernel.ThreadId
 import studio.ui.kit.Studio
-import studio.ui.phone.plugin.EvidenceAnchors
 import studio.ui.phone.shell.threadNoticeInset
 
 private const val AT_BOTTOM = 0
@@ -78,13 +76,9 @@ internal class FollowLatest(
     // With motion, retain the existing key until the appended rows have their first layout.
     val followBottom get() = reduced && !holding && pending == null
 
-    fun earlierSlice(
-        thread: ThreadId,
-        anchors: EvidenceAnchors,
-        access: EarlierAccess,
-    ): EarlierSlice? {
+    fun earlierSlice(access: EarlierAccess): EarlierSlice? {
         if (holding || obscured || spring != null || list.isScrollInProgress || !list.canScrollForward) return null
-        return edges.viewport?.let { list.earlierSlice(rows, thread, anchors, CHAT_TARGET_DP * density, it, access) }
+        return edges.viewport?.let { list.earlierSlice(rows, CHAT_TARGET_DP * density, it, access) }
     }
 
     fun reveal(request: HistoryRequest) = reveal.request(request, pending == null && !far, distancePx(), density)

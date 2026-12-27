@@ -33,6 +33,8 @@ internal class EarlierAccess(
 
     val transcripts = mutableStateListOf<PressBounds>()
 
+    fun source(seq: Int) = anchors.source(thread, seq)
+
     // A long caption can fill the history even with only a sliver of its toggle visible.
     fun clippedTranscript(
         source: LayoutCoordinates,
@@ -41,18 +43,7 @@ internal class EarlierAccess(
         available: Int,
     ): TranscriptCut? {
         if (source.size.height <= available) return null
-        for (press in transcripts) {
-            val token = press.token ?: continue
-            val child = press.exposed ?: continue
-            val visible = child.visibleInRoot()
-            if (child.size.height > available || visible.isEmpty || !crop.overlaps(visible)) continue
-            val y = child.positionInRoot().y
-            val missing = if (top) crop.top - y else y + child.size.height - crop.bottom
-            if (missing <= ZERO) continue
-            val step = ceil(missing).toInt()
-            return TranscriptCut(press, token, if (top) step else -step)
-        }
-        return null
+        return transcripts.firstNotNullOfOrNull { it.cut(crop, top, available) }
     }
 
     fun reveal(slice: EarlierSlice): Boolean {
@@ -65,10 +56,10 @@ internal class EarlierAccess(
     fun offer(thread: ThreadId): (() -> Boolean)? {
         if (thread != this.thread || !active()) return null
         val owner = current ?: return null
-        val slice = owner.earlierSlice(thread, anchors, this) ?: return null
+        val slice = owner.earlierSlice(this) ?: return null
         var used = false
         return {
-            if (used || !active() || current !== owner || owner.earlierSlice(thread, anchors, this) != slice) {
+            if (used || !active() || current !== owner || owner.earlierSlice(this) != slice) {
                 false
             } else {
                 used = true
@@ -94,14 +85,32 @@ internal data class TranscriptCut(
     val distance: Int,
 )
 
+private fun PressBounds.cut(
+    crop: Rect,
+    top: Boolean,
+    available: Int,
+): TranscriptCut? {
+    val issued = token ?: return null
+    val child = exposed ?: return null
+    val visible = child.visibleInRoot()
+    if (child.size.height > available || visible.isEmpty || !crop.overlaps(visible)) return null
+    val y = child.positionInRoot().y
+    val missing = if (top) crop.top - y else y + child.size.height - crop.bottom
+    if (missing <= ZERO) return null
+    val step = ceil(missing).toInt()
+    return TranscriptCut(this, issued, if (top) step else -step)
+}
+
 internal data class EarlierSlice(
     val list: LazyListState,
     val seq: Int,
-    val index: Int,
-    val offset: Int,
     val distance: Int,
     val child: TranscriptCut? = null,
+    private val position: Pair<Int, Int> = list.firstVisibleItemIndex to list.firstVisibleItemScrollOffset,
 ) {
+    val index get() = position.first
+    val offset get() = position.second
+
     fun current(): Boolean = child == null || child.press.token === child.token
 
     // Reverse layout. Move only the missing part of the message or its clipped control.
@@ -166,8 +175,6 @@ internal fun Item.Bubble.needsReveal(
 
 internal fun LazyListState.earlierSlice(
     rows: Timeline<Item?>,
-    thread: ThreadId,
-    anchors: EvidenceAnchors,
     minHeight: Float,
     viewport: LayoutCoordinates,
     access: EarlierAccess,
@@ -175,18 +182,16 @@ internal fun LazyListState.earlierSlice(
     val area = viewport.edgeArea(layoutInfo.viewportSize, ZERO) ?: return null
     val entry = layoutInfo.edgeSlot(area, top = true) ?: return null
     val item = entry.liveMessage(rows) ?: return null
-    val source = anchors.source(thread, item.seq) ?: return null
+    val source = access.source(item.seq) ?: return null
     val visible = source.visibleInRoot()
     val missing = visible.top - source.positionInRoot().y
     if (visible.isEmpty || missing <= ZERO) return null
     val child = access.clippedTranscript(source, visible, top = true, available = area.height)
-    if (child != null) {
-        return EarlierSlice(this, item.seq, firstVisibleItemIndex, firstVisibleItemScrollOffset, child.distance, child)
-    }
+    if (child != null) return EarlierSlice(this, item.seq, child.distance, child)
     if (!item.needsReveal(visible.height, minHeight, source.size.height, area.height)) return null
     val space = area.height - visible.height.toInt()
     val step = minOf(ceil(missing).toInt(), space, layoutInfo.viewportSize.height / HALF)
-    return EarlierSlice(this, item.seq, firstVisibleItemIndex, firstVisibleItemScrollOffset, step)
+    return EarlierSlice(this, item.seq, step)
 }
 
 private fun LazyListItemInfo.liveMessage(rows: Timeline<Item?>): Item.Bubble? {
