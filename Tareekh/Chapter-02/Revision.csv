@@ -1,0 +1,321 @@
+﻿Event,Revision from V2,Player,Kind,V3 text,V3 choices,Condition
+1,revised,Vikrant,beat,"Budhvaar, 23 February 2028 · Juhu, Mumbai
+Kursiyaan ek doosre pe ulti rakhi thin. Sabse neeche waali pe ab bhi naam laga tha.
+DAKSH RAIZADA.",,
+1s,added,Vikrant,beat,"Shaadi ka videographer Vikrant ke paas aaya. “Sir, entry ka shot dikhaaoon? Usmein woh girte hue nahi dikhenge.”",,
+1t,added,Vikrant,beat,Vikrant · “Jo hai woh chalaao.”,,
+1u,added,Vikrant,beat,"Chhoti screen pe dulhan palti. Darwaaza khaali tha. Phir se dulhan palti. Phir wahi khaali darwaaza.
+Vikrant · “Aage?”
+“Aage main camera leke bhaaga tha, sir.”",,
+7,revised,Vikrant,msg,"Saheb, pehli batti ke switch ko haath lagaate toh jaan jaa sakti thi. Report leke aa raha hoon.",,
+8,revised,Vikrant,beat,"Raat 22.29 ka forward ab bhi khula tha. “Mera kya hoga.”
+Anjaan number ke neeche pehli baar hara nishaan aaya. Online.",,
+9,revised,Vikrant,q,Do number saamne hain. Pehle kisko pakdoon?,"Datta ko. Pehli batti kaun jalaane waala tha, use pata tha. / Jis number se ye teen lafz aaye.",
+12,revised,Vikrant,beat,Ghanti bajti rahi. Datta ne phone nahi uthaaya. Doosra number ab online nahi tha.,,LIGHTFIRST
+16,revised,Vikrant,act,Vikrant ne speaker chaalu kiya. Gawde ko ishaare se bulaaya.,,
+22,revised,Vikrant,beat,Gawde ne kaagaz maanga. Vikrant ne shaadi ka menu palat diya. Ghee ka daag tha. Uske ek taraf pen tikaaya.,,
+25,revised,Vikrant,beat,Gawde ne likhte hi “mera” ke neeche ek lakeer kheench di.,,READBACK
+35ar1,revised,Vikrant,beat,Gawde ne menu seedha kiya. “Kheer” ke neeche “Basundi” likha tha. Doosri taraf se poora bayaan padh ke sunaaya. Ratan ne ek baar bhi nahi toka.,,
+41,revised,Vikrant,beat,Vikrant · “Aakhri line mein ‘kitne mein’ ke aage kya likha hai?”,,
+43,revised,Vikrant,beat,Vikrant · “Ho. ‘Sauda’ mat likhna.”,,
+60,revised,Vikrant,msg,"Nahi, saheb. Awaaz suni. Andar se bolin, darwaaza khula hai.",,
+83,revised,Vikrant,beat,"07.04 · Juhu
+Vikrant ne khud ek ek kursi utaari. Daksh ke naam ki parchi kheenchne pe kadhaai ka ek moti bhi saath aa gaya. Dono usne shirt ki jeb mein rakh liye.",,
+108,revised,Vikrant,beat,"Kal shaam 19.30 · Gawde ki photo
+Vikrant ne tasveer badi kar ke dhakkan gine. “Gyarah.”",,
+112g,added,Vikrant,msg,Kisi ko waapas rakhte dekha?,,
+112h,added,Vikrant,msg,"Nahi, saheb. Nikaalne waale dono yaad hain.",,
+115b,added,Vikrant,beat,07.29 · Gawde haath mein register liye khadi thin. Vikrant ne saadhe saat waali photo uske bagal mein rakhi.,,
+116,revised,Vikrant,q,Photo mein gyarah hain. Ab lab ko bhi gyarah deni hain. Gawde se pehle kya poochhoon?,"“Suite mein jo gayi thi, woh waapas peti mein rakhi thi kya?” / “Lawn waali ko do baar toh nahi gin liya?” / “Baarah thin. Do nikal gayin. Saadhe saat ko gyarah kaise bachin?”",
+116a,revised,Vikrant,beat,"Gawde ne hisaab ungli pe kiya. “Saheb, ek zyaada hai. Andar waali khidki pe har cheez ki parchi kat-ti hai.”",,-COUNT2
+116log,revised,Vikrant,beat,"07.32 · Gawde ne Bunty ki mez se awaaz di. “Saheb, hamaare logon ne kal peti aane se saadhe saat tak ki film inki screen pe dekh li hai. Jab bhi mez dikhi, koi bottle waapas rakhte nahi dikha.”",,
+116b,revised,Vikrant,q,Khidki waale ne parchiyaan waqt ke hisaab se baandhi hain. Kaunsi gaddi pehle khulwaaoon?,15.00 ke aas-paas. Rehearsal ki bottle nikli thi. / 17.59 se 18.08. Sirf un nau minute ki. / 19.05 se 19.30. Anaya ke upar jaane ke baad.,
+125leg,revised,Vikrant,msg,"17.59.02 se 18.08.02 tak. Chhe baj ke do minute pe main tent ki taraf nikla tha. Chhe teen pe khidki tak nahi pahuncha tha, Inspector saheb.",,
+125raw,revised,Vikrant,msg,Bunty ne chhe ke chhe camera ki asli recording alag rakh di hai. Ek channel waale subah se uske peechhe pade hain.,,
+125crew,revised,Vikrant,msg,"Rider ki saatvin shart sunaayi. Shaadi ki recording ghar ke liye hai, bech nahi sakte. Kehte hain, “Picture rehne do. Sirf taaliyon ka kitna loge?”",,
+125crewpen1,added,Vikrant,msg,Bech di?,,
+125crewpen2,added,Vikrant,msg,"Nahi. Maine kaha, “Taali ki awaaz recording ka hissa nahi hai, itna likh ke de do.” Ab mujhse sirf phone pe baat karna chaahte hain.",,
+125a,revised,Vikrant,msg,Phool hatne ke baad maine console bada karwaaya tha. Tent ko maachis ki dibbi jitni jagah di. Ye bhi likh lijiye.,,BADA5
+125b,revised,Vikrant,msg,Phool hate toh tent bada rakha. Pede ke waqt peti ek safed apron ke peechhe thi. Aapko likh diya. Khud dekhne nahi gaya. Ye bhi likh lijiye.,,BADA4
+126,revised,Vikrant,beat,"Bunty ki screen · 17.58.56 se 17.59.04
+Tray mez tak pahunchi. Phir screen bhar ke peela rang.",,
+127,revised,Vikrant,beat,"Bunty · “Sir, shaadi ka trailer subah chhe baje dena tha. Ab unke yahaan se koi phone hi nahi utha raha.”",,
+147,revised,Vikrant,msg,"Ab do gaadiyaan hain, saheb.",,
+148,revised,Vikrant,q,Badlaav ki manzoori kis ke zariye leni thi? Munshi ko kya bhejoon ki woh naam khud mila sake?,Anaya ka pehla bayaan. / Khidki ki parchi ke saath kaam baantne waali list. / Gawde ka hisaab. Har baar kisne bottle uthaayi.,
+155,revised,Vikrant,msg,08.14. Anaya ne. “Lawyer ne sir. Junior.”,,
+155a,revised,Vikrant,beat,Gawde ne Anaya ka bayaan padh kar uske neeche sahi ki.,,
+156,revised,Vikrant,msg,"Saheb, Ira Deshmukh ka kaagaz bana raha hoon. Pehla sawaal?",,
+157,revised,Vikrant,q,"Mere paas Anaya ki baat hai, aur khidki ki parchi. Waqt kaise darj karoon?",“Parchi ka waqt likho. Bagal mein likhna ki Anaya ne waqt nahi bataaya.” / “Do. Main khud likhta hoon ki mujhe kis waqt ka shak hai.” / “Parda lagne ka waqt likho. Wahin se poochhenge.”,
+162,revised,Vikrant,msg,"Gawde, Ira Deshmukh se baat karni hai. Parchi ka waqt unhein mat bataaiyega.",,
+213,revised,Mysa,beat,"Rohit aur Yash ke naam jis minute hate the, wahi minute akhbaar mein tha. Daksh ke aage teen waqt the. Mysa ne panna wahin se mod diya.",,
+213b,added,Mysa,to,Abhishek (bill mat dena),,
+213c,added,Mysa,beat,"Kal raat 22.25 · “Gate 2. Abhi bhi.”
+Uske neeche Mysa ki taraf se kuch nahi tha.",,
+213d,added,Mysa,beat,"“Pahunch gayi.” Itna bolne ke liye ab subah ke paune nau baje phone kare?
+Mysa ne Zarine ka number dhoondha.",,
+235b,revised,Mysa,msg,ma’am Bhatia Pictures waale dono card pe saal maang rahe hain. karjat waale pe bhi 2013 daaloon?,,
+236a,revised,Mysa,msg,Nahi. 2013 Natraj Talkies ka hai. Karjat ka saal unse likhwa ke lo.,,
+249,revised,Mysa,q,Ira ko pata tha aaj chhutti hai. Phir bhi usne coat ka poochha. Main kya pehen ke jaaoon?,Kaala coat. / Safed kurte mein hi chali jaaun.,
+249pen1,added,Mysa,beat,"“Madam, sirf ek sawaal.”
+Mysa ne taxi ka sheesha chadha diya. Baahar ek mic pe kaali tape se X bana tha.",,
+250,revised,Mysa,beat,"11.12 · Juhu, police chauki
+Khidki mein chhat tak filein thin. Samundar dekhna tha toh bagal waale calendar mein tha. Kadam ki mez pe shaadi ka menu ulta pada tha. Mysa ki taraf neeli syaahi mein ek naam tha. Ratan Bhatia.",,
+251,revised,Mysa,beat,Mez ki is taraf ek hi kursi thi. Gawde khadi thin. Ira bhi. Uski choti pe kaali ribbon ka ek sira doosre se lamba tha. Mysa ka haath dono baraabar karne ko utha. Beech mein hi ruk gaya.,,
+274,revised,Mysa,q,“Khud uthayi thi.” Anaya ko mujhse koi waqt nahi sunna chahiye. Kya poochhoon?,"“Tab stage pe kya chal raha tha, Anaya?” / “Wahaan se tumhein aur kaun dikh raha tha?”",
+276,revised,Mysa,beat,Anaya · “Lawn pe. Laal tape pe khade the. Rehearsal mein. Ek hi step baar baar bhool rahe the.”,,-FIRSTASK
+277,revised,Mysa,beat,"Anaya · “Teesri baar sahi hua toh sabne taali bajaayi. Sir ne mic pe hi bol diya, ek paani aur mangwa lena.”",,
+278b,added,Mysa,beat,"Anaya · “Ma’am, sab mujhse poochhte hain unhein aakhri baar paani kisne diya. Maine jab diya tha tab toh woh mujh pe chilla rahe the. AC kam karo, AC kam karo.”",,
+278c,added,Mysa,beat,Mysa · “Tum saat paanch ki baat kar rahi ho. Usse pehle ka bataao.”,,
+287,revised,Mysa,q,Anaya ki film abhi nahi aayi. Kadam ko kaun si do cheezein abhi dekhni chahiye?,Ira ka 18.04 ka message aur kamre ka number. / Photo lene ka waqt aur khidki ki parchi. / Anaya ki pehli baat aur abhi ki call. Dono mein usne Ira ko dekha.,
+307wait,added,Vikrant,beat,"12.14 · Parde ke us paar phone baja.
+Mysa · “Mugdha, ek minute. Main abhi yahin hoon.”",,
+308,revised,Vikrant,q,Anaya ki film mein se woh pal chuno jo Ira ki tasveer mein bhi hai. Abhi asli file ki ghadi mat kholo.,18.03.41 / 18.03.44 / 18.03.39 / 18.03.40 / 18.03.45,
+307r1,revised,Vikrant,beat,"Gawde ne film aur photo saath rakhin. “Saheb, ek mein toh unki peeth hai. Milaaya kaise?”",,PAGE2
+309r1,revised,Vikrant,beat,Vikrant ne tasveer pe Daksh ko angoothe se dhaank diya. Film ek ek frame aage badhaayi. Panne ka kona utha aur pen poora chhup gaya. Gawde · “Idhar rokiye.”,,-PAGE2
+311,revised,Vikrant,msg,"Saheb, Ira ka naam dono sawaalon se hata doon?",,
+312,revised,Vikrant,q,Dono ghadiyon mein ek second ka farq bhi ho toh meri kaunsi baat abhi galat saabit hoti hai?,Ira ne kal kisi bhi waqt paani ki peti ko haath lagaaya. / Abhi kuch bhi galat saabit nahi hua. Tent ki mez dhaki thi. / Ira khud 18.03.40 pe khidki par thi.,
+364,revised,Vikrant,msg,"Saheb, neeche waali carbon kal subah ki shift mein jaayegi. Uspe bhi aapki sahi lagegi.",,
+366,revised,Vikrant,beat,"13.10 · Kal ke afsar ki copy.
+Vikrant ne oopar waala panna uthaaya. Neeche ki neeli likhaai mein pehla sawaal bilkul saaf tha.",,
+374,revised,Abhishek,beat,"13.40 · Fort
+Court band tha. Baraamde mein chai ki dukaan khuli thi.
+“Bhai, ye kursi le loon?”
+Abhishek ne saamne waali kursi ke paaye pe joota rakh diya. “Koi aa raha hai.”",,
+379,revised,Abhishek,msg,sir zarine ma’am ka link mail mein hai. vakeel sahiba ke saamne hi kholna,,
+379pen1,added,Abhishek,msg,"sir usi channel ka saadhe chaar ka special hai, “Daksh, ek baar aur”. aap edit karoge? poori shift ka paisa hai",,
+379pen2,added,Abhishek,msg,Subah jo taaliyaan khareed rahe the?,,
+379pen3,added,Abhishek,msg,haan sir. taaliyaan toh mili nahi. aapki haan ho toh do baj ke paanch pe fort se gaadi le legi,,
+379pen4,added,Abhishek,msg,paune do tak bolna hai. phir doosre editor ko denge,,
+382,revised,Abhishek,beat,"“Vakeel sahiba, tum kahaan”
+Phone ki kaali patti pe uske kandhe ke peechhe ek safed aasteen dikhi.",,
+382r1,revised,Abhishek,beat,Mysa uska adhoora sawaal padh rahi thi.,,
+385r1,revised,Abhishek,beat,"Abhishek ne sawaal mita diya. “Gate tak. Aage kahaan gayi, aaj tak pata nahi chala.”",,
+386,revised,Abhishek,beat,"Chai waale ne do cup nikaale. “Madam ko bina shakkar na?”
+Abhishek · “Poochh toh lo, baithengi bhi?”
+Ek cup waapas jaane laga.",,
+387r1,revised,Abhishek,beat,Mysa · “Ab joota bhi hataao.”,,
+388,revised,Abhishek,beat,"Mysa · “Kal jo maine Daksh ko likh ke mitaaya tha, uske aakhri teen lafz Kadam ko mile hain.”",,
+390r1,revised,Abhishek,beat,Mysa · “Zarine ne tumhein meri copy bheji hai. Kholo.”,,
+393,revised,Abhishek,beat,Mysa · “Kya kya likha hai? Sirf ghante?”,,
+394,revised,Abhishek,q,Kal usne ye line mita di thi. Ab kaise dikhaaoon?,Line pe rok ke phone uski taraf ghuma doon. / Paas jhuk ke use dheere se padh ke suna doon. / Sirf waqt bataaoon. “20.41.” Baaki woh khud dekhe.,
+398,revised,Abhishek,beat,Dono phone saath rakhe. Bill aur group mein “hoga” ke aage kuch nahi tha.,,
+398r2,revised,Abhishek,beat,"Abhishek · “Maan lo dulhan kahe, ‘Main nahi jaaungi Papa ke bina.’ Pehle teen lafz rakh ke full stop laga doon toh baaraat laut jaaye.”",,
+400,revised,Abhishek,msg,Copy dekh li. Ab band karwaao.,,
+401,revised,Abhishek,msg,ho gaya sir. IT ne sabke phone se Khata hata diya. policy se bhi,,
+402,revised,Abhishek,msg,ab sabko apne ghante khud likhne padenge,,
+403,revised,Abhishek,msg,poochh rahe hain gaali kisko dein,,
+404,revised,Abhishek,msg,Mera naam daal de. Gaali ke ghante bhi likh lena.,,
+398r3,revised,Abhishek,beat,"Mysa · “Apna bill baad mein dikhaana. Daftar waale mein dekho, jo maine baad mein Daksh ko bheja tha woh bhi hai?”",,
+398r4,revised,Abhishek,beat,Abhishek · “Sirf waqt hai. Nau satrah. Dikhaaogi kya bheja?”,,
+398r5,revised,Abhishek,beat,Mysa · “Nahi. Woh mere aur Daksh ke beech ki baat hai.”,,
+398r6,revised,Abhishek,beat,Abhishek · “Achha mat dikhaao. Bas ek baar bol do ki tumne use mana nahi kiya.”,,
+398r7,revised,Abhishek,beat,Mysa · “Kis cheez ke liye?”,,
+398r8,revised,Abhishek,beat,Abhishek · “Woh toh mujhe nahi pata.”,,
+398r9,revised,Abhishek,beat,"Mysa · “Mujhe kya jawaab dena hai, woh pata hai.”",,
+398r10,revised,Abhishek,beat,Abhishek · “Tumne aisa likh kaise diya?”,,
+398r11,revised,Abhishek,beat,Mysa · “Badi aasaani se. Us waqt mujhe apni hi padi thi.”,,
+398r11pen1,added,Abhishek,beat,Mysa · “Sach bolna. Laga tha na ki nau satrah pe bhi maine yahi bheja hoga?”,,
+398r11pen2,added,Abhishek,beat,Abhishek · “Haan.”,,
+398r11pen3,added,Abhishek,beat,Mysa ne apna phone utha liya.,,
+398r11pen4,added,Abhishek,beat,Abhishek · “Ek second ke liye.”,,
+406r1,revised,Abhishek,beat,"Mysa · “Chauki mein soch rahi thi, jaldi karo yaar. Mujhe Abhishek ke paas jaana hai.”",,
+406r2pen1,added,Abhishek,beat,Mysa · “Uski maa ko maine so jaane ko kaha tha. Raat ko ghanti bajti rahi. Subah unhone uska dabba bana diya.”,,SOJA
+406r2pen2,added,Abhishek,beat,Mysa · “Uski maa ko bataate waqt mujhe zara ooncha bolna pada. Mere peechhe gaana baj raha tha.”,,-SOJA
+406r3,revised,Abhishek,beat,"Abhishek · “Gate pe tha main. Phone karti, aa jaata.”",,
+406r4,revised,Abhishek,beat,Mysa · “Jaise December mein aaye the? Main akele baith ke ro loon. Tum watchman ke saath meri rakhwaali karna.”,,
+406r5,revised,Abhishek,beat,"Abhishek · “Aur main kisse kehta ki mujhse gadbad ho gayi? Tumne toh keh diya tha, ab seedha Inspector se baat karna.”",,
+406r6,revised,Abhishek,beat,"Mysa · “Kaam ki baat, Abhishek.”",,
+406r7,revised,Abhishek,beat,"Abhishek · “Aur kaun si baat karti ho mujhse? Kal teen baar mera haal poochha. Teenon baar likha, ‘Kuch mila?’”",,
+406r8,revised,Abhishek,beat,Mysa · “Tumhein pata tha main kya poochh rahi thi.”,,
+406r9,revised,Abhishek,beat,Abhishek · “Tumhein bhi toh pata tha main gate pe kyun tha.”,,
+406r10,revised,Abhishek,beat,Chai waala cup lene aaya. Abhishek ne khaali cup aur paas kheench liya.,,
+406r11,revised,Abhishek,beat,Mysa · “Kya gadbad ho gayi?”,,
+406r11pen1,added,Abhishek,beat,"Abhishek · “Kal teen chauntees pe likha tha, ‘Seal-band dikh rahi hain. Peti ke paas police hai. Wahaan gadbad ki gunjaaish ko do star.’”",,
+406r11pen2,added,Abhishek,beat,Mysa · “Dikh rahi hain?”,,
+406r11pen3,added,Abhishek,beat,Abhishek · “Haan. Phir console ko chaar star. Teen chhattees pe tumhaara ‘Noted.’”,,
+406r11pen4,added,Abhishek,beat,Mysa ne usi tarah phone uski taraf ghuma diya.,,DIKHAYA2
+406r11pen5,added,Abhishek,beat,"Mysa · “Main bhi padh ke sunaaun?”
+Abhishek · “Nahi. Dekhne do.”",,SUNAYA2
+406r11pen6,added,Abhishek,beat,Mysa · “Teen chauntees. Khud dhoondho.”,,-DIKHAYA2-SUNAYA2
+406proof,added,Abhishek,q,,Kal ki chat mein 15.34 ka message dekho,
+406r11pen7,added,Abhishek,beat,"22 February · 15.34 · Abhishek
+“Seal-band hain. Peti ke paas police hai. Wahaan gadbad ki gunjaaish ko do star.”",,
+406r11pen7a,added,Abhishek,beat,"15.35 · Abhishek · “Isko chaar star. Paanchvaan tab doonga jab woh stage se neeche utar aayega.”
+15.36 · Vakeel sahiba · “Noted.”",,
+406r11pen8,added,Abhishek,beat,Abhishek ne pehli line teen baar padhi.,,
+406r11pen9,added,Abhishek,beat,Abhishek · “Do lafz badha diye maine.”,,
+406r11pen10,added,Abhishek,beat,Mysa · “Apne liye.”,,
+406r11pen11,added,Abhishek,beat,Abhishek · “Peti aayi tab screen pe baarah dhakkan gine the. Seal maine ek bhi nahi dekhi thi.”,,
+406r11pen12,added,Abhishek,beat,"Mysa · “Woh bottle maine khol ke di, Abhishek. Seal dekhne ka khayaal hi nahi aaya. Tumne keh diya tha.”",,WENT
+406r11pen13,added,Abhishek,beat,Mysa · “Kisi aur ne haath badhaaya tab maine Kadam ko bola ki bottle rukvaaiye. Warna mujhe bhi yakeen tha. Tumne keh diya tha.”,,-WENT
+406r11pen14,added,Abhishek,beat,Abhishek · “Tumhein laga ki meri wajah se uski jaan gayi?”,,
+406r11pen15,added,Abhishek,beat,Mysa · “Haan.”,,
+406r11pen16,added,Abhishek,beat,"Is baar Abhishek ne uski taraf nahi dekha.
+Mysa · “Ek second ke liye.”",,
+406r11pen17,added,Abhishek,to,Insp. Kadam,,
+406r11pen18,added,Abhishek,msg,[forwarded] Seal-band hain. Peti ke paas police hai. Wahaan gadbad ki gunjaaish ko do star.,,
+406r11pen19,added,Abhishek,msg,Kal 15.34 pe maine ye likh ke diya tha. Baarah dhakkan gine the. Seal maine ek bhi nahi dekhi thi. Mera bayaan bhi le lijiye.,,
+406r11pen20,added,Abhishek,msg,13.45. Ho. Dono baatein likhoonga.,,
+407,revised,Abhishek,beat,"13.45 · Fort
+Abhishek ke khaali cup ke neeche se chai ki ek patli dhaar uski parchi ki taraf badhi.",,
+407r1,revised,Abhishek,beat,"Mysa ne parchi bacha li. “Bheeg jaayegi.”
+Daftar ka chhapa hua notice uske bagal mein rakh ke boli, “Report ke liye iski photo le lo.”
+Abhishek ne photo li.",,
+407r1pen1,added,Abhishek,to,Mini,,
+407r1pen2,added,Abhishek,msg,sir editor ka naam maang rahe hain. aapko lene gaadi bhejein?,,
+412,revised,Abhishek,q,"“Daksh, ek baar aur” ki editing li toh do baj ke paanch pe nikalna hoga. Hamaari baat abhi khatam nahi hui.","Shift le loon. Usse poochhoon, “Jaane se pehle yahin saath mein khaa lein?” / Shift kisi aur ko de doon. Usse poochhoon, “Aaj bina kaam ke ruk sakta hoon?”",
+408,revised,Abhishek,beat,Abhishek · “Kal raat ek baat poochhni thi. Ghar theek se pahunchi ya nahi. Phone pe kaise poochhoon ab?”,,
+411pen1,added,Abhishek,beat,"Abhishek · “Phir ye jo do baje waali thaali hai, woh kal se band?”",,BHINDI
+411pen2,added,Abhishek,beat,Mysa · “Woh chalegi. Bhindi mein koi raaz nahi hota.”,,BHINDI
+411pen3,added,Abhishek,beat,"Usne khaanaaval waale ko haath diya.
+Mysa · “Aur aaj matar aaye toh woh teen daane bhi kha lena jo parson chhod diye the.”",,BHINDI
+413,revised,Abhishek,beat,Abhishek · “Do baje waali thaali toh bhej sakta hoon?”,,-BHINDI
+414r1,revised,Abhishek,beat,"Mysa · “Ab poochho. Saamne baithi hoon.”
+Abhishek · “Ghar theek se pahunch gayi thi?”
+Mysa · “Haan. Tum?”
+Abhishek · “Haan.”",,
+414r1pen1,added,Abhishek,beat,Abhishek · “Meri photo itni badi karke dekhti ho?”,,BHINDI
+414r1pen2,added,Abhishek,beat,"Mysa · “Thaali ki photo, janaab. Galatfehmi mein mat rehna.”",,BHINDI
+414r1pen3,added,Abhishek,beat,"Abhishek · “Tumhein laga main poochhoonga kitni der?”
+Mysa · “Haan.”
+Abhishek · “Mann toh bahut kar raha hai.”",,-BHINDI
+415,revised,Abhishek,beat,Mysa · “Abhi yahaan aate hue court ki jaali se ek photo li thi. Phone wahin rakh ke do kadam chali gayi.”,,
+416,revised,Abhishek,beat,Mysa · “Peechhe ek aadmi tha. Usse bhi poochhti ki kya kya padh liya?”,,
+417,revised,Abhishek,beat,"Abhishek · “Kal subah tumhaare phone pe jo aaya tha, woh notice dikhaaogi? Bas notice.”",,
+417r1,revised,Abhishek,beat,Mysa ne notice khol ke phone uski taraf kar diya.,,
+420,revised,Abhishek,beat,Abhishek · “Sach bolta hai tumhaara gawaah. Nau second tak tum likhti rahi. Ek paisa nahi liya.”,,
+420r1,revised,Abhishek,beat,Abhishek · “Ek sawaal reh gaya. Muft mein meri baat kitne din tak apne paas rakhoge?”,,
+422,revised,Abhishek,beat,"Abhishek · “Ab tak ek bhi aisa nahi mila jo kahe, sirf main.”",,
+423,revised,Abhishek,beat,Mysa · “Kadam ko seedha bhejna. Aur aaj se apni har report ki ek copy mujhe bhi.”,,
+424,revised,Abhishek,beat,Abhishek · “Har baar?”,,
+424r1,revised,Abhishek,beat,Mysa · “Haan. Ab se main khud dekhoongi.”,,
+430,revised,Abhishek,q,Mini ko jaanch mein se sirf wahi baat hataane ko kahoon jo ab tik nahi sakti. Kya hataaoon?,“Madam ne link type kiya aur Khata keyboard ne woh text bacha liya.” / “Link Madam ke phone se baahar gaya.” / “Group ke kisi aur member ne link us tak pahunchaaya.”,
+437,revised,Abhishek,msg,Piyo. Aur meri taraf se bun maska bhi khaana.,,
+438r1,revised,Abhishek,beat,"13.49 · Fort
+Usi channel ka reporter tha. Mic par naam ke neeche kaali tape ka X.
+“Madam, Dadar se aapke peechhe hoon. Aapki junior ki giraftaari confirm karengi?”",,
+438r2,revised,Abhishek,beat,"Abhishek · “Main boloon?”
+Mysa · “Haan. Meri taraf se nahi.”
+Abhishek · “Aapke paas shot kya hai?”",,
+438r3,revised,Abhishek,beat,"Reporter · “Police ki gaadi mein baith rahi hain.”
+Usne phone pe film chalaayi. Peeli patti aayi toh uska angootha beech se khisak ke neeche chala gaya.",,
+438r4,revised,Abhishek,beat,Abhishek · “Ab usi mein Inspector Kadam baith jaayein toh kitni giraftaariyaan likhoge?”,,
+438r5,revised,Abhishek,beat,"Reporter · “Sir, main toh poochh raha hoon.”
+Abhishek · “Aap toh poochh rahe ho. Angoothe ke neeche waale bhi poochh rahe hain?”
+Reporter ne angootha hata liya.",,
+438r5pen1,added,Abhishek,beat,"Phone pe Ira ka haath aadha utha tha. Gaadi ke kaanch mein ulta chalta hua ek aadmi dikha. Neeche peeli patti pe likha tha, “Vakeel ki junior giraftaar?”",,LANE
+438r5pen2,added,Abhishek,beat,"Phone pe police ki gaadi thi. Upar ki khidkiyon mein chehre the. Neeche peeli patti pe likha tha, “Vakeel ki junior giraftaar?”",,-LANE
+438r5pen3,added,Abhishek,beat,"Reporter · “Aage sawaal ka nishaan bhi toh hai, sir.”
+Abhishek · “Achha. Toh jawaab main doon?”",,
+438r5pen4,added,Abhishek,beat,"Abhishek · “Aaj ka special main kaat raha hoon. Desk pe bata do, ye patti rakhni hai toh editor badalna padega.”",,BHINDI
+438r5pen5,added,Abhishek,beat,"Mysa · “Aur agar badal diya?”
+Abhishek · “Toh hum apni baat poori kar lenge.”",,BHINDI
+438r5pen6,added,Abhishek,beat,Abhishek · “Apne camera pe ek baar bol doge ki unki giraftaari ke baare mein tumhein kya pata hai?”,,-BHINDI
+438r5pen7,added,Abhishek,beat,"Reporter · “Mujhe kya pata? Main toh madam se poochhne aaya hoon.”
+Mysa · “Bas. Ye bhi saath chala dena.”",,-BHINDI
+438r5pen8,added,Abhishek,beat,"Reporter ne mic neeche kiya. Phone pe do baar ghanti gayi.
+“Haan. Woh peeli patti hata. Main chauki jaa raha hoon.”",,
+440,revised,Abhishek,beat,"13.49 · Notes · Puraani jaanch
+Nayi car · Beeme ka daava · File band",,
+441,revised,Abhishek,beat,"Ek hi takkar ko teen camera ne dekha tha. Ek mein bonnet, ek mein tyre. Teesre mein woh aadmi jo takkar se pehle wahaan khada tha.
+Kal chhe camera the. Tent ki mez bas ek mein.",,
+441r1,revised,Abhishek,beat,"Abhishek ne Bunty ko likha, “Phoolon ka order dekh. Dulha dulhan ne jo likhwaaya tha, usmein tent ka parda bhi hai kya?”",,
+446,revised,Abhishek,beat,Upar “Ms. Sahay”. Saath mein notice ki tasveer. Yahi copy Unit 9 ko bhi jaayegi.,,
+447,revised,Abhishek,q,Unit 9 ko daftar ka poora notice chahiye. Hum dono ki koi niji cheez nahi. Kaunsi copy bhejne ke liye alag rakhoon?,Chaudaa frame / Chaaron kone / Beech ka hissa,
+448,revised,Abhishek,q,Report ke liye notice ki saaf copy laga di. Do cup waali tasveer ab bhi mere phone mein hai.,“Dono cup ki ek photo apne liye rakh loon?” / Dono cup waali bhi mita doon.,
+449,revised,Abhishek,beat,Abhishek ne pehli photo mita di. Nayi mein bas do cup the.,,LATE2
+449r1,revised,Abhishek,beat,"Nayi tasveer ki peeth pe usne likha, “Poochh ke li.”",,LATE2
+450,revised,Abhishek,beat,Delete · Mez waali photo hata di gayi. Ab sirf notice ki saaf copy thi.,,-LATE2
+450apen1,added,Abhishek,to,Insp. Kadam,,
+450apen2,added,Abhishek,msg,"Inspector saheb, daftar ke keyboard ki report bhej raha hoon. Unhein bhi yahi copy de raha hoon. [report]",,
+450apen3,added,Abhishek,to,Vakeel sahiba,,
+457r1,revised,Abhishek,beat,13.59 · Aloo khatam ho gaye the. Abhishek ne khaali katori zara ghumaayi. Mysa saamne thi. Usne phir bhi phone uthaaya.,,
+469,revised,Mysa,beat,"Fort · Usi mez pe
+Mysa ne phone ki aad se dekha. Usne sachmuch saari bhindi chhod di thi.
+Abhishek · “Ira ji tumse baat karna chahti hain.”",,
+481,revised,Mysa,msg,ma’am Ira ko roka nahi toh maine 12.15 waala waqt chhod diya,,
+485dab,added,Mysa,beat,"12.31 · Juhu
+Anaya ne gaadi ki khidki se steel ka dabba pakdaaya. “Aunty poochh rahi hain, lautaane aap khud aayengi na?”
+Mysa ne darwaaza khol diya. “Unhein phone lagaao. Main khud bataati hoon.”",,DABBA2
+490ate,added,Mysa,beat,Kal uske “Tumne khaya?” ke neeche Mysa ka jawaab tha. “Aadha sandwich khaaya hai.” Us jawaab ko paanch star mile the.,,ATE
+490no,added,Mysa,beat,"Kal ke “Tumne khaya?” ke baad usne Abhishek ko pehli baat likhi thi, “Kuch mila?”",,-ATE
+491pen1,added,Mysa,beat,Abhishek ne apni thaali wahin rehne di. Ira ka number dekh ke dukaan se baahar chala gaya.,,
+508a1,added,Mysa,beat,"14.04 · Fort
+Ira ka phone kat gaya. Abhishek ab bhi dukaan ke baahar khada tha. Mysa ne sheeshe pe sikke se khatkhataaya. Woh waapas aaya.",,
+508a2,added,Mysa,beat,Office ki gaadi mod pe thi. Driver ne ek ungli dikhaayi. Abhishek ne bhi.,,BHINDI
+508a3,added,Mysa,beat,Uske phone pe Mini ka naam aaya. Usne call kaatne ke bajaay phone mez pe rakha. Ghanti bajne di.,,-BHINDI
+508Q,added,Mysa,q,Saamne uski thaali padi hai. Aaj usse kuch poochhna hai. Kaam ki baat nahi.,"“Abhishek, tum khaana kha lete ho ya bas photo kheench lete ho?” / “Kal likha tha na, ‘Akeli ghar mat jaana.’ Tumhaare saath kaun tha?”",
+508d,added,Mysa,beat,"Abhishek · “Kal tumhaara jawaab aaya toh maine bhi roti tod li.”
+Mysa · “Roz mere jawaab ka intezaar karte ho?”
+Abhishek · “Itna bewakoof nahi hoon.”
+Mysa · “Kitni der?”
+Abhishek · “Do paanch tak.”",,OTHERPLATE+ATE
+508e,added,Mysa,beat,"Abhishek · “Kal photo bheji. Daal thandi hui. Phir maine khaa li.”
+Mysa · “Kitni der rukte ho?”
+Abhishek · “Do paanch tak.”",,OTHERPLATE-ATE
+508f,added,Mysa,beat,"Abhishek · “Chai waale ne shutter giraaya toh uske saath sadak tak aaya.”
+Mysa · “Mujhe phone kar dete.”",,-OTHERPLATE
+508g,added,Mysa,beat,"Abhishek · “Tumne utha liya hota toh main ro deta, Vakeel sahiba.”
+Mysa ke haath se sikka chhoot gaya. Dono ne use sheeshe tak ludhakne diya.
+Mysa · “Toh?”",,-OTHERPLATE
+508h,added,Mysa,beat,"Mysa ne ghadi dekhi. Do baj ke chaar minute.
+“Bhaiya, ye thaali mat le jaana.”
+Abhishek · “Abhi bhi naraaz ho?”
+Mysa · “Haan. Roti do.”",,OTHERPLATE
+508i,added,Mysa,beat,"Baahar horn baja. Mysa ne ek roti mein bhindi lapet di.
+Abhishek · “Bhindi ko ek star.”
+Mysa · “Apne liye bana rahi hoon.”
+Baahar nikal ke usne roti uske haath mein thama di. Driver se kaha, “Gaadi mein khaane dena usko.”",,BHINDI
+508j,added,Mysa,beat,"Abhishek · “Bhaiya, ek thaali aur.”
+Mysa · “Mujhe train pakadni hai.”
+Abhishek · “Apne liye mangwa raha hoon.”
+Baahar se kisi ne poochha, “Taxi, madam?” Mysa ne bag phir se kursi pe taang diya.",,-BHINDI
+511,revised,Mysa,msg,Aapne mere likhe hue mein se bas teen lafz nikaal ke Inspector ko bheje. Kyon?,,
+511a,added,Mysa,msg,Company ke number pe khud ko bheje the. Wahaan se Inspector ko forward kar diye.,,
+511b,added,Mysa,msg,Maine wajah poochhi hai.,,
+512,revised,Mysa,msg,"Mere Yash ka message bhi tumne padha tha na, beta.",,
+539,revised,Mysa,q,"Ratan ko mera pehla message. “Mujhe mat batao”
+Woh mujhe kya bataane waale the?",Is chat se pata nahi chalta. / Revaa ne kya jawaab diya tha. / Gawaahi ke kitne paise maange gaye the.,
+554e,added,Mysa,to,Kunal (raat ko mat uthana),,
+554f,added,Mysa,msg,tv chaalu kar na,,
+554g,added,Mysa,msg,saadhe chaar waala special. meri awaaz mein uski entry dikha rahe hain,,
+554h,added,Mysa,beat,"“Daksh, ek baar aur” · Studio se live
+TV pe puraane award show ki recording chal rahi thi. Daksh ne mic hila ke dekha. Kunal ki seeti baji. Daksh ne palat ke orchestra ko jhuk kar salaam kiya.",,
+554i,added,Mysa,beat,"Shot khula toh saamne teen bachchiyaan baithi thin. Ek neeche se dono haath utha ke salaam ka jawaab de rahi thi.
+Phone baja. Abhishek · “Unki shaadi ka ek bhi shot nahi liya. Taali bhi nahi.”",,BHINDI
+554j,added,Mysa,beat,"Salaam ke beech mein shot kat gaya. Ek heroine aankh ke neeche tissue laga rahi thi.
+Mysa ne Abhishek ka number khola. Ungli ruki. Phir Kunal ki chat pe laut aayi.",,-BHINDI
+554k,added,Mysa,msg,agla break khatam hote hi meri call lenge,,
+554l,added,Mysa,msg,maine bol diya live karo,,
+554m,added,Mysa,msg,yaar main saans le raha hoon toh bhi seeti baj rahi hai,,
+554Q,added,Mysa,q,TV pe break chal raha hai. Do minute mein use live jaana hai. Main kya karoon?,“Mujhe phone laga. Main tere saath hoon. Pehle saans le.” / “Unse keh de aaj nahi ho paayega. Tu nahi keh paayega toh number de.”,
+554n,added,Mysa,beat,"Kunal · “Break ke baad waali patti pe mera naam padh.”
+Mysa · “‘Mujhe aaj bhi uski awaaz aati hai.’ Kunal Sethi.”
+Kunal · “Maine toh abhi kuch bola bhi nahi.”
+Ek chhoti si beep. “Channel ka phone hai. Rakh.”",,LINEOPEN
+554o,added,Mysa,beat,"16.46 · TV pe Kunal ke naam ke neeche laal batti jali. Mysa ne awaaz badhaayi.
+Anchor · “Aaj bhi unki awaaz aati hai aapko?”
+Kunal · “Nahi. Woh jo salaam kiya na usne? Drummer ki beti ne bola tha, mere Papa ko bhi koi salaam karo. Uske liye kiya tha. Ek baar peechhe karke dikhaao na.”",,LINEOPEN
+554p,added,Mysa,beat,"16.45 · Channel ki producer
+Mysa · “Kunal ne mana kiya hai. Uski call mat lagaaiye.”
+Producer · “Madam, break ke promo mein unka quote chal bhi raha hai.”
+Mysa · “‘Mujhe aaj bhi uski awaaz aati hai.’ Ye Kunal ne bola?”
+Producer · “Abhi break ke baad bolte.”
+Mysa · “Toh abhi hataaiye.”",,-LINEOPEN
+554q,added,Mysa,beat,TV pe Kunal ka naam gaya. Neeche se ek khabar sarak ke aayi. Kis heroine ki sagaai tooti hai.,,-LINEOPEN
+554r,added,Mysa,msg,"Mahim mein tujhe kis ka pata chahiye, Kunal?",,
+554s,added,Mysa,beat,16.48 · Ek grey tick.,,
+594a,added,Mysa,msg,channel waale us ladki ko dhoondh rahe hain ab,,LINEOPEN
+594b,added,Mysa,msg,unhone mera quote hata diya. thanks,,-LINEOPEN
+594c,added,Mysa,beat,↳ Kunal · meri file mein mahim ka address hai kya,,
+608p2,added,Mysa,beat,"Kal raat · 22 February
+“Aaj kisi ne woh padh liya jo maine bheja nahi tha.”
+Do grey tick.",,PAPANOTE2
+608p1,added,Mysa,beat,"Kal raat · 22 February
+“Aaj ek aadmi mara. Uski vakeel main thi.”
+Do grey tick.",,PAPANOTE1
+608p0,added,Mysa,beat,"Kal raat · 22 February
+“Aaj haar gayi.”
+Do grey tick.",,PAPANOTE0
+609,revised,Mysa,q,Papa ke naam aaj ki ek line kya likhoon?,“Aapka ek saal aur le liya.” / “Apna likha aaj doosri taraf se padha.” / “Maa ko aaj bhi aapke naam se phone aata hai.”,
+619,revised,Mysa,q,Kunal ko abhi kis cheez ki copy sambhaal ke rakhne ko kahoon?,“Apna bayaan mujhe likh ke bhej. Uski copy rakh.” / “Police ko khud likh ke de. Raseed lena. Uski copy rakh.” / “Sawa nau waali list ka screenshot abhi le. Edit kar dega.”,

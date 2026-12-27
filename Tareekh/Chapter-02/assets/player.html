@@ -1,0 +1,617 @@
+<!doctype html><html lang="hi-Latn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#071618"><title>Tareekh · 02 · Teen Niyam</title><style>:root{--night:#0c171b;--cream:#f1e8d6;--muted:#aec0bf;--paper:#efe3cc;--gold:#f6c17b;--line:#3d474b;--soft:#18262b;--mine:#173c3f;--red:#48252a;--size:18px;--serif:Georgia,serif;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--night);color:var(--cream);font:var(--size)/1.6 plain,system-ui,sans-serif;overflow-wrap:anywhere}
+button,input,select{color:inherit;font:inherit}button{cursor:pointer;background:none;border:0;padding:10px 13px;text-align:left;border-radius:5px;line-height:1.4}button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}button:hover{color:var(--gold);background:#8580851c}button:disabled{opacity:.55;cursor:auto}
+.cover{min-height:100vh;min-height:100svh;position:relative;isolation:isolate;background:#041417;color:#faedd3;display:flex;align-items:center}
+.cover:before,.cover:after{content:"";position:absolute;inset:0;z-index:-1;background-size:cover;background-position:64% center}
+.cover:after{background:linear-gradient(90deg,#031416fa 0%,#031416ce 23%,transparent 63%),linear-gradient(0deg,#0511149c,transparent 55%)}
+.titlepage{margin:4vw 0 4vw 8vw;width:39%}
+.label,.micro,.when,.era,.by,.tag,.notice,#heading{font:12px/1.5 press,monospace;letter-spacing:.095em;text-transform:uppercase;color:var(--gold)}
+.cover .label,.cover .link{color:#f5c487}
+.cover .notice{font:13px/1.5 plain;letter-spacing:0;text-transform:none;color:#cdcfc6;max-width:270px}
+h1,h2,h3,.mark{font:700 2em/1.13 ink,Georgia,serif}
+h1{font-size:clamp(4em,8.5vw,8em);line-height:1.1;margin:.17em 0 -.05em;letter-spacing:-.05em}
+h1 span{display:block;font:700 .4em/1.3 title,serif;letter-spacing:0;color:#efb971;margin-top:.35em}
+.titlepage>p:first-of-type{margin:.55em 0 1.45em;font:italic 1.3em/1.5 var(--serif)}
+.gold,.border{font:bold 16px/1.4 plain;display:block;margin:10px 0;text-align:center;min-width:240px;max-width:100%;padding:13px 19px}
+.gold,.gold:hover{color:#221913;background:#f3be7b}.gold:hover{background:#ffda99}.border{border:1px solid #b2966a}.link{padding:10px 1px;font-size:15px;color:var(--gold);text-decoration:underline;text-underline-offset:5px}
+header,.bar{position:sticky;top:0;background:var(--night);border-bottom:1px solid var(--line);z-index:5}
+.rail,.bar{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:15px}.rail{max-width:840px;margin:auto;padding:6px 12px}
+.mark{font-size:1.48em;color:var(--gold);margin-right:auto;letter-spacing:-.04em}
+#progress{width:0;background:var(--gold);height:2px}
+main{max-width:720px;margin:auto;padding:0 25px 32vh}
+.open{text-align:center;padding:3em 0 1.4em;border-bottom:1px solid var(--line);margin-bottom:1.6em}
+.open h2{font-size:clamp(2.7em,7vw,4.1em);letter-spacing:-.047em;margin:.18em 0 .32em}.open p{font:italic 1.25em/1.45 var(--serif);max-width:25em;margin:1em auto}
+.art{display:block;margin:.4em auto 1.2em;width:100%;border-radius:4px}
+.lock{font:1em/1.65 press,monospace;display:grid;grid-template-columns:1fr 1fr 1fr;text-align:left;gap:14px;margin:1.5em auto}.lock>div{font-size: .76em;border:1px solid var(--line);padding:15px;border-radius:14px;background:var(--soft)}.lock b{color:var(--gold);font-weight:400;display:block;margin-bottom:10px}
+.phone{text-align:center;padding:1.25em 0;margin:2.5em 0 1em;border-block:1px solid var(--line)}
+.phone b{font:700 1.8em/1.45 ink;display:block}.phone .micro{display:inline-block}
+.to{margin:1.8em 0 .6em;font-size:.92em;font-weight:700;color:var(--gold);display:flex;align-items:center;gap:1em}.to:after{content:"";height:1px;background:var(--line);flex:1}
+.beat,.flow,.memo{font:1.1em/1.62 var(--serif);margin:1.14em 0;white-space:pre-line}.beat+.beat{margin-top:-.56em}
+.msg{background:var(--soft);margin:8px 0;padding:9px 16px;max-width:91%;width:fit-content;border-radius:2px 15px 15px 15px;white-space:pre-line;line-height:1.49}
+.msg.mine{background:var(--mine);margin-left:auto;border-radius:15px 2px 15px 15px}
+.by{font-size:.69em;letter-spacing:.04em;color:var(--muted);display:flex;gap:1em;justify-content:space-between;margin-bottom:3px}
+.msg.court{background:var(--red);border-radius:2px 7px 7px 2px;border-left:3px solid #ce735d;font: .9em/1.65 press,monospace}.court+.court{margin-top:-5px}.court .by{color:var(--cream)}
+.era{color:var(--muted);text-align:center;margin:1.75em auto;letter-spacing:.04em}
+.when{display:block;margin:1em 0 .5em}
+.memo,.cliff,.ending{padding:1.5em 1em;border-block:1px solid var(--gold);margin:2em 0;font:1.22em/1.5 var(--serif)}
+.ending{font:700 1.45em/1.5 ink}.erase{opacity:.79;font-size:.9em;text-decoration:line-through}
+.act{padding:9px 0;color:var(--gold);font-size:.95em}
+.box{margin:12px 0;background:var(--soft);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+summary{padding:13px 16px;cursor:pointer;font-weight:700}summary .tag{display:block;margin-top:3px;color:var(--muted);font-size:11px}
+.leaf{background:var(--paper);color:#2c2321;padding:1.25em;white-space:pre-wrap;font: .91em/1.56 press,monospace;max-height:75vh;overflow:auto}
+.leaf h3{font-size:1.45em;margin:.25em 0 1em;color:#762b27}.leaf p{margin:.63em 0}.leaf blockquote{margin:.6em 0;padding-left:14px;border-left:2px solid #ae6650}
+.ops{padding:5px 12px;font:14px/1.4 plain;display:flex;justify-content:space-between}.ops button{color:var(--gold)}
+.decision{background:var(--soft);border-radius:8px;border-top:2px solid var(--gold);padding:1.25em;margin:1.6em auto}
+.decision h3{margin:0 0 .85em;font:700 1.13em/1.5 plain}.option{display:flex;width:100%;padding:13px;border:1px solid var(--line);margin:9px 0;gap:15px;align-items:baseline;background:var(--night)}
+.option b{color:var(--gold);font:13px press}.option:hover{border-color:var(--gold)}
+.decision details{font-size:.88em;color:var(--muted)}.decision summary{padding:9px 0}.decision details p{padding:0;margin:.4em auto}
+.answered{margin:1.75em auto;border-left:2px solid var(--gold);padding:0 0 0 1em;white-space:pre-line}.answered>p{margin:.3em auto .7em}.answered strong{font-weight:bold}.answered em{color:var(--muted);font-style:normal}.answered .link{font-size:.8em}
+.backline{margin:3em 0 1em}.endlink{position:fixed;right:14px;bottom:18px;font-size:14px;color:var(--night);background:var(--gold);box-shadow:0 4px 15px #0004}.endlink:hover{color:#121212;background:#f0c17d}
+dialog{background:var(--night);color:var(--cream);padding:0;border:1px solid var(--line);border-radius:12px;width:min(94vw,720px);max-height:89dvh;margin:auto;overscroll-behavior:contain}
+dialog::backdrop{background:#020608be}.bar{padding:4px 20px}#content{padding:18px 22px 30px}#content h3{font-size:1.55em}#content p{margin:.6em 0 1em}
+.item{display:flex;justify-content:space-between;gap:12px;align-items:center;border-top:1px solid var(--line);border-radius:0;width:100%;padding:13px 3px;font-size:.95em}.item span{font-family:press;font-size:.79em;color:var(--muted)}
+input{width:100%;padding:9px;border-radius:5px;background:var(--soft);border:1px solid var(--line);margin:.4em auto .6em}
+#toast{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);background:#efc380;color:#211a13;padding:12px 20px;font-size:14px;border-radius:8px;z-index:10}
+body.light{--night:#faf4e7;--cream:#221b21;--soft:#ece6da;--muted:#4b5758;--line:#c6bca9;--gold:#88451b;--mine:#d0e4df;--red:#f1d6ce;color-scheme:light}
+@media(max-width:720px){
+.cover{align-items:flex-end}.cover:before{height:65%;background-position:75% center}.cover:after{background:linear-gradient(0deg,#041417 36%,#041417e0 49%,#04141722 68%,#03141700)}
+.titlepage{margin:0 7vw 4vw;width:86vw;padding-top:36svh}.titlepage h1{font-size:17vw}.titlepage h1 span{display:inline-block;margin-left:.42em;font-size:.39em}.titlepage>p:first-of-type{font-size:1.06em;margin:8px 0 16px}
+.titlepage .gold,.titlepage .border{width:100%}main{padding:0 15px 32vh}
+.rail{font-size:14px;padding:6px 4px}.rail button{padding:10px 9px}.mark{font-size:1.23em}.lock{grid-template-columns:1fr;gap:7px}.lock>div{padding:11px}.lock b{display:inline;margin-right:14px}.decision{padding:.9em}.open{padding-top:1.6em}.msg{padding:9px 12px;max-width:94%}#content{padding:14px}.leaf{padding:1em}.titlepage .notice{margin-top:4px}
+}
+@media print{body{--night:white;--cream:black;--line:#bbb;--muted:#555;--soft:#fafafa;--mine:#eee;--red:#f9e4df;--gold:#723528;font-size:11pt}header,dialog,.link,.ops,.endlink,.backline,#toast{display:none!important}main{padding:0;max-width:100%}.msg,.box,.answered{break-inside:avoid}.leaf{max-height:none}details>*{display:block!important}}
+
+.rail .endlink{position:static;color:var(--gold);background:none;font-size:1.15em;box-shadow:none;padding:8px 6px}
+.trail{border-top:1px solid var(--line)}.trail summary{padding:12px 4px;color:var(--gold);cursor:pointer}
+.past{display:block;width:100%;font-size:.95em;padding:15px 5px}.past small{color:var(--muted)}.past+.past{border-top:1px solid var(--line)}
+#pending{scroll-margin-top:82px}
+@media(max-width:370px){.rail{gap:2px;font-size:13px}.rail button{padding:10px 6px}}
+
+.voice{color:var(--gold);font:.79em/1.35 plain,system-ui,sans-serif;font-weight:bold;margin-right:.25em;letter-spacing:.006em}
+.voice:after{content:' ·';font-weight:400;opacity:.75}
+
+.register{position:relative;max-height:78svh}.register .first{font-size:.94em;cursor:pointer}
+.pagination{position:sticky;top:-1.25em;background:var(--paper);display:grid;grid-template-columns:42px auto 42px;gap:4px;border-block:1px solid #b49067;margin:14px 0}
+.register button,.register select{background:none;color:#592e17;min-width:0;padding:9px 3px;border:none;text-align:center;border-radius:0}
+.register button:hover{background:#cdb389;color:#331808}.mytabs{display:flex;flex-wrap:wrap;gap:12px}.register .own{font: bold .93em plain;text-align:left}
+
+.option.silent{justify-content:center;color:var(--gold);background:none;text-align:center}.option span{min-width:0}.decision .option span{white-space:pre-line}
+.cliff,.ending,.memo,.act{white-space:pre-line}
+.ending{text-align:center;text-wrap:balance;padding:1.9em .55em;margin:2.3em 0}
+body.light .cover{--gold:#f5c487}
+body.light .cover button:hover{color:#f5c487}
+body.light .cover .gold:hover{color:#221913}
+@media(max-width:720px){.pagination{top:-1em}}
+@font-face{font-family:ink;font-weight:700;src:url(data:font/ttf;base64,@@heading.ttf@@)}@font-face{font-family:plain;font-weight:400;src:url(data:font/ttf;base64,@@reader.ttf@@)}@font-face{font-family:plain;font-weight:700;src:url(data:font/ttf;base64,@@reader-bold.ttf@@)}@font-face{font-family:press;font-weight:400;src:url(data:font/ttf;base64,@@mono.ttf@@)}@font-face{font-family:title;font-weight:700;src:url(data:font/ttf;base64,@@hindi.ttf@@)}.cover:before,.dawn{background-image:url(data:image/png;base64,@@cover.png@@)}
+#spot{max-width:840px;margin:auto;padding:0 14px 6px;font:11px/1.4 press,monospace;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.option.peek{border-style:dashed;color:var(--muted)}.option.peek b{color:var(--muted)}
+.answered .tried,.answered .seen{color:var(--muted);font-size:.92em}.answered .tried small,.answered .seen small{font:11px press,monospace;letter-spacing:.05em}
+.older{font-size:.94em;border-block:1px solid #b49067;margin:.4em 0 .9em}.older summary{padding:9px 0;font:bold .93em plain;color:#592e17}.newrule{font-weight:700}.leaf .blank{opacity:.6;font-size:.9em}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.chip{border:1px solid var(--line);border-radius:14px;padding:5px 11px;font-size:13px;color:var(--gold)}
+.cmp .leaf{max-height:36svh}.cmp .leaf h3{display:none}.cmp summary{padding:10px 14px}
+.decision.actq{border-top-color:var(--line);padding:.8em 1.25em}.decision.actq h3{font-weight:400;font-size:1em;color:var(--muted);margin-bottom:.5em}.act.did{opacity:.85}
+.roads{margin-top:2.2em}.roads p{font-size:.88em;color:var(--muted);margin:.2em 4px .6em}
+.who{padding:7px 2px 8px;border-top:1px solid var(--line)}.who b{color:var(--gold);font-size:.95em}#content .who p{margin:.1em 0 0;font-size:.88em;line-height:1.42}.chip.on{background:var(--gold);color:var(--night)}#content .era{margin:1.3em 0 .35em}#content .era+.who{border-top:0}#kaunq{margin:.2em 0 0}
+.shelf>.past{padding:12px 5px}.shelf .past p{margin:.25em 0 0;font-size:.95em}.shelf .past.got b{color:var(--gold)}.shelf .past .past{color:var(--gold);padding:9px 0 2px;border:0}
+#reel{position:fixed;inset:0;z-index:50;background:#041116;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff3d4;gap:7px}#vid{display:block;width:min(100%,49vh);height:calc(100dvh - 83px);max-height:88vh;object-fit:contain}#reel button{padding:9px 22px;color:#fed49e;border-color:#7e725f}
+.mini{font:11px/1.5 press,monospace;text-transform:uppercase;color:var(--gold);margin-bottom:1em}
+.bridge,.aim{font:1em/1.5 plain,sans-serif;color:var(--cream);max-width:34em;margin:14px auto}.bridge{background:var(--soft);padding:20px;border-radius:8px}.bridge b{display:block;color:var(--gold);margin-bottom:.4em}
+.phone{margin:1.5em 0}.open h2{font-size:clamp(2rem,6vw,3.85rem)}
+.open p{font-size:1.12em;line-height:1.46;max-width:26em;text-wrap:pretty}
+.aim{color:var(--muted);font-size:.94em}
+#spot{letter-spacing:.035em}
+#root > *{scroll-margin-top:105px}
+body.light .msg.court .by{color:#522}.titlepage .link{font-size:16px}
+@media(max-width:420px){.rail{gap:1px}.rail button{padding:10px 6px}.rail .mark{font-size:1.22em}.titlepage{padding-top:33svh}.titlepage .link{padding:12px 7px}.gold,.border{min-height:43px}.decision h3{font-size:1.05em}}
+@media print{.open{break-after:page}.aim,.phone{break-after:avoid}}
+.dawn{background-size:cover;background-position:78% 52%;height:clamp(135px,26svh,255px);border-radius:6px}
+.titlepage>p:first-of-type{font:700 clamp(25px,3.4vw,41px)/1.26 ink;margin:.3em 0 .8em}
+.prev{display:block;font-size:.92em;margin:16px 0 12px}
+.prev select{display:block;width:100%;font:1em plain;background:var(--soft);color:var(--cream);border:1px solid var(--line);padding:9px 10px;border-radius:8px;margin-top:6px}
+.prev option{background:var(--night)}
+#noticeOld{color:var(--gold)}
+.clue{display:block;width:100%;max-width:470px;margin:.7em auto;border-radius:5px}
+.pick{display:flex;justify-content:center;gap:5px;margin:8px 0}.pick button{flex:1;min-height:43px;background:#d6c7ac;color:#163439;font:bold 15px press;border-radius:6px;padding:7px 3px}
+.pick button[aria-pressed=true]{background:#133c40;color:#fff}
+.sample small,.seq small{font:12px/1.4 press;color:#6b4728}
+.titlepage .link{margin-right:14px}.cover{overflow:hidden}
+@media(max-width:480px){.titlepage .link{margin-right:8px;padding-inline:0;font-size:14px} .titlepage>p:first-of-type{font-size:28px}.titlepage{padding-top:35svh}.cover:before{background-position:85% center}}
+#myThought{display:block;width:100%;min-height:6em;resize:vertical;margin:.5em auto;padding:12px;font:1em/1.4 plain;background:var(--soft);color:var(--cream);border:1px solid var(--line);border-radius:8px}
+.entries{display:flex;flex-wrap:wrap;gap:.35em;margin-top:.6em}.blurb{color:var(--muted);font-size:.85em}
+.noteActions{display:flex;align-items:center;flex-wrap:wrap;gap:0 18px}.noteActions .gold{min-width:115px;color:#221913}.noteActions .link{white-space:nowrap}.jot button{font-size:.86em;padding:8px 0}#content .past{overflow-wrap:anywhere}.phone{scroll-margin-top:105px}
+ .cutList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(218px,100%),1fr));gap:11px;margin:14px 0}.cutList .tile{min-width:0;display:flex;flex-direction:column;align-items:stretch;justify-content:start;padding:9px;background:var(--night);border:1px solid var(--line);border-radius:9px}.tile:hover,.tile:focus-visible{border-color:var(--gold)}.tile svg,.pinShot svg{display:block;width:100%;max-width:340px;margin:0 auto 6px}.tile span{color:var(--gold);font-weight:700}.tile small{color:var(--muted);font-size:.8em;margin:3px 0}.pinShot{background:var(--soft);border:1px solid var(--line);padding:10px;border-radius:6px;margin-top:9px;font-size:.85em}.pinShot small{color:var(--gold);font:12px press;display:block;margin-bottom:6px}
+@media (min-height:650px) and (max-width:560px){.pinShot{position:sticky;top:96px;z-index:1}.pinShot svg{max-height:15vh}}
+.prev select{max-width:100%}.cutList .tile{color:var(--cream)}
+</style></head>
+<body>
+<section class="cover" id="cover">
+<div class="titlepage">
+<div class="label">MUMBAI &nbsp; / &nbsp; CHAPTER 02</div>
+<h1>Tareekh<span lang="hi">तारीख़</span></h1>
+<p>Teen Niyam</p>
+<div id="continue"></div>
+<button class="gold" data-k="play">Kal raat &nbsp; · &nbsp; 30 sec</button>
+<button id="quick" class="border" data-k="direct">Seedha khelo &nbsp; →</button>
+<button class="link" data-k="yesterday">Kal ke faisle</button>
+<button data-k="read" class="link">Sirf padho</button>
+<button class="link" data-k="guide">Kaise khelo?</button>
+<p class="notice">Is hisse mein maut aur shok ka zikr hai.</p>
+</div></section>
+<section id="reel" hidden><video id="vid" controls playsinline preload="none" aria-label="Kal raat ki kahani, 30 second" src="@@clip@@"></video><button data-k="skip" class="border">Seedha khelo →</button><span id="error" hidden>Film nahi khuli. Seedha khelo mein bhi context milega.</span></section><section id="book" hidden>
+<header><div class="rail"><button data-k="home" class="mark">Tareekh</button><button data-k="contents" id="chapter">Chapters</button><button data-k="shelf">Kaagaz</button><button data-k="kaun">Kaun?</button><button data-k="prefs" aria-label="Reading settings">Aa</button><button class="endlink" aria-label="Agle sawaal tak" data-k="down" hidden>↓</button></div><div id="progress"></div><div id="spot" hidden></div></header>
+<main id="root"></main>
+</section>
+<dialog id="panel"><div class="bar"><button class="link" data-k="panelBack" id="back">←</button><span id="heading"></span><button data-k="close" aria-label="Close" class="link">✕</button></div><div id="content"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script>const chapters=[@@chapter@@];const KAUN=@@people@@;
+"use strict";
+const $=q=>document.getElementById(q), esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),fmt=s=>esc(s).replace(/~~([^~]+)~~/g,'<s>$1</s>'),num=n=>('0'+n).slice(-2),E=chapters.flatMap(c=>c.ev), allP=Object.assign({},...chapters.map(c=>c.p)),allM=Object.assign({},...chapters.map(c=>c.media),...chapters.map(c=>Object.fromEntries(Object.entries(c.media).filter(([k])=>k.slice(1,3)==num(c.n))))), vault={...allM,...allP},idb='tareekh_02_niyam_v3';
+const btn=(k,t,cls='link',id='')=>'<button class="'+cls+'" data-k="'+k+'" data-i="'+esc(id)+'">'+t+'</button>';
+let canSave=true,tm,storeY,dialogStack=[],textView=[],reader=false,n=1,ctx=null,current=null;
+function load(){try{return JSON.parse(localStorage.getItem(idb)||'{}')}catch{canSave=false;return {}}}
+const mem=Object.assign({n:1,m:1,h:[],places:{},marks:[],size:18,zoom:1,light:false,reads:false,started:false,studied:[]},load());
+function save(){try{localStorage.setItem(idb,JSON.stringify(mem))}catch{canSave=false}}
+function tip(t){clearTimeout(tm);$('toast').textContent=t;$('toast').hidden=false;tm=setTimeout(()=>$('toast').hidden=true,3300)}
+function theme(){document.body.classList.toggle('light',!!mem.light);document.body.style.setProperty('--size',mem.size+'px')}
+const gate=(g,set)=>!g||(g.match(/[+-]?\w+/g)||[]).every(tag=>tag[0]=='-'?!set.has(tag.slice(1)):set.has(tag.replace(/^\+/,'')));
+function permitted(x,a,fs){return gate(a.g,fs)&&(!a.route4||fs.has('LIKHA')||fs.has('EMPTY4')&&fs.has('CUE4'))}
+function candidates(x,fs){return x.o.map((a,i)=>i).filter(i=>permitted(x,x.o[i],fs))}
+const preferred=['OWN2','SAATH_M'];const previous=[
+ ['Daftar ka keyboard','Hata diya tha','Laga raha'],
+ ['Abhishek ki badi screen','Stage · Cam 5','Tent · Cam 4'],
+ ['Tambe ki duty','Console ke paas','Kisi aur jagah'],
+ ['Daksh ki maa ko kaha','So jaaiye','Main phone karoongi'],
+ ['Daksh ko Mysa ka jawaab','Theek kar do','Kal baat karenge','Yeh mat karna'],
+ ['Lawn par Mysa','Khud paas gayi','Kadam ko phone kiya'],
+ ['Mysa ka aadha sandwich','Khaaya aur Abhishek ko bataaya','Baad ke liye rakha'],
+ ['Papa ko raat mein likha','Aaj haar gayi.','Aaj ek aadmi mara. Uski vakeel main thi.','Aaj kisi ne woh padh liya jo maine bheja nahi tha.']
+];
+const names=[['REMOVED1',''],['BADA5','BADA4'],['RIG',''],['SOJA',''],['BLESSED','','FORBADE'],['WENT',''],['ATE',''],['PAPANOTE0','PAPANOTE1','PAPANOTE2']];
+const base=[0,0,0,0,0,0,0,0];
+function valid(arr){return Array.isArray(arr)&&arr.length===names.length&&arr.every((v,j)=>Number.isInteger(v)&&v>=0&&v<names[j].length)}
+function flags(arr){return (valid(arr)?arr:base).map((v,j)=>names[j][v]).filter(Boolean)}
+function restorePrevious(){
+ const old=JSON.parse(localStorage.getItem('tareekh_01_qatl_v1')||'{}'),h=old.h;
+ if(!Array.isArray(h))return null;
+ let i=0;const fs=new Set();
+ for(const [guard,opts] of @@previous@@){
+  if(!gate(guard,fs))continue;
+  let op;
+  do {op=opts[h[i++]];if(!op)return null}while(op===-1);
+  op.forEach(tag=>fs.add(tag))
+ }
+ if(h.length!==i)return null;
+ return names.map(group=>{let pick=group.findIndex(s=>s&&fs.has(s));return pick<0?group.indexOf(''):pick});
+}
+function choices(arr=mem.prev||base){
+ const body=previous.map(([q,...a],j)=>'<label class="prev">'+q+'<select id="q'+j+'">'+a.map((txt,i)=>'<option value="'+i+'" '+(i===arr[j]?'selected':'')+'>'+txt+'</option>').join('')+'</select></label>').join('');
+ pop('Chapter 01 · Kal raat','<p>Kal jo hua tha, yahaan mila lo. Pehli baar khel rahe ho toh ye chune hue jawaab rehne do.</p>'+btn('old','Isi browser se purane faisle laao','link')+'<div id="noticeOld" role="status"></div>'+body+btn('apply','In faislon ke saath khelo','gold')+btn('resetOld','Kitaab ke faisle dikhaao','link'))
+}
+function readPrevious(){
+ try{const arr=restorePrevious();if(valid(arr)){choices(arr);$('noticeOld').textContent='Aath faisle mil gaye. Neeche dekh lo.';return}}catch{}
+ $('noticeOld').textContent='Pehle game ka poora save yahaan nahi mila. Alag files ka storage alag ho sakta hai. Neeche apne faisle chuno.'
+}
+let draftPrev;
+function rememberPrev(){
+ draftPrev=previous.map((_,j)=>+$('q'+j).value);
+ if(mem.h.length&&String(mem.prev||base)!==String(draftPrev)){pop('Pichhla din badlega','<p>Isse Chapter 02 ke ab tak ke faisle, notes aur nishaan hat jaayenge. Chapter 01 waise hi rahega.</p>'+btn('yesPrev','Naye raaste se khelo','gold')+btn('close','Rehne do'));return}
+ applyPrev()
+}
+function applyPrev(){
+ if(String(mem.prev||base)!==String(draftPrev)){mem.notes={};mem.h=[];mem.places.p1=null;mem.marks=[]}
+ mem.prev=draftPrev;save();$('panel').close();start(false,1,'last')
+}
+function handoff(){
+ if(reader||current)return;
+ const rows=ctx.pages[1].filter(r=>r.sel!=null).map(r=>({id:r.v.i,index:r.sel,prior:r.trail||[]}));
+ const file=new Blob([JSON.stringify({chapter:2,edition:'teen-niyam-v3',fromChapter1:mem.prev||base,decisions:rows,flags:[...ctx.fs].filter(x=>!x.startsWith('KEEN'))},null,2)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download='Tareekh-02-Faisle.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+
+function best(x,fs){
+ const open=candidates(x,fs),ok=open.filter(i=>!x.o[i].x&&!x.o[i].look);
+ let chosen=ok.find(i=>x.o[i].f.some(t=>preferred.includes(t)));
+ if(x.mode=='draft')chosen=ok.find(i=>x.o[i].f.includes('SEND16'));
+ return chosen??ok[0]??open[0]
+}
+const FFT=Math.max(1,E.filter(v=>v.k=='q'&&v.o.some(o=>o.ff&&o.ff.length)).length);
+function walk(upto,auto,history=mem.h,seed=auto?base:mem.prev){
+ const fs=new Set(flags(seed)),seen=new Map(),pages={},questions=[],show=k=>{if(vault[k])seen.set(k,j)};
+ let idx=0,q=null,j,pov='',sharp=0;
+ const hidden=new Set(),hide=ks=>{for(const k of ks||[]){seen.delete(k);hidden.add(k)}};
+ all:for(j=1;j<=upto;j++){
+  const page=pages[j]=[];
+  for(const v of chapters[j-1].ev){
+   if(!gate(v.g,fs))continue;
+   if(v.k=='phone')pov=v.t;hide(v.hide);if(v.k=='paper')show(v.t);
+   for(const k of v.m||[])show(k);
+   const row={v,idx,pov,failed:[]};page.push(row);
+   if(v.k!='q')continue;
+   for(const k of v.ref||[])show(k);
+   row.opts=candidates(v,fs);questions.push({n:j,id:v.i,idx});
+   let final=false;row.looked=[];row.trail=[];
+   while(!final){
+    const a=auto?best(v,fs):history[idx];
+    if(!row.opts.includes(a)||row.looked.includes(a)){q=row;break all}
+    const o=v.o[a];idx++;
+    if(o.look){row.looked.push(a);row.trail.push(a);for(const k of o.p||[])show(k);continue}
+    if(v.retry&&o.x){row.failed.push(a);row.trail.push(a);continue}
+    row.sel=a;for(const flag of o.f)fs.add(flag);
+    if(!row.failed.length&&o.ff&&o.ff.length){for(const flag of o.ff)fs.add(flag);sharp++;if(sharp*3>=FFT)fs.add('KEEN1');if(sharp*3>=FFT*2)fs.add('KEEN2');if(sharp*10>=FFT*9)fs.add('KEEN3')}
+    for(const k of o.p||[])show(k);hide(o.hide);final=true
+   }
+  }
+ }
+ return {n:Math.min(j,upto),pages,seen,fs,idx,q,questions,hidden};
+}
+function braced(s){return fmt(s).replaceAll('\n','<br>')}
+function suitePlate(second, back=false) {
+ const bent=second===40?12:second===41?46:0, pen=second===41?0:second===40?22:92, y=({39:145,40:91,41:47,44:145,45:145})[second];
+ const boats=(second>=44?[77,166,242]:[77,242]).map(x=>'<path d="M'+x+' 95h55l-8 8h-39z m25 -32v29h-21z" fill="#124650"/>').join('');
+ const windowPane='<rect x="24" y="14" width="316" height="107" fill="#f4b474"/><path fill="#82b5b5" d="M24 88H340V121H24z"/><circle cx="137" cy="55" r="20" fill="#fff0c3"/>'+boats+'<path d="M32 111h52m88 1h71M53 38h40m138 14h41" stroke="#fff1c5" stroke-opacity=".6" stroke-width="3"/>';
+ const arm='<path d="M0 178Q58 169 114 196" fill="none" stroke="#bb794f" stroke-width="28"/><path d="M0 178Q28 173 63 183" fill="none" stroke="#f1ead8" stroke-width="40"/><path stroke="#a63021" stroke-width="7" d="M79 169l-9 29"/>';
+ const moving=second===40?14:second===41?32:0;
+ const sheet='<rect x="20" y="136" width="319" height="96" rx="4" fill="#87604b"/><g transform="rotate(-26 243 166)"><rect x="214" y="160" width="63" height="11" rx="5" fill="#103d88"/><rect x="264" y="160" width="4" height="11" fill="#ffd695"/></g><path d="M93 148H218L218 210H93Z" fill="#fff2d2"/><path d="M111 160h81m-81 9h53m-53 9h71m-71 9h41" stroke="#a79981" stroke-width="3"/><path fill="#fff2d2" d="M208 148 L'+(229+2*moving)+' '+(148-moving*.5)+' L'+(225+1.8*moving)+' 210H208Z"/>'+(moving?'<path fill="#d3ac79" d="M211 148 L'+(229+2*moving)+' '+(148-moving*.5)+' L214 193Z"/>':'')+arm;
+ const side=back?'<path d="M350 233V151Q433 113 540 149V233" fill="#f6ebda"/><circle cx="443" cy="86" r="58" fill="#2a383a"/><path d="M408 144l35 36 39-36" fill="none" stroke="#bcae97" stroke-width="6"/>':'<rect x="362" y="15" width="174" height="210" fill="#97b7ad" stroke="#dba469" stroke-width="6"/><path d="M380 225v-61q41-60 82-11v72" fill="#354850"/><path d="M422 56q27 14 4 55" fill="none" stroke="#142528" stroke-width="13"/><path d="M408 113l32-9m-17 3l19 57m-19-57l-14 25" stroke="#081319" stroke-width="6"/><circle cx="421" cy="54" r="28" fill="#30484a"/><path stroke="#354850" stroke-width="19" fill="none" d="M450 163 L478 198L490 '+(y+40)+'"/><circle cx="490" cy="'+(y+39)+'" r="18" fill="#b97a53"/><g transform="translate(465 '+y+')"><rect width="41" height="63" rx="5" fill="#10191a"/><rect x="5" y="6" width="31" height="51" fill="#fbd39e"/></g>';
+ const content=back?'<g transform="translate(560 0) scale(-1 1)">'+windowPane+sheet+side+'</g>':windowPane+sheet+side;
+ return '<svg viewBox="0 0 560 245" class="clue" aria-hidden="true"><rect width="560" height="245" fill="#163439"/>'+content+'</svg>'
+}
+function cropPlate(i){
+ const crop=['0 0 520 250','124 27 283 194','124 27 283 128'][i];
+ return '<svg class="clue" preserveAspectRatio="none" viewBox="'+crop+'" aria-hidden="true" style="width:100%;height:auto;aspect-ratio:'+['520/250','283/194','283/128'][i]+';background:#17373b;overflow:hidden"><svg width="520" height="250"><rect width="520" height="250" fill="#855940"/><path d="M0 28h520M0 186h520M0 222h520" stroke="#573224" stroke-width="3"/><g transform="rotate(-9 60 140)"><rect x="-10" y="99" width="119" height="97" fill="#dbbb82"/><text x="1" y="143" font-size="15" font-style="italic" fill="#5b341e">Vakeel sahiba,</text></g><g stroke="#f7e7c4" stroke-width="9"><circle cx="461" cy="68" r="34" fill="#9f572d"/><circle cx="466" cy="178" r="34" fill="#d1bea6"/></g><rect x="130" y="32" width="271" height="182" fill="#f7efdc"/><g fill="#17373b" font-family="plain"><text x="148" y="71" font-size="22" font-weight="bold">Ledgerline</text><text x="148" y="95" font-size="17">Office keyboard</text><path d="M148 112H384" stroke="#17373b"/><text x="148" y="142" font-size="17">Ek copy is phone par.</text><text x="148" y="183" font-size="16">Ek daftar ke computer par.</text></g></svg></svg>'
+}
+function pictureChoices(v,vs){
+ if(v.i==='447')return '<div class="cutList">'+[0,1,2].map(i=>btn('select',cropPlate(i)+'<span>'+v.o[i].a+'</span><small>'+['Notice, parchi aur cup','Notice ki dono linein aur heading','Heading aur pehli line'][i]+'</small>','tile',i)).join('')+'</div>';
+ if(v.i!=='308')return vs.join('');
+ const frames= [39,40,41,44,45],ids=[2,3,0,1,4];
+ return '<div class="together"><div class="pinShot"><small>IRA &nbsp; / &nbsp; TASVEER</small>'+suitePlate(41,true)+'<div>Do naav. Kona utha hua. Pen nahi dikh raha.</div></div><div class="cutList">'+ids.map((id,i)=>btn('select',suitePlate(frames[i])+'<span>'+v.o[id].a+'</span><small>'+['Kona seedha. Phone neeche.','Kona zara sa muda. Pen ka sira.','Panna utha. Phone oopar.','Teesri naav. Pen neeche.','Panna gira hua. Teen naav.'][i]+'</small>','tile',id)).join('')+'</div></div>';
+}
+
+function visual(k){
+ const frame=(body,desc)=>'<svg viewBox="0 0 560 245" class="clue" role="img" aria-label="'+esc(desc)+'"><rect width="560" height="245" fill="#163439"/>'+body+'</svg>';
+ if(k==='P0107'||k==='P2Crate'){
+ let rows='';
+ for(let i=1;i<=12;i++){
+ const x=65+86*((i-1)%6),y=i>6?176:72;
+ rows+='<g transform="translate('+x+' '+y+')"><rect x="-41" y="-48" width="82" height="96" fill="#285358" rx="8"/><circle r="33" fill="#0a2327"/>'+(i===4?'':'<circle r="31" fill="#9fbcb6"/><circle r="20" fill="#205064" stroke="#7fa3a5" stroke-width="4"/>')+(i===5?'<text x="22" y="6" fill="#122d32" font-family="press" font-size="15">R</text>':i===12?'<path stroke="#020b10" stroke-width="5" d="M-13 13L13 -13"/>':'')+'<text text-anchor="middle" font-family="press" font-size="15" y="46" fill="#ffe1aa">'+i+'</text></g>';
+ }
+ return frame(rows,'Peti ka naksha. Upar se dekho.')+'<small>19.30   /   Tasveer ka naksha</small>'
+ }
+ if(k==='P2Shot')return suitePlate(41,true);
+ if(k==='P0205')return cropPlate(0);
+ if(k==='P2Mirror'){
+ const ticks=[39,40,41,44,45];
+ return '<div class="seq">'+ticks.map((t,i)=>'<div class="sample" '+(i?'hidden':'')+'>'+suitePlate(t)+'<small>18.03.'+t+' / Anaya</small></div>').join('')+'<div class="pick">'+ticks.map((t,i)=>'<button type="button" aria-label="18.03.'+t+'" aria-pressed="'+(!i)+'" data-frame="'+i+'">'+t+'</button>').join('')+'</div><small>Second chuno · Film ke chune hue hisse</small></div>';
+ }
+ return ''
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-frame]');if(!b)return;
+ const el=b.closest('.seq');el.querySelectorAll('.sample').forEach((n,i)=>n.hidden=i!==+b.dataset.frame);el.querySelectorAll('[data-frame]').forEach(n=>n.setAttribute('aria-pressed',String(n===b)))
+});
+
+function rules(a){
+ const ls=a.body.split('\n').filter(l=>/^\d+\.\s*\S/.test(l)),rest=a.body.split('\n').filter(l=>/^\d+\.\s*$/.test(l));
+ if(ls.length<2)return '';
+ const last=ls[ls.length-1],old=ls.slice(0,-1);
+ return '<div class="leaf" style="font-size:'+mem.zoom+'em"><h3>'+fmt(a.t)+'</h3><details class="older"><summary>Pichhle '+old.length+' niyam</summary>'+old.map(l=>'<p>'+fmt(l)+'</p>').join('')+'</details><p class="newrule">'+fmt(last)+'</p>'+(rest.length?'<p class="blank">'+rest.length+' khaali</p>':'')+'</div>'
+}
+function card(k,show=true,inline=false){
+
+ const a=vault[k];if(!a)return '';
+ if(inline&&a.t=='Niyam'&&a.body){const r=rules(a);if(r)return r}
+ return '<div class="leaf" style="font-size:'+mem.zoom+'em"><h3>'+fmt(a.t||a.title)+'</h3>'+visual(k)+[a.body,a.description,a.words,a.detail].filter(Boolean).map((s,i)=>'<p>'+fmt(s)+'</p>').join('')+'</div>';
+}
+function label(k){let a=vault[k];return a?esc(a.t||a.title||'Kaagaz'):''}
+const type={photo:'Tasveer',audio:'Awaaz',video:'Film',folder:'Album',sticker:'Sticker',object:'Cheez'};
+const gone='<div class="act">Hata diya gaya.</div>';
+function insert(k,open=false){
+ if(ctx.hidden.has(k))return reader?'<details class="box"><summary>'+label(k)+'</summary>'+card(k,true,true)+'</details>':gone;
+ if(!vault[k])return '';
+ return '<details class="box" data-doc="'+k+'" '+(open?'open':'')+'><summary>'+label(k)+'<small class="tag">'+(type[vault[k].kind]||'Kaagaz')+' &nbsp; / &nbsp; Dekho</small></summary>'+card(k,true,true)+'<div class="ops">'+btn('inspect','Bada dekho','',k)+btn('mark',mem.marks.includes(k)?'◆ Nishaan hataao':'◇ Nishaan lagaao','',k)+'</div></details>';
+}
+function refrow(keys){return (keys||[]).filter(k=>ctx.seen.has(k)).map(k=>btn('inspect',label(k),'link',k)).join(' &nbsp; ')}
+const guideText='<h3>23 February · Teen Niyam</h3><p>Kal Juhu mein film star Daksh Raizada ki maut hui. Uski vakeel Mysa ki ek mitaayi hui line kisi ne group mein daal di. Aaj pata karo ki shaadi mein kisne kya dekha, aur kaun bas kisi aur ki baat dohra raha hai.</p><p><b>Phone badlega.</b> Upar dekho kiske haath mein hai. Uski taraf se jawaab do. “Pichhli baatein” mein usse pehle aaye hue messages milenge.</p><p><b>Meri diary</b> mein ab tak ke phone dobara dekh sakte ho. Ise 02 ya Kaagaz se kholo. Kuch sawaalon par apna khayaal bhi likh sakte ho.</p><p><b>Kaagaz</b> se ab tak mile saboot kholo. Nishaan laga ke Saath dekho mein chaar tak mila sakte ho. Tasveer ka naksha uske saath hai. Awaaz aur clip ke lafz padh sakte ho.</p><p><b>Kaun?</b> mein logon ki pehchaan milegi. Ishaara kholna tumhaari marzi hai. Har jawaab waapas nahi liya jaata. Phir khelna ho toh <b>Yahaan se badlo</b> dabaao. Uske aage ke faisle dobara lene padenge.</p><p>Pichhle din ke aath faisle pehle panne par chuno. Nahi chune toh kitaab ka raasta chalega. Sirf padho mein yehi raasta hai. Browser ijaazat de toh progress isi file mein, isi device par rahegi.</p>';
+function intro(c){
+ return '<div class="open"><div class="label">Mumbai &nbsp; / &nbsp; 23 February 2028</div><h2>Teen Niyam</h2><div class="dawn"></div></div><div class="bridge"><b>Kal raat &nbsp; / &nbsp; 22.29</b>Juhu ki shaadi mein Daksh Raizada stage tak nahi pahuncha. Uski maut ki khabar ke baad Court Room 6 mein ek aisa message aaya jo uski vakeel Mysa ne likh ke mita diya tha.<br><br>Kisi ne aakhri teen lafz Inspector Kadam ko bhej diye. “Mera kya hoga.”</div>'
+}
+const goals={
+'0':'Pehle tum Inspector Vikrant Kadam ho. Do sire hain. Stage ki pehli batti aur raat ka anjaan number. Pehle kisko phone karoge?',
+'183':'Ab tum Mysa Sahay ho. Police tumhaari junior ko bula rahi hai. Pehle uski baat suno.',
+'171a':'Kadam ke paas waapas. Jo likha hai aur jo kisi ne khud dekha hai, dono ka farq pakdo.',
+'182a':'Mysa ka phone baj raha hai. Ira ko tay karne do ki use kiski madad chahiye.',
+'290':'Kadam ka phone. Dono camera ek hi pal mein kya dikha rahe the?',
+'373':'Ab tum Abhishek ho. Shaadi ki filmein edit karte ho. Mysa ke liye jaanch bhi karte ho. Uski file aa gayi hai.',
+'468':'Phir Mysa ka phone. Ira tumse baat karna chahti hai. Aaj raat mandir mein Maa bhi tumhaara intezaar karengi.'
+};
+function phoneNote(v){return '<div class="aim">'+fmt(goals[v.i]||'')+'</div>'}
+function kindOf(v,row){return '<div class="mini">'+esc(row.pov)+' &nbsp; / &nbsp; '+(v.retry?'Jaanch · dobara dekh sakte ho':'Tumhaara faisla')+'</div>'}
+
+function visibleKeys(){
+ let out=new Set(),rows=ctx.pages[1],to=reached(ctx).at;
+ for(const r of rows){
+  if(chapters[0].ev.indexOf(r.v)>to)break;
+  const v=r.v;for(let a of [...(v.m||[]),...(v.ref||[]),...(v.k=='paper'?[v.t]:[]),...(r.sel!=null?v.o[r.sel].p||[]:[])])if(ctx.seen.has(a))out.add(a)
+ } return out
+}
+function film(){
+ $('cover').hidden=true;$('book').hidden=true;$('reel').hidden=false;const player=$('vid');
+ player.onended=closeFilm;player.onerror=()=>$('error').hidden=false;player.currentTime=0;player.play().catch(()=>{$('error').hidden=false})
+}
+function closeFilm(){const v=$('vid');v.pause();$('reel').hidden=true;start(false,1,'last')}
+
+const notebookStops=new Set(['116','116b','157','265','305','308','312','394','430','525','539','619']);
+function noteBox(r){
+ if(reader||!notebookStops.has(r.v.i))return '';
+ return '<div class="jot">'+btn('diary','Meri diary  ·  '+(mem.notes?.[r.v.i]?'Note dekho':'Apni baat likho'),'link',r.v.i)+'</div>';
+}
+function diary(key){
+ const rows=ctx.pages[1],at=reached(ctx).at;
+ const allowed=rows.filter(r=>E.indexOf(r.v)<=at);
+ const questions=allowed.filter(r=>r.v.k==='q'&&notebookStops.has(r.v.i));
+ const row=questions.find(r=>r.v.i===key)||questions.at(-1);
+ const phones=allowed.filter(r=>r.v.k==='phone');
+ let s='<div class="micro">23 February · Aaj ke phone</div><div class="entries">'+phones.map(r=>btn('locate',esc(r.v.time.replace(':','.'))+' · '+esc(r.pov),'chip',r.v.i)).join('')+'</div>';
+ s+='<p class="blurb">Kisi waqt par dabaa ke us phone ki shuruaat dekho. Isse tumhaara jawaab nahi badlega.</p>';
+ if(!reader&&row){
+  const id=row.v.i;
+  s+='<div class="micro">'+esc(row.pov)+' · tumhaara note</div><p>'+fmt(row.v.t)+'</p><label for="myThought">Abhi kya lagta hai?</label><textarea maxlength="280" id="myThought" placeholder="Maine kya dekha, aur kya sirf socha…">'+esc(mem.notes?.[id]||'')+'</textarea><div class="noteActions">'+btn('keepNote','Note rakho','gold',id)+btn('clearNote','Note mitaao','link',id)+'</div><p class="blurb">Yeh sirf tumhaare liye hai. Koi character ise nahi padhega. Faislon ki file mein bhi nahi jaayega.</p>';
+  const others=questions.filter(r=>r.v.i!==id&&mem.notes?.[r.v.i]);
+  if(others.length)s+='<div class="micro">Aur notes</div>'+others.map(r=>btn('diary','<b>'+esc(r.pov)+'</b><br>'+esc(mem.notes[r.v.i]),'past',r.v.i)).join('');
+ }else if(!reader)s+='<p>Jaanch ke sawaalon ke paas apni baat likhne ki jagah milegi.</p>';
+ pop('Meri diary',s);
+}
+function jumpToPhone(i){
+ const j=ctx.pages[1].findIndex(r=>r.v.i===i&&r.v.k==='phone');
+ if(j<0)return;
+ $('panel').close();
+ const start=document.querySelector('#root>[data-r="'+j+'"]');
+ if(start)start.scrollIntoView({block:'start'});
+}
+function saveNote(i,clear){
+ mem.notes=mem.notes||{};
+ const val=clear?'':$('myThought').value.trim().slice(0,280);
+ if(val)mem.notes[i]=val;else delete mem.notes[i];
+ save();$('panel').close();
+ const b=document.querySelector('.jot [data-i="'+i+'"]');
+ if(b)b.textContent='Meri diary  ·  '+(val?'Note dekho':'Apni baat likho');
+ tip(val?(canSave?'Note rakh liya.':'Note is tab tak rahega.'):'Note hata diya.');
+}
+
+function decision(row){
+ const v=row.v;
+ if(row.sel!=null&&v.mode==='act'){const o=v.o[row.sel];return '<div class="act did" id="a'+row.idx+'">↗ &nbsp; '+fmt(o.a)+'</div>'+(o.r?'<div class="beat">'+passage(o.r)+'</div>':'')}
+ if(row.sel!=null){
+  const o=v.o[row.sel];
+  const tries=[];for(const i of row.trail||row.failed){const t=tries[tries.length-1];t&&t.i===i?t.n++:tries.push({i,n:1})}
+  return '<div class="answered" id="a'+row.idx+'"><em>'+fmt(v.t)+'</em>'+tries.map(t=>'<p class="'+(v.o[t.i].look?'seen':'tried')+'">'+fmt(v.o[t.i].a)+(t.n>1?' <small>× '+t.n+'</small>':'')+'<br>'+fmt(v.o[t.i].r)+'</p>').join('')+'<p><strong>'+fmt(o.a)+'</strong></p>'+fmt(o.r)+(reader?'':'<div>'+btn('undo','Yahaan se badlo','link',row.idx)+'</div>')+'</div>'
+ }
+ const hs=(v.h||[]).filter(Boolean),left=row.opts.filter(i=>!(row.looked||[]).includes(i)),acts=left.filter(i=>!v.o[i].look),peeks=left.filter(i=>v.o[i].look),
+ vs=acts.map((i,z)=>btn('select','<b>'+(acts.length===1?'↗':String.fromCharCode(65+z))+'</b><span>'+fmt(v.o[i].a)+'</span>','option',i)),
+ ps=peeks.map(i=>btn('select','<b>◦</b><span>'+fmt(v.o[i].a)+'</span>','option peek',i));
+ if(v.mode==='draft'){
+   const skip=acts.filter(i=>!v.o[i].f.some(t=>/^SEND\d+$/.test(t)));
+   if(skip.length===1){
+    const j=acts.indexOf(skip[0]),quiet=btn('select',fmt(v.o[skip[0]].a),'option silent',skip[0]);
+    vs.splice(j,1);vs.unshift(quiet);vs.push(quiet)
+   }
+ }
+ if(v.mode==='act')return '<section class="decision actq" id="pending">'+(v.t?'<h3>'+fmt(v.t)+'</h3>':'')+refrow(v.ref)+(row.trail||[]).map(i=>'<p class="flow">'+fmt(v.o[i].r)+'</p>').join('')+ps.join('')+vs.join('')+'</section>';
+ return '<section class="decision" id="pending">'+kindOf(v,row)+'<h3>'+fmt(v.t)+'</h3>'+noteBox(row)+refrow(v.ref)+(row.trail||row.failed).map(i=>'<p class="flow">'+fmt(v.o[i].r)+'</p>').join('')+ps.join('')+pictureChoices(v,vs)+hs.map((h,i)=>'<details><summary>Ishaara '+(i+1)+'</summary><p>'+fmt(h)+'</p></details>').join('')+'</section>'
+}
+function passage(raw){
+ const text=raw.replace(/"([^"\n]+)"/g,'“$1”');
+ const match=text.match(/^([A-Za-zÀ-ž~. '’-]{1,26})(?: · |: )(“[\s\S]*)$/);
+ return match?'<span class="voice">'+esc(match[1])+'</span> '+fmt(match[2]):fmt(text)
+}
+function scene(row,previous){
+ const v=row.v,t=fmt(v.t),m=(v.m||[]).map(k=>insert(k)).join('');
+ switch(v.k){
+  case 'q':return decision(row);
+  case 'paper':return insert(v.t,true);
+  case 'beat':return '<div class="beat">'+passage(v.t)+'</div>'+m;
+  case 'phone':return '<section class="phone"><span class="micro">'+esc(v.time||'').replace(':','.')+' &nbsp; / &nbsp; Phone</span><b>'+t+'</b>'+phoneNote(v)+'</section>';
+  case 'to':return '<div class="to">'+t+'</div>';
+  case 'msg':{
+   let who=v.who=='ME'?(row.pov?'Tum · '+row.pov:'Tum'):v.who||'',same=previous&&previous.k=='msg'&&previous.who==v.who&&previous.time==v.time;
+   return '<div class="msg '+(v.who=='ME'?'mine':who=='~Khata'?'court':'')+'">'+(same?'':'<div class="by"><span>'+fmt(who)+'</span><span>'+esc(v.time||'').replace(':','.')+'</span></div>')+t+'</div>'+m;
+  }
+  case 'away':return '<div class="era">Pehle aaye messages · '+t.replace(/Pichhli baatein\s*\/\s*/,'')+'</div>';
+  case 'act':return '<div class="act">↗ &nbsp; '+t+'</div>';
+  default:return '<div class="'+v.k+'">'+t+'</div>'+m;
+ }
+}
+function finish(){
+ if(ctx.q&&!reader)return '';
+ const next='<p class="era">Chapter 02 &nbsp; / &nbsp; Khatm</p>'+btn('kaun','Aaj kya hua?','border','ab');
+ let roads='';
+ if(!reader){
+  const rows=ctx.pages[n]||[],list=(chapters[n-1].roads||[]).map(r=>{const row=rows.find(x=>x.v.k=='q'&&x.v.i===r.q&&x.sel!=null);return row&&!(r.skip||[]).includes(row.sel)?btn('undo',fmt(r.t),'past',row.idx):''}).filter(Boolean);
+  if(list.length)roads='<details class="trail roads"><summary>Is din ke aur raaste</summary><p>Wahaan se dobara chaloge toh uske baad ke faisle phir se lene honge.</p>'+list.join('')+'</details>';
+  roads+=btn('export','Apne faisle file mein rakho','link');
+ }
+ return '<div class="backline">'+next+btn('home','Shuru ke panne par lauto')+roads+'</div>'
+}
+function spot(){
+ const el=$('spot');if(!ctx)return;
+ const r=ctx.pages[1],limit=innerHeight*.54;
+ const idx=[...document.querySelectorAll('#root>[data-r]')].filter(e=>e.getBoundingClientRect().top<limit).pop()?.dataset.r||0;
+ const row=r[idx];let head=(+idx===0&&document.querySelector('.phone')?.getBoundingClientRect().top>limit)?null:r.slice(0,+idx+1).filter(a=>a.v.k=='phone').pop()?.v;
+ let str=(reader?'Padh rahe ho':'Khel rahe ho')+'   /   '+(head?head.t+' ka phone':'Juhu')+(head?'   ·   '+head.time+' se':'');
+ if(el.textContent!=str)el.textContent=str;el.hidden=false
+}
+function positionKey(){return (reader?'r':'p')+n}
+function remember(){if(!$('book').hidden){const el=document.elementFromPoint(Math.floor(innerWidth/2),Math.min(140,Math.floor(innerHeight/2)))?.closest('main > *');
+ mem.places[positionKey()]={y:Math.round(window.scrollY),details:[...document.querySelectorAll('details.box[open]')].map(e=>e.dataset.doc),id:el?Array.prototype.indexOf.call($('root').children,el):-1,top:el?.getBoundingClientRect().top||0};save()}}
+function render(where='top'){
+ ctx=walk(n,reader);current=ctx.q;n=ctx.n;
+ if(reader)mem.m=n;else mem.n=n;
+ mem.reads=reader;mem.started=true;
+ $('cover').hidden=true;$('book').hidden=false;
+ $('chapter').textContent='02'+' ▾';spot();
+ let c=chapters[n-1],pg=ctx.pages[n];let html=intro(c);
+ for(let j=0;j<pg.length;j++)html+=scene(pg[j],pg[j-1]?.v).replace(/^<(\w+)/,'<$1 data-r="'+j+'"');
+ $('root').innerHTML=html+finish();
+ if(where=='last'){
+  const pos=mem.places[positionKey()];
+  if(typeof pos=='number')scrollTo(0,pos);else if(pos){
+    for(const e of document.querySelectorAll('details.box'))e.open=pos.details.includes(e.dataset.doc);
+    const el=$('root').children[pos.id];scrollTo(0,el?window.scrollY+el.getBoundingClientRect().top-pos.top:pos.y)
+  }else scrollTo(0,0)
+ }
+ else if(where=='pending')$('pending')?.scrollIntoView({block:'center'});
+ else scrollTo(0,0);if(n>1&&!mem.kaun){mem.kaun=1;tip('Kaun?  ·  mile hue log aur beete din yahaan')}save();update()
+}
+function select(i){
+ let v=current.v,a=v.o[i];
+ if(a.look){choose(i);return}
+ if(['dispatch','route','draft','last','report','confirm'].includes(v.mode)||v.confirm){
+  pop('Ek baar dekh lo','<p>'+braced(a.a)+'</p>'+btn('choose',esc(v.confirm||(v.mode=='dispatch'?'Tambe ko yahaan bhejo':'Pakka')),'gold',i)+btn('close','Waapas'));return
+ }
+ choose(i)
+}
+function choose(i){
+ if(!current||!current.opts.includes(i))return;
+ const prev=current.idx, old=$('pending'),v=current.v,off=old.getBoundingClientRect().top,fs=ctx.fs;
+ mem.h.length=ctx.idx;mem.h.push(i);let newer=walk(n,false);ctx=newer;current=ctx.q;
+ const tail=ctx.pages[n].filter(r=>r.idx>=prev);
+ const first=tail.findIndex(r=>r.v.i===v.i),chunk=tail.slice(first);
+ old.outerHTML=chunk.map((r,j)=>scene(r,chunk[j-1]?.v).replace(/^<(\w+)/,'<$1 data-r="'+ctx.pages[n].indexOf(r)+'"')).join('')+finish();
+ if(ctx.hidden.size)mem.marks=mem.marks.filter(k=>!ctx.hidden.has(k));if(ctx.hidden.size)for(const e of document.querySelectorAll('[data-doc]'))if(ctx.hidden.has(e.dataset.doc))e.outerHTML=gone;
+ const dest=$('a'+prev)||$('pending');
+ if(dest)window.scrollTo(0,Math.max(0,window.scrollY+dest.getBoundingClientRect().top-Math.min(145,Math.max(82,off))));
+ remember();update();spot()
+}
+function home(){
+ remember();$('book').hidden=true;$('cover').hidden=false;
+ $('continue').innerHTML=mem.h.length?btn('direct','Khel jaari rakho  →','gold'):'';
+ $('quick').hidden=!!mem.h.length;
+ $('cover').querySelector('[data-k=play]').className=mem.h.length?'border':'gold';
+ $('cover').querySelector('[data-k=read]').textContent=mem.places.r1?'Padhna jaari rakho':'Sirf padho';scrollTo(0,0);update()
+}
+function pop(title,content,push=false){
+ const box=$('panel');if(!push)dialogStack=[];
+ if(push&&box.open)dialogStack.push([$('heading').textContent,$('content').innerHTML,box.scrollTop]);
+ $('back').hidden=!dialogStack.length;$('heading').textContent=title;$('content').innerHTML=content;
+ if(!box.open)box.showModal();box.scrollTop=0
+}
+function contents(){
+ const st='<p>23 February 2028 · Teen Niyam</p>'+btn('diary','Meri diary · Aaj ke phone','border')+btn('direct','Khelo','border')+btn('read','Kitaab ka raasta','border')+btn('home','Kal ke faisle · shuru ka panna')+btn('guide','Kaise khelo?');
+ pop('Chapter 02',st)
+}
+function prefs(){
+ let st='<p>Harf ka size</p>'+btn('minus','A −','border')+btn('plus','A +','border')+btn('theme',mem.light?'Raat ke rang':'Din ke rang','border')+btn('guide','Kaise padhein?');
+ if(!reader)st+='<p>'+(mem.h.length?btn('trail','Pichhle faisle','border'):'')+btn('restart','Shuru se padho')+'</p>';
+ if(!canSave)st+='<p>Yeh browser kitaab ki jagah yaad nahi rakh sakta. Isi tab mein padhte rehna.</p>';
+ pop(reader?'Kitaab':'Tumhaare faisle',st)
+}
+function shelf(){
+ const keys=Array.from(visibleKeys()).reverse();
+ const pm='';
+ const list=pm+keys.map(k=>btn('inspect','<b>'+(mem.marks.includes(k)?'◆ ':'')+label(k)+'</b><span>'+'02'+' / '+(type[vault[k].kind]||'Kaagaz')+'</span>','item',k)).join('');
+ pop('Kaagaz · '+keys.length,'<input type="search" id="query" aria-label="Dhoondho" placeholder="Naam ya koi lafz"><div>'+btn('diary','Meri diary')+' &nbsp; '+btn('marks','Nishaan')+' &nbsp; '+btn('compare','Saath dekho')+'</div><div id="list">'+(list||'<p>Jo milega woh yahaan rahega.</p>')+'</div>')
+}
+function inspect(k){
+ if(!ctx.seen.has(k))return;
+ pop('Chapter · '+'02',card(k)+'<div class="ops">'+btn('zoom','Aa +')+btn('mark',mem.marks.includes(k)?'◆ Nishaan hataao':'◇ Nishaan lagaao','',k)+btn('compare','Saath dekho')+'</div>',true)
+}
+function reached(cx){
+ const evs=chapters[cx.n-1].ev,rows=cx.pages[cx.n]||[];let last=-1,end=-1;
+ if(!reader)rows.forEach((r,j)=>{if(r.sel!=null)last=j});
+ if(!$('book').hidden)for(const e of document.querySelectorAll('#root > [data-r]')){end=Number(e.dataset.r);if(e.getBoundingClientRect().top<=innerHeight-24)last=Math.max(last,end)}
+ return {at:last<0||!rows[last]?-1:evs.indexOf(rows[last].v),done:!cx.q&&end>=0&&last>=end}
+}
+function kaun(view='log'){
+ const cx=ctx||walk(mem.reads?mem.m:mem.n,mem.reads),{at:here,done}=reached(cx),evs=chapters[cx.n-1].ev;
+ const met=l=>{if(!gate(l.g,cx.fs)||l.c>2)return false;if(l.c<2)return true;const k=evs.findIndex(e=>e.i==l.i);return k>=0&&k<=here&&gate(evs[k].g,cx.fs)};
+ const tabs='<div class="chips">'+btn('kaun','Log',view=='log'?'chip on':'chip','log')+btn('kaun','Ab tak',view=='ab'?'chip on':'chip','ab')+'</div>';
+ let st='';
+ if(view=='ab'){
+  const days=KAUN.ab.filter(d=>d.c<2||(d.c==2&&done)).map(d=>{const ls=d.l.filter(l=>gate(l.g,cx.fs));return ls.length?'<div class="who"><b>'+num(d.c)+' &nbsp;·&nbsp; '+fmt(d.d)+'</b>'+ls.map(l=>'<p>'+fmt(l.t)+'</p>').join('')+'</div>':''}).filter(Boolean);
+  st=days.length?(days.length>2?'<details class="trail"><summary>Pehle ke din &nbsp;·&nbsp; '+(days.length-2)+'</summary>'+days.slice(0,-2).join('')+'</details>':'')+days.slice(-2).join(''):'<p>Pehla din abhi chal raha hai.</p>';
+ }else{
+  ['','List ke naam','Mysa ke paas','Abhishek ke paas','Vikrant ke paas','Adaalat','Baaki log'].forEach((title,g)=>{
+   const rows=KAUN.log.filter(p=>p.grp===g).map(p=>{
+    const ls=p.l.filter(met);if(!ls.length)return '';
+    let a=ls.length-1;while(a>0&&ls[a].add)a--;
+    const nm=ls.filter(l=>l.n).pop();
+    return '<div class="who"><b>'+fmt(nm?nm.n:p.n)+'</b>'+ls.slice(a).map(l=>'<p>'+fmt(l.t)+'</p>').join('')+'</div>'
+   }).filter(Boolean);
+   if(rows.length)st+='<div class="era">'+title+'</div>'+rows.join('')
+  });
+  st=st?'<input type="search" id="kaunq" aria-label="Naam dhoondho" placeholder="Naam">'+st:'<p>Abhi kisi se mulaaqaat nahi hui.</p>';
+ }
+ pop('Kaun?',tabs+st)
+}
+function compare(){
+ const all=mem.marks.filter(k=>visibleKeys().has(k)),keys=all.slice(-4);
+ const head='<p class="micro">Tulna mein '+keys.length+' / 4'+(all.length>4?'  ·  '+(all.length-4)+' aur nishaan Kaagaz mein':'')+'</p><div class="chips">'+keys.map(k=>btn('unfold',label(k),'chip',k)).join('')+'</div>';
+ pop('Saath dekho',keys.length?head+keys.map((k,j)=>'<details class="box cmp" data-doc="'+k+'" '+(j>=keys.length-2?'open':'')+'><summary>'+label(k)+'<small class="tag">'+(type[vault[k].kind]||'Kaagaz')+' &nbsp; / &nbsp; Chapter '+'02'+'</small></summary>'+card(k)+'</details>').join(''):'<p>Kisi kaagaz ya tasveer par nishaan lagaao. Phir yahaan mila kar dekhna.</p>',true)
+}
+function update(){if(!$('book').hidden)spot();
+ let ratio=window.scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight);
+ $('progress').style.width=Math.min(100,100*ratio)+'%';$('progress').style.opacity=reader?1:0;
+ $('downMarker').hidden=$('book').hidden||reader
+}
+document.querySelector('.endlink').id='downMarker';
+function start(r,j,w='top'){remember();reader=r;n=j;render(w)}
+function action(k,i){
+ const x=Number(i),p=$('panel');
+ if(['home','play','direct','cinema','read','resume','jump','next','choose','rewind','close','wipe'].includes(k)&&p.open)p.close();
+ switch(k){
+ 
+
+ case 'panelBack':{const [t,b,y]=dialogStack.pop(),saved=dialogStack.slice();pop(t,b);dialogStack=saved;$('back').hidden=!saved.length;p.scrollTop=y;break}
+ case 'home':home();break;
+ case 'resume':start(mem.reads,mem.reads?mem.m:mem.n,'last');break;
+ case 'cinema':film();break;case 'skip':closeFilm();break;case 'play':film();break;
+ case 'yesterday':choices();break;case 'apply':rememberPrev();break;case 'yesPrev':applyPrev();break;case 'old':readPrevious();break;case 'resetOld':choices(base);break;case 'export':handoff();break;case 'direct':start(false,1,'last');break;
+ case 'read':start(true,1,'last');break;
+ case 'jump':start(true,x);break;
+ case 'next':break;
+ case 'select':select(x);break;
+ case 'choose':choose(x);break;
+ case 'down':if($('pending'))$('pending').scrollIntoView({block:'start'});else scrollTo(0,document.documentElement.scrollHeight);break;
+ case 'trail':{
+   let text='<p>Kisi faisle par lautoge toh uske baad ki kahani phir se tay karoge.</p>';
+   for(let j=n;j>=1;j--){
+    const rows=ctx.pages[j].filter(r=>r.sel!=null);
+    if(!rows.length)continue;
+    text+='<details class="trail" '+(j==n?'open':'')+'><summary>'+'02 · '+esc(chapters[j-1].title)+'</summary>'+rows.map(r=>btn('undo',fmt(r.v.t)+'<br><small>'+fmt(r.v.o[r.sel].a)+'</small>','past',r.idx)).join('')+'</details>'
+   }
+   pop('Pichhle faisle',text,true);break
+ }
+ case 'undo':pop('Palatna hai?','<p>Yahaan se faisle dobara loge. Is sawaal se aage ke notes aur saare nishaan hat jaayenge.</p>'+btn('rewind','Yahaan se dobara','gold',x)+btn('close','Rehne do'),p.open);break;
+ case 'rewind':
+ for(const r of ctx.pages[1])if(r.v.k==='q'&&r.idx>=x&&mem.notes)delete mem.notes[r.v.i];
+ mem.marks=[];mem.h.length=x;render('pending');remember();break;
+ case 'restart':pop('Pehle panne se?','<p>Is chapter ke saare faisle, notes aur nishaan mit jaayenge.</p>'+btn('wipe','Shuru se padho','gold')+btn('close','Rehne do'));break;
+ case 'wipe':mem.notes={};mem.h=[];mem.n=1;mem.marks=[];mem.tabs=[];mem.panna=1;for(let j=1;j<=15;j++)delete mem.places['p'+j];n=1;reader=false;render();break;
+ case 'prefs':prefs();break;
+ case 'contents':contents();break;
+ case 'diary':diary(i);break;
+ case 'locate':jumpToPhone(i);break;
+ case 'keepNote':case 'clearNote':saveNote(i,k==='clearNote');break;
+ case 'shelf':shelf();break;
+ case 'marks':{const l=$('list');l.classList.toggle('only');const on=l.classList.contains('only');for(const b of l.querySelectorAll('.item'))b.hidden=on&&!b.classList.contains('pm')&&!mem.marks.includes(b.dataset.i);break}
+ 
+ case 'unfold':{const e=document.querySelector('.cmp[data-doc="'+i+'"]');if(e){e.open=true;e.scrollIntoView({block:'nearest'})}break}
+ case 'compare':compare();break;
+ case 'kaun':kaun(i||'log');break;
+ case 'inspect':inspect(i);break;
+ case 'zoom':mem.zoom=mem.zoom>=1.4?.9:mem.zoom+.2;for(const a of document.querySelectorAll('.leaf'))a.style.fontSize=mem.zoom+'em';save();break;
+ case 'mark':{const had=mem.marks.includes(i),live=mem.marks.filter(k=>ctx&&ctx.seen.has(k));if(!had&&live.length>=4)tip('Tulna mein 4 / 4  ·  “'+label(live[live.length-4])+'” ab Kaagaz ke nishaanon mein rahega')}
+ mem.marks=mem.marks.includes(i)?mem.marks.filter(k=>k!=i):[...mem.marks,i];for(const b of document.querySelectorAll('button[data-k="mark"]'))if(b.dataset.i==i)b.textContent=mem.marks.includes(i)?'◆ Nishaan hataao':'◇ Nishaan lagaao';save();break;
+ case 'minus':case 'plus':case 'theme':if(k=='theme')mem.light=!mem.light;else mem.size=Math.max(15,Math.min(25,mem.size+(k=='plus'?1:-1)));theme();save();prefs();break;
+ case 'guide':pop('Kaise khelo?',guideText);break
+ }
+}
+document.addEventListener('click',event=>{const b=event.target.closest('[data-k]');if(b&&!b.disabled)action(b.dataset.k,b.dataset.i)});
+document.addEventListener('input',e=>{if(e.target.id=='kaunq'){const q=e.target.value.toLowerCase();for(const w of document.querySelectorAll('#content .who'))w.hidden=!w.textContent.toLowerCase().includes(q)}if(e.target.id=='query')for(const b of document.querySelectorAll('#list .item'))b.hidden=!JSON.stringify(vault[b.dataset.i]).toLowerCase().includes(e.target.value.toLowerCase())});
+addEventListener('scroll',()=>{update();clearTimeout(storeY);storeY=setTimeout(remember,180)},{passive:true});
+addEventListener('pagehide',remember);
+if('scrollRestoration'in history)history.scrollRestoration='manual';theme();home();
+</script>
+</body></html>

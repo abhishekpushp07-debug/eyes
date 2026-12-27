@@ -1,0 +1,21 @@
+TAREEKH / 02     TEEN NIYAM
+Private editorial and offline release checks · V3
+
+Scope
+Only Chapter 2 is playable. Continuity inputs were the approved Chapter 1 and its writing guide, the revised 15-chapter HTML, the corresponding revised records and the 120-factor judgment. Later material was used to check continuity. Other chapters are not rewritten or bundled.
+
+Review decisions  /  SPOILERS
+Four roles. The drafting pass rewrote the argument, the admission on the record, the paid editing job, the press exchange and their callbacks. Independent suspense and continuity reviewers played the integrated build. The chief editor revised the first investigation, the two chronologies, the player's side of Mysa's lunch, the TV sequence and aftermath, and the final advice to Kunal. The character remembers the right times but adds two self-protective words. No extra confession, convenient apology or romantic reward has been given for telling the truth.
+
+Review repairs applied before release include removing a reference to a cab not present on every route, moving the office exchange away from the argument's climax, fixing the backward time in Ratan's thread, grounding both accounts of rehearsal, correcting the lab count date, clarifying the live call and its cancellation, and changing the drawing of the folding page. The timed note from yesterday is carried into the night without changing the closing quotation. The first Bhatia statement, three rules and final line were checked against the revised records.
+
+Automated checks
+verify.cjs reads the actual route logic in the built file. 576 initial combinations x 4 deterministic runs. All 2,304 runs reached the final event with 37 decisions or actions. Across the suite, all 854 events and all 90 options were encountered. 38 prompts exist, two mutually exclusive. 32 intersections of five selected flags were exercised. Coverage does not imply testing every permutation.
+P207 is withheld at question 148. At question 116b, P205 is visible and P204 is withheld. At question 308, P212 is withheld. Rewind clears later records. Reader order matches preferred play from the default initial state.
+Both later photo choices remove the original image from the live evidence list. Its first appearance remains part of the historical reading path. The private diary was tested at 375 CSS pixels for note save, reload, phone navigation, access from a later phone, exclusion from export, and removal of later notes after rewind. The test also checked clearing a marked photo after deletion.
+The import was checked against 600 generated Chapter 1 histories representing 325 distinct initial states. The manual controls cover all 576 states. Offline storage sharing between separate files depends on the browser.
+Chromium local-file checks at 360 and 430 CSS pixels completed two different paths, exported 37 rows and rewound to the first decision. At 390 pixels the film played, skip worked and saved progress resumed after reload. At 363 pixels the before-and-after evidence, gallery and Kunal routes were checked. At 375 pixels the frame picker and directory were opened. SVG sample 41 was selectable. Film decoded with FFmpeg, 720 x 1280, H.264 and AAC, 30 seconds.
+Story PDF text checked against the chosen path, including selected answers, responses and paper bodies. Guide checked for 20 pages. Text bounds checked in both files. The release test extracts the ZIP into an empty directory, rebuilds the HTML, reruns the route suite and checks SHA-256 for all listed files.
+
+Limits
+These are editorial and software checks. No audience scores, human suspense scores or tests on a physical Android or iOS device are claimed. The guide proposes independent reader tests. The inline game stores the story locally so progress gates govern the displayed game only. Source files and tables contain spoilers.
