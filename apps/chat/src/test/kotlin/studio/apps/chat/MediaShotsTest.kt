@@ -24,6 +24,7 @@ import studio.apps.chat.media.documentPanel
 import studio.apps.chat.media.mediaTheme
 import studio.apps.chat.media.photoBubbleView
 import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.pack.PackCodec
 import studio.testkit.Fixtures
@@ -32,18 +33,35 @@ import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
 import kotlin.test.Test
 
+private const val FIRST_PAGE = 0
+
+private fun EpisodePack.body(index: Int) = (ops[index] as Op.Say).body as Body.Media
+
+/** Keep header order across shot pairs. Only image references advance a message's page. */
+internal fun EpisodePack.passagePhotos(): List<Pair<Int, PackArtwork>> {
+    val pages = mutableMapOf<Int, Int>()
+    val photos =
+        header.assetRefs.filter { it.kind == "image" }.map { ref ->
+            val op = checkNotNull(ref.op)
+            val page = pages.getOrDefault(op, FIRST_PAGE)
+            pages[op] = page.inc()
+            val image = checkNotNull(PackArtwork.resolve(this, op, page, "Sender", "13.05"))
+            check(image.card.assetId == ref.id)
+            op to image
+        }
+    pages.forEach { (op, count) -> check(count == body(op).count) }
+    return photos
+}
+
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 @Suppress("MagicNumber") // Fixture dimensions and shot state matrix.
 class MediaShotsTest {
     private val title = Fixtures.read("script/model/src/test/fixtures/catalog-ids.txt").lineSequence().first()
     private val pack = checkNotNull(PackCodec.V1.decode(Fixtures.bytes("build/titles/$title/s1/e01.pack")).getOrNull())
-    private val photos =
-        pack.header.assetRefs
-            .filter { it.kind == "image" }
-            .map { checkNotNull(it.op) }
+    private val photos = pack.passagePhotos()
     private val voice =
-        body(
+        pack.body(
             checkNotNull(
                 pack.header.assetRefs
                     .single { it.kind == "voice" }
@@ -52,8 +70,6 @@ class MediaShotsTest {
         )
     private val document = DocCard("notes.txt", 1, "Text", "Line one\nLine two\nLine three\nLine four")
     private val small = ShotConfig.PhoneSmall.copy(fontScale = ShotConfig.LARGE_FONT)
-
-    private fun body(index: Int) = (pack.ops[index] as Op.Say).body as Body.Media
 
     @Test
     fun render() {
@@ -64,7 +80,7 @@ class MediaShotsTest {
                 photos.chunked(2).forEachIndexed { index, group ->
                     passage("media-passage-$index-$missing", tall) {
                         Column(verticalArrangement = Arrangement.spacedBy(MediaTokens.gap)) {
-                            group.forEach { photo(it, missing) }
+                            group.forEach { (operation, image) -> photo(operation, image, missing) }
                         }
                     }
                 }
@@ -109,10 +125,10 @@ class MediaShotsTest {
     @Composable
     private fun photo(
         operation: Int,
+        image: PackArtwork,
         missing: Boolean,
     ) {
-        val image = checkNotNull(PackArtwork.resolve(pack, operation, 0, "Sender", "13.05"))
-        val caption = body(operation).caption.takeIf { it.isNotBlank() }
+        val caption = pack.body(operation).caption.takeIf { it.isNotBlank() }
         val card = PhotoBubble(image.card.time, outgoing = false, caption = caption)
         val size = DpSize(240.dp, (240f / image.card.ratio).dp)
         photoBubbleView(card, size, PhotoActions({}, {})) {
