@@ -333,3 +333,20 @@ At joined 183 all 252 visibility decisions and 33 interface pairs
 still match across 2,398 files. Only the shared purity scanner exceeds
 300 lines, at 320. No block function exceeded 60 lines. No reference
 changed. Actual comparisons and coverage review remain open.
+
+## Source inventory at ac7bcc2c
+
+Compared with ac865d96, seven production paths gained 91 lines and
+lost 38. Six test paths gained 314 and lost 37. Only two modules
+changed. The private EpisodeChat experiment is excluded.
+
+| Module | At ac865d96 | At ac7bcc2c | Production at ac865d96 | Production at ac7bcc2c |
+| --- | ---: | ---: | ---: | ---: |
+| `apps/chat` | 54,747 | 54,953 | 21,719 | 21,741 |
+| `ui/phone` | 30,418 | 30,542 | 11,807 | 11,838 |
+| All 25 | 255,287 | 255,617 | 113,316 | 113,369 |
+
+The 2,398 files still have 252 reviewed visibility decisions and
+33 interface pairs. Only CheckPurityTask.kt exceeds 300 lines at 320.
+No block function exceeded 60 lines. No image file changed. Actual
+image comparisons and branch coverage remain open.
