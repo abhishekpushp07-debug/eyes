@@ -101,7 +101,7 @@ private class Edges(
         top: Boolean,
     ): Rect? {
         val crop = source.visibleInRoot()
-        if (crop.isEmpty || crop.height >= target) return null
+        if (crop.isEmpty) return null
         val y = source.positionInRoot().y
         val cut = if (top) crop.top > y else crop.bottom < y + source.size.height
         return crop.takeIf { cut }
@@ -122,6 +122,7 @@ private class Edges(
         val item = bubble(slot) ?: return null
         val source = anchors.source(thread, item.seq) ?: return null
         val crop = clipped(source, top) ?: return null
+        if (!item.needsReveal(crop.height, target.toFloat(), source.size.height, area.height)) return null
         val left = if (crop.center.x < frame.visibleInRoot().center.x) area.right - target else area.left
         val offset = IntOffset(left, if (top) area.top else area.bottom - target)
         val corner = frame.localToRoot(Offset(offset.x.toFloat(), offset.y.toFloat()))

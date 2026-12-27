@@ -119,6 +119,14 @@ internal class HistoryReveal {
 private const val HALF = 2
 private const val ZERO = 0
 
+// A media row can still show its caption while a child control is cut off.
+internal fun Item.Bubble.needsReveal(
+    visibleHeight: Float,
+    minimum: Float,
+    fullHeight: Int,
+    available: Int,
+): Boolean = visibleHeight < minimum || (body is Body.Media && visibleHeight < fullHeight && fullHeight <= available)
+
 internal fun LazyListState.earlierSlice(
     rows: Timeline<Item?>,
     thread: ThreadId,
@@ -132,7 +140,8 @@ internal fun LazyListState.earlierSlice(
     val source = anchors.source(thread, item.seq) ?: return null
     val visible = source.visibleInRoot()
     val missing = visible.top - source.positionInRoot().y
-    if (visible.isEmpty || visible.height >= minHeight || missing <= ZERO) return null
+    if (visible.isEmpty || missing <= ZERO) return null
+    if (!item.needsReveal(visible.height, minHeight, source.size.height, area.height)) return null
     val step = ceil(missing).toInt().coerceAtMost(layoutInfo.viewportSize.height / HALF)
     return EarlierSlice(this, item.seq, firstVisibleItemIndex, firstVisibleItemScrollOffset, step)
 }

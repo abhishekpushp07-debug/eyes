@@ -49,6 +49,19 @@ internal class EdgePlacementTest : EdgePlacementFixture() {
     @Test
     fun longSwipeRejectsTheFirstOldPressAfterRest() = checkCancel(72f, Probe.DELAYED)
 
+    @Test
+    fun aLargerMediaStripStillOffersAFullTargetForClippedChildren() =
+        checkPlacement(74f) { label, source ->
+            val saved = checkNotNull(corner(label).config[SemanticsActions.OnClick].action)
+            val scroll = checkNotNull(timelineNode().config[SemanticsActions.ScrollBy].action)
+            assertTrue(scroll(0f, 1f))
+            settleChat(36)
+            assertEquals(75f, source.boundsInRoot().height)
+            assertFalse(saved())
+            pressCorner(label, source)
+            assertTrue(corners(label).isEmpty())
+        }
+
     private fun checkCancel(
         distance: Float,
         probe: Probe,
