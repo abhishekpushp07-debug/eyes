@@ -196,12 +196,14 @@ abstract class SizeBudgetTask : DefaultTask() {
     @TaskAction
     fun measure() {
         val release = bundle.get().asFile
-        val metrics = arm64Measurement(release, nativeReport.get().asFile.readText())
+        val evidence = nativeReport.get().asFile
+        val measured = verifiedNativeReport(release, evidence.readText())
+        val metrics = measured.arm64
         val result = inspectStaged(release, metrics, staged.get().asFile)
         logger.lifecycle(result.report())
         val rules = profile.get().asFile.useLines { lines -> lines.count { it.isNotBlank() && !it.startsWith('#') } }
         val bytes = packagedProfile(release)
-        val summary = result.facts(metrics, rules, bytes)
+        val summary = measured.identities(release, evidence) + result.facts(metrics, rules, bytes)
         logger.lifecycle("Release size and profile {}", summary)
         report.get().asFile.apply {
             parentFile?.mkdirs()
@@ -213,10 +215,10 @@ abstract class SizeBudgetTask : DefaultTask() {
 
 private val downloadRow = Regex("""download bytes before=(\d+) after=(\d+) delta=-?\d+""")
 
-internal fun arm64Measurement(
+internal fun verifiedNativeReport(
     bundle: File,
     report: String,
-): MeasuredDownload {
+): NativeReport {
     val measured =
         ReleaseAbi.entries.associateWith { abi ->
             val prefix = "${abi.id} "
@@ -230,7 +232,7 @@ internal fun arm64Measurement(
     native.requireReleaseInventory()
     // Rebuild all rows, including deltas, headroom and the digest of the selected bundle.
     require(native.render() == report) { "Native report does not match the release bundle or measurements" }
-    return measured.getValue(ReleaseAbi.ARM64)
+    return native
 }
 
 private val profileFiles =

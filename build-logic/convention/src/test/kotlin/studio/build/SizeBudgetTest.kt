@@ -7,6 +7,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.util.HexFormat
 import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -27,6 +28,7 @@ class SizeBudgetTest {
     private fun release(
         packSize: Int,
         paths: Set<String> = releaseNativePaths(),
+        dexByte: Byte = 0,
     ): File {
         val bundle = directory.newFile()
         val entries =
@@ -40,7 +42,9 @@ class SizeBudgetTest {
         ZipOutputStream(bundle.outputStream()).use { zip ->
             for ((name, size) in entries) {
                 val bytes = ByteArray(size)
+                if (name.endsWith(".dex")) bytes[0] = dexByte
                 val entry = ZipEntry(name)
+                entry.time = 0L
                 entry.method = ZipEntry.STORED
                 entry.size = size.toLong()
                 entry.crc = CRC32().apply { update(bytes) }.value
@@ -126,19 +130,42 @@ class SizeBudgetTest {
         val bundle = release(60_000)
         val measurements = ReleaseAbi.entries.associateWith { atLimit }
         val report = NativeReport.read(bundle, measurements).render()
-        assertEquals(atLimit, arm64Measurement(bundle, report))
+        assertEquals(atLimit, verifiedNativeReport(bundle, report).arm64)
         for (abi in ReleaseAbi.entries) {
             val row = report.lineSequence().first { it.startsWith("${abi.id} ") }
-            val invalid = listOf(report.replace("$row\n", ""), report + "$row\n", report.replace(row, row + "0"))
+            val changed = row.replace("after=15000000 delta=6500000", "after=15000001 delta=6500001")
+            val invalid =
+                listOf(
+                    report.replace("$row\n", ""),
+                    report + "$row\n",
+                    report.replace(row, row + "0"),
+                    report.replace(row, changed),
+                )
             for (text in invalid) {
-                assertThrows(IllegalArgumentException::class.java) { arm64Measurement(bundle, text) }
+                assertThrows(IllegalArgumentException::class.java) { verifiedNativeReport(bundle, text) }
             }
         }
-        assertThrows(IllegalArgumentException::class.java) { arm64Measurement(release(60_001), report) }
+        assertThrows(IllegalArgumentException::class.java) { verifiedNativeReport(release(60_001), report) }
         val other = release(60_000, ReleaseAbi.entries.mapTo(mutableSetOf()) { "${it.id}/libother.so" })
         assertThrows(IllegalArgumentException::class.java) {
-            arm64Measurement(other, NativeReport.read(other, measurements).render())
+            verifiedNativeReport(other, NativeReport.read(other, measurements).render())
         }
+    }
+
+    @Test
+    fun sizeReportIdentifiesBothInputsAndRejectsReplacementDuringInspection() {
+        val bundle = release(60_000)
+        val evidence = directory.newFile()
+        evidence.writeText(NativeReport.read(bundle, ReleaseAbi.entries.associateWith { atLimit }).render())
+        val measured = verifiedNativeReport(bundle, evidence.readText())
+        val identities = measured.identities(bundle, evidence)
+        assertEquals(HexFormat.of().formatHex(bundle.inputStream().use(::sha256)), identities["bundleSha256"])
+        assertEquals(HexFormat.of().formatHex(evidence.inputStream().use(::sha256)), identities["nativeSha256"])
+        evidence.appendText("\n")
+        assertThrows(IllegalStateException::class.java) { measured.identities(bundle, evidence) }
+        evidence.writeText(measured.render())
+        release(60_000, dexByte = 1).copyTo(bundle, overwrite = true)
+        assertThrows(IllegalStateException::class.java) { measured.identities(bundle, evidence) }
     }
 
     @Test

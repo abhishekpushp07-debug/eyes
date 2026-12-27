@@ -13,6 +13,7 @@ import org.gradle.api.tasks.TaskAction
 import org.gradle.work.DisableCachingByDefault
 import stripTitles
 import java.io.File
+import java.io.InputStream
 import java.util.HexFormat
 import java.util.zip.ZipFile
 
@@ -44,7 +45,9 @@ internal data class MeasuredDownload(
     val delta: Long get() = afterBytes - beforeBytes
 }
 
-private fun File.bundleHash(): String = HexFormat.of().formatHex(inputStream().use(::sha256))
+private fun InputStream.sha256Hex(): String = HexFormat.of().formatHex(use(::sha256))
+
+private fun File.bundleHash(): String = inputStream().sha256Hex()
 
 internal class NativeReport private constructor(
     val bundleHash: String,
@@ -52,7 +55,7 @@ internal class NativeReport private constructor(
     val libraries: Map<String, Long>,
     val rigs: Map<String, Long>,
 ) {
-    private val arm64 = downloads.getValue(ReleaseAbi.ARM64)
+    val arm64 = downloads.getValue(ReleaseAbi.ARM64)
     val stackHeadroom: Long get() = STACK_BUDGET - arm64.delta
     val baseHeadroom: Long get() = BASE_BUDGET - arm64.afterBytes
 
@@ -64,6 +67,17 @@ internal class NativeReport private constructor(
     fun checkBudgets() {
         check(stackHeadroom >= ZERO_BYTES) { "3D arm64 download exceeds budget by ${-stackHeadroom} bytes" }
         check(baseHeadroom >= ZERO_BYTES) { "Base arm64 download exceeds budget by ${-baseHeadroom} bytes" }
+    }
+
+    fun identities(
+        bundle: File,
+        report: File,
+    ): Map<String, String> {
+        val nativeHash = render().byteInputStream().sha256Hex()
+        check(bundle.bundleHash() == bundleHash && report.inputStream().sha256Hex() == nativeHash) {
+            "Release bundle or native report changed during size measurement"
+        }
+        return mapOf("bundleSha256" to bundleHash, "nativeSha256" to nativeHash)
     }
 
     fun render(): String =
@@ -79,6 +93,8 @@ internal class NativeReport private constructor(
             for ((entry, bytes) in rigs) appendLine("rig $entry compressed=$bytes")
             appendLine("Rig entries compressed bytes ${rigs.values.sum()}")
             appendLine("arm64 remaining bytes base=$baseHeadroom stack=$stackHeadroom")
+            val checksum = toString().byteInputStream().sha256Hex()
+            appendLine("measurements sha256=$checksum")
         }
 
     companion object {
