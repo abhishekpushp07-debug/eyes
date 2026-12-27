@@ -3,15 +3,22 @@ package studio.apps.chat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.DpSize
@@ -92,6 +99,67 @@ class PhotoCompositionTest {
             state.doubleTap(Offset(100f, 200f))
             assertEquals(1f, state.layer.scale)
         }
+    }
+
+    @Test
+    fun aNewInsetCannotOpenOrSelectTheCoveredPartOfAPhoto() {
+        val inset = mutableIntStateOf(0)
+        var opens = 0
+        var holds = 0
+        val actions = PhotoActions({ opens++ }, { holds++ })
+        withConversation(content = {
+            Box(Modifier.fillMaxSize()) {
+                val viewport =
+                    Modifier
+                        .size(279.dp, 92.dp)
+                        .padding(top = inset.intValue.dp)
+                        .clipToBounds()
+                        .wrapContentSize(Alignment.BottomStart, unbounded = true)
+                Box(viewport) {
+                    photoBubbleView(PhotoBubble("12.30", false), DpSize(279.dp, 209.dp), actions) {
+                        Box(Modifier.fillMaxSize())
+                    }
+                }
+            }
+        }) { view ->
+            for (hold in listOf(false, true)) {
+                view.pressAcrossInset(inset, 11f, hold)
+                assertEquals(0, opens)
+                assertEquals(0, holds)
+            }
+            // The new edge is y64. Within touch slop, keep both ends on the visible side.
+            view.pressAcrossInset(inset, 63f, false, 2f)
+            view.pressAcrossInset(inset, 65f, false, -2f)
+            assertEquals(0, opens)
+            view.pressAcrossInset(inset, 73f, false)
+            assertEquals(1, opens)
+            view.pressAcrossInset(inset, 73f, true)
+            assertEquals(1, holds)
+            assertEquals(1, opens)
+        }
+    }
+
+    private fun ComposeView.pressAcrossInset(
+        inset: MutableIntState,
+        y: Float,
+        hold: Boolean,
+        move: Float = 0f,
+    ) {
+        inset.intValue = 0
+        layoutChat()
+        val before = mediaNodes().single { SemanticsActions.OnLongClick in it.config }
+        assertEquals(92f, before.boundsInRoot.height)
+        val finger = TimelineFinger(this, Offset(139f, y))
+        inset.intValue = 64
+        layoutChat()
+        val after = mediaNodes().single { SemanticsActions.OnLongClick in it.config }
+        assertEquals(before.id, after.id)
+        assertEquals(64f, after.boundsInRoot.top)
+        assertEquals(28f, after.boundsInRoot.height)
+        if (move != 0f) finger.moveBy(move)
+        if (hold) settleChat(40)
+        finger.lift()
+        settleChat()
     }
 
     @Test

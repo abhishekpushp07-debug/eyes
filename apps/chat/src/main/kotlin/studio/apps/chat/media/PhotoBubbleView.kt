@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import studio.apps.chat.LocalChatSkin
+import studio.apps.chat.PressBounds
 import studio.apps.chat.list.Receipt
 import studio.apps.chat.live.Receipts
 import studio.apps.chat.rememberControlAction
@@ -100,6 +101,7 @@ private fun photoGestures(
     origin: BubbleOrigin,
     actions: PhotoActions,
 ): Modifier {
+    val press = remember(origin) { PressBounds() }
     val open =
         rememberControlAction {
             val coordinates = origin.coordinates
@@ -122,9 +124,11 @@ private fun photoGestures(
             actions.description?.let { contentDescription = it }
             onClick(action = open)
             onLongClick(action = select)
-        }.combinedClickable(
-            onClick = { if (!open()) return@combinedClickable },
-            onLongClick = { if (!select()) return@combinedClickable },
+        }.then(press.modifier)
+        .combinedClickable(
+            hapticFeedbackEnabled = false, // Selection owns the tick, including for accessibility.
+            onClick = { if (!press.accepts() || !open()) return@combinedClickable },
+            onLongClick = { if (!press.accepts() || !select()) return@combinedClickable },
         )
 }
 
