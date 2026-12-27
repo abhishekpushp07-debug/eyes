@@ -1417,3 +1417,49 @@ refusal at line 137, 1/1 in 59.035 s. The restored joined source passed
 3/3 in 74.292 s with zero skips or errors. The combined command passed
 in 283 s. Earlier interruption coverage stays on its original revision.
 P25.02, final candidate coverage and accessibility findings remain open.
+
+## P25.12 · Same-frame row evidence at 61bda4e5
+
+A private diagnostic on joined 170 matched the earlier 3cbc1645 walks
+on all 58 target geometries and all 23 overlap geometries, including
+ordinal, placement and viewport. It added no waits or exclusions.
+All three sizes failed at final verification. Suite 431.315 s, command
+636 s, exit 1. Across 354 observations there were 6,584 nodes, 444
+contrast comparisons, 19, 33 and 29 findings respectively, zero
+skipped methods and zero uncaught thread failures. Accepted captures
+remain zero. Keep the five earlier truncations separate.
+
+Each of 46 pair members matched its observation, root, node, ordinal,
+clip and page. There were 38 distinct text nodes within their frames.
+A software redraw sampled the exact observations without a clock step.
+The header record matched before and after all 15 samples. Flipping the
+placement flags on both sides of one pair and its matching records
+preserved the counts but failed the independent callback check.
+The original six list members passed. A changed header was also rejected.
+
+| Surface | Frames | Pairs | Both placed | One placed | Neither placed | Placed occurrences with draw callback | Unplaced occurrences with draw callback |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Chats | 2 | 3 | 0 | 3 | 0 | 3/3 | 0/3 |
+| Thread history | 13 | 20 | 0 | 14 | 6 | 14/14 | 0/26 |
+
+At observation 34 the list had one pair at 1× and two at 1.3×.
+Both had a 64 px header, zero applied notice gap and zero slot height.
+The viewport ran from y164 to y867. In each pair two distinct rows
+reported overlapping controls. The unplaced row was unread and the
+placed one read. Neither text node was inside a badge. Both rows had
+movement configured. The observed clipped text heights were 8/9 px
+at 1× and 2/3 and 13/14 px at 1.3×. The respective 412 px wide controls
+ran from y164 to y194 and y195. The reported touch bounds started at
+y140. The placed row alone had a callback, before the empty overlay slot.
+Those rectangles do not establish the touch recipient.
+
+In the 13 thread observations the slot and thread inset agreed. Eight
+had a positive inset, covering 13 pairs. Five had zero, covering seven.
+At 2× observation 78 the local header measured 63 px, the reported
+alignment line was 175 px and the inset was 112 px. History extended
+from y335 to y913. Both edges are shifted by 112 px relative to a
+calculation using the local height. This does not establish two insets.
+
+A software callback can miss cached layers. The measurements do not
+prove that both rows painted or identify a physical hit. Keep every
+finding until the controls and actual output have been checked.

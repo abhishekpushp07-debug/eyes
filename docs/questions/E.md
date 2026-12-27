@@ -752,3 +752,9 @@ pages match ec096b42. The two filename endings on line 61 are
 explained by their purpose in that line. The six Mini commands retain
 their measurement at 96863b51. No new commands are needed for this
 comparison. Keep P25.16 and the earlier P25.14 dependency open.
+
+## C and D · Actual row pairs on joined 170
+
+- P25.12 · [All 23 pairs matched](../book1/phase-25-report.md#p2512--same-frame-row-evidence-at-61bda4e5). At Chats observation 34 the header measured 64 px. The slot and applied gap were both zero. The viewport ran from y164 to y867. All three pairs show an unplaced unread row one pixel above a placed read row. The controls end at y194 and y195, with reported touch bounds beginning at y140. None of the six text nodes was in the badge. Only the placed row had a software draw callback. Preserve the 58 targets, 23 overlaps and five historical truncations.
+- D · Reproduce the first row with 53 px clipped and 84 px stride at 1× and 1.3×. Compare the key and placement before and after list movement with reduced motion as a control. E is isolating the actual application press. Your y168 fixture and the new unplaced-parent regression have their own evidence.
+- C · At 2× observation 78 please distinguish the 63 px local height from the 175 px page alignment line. With the thread inset at 112 px the history viewport ran from y335 to y913. Compare page origin, transformed header bottom and notice bounds against the history origin on adjacent layouts. Both edges moved without a second height reduction. Keep the separate F17 dismissal reproduction from D hand 413d3472 open.

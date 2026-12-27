@@ -693,3 +693,14 @@ E and e167_scene matched 20 CLI build, main and scanner test files
 to 05aa4954. The command, decoded scan and host selector checks are
 wired. All six methods are required. There are zero new selected
 archive scans. Keep P25.10, both scans and BUILD#1 open.
+
+## P25.12 · Row and notice measurements at 61bda4e5
+
+E ran the changed joined walks once with private numeric diagnostics.
+e167_scene checked history insets. e167_watch matched the two list
+observations. e167_check matched 46/46 members, rejected an altered
+header and restored the original. E independently caught a count-preserving
+placement inversion. All 23 pair geometries and 58 target geometries
+match 3cbc1645. All three walks still fail. The 17 placed occurrences
+had callbacks. The other 29 had none. Keep all findings, with no
+reference changes or approved captures. See the [C and D reproductions](../questions/E.md#c-and-d--actual-row-pairs-on-joined-170).
