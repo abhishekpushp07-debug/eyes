@@ -120,6 +120,28 @@ internal class EdgeMenuTest : EdgePlacementFixture() {
         }
 
     @Test
+    fun returningMoreRejectsAnOldClickAndAnInterruptedPress() =
+        checkPlacement { label, _ ->
+            fun more() = chatNodes().single { it.chatLabel() == Lexicons.defaults.text(LexKeys.CHAT_MORE) }
+
+            val original = more()
+            val saved = checkNotNull(original.config[SemanticsActions.OnClick].action)
+            val finger = TimelineFinger(this, original.boundsInRoot.center)
+            shift.value = IntOffset(0, -timelineNode().boundsInRoot.top.toInt())
+            layoutChat()
+            assertFalse(saved())
+            shift.value = IntOffset.Zero
+            layoutChat()
+            finger.lift()
+            settleChat()
+            assertFalse(saved())
+            assertTrue(popupNodes(this).isEmpty())
+            assertTrue(checkNotNull(more().config[SemanticsActions.OnClick].action)())
+            layoutChat()
+            assertNotNull(menuAction(label))
+        }
+
+    @Test
     fun returningPhotoRequiresFreshMenuActions() =
         checkPlacement { label, source ->
             val history = timelineNode().boundsInRoot

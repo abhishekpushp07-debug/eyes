@@ -963,6 +963,7 @@ jobs:
                   "menuRevealsMediaEvenWhenTheVisibleParentIsExactlyOneTargetHigh",
                   "menuRestoresAnExpandedTranscriptInsideALargerVoiceRow",
                   "returningPhotoRequiresFreshMenuActions",
+                  "returningMoreRejectsAnOldClickAndAnInterruptedPress",
               })
               check("MessagePlacementTest", {"unplacedParentRetiresActionsEvenWhenTheKeyStaysVisible",
                                              "detachingThePreviousSourceLeavesTheReplacementActive"})
@@ -987,6 +988,7 @@ jobs:
                   "aShortParentDoesNotTakeAwayTheFullPhoto",
                   "aShortSwipeStillCrossesTheCornerWithoutArmingReply",
                   "waitingForFocusCannotClaimOrQueueAReply",
+                  "moreAcceptsTheRoundedTargetButNotOnePixelLess",
               })
               check("WaitingHistoryTest", {
                   "revealClippedForwardWhileAnotherThreadWaitsForFocus",
