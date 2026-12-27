@@ -869,3 +869,27 @@ JOINED 199 4bbd51aa6f0bec8b6b7b99f1dcbf002399641d83
 - P25.24 · The [full ancestry audit](../book1/ledger-audit.md#joined-199--4bbd51aa6f0bec8b6b7b99f1dcbf002399641d83) returned 1 on 3,493 commits. All 71 findings on 53 IDs matched joined 183. Of 625 IDs, 551 marked done, 27 pending-device and 47 waiting, zero blocked. Five done marks have seven unresolved findings. The 38 integration waits include the original 34. Eight waits also need a device and one needs playtest feedback. Phone and owner work remain deferred.
 - [Replay and history](../book1/phase-23-report.md#p2325--replay-and-history-at-4bbd51aa) · The cursor mutation failed once. All 22 functional checks passed in a 127 s command, including a separate jump over a send. Engine API and six file checks passed. P25.15 [inventory](../book1/simplicity-report.md#source-inventory-at-4bbd51aa) covers 2,399 Kotlin files.
 - Select joined 199 for one combined hosted measurement. The history and replay paths, focus restoration and route checks changed. All 17 main and 20 test Kotlin changes since ac865d96 are on the same selected revision. Preserve the failed media comparison, separate held-date failure, 81 accessibility findings, five earlier truncations and 82/90 first-right count. No release decision.
+
+## Joined 200–204 · Notifications, media and recovery
+
+- Four of four slots used. The lead was fixed. The three selectable workers used GPT-6.3 Astra Ultra in separate copies. e189_check reviewed C70 and B recovery and selected the legacy prompt control. e189_watch reviewed C71–72, the stale handle control, B, and the source counts. e189_reader checked D's selection logic and the interrupted verification. E integrated the exact offers and owns the evidence.
+- [Attempt 1 on joined 199](../book1/phase-23-report.md#p2325--runner-shutdown-at-4bbd51aa) ran on verified gate/e 4bbd51aa. Job 160963712387 stopped in step 7 on a runner shutdown after 1,558 s overall, exit 143. No failed method or task names were published. No timing or aggregate report followed. Preserve the six earlier task failures, eleven methods and all clocks at ac865d96. No repeat or local gate.
+
+JOINED 200 8a7b568eecbac80572151987d436c0c3a60528b0
+
+JOINED 201 855d2b66855233c8d6d82893c47c7802cbb5afdc
+
+JOINED 202 5da27974ea072c6e23e847309b177ce511e5d7df
+
+- C70–72 · P25.12 · C lead, c70_impl, c70_check and c70_watch offered bfc67f9f5924, 42bbca147b85 and f1774e29975a via 050e0af8. E matched 11 existing inputs, the new ResumeAccess path and 12 outputs. Banner, burst, pill, shade, Settings and the status handle now check the displayed visit. The remaining lock request is separate.
+
+JOINED 203 b4671b1a35bd3173e0e95e90e81d299bc5bb920f
+
+- D · P19.24 · D lead, Mover38, Check38 and Watch38 offered 14589cd74893 via 5f43bf79. Both inputs and both outputs matched. Only two test files changed. Grant stills require the matching model and exact image IDs. Bound pages must keep their order and an absent album must fail. App code, public fallback policy and references were unchanged by D.
+- [Joined 203 checks](../book1/phase-25-report.md#p2512--notification-actions-and-media-selection-at-b4671b1a) · Two mutations failed, then 9/9 mounted phone checks and 5/5 synthetic media selections passed. The render check failed, 4/5 images matched. The same 7,110-pixel difference remains. The failing frame is byte-identical to the previous render. No change to references or thresholds. Ktlint and detekt each checked 14 paths. Zero unreferenced among 1,116. Compose 558/455/0 across 13 modules. Purity, genericity and 20 seams passed.
+
+JOINED 204 67d68822700cf16111c8ca6b32347f904e8dea1f
+
+- B · P10.16 · B lead, bridge169, audit169 and watch169 offered 872eba636f39 via 6d657c96. The existing codec, test absence and both final paths matched. Decode trims unreachable explicit notice occurrences and keeps legacy prompts. The five earlier director and test differences are intact. The missing replay row remains with C. The inconsistent save was synthetic.
+- [P25.23](../book1/phase-25-report.md#p2523--saved-notifications-at-67d68822) · The prompt mutation failed. Save, slot and migration checks passed 14/14. The first register check caught just SaveCodec. Compatibility checks passed 4/4, including four historical files, 639 mutations and 639 truncations. After review at 619e4ffe8 all 20 seams, 38 paths and three signatures matched. The next-chat restart passed 1/1. [P25.15](../book1/simplicity-report.md#source-inventory-at-67d68822) counted 2,401 files and 113,575 production lines.
+- The latest full audit remains on 4bbd51aa. 71 findings on 53 IDs, including seven on five historical done marks. Status counts are unchanged. Of 625 unique IDs, 551 are marked done, 27 pending-device, 47 waiting and zero blocked. The 47 include 38 integration waits, eight mixed and one playtest. Keep phone work and the owner decision deferred. B's new lock offer at 7ae3f9d9 is under separate review. [Follow-ups](../questions/E.md#b-c-and-d--joined-200204) cover C's missing replay row and lock action and D's image provenance.

@@ -2040,3 +2040,44 @@ counted 558 composables, 455 skippable and zero unstable. Phone
 contributed 139, 111 and zero. Chat contributed 230, 176 and zero.
 Keep the 58 short targets, 23 overlaps and five earlier truncations
 open. No screen-reader result or owner decision was collected.
+
+## P25.23 · Saved notifications at 67d68822
+
+B's 872eba636f39 filters invalid numbered notices after migration.
+The original failure used a deliberately inconsistent save. There is
+no evidence the normal writer produced it. Playback attends to the
+next item before revealing it. Parts of a burst share one item number.
+Earlier rows, the next waiting row and prompts without a number remain
+eligible. The upper bound uses Long arithmetic before adding one.
+E's independent control dropped unnumbered prompts. The whole-save
+assertion failed at SaveNoticeTest line 132, exit 1 in 74 s.
+
+| Restored scope | Passed | Suite seconds |
+| --- | ---: | ---: |
+| SaveNoticeTest | 3/3 | 7.752 |
+| AtomicStoreTest | 6/6 | 0.217 |
+| MigratorTest | 5/5 | 3.683 |
+| InterleaveTest, mixed burst and legacy attribution | 2/2 | 2.060 |
+| HistoricalSaveTest, versions 1 and 2 at episodes 4 and 6 | 1/1 | 19.024 |
+| SaveCodecTest, 639 mutations and 639 truncations | 1/1 | 0.121 |
+
+The first 14 methods passed. The command exited 1 in 122 s solely
+because seamCheck reported a change to save-format. Both changed
+files passed ktlint and detekt. Engine API, purity and genericity
+passed. Mount found zero unreferenced among 1,116. The four additional
+compatibility methods passed separately in 51 s, exit 0.
+
+e189_check and e189_reader reviewed the ordering of prompt, wait,
+reveal and burst publication. e189_watch independently compared the
+registered files. The only changed fingerprint belonged to SaveCodec.
+The other 37 matched the generated register, as did all three JVM
+API files. The encoded format and slot selection remain unchanged.
+The [contract review](../seams.md#changing-a-contract) covers the
+one updated row at 619e4ffe8. Existing image references and JVM
+baselines are untouched.
+
+On 619e4ffe8 the register matched all 20 seams, 38 source files
+and three signatures. NoticeTimingTest also passed its pending-chat
+restart case in 13.871 s. The command exited 0 in 41 s. The remaining
+C request concerns a replay that stopped before the next saved row.
+That case needs the rebuilt world. P25.15 remains open.
