@@ -126,6 +126,35 @@ class SizeBudgetTest {
     }
 
     @Test
+    fun matchingPacksCannotHideStaleMissingOrExtraTitleAssets() {
+        val stage = directory.newFolder()
+        val bundle = directory.newFile()
+        val image = "titles/sample/img/e1/photo.webp"
+        val files = listOf("titles/catalog", "titles/sample/index.json", "titles/sample/e1.pack", image)
+        ZipOutputStream(bundle.outputStream()).use { zip ->
+            for (path in files) {
+                val file = stage.resolve(path)
+                requireNotNull(file.parentFile).mkdirs()
+                file.writeText("ok")
+                zip.putNextEntry(ZipEntry("base/assets/$path"))
+                zip.write(file.readBytes())
+                zip.closeEntry()
+            }
+        }
+        val budget = inspectStaged(bundle, atLimit, stage)
+        assertEquals("base/assets/titles/sample/e1.pack", budget.episodes.single().path)
+        val media = stage.resolve(image)
+        media.writeText("no")
+        assertThrows(IllegalArgumentException::class.java) { inspectStaged(bundle, atLimit, stage) }
+        media.writeText("ok")
+        stage.resolve("titles/sample/new.webp").writeText("ok")
+        assertThrows(IllegalArgumentException::class.java) { inspectStaged(bundle, atLimit, stage) }
+        assertTrue(stage.resolve("titles/sample/new.webp").delete())
+        assertTrue(media.delete())
+        assertThrows(IllegalArgumentException::class.java) { inspectStaged(bundle, atLimit, stage) }
+    }
+
+    @Test
     fun nativeEvidenceMustMatchTheWholeBundleAndBothMeasurements() {
         val bundle = release(60_000)
         val measurements = ReleaseAbi.entries.associateWith { atLimit }
