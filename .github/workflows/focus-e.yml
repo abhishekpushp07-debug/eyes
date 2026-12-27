@@ -8,6 +8,60 @@ permissions:
   contents: read
 
 jobs:
+  audit:
+    if: contains(github.event.head_commit.message, '[audit-e]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          # A positive depth keeps checkout on the requested ref. Reject incomplete history below.
+          fetch-depth: 100000
+          fetch-tags: false
+          persist-credentials: false
+      - name: Confirm the selected revision and complete ancestry
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse --is-shallow-repository)" = false
+      - name: Compare selected-history findings and test a missing measurement
+        shell: bash
+        run: |
+          python3 -BI - 2>"$RUNNER_TEMP/reader-errors" <<'PY'
+          import csv, json, re, runpy
+          from collections import Counter
+          from pathlib import Path
+
+          root = Path.cwd()
+          audit = runpy.run_path("tools/ledger_audit.py")
+          history = audit["history"](root)
+          index = json.loads(Path("docs/book1/pockets.json").read_text())
+          with open("docs/ledger.csv", newline="") as ledger:
+              rows = list(csv.DictReader(ledger, strict=True))
+          assert len(rows) == len(index) == 625 and all(len(r) == 6 and None not in r.values() for r in rows)
+          issues, counts, deviations = audit["audit"](root, rows, index, history)
+          print(f"rows={len(rows)} commits={len(history)} issues={len(issues)} deviations={len(deviations)}")
+          for kind in ("JVM", "DEV", "BUILD", "SHOT", "SIM", "DOC"):
+              print(f"{kind}={counts[kind]}")
+          for key, _ in deviations:
+              assert re.fullmatch(r"P\d\d\.\d\d", key)
+              print(f"deviation={key}")
+          expected = Counter()
+          with open("docs/hand/E-open.csv") as hand:
+              for row in csv.DictReader(hand):
+                  for label in row["checks_open"].split():
+                      suffix = {"acceptance": "awaiting acceptance", "blocker": "unresolved or unacknowledged blocker"}
+                      expected[row["id"] + " " + suffix.get(label, "unverified " + label)] += 1
+          found = Counter(issues)
+          for name, delta in [("extra", found - expected), ("absent", expected - found)]:
+              for error in delta:
+                  assert re.fullmatch(r"P\d\d\.\d\d [A-Za-z0-9 #.-]+", error)
+                  print(f"{name}={error}")
+          bad = [dict(r, checks="ok") if r["id"] == "P06.09" else r for r in rows]
+          mutated = Counter(audit["audit"](root, bad, index, history)[0])
+          assert mutated - found == Counter(["P06.09 unverified JVM#1", "P06.09 unverified DOC#1"])
+          print("rejected_placeholder=1")
+          assert expected == found
+          PY
   focus:
     if: contains(github.event.head_commit.message, '[focus-e]') || contains(github.event.head_commit.message, '[review-e]')
     runs-on: ubuntu-24.04
@@ -140,6 +194,8 @@ jobs:
             --tests studio.apps.chat.MediaShotsTest.render \
             --tests studio.apps.chat.ScrollingDateShotsTest.aHeldDragShowsTheTopDayAboveTheNewDaySeparator \
             :app:testDebugUnitTest --tests studio.app.A11yAuditTest >"$RUNNER_TEMP/tests" 2>&1 || tests=$?
+          sed -nE '/^> Task :[a-zA-Z0-9_:-]+ FAILED$/p' "$RUNNER_TEMP/tests"
+          grep -Eo '[A-Za-z0-9_]+\.kt:[0-9]+:[0-9]+' "$RUNNER_TEMP/tests" | sort -u | head -20 || true
           # A fresh focused runner lacks unrelated JUnit XML. Never use this diagnostic as a full gate.
           "${gradle[@]}" :ledgerCheck >"$RUNNER_TEMP/ledger" 2>&1 || ledger=$?
           printf 'tests_exit=%d ledger_exit=%d audit_exit=%d\n' "$tests" "$ledger" "$audit"
