@@ -111,11 +111,14 @@ internal fun ChatPlugin.sessionThreadList(
                 .value
         val access = rememberPageAccess()
         val visit = (source as? RouteHost)?.listVisit
+        // A committed prompt may finish after a pause. Keep the visit that accepted the tap.
+        val current =
+            rememberControlAction {
+                access?.invoke() == true && (source !is RouteHost || source.listVisit === visit)
+            }
         val actions =
-            remember(source, page, menu, prompt, ui, visit, access) {
-                page.rowActions(source, menu, prompt, ui) {
-                    access?.invoke() == true && (source !is RouteHost || source.listVisit === visit)
-                }
+            remember(source, page, menu, prompt, ui, current) {
+                page.rowActions(source, menu, prompt, ui, current)
             }
         val listStyle =
             remember(this, source, style) {

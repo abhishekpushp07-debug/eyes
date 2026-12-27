@@ -3,8 +3,7 @@
 
 package studio.apps.chat
 
-import androidx.activity.ComponentActivity
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -15,21 +14,10 @@ import org.robolectric.annotation.Config
 import studio.engine.session.Intent
 import studio.engine.session.ViewState
 import studio.script.model.LexKeys
-import studio.script.model.ir.EpisodePack
-import studio.script.model.ir.InteractionDef
-import studio.script.model.ir.Op
-import studio.script.model.ir.OpContext
-import studio.script.model.ir.OptionDef
-import studio.script.model.ir.Presentation
-import studio.script.model.ir.Resolution
-import studio.ui.kit.StudioTheme
-import studio.ui.phone.plugin.Plugins
-import studio.ui.phone.shell.LocalPhoneFrame
 import studio.ui.phone.shell.PhoneFrameTag
-import studio.ui.phone.shell.PhoneInstallation
-import studio.ui.phone.shell.StoryPhone
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -40,7 +28,7 @@ import studio.script.model.ir.Target as ActionTarget
 internal class CoveredHeaderTest {
     private enum class Target { HEADING, BACK }
 
-    private enum class Press { COVERED, RETURNED, FRESH }
+    private enum class Press { COVERED, RETURNED, PAUSED, SETTLED, FRESH }
 
     private val fixture = MediaSessionFixture()
     private val app =
@@ -48,6 +36,7 @@ internal class CoveredHeaderTest {
             .single()
             .host
     private val page = PhoneFrameTag(PhoneFrameTag.Screen.CHAT, null)
+    private val chatList = page.copy(screen = PhoneFrameTag.Screen.CHAT_LIST)
     private val shade = page.copy(surface = PhoneFrameTag.Surface.SHADE)
     private var frame: PhoneFrameTag? = null
     private val publish: (PhoneFrameTag?) -> Unit = { frame = it }
@@ -71,10 +60,16 @@ internal class CoveredHeaderTest {
     fun freshBackOpensList() = exercise(Target.BACK, Press.FRESH)
 
     @Test
-    fun retainedListActionsRefuseWhileCovered() = checkList(covered = true)
+    fun retainedListActionsRefuseWhileCovered() = checkList(Press.COVERED)
 
     @Test
-    fun retainedListActionsRefuseOnFirstUseAfterReturn() = checkList(covered = false)
+    fun retainedListActionsRefuseOnFirstUseAfterReturn() = checkList(Press.RETURNED)
+
+    @Test
+    fun retainedListActionsRefuseOnResumeBeforeNextFrame() = checkList(Press.PAUSED)
+
+    @Test
+    fun retainedListActionsRefuseOnFirstUseAfterResumeSettles() = checkList(Press.SETTLED)
 
     @Test
     fun aQueuedThreadActionCannotNavigateBehindTheShade() = threadAction(Press.COVERED)
@@ -85,32 +80,65 @@ internal class CoveredHeaderTest {
     @Test
     fun dismissingTheShadeBeforeCompletionCannotReviveAQueuedOpen() = threadAction(Press.RETURNED)
 
-    private fun threadActionPack(): EpisodePack {
-        val option = OptionDef("Open", targets = listOf(ActionTarget.Thread(fixture.thread)))
-        val action = InteractionDef(Presentation.ACTION, null, Resolution.COMMIT, "Open", null, listOf(option))
-        val source = fixture.pictureAction("wide")
-        val ops =
-            source.ops.take(4) + Op.Enter(OpContext.InApp(app)) + Op.Ask(0) +
-                Op.Enter(fixture.context) + source.ops.drop(5)
-        return EpisodePack(source.header, ops, listOf(action)).withAssets(false, source.header.assetRefs).withHashes()
+    @Test
+    fun resumingBeforeCompletionCannotReviveAQueuedOpen() = threadAction(Press.PAUSED)
+
+    @Test
+    fun retainedSearchRefusesAcrossPause() = checkSearch(Press.PAUSED)
+
+    @Test
+    fun retainedSearchRefusesBehindTheShadeAndAfterDismissal() = checkSearch(Press.COVERED)
+
+    private fun checkSearch(press: Press) {
+        fixture.playing().use { time ->
+            time.director.intent(Intent.View(ViewState(route = "app/${app.value}")))
+            fixture.unlock(time)
+            var opened = 0
+            val tools =
+                ChatTools(search = { thread, _ ->
+                    assertNull(thread)
+                    DisposableEffect(Unit) {
+                        opened++
+                        onDispose {}
+                    }
+                })
+            time.mountChat(fixture, publish, tools = tools) { view ->
+                view.settleChat(36)
+                val label = fixture.words.text(LexKeys.CHAT_SEARCH)
+
+                fun search(): () -> Boolean {
+                    val node = view.chatNodes().single { it.chatLabel() == label }
+                    return assertNotNull(node.config[SemanticsActions.OnClick].action)
+                }
+
+                val old = search()
+                view.interruptList(press)
+                assertFalse(old())
+                if (press == Press.COVERED) view.dismissShade()
+                view.settleChat(36)
+                assertEquals(chatList, frame)
+                assertFalse(old())
+                view.settleChat(36)
+                assertEquals(0, opened)
+                assertTrue(search()())
+                view.settleChat(36)
+                assertEquals(1, opened)
+            }
+        }
     }
 
     private fun threadAction(press: Press) {
-        val pack = threadActionPack()
+        val pack = fixture.threadActionPack()
         fixture.playing(pack).use { time ->
             val session = time.director
             session.intent(Intent.View(ViewState(route = "app/${app.value}")))
             fixture.unlock(time)
-            time.mount(pack) { view ->
+            time.mountChat(fixture, publish, pack) { view ->
                 view.advanceAction(time)
                 val before = session.state.value
                 assertEquals(ActionTarget.Thread(fixture.thread), assertNotNull(before.interaction).actTargets.single())
                 view.tapRow()
-                if (press != Press.FRESH) {
-                    view.openShade()
-                    assertEquals(PhoneFrameTag.Surface.SHADE, frame?.surface)
-                    if (press == Press.RETURNED) view.dismissShade()
-                }
+                view.interruptList(press)
                 time.advance(0)
                 view.advanceAction(time)
                 val after = session.state.value
@@ -135,67 +163,60 @@ internal class CoveredHeaderTest {
         }
     }
 
-    private fun ComposeView.advanceAction(time: MediaSession) {
-        settleChat(36)
-        time.advance(0)
-        settleChat(36)
+    private fun ComposeView.interruptList(press: Press) {
+        when (press) {
+            Press.COVERED, Press.RETURNED -> {
+                openShade()
+                assertEquals(chatList.copy(surface = PhoneFrameTag.Surface.SHADE), frame)
+                if (press == Press.RETURNED) dismissShade()
+            }
+
+            Press.PAUSED, Press.SETTLED -> {
+                pauseAndResumeChat()
+                if (press == Press.SETTLED) settleChat(36)
+            }
+
+            Press.FRESH -> {
+                assertEquals(chatList, frame)
+            }
+        }
     }
 
-    private fun ComposeView.tapRow() {
-        val row = listRows().single()
-        assertTrue(assertNotNull(row.config[SemanticsActions.OnClick].action)())
-    }
-
-    private fun checkList(covered: Boolean) {
+    private fun checkList(press: Press) {
         fixture.playing().use { time ->
             val session = time.director
             val route = "app/${app.value}"
             session.intent(Intent.View(ViewState(route = route)))
             fixture.unlock(time)
-            val list = page.copy(screen = PhoneFrameTag.Screen.CHAT_LIST)
-            time.mount { view ->
+            time.mountChat(fixture, publish) { view ->
                 view.settleChat(36)
-                assertEquals(list, frame)
+                assertEquals(chatList, frame)
                 val before = session.state.value
                 val row = view.listRows().single()
                 val tap = assertNotNull(row.config[SemanticsActions.OnClick].action)
                 val hold = assertNotNull(row.config[SemanticsActions.OnLongClick].action)
-                view.openShade()
-                assertEquals(list.copy(surface = PhoneFrameTag.Surface.SHADE), frame)
-                if (!covered) view.dismissShade()
-                val opened = tap()
+                view.interruptList(press)
                 val menu = hold()
+                val opened = tap()
                 view.settleChat(36)
-                if (covered) view.dismissShade()
+                if (press == Press.COVERED) view.dismissShade()
                 time.advanceUntilIdle()
                 val after = session.state.value
-                assertEquals(list, frame)
+                assertEquals(chatList, frame)
                 assertEquals(before.viewState, after.viewState)
                 assertEquals(before.readThrough, after.readThrough)
                 assertEquals(before.committedInputs, after.committedInputs)
                 assertEquals(false to false, opened to menu)
                 val current = view.listRows().single()
-                assertTrue(assertNotNull(current.config[SemanticsActions.OnClick].action)())
+                val fresh = assertNotNull(current.config[SemanticsActions.OnClick].action)
+                assertTrue(fresh())
+                assertFalse(fresh())
                 view.settleChat(36)
                 time.advanceUntilIdle()
                 assertEquals(page, frame)
                 assertEquals(fixture.thread, session.state.value.viewState.openThread)
             }
         }
-    }
-
-    private fun ComposeView.openShade() {
-        val open =
-            chatNodes().firstNotNullOf { node ->
-                node.config.getOrNull(SemanticsActions.CustomActions)?.find { it.label == "Notifications" }
-            }
-        assertTrue(open.action())
-        settleChat(36)
-    }
-
-    private fun ComposeView.dismissShade() {
-        (context as ComponentActivity).onBackPressedDispatcher.onBackPressed()
-        settleChat(36)
     }
 
     private fun exercise(
@@ -211,7 +232,7 @@ internal class CoveredHeaderTest {
             visit.readThrough(visit.items.size)
             val before = session.state.value
             assertEquals(fixture.thread, before.viewState.openThread)
-            time.mount { view ->
+            time.mountChat(fixture, publish) { view ->
                 val accepted = view.tap(target, press)
                 time.advanceUntilIdle()
                 val after = session.state.value
@@ -227,25 +248,6 @@ internal class CoveredHeaderTest {
                 view.checkInfo(press == Press.FRESH && target == Target.HEADING)
                 assertEquals(press == Press.FRESH, accepted)
             }
-        }
-    }
-
-    private fun MediaSession.mount(
-        episode: EpisodePack = fixture.pack,
-        inspect: (ComposeView) -> Unit,
-    ) {
-        val demo = fixture.title
-        val graph = InstalledChat(director, demo, episode)
-        val plugins = Plugins(ChatPlugins.forTitle(demo), listOf(ExchangeSheet))
-        val phone = PhoneInstallation(director, demo, plugins, clock) { graph.services }
-        graph.host.use {
-            withConversation(ChatViewport(412, 915, 1.3f), {
-                StudioTheme(demo.manifest.phone, reduceMotion = true) {
-                    CompositionLocalProvider(LocalPhoneFrame provides publish) {
-                        StoryPhone(phone, { null }, emit = {}, leave = {})
-                    }
-                }
-            }, inspect)
         }
     }
 
