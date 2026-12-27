@@ -12,6 +12,7 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.PackHeader
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -24,6 +25,33 @@ class PackArtworkTest {
     private val header = PackHeader(TitleId("sample"), SeasonId("s1"), 1, "Media", StoryDate(2028, 1, 1), "Test")
     private val op = Op.Say(ContactId("sender"), Body.Media("photo", count = 2))
     private val base = EpisodePack(header, listOf(op))
+
+    @Test
+    fun passagePhotosKeepInterleavedAlbumPagesAcrossShots() {
+        val voice = Op.Say(ContactId("sender"), Body.Media("voice"))
+        val refs =
+            listOf(
+                ref.copy(id = "wide", aspect = "2:1", op = 2),
+                ref.copy(id = "audio", kind = "voice", op = 1),
+                ref.copy(id = "square", aspect = "1:1"),
+                ref.copy(id = "tall", aspect = "1:2", op = 2),
+                ref,
+            )
+        val photos = EpisodePack(header, listOf(op, voice, op)).withAssets(false, refs).passagePhotos()
+        assertEquals(listOf(2, 0, 2, 0), photos.map { it.first })
+        assertEquals(
+            listOf("wide" to 2f, "square" to 1f, "tall" to 0.5f, "second" to 0.75f),
+            photos.map { (_, art) -> art.card.assetId to art.card.ratio },
+        )
+    }
+
+    @Test
+    fun passagePhotosRejectMixedShortAndReleaseAlbums() {
+        assertFailsWith<IllegalStateException> { base.withAssets(false, listOf(ref, first)).passagePhotos() }
+        assertFailsWith<IllegalStateException> { base.withAssets(false, listOf(ref)).passagePhotos() }
+        val release = base.withAssets(true, listOf(ref, ref.copy(id = "other")))
+        assertFailsWith<IllegalStateException> { release.passagePhotos() }
+    }
 
     @Test
     fun decodedAlbumPreservesPageOrderAspectAndSenderWithoutCopyingBrief() {
