@@ -81,9 +81,10 @@ internal class FollowLatest(
     fun earlierSlice(
         thread: ThreadId,
         anchors: EvidenceAnchors,
+        access: EarlierAccess,
     ): EarlierSlice? {
         if (holding || obscured || spring != null || list.isScrollInProgress || !list.canScrollForward) return null
-        return edges.viewport?.let { list.earlierSlice(rows, thread, anchors, CHAT_TARGET_DP * density, it) }
+        return edges.viewport?.let { list.earlierSlice(rows, thread, anchors, CHAT_TARGET_DP * density, it, access) }
     }
 
     fun reveal(request: HistoryRequest) = reveal.request(request, pending == null && !far, distancePx(), density)

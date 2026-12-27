@@ -39,7 +39,9 @@ import kotlin.test.assertTrue
 
 // Fixed history height isolates a change of origin from scrolling or remeasuring the list.
 @Suppress("MagicNumber")
-internal abstract class EdgePlacementFixture {
+internal abstract class EdgePlacementFixture(
+    private val transcript: String = "Sample line",
+) {
     private val fixture = MediaSessionFixture()
     private val anchors = EvidenceAnchors()
     protected val shift = mutableStateOf(IntOffset.Zero)
@@ -52,7 +54,7 @@ internal abstract class EdgePlacementFixture {
         val contacts = fixture.cast.contacts
         val me = contacts.single { it.kind == ContactKind.ME }.id
         val peer = contacts.single { it.id != me }.id
-        val media = if (voice) Body.Media("voice", seconds = 30, transcript = "Sample line") else Body.Media("photo")
+        val media = if (voice) Body.Media("voice", seconds = 30, transcript = transcript) else Body.Media("photo")
         val ops =
             buildList {
                 add(Op.Enter(fixture.context))
@@ -141,6 +143,8 @@ internal abstract class EdgePlacementFixture {
         }, inspect)
     }
 
+    protected open fun ComposeView.settleHistory() = settleChat(40)
+
     private fun ComposeView.positionPhoto(height: Float): LayoutCoordinates {
         settleChat(30)
         assertTrue(checkNotNull(timelineNode().config[SemanticsActions.ScrollToIndex].action)(16))
@@ -149,7 +153,7 @@ internal abstract class EdgePlacementFixture {
         val history = timelineNode().boundsInRoot
         val scroll = checkNotNull(timelineNode().config[SemanticsActions.ScrollBy].action)
         assertTrue(scroll(0f, history.top + height - source.boundsInRoot().bottom))
-        settleChat(40)
+        settleHistory()
         assertEquals(height, source.boundsInRoot().height)
         return source
     }
