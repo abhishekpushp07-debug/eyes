@@ -176,7 +176,7 @@ internal class ListShadeWalk {
         }
     }
 
-    private fun ComposeView.readRising(
+    fun ComposeView.readRising(
         slot: ExchangeSlot,
         session: TitleSession,
     ) {
@@ -267,7 +267,7 @@ internal class ListShadeWalk {
         settleChat(SETTLE)
     }
 
-    private fun ComposeView.scrollTo(index: Int) {
+    fun ComposeView.scrollTo(index: Int) {
         val list = chatNodes().single { it.config.contains(SemanticsActions.ScrollToIndex) }
         assertTrue(list.config[SemanticsActions.ScrollToIndex].action?.invoke(index) == true)
         settleChat(SETTLE)
