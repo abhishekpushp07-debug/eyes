@@ -115,6 +115,8 @@ internal class MovingBannerPressTest : BannerFixture() {
                 val hidden = view.shellNodes().single { SemanticsProperties.LiveRegion in it.config }
                 assertTrue(!hidden.layoutInfo.isPlaced)
                 current.value = next
+                assertTrue(!previous())
+                assertTrue(actions.isEmpty())
                 view.settleShell()
                 header = 48
             }
@@ -231,7 +233,9 @@ internal class MovingBannerPressTest : BannerFixture() {
             val at = if (action == MotionEvent.ACTION_UP) release else point.y
             val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, point.x, at, 0)
             try {
-                assertEquals(action == MotionEvent.ACTION_DOWN || acceptsRelease, receiver.dispatchTouchEvent(event))
+                val dispatched = receiver.dispatchTouchEvent(event)
+                if (action == MotionEvent.ACTION_UP && !acceptsRelease) assertTrue(actions.isEmpty())
+                assertEquals(action == MotionEvent.ACTION_DOWN || acceptsRelease, dispatched)
             } finally {
                 event.recycle()
             }

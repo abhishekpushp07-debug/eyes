@@ -113,19 +113,36 @@ jobs:
           python3 -BI - 2>"$RUNNER_TEMP/banner-errors" <<'PY'
           from pathlib import Path
           from xml.etree import ElementTree
+          import re
+          verified = 0
           for name, minimum, required in (
               ("MovingBannerPressTest", 9, {"aReplacementCannotInheritAPressOnAnUnplacedCard",
                                              "unplacingAndReturningToTheSameBoundsCancelsOnlyTheHeldPress"}),
               ("BannerHostTest", 7, {"replacementRetiresTheOldPressBeforeTheNextFrame",
                                      "updatingOnlyThePreviewKeepsTheSamePressAndShowsTheNewText"})):
               suite = "studio.ui.phone." + name
-              root = ElementTree.parse(f"ui/phone/build/test-results/testDebugUnitTest/TEST-{suite}.xml").getroot()
+              path = Path(f"ui/phone/build/test-results/testDebugUnitTest/TEST-{suite}.xml")
+              if not path.is_file():
+                  print(f"{name} missing=1")
+                  continue
+              root = ElementTree.parse(path).getroot()
               cases = root.findall("testcase")
               print(f"{name} tests={len(cases)} failures={len(root.findall('.//failure'))}")
-              assert root.get("name") == suite and len(cases) == int(root.get("tests")) >= minimum
-              assert required <= {c.get("name", "").removesuffix("[37]").removesuffix("()") for c in cases}
-              assert root.get("errors") == root.get("skipped") == root.get("failures") == "0"
-              assert all(c.get("classname") == suite and not len(c) for c in cases)
+              for case in cases:
+                  method = case.get("name", "").removesuffix("[37]").removesuffix("()")
+                  assert re.fullmatch(r"[A-Za-z0-9_]+", method)
+                  for problem in case:
+                      print(f"{name}.{method} failed_or_skipped=1")
+                      for number in re.findall(r"\(" + name + r"\.kt:([0-9]+)\)", problem.text or "")[:4]:
+                          print(f"{name}_line={number}")
+              if any(len(c) for c in cases):
+                  continue
+              methods = {c.get("name", "").removesuffix("[37]").removesuffix("()") for c in cases}
+              valid = (root.get("name") == suite and len(methods) == len(cases) == int(root.get("tests")) >= minimum
+                       and required <= methods and root.get("errors") == root.get("skipped") == root.get("failures") == "0"
+                       and all(c.get("classname") == suite and not len(c) for c in cases))
+              verified += int(valid)
+          assert verified == 2
           PY
           test "$result" -eq 0
       - name: Verify changed inputs and release scans
