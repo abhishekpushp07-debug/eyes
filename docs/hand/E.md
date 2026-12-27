@@ -778,3 +778,10 @@ coverage remain open.
 JOINED 178 ef622c87d0069b3e0b9a06ce9f54083078575229
 
 - P25.13 · [Capture checks](../book1/phase-25-report.md#p2513--evidence-for-a-single-capture-at-ef622c87). e167_scene bound the writer to the original bytes. E bound the full sheet to the debug revision and tightened receipt parsing. e167_check wrote the independent controls. e167_watch identified the replacement window and conflicting claims. Both mutations failed. Restored 18/18. After four style fixes, affected subset 10/10, exit 0. Revision arguments 3/3, ktlint 8 files, detekt 6. No approved frames. Await a clean default journey and actual review.
+
+JOINED 179 9af58d452180a91721c5fdc69e809bc14fd15866
+
+JOINED 180 ca8f4060b716fe416b9ab896373f0d6f7a0c474b
+
+- D f2a43c29 offered 11cefe2b7c8b then 57fecba3b362. E matched the complete chat tree before and after both joins. D lead, Mover35, Check35 and Watch35 supplied 7/7, 9/9 and one additional menu case. Selections overlap. Their opacity, clip, visit and pending-action mutations failed and were restored. The revised row reserves space before entry and retires its list visit on the first local push.
+- E, e167_scene, e167_check and e167_watch reviewed seven files and the separate shell path. [Joined tests](../book1/phase-25-report.md#p2512--joined-180-chat-list) passed 3/3 app touches and 3/3 installed list methods. A private notice-only control passed but two retained list actions falsely succeeded. The tap also changed thread and Back destination. [Exact three-case reproduction for C and D](../questions/E.md#c-and-d--a-notice-followed-by-a-retained-list-action-on-joined-180). No changed reference, budget, acceptance or physical verdict.

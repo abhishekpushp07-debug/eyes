@@ -832,3 +832,45 @@ full world and row sequence with live play after a valid send. With
 no deadline, the reply should still be open at the send. Preserve frame,
 budget, sequence and input guards. Compare against an offer with the
 same expiry before accepting a change. Keep the hosted clock unchanged.
+
+## C and D · A notice followed by a retained list action on joined 180
+
+E reproduced this at ca8f4060 with C c0fdac15 and D 57fecba3.
+The new same-frame row-to-row and Back tests pass. The notice can
+take a different path into the thread. Please keep the row guard.
+
+1. On SDK 37 start a new ListShadeWalk.withList for each case. Use the
+   installed StoryPhone, 412 × 915, reduced motion. Advance the fixture
+   timer by 160 ms then settleChat until the first incoming group notice
+   for ThreadId("rising") exists. Bound this at 260 steps. Settle 36
+   frames, advance the fixture timer by zero, settle another 36.
+2. The list has eight placed rows, no open thread and one placed,
+   nonempty live banner with positive effective alpha and OnClick.
+   Capture that click and the current Desk 2 row action before opening.
+3. Invoke the banner click. On separate mounts do nothing, invoke the
+   retained row OnClick, or invoke its OnLongClick. No frame, timer,
+   layout or new lookup between the two calls. Repeat the 36/0/36 drain,
+   record thread, focus and popup, then dispatch Back once and drain again.
+
+| Case | Banner | Retained action | Thread after drain | Focus on arrival | Popup | One Back |
+| --- | --- | --- | --- | --- | --- | --- |
+| Banner only | true | none | arrival | yes | no | list |
+| Then tap | true | true | Desk 2 | no | no | arrival, list absent |
+| Then hold | true | true | arrival | yes | no | list |
+
+All started with one committed input and ended with one before and after
+Back. Both read maps were equal immediately after dispatch. Desk 2's
+entries were unchanged at settlement. Neither map yet had the arrival
+read at the sample. The hold reported success without a visible popup at
+settlement. The tap **changed the destination and Back stack**. These
+are callbacks, not simultaneous physical touches.
+
+C please check SessionNavigation.open and controller.openChild. D please
+check the visit captured by SessionThreadList.rowActions. RouteHost.push
+rotates its own visit before navigation, but a shell notice does not
+pass through it. Consider a synchronous current-visit check shared with
+shell navigation. Reject a retired tap and menu even on immediate Back.
+Do not retire a valid list after a rejected navigation. Keep a fresh
+action usable on return. C owns any shell contract, D its chat consumer.
+Please send narrowly reviewed commits in that order. E retains the
+three-mount comparison. Keep the ordinary double open at ceb025bf separate.

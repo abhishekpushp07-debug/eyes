@@ -1652,3 +1652,27 @@ the scoped checks ktlint covered eight files and detekt six. Purity,
 genericity, 20 seams, 38 files, three signatures and mount 0/1,115
 passed. No actual journey pictures, references or generated HTML were
 committed or accepted. P25.02 and a clean journey review remain open.
+
+## P25.12 · Joined 180 chat list
+
+At ca8f4060 the application check passed 3/3 in 189.688 s. At 1.3×
+and observation 34 the two rows at the same upper edge still included
+only one placed row. At x206 y175 the placed row opened, at y150 neither
+row opened, and the unplaced action returned false. Both down and up
+events dispatched at each point. The world hash, committed count and
+both read maps were unchanged. Command exit 0 in 318 s. Across 13
+modules the compiler reported 557 composables, 454 skippable and zero
+unstable. Chat contributed 229, 175 and zero. Purity and genericity
+passed. No unreferenced main file among 1,115. The 20 seams covered
+38 files and three signatures.
+
+On the same source, three installed ChatListFlowTest methods passed in
+64.955 s. The first list row won against later taps, Back retired a
+held menu, and the shade and resume walk preserved the journal. In
+three separate private mounts only the notice-only control passed.
+The two [retained callbacks](../questions/E.md#c-and-d--a-notice-followed-by-a-retained-list-action-on-joined-180)
+both returned true. The tap changed the thread and the Back destination.
+No menu remained visible after the hold. Private suite 6.018 s.
+Combined 4/6, zero skips, errors or uncaught thread exceptions, exit 1
+in 116 s. The 58 small targets, 23 overlaps, five earlier truncations
+and two image failures retain their earlier measurements.
