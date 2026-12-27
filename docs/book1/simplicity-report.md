@@ -369,3 +369,22 @@ There are 2,398 Kotlin files, including 1,124 production files. The same
 Only CheckPurityTask.kt exceeds 300 lines at 320. Zero block functions
 exceed 60 lines. No tracked reference image changed in scope. Rendering
 comparisons and full branch coverage remain open.
+
+## Source inventory at 4d0c66a5
+
+Compared with 5b98eaf2, five Kotlin files gained 120 lines and lost
+28. The thumbnail file gained 20 lines and lost one. The other four
+paths are tests. e189_watch independently counted the net growth
+of 92 total and 19 production lines, with no new long file.
+
+| Module | At 5b98eaf2 | At 4d0c66a5 | Production at 5b98eaf2 | Production at 4d0c66a5 |
+| --- | ---: | ---: | ---: | ---: |
+| `apps/chat` | 54,953 | 55,044 | 21,741 | 21,760 |
+| `surfaces` | 16,931 | 16,932 | 6,733 | 6,733 |
+| All 25 | 255,912 | 256,004 | 113,386 | 113,405 |
+
+All 2,398 paths remain. The candidate lists for visibility and
+single implementations did not change. All 252 visibility decisions
+and 33 pairs still match. One file exceeds 300 lines. Zero block
+functions exceed 60 lines. Zero reference images changed in scope.
+Coverage and actual image comparison remain separate checks.
