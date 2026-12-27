@@ -292,3 +292,23 @@ All 252 visibility candidates and 33 interface pairs are unchanged.
 Keep their existing decisions and the shared 320-line purity scanner.
 No block function exceeds 60 lines. No reference file changed.
 The inventory cannot establish image equality or branch coverage.
+
+## Source inventory at e71f2b66
+
+The 25 modules contain 2,396 Kotlin files. Relative to af3b90af the
+17 affected files gained 761 lines and lost 145. The nine changed
+production files were all in the phone module. They gained 212 and
+lost 70. The app changes are confined to tests. Counts in the other
+23 modules are unchanged.
+
+| Module | At af3b90af | At e71f2b66 | Production at af3b90af | Production at e71f2b66 |
+| --- | ---: | ---: | ---: | ---: |
+| `app` | 18,880 | 18,952 | 5,470 | 5,470 |
+| `ui/phone` | 29,874 | 30,418 | 11,665 | 11,807 |
+| All 25 | 254,102 | 254,718 | 113,077 | 113,219 |
+
+All 252 visibility decisions and 33 interface pairs still match.
+The 320-line purity scanner remains the only file over 300 lines.
+No block function exceeded 60 lines. No reference file changed.
+The hosted coverage review was skipped at af3b90af. Coverage and
+actual image equality remain open on the newer revision.

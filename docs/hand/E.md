@@ -766,3 +766,11 @@ JOINED 177 e71f2b66f06a11aa48db536c4fa72896fca6e15e
 
 - P25.03 · The same three values from each actual attempt reach the shared counting check in order. No change to actions, skip sets, thresholds or app code. e167_scene implemented the seven controls, E integrated the test adapter, e167_check selected the same-count fault and e167_watch verified the final three files. The fault failed exactly one case in 1.504 s. Restored 7/7 in 2.005 s. Command 48 s, exit 0, three files each for ktlint and detekt. Purity, genericity, mount 0/1,115 and 20 seams with three signatures passed.
 - [Both mounted routes](../book1/phase-25-report.md#both-carried-journeys-at-e71f2b66) · 2/2 in 586.451 s, no errors or skips. First-right 82 answers from 82 submissions. Seed 2503 reached 81 from 108. Each had five pages and six endings. e167_check matched the 78 common, four and three exclusive answers. Combined 85/90. The season reader rejected first-right. P25.02 and P25.03 remain open.
+
+## P25.15 · Joined 177 inventory
+
+[25 modules at e71f2b66](../book1/simplicity-report.md#source-inventory-at-e71f2b66)
+total 254,718 lines with 113,219 in production. e167_scene matched all
+50 module counts and the 17-file delta. No new visibility, interface,
+length or reference finding. Actual image comparisons and aggregate
+coverage remain open.
