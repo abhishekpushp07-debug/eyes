@@ -47,7 +47,13 @@ internal class ReleaseAuditTest {
 
     @Test
     fun onlyMeasuredLibrariesAndPacksReachTheApk() {
-        val paths = listOf("lib/arm64-v8a/a.so", "lib/armeabi-v7a/a.so", "assets/titles/sample/title.pack")
+        val paths =
+            listOf(
+                "lib/arm64-v8a/a.so",
+                "lib/armeabi-v7a/a.so",
+                "assets/titles/sample/title.pack",
+                "assets/titles/sample/image.webp",
+            )
         val apk = directory.newFile("sample.apk")
         val bundle = directory.newFile("sample.aab")
 
@@ -79,6 +85,20 @@ internal class ReleaseAuditTest {
     }
 
     @Test
+    fun sizeEvidenceMustIdentifyBothInputsOnce() {
+        val report =
+            """{"bundleSha256":"a","nativeSha256":"b","baseBytes":100,"stackBytes":-1,"largestEpisodeBytes":10,""" +
+                """"episodeCount":1,"baselineRules":1,"profileBytes":33,"codeBytes":1,"resourcesBytes":0,""" +
+                """"nativeBytes":40,"studio_assetsBytes":29,"title_packsBytes":10}"""
+        assertTrue(matchesBudget(report, "a", "b"))
+        assertFalse(matchesBudget(report, "c", "b"))
+        assertFalse(matchesBudget(report, "a", "c"))
+        assertFalse(matchesBudget(report.replace("baseBytes", "bundleSha256"), "a", "b"))
+        assertFalse(matchesBudget(report.replace(""""codeBytes":1,""", ""), "a", "b"))
+        assertFalse(matchesBudget(report.dropLast(ONE), "a", "b"))
+    }
+
+    @Test
     fun inspectReleaseOrVerifyTheChecks() {
         checkDetectors()
         val output = System.getProperty("audit.output")?.let(::File) ?: return
@@ -89,9 +109,13 @@ internal class ReleaseAuditTest {
         val bundle = input("bundle")
         val artifacts = listOf(bundle, apk, mapping)
         val identity = artifacts.map { it.inputStream().use(::sha256) }
-        val measured = input("native").useLines { lines -> lines.single { it.startsWith("bundle sha256=") } }
+        val native = input("native").readBytes()
+        val measured = native.decodeToString().lineSequence().single { it.startsWith("bundle sha256=") }
         check(measured == "bundle sha256=${identity.first()}") { "Measured a different bundle" }
-        check(samePayload(bundle, apk)) { "Release libraries or packs differ between bundle and APK" }
+        check(matchesBudget(input("size").readText(), identity.first(), native.inputStream().use(::sha256))) {
+            "Size budget does not match the audited bundle and native report"
+        }
+        check(samePayload(bundle, apk)) { "Release libraries or title assets differ between bundle and APK" }
         val issues = manifest.inputStream().use { ReleaseManifestAudit.inspect(it, backup) }
         val shrinker = removedCode(usage, mapping) + unsafeLogs(input("sources"))
         val payload = packaged(apk)
@@ -238,6 +262,35 @@ internal class ReleaseAuditTest {
     }
 }
 
+// SizeBudgetTask writes the two identities first, followed only by integer metrics.
+private fun matchesBudget(
+    report: String,
+    bundle: String,
+    native: String,
+): Boolean {
+    val prefix = """{"bundleSha256":"$bundle","nativeSha256":"$native","""
+    val text = report.trimEnd()
+    if (!text.startsWith(prefix) || !text.endsWith('}')) return false
+    val fields = text.removePrefix(prefix).removeSuffix("}").split(',')
+    val metrics =
+        setOf(
+            "baseBytes",
+            "stackBytes",
+            "largestEpisodeBytes",
+            "episodeCount",
+            "baselineRules",
+            "profileBytes",
+            "codeBytes",
+            "resourcesBytes",
+            "nativeBytes",
+            "studio_assetsBytes",
+            "title_packsBytes",
+        )
+    val metric = Regex(""""([a-zA-Z_]+)":-?(?:0|[1-9]\d*)""")
+    return fields.size == metrics.size &&
+        fields.mapTo(mutableSetOf()) { metric.matchEntire(it)?.groupValues?.get(1) } == metrics
+}
+
 private fun samePayload(
     bundle: File,
     apk: File,
@@ -254,7 +307,8 @@ private fun payloadHashes(
         val hashes = mutableMapOf<String, String>()
         for (entry in zip.entries()) {
             val name = entry.name
-            if (!name.endsWith(".so") && !name.endsWith(".pack")) continue
+            val title = !entry.isDirectory && name.startsWith("${prefix}assets/titles/")
+            if (!title && !name.endsWith(".so") && !name.endsWith(".pack")) continue
             check(name.startsWith(prefix))
             val key = name.removePrefix(prefix)
             check(hashes.put(key, zip.getInputStream(entry).use(::sha256)) == null)
