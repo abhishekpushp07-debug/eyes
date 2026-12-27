@@ -11,12 +11,15 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 
+private const val LEGACY_PAGE = 1
+private const val OVERFLOW_PAGE = 2
+
 internal class DraftSelectionTest {
     @Test
     fun olderDraftsKeepTheirWordsAndOmitSelectionUntilABlankIsChosen() {
         val old = """{"page":1,"words":[null,"ink",null]}"""
         val draft = Json.decodeFromString(ViewState.Draft.serializer(), old)
-        assertEquals(ViewState.Draft(1, persistentListOf(null, "ink", null)), draft)
+        assertEquals(ViewState.Draft(LEGACY_PAGE, persistentListOf(null, "ink", null)), draft)
         assertNull(draft.selected)
         assertEquals(old, CanonicalJson.encode(ViewState.Draft.serializer(), draft).decodeToString())
     }
@@ -26,7 +29,7 @@ internal class DraftSelectionTest {
         val words = persistentListOf(null, "ink", null)
         var file = miniSave()
         for (index in listOf(words.indices.first, words.indices.last, null)) {
-            val draft = ViewState.Draft(1, words, index)
+            val draft = ViewState.Draft(LEGACY_PAGE, words, index)
             val view = file.view.copy(player = file.view.player.copy(draft = draft))
             assertNotEquals(file.view, view)
             file = file.copy(view = view)
@@ -36,11 +39,13 @@ internal class DraftSelectionTest {
 
     @Test
     fun anOverflowingJsonIndexCannotWrapToAnEmptyBlank() {
-        val draft = ViewState.Draft(2, persistentListOf("ink", null), 1)
+        val words = persistentListOf("ink", null)
+        val draft = ViewState.Draft(OVERFLOW_PAGE, words, words.indices.last)
         val file = miniSave()
         val view = file.view.copy(player = file.view.player.copy(draft = draft))
         val json = CanonicalJson.encode(SaveFile.serializer(), file.copy(view = view)).decodeToString()
         val overflow = json.replace("\"selected\":1", "\"selected\":18446744073709551617")
+        assertNotEquals(json, overflow)
         val bytes = SaveCodec.envelope(file.formatVersion, overflow.encodeToByteArray())
         assertNull(SaveCodec.decode(bytes).getOrNull())
     }
