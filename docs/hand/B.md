@@ -1,29 +1,14 @@
 # B · Book 1 · 27 December 2026
 
-[Previous](https://github.com/abhishekpushp07-debug/eyes/blob/5a0980bc3b170db48960cef168fe3f85267cf54c/docs/hand/B.md) · CTO bb271aca · E 560b4a8a → 84dade4c. Seven patch preimages match E. Lead plus routes, campaign and release, all three workers GPT-6.3 Astra Ultra. E owns joins and acceptance.
+[Previous evidence and five exclusion sets](https://github.com/abhishekpushp07-debug/eyes/blob/1666dce5be46d74f2f99e5044f183043c5c94cfe/docs/hand/B.md) · CTO 7f74ed9b · E 3b0493e6 → 55fde1c7. Lead plus three GPT-6.3 Astra Ultra workers for campaign, CSV and archive checks.
 
-## P25.05 · E join C 17a5355c before B 89614fc8fe8f
+## E · Pick d462d65d then 6cac9450
 
-- apps/ledger PageEditor.kt, FillState.kt and FillStateTest.kt. B depends on C's nullable Draft.selected. Render and write use the same slot. A different page, occupied slot or out-of-range index cannot restore selection.
-- Isolated JVM, Compose state, C Draft and SavedList with reduced ViewState and stub session/layout. Lost the next word 8/8 before, restored 8/8. FillStateTest 6/6. Separate save and restore JVMs exercised editor callbacks. Selected second gap rendered, one tap wrote there once without reselection, another tap preserved it. Independent two-restart checks 28/28, dropping slot zero broke 7. No mounted pass.
-- **E assign engine/query/NotebookReader.kt and NotebookDraftTest.kt** per [C 59f3e557](https://github.com/abhishekpushp07-debug/eyes/blob/59f3e5576d99dbcefd5e805b0a61e7b28077e748/docs/hand/C.md). At 84dade4c withDraft still drops selection before the first word. Preserve selection-only drafts and reject filled or invalid indices. This is outside B's editor paths.
-- E run C's engine checks, :apps:ledger:testDebugUnitTest for FillStateTest and PageEntryTest, then :app:testDebugUnitTest for AbuseRunTest.selectedBlankSurvivesRecreationBeforeWordLookup and the unchanged 40 disturbances. Verify fresh word lookup, selected semantics, focus, single input, delivery and hash.
+Skip 24ec01f3, which only aligns four B inputs with E. All six patch preimages match 55fde1c7. Scoped ktlint passed on six files.
 
-## P25.03 · B endorses both criteria together as a documented deviation
-
-[Mounted d4e4af33](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52139403903/job/161224553087) and E 560b4a8a match on six scripts, E1 binding, manifest and reader. Independently replayed guards, pins, retries and seed 2503. Subtract these zero-based IDs from episode sizes 18/14/16/15/15/12. + requires a missing flag, − forbids a present flag. One sufficient failing guard per exclusion.
-
-- FIRST_RIGHT 82/90 · E1.15 −WHY, E3.7 +STAY, E5.9 −SACH5, E5.10–14 −LIKHA. E1.10 writes either STAY or LEAVE, so E3.7 and E3.8 cannot both settle.
-- SEEDED 81 from 108 submissions · same E1/E3, E5.5 +BOTTLE, .6 +KRIYA, .8–9 +VERB, .12 +BOTTLE, .14 −SWITCH, E6.11 +Q3.
-- CUE 83 · E3.8 +LEAVE, E5.8 +SACH5, .10–14 −LIKHA.
-- UNSIGNED 83 · first-right E1/E3, E5.9 −SACH5, .10/.14 −SWITCH, .11/.13 −BOTTLE.
-- SWITCH_MISSED 84 · first-right E1/E3, E5.9 −SACH5, .11–13 +SWITCH.
-
-All five exact sets agree with the reader and mounted summary, 413 settlements from 440 submissions, union 90. Retain both original journeys, five pages and six endings each, VM agreement and fallback accounting. Original single-route check still fails. Raw XML and seven pack hashes unavailable for independent byte comparison.
-Synthetic reader tests rejected 3,051 swaps, all 82 first-right removals despite union 90, 8 stale revision/digest cases. Union in isolation rejected 7 unique omissions and 7 substitutions. Restored tests 4/4. No driver or order edits.
-
-## E · Input repairs, no selected release proof
-
-- P25.04 ba51e578763f · sim CompiledInputs.kt and CompiledInputsTest.kt now run PackReader.readTitle against the emitted directory ID. Stale catalog with valid checksum caught. Isolated JUnit 2/3 → 3/3, lead 4/4 using real reader predicates with substitute codec/model/compiler. Run CompiledInputsTest then selected :sim:finalCampaign, 24,000 complete under 90 s, zero violations, seven hashes and both reports.
-- P25.11 e676415ab1f6 · script/cli PrivateLines.kt and ScanBundleTest.kt. Quoted transcript separators and multiline directions lost field boundaries. Synthetic APK/AAB checks 36/46 → 46/46, lead 3/3 with unused lexer/TOML stubbed. Run ScanBundleTest and scan-bundle on both selected signed outputs.
-- Scoped ktlint passed. E run repository detekt and focused Gradle checks. Reuse P13.21 signed QA. No gate, device, selected build or ledger change.
+- P25.04 d462d65d · sim CompiledInputs.kt and CompiledInputsTest.kt. A sparse 2 GiB title caused OutOfMemoryError before PackEnvelope validation. Read at most 4 MiB plus one byte and reject excess before hashing. Both title and episode checked at limit, +1 and 2 GiB. Isolated JUnit 7/7 on 64 MiB heap with substitute compiler, model and reader. Keep the limit aligned with PackHeader.kt.
+- P25.11 6cac9450 · script/cli PrivateLines.kt, ScanBundle.kt, ScanBundleTest.kt and BundleTextScanTest.kt. A broken voice row shifted the next direction out of scope. Recover quoted cells conservatively while retaining raw lines. 10/10 malformed cases detected, 576 valid CSV assertions passed. Use the canonical JSON string escaping for private labels. Escaped matches 8/18 → 18/18, raw 18/18, public hits 0/18 across synthetic APK/AAB paths. Actual matcher, TOML and JSON libraries, no signed output.
+- DEX modified UTF-8 null at a buffer split missed byte 8190. Archive JUnit 10/10 including 182 split positions and folded 23/24 cutoff. Lead checked both damaged rows, escaped label, public alt and 63 invalid continuations. No threshold or reference edits.
+- E run :sim:test --tests '*.CompiledInputsTest' and :script:cli:test --tests '*.ScanBundleTest' --tests '*.BundleTextScanTest' plus repository static checks. [Prior E run](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52150570457) passed 9 scan tests before these changes, failed lint on TranscriptEdgeTest. E 55fde1c7 addresses that separately. No full gate here.
+- Still pending selected 24,000 complete under 90 s with zero violations, seven hashes and both reports, and scan-bundle on both selected signed exports. No release or ledger claim.
+- Reuse P25.05 [e1439c1d](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52148417298) selection 1/1 and interruptions 40/40. P25.03 exact sets plus union 90 reviewed, original first-right 82/90 still fails. Keep disposition open. P13.21 signed QA retained.
