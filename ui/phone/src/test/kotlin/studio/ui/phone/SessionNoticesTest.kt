@@ -9,6 +9,7 @@ import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
+import studio.script.model.ir.SysEvent
 import studio.testkit.VirtualDirector
 import studio.ui.phone.NoticePlayback.Companion.app
 import studio.ui.phone.NoticePlayback.Companion.chat
@@ -97,7 +98,12 @@ internal class SessionNoticesTest {
             val before = notices.state.value
             val banner = assertNotNull(before.center.banner)
 
+            notices.window(before.playback, BannerWindow(foreground = false), scrollingHistory = false)
+            assertFalse(notices.acceptsBanner(before.playback, banner.seq, allowExit = true))
+            notices.window(before.playback, BannerWindow(), scrollingHistory = false)
+            assertTrue(notices.acceptsBanner(before.playback, banner.seq, allowExit = false))
             notices.dismissBanner(before.playback, banner.seq)
+            assertFalse(notices.acceptsBanner(before.playback, banner.seq, allowExit = true))
             notices.window(before.playback, BannerWindow(), scrollingHistory = true)
             time.advance(0L)
 
@@ -108,6 +114,45 @@ internal class SessionNoticesTest {
             assertEquals(banner, after.leading.pill)
             assertEquals(chat, time.director.state.value.director.focus)
         }
+
+    @Test
+    fun timedOutReminderAllowsOpeningButNotAnotherSwipe() = checkReminderExit(background = false)
+
+    @Test
+    fun returningFromBackgroundDoesNotReviveTheReminderBanner() = checkReminderExit(background = true)
+
+    private fun checkReminderExit(background: Boolean) {
+        val alarm = Op.Sys(SysEvent("reminder", mapOf("label" to "Break")), StoryInstant(1260L))
+        val program = NoticeProgram(ops.take(2) + alarm, follow = true)
+        session(program).use { time ->
+            val notices = SessionNotices(time.director, program.title, time.clock, time.scope)
+            time.advanceUntilIdle()
+            notices.tap(notices.state.value.playback, NoticeTarget.Open(chat)) {}
+            val limit = time.nowMs + 10_000L
+            while (notices.state.value.center.banner == null && time.nowMs < limit) time.advance(10L)
+            val before = notices.state.value
+            val banner = assertNotNull(before.center.banner)
+            assertTrue(banner.context is NoticeTarget.Reminder)
+            assertTrue(notices.acceptsBanner(before.playback, banner.seq, allowExit = false))
+
+            if (background) {
+                notices.window(before.playback, BannerWindow(foreground = false), scrollingHistory = false)
+                time.advance(0L)
+                assertNull(notices.state.value.center.banner)
+                notices.window(before.playback, BannerWindow(), scrollingHistory = false)
+                time.advance(0L)
+            } else {
+                time.advance(assertNotNull(before.center.queue.deadlineMs()) - time.nowMs)
+            }
+
+            val after = notices.state.value
+            assertNull(after.center.banner)
+            assertNull(after.leading.pill)
+            assertEquals(banner, after.shade.single().single())
+            assertFalse(notices.acceptsBanner(before.playback, banner.seq, allowExit = false))
+            assertEquals(!background, notices.acceptsBanner(before.playback, banner.seq, allowExit = true))
+        }
+    }
 
     @Test
     fun restartingAtTheSamePrefixInvalidatesOldRowsAndResetsTheOpeningDeadline() =

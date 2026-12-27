@@ -68,6 +68,7 @@ internal data class BannerQueue(
     val active: Long? = null,
     val shownAtMs: Long = Long.MIN_VALUE,
     val pending: List<Long> = emptyList(),
+    val timedOut: Long? = null,
 ) {
     fun deadlineMs(): Long? = active?.let { shownAtMs + if (pending.isEmpty()) TIMEOUT_MS else MIN_VISIBLE_MS }
 
@@ -82,8 +83,10 @@ internal data class BannerQueue(
         val next = copy(seenThrough = through, active = showing, pending = candidates)
         val deadline = next.deadlineMs()
         if (deadline != null && (showing == window.accessibilityFocus || nowMs < deadline)) return next
-        if (window.openingApp) return next.copy(active = null)
-        return BannerQueue(through, candidates.firstOrNull(), nowMs, candidates.drop(FIRST))
+        if (window.openingApp) return next.copy(active = null, timedOut = null)
+        // Only an eligible row that reached its deadline can still be tapped as it slides away.
+        val exit = if (candidates.isEmpty()) showing ?: timedOut?.takeIf { it in eligible } else null
+        return BannerQueue(through, candidates.firstOrNull(), nowMs, candidates.drop(FIRST), exit)
     }
 
     private companion object {

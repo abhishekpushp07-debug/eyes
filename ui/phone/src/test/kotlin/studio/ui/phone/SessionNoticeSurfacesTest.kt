@@ -182,56 +182,62 @@ internal class SessionNoticeSurfacesTest {
             }
         }
 
-    private fun Phone.openChatUntilBanner() {
-        time.advance(gap)
-        notices.tap(notices.state.value.playback, NoticeTarget.Open(chat)) {}
-        val end = time.nowMs + 10_000L
-        while (notices.state.value.center.banner == null && time.nowMs < end) time.advance(10L)
-    }
-
-    @Test
-    fun bannerCannotOpenTheWaitingPillBeforeTheNextFrame() =
+    private fun withGroupBanner(check: Phone.(ComposeView, () -> Boolean) -> Unit) =
         Phone(ops).use { phone ->
-            phone.openChatUntilBanner()
-            val center = phone.notices.state.value.center
-            val banner = assertNotNull(center.banner)
+            phone.time.advance(phone.gap)
+            phone.notices.tap(phone.notices.state.value.playback, NoticeTarget.Open(chat)) {}
+            val end = phone.time.nowMs + 10_000L
+            while (phone.notices.state.value.center.banner == null && phone.time.nowMs < end) phone.time.advance(10L)
+            val banner = assertNotNull(phone.notices.state.value.center.banner)
             assertEquals(NoticeTarget.Open(group), banner.context)
             withShell({ phone.content() }) { view ->
-                val card = view.shellNodes().single { SemanticsProperties.LiveRegion in it.config }
-                assertEquals(banner.preview, card.noticeDescription())
-                val retained = assertNotNull(card.config[SemanticsActions.OnClick].action)
-
-                phone.time.advance(assertNotNull(center.queue.deadlineMs()) - phone.time.nowMs)
-                val next = phone.notices.state.value
-                assertNull(next.center.banner)
-                assertEquals(banner, next.leading.pill)
-                assertFalse(retained())
-                assertTrue(phone.routes.isEmpty())
-                assertEquals(chat, phone.session.state.value.director.focus)
-
-                view.settleShell()
-                view.tapNotice(banner.preview)
-                assertEquals(listOf<Ctx?>(group), phone.routes)
+                val alert = view.shellNodes().single { SemanticsProperties.LiveRegion in it.config }
+                assertEquals(banner.preview, alert.noticeDescription())
+                phone.check(view, assertNotNull(alert.config[SemanticsActions.OnClick].action))
             }
         }
 
     @Test
+    fun retainedBannerCannotConsumePressWhilePaused() =
+        withGroupBanner { _, press ->
+            session.intent(Intent.Pause)
+            time.advance(0L)
+            assertNull(notices.state.value.center.banner)
+            assertFalse(press())
+            assertTrue(routes.isEmpty())
+        }
+
+    @Test
+    fun bannerCannotOpenTheWaitingPillBeforeTheNextFrame() =
+        withGroupBanner { view, retained ->
+            val center = notices.state.value.center
+            val banner = assertNotNull(center.banner)
+            time.advance(assertNotNull(center.queue.deadlineMs()) - time.nowMs)
+            val next = notices.state.value
+            assertNull(next.center.banner)
+            assertEquals(banner, next.leading.pill)
+            assertFalse(retained())
+            assertTrue(routes.isEmpty())
+            assertEquals(chat, session.state.value.director.focus)
+            view.settleShell()
+            view.tapNotice(banner.preview)
+            assertEquals(listOf<Ctx?>(group), routes)
+        }
+
+    @Test
     fun swipingTheBannerLeavesTheThreadWaitingAndDoesNotClearItsShadeRow() =
-        Phone(ops).use { phone ->
-            phone.openChatUntilBanner()
-            val before = phone.notices.state.value
+        withGroupBanner { view, _ ->
+            val before = notices.state.value
             val banner = assertNotNull(before.center.banner)
-            withShell({ phone.content() }) { view ->
-                view.swipeNotice(70f, 26f, 60f, 0f)
-                phone.time.advance(0L)
-                view.settleShell()
-                val after = phone.notices.state.value
-                assertNull(after.center.banner)
-                assertEquals(before.shade, after.shade)
-                assertEquals(banner, after.leading.pill)
-                assertTrue(phone.routes.isEmpty())
-                assertEquals(chat, phone.session.state.value.director.focus)
-            }
+            view.swipeNotice(70f, 26f, 60f, 0f)
+            time.advance(0L)
+            view.settleShell()
+            val after = notices.state.value
+            assertNull(after.center.banner)
+            assertEquals(before.shade, after.shade)
+            assertEquals(banner, after.leading.pill)
+            assertTrue(routes.isEmpty())
+            assertEquals(chat, session.state.value.director.focus)
         }
 
     @Test

@@ -146,6 +146,19 @@ internal class BannerHostTest : BannerFixture() {
         }
 
     @Test
+    fun updatingOnlyThePreviewKeepsTheSamePressAndShowsTheNewText() =
+        mounted { view ->
+            val retained = view.tapAction()
+            val updated = notice.copy(preview = "Updated line")
+            current.value = updated
+            view.settleShell(1)
+            val card = view.shellNodes().single { it.noticeDescription() != null }
+            assertEquals(noticeStyle(false).description(updated), card.noticeDescription())
+            assertTrue(retained())
+            assertEquals(listOf<BannerAction<String>>(BannerAction.Open(updated.context)), actions)
+        }
+
+    @Test
     fun swipingAwayABannerRetiresItsPressThroughoutExit() =
         mounted(removeOnDismiss = true) { view ->
             val retained = view.tapAction()
