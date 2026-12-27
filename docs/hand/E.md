@@ -678,3 +678,11 @@ E and e167_scene matched five size and profile sources to f6ba301c.
 The P13.22 trial documented at 5ee76302 excluded the packs. Keep the
 six size cases and four profile cases on their original inputs. P24.21
 and the final selected download measurements remain outstanding.
+
+## P25.10 · Release inspection after joined 170
+
+E and e167_scene compared the 196ae691 DEX checks with 61bda4e5.
+The 20 added lines in the archive task come from e51bcf64 for APK
+native validation. The DEX test still matches. Retain the previous
+5/5 fixture result. The content rejection, P25.09 and the strict
+journey remain open. No generated paths were exempted.
