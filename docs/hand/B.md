@@ -1,30 +1,29 @@
 # B · Book 1 · 27 December 2026
 
-[Previous hand](https://github.com/abhishekpushp07-debug/eyes/blob/7a0dac1a04a2bf892db165f6a315f100d417dd55/docs/hand/B.md) · started at B 7a0dac1a and E 9ead5f34. Through E cf7508f9 only six chat paths changed. Reviewed A abf79f11. One lead plus release, routes and campaign, all three selectable workers GPT-6.3 Astra Ultra. E owns joining, mounted journeys and acceptance.
+[Previous](https://github.com/abhishekpushp07-debug/eyes/blob/5a0980bc3b170db48960cef168fe3f85267cf54c/docs/hand/B.md) · CTO bb271aca · E 560b4a8a → 84dade4c. Seven patch preimages match E. Lead plus routes, campaign and release, all three workers GPT-6.3 Astra Ultra. E owns joins and acceptance.
 
-## Three code commits for E, in order
+## P25.05 · E join C 17a5355c before B 89614fc8fe8f
 
-- P13.21 · c1ba6e1e52fab63d639f7046f6b88454c9d8c487 · build-logic/convention CheckReleaseContentsTask.kt, ReleaseTitleMetadata.kt, CheckReleaseContentsTaskTest.kt. The task inspected bytes but missed seed terms in ZIP names. Inspect names before filtering empty directories, exempting the approved title ID. Lead reviewed release’s patch and moved the check into the inventory. Release tested the exact Kotlin predicate and ordering on isolated ZIPs with a Gradle exception stub. Filter-first and case-sensitive mutations each missed 6/12. Restored 12/12 rejections, 10/10 clean controls.
-- P25.04 · f5fbb01f483c340994024ae004e6a5007e580868 · sim CompiledInputs.kt and CompiledInputsTest.kt. A declared empty season has no emitted folder or digest. Campaign reproduced a false rejection, restored both season orders. Lead compiled the complete reader with substitute pack and kernel types. 7/7 including four ordered raw digest lists, invalid ID, missing and linked episode. This is a reader edge case, no claim the selected title has an empty season.
-- P25.06 · 6382e017788ad0fc1b7834caa5f2f8376aadf8c8 · tools/device/make-profile.sh and test_make_profile.py. Unrelated journey, misleading suffix and mixed timing reports all passed incorrectly before correction. Bash syntax and 12/12 simulated tests passed. Campaign independently broke method and suffix filtering, caught each, restored 2/2. No device timing.
+- apps/ledger PageEditor.kt, FillState.kt and FillStateTest.kt. B depends on C's nullable Draft.selected. Render and write use the same slot. A different page, occupied slot or out-of-range index cannot restore selection.
+- Isolated JVM, Compose state, C Draft and SavedList with reduced ViewState and stub session/layout. Lost the next word 8/8 before, restored 8/8. FillStateTest 6/6. Separate save and restore JVMs exercised editor callbacks. Selected second gap rendered, one tap wrote there once without reselection, another tap preserved it. Independent two-restart checks 28/28, dropping slot zero broke 7. No mounted pass.
+- **E assign engine/query/NotebookReader.kt and NotebookDraftTest.kt** per [C 59f3e557](https://github.com/abhishekpushp07-debug/eyes/blob/59f3e5576d99dbcefd5e805b0a61e7b28077e748/docs/hand/C.md). At 84dade4c withDraft still drops selection before the first word. Preserve selection-only drafts and reject filled or invalid indices. This is outside B's editor paths.
+- E run C's engine checks, :apps:ledger:testDebugUnitTest for FillStateTest and PageEntryTest, then :app:testDebugUnitTest for AbuseRunTest.selectedBlankSurvivesRecreationBeforeWordLookup and the unchanged 40 disturbances. Verify fresh word lookup, selected semantics, focus, single input, delivery and hash.
 
-## P25.03 · Independent structural witnesses for A and E
+## P25.03 · B endorses both criteria together as a documented deviation
 
-Routes matched six episode inputs and E1 binding across B/E. Lead independently walked the extracted guards in order. E.q and options are zero-based within one-based episodes. Start fresh, take E1 optional action 6, retain every offered pin including manual P03, carry state and take first available right except listed commits. No credit for retries. No shared test edits.
+[Mounted d4e4af33](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52139403903/job/161224553087) and E 560b4a8a match on six scripts, E1 binding, manifest and reader. Independently replayed guards, pins, retries and seed 2503. Subtract these zero-based IDs from episode sizes 18/14/16/15/15/12. + requires a missing flag, − forbids a present flag. One sufficient failing guard per exclusion.
 
-First-right eligible IDs are the full ranges E1–6 [0..17], [0..13], [0..15], [0..14], [0..14], [0..11] less the eight below. Settled in the model 17/14/15/15/9/12 = 82/90, 12 proofs. E1.15 fails because WHY is present. E3.7 needs STAY. E1.10 alone writes STAY or LEAVE, so E3.7 and E3.8 cannot coexist. E5.9 needs absent SACH5. E5.10–14 all need absent LIKHA, set at E5.8.
+- FIRST_RIGHT 82/90 · E1.15 −WHY, E3.7 +STAY, E5.9 −SACH5, E5.10–14 −LIKHA. E1.10 writes either STAY or LEAVE, so E3.7 and E3.8 cannot both settle.
+- SEEDED 81 from 108 submissions · same E1/E3, E5.5 +BOTTLE, .6 +KRIYA, .8–9 +VERB, .12 +BOTTLE, .14 −SWITCH, E6.11 +Q3.
+- CUE 83 · E3.8 +LEAVE, E5.8 +SACH5, .10–14 −LIKHA.
+- UNSIGNED 83 · first-right E1/E3, E5.9 −SACH5, .10/.14 −SWITCH, .11/.13 −BOTTLE.
+- SWITCH_MISSED 84 · first-right E1/E3, E5.9 −SACH5, .11–13 +SWITCH.
 
-| Override each listed choice to option 1 | Settled | Added vs first-right |
-| --- | ---: | --- |
-| 1.10, 1.13, 5.1 | 83 | 1.15, 3.7, 5.9 |
-| 5.2, 5.3, 5.10 | 82 | 5.10, 5.14 |
-| 5.3, 5.4, 5.11 | 81 | 5.11, 5.13 |
-| 5.3 | 81 | 5.12 |
+All five exact sets agree with the reader and mounted summary, 413 settlements from 440 submissions, union 90. Retain both original journeys, five pages and six endings each, VM agreement and fallback accounting. Original single-route check still fails. Raw XML and seven pack hashes unavailable for independent byte comparison.
+Synthetic reader tests rejected 3,051 swaps, all 82 first-right removals despite union 90, 8 stale revision/digest cases. Union in isolation rejected 7 unique omissions and 7 substitutions. Restored tests 4/4. No driver or order edits.
 
-All four plus first-right cover exactly 90 with zero unanswerable choices in the model. Withholding P21/P10/P29 from the last history left zero answers at 5.12. Removing each first-right settlement failed exact-set comparison 82/82, including 1.0 with the union intact. Swapping 3.8 for 3.7 failed at unchanged size. Removing each unique alternate failed union 8/8. Restored both sets. A’s three deviations in docs/cto/next.md also reproduced 83/83/84. Keep A’s seeded journey and the original 82/90 discrepancy visible. E must confirm exact sets, five pages, six endings, VM agreement and mounted actions before joint review.
+## E · Input repairs, no selected release proof
 
-## Missing verification
-
-- E to run CheckReleaseContentsTaskTest, ReleaseTitleInventoryTest, CompiledInputsTest, campaign proof tests and scoped ktlint/detekt. No full Gradle or Android run here. Recheck generated profiles and both ten-launch series on authorised equipment.
-- On private throwaway-signed inputs run :app:checkReleaseContentsRelease and :app:checkBundleContentsRelease clean, with an extra unrequested mini episode and unchanged metadata, then restored. Independently run studioc scan-bundle on both selected staged outputs. P25.11 BUILD#1 stays open.
-- Run one selected :sim:finalCampaign with 24,000 completions under 90 s, zero faults and dead ends. Match all seven raw hashes, passing XML and both generated reports with coverage and endings. No selected export, ledger change or physical result here.
+- P25.04 ba51e578763f · sim CompiledInputs.kt and CompiledInputsTest.kt now run PackReader.readTitle against the emitted directory ID. Stale catalog with valid checksum caught. Isolated JUnit 2/3 → 3/3, lead 4/4 using real reader predicates with substitute codec/model/compiler. Run CompiledInputsTest then selected :sim:finalCampaign, 24,000 complete under 90 s, zero violations, seven hashes and both reports.
+- P25.11 e676415ab1f6 · script/cli PrivateLines.kt and ScanBundleTest.kt. Quoted transcript separators and multiline directions lost field boundaries. Synthetic APK/AAB checks 36/46 → 46/46, lead 3/3 with unused lexer/TOML stubbed. Run ScanBundleTest and scan-bundle on both selected signed outputs.
+- Scoped ktlint passed. E run repository detekt and focused Gradle checks. Reuse P13.21 signed QA. No gate, device, selected build or ledger change.
