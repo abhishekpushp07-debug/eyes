@@ -749,3 +749,15 @@ JOINED 176 2e38b27f7a60c9d4737c981b9b6f062a0e6f6189
 
 - P25.12 · C e21a7f48 offered c0fdac154425. E matched all four source and test preimages and results. C's 31/31 across 12 suites included thread return, footer use and Back cancellation. Its stale offset and unscaled overlay mutations failed. E, e167_scene, e167_check and e167_watch reviewed the change. Capacity 4/4 with one fixed lead and three selectable GPT-6.3 Astra Ultra workers.
 - [Mounted check](../book1/phase-25-report.md#p2512--returning-to-a-thread-at-2e38b27f) · 1/1 in 141.412 s, exit 0 in 317 s. At 78 and 79 footer intersection 2 → 66 px and field 0 → 54 px. Two idle taps preserved state. No enabled footer clicks. Compiler 557/454/0, mount 0/1,115, 20 seams, 38 files and three signatures. C still owns duplicate success. D retains the history and image checks. No reference refresh.
+
+## P23.25 · Result for joined 172
+
+[52036553192 attempt 1](../book1/phase-23-report.md#p2325--hosted-result-on-af3b90af)
+failed at af3b90af in 1,753 s. Verification 1,723 s. E and e167_check
+matched 15/15 required and 4/4 optional clocks. History 10,937 µs
+still misses <10,000 µs. Midpoint startup 55.353946 ms passes. The
+four failed tasks cover two chat images, three app accessibility checks,
+one history method and ledger verification. e167_scene matched the
+ledger requirements and 951 dependency edges. No aggregate coverage
+result. [Requests for B, C and D](../questions/E.md#b-c-and-d--shared-measurement-on-joined-172).
+No change to the 38 integration waits. No second shared run.

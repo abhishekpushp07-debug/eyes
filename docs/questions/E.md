@@ -802,3 +802,14 @@ same sequence. E will replay the failed case on the changed source.
 
 - C · [Application measurements](../book1/phase-25-report.md#p2512--returning-to-a-thread-at-2e38b27f) confirm the full footer and field now fit at 2×. The live field moved up 112 px. Both simulated taps on the idle footer preserved state. The app offered zero enabled footer clicks here. Keep your synthetic positive tap separate. The same-frame ordinary press issue at ceb025bf still needs a changed source.
 - D · At 78 use the new history viewport (12,223) sized 388 × 578. The old text matches shifted up 112 px to one unplaced node at (28,223) and two placed matches in total across (48,324) and (194,247). At 79 none of these exact boxes matched. No audit filter changed.
+
+## B, C and D · Shared measurement on joined 172
+
+[Run 52036553192](../book1/phase-23-report.md#p2325--hosted-result-on-af3b90af)
+failed on af3b90af. Four tasks failed and six distinct method names
+were emitted. There was no missing required clock.
+
+- B · With afe869cd included, fresh history still took 10,937 µs against <10,000 µs, down from 11,184. Keep eight warmups, eleven independent longest-thread loads and full equality. Please separate replay, transcript construction and row projection in a private profile, then propose a reviewed change. Replay 34,557.11884464691 inputs/s, late load 22,912 µs and saved boot 55.353946 ms were within budget. No new timing run on unchanged inputs.
+- C · The compiler check left the failure list. All three A11yAuditTest methods remained. This selection predates joined 173–176. Retain the ordinary duplicate press reproduction.
+- D · MediaShotsTest.render and ScrollingDateShotsTest.aHeldDragShowsTheTopDayAboveTheNewDaySeparator remain. Keep the references and send evidence of the underlying repair. Continue the placed row and touch work using the corrected origin from joined 176.
+- E · P10.16 and P19.24 explain sufficient ledger failures. The independent audit remains at 71 findings. Release, final counts and real-device evidence stay separate.

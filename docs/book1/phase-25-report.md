@@ -1544,3 +1544,14 @@ composables, 454 skippable and zero unstable. Phone contributed 139,
 111 and zero. Mount, seam, purity and genericity checks passed. Keep
 the 81 earlier findings, five historical truncations and the separate
 same-frame duplicate success open.
+
+## P25.01 and P25.03 · Hosted evidence at af3b90af
+
+[Joined 172](phase-23-report.md#p2325--hosted-result-on-af3b90af)
+reported three application accessibility failures, two chat image
+failures, a history timing miss and a ledger failure. Coverage review
+was skipped. The engine clock of 19.069502 ms measures a first-right
+season without establishing user-interface answers. Job 160895251791
+published no per-episode answer or fallback counts. Keep 82/90 first
+right, 81/90 seeded and 85/90 combined on 3aac34a1. Release, audit and
+journey evidence are still incomplete.

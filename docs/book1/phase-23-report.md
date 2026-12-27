@@ -606,3 +606,60 @@ methods. Four tasks and twelve identifiers disappeared from the failure
 list. No new ones appeared. Absence from that list does not prove
 execution, the 90-answer requirement, a matched solo and hub pair,
 native sizes, coverage or release eligibility. P23.25 stays waiting.
+
+## P23.25 · Hosted result on af3b90af
+
+[Run 52036553192, attempt 1](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52036553192/job/160895251791)
+used gate/e at `af3b90af8403f4d5cb013752a6380837e934d08a` (joined 172).
+Revision and full ancestry passed. The job failed in 1,753 s, including
+1,723 s of verification. The timing step succeeded with 15 required
+measurements, zero missing groups and all four optional clocks. The
+aggregate coverage step was skipped. Only the validated numbers and
+failure identifiers are reported. No per-trial values were published.
+
+| Episode | Cold ms | Median ms | Median under 15 ms |
+| --- | ---: | ---: | --- |
+| 1 | 23.053 | 6.052 | Yes |
+| 2 | 8.641 | 2.100 | Yes |
+| 3 | 2.387 | 1.664 | Yes |
+| 4 | 2.147 | 1.888 | Yes |
+| 5 | 2.040 | 1.897 | Yes |
+| 6 | 1.770 | 1.693 | Yes |
+
+| Clock | Observed | Requirement | Verdict |
+| --- | ---: | ---: | --- |
+| Replay of 200 journals | 34,557.11884464691 inputs/s | ≥20,000 | Pass |
+| Layout of 60 pins | 5.037011 ms | <16 ms | Pass |
+| Saved midpoint | 55.353946 ms | <120 ms | Pass |
+| First-right engine season | 19.069502 ms | <60 ms | Pass |
+| History | 10,937 µs | <10,000 µs | Miss |
+| Late load | 22,912 µs | <40,000 µs | Pass |
+| Campaign benchmark | 10,848 ms | <90,000 ms | Pass |
+
+Each pack keeps the cold sample separate, warms in batches of 25 up to
+500 and measures 25 fresh reads. The picker kept ten warmups and nine
+trials. Saved startup kept three warmups and nine trials excluding the
+write. History kept eight fresh warmups and eleven fresh longest-thread
+loads. Its sixth sorted value fell by 247 µs from 11,184 µs at 2c2f590c.
+It still exceeds the boundary by 937 µs. A passing whole-microsecond
+value must be at most 9,999. The two runs do not isolate a cause. The
+late save clock used eleven loads. The four-worker benchmark covered
+4,000 six-episode seasons. It cannot certify a final-pack campaign.
+
+### Four failed tasks and six reported methods
+
+| Task | Reported failure or matching requirement |
+| --- | --- |
+| `:apps:chat:testDebugUnitTest` | `studio.apps.chat.MediaShotsTest#render` and `studio.apps.chat.ScrollingDateShotsTest#aHeldDragShowsTheTopDayAboveTheNewDaySeparator` |
+| `:app:testDebugUnitTest` | `studio.app.A11yAuditTest#episodeOnePicturesAndLabels`, `studio.app.A11yAuditTest#largeText`, `studio.app.A11yAuditTest#doubleText` |
+| `:engine:clockTest` | `studio.engine.HistoryTest#oneFreshEpisodeOfHistoryLoadsInUnderTenMilliseconds` |
+| `:ledgerCheck` | P10.16 and P19.24 require HistoryTest and MediaShotsTest respectively. Either failing class suffices. Other missing or failed results cannot be excluded. |
+
+All six emitted method identifiers match the previous run. The compiler
+check left the failure list. No task joined it. The index, ledger checker
+and all ID/status pairs matched the prior run, retaining the 951 permitted
+direct dependencies. The [history audit](ledger-audit.md#joined-172--af3b90af8403f4d5cb013752a6380837e934d08a)
+still has 71 findings. A failed aggregate step gives no independent
+native verdict, coverage percentage or full executed test count.
+Joined 173–176 changed the notice path after selection. P23.25 remains
+waiting. No gate rerun or physical result.
