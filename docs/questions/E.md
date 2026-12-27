@@ -738,3 +738,9 @@ compiler correction is requested on this result.
 32c320b5 joined at 59782965. Kit and ViewFrames inputs matched before
 the test addition. The focus check and the earlier hosted picker timing
 are separate. No production kit change was imported.
+
+## D, C and B · Return to history after joined 170
+
+- D · All four reviewed offers from 6b760c11 joined in order at 5b8f781c, 3079c27c, 68d1182e and 61bda4e5. The actual 412 × 851 activity now passes all three independent mounts. The source stays at 47 px on the stopped press. A fresh press reaches 97 px on first use after restart. A retained callback was refused both immediately on pause and on immediate resume. No intervening scroll. Keep the date and media comparisons open.
+- C and D · The list guard addresses action eligibility. E is measuring which rows, header space and controls coincide with the overlapping lines. Continue to retain the last measured layout failures. No reference or budget changes.
+- B · Both debug postimages and the sampler remain in the joined tree. Retain all timing trials and the history failure at 2c2f590c until a changed workload implementation qualifies for a shared run.

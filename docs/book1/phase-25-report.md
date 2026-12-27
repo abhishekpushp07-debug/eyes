@@ -1386,3 +1386,24 @@ engine season. The summary does not publish the two mounted answer
 ledgers, including skips and fallbacks. Retain first-right 82/90, seed
 2503 at 81/90 and union 85/90 on their measured earlier revision. The
 two-route requirement and the independent historical audit remain open.
+
+## P25.05 and P25.12 · Activity return at 61bda4e5
+
+The two independent StudioActivity checks that exposed the lost reveal at
+2c2f590c ran against the joined D changes. A third mount exercised pause
+before a frame could intervene. At 412 × 851 mdpi and 1.3× text, each had
+595 px of history and 47 px visible of the same 97 px source. The stopped
+press returned false and left 47 px visible. The independently mounted
+first press after restart succeeded and showed 97 px without a nudge.
+In the third mount the same retained action returned false in STARTED
+and again in RESUMED before advancing a frame. The current action after
+layout revealed all 97 px. The checks resolved a target at least 48 × 48,
+waited 36 frames after return and observed another 48 after the press.
+They checked 14 committed inputs, both read maps, route, focus, playback
+and reveal count. This is simulated activity and semantics evidence only.
+
+Replacing resume/pause with start/stop in isolation failed the immediate
+refusal at line 137, 1/1 in 59.035 s. The restored joined source passed
+3/3 in 74.292 s with zero skips or errors. The combined command passed
+in 283 s. Earlier interruption coverage stays on its original revision.
+P25.02, final candidate coverage and accessibility findings remain open.
