@@ -23,8 +23,11 @@ import studio.script.compiler.check.SimulationExpectations
 import studio.script.compiler.check.SimulationRule
 import studio.script.compiler.check.SimulationRules
 import studio.script.compiler.lower.OpSourceMap
+import studio.script.compiler.read.ManifestReader
 import studio.script.model.EpisodeRef
 import studio.script.model.SeasonDef
+import studio.script.model.TitleManifest
+import studio.script.model.Vocab
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
@@ -54,7 +57,8 @@ internal class FinalCampaignTest {
         val data = checkNotNull(CompiledInputs.read(selected, digests::add).getOrNull())
         check(data.title.release && data.title.manifest.id.value == id)
         assertEquals(EPISODES, data.episodes.size)
-        checkShippingSeason(data.title.manifest.seasons)
+        val manifest = checkNotNull(ManifestReader.readManifest(directory).getOrNull())
+        checkCampaignManifest(manifest, data.title.manifest)
         check(data.episodes.all { it.header.release && it.header.contentHash.isNotEmpty() })
         val checks = checkNotNull(SimulationRules.readAll(directory.resolve("rules.toml")).getOrNull())
         check(checks.season.all { (it.episode ?: FIRST) in FIRST..EPISODES })
@@ -108,6 +112,14 @@ private fun checkCampaignSource(
     // The emitter adds info pages and resolved media after lowering. Everything else must match.
     val expected = source.withInfoPages(packed.infoPages).withAssets(true, packed.header.assetRefs).withHashes()
     check(expected.header.contentHash == packed.header.contentHash) { "Campaign source differs from release pack" }
+}
+
+private fun checkCampaignManifest(
+    source: TitleManifest,
+    packed: TitleManifest,
+) {
+    check(source == packed) { "Campaign manifest differs from release title" }
+    checkShippingSeason(packed.seasons)
 }
 
 // CompiledInputs flattens seasons, but playEpisode starts with empty carry at each boundary.
@@ -244,6 +256,18 @@ internal class CampaignProofTest {
         val stale = EpisodePack(header, listOf(Op.Lock("stale", true))).withAssets(true, media).withHashes()
         assertEquals(StructureHash.of(source), StructureHash.of(stale))
         assertFailsWith<IllegalStateException> { checkCampaignSource(source, stale) }
+    }
+
+    @Test
+    fun sameSeasonCannotCertifyStaleVocabulary() {
+        val rows = (FIRST..EPISODES).map { EpisodeRef(EpisodeId("e$it"), it, "e$it") }
+        val seasons = listOf(SeasonDef(SeasonId("s01"), "Sample", rows))
+
+        fun title(me: String) =
+            TitleManifest(TitleId("mini"), "Sample", FIRST, FIRST, seasons = seasons, vocab = Vocab(me = me))
+
+        checkCampaignManifest(title("ME"), title("ME"))
+        assertFailsWith<IllegalStateException> { checkCampaignManifest(title("ME"), title("OLD")) }
     }
 
     @Test
