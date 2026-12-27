@@ -2,6 +2,7 @@ package studio.apps.chat
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -11,6 +12,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.LayoutAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.UnplacedAwareModifierNode
@@ -18,7 +20,9 @@ import studio.apps.chat.timeline.visibleInRoot
 
 // A banner can move or clip a placed target without sending a pointer move. Observe the
 // existing clickable's stream without consuming it or changing its scroll or hold timers.
-internal class PressBounds {
+internal class PressBounds(
+    private val exposure: MutableState<Any?>? = null,
+) {
     private var coordinates: LayoutCoordinates? = null
     private var initial: Rect? = null
     private var interrupted = false
@@ -83,13 +87,26 @@ internal class PressBounds {
         class Node(
             var press: PressBounds,
         ) : Modifier.Node(),
+            GlobalPositionAwareModifierNode,
             LayoutAwareModifierNode,
             UnplacedAwareModifierNode {
             override fun onPlaced(coordinates: LayoutCoordinates) {
                 press.coordinates = coordinates
             }
 
+            // A moving clip can hide a child without unplacing its row or moving the finger.
+            override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
+                val exposure = press.exposure
+                if (press.initial == null && exposure == null) return
+                if (!press.visible()) {
+                    onUnplaced()
+                } else if (exposure != null && exposure.value == null) {
+                    exposure.value = Any()
+                }
+            }
+
             override fun onUnplaced() {
+                press.exposure?.value = null
                 press.interrupted = true
             }
 

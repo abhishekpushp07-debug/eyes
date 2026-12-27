@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalView
@@ -102,7 +103,84 @@ internal class TranscriptPressTest {
             assertEquals("Expanded", state())
         }
 
+    @Test
+    fun aFullyClippedButtonCannotResumeItsPressOnReturn() = pressAcrossCut(58, 0f)
+
+    @Test
+    fun touchingTheClipBoundaryInterruptsThePress() = pressAcrossCut(54, 0f)
+
+    @Test
+    fun oneVisiblePixelUnderTheFingerKeepsThePress() = pressAcrossCut(53, 1f)
+
+    @Test
+    fun onePixelOfMotionAndBackKeepsThePress() = pressAcrossCut(35, 19f)
+
+    private fun ComposeView.moveCut(to: Int) {
+        cut = to
+        settleChat(4)
+    }
+
+    private fun pressAcrossCut(
+        peakCut: Int,
+        visibleHeight: Float,
+    ) = cropped {
+        val id = button().id
+        val strip = button().boundsInRoot
+        assertEquals(Rect(20f, 261f, 162f, 281f), strip)
+        val point = Offset(91.5f, if (visibleHeight == 1f) 261.5f else 270.5f)
+        val saved = action()
+        val press = TimelineFinger(this, point)
+        moveCut(peakCut)
+        val clipped = button()
+        assertEquals(id, clipped.id)
+        assertTrue(clipped.layoutInfo.isPlaced)
+        assertEquals(visibleHeight, clipped.boundsInRoot.height)
+        assertEquals(visibleHeight > 0f, point in clipped.boundsInRoot)
+        assertFalse(timelineText("Sample line").boundsInRoot.isEmpty)
+
+        moveCut(34)
+        assertEquals(id, button().id)
+        assertEquals(strip, button().boundsInRoot)
+        assertEquals("Expanded", state())
+        press.lift()
+        val interrupted = visibleHeight == 0f
+        assertEquals(if (interrupted) "Expanded" else "Collapsed", state())
+
+        if (interrupted) {
+            assertFalse(saved())
+            TimelineFinger(this, point).lift()
+            assertEquals("Collapsed", state())
+        }
+        assertTrue(action()())
+        layoutChat()
+        assertEquals("Expanded", state())
+        moveCut(0)
+        assertEquals(54f, button().boundsInRoot.height)
+        TimelineFinger(this, button().boundsInRoot.center).lift()
+        assertEquals("Collapsed", state())
+    }
+
     private fun ComposeView.action() = checkNotNull(button().config[SemanticsActions.OnClick].action)
+
+    @Test
+    fun clippingRetiresAccessibilityActionsEvenWithoutAPress() =
+        cropped {
+            val saved = action()
+            moveCut(54)
+            assertTrue(button().boundsInRoot.isEmpty)
+            assertFalse(timelineText("Sample line").boundsInRoot.isEmpty)
+            val hidden = action()
+            moveCut(34)
+            assertFalse(saved())
+            assertFalse(hidden())
+            assertEquals("Expanded", state())
+
+            val fresh = action()
+            moveCut(35)
+            assertTrue(fresh())
+            layoutChat()
+            assertEquals("Collapsed", state())
+        }
 
     @Test
     fun transcriptRequiresCurrentAccessAndCannotToggleAReplacement() =
