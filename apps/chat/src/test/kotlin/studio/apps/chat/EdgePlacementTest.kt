@@ -1,10 +1,13 @@
 package studio.apps.chat
 
+import android.os.SystemClock
+import android.view.MotionEvent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -35,6 +38,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 // Fixed history height isolates a change of origin from scrolling or remeasuring the list.
@@ -47,7 +51,7 @@ internal class EdgePlacementTest {
     private val shift = mutableStateOf(IntOffset.Zero)
     private val photo = 15
 
-    private enum class Move { DOWN, ROUND_TRIP, CLIPPED }
+    private enum class Move { DOWN, ROUND_TRIP, CLIPPED, SWIPE }
 
     @Test
     fun tapRevealsTheClippedPhotoAtTheNewOrigin() = checkPlacement(Move.DOWN)
@@ -57,6 +61,9 @@ internal class EdgePlacementTest {
 
     @Test
     fun bothTheButtonAndTheRevealedPhotoFitInsideTheRoot() = checkPlacement(Move.CLIPPED)
+
+    @Test
+    fun swipingTheClippedPhotoRetiresItsCornerUntilCancel() = checkPlacement(Move.SWIPE)
 
     private fun passage(): EpisodePack {
         val contacts = fixture.cast.contacts
@@ -91,7 +98,18 @@ internal class EdgePlacementTest {
                 }
             val graph = InstalledChat(chat.session, fixture.title, pack, images)
             graph.host.use { host ->
-                mount(graph) { checkReveal(host.lex.text(LexKeys.MEDIA_SHOW_IN_CHAT), move) }
+                mount(graph) {
+                    val label = host.lex.text(LexKeys.MEDIA_SHOW_IN_CHAT)
+                    val source = positionPhoto()
+                    if (move == Move.SWIPE) {
+                        cancelSwipe(label, source)
+                        val dismiss = host.lex.text(LexKeys.LIVE_QUOTE_DISMISS)
+                        assertFalse(chatNodes().any { it.chatLabel() == dismiss })
+                    } else {
+                        moveHost(label, source, move)
+                    }
+                    pressCorner(label, source, move)
+                }
             }
             val after = chat.session.state.value
             assertEquals(before.director.focus, after.director.focus)
@@ -130,10 +148,7 @@ internal class EdgePlacementTest {
         }, inspect)
     }
 
-    private fun ComposeView.checkReveal(
-        label: String,
-        move: Move,
-    ) {
+    private fun ComposeView.positionPhoto(): LayoutCoordinates {
         settleChat(30)
         assertTrue(checkNotNull(timelineNode().config[SemanticsActions.ScrollToIndex].action)(16))
         settleChat(36)
@@ -142,8 +157,86 @@ internal class EdgePlacementTest {
         val scroll = checkNotNull(timelineNode().config[SemanticsActions.ScrollBy].action)
         assertTrue(scroll(0f, history.top + 22f - source.boundsInRoot().bottom))
         settleChat(40)
+        assertEquals(22f, source.boundsInRoot().height)
+        return source
+    }
+
+    private fun ComposeView.cancelSwipe(
+        label: String,
+        source: LayoutCoordinates,
+    ) {
+        val history = timelineNode().boundsInRoot
         val slice = source.boundsInRoot()
-        assertEquals(22f, slice.height)
+        val button = corner(label)
+        val old = checkNotNull(button.config[SemanticsActions.OnClick].action)
+        val hit = button.touchBoundsInRoot
+        assertEquals(61f, hit.left - slice.right)
+        val checkLower = trackLowerCorner(label, history.bottom)
+        val down = SystemClock.uptimeMillis()
+        val start = slice.center
+
+        touch(down, MotionEvent.ACTION_DOWN, start)
+        settleChat(1)
+        for (dx in listOf(61f, 62f, 72f)) {
+            touch(down, MotionEvent.ACTION_MOVE, start + Offset(dx, 0f))
+            assertFalse(old(), "Old corner accepted a press before the first frame at $dx px")
+            repeat(3) {
+                settleChat(1)
+                assertEquals(history, timelineNode().boundsInRoot)
+                assertEquals(slice.translate(dx, 0f), source.boundsInRoot())
+                assertTrue(corners(label).isEmpty(), "Corner still present at $dx px")
+                assertFalse(old())
+                checkLower()
+            }
+        }
+        touch(down, MotionEvent.ACTION_CANCEL, start + Offset(72f, 0f))
+        settleChat(12)
+        assertEquals(history, timelineNode().boundsInRoot)
+        assertEquals(slice, source.boundsInRoot())
+        assertEquals(hit, corner(label).touchBoundsInRoot)
+        assertFalse(old())
+        checkLower()
+    }
+
+    private fun ComposeView.trackLowerCorner(
+        label: String,
+        bottom: Float,
+    ): () -> Unit {
+        fun lower() =
+            chatNodes().single {
+                it.layoutInfo.isPlaced && it.chatLabel() == label && it.boundsInRoot.bottom == bottom
+            }
+
+        val initial = lower()
+        val id = initial.id
+        val press = checkNotNull(initial.config[SemanticsActions.OnClick].action)
+        return {
+            val current = lower()
+            assertEquals(id, current.id)
+            assertSame(press, current.config[SemanticsActions.OnClick].action)
+        }
+    }
+
+    private fun ComposeView.touch(
+        down: Long,
+        action: Int,
+        at: Offset,
+    ) {
+        val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, at.x, at.y, 0)
+        try {
+            assertTrue(dispatchTouchEvent(event) || action == MotionEvent.ACTION_CANCEL)
+        } finally {
+            event.recycle()
+        }
+    }
+
+    private fun ComposeView.moveHost(
+        label: String,
+        source: LayoutCoordinates,
+        move: Move,
+    ) {
+        val history = timelineNode().boundsInRoot
+        val slice = source.boundsInRoot()
         val old = checkNotNull(corner(label).config[SemanticsActions.OnClick].action)
         // This parent does not clip. Compose can report a full target outside the physical root.
         val delta =
@@ -163,7 +256,6 @@ internal class EdgePlacementTest {
             assertEquals(slice, source.boundsInRoot())
             assertFalse(old())
         }
-        pressCorner(label, source, move)
     }
 
     private fun ComposeView.pressCorner(
@@ -185,8 +277,10 @@ internal class EdgePlacementTest {
         assertFalse(press())
     }
 
-    private fun ComposeView.corner(label: String) =
-        chatNodes().single {
+    private fun ComposeView.corner(label: String) = corners(label).single()
+
+    private fun ComposeView.corners(label: String) =
+        chatNodes().filter {
             it.layoutInfo.isPlaced &&
                 it.chatLabel() == label &&
                 it.boundsInRoot.top == timelineNode().boundsInRoot.top.coerceAtLeast(0f)

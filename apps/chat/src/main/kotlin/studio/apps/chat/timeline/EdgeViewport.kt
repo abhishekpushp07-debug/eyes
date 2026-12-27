@@ -55,6 +55,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import studio.apps.chat.composer.LocalArchivedConversation
 import studio.apps.chat.composer.LocalFlight
 import studio.apps.chat.earlierText
+import studio.apps.chat.gesture.LocalSwipeRows
+import studio.apps.chat.gesture.SwipeRows
 import studio.apps.chat.rememberControlAction
 import studio.engine.world.Item
 import studio.kernel.ThreadId
@@ -68,6 +70,7 @@ import kotlin.math.ceil
 
 private const val ZERO = 0
 private const val BOTH = 2
+private const val DOWN = 90f
 
 private data class EdgeButton(
     val item: Item.Bubble,
@@ -166,8 +169,6 @@ private class Edges(
     }
 }
 
-private const val DOWN = 90f
-
 private fun LazyListState.restingLayout() = if (isScrollInProgress) null else layoutInfo
 
 // A viewport can move under a fixed clip, or the clip can move over a stationary viewport.
@@ -216,17 +217,17 @@ internal class EdgeViewport {
         val edges = remember(list, rows, thread, anchors, px) { Edges(list, rows, thread, anchors, px) }
         val idle by remember(list) { derivedStateOf { list.restingLayout() } }
         val layout = idle ?: return
+        val swipes = LocalSwipeRows.current
         var buttons by remember(edges, placement) { mutableStateOf(edges.buttons(layout, frame)) }
-        LaunchedEffect(edges, layout, placement) {
+        LaunchedEffect(edges, layout, placement, swipes?.active) {
             withFrameNanos { }
-            buttons = edges.buttons(layout, frame)
+            buttons = edges.buttons(layout, frame).filterNot { swipes?.crosses(it.bounds) == true }
         }
         Box(Modifier.fillMaxSize(), contentAlignment = AbsoluteAlignment.TopLeft) {
-            for (button in buttons) {
-                key(button) {
-                    control(button) {
-                        sender.canRevealHistory() && edges.current(button, frame)
-                    }
+            for (candidate in buttons) {
+                key(candidate) {
+                    val button = remember { candidate }
+                    control(button, swipes) { sender.canRevealHistory() && edges.current(button, frame) }
                 }
             }
         }
@@ -235,13 +236,15 @@ internal class EdgeViewport {
     @Composable
     private fun control(
         button: EdgeButton,
+        swipes: SwipeRows?,
         current: () -> Boolean,
     ) {
+        if (swipes?.crosses(button.bounds) == true) return
         val access = LocalEarlierAccess.current ?: return
         var used by remember { mutableStateOf(false) }
         val press =
             rememberControlAction {
-                if (used || !current()) return@rememberControlAction false
+                if (used || swipes?.crosses(button.bounds) == true || !current()) return@rememberControlAction false
                 used = access.reveal(button.reveal)
                 used
             }

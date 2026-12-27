@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -23,6 +24,8 @@ import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.util.lerp
 import kotlinx.coroutines.flow.drop
 import studio.apps.chat.ChatStrings
+import studio.apps.chat.gesture.LocalSwipeRows
+import studio.apps.chat.gesture.SwipeRows
 import studio.engine.world.Item
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Pill
@@ -196,7 +199,9 @@ internal class HistoryArea(
         rows: @Composable () -> Unit,
     ) {
         Column(content) {
-            Box(Modifier.weight(HISTORY_WEIGHT).then(space).then(viewport)) { rows() }
+            Box(Modifier.weight(HISTORY_WEIGHT).then(space).then(viewport)) {
+                CompositionLocalProvider(LocalSwipeRows provides remember { SwipeRows() }, content = rows)
+            }
             if (!covered) follow.chip(words, Modifier.align(Alignment.CenterHorizontally))
         }
     }
