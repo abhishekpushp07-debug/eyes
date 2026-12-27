@@ -65,6 +65,23 @@ private class ListPage(
     val cells = ConversationCells(plugin, strings.kinds, hidden, (host as? RouteHost)?.mentions)
     val published = mutableStateOf(false)
     var interactive = false
+
+    suspend fun collect(
+        source: ChatHost,
+        threads: Set<ThreadId>,
+    ) {
+        try {
+            val earlier = source.earlierPreviews(threads)
+            source.session.conversationRows.collect { rows ->
+                cells.update(earlier.merge(rows))
+                published.value = true
+                interactive = true
+            }
+        } finally {
+            // Keep the laid-out rows for scroll restoration, but retire their actions.
+            interactive = false
+        }
+    }
 }
 
 /** A row tap stays on the same app stack. */
@@ -84,17 +101,7 @@ internal fun ChatPlugin.sessionThreadList(
         val owner = LocalLifecycleOwner.current
         LaunchedEffect(owner, source, page) {
             owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                try {
-                    val earlier = source.earlierPreviews(threads)
-                    source.session.conversationRows.collect { rows ->
-                        page.cells.update(earlier.merge(rows))
-                        page.published.value = true
-                        page.interactive = true
-                    }
-                } finally {
-                    // Keep the laid-out rows for scroll restoration, but retire their actions.
-                    page.interactive = false
-                }
+                page.collect(source, threads)
             }
         }
         val ui = rememberCoroutineScope()
@@ -102,10 +109,13 @@ internal fun ChatPlugin.sessionThreadList(
             source.session.interaction
                 .collectAsStateWithLifecycle(initialValue = null)
                 .value
+        val access = rememberPageAccess()
         val visit = (source as? RouteHost)?.listVisit
         val actions =
-            remember(source, page, menu, prompt, ui, visit) {
-                page.rowActions(source, menu, prompt, ui, visit)
+            remember(source, page, menu, prompt, ui, visit, access) {
+                page.rowActions(source, menu, prompt, ui) {
+                    access?.invoke() == true && (source !is RouteHost || source.listVisit === visit)
+                }
             }
         val listStyle =
             remember(this, source, style) {
@@ -121,21 +131,21 @@ private fun ListPage.rowActions(
     menu: ((ThreadId) -> Unit)?,
     prompt: InteractionView?,
     ui: CoroutineScope,
-    visit: Any?,
-): RowActions =
-    RowActions(
+    currentVisit: () -> Boolean,
+): RowActions {
+    val active = { interactive && currentVisit() && (source !is RouteHost || source.acceptsRow(ui)) }
+    return RowActions(
         open = { id ->
             if (source is RouteHost) {
-                source.openThread(id, prompt, ui)
+                source.openThread(id, prompt, ui, active)
             } else {
                 source.nav.push(ChatRoute.Thread(id))
             }
         },
         menu = menu,
-        active = {
-            interactive && (source !is RouteHost || (source.listVisit === visit && source.acceptsRow(ui)))
-        },
+        active = active,
     )
+}
 
 @Composable
 private fun ListPage.content(
@@ -186,12 +196,11 @@ private fun RowActions.forRow(
     visit: State<Any?>,
 ): RowActions {
     val interval = visit.value
-    val access = rememberPageAccess()
     val visible = remember(scroll, id) { derivedStateOf { scroll.shows(id) } }
     val current =
         key(visible.value) {
             rememberControlAction {
-                interval != null && interval === visit.value && active() && access?.invoke() == true && visible.value
+                interval != null && interval === visit.value && active() && visible.value
             }
         }
     return remember(this, current) { RowActions(open, menu, current) }
