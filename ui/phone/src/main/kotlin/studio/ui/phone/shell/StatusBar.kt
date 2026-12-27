@@ -53,7 +53,7 @@ internal fun installedStatus(
     val profile = remember { StatusProfile(phone.carrier, phone.battery, installation.start) }
     val style = Studio.type.meta.copy(color = Studio.colors.onSurfaceHigh)
     val label = installation.title.lexicon["notice.notifications"] ?: "Notifications"
-    statusBar(now, profile, style, pull?.openHandle(label) ?: Modifier) {
+    statusBar(now, profile, style, pull?.openHandle(label, LocalAlertAccess.current) ?: Modifier) {
         titleIndicators(installation, images)
     }
 }
