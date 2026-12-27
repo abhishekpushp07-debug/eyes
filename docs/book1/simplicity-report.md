@@ -255,3 +255,22 @@ No block function exceeds 60 lines.
 No tracked image changed in the comparison. The two outstanding image
 mismatches still require measured comparisons. Aggregate branch coverage,
 review of uncovered branches and a passing gate remain open.
+
+## Joined 171 source delta at a5a5601d
+
+Only the chat module changed since d4f66df8. The other 24 module
+counts remain as above. The placement guard adds 40 production
+lines net. Its two-layout regression adds 184 test lines. The two
+files measure 226 and 184 lines. Their longest block functions
+measure 42 and 35 lines. Neither file adds an explicit public
+declaration or a new interface. Keep the private placement guard
+to retire actions when an ancestor hides a row without changing
+the lazy list's visible keys.
+
+| Module | Earlier | Joined | Production earlier | Production joined |
+| --- | ---: | ---: | ---: | ---: |
+| `apps/chat` | 54,340 | 54,564 | 21,637 | 21,677 |
+| All 25 | 253,706 | 253,930 | 112,976 | 113,016 |
+
+This is a two-file delta. The full inventory remains tied to
+d4f66df8. Actual image comparisons and branch coverage remain open.
