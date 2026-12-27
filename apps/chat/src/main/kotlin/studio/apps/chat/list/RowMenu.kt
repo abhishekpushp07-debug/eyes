@@ -160,9 +160,12 @@ private fun rowMenuSurface(
             Modifier.width(IntrinsicSize.Max).verticalScroll(rememberScrollState()).padding(vertical = size.space4),
         ) {
             if (attach != null) {
-                QuietButton(Studio.lexicon.text(LexKeys.ARGUMENT_USE), {
-                    if (!session.choose(attach)) return@QuietButton
-                })
+                val use = rememberControlAction { session.choose(attach) }
+                QuietButton(
+                    Studio.lexicon.text(LexKeys.ARGUMENT_USE),
+                    { if (!use()) return@QuietButton },
+                    Modifier.semantics { onClick(action = use) },
+                )
             }
             for (option in RowOption.entries) {
                 val select = {
