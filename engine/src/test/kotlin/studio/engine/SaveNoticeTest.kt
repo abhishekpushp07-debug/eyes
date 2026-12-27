@@ -140,6 +140,24 @@ internal class SaveNoticeTest {
     }
 
     @Test
+    fun anElapsedHoldExcludesOnlyTheNextNumberedNotice() {
+        val prior = Notice(chat, peer.id, "", NoticeKind.MESSAGE, 1)
+        val part = prior.copy(part = 1)
+        val prompt = Notice(chat, null, "", NoticeKind.MESSAGE)
+        val pending = prior.copy(seq = 3)
+        val notices = persistentListOf(prior, part, prompt, pending)
+        val earlier = persistentListOf(prior, part, prompt)
+        val key = World.start(title, pack).episode
+        for ((elapsed, expected) in listOf(750L to earlier, 0L to notices)) {
+            val point = DirectorSnapshot(revealed = 2, notices = notices, elapsedHoldMs = elapsed, completedEmits = 1)
+            val episode = CurrentEpisode(key, "", "", journal = Journal().append(Input.Send), director = point)
+            val save = SaveFile(manifest.id, 1, current = episode)
+            val decoded = assertNotNull(SaveCodec.decode(SaveCodec.encode(save)).getOrNull())
+            assertEquals(point.copy(notices = expected), decoded.current?.director)
+        }
+    }
+
+    @Test
     fun theLastRepresentableOccurrenceSurvivesAnExhaustedSequence() {
         val last = Notice(chat, peer.id, "", NoticeKind.MESSAGE, Int.MAX_VALUE)
         val key = World.start(title, pack).episode
