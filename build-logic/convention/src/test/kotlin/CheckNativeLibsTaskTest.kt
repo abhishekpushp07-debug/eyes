@@ -74,6 +74,25 @@ class CheckNativeLibsTaskTest {
     }
 
     @Test
+    fun rejectsTruncatedLoadEvenWhenItsHeadersAreAligned() {
+        for ((wide, abi) in listOf(true to "arm64-v8a", false to "armeabi-v7a")) {
+            val binary = elf(wide, 16384, 16384)
+            val bytes = binary.readBytes().copyOf(16385)
+            val header = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+            val second = if (wide) 64 + 56 else 52 + 32
+            header.putInt(second + if (wide) 8 else 4, 16384)
+            header.putInt(second + if (wide) 32 else 16, 1)
+            header.putInt(second + if (wide) 40 else 20, 1)
+            checkNativeElf(bytes, abi)
+            val truncated = bytes.copyOf(16384)
+            binary.writeBytes(truncated)
+            val failure = assertThrows(IllegalArgumentException::class.java) { checkNativeElf(truncated, abi) }
+            assertEquals("invalid ELF LOAD file range", failure.message)
+            assertThrows(IllegalArgumentException::class.java) { checkNativeElf(binary, abi) }
+        }
+    }
+
+    @Test
     fun acceptsSixteenKilobytesOnBothArmAbis() {
         checkNativeElf(elf(true, 16384), "arm64-v8a")
         checkNativeElf(elf(false, 16384), "armeabi-v7a")
