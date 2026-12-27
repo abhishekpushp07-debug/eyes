@@ -38,15 +38,23 @@ internal class DraftSelectionTest {
     }
 
     @Test
-    fun anOverflowingJsonIndexCannotWrapToAnEmptyBlank() {
+    fun malformedIndicesCannotSelectAnotherPageOrBlank() {
         val words = persistentListOf("ink", null)
         val draft = ViewState.Draft(OVERFLOW_PAGE, words, words.indices.last)
         val file = miniSave()
         val view = file.view.copy(player = file.view.player.copy(draft = draft))
         val json = CanonicalJson.encode(SaveFile.serializer(), file.copy(view = view)).decodeToString()
-        val overflow = json.replace("\"selected\":1", "\"selected\":18446744073709551617")
-        assertNotEquals(json, overflow)
-        val bytes = SaveCodec.envelope(file.formatVersion, overflow.encodeToByteArray())
-        assertNull(SaveCodec.decode(bytes).getOrNull())
+        val corrupt =
+            listOf(
+                json.replace("\"selected\":1", "\"selected\":18446744073709551617"),
+                json.replace("\"page\":2", "\"page\":18446744073709551618"),
+                json.replace("\"page\":2", "\"page\":+2"),
+                json.replace("\"selected\":1", "\"selected\":01"),
+            )
+        for (invalid in corrupt) {
+            assertNotEquals(json, invalid)
+            val bytes = SaveCodec.envelope(file.formatVersion, invalid.encodeToByteArray())
+            assertNull(SaveCodec.decode(bytes).getOrNull())
+        }
     }
 }
