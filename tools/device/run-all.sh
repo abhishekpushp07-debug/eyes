@@ -39,9 +39,15 @@ case ${1:-} in
         tools/device/make-profile.sh --dry-run
         exit 0 ;;
 esac
-[[ $# == 2 && "$1" =~ ^(floor|reference)$ ]] || { echo "Use run-all.sh floor|reference signed.apk" >&2; exit 2; }
+if [[ ! ${1:-} =~ ^(floor|reference)$ ]] ||
+   ! [[ $# == 2 || ( $# == 3 && $1 == floor && ${3:-} == --defer-profile ) ]]; then
+    echo "Use run-all.sh floor signed.apk [--defer-profile] or run-all.sh reference signed.apk" >&2
+    exit 2
+fi
 : "${ANDROID_SERIAL:?Select one test phone}"
-: "${PROFILE_ROUTE:?Supply the private benchmark selectors}"
+if [[ ${3:-} != --defer-profile ]]; then
+    : "${PROFILE_ROUTE:?Supply the private benchmark selectors}"
+fi
 prompt() {
     echo "Review $1. Keep raw recordings and logs private."
     read -r -p 'Record the result in the private session notes. Type done to continue. ' answer
@@ -53,10 +59,15 @@ prompt "the listening and haptic checks in tools/device/{feel-sheet,haptics-demo
 prompt "P10.18 backup and restore on a disposable test installation only"
 tools/device/kill-test.sh
 tools/device/test-3d.sh
-prompt "gallery, debug launches and robot, chat gestures, opening, first proof and three voice speeds"
-prompt "tools/device/talkback-script.md and docs/book1/playtest-sheet.md"
+prompt "the separate debug install and visible library (P01.06, P13.01), gallery, debug launches and robot, chat gestures, opening, first proof and three voice speeds"
+prompt "tools/device/talkback-script.md"
 export APP_ID=${BENCHMARK_APP_ID:-studio.app.measurements}
 tools/device/bench-all.sh "$1"
-# Profile regeneration updates tracked source files, so run it after timing the clean revision.
-tools/device/make-profile.sh
-prompt "the device report, private session notes and owner decision"
+# Both tiers must be timed before profile generation changes tracked source files.
+if [[ ${3:-} == --defer-profile ]]; then
+    echo "P25.06 pending. Run the reference tier on the same revision to generate and measure profiles."
+    prompt "the floor results. Save build/reports/device/first-run.json privately before the reference run"
+else
+    tools/device/make-profile.sh
+    prompt "the device report, private notes, one internal playtest (docs/book1/playtest-sheet.md) and owner decision"
+fi
