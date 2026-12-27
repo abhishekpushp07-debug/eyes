@@ -1,5 +1,6 @@
 package studio.script.cli
 
+import kotlinx.serialization.json.JsonPrimitive
 import org.tomlj.Toml
 import org.tomlj.TomlArray
 import org.tomlj.TomlTable
@@ -53,18 +54,26 @@ private fun reportLines(path: Path): List<String> {
             ?.split("\",\"")
             .orEmpty()
     val fields = headers.indices.filter { headers[it] in setOf("description", "direction", "brief") }
-    if (fields.isEmpty()) return lines
     val rows = lines.drop(HEADER_LINES).joinToString("\n")
     val source = if (voiceReport.matches(name)) reportSource(lines, headers, rows) else lines
+    if (source == null) {
+        // A broken row loses column alignment. Keep raw lines and recover individually quoted cells.
+        return lines + isolatedCell.findAll(rows).flatMap(::cellLines)
+    }
+    if (fields.isEmpty()) return lines
     return source +
         reportCell
             .findAll(rows)
             .filterIndexed { index, _ -> index % headers.size in fields }
-            .flatMap { it.groupValues[CELL_CONTENT].replace("\"\"", "\"").lineSequence() }
+            .flatMap(::cellLines)
 }
 
 // writeBriefCsv quotes every cell, doubles embedded quotes and preserves line breaks.
 private val reportCell = Regex(""""((?:[^"]|"")*+)"""")
+
+private val isolatedCell = Regex("""(?m)(?:^|,)${reportCell.pattern}(?=,|$)""")
+
+private fun cellLines(cell: MatchResult) = cell.groupValues[CELL_CONTENT].replace("\"\"", "\"").lineSequence()
 
 private val voiceReport = Regex("""(?i)voice[-_]brief(?:[-_].*)?\.csv""")
 private val voiceColumns = setOf("asset", "episode", "speaker", "seconds", "transcript", "direction", "warning")
@@ -75,17 +84,17 @@ private fun reportSource(
     lines: List<String>,
     headers: List<String>,
     rows: String,
-): List<String> {
-    if ("transcript" !in headers || "direction" !in headers) return lines
-    if (headers.distinct() != headers || headers.any { it !in voiceColumns }) return lines
-    if (lines.first() != headers.joinToString(",") { "\"$it\"" }) return lines
+): List<String>? {
+    if ("transcript" !in headers || "direction" !in headers) return null
+    if (headers.distinct() != headers || headers.any { it !in voiceColumns }) return null
+    if (lines.first() != headers.joinToString(",") { "\"$it\"" }) return null
     val cells = headers.joinToString(",") { reportCell.pattern }
     val row = Regex("""$cells(?:\n|\z)""")
     val transcript = headers.indexOf("transcript").inc()
     val source = StringBuilder(lines.first()).append('\n')
     var start = START
     while (start < rows.length) {
-        val match = row.matchAt(rows, start) ?: return lines
+        val match = row.matchAt(rows, start) ?: return null
         val text = requireNotNull(match.groups[transcript]).range
         val end = match.range.last.inc()
         source.append(rows, start, text.first).append(rows, text.last.inc(), end)
@@ -96,8 +105,8 @@ private fun reportSource(
 
 /** Match JSON-escaped text in the canonical, decoded pack as well as the source line. */
 private fun literalForms(line: String): Sequence<String> {
-    val quoted = line.replace("\\", "\\\\").replace("\"", "\\\"").replace("\t", "\\t")
-    if (quoted == line) return sequenceOf(line)
+    if (line.none { it < ' ' || it == '"' || it == '\\' }) return sequenceOf(line)
+    val quoted = JsonPrimitive(line).toString().removeSurrounding("\"")
     val source = spaces.replace(line.trim(), " ")
     return if (source.codePoints().count() >= MIN_SOURCE) sequenceOf(line, quoted) else sequenceOf(line)
 }

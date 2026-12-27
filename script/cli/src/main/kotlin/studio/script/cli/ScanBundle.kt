@@ -111,6 +111,7 @@ internal class BundleTextScan(
     ) {
         private val scalars = Scalars(cursor)
         private var remaining = NO_TAIL
+        private var modifiedNull = false
         private var scalar = Character.MIN_CODE_POINT
         private var start = START
 
@@ -119,7 +120,7 @@ internal class BundleTextScan(
             offset: Long,
         ): Long {
             if (remaining > NO_TAIL) {
-                if (value in CONTINUATIONS) {
+                if (value in CONTINUATIONS && (!modifiedNull || value == CONTINUATIONS_START)) {
                     scalar = (scalar shl TAIL_BITS) or (value and TAIL_MASK)
                     remaining--
                     if (remaining > NO_TAIL) return NO_HIT
@@ -132,7 +133,9 @@ internal class BundleTextScan(
                 return scalars.accept(value, offset)
             }
             start = offset
-            remaining = followingBytes(value)
+            // DEX encodes U+0000 as C0 80. No other continuation is valid after C0.
+            modifiedNull = value == MODIFIED_NULL_START
+            remaining = if (modifiedNull) SINGLE_TAIL else followingBytes(value)
             if (remaining == NO_TAIL) return scalars.accept(REPLACEMENT, offset)
             scalar = value and (TAIL_MASK shr remaining)
             return NO_HIT
@@ -157,6 +160,7 @@ internal class BundleTextScan(
             const val CONTINUATIONS_START = 0x80
             const val CONTINUATIONS_END = 0xbf
             val CONTINUATIONS = CONTINUATIONS_START..CONTINUATIONS_END
+            const val MODIFIED_NULL_START = 0xc0
             const val TWO_BYTES_START = 0xc2
             const val TWO_BYTES_END = 0xdf
             val TWO_BYTES = TWO_BYTES_START..TWO_BYTES_END
