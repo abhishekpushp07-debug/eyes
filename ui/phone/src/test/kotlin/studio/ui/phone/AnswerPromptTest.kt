@@ -112,8 +112,10 @@ internal class AnswerPromptTest {
             prompt.select(FIRST) { answers.add(SECOND) }
             assertFalse(previous())
             view.settleShell()
-            assertFalse(view.confirmation(enabled = false)())
+            val disabled = view.confirmation(enabled = false)
+            assertFalse(disabled())
             view.settleShell(AFTER_DOUBLE_TAP)
+            assertFalse(disabled())
             assertFalse(previous())
             assertTrue(answers.isEmpty())
             assertTrue(view.confirmation(enabled = true)())
@@ -163,6 +165,28 @@ internal class AnswerPromptTest {
             assertTrue(answers.isEmpty())
             assertTrue(view.confirmation(enabled = true)())
             assertEquals(listOf(SECOND), answers)
+        }
+    }
+
+    @Test
+    fun reenablingTheSameComparisonDoesNotReviveAnEarlierPress() {
+        var enabled by mutableStateOf(true)
+        val submit: () -> Unit = { answers.add(FIRST) }
+        withShell({
+            answerLine("Use this point?", "Confirm", TextStyle.Default, enabled, submit)
+        }) { view ->
+            val first = view.confirmation(enabled = true)
+            enabled = false
+            view.settleShell()
+            val disabled = view.confirmation(enabled = false)
+            assertFalse(first())
+            enabled = true
+            view.settleShell()
+            assertFalse(first())
+            assertFalse(disabled())
+            assertTrue(answers.isEmpty())
+            assertTrue(view.confirmation(enabled = true)())
+            assertEquals(listOf(FIRST), answers)
         }
     }
 

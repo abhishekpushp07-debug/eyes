@@ -15,7 +15,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -30,12 +29,14 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import studio.script.model.LexKeys
 import studio.ui.kit.Studio
 import studio.ui.phone.notify.fitPreview
 import studio.ui.phone.shell.PageBackHandler
+import studio.ui.phone.shell.ResumeAccess
+import studio.ui.phone.shell.rememberPageAccess
 
 /** Keep the offer with its displayed source. Leaving the page retires every captured callback. */
 @Composable
@@ -169,9 +170,11 @@ private fun answerLineContent(
     enabled: Boolean,
     confirm: () -> Boolean,
 ) {
-    val scope = rememberCoroutineScope()
-    val canConfirm by rememberUpdatedState(enabled)
-    val press: () -> Boolean = { scope.isActive && canConfirm && confirm() }
+    val page = rememberPageAccess()
+    val owner = LocalLifecycleOwner.current
+    // Forget the previous action on disable, even if the same selection becomes eligible again.
+    val resumed = if (enabled) remember(owner) { ResumeAccess(owner.lifecycle) }.current else null
+    val press: () -> Boolean = { resumed?.invoke() == true && page?.invoke() == true && confirm() }
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = GUTTER_DP.dp),
         horizontalArrangement = Arrangement.spacedBy(GUTTER_DP.dp),
