@@ -138,6 +138,7 @@ jobs:
           ./gradlew --max-workers=2 --console=plain --continue -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64 \
             :engine:apiCheck :engine:test --tests '*.DraftSelectionTest' --tests '*.NotebookDraftTest' \
             --tests '*.SaveCodecTest' --tests '*.EngineApiTest' \
+            --tests '*.SlotOpsTest' --tests '*.ViewStateTest' \
             :apps:ledger:testDebugUnitTest --tests '*.FillStateTest' >"$RUNNER_TEMP/notebook" 2>&1 || result=$?
           echo "notebook_exit=$result"
           sed -nE '/^> Task :[a-zA-Z0-9_:-]+ FAILED$/p' "$RUNNER_TEMP/notebook"
@@ -146,7 +147,7 @@ jobs:
           from pathlib import Path
           import re
           from xml.etree import ElementTree
-          for name in ("DraftSelectionTest", "NotebookDraftTest", "SaveCodecTest", "EngineApiTest", "FillStateTest"):
+          for name in ("DraftSelectionTest", "NotebookDraftTest", "SaveCodecTest", "EngineApiTest", "SlotOpsTest", "ViewStateTest", "FillStateTest"):
               folder = "apps/ledger/build/test-results/testDebugUnitTest" if name == "FillStateTest" else "engine/build/test-results/test"
               path, = Path(folder).glob(f"TEST-*.{name}.xml")
               root = ElementTree.parse(path).getroot()
@@ -161,6 +162,9 @@ jobs:
               assert not failures and not root.findall(".//error") and not root.findall(".//skipped")
               if name == "NotebookDraftTest":
                   assert any(c.get("name").startswith("selectionAloneSurvivesReopeningAndClearsWithoutAStoryInput") for c in cases)
+                  assert any(c.get("name").startswith("restorationDropsForeignDraftsAndKeepsWordsWhenSelectionIsInvalid") for c in cases)
+              if name == "DraftSelectionTest":
+                  assert any(c.get("name").startswith("anOverflowingJsonIndexCannotWrapToAnEmptyBlank") for c in cases)
           PY
           test "$result" -eq 0
       - name: Isolate the previous placeholder renderer in a disposable comparison
@@ -203,6 +207,17 @@ jobs:
           print("disturbances_verified=40")
           PY
           test "$result" -eq 0
+      - name: Check static analysis after the joined save changes
+        if: contains(github.event.head_commit.message, '[notebook-e]')
+        shell: bash
+        run: |
+          result=0
+          ./gradlew --max-workers=2 --console=plain -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64 \
+            :detekt >"$RUNNER_TEMP/static" 2>&1 || result=$?
+          echo "detekt_exit=$result"
+          sed -nE 's/^.*\/([A-Za-z0-9_]+\.kt:[0-9]+:[0-9]+).*\[([A-Za-z]{3,60})\]$/\1 \2/p' "$RUNNER_TEMP/static" | head -40 || true
+          grep -Eo '[A-Za-z0-9_]+\.kt:[0-9]+:[0-9]+' "$RUNNER_TEMP/static" | sort -u | head -15 || true
+          test "$result" -eq 0
       - name: Check the engine plans before playing the five histories
         if: contains(github.event.head_commit.message, '[season-e]')
         shell: bash
@@ -225,7 +240,7 @@ jobs:
           run journeys --tests studio.app.SeasonUiSmokeTest --tests studio.app.SeasonBranchesTest
           python3 -BI tools/season_routes.py 2>"$RUNNER_TEMP/routes-errors"
       - name: Check selected tests and ledger evidence privately
-        if: contains(github.event.head_commit.message, '[focus-e]') || contains(github.event.head_commit.message, '[media-e]')
+        if: ${{ !cancelled() && (contains(github.event.head_commit.message, '[focus-e]') || contains(github.event.head_commit.message, '[media-e]')) }}
         env:
           MATRIX_ONLY: ${{ !contains(github.event.head_commit.message, '[focus-e]') }}
         shell: bash
@@ -238,6 +253,10 @@ jobs:
               >"$RUNNER_TEMP/tests" 2>&1 || tests=$?
           else
             "${gradle[@]}" --continue :apps:chat:testDebugUnitTest \
+              --tests studio.apps.chat.TranscriptEdgeTest \
+              --tests studio.apps.chat.TranscriptPressTest \
+              --tests studio.apps.chat.SessionVoiceTest \
+              --tests studio.apps.chat.MediaLayoutTest \
               --tests studio.apps.chat.EdgePlacementTest \
               --tests studio.apps.chat.EdgeMenuTest \
               --tests studio.apps.chat.EdgeNeighborTest \
@@ -267,6 +286,50 @@ jobs:
           for name in ("MediaShotsTest", "ScrollingDateShotsTest", "A11yAuditTest"):
               hits = re.findall(r"^" + name + r" > ([a-zA-Z0-9_]+)(?:\[37\])? FAILED$", log, re.M)
               print(f"{name}_failure_lines={len(hits)}")
+          PY
+          # Compare only the known failed frames. Keep pixels and text on the runner.
+          python3 -BI - 2>"$RUNNER_TEMP/pixel-errors" <<'PY'
+          from pathlib import Path
+          from subprocess import check_output
+          from collections import Counter
+
+          def pixels(path):
+              data = check_output(["ffmpeg", "-v", "error", "-i", str(path), "-frames:v", "1",
+                                   "-f", "rawvideo", "-pix_fmt", "rgba", "-"])
+              assert len(data) == 412 * 915 * 4
+              return memoryview(data).cast("I")
+
+          def mask(image, start):
+              points = set()
+              for y in range(start, start + 56):
+                  for col in range(24, 36):
+                      row = range(y*412 + col, y*412 + 240, 12)
+                      bg = Counter(image[i] for i in row).most_common(1)[0][0]
+                      points.update(i for i in row if image[i] != bg)
+              return points
+
+          chat = Path("apps/chat")
+          files = list((chat / "build").rglob("*.png"))
+          for key in ("media-passage-0-true", "timeline-date"):
+              base = key + "-w412dp-h915dp-notnight-1.0"
+              reference = chat / "src/test/snapshots" / (base + ".png")
+              actual = [p for p in files if p.name in {base + "_actual.png", base + ".png"}]
+              print(f"{key} actual_files={len(actual)} reference={int(reference.is_file())}")
+              if len(actual) != 1 or not reference.is_file():
+                  continue
+              a, b = pixels(reference), pixels(actual[0])
+              diff = {i for i in range(len(a)) if a[i] != b[i]}
+              if key == "timeline-date":
+                  header = sum(i < 412*48 for i in diff)
+                  print(f"date_header={header} history={len(diff)-header}")
+                  continue
+              print(f"pair_diff={len(diff)}")
+              for slot, start in enumerate((551, 739)):
+                  old, new = mask(a, start), mask(b, start)
+                  rows = {i // 412 for i in new}
+                  bands = sum(1 for y in rows if y-1 not in rows)
+                  print(f"slot={slot} ref_ink={len(old)} actual_ink={len(new)} bands={bands} "
+                        f"lost={len(old-new)} gained={len(new-old)} shared={len(old & new)}")
           PY
           # A fresh focused runner lacks unrelated JUnit XML. Never use this diagnostic as a full gate.
           "${gradle[@]}" :ledgerCheck >"$RUNNER_TEMP/ledger" 2>&1 || ledger=$?
@@ -361,6 +424,42 @@ jobs:
                       print(line)
           print(f"media_observed={len(frames)} media_assertions={sum(frames.values())}")
           if os.environ["MATRIX_ONLY"] != "true":
+              check("TranscriptEdgeTest", {
+                  "tapRevealsThenCollapsesATranscriptTallerThanHistory",
+                  "readerRevealsThenCollapsesATranscriptTallerThanHistory",
+              })
+              check("TranscriptPressTest", {
+                  "releaseMustStillLandOnTheTranscript",
+                  "aVisibleCaptionCannotKeepItsHiddenButtonPressed",
+                  "aFullyClippedButtonCannotResumeItsPressOnReturn",
+                  "touchingTheClipBoundaryInterruptsThePress",
+                  "oneVisiblePixelUnderTheFingerKeepsThePress",
+                  "onePixelOfMotionAndBackKeepsThePress",
+                  "clippingRetiresAccessibilityActionsEvenWithoutAPress",
+                  "mergedActionIsFreshOnTheFirstFrameBackInHistory",
+                  "transcriptRequiresCurrentAccessAndCannotToggleAReplacement",
+              })
+              check("SessionVoiceTest", {
+                  "pausedPlaybackRejectsRetainedVoiceControlsAndResumesWithoutAutoPlay",
+                  "restartRetiresPlayAndSeekEvenForAValueEqualRevealedItem",
+                  "closingTheHostClosesOnlyTheSessionOnceAndRevokesMountedCallbacks",
+                  "failedNoteKeepsTranscriptOpenAcrossRemountsWithOneSafeDiagnostic",
+                  "placeholdersExpandTheirTranscriptWithoutTouchingThePlayer",
+              })
+              check("MediaLayoutTest", {
+                  "projectedTabsContainSevenImagesTwoFilesAndNoUnrevealedItem",
+                  "phoneSmallRetainsBadgeAndTranscriptAtLargeFontScale",
+                  "cardStackUsesTheSameTextInBothPalettes",
+              })
+              check("EdgeNeighborTest", {
+                  "expandedHitCrossesTheCornerWhileThePaintStaysClear",
+                  "halfAPixelOfOverlapStillRetiresTheCorner",
+                  "touchingTheBoundaryDoesNotRetireOrBlockTheCorner",
+              })
+              check("HiddenEdgeTest", {
+                  "revealBelowHiddenRows",
+                  "revealAboveHiddenRows",
+              })
               check("EdgePlacementTest", {
                   "revealStopsAtTheOppositeEdgeWhenThePhotoIsTallerThanTheVisibleHistory",
                   "tapRevealsTheClippedPhotoAtTheNewOrigin",
