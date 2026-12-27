@@ -63,7 +63,7 @@ jobs:
           assert expected == found
           PY
   focus:
-    if: contains(github.event.head_commit.message, '[focus-e]') || contains(github.event.head_commit.message, '[season-e]')
+    if: contains(github.event.head_commit.message, '[focus-e]') || contains(github.event.head_commit.message, '[season-e]') || contains(github.event.head_commit.message, '[archives-e]')
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
@@ -95,6 +95,11 @@ jobs:
             sudo apt-get install -y --no-install-recommends ffmpeg >>"$RUNNER_TEMP/apt.log" 2>&1
           fi
           ffmpeg -version >/dev/null
+      - name: Verify both throwaway-signed QA archives and an extra unrequested episode
+        if: contains(github.event.head_commit.message, '[archives-e]')
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash tools/release/check-archives.sh
       - name: Check the engine plans before playing the five histories
         if: contains(github.event.head_commit.message, '[season-e]')
         shell: bash
