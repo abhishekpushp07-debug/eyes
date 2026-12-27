@@ -29,6 +29,7 @@ internal class EarlierAccess(
     private val anchors: EvidenceAnchors,
     private val active: () -> Boolean,
 ) {
+    val photos = PhotoRoutes(thread, active)
     var current: FollowLatest? = null
 
     val transcripts = mutableStateListOf<PressBounds>()
