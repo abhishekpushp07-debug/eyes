@@ -1,14 +1,10 @@
 package studio.apps.chat
 
-import android.view.ViewGroup
-import android.view.inspector.WindowInspector
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.runner.RunWith
@@ -40,6 +36,7 @@ import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -99,12 +96,8 @@ internal class InstalledChatPluginTest {
             session.intent(Intent.SetPace(Pace.INSTANT))
             time.advance(0L)
             SessionPhoneHost(session, title, routes, Unit) {}.use { host ->
-                host.intent(
-                    Intent.Unlock(
-                        session.state.value.director.notices
-                            .single(),
-                    ),
-                )
+                val notices = session.state.value.director.notices
+                host.intent(Intent.Unlock(notices.single()))
                 time.advanceUntilIdle()
                 assertEquals(1, plugin.badge(session.state.value))
                 assertEquals(0, plugins.single { it.kind == "messages" }.badge(session.state.value))
@@ -133,12 +126,8 @@ internal class InstalledChatPluginTest {
             time.advanceUntilIdle()
             val files = OpContext.InApp(AppId("files"))
             SessionPhoneHost(session, title, routes, Unit) {}.use { host ->
-                host.intent(
-                    Intent.Unlock(
-                        session.state.value.director.notices
-                            .single(),
-                    ),
-                )
+                val notices = session.state.value.director.notices
+                host.intent(Intent.Unlock(notices.single()))
                 time.advanceUntilIdle()
                 routes.push(AppRoute(chat.host, chat.id))
                 withConversation(content = {
@@ -159,16 +148,19 @@ internal class InstalledChatPluginTest {
         }
 
     @Test
-    fun theArgumentMenuOffersOneRevealedMessageOrItsConversationWithoutAStoryCommit() =
+    fun theArgumentMenuOffersOneRevealedMessageOrItsConversationWithoutAStoryCommit() = argumentMenu(paused = false)
+
+    @Test
+    fun retainedUseCannotSelectAConversationAfterResumeOrWhenTheMenuReopens() = argumentMenu(paused = true)
+
+    private fun argumentMenu(paused: Boolean) =
         playing().use { time ->
             val session = time.director
             session.intent(Intent.SetPace(Pace.INSTANT))
             time.advance(0L)
             SessionPhoneHost(session, title, routes, Unit) {}.use { host ->
-                val notice =
-                    session.state.value.director.notices
-                        .single()
-                host.intent(Intent.Unlock(notice))
+                val notices = session.state.value.director.notices
+                host.intent(Intent.Unlock(notices.single()))
                 time.advanceUntilIdle()
                 val frame = session.state.value
                 val row = frame.view.items(OpContext.InThread(chat.id)).single()
@@ -179,33 +171,64 @@ internal class InstalledChatPluginTest {
                         StudioTheme(reduceMotion = true) { plugin.Screen(routes.current.value, host) }
                     }
                 }) { view ->
-                    val driver = SemanticDriver(view)
-                    openArgumentMenu(view, driver, label)
+                    if (paused) view.checkResumedMenu(label, links) else assertTrue(view.openArgumentMenu(label)())
                     assertEquals(listOf<Target>(Target.Thread(chat.id)), links.conversations.toList())
                     assertTrue(links.messages.isEmpty())
-                    routes.push(AppRoute(chat.host, chat.id))
-                    view.layoutChat()
-                    driver.hold("Earlier")
-                    view.layoutChat()
-                    assertFalse(host.lex.text(LexKeys.LIVE_MENU_USE) in view.labels())
-                    driver.tap(label)
+                    assertEquals(AppRoute(chat.host), routes.current.value)
+                    if (paused) return@withConversation
+                    view.selectMessage(label, host.lex.text(LexKeys.LIVE_MENU_USE))
                     assertEquals(listOf(chat.id to row.seq), links.messages.toList())
                     assertEquals(1, links.conversations.size)
                 }
                 time.advanceUntilIdle()
-                assertEquals(frame.committedInputs, session.state.value.committedInputs)
-                assertTrue(session.state.value.lastRejection == null)
+                val after = session.state.value
+                assertEquals(frame.committedInputs, after.committedInputs)
+                assertTrue(after.lastRejection == null)
+                if (paused) {
+                    assertEquals(frame.viewState, after.viewState)
+                    assertEquals(frame.readThrough, after.readThrough)
+                }
             }
         }
 
-    private fun openArgumentMenu(
-        view: ComposeView,
-        driver: SemanticDriver,
+    private fun ComposeView.selectMessage(
         label: String,
+        unavailable: String,
     ) {
+        routes.push(AppRoute(chat.host, chat.id))
+        layoutChat()
+        val driver = SemanticDriver(this)
         driver.hold("Earlier")
-        view.layoutChat()
-        pressPopup(label)
+        layoutChat()
+        assertFalse(unavailable in labels())
+        driver.tap(label)
+    }
+
+    private fun ComposeView.checkResumedMenu(
+        label: String,
+        links: ArgumentSelection,
+    ) {
+        val use = openArgumentMenu(label)
+        pauseAndResumeChat()
+        assertFalse(use())
+        settleChat(36)
+        assertTrue(popupNodes(this).isEmpty())
+        assertTrue(links.conversations.isEmpty())
+        val fresh = openArgumentMenu(label)
+        assertFalse(use())
+        assertTrue(links.conversations.isEmpty())
+        assertTrue(fresh())
+        assertFalse(fresh())
+    }
+
+    private fun ComposeView.openArgumentMenu(label: String): () -> Boolean {
+        SemanticDriver(this).hold("Earlier")
+        layoutChat()
+        val item =
+            popupNodes(this).single { node ->
+                node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == label } == true
+            }
+        return assertNotNull(item.config[SemanticsActions.OnClick].action)
     }
 
     private class ArgumentSelection : ArgumentOffers {
@@ -218,21 +241,6 @@ internal class InstalledChatPluginTest {
             thread: ThreadId,
             seq: Int,
         ): () -> Boolean = { messages.add(thread to seq) }
-    }
-
-    /** Compose popups live in their own Android window, outside the list's semantics tree. */
-    private fun pressPopup(label: String) {
-        val actions =
-            WindowInspector.getGlobalWindowViews().filterIsInstance<ViewGroup>().flatMap { window ->
-                val root = window.getChildAt(0) as? RootForTest ?: return@flatMap emptyList()
-                root.measureAndLayoutForTest()
-                root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true).mapNotNull { node ->
-                    val text = node.config.getOrNull(SemanticsProperties.Text).orEmpty()
-                    if (text.none { it.text == label }) return@mapNotNull null
-                    node.config.getOrNull(SemanticsActions.OnClick)?.action
-                }
-            }
-        assertTrue(actions.single().invoke())
     }
 
     private fun inspectContact(view: ComposeView) {
