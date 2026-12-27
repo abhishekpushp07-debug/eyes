@@ -1,6 +1,8 @@
 package studio.ui.phone.notify
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -19,7 +21,12 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -80,15 +87,16 @@ internal fun <C : Any> bannerOverlay(
             retained = null
         }
     }
-    val layer = Modifier.bannerPlacement(motion) { progress.value }
+    val placement = Modifier.bannerPlacement(motion) { progress.value }
     val press = remember(row.seq) { BannerPress() }
     // Reserve the full slot before the first visible frame, without accepting a press or virtual focus.
     val visible by remember(progress) { derivedStateOf { progress.value > HIDDEN } }
-    if (!visible) return measureBanner(row, style, layer)
+    if (!visible) return measureBanner(row, style, placement)
+    val layer = placement.then(press.target)
     val resumed = rememberBannerAccess()
     val buttons = press.buttons(row, current, { access.allows(row.seq, visible, resumed, it) }, onAction)
-    val content: @Composable (Modifier, BannerButtons) -> Unit = { placement, actions ->
-        bannerCard(row, style, placement.then(dismissGesture(row.seq, resumed, actions.dismiss)), actions.open)
+    val content: @Composable (Modifier, BannerButtons) -> Unit = { target, actions ->
+        bannerCard(row, style, target.then(dismissGesture(row.seq, resumed, actions.dismiss)), actions.open)
     }
     if (access == null) return content(layer, buttons)
     // A retained accessibility provider must not resolve the button from the next visit.
@@ -96,7 +104,7 @@ internal fun <C : Any> bannerOverlay(
         val report by rememberUpdatedState(access.focus)
         // A nested accessibility root can stay active even after its parent stops placing it.
         if (noticeCovered()) {
-            measureBanner(row, style, layer)
+            measureBanner(row, style, placement)
         } else if (bannerAccessibilityEnabled()) {
             accessibleBanner(layer, { report(row.seq, it) }) {
                 accessibleBannerActions(press, buttons, content)
@@ -117,6 +125,34 @@ private class BannerButtons(
 private class BannerPress {
     var handled = false
     private var dismissed = false
+    private var card: LayoutCoordinates? = null
+    private var missed = false
+
+    // A header resize can move a live banner without a pointer move. Check the two physical
+    // endpoints only on release, leaving stationary touch slop, swipe and virtual actions alone.
+    val target =
+        Modifier.onPlaced { card = it }.pointerInput(this) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                val frame = card?.takeIf { it.isAttached } ?: return@awaitEachGesture
+                val before = frame.boundsInRoot()
+                val root = frame.findRootCoordinates()
+                val start = root.localPositionOf(frame, down.position)
+                // Clickable can hand off to another finger. Its click fires on the last release.
+                var event = awaitPointerEvent(PointerEventPass.Initial)
+                while (event.changes.any { it.pressed }) event = awaitPointerEvent(PointerEventPass.Initial)
+                val up = event.changes.first()
+                val after = frame.takeIf { it.isAttached }?.boundsInRoot()
+                missed =
+                    after == null ||
+                    (before != after && (start !in after || root.localPositionOf(frame, up.position) !in after))
+                try {
+                    awaitPointerEvent(PointerEventPass.Final)
+                } finally {
+                    missed = false
+                }
+            }
+        }
 
     private fun available(
         active: (Boolean) -> Boolean,
@@ -131,7 +167,7 @@ private class BannerPress {
     ): BannerButtons {
         fun open(): Boolean {
             // A visible timeout exit still accepts taps. A swipe or a replacement revokes them immediately.
-            if (dismissed || !available(active, allowExit = true) ||
+            if (missed || dismissed || !available(active, allowExit = true) ||
                 (current.value?.seq ?: row.seq) != row.seq
             ) {
                 return false
