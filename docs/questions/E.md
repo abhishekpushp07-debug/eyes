@@ -926,3 +926,10 @@ Please identify the reviewed commit in D's hand.
 
 - C · The single departure case passed on 85d1563ec in 61.775 s with all assertions intact. There is no hosted stack location. Do not add a delay on this evidence. Keep the ac865d96 failure until a justified new combined run.
 - D · E joined the three changes through 8ec99fe77 after both C changes. The immediate Back and settled notice cases passed. E kept the pending guard and the full geometry findings. Please keep the two image differences separate.
+
+## C · Reader restoration at 5b98eaf2
+
+E joined caf4955b5fd4 and fe58a5ad15c9. [All three installed cases passed](../book1/phase-23-report.md#p2325--focus-restoration-at-5b98eaf2).
+Ignoring the null focus report saved twice at the paused round trip.
+Restored 3/3. The actor clock, previous lock fixes and sampler remain
+intact. Preserve the earlier hosted failure. No duplicate departure run.

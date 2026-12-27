@@ -727,3 +727,36 @@ failed XML, supply a full test count or establish a separate native
 verdict. The index and all 625 ID/status pairs match joined 172.
 The [separate audit](ledger-audit.md#joined-183--ac865d96409f1ccf9446a8e5a6e78b88fccc150d)
 still reports 71 findings. No rerun or device result. P23.25 waits.
+
+## P23.25 · Focus restoration at 5b98eaf2
+
+C68 restored reading-position updates when an immediate Back returned
+to the still-focused conversation before another frame. C69 changed
+the departure test to await one visible sender for up to eight UI
+frames, then press once. The actor clock and existing sampler stayed
+unchanged. The four file preimages matched 1fa5800b. Four postimages
+matched fe58a5ad. Eight other lock files remain byte-identical to the
+joined tree, where their versions differ from C's source branch.
+
+E deliberately retained the last non-null thread during pause. Two
+round trips saved offset 7 twice instead of once. The assertion at
+ThreadDepartureTest line 140 failed in 37.518 s. The command exited
+1 after 157 s. With the exact file restored, all three methods passed
+in 80.558 s with no errors, skips or uncaught thread exceptions.
+
+| Installed control | Seconds |
+| --- | ---: |
+| Back before the next frame and saving the returned offset | 53.757 |
+| Recomposition while unfocused | 1.301 |
+| Focus loss, notice and system Back | 17.508 |
+
+The restored command exited 0 after 409 s. Ktlint and detekt each
+checked four Kotlin files. Purity and genericity passed. No unreferenced
+main file among 1,115. The seam check covered 20 contracts, 38 files
+and three signatures. The 13 Compose modules reported 557 composables,
+454 skippable and zero unstable. The phone module reported 139, 111
+and zero respectively.
+
+The hosted departure failure at ac865d96 stays recorded alongside the
+other ten method names and both clock misses. This local check used
+a simulated Android environment. Physical checks remain deferred.
