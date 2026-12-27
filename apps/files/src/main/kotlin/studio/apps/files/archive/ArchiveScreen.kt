@@ -25,12 +25,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
 import studio.apps.files.evidenceButton
+import studio.apps.files.fileActionButton
 import studio.kernel.ContactId
 import studio.kernel.StoryDate
 import studio.script.model.LexKeys
 import studio.script.model.ir.SeedEntry
 import studio.ui.kit.Studio
-import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.LocalArgumentLinks
 
@@ -56,6 +56,10 @@ internal fun List<ArchiveDay<StoryDate, SeedEntry>>.focusLine(line: Int?): Archi
     return null
 }
 
+private class ArchiveSelection(
+    val seq: Long,
+)
+
 @Composable
 internal fun archiveScreen(
     title: String,
@@ -65,7 +69,7 @@ internal fun archiveScreen(
     initialSelection: Long? = null,
 ) {
     val focus = remember(days, actions.matchedLine) { days.focusLine(actions.matchedLine) }
-    var selection by remember(days) { mutableStateOf(initialSelection) }
+    var selection by remember(days) { mutableStateOf(initialSelection?.let(::ArchiveSelection)) }
     Column(Modifier.fillMaxSize().background(Studio.colors.paper)) {
         Row(Modifier.fillMaxWidth().background(Studio.colors.surface1).padding(Studio.dimens.space16)) {
             Text(title, Modifier.weight(FILL), Studio.type.title)
@@ -88,16 +92,18 @@ internal fun archiveScreen(
                 }
                 items(day.messages, key = { it.seq }, contentType = { "message" }) { entry ->
                     val found = entry.seq == focus?.seq && selection == null
-                    archiveRow(entry, entry.sender == player, entry.seq == selection, found) { selection = entry.seq }
+                    archiveRow(entry, entry.sender == player, entry.seq == selection?.seq, found) {
+                        selection = ArchiveSelection(entry.seq)
+                    }
                 }
             }
         }
-        selection?.let { seq ->
+        selection?.let { displayed ->
             val entry =
-                remember(days, seq) {
-                    days.firstNotNullOfOrNull { day -> day.messages.firstOrNull { it.seq == seq } }
+                remember(days, displayed) {
+                    days.firstNotNullOfOrNull { day -> day.messages.firstOrNull { it.seq == displayed.seq } }
                 }
-            if (entry != null) archiveSelection(entry, actions)
+            if (entry != null) archiveSelection(entry, actions) { selection === displayed }
         }
     }
 }
@@ -106,12 +112,13 @@ internal fun archiveScreen(
 private fun archiveSelection(
     entry: SeedEntry,
     actions: ArchiveActions,
+    current: () -> Boolean,
 ) {
     val seq = entry.seq
     Row(Modifier.fillMaxWidth().background(Studio.colors.surface2)) {
-        QuietButton(Studio.lexicon.text(LexKeys.EVIDENCE_SAVE), { actions.save(seq) })
+        fileActionButton(Studio.lexicon.text(LexKeys.EVIDENCE_SAVE), current) { actions.save(seq) }
         val attach = LocalArgumentLinks.current?.message(entry.thread, seq.toInt())
-        evidenceButton(attach, actions.answer?.let { send -> { send(seq) } }, entry.text)
+        evidenceButton(attach, actions.answer?.let { send -> { send(seq) } }, entry.text, current)
     }
 }
 

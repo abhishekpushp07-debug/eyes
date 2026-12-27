@@ -46,6 +46,13 @@ internal class LogAnswers(
     val gap: ((Target) -> Unit)? = null,
 )
 
+private class RegisterSelection(
+    viewer: LogViewer<Int>,
+) {
+    val first = viewer.first
+    val second = viewer.second
+}
+
 @Composable
 internal fun logScreen(
     file: AssetId,
@@ -57,12 +64,15 @@ internal fun logScreen(
     val match = remember(rows) { rows.indexOfFirst { it.matched }.coerceAtLeast(NONE) }
     val viewer = remember(file, rows, initialRow) { logView(rows, initialRow) }
     val gapLabel = Studio.lexicon.text(LexKeys.FILES_GAP)
-    var selection by remember(viewer) { mutableStateOf(viewer.first to viewer.second) }
-    val first = selection.first
+    var selection by remember(viewer) { mutableStateOf(RegisterSelection(viewer)) }
+    val displayed = selection
+    val first = displayed.first
     Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
         if (first != null) {
             val gap = viewer.gap()?.let { StoryClock(it.first) to StoryClock(it.second) }
-            selectionBar(file, first, rows[first.dec()], gap, if (gap == null) answers.row else answers.gap)
+            val submit = if (gap == null) answers.row else answers.gap
+            val target = gap?.let { Target.Time(it.first, it.second) } ?: LogRowTarget(file, first)
+            selectionBar(target, rows[first.dec()], gap, submit) { selection === displayed }
         }
         registerViewport(headers.size) {
             logLine(headers, Modifier.background(Studio.colors.surface2))
@@ -76,7 +86,7 @@ internal fun logScreen(
                         if (gap) viewer.select(NONE)
                         viewer.select(number)
                         if (gap) viewer.select(number.inc())
-                        selection = viewer.first to viewer.second
+                        selection = RegisterSelection(viewer)
                     }
                 }
             }
@@ -156,13 +166,12 @@ private fun logView(
 
 @Composable
 private fun selectionBar(
-    file: AssetId,
-    row: Int,
+    target: Target,
     entry: LogEntry,
     gap: Pair<StoryClock, StoryClock>?,
     submit: ((Target) -> Unit)?,
+    current: () -> Boolean,
 ) {
-    val target = gap?.let { Target.Time(it.first, it.second) } ?: LogRowTarget(file, row)
     val value =
         gap?.let {
             Studio.lexicon.text(LexKeys.CLOCK_RANGE, "start" to it.first.format(), "end" to it.second.format())
@@ -170,7 +179,8 @@ private fun selectionBar(
     Row(Modifier.fillMaxWidth().background(Studio.colors.surface2).padding(Studio.dimens.space12)) {
         Text(value, Modifier.weight(FILL), Studio.type.mono)
         val attach = if (gap == null) LocalArgumentLinks.current?.offer(target) else null
-        evidenceButton(attach, submit?.let { send -> { send(target) } }, if (gap == null) entry.text else value)
+        val answer = submit?.let { send -> { send(target) } }
+        evidenceButton(attach, answer, if (gap == null) entry.text else value, current)
     }
 }
 

@@ -141,6 +141,29 @@ internal class DocumentSelectionTest {
         }
     }
 
+    @Test
+    fun resumingRequiresAFreshSaveForTheSelectedLine() =
+        document {
+            select(first)
+            verifyActionAfterPause(writes = writes) { lineActions(first).single() }
+            assertTrue(lineActions(first).isEmpty())
+            assertEquals(listOf(first), writes)
+        }
+
+    @Test
+    fun resumingRequiresAFreshConfirmationForTheSelectedLine() {
+        val answers = mutableListOf<Target>()
+        document(LexKeys.EVIDENCE_USE, answer = answers::add) {
+            select(first)
+            assertTrue(lineActions(first).single().invoke())
+            verifyActionAfterPause(writes = answers) {
+                nodes(SETTLED)
+                lineActions(first, confirm).single()
+            }
+            assertEquals(listOf<Target>(first), answers)
+        }
+    }
+
     private fun ComposeView.replaceAndUse() {
         select(first)
         val previous = lineActions(first).single()

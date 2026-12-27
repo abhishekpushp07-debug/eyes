@@ -1,6 +1,8 @@
 package studio.apps.files
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -12,12 +14,46 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import studio.script.model.LexKeys
 import studio.ui.kit.Studio
 import studio.ui.kit.components.QuietButton
 import studio.ui.phone.plugin.rememberAnswerPrompt
+import studio.ui.phone.shell.rememberPageAccess
+
+private val LocalFileVisit = compositionLocalOf<(() -> Boolean)?> { null }
+
+// Standalone tools need a visit too. In a reader or list, all actions share its observer.
+@Composable
+private fun withActionVisit(content: @Composable (() -> Boolean) -> Unit) {
+    val access = LocalFileVisit.current
+    if (access == null) withFileVisit(content = content) else content(access)
+}
+
+// Capture the interval, not just the current lifecycle state. A whole pause and return
+// can occur before the next composition. Keep the selection and its confirmation timer.
+@Composable
+internal fun withFileVisit(
+    visible: () -> Boolean = { true },
+    content: @Composable (() -> Boolean) -> Unit,
+) {
+    val page = rememberPageAccess()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var visit by remember(lifecycle, page) {
+        mutableStateOf(if (lifecycle.currentState == Lifecycle.State.RESUMED) Any() else null)
+    }
+    LifecycleResumeEffect(lifecycle, page) {
+        if (visit == null) visit = Any()
+        onPauseOrDispose { visit = null }
+    }
+    val captured = visit
+    val access = { captured != null && visit === captured && page?.invoke() == true && visible() }
+    CompositionLocalProvider(LocalFileVisit provides access) { content(access) }
+}
 
 /** An expired board offer must never fall through to a regular story submission. */
 @Composable
@@ -36,7 +72,9 @@ internal fun evidenceButton(
         key(answer, preview) {
             val prompt = rememberAnswerPrompt()
             if (prompt.visible) {
-                prompt.Show(current)
+                withActionVisit { active ->
+                    prompt.Show { active() && current?.invoke() != false }
+                }
             } else {
                 fileActionButton(Studio.lexicon.text(LexKeys.EVIDENCE_USE), current) {
                     if (!prompt.visible) prompt.select(checkNotNull(preview), answer)
@@ -54,31 +92,29 @@ internal fun fileActionButton(
     enabled: Boolean = true,
     click: () -> Unit,
 ) {
-    if (current == null) {
-        QuietButton(label, click, enabled = enabled)
-        return
-    }
-    // A new offer may reuse the focused button on the same line. Retire only its old action.
-    val scope = key(click) { rememberCoroutineScope() }
-    val allowed by rememberUpdatedState(enabled)
-    // A second click can arrive before the state change has removed or disabled the button.
-    val press: () -> Boolean =
-        remember(scope, current) {
-            var pending = false
-            {
-                val active = scope.isActive && !pending && allowed && current()
-                if (active) {
-                    pending = true
-                    scope.launch { withFrameNanos { pending = false } }
-                    click()
+    withActionVisit { active ->
+        // A new offer may reuse the focused button on the same line. Retire only its old action.
+        val scope = key(click) { rememberCoroutineScope() }
+        val allowed by rememberUpdatedState(enabled)
+        // A second click can arrive before the state change has removed or disabled the button.
+        val press: () -> Boolean =
+            remember(scope, current, active) {
+                var pending = false
+                {
+                    val accept = scope.isActive && !pending && allowed && active() && current?.invoke() != false
+                    if (accept) {
+                        pending = true
+                        scope.launch { withFrameNanos { pending = false } }
+                        click()
+                    }
+                    accept
                 }
-                active
             }
-        }
-    QuietButton(
-        label,
-        { if (!press()) return@QuietButton },
-        Modifier.semantics { onClick(action = press) },
-        enabled = enabled,
-    )
+        QuietButton(
+            label,
+            { if (!press()) return@QuietButton },
+            Modifier.semantics { onClick(action = press) },
+            enabled = enabled,
+        )
+    }
 }
