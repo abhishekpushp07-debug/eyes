@@ -1606,3 +1606,10 @@ The selected slice reader rejected the two-method report for 82/90
 first-right. This was the season check alone. No full slice or gate
 was rerun. The P25.03 contract and P25.02 dependency remain open.
 The earlier 3aac34a1 results agree and stay separate.
+
+## P25.22 · Generic rendering at e71f2b66
+
+Each carried route reported zero generic bodies and five generic events,
+all of kind `app.notice`. These are per-run counts. Neither establishes
+the complete registry on the final revision. The previous registry check
+stays at 3306be5c. P25.03 remains open.
