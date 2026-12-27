@@ -224,3 +224,34 @@ function exceeded 60 lines. The comparison found no changes to tracked
 PNG, JPEG or WebP references in scope. The actual reference comparison,
 aggregate branch coverage and a passing gate on the same revision
 remain outstanding.
+
+## Sources at 3cbc1645 and d4f66df8
+
+The Kotlin sources at d4f66df8 match joined 170 at 61bda4e5. This
+comparison covers all 2,392 tracked source files across 25 modules.
+Six modules changed. The other 19 retain both earlier totals.
+The 40 changed paths added 1,305 lines and removed 207. All six new
+files are tests. Fifteen production files added 150 lines and removed 56.
+
+| Module | Earlier | Joined | Production earlier | Production joined |
+| --- | ---: | ---: | ---: | ---: |
+| `app` | 18,881 | 18,880 | 5,470 | 5,470 |
+| `apps/chat` | 53,516 | 54,340 | 21,564 | 21,637 |
+| `apps/evidence` | 10,779 | 10,784 | 4,476 | 4,476 |
+| `build-logic/convention` | 6,172 | 6,206 | 4,319 | 4,319 |
+| `ui/kit` | 6,539 | 6,614 | 2,896 | 2,896 |
+| `ui/phone` | 29,713 | 29,874 | 11,644 | 11,665 |
+| All 25 | 252,608 | 253,706 | 112,882 | 112,976 |
+
+Keep the upright hinge case in PhoneHinge.kt for PhoneFrameShotsTest.
+The new Alignment.Vertical in ArtPlaceholderView.kt shares a name with
+PhonePosture.Vertical. That spelling explains why the inventory no longer
+flags the latter. The hinge still has the same caller. All 252 current
+visibility candidates have individual [decisions](simplicity-review.csv).
+Keep the earlier decisions for all 33 unchanged interface pairs and the
+shared purity scanner, still the only file over 300 lines at 320.
+No block function exceeds 60 lines.
+
+No tracked image changed in the comparison. The two outstanding image
+mismatches still require measured comparisons. Aggregate branch coverage,
+review of uncovered branches and a passing gate remain open.

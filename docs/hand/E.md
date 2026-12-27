@@ -642,3 +642,13 @@ JOINED 170 61bda4e52c133f42b1a4f230713fc76deaa86a18
 - D hand 6b760c11 · 28026bcb4801 adds the held date clearance check. 97b96e98f525 guards list taps and holds. a6d82f36a7a0 keeps the paused history observed. 879cd6d8591e retires the reveal action on pause. E matched the complete chat tree on both sides of each join. e167_check independently matched all 13 transitions across 11 Kotlin paths. D lead, Measure33, Check33 and Watch33 reviewed the changes. D reported 22/23 with no skips, scoped ktlint and detekt green, seven classes compared and only the internal FlightBounds paused state added. The date comparison still fails at 13,445 by Roborazzi and 13,725 by exact RGBA, with zero change between actual captures. Retain the separate 7,110 media differences.
 - P25.05 / P25.12 · E plus e167_scene, e167_check and e167_watch in isolated copies, four of four slots. The three selectable workers ran GPT-6.3 Astra Ultra. Lead model fixed. E integrated and ran the actual activity. e167_scene supplied the third case, e167_check the mutation and e167_watch the independent control review. Changing the action lifetime back to start/stop failed 1/1 on the immediate paused press in 59.035 s. Restored at 61bda4e5, three separate mounts passed in 74.292 s with zero skips. Held 47 → 47 px, fresh 47 → 97 px, immediate pause and resume 0/2 retained calls accepted. [Measured scope](../book1/phase-25-report.md#p2505-and-p2512--activity-return-at-61bda4e5).
 - P23.25 · Joined command 283 s, exit 0. Compose 13 modules, 555 entries, 452 skippable and zero unstable. Mount 0/1,115 unreferenced, 20 seams, 38 files, three signatures, purity and genericity passed. The only differences in debug sources since 3cbc1645 remain B's two expected blobs 3120a2b5a5f7 and a9b6703f7171. Sampler retained. Hosted job 160858264264 at 2c2f590c remains the last shared result with five failed tasks, six failed methods and history at 11,184 µs. No repeated gate or acceptance change. Next are the paired layout observations, B history and the two unresolved pictures. Physical work and owner decisions remain deferred.
+
+## P25.15 · Source inventory at d4f66df8
+
+E measured the 25 modules after joined 170. e167_scene independently
+matched 50/50 counts. e167_check matched 252/252 visibility decisions
+and all 33 interface pairs. e167_watch checked the six changed modules,
+the Vertical name collision and zero changed reference paths.
+[The table](../book1/simplicity-report.md#sources-at-3cbc1645-and-d4f66df8)
+records 253,706 Kotlin lines, including 112,976 production lines.
+Aggregate coverage and actual reference comparisons remain outstanding.
