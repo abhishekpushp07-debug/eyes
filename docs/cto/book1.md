@@ -2,6 +2,8 @@
 
 This is the integration plan for P01.01 through P25.25. Preserve the original checks, working changes and author files. Read the newest team hands and the joined ledger before choosing work. This branch holds coordination only. It is never merged into the product.
 
+Read the [current technical handoff](next.md) before selecting a task. It includes the P23.25 join order, five reproducible P25.03 route vectors, the five historical evidence checks and the P25.19 device runner candidate.
+
 ## Starting evidence
 
 The joined branch studio/e-23-24 at 9ead5f34 has 625 distinct rows. Of these, 551 have done marks, 27 await device checks and 47 are waiting. Five of the 551 also lack some audit evidence. The audit counts 71 findings across 53 IDs, including the 47 waits. Do not add those two counts. See [E-open.csv](https://github.com/abhishekpushp07-debug/eyes/blob/9ead5f34/docs/hand/E-open.csv) for the starting dependency list.
