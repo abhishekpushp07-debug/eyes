@@ -24,8 +24,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.onClick
@@ -128,24 +127,23 @@ private class BannerPress {
     private var card: LayoutCoordinates? = null
     private var missed = false
 
-    // A header resize can move a live banner without a pointer move. Check the two physical
+    // A header or host can move during a press. Use the clipped window bounds for both
     // endpoints only on release, leaving stationary touch slop, swipe and virtual actions alone.
     val target =
         Modifier.onPlaced { card = it }.pointerInput(this) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                 val frame = card?.takeIf { it.isAttached } ?: return@awaitEachGesture
-                val before = frame.boundsInRoot()
-                val root = frame.findRootCoordinates()
-                val start = root.localPositionOf(frame, down.position)
+                val before = frame.boundsInWindow()
+                val start = frame.localToWindow(down.position)
                 // Clickable can hand off to another finger. Its click fires on the last release.
                 var event = awaitPointerEvent(PointerEventPass.Initial)
                 while (event.changes.any { it.pressed }) event = awaitPointerEvent(PointerEventPass.Initial)
                 val up = event.changes.first()
-                val after = frame.takeIf { it.isAttached }?.boundsInRoot()
+                val after = frame.takeIf { it.isAttached }?.boundsInWindow()
                 missed =
                     after == null ||
-                    (before != after && (start !in after || root.localPositionOf(frame, up.position) !in after))
+                    (before != after && (start !in after || frame.localToWindow(up.position) !in after))
                 try {
                     awaitPointerEvent(PointerEventPass.Final)
                 } finally {

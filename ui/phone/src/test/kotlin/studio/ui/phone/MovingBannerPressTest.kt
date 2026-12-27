@@ -2,16 +2,21 @@ package studio.ui.phone
 
 import android.os.SystemClock
 import android.view.MotionEvent
+import android.view.View
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.unit.dp
@@ -84,6 +89,63 @@ internal class MovingBannerPressTest : BannerFixture() {
             assertEquals(BannerAction.Open(notice.context), actions.single())
         }
 
+    @Test
+    fun shrinkingTheRootPastTheFingerLeavesTheBannerForAFreshTap() = resizePress(390f, inside = false)
+
+    @Test
+    fun shrinkingTheRootKeepsTheLastVisiblePixelTappable() = resizePress(389f, inside = true)
+
+    @Test
+    fun movingTheHostAlsoMovesTheTargetWhenLocalBoundsStayTheSame() =
+        withShell({ page() }) { view ->
+            val card = view.banner()
+            val parent = view.parent as View
+            val point = Offset(view.left + card.center.x, view.top + card.top + 1f)
+            val top = view.top
+            view.tapAcross(point, receiver = parent) { view.offsetTopAndBottom(2) }
+            assertEquals(top + 2, view.top)
+            assertEquals(card, view.banner())
+            assertTrue(actions.isEmpty())
+            view.tapAcross(point + Offset(0f, 2f), receiver = parent) {}
+            assertEquals(BannerAction.Open(notice.context), actions.single())
+        }
+
+    private fun resizePress(
+        x: Float,
+        inside: Boolean,
+    ) = withShell({
+        // Keep the same card at x0–412 without a clipping parent as the host narrows.
+        Box(Modifier.fillMaxSize().wrapContentWidth(Alignment.Start, unbounded = true).width(412.dp)) { page() }
+    }) { view ->
+        val card = view.banner()
+        val point = Offset(x, card.center.y)
+
+        fun checkBounds(
+            width: Float,
+            visible: Boolean,
+        ) {
+            val root = view.shellNodes().first().boundsInRoot
+            val banner = view.banner()
+            val intersection = banner.intersect(root)
+            assertEquals(Rect(0f, 0f, width, 915f), root)
+            assertEquals(Rect(0f, 48f, 412f, card.bottom), banner)
+            assertEquals(Rect(0f, 48f, width, card.bottom), intersection)
+            assertTrue(point in banner)
+            assertEquals(visible, point in intersection)
+        }
+
+        checkBounds(412f, visible = true)
+        view.tapAcross(point) {
+            view.resizeShell(390, 915)
+            checkBounds(390f, inside)
+        }
+        if (!inside) {
+            assertTrue(actions.isEmpty())
+            view.gesture(card.center.x, card.center.y)
+        }
+        assertEquals(BannerAction.Open(notice.context), actions.single())
+    }
+
     private fun ComposeView.banner() = shellNodes().single { SemanticsProperties.LiveRegion in it.config }.boundsInRoot
 
     private fun ComposeView.hold(
@@ -95,19 +157,28 @@ internal class MovingBannerPressTest : BannerFixture() {
         assertEquals(header.toFloat(), before.top)
         val point = Offset(before.center.x, y)
         assertTrue(point in before)
+        tapAcross(point, release) { header = nextHeader }
+        assertEquals(before.translate(0f, nextHeader - before.top), banner())
+    }
+
+    private fun ComposeView.tapAcross(
+        point: Offset,
+        release: Float = point.y,
+        receiver: View = this,
+        change: () -> Unit,
+    ) {
         val down = SystemClock.uptimeMillis()
         for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
             if (action == MotionEvent.ACTION_UP) assertTrue(actions.isEmpty())
-            val at = if (action == MotionEvent.ACTION_UP) release else y
+            val at = if (action == MotionEvent.ACTION_UP) release else point.y
             val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, point.x, at, 0)
             try {
-                assertTrue(dispatchTouchEvent(event))
+                assertTrue(receiver.dispatchTouchEvent(event))
             } finally {
                 event.recycle()
             }
-            if (action == MotionEvent.ACTION_DOWN) header = nextHeader
+            if (action == MotionEvent.ACTION_DOWN) change()
             settleShell()
         }
-        assertEquals(before.translate(0f, nextHeader - before.top), banner())
     }
 }
