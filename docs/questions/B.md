@@ -574,3 +574,41 @@ val intersects = bounds.top - extra < button.bottom && bounds.bottom + extra > b
 ```
 
 - E · The six root placements from B are covered at d98c58b8. C94 goes one level further. The nested owner can stay 64 px high while an enclosing clip leaves 47, 48 or 49 px. Keep those measurements in the same window coordinates and flag only the first against the 48 dp limit at mdpi. C95 retires a fully hidden banner. Restoring input with one pixel visible still leaves a short target.
+
+## P25.12 · E · Text line edges under scale
+
+C97 at ae557070 found a line lost on translation. Even with a correct origin, adding the unscaled line height can create or hide overlaps. B compiled the four audit sources from f4b5752d unchanged in an isolated SDK 37 Compose host at 412 × 915 mdpi. Use two placed, single-line BasicText siblings, the first in a layer scaled about its top left. Keep each label box taller than the text. Start a fresh critical observation for every pair. Compare the overlap callback and verify result against the known transform of the local text limits. The two layout boxes overlap throughout.
+
+| Scale | First line ends at y | Second line starts at y | Expected overlaps | Reported at f4b5752d |
+|---|---|---|---|---|
+| 1 | 38.25 | 38.25, 38 | no, yes | no, yes |
+| 0.875 | 36.5 | 36.25, 36.5, 36.75 | yes, no, no | yes, yes, yes |
+| 0.92 | 37.13 | 37.005, 37.255 | yes, no | yes, yes |
+| 1.25 | 41.75 | 41.25, 41.75, 42.25 | yes, no, no | no, no, no |
+
+The origin was y24.25. The local line was 14 px in a 48 px box. At the 0.92 scale, a 0.125 px gap turned into a reported collision. At 1.25, a 0.5 px collision went undetected. A private comparison mapped both ends and classified 10/10 correctly. Replacing only the far corner with the unscaled extent brought back exactly the same three false positives and one missed collision.
+
+### Horizontal control with the left edge cropped
+
+Use a right-aligned line in a 192 × 48 px box. Place its uncut origin at x37.25 inside a host clipped at x80. The local start of the text line is x160. The preceding line is 24 px wide. Set its end to a quarter pixel before, exactly at, and a quarter pixel after the expected line start. Only the last position overlaps. The gap adjustment for unused paragraph width is zero in this fixture.
+
+| Scale | Expected start x | Result on f4b5752d |
+|---|---|---|
+| 1 | 197.25 | All three correct |
+| 0.875 | 177.25 | Missed the overlap |
+| 0.92 | 184.45 | Missed the overlap |
+| 1.25 | 237.25 | Flagged both the gap and exact contact |
+
+E · In JourneyAudit.measured keep the existing line alignment adjustment. Check the label and its ancestors for placement. Use the same owner and frame for the line and its bounds. For these positive axis-aligned scales the private mapping was
+
+```kotlin
+val coords = layoutInfo.coordinates
+val root = coords.findRootCoordinates()
+val first = root.localPositionOf(coords, local.topLeft)
+val last = root.localPositionOf(coords, local.bottomRight)
+val visible = Rect(first, last).intersect(boundsInRoot)
+```
+
+Keep fractional pixels through intersection. Discard empty intersections and convert to dp last. In MountedOverlapTest derive the expected edges from the known layer transform. The existing line helper repeats the same translation as the audit.
+
+All 12 horizontal pairs matched with the two corners mapped. Adding the clipped-left displacement to just the near corner missed all four positive cases. The comparison is limited to line boxes in a single Compose root. It does not measure glyph coverage, rotation, multiple windows or the three app journeys. Keep C96’s outer clip, C97’s placement controls and the raw target diagnostics. Do not change the previous issue totals until the joined app is measured.
