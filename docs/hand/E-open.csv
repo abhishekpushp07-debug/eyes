@@ -1,51 +1,51 @@
-owner,id,ledger,scope,waiting_for,checks_open
-D,P03.25,done,prior,,BUILD#1 BUILD#2
-C,P17.06,done,prior,,BUILD#1
-E,P23.25,waiting,mixed,,acceptance
-E,P24.01,waiting,integration,P23.25,acceptance
-E,P24.02,waiting,integration,P24.01,acceptance
-E,P24.03,waiting,integration,P24.02,acceptance
-E,P24.04,waiting,integration,P24.03,acceptance
-E,P24.05,waiting,integration,P24.04,acceptance
-E,P24.06,waiting,integration,P24.01,acceptance
-E,P24.07,waiting,integration,P24.06,acceptance
-E,P24.08,waiting,integration,P24.07,acceptance
-E,P24.09,waiting,integration,P24.03 P24.06,acceptance
-E,P24.10,waiting,integration,P24.09,acceptance
-E,P24.11,waiting,integration,P24.09,acceptance
-E,P24.12,waiting,integration,P24.11,acceptance
-E,P24.13,waiting,integration,P24.02,acceptance
-E,P24.14,waiting,integration,P24.13 P24.05,acceptance
-E,P24.15,waiting,integration,P24.13 P24.09,acceptance
-E,P24.16,waiting,integration,P24.05,acceptance
-E,P24.17,waiting,integration,P24.02 P24.14,acceptance
-E,P24.18,waiting,integration,P24.17,acceptance
-E,P24.19,waiting,integration,P24.09 P24.10 P24.03,acceptance
-E,P24.20,waiting,integration,P24.03 P24.09 P24.18,acceptance
-E,P24.21,waiting,integration,P24.03,acceptance
-E,P24.22,waiting,integration,P24.17 P24.18,acceptance
-E,P24.25,waiting,mixed,P24.20 P24.21 P24.22,acceptance
-E,P25.01,waiting,integration,P24.25,acceptance
-E,P25.02,waiting,integration,P25.01 P24.18,acceptance
-E,P25.03,waiting,integration,P25.02,acceptance
-E,P25.04,waiting,integration,P25.02,acceptance blocker
-E,P25.05,waiting,integration,P25.02,acceptance
-E,P25.06,waiting,mixed,P25.02,acceptance blocker
-E,P25.08,waiting,mixed,P25.02 P24.19,acceptance blocker
-E,P25.09,waiting,integration,P24.21,acceptance blocker
-E,P25.10,waiting,integration,P25.09,acceptance blocker
-E,P25.11,waiting,integration,P25.10,acceptance BUILD#1 blocker
-E,P25.12,waiting,mixed,P25.02,acceptance
-E,P25.13,waiting,integration,P25.02,acceptance blocker
-E,P25.14,waiting,integration,P25.03,acceptance
-E,P25.15,waiting,integration,P25.02,acceptance blocker
-E,P25.16,waiting,integration,P25.14,acceptance
-E,P25.17,waiting,integration,P25.16,acceptance blocker
-E,P25.18,waiting,mixed,P25.09 P25.10 P25.11,acceptance blocker
-E,P25.19,pending-device,device,P25.18,blocker
-E,P25.20,waiting,mixed,P25.18,acceptance blocker
-E,P25.21,waiting,playtest-dependent,P25.20,acceptance blocker
-E,P25.22,waiting,integration,P25.03,acceptance
-E,P25.23,waiting,integration,P25.15,acceptance
-E,P25.24,waiting,integration,,acceptance blocker
-E,P25.25,waiting,mixed,P25.04 P25.05 P25.11 P25.14 P25.22 P25.23 P25.24,acceptance BUILD#1 blocker
+owner,id,ledger,scope,waiting_for,checks_open,pending_device_parents,done_parents,evidence_to_review
+D,P03.25,done,prior,,BUILD#1 BUILD#2,,P03.24 P03.17 P03.04,Original a689b476 exits for BUILD#1 gate and BUILD#2 ledgerCheck on 75 rows. Later index restoration is insufficient.
+C,P17.06,done,prior,,BUILD#1,,P17.05 P12.03,BUILD#1 selected release size report showing zero font files.
+E,P23.25,waiting,mixed,,acceptance,P23.24,P23.22 P23.23,"Joined gate, cue table and 13-cue brief, effects, governor and size. Device benchmark and feel sheet."
+E,P24.01,waiting,integration,P23.25,acceptance,,,ADR-0010 with all three alternatives and docs/3d.md.
+E,P24.02,waiting,integration,P24.01,acceptance,,P13.04,FakeScene3dTest including misses and a Filament-free public API dump.
+E,P24.03,waiting,integration,P24.02,acceptance,,,"EngineHolderTest with five probes, single load failure, teardown and 60 s idle release."
+E,P24.04,waiting,integration,P24.03,acceptance,,,"SwapChainOwnerTest covering resize, flush before destroy and size cap."
+E,P24.05,waiting,integration,P24.04,acceptance,,,"RenderLoopTest covering ten moves, inertia and zero idle or invisible frames."
+E,P24.06,waiting,integration,P24.01,acceptance,,P06.10,"GlbInspectorTest with known geometry, bad offsets and unsupported extension."
+E,P24.07,waiting,integration,P24.06,acceptance,,P06.04,"ModelBindingTest with two hotspots and stills, missing node or stills and budget rejection."
+E,P24.08,waiting,integration,P24.07,acceptance,,,"Two identical generated fixtures, 12 triangles, two hotspot nodes and documented commands."
+E,P24.09,waiting,integration,P24.03 P24.06,acceptance,,,"ModelLoaderTest for ordered progress, four cancellation stages, cleanup and failed asset ID."
+E,P24.10,waiting,integration,P24.09,acceptance,,,"TextureChoiceTest with three capability sets, mip accounting and cap rejection. Review provider format deviation."
+E,P24.11,waiting,integration,P24.09,acceptance,,,"LightRigTest with three rigs, four yaws and one warning on fallback."
+E,P24.12,waiting,integration,P24.11,acceptance,,,"Three budgeted rig files, source and licence for each and documented command."
+E,P24.13,waiting,integration,P24.02,acceptance,,,"OrbitCameraTest with four clamps, 180-degree drag, inertia stop and framing at three ratios."
+E,P24.14,waiting,integration,P24.13 P24.05,acceptance,,,ViewerGesturesTest including edge pass-through and zero recompositions for 60 drags.
+E,P24.15,waiting,integration,P24.13 P24.09,acceptance,,,"HotspotMathTest with boundary, overlap, opposite face and transformed models."
+E,P24.16,waiting,integration,P24.05,acceptance,,P23.20,"QualityTest for tiers, allowances, motion and one dirty signal per change."
+E,P24.17,waiting,integration,P24.02 P24.14,acceptance,,P20.07,ObjectViewerTest with guarded submission and all three ObjectViewerShots states.
+E,P24.18,waiting,integration,P24.17,acceptance,,P19.07,StillsViewerTest with unavailable and disabled rendering and matching hotspot target.
+E,P24.19,waiting,integration,P24.09 P24.10 P24.03,acceptance,,,"AccountingTest for 50 cycles, idle release and both trims. Separate 80 MB device budget remains open."
+E,P24.20,waiting,integration,P24.03 P24.09 P24.18,acceptance,,,"FaultMatrixTest for nine faults with stills fallback, one log each, no crashes and baseline counts."
+E,P24.21,waiting,integration,P24.03,acceptance,,P01.24 P13.22,"Supply actual studio.baselineBundle. Match selections and profiles, record both bundle digests, measure per-ABI sizes before and after with headroom and verify 16 KB alignment for every library. Exclude historical values."
+E,P24.22,waiting,integration,P24.17 P24.18,acceptance,,,"ObjectA11yTest for seven actions, matching parts lists and answer bar."
+E,P24.25,waiting,mixed,P24.20 P24.21 P24.22,acceptance,P24.23,,"Joined gate, renderer tests and benchmark, report and model brief."
+E,P25.01,waiting,integration,P24.25,acceptance,,P01.15,sliceCheck per fact and missing-test rejection naming the affected fact.
+E,P25.02,waiting,integration,P25.01 P24.18,acceptance,,P23.23 P22.21,E1SliceTest across three routes and twelve scenarios with per-route cue and input counts.
+E,P25.03,waiting,integration,P25.02,acceptance,,P20.19,"First-right 82/90 still needs disposition. Union 90 is insufficient. Verify ten runs, five pages, six endings and fallbacks."
+E,P25.04,waiting,integration,P25.02,acceptance blocker,,P11.25,"Seven selected hashes and both reports from one 24000-season run under 90 s with zero violations, endings and coverage."
+E,P25.05,waiting,integration,P25.02,acceptance,P10.25,P14.20,"AbuseRunTest with 40 disturbances of six kinds, restored state, matching hash and zero duplicates."
+E,P25.06,waiting,mixed,P25.02,acceptance blocker,P13.25,,"Packaged nonempty profile, generated device profiles and paired cold starts."
+E,P25.08,waiting,mixed,P25.02 P24.19,acceptance blocker,,P19.21,LeakTest for ten journeys with zero retained objects and six memory checkpoints on both device tiers.
+E,P25.09,waiting,integration,P24.21,acceptance blocker,,P13.22,"Selected release sizeBudget with paired measurements, dated breakdown and build hash."
+E,P25.10,waiting,integration,P25.09,acceptance blocker,,P06.14,"ReleaseAuditTest on selected manifest, usage and mapping, plus full strict journey with zero violations."
+E,P25.11,waiting,integration,P25.10,acceptance BUILD#1 blocker,,P06.14,"BUILD#1 real release bundle scan. Check selected APK independently, including generated asset table."
+E,P25.12,waiting,mixed,P25.02,acceptance,,P12.18,"A11yAuditTest with 118 observations per scale, node counts and zero issues. Human TalkBack walkthrough."
+E,P25.13,waiting,integration,P25.02,acceptance blocker,,,"Six approved journey frames, contactSheet with 60 or more captioned screens, census and regeneration instructions."
+E,P25.14,waiting,integration,P25.03,acceptance,,P03.04 P13.20,"SecondTitleTest for two episodes, isolated saves and solo packs. Diff proving zero Kotlin changes."
+E,P25.15,waiting,integration,P25.02,acceptance blocker,,,"Joined gate, unchanged golden comparisons, coverage and branch review, before and after decisions."
+E,P25.16,waiting,integration,P25.14,acceptance,,,Four handbook pages and a verified skipped-step failure per page.
+E,P25.17,waiting,integration,P25.16,acceptance blocker,,,"Both guides with commands verified, terms explained, installed labels and selected brief checked."
+E,P25.18,waiting,mixed,P25.09 P25.10 P25.11,acceptance blocker,,P01.21,"Signed artifacts and provenance, identical pack hashes twice, forced scan failure with no output, phone install and start."
+E,P25.19,pending-device,device,P25.18,blocker,,,Complete 35-entry device inventory and first-run phone evidence with ten cold starts and zero crashes.
+E,P25.20,waiting,mixed,P25.18,acceptance blocker,,,"PlaytestLogTest, release exclusion and actual owner playtest evidence."
+E,P25.21,waiting,playtest-dependent,P25.20,acceptance blocker,,P09.03,"Observed playtest feedback, PacingTuneTest ranges, before and after route lengths and documented decisions."
+E,P25.22,waiting,integration,P25.03,acceptance,,,DeferredFeaturesTest across episodes 1–6 and roadmap mapping.
+E,P25.23,waiting,integration,P25.15,acceptance,,P02.24 P11.24,"seamCheck and named type-change rejection, guard files and extension examples."
+E,P25.24,waiting,integration,,acceptance blocker,P25.19,P01.18,"Independent clean audit on exact commit and tree, 625 done, zero findings, six totals, three deviations and P06.09 mutation."
+E,P25.25,waiting,mixed,P25.04 P25.05 P25.11 P25.14 P25.22 P25.23 P25.24,acceptance BUILD#1 blocker,P25.07,,"BUILD#1 fresh clone gate, sliceCheck, seamCheck and full audit all exit 0 on same proposal. Labelled reports and owner decision."

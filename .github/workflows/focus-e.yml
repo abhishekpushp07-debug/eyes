@@ -50,8 +50,18 @@ jobs:
               assert re.fullmatch(r"P\d\d\.\d\d", key)
               print(f"deviation={key}")
           expected = Counter()
-          with open("docs/hand/E-open.csv") as hand:
-              for row in csv.DictReader(hand):
+          status = {r["id"]: r["status"] for r in rows}
+          parents = {p["id"]: p.get("deps", []) for p in index}
+          columns = {"waiting": "waiting_for", "done": "done_parents", "pending-device": "pending_device_parents"}
+          seen = set()
+          with open("docs/hand/E-open.csv", newline="") as hand:
+              for row in csv.DictReader(hand, strict=True):
+                  key = row["id"]
+                  assert key not in seen and row["ledger"] == status[key]
+                  seen.add(key)
+                  assert row["checks_open"].strip() and row["evidence_to_review"].strip()
+                  declared = Counter((parent, state) for state, column in columns.items() for parent in row[column].split())
+                  assert declared == Counter((parent, status[parent]) for parent in parents[key])
                   for label in row["checks_open"].split():
                       suffix = {"acceptance": "awaiting acceptance", "blocker": "unresolved or unacknowledged blocker"}
                       expected[row["id"] + " " + suffix.get(label, "unverified " + label)] += 1
