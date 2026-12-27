@@ -44,6 +44,10 @@ internal abstract class EdgePlacementFixture(
 ) {
     private val fixture = MediaSessionFixture()
     private val anchors = EvidenceAnchors()
+    protected val photoMenuLabels =
+        listOf(LexKeys.LIVE_REPLY_ACTION, LexKeys.CHAT_PHOTO, LexKeys.DECISION_SHOW_OPTIONS).map {
+            fixture.words.text(it)
+        }
     protected val shift = mutableStateOf(IntOffset.Zero)
     private val photo = 15
 

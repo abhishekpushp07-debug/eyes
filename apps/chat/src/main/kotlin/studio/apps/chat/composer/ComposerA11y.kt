@@ -25,10 +25,12 @@ internal const val ANNOUNCEMENT_WINDOW_MS = 1_000L
 @Composable
 internal fun Modifier.replyAction(
     label: String,
+    allowed: () -> Boolean = { true },
     reply: () -> Unit,
 ): Modifier {
     val active =
         rememberControlAction {
+            if (!allowed()) return@rememberControlAction false
             reply()
             true
         }

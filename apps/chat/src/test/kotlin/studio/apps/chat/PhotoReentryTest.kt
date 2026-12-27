@@ -139,8 +139,7 @@ internal class PhotoReentryTest : EdgePlacementFixture() {
 
     private fun ComposeView.menuActions(): List<() -> Boolean> {
         val nodes = popupNodes(this)
-        return listOf(LexKeys.LIVE_REPLY_ACTION, LexKeys.CHAT_PHOTO, LexKeys.DECISION_SHOW_OPTIONS).mapNotNull { key ->
-            val label = Lexicons.defaults.text(key)
+        return photoMenuLabels.mapNotNull { label ->
             val option =
                 nodes.filter {
                     it.config

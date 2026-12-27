@@ -15,7 +15,6 @@ import studio.apps.chat.media.directPhotoAction
 import studio.apps.chat.media.photoBounds
 import studio.apps.chat.rememberControlAction
 import studio.apps.chat.timeline.LocalPhotoRoute
-import studio.apps.chat.timeline.PhotoRoute
 
 /** A text bubble owns its own message description, click, long press and accessible reply. */
 internal val LocalMessageReply = staticCompositionLocalOf<Modifier> { Modifier }
@@ -30,7 +29,7 @@ internal fun SwipeTarget.replyBubble(
     val route = LocalPhotoRoute.current
     if (!text && route != null) {
         val press = remember(route) { PressBounds(mutableStateOf(null)) }
-        val allowed = route.replyPermission()
+        val allowed = replyPermission(route.canReply)
         val respond =
             rememberControlAction {
                 if (!allowed()) return@rememberControlAction false
@@ -54,18 +53,20 @@ internal fun SwipeTarget.replyBubble(
         swipeReply(target, glyph, parent, content = content)
         return
     }
-    val action = Modifier.replyAction(label, reply.onReply)
+    val allowed = replyPermission(reply.canReply)
+    val action = Modifier.replyAction(label, allowed, reply.onReply)
+    val target = remember(this, allowed) { copy(reply = reply.guarded(allowed)) }
     if (text) {
         CompositionLocalProvider(LocalMessageReply provides action) {
-            swipeReply(this@replyBubble, glyph, content = content)
+            swipeReply(target, glyph, content = content)
         }
     } else {
-        swipeReply(this, glyph, action, content = content)
+        swipeReply(target, glyph, action, content = content)
     }
 }
 
 @Composable
-private fun PhotoRoute.replyPermission(): () -> Boolean {
+private fun replyPermission(canReply: () -> Boolean): () -> Boolean {
     val issued = canReply()
     return rememberControlAction { issued && canReply() }
 }

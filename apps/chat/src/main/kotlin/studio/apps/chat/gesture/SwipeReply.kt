@@ -13,8 +13,15 @@ internal enum class SwipeAxis { UNDECIDED, LIST, BUBBLE }
 internal class SwipeReply(
     private val outgoing: Boolean,
     private val tick: () -> Unit,
+    val canReply: () -> Boolean,
     val onReply: () -> Unit,
 ) {
+    constructor(
+        outgoing: Boolean,
+        tick: () -> Unit,
+        onReply: () -> Unit,
+    ) : this(outgoing, tick, { true }, onReply)
+
     private var axis = SwipeAxis.LIST
     private var notified = false
     var shiftDp = ZERO_DP
