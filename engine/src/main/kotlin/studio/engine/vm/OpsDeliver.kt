@@ -2,8 +2,10 @@ package studio.engine.vm
 
 import kotlinx.collections.immutable.toPersistentSet
 import studio.engine.world.CardKey
+import studio.engine.world.Cursor
 import studio.engine.world.Item
 import studio.engine.world.ThreadState
+import studio.engine.world.advance
 import studio.kernel.CardId
 import studio.kernel.ContactId
 import studio.kernel.StoryClock
@@ -13,14 +15,28 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
 
-internal fun Execution.enter(context: OpContext) {
-    world = world.copy(context = context)
-    emits.add(Emit.ContextEntered(context))
+internal fun Execution.enter(
+    context: OpContext,
+    next: Cursor = world.cursor,
+) {
+    world = world.copy(context = context, cursor = next)
+    if (publish) emits.add(Emit.ContextEntered(context))
 }
 
-internal fun Execution.narrate(op: Op.Narrate) {
+internal fun Execution.narrate(
+    op: Op.Narrate,
+    next: Cursor = world.cursor,
+) {
+    item(narration(op, world.nextSeq, world.clock), next = next)
+}
+
+internal fun Execution.narration(
+    op: Op.Narrate,
+    seq: Int,
+    clock: StoryInstant?,
+): Item.Narration {
     val count = op.forwardedCount?.takeIf { world.showActions && world.context is OpContext.InThread }
-    item(Item.Narration(world.nextSeq, op.at ?: world.clock, op.beats, count))
+    return Item.Narration(seq, op.at ?: clock, op.beats, count)
 }
 
 internal fun Execution.scene(op: Op.Scene) {
@@ -33,11 +49,15 @@ internal fun Execution.scene(op: Op.Scene) {
 internal fun Execution.system(op: Op.Sys) {
     val event = op.event
     item(Item.Pill(world.nextSeq, op.at ?: world.clock, event))
-    if (event.kind == "card") return earn(event)
-    val id = (world.context as? OpContext.InThread)?.id ?: return
-    val current = world.threads[id] ?: return
+    if (event.kind == "card") {
+        earn(event)
+        return advance()
+    }
+    val id = (world.context as? OpContext.InThread)?.id ?: return advance()
+    val current = world.threads[id] ?: return advance()
     val next = update(current, event)
-    if (next !== current) world = world.copy(threads = world.threads.putting(id, next))
+    val threads = if (next === current) world.threads else world.threads.putting(id, next)
+    world = world.copy(threads = threads, cursor = world.cursor.advance(pack))
 }
 
 private fun Execution.earn(event: SysEvent) {
