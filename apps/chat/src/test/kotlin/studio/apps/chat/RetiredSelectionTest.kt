@@ -1,6 +1,8 @@
 package studio.apps.chat
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
@@ -17,11 +19,50 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-// Synthetic row keys and a single 48 dp touch target reused for another row.
+// Synthetic row keys, target size, notice height and gesture frames.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 @Suppress("MagicNumber")
 class RetiredSelectionTest {
+    @Test
+    fun aNoticeMovingTheSameMessageCannotSelectOrClearIt() {
+        var ticks = 0
+        val selected = Selection({ ticks++ })
+        val notice = mutableStateOf(false)
+        withConversation(content = {
+            Box(Modifier.fillMaxSize().padding(top = if (notice.value) 64.dp else 0.dp)) {
+                Box(Modifier.size(48.dp).selectMessage(9L, selected, "Select"))
+            }
+        }) { view ->
+            fun press(
+                hold: Boolean,
+                insert: Boolean,
+            ) {
+                notice.value = !insert
+                view.layoutChat()
+                val row = view.chatNodes().single { SemanticsActions.OnLongClick in it.config }
+                val point = row.boundsInRoot.center
+                val finger = TimelineFinger(view, point)
+                notice.value = true
+                view.settleChat(if (hold) 44 else 9)
+                val moved = view.chatNodes().single { it.id == row.id }
+                assertEquals(!insert, point in moved.touchBoundsInRoot)
+                finger.lift()
+                view.settleChat()
+            }
+            press(hold = true, insert = true)
+            assertEquals(null, selected.key)
+            assertEquals(0, ticks)
+            press(hold = true, insert = false)
+            assertEquals(9L, selected.key)
+            press(hold = false, insert = true)
+            assertEquals(9L, selected.key)
+            press(hold = false, insert = false)
+            assertEquals(null, selected.key)
+            assertEquals(1, ticks)
+        }
+    }
+
     @Test
     fun longClickCannotSelectTheReplacementMessage() {
         val selected = Selection({})

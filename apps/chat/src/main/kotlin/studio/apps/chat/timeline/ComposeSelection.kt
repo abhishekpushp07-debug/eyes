@@ -10,6 +10,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
@@ -17,6 +18,7 @@ import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import studio.apps.chat.PressBounds
 import studio.apps.chat.proof.LocalMessageProof
 import studio.apps.chat.rememberControlAction
 
@@ -44,6 +46,7 @@ internal fun Modifier.selectMessage(
     longPressLabel: String,
 ): Modifier =
     key(key, selection) {
+        val press = remember { PressBounds() }
         val select =
             rememberControlAction {
                 selection.longPress(key)
@@ -54,11 +57,12 @@ internal fun Modifier.selectMessage(
             .semantics {
                 onLongClick(label = longPressLabel, action = select)
                 onClick(action = clear)
-            }.combinedClickable(
+            }.then(press.modifier)
+            .combinedClickable(
                 onLongClickLabel = longPressLabel,
-                onLongClick = { if (!select()) return@combinedClickable },
+                onLongClick = { if (!press.accepts() || !select()) return@combinedClickable },
                 hapticFeedbackEnabled = false,
-                onClick = { if (!clear()) return@combinedClickable },
+                onClick = { if (!press.accepts() || !clear()) return@combinedClickable },
             )
     }
 
