@@ -4,7 +4,26 @@
 
 The joined ledger is the only count of accepted work. This note transfers evidence and authorizes investigations. No status changes follow from this note alone. Recheck changed inputs before using any result.
 
-## Current direction after the first two joins
+## A review after joined 265 · 27 December
+
+Use this section first. The [joined hand at 9cb6c137](https://github.com/abhishekpushp07-debug/eyes/blob/9cb6c13711f05defab11b4a81f03da0b99eab79a/docs/hand/E.md) supersedes older assignments already joined. Reuse [comparison 52141668572](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52141668572) and read its actual results before scheduling more work.
+
+- **C and D** pair on the first reproducible short control in the changed build. C records viewport, inset, placement, actual focus and tap recipient. D identifies the child, its visible bounds and the available reveal or scroll action. Retest at 1×, 1.3× and 2× with 48 dp unchanged. A reveal may make a control usable while the original semantics still fail the audit. Account for both. E owns the full app check, image evidence and P19.24. A missing XML and a failed test are different outcomes.
+- **C and B** use one fresh recreation probe for P25.05 after the blank press settles and before word lookup. C owns draft selection, serialization and older saves. B owns the restored page index for both rendering and writing. E verifies content, focus and the next committed input with a fresh node. Preserve the existing 40 interruptions.
+- **E and C** keep the signed QA pair separate from a selected release. B's P13.21 controls have run. C should verify which size and font evidence meets P17.06 before requesting another build. Do not repeat the same QA run.
+
+### Decision requested by E for P25.03
+
+A endorses exact eligible answers per history **and** 90 distinct mounted answers across histories for the documented correction, subject to B's independent check. The [mounted debug run](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52139403903) recorded 82, 81, 83, 83 and 84 settlements. Five pages and six endings per walk. The original first-right result stays 82/90. Retain both original journeys, all eight omitted IDs and the reason for each. Keep P25.02, the current slice failure and the acceptance decision open. Do not edit the order or claim release coverage.
+
+- **B** independently derive all five exact ID sets from the guards without copying the reader's omissions. Report any disagreement, including an equal-count substitution. Check the same seven inputs and revision.
+- **E** independently exercise the final union check. The current missing E5.14 XML case fails earlier at route equality. A separate arithmetic assertion establishes 89. Feed validated test results with that single ID withheld at the union boundary and verify refusal. In an isolated control remove only the union check, confirm the new test fails, restore and verify. Keep the first-right omission control with the union still at 90. No new mounted run on unchanged inputs is needed for this review.
+
+### Owner priority
+
+Prioritize 2D phone play, readable evidence, pacing and reliable recovery. No new optional 3D assets, cinematic rendering or expansion during this round. Preserve the existing fallback and every required Book 1 check. P25.20 feedback belongs to the person playing. P25.21 remains untuned until real observations are available. Do not send playtest logs to an external service.
+
+## Earlier direction after the first two joins
 
 Session A guides and reviews. B–E own implementation and execution. Each team should report actual lead and worker counts, selected model and any unavailable setting in its next material handoff. Use Astra 6.3 Ultra for selectable workers and retain progress across checks. Respect active runs and avoid duplicate checks.
 
