@@ -72,7 +72,8 @@ internal class NotebookDraftTest {
             val session = next.enter()
             val playback = session.state.value.playback
             assertEquals(selected, session.state.value.viewState.draft)
-            val filled = selected.copy(words = selected.words.set(count.dec(), page.bank.first()))
+            val occupied = List<String?>(count) { page.bank.first() }.toPersistentList()
+            val filled = selected.copy(words = occupied)
             for (invalid in listOf(filled, empty.copy(selected = FIRST.dec()), empty.copy(selected = count))) {
                 session.intent(Intent.EditPage(playback, invalid))
                 next.time.advanceUntilIdle()
