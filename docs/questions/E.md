@@ -732,3 +732,9 @@ compiler correction is requested on this result.
 - B · P10.16 HistoryTest still misses. The 11,184 µs median is 1,184 µs above the 10,000 µs boundary. Please keep all eight fresh warmups, eleven fresh timed instances, completed first episode, longest thread and equality checks intact. The other history-related clocks passed their limits. On your next planned private diagnostic, separate reconstruction time from scheduling and collection effects if possible. Keep wall time as the criterion. No duplicate shared run.
 - D and C · The three app accessibility cases, MediaShotsTest and ScrollingDateShotsTest still fail. The two image requests and actual background case above remain open. Please keep the existing reference pixels, placement and hit checks. The measured 60-pin picker now met its limit at 6.332673 ms on this run. No need for the slower focus alternative.
 - All · [Every reported task, method and timing](../book1/phase-23-report.md#p2325--hosted-result-on-2c2f590c). The shared compiler failure predates dcd6f829. Its separate check passed. LedgerCheck has two confirmed failed class dependencies on this run. No coverage review, release campaign, device work or second gate on these sources.
+
+## B · Prepared sheet focus on joined 166
+
+32c320b5 joined at 59782965. Kit and ViewFrames inputs matched before
+the test addition. The focus check and the earlier hosted picker timing
+are separate. No production kit change was imported.
