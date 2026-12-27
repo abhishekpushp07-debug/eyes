@@ -1,0 +1,177 @@
+diff --git a/ui/testkit/src/main/kotlin/studio/ui/testkit/audit/JourneyAudit.kt b/ui/testkit/src/main/kotlin/studio/ui/testkit/audit/JourneyAudit.kt
+index 79f2dab2b5a3df19516dd0ca32eafd6e3bcf8d65..35a135ef5d7232f2c60fe94b34802423fae03c4b 100644
+--- a/ui/testkit/src/main/kotlin/studio/ui/testkit/audit/JourneyAudit.kt
++++ b/ui/testkit/src/main/kotlin/studio/ui/testkit/audit/JourneyAudit.kt
+@@ -64,10 +64,11 @@ public class JourneyAudit(
+             val bounds = frames.flatMap { it.nodes }.associate { it.tag to it.bounds }
+             for (issue in result.issues) issues += issue.withBounds(bounds, placement)
+             windows.reportTargets(result.issues) { node, index, rootBounds ->
+-                node.reportTarget(this, index, screens, rootBounds, density)
+-                windows[index].outer?.let { host ->
+-                    val prefix = "targetWindow=control${node.id} root=$index observation=$screens"
+-                    reportTargetWindow("$prefix ${host.describe(node, rootBounds, density)}")
++                val host = windows[index].outer
++                val identity = "control${node.id} root=$index observation=$screens scale=$scale"
++                node.reportTarget(this, identity, host != null, rootBounds, density)
++                if (host != null) {
++                    reportTargetWindow("targetWindow=$identity ${host.describe(node, rootBounds, density)}")
+                 }
+             }
+         }
+diff --git a/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/MountedInnerWindowTest.kt b/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/MountedInnerWindowTest.kt
+index f2ab0623eeec7131d825e370d180477a0c2f39f2..defcfb6ff3b77af61ffe348b7f609ff38f13a1d5 100644
+--- a/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/MountedInnerWindowTest.kt
++++ b/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/MountedInnerWindowTest.kt
+@@ -151,10 +151,11 @@ internal class MountedInnerWindowTest {
+         val tag = "control${child.button().id}"
+         val scale = resources.configuration.fontScale
+         val issue = "$STAGE dark=true scale=$scale $tag target $tag.dp=${hit.fields()}"
++        val identity = "$tag root=1 observation=1 scale=$scale"
+         val raw = RAW.fields()
+         val target =
+-            "target=$tag layout.dp=$raw visible.dp=$raw touch.dp=$raw " +
+-                "viewport.dp=none focused=false placed=true observation=1"
++            "target=$identity layout.dp=$raw visible.dp=$raw touch.dp=$raw " +
++                "viewport.dp=none focused=false placed=true"
+         val outer = getChildAt(ZERO) as RootForTest
+         val start = outer.semanticsOwner.rootSemanticsNode.boundsInWindow.topLeft
+         val slot = start + Offset(ORIGIN, TOP.toFloat())
+@@ -163,7 +164,7 @@ internal class MountedInnerWindowTest {
+         val actual = if (hit.isEmpty) Rect.Zero else hit.translate(owner)
+         val taps = if (hit.isEmpty) TAPS.map { ZERO } else TAPS
+         val window =
+-            "targetWindow=$tag root=1 observation=1 owner.dp=$area slot.dp=${RAW.translate(slot).fields()} " +
++            "targetWindow=$identity owner.dp=$area slot.dp=${RAW.translate(slot).fields()} " +
+                 "paint.dp=$area touch.dp=$area hit.dp=${actual.fields()}"
+         return Reading(taps, hit, issue, listOf(target), listOf(window))
+     }
+diff --git a/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/MountedOuterWindowTest.kt b/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/MountedOuterWindowTest.kt
+index 375948616a7cd7e430252ef6701322f48f2bad00..9645b3f3b35b9d8b989a9e694ad721f0ec2fd72b 100644
+--- a/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/MountedOuterWindowTest.kt
++++ b/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/MountedOuterWindowTest.kt
+@@ -140,10 +140,12 @@ internal class MountedOuterWindowTest {
+         val failure = assertFailsWith<IllegalStateException> { audit.verify(emptyMap()) }
+         val tag = "control${button.id}"
+         assertTrue("$tag target " in checkNotNull(failure.message).lines().single())
++        val scale = resources.configuration.fontScale
++        val identity = "$tag root=1 observation=1 scale=$scale"
+         val raw = area.fields()
+         assertEquals(
+-            "target=$tag layout.dp=$raw visible.dp=$raw touch.dp=$raw " +
+-                "viewport.dp=none focused=false placed=true observation=1",
++            "target=$identity layout.dp=$raw visible.dp=$raw touch.dp=$raw " +
++                "viewport.dp=none focused=false placed=true",
+             targets.single(),
+         )
+         val origin =
+@@ -153,7 +155,7 @@ internal class MountedOuterWindowTest {
+                 .boundsInWindow
+                 .topLeft
+         val window = windows.single()
+-        assertTrue(window.startsWith("targetWindow=$tag root=1 observation=1 "), window)
++        assertTrue(window.startsWith("targetWindow=$identity "), window)
+         assertTrue(window.endsWith(" hit.dp=${expected.translate(origin).fields()}"), window)
+     }
+
+diff --git a/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/MountedRootTargetTest.kt b/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/MountedRootTargetTest.kt
+index aae7cdda6a5c09f4cbaeed1fbd98e982655ad3f3..4a49554005059fd10366b8bf2afb8888b147059d 100644
+--- a/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/MountedRootTargetTest.kt
++++ b/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/MountedRootTargetTest.kt
+@@ -86,8 +86,8 @@ internal class MountedRootTargetTest {
+                 assertTrue(node.boundsInWindow.top > node.boundsInRoot.top)
+                 assertEquals(square(x, ZERO, SIDE), node.touchBoundsInRoot)
+                 val inside = Rect(x.toFloat(), ORIGIN, PANEL.toFloat(), SIDE.toFloat())
+-                outer.assertAudit(inner, NESTED, inside)
+-                inner.assertAudit(inner, ZERO, inside)
++                outer.assertAudit(inner, NESTED, inside, host = true)
++                inner.assertAudit(inner, ZERO, inside, host = true)
+             }
+         }
+     }
+@@ -141,6 +141,7 @@ internal class MountedRootTargetTest {
+         owner: ComposeView,
+         index: Int,
+         inside: Rect,
++        host: Boolean = false,
+     ) {
+         val audit = JourneyAudit(emptySet(), resources.configuration.fontScale)
+         val targets = mutableListOf<String>()
+@@ -160,7 +161,9 @@ internal class MountedRootTargetTest {
+         val raw = targets.single()
+         assertTrue("target=$tag " in raw && "touch.dp=${node.touchBoundsInRoot.fields()} " in raw)
+         val context = contexts.single()
+-        assertTrue("targetContext=$tag root=$index observation=1 placed=true " in context)
++        val identity = "$tag root=$index observation=1 scale=${resources.configuration.fontScale}"
++        assertTrue(raw.startsWith("target=$identity "))
++        assertTrue(context.startsWith("targetContext=$identity placed=true host=$host "))
+         val root = Rect(ORIGIN, ORIGIN, owner.width.toFloat(), owner.height.toFloat())
+         assertTrue("root.dp=${root.fields()} clip.dp=${inside.fields()} " in context)
+     }
+diff --git a/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/MountedTargetContextTest.kt b/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/MountedTargetContextTest.kt
+index 5f6bd21870a79f312c8fb6f7980a83b39f639c9f..e49e138aee5a87d07506626bafa52c11e6771e87 100644
+--- a/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/MountedTargetContextTest.kt
++++ b/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/MountedTargetContextTest.kt
+@@ -113,18 +113,21 @@ internal class MountedTargetContextTest {
+         assertEquals(SLICE, clip.height)
+         assertEquals(TARGET * HALF, child.touchBoundsInRoot.width)
+         assertTrue("$tag target " in issue.lines().single())
++        val scale = resources.configuration.fontScale
+         val original =
+-            "target=$tag layout${layout.dpFields()} visible${visible.dpFields()} " +
++            "layout${layout.dpFields()} visible${visible.dpFields()} " +
+                 "touch${child.touchBoundsInRoot.dpFields()} " +
+                 "viewport${viewport.boundsInRoot.dpFields()} focused=false placed=true"
+-        assertEquals(listOf("$original observation=1", "$original observation=2"), targets)
++        val first = "$tag root=0 observation=1 scale=$scale"
++        val second = "$tag root=1 observation=2 scale=$scale"
++        assertEquals(listOf("target=$first $original", "target=$second $original"), targets)
+         val context =
+-            "placed=true root.dp=0.0,0.0,$PANEL,$PANEL clip${clip.dpFields()} " +
++            "placed=true host=true root.dp=0.0,0.0,$PANEL,$PANEL clip${clip.dpFields()} " +
+                 "tap=false hold=true custom=2 parent=${parent.id}"
+         assertEquals(
+             listOf(
+-                "targetContext=$tag root=0 observation=1 $context",
+-                "targetContext=$tag root=1 observation=2 $context",
++                "targetContext=$first $context",
++                "targetContext=$second $context",
+             ),
+             contexts,
+         )
+diff --git a/ui/testkit/src/main/kotlin/studio/ui/testkit/audit/TargetFrame.kt b/ui/testkit/src/main/kotlin/studio/ui/testkit/audit/TargetFrame.kt
+index 019384a70cf9fe49dc68413afec25c850dba3619..c7f2d0b77cdabab51c6ef60f0b66717c0cdbfaf0 100644
+--- a/ui/testkit/src/main/kotlin/studio/ui/testkit/audit/TargetFrame.kt
++++ b/ui/testkit/src/main/kotlin/studio/ui/testkit/audit/TargetFrame.kt
+@@ -10,8 +10,8 @@ import androidx.compose.ui.unit.toSize
+ /** The clip is geometry in this Compose root. It does not establish paint or touch dispatch. */
+ internal fun SemanticsNode.reportTarget(
+     audit: JourneyAudit,
+-    root: Int,
+-    observation: Int,
++    identity: String,
++    host: Boolean,
+     bounds: Rect,
+     density: Float,
+ ) {
+@@ -20,10 +20,10 @@ internal fun SemanticsNode.reportTarget(
+     val layout = Rect(positionInRoot, size.toSize())
+     val focused = config.getOrNull(SemanticsProperties.Focused) == true
+     audit.reportTarget(
+-        "target=control$id layout.dp=${layout.coordinates(density)} " +
++        "target=$identity layout.dp=${layout.coordinates(density)} " +
+             "visible.dp=${boundsInRoot.coordinates(density)} touch.dp=${touchBoundsInRoot.coordinates(density)} " +
+             "viewport.dp=${viewport?.coordinates(density) ?: "none"} focused=$focused " +
+-            "placed=${layoutInfo.isPlaced} observation=$observation",
++            "placed=${layoutInfo.isPlaced}",
+     )
+
+     val placed = generateSequence(layoutInfo) { it.parentInfo }.all { it.isPlaced }
+@@ -35,7 +35,7 @@ internal fun SemanticsNode.reportTarget(
+     val custom = config.getOrNull(SemanticsActions.CustomActions).orEmpty().size
+     val action = ancestors.firstOrNull { it.hasAction() }?.id ?: NO_PARENT
+     audit.reportTargetContext(
+-        "targetContext=control$id root=$root observation=$observation placed=$placed " +
++        "targetContext=$identity placed=$placed host=$host " +
+             "root.dp=${bounds.coordinates(density)} clip.dp=${clip.coordinates(density)} " +
+             "tap=$tap hold=$hold custom=$custom parent=$action",
+     )
