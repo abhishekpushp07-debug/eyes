@@ -29,14 +29,15 @@ import studio.ui.phone.plugin.AppRoute
 
 private const val ORIGIN_PX = 0
 private const val NO_HEADERS = 0
+private const val NO_DESKTOP_LISTS = 0
 private const val FULL_SCALE = 1f
 private const val CENTER = 0.5f
 
 private class HeaderSpace {
     val windowScale = mutableStateOf<FloatState?>(null)
     val headers = mutableIntStateOf(NO_HEADERS)
-    val desktopLists = mutableIntStateOf(0)
-    val hasDesktopList get() = desktopLists.intValue > 0
+    val desktopLists = mutableIntStateOf(NO_DESKTOP_LISTS)
+    val hasDesktopList get() = desktopLists.intValue > NO_DESKTOP_LISTS
     val holdsWindow = mutableStateOf(false)
     val thread = ThreadNoticeSlot()
     val pinned = derivedStateOf { holdsWindow.value || thread.inset.intValue > ORIGIN_PX }
