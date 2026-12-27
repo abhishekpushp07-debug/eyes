@@ -57,6 +57,23 @@ class CheckNativeLibsTaskTest {
     }
 
     @Test
+    fun requiresEachLoadToHonorItsDeclaredAlignmentBeyondSixteenKilobytes() {
+        for ((wide, abi) in listOf(true to "arm64-v8a", false to "armeabi-v7a")) {
+            val binary = elf(wide, 16384, 65536)
+            val bytes = binary.readBytes()
+            val secondAddress = if (wide) 64 + 56 + 16 else 52 + 32 + 8
+            val header = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+            header.putInt(secondAddress, 65536)
+            checkNativeElf(bytes, abi)
+            header.putInt(secondAddress, 16384)
+            binary.writeBytes(bytes)
+            val failure = assertThrows(IllegalArgumentException::class.java) { checkNativeElf(bytes, abi) }
+            assertEquals("LOAD virtual address and offset disagree modulo 65536", failure.message)
+            assertThrows(IllegalArgumentException::class.java) { checkNativeElf(binary, abi) }
+        }
+    }
+
+    @Test
     fun acceptsSixteenKilobytesOnBothArmAbis() {
         checkNativeElf(elf(true, 16384), "arm64-v8a")
         checkNativeElf(elf(false, 16384), "armeabi-v7a")

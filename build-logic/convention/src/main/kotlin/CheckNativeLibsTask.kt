@@ -221,8 +221,8 @@ private fun checkAlignment(
     require(align >= PAGE_BYTES && align.countOneBits() == SINGLE_BIT) {
         "LOAD alignment $align must be a power of two of at least $PAGE_BYTES bytes"
     }
-    require((address - offset) % PAGE_BYTES == ALIGNED) {
-        "LOAD virtual address and offset disagree modulo $PAGE_BYTES"
+    require((address - offset) % align == ALIGNED) {
+        "LOAD virtual address and offset disagree modulo $align"
     }
 }
 
