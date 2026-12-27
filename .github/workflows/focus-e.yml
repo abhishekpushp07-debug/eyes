@@ -560,6 +560,8 @@ jobs:
             python3 -BI - 2>"$RUNNER_TEMP/suite-errors" <<'PY' || reports=$?
           import os, re, runpy
           from pathlib import Path
+          page_file = Path(os.environ["RUNNER_TEMP"]) / "compiler-pages"
+          page_file.unlink(missing_ok=True)
           green = runpy.run_path("tools/gate_metrics.py")["green_report"]
           suites = [
               ("script/compiler/build/test-results/test", "studio.script.compiler.PlaceholdersTest", {
@@ -674,9 +676,11 @@ jobs:
                   path, = Path(folder).glob(f"TEST-*.{name}.xml")
                   root = green(path, suite, names, robolectric=folder.startswith("ui/testkit/"))
                   if name == "PlaceholdersTest":
-                      output, = root.findall("system-out")
+                      output, = root.iter("system-out")
+                      assert output in root
                       rows = [line for line in (output.text or "").splitlines() if line.startswith("passage ")]
                       assert len(rows) == 6 and not len(output)
+                      compiler_slots = []
                       pages = {}
                       last = -1
                       for index, line in enumerate(rows):
@@ -689,7 +693,10 @@ jobs:
                           assert slot == index and ref > last and page == len(refs)
                           refs.append(ref)
                           assert first == refs[0]
+                          compiler_slots.append((slot, page))
                           last = ref
+                      page_file.write_text(
+                          "".join(f"{slot} {page}\n" for slot, page in compiler_slots))
                       print(*rows, sep="\n")
                   print(f"{suite} verified={len(names)}")
               except Exception:
@@ -871,9 +878,13 @@ jobs:
           print(f"media_cases={len(shots.findall('testcase'))} media_failures={len(shots.findall('.//failure'))}")
           frames = {}
           slots = []
-          for line in (shots.findtext("system-out") or "").splitlines():
-              if re.fullmatch(r"slot=[0-9]+ page=[0-9]+ kind=(photo|screenshot|scan|video[.]loop)", line):
-                  slots.append(int(line.split()[0].split("=")[1]))
+          output, = shots.iter("system-out")
+          require(output in shots and not len(output))
+          for line in (output.text or "").splitlines():
+              if line.startswith("slot="):
+                  match = re.fullmatch(r"slot=([0-9]+) page=([0-9]+) kind=(?:photo|screenshot|scan|video[.]loop)", line)
+                  require(match)
+                  slots.append((int(match[1]), int(match[2])))
                   print(line)
               match = re.fullmatch(r"frame=(media-(?:passage-[0-9]+-(?:true|false)|note-(?:true|false)|album|document|voice) width=(?:360|412) dark=(?:true|false)) failed=(true|false)", line)
               if match:
@@ -1017,10 +1028,15 @@ jobs:
           passages = {name for name, bad in frames.items() if bad and re.fullmatch(
               r"media-passage-[0-2]-true width=412 dark=(?:true|false)", name)}
           compared = set((folder / "pairs").read_text().splitlines())
-          aligned = compared == passages and slots == list(range(6))
+          covered = compared == passages and [slot for slot, _ in slots] == list(range(6))
+          aligned = False
+          if os.environ["MATRIX_ONLY"] != "true":
+              pages = folder / "compiler-pages"
+              aligned = covered and pages.is_file() and pages.read_text() == "".join(
+                  f"{slot} {page}\n" for slot, page in slots)
           print(f"passage_failed={len(passages)} passage_ink_covered={len(compared)} aligned={int(aligned)}")
           if os.environ["MATRIX_ONLY"] == "true":
-              require(aligned and media == failed and not media and not missing)
+              require(covered and media == failed and not media and not missing)
               sys.exit(0)
           notice, _ = check("NoticePhotoRecipientTest", {
               "clippedNoticePhotoOpensFromMore",
