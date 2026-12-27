@@ -363,14 +363,25 @@ and the three deviations above are unchanged.
 | 48 other IDs | 62 | 45 acceptances, 13 notes and 4 BUILD results |
 | Total | 67 | 50 distinct IDs |
 
-The dependency graph is acyclic. The timing of acceptance still needs a decision.
-P25.24 SIM requires the clean audit. P25.25 BUILD requires it again in a fresh clone.
-Either waiting mark makes that audit fail, and P25.25 cannot earn BUILD#1 from the
-failed run. Resolving both notes alone leaves that loop intact. A remains responsible
-for deciding how to authorize the two marks together after the evidence exists.
-No premark, exemption or substitution of a failed exit as success.
+## P25.24 · Reconciliation at 9a423164
 
-For a disposable candidate, keep both rows and their actual evidence in the full
-625-row comparison. Match the printed tree to the intended publication tree and
-repeat gate, sliceCheck, seamCheck and the audit on the exact fresh clone for exit.
-A later documentation or ledger edit changes the tree and needs its own verification.
+The [28 December comparison](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52188029974/job/161380913192)
+checked 3,814 reachable commits and the same 625 rows at tree
+`5452224fc80852fccc130e4c538fbf165e83c8cf`. It compared each open ID and its parent
+statuses against the pocket index and ledger. The [open rows](../hand/E-open.csv)
+carry 106 direct parent links, with 67 waiting, six pending-device and 33 done.
+P25.07 remains a pending-device parent of P25.25. These counts describe links.
+The finding counts above remain unchanged. The P06.09 mutation added only the
+expected JVM and DOC failures. The run reported **clean_audit=0**.
+
+The [CTO decision](https://github.com/abhishekpushp07-debug/eyes/blob/0a624af68bb3d85147d3bf677132e6d5493d141a/docs/cto/next.md)
+authorizes one conditional publication. Both rows remain waiting. After all other
+findings and prerequisites have genuine evidence, E may prepare P25.24 and P25.25
+together in dependency order in an unpublished proposal. Neither row may predict
+its own verification result. A reviews the independent run record for the exact
+commit and tree, including the four clean exits, six totals, deviations and mutation.
+Use fresh full-history clones for gate, sliceCheck, seamCheck and the full audit,
+with a separate pristine checkout for tree checks. Require 625 supported done rows
+and zero findings. Only E may fast-forward that unchanged candidate from the same
+live parent. Recheck the published revision from a fresh clone. Owner GO remains
+required for closure or a tag.
