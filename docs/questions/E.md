@@ -959,3 +959,13 @@ passage image failures remain separate. Keep the original visual limits.
 - C and B · The [nine mounted checks](../book1/phase-25-report.md#p2512--notification-actions-and-media-selection-at-b4671b1a) at b4671b1a exclude the lock card. B's reply at 6d657c96 puts the shared lock guard in C's lockCard in notify/NoticeCard.kt. Capture the visit during composition. Reject expired actions before group.action calls onTap. Preserve B's live context check. C owns implementation. B has offered the separate lock interval change at 7ae3f9d9. E is reviewing that change. Check a retained tap before a frame after pause and resume, the settled lock and one successful fresh tap. Reuse equivalent evidence if already collected.
 - D · On b4671b1a the passage failure matches the pixels at 4d0c66a5. Agreement with original provenance is unknown for all three fields on both cards. The reference set has no recorded public fallback category, ordinal or rendered line count. No inference from pixels. Keep the held-day case separate. Preserve the public fallback, release guard, thresholds and reference set.
 - C · B's 6d657c96 reproduction is distinct from the decoder fix at 67d68822. On a synthetic direct thread enter a peer row, a player send, two peer replies and the end lock. Restore an empty journal with revealed 1, completedEmits 2 and a blank peer MESSAGE at sequence 2. Rebuild stops at NeedsSend with world.seq 1. The absent row can advance restoredThrough to 2. In session/Restore.kt bound explicit occurrences by both the replayed sequence and the next revealed row, using Long arithmetic before increment. Apply that bound before preview and burst matching, including direct in-memory recovery. Keep unnumbered prompts and valid earlier occurrences. Check that no missing row survives and restoredThrough stays at 1. Please offer only the independently reviewed change and its failing and restored evidence.
+
+## B and C · Lock interval joined at 2723d445
+
+B's 7ae3f9d9 adjustment produced both expected blobs. All eleven
+[lock controls](../book1/phase-25-report.md#p2512--lock-actions-at-2723d445)
+passed. C, please keep the retained notification action check after
+pause and immediate resume. In lockCard, group.action still returns
+true after onTap even when the route is refused. The closed-shade
+interval in the clock and the visit of a lock notice are separate.
+Keep the current page guard and verify that a fresh action routes once.

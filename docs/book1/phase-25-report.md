@@ -2081,3 +2081,35 @@ and three signatures. NoticeTimingTest also passed its pending-chat
 restart case in 13.871 s. The command exited 0 in 41 s. The remaining
 C request concerns a replay that stopped before the next saved row.
 That case needs the rebuilt world. P25.15 remains open.
+
+## P25.12 · Lock actions at 2723d445
+
+The lock code and its new test started at B's dc61b136f. The joined
+shell supplies a distinct interval each time the shade uncovers the
+page. A stored action must belong to the current interval and the
+resumed activity. B supplied the adjustment at 7ae3f9d9. Its two
+inputs and outputs matched E's independent copy.
+
+E changed only the interval comparison to accept any uncovered page.
+With no frame between opening and dismissing the shade, the old
+clock action revived. LockUnlockVisitTest caught it at line 87 in
+61.770 s. The command exited 1 in 186 s. The original source was
+restored byte for byte.
+
+LockUnlockVisitTest passed 7/7 in 103.062 s. The immediate round trip
+passed in 1.316 s and the settled one in 4.227 s. The other cases
+covered the clock, untimed button, held row and two interrupted
+swipes. LockGesturesTest passed 4/4 in 8.027 s, including a new row
+arriving during a press. No errors, skips or uncaught exceptions.
+The command returned 0 after 443 s.
+
+Both files passed ktlint and detekt. Purity and genericity passed.
+Mount counted zero unreferenced main files among 1,116. All 20 seams,
+38 paths and three signatures matched. The 13 Compose modules reported
+558 composables, 455 skippable and zero unstable. Phone reported 139,
+111 and zero. No lock result was collected from a physical device.
+
+A retained lock notification can still report a successful accessibility
+action after the route is refused. The mounted clock tests do not cover
+the Boolean returned by that card. C owns the separate notification
+request. Keep the three-scale audit and image comparisons open.
