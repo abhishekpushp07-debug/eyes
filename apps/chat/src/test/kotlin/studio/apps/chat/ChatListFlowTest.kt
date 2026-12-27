@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -15,7 +16,10 @@ import studio.apps.chat.list.ThreadCell
 import studio.apps.chat.list.threadList
 import studio.apps.chat.list.threadRow
 import studio.apps.chat.thread.ReadTracking
+import studio.engine.session.TitleSession
+import studio.engine.vm.Input
 import studio.kernel.ThreadId
+import studio.script.model.ir.OpContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -39,6 +43,48 @@ internal class ChatListFlowTest {
     }
 
     @Test
+    fun immediateBackFromANoticeRetiresBothRowActions() {
+        val walk = ListShadeWalk()
+        walk.withList { slot, session ->
+            fun desk() = listRows().single { it.chatLabel()?.startsWith("Desk 2,") == true }
+
+            val arrival = ThreadId("rising")
+            val anchor = deliveryAnchor(walk, slot, session, arrival)
+            val before = session.state.value
+            assertNull(before.viewState.openThread)
+            assertNull(before.readThrough[arrival])
+            val banner = chatNodes().single { it.layoutInfo.isPlaced && SemanticsProperties.LiveRegion in it.config }
+            assertTrue(banner.chatLabel()?.startsWith("Delivery,") == true)
+            assertTrue(!banner.boundsInRoot.isEmpty)
+            val open = assertNotNull(banner.config[SemanticsActions.OnClick].action)
+            val row = desk()
+            assertTrue(row.layoutInfo.isPlaced)
+            val tap = assertNotNull(row.config[SemanticsActions.OnClick].action)
+            val hold = assertNotNull(row.config[SemanticsActions.OnLongClick].action)
+
+            assertTrue(open())
+            (context as ComponentActivity).onBackPressedDispatcher.onBackPressed()
+            assertEquals(false to false, hold() to tap(), "Retained Desk 2 menu and tap immediately after Back")
+            drain(slot)
+            assertEquals(false to false, hold() to tap(), "Retained Desk 2 menu and tap after settlement")
+            assertTrue(popupNodes(this).isEmpty())
+            val restored = listAnchor()
+            assertEquals(anchor.below(restored.viewport.top - anchor.viewport.top), restored)
+            val after = session.state.value
+            assertNull(after.viewState.openThread)
+            assertEquals(before.readThrough, after.readThrough)
+            assertEquals(before.viewState.readThrough, after.viewState.readThrough)
+
+            val fresh = assertNotNull(desk().config[SemanticsActions.OnClick].action)
+            assertTrue(fresh(), "A fresh tap on Desk 2 should open its thread")
+            drain(slot)
+            assertEquals(ThreadId("desk-2"), session.state.value.viewState.openThread)
+            assertEquals(OpContext.InThread(ThreadId("desk-2")), session.state.value.director.focus)
+            assertEquals(listOf(Input.Send), slot.committed(session))
+        }
+    }
+
+    @Test
     fun onlyTheFirstRowTapCanOpenAThreadBeforeTheNextFrame() {
         ListShadeWalk().withList { slot, session ->
             fun rowTap(index: Int): () -> Boolean {
@@ -48,9 +94,7 @@ internal class ChatListFlowTest {
             }
 
             fun opened(): ThreadId? {
-                settleChat(36)
-                slot.timer.advance(0L)
-                settleChat(36)
+                drain(slot)
                 return session.state.value.viewState.openThread
             }
 
@@ -196,5 +240,32 @@ internal class ChatListFlowTest {
             )
             assertEquals(8, retained.firstVisibleItemScrollOffset)
         }
+    }
+
+    private fun ComposeView.deliveryAnchor(
+        walk: ListShadeWalk,
+        slot: ExchangeSlot,
+        session: TitleSession,
+        arrival: ThreadId,
+    ): DeskAnchor {
+        val thread = OpContext.InThread(arrival)
+        with(walk) {
+            advanceUntil(slot) {
+                session.state.value.director.notices
+                    .any { it.context == thread }
+            }
+        }
+        slot.timer.advance(0L)
+        settleChat(36)
+        val list = chatNodes().single { it.config.contains(SemanticsActions.ScrollBy) }
+        assertTrue(list.config[SemanticsActions.ScrollBy].action?.invoke(0f, 24f) == true)
+        settleChat(36)
+        return listAnchor()
+    }
+
+    private fun ComposeView.drain(slot: ExchangeSlot) {
+        settleChat(36)
+        slot.timer.advance(0L)
+        settleChat(36)
     }
 }

@@ -247,7 +247,7 @@ internal class ListShadeWalk {
         assertEquals(held, readingPlace())
     }
 
-    private fun ComposeView.advanceUntil(
+    fun ComposeView.advanceUntil(
         slot: ExchangeSlot,
         ready: () -> Boolean,
     ) {
