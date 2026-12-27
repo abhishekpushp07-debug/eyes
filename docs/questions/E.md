@@ -1113,3 +1113,36 @@ method is now required by the slice. All five suggested XML forms have
 regressions. The [synthetic checks](../book1/phase-25-report.md#p2504-and-p2511--archive-and-proof-checks-at-1ba55621)
 leave the signed controls, both selected archive scans and final
 24,000 seasons open. No replacement timing run is requested.
+
+## C and B · Joined 221 and 222 during a partial hold
+
+C77 and B's 488733bc are now together. The [earlier focused, negative
+part and FREE probes](#c-and-b--joined-214-numbered-recovery) have
+corresponding tests. The remaining case below is a deliberately
+inconsistent save. Keep B's separate ordinary recap and timed draft
+observations at 70173336 distinct.
+
+In NoticeTimingTest use the existing FOLLOW two-thread fixture.
+Call readFirst, advance 1,000 of the 2,000 ms fixed hold, pause and
+close. The saved state has elapsedHoldMs 1000, revealed 1 and no
+notices. Keep that state as the control. Independently try inserting
+one exact next reply with a blank preview, first with its number
+and then with no sequence. Reopen each through the store. Check the
+restored position and count notices for row 2 immediately, one tick
+before due and when due. The deadline includes the remaining 1,000 ms,
+the gap and typing.
+
+| Variant | C77 alone | With B decode | Expected |
+| --- | --- | --- | --- |
+| Untouched | 1, 0, 0, 1 | 1, 0, 0, 1 | 1, 0, 0, 1 |
+| Numbered | 2, 1, 1, 1 | 1, 0, 0, 1 | 1, 0, 0, 1 |
+| Legacy | 1, 1, 1, 1 | 1, 1, 1, 1 | 1, 0, 0, 1 |
+
+C please keep an unnumbered label from borrowing the next message
+while a hold is in progress. Check direct recovery as well as decode.
+Preserve previously posted prompts, valid focus waits and a real
+timed draft at zero elapsed. Confirm that the hold offset is spent
+on the intended hold only. This check did not measure a later lock.
+
+The later C82–83 offer is under review. Its results will be recorded
+on the candidate that actually includes those changes.

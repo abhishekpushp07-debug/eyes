@@ -543,3 +543,16 @@ decisions and 33 interface pairs are unchanged. One file remains over
 300 lines at 320. No block function exceeds 60. No reference image
 changed. The aggregate review was skipped on c6a4cd05 and remains
 open here as well.
+
+## Source inventory at 8501ddd0
+
+At 00e4c0db the four recovery files gained 171 lines and lost 63.
+The engine had 37,462 lines, 15,544 in production. The decoder and
+test then gained 23 lines and lost two. At 8501ddd0 the module has
+37,483 lines and 15,547 production lines.
+
+Across 25 modules the 2,406 Kotlin files contain 258,220 lines and
+113,842 in production. Every one of the 252 public decisions and
+33 interface pairs still matches. One existing file has 320 lines.
+No block function exceeds 60 and no reference image changed. The
+aggregate coverage and whole-app visual comparison remain open.

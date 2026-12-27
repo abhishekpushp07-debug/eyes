@@ -2470,3 +2470,61 @@ lines 47 and 123 in 2.090 s. After restoring the file byte for byte,
 ScanBundleTest passed 7/7 in 2.970 s and BundleTextScanTest passed
 6/6 in 0.047 s, no skips. This exercise used no selected release
 archive. The seventh method is required in the slice as of 1ba55621.
+
+## P25.23 · Focus, interrupted drafts and holds at 8501ddd0
+
+C77 at 00e4c0db checked saved focus and the posted occurrence,
+rejected negative numbered parts and stopped a posted FREE draft
+from adding the same notification again. The three earlier
+inconsistent cases have direct counterparts in PendingNoticeTest
+and NoticeTimingTest. The off-focus test also captures a genuine
+waiting notification before and after freezing.
+
+Two private mutations failed in 101 s. Ignoring saved focus failed
+the numbered reply test at PendingNoticeTest line 205. Removing the
+duplicate guard failed the timed draft test at NoticeTimingTest line
+279. Both files were restored precisely before B's decoder change.
+
+E tried three additional synthetic recoveries during a half-finished
+hold. At 00e4c0db the untouched save passed. Two modified saves
+showed the next preview early. The command exited 1 in 285 s. At
+2ffa27ef, B's decoder prevented the numbered occurrence from passing
+the visible prefix. The untouched and numbered checks passed and
+the [legacy case](../questions/E.md#c-and-b--joined-221-and-222-during-a-partial-hold)
+still showed the next preview early. The second command exited 1 in
+109 s. Its other failure was the changed SaveCodec source fingerprint.
+All other register rows matched.
+
+The new hold bound is strictly positive. Raising the lower bound from
+zero to one millisecond in a private copy failed SaveNoticeTest line
+156 on a one-millisecond input. Exit 1 in 92 s.
+Restoring the exact decoder passed the same one-millisecond and
+zero-elapsed inputs in 7.927 s. Command exit 0 after 49 s. The
+reviewed change at 8501ddd0 updated the single affected row and
+its explanation. Save encoding and the public signatures did not
+change.
+
+The integrated check on 8501ddd0 passed all 62 cases in eleven suites
+with zero skips, errors or uncaught exceptions. It included the
+original 750 ms decoder case. Command exit 0 in 349 s.
+
+| Suite | Passed | Seconds |
+| --- | ---: | ---: |
+| SaveNoticeTest | 4/4 | 0.797 |
+| director.PendingNoticeTest | 18/18 | 5.576 |
+| MigratorTest | 5/5 | 0.936 |
+| InterleaveTest | 7/7 | 0.55 |
+| director.RestorePlaybackTest | 7/7 | 4.869 |
+| HistoricalSaveTest | 1/1 | 33.638 |
+| AtomicStoreTest | 6/6 | 33.31 |
+| AttentionTest | 3/3 | 56.038 |
+| DraftsTest | 3/3 | 10.68 |
+| NoticeTest | 2/2 | 0.079 |
+| NoticeTimingTest | 6/6 | 5.778 |
+
+Ktlint and detekt each checked six Kotlin files. Engine API, purity,
+genericity, 20 seams, 38 paths and three signatures passed. Zero
+unreferenced of 1,116 main files. The generated register matched
+the reviewed file byte for byte. The focused chat, earlier negative
+part and FREE hold regressions all passed. The legacy partial hold
+is a separate private observation.

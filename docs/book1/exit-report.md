@@ -65,7 +65,7 @@ entries. Device work and the owner decision are deferred.
 | SizeBudgetTest | 6 passed | Archive limits and comparison identity |
 | Seam check | 20 contracts, 38 files, 3 JVM signatures | Both selector mutations detected |
 | [Ledger audit](ledger-audit.md) | 71 findings across 53 IDs at c6a4cd05 | Exit 1 across 3,542 reachable commits |
-| [Simplicity review](simplicity-report.md) | 25 modules, 258,091 Kotlin lines, 113,833 production, 252 public decisions and 33 interface pairs at 1ba55621 | No image changes since ac865d96. Coverage and comparison pending |
+| [Simplicity review](simplicity-report.md) | 25 modules, 258,220 Kotlin lines, 113,842 production, 252 public decisions and 33 interface pairs at 8501ddd0 | No image changes since ac865d96. Coverage and comparison pending |
 
 ### Later joined checks
 
@@ -107,6 +107,9 @@ entries. Device work and the owner decision are deferred.
   passed after the decoder review. At 7e162d22, [35 recovery checks](phase-25-report.md#p2523--numbered-and-legacy-previews-at-7e162d22)
   passed. Three additional inconsistent-save checks failed. Two
   restored a future numbered reply and one retained a negative part.
+  At 8501ddd0 [62 checks](phase-25-report.md#p2523--focus-interrupted-drafts-and-holds-at-8501ddd0)
+  passed, including the three regressions. A separate synthetic
+  unnumbered preview still appeared early during a partial hold.
   These changes are outside hosted candidate c6a4cd05.
 
 ## Measured budgets and outstanding evidence
