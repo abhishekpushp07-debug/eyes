@@ -332,3 +332,17 @@ the temporary certificate. The key and archives were not published.
 This accounts for the two missing P13.21 checks. The revised open list
 contains 67 findings on 50 IDs. P17.06 still needs the selected release
 size report. The QA run neither ran the campaign nor approved the export.
+
+## P25.24 · Joined audit at b1090ed0
+
+[Full-history comparison](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52149804135/job/161257834864) · 27 December 2026. The reader walked 3,731 commits and 625 rows. It matched all 67 findings on the 50 IDs in [E-open.csv](../hand/E-open.csv). The negative control changed P06.09 to `ok` and added both expected failures, JVM#1 and DOC#1. That verifies the comparison and control. The audit still has open findings.
+
+| Finding | Count | Detail |
+| --- | ---: | --- |
+| Awaiting acceptance | 47 | One in Phase 23, 23 each in Phases 24 and 25 |
+| Unresolved or unacknowledged notes | 15 | Includes P25.19, which awaits device evidence |
+| Missing BUILD checks | 5 | P03.25 × 2, P17.06, P25.11 and P25.25 |
+
+Totals remain 490 JVM, 33 DEV, 113 BUILD, 112 SHOT, 11 SIM and 72 DOC. P07.12 and P24.10 retain the reasons above. For P25.03, [the five histories](phase-25-report.md#p2503--five-carried-histories-at-d4e4af33) now cover all 90 definitions together. The original first-right result is still 82/90. Contract disposition and candidate checks remain open.
+
+The inventory counts evidence recorded in the ledger. Current regressions such as [P19.24](phase-19-report.md#p1924--development-placeholder-comparison) are tracked separately. A historical mark does not clear a failing comparison.
