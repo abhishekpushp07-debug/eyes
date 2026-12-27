@@ -65,6 +65,11 @@ class LedgerAuditTest(unittest.TestCase):
         self.assertIn("P25.25 lacks measured JVM evidence", self.errors())
         self.assertFalse(measured("see P25.25", self.root))
 
+    def test_check_ordinals_are_not_results(self):
+        for label in ("JVM#1: ok", "JVM #1=ok", "jvm#1=ok", "JVM# 1 ok"):
+            self.assertFalse(measured(label, self.root), label)
+        self.assertTrue(measured("JVM#1=exit=0", self.root))
+
     def test_waiting_fails_exit_without_conflating_waits_and_faults(self):
         self.rows[0].update(status="waiting")
         self.index[1]["deps"] = [IDS[0]]

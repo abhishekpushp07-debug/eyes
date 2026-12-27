@@ -79,7 +79,7 @@ def measured(value, root):
     without_ids = POCKET.sub("", value)
     without_ids = re.sub(r"(?i)(?:^|[;|])\s*(?:device|date|commit|sha)\s*=[^;|]*", "", without_ids)
     without_ids = re.sub(r"\b\d{4}-\d{2}-\d{2}\b", "", without_ids)
-    without_ids = re.sub(r"\b[A-Z]+#\d+\s*=", "", without_ids)
+    without_ids = re.sub(r"(?i)\b[A-Z]+[ \t]*#[ \t]*\d+\b", "", without_ids)
     without_ids = ARTIFACT.sub("", without_ids)
     without_ids = re.sub(r"\b(?:v?\d+\.\d+\.\d+|(?=[0-9a-f]*[a-f])[0-9a-f]{7,40})\b", "", without_ids)
     without_ids = re.sub(r"(?i)\b(?:commit|sha)\s*=\s*[0-9a-f]{7,40}\b", "", without_ids)
