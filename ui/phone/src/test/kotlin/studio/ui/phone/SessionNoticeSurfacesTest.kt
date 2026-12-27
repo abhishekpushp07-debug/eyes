@@ -9,18 +9,15 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.engine.session.Intent
-import studio.engine.session.TitleSession
 import studio.engine.world.Ctx
 import studio.kernel.StoryInstant
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
 import studio.script.model.ir.SysEvent
-import studio.testkit.VirtualDirector
 import studio.ui.phone.NoticePlayback.Companion.chat
 import studio.ui.phone.NoticePlayback.Companion.group
 import studio.ui.phone.NoticePlayback.Companion.sender
@@ -31,7 +28,6 @@ import studio.ui.phone.notify.NoticeTarget
 import studio.ui.phone.notify.SessionNotices
 import studio.ui.phone.notify.sessionAlerts
 import studio.ui.phone.notify.sessionLock
-import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -57,14 +53,7 @@ internal class SessionNoticeSurfacesTest {
         opening: StoryInstant? = null,
     ) : AutoCloseable {
         private val program = NoticeProgram(script, follow = true, opening = opening)
-        val time =
-            VirtualDirector(
-                { scope, clock ->
-                    val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                    TitleSession(scope, program.title, program.episode, clock, dispatcher = dispatcher)
-                },
-                { it.state },
-            )
+        val time = program.session()
         val session = time.director
         val notices = SessionNotices(session, program.title, time.clock, time.scope)
         val routes = mutableListOf<Ctx?>()
@@ -195,6 +184,19 @@ internal class SessionNoticeSurfacesTest {
                 assertEquals(banner.preview, alert.noticeDescription())
                 phone.check(view, assertNotNull(alert.config[SemanticsActions.OnClick].action))
             }
+        }
+
+    @Test
+    fun ordinaryBannerRoutesOnceBeforeTheNextFrame() =
+        withGroupBanner { view, press ->
+            assertEquals(chat, session.state.value.director.focus)
+            assertTrue(press())
+            assertFalse(press())
+            time.advance(0L)
+            view.settleShell()
+            assertFalse(press())
+            assertEquals(listOf<Ctx?>(group), routes)
+            assertEquals(group, session.state.value.director.focus)
         }
 
     @Test
