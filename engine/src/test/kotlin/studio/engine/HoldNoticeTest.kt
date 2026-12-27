@@ -9,9 +9,13 @@ import studio.engine.director.DirectorState
 import studio.engine.director.Notice
 import studio.engine.director.PacingMath
 import studio.engine.director.RevealLoop
+import studio.engine.director.draft
+import studio.engine.save.AtomicStore
 import studio.engine.save.CurrentEpisode
 import studio.engine.save.SaveCodec
 import studio.engine.save.SaveFile
+import studio.engine.session.Intent
+import studio.engine.session.ViewState
 import studio.engine.session.rebuild
 import studio.engine.vm.Emit
 import studio.engine.world.Item
@@ -42,7 +46,9 @@ internal class HoldNoticeTest {
         )
     private val sender = title.cast.contacts.first { it.kind == ContactKind.PERSON && it.typing.indicator }
     private val follow by lazy { Delivery(title, Op.Say(sender.id, Body.Text("Ready"))) }
-    private val free by lazy {
+    private val draft = Op.Sys(SysEvent("draft.deleted", mapOf("text" to "Almost")))
+    private val direction = mapOf("stage.1" to buildJsonObject { put("hold", SECONDS) })
+    private val freeTitle by lazy {
         val manifest =
             title.manifest.run {
                 TitleManifest(
@@ -55,8 +61,9 @@ internal class HoldNoticeTest {
                     attention = AttentionMode.FREE,
                 )
             }
-        Delivery(title.copy(manifest = manifest), Op.Sys(SysEvent("draft.deleted", mapOf("text" to "Almost"))))
+        title.copy(manifest = manifest)
     }
+    private val free by lazy { Delivery(freeTitle, draft) }
 
     @Test
     fun aNumberedReplyCannotSkipTheRemainingHold() = follow.verifyHeld(follow.numbered)
@@ -82,11 +89,93 @@ internal class HoldNoticeTest {
     @Test
     fun anAlreadyPostedDraftStaysPosted() = free.verifyPosted()
 
+    private fun draftRig(): SaveRig {
+        val ops = listOf(Op.Enter(chat), draft, draft, Op.Lock("End", true))
+        val pack = EpisodePack(fixture.second.header, ops, direction = direction).withHashes()
+        return SaveRig(AtomicStore(MemoryFileSpace()), source = SamplePacks { _, _ -> freeTitle to pack })
+    }
+
+    private fun SaveRig.closeDuringFocusedDraft() {
+        val first = open()
+        first.intent(Intent.Unlock())
+        first.intent(Intent.Focus(chat))
+        time.advance(HOLD_MS + title.manifest.pacing.bubbleGapMs)
+        val shown = first.state.value
+        assertNotNull(shown.director.draft)
+        assertEquals(emptyList(), shown.director.notices)
+        first.intent(Intent.DismissNotice(shown.playback, FIRST))
+        first.intent(Intent.View(ViewState(ViewState.Player(dismissedNotices = persistentListOf(FIRST)))))
+        first.intent(
+            Intent.Focus(
+                OpContext.InThread(
+                    title.cast.threads
+                        .first { it.id != chat.id }
+                        .id,
+                ),
+            ),
+        )
+        first.intent(Intent.Pause)
+        time.advance(NOW)
+        assertEquals(emptyList(), first.state.value.viewState.player.dismissedNotices)
+        close(first)
+    }
+
+    @Test
+    fun aFocusedDraftDoesNotPayTheHoldOrGapAgain() {
+        draftRig().use { rig ->
+            val gap = title.manifest.pacing.bubbleGapMs
+            rig.closeDuringFocusedDraft()
+            val again = rig.open()
+            assertNotNull(again.state.value.director.draft)
+            assertEquals(emptyList(), again.state.value.director.notices)
+            rig.close(again)
+            val last = rig.open()
+            assertEquals(FIRST.dec(), last.state.value.restoredThrough)
+            assertNotNull(last.state.value.director.draft)
+            val duration = freeTitle.draft(chat, Item.Pill(FIRST, null, draft.event)).sumOf { it.durationMs }
+            rig.time.advance(duration + gap - TICK)
+            assertEquals(FIRST, last.state.value.director.revealed)
+            assertEquals(emptyList(), last.state.value.director.notices)
+            rig.time.advance(TICK)
+            val posted = last.state.value.director
+            assertNotNull(posted.draft)
+            assertEquals(FIRST.inc(), posted.notices.single().seq)
+            rig.close(last)
+        }
+    }
+
+    @Test
+    fun aConflictingDismissalCannotShortenAPartiallyPaidHold() {
+        draftRig().use { rig ->
+            val first = rig.open()
+            first.intent(Intent.Unlock())
+            rig.time.advance(ELAPSED_MS)
+            first.intent(Intent.Pause)
+            rig.close(first)
+            val file = assertNotNull(rig.store.load().getOrNull())
+            assertEquals(ELAPSED_MS, assertNotNull(file.current).director.elapsedHoldMs)
+            val view = ViewState(ViewState.Player(dismissedNotices = persistentListOf(FIRST)))
+            assertNotNull(rig.store.save(file.copy(view = view)).getOrNull())
+            val next = rig.open()
+            assertEquals(emptyList(), next.state.value.viewState.player.dismissedNotices)
+            rig.time.advance(HOLD_MS - ELAPSED_MS - TICK)
+            assertEquals(DirectorMode.HOLDING, next.state.value.director.mode)
+            assertNull(next.state.value.director.draft)
+            rig.time.advance(TICK + title.manifest.pacing.bubbleGapMs)
+            assertEquals(
+                FIRST,
+                next.state.value.director.notices
+                    .single()
+                    .seq,
+            )
+            rig.close(next)
+        }
+    }
+
     private inner class Delivery(
         val pack: TitlePack,
         action: Op,
     ) {
-        private val direction = mapOf("stage.1" to buildJsonObject { put("hold", SECONDS) })
         private val ops = listOf(Op.Enter(chat), action, Op.Lock("End", true))
         private val episode = EpisodePack(fixture.second.header, ops, direction = direction).withHashes()
         private val start = World.start(pack, episode)
@@ -192,6 +281,7 @@ internal class HoldNoticeTest {
     )
 
     private companion object {
+        const val FIRST = 1
         const val SECONDS = 2
         const val HOLD_MS = 2_000L
         const val ELAPSED_MS = 750L
