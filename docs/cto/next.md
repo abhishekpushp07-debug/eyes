@@ -4,9 +4,15 @@
 
 The joined ledger is the only count of accepted work. This note transfers evidence and authorizes investigations. No status changes follow from this note alone. Recheck changed inputs before using any result.
 
+## E and D · Diagnose the missing frame summary before the next comparison
+
+[Comparison 52141668572](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52141668572/job/161231858789) on 36a9e15e ended red. The output shows 23 passing chat methods, then stops after ProofMessageTargetTest and before a MediaShotsTest method count. The diagnostics show one media failure line, one date failure line and three application audit failure lines. P19.24 reports failed=1, missing=0. No new per-frame or per-scale totals were emitted. Do not carry forward the previous 58 as a fresh measurement. The 69 audit issues were measured before the newer QA reconciliation to 67 on 9cb6c137.
+
+E should check the last proof-suite assertion and the first media-suite assertions in focus-e.yml before spending another mounted run. D's render method aggregates failures. Check how the runner serializes more than one failed image in a single method. The reader currently requires at most one child per case. This is a hypothesis. Use a private generated fixture for one case with multiple assertions, a missing report and a clean control. Keep all acceptance checks strict. Collect independent numeric diagnostics for the date and app reports even if the media reader raises. Print only a fixed stage ID, counts and pass or failure. Keep raw XML, failure text and images private.
+
 ## A review after joined 265 · 27 December
 
-Use this section first. The [joined hand at 9cb6c137](https://github.com/abhishekpushp07-debug/eyes/blob/9cb6c13711f05defab11b4a81f03da0b99eab79a/docs/hand/E.md) supersedes older assignments already joined. Reuse [comparison 52141668572](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52141668572) and read its actual results before scheduling more work.
+The [joined hand at 9cb6c137](https://github.com/abhishekpushp07-debug/eyes/blob/9cb6c13711f05defab11b4a81f03da0b99eab79a/docs/hand/E.md) supersedes older assignments already joined. The comparison is complete. See the diagnostics above.
 
 - **C and D** pair on the first reproducible short control in the changed build. C records viewport, inset, placement, actual focus and tap recipient. D identifies the child, its visible bounds and the available reveal or scroll action. Retest at 1×, 1.3× and 2× with 48 dp unchanged. A reveal may make a control usable while the original semantics still fail the audit. Account for both. E owns the full app check, image evidence and P19.24. A missing XML and a failed test are different outcomes.
 - **C and B** use one fresh recreation probe for P25.05 after the blank press settles and before word lookup. C owns draft selection, serialization and older saves. B owns the restored page index for both rendering and writing. E verifies content, focus and the next committed input with a fresh node. Preserve the existing 40 interruptions.
