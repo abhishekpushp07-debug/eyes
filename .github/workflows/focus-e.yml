@@ -102,14 +102,16 @@ jobs:
         run: bash tools/release/check-archives.sh
       - name: Verify changed inputs and release scans
         env:
+          NOTEBOOK: ${{ contains(github.event.head_commit.message, '[notebook-e]') }}
           SCAN_ONLY: ${{ contains(github.event.head_commit.message, '[scan-e]') && !contains(github.event.head_commit.message, '[inputs-e]') }}
         if: contains(github.event.head_commit.message, '[scan-e]') || contains(github.event.head_commit.message, '[inputs-e]')
         shell: bash
         run: |
           result=0
-          suites=(:script:cli:test --tests '*.ScanBundleTest')
+          suites=(:script:cli:test --tests '*.ScanBundleTest' --tests '*.BundleTextScanTest')
           if [[ "$SCAN_ONLY" != true ]]; then
-            suites+=(:engine:test --tests '*.DraftSelectionTest' :sim:test --tests '*.CompiledInputsTest'
+            if [[ "$NOTEBOOK" != true ]]; then suites+=(:engine:test --tests '*.DraftSelectionTest'); fi
+            suites+=(:sim:test --tests '*.CompiledInputsTest'
                      :apps:ledger:testDebugUnitTest --tests '*.PageEntryTest')
           fi
           ./gradlew --max-workers=2 --console=plain --continue -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64 \
@@ -123,18 +125,37 @@ jobs:
           import re
           from xml.etree import ElementTree
           import os
-          suites = [("script/cli", "test", "ScanBundleTest")]
+          suites = [("script/cli", "test", "ScanBundleTest"), ("script/cli", "test", "BundleTextScanTest")]
           if os.environ["SCAN_ONLY"] != "true":
-              suites.extend([("engine", "test", "DraftSelectionTest"), ("sim", "test", "CompiledInputsTest"),
+              if os.environ["NOTEBOOK"] != "true":
+                  suites.append(("engine", "test", "DraftSelectionTest"))
+              suites.extend([("sim", "test", "CompiledInputsTest"),
                              ("apps/ledger", "testDebugUnitTest", "PageEntryTest")])
           for module, task, name in suites:
-              path, = Path(module, "build/test-results", task).glob(f"TEST-*.{name}.xml")
+              paths = list(Path(module, "build/test-results", task).glob(f"TEST-*.{name}.xml"))
+              print(f"{name}_reports={len(paths)}")
+              path, = paths
               root = ElementTree.parse(path).getroot()
               cases = root.findall("testcase")
               failures = root.findall(".//failure")
-              if name == "ScanBundleTest":
-                  assert len(cases) >= 9 and any(c.get("name", "").removesuffix("()") ==
-                      "onlyPrivateMiddleLinesOfQuotedVoiceFieldsFailTheScan" for c in cases)
+              required = {
+                  "ScanBundleTest": {"trailingCharactersCannotHideAQuotedDirection", "onlyPrivateMiddleLinesOfQuotedVoiceFieldsFailTheScan",
+                                     "aTruncatedRowCannotShiftTheFollowingDirectionIntoAPublicColumn",
+                                     "escapedLineBreaksCannotHidePrivateRegionLabelsInPacks"},
+                  "CompiledInputsTest": {"oversizedInputIsRejectedBeforeHashing"},
+                  "BundleTextScanTest": {"modifiedUtf8NullAcrossReadsKeepsTheDexStringOffset"},
+              }
+              discovered = {c.get("name", "").removesuffix("()") for c in cases}
+              print(f"{name} skipped={len(root.findall('.//skipped'))} errors={len(root.findall('.//error'))}")
+              if name == "PageEntryTest":
+                  assert len(cases) == 3 and root.get("name") == "studio.apps.ledger.PageEntryTest"
+                  assert all(c.get("classname") == root.get("name") for c in cases)
+                  assert {re.sub(r"(?:\(\)|\[37\])$", "", n) for n in discovered} == {
+                      "editableWordsUseOriginalIndicesAndDoNotFollowAnotherPage",
+                      "titleTokenMovesToTheEndAndBothTapAndDropKeepItReusable",
+                      "noProjectedPageTypeReturnsAnswersOrScores"}
+              assert required.get(name, set()) <= discovered
+              assert len(cases) >= {"ScanBundleTest": 12, "CompiledInputsTest": 4, "BundleTextScanTest": 7}.get(name, 1)
               print(f"{name} tests={len(cases)} failures={len(failures)}")
               for child in failures:
                   for line in re.findall(r"\(" + name + r"\.kt:([0-9]+)\)", child.text or "")[:4]:
@@ -145,7 +166,7 @@ jobs:
           PY
           test "$result" -eq 0
       - name: Verify notebook selection, legacy saves and public API
-        if: contains(github.event.head_commit.message, '[notebook-e]')
+        if: "!cancelled() && contains(github.event.head_commit.message, '[notebook-e]')"
         shell: bash
         run: |
           result=0
@@ -178,7 +199,7 @@ jobs:
                   assert any(c.get("name").startswith("selectionAloneSurvivesReopeningAndClearsWithoutAStoryInput") for c in cases)
                   assert any(c.get("name").startswith("restorationDropsForeignDraftsAndKeepsWordsWhenSelectionIsInvalid") for c in cases)
               if name == "DraftSelectionTest":
-                  assert any(c.get("name").startswith("anOverflowingJsonIndexCannotWrapToAnEmptyBlank") for c in cases)
+                  assert any(c.get("name").startswith("malformedIndicesCannotSelectAnotherPageOrBlank") for c in cases)
           PY
           test "$result" -eq 0
       - name: Isolate the previous placeholder renderer in a disposable comparison
@@ -188,7 +209,7 @@ jobs:
           RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: bash tools/compare-placeholder.sh
       - name: Recreate a partial page before looking up the next word
-        if: contains(github.event.head_commit.message, '[draft-e]')
+        if: "!cancelled() && contains(github.event.head_commit.message, '[draft-e]')"
         shell: bash
         run: |
           result=0
@@ -222,7 +243,7 @@ jobs:
           PY
           test "$result" -eq 0
       - name: Check static analysis after the joined save changes
-        if: contains(github.event.head_commit.message, '[notebook-e]')
+        if: contains(github.event.head_commit.message, '[notebook-e]') && !contains(github.event.head_commit.message, '[inputs-e]') && !contains(github.event.head_commit.message, '[scan-e]')
         shell: bash
         run: |
           result=0
@@ -288,7 +309,9 @@ jobs:
               --tests studio.apps.chat.ArtPlaceholderCompositionTest.developmentTextAffectsPixelsButNoAccessibleNode \
               --tests studio.apps.chat.ScrollingDateShotsTest.heldHeaderDateClearsHistoryWithoutMovingTheReadingLine \
               --tests studio.apps.chat.ScrollingDateShotsTest.aHeldDragShowsTheTopDayAboveTheNewDaySeparator \
-              :app:testDebugUnitTest --tests studio.app.A11yAuditTest >"$RUNNER_TEMP/tests" 2>&1 || tests=$?
+              :ui:phone:testDebugUnitTest --tests '*.MovingBannerPressTest' --tests '*.BannerAccessibilityTest' \
+              --tests '*.ThreadNoticeSpaceTest' \
+              :app:testDebugUnitTest --tests studio.app.ChatEdgeRecipientTest --tests studio.app.A11yAuditTest >"$RUNNER_TEMP/tests" 2>&1 || tests=$?
           fi
           sed -nE '/^> Task :[a-zA-Z0-9_:-]+ FAILED$/p' "$RUNNER_TEMP/tests"
           grep -Eo '[A-Za-z0-9_]+\.kt:[0-9]+:[0-9]+' "$RUNNER_TEMP/tests" | sort -u | head -20 || true
@@ -308,7 +331,7 @@ jobs:
                            "Could not GET", "Could not HEAD", "No cached version", "No matching variant"):
                   if hint in log:
                       print(f"resolution_hint={hint}")
-          for module in ("app", "apps/chat", "apps/ledger"):
+          for module in ("app", "apps/chat", "apps/ledger", "ui/phone"):
               found = list(Path(module, "build/test-results/testDebugUnitTest").glob("TEST-*.xml"))
               print(f"reports_{module}={len(found)}")
           for name in ("MediaShotsTest", "ScrollingDateShotsTest", "A11yAuditTest"):
@@ -348,6 +371,10 @@ jobs:
               a, b = pixels(reference), pixels(actual[0])
               diff = {i for i in range(len(a)) if a[i] != b[i]}
               if key == "timeline-date":
+                  from hashlib import sha256
+                  print(f"date_reference_rgba={sha256(a).hexdigest()} date_actual_rgba={sha256(b).hexdigest()}")
+                  mask_bytes = bytes(x != y for x, y in zip(a, b))
+                  print(f"date_change_mask={sha256(mask_bytes).hexdigest()}")
                   header = sum(i < 412*48 for i in diff)
                   print(f"date_header={header} history={len(diff)-header}")
                   continue
@@ -412,6 +439,7 @@ jobs:
 
           def check(name, expected):
               module, package = {"A11yAuditTest": ("app", "studio.app."),
+                                 "ChatEdgeRecipientTest": ("app", "studio.app."),
                                  "PageEntryTest": ("apps/ledger", "studio.apps.ledger.")}.get(
                                      name, ("apps/chat", "studio.apps.chat."))
               suite = package + name
@@ -524,14 +552,17 @@ jobs:
               output, = app.findall("system-out")
               require(not len(output))
               scales = {"1.0", "1.3", "2.0"}
-              targets, contexts = {}, {}
+              targets, contexts, windows = {}, {}, set()
               overlaps = 0
               for line in (output.text or "").splitlines():
+                  if line.startswith("targetWindow="):
+                      data = dict(field.split("=", 1) for field in line.split() if "=" in field)
+                      windows.add((data["targetWindow"], int(data["observation"]), data.get("root")))
                   if line.startswith(("target=", "targetContext=")):
                       data = dict(field.split("=", 1) for field in line.split())
                       context = "targetContext" in data
                       bucket = contexts if context else targets
-                      key = data["targetContext" if context else "target"], int(data["observation"])
+                      key = data["targetContext" if context else "target"], int(data["observation"]), data.get("root")
                       require(key not in bucket and data["placed"] in ("true", "false"))
                       bucket[key] = data["placed"]
                   if line.startswith("overlap="):
@@ -541,7 +572,7 @@ jobs:
                       require(m and m[1] in scales and targets == contexts)
                       scales.remove(m[1])
                       screens, nodes, pairs, issues = map(int, m.groups()[1:])
-                      observations = {n for _, n in targets}
+                      observations = {n for _, n, _ in targets}
                       require(min(screens, nodes, pairs) > 0 and all(0 < n <= screens for n in observations))
                       placed = sum(value == "true" for value in targets.values())
                       rest = issues - len(targets) - overlaps
@@ -549,10 +580,15 @@ jobs:
                       print(f"scale={m[1]} screens={screens} nodes={nodes} pairs={pairs} issues={issues} "
                             f"placed={placed} unplaced={len(targets)-placed} affected={len(observations)} "
                             f"overlaps={overlaps} other={rest}")
+                      matched = windows.intersection(targets)
+                      live = sum(targets[k] == "true" for k in matched)
+                      print(f"window_links={len(matched)} placed={live} unplaced={len(matched)-live} "
+                            f"unmatched={len(windows-matched)}")
+                      windows.clear()
                       targets.clear()
                       contexts.clear()
                       overlaps = 0
-              require(not scales and not targets and not contexts and not overlaps)
+              require(not scales and not targets and not contexts and not overlaps and not windows)
           _, media = check("MediaShotsTest", {"render"})
           expected = {"media-voice width=360 dark=false", "media-album width=360 dark=false"}
           for night in ("true", "false"):
@@ -563,6 +599,18 @@ jobs:
           if os.environ["MATRIX_ONLY"] == "true":
               require(media == failed and not media and not missing)
               sys.exit(0)
+          check("ChatEdgeRecipientTest", {"firstTapOnTheTopVisibleRowOpensItsOwnThread"})
+          for name, count in (("MovingBannerPressTest", 8), ("BannerAccessibilityTest", 9), ("ThreadNoticeSpaceTest", 3)):
+              path, = Path("ui/phone/build/test-results/testDebugUnitTest").glob(f"TEST-*.{name}.xml")
+              root = ElementTree.parse(path).getroot()
+              cases = root.findall("testcase")
+              print(f"{name} tests={len(cases)} failures={len(root.findall('.//failure'))}")
+              require(len(cases) == int(root.get("tests")) >= count)
+              require(root.get("errors") == root.get("skipped") == root.get("failures") == "0")
+              require(not any(len(c) for c in cases))
+              if name == "MovingBannerPressTest":
+                  require(any(c.get("name", "").startswith("unplacingAndReturningToTheSameBoundsCancelsOnlyTheHeldPress")
+                              for c in cases))
           if os.environ["INPUT_SUITE"] != "true":
               check("PageEntryTest", {"editableWordsUseOriginalIndicesAndDoNotFollowAnotherPage",
                                       "titleTokenMovesToTheEndAndBothTapAndDropKeepItReusable",
