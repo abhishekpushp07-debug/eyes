@@ -10,6 +10,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -23,6 +26,7 @@ import studio.apps.chat.media.docCardView
 import studio.apps.chat.media.documentPanel
 import studio.apps.chat.media.mediaTheme
 import studio.apps.chat.media.photoBubbleView
+import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
@@ -34,22 +38,46 @@ import studio.ui.testkit.ShotConfig
 import kotlin.test.Test
 
 private const val FIRST_PAGE = 0
+private const val MIN_STILLS = 2
+private val passageKinds = setOf("photo", "screenshot", "scan")
 
 private fun EpisodePack.body(index: Int) = (ops[index] as Op.Say).body as Body.Media
 
+/** A grant can own images too. Only exclude stills accounted for by that grant's model. */
+private fun EpisodePack.messageImages(): List<AssetRef> {
+    val images = header.assetRefs.filter { it.kind == "image" }
+    val (stills, messages) = images.partition { ops.getOrNull(checkNotNull(it.op)) is Op.Grant }
+    stills.groupBy { checkNotNull(it.op) }.forEach { (op, refs) ->
+        val block = checkNotNull(direction["model.$op"])
+        val model = header.assetRefs.singleOrNull { it.op == op && it.kind == "model" }
+        check(model?.id == checkNotNull(block["asset"]).jsonPrimitive.content)
+        val declared = checkNotNull(block["stills"]).jsonArray
+        val ids = declared.map { checkNotNull(it.jsonObject["asset"]).jsonPrimitive.content }
+        check(ids.size >= MIN_STILLS && ids.distinct().size == ids.size)
+        check(refs.map { it.id }.sorted() == ids.sorted())
+    }
+    return messages
+}
+
 /** Keep header order across shot pairs. Only image references advance a message's page. */
 internal fun EpisodePack.passagePhotos(): List<Pair<Int, PackArtwork>> {
+    check(!header.release)
     val pages = mutableMapOf<Int, Int>()
     val photos =
-        header.assetRefs.filter { it.kind == "image" }.map { ref ->
+        messageImages().map { ref ->
             val op = checkNotNull(ref.op)
             val page = pages.getOrDefault(op, FIRST_PAGE)
             pages[op] = page.inc()
             val image = checkNotNull(PackArtwork.resolve(this, op, page, "Sender", "13.05"))
             check(image.card.assetId == ref.id)
+            body(op).assets.getOrNull(page)?.let { check(it.value == ref.id) }
             op to image
         }
-    pages.forEach { (op, count) -> check(count == body(op).count) }
+    // The compiler emits no image for a video loop. Still require every declared photo, even a missing album.
+    ops.forEachIndexed { op, instruction ->
+        val media = (instruction as? Op.Say)?.body as? Body.Media ?: return@forEachIndexed
+        if (media.kind in passageKinds || op in pages) check(pages[op] == media.count)
+    }
     return photos
 }
 
