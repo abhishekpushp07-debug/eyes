@@ -68,7 +68,7 @@ internal class BundleTextScanTest {
         val note = "A\u0000" + marker
         val bytes = ByteArrayOutputStream()
         DataOutputStream(bytes).use { it.writeUTF(note) }
-        val start = PREFIX - 1
+        val start = PREFIX.dec()
         val payload = ByteArray(start - Short.SIZE_BYTES) + bytes.toByteArray()
         val scanner = BundleTextScan(sequenceOf(note))
         assertEquals(listOf(BundleHit(ENTRY, start.toLong())), scanner.inspect(archive(payload)))
