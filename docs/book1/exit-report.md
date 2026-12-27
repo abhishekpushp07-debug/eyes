@@ -65,7 +65,7 @@ entries. Device work and the owner decision are deferred.
 | SizeBudgetTest | 6 passed | Archive limits and comparison identity |
 | Seam check | 20 contracts, 38 files, 3 JVM signatures | Both selector mutations detected |
 | [Ledger audit](ledger-audit.md) | 71 findings across 53 IDs at c6a4cd05 | Exit 1 across 3,542 reachable commits |
-| [Simplicity review](simplicity-report.md) | 25 modules, 258,220 Kotlin lines, 113,842 production, 252 public decisions and 33 interface pairs at 8501ddd0 | No image changes since ac865d96. Coverage and comparison pending |
+| [Simplicity review](simplicity-report.md) | 25 modules, 259,045 Kotlin lines, 113,983 production, 252 public decisions and 33 interface pairs at f56cb771 | No image changes since ac865d96. Coverage and comparison pending |
 
 ### Later joined checks
 

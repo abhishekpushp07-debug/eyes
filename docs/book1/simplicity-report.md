@@ -556,3 +556,16 @@ Across 25 modules the 2,406 Kotlin files contain 258,220 lines and
 33 interface pairs still matches. One existing file has 320 lines.
 No block function exceeds 60 and no reference image changed. The
 aggregate coverage and whole-app visual comparison remain open.
+
+## Source inventory at f56cb771
+
+The eight chat files and 17 phone files gained 878 lines and lost
+53 since 2ffa27ef. Chat rose from 55,313 to 55,607 lines, including
+21,864 in production. Phone rose from 31,150 to 31,681 lines,
+including 12,020 in production.
+
+The 25 modules now contain 2,411 Kotlin files and 259,045 lines,
+113,983 in production. All 252 public decisions and 33 interface
+pairs still match. The one 320-line file predates this change.
+Zero block functions exceed 60 lines and zero images changed.
+The combined coverage report and visual review remain outstanding.

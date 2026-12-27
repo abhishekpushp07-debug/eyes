@@ -980,3 +980,24 @@ JOINED 222 2ffa27ef564148152c0495e761ed31bb0f5ada48
 - Reviewed SaveCodec at 8501ddd0 with the same wire representation. [Source inventory](../book1/simplicity-report.md#source-inventory-at-8501ddd0) counted 2,406 files, 258,220 lines and 113,842 production.
 - [Restored recovery](../book1/phase-25-report.md#p2523--focus-interrupted-drafts-and-holds-at-8501ddd0) · All three earlier cases now have passing regressions. Two recovery mutations and a one-millisecond threshold mutation failed as intended. Restored boundary 1/1 and integrated 62/62 in eleven suites, 349 s. Both quality checks covered six paths. Engine API, purity and genericity passed, zero unreferenced of 1,116. All 20 seams, 38 paths and three signatures matched at 8501ddd0.
 - [Half-finished hold](../questions/E.md#c-and-b--joined-221-and-222-during-a-partial-hold) · Unchanged and numbered control pass at 2ffa27ef. An unnumbered response still appears early there. New C82–83 are separate. C78–81, D chat changes and the B image inspection remain outside this measurement. Keep the last timing and failure list on c6a4cd05.
+
+JOINED 223 461820eaf6be385a59c242d81f52db20a7dd4bf2
+
+JOINED 224 59bcf9776f64037d967e1db9e564733cfc54b914
+
+JOINED 225 750d5e66f0faa9652dca86a1316e46f784896b4a
+
+JOINED 226 a691899d63d00a6341e91f2dac217c3ac605be9d
+
+JOINED 227 c5be6f68c5d87932cf13af0e6b4e86442b8043ee
+
+JOINED 228 edbdf56eeaf35722ed4caef6c2a01a09d13cb1c5
+
+JOINED 229 3b455aca1bf8cfeaf3f59d19a2ccf76426a6f604
+
+JOINED 230 f56cb771460d7fb8665e326fefe21b2632ffacd0
+
+- P25.12 and P21.11 · D lead, Mover41, Check41 and Watch41 offered a29b16d115b1, bb4dc436309b and a107ce7af76c via 144a2b96. All eight chat files match. C lead, c77_impl, c77_check and c77_watch offered a8c1420275a2, 11deb72dfa7c, b649ca6a2880, 20adf7486b79 and 6bbb4950ca86 via 2ad7b991. All 17 phone files match. No changes to engine, Files, checked seams or image references.
+- E used four isolated slots. The lead integrated and ran the checks. All three selectable slots used GPT-6.3 Astra Ultra. e211_reader checked confirmation and the callers, e211_check chose notice and press mutations, e211_watch verified paths. [Source inventory](../book1/simplicity-report.md#source-inventory-at-f56cb771) counted 2,411 files and 259,045 lines.
+- [Alert lifetime and moving targets](../book1/phase-25-report.md#p2512--alert-lifetime-and-moving-targets-at-f56cb771) · 6/6 temporary faults detected, restored 83/83 in 1,112 s. Ktlint and detekt each covered 25 paths, mount 0/1,117, seams 20/38/3, Compose 561/458/0. No audit thresholds, public contracts or assets changed.
+- Next are the C82–89 recovery changes, B embedded-image and bundle guards and D 30e889c82760. The three app and two chat image methods and ledgerCheck on c6a4cd05 remain open. No new combined or hardware result.

@@ -1146,3 +1146,12 @@ on the intended hold only. This check did not measure a later lock.
 
 The later C82–83 offer is under review. Its results will be recorded
 on the candidate that actually includes those changes.
+
+## D and C · Moving chat targets and alerts at f56cb771
+
+The D changes through a107ce7af76c and C through 6bbb4950ca86 are
+joined. E verified all six fault cases and 83/83 restored checks.
+The next D control 30e889c82760 is separate. Keep the three app
+methods and two comparisons at c6a4cd05. The earlier measures of
+58 short targets, 23 overlaps and five truncations have no new
+replacement. Do not change either reference to clear a failure.

@@ -2528,3 +2528,52 @@ unreferenced of 1,116 main files. The generated register matched
 the reviewed file byte for byte. The focused chat, earlier negative
 part and FREE hold regressions all passed. The legacy partial hold
 is a separate private observation.
+
+## P25.12 · Alert lifetime and moving targets at f56cb771
+
+D joined at 223–225. A photo, conversation row or text selection
+must still be under the finger when the action fires. A notification
+can move the target between press and release. Keyboard and
+accessibility actions still use their own paths.
+
+C joined at 226–230. Opening and closing the shade invalidates an
+old Alerts action. An earlier pending notification can still be
+dismissed after a newer one arrives. Disabling a comparison expires
+the previous confirmation, even if the same comparison returns.
+
+The first two private fault runs stopped for lack of disk space.
+The third reached a Kotlin type error in the temporary long-press
+callback and a Gradle storage error before the phone test worker
+started. None gave a test verdict. The corrected fault kept the
+callback type and bypassed only the location check. Generated build
+outputs stayed local.
+
+Each of six weakened rules was detected in a 756 s isolated run.
+Each class ran its one intended method. There were six assertion
+failures, zero skips and zero test errors.
+
+| Temporary fault | Failing test and source line |
+| --- | --- |
+| Ignore the latest finger position | PhotoCompositionTest 133 |
+| Accept a long press on a moved row | ChatListPressTest 60 |
+| Clear selection after the target moved | RetiredSelectionTest 59 |
+| Accept an earlier shade interval | StatusHandleTest 88 |
+| Lose a prior dismissal when a newer row arrives | BurstHandoffTest 73 |
+| Reuse the confirmation after disabling it | AnswerPromptTest 182 |
+
+After the six files were restored byte for byte, 83/83 passed at
+f56cb771, including all six fault cases. No skips or errors. The
+six chat suites accounted for 24 and the 14 phone suites for 59.
+The latter include NotifyIsolationTest. Gradle reported 1,109 s
+and the wrapper measured 1,112 s.
+
+Ktlint and detekt each checked eight chat and 17 phone files.
+Purity and genericity passed. Mount found zero unnamed files among
+1,117. The seam check covered 20 seams, 38 files and three JVM
+signatures. Thirteen Compose reports counted 561 composables,
+458 skippable and zero unstable.
+
+This run does not include the later moving history control, a
+screen comparison or the full three-scale audit. Retain the
+[hosted result](phase-23-report.md#p2325--hosted-result-on-c6a4cd05)
+on its measured revision.
