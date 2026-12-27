@@ -18,6 +18,19 @@ internal class ReleaseTitleInventory(
     private val observed = mutableMapOf<String, Payload>()
     private val digest = MessageDigest.getInstance("SHA-256")
 
+    // Check names before skipping empty directories. Mask only an approved title directory ID.
+    fun checkEntryName(
+        fullName: String,
+        prefix: String,
+        forbidden: List<String>,
+    ) {
+        val name = fullName.removePrefix(prefix)
+        val relative = name.removePrefix(TITLES)
+        val approved = name.startsWith(TITLES) && relative.substringBefore('/') in requested
+        val path = if (approved) relative.substringAfter('/', "") else fullName
+        if (forbidden.any { path.contains(it, true) }) reject("title vocabulary outside a pack")
+    }
+
     // Only the exact identifiers emitted by StudioTitleAssets and writeTitle can be masked.
     fun scanContent(
         name: String,
