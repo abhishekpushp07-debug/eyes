@@ -2,8 +2,10 @@ package studio.ui.phone
 
 import android.os.SystemClock
 import android.view.MotionEvent
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
@@ -69,6 +71,7 @@ internal abstract class BannerFixture {
         y: Float,
         dx: Float = 0f,
         dy: Float = 0f,
+        frameAfterDown: Boolean = false,
     ) {
         val start = SystemClock.uptimeMillis()
         val events =
@@ -80,6 +83,7 @@ internal abstract class BannerFixture {
             } finally {
                 event.recycle()
             }
+            if (frameAfterDown && action == MotionEvent.ACTION_DOWN) settleShell(1)
         }
         settleShell()
     }
@@ -121,6 +125,41 @@ internal class BannerHostTest : BannerFixture() {
             assertEquals(shown.lockStack, result.lockStack)
             assertEquals(shown.badges, result.badges)
         }
+
+    @Test
+    fun pressBeginningOnAnInvisibleBannerCannotOpenItAsItFadesIn() {
+        current.value = null
+        val style = noticeStyle(false)
+        var rowTaps = 0
+        withShell({
+            StudioTheme(reduceMotion = true) {
+                Column {
+                    bannerOverlay(current, style, arrivalTheme().motion) { actions.add(it) }
+                    Spacer(Modifier.fillMaxWidth().height(84.dp).clickable { rowTaps++ })
+                }
+            }
+        }) { view ->
+            fun row() =
+                view.shellNodes().single { SemanticsActions.OnClick in it.config && it.noticeDescription() == null }
+
+            val original = row().boundsInRoot
+            current.value = notice
+            view.settleShell(1)
+            val shifted = row().boundsInRoot
+            assertTrue(shifted.top > original.top)
+            assertTrue(view.shellNodes().none { it.noticeDescription() != null })
+            val x = original.center.x
+            val y = (original.top + shifted.top) / 2
+            view.gesture(x, y, frameAfterDown = true)
+            view.settleShell(50)
+            assertTrue(actions.isEmpty())
+            assertEquals(0, rowTaps)
+            assertEquals(shifted, row().boundsInRoot)
+            view.gesture(x, y)
+            assertEquals(listOf<BannerAction<String>>(BannerAction.Open(notice.context)), actions)
+            assertEquals(0, rowTaps)
+        }
+    }
 
     @Test
     fun onlyBannerBoundsAreInteractive() =

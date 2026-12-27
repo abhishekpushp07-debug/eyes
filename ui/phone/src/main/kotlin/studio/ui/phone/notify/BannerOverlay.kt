@@ -7,6 +7,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +30,7 @@ import kotlin.math.abs
 
 private const val ENTERED = 1f
 private const val HIDDEN = 0f
+private const val IMMEDIATE_MS = 0
 private const val DISMISS_DP = 36
 private const val SINGLE = 1
 
@@ -43,20 +45,24 @@ internal fun <C : Any> bannerOverlay(
 ) {
     val incoming = current.value
     var retained by remember { mutableStateOf<Arrival<C>?>(null) }
-    val progress = remember { Animatable(HIDDEN) }
     // A replacement preview for the same row must survive the exit animation.
     if (incoming != null) SideEffect { retained = incoming }
-    LaunchedEffect(incoming?.seq, motion.reduceMotion) {
+    val row = incoming ?: retained ?: return
+    val start = if (motion.durationMs == IMMEDIATE_MS) ENTERED else HIDDEN
+    val progress = remember(row.seq, motion.reduceMotion) { Animatable(start) }
+    LaunchedEffect(progress, incoming != null) {
         if (incoming != null) {
-            progress.snapTo(HIDDEN)
             progress.animateTo(ENTERED, motion.spec)
-        } else if (retained != null) {
+        } else {
             progress.animateTo(HIDDEN, motion.spec)
             retained = null
         }
     }
-    val row = incoming ?: retained ?: return
     val layer = Modifier.bannerPlacement(motion) { progress.value }
+    val press = remember(row.seq) { BannerPress() }
+    // Reserve the full slot before the first visible frame, without accepting a press or virtual focus.
+    val visible by remember(progress) { derivedStateOf { progress.value > HIDDEN } }
+    if (!visible) return measureBanner(row, style, layer)
     val open = { onAction(BannerAction.Open(row.context)) }
     val dismiss = { onAction(BannerAction.DismissOverlay(row.seq)) }
     val content: @Composable (Modifier, () -> Unit, () -> Unit) -> Unit = { placement, activate, close ->
@@ -65,7 +71,6 @@ internal fun <C : Any> bannerOverlay(
     }
     if (accessibilityFocus == null) return content(layer, open, dismiss)
     key(row.seq) {
-        val press = remember { BannerPress() }
         val report by rememberUpdatedState(accessibilityFocus)
         // A nested accessibility root can stay active even after its parent stops placing it.
         if (noticeCovered()) {
