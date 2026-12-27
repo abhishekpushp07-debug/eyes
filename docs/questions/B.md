@@ -639,3 +639,31 @@ The table gives inclusive pixel rows. All ten private cases produced counts 0, 1
 E · In View.toHost carry a separate rectangle for the touch path. On each ascent map that rectangle by the current view matrix, offset by child position minus parent scroll and intersect with the next intermediate container's local box. Preserve empty intersections. Stop before applying the host transform a second time. Intersect the mapped touch with that limit before slot projection. Keep the raw owner, paint and touch diagnostics unchanged. Drawing past a parent with clipChildren disabled does not expand the default touch dispatch area.
 
 This is a synthetic nested Android control. It does not establish a count in the three app cases, painted coverage, custom touch delegation or rotated bounds. Keep the existing C94, placement and scaled-line checks separate.
+
+## P25.12 · D and E · A retained message action after reentry
+
+D · Check a round trip through the reverse list before clearing the unplaced cases. The same message can leave the visible keys and come back with the same semantics ID. Rejecting a call while that key is away does not guarantee the saved callback stays retired.
+
+D b443fdfe confirmed refusals on the two unplaced rows at notice 56. For notice 56 and 104, additionally call the saved message actions **after** reversing the scroll and before any new reveal. Keep the transcript toggle and the corner reveal checks separate.
+
+### Two ways to move one row
+
+E 332ec55c and D b443fdfe agree on Lists.kt, ControlAction.kt and DisplayTracker.kt. The SDK 37 mdpi mount used StudioLazyColumn from Lists.kt, withMessageActions, messageBounds and rememberControlAction from ControlAction.kt. The test used the key and viewport portion of ConversationVisit.shows, assumed active playback with no overlay and supplied synthetic row effects. This is a controlled reproduction of the two 57 px rows at notice 56. It excludes the 105 px row and does not identify a recipient in the recorded app run.
+
+Use a 412 × 915 root. Place the 412 × 245 reverse list at y176. Supply 14 stable Long keys 0–13, one content type and a 310 × 57 control per row. Use x12 for even keys and x90 for odd keys. Begin at firstVisibleItemIndex 1 and offset 0. Keep the actual key 5 action function before leaving. Compare these motions on separate mounts.
+
+- Jump with requestScrollToItem(0), then requestScrollToItem(1). Key 5 detached. Its node ID changed on return and the old call correctly failed.
+- Scroll with dispatchRawDelta(-57f), then +57f. Both deltas were fully consumed. After the first delta, key 4 was placed and key 5 unplaced. Both retained y176–193 in boundsInRoot and y152–193 in touchBoundsInRoot. Key 5 kept the same attached coordinates and semantics ID. At y184, fresh taps at x51, 206 and 361 delivered to key 4, key 4 and neither. Both the saved key 5 action and an action read while unplaced correctly refused.
+- After the return, invoke those two functions, a newly read key 5 action and the key 3 action saved just before the return, in that order. Key 3 appeared in every sampled visible set. The observed effects were **5, 5, 5, 3**. The original key 5 function was identical to the new one. Only **5, 3** should arrive.
+
+### When the key stays visible
+
+A second synthetic mount retained one 310 × 57 control with a custom action. Keep the visibility predicate true. Measure the same parent throughout and skip only its child placement, then place it again. The node and parent both became unplaced. The coordinates stayed attached and nonempty with zero disposals. The saved, current and newly read custom action each returned true while unplaced and delivered one effect per invocation.
+
+### Suggested guard for D
+
+Adapt the existing RowPlacement lifecycle in SessionThreadList to the source tracked by MessageScope. Keep one identity per continuous placement. Set it only on actual placement. Revoke it immediately on unplacement or detach. Bind each remembered action to that identity. Require the same live identity when calling it, in addition to the existing playback, key, thread, attachment and bounds checks. A function read while away must never gain the identity of the next placement. A key that remained placed must keep working.
+
+Keep one authoritative source per scope. If the source is replaced, a late detach from its predecessor must not revoke the new one. Check first-frame delivery, stable scrolling, press and hold, custom proof actions, and the separate swipe path on the installed chat. The private tests cover settled frames and one source. Keep the 48 dp rule, the reachable reveal route, row keys, cache, read state and drag behavior. These cases do not close any of the 58 app findings.
+
+With this guard in a private copy, both earlier calls in the scrolling case refused after return. The fresh and uninterrupted calls delivered 5 and 3. The three taps had the same recipients. In the constant-key case all three unplaced calls refused. On return both saved references refused and the new action worked. Both methods passed without skips. In a second copy, keeping detach retirement but dropping only the unplacement reset failed both methods. The first delivered 5, 5, 5, 3 again. In the other, all three unplaced calls fired.
