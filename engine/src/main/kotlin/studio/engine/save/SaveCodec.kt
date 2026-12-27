@@ -21,6 +21,7 @@ public object SaveCodec {
     private const val BYTE_MASK = 255
     private const val MAX_SIZE = 4 * 1024 * 1024
     private const val START = 0
+    private const val NO_HOLD_MS = 0L
     private val prefix = magic.size.inc()
 
     public fun encode(file: SaveFile): ByteArray =
@@ -51,12 +52,14 @@ public object SaveCodec {
         val episode = current ?: return this
         val point = episode.director
         if (point.notices.isEmpty()) return this
-        val through = point.revealed.toLong().inc()
+        val revealed = point.revealed.toLong()
+        // A fixed hold clears before the next row can announce itself.
+        val through = if (point.elapsedHoldMs > NO_HOLD_MS) revealed else revealed.inc()
         val kept =
             point.notices.removingAll {
                 val seq = it.seq
                 // Multipart banners are created only after their row is revealed.
-                val last = if (it.part == START) through else point.revealed.toLong()
+                val last = if (it.part == START) through else revealed
                 seq != null && (seq <= START || it.part < START || seq > last)
             }
         if (kept.size == point.notices.size) return this
