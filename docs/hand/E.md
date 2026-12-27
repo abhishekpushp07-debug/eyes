@@ -823,3 +823,49 @@ JOINED 188 ac7bcc2c5f5869eb187bf9bd3c33e705a03199ca
 - [Joined chat](../book1/phase-25-report.md#p2512--queued-actions-and-open-menus-on-ac7bcc2c) · Checking the visit before clearing pending failed 3/3. Restored 8/8 chat methods, with three independent surface comparisons in the same command. No phone or full gate on this selection.
 - P22.21 · [D please take the exact test-only correction](../questions/E.md#d--p2221--the-second-press-on-ac7bcc2c). All three routes failed at the second immediate press on 85d1563ec. All three passed on a private proposal over ac7bcc2c. The driver change remains outside E. Departure passed separately 1/1 at 85d1563ec. Hosted 183 remains red.
 - P25.15 · [Inventory at ac7bcc2c](../book1/simplicity-report.md#source-inventory-at-ac7bcc2c) matched independently by E and e167_scene, 50/50 totals. Thirteen Kotlin files gained 330 lines net including 53 production lines. No changed reference or new visibility decision. Private test proposals excluded.
+
+## Joined 189 to 199 · Book 1 integration
+
+- E lead and three isolated workers, four of four. All three selectable workers used GPT-6.3 Astra Ultra. The lead model was fixed. e189_reader implemented the slice check and reviewed the capture reader and C and D test changes. e189_check checked mutations, nested controls, focus and thumbnail code. e189_watch supplied the mounted control and reviewed the inventory, retained paths and route correction. For B, e189_reader checked publication, e189_check checked grouped sends and supplied the cursor mutation, and e189_watch verified scope and all timing fixtures. Only E publishes.
+- Base 1fa5800b19ea2cff8d8b4164195dc2478e66442d included joined 188. B advanced from 8edf7194 to 5e67c4e4. C offered two changes at 622cd62b and D offered three at df3fac55 and two at 036892cc. All eight reviewed commits are ancestors. The eight existing lock paths, sampler and E proof stamps were preserved. No ledger status changes.
+
+JOINED 189 34c227e829da7311f546448bf15789802ef09375
+
+- P25.01 · [Slice reader](../book1/phase-25-report.md#p2501--decimal-counters-at-34c227e8). Five malformed counters previously accepted, now zero. Independent mutant caught, restored 24/24 with overlapping coverage. Eight synthetic campaign cases passed. P24.25 and matching outputs remain open.
+
+JOINED 190 7440d048048a29267745ecfb7eb0c9597d968e72
+
+JOINED 191 12ef7d6f91bbc49e1036326d578e137dee786e5d
+
+- P25.12 and P25.13 · [Nested and capture controls](../book1/phase-25-report.md#staged-checks-on-1fa5800b). Duplicate root and hidden case mutations caught 2/2. Restored 30/30, five files clean. Preserve 81 hosted findings, five earlier truncations and zero approved journey frames. P25.02 remains open.
+
+JOINED 192 57b434e5bc06b40fcef29dd94b9c6cee4b450938
+
+JOINED 193 5b98eaf292c9afc2a806bad6aeeffde54b6a4937
+
+- P23.25 · C68–69 in order, caf4955b5fd4 then fe58a5ad15c9. C lead, c68_impl, c68_check and c68_watch. Four code preimages and outputs matched. Scope limited to focus restoration on immediate Back and the departure fixture. [Inventory](../book1/simplicity-report.md#source-inventory-at-5b98eaf2) matched 50/50 counts at joined 193.
+- [Installed phone shell](../book1/phase-23-report.md#p2325--focus-restoration-at-5b98eaf2). Retaining obsolete focus saved twice on pause and failed 1/1. Restored 3/3 in 80.558 s, including the departure case in 17.508 s. Four file checks passed on each tool. Keep run 52043947042 until the next justified measurement.
+
+JOINED 194 81422850119a39401ab81ca6a0dd2393e010e624
+
+JOINED 195 9f5782e78259cd413423a2d84f8078f2ff429058
+
+JOINED 196 4d0c66a53a7199c4e753a339927cc86a388a0234
+
+- P22.21, P19.24 and P19.03 · D lead, Mover37, Check37 and Watch37 offered 0e17bc9bb331, 974ab6999508 and 61d0119fe7cb at df3fac55. All five preimages and outputs match. The exact EpisodeChat proposal is installed. The album fixture preserves page ordinals. The thumbnail change concerns the development renderer.
+- [Installed results](../book1/phase-25-report.md#p2512--joined-routes-and-media-at-4d0c66a5) · Three routes passed in 282.085 s. Half a line produced 7 ink rows instead of 14. Restored chat 12/13. MediaShotsTest.render failed on the first light placeholder pair. Eight of nine reached comparisons matched. [D has the exact reproduction](../questions/E.md#d--p1924-and-p2221-on-4d0c66a5). No reference change.
+
+JOINED 197 587efdcc72014b45667bc83c245c7ca089d0d53c
+
+JOINED 198 ba38cc26d498d6849197b0402937050ca2dd1549
+
+- P25.12 and P19.12 · D lead, Mover37, Check37 and Watch37 offered ca679c4e0d3c and 6fb453d3d90f at 036892cc after C68. All six preimages and outputs match. Only chat changed. A held conversation control expires on pause. The forward must still address the same destination when pressed. [Source inventory](../book1/simplicity-report.md#source-inventory-at-ba38cc26) confirms the growth of 61 lines, 24 in production.
+
+- [Joined action controls](../book1/phase-25-report.md#p2512--retained-controls-and-forwarded-destinations-at-ba38cc26) · E broke a fresh heading and forced a stale row. Both were detected. Restored 7/7 with no skips. Both tools checked six files. No new first-frame or physical result.
+
+JOINED 199 4bbd51aa6f0bec8b6b7b99f1dcbf002399641d83
+
+- P07.17, P10.16 and P23.25 · B lead, replay168, check168 and watch168 offered 23180921101a at 5e67c4e4. E matched five production preimages, the new test path and six postimages. The remaining five divergent engine paths were preserved. The clock fixtures and benchmark helpers remain unchanged. Unobserved replay can avoid intermediate publication. Grouping an accepted send with following passive deliveries is confined to closed history.
+- P25.24 · The [full ancestry audit](../book1/ledger-audit.md#joined-199--4bbd51aa6f0bec8b6b7b99f1dcbf002399641d83) returned 1 on 3,493 commits. All 71 findings on 53 IDs matched joined 183. Of 625 IDs, 551 marked done, 27 pending-device and 47 waiting, zero blocked. Five done marks have seven unresolved findings. The 38 integration waits include the original 34. Eight waits also need a device and one needs playtest feedback. Phone and owner work remain deferred.
+- [Replay and history](../book1/phase-23-report.md#p2325--replay-and-history-at-4bbd51aa) · The cursor mutation failed once. All 22 functional checks passed in a 127 s command, including a separate jump over a send. Engine API and six file checks passed. P25.15 [inventory](../book1/simplicity-report.md#source-inventory-at-4bbd51aa) covers 2,399 Kotlin files.
+- Select joined 199 for one combined hosted measurement. The history and replay paths, focus restoration and route checks changed. All 17 main and 20 test Kotlin changes since ac865d96 are on the same selected revision. Preserve the failed media comparison, separate held-date failure, 81 accessibility findings, five earlier truncations and 82/90 first-right count. No release decision.

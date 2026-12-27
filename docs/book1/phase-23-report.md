@@ -760,3 +760,48 @@ and zero respectively.
 The hosted departure failure at ac865d96 stays recorded alongside the
 other ten reported methods, including both clock misses. This check used
 a simulated Android environment. Physical checks remain deferred.
+
+## P23.25 · Replay and history at 4bbd51aa
+
+B's 23180921101a follows 7dcc27c4 and d254203e. E checked five input
+files plus the new test path and six outputs. ReplayerTest, HistoryTest
+and Bench are byte-identical to the previous joined version. Replays
+without an observer can keep intermediate steps private. An early
+ending or invalid input falls back to the recorded sequence. That
+fallback can traverse the prefix twice. Only a closed history run can
+group an accepted send with the following passive deliveries.
+
+E replaced the test for the current instruction position with object
+identity. A later occurrence of the same send then spent no input.
+ReplayPublicationTest failed at line 121 in a 4.236 s suite. The
+command exited 1 after 192 s. E compared the original file with Git,
+restored its bytes and checked a clean tree before the next selection.
+
+| Restored check | Passed | Seconds |
+| --- | ---: | ---: |
+| ReplayPublicationTest | 4/4 | 6.537 |
+| ReplayBoundaryTest | 10/10 | 0.273 |
+| HistoryCursorTest | 3/3 | 0.231 |
+| Functional HistoryTest methods | 3/3 | 4.191 |
+| Rejected third input | 1/1 | 0.010 |
+| Private jump probe | 1/1 | 0.007 |
+
+The synthetic jump skipped instructions 4 and 5 including a player
+send. Visited positions were 0, 1, 2, 3, 6, 7, 8, 9. The control checked
+the full observed sequence, unobserved result, rejected tails and
+closed history world against live execution. It stayed outside Git.
+
+The 22 methods passed with zero errors, skips or uncaught exceptions.
+Exit 0 after 127 s. Ktlint and detekt checked six files apiece. Engine
+API, purity and genericity passed. Zero unreferenced main files among
+1,115. All 20 seams, 38 files and three signatures passed. No local
+timing result is substituted for the designated runner.
+
+Since ac865d96 the candidate includes 17 changed main Kotlin paths and
+20 changed test paths. Keep the 200 replay journals with live equality,
+three warmups, nine batches and 20,000 inputs/s minimum. Keep eight
+warmups, eleven fresh longest-thread loads, row equality and the
+10,000 µs upper bound for history. Saved startup retains three warmups,
+nine trials and the 120 ms upper bound. The earlier replay and history
+misses stand until measured. A new clock result cannot clear the
+separate accessibility, screenshot or ledger findings.

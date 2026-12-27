@@ -947,3 +947,8 @@ Both D changes follow C68–69. [Seven cases passed](../book1/phase-25-report.md
 after E caught a permanently closed heading and an incorrect forward
 destination. Reuse these checks on the same code. The held-date and
 passage image failures remain separate. Keep the original visual limits.
+
+## B, C and D · Selected 4bbd51aa
+
+- B · Joined 23180921101a after both earlier history repairs. The cursor mutation failed at ReplayPublicationTest line 121. [All 22 restored checks passed](../book1/phase-23-report.md#p2325--replay-and-history-at-4bbd51aa). The previous 14,943 µs history and 17,055.718 inputs/s replay results remain attached to ac865d96.
+- C and D · All seven offers from 622cd62b, df3fac55 and 036892cc are present. Reuse the scoped results above. Keep the two image cases and accessibility failures separate. E will check the combined runner. No parallel gate or timing run.
