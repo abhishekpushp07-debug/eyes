@@ -1,14 +1,19 @@
 package studio.apps.chat
 
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import studio.kernel.Lexicon
+import studio.kernel.ThreadId
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
+private const val FIRST_ROW = 0
+private const val SINGLE_PIXEL = 1f
 private const val NO_HORIZONTAL_SHIFT = 0f
 private const val SECOND_DESK = 1
 private const val DISMISS_FRAMES = 36
@@ -95,4 +100,30 @@ internal fun ComposeView.checkRestoredReadingPlace(
     val next = messageNode("Dispatch note 13.").boundsInRoot
     assertTrue(line.boundsInRoot.top >= prior.bottom && line.boundsInRoot.bottom <= next.top)
     assertEquals(saved.copy(tenth = saved.tenth + divider), readingPlace())
+}
+
+/** Cross the top by one pixel and reverse before the list can recycle the cached row. */
+internal fun ComposeView.checkRowReentry(
+    scroll: LazyListState,
+    thread: ThreadId,
+) {
+    val row = listRows().first()
+    val tap = assertNotNull(row.config[SemanticsActions.OnClick].action)
+    val hold = assertNotNull(row.config[SemanticsActions.OnLongClick].action)
+    val height = row.boundsInRoot.height
+    val finger = TimelineFinger(this, listRows().last().boundsInRoot.center)
+    finger.moveBy(-height)
+    val remaining = listRows().first().boundsInRoot.height
+    assertEquals(thread.value, scroll.layoutInfo.visibleItemsInfo[FIRST_ROW].key)
+    finger.moveBy(-remaining - SINGLE_PIXEL)
+    assertTrue(scroll.layoutInfo.visibleItemsInfo.none { it.key == thread.value })
+    finger.moveBy(height + SINGLE_PIXEL)
+    assertEquals(thread.value, scroll.layoutInfo.visibleItemsInfo[FIRST_ROW].key)
+    assertFalse(tap())
+    assertFalse(hold())
+    finger.lift()
+    layoutChat()
+    assertEquals(thread.value, scroll.layoutInfo.visibleItemsInfo[FIRST_ROW].key)
+    assertFalse(tap())
+    assertFalse(hold())
 }
