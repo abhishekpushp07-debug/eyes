@@ -10,6 +10,11 @@ The row reviews support 510 of them. The remaining 71 comprise four
 with D, two with B, one with C and 64 with E. A clean audit and gate
 are still required.
 
+[Run 52057847965](phase-23-report.md#p2325--runner-shutdown-at-4bbd51aa)
+on 4bbd51aa ended on a runner shutdown during verification, exit 143.
+It published no replacement timings or task failure list. The aggregate
+review was skipped. Later changes are outside that run.
+
 [Hosted run 52043947042](phase-23-report.md#p2325--hosted-result-on-ac865d96)
 at ac865d96 failed six tasks with eleven reported methods. The private
 preview at 088cc012 and later navigation fixes used different revisions.

@@ -805,3 +805,22 @@ warmups, eleven fresh longest-thread loads, row equality and the
 nine trials and the 120 ms upper bound. The earlier replay and history
 misses stand until measured. A new clock result cannot clear the
 separate accessibility, screenshot or ledger findings.
+
+## P23.25 · Runner shutdown at 4bbd51aa
+
+[Run 52057847965, attempt 1](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52057847965/job/160963712387)
+ran once on gate/e at `4bbd51aa6f0bec8b6b7b99f1dcbf002399641d83`.
+The job lasted 1,558 s from 04:38:29 to 05:04:27 UTC. Steps 1–6
+passed, including revision and ancestry. Step 7, “Verify the project
+and release libraries”, failed after 1,521 s. The process exited 143
+and the runner reported a shutdown signal. No individual failed task
+or test name was published before shutdown. The failing task count is
+unknown. The timing and aggregate review steps both skipped. There
+are no new replay, history, saved startup or coverage measurements.
+
+Keep [the last measured run](#p2325--hosted-result-on-ac865d96) on its
+own revision. Six tasks and eleven methods failed there. Replay was
+17,055.718294631864 inputs/s and history took 14,943 µs. Saved startup
+passed at 117.103911 ms. The interruption cannot establish whether
+these results changed. Changes after joined 199 need their own eligible
+candidate. No budget or sampling rule changed.
