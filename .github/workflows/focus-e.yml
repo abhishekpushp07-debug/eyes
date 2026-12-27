@@ -263,6 +263,9 @@ jobs:
             :ktlintCheck :detekt :engine:apiCheck >"$RUNNER_TEMP/static-api" 2>&1 || status=$?
           echo "static_api_exit=$status"
           sed -nE '/^> Task :[a-zA-Z0-9_:-]+ FAILED$/p' "$RUNNER_TEMP/static-api"
+          sed -nE '/^> Task :(ktlintCheck|detekt|engine:apiCheck)( [A-Z-]+)?$/p' "$RUNNER_TEMP/static-api"
+          sed -nE 's/^.*\/([A-Za-z0-9_]+\.kt:[0-9]+:[0-9]+).*\[([A-Za-z0-9.:-]{3,80})\][[:space:]]*$/\1 \2/p' \
+            "$RUNNER_TEMP/static-api" | sort -u | head -40 || true
           grep -Eo '[A-Za-z0-9_]+\.kt:[0-9]+:[0-9]+' "$RUNNER_TEMP/static-api" | sort -u | head -15 || true
           exit "$status"
       - name: Check both ARM inventories, alignment and budget regressions
@@ -297,6 +300,7 @@ jobs:
                   "rejectsUnexpectedAbiNameAndLocation",
               }),
               ("build-logic/convention/build/test-results/test", "studio.build.NativeReportTest", {
+                  "rejectsRendererLibrariesInThePre3dDownloadBaseline",
                   "entryBytesAreSeparateFromDownloadMeasurements",
                   "rejectsMissingMeasurementsAndEmulatorArchitecture",
                   "rejectsMisplacedLibrariesEvenWithTheFullReleaseInventory",
@@ -308,6 +312,7 @@ jobs:
                   "recognizerCannotChangeTheManifestAfterPackClassification",
                   "omissionsNonAssetsAndUnrelatedAssetsCannotMasqueradeAsPacks",
                   "outerCompressionCannotHideOversizeOrChangedPack",
+                  "matchingPacksCannotHideStaleMissingOrExtraTitleAssets",
                   "nativeEvidenceMustMatchTheWholeBundleAndBothMeasurements",
                   "sizeReportIdentifiesBothInputsAndRejectsReplacementDuringInspection",
                   "releaseRowsAndProfileInventoryAreMandatory",
@@ -494,6 +499,11 @@ jobs:
               --tests studio.apps.chat.ArtPlaceholderCompositionTest.developmentTextAffectsPixelsButNoAccessibleNode \
               --tests studio.apps.chat.ScrollingDateShotsTest.heldHeaderDateClearsHistoryWithoutMovingTheReadingLine \
               --tests studio.apps.chat.ScrollingDateShotsTest.aHeldDragShowsTheTopDayAboveTheNewDaySeparator \
+              :ui:testkit:testDebugUnitTest \
+              --tests studio.ui.testkit.audit.MountedInnerWindowTest \
+              --tests studio.ui.testkit.audit.MountedOuterWindowTest \
+              --tests studio.ui.testkit.audit.MountedRootTargetTest \
+              --tests studio.ui.testkit.audit.MountedTargetContextTest \
               :ui:phone:testDebugUnitTest --tests '*.MovingBannerPressTest' --tests '*.BannerAccessibilityTest' \
               --tests '*.ThreadNoticeSpaceTest' --tests studio.ui.phone.ListNoticeSpaceTest \
               :app:testDebugUnitTest --tests studio.app.ChatEdgeRecipientTest --tests studio.app.A11yAuditTest "${app_extra[@]}" >"$RUNNER_TEMP/tests" 2>&1 || tests=$?
@@ -517,7 +527,7 @@ jobs:
                            "Could not GET", "Could not HEAD", "No cached version", "No matching variant"):
                   if hint in log:
                       print(f"resolution_hint={hint}")
-          for module in ("app", "apps/chat", "apps/ledger", "ui/phone"):
+          for module in ("app", "apps/chat", "apps/ledger", "ui/phone", "ui/testkit"):
               found = list(Path(module, "build/test-results/testDebugUnitTest").glob("TEST-*.xml"))
               print(f"reports_{module}={len(found)}")
           for name in ("MediaShotsTest", "ScrollingDateShotsTest", "A11yAuditTest"):
@@ -530,7 +540,35 @@ jobs:
           import os, runpy
           from pathlib import Path
           green = runpy.run_path("tools/gate_metrics.py")["green_report"]
-          suites = []
+          suites = [
+              ("ui/testkit/build/test-results/testDebugUnitTest", "studio.ui.testkit.audit.MountedInnerWindowTest", {
+                  "intermediateParentsLimitDispatchEvenWhenTheyAllowDrawingOutside",
+              }),
+              ("ui/testkit/build/test-results/testDebugUnitTest", "studio.ui.testkit.audit.MountedOuterWindowTest", {
+                  "onePixelShortFailsOnlyTheClippedSibling",
+                  "exactlyFortyEightPixelsRemainReachable",
+                  "anExtraPixelRemainsReachable",
+                  "aScaledSlotAtTheMinimumPasses",
+                  "aScaledSlotBelowTheMinimumFails",
+                  "parentMayBeTallEnoughWhileAChildIsShort",
+                  "clipIsAppliedAfterScaling",
+                  "translatedAndroidChildIsClippedByItsHost",
+              }),
+              ("ui/testkit/build/test-results/testDebugUnitTest", "studio.ui.testkit.audit.MountedRootTargetTest", {
+                  "aCornerOutsideTheWindowFails",
+                  "aCornerClippedByTheFrameFails",
+                  "oneMissingPixelFails",
+                  "oneMissingPixelInTheFrameFails",
+                  "anExactFitAtTheEdgePasses",
+                  "anExactFitInTheFramePasses",
+                  "aBareTargetPastTheRightEdgeDoesNotDisappear",
+                  "aSmallIconWithAFullTouchRegionPasses",
+                  "aNestedTargetUsesItsOwnNarrowerWindowEvenFromTheOuterHost",
+              }),
+              ("ui/testkit/build/test-results/testDebugUnitTest", "studio.ui.testkit.audit.MountedTargetContextTest", {
+                  "aShortTargetKeepsItsOwnerScrollClipAndNearestActionableAncestor",
+              }),
+          ]
           if os.environ["INPUT_SUITE"] != "true":
               suites.extend([
                   ("apps/ledger/build/test-results/testDebugUnitTest", "studio.apps.ledger.FillStateTest", {
@@ -578,7 +616,7 @@ jobs:
               name = suite.split(".")[-1]
               try:
                   path, = Path(folder).glob(f"TEST-*.{name}.xml")
-                  green(path, suite, names)
+                  green(path, suite, names, robolectric=folder.startswith("ui/testkit/"))
                   print(f"{suite} verified={len(names)}")
               except Exception:
                   print(f"{suite} invalid_or_failed=1")
@@ -868,7 +906,10 @@ jobs:
           if os.environ["MATRIX_ONLY"] == "true":
               require(aligned and media == failed and not media and not missing)
               sys.exit(0)
-          check("ChatEdgeRecipientTest", {"firstTapOnTheTopVisibleRowOpensItsOwnThread"})
+          check("ChatEdgeRecipientTest", {
+              "firstTapOnTheTopVisibleRowOpensItsOwnThread",
+              "firstTapAfterRevealingTheTopRowOpensItsOwnThread",
+          })
           check("MovingBannerPressTest", {
               "liftingOutsideEitherEdgeLeavesTheSameBannerForAFreshTap",
               "aReturningBannerCannotReviveAPressThatLeftItsBounds",
