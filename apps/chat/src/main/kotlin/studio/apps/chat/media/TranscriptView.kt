@@ -47,7 +47,8 @@ private fun transcriptToggle(
 ) {
     val color = LocalMediaPalette.current
     val words = LocalMediaWords.current
-    val press = remember { PressBounds() }
+    val exposure = remember { mutableStateOf<Any?>(Any()) }
+    val press = remember { PressBounds(exposure) }
     val toggle =
         rememberControlAction {
             if (text == null || !press.visible()) return@rememberControlAction false
@@ -56,7 +57,8 @@ private fun transcriptToggle(
         }
     val access =
         Modifier.semantics {
-            onClick(action = toggle)
+            val issued = exposure.value
+            onClick { issued != null && issued === exposure.value && toggle() }
             if (text != null) {
                 stateDescription = if (expanded.value) "Expanded" else "Collapsed"
                 if (!expanded.value) contentDescription = words.text(LexKeys.MEDIA_SPOKEN, "text" to text)
