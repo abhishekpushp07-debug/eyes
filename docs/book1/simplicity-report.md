@@ -466,3 +466,17 @@ production lines. All 252 public candidates retain their decisions.
 The 33 interface pairs are unchanged. One file has 320 lines and no
 block function exceeds 60. No reference image changed. Rendered equality
 and aggregate branch coverage remain open.
+
+## Source inventory at 171ca0e5
+
+Since 2723d445, five files gained 129 lines and lost three. Phone
+grew by 37 lines to 31,150 and engine by 89 to 37,014. Production
+grew by five phone lines to 11,953 and eight engine lines to 15,511.
+e189_watch independently matched all five input and output files and
+the net changes. The temporary callback probe is outside this tree.
+
+Across 25 modules, 2,402 Kotlin files contain 257,142 lines including
+113,613 in production. The same 252 public candidates have decisions
+and all 33 interface pairs match. One 320-line file exceeds 300 and
+no block function exceeds 60. Reference images did not change.
+Aggregate branch review and rendered equality remain open.
