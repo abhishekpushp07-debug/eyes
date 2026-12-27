@@ -82,7 +82,7 @@ jobs:
           print(f"audited_tree={tree} clean_audit={int(not issues)}")
           PY
   focus:
-    if: contains(github.event.head_commit.message, '[banner-e]') || contains(github.event.head_commit.message, '[scan-e]') || contains(github.event.head_commit.message, '[inputs-e]') || contains(github.event.head_commit.message, '[notebook-e]') || contains(github.event.head_commit.message, '[paint-e]') || contains(github.event.head_commit.message, '[draft-e]') || contains(github.event.head_commit.message, '[media-e]') || contains(github.event.head_commit.message, '[focus-e]') || contains(github.event.head_commit.message, '[season-e]') || contains(github.event.head_commit.message, '[archives-e]')
+    if: contains(github.event.head_commit.message, '[release-e]') || contains(github.event.head_commit.message, '[banner-e]') || contains(github.event.head_commit.message, '[scan-e]') || contains(github.event.head_commit.message, '[inputs-e]') || contains(github.event.head_commit.message, '[notebook-e]') || contains(github.event.head_commit.message, '[paint-e]') || contains(github.event.head_commit.message, '[draft-e]') || contains(github.event.head_commit.message, '[media-e]') || contains(github.event.head_commit.message, '[focus-e]') || contains(github.event.head_commit.message, '[season-e]') || contains(github.event.head_commit.message, '[archives-e]')
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
@@ -293,7 +293,7 @@ jobs:
         run: |
           status=0
           ./gradlew -p build-logic --max-workers=2 --console=plain :convention:test \
-            --tests CheckNativeLibsTaskTest --tests ReleaseApkNativeTest \
+            --tests CheckNativeLibsTaskTest --tests ReleaseApkNativeTest --tests SizeReportTaskTest \
             --tests ReleaseTitleInventoryTest.releaseEpisodesRejectDevelopmentMediaEvenAfterAValidReference \
             --tests studio.build.NativeReportTest --tests studio.build.SizeBudgetTest \
             >"$RUNNER_TEMP/convention" 2>&1 || status=$?
@@ -323,7 +323,13 @@ jobs:
               ("build-logic/convention/build/test-results/test", "ReleaseTitleInventoryTest", {
                   "releaseEpisodesRejectDevelopmentMediaEvenAfterAValidReference",
               }),
+              ("build-logic/convention/build/test-results/test", "SizeReportTaskTest", {
+                  "deviceDownloadUsesMaximumAndRejectsUnrecognizedOutput",
+                  "analysisCopyDropsOnlyTitleDataAndInvalidatedSignatures",
+                  "nestedApkEntriesUseCompressedSizeAndSplitAttribution",
+              }),
               ("build-logic/convention/build/test-results/test", "studio.build.NativeReportTest", {
+                  "bindsBothArmMeasurementsToTheSelectedBaseline",
                   "rejectsRendererLibrariesInThePre3dDownloadBaseline",
                   "entryBytesAreSeparateFromDownloadMeasurements",
                   "rejectsMissingMeasurementsAndEmulatorArchitecture",

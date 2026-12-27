@@ -24,6 +24,13 @@ clean() {
 }
 clean
 props=("-Pstudio.versionName=$version" "-Pstudio.versionCode=$count")
+baseline=()
+if [[ -v STUDIO_BASELINE_BUNDLE ]]; then
+    [[ "$STUDIO_BASELINE_BUNDLE" == /* ]] || exit 2
+    before=$(realpath -e "$STUDIO_BASELINE_BUNDLE")
+    [[ -f "$before" && -s "$before" && "$before" != "$(pwd -P)/"* ]] || exit 2
+    baseline=("-Pstudio.baselineBundle=$before")
+fi
 case "${STUDIO_KEYSTORE:+1}${STUDIO_KEYSTORE_PASSWORD:+1}${STUDIO_KEY_ALIAS:+1}${STUDIO_KEY_PASSWORD:+1}" in
     1111) signing=signed ;;
     "") signing=unsigned
@@ -35,6 +42,7 @@ esac
 clean
 ./gradlew "${props[@]}" gate
 release=("${props[@]}" "-Pstudio.titles=$STUDIO_TITLES" "-Pstudio.internalUnsigned=$([[ $signing == unsigned ]] && echo true || echo false)")
+release+=("${baseline[@]}")
 review=0
 if [[ -n ${STUDIO_REVIEW_MEDIA:-} ]]; then
     review=1
