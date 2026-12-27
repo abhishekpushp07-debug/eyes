@@ -1,6 +1,7 @@
 package studio.engine
 
 import studio.engine.vm.Block
+import studio.engine.vm.Emit
 import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.ReplayResult
@@ -9,6 +10,7 @@ import studio.engine.vm.Step
 import studio.engine.vm.Vm
 import studio.engine.vm.history
 import studio.engine.world.AttemptState
+import studio.engine.world.Item
 import studio.engine.world.World
 import studio.kernel.AppId
 import studio.kernel.ContactId
@@ -164,6 +166,66 @@ internal class ReplayBoundaryTest {
     }
 
     @Test
+    fun mixedDeliveriesResumeAfterTheChoiceAndWaitForTheNextSend() {
+        val chat = OpContext.InThread(thread.id)
+        val now = StoryInstant(NOW)
+        val online = Op.Sys(SysEvent("presence.online", mapOf("who" to peer.id.value)))
+        val seen = Op.Sys(SysEvent("presence.seen", online.event.fields), now)
+        val hold = Op.Hold(ONE)
+        val beat = Op.Narrate(listOf("Beat"))
+        val reply = OptionDef("Send", say = "Send", outcome = listOf(send, hold, seen, beat))
+        val ask = InteractionDef(Presentation.REPLY, null, Resolution.COMMIT, "Ask", null, listOf(reply))
+        val route = listOf(Op.Enter(chat), line, online, hold, beat, Op.Ask(FIRST), line, send, Op.Lock("End", true))
+        val episode = EpisodePack(header, route, listOf(ask))
+        val choose = Input.Choose(FIRST, FIRST)
+        val opening = Vm.run(episode, start)
+        assertEquals(Block.NeedsChoice(FIRST), opening.block)
+        val opened = opening.world.threads.getValue(thread.id)
+        assertTrue(peer.id in opened.online)
+        val waiting = assertNotNull(Vm.apply(episode, opening.world, choose).getOrNull())
+        val sendAt = route.indexOf(send)
+        assertEquals(Block.NeedsSend, waiting.block)
+        assertEquals(sendAt, waiting.world.cursor.pc)
+        assertEquals(listOf(sendAt.dec()), waiting.visited)
+        val ended = assertNotNull(Vm.apply(episode, waiting.world, Input.Send).getOrNull())
+        assertEquals(Block.Ended, ended.block)
+        assertEquals(route.indices.toList(), opening.visited + waiting.visited + ended.visited)
+        val events = opening.emits + waiting.emits + ended.emits
+        assertEquals(Emit.ContextEntered(chat), events.first())
+        assertEquals(listOf(Emit.Held(ONE), Emit.Held(ONE)), events.filterIsInstance<Emit.Held>())
+        val added = events.filterIsInstance<Emit.ItemAdded>()
+        val origins = listOf(ONE, route.indexOf(online), route.indexOf(beat), null, null, null, sendAt.dec(), sendAt)
+        assertEquals(origins, added.map { it.pc })
+        assertTrue(added.all { it.context == chat })
+        val state = ended.world.threads.getValue(thread.id)
+        assertEquals(state.items, added.map { it.item })
+        assertEquals(listOf(null, null, null, null, now, now, now, now), state.items.map { it.at })
+        assertTrue(peer.id !in state.online)
+        assertEquals(now, state.lastSeen[peer.id])
+        assertEquals(ended.world, Replayer.history(episode, start, Journal().append(choose).append(Input.Send)))
+    }
+
+    @Test
+    fun groupedNarrationsAdvanceTheClockAndRespectTheActionSettingAcrossAHold() {
+        val now = StoryInstant(NOW)
+        val enter = Op.Enter(OpContext.InThread(thread.id))
+        val timed = Op.Narrate(listOf("Timed"), now, ONE)
+        val next = Op.Narrate(listOf("Next"), forwardedCount = ONE)
+        val route = listOf(enter, line, line, line, timed, line, Op.Hold(ONE), next, line, send, Op.Lock("End", true))
+        val episode = EpisodePack(header, route)
+        for (enabled in listOf(true, false)) {
+            val initial = start.copy(showActions = enabled)
+            val live = assertIs<ReplayResult.Finished>(Replayer.replay(episode, initial, first)).step
+            val history = assertNotNull(Replayer.history(episode, initial, first))
+            assertEquals(live.world, history)
+            val items = history.threads.getValue(thread.id).items
+            assertEquals(listOf(null, null, null, now, now, now, now, now), items.map { it.at })
+            val count = ONE.takeIf { enabled }
+            assertEquals(listOf(count, count), items.filterIsInstance<Item.Narration>().map { it.forwardedCount })
+        }
+    }
+
+    @Test
     fun aBadSpeakerOrOverflowInsideASequenceDiscardsAllRows() {
         val enter = Op.Enter(OpContext.InThread(thread.id))
         val missing = line.copy(from = ContactId("missing"))
@@ -208,6 +270,8 @@ internal class ReplayBoundaryTest {
 
         val excess = EpisodePack(header, prefix + line + suffix)
         assertTrue(Replayer.history(excess, start, first) == null)
+        val extraHold = EpisodePack(header, prefix.dropLast(ONE) + Op.Hold(ONE) + line + suffix)
+        assertTrue(Replayer.history(extraHold, start, first) == null)
     }
 
     private companion object {
