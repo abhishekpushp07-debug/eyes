@@ -64,6 +64,7 @@ internal class PlaceholdersTest {
         assertEquals(ONE, refs.count { it.placeholder && it.kind == "voice" })
         val silent = refs.count { it.placeholder && it.kind == "image" && it.brief.isNullOrBlank() }
         assertEquals(NONE, silent, "Placeholder images without descriptions")
+        season.passageTrace(pack).forEach { System.out.appendLine("passage $it") }
         val failure = assertIs<Outcome.Err>(Placeholders.resolve(source, season, assets, release = true))
         assertEquals(IMAGES + ONE, failure.problems.size)
         assertTrue(failure.problems.all { it.code == ProblemCode.ASSET_MISSING && it.ref != null })
@@ -102,7 +103,24 @@ internal class PlaceholdersTest {
         assertTrue(images.none { it.brief?.contains("A lamp") == true })
     }
 
-    private fun pairedImages(fixture: String = PAIRING): List<AssetRef> {
+    @Test
+    fun passageOrderRetainsBothPagesAndSeparatesTheCaption() {
+        val fixture = PAIRING.replace("[photo] With own note", "[2 photos] With own note")
+        val rows = mutableListOf<String>()
+        pairedImages(fixture, rows)
+        assertEquals(
+            listOf("adjacent", "adjacent", "adjacent", "caption", "none", "explicit", "loaded"),
+            rows.map { it.substringAfter("source=").substringBefore(' ') },
+        )
+        assertTrue(rows.last().startsWith("slot=6 ref=8 "))
+        val first = rows[ONE].substringAfter("op=").substringBefore(' ')
+        assertEquals("slot=2 ref=2 op=$first page=1 first=1 source=adjacent briefLines=1 captionLines=1", rows[DIRECT])
+    }
+
+    private fun pairedImages(
+        fixture: String = PAIRING,
+        trace: MutableList<String>? = null,
+    ): List<AssetRef> {
         val entry = EpisodeRef(EpisodeId("e1"), ONE, "fixture.story")
         val season = SeasonDef(SeasonId("s1"), "Fixture", listOf(entry))
         val manifest = TitleManifest(TitleId("fixture"), "Fixture", ONE, ONE, seasons = listOf(season))
@@ -122,6 +140,7 @@ internal class PlaceholdersTest {
         val real = AssetFile("image-e1-l${last.ref.line}-1.webp", "image", SIZE, "hash", AssetFacts())
         val assets = AssetManifest(listOf(real), emptySet(), emptyList())
         val pack = assertNotNull(Placeholders.resolve(source, checked, assets).getOrNull()).single()
+        trace?.addAll(checked.passageTrace(pack))
         return pack.header.assetRefs.filter { it.kind == "image" }
     }
 
