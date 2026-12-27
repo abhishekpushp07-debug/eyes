@@ -1,0 +1,156 @@
+name: E focused checks
+
+on:
+  push:
+    branches: ['studio/e-23-24']
+
+permissions:
+  contents: read
+
+jobs:
+  focus:
+    if: contains(github.event.head_commit.message, '[focus-e]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          # A positive depth keeps checkout on the requested ref. Reject incomplete history below.
+          fetch-depth: 100000
+          fetch-tags: false
+          persist-credentials: false
+      - name: Confirm the selected revision and complete ancestry
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse --is-shallow-repository)" = false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+      - name: Install the Android platform and build tools
+        run: |
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK location is missing}}"
+          "$sdk/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0" "build-tools;37.0.0" \
+            >"$RUNNER_TEMP/sdk.log" 2>&1
+      - name: Provide the audio decoder used by the cue tests
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update >"$RUNNER_TEMP/apt.log" 2>&1
+            sudo apt-get install -y --no-install-recommends ffmpeg >>"$RUNNER_TEMP/apt.log" 2>&1
+          fi
+          ffmpeg -version >/dev/null
+      - name: Check selected tests and ledger evidence privately
+        shell: bash
+        run: |
+          gradle=(./gradlew --no-daemon --console=plain -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64)
+          tests=0 ledger=0 audit=0
+          python3 -BI tools/ledger_audit.py >"$RUNNER_TEMP/audit" 2>"$RUNNER_TEMP/audit-errors" || audit=$?
+          "${gradle[@]}" --continue :apps:chat:testDebugUnitTest \
+            --tests studio.apps.chat.MessagePlacementTest \
+            --tests studio.apps.chat.PhotoReentryTest \
+            --tests studio.apps.chat.ProofMessageTargetTest \
+            --tests studio.apps.chat.MediaShotsTest.render \
+            --tests studio.apps.chat.ScrollingDateShotsTest.aHeldDragShowsTheTopDayAboveTheNewDaySeparator \
+            :app:testDebugUnitTest --tests studio.app.A11yAuditTest >"$RUNNER_TEMP/tests" 2>&1 || tests=$?
+          # A fresh focused runner lacks unrelated JUnit XML. Never use this diagnostic as a full gate.
+          "${gradle[@]}" :ledgerCheck >"$RUNNER_TEMP/ledger" 2>&1 || ledger=$?
+          printf 'tests_exit=%d ledger_exit=%d audit_exit=%d\n' "$tests" "$ledger" "$audit"
+          python3 -BI - "$RUNNER_TEMP" "$audit" "$ledger" 2>"$RUNNER_TEMP/reader-errors" <<'PY'
+          import re
+          import runpy
+          import sys
+          from pathlib import Path
+          from xml.etree import ElementTree
+
+          helpers = runpy.run_path("tools/gate_metrics.py")
+          require = helpers["require"]
+          folder = Path(sys.argv[1])
+          audit = (folder / "audit").read_text().splitlines()
+          match = re.fullmatch(r"rows [0-9]+ checks \{.*\} issues ([0-9]{1,7})", audit[1])
+          require(match and int(sys.argv[2]) == int(int(match[1]) != 0))
+          print(f"audit_issues={int(match[1])}")
+
+          lines = (folder / "ledger").read_text().splitlines()
+          errors = [re.sub(r"^>\s*", "", s.strip()) for s in lines]
+          failed = errors.count("P19.24: MediaShotsTest failed")
+          missing = errors.count("P19.24: missing JUnit result for MediaShotsTest in :apps:chat")
+          other = sum(bool(re.fullmatch(r"P[0-9]{2}\.[0-9]{2}: missing JUnit result for .+", s))
+                      and not s.startswith("P19.24:") for s in errors)
+          if int(sys.argv[3]):
+              require("> Task :ledgerCheck FAILED" in lines and failed + missing + other)
+          else:
+              require(any(re.fullmatch(r"Ledger verified: [0-9]+ rows", s) for s in lines))
+          print(f"p1924_media_failed={failed} p1924_media_missing={missing} other_missing_xml={other}")
+
+          runs = []
+
+          def check(name, expected):
+              module, package = ("app", "studio.app.") if name == "A11yAuditTest" else ("apps/chat", "studio.apps.chat.")
+              suite = package + name
+              xml = helpers["read_report"](f"{module}/build/test-results/testDebugUnitTest/TEST-{suite}.xml")
+              require("\0" not in xml and "<!DOCTYPE" not in xml and "<!ENTITY" not in xml)
+              root = ElementTree.fromstring(xml)
+              require(root.tag == "testsuite" and root.get("name") == suite)
+              require(root.get("errors") == root.get("skipped") == "0")
+              cases = root.findall("testcase")
+              require(len(cases) == len(expected) and root.get("tests") == str(len(cases)))
+              for case in cases:
+                  method = re.sub(r"(?:\(\)|\[37\])$", "", case.get("name", ""))
+                  require(case.get("classname") == suite and method in expected)
+                  expected.remove(method)
+                  require(len(case) <= 1 and all(child.tag == "failure" for child in case))
+                  print(f"{name}.{method}_failed={len(case)}")
+              failures = sum(map(len, cases))
+              require(root.get("failures") == str(failures) and len(list(root.iter("failure"))) == failures)
+              require(not root.findall(".//skipped") and not root.findall(".//error"))
+              runs.append(failures)
+              return root, failures
+
+          check("MessagePlacementTest", {"unplacedParentRetiresActionsEvenWhenTheKeyStaysVisible",
+                                         "detachingThePreviousSourceLeavesTheReplacementActive"})
+          check("PhotoReentryTest", {"cachedPhotoCannotReviveItsReplyOpenOrHold", "swipeCannotFinishOnTheNextPlacementOfThePhoto",
+                                     "holdCannotFinishOnTheNextPlacementOfThePhoto"})
+          check("ProofMessageTargetTest", {"shortMessagesOwnTheProofActionAlongsideSelection",
+                                           "returningProofMessageAcceptsOnlyTheFreshAction",
+                                           "sentExcerptSpeaksTheWholeQuoteAndJumpsWithoutSubmitting"})
+          _, media = check("MediaShotsTest", {"render"})
+          require(media == failed and not missing)
+          check("ScrollingDateShotsTest", {"aHeldDragShowsTheTopDayAboveTheNewDaySeparator"})
+          app, _ = check("A11yAuditTest", {"episodeOnePicturesAndLabels", "largeText", "doubleText"})
+          output, = app.findall("system-out")
+          require(not len(output))
+          scales = {"1.0", "1.3", "2.0"}
+          targets, contexts = {}, {}
+          overlaps = 0
+          for line in (output.text or "").splitlines():
+              if line.startswith(("target=", "targetContext=")):
+                  data = dict(field.split("=", 1) for field in line.split())
+                  context = "targetContext" in data
+                  bucket = contexts if context else targets
+                  key = data["targetContext" if context else "target"], int(data["observation"])
+                  require(key not in bucket and data["placed"] in ("true", "false"))
+                  bucket[key] = data["placed"]
+              if line.startswith("overlap="):
+                  overlaps += 1
+              if line.startswith("scale="):
+                  m = re.fullmatch(r"scale=(1\.0|1\.3|2\.0) screens=(\d+) nodes=(\d+) contrastPairs=(\d+) issues=(\d+)", line)
+                  require(m and m[1] in scales and targets == contexts)
+                  scales.remove(m[1])
+                  screens, nodes, pairs, issues = map(int, m.groups()[1:])
+                  observations = {n for _, n in targets}
+                  require(min(screens, nodes, pairs) > 0 and all(0 < n <= screens for n in observations))
+                  placed = sum(value == "true" for value in targets.values())
+                  rest = issues - len(targets) - overlaps
+                  require(rest >= 0)
+                  print(f"scale={m[1]} screens={screens} nodes={nodes} pairs={pairs} issues={issues} "
+                        f"placed={placed} unplaced={len(targets)-placed} affected={len(observations)} "
+                        f"overlaps={overlaps} other={rest}")
+                  targets.clear()
+                  contexts.clear()
+                  overlaps = 0
+          require(not scales and not targets and not contexts and not overlaps)
+          require(not sum(runs) and not failed and not missing and not other)
+          PY
+          test "$tests" -eq 0 && test "$ledger" -eq 0
