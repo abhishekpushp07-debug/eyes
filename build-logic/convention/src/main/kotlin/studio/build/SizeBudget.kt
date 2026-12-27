@@ -132,26 +132,30 @@ internal class SizeBudget private constructor(
     }
 }
 
-/** Pack files already contain their own compression. The outer ZIP must not hide a different or larger episode. */
+/** Verify every selected title asset, but charge only the packs against the script budget. */
 internal fun inspectStaged(
     release: File,
     metrics: MeasuredDownload,
     directory: File,
 ): SizeBudget {
-    val packs =
+    val assets =
         directory
             .resolve("titles")
             .walkTopDown()
-            .filter { it.isFile && it.extension == "pack" }
+            .filter { it.isFile }
             .associateBy { "base/assets/" + it.relativeTo(directory).invariantSeparatorsPath }
-    val result = SizeBudget.inspect(release, metrics, packs.keys) { it.endsWith(".pack") }
+    val packs = assets.keys.filterTo(mutableSetOf()) { it.endsWith(".pack") }
+    val result = SizeBudget.inspect(release, metrics, packs) { it.endsWith(".pack") }
     ZipFile(release).use { archive ->
-        for ((name, file) in packs) {
+        val entries = archive.entries().asSequence().filterNot { it.isDirectory }
+        val titles = entries.map { it.name }.filter { it.substringAfter('/').startsWith("assets/titles/") }
+        require(titles.toSet() == assets.keys) { "Title asset inventory differs from release staging" }
+        for ((name, file) in assets) {
             val entry = requireNotNull(archive.getEntry(name))
             require(
                 entry.size == file.length() &&
                     archive.getInputStream(entry).use(::sha256).contentEquals(file.inputStream().use(::sha256)),
-            ) { "Pack differs from release staging: $name" }
+            ) { "Title asset differs from release staging: $name" }
         }
     }
     return result
@@ -222,9 +226,10 @@ internal fun verifiedNativeReport(
     val measured =
         ReleaseAbi.entries.associateWith { abi ->
             val prefix = "${abi.id} "
-            val line = requireNotNull(report.lineSequence().singleOrNull { it.startsWith(prefix) }) {
-                "Missing or duplicate measurement for ${abi.id}"
-            }
+            val line =
+                requireNotNull(report.lineSequence().singleOrNull { it.startsWith(prefix) }) {
+                    "Missing or duplicate measurement for ${abi.id}"
+                }
             val (before, after) = requireNotNull(downloadRow.matchEntire(line.removePrefix(prefix))).destructured
             MeasuredDownload(before.toLong(), after.toLong())
         }
