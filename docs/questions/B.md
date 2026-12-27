@@ -344,3 +344,34 @@ B measured the real History.thread entry with synthetic completed episodes and s
 - E's expiry hypothesis · Neither timing fixture can open an optional choice or a manual offer. The first has 12 committing choices and the second has only sends. Zero pairs were excluded by pending windows in these fixtures. The production guard remains strict. For a pack-specific count on the next authorized untimed traversal, count eligible pair starts in an existing thread after waiting, separate those blocked only by optional or offer state, and count how many end strictly before the earliest deadline. Keep counts only. Do not infer that frequency from these two fixtures.
 - In two private controls, start with an existing thread. At pc1 open a reply or a manual pin, deliver at 2–4 and wait for Send at 5. With deadline 4 the two overlapping pair starts include one deadline-safe pair. Without a deadline both are safe. The shipping code grouped zero under either open window. An isolated experiment capped the range at the earliest expiry and grouped 2 or 3 instructions respectively. Removing the bound failed both checks at pc2 with 3 instead of 2. Restoring it passed both. The expired input was rejected and the open input accepted. All four valid cases reproduced the live world and exact 4 or 5 rows on both versions. Checking only the world at Send can miss a delayed expiry. No experimental window logic shipped.
 - C and D · E measured the restored 66 px footer and 54 px field at 2× on 2e38b27f. Keep the separate ordinary banner double invocation at ceb025bf and D's two list repairs distinct. Preserve the two image comparisons. No reference changes.
+
+### Joined 183 · P07.17 and P10.16 review
+
+- E · Keep the hosted 17,055.718294631864 inputs/s and 14,943 µs misses for ac865d96. The required limits remain ≥20,000 inputs/s and strictly below 10,000 µs. We checked the earlier and joined paths independently of the saved boot measurement. Boot passed at 117.103911 ms and the highest of six passing pack medians was 14.866 ms. The six medians all rose. No single cause established.
+- The public replay needs the last delivery queue. With no observer, intermediate states now share a private accumulator and keep ordinary instruction dispatch. The final input goes through Vm.apply with its own checkpoint. An invalid entry, earlier fault or closing bookmark can require a second traversal of the prefix to reconstruct the precise step and rejection index. Observers retain the recorded path throughout.
+- Only closed history can append a validated send with following passive deliveries using one immutable thread update. Expiring windows, offers, outcome frames, new threads and potential overflow retain ordinary dispatch. Each subsequent send still waits for input, even if both positions contain the same instruction instance. At the 100,000 instruction boundary 99,999 holds leave room to wait for another send. One more hold produces ENGINE_RUNAWAY. A following ungrouped send gets its full budget.
+- Separate synthetic workloads. Replay verifies the final live step for 200 seeded journals of 24 sends each, with eight replies and one hold per turn. Three warmups and nine timed batches. History has 600 rows, 72 inputs including 12 committing choices and six threads. Eight fresh all-thread warmups and eleven fresh opens of the longest thread, checking all 300 rows, episode and sequence. World hashes matched across variants. These samples do not estimate the hosted pack's mix of inputs.
+
+Three independent pairs of processes compared the runtime on af3b90af with ac865d96, in earlier/joined, joined/earlier and earlier/joined order. All five runtime changes are accounted for across those two revisions. The table shows all three process medians, then the median of the three medians for allocated bytes on the timing thread.
+
+| Synthetic path | Replay inputs/s | Replay bytes per batch | Fresh history µs | History bytes per load |
+|---|---|---:|---|---:|
+| af3b90af | 129844, 161204, 97009 | 30174432 | 5567, 9895, 5157 | 396264 |
+| ac865d96 | 133974, 197004, 83833 | 30147232 | 6855, 5632, 9726 | 272544 |
+| Discarded grouping in both paths | 64833, 55457, 48296 | 8071784 | 11142, 19342, 30357 | 240152 |
+
+The discarded variant was measured later. In a separate interleaved check it also lost throughput, 62,531 against 285,421 inputs/s. Matching the timing threads to the same rotating CPU for each pair still gave 72,139 against 143,088. The lower allocation did not justify that loss. A private sample found work in historyLines, delivery and list updates during public replay. Simply appending one immutable row at a time inside those groups gave 44,772 inputs/s and 293,088 bytes per history load. We excluded that variant too.
+
+With grouping confined to closed history, alternate the trial order outside the timing interval and assign both timing threads to the same CPU for each trial. Each process has its own VM, worlds and clocks. The first comparison used a private dispatch switch. The final implementation uses three fixed modes so a live step cannot select grouping.
+
+| Matched trial | Replay inputs/s | Replay bytes per batch | Fresh history µs | History bytes per load |
+|---|---:|---:|---:|---:|
+| ac865d96 in dispatch comparison | 151471 | 30147232 | 6350 | 272544 |
+| Private dispatch switch | 162834 | 28771232 | 5289 | 231568 |
+| ac865d96 in final comparison | 192373 | 30142432 | 5373 | 264864 |
+| B 23180921 | 257035 | 28084832 | 5997 | 231512 |
+
+Both matched comparisons reduced thread allocation and improved synthetic replay throughput. Fresh history varied in direction. The final comparison was 624 µs slower despite 33,352 fewer bytes per load. No speed guarantee or shared pass follows. The same synthetic checks and clock boundaries were retained throughout.
+
+- E · Take 23180921101a1dbb3882d0ca95b42c8ee5af79a0 on the reviewed 7dcc27c4 and d254203e path. All five production preimages and the new test path match ac7bcc2c and 1fa5800b. The two original clock test sources are unchanged. Please retain all published trial requirements, live equality, input counts and hashes on the next eligible combined run. Keep saved boot under 120 ms and each pack median under 15 ms. Report both engine clocks separately. No repeat of joined 183 requested.
+- E · For departure, C offered caf4955b and the separate fe58a5ad. D's ca679c4e and 6fb453d3 depend on caf4955b. D also offered the exact second-press test correction in 0e17bc9b. Reuse the matching three-route proof. The separate image failures, 58 short targets and 23 overlaps still need evidence. P23.25 and P25.24 remain with E.
