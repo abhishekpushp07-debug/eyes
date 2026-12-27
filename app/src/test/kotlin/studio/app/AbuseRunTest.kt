@@ -77,7 +77,7 @@ internal class SelectedBlankTest {
                 var checked = false
                 afterBlank = { slot ->
                     check(!checked)
-                    checkDraftRecreation(slot)
+                    checkDraftRecreation(slot, twin)
                     checked = true
                 }
                 for ((index, input) in reference.inputs.withIndex()) {
@@ -89,7 +89,10 @@ internal class SelectedBlankTest {
                     check(state.committedInputs == index.inc() && state.lastRejection == null)
                     twin.apply(input)
                     check(session.debugHash() == twin.hash)
-                    if (checked) break
+                    if (checked) {
+                        checkDeliveries(twin)
+                        break
+                    }
                     settle()
                 }
                 check(checked) { "No partial page reached" }
@@ -98,15 +101,22 @@ internal class SelectedBlankTest {
         SliceAudio.verifyClosed()
     }
 
-    private fun SlicePlayer.checkDraftRecreation(slot: Int) {
+    private fun SlicePlayer.checkDraftRecreation(
+        slot: Int,
+        twin: SliceTwin,
+    ) {
         val before = state
+        val saved = checkNotNull(before.viewState.draft)
+        check(saved.selected == slot && saved.words[slot] == null)
+        checkDeliveries(twin)
         val old = activity
         val hash = session.debugHash()
         val labels = selectedDraft(slot)
         disturb(Disturbance.RECREATE) {
-            check(state.viewState.draft == before.viewState.draft)
+            check(state.viewState.draft == saved)
             check(state.viewState.route == before.viewState.route && state.director.focus == before.director.focus)
             check(state.committedInputs == before.committedInputs && session.debugHash() == hash)
+            checkDeliveries(twin)
             check(selectedDraft(slot) == labels)
         }
         check(activity !== old)
@@ -156,24 +166,13 @@ private class InterruptedRun(
             progress = null
             check(state.status == SessionStatus.EPISODE_ENDED)
             check(session.debugHash() == reference.hash)
-            checkDeliveries(complete = true)
+            checkDeliveries(reference, complete = true)
             check(checked == plan.keys && checked.size == POINTS) { "Missed points ${plan.keys - checked}" }
             check(checkedAnchor) { "No scrolled chat was restored, skipped inputs $declined" }
             check(plan.values.toSet() == Disturbance.entries.toSet())
             System.out.appendLine("seed=$SEED interruptions=${plan.values.groupingBy { it }.eachCount()}")
             finishEpisode()
         }
-
-    private fun SlicePlayer.checkDeliveries(complete: Boolean = false) {
-        val (view, director) = state
-        check(director.receipts.keys.all { it in FIRST_RECEIPT..director.revealed }) { "Out-of-range receipt" }
-        val threads = (if (complete) reference else twin).step.world.threads
-        for (thread in title.cast.threads) {
-            val rows = threads[thread.id]?.items.orEmpty()
-            val expected = if (complete) rows else rows.takeWhile { it.seq <= view.revealed }
-            check(view.items(OpContext.InThread(thread.id)) == expected) { "Missing or duplicate delivery" }
-        }
-    }
 
     private fun inFlight() {
         val live = player.state.director
@@ -259,7 +258,7 @@ private class InterruptedRun(
         val checkpoint = slots[index]
         val timeline = plannedTimeline(index)
         if (beforeNotice && timeline == null) return@with
-        checkDeliveries()
+        checkDeliveries(twin)
         val before = state
         if (beforeNotice) check(before.director.mode == DirectorMode.WAITING_FOCUS)
         val hash = session.debugHash()
@@ -270,7 +269,7 @@ private class InterruptedRun(
             val current = state
             check(current.director.revealed >= previous.director.revealed)
             check(current.view.revealed >= previous.view.revealed)
-            checkDeliveries()
+            checkDeliveries(twin)
             check(previous.readThrough.all { (id, mark) -> checkNotNull(current.readThrough[id]) >= mark })
             val receipts = current.director.receipts
             check(previous.director.receipts.all { (id, phase) -> checkNotNull(receipts[id]) >= phase })
@@ -293,6 +292,20 @@ private class InterruptedRun(
             System.out.appendLine("restoredTimeline input=$index beforeNotice=$beforeNotice")
         }
         check(checked.add(index))
+    }
+}
+
+private fun SlicePlayer.checkDeliveries(
+    twin: SliceTwin,
+    complete: Boolean = false,
+) {
+    val (view, director) = state
+    check(director.receipts.keys.all { it in FIRST_RECEIPT..director.revealed }) { "Out-of-range receipt" }
+    val threads = twin.step.world.threads
+    for (thread in title.cast.threads) {
+        val rows = threads[thread.id]?.items.orEmpty()
+        val expected = if (complete) rows else rows.takeWhile { it.seq <= view.revealed }
+        check(view.items(OpContext.InThread(thread.id)) == expected) { "Missing or duplicate delivery" }
     }
 }
 

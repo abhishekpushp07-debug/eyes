@@ -19,9 +19,19 @@ internal fun SlicePlayer.commitDay(
             }
         check(gaps.size == action.values.size) { "Missing blanks at $index" }
         press("blank", gaps[index])
-        if (index == action.values.size / HALF && index > 0) afterBlank?.invoke(index)
-        select("word", page.bank[value])
+        val probe = afterBlank?.takeIf { index == action.values.size / HALF && index > 0 }
+        probe?.invoke(index)
+        val restored = if (probe == null) null else state
+        val word = page.bank[value]
+        select("word", word)
         settle()
+        if (restored != null) {
+            val before = checkNotNull(restored.viewState.draft)
+            val after = checkNotNull(state.viewState.draft)
+            check(state.committedInputs == restored.committedInputs)
+            check(after.page == before.page && after.selected == null)
+            check(after.words == before.words.mapIndexed { slot, old -> if (slot == index) word else old })
+        }
     }
     val sign = findRow { it.config.contains(SemanticsActions.OnLongClick) }
     mark("day")
