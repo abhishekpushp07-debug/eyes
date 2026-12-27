@@ -57,6 +57,36 @@ internal class NotebookDraftTest {
         }
 
     @Test
+    fun selectionAloneSurvivesReopeningAndClearsWithoutAStoryInput() {
+        val empty = ViewState.Draft(FIRST, List<String?>(count) { null }.toPersistentList())
+        val selected = empty.copy(selected = count.dec())
+        rig().use { first ->
+            val session = first.enter()
+            val playback = session.state.value.playback
+            session.intent(Intent.EditPage(playback, selected))
+            first.time.advanceUntilIdle()
+            assertEquals(selected, session.state.value.viewState.draft)
+            first.close(session)
+        }
+        rig().use { next ->
+            val session = next.enter()
+            val playback = session.state.value.playback
+            assertEquals(selected, session.state.value.viewState.draft)
+            val filled = selected.copy(words = selected.words.set(count.dec(), page.bank.first()))
+            for (invalid in listOf(filled, empty.copy(selected = FIRST.dec()), empty.copy(selected = count))) {
+                session.intent(Intent.EditPage(playback, invalid))
+                next.time.advanceUntilIdle()
+                assertEquals(selected, session.state.value.viewState.draft)
+            }
+            session.intent(Intent.EditPage(playback, empty))
+            next.time.advanceUntilIdle()
+            assertNull(session.state.value.viewState.draft)
+            assertTrue(session.journal.inputs.isEmpty())
+            next.close(session)
+        }
+    }
+
+    @Test
     fun sessionRestoresHalfAPageFromDiskAndDiscardsTheDraftWhenSigned() {
         rig().use { first ->
             val session = first.enter()

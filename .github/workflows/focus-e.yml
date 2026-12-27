@@ -63,7 +63,7 @@ jobs:
           assert expected == found
           PY
   focus:
-    if: contains(github.event.head_commit.message, '[paint-e]') || contains(github.event.head_commit.message, '[draft-e]') || contains(github.event.head_commit.message, '[media-e]') || contains(github.event.head_commit.message, '[focus-e]') || contains(github.event.head_commit.message, '[season-e]') || contains(github.event.head_commit.message, '[archives-e]')
+    if: contains(github.event.head_commit.message, '[notebook-e]') || contains(github.event.head_commit.message, '[paint-e]') || contains(github.event.head_commit.message, '[draft-e]') || contains(github.event.head_commit.message, '[media-e]') || contains(github.event.head_commit.message, '[focus-e]') || contains(github.event.head_commit.message, '[season-e]') || contains(github.event.head_commit.message, '[archives-e]')
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
@@ -100,6 +100,39 @@ jobs:
         env:
           RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: bash tools/release/check-archives.sh
+      - name: Verify notebook selection, legacy saves and public API
+        if: contains(github.event.head_commit.message, '[notebook-e]')
+        shell: bash
+        run: |
+          result=0
+          ./gradlew --max-workers=2 --console=plain --continue -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64 \
+            :engine:apiCheck :engine:test --tests '*.DraftSelectionTest' --tests '*.NotebookDraftTest' \
+            --tests '*.SaveCodecTest' --tests '*.EngineApiTest' \
+            :apps:ledger:testDebugUnitTest --tests '*.FillStateTest' >"$RUNNER_TEMP/notebook" 2>&1 || result=$?
+          echo "notebook_exit=$result"
+          sed -nE '/^> Task :[a-zA-Z0-9_:-]+ FAILED$/p' "$RUNNER_TEMP/notebook"
+          grep -Eo '[A-Za-z0-9_]+\.kt:[0-9]+:[0-9]+' "$RUNNER_TEMP/notebook" | sort -u | head -12 || true
+          python3 -BI - 2>"$RUNNER_TEMP/engine-errors" <<'PY'
+          from pathlib import Path
+          import re
+          from xml.etree import ElementTree
+          for name in ("DraftSelectionTest", "NotebookDraftTest", "SaveCodecTest", "EngineApiTest", "FillStateTest"):
+              folder = "apps/ledger/build/test-results/testDebugUnitTest" if name == "FillStateTest" else "engine/build/test-results/test"
+              path, = Path(folder).glob(f"TEST-*.{name}.xml")
+              root = ElementTree.parse(path).getroot()
+              cases = root.findall("testcase")
+              failures = root.findall(".//failure")
+              print(f"{name} tests={len(cases)} failures={len(failures)}")
+              for child in failures:
+                  for line in re.findall(r"\(" + name + r"\.kt:([0-9]+)\)", child.text or "")[:4]:
+                      print(f"{name}_line={line}")
+              assert cases and len(cases) == int(root.get("tests"))
+              assert root.get("skipped") == root.get("errors") == root.get("failures") == "0"
+              assert not failures and not root.findall(".//error") and not root.findall(".//skipped")
+              if name == "NotebookDraftTest":
+                  assert any(c.get("name").startswith("selectionAloneSurvivesReopeningAndClearsWithoutAStoryInput") for c in cases)
+          PY
+          test "$result" -eq 0
       - name: Isolate the previous placeholder renderer in a disposable comparison
         if: contains(github.event.head_commit.message, '[paint-e]')
         shell: bash
@@ -112,7 +145,7 @@ jobs:
         run: |
           result=0
           ./gradlew --max-workers=2 --console=plain -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64 \
-            :app:testDebugUnitTest --tests studio.app.SelectedBlankTest >"$RUNNER_TEMP/draft" 2>&1 || result=$?
+            :app:testDebugUnitTest --tests studio.app.SelectedBlankTest --tests studio.app.AbuseRunTest >"$RUNNER_TEMP/draft" 2>&1 || result=$?
           grep -Eo '(SlicePage|SlicePlayer|AbuseRunTest)\.kt:[0-9]+:[0-9]+' "$RUNNER_TEMP/draft" | sort -u | head -12 || true
           echo "draft_exit=$result"
           python3 -BI - 2>"$RUNNER_TEMP/draft-errors" <<'PY'
@@ -128,6 +161,16 @@ jobs:
           assert root.get("tests") == "1" and root.get("errors") == root.get("skipped") == root.get("failures") == "0"
           assert not len(case)
           print("draft_verified=1")
+          root = ElementTree.parse("app/build/test-results/testDebugUnitTest/TEST-studio.app.AbuseRunTest.xml").getroot()
+          case, = root.findall("testcase")
+          for failure in case.findall("failure"):
+              for line in re.findall(r"\(AbuseRunTest\.kt:[0-9]+\)", failure.text or "")[:6]:
+                  print(line)
+          assert case.get("classname") == "studio.app.AbuseRunTest"
+          assert case.get("name").removesuffix("[37]").removesuffix("()") == "interruptionsAndRecreationPreserveTheBESTRoute"
+          assert root.get("tests") == "1" and root.get("errors") == root.get("skipped") == root.get("failures") == "0"
+          assert not len(case)
+          print("disturbances_verified=40")
           PY
           test "$result" -eq 0
       - name: Check the engine plans before playing the five histories

@@ -189,7 +189,7 @@ internal fun SessionState.withDraft(
     if (world.pending.page != draft.page || draft.page in world.pages) return viewState
     val page = view.pack?.pages?.getOrNull(draft.page) ?: return viewState
     if (!page.accepts(draft)) return viewState
-    val saved = draft.takeIf { it.words.any { word -> word != null } }
+    val saved = draft.takeIf { it.selected != null || it.words.any { word -> word != null } }
     return viewState.copy(player = viewState.player.copy(draft = saved))
 }
 
@@ -197,6 +197,8 @@ private fun SessionState.canEdit(intent: Intent.EditPage): Boolean =
     intent.playback == playback && status == SessionStatus.PLAYING && settled()
 
 private fun PageDef.accepts(draft: ViewState.Draft): Boolean {
+    val selected = draft.selected
+    if (selected != null && (selected !in draft.words.indices || draft.words[selected] != null)) return false
     val count = lines.sumOf { line -> line.count { it is PagePart.Blank } }
     return draft.words.size == count && draft.words.all { it == null || it in bank }
 }
