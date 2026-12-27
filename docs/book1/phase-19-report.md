@@ -270,3 +270,13 @@ The compiler counted total, skippable and unstable composables in that order. Th
 [GitHub run 51715257982](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51715257982) passed on `b861f6dd` in 24 min 26 s. The ledger check, compiler checks,
 reference comparisons and title simulations passed. Worker 1 checked and worker 2 watched.
 Voice playback on a phone remains pending.
+
+## P19.24 · Development placeholder comparison
+
+27 December 2026 · [Joined run ce0e1272](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52146242118). The historical result above is not a current pass. All 22 frames were observed. The six missing-image passage pairs failed at 412 dp, three pairs per theme. The other 16 matched, including the same passages with fixture images. One MediaShotsTest failure reached ledgerCheck, with zero missing MediaShotsTest results.
+
+The first light pair differed at 7,110 pixels. Within the two sampled note regions the reference contained 3,409 and 3,295 ink pixels. The actual count was 433 and 404, one band each. The [earlier drawing implementation](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52143844613) also failed only the six missing-image frames.
+
+The six references date to [00f0c052](https://github.com/abhishekpushp07-debug/eyes/commit/00f0c05247d13a4df9ac43e8a73e0b91ac46f724). The [next eight commits through fcdd852a](https://github.com/abhishekpushp07-debug/eyes/compare/00f0c05247d13a4df9ac43e8a73e0b91ac46f724...fcdd852a740917cc67e79028765964330b61995f) changed the compiler's image text selection without changing the media test or those references. The compiler now selects a player-facing description or public label. The implementation at 317af5c1 already included this change. Restoring its drawing code cannot restore the earlier compiler inputs.
+
+An independent SDK 37 probe with synthetic 240 × 180 px cards produced one and three lines with identical 69 px text space and 8 px timestamp clearance. That supports a text difference as a possible cause. It does not identify text in any reference. E and D should verify the six ordered public inputs and label bounds privately before a reference decision. Retain the original comparisons, release protections and accessibility checks.
