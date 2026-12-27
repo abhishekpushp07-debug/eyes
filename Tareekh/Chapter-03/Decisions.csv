@@ -1,0 +1,114 @@
+﻿Event,Phone,Prompt,Mode,Choice,Text,Response,Flags,Retry on this option,Evidence,Optional look
+11,Mysa,,act,1,Isi phone pe sign in karo,Philo (diary) · Koi naya message nahi,,False,,False
+19,Mysa,Maine sign in kiya tab tak Philo ka jawaab aa chuka tha. Aur kya ho chuka tha?,choice,1,Philo ne mujhe diary ka waqt dobara bheja tha.,Unka ek hi jawaab tha. Neeche waali line dekhi toh likha tha ki use padh bhi liya gaya hai.,,False,P301,False
+19,Mysa,Maine sign in kiya tab tak Philo ka jawaab aa chuka tha. Aur kya ho chuka tha?,choice,2,Unka jawaab padha gaya.,Mysa ne subah ke pehle do waqt angoothe se dhaank diye. Neeche do bache. Paintis second ka farq.,FIRST3,False,P301,False
+19,Mysa,Maine sign in kiya tab tak Philo ka jawaab aa chuka tha. Aur kya ho chuka tha?,choice,3,Maine isi phone pe jawaab khol liya tha.,Is phone se Mysa 07.01.04 pe lauti. Tab Philo ke paas do neele tick pahunch chuke the.,,False,P301,False
+19t,Mysa,,act,1,Papa ki chat kholo,,,False,,False
+42,Mysa,Mahim ka sawaal aaya tha tab kaun daftar se jaa chuka tha?,choice,1,Hira Mhatre. Subah phir chaabi li thi.,Subah ki pehli entry unki nahi hai. Unka raat ka waqt bhi dekho. 00.23.,,False,P302 P303 P0301,False
+42,Mysa,Mahim ka sawaal aaya tha tab kaun daftar se jaa chuka tha?,choice,2,Zarine Engineer. Pheri ke baad waapas nahi aayin.,Waapas aane ke liye pehle nikalna padta. Unki ravaangi baarah ke baad ki hai.,,False,P302 P303 P0301,False
+42,Mysa,Mahim ka sawaal aaya tha tab kaun daftar se jaa chuka tha?,choice,3,Philomena. Darwaaze pe unka waqt 21.08 hai.,21.08 · Philomena baahar. Raat baarah bajne tak Zarine aur Hira ki chaabiyaan unke paas thin.,CLEAR3,False,P302 P303 P0301,False
+42,Mysa,Mahim ka sawaal aaya tha tab kaun daftar se jaa chuka tha?,choice,4,Kaanch mein doosri mez ka aks dekho.,Dono baahar ki mez pe hain. Dono ke haath mein kaagaz hai. Andar ke cabin mein koi nahi dikhta.,,False,P302 P303 P0301,True
+55,Mysa,Chaar alag kaagazon pe Copy ke neeche ki lakeer ek hi jagah se tooti hai. Pehle kya dekhna chahiye?,choice,1,Mez pe ulti rakhi mohar.,Mohar ka ek kona toota hai. Chaaron chhaapon pe utni hi jagah khaali hai.,STAMP3,False,P0302 P0301,False
+55,Mysa,Chaar alag kaagazon pe Copy ke neeche ki lakeer ek hi jagah se tooti hai. Pehle kya dekhna chahiye?,choice,2,Photo ka daaya kinaara.,Lakeer ke aage saara kaagaz hai. Daag ke baahar bhi syaahi hai.,,False,P0302 P0301,False
+55,Mysa,Chaar alag kaagazon pe Copy ke neeche ki lakeer ek hi jagah se tooti hai. Pehle kya dekhna chahiye?,choice,3,Bahi pe phaili syaahi.,"Ek chhaap mein syaahi bahut hai, ek mein kam. Khaali jagah ka naap nahi badla.",,False,P0302 P0301,False
+96,Abhishek,Pehli ladi girte hi film roki. Isse bas ek pal pehle kaun sa kaam poora hua tha?,choice,1,Kisi ne parde ki gaanth kholi thi.,Gaanth pe camera nahi hai. Jo kaam nazar ke saamne hua uski talaash hai.,,True,V0104,False
+96,Abhishek,Pehli ladi girte hi film roki. Isse bas ek pal pehle kaun sa kaam poora hua tha?,choice,2,Ladke ne dhaki hui tray rakh di thi.,Dono haath hate. Tray mez pe rahi. Agle pal screen pe sirf peela rang tha.,,False,V0104,False
+96,Abhishek,Pehli ladi girte hi film roki. Isse bas ek pal pehle kaun sa kaam poora hua tha?,choice,3,Khidki se kisi ne paani liya tha.,Paani ki parchi chhe baj ke teen minute ki hai. Ye usse pehle ki film hai.,,True,V0104,False
+109unit,Abhishek,Gaadi aur bulb ki moharein ek doosre pe hain. Bunty se pehle kya pata karwaaoon?,choice,1,“Gaadi 031 ke driver se poochh. Kahaan jaa raha hai?”,Bunty · “sir driver ko sirf maal pahunchaana hai. wahaan kis ko dena hai ye maali se poochhna padega”,DRIVER3,False,P0303,False
+109unit,Abhishek,Gaadi aur bulb ki moharein ek doosre pe hain. Bunty se pehle kya pata karwaaoon?,choice,2,“Bulb pe 052 hai. Maali ne mohar lagte dekhi thi?”,Bunty · “haan sir abhi usi ko leke aaya hoon. light waale ne pata peechhe likh ke diya tha”,,False,P0303,False
+136a,Abhishek,,act,1,Teenon takhton ko ek photo mein lo,,,False,,False
+157,Abhishek,Maali ke paas K 17 chhoda gaya tha. Kis company ka order tha?,choice,1,Kusum. Unke saamaan pe 17 hai.,Kusum ke bartan pe sirf 17 tha. Maali ka 052 takhta 18 pe nikla. Gate ki copy mein Kale Light & Truss.,,False,P0303 P307 V0301,False
+157,Abhishek,Maali ke paas K 17 chhoda gaya tha. Kis company ka order tha?,choice,2,Kala Mandap. Parde ki rassi unki hogi.,Rassi Kala Mandap ki thi. Lekin bulb ki mohar takhta 18 par mili. Woh Kale Light & Truss ka tha.,,False,P0303 P307 V0301,False
+157,Abhishek,Maali ke paas K 17 chhoda gaya tha. Kis company ka order tha?,choice,3,Kale Light & Truss. Parchi ka bulb takhta 18 pe hai.,Maali ke paas 052. Pin ke neeche 052. Takhte ki peeth pe 18. Gate ke hisaab mein athaarah ke aage Kale.,BULB3,False,P0303 P307 V0301,False
+163,Abhishek,Nau baj ke paanch hone ko hain. Shinde ko kidhar ishaara karoon?,choice,1,Daayin taraf. Sirf 18 waala takhta utaaro.,Shinde ne chaand ke neeche se takhta nikaalne ko kaha. Driver ne angootha dikhaaya. “Ek minute hai.”,HOLD3,False,P307 V0301 P305,False
+163,Abhishek,Nau baj ke paanch hone ko hain. Shinde ko kidhar ishaara karoon?,choice,2,Baayin taraf. Pehle 17 ki jaanch karo.,Peechhe ka palla gira. Bartan khanak uthe. Shinde ke peechhe se chaand waali gaadi nikal gayi.,,False,P307 V0301 P305,False
+181,Abhishek,Takhta dekh ke Inspector ko kya salaah doon?,choice,1,“Yahin rukte hain. Parda lene aayega.”,Vikrant · “09.19. Waapsi mein crew ke naam hain. Shinde rahenge. Doosra pata?”,,False,P309,False
+181,Abhishek,Takhta dekh ke Inspector ko kya salaah doon?,choice,2,“Kal Lower Parel. Batti chalaane aayega.”,Vikrant · “09.19. Kal tak rukun? Manch aaj hi khulwaata hoon.”,,False,P309,False
+181,Abhishek,Takhta dekh ke Inspector ko kya salaah doon?,choice,3,"“Aana zaroori nahi. Jahaan laga gaya hai, aaj hi dekhiye.”",Vikrant · “09.19. Lower Parel aur Matunga mein aadmi bhej raha hoon.”,,False,P309,False
+193,Abhishek,Kale ke alaawa teenon list mein ek aur naam hai. Kaunsa?,choice,1,Bunty Movies. Dono naam bhej.,Mini · “Matunga mein bhi Bunty ko kaam dilwa diya aapne?”,,True,P310,False
+193,Abhishek,Kale ke alaawa teenon list mein ek aur naam hai. Kaunsa?,choice,2,Chamber of M. Sahay. Dono ko dono naam bhej.,"Mini · “Jinke liye aap kaam karte ho, unko bhi unka naam bhejoon?”",,False,P310,False
+193,Abhishek,Kale ke alaawa teenon list mein ek aur naam hai. Kaunsa?,choice,3,Tanvi Events. Unka bhi naam de.,"Mini · “Sir, Juhu ki shaadi mein unko bulaaya tak nahi tha.”",,True,P310,False
+206,Abhishek,Shinde ne paanch likha. Uske aage kya poochhoon?,choice,1,“Kitne zero?”,"Raju · “Do. Paanch sau. Paani toh maine apne paise se khareeda tha, sir.”",CASH3,False,P311,False
+206,Abhishek,Shinde ne paanch likha. Uske aage kya poochhoon?,choice,2,“Bottle kis ko di?”,Raju · “Di nahi. Ek kam thi. Main hi utha ke peti mein rakh aaya. Usi ke paanch sau mile.”,,False,P311,False
+219,Abhishek,Raju kal apni baat badal de toh bhi kaun si baat main dono parchiyaan dikha ke keh sakta hoon?,choice,1,Paanch sau rupaye paani ke liye tay the.,Shinde · “Rakam likhi dikhaaiye. Paanch ungli toh maine dekhi.”,,True,P304 P311,False
+219,Abhishek,Raju kal apni baat badal de toh bhi kaun si baat main dono parchiyaan dikha ke keh sakta hoon?,choice,2,Pehle hi tay tha ki paani lene kaun jaayega.,Shinde · “ID aur MS daftar ke hain. Lene waale ke aage kya likha hai?”,,True,P304 P311,False
+219,Abhishek,Raju kal apni baat badal de toh bhi kaun si baat main dono parchiyaan dikha ke keh sakta hoon?,choice,3,Tray rakhte hi parda girna pehle se tay tha.,Maali ko tray ka ishaara pehle se mila tha. Parda gira 17.59.02 pe. Paani ki parchi chaar minute adtees second baad kati.,,False,P304 P311,False
+checkIn,Abhishek,Inspector ko ek minute aur doon. Pehle kisko phone lagaaoon?,choice,1,"Lower Parel. Poochho, Kunal ke liye kya badla hai.","Phone pe hathaunde ki awaaz thi. “Aap galat din aaye, sir. Rehearsal kal hai.”
+“Achha. Aaj aap kis cheez ki rehearsal kar rahe ho?”
+Hathauda ruk gaya. “Kal jo kuch bhi gir sakta hai na, sir, woh sab aaj utaar rahe hain.”",STAGECALL3,False,,False
+checkIn,Abhishek,Inspector ko ek minute aur doon. Pehle kisko phone lagaaoon?,choice,2,Bunty. Juhu ki film ki ek copy alag rakhwaao.,"Bunty · “sir nau minute ke phool bhi?”
+Abhishek · “Poore. Aur jo pehle hai woh bhi.”
+Bunty · “dulhan ke liye alag banaata hoon sir. usmein ek bhi phool nahi rehne doonga”",,False,,False
+257,Abhishek,Beeme waalon ko tareekh aur poore dastakhat bhejne hain. Tasveer kahaan se kaatoon?,choice,1,Deewaar ke daag pe.,Itne pe toh sirf kaagaz ka kona bacha. Abhishek ne daayin taraf cup ka kaan poora kiya. Sahi aa gayi.,,False,P0305,False
+257,Abhishek,Beeme waalon ko tareekh aur poore dastakhat bhejne hain. Tasveer kahaan se kaatoon?,choice,2,Ghadi ki parchhaai pe.,Phir se aadha naam. Is baar usne cup ka poora kaan rehne diya.,,False,P0305,False
+257,Abhishek,Beeme waalon ko tareekh aur poore dastakhat bhejne hain. Tasveer kahaan se kaatoon?,choice,3,Cup ke kaan pe.,20 Feb. Uske neeche poora naam. D. Kale.,EDGE3,False,P0305,False
+264,Abhishek,Pehle kaunsi tasveer kholoonga?,choice,1,Pehli waali. Adalat ka baraamda.,10.55 · Kaam · 2016. Kaala coat. Ek nayi kaali file seene se lagi thi.,,False,,False
+264,Abhishek,Pehle kaunsi tasveer kholoonga?,choice,2,Juhu mein cup ke aage ka hissa.,Safed saari. Seene se lagi file. Kanpatti pe chaandi ki ek lat.,WIDE3,False,,False
+270,Abhishek,Har tasveer ki peeth pe kuch likha hai. Pehle kaunsi paltoon?,choice,1,2016 · Pehli file.,2016 · “Hamaara pehla case.”,FIRSTEDGE,False,P0306 P312,False
+270,Abhishek,Har tasveer ki peeth pe kuch likha hai. Pehle kaunsi paltoon?,choice,2,2022 · Chhatri.,2022 · “Kis ki chhatri li thi? Lauta doon.”,RAIN3,False,P0306 P312,False
+270,Abhishek,Har tasveer ki peeth pe kuch likha hai. Pehle kaunsi paltoon?,choice,3,2027 · Seedha camera mein dekha tha.,2027 · “Aaj pehli baar dekha camera idhar hai.”,,False,P0306 P312,False
+295xa,Abhishek,,act,1,Lower Parel ka haal poochho,,,False,,False
+340,Abhishek,Dedh saal pehle ki woh plate mere haath pe thi. Katori kahaan thi?,choice,1,“Ek star aur. Aapko bench pe rakhi katori bhi yaad hai.”,Ira · “Nahi sir. Woh abhi dekhi.”,,False,P0309,False
+340,Abhishek,Dedh saal pehle ki woh plate mere haath pe thi. Katori kahaan thi?,choice,2,"“Galat, Ira ji. Kaagaz ki plate thi. Katori nahi thi.”","Ira · “Sir, neeche bench pe.”
+Abhishek ne tasveer badi ki. Steel ka kinaara chamka.",,False,P0309,False
+346,Abhishek,Mummy do katoriyon ka hisaab maang rahi hain. Kya kahoon?,choice,1,"“Unko bolta hoon, ghar aake hi deni padengi.”","Mummy · “Beta, dono katoriyon ko bol raha hai ya dono ladkiyon ko?”",KATORI3,False,,False
+346,Abhishek,Mummy do katoriyon ka hisaab maang rahi hain. Kya kahoon?,choice,2,“Ira ke paas hain. Main waapas le aaunga.”,Mummy · “Bheji kisliye thi?”,,False,,False
+362,Abhishek,Pehli March ki subah. Asli tasveer ke saath kya khula rakhoon?,choice,1,Saath mein woh panna bhi kholo jo maine jama kiya tha.,Baayin taraf beema company ka panna khula.,SIDE3,False,,False
+362,Abhishek,Pehli March ki subah. Asli tasveer ke saath kya khula rakhoon?,choice,2,Sirf mere paas waali.,Baaki saari khidkiyaan band ho gayin.,,False,,False
+366,Abhishek,In chappalon mein pair daalo toh angoothe ke neeche kya lagega?,choice,1,Geela namak.,Namak neeche chattaan ki daraar mein reh gaya tha.,,True,P0310,False
+366,Abhishek,In chappalon mein pair daalo toh angoothe ke neeche kya lagega?,choice,2,Lehar ka paani.,Lehar ka paani itni oopar aata toh uski ek boond kahaan rehti? Dono chappalon mein dekho.,,True,P0310,False
+366,Abhishek,In chappalon mein pair daalo toh angoothe ke neeche kya lagega?,choice,3,Dhool.,Sookha choora. Dono mein.,,False,P0310,False
+368xd,Abhishek,,act,1,Dadar ki teen tasveerein saath kholo,,,False,,False
+371,Abhishek,Khidki se hatne tak saaf ticket kahaan gaya?,choice,1,Aadmi ke haath mein.,Aadmi ne daag waala pakad rakha hai. Woh ab bhi chhutte gin raha hai. Ladki ne saaf ticket do baar moda aur baayin aasteen mein rakh liya.,,False,P0311,False
+371,Abhishek,Khidki se hatne tak saaf ticket kahaan gaya?,choice,2,Khidki se waapas andar.,Paise laute. Aadmi ko daag waala ticket mila. Ladki ne saaf ticket do baar moda aur baayin aasteen mein rakh liya.,,False,P0311,False
+371,Abhishek,Khidki se hatne tak saaf ticket kahaan gaya?,choice,3,Ladki ki baayin aasteen mein.,Do tah. Daag waala ticket aadmi ke haath mein hai. Woh ab bhi chhutte gin raha hai. Ladki nahi ruki.,CHANGE3,False,P0311,False
+372,Abhishek,Usne ticket rakh liya. Ek baar aur kahaan dekhoon?,choice,1,Uski aasteen.,Kone pe silai udhdi hai. Usne kaagaz thoda aur andar khiska liya.,,False,P0311,False
+372,Abhishek,Usne ticket rakh liya. Ek baar aur kahaan dekhoon?,choice,2,Khidki pe khuli mutthi.,"Woh aadmi paise ginte ginte ek pal ke liye us taraf dekhta hai, jidhar ab ladki nahi hai.",,False,P0311,True
+379,Abhishek,Survey ke aakhir mein kitna waqt aisa hai jiski ek bhi tasveer abhi khuli nahi hai?,choice,1,06.40 se 09.20 tak poora waqt.,Company ke paas sirf pehli hai. Lekin Dadar ki teen tasveerein is phone pe bhi khuli hain. Aakhri 09.17 ki.,,False,P317 P315,False
+379,Abhishek,Survey ke aakhir mein kitna waqt aisa hai jiski ek bhi tasveer abhi khuli nahi hai?,choice,2,09.15 se 09.20. Paanch minute.,"09.15 ke baad bhi do tasveerein khulin. 09.16, phir 09.17.",,False,P317 P315,False
+379,Abhishek,Survey ke aakhir mein kitna waqt aisa hai jiski ek bhi tasveer abhi khuli nahi hai?,choice,3,09.17 se 09.20. Teen minute.,Usne 09.17 se aage ungli sarakaayi. Ek aur waqt dikha.,LATEFRAME,False,P317 P315,False
+379aa,Abhishek,,act,1,09.20 par ungli rakho,,,False,,False
+384,Abhishek,Inspector ko abhi kitna bataaoon?,choice,1,“Ek photo aur thi. Woh maine jama nahi ki.”,Vikrant · “15.25. Dijiye.”,ASKSHOT,False,,False
+384,Abhishek,Inspector ko abhi kitna bataaoon?,choice,2,“Jawaab meri report ke aakhri panne pe hai.”,Vikrant · “15.25. Kaise khatm hoti hai aapki report?”,,False,,False
+399,Abhishek,"Kisko bhejna hai, baad mein likhoonga. Abhi kya likhoon?",choice,1,“Mujhe rukna tha.”,Kisko · ______,,False,,False
+399,Abhishek,"Kisko bhejna hai, baad mein likhoonga. Abhi kya likhoon?",choice,2,“Pehle tumse poochhna tha.”,Kisko · ______,MARCH3,False,,False
+430a,Abhishek,,act,1,Draft waapas rakho. Kaam ki report alag kholo,,,False,,False
+433a,Abhishek,,act,1,Apne naam ke saath report bhejo,"Unit 9 · Bhej di
+Vakeel sahiba · Wahi copy",,False,,False
+coverCalls,Mysa,Zarine ne kaha hai ki woh meri jagah phone le legi. Main usse kya karne ko kahoon?,choice,1,“Kunal ki rehearsal ka waqt pata karo. Usse pehle mujhe usse milna hai.”,"Zarine · “Agar woh tumse milna chaahe toh.”
+Mysa · “Usne tumse mana kiya?”
+Zarine · “Maine usse poochha hi nahi. Tumne?”",MEET3,False,,False
+coverCalls,Mysa,Zarine ne kaha hai ki woh meri jagah phone le legi. Main usse kya karne ko kahoon?,choice,2,“Naam dekh ke koi poochhe toh mera number dena. Main khud jawaab doongi.”,"Zarine · “Ghar ka?”
+Mysa · “Mera. Maa kal se har phone khud utha rahi hain.”",,False,,False
+475a,Mysa,,act,1,19.24 · Abhishek ko phone milaao,,,False,,False
+458a,Mysa,,act,1,Abhishek ki chat kholo,Naam ke aage abhi tak hara gola tha. Is baar Mysa ke kholne pe gaya.,,False,,False
+466xx,Mysa,,act,1,Abhishek ka phone uthaao,,,False,,False
+call3_8y,Mysa,Ek ghanta pehle jo baat nahi kar paayi thi woh kaise kahoon?,choice,1,“Mujhse kab poochhne waale the?”,Mysa · “Un tasveeron ke liye.”,,False,,False
+call3_8y,Mysa,Ek ghanta pehle jo baat nahi kar paayi thi woh kaise kahoon?,choice,2,“Woh saari tasveerein mujhe dekhni hain.”,"Abhishek · “Abhi?”
+Mysa · “Haan. Ek baar dekh paaun ki tum mujhe dekhte kaise ho.”",SEEALL3,False,,False
+478,Mysa,Zarine ko dono copy bhejni hain. Abhishek ka naam kahaan rakhoon?,choice,1,Beeme pe Abhishek. Press ko sirf khabar.,Zarine · “Good. Send them separately.”,,False,P319 P320,False
+478,Mysa,Zarine ko dono copy bhejni hain. Abhishek ka naam kahaan rakhoon?,choice,2,Dono pe Abhishek. Tasveer sirf beeme ko.,Zarine · “He cleared one copy. Read his last message.”,,True,P319 P320,False
+478,Mysa,Zarine ko dono copy bhejni hain. Abhishek ka naam kahaan rakhoon?,choice,3,Chamber ka naam rehne doon. Uska bill alag bhejoon.,Zarine · “Read the payee. You just paid yourself.”,,True,P319 P320,False
+care3_6a,Mysa,,act,1,Bag ki chhoti jeb dekho,,,False,,False
+507,Mysa,Ira ne panna neeche kar liya. Darwaaze se nahi hati. Kunal mera jawaab maang raha hai.,choice,1,Pehle Kunal ko kal waali line phir bhejoon.,"Mysa · “Police ko khud likh ke de. Raseed lena. Uski copy rakh.”
+Do neele tick aa gaye.",PING3,False,,False
+507,Mysa,Ira ne panna neeche kar liya. Darwaaze se nahi hati. Kunal mera jawaab maang raha hai.,choice,2,Phone ulta rakh doon.,Mysa ne Ira ko andar bulaaya. Usne darwaaza band kar liya. Kunal ke naam ke aage ab bhi do message pade the.,,False,,False
+537a,Mysa,Meri hatheli pe goli hai. Ira ka angootha dhakkan pe hai.,choice,1,“Khol do.”,Halki si kat. Ira ne dhakkan apni hatheli mein rakha aur bottle aage badha di.,IRAKHOLA3,False,,False
+537a,Mysa,Meri hatheli pe goli hai. Ira ka angootha dhakkan pe hai.,choice,2,“Do. Main kholti hoon.”,"Ira ne bottle seedhi pakda di. Mysa ne dhakkan ghumaaya. Halki si kat.
+Ira ne apni khaali hatheli dekhi. Phir dupatte se ponchh li.",,False,,False
+538,Mysa,Dabba beech mein phir se khatakne laga. Kya karoon?,choice,1,Ira ki god mein rakh doon.,Ira · “Do khaane nikaal ke ek doosre mein rakh doon? Aunty ko bhi aise hi chhota karke rakhna achha lagta hai.”,,False,,False
+538,Mysa,Dabba beech mein phir se khatakne laga. Kya karoon?,choice,2,Dabba le loon. “Tum khaana kahaan khaaogi?”,"Ira · “Ghar pe khaaoongi, ma’am.”
+“Matlab?”
+“Aaj aapke yahaan.”",,False,,False
+548,Mysa,Maa subah se ek aankh mein dawa daal ke baithi hain. Ira se chupke se kya karwa liya?,choice,1,Blouse ki baah silwa li.,Ira ne itne chhote taanke liye the ki paas jaa ke bhi Mysa ko dhaaga dhoondhna pada.,,False,P0312,False
+548,Mysa,Maa subah se ek aankh mein dawa daal ke baithi hain. Ira se chupke se kya karwa liya?,choice,2,Chashme ki dori bandhva li.,Woh toh gale mein latak rahi hai. Ira ke daanton mein dori se bahut patli cheez hai.,,True,P0312,False
+548,Mysa,Maa subah se ek aankh mein dawa daal ke baithi hain. Ira se chupke se kya karwa liya?,choice,3,Album ka phata hua panna judwa liya.,Panne pe koi silai nahi dikhti. Kainchi ke paas kis cheez pe silai dikhti hai?,,True,P0312,False
+562,Mysa,Baaki tasveeron jitni jagah bachi hai. Daayin taraf se ek ungli kaatoon toh kya niklega?,choice,1,Woh khaali seedhi jidhar main dekh rahi hoon.,Mysa ne kinaara dhak ke dekha. Ab lag raha tha ki woh Kunal ko dekh rahi hai.,STEP3,False,P0313 P0312,False
+562,Mysa,Baaki tasveeron jitni jagah bachi hai. Daayin taraf se ek ungli kaatoon toh kya niklega?,choice,2,Kunal ki hansi.,Kunal toh ab bhi poora tha. Jis jagah Mysa ki nazar ruki thi bas wahi kat gayi.,,False,P0313 P0312,False
+578,Mysa,Kal raat isi chat ki ek line Court Room 6 mein likhi mili thi. Aaj Papa ko kya bhejoon?,choice,1,"""Us din aapke khade hone ki jagah bhi photo mein hai.""",,,False,,False
+578,Mysa,Kal raat isi chat ki ek line Court Room 6 mein likhi mili thi. Aaj Papa ko kya bhejoon?,choice,2,"""Ek ladki ne mujhse aaj kaam ki baat poochhi.""",,,False,,False
+578,Mysa,Kal raat isi chat ki ek line Court Room 6 mein likhi mili thi. Aaj Papa ko kya bhejoon?,choice,3,"""Maa itni zor se hansi. Aapko laga hoga main aayi hoon.""",,,False,,False
+584,Mysa,Gaadi kahaan ruki thi? Panna saath laga ke ek hi jawaab bhej sakti hoon.,confirm,1,Mahim. Pul pe pehli safed lakeer.,Mysa · “Mahim. Pul pe pehli safed lakeer.”,CAR3,False,P322,False
+584,Mysa,Gaadi kahaan ruki thi? Panna saath laga ke ek hi jawaab bhej sakti hoon.,confirm,2,Bandra. Jahaan bayaan liya gaya.,Mysa · “Bandra.”,,False,P322,False
+584,Mysa,Gaadi kahaan ruki thi? Panna saath laga ke ek hi jawaab bhej sakti hoon.,confirm,3,Mahim. Pul ke chadhaav pe jahaan takkar lagi.,Mysa · “Mahim. Pul ke chadhaav pe.”,,False,P322,False
+588a,Mysa,Pehla jawaab jaa chuka. Apni copy mein pin kahaan rakhogi?,act,1,Mahim · pul pe pehli safed lakeer,Pehli safed lakeer pe pin. Bheja hua jawaab jaisa tha waisa hi hai.,,False,P323 P322,False

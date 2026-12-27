@@ -1,0 +1,21 @@
+TAREEKH 03 / KINAARA      •      RELEASE NOTES
+For production after reading. Spoilers below.
+
+Editorial review
+The writer drafted from the revised chapter and the approved earlier play files. Separate readers reviewed suspense and fair play, then continuity, flow and emotional depth. The lead edited both calls, the evidence sequence, the morning and prior-choice callbacks after review. Only Chapter 03 has been rewritten.
+
+The survey covers the time gap. A gap alone cannot establish the existence of a photo. The private gallery entry appears later. The gate names and the order stamp must be cross-checked. The same tool does not identify one user. The witness's account and the signed or filmed record stay distinct.
+
+The midnight handoff, the 19.23 private draft, the wording of the four-word exchange, the quiet bottle response and the last location are preserved. The name of the recipient of an apology is left unfilled. Mysa does not read the unsent draft. The split in the phone argument matters. An hour elapses before the second part. The third, short safety call leaves the decision for tomorrow intact.
+
+The 2016–2028 list has thirteen annual entries over twelve elapsed years. The survey diagram stops at the handle. The caption and date are available without interpreting the drawing. The family album has a different edge. The dry dust, the 21 February delivery, the 2011 statement and the morning log were checked separately against the revised records.
+
+Testing procedure
+Run verify.cjs against the built HTML. 1,152 combinations of nine prior decisions, three deterministic playthroughs for each. These 3,456 runs exercised 773 events and 99 options across 47 question/action IDs. A completed route has 46 or 47 final actions, excluding previews and retries. Test coverage includes all 256 combinations of eight independent branch indicators. These are coverage counts, not every possible sequence.
+
+The separate suspense test used 256 histories. Chapter 02 V3 was played programmatically to each of 1,152 prior combinations, including retry histories. Both the exported decision list and the local-save decoder were checked against the choices actually carried by the previous player. Incomplete or invalid input tests included 4,608 rejected records.
+
+Chromium, emulated phone widths. Completed playthroughs at 360 and 430 CSS pixels, rewind, exported decisions, offline video playback and resume. At 375 pixels, checked individual drawings, diary persistence, evidence availability and bottle sound. A Chapter 02 V3 export was also selected via the file picker in the Chapter 03 player. Sound off/on, both hands and both Juhu routes were cross-checked. A submitted wrong location remains in the group when the private pin changes.
+
+Limitations
+Automated browser and editorial review cannot establish an audience rating. Test on physical phones before native release. There was no external audience study. Local save availability depends on the browser. A player inspecting the source can read the answers. Fair play here concerns what the game itself displays.
