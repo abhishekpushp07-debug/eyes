@@ -228,7 +228,11 @@ public data class World internal constructor(
     internal val fault: EngineFault? = null,
     internal val lastGood: World? = null,
 ) {
-    internal val nextSeq: Int get() = seq.inc()
+    internal val nextSeq: Int
+        get() {
+            require(seq < Int.MAX_VALUE)
+            return seq.inc()
+        }
 
     internal fun finish(): EpisodeResult {
         val remaining = if (proof.resetEachEpisode) persistentMapOf() else patience

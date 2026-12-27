@@ -6,6 +6,7 @@ import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.ReplayResult
 import studio.engine.vm.Replayer
+import studio.engine.vm.Vm
 import studio.engine.vm.history
 import studio.engine.world.Carry
 import studio.engine.world.Inventory
@@ -15,6 +16,7 @@ import studio.engine.world.grant
 import studio.kernel.AppId
 import studio.kernel.ContactId
 import studio.kernel.PinId
+import studio.kernel.ProblemCode
 import studio.kernel.SeasonId
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
@@ -35,6 +37,7 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.PackHeader
+import studio.script.model.ir.PinDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.SayMeta
@@ -43,6 +46,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 // Explicit instruction positions distinguish a consumed line from a generated reply.
@@ -102,5 +106,44 @@ internal class HistoryCursorTest {
         val opening = listOf("Ask", "No", "Done").map { Body.Text(it) }
         val closing = listOf(photo.body, Body.Text("Yes"), photo.body, Body.Text("Old"))
         assertEquals(opening + closing, rows.map { it.body })
+    }
+
+    @Test
+    fun firstRowInAnEmptyThreadOrSceneCannotWrapTheEpisodeSequence() {
+        val line = Op.Say(sender.id, Body.Text("Reply"))
+        for (context in listOf(OpContext.InThread(chat.id), OpContext.InScene)) {
+            val episode = EpisodePack(header, listOf(Op.Enter(context), line, Op.Lock("End", true)))
+            val full = World.start(title, episode).copy(seq = Int.MAX_VALUE)
+            val edge = full.copy(seq = Int.MAX_VALUE.dec())
+            val last = Vm.run(episode, edge)
+            assertEquals(Block.Ended, last.block)
+            assertEquals(Int.MAX_VALUE, last.world.seq)
+            val row = last.emits.filterIsInstance<Emit.ItemAdded>().single()
+            assertEquals(Emit.ItemAdded(context, Item.Bubble(Int.MAX_VALUE, null, sender.id, line.body), 1), row)
+            assertEquals(last.world, Replayer.history(episode, edge, Journal()))
+
+            val failed = Vm.run(episode, full)
+            assertEquals(Block.Faulted, failed.block)
+            assertEquals(ProblemCode.ENGINE_OP_INVALID, failed.world.fault?.code)
+            assertEquals(full, failed.lastGood)
+            assertEquals(full.seq, failed.world.seq)
+            assertEquals(full.threads, failed.world.threads)
+            assertEquals(full.timelines, failed.world.timelines)
+            assertNull(Replayer.history(episode, full, Journal()))
+        }
+    }
+
+    @Test
+    fun exhaustedSequenceRefusesTheGrantBeforeItChangesInventory() {
+        val grant = listOf(Op.Grant(pin), Op.Lock("End", true))
+        val episode = EpisodePack(header, grant, pins = listOf(PinDef(pin, "Pin", "Test")))
+        val full = World.start(title, episode).copy(seq = Int.MAX_VALUE)
+        val failed = Vm.run(episode, full)
+        assertEquals(Block.Faulted, failed.block)
+        assertEquals(full, failed.lastGood)
+        assertEquals(full.inventory, failed.world.inventory)
+        assertEquals(full.stats, failed.world.stats)
+        assertTrue(failed.emits.single() is Emit.Faulted)
+        assertNull(Replayer.history(episode, full, Journal()))
     }
 }
