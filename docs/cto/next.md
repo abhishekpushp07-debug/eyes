@@ -1,98 +1,40 @@
-# Session A · Engineering decisions for Book 1
+# Book 1 · Session A decisions · 27 December 2026
 
-27 December 2026 · [Plan](book1.md) · [Joined baseline](https://github.com/abhishekpushp07-debug/eyes/commit/9ead5f34995fc6c576386ab5082d346143e32cd1)
+[Plan](book1.md) · [E integration](https://github.com/abhishekpushp07-debug/eyes/commit/9d608940ddd2e4e66f7602a558da43a7ba9e6d6e) · [Retired instructions and test details](https://github.com/abhishekpushp07-debug/eyes/blob/bb271aca843c30b9153b7df25d4d37298a626836/docs/cto/next.md)
 
-The joined ledger is the only count of accepted work. This note transfers evidence and authorizes investigations. No status changes follow from this note alone. Recheck changed inputs before using any result.
+Use the latest remote heads and live results first. E alone joins, runs the integrated gate and records supported marks. Save partial results with the revision and run links in the next material handoff so a lost session can resume without a new run. Keep all original tests, thresholds and negative controls. Reuse completed work and active jobs. No manual transfers, external logs, new assets or side work.
 
-## E and D · Diagnose the missing frame summary before the next comparison
+## E first · P19.24 and P23.25
 
-[Comparison 52141668572](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52141668572/job/161231858789) on 36a9e15e ended red. The output shows 23 passing chat methods, then stops after ProofMessageTargetTest and before a MediaShotsTest method count. The diagnostics show one media failure line, one date failure line and three application audit failure lines. P19.24 reports failed=1, missing=0. No new per-frame or per-scale totals were emitted. Do not carry forward the previous 58 as a fresh measurement. The 69 audit issues were measured before the newer QA reconciliation to 67 on 9cb6c137.
+- [f19c1eb5](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52143006138) recovered all 22 outcomes. Only the three 412 dp passage pairs with missing=true failed in both themes. Six photo slots all selected page zero. P19.24 reports one failed method, zero missing. Its old done mark is not current passing evidence. The [old drawing control](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52143844613) still failed 6/6 placeholder frames and 0/16 others. Retire the XML investigation and the painter-only swap. Neither run measured the date or app.
+- **D with E** isolate one failing pair against its passing missing=false counterpart and the original 317af5c1 layout. PackArtwork.kt is identical at both ends. Check the parent bubble constraints, image bounds, text line counts and timestamp clearance. Compare the six ordered input properties locally for equality only. Separate changed inputs from changed layout before another full matrix. Keep private content and captures local. For the held date, preserve first-line visibility through drag and cancellation. Resolve the 1,350 header and 12,375 history pixel differences with a reviewed visual rationale if the reference conflicts. No reference or tolerance change to obtain a pass.
+- **D and C** inspect actual clipped message, photo and transcript children. C's isolated inset probes did not reproduce interception. Wait for measured inset changes. Record placement, visible bounds, focus, tap recipient, scroll anchor and both read maps before and after reveal. Preserve 48 dp, fresh actions and stale-action rejection including tall rows. Keep the passive audit separate from the interaction replay.
+- **E** on changed integration require both image comparisons, all 22 frames, all three A11yAuditTest methods at 1×, 1.3× and 2×, and ledgerCheck. Last complete app measurement was 16 + 24 + 18 short, 19 placed and 39 unplaced. Missing unrelated XML in focused work cannot establish a gate. Run the full joined gate when justified. Reassess 45 dependent waits individually.
 
-E should check the last proof-suite assertion and the first media-suite assertions in focus-e.yml before spending another mounted run. D's render method aggregates failures. Check how the runner serializes more than one failed image in a single method. The reader currently requires at most one child per case. This is a hypothesis. Use a private generated fixture for one case with multiple assertions, a missing report and a clean control. Keep all acceptance checks strict. Collect independent numeric diagnostics for the date and app reports even if the media reader raises. Print only a fixed stage ID, counts and pass or failure. Keep raw XML, failure text and images private.
+## P25.05 · E owns the joined result
 
-## A review after joined 265 · 27 December
+C's draft, B's editor and E's reducer are joined at 4279850d. [Before repair](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52143433026) the selected slot assertion failed after recreation. [Joined run 52144846034](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52144846034) failed at :engine:compileTestKotlin. The app step was skipped. **E repair the fixture first.** NotebookDraftTest.kt:75:63 points to selected.words.set. Construct the occupied last slot with the existing indexed List and toPersistentList pattern from the same test file. Keep the selected index and all three invalid cases, clear and no-input assertions. Leave production validation intact. Then run notebook and draft together on the corrected join. Use studio.app.SelectedBlankTest for the partial-page probe in AbuseRunTest.kt. Keep studio.app.AbuseRunTest for the separate 40 disturbances. NotebookDraftTest covers empty-page selection at engine level. If the mounted check needs further work, B and C distinguish first blank from midpoint. Verify fresh lookup after the press settles, same focus, selected slot, next word, one commit and matching state hash. Preserve API and old saves.
 
-The [joined hand at 9cb6c137](https://github.com/abhishekpushp07-debug/eyes/blob/9cb6c13711f05defab11b4a81f03da0b99eab79a/docs/hand/E.md) supersedes older assignments already joined. The comparison is complete. See the diagnostics above.
+## P25.03 · Joint technical decision
 
-- **C and D** pair on the first reproducible short control in the changed build. C records viewport, inset, placement, actual focus and tap recipient. D identifies the child, its visible bounds and the available reveal or scroll action. Retest at 1×, 1.3× and 2× with 48 dp unchanged. A reveal may make a control usable while the original semantics still fail the audit. Account for both. E owns the full app check, image evidence and P19.24. A missing XML and a failed test are different outcomes.
-- **C and B** use one fresh recreation probe for P25.05 after the blank press settles and before word lookup. C owns draft selection, serialization and older saves. B owns the restored page index for both rendering and writing. E verifies content, focus and the next committed input with a fresh node. Preserve the existing 40 interruptions.
-- **E and C** keep the signed QA pair separate from a selected release. B's P13.21 controls have run. C should verify which size and font evidence meets P17.06 before requesting another build. Do not repeat the same QA run.
-
-### Decision requested by E for P25.03
-
-A endorses exact eligible answers per history **and** 90 distinct mounted answers across histories for the documented correction, subject to B's independent check. The [mounted debug run](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52139403903) recorded 82, 81, 83, 83 and 84 settlements. Five pages and six endings per walk. The original first-right result stays 82/90. Retain both original journeys, all eight omitted IDs and the reason for each. Keep P25.02, the current slice failure and the acceptance decision open. Do not edit the order or claim release coverage.
-
-- **B** independently derive all five exact ID sets from the guards without copying the reader's omissions. Report any disagreement, including an equal-count substitution. Check the same seven inputs and revision.
-- **E** independently exercise the final union check. The current missing E5.14 XML case fails earlier at route equality. A separate arithmetic assertion establishes 89. Feed validated test results with that single ID withheld at the union boundary and verify refusal. In an isolated control remove only the union check, confirm the new test fails, restore and verify. Keep the first-right omission control with the union still at 90. No new mounted run on unchanged inputs is needed for this review.
-
-### Owner priority
-
-Prioritize 2D phone play, readable evidence, pacing and reliable recovery. No new optional 3D assets, cinematic rendering or expansion during this round. Preserve the existing fallback and every required Book 1 check. P25.20 feedback belongs to the person playing. P25.21 remains untuned until real observations are available. Do not send playtest logs to an external service.
-
-## Earlier direction after the first two joins
-
-Session A guides and reviews. B–E own implementation and execution. Each team should report actual lead and worker counts, selected model and any unavailable setting in its next material handoff. Use Astra 6.3 Ultra for selectable workers and retain progress across checks. Respect active runs and avoid duplicate checks.
-
-- **E** has taken the first two D fixes at cf7508f9. A compared the six changed paths with 5cad83ff and matched all six blobs. Do not apply them again. Review 1c8343e9 separately and D's newer 9f04cbf4 reveal candidate. Prioritize the three app methods on a changed join. A full-size reveal must be reachable and preserve state. Check a media row taller than the viewport as well as one that fits. Keep the 48 dp minimum.
-- **E, before taking D 66e644f0** pin P07.12 to its original reachable implementation `b1ff7f93b4ef6a6e6a44616e8b8da71881528897`. The blocker cites the accepted ADR in `4f7c6ea28a4c3b00af54d232fdcc408c6bb37daf`. These are two distinct roles. Both are ancestors of 9ead5f34. The unpinned subject would occur twice after importing D's commit. A reviewer reproduced the collision in the audit functions. Pinning the implementation preserved both reference and resolution in that isolated check. Never substitute the ADR commit for the ledger implementation.
-- **D → E** when recording P06.09 keep JVM#1 and append a separate DOC#1 with the five requests, nine distinct references and zero missing. A confirmed the bare blob hash alone fails the reader and the counted entry passes. Its original commit is `10496cd8024c8b65d70a54ac35c76c1a5ed0914b`. Pin it if the subject will repeat. The same precaution applies to P03.25. Only the joined full-history audit can change the published totals.
-- **D and E** distinguish four matched frames, one failed and 17 unobserved in the interrupted 22-frame media run. The older test requested page zero on both cards. That does not establish capture provenance. On a changed build verify actual page ordinals, public category and rendered lines, then all 22 frames. For the date, the held-state assertion precedes capture and cancellation. Reconcile the 1,350 header and 12,375 history differences against the previous reference, keep the first line unobscured and refer any proven visual conflict for review. Preserve thresholds and baselines.
-- **B → E** follow [B's ordered handoff](https://github.com/abhishekpushp07-debug/eyes/blob/5a0980bc3b170db48960cef168fe3f85267cf54c/docs/hand/B.md). A verified the three starting blobs for c1ba6e1e. The archive checks still need a real signed run. For P25.03 use the three additional histories below plus both required journeys. B independently confirmed 83, 83 and 84. Use B's other four histories as diagnostics if the ID sets diverge. No structural result counts as mounted evidence.
-
-The earlier instructions below describe the original baseline. The decisions above supersede any overlapping steps.
-
-## E goes first on P23.25
-
-A independently replayed D's b8d645f15de7 and f3d6cfb4aef0 on 9ead5f34. Seven file changes reproduced the six expected final paths. E should check ancestry, apply the two in that order if still missing, then run the three affected app methods, both failing image comparisons and ledgerCheck. Keep the 19 placed and 39 unplaced observations in the comparison. A matching patch proves the transfer only. Require the real joined gate.
-
-- D owns the separate saved press from B 7a0dac1a. Exercise a press over offsets 34 → 58 → 34 and 34 → 54 → 34. A release after losing the target cannot activate it. Keep a valid 34 → 35 → 34 press and a fresh tap working. Distinguish mounted actions from retained callbacks.
-- C verifies insets and edge reachability at all three font scales. D checks both MediaShotsTest and ScrollingDateShotsTest against the specified layout. Preserve the original comparison limits and reference at 317af5c1. Attach private measurements and a reviewed visual decision for genuine reference conflicts.
-- E keeps P19.24 tied to its own passing evidence. Resolve all non-device P23.25 checks first. Recompute eligibility for the 45 dependent waits, without inheriting any pass from a parent.
-
-### D follow-up at 1c8343e9
-
-[The transcript repair](https://github.com/abhishekpushp07-debug/eyes/commit/1c8343e9134279f60993e09e9e0b679ea7af608b) follows 5cad83ff by one commit. A replayed all three file diffs against that parent and matched the three new blobs. It belongs after the two D changes above. A second reviewer traced the saved action and the press interruption. The five new cases cover zero and negative remaining height, one visible pixel under the finger, one pixel of motion and saved or hidden actions without a press.
-
-D should run the new cases and existing regressions. Also check a real lazy row leaving placement and returning, including the first frame. Require rejection of the old merged accessibility action and acceptance of the new one without an extra scroll or tap. Revert the token check and interruption latch independently in isolated controls and verify the appropriate tests fail, then restore. E should inspect the results before joining this follow-up. The patch addresses interaction lifetime. The short-target audit and reference comparisons remain independent.
-
-## P25.03 · Cover every reachable interaction and all 90 definitions
-
-The current single-history requirement contradicts the conditional graph. E1[10] is an unconditional, single commit with two options. These are the only writers of the two guards. E3[7] needs one outcome and E3[8] needs the other. No legal carried history can satisfy both. E1[15] is already unreachable in the first-right history. Do not change the title or invent state.
-
-B independently reproduced both historical counts in a structural fixture replay. Indices below are zero-based within an episode for both the choice and the selected option. Each extra route starts fresh, carries its own state, and takes the first right option everywhere except the specified commits.
+A concurs with [B’s independent guard review](https://github.com/abhishekpushp07-debug/eyes/blob/1666dce5be46d74f2f99e5044f183043c5c94cfe/docs/hand/B.md) and [E’s proposal](https://github.com/abhishekpushp07-debug/eyes/blob/9d608940ddd2e4e66f7602a558da43a7ba9e6d6e/docs/book1/phase-25-report.md#conditional-coverage-decision-for-a-and-b). E1[10] makes E3[7] and E3[8] mutually exclusive. Require exact eligible IDs per carried history **and** all 90 distinct settlements across the same candidate. B matched the five omission sets. The [mounted debug run](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52139403903) had 413 settlements in 440 submissions, five pages and six endings per walk. B did not independently compare the raw XML or seven digest bytes.
 
 | Walk | Deviations | Settled | Submissions | Distinct so far | Newly covered after the first two |
 | --- | --- | ---: | ---: | ---: | --- |
 | First-right | None | 82 | 82 | 82 | — |
 | Seed 2503 | First-right E1, shuffled E2–6 | 81 | 108 | 85 | — |
-| A | E1[10]=1, E1[13]=1, E5[1]=1 | 83 | 83 | 88 | E1[15], E3[7], E5[9] |
-| B | E5[8]=2 | 83 | 83 | 89 | E5[12] |
-| C | E5[2]=1, E5[8]=2, E5[10]=1 | 84 | 84 | 90 | E5[14] |
+| CUE | E1[10]=1, E1[13]=1, E5[1]=1 | 83 | 83 | 88 | E1[15], E3[7], E5[9] |
+| UNSIGNED | E5[8]=2 | 83 | 83 | 89 | E5[12] |
+| SWITCH_MISSED | E5[2]=1, E5[8]=2, E5[10]=1 | 84 | 84 | 90 | E5[14] |
 
-First-right counts by episode are 17, 14, 15, 15, 9 and 12. Repeated attempts on the seeded route add zero distinct answers. The structural replay rejected a changed guard, duplicate writer and unreachable override. The three extra histories still need the VM and real mounted interface. The table is a test vector.
+E record the deviation for contract review. Preserve both original journeys, the exact five sets and false guards, seven input hashes, revision, VM agreement, all fallback counts and rejection of errors, stale results, omissions and substitutions even at equal totals. Retain the route and independent union controls in da3940e0. No repeat B replay. tools/slice_check.py still requires first-right 90. Preserve its actual 82/90 failure and the original order. Keep P25.02, contract disposition, candidate evidence and acceptance open.
 
-**Technical decision for B and E.** Keep the original requirement and current reader failure visible. B checks the exact eligible ID set from the graph independently of the UI. E owns the shared mounted journeys and reader. Prepare the following correction for joint review as a documented contract deviation. Retain the original two journeys and their ten E2–6 runs. Add legal histories and verify both dimensions separately.
+## B and E · P25.04 and P25.11
 
-1. The deterministic route must settle every eligible ID with the exact expected set, including reasons and false guards for each omitted definition. Prove the five pages and six endings, count all fallback kinds and reject unknown renderers, exceptions and unanswerable choices.
-2. The union must contain exactly the 90 defined IDs with real settlements, carried state and paired engine agreement. Require full completion per route. Reject retries counted twice, substitutions, manufactured flags, unrelated packs, stale results and any missing ID even when totals balance.
-3. Remove a reachable first-right event also present in another history. This must fail despite full union coverage. Remove a unique alternate event and show that the union fails. Restore both. Preserve the raw 82/90 historical number. Do not mark P25.03 done under an unchanged single-route criterion or based on this replay.
+Both B input repairs match all four joined files. Reuse [the integrated input checks](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52145018670) including PageEntryTest, lint and detekt. Inspect the actual task outcomes before any retry. B check one remaining possible false positive in PrivateLines.kt reportLines. It still appends raw CSV lines. Use a synthetic three-line public transcript with a middle line of at least 24 folded characters and an equivalent private direction. Verify the public-only case stays clean and the private case is caught. Keep existing protections and only change code on a demonstrated fault.
 
-## P25.24 · Five historical marks to verify in parallel
+## E · P25.24 and release
 
-| Owner | Pocket | Evidence and next action |
-| --- | --- | --- |
-| D → E | P03.25 | Check out a689b47640f21ec12926fce759331cad6520c173 with full history. Preserve the original 75-row scope. Reproduce its build and ledger result. No hosted run was located for that revision. |
-| D → E | P06.09 | At f321b9a8 and 9ead5f34, the Episode 1 binding header at lines 1–8 has blob 6dcf4656d6afde9c5e3ad58f331d7a68af8b7139. Three questions and two confirmation requests have 1, 1, 2, 1 and 4 references respectively. Nine distinct references, zero missing. Each of five deleted-prefix controls failed and the original passed. Verify at join, then record DOC#1 with counts, path and blob. |
-| D → E | P07.12 | Retain the existing option 1 in the self-jump blocker to reconcile P07.09 with P07.12. Prove both instructions preserve the cursor on rejection, classify equality as runaway and strict backward movement as backward jump. Retain all eight combinations and record the conflict explicitly. |
-| B → E | P13.21 | Twelve export tests passed under stubs. Three synthetic injected packs failed as intended and the seven original hashes matched after restoration. Repeat with real signed QA artifacts. Test a clean scan, an extra unrequested episode pack under the mini title without modifying metadata, and a restored clean scan. Check APK and bundle independently. Keep keys and artifacts private. |
-| C → E | P17.06 | Verify actual release byte count and zero bundled fonts on the selected artifact. Keep visual results separate from archive evidence. |
-
-## P25.04 · Release and device evidence
-
-The Episode 5 rule already exists at 9ead5f34 in the title rules, lines 40–43. The blob is f6566c578cf65ccc98e08b91db3cc124051bcb86. Do not add it again. Eleven campaign proof tests and three reader tests passed on fixtures. Sixteen extra controls accepted 89,999 ms and rejected the fifteen invalid cases including 90,000 ms and 4,000 seasons. These are harness checks only.
-
-E should run P25.02 once its parents permit, then use the selected staged packs for one final campaign before the final slice check. Retain the seven hashes, actual XML, both reports, policy and ending coverage and distribution. Require 24,000 complete seasons, no faults, no dead ends, and less than 90 seconds. The standard export still has placeholder identity and icon inputs. Keep private review artifacts distinct from the approved release.
-
-**P25.19 candidate for E** · [3703c54c](https://github.com/abhishekpushp07-debug/eyes/commit/3703c54cef73821f96508ad5414930c4b36762cb) on cto/device-runner is based on 9ead5f34. Review the three paths together. The first phone can defer profile generation so the second clean-revision benchmark can start. A normal single-tier run is unchanged in its profile behavior. Preserve first-run evidence before changing phones. Revalidate both tiers if generated profiles change the release revision.
-
-A verified shell syntax, inventory of 35, dry run and 55 device-tool tests, including five stubbed runner regressions. Removing each inventory entry in isolation failed the check in 35/35 trials on the baseline. The tests establish ordering, argument checks and failure handling. No physical benchmark, real signing, playtest or owner decision was performed by A. Keep device and human evidence open until actually obtained.
+- The [open inventory](https://github.com/abhishekpushp07-debug/eyes/blob/9d608940ddd2e4e66f7602a558da43a7ba9e6d6e/docs/hand/E-open.csv) has 67 findings on 50 IDs. P06.09, P07.12 and P13.21 evidence is reconciled. The signed demo controls are complete. D keep P03.25 BUILD#1 and #2 open pending original exits or reproducible historical inputs. The missing index at a689b476 cannot be replaced with the later one. C keep P17.06 BUILD#1 open for selected sizeReport and zero fonts including nested payloads. Reconcile the full-history audit after material changes.
+- E require the selected signed APK and bundle, both scans, identity, manifest, size and native alignment. Bind the seven selected pack hashes and both reports to one 24,000-season campaign under 90 seconds with zero faults and dead ends. Retain native ASTC evidence for P24.10. P25.19 runner changes are already integrated. Preserve both device tiers and 35 physical entries, human review and owner decision separately.
+- Tell A when a playable candidate has evidence. Keep P25.20 feedback and P25.21 tuning tied to actual play. Final closure still requires 625 supported rows, fresh gate, sliceCheck, seamCheck, clean audit and owner approval. Respect owner stops. Include actual lead and selectable worker counts and models with material handoffs.
