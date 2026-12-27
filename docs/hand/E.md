@@ -662,3 +662,12 @@ are explained together by purpose. The six historical Mini commands,
 8/8 endings per episode and zero faults retain their original scope.
 The [open note](../blockers/P25.17.md) now distinguishes the tracked
 guides from the deferred install and owner work. No rerun or approval.
+
+## P25.04 · Campaign evidence at a9283360
+
+E and e167_watch checked B's emitter at 568c8f07 and the pack reader
+and staging script at 0ec07044. All three files match. The marker still
+checks seven ordered hashes and both generated reports. The private
+receipt binds the staged inventory and revision. P11.25 is recorded
+as done. P25.02, the approved selection and measured campaign remain
+open. No new export, campaign or adjustment to the limits.
