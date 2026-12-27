@@ -89,6 +89,9 @@ internal class GlbMetadata(
         val attributes = requireNotNull(primitive["attributes"]).jsonObject
         val position = accessors[attributes.number("POSITION")].jsonObject
         val count = accessorCount(position, indices = false)
+        for ((name, index) in attributes) {
+            if (name != "POSITION") validateAttribute(name, accessors[index.numeric().int].jsonObject, count)
+        }
         vertices += count
         val minimum = requireNotNull(position["min"]).jsonArray
         val maximum = requireNotNull(position["max"]).jsonArray
@@ -140,21 +143,76 @@ internal class GlbMetadata(
         if (indices) {
             require(type == "SCALAR" && component in INDEX_TYPES)
         } else {
-            require(type == "VEC3" && component in POSITION_TYPES)
+            require(type == "VEC3" && component in VERTEX_TYPES)
         }
+        validateSpan(accessor, count, if (indices) MIN_LENGTH else AXES)
+        return count
+    }
+
+    private fun validateAttribute(
+        name: String,
+        accessor: JsonObject,
+        count: Int,
+    ) {
+        require(accessor.number("count") == count)
+        val components = VERTEX_SHAPES.indexOf(accessor["type"]?.string()).inc()
+        require(components >= MIN_LENGTH && (name != "NORMAL" || components == AXES))
+        require(accessor.number("componentType") in VERTEX_TYPES)
+        if ("bufferView" in accessor) {
+            validateSpan(accessor, count, components)
+        } else {
+            require("byteOffset" !in accessor)
+            validateSparse(accessor, count, components)
+        }
+    }
+
+    private fun validateSpan(
+        accessor: JsonObject,
+        count: Int,
+        components: Int,
+    ) {
+        checkRange(accessor, count, components, accessor.number("componentType"))
+        validateSparse(accessor, count, components)
+    }
+
+    private fun validateSparse(
+        accessor: JsonObject,
+        count: Int,
+        components: Int,
+    ) {
+        val sparse = accessor["sparse"]?.jsonObject ?: return
+        val entries = sparse.number("count")
+        require(entries in MIN_LENGTH..count)
+        val indices = requireNotNull(sparse["indices"]).jsonObject
+        val values = requireNotNull(sparse["values"]).jsonObject
+        val type = indices.number("componentType")
+        require(type in INDEX_TYPES)
+        for (part in listOf(indices, values)) {
+            val view = views[part.number("bufferView")].jsonObject
+            require("byteStride" !in view && "target" !in view)
+        }
+        checkRange(indices, entries, MIN_LENGTH, type)
+        checkRange(values, entries, components, accessor.number("componentType"))
+    }
+
+    private fun checkRange(
+        accessor: JsonObject,
+        count: Int,
+        components: Int,
+        component: Int,
+    ) {
         val bytes =
             when (component) {
                 BYTE, UNSIGNED_BYTE -> Byte.SIZE_BYTES
                 SHORT, UNSIGNED_SHORT -> Short.SIZE_BYTES
                 else -> Int.SIZE_BYTES
             }
-        val element = if (indices) bytes else AXES * bytes
+        val element = components * bytes
         val view = views[accessor.number("bufferView")].jsonObject
         val stride = view.number("byteStride", element)
         val offset = accessor.number("byteOffset", START)
         require(count >= MIN_LENGTH && stride in element..MAX_STRIDE && offset >= START)
         require(offset + count.dec().toLong() * stride + element <= view.number("byteLength"))
-        return count
     }
 
     // gltfio chooses WebP ahead of Basis even if the extension is optional.
@@ -208,7 +266,8 @@ internal class GlbMetadata(
         const val UNSIGNED_SHORT = 5123
         const val UNSIGNED_INT = 5125
         const val FLOAT = 5126
-        val POSITION_TYPES = setOf(BYTE, UNSIGNED_BYTE, SHORT, UNSIGNED_SHORT, FLOAT)
+        val VERTEX_SHAPES = listOf("SCALAR", "VEC2", "VEC3", "VEC4")
+        val VERTEX_TYPES = setOf(BYTE, UNSIGNED_BYTE, SHORT, UNSIGNED_SHORT, FLOAT)
         val INDEX_TYPES = setOf(UNSIGNED_BYTE, UNSIGNED_SHORT, UNSIGNED_INT)
     }
 }

@@ -74,6 +74,43 @@ internal class GlbInspectorTest {
     }
 
     @Test
+    fun allVertexAttributesMustExistAndMatchPositionCount() {
+        fun withNormal(index: Int) = modelBytes(attributes = ModelAttributes(""""POSITION":0,"NORMAL":$index"""))
+
+        val shared = withNormal(POSITION_ACCESSOR)
+        assertTrue(GlbInspector.inspect(shared) is Inspection.Model)
+        for (normal in listOf(MISSING_INDEX, INDEX_ACCESSOR)) {
+            val bytes = withNormal(normal)
+            assertTrue(GlbInspector.inspect(bytes) is Inspection.Invalid)
+        }
+    }
+
+    @Test
+    fun sparseNormalsNeedAValidShapeAndBothDataRanges() {
+        fun inspect(fields: String) =
+            GlbInspector.inspect(
+                modelBytes(attributes = ModelAttributes(""""POSITION":0,"NORMAL":2""", ",{$fields}")),
+            )
+
+        val base = """"count":$VERTICES,"componentType":5126,"type":"VEC3""""
+        val indices = """"indices":{"bufferView":1,"componentType":5121}"""
+        val sparse = """$base,"sparse":{"count":1,$indices,"values":{"bufferView":0}}"""
+        assertTrue(inspect(base) is Inspection.Model)
+        assertTrue(inspect(sparse) is Inspection.Model)
+        for (bad in listOf(
+            """"count":$VERTICES""",
+            base.replace("VEC3", "SCALAR"),
+            sparse.replace("5126", "9999"),
+            sparse.replace("5121", "5126"),
+            sparse.replace("bufferView", "missingView"),
+            sparse.replace(indices, indices.replace("1,", "9,")),
+            sparse.replace(""""bufferView":0""", """"bufferView":0,"byteOffset":287"""),
+        )) {
+            assertTrue(inspect(bad) is Inspection.Invalid)
+        }
+    }
+
+    @Test
     fun requiresTheWholeKtx2HeaderInsideTheImageView() {
         for (length in listOf(KTX_DIMENSIONS_END, IMAGE_HEADER.dec())) {
             val bytes = modelBytes(layout = ModelLayout(imageBytes = length))
@@ -161,6 +198,7 @@ private const val TRIANGLES = 12
 private const val VERTICES = 24
 private const val WIDTH = 64
 private const val HEIGHT = 128
+private const val POSITION_ACCESSOR = 0
 private const val INDEX_ACCESSOR = 1
 private const val INDEX_BYTES_PER_TRIANGLE = 6
 private const val CORNERS = 3
@@ -192,11 +230,17 @@ internal data class ModelLayout(
     val fallbackImage: String? = null,
 )
 
+internal data class ModelAttributes(
+    val fields: String = """"POSITION":0""",
+    val extra: String = "",
+)
+
 internal fun modelBytes(
     triangles: Int = TRIANGLES,
     width: Int = WIDTH,
     extensions: ModelExtensions = ModelExtensions(),
     layout: ModelLayout = ModelLayout(),
+    attributes: ModelAttributes = ModelAttributes(),
 ): ByteArray {
     val indexBytes = triangles * INDEX_BYTES_PER_TRIANGLE
     val imageOffset = (POSITION_BYTES + indexBytes + CHUNK_PADDING) and ALIGN_MASK
@@ -214,11 +258,11 @@ internal fun modelBytes(
           {"buffer":0,"byteOffset":$imageOffset,"byteLength":${layout.imageBytes}}],
          "accessors":[{"bufferView":0,"componentType":5126,"count":${layout.positionCount},
             "type":"VEC3","min":[-1,-2,-3],"max":[1,2,3]},
-          {"bufferView":1,"componentType":5123,"count":${triangles * CORNERS},"type":"SCALAR"}],
+          {"bufferView":1,"componentType":5123,"count":${triangles * CORNERS},"type":"SCALAR"}${attributes.extra}],
          "materials":[{}],"nodes":[{"name":"box","mesh":${layout.mesh}},{"name":"front"},{"name":"back"}],
          "images":[{"bufferView":2,"mimeType":"image/ktx2"}$fallback],
          "textures":[{$source"extensions":{"KHR_texture_basisu":{"source":0}$selected}}],
-         "meshes":[{"primitives":[{"indices":${layout.indices},"attributes":{"POSITION":0},"material":0}]}],
+         "meshes":[{"primitives":[{"indices":${layout.indices},"attributes":{${attributes.fields}},"material":0}]}],
          "extensionsUsed":["$extension"$declared],"extensionsRequired":["$extension"],
          "animations":[{}],"skins":[{}]}
         """.trimIndent().encodeToByteArray()
