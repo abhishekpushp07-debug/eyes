@@ -63,7 +63,7 @@ jobs:
           assert expected == found
           PY
   focus:
-    if: contains(github.event.head_commit.message, '[inputs-e]') || contains(github.event.head_commit.message, '[notebook-e]') || contains(github.event.head_commit.message, '[paint-e]') || contains(github.event.head_commit.message, '[draft-e]') || contains(github.event.head_commit.message, '[media-e]') || contains(github.event.head_commit.message, '[focus-e]') || contains(github.event.head_commit.message, '[season-e]') || contains(github.event.head_commit.message, '[archives-e]')
+    if: contains(github.event.head_commit.message, '[scan-e]') || contains(github.event.head_commit.message, '[inputs-e]') || contains(github.event.head_commit.message, '[notebook-e]') || contains(github.event.head_commit.message, '[paint-e]') || contains(github.event.head_commit.message, '[draft-e]') || contains(github.event.head_commit.message, '[media-e]') || contains(github.event.head_commit.message, '[focus-e]') || contains(github.event.head_commit.message, '[season-e]') || contains(github.event.head_commit.message, '[archives-e]')
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
@@ -100,14 +100,20 @@ jobs:
         env:
           RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: bash tools/release/check-archives.sh
-      - name: Verify simulation inputs, release scans, page entries and code quality
-        if: contains(github.event.head_commit.message, '[inputs-e]')
+      - name: Verify changed inputs and release scans
+        env:
+          SCAN_ONLY: ${{ contains(github.event.head_commit.message, '[scan-e]') && !contains(github.event.head_commit.message, '[inputs-e]') }}
+        if: contains(github.event.head_commit.message, '[scan-e]') || contains(github.event.head_commit.message, '[inputs-e]')
         shell: bash
         run: |
           result=0
+          suites=(:script:cli:test --tests '*.ScanBundleTest')
+          if [[ "$SCAN_ONLY" != true ]]; then
+            suites+=(:engine:test --tests '*.DraftSelectionTest' :sim:test --tests '*.CompiledInputsTest'
+                     :apps:ledger:testDebugUnitTest --tests '*.PageEntryTest')
+          fi
           ./gradlew --max-workers=2 --console=plain --continue -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64 \
-            :engine:test --tests '*.DraftSelectionTest' :sim:test --tests '*.CompiledInputsTest' :script:cli:test --tests '*.ScanBundleTest' \
-            :apps:ledger:testDebugUnitTest --tests '*.PageEntryTest' :ktlintCheck :detekt >"$RUNNER_TEMP/inputs" 2>&1 || result=$?
+            "${suites[@]}" :ktlintCheck :detekt >"$RUNNER_TEMP/inputs" 2>&1 || result=$?
           echo "inputs_exit=$result"
           sed -nE 's/^.*\/([A-Za-z0-9_]+\.kt:[0-9]+:[0-9]+).*\[([A-Za-z]{3,60})\]$/\1 \2/p' "$RUNNER_TEMP/inputs" | head -40 || true
           sed -nE '/^> Task :[a-zA-Z0-9_:-]+ FAILED$/p' "$RUNNER_TEMP/inputs"
@@ -116,12 +122,19 @@ jobs:
           from pathlib import Path
           import re
           from xml.etree import ElementTree
-          for module, task, name in (("engine", "test", "DraftSelectionTest"), ("sim", "test", "CompiledInputsTest"), ("script/cli", "test", "ScanBundleTest"),
-                                     ("apps/ledger", "testDebugUnitTest", "PageEntryTest")):
+          import os
+          suites = [("script/cli", "test", "ScanBundleTest")]
+          if os.environ["SCAN_ONLY"] != "true":
+              suites.extend([("engine", "test", "DraftSelectionTest"), ("sim", "test", "CompiledInputsTest"),
+                             ("apps/ledger", "testDebugUnitTest", "PageEntryTest")])
+          for module, task, name in suites:
               path, = Path(module, "build/test-results", task).glob(f"TEST-*.{name}.xml")
               root = ElementTree.parse(path).getroot()
               cases = root.findall("testcase")
               failures = root.findall(".//failure")
+              if name == "ScanBundleTest":
+                  assert len(cases) >= 9 and any(c.get("name", "").removesuffix("()") ==
+                      "onlyPrivateMiddleLinesOfQuotedVoiceFieldsFailTheScan" for c in cases)
               print(f"{name} tests={len(cases)} failures={len(failures)}")
               for child in failures:
                   for line in re.findall(r"\(" + name + r"\.kt:([0-9]+)\)", child.text or "")[:4]:

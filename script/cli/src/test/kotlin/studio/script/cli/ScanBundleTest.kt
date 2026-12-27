@@ -122,6 +122,20 @@ internal class ScanBundleTest {
         }
     }
 
+    @Test
+    fun onlyPrivateMiddleLinesOfQuotedVoiceFieldsFailTheScan() {
+        val report = work.newFolder("build", "reports", "titles", "fixture").resolve("voice-brief.csv")
+        val header = "\"asset\",\"episode\",\"speaker\",\"seconds\",\"transcript\",\"direction\",\"warning\"\n"
+        val row = "\"asset\",\"one\",\"actor\",\"short\",\"First\n$PUBLIC\nLast\",\"First\n$PRIVATE\nLast\",\"\""
+        report.writeText(header + row)
+        for (entry in listOf("assets/menu", "base/assets/menu")) {
+            verify(entry, PUBLIC.encodeToByteArray(), SUCCESS, "passed")
+            verify(entry, PRIVATE.encodeToByteArray(), CONTENT_ERROR, "$entry byte 0")
+        }
+        report.appendText("\n\"truncated\"")
+        verify("assets/menu", PUBLIC.encodeToByteArray(), CONTENT_ERROR, "assets/menu byte 0")
+    }
+
     private fun verify(
         name: String,
         data: ByteArray,
