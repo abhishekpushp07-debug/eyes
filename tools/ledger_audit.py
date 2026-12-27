@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 from collections import Counter
+from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
 
 IDS = tuple(f"P{phase:02d}.{part:02d}" for phase in range(1, 26) for part in range(1, 26))
@@ -146,6 +147,10 @@ def audit(root, rows, index, commits):
     status_by_id = {row["id"]: row["status"] for row in rows}
     if len(index) != len(IDS) or set(definitions) != set(IDS):
         errors.append("expected the complete unique Book 1 index")
+    try:
+        TopologicalSorter(deps).prepare()
+    except CycleError as cycle:
+        errors.append("cyclic pocket dependencies: " + " -> ".join(cycle.args[1]))
     pending = Counter(_pending_rows(report_path(root, "docs/book1/pending-device.md")))
     expected_pending = set()
     seen = Counter(row["id"] for row in rows)
@@ -164,9 +169,12 @@ def audit(root, rows, index, commits):
             errors.append(f"{key} awaiting acceptance")
         elif status not in {"done", "blocked", "pending-device"}:
             errors.append(f"{key} unknown status")
-        if status == "done":
+        if status in {"done", "pending-device"}:
+            allowed = {"done", "pending-device"}
+            if status == "pending-device":
+                allowed.add("waiting")  # A waiting parent already fails the audit and can share a device queue.
             for parent in deps[key]:
-                if status_by_id.get(parent) not in {"done", "pending-device"}:
+                if status_by_id.get(parent) not in allowed:
                     errors.append(f"{key} requires {parent}")
         checks = definitions[key]
         counts.update(c["kind"] for c in checks)

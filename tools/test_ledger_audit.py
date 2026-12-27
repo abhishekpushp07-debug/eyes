@@ -39,6 +39,26 @@ class LedgerAuditTest(unittest.TestCase):
         self.rows[-1]["checks"] = "JVM#1=unverified, 3 sources"
         self.assertIn("P25.25 unverified JVM#1", self.errors())
 
+    def test_final_pockets_cannot_depend_on_themselves_or_each_other(self):
+        self.index[-2]["deps"] = ["P25.19", "P01.18"]
+        self.index[-1]["deps"] = ["P25.24"]
+        self.assertEqual([], self.errors())
+        for extra in ("P25.24", "P25.25"):
+            with self.subTest(parent=extra):
+                self.index[-2]["deps"] = ["P25.19", "P01.18", extra]
+                self.assertTrue(any("cyclic pocket dependencies" in error for error in self.errors()))
+
+    def test_pending_owner_decision_cannot_clear_a_blocked_audit(self):
+        self.index[-1]["deps"] = ["P25.24"]
+        self.index[-1]["checks"].append({"kind": "DEV"})
+        self.rows[-1]["status"] = "pending-device"
+        self.write_inventory("| P25.25 | owner | pending-device |")
+        self.rows[-2]["status"] = "blocked"
+        note = self.root / "docs/blockers/P25.24.md"
+        note.parent.mkdir()
+        note.write_text("Owner acknowledgement: accepted risk", encoding="utf-8")
+        self.assertEqual(["P25.25 requires P25.24"], self.errors())
+
     def test_complete_then_missing_measurement(self):
         self.assertEqual([], self.errors())
         self.rows[-1]["checks"] = "ok"
