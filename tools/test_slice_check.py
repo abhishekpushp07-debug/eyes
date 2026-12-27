@@ -45,7 +45,8 @@ JVM = {
     "studio.engine.HurryObserverTest": ("onlyLiveDebugReaderReportsAttemptsAndOldDetachIsHarmless",),
     "studio.script.compiler.TareekhE1BindingTest": ("explicitDecisionsCoverTheWholeFirstEpisode",),
     "studio.script.cli.ScanBundleTest": (
-        "locationsOnlyAcrossAssetsResourcesAndCode", "modifiedUtf8CodeStringFailsWithoutPrintingTheNote",
+        "locationsOnlyAcrossAssetsResourcesAndCode", "directoryRecordsCannotHidePrivateNamesOrPayloads",
+        "modifiedUtf8CodeStringFailsWithoutPrintingTheNote",
         "releaseNotesCannotHideInsideCompressedEpisodes", "regionDescriptionsStayPublicWhileLabelsAndBriefsDoNot",
         "privateFieldsRemainProtectedThroughCsvAndJsonQuoting",
         "mixedCaseBuilderDirectoriesProtectBothApkAndBundleEntries"),
@@ -271,6 +272,9 @@ class SliceChecks(unittest.TestCase):
             (True, '<system-err>unseeded=1</system-err>'),
             (False, '<row episode="5" unseen="8" recordedUnsettled="0"/>'),
             (False, '<property name="choices" value="82"/>'),
+            (False, '<r:choices xmlns:r="urn:report">82</r:choices>'),
+            (False, '<property><key> choices </key><value>82</value></property>'),
+            (True, '<property><name>choicesNote</name><value>choices</value></property>'),
             (False, '<property key="skipped">8</property>'),
             (False, '<property xmlns:x="urn:report" x:skipped="8"/>'),
             (False, '<system-err>cho<b>ic</b>es=82</system-err>'),
@@ -435,10 +439,15 @@ class SecondTitleChecks(unittest.TestCase):
     def test_stale_property_cannot_be_paired_with_a_valid_title_mode(self):
         for path in (self.hub, self.solo):
             original = path.read_text()
-            for key, accepted in (("secondTitleProo&#102;", False), ("campaignProof", True)):
-                extra = f'<properties><property key="{key}">stale</property></properties>'
-                path.write_text(original.replace("<system-err/>", extra))
-                with self.subTest(mode=path.parent.name, key=key):
+            for extra, accepted in (
+                ('<property key="secondTitleProo&#102;">stale</property>', False),
+                ('<property key="campaignProof">stale</property>', True),
+                ('<secondTitleProof>stale</secondTitleProof>', False),
+                ('<property xmlns="urn:report"><name> secondTitleProof </name><value>stale</value></property>', False),
+                ('<property><name>campaignProof</name><value>stale</value></property>', True),
+            ):
+                path.write_text(original.replace("<system-err/>", f"<properties>{extra}</properties>"))
+                with self.subTest(mode=path.parent.name, extra=extra):
                     if accepted:
                         self.assertTrue(suite_check(self.app, SECOND)[0])
                     else:

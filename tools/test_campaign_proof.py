@@ -128,6 +128,28 @@ class CampaignProofChecks(unittest.TestCase):
             field.set("value", "checked campaignProof")
             self.check(True)
 
+    def test_extra_elements_cannot_override_a_valid_campaign(self):
+        for extra, accepted in (
+            ('<campaignProof>stale</campaignProof>', False),
+            ('<property><name>campaignProof</name><value>stale</value></property>', False),
+            ('<r:campaignProof xmlns:r="urn:report">stale</r:campaignProof>', False),
+            ('<property><key> campaign<b>Proof</b> </key></property>', False),
+            ('<property><name>note</name><value>campaignProof</value></property>', True),
+            ('<campaignProofNote>checked campaignProof</campaignProofNote>', True),
+            ('<r:failure xmlns:r="urn:report"/>', False),
+            ('<r:error xmlns:r="urn:report"/>', False),
+            ('<r:skipped xmlns:r="urn:report"/>', False),
+            ('<r:testcase xmlns:r="urn:report" name="other"/>', False),
+            ('<r:system-err xmlns:r="urn:report">Exception in thread "main" java.lang.Error</r:system-err>', False),
+            ('<r:system-out xmlns:r="urn:report">Exception in thread "main" java.lang.Error</r:system-out>', False),
+            ('<r:system-err xmlns:r="urn:report">ordinary note</r:system-err>', True),
+        ):
+            element = ET.fromstring(extra)
+            self.case.append(element)
+            with self.subTest(extra=extra):
+                self.check(accepted)
+            self.case.remove(element)
+
     def test_all_raw_hashes_and_order_are_required(self):
         prefix, rest = self.line.split(" packs=")
         packed, reports = rest.split(" metrics=")

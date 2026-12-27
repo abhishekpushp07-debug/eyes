@@ -46,6 +46,7 @@ count = 625
 "studio.sim.FinalCampaignTest" = ["shippingSeason"]
 "studio.script.cli.ScanBundleTest" = [
   "locationsOnlyAcrossAssetsResourcesAndCode",
+  "directoryRecordsCannotHidePrivateNamesOrPayloads",
   "modifiedUtf8CodeStringFailsWithoutPrintingTheNote",
   "releaseNotesCannotHideInsideCompressedEpisodes",
   "regionDescriptionsStayPublicWhileLabelsAndBriefsDoNot",

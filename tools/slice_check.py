@@ -163,18 +163,28 @@ def unique_marker(suite, marker):
     # Count additional claims even in properties, diagnostics or a different mode.
     key = marker.partition("=")[0]
     claim = re.compile(re.escape(key) + r"\s*=")
-    return not has_claim_attribute(suite, (key,), claim) and len(claim.findall("".join(suite.itertext()))) == 1
+    return not has_claim_metadata(suite, (key,), claim) and len(claim.findall("".join(suite.itertext()))) == 1
 
 
-def has_claim_attribute(suite, keys, claim):
+def local_name(name):
+    return name.rpartition("}")[2]
+
+
+def has_claim_metadata(suite, keys, claim):
     for element in suite.iter():
-        is_property = element.tag.rpartition("}")[2] == "property"
+        tag = local_name(element.tag)
+        if tag in keys:
+            return True
+        if tag == "property":
+            for field in element:
+                if local_name(field.tag) in ("name", "key") and "".join(field.itertext()).strip() in keys:
+                    return True
         for attr, value in element.attrib.items():
             # The suite's own skipped count is required and checked by junit().
             if element is suite and attr == "skipped" and re.fullmatch(r"0+", value):
                 continue
-            name = attr.rpartition("}")[2]
-            named_claim = is_property and name in ("name", "key") and value.strip() in keys
+            name = local_name(attr)
+            named_claim = tag == "property" and name in ("name", "key") and value.strip() in keys
             if name in keys or named_claim or claim.search(value):
                 return True
     return False
@@ -235,7 +245,7 @@ def season_result(suite):
     if len(outputs) != 1 or outputs[0] not in suite or len(outputs[0]) or outputs[0].attrib:
         return invalid
     output = outputs[0]
-    if has_claim_attribute(suite, SEASON_KEYS, SEASON_CLAIM):
+    if has_claim_metadata(suite, SEASON_KEYS, SEASON_CLAIM):
         return invalid
     # XML markup can split a claim. Each field can also start one after an unrelated word.
     fields = [suite.text or ""]
@@ -309,14 +319,14 @@ def junit(xml, cls, required, marker=None):
     if not cls.startswith("studio.app."):
         names = {name.removesuffix("()") for name in names}
     if (len(names) != len(cases) or not all(name.strip() for name in names)
-            or len(cases) != len(suite.findall(".//testcase")) or not names.issuperset(required)):
+            or len(cases) != len(suite.findall(".//{*}testcase")) or not names.issuperset(required)):
         return False, "missing or duplicate JUnit cases"
     valid = (suite.tag == "testsuite" and suite.get("name") == cls and len(cases) > 0
              and counts == [len(cases), 0, 0, 0] and all(case.get("classname") == cls for case in cases)
-             and not any(suite.find(".//" + tag) is not None for tag in ("skipped", "failure", "error")))
+             and not any(local_name(node.tag) in ("skipped", "failure", "error") for node in suite.iter()))
     # A failed window coroutine can leave an otherwise successful JUnit result.
     if valid and any(re.search(r'(?m)^[ \t]*Exception in thread "[^\r\n]*" \S', "".join(node.itertext()))
-                     for node in suite.iter() if node.tag in ("system-err", "system-out")):
+                     for node in suite.iter() if local_name(node.tag) in ("system-err", "system-out")):
         return False, "uncaught JVM exception"
     if valid and cls == "studio.app.SeasonUiSmokeTest":
         if names != {"firstRight", "seeded"}:
