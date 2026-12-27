@@ -12,7 +12,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.unit.toSize
 import studio.ui.kit.tokens.ColorTokens
 
 /** Inspect a mounted window before the driver acts. Never retain its text or a view. */
@@ -26,6 +25,7 @@ public class JourneyAudit(
     private var nodes = ZERO
     private var pairs = ZERO
     internal var reportTarget: (String) -> Unit = { System.out.appendLine(it) }
+    internal var reportTargetContext: (String) -> Unit = { System.out.appendLine(it) }
     internal var reportOverlap: (String) -> Unit = { System.out.appendLine(it) }
 
     public fun observe(
@@ -62,7 +62,9 @@ public class JourneyAudit(
         if (result.issues.isNotEmpty()) {
             val bounds = frames.flatMap { it.nodes }.associate { it.tag to it.bounds }
             for (issue in result.issues) issues += issue.withBounds(bounds, placement)
-            windows.reportTargets(result.issues, density) { reportTarget("$it observation=$screens") }
+            windows.reportTargets(result.issues) { node, index, rootBounds ->
+                node.reportTarget(this, index, screens, rootBounds, density)
+            }
         }
     }
 
@@ -110,8 +112,7 @@ public class JourneyAudit(
 // Use the audit's actual failures so the diagnostic never has its own target-size rule.
 private fun List<AuditRoot>.reportTargets(
     issues: List<String>,
-    density: Float,
-    report: (String) -> Unit,
+    report: (SemanticsNode, Int, Rect) -> Unit,
 ) {
     val targets =
         issues
@@ -119,26 +120,15 @@ private fun List<AuditRoot>.reportTargets(
             .map { it.removeSuffix(TARGET_SUFFIX).substringAfterLast(' ') }
             .toSet()
     if (targets.isEmpty()) return
-    for ((owner) in this) {
-        for (node in owner.semanticsOwner.getAllSemanticsNodes(true)) {
-            if ("control${node.id}" in targets) report(node.geometry(density))
+    for ((index, window) in withIndex()) {
+        val owner = window.owner.semanticsOwner
+        for (node in owner.getAllSemanticsNodes(true)) {
+            if ("control${node.id}" in targets) report(node, index, owner.rootSemanticsNode.boundsInRoot)
         }
     }
 }
 
-private fun SemanticsNode.geometry(density: Float): String {
-    val viewport =
-        generateSequence(parent) { it.parent }
-            .firstOrNull { SemanticsProperties.VerticalScrollAxisRange in it.config }
-    val layout = Rect(positionInRoot, size.toSize())
-    val focused = config.getOrNull(SemanticsProperties.Focused) == true
-    return "target=control$id layout.dp=${layout.coordinates(density)} " +
-        "visible.dp=${boundsInRoot.coordinates(density)} touch.dp=${touchBoundsInRoot.coordinates(density)} " +
-        "viewport.dp=${viewport?.boundsInRoot?.coordinates(density) ?: "none"} focused=$focused " +
-        "placed=${layoutInfo.isPlaced}"
-}
-
-private fun Rect.coordinates(density: Float): String =
+internal fun Rect.coordinates(density: Float): String =
     with(dp(density)) { "$left,$top,${right - left},${bottom - top}" }
 
 // Keep only generated tags, root-relative dp coordinates and placement. Overlaps name both nodes.
