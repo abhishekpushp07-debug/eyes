@@ -174,10 +174,14 @@ private fun RootForTest.readNodes(
     overlaps: OverlapFrame,
 ): List<AuditNode> =
     buildList {
+        val rootBounds = semanticsOwner.rootSemanticsNode.boundsInRoot
         for (node in semanticsOwner.getAllSemanticsNodes(true).filter { it.visible() }) {
             val controls = node.controls()
             if (controls.actionable) {
-                add(AuditNode("control${node.id}", node.touchBoundsInRoot.dp(density), controls, null, false))
+                // Expanded touch bounds can extend outside this owner. Keep fully offscreen targets as failures.
+                val touch = node.touchBoundsInRoot.intersect(rootBounds)
+                val effective = if (touch.isEmpty) Rect.Zero else touch
+                add(AuditNode("control${node.id}", effective.dp(density), controls, null, false))
             }
         }
         val visible = semanticsOwner.getAllSemanticsNodes(false).filter { it.visible() }
