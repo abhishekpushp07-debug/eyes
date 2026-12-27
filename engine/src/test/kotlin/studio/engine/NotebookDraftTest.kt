@@ -72,8 +72,7 @@ internal class NotebookDraftTest {
             val session = next.enter()
             val playback = session.state.value.playback
             assertEquals(selected, session.state.value.viewState.draft)
-            val occupied = List<String?>(count) { page.bank.first() }.toPersistentList()
-            val filled = selected.copy(words = occupied)
+            val filled = selected.copy(words = selected.words.replacingAt(count.dec(), page.bank.first()))
             for (invalid in listOf(filled, empty.copy(selected = FIRST.dec()), empty.copy(selected = count))) {
                 session.intent(Intent.EditPage(playback, invalid))
                 next.time.advanceUntilIdle()
@@ -114,6 +113,29 @@ internal class NotebookDraftTest {
             assertEquals(words, assertNotNull(reader.signed(session.state.value).single().written).toList())
             assertEquals(ONE, session.journal.inputs.size)
             next.close(session)
+        }
+    }
+
+    @Test
+    fun restorationDropsForeignDraftsAndKeepsWordsWhenSelectionIsInvalid() {
+        rig().use { rig ->
+            rig.close(rig.enter())
+            val saved = assertNotNull(store.load().getOrNull())
+
+            fun restored(edit: ViewState.Draft): ViewState.Draft? {
+                val view = saved.view.copy(player = saved.view.player.copy(draft = edit))
+                assertNotNull(store.save(saved.copy(view = view)).getOrNull())
+                val session = rig.enter()
+                val result = session.state.value.viewState.draft
+                rig.close(session)
+                return result
+            }
+
+            assertNull(restored(draft.copy(page = FIRST.inc())))
+            assertNull(restored(draft.copy(words = draft.words.adding(null), selected = count)))
+            for (slot in listOf(FIRST.dec(), FIRST, count)) {
+                assertEquals(draft, restored(draft.copy(selected = slot)))
+            }
         }
     }
 

@@ -3,6 +3,7 @@ package studio.engine
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.serialization.json.Json
 import studio.engine.save.SaveCodec
+import studio.engine.save.SaveFile
 import studio.engine.session.ViewState
 import studio.script.model.CanonicalJson
 import kotlin.test.Test
@@ -31,5 +32,16 @@ internal class DraftSelectionTest {
             file = file.copy(view = view)
             assertEquals(file, SaveCodec.decode(SaveCodec.encode(file)).getOrNull())
         }
+    }
+
+    @Test
+    fun anOverflowingJsonIndexCannotWrapToAnEmptyBlank() {
+        val draft = ViewState.Draft(2, persistentListOf("ink", null), 1)
+        val file = miniSave()
+        val view = file.view.copy(player = file.view.player.copy(draft = draft))
+        val json = CanonicalJson.encode(SaveFile.serializer(), file.copy(view = view)).decodeToString()
+        val overflow = json.replace("\"selected\":1", "\"selected\":18446744073709551617")
+        val bytes = SaveCodec.envelope(file.formatVersion, overflow.encodeToByteArray())
+        assertNull(SaveCodec.decode(bytes).getOrNull())
     }
 }

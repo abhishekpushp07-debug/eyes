@@ -11,8 +11,13 @@ import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.jsonPrimitive
 import studio.engine.director.ItemsPrefix
 import studio.engine.save.SavedList
 import studio.engine.save.SavedMap
@@ -139,6 +144,7 @@ public class ViewState(
         val words: PersistentList<String?>,
         @IntroducedAt("1.3")
         @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @Serializable(with = SavedSelection::class)
         val selected: Int? = null,
     )
 
@@ -168,3 +174,13 @@ public class ViewState(
 
 private const val START = 0
 private const val FACTOR = 31
+
+// Read the original integer token so oversized JSON indices cannot wrap to a valid blank.
+private object SavedSelection : KSerializer<Int> by Int.serializer() {
+    override fun deserialize(decoder: Decoder): Int {
+        if (decoder !is JsonDecoder) return decoder.decodeInt()
+        val token = decoder.decodeJsonElement().jsonPrimitive
+        require(!token.isString)
+        return token.content.toInt()
+    }
+}
