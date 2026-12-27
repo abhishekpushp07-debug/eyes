@@ -3156,7 +3156,20 @@ stale revision, bad summaries and concealed errors also failed. All 15
 mutations were restored. These controls used generated XML, separate from
 the mounted run.
 
-For joint review, require both exact eligibility per carried route and
-all 90 definitions across those routes on one candidate. Preserve the
-original 82/90 first-right result. The existing slice criterion remains
-unsatisfied. P25.02, contract review and P25.03 acceptance remain open.
+### P25.03 · Joint engineering review, 27 December
+
+[A's decision](https://github.com/abhishekpushp07-debug/eyes/blob/bb271aca843c30b9153b7df25d4d37298a626836/docs/cto/next.md)
+and [B's guard replay](https://github.com/abhishekpushp07-debug/eyes/blob/1666dce5be46d74f2f99e5044f183043c5c94cfe/docs/hand/B.md)
+agree on a proposed correction. E compared B's five sets of excluded
+IDs with the reader. All five matched, giving cumulative coverage of
+82, 85, 88, 89 and 90. Require exact eligibility on every history AND
+all 90 definitions on the same revision and seven pack digests. Keep
+both original journeys, the page, ending, VM and fallback checks above.
+
+[The union regression](https://github.com/abhishekpushp07-debug/eyes/commit/da3940e0887af593320d484371c27c9f60d8daeb)
+withholds E5.14 after route validation, alone and with an out-of-range
+substitution. Neither 89 answers nor the wrong 90 satisfy the union.
+The independent review did not recover the mounted XML or recompare
+the seven digests. The original first-right result remains 82/90 and
+the existing slice check remains unsatisfied. P25.02, formal acceptance
+of the correction and P25.03 stay open. No release inference.
