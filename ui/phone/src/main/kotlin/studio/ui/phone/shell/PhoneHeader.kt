@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.FloatState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -13,7 +14,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
@@ -24,14 +27,19 @@ import studio.ui.phone.plugin.AppRoute
 
 private const val ORIGIN_PX = 0
 private const val NO_HEADERS = 0
+private const val FULL_SCALE = 1f
+private const val CENTER = 0.5f
 
 private class HeaderSpace {
+    val windowScale = mutableStateOf<FloatState?>(null)
     val headers = mutableIntStateOf(NO_HEADERS)
     val desktopList = mutableStateOf(false)
     val holdsWindow = mutableStateOf(false)
     val thread = ThreadNoticeSlot()
     val pinned = derivedStateOf { holdsWindow.value || thread.inset.intValue > ORIGIN_PX }
     val windowInset = mutableIntStateOf(ORIGIN_PX)
+    private val windowTop = HorizontalAlignmentLine { a, b -> maxOf(a, b) }
+    val windowOrigin: Map<AlignmentLine, Int> = mapOf(windowTop to ORIGIN_PX)
     val bottom = HorizontalAlignmentLine { a, b -> maxOf(a, b) }
     val body = HorizontalAlignmentLine { a, b -> maxOf(a, b) }
     val requested = mutableIntStateOf(ORIGIN_PX)
@@ -58,6 +66,16 @@ private class HeaderSpace {
         return gap
     }
 
+    // A reused window may still report the previous header line after its owner has left.
+    fun headerBottom(page: Placeable): Int =
+        if (headers.intValue == NO_HEADERS) ORIGIN_PX else relative(page, bottom).coerceIn(ORIGIN_PX, page.height)
+
+    // During measure the app layer may still carry its previous translation. Read both lines in that layer.
+    private fun relative(
+        page: Placeable,
+        line: HorizontalAlignmentLine,
+    ): Int = page[line].coerceAtLeast(ORIGIN_PX) - page[windowTop].coerceAtLeast(ORIGIN_PX)
+
     // A retained list may still report its previous gap. Never place a banner over its first row.
     fun fits(
         page: Placeable,
@@ -71,13 +89,22 @@ private class HeaderSpace {
             return cleared && height <= page.height - top
         }
         if (headers.intValue == NO_HEADERS) return inset == height
-        return height <= page.height - top && page[body] == top + height
+        return height <= page.height - top && relative(page, body) == top + height
     }
 }
 
 internal val LocalNoticePlaced = staticCompositionLocalOf<State<Boolean>?> { null }
 
 private val LocalHeaderSpace = staticCompositionLocalOf<HeaderSpace?> { null }
+
+@Composable
+internal fun shareWindowScale(scale: FloatState) {
+    val space = LocalHeaderSpace.current ?: return
+    DisposableEffect(space, scale) {
+        space.windowScale.value = scale
+        onDispose { if (space.windowScale.value === scale) space.windowScale.value = null }
+    }
+}
 
 /** Follow the mounted list until its closing window actually leaves the desktop. */
 @Composable
@@ -95,13 +122,22 @@ internal fun windowAlert(): State<Boolean>? = if (LocalPhonePreview.current) nul
 
 /** Inset the app alone so the launcher does not jump as a retained window closes. */
 @Composable
-internal fun Modifier.windowNoticeSpace(): Modifier {
-    val space = LocalHeaderSpace.current ?: return this
-    if (LocalPhonePreview.current) return this
+internal fun Modifier.windowNoticeSpace(transform: GraphicsLayerScope.() -> Unit): Modifier {
+    val space = LocalHeaderSpace.current
+    if (space == null || LocalPhonePreview.current) return graphicsLayer(transform)
     return layout { measurable, constraints ->
         val inset = space.windowInset.intValue
         val child = measurable.measure(constraints.offset(vertical = -inset))
-        layout(child.width, child.height + inset) { child.placeRelative(ORIGIN_PX, inset) }
+        layout(child.width, child.height + inset) { child.placeRelative(ORIGIN_PX, ORIGIN_PX) }
+    }.graphicsLayer {
+        // The outer height can stay constant across app changes, so placement may not run again.
+        transform()
+        translationY += space.windowInset.intValue
+    }.layout { measurable, constraints ->
+        val window = measurable.measure(constraints)
+        layout(window.width, window.height, space.windowOrigin) {
+            window.placeRelative(ORIGIN_PX, ORIGIN_PX)
+        }
     }
 }
 
@@ -177,7 +213,7 @@ internal fun phonePage(
                 Box(Modifier.fillMaxSize(), content = content)
             }
             CompositionLocalProvider(LocalNoticePlaced provides placed) {
-                Box(Modifier.clipToBounds()) { if (pageLayout != PhonePageLayout.SCENE) transient() }
+                Box { if (pageLayout != PhonePageLayout.SCENE) transient() }
             }
         },
     ) { children, constraints ->
@@ -190,19 +226,29 @@ internal fun phonePage(
         val inset = if (space.desktopList.value) ORIGIN_PX else gap
         space.windowInset.intValue = gap - inset
         val page = children.first().measure(constraints.offset(vertical = -inset))
-        // A missing alignment line is Int.MIN_VALUE, so headerless pages start at zero.
-        val top =
-            if (pageLayout.appVisible || notice != null) {
-                page[space.bottom].coerceIn(ORIGIN_PX, page.height)
-            } else {
-                ORIGIN_PX
-            }
+        val top = if (pageLayout.appVisible || notice != null) space.headerBottom(page) else ORIGIN_PX
         val slot = notice ?: children.last().measure(bounds.copy(maxHeight = page.height - top))
         val fits = space.fits(page, top, slot.height, reserve, gap)
         layout(page.width, page.height + inset) {
             page.placeRelative(ORIGIN_PX, inset)
             placed.value = fits
-            if (fits) slot.placeRelative(ORIGIN_PX, top)
+            if (fits) placeNotice(slot, space, top, page.height)
         }
+    }
+}
+
+// The slot and active page are siblings. Both shrink around the page center on Back.
+private fun Placeable.PlacementScope.placeNotice(
+    slot: Placeable,
+    space: HeaderSpace,
+    top: Int,
+    pageHeight: Int,
+) {
+    slot.placeRelativeWithLayer(ORIGIN_PX, top) {
+        clip = true
+        val scale = space.windowScale.value?.floatValue ?: FULL_SCALE
+        scaleX = scale
+        scaleY = scale
+        translationY = ((pageHeight - size.height) * CENTER - top) * (FULL_SCALE - scale)
     }
 }

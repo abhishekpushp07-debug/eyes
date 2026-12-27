@@ -19,7 +19,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -138,7 +137,7 @@ internal fun windowLayer(
     val notice = windowAlert()
     val pin = remember { WindowPin() }
     Box(
-        Modifier.fillMaxSize().windowNoticeSpace().graphicsLayer {
+        Modifier.fillMaxSize().windowNoticeSpace {
             val openness = progress()
             alpha = openness.coerceIn(CLOSED, OPEN)
             // Finish the fade in place if the notice leaves partway through the spring.

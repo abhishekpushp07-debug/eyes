@@ -61,7 +61,6 @@ internal class ShellSlots<R>(
 
 internal val LocalPhonePreview = staticCompositionLocalOf { false }
 
-private const val REST = 0f
 private const val NORMAL = 1f
 private const val BACK_SHRINK = 0.08f
 
@@ -74,15 +73,15 @@ internal fun <R> shellLayers(
 ) {
     val state = readState()
     var behind by remember(state) { mutableStateOf<PhoneUiState<R>?>(null) }
-    val drag = remember(state) { mutableFloatStateOf(REST) }
-    shellBackHandler(readState, { behind = it }, { drag.floatValue = it }, commit)
+    val scale = remember(state) { mutableFloatStateOf(NORMAL) }
+    shareWindowScale(scale)
+    shellBackHandler(readState, { behind = it }, { scale.floatValue = NORMAL - it * BACK_SHRINK }, commit)
     Box(Modifier.fillMaxSize()) {
         behind?.let { page -> shellPreview({ page }, slots) }
         Box(
             Modifier.fillMaxSize().graphicsLayer {
-                val scale = NORMAL - drag.floatValue * BACK_SHRINK
-                scaleX = scale
-                scaleY = scale
+                scaleX = scale.floatValue
+                scaleY = scale.floatValue
             },
         ) {
             shellPage(readState, slots)
