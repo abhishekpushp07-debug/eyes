@@ -10,7 +10,7 @@ from zipfile import ZipFile
 
 class InternalExport(unittest.TestCase):
     def trial(self, reject='', *, change='', wrong_root='', mismatch=False, payload=b'synthetic', drift='',
-              shallow=False, titles='sample', receipt='valid'):
+              shallow=False, titles='sample', receipt='valid', audit='valid'):
         with tempfile.TemporaryDirectory() as temp:
             base = Path(temp)
             root, out = base / 'checkout', base / 'delivery'
@@ -54,7 +54,9 @@ case "$*" in
     test "$REJECT" != solo || exit 34
     touch solo ;;
   *studio.solo*) exit 97 ;;
-  *:sim:finalCampaign*) test -f gate && touch campaign ;;
+  *:sim:finalCampaign*)
+    test -f gate && touch campaign || exit 97
+    if test -n "$SWAP"; then printf x >> "app/build/outputs/$SWAP"; fi ;;
   *gate*) test -f solo && touch gate ;;
   *) exit 99 ;;
 esac
@@ -112,7 +114,21 @@ if test "$ext" = "$REJECT"; then exit 34; fi
                     archive.writestr(folder + 'sample/index.json', index(files))
                     for relative, data in files.items():
                         archive.writestr(folder + 'sample/' + relative, data)
-            env = dict(PATH=f'{root}:/usr/bin:/bin', STUDIO_TITLES=titles, RECEIPT=receipt, REJECT=reject, CHANGE=change,
+            outputs = dict(bundleSha256='bundle/release/app-release.aab', apkSha256='apk/release/test.apk',
+                           mappingSha256='mapping/release/mapping.txt')
+            identity = {key: hashlib.sha256((root / builds / name).read_bytes()).hexdigest()
+                        for key, name in outputs.items()}
+            evidence = dict(identity, manifestFindings=0, shrinkerFindings=0, apkFindings=0)
+            if audit == 'incomplete':
+                del evidence['mappingSha256']
+            if audit == 'finding':
+                evidence['apkFindings'] = 1
+            report = json.dumps(evidence)
+            if audit == 'duplicate':
+                report = '{"apkSha256":"stale",' + report[1:]
+            if audit != 'missing':
+                put('build/reports/release-audit.json', report)
+            env = dict(SWAP=outputs.get(audit, ''), PATH=f'{root}:/usr/bin:/bin', STUDIO_TITLES=titles, RECEIPT=receipt, REJECT=reject, CHANGE=change,
                        SHALLOW=str(shallow).lower())
             trial = subprocess.run(['bash', script, out], env=env, cwd=root, capture_output=True, text=True)
             if reject == 'preflight':
@@ -125,6 +141,12 @@ if test "$ext" = "$REJECT"; then exit 34; fi
                 for receipt in ('gate', 'campaign', 'slice', 'checked-aab', 'checked-apk'):
                     self.assertFalse((root / receipt).exists())
                 self.assertFalse(out.exists())
+                return
+            if audit != 'valid':
+                self.assertEqual(trial.returncode, 1, trial.stderr)
+                self.assertIn('Release audit does not match staged artifacts', trial.stderr)
+                self.assertFalse(out.exists())
+                self.assertFalse((root / 'checked-aab').exists())
                 return
             if drift:
                 self.assertFalse(out.exists(), 'Delivered archives disagree with compiler output')
@@ -159,6 +181,16 @@ if test "$ext" = "$REJECT"; then exit 34; fi
                 info = json.loads((out / 'provenance.json').read_text())
                 self.assertEqual(info['signing'], 'unsigned')
                 return info['packs']
+
+    def test_audited_files_cannot_change_before_staging(self):
+        for key in ('bundleSha256', 'apkSha256', 'mappingSha256'):
+            with self.subTest(key=key):
+                self.trial(audit=key)
+
+    def test_missing_ambiguous_or_failed_audit_prevents_export(self):
+        for case in ('missing', 'duplicate', 'incomplete', 'finding'):
+            with self.subTest(case=case):
+                self.trial(audit=case)
 
     def test_clean_scans_allow_unsigned_export(self):
         first = self.trial()

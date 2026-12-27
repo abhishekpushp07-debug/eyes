@@ -68,14 +68,36 @@ stage=$scratch/delivery
 mkdir "$stage"
 artifacts=("$bundle" "$apk" "$mapping")
 expected=$(python3 - "$stage" "${artifacts[@]}" <<'PY'
-import hashlib, shutil, sys
+import hashlib, json, shutil, sys
 from pathlib import Path
 
-for source in map(Path, sys.argv[2:]):
+def unique_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError
+    return fields
+
+report = Path('build/reports/release-audit.json')
+error = 'Release audit does not match staged artifacts'
+try:
+    if not report.is_file() or report.resolve(strict=True) != report.absolute():
+        raise ValueError
+    audit = json.loads(report.read_bytes(), object_pairs_hook=unique_fields)
+    for key in ('manifestFindings', 'shrinkerFindings', 'apkFindings'):
+        if type(audit[key]) is not int or audit[key] != 0:
+            raise ValueError
+except (KeyError, TypeError, ValueError, OSError, RuntimeError):
+    sys.exit(error)
+
+keys = ('bundleSha256', 'apkSha256', 'mappingSha256')
+for source, key in zip(map(Path, sys.argv[2:]), keys, strict=True):
     copy = Path(sys.argv[1])/source.name
     shutil.copyfile(source, copy)
     with copy.open('rb') as stream:
-        print(hashlib.file_digest(stream, 'sha256').hexdigest())
+        digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+    if digest != audit.get(key):
+        sys.exit(error)
+    print(digest)
 PY
 )
 scan=script/cli/build/install/studioc/bin/studioc
