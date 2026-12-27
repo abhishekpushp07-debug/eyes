@@ -21,8 +21,7 @@ internal class CaptureReportTest {
     private val marker = "episodePictureRevision=$TEST_CAPTURE_REVISION"
     private val other = TEST_CAPTURE_REVISION.dropLast(ONE) + "8"
     private val output = "<system-out><![CDATA[$receipts\n$marker]]></system-out>"
-    private val passed = """<testcase classname="$SUITE" name="episodeOnePicturesAndLabels"/>"""
-    private val clean = """<testsuite name="$SUITE" tests="1" failures="0" errors="0">$passed$output</testsuite>"""
+    private val clean = defaultReport(output)
 
     private fun read(
         xml: String,
@@ -34,10 +33,72 @@ internal class CaptureReportTest {
     }
 
     @Test
+    fun aHiddenSecondDefaultVerdictCannotCertifyThePictures() {
+        val failed = PASSED.replace("/>", "><failure/></testcase>")
+        for (extra in listOf(failed, PASSED)) {
+            assertFailsWith<IllegalArgumentException> {
+                read(clean.replace(PASSED, "$PASSED<details>$extra</details>"))
+            }
+        }
+    }
+
+    @Test
+    fun suiteTotalsCannotContradictTheDefaultOrItsSiblings() {
+        val skipped = """<testcase classname="$SUITE" name="doubleText"><skipped/></testcase>"""
+        val both =
+            clean
+                .replace("tests=\"1\"", "tests=\"2\"")
+                .replace("skipped=\"0\"", "skipped=\"1\"")
+                .replace(PASSED, skipped + PASSED)
+        assertEquals(hashes, read(both))
+        val contradictions =
+            listOf(
+                clean.replace("tests=\"1\"", "tests=\"0\""),
+                clean.replace("errors=\"0\"", "errors=\"1\""),
+                clean.replace("failures=\"0\"", "failures=\"1\""),
+                both.replace("skipped=\"1\"", "skipped=\"0\""),
+            )
+        for (invalid in contradictions) {
+            assertFailsWith<IllegalArgumentException> { read(invalid) }
+        }
+    }
+
+    @Test
+    fun anOrphanFailureCannotBeAttributedToAnotherTextScale() {
+        assertFailsWith<IllegalArgumentException> { read(clean.replace(PASSED, PASSED + "<failure/>")) }
+    }
+
+    @Test
     fun passingDefaultCaptureSurvivesAnIndependentLargeTextFailure() {
-        val sibling = """<testcase classname="$SUITE" name="largeText"><failure/></testcase>"""
-        val report = """<testsuite name="$SUITE" tests="2" failures="1" errors="0">$passed$sibling$output</testsuite>"""
+        val report = withLargeFailure(clean)
         assertEquals(hashes, read(report))
+        assertEquals(hashes, read(report.replace("<failure/>", "<failure/><failure/>")))
+    }
+
+    @Test
+    fun aSiblingCannotBeBothSkippedAndFailed() {
+        val conflict =
+            withLargeFailure(clean)
+                .replace("skipped=\"0\"", "skipped=\"1\"")
+                .replace("<failure/>", "<failure/><skipped/>")
+        assertFailsWith<IllegalArgumentException> { read(conflict) }
+    }
+
+    @Test
+    fun eachScaleHasOneRecognisedMethod() {
+        val report = withLargeFailure(clean)
+        assertFailsWith<IllegalArgumentException> { read(report.replace("largeText", "unknown")) }
+        val duplicate =
+            report
+                .replace("tests=\"2\"", "tests=\"3\"")
+                .replace(PASSED, """$PASSED<testcase classname="$SUITE" name="largeText"/>""")
+        assertFailsWith<IllegalArgumentException> { read(duplicate) }
+    }
+
+    @Test
+    fun absentOrSignedCountersCannotCertifyThePictures() {
+        assertFailsWith<IllegalArgumentException> { read(clean.replace("skipped=\"0\"", "")) }
+        assertFailsWith<IllegalArgumentException> { read(clean.replace("tests=\"1\"", "tests=\"+1\"")) }
     }
 
     @Test
@@ -95,7 +156,20 @@ internal class CaptureReportTest {
         clean.replace(output, "$output<system-err><![CDATA[$line]]></system-err>")
 
     private companion object {
-        const val SUITE = "studio.app.A11yAuditTest"
         const val ONE = 1
     }
+}
+
+internal const val SUITE = "studio.app.A11yAuditTest"
+internal const val PASSED = """<testcase classname="$SUITE" name="episodeOnePicturesAndLabels"/>"""
+
+internal fun defaultReport(output: String): String =
+    """<testsuite name="$SUITE" tests="1" failures="0" errors="0" skipped="0">$PASSED$output</testsuite>"""
+
+internal fun withLargeFailure(xml: String): String {
+    val sibling = """<testcase classname="$SUITE" name="largeText"><failure/></testcase>"""
+    return xml
+        .replace("tests=\"1\"", "tests=\"2\"")
+        .replace("failures=\"0\"", "failures=\"1\"")
+        .replace(PASSED, PASSED + sibling)
 }

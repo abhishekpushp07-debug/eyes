@@ -32,7 +32,6 @@ internal class ContactSheetTest {
     private val episode by lazy { Files.createDirectories(root.resolve(EPISODE_FOLDER)) }
     private val report by lazy { root.resolve("app/build/test-results/testDebugUnitTest/TEST-$SUITE.xml") }
     private val args by lazy { arrayOf(root.toString(), "false", TEST_CAPTURE_REVISION) }
-    private val passed = """<testcase classname="$SUITE" name="episodeOnePicturesAndLabels"/>"""
     private val names = listOf("lock", "conversation", "proof", "tool", "day", "ending").map { it + NIGHT }
 
     private fun prepare(): String {
@@ -56,7 +55,7 @@ internal class ContactSheetTest {
                 "episodePicture=$name sha256=${hash.toHexString()}"
             }
         val receipt = lines.joinToString("\n", postfix = "\nepisodePictureRevision=$TEST_CAPTURE_REVISION")
-        return """<testsuite name="$SUITE">$passed<system-out><![CDATA[$receipt]]></system-out></testsuite>"""
+        return defaultReport("<system-out><![CDATA[$receipt]]></system-out>")
     }
 
     private fun rejectSheet() = assertFailsWith<IllegalArgumentException> { SheetGenerator.main(args) }
@@ -69,8 +68,7 @@ internal class ContactSheetTest {
         SheetGenerator.main(arrayOf(root.toString(), "true"))
         assertTrue("run is pending" in Files.readString(root.resolve("ui/testkit/build/reports/screens-preview.html")))
         rejectSheet()
-        val sibling = """<testcase classname="$SUITE" name="largeText"><failure/></testcase>"""
-        Files.writeString(report, xml.replace(passed, passed + sibling))
+        Files.writeString(report, withLargeFailure(xml))
         Files.write(marker, names.dropLast(ONE))
         rejectSheet()
         assertFalse(Files.exists(index))
@@ -96,14 +94,16 @@ internal class ContactSheetTest {
         val first = xml.lineSequence().first().substringAfter("<![CDATA[")
         val variants =
             listOf(
-                xml.replace(passed, passed + passed),
+                xml.replace(PASSED, PASSED + PASSED),
+                xml.replace(PASSED, PASSED + "<failure/>"),
+                xml.replace("failures=\"0\"", "failures=\"1\""),
                 xml.replaceFirst(SUITE, "Other"),
                 xml.replace(TEST_CAPTURE_REVISION, TEST_CAPTURE_REVISION.dropLast(ONE) + "8"),
                 xml.replace("classname=\"$SUITE\"", "classname=\"Other\""),
                 xml.replace("Labels", "Other"),
-                xml.replace("/>", "><skipped/></testcase>"),
-                xml.replace("/>", "><failure/></testcase>"),
-                xml.replace("/>", "><error/></testcase>"),
+                xml.replace("skipped=\"0\"", "skipped=\"1\"").replace("/>", "><skipped/></testcase>"),
+                xml.replace("failures=\"0\"", "failures=\"1\"").replace("/>", "><failure/></testcase>"),
+                xml.replace("errors=\"0\"", "errors=\"1\"").replace("/>", "><error/></testcase>"),
                 xml.replace(first, "$first\n$first"),
                 xml.replace("$first\n", ""),
             )
@@ -280,7 +280,6 @@ internal class ContactSheetTest {
     private val end = chunk("IEND", byteArrayOf())
 
     private companion object {
-        const val SUITE = "studio.app.A11yAuditTest"
         const val MODULE = ":ui:kit"
         const val DAY = "-w1dp-h1dp-notnight-1.0.png"
         const val NIGHT = "-w1dp-h1dp-night-1.0.png"

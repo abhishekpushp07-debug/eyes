@@ -12,6 +12,7 @@ internal object CaptureReport {
     private const val ACCESS_EXTERNAL_DTD = "http://javax.xml.XMLConstants/property/accessExternalDTD"
     private const val ACCESS_EXTERNAL_SCHEMA = "http://javax.xml.XMLConstants/property/accessExternalSchema"
     private const val FIRST_CHILD = 0
+    private const val SINGLE_OUTCOME = 1
     private const val SINGLE_STREAM = 1
     private const val SUITE = "studio.app.A11yAuditTest"
     private const val METHOD = "episodeOnePicturesAndLabels"
@@ -33,8 +34,8 @@ internal object CaptureReport {
         require(themes.distinct().singleOrNull() != null)
         val suite = load(root.resolve(REPORT))
         require(suite.tagName == "testsuite" && suite.getAttribute("name") == SUITE)
-        val case = suite.children("testcase").singleOrNull { it.getAttribute("name") == METHOD }
-        require(case != null && case.getAttribute("classname") == SUITE && case.children().none()) {
+        val case = suite.cases().singleOrNull { it.getAttribute("name") == METHOD }
+        require(case != null && case.children().none()) {
             "A passing default-size Episode 1 audit is required"
         }
         val output = suite.captureOutput()
@@ -49,6 +50,40 @@ internal object CaptureReport {
             }
         require(hashes.size == names.size && hashes.keys == names.toSet())
         return hashes
+    }
+
+    // A sibling may fail independently. Every reported outcome must belong to a direct case.
+    private fun Element.cases(): List<Element> {
+        val cases = children("testcase").toList()
+        require(getElementsByTagName("testcase").length == cases.size)
+        require(cases.all { it.getAttribute("classname") == SUITE })
+        val names = cases.map { it.getAttribute("name") }
+        require(names.distinct().size == names.size && names.all { it in setOf(METHOD, "largeText", "doubleText") })
+        checkCount("tests", cases.size)
+        val tags = setOf("failure", "error", "skipped")
+        val outcomes =
+            cases.map { case ->
+                case
+                    .children()
+                    .map { it.tagName }
+                    .filter { it in tags }
+                    .toList()
+            }
+        require(outcomes.all { it.distinct().size <= SINGLE_OUTCOME })
+        for (tag in tags) {
+            // Multiple diagnostics from one case still count as one failed test.
+            require(getElementsByTagName(tag).length == outcomes.sumOf { it.count { name -> name == tag } })
+            checkCount(if (tag == "skipped") tag else "${tag}s", outcomes.count { tag in it })
+        }
+        return cases
+    }
+
+    private fun Element.checkCount(
+        name: String,
+        expected: Int,
+    ) {
+        val value = getAttribute(name)
+        require(value.all { it in '0'..'9' } && value.toIntOrNull() == expected)
     }
 
     // A coroutine failure can appear outside a green testcase in the Gradle report.
