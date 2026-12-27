@@ -335,9 +335,12 @@ jobs:
           else
             extra=()
             if [[ "$INPUT_SUITE" != true ]]; then
-              extra=(:ktlintCheck :apps:ledger:testDebugUnitTest --tests studio.apps.ledger.PageEntryTest)
+              extra=(:ktlintCheck :detekt :engine:apiCheck :sim:test --tests '*.CompiledInputsTest'
+                     :script:cli:test --tests '*.BundleTextScanTest' :apps:ledger:testDebugUnitTest
+                     --tests studio.apps.ledger.PageEntryTest --tests '*.FillStateTest')
             fi
             "${gradle[@]}" --continue "${extra[@]}" :apps:chat:testDebugUnitTest \
+              --tests studio.apps.chat.TranscriptExpansionTest \
               --tests studio.apps.chat.TranscriptEdgeTest \
               --tests studio.apps.chat.TranscriptPressTest \
               --tests studio.apps.chat.SessionVoiceTest \
@@ -359,6 +362,7 @@ jobs:
               :app:testDebugUnitTest --tests studio.app.ChatEdgeRecipientTest --tests studio.app.A11yAuditTest >"$RUNNER_TEMP/tests" 2>&1 || tests=$?
           fi
           sed -nE '/^> Task :[a-zA-Z0-9_:-]+ FAILED$/p' "$RUNNER_TEMP/tests"
+          sed -nE 's/^.*\/([A-Za-z0-9_]+\.kt:[0-9]+:[0-9]+).*\[([A-Za-z]{3,60})\]$/\1 \2/p' "$RUNNER_TEMP/tests" | head -40 || true
           grep -Eo '[A-Za-z0-9_]+\.kt:[0-9]+:[0-9]+' "$RUNNER_TEMP/tests" | sort -u | head -20 || true
           python3 -BI - "$RUNNER_TEMP/tests" <<'PY'
           import re
@@ -406,11 +410,12 @@ jobs:
 
           chat = Path("apps/chat")
           files = list((chat / "build").rglob("*.png"))
-          for key in ("media-passage-0-true", "timeline-date"):
-              base = key + "-w412dp-h915dp-notnight-1.0"
+          frames = [(f"media-passage-{i}-true", theme) for theme in ("notnight", "night") for i in range(3)]
+          for key, theme in frames + [("timeline-date", "notnight")]:
+              base = f"{key}-w412dp-h915dp-{theme}-1.0"
               reference = chat / "src/test/snapshots" / (base + ".png")
               actual = [p for p in files if p.name in {base + "_actual.png", base + ".png"}]
-              print(f"{key} actual_files={len(actual)} reference={int(reference.is_file())}")
+              print(f"{key} theme={theme} actual_files={len(actual)} reference={int(reference.is_file())}")
               if len(actual) != 1 or not reference.is_file():
                   continue
               a, b = pixels(reference), pixels(actual[0])
@@ -527,6 +532,9 @@ jobs:
                       print(line)
           print(f"media_observed={len(frames)} media_assertions={sum(frames.values())}")
           if os.environ["MATRIX_ONLY"] != "true":
+              check("TranscriptExpansionTest", {"openingAtTheTopKeepsTheToggleTappable",
+                                                "openingFromAStripRestoresAReaderAction",
+                                                "leavingBeforeTheNextLayoutCancelsTheReveal"})
               check("TranscriptEdgeTest", {
                   "tapRevealsThenCollapsesATranscriptTallerThanHistory",
                   "readerRevealsThenCollapsesATranscriptTallerThanHistory",
@@ -659,6 +667,16 @@ jobs:
                   require(any(c.get("name", "").startswith("aReplacementCannotInheritAPressOnAnUnplacedCard")
                               for c in cases))
           if os.environ["INPUT_SUITE"] != "true":
+              for folder, name, count in (("apps/ledger/build/test-results/testDebugUnitTest", "FillStateTest", 6),
+                                          ("sim/build/test-results/test", "CompiledInputsTest", 4),
+                                          ("script/cli/build/test-results/test", "BundleTextScanTest", 7)):
+                  path, = Path(folder).glob(f"TEST-*.{name}.xml")
+                  root = ElementTree.parse(path).getroot()
+                  cases = root.findall("testcase")
+                  print(f"{name} tests={len(cases)} failures={len(root.findall('.//failure'))}")
+                  require(len(cases) == int(root.get("tests")) >= count)
+                  require(root.get("errors") == root.get("skipped") == root.get("failures") == "0")
+                  require(not any(len(c) for c in cases))
               check("PageEntryTest", {"editableWordsUseOriginalIndicesAndDoNotFollowAnotherPage",
                                       "titleTokenMovesToTheEndAndBothTapAndDropKeepItReusable",
                                       "noProjectedPageTypeReturnsAnswersOrScores"})
