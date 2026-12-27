@@ -74,6 +74,18 @@ internal class GlbInspectorTest {
     }
 
     @Test
+    fun allVertexAttributesMustExistAndMatchPositionCount() {
+        fun withNormal(index: Int) = modelBytes(attributes = """"POSITION":0,"NORMAL":$index""")
+
+        val shared = withNormal(POSITION_ACCESSOR)
+        assertTrue(GlbInspector.inspect(shared) is Inspection.Model)
+        for (normal in listOf(MISSING_INDEX, INDEX_ACCESSOR)) {
+            val bytes = withNormal(normal)
+            assertTrue(GlbInspector.inspect(bytes) is Inspection.Invalid)
+        }
+    }
+
+    @Test
     fun requiresTheWholeKtx2HeaderInsideTheImageView() {
         for (length in listOf(KTX_DIMENSIONS_END, IMAGE_HEADER.dec())) {
             val bytes = modelBytes(layout = ModelLayout(imageBytes = length))
@@ -161,6 +173,7 @@ private const val TRIANGLES = 12
 private const val VERTICES = 24
 private const val WIDTH = 64
 private const val HEIGHT = 128
+private const val POSITION_ACCESSOR = 0
 private const val INDEX_ACCESSOR = 1
 private const val INDEX_BYTES_PER_TRIANGLE = 6
 private const val CORNERS = 3
@@ -197,6 +210,7 @@ internal fun modelBytes(
     width: Int = WIDTH,
     extensions: ModelExtensions = ModelExtensions(),
     layout: ModelLayout = ModelLayout(),
+    attributes: String = """"POSITION":0""",
 ): ByteArray {
     val indexBytes = triangles * INDEX_BYTES_PER_TRIANGLE
     val imageOffset = (POSITION_BYTES + indexBytes + CHUNK_PADDING) and ALIGN_MASK
@@ -218,7 +232,7 @@ internal fun modelBytes(
          "materials":[{}],"nodes":[{"name":"box","mesh":${layout.mesh}},{"name":"front"},{"name":"back"}],
          "images":[{"bufferView":2,"mimeType":"image/ktx2"}$fallback],
          "textures":[{$source"extensions":{"KHR_texture_basisu":{"source":0}$selected}}],
-         "meshes":[{"primitives":[{"indices":${layout.indices},"attributes":{"POSITION":0},"material":0}]}],
+         "meshes":[{"primitives":[{"indices":${layout.indices},"attributes":{$attributes},"material":0}]}],
          "extensionsUsed":["$extension"$declared],"extensionsRequired":["$extension"],
          "animations":[{}],"skins":[{}]}
         """.trimIndent().encodeToByteArray()
