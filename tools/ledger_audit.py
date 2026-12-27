@@ -52,6 +52,9 @@ def pending_ids(path):
 
 
 def history(root):
+    shallow = subprocess.check_output(["git", "rev-parse", "--is-shallow-repository"], cwd=root, encoding="utf-8")
+    if shallow.strip() != "false":
+        sys.exit("Ledger audit requires full history to check unique commit references")
     lines = subprocess.check_output(
         ["git", "log", "HEAD", "--format=%H%x09%s"], cwd=root, encoding="utf-8"
     )

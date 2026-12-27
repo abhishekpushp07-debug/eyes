@@ -1,9 +1,10 @@
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from ledger_audit import IDS, audit, main, measured, pending_ids, report_path, resolved
+from ledger_audit import IDS, audit, history, main, matches_commit, measured, pending_ids, report_path, resolved
 
 
 class LedgerAuditTest(unittest.TestCase):
@@ -17,6 +18,20 @@ class LedgerAuditTest(unittest.TestCase):
 
     def errors(self):
         return audit(self.root, self.rows, self.index, self.commits)[0]
+
+    def test_shallow_history_cannot_hide_a_duplicate_subject(self):
+        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+        for title in ("Earlier", "Later"):
+            subprocess.run(
+                ["git", "-c", "user.name=Audit", "-c", "user.email=audit@example.invalid",
+                 "commit", "-qm", "P25.24: " + title, "--allow-empty"],
+                cwd=self.root, check=True,
+            )
+        self.assertFalse(matches_commit("P25.24", ":/^P25.24:", history(self.root)))
+        clone = self.root / "copy"
+        subprocess.run(["git", "clone", "-q", "--depth=1", self.root.as_uri(), clone], check=True)
+        with self.assertRaisesRegex(SystemExit, "full history"):
+            history(clone)
 
     def test_wait_counts_are_not_measurements(self):
         self.rows[-1]["checks"] = "open dependencies=2 | named files present=3/3 | unverified"
