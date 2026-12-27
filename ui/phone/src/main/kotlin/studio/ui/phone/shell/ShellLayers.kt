@@ -153,7 +153,13 @@ internal class ShellController<R>(
             }
         }
     val history = HistoryPlace()
+    private var focusedThread: ThreadId? = null
     var thread: (AppId, R) -> ThreadId? = { _, _ -> null }
+
+    fun reportThreadFocus(id: ThreadId?) {
+        focusedThread = id
+        history.beforeFocus?.invoke(id)
+    }
 
     fun leave() = leaveTitle()
 
@@ -192,9 +198,10 @@ internal class ShellController<R>(
         val previous = state
         if (previous === next) return
         val moved = next.stack != previous.stack
-        // A jump within this thread keeps the same page and receives no new focus event.
-        if (history.beforeFocus != null && previous.visibleThread() != next.visibleThread()) {
-            history.beforeFocus?.invoke(null)
+        history.beforeFocus?.let { page ->
+            val destination = next.visibleThread()
+            // Focus may never change on an immediate return. Only rearm the still-focused reader.
+            if (destination != previous.visibleThread()) page(destination?.takeIf { it == focusedThread })
         }
         // A notice and Back can restore the same stack before the next composition.
         if (moved) visit = Any()

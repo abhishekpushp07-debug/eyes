@@ -74,7 +74,7 @@ internal class SessionNavigation<R>(
     fun focus(context: Ctx?) {
         val current = owner.state.value
         if (current.playback != playback || current.status != SessionStatus.PLAYING) return
-        controller.history.beforeFocus?.invoke((context as? OpContext.InThread)?.id)
+        controller.reportThreadFocus((context as? OpContext.InThread)?.id)
         owner.intent(Intent.Focus(context))
     }
 
