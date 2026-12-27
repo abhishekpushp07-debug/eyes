@@ -2,7 +2,7 @@
 
 ## Measured on the joined branch
 
-At `1fa5800b` the ledger contains 625 distinct pockets.
+At `ba38cc26` the ledger contains 625 distinct pockets.
 It records 551 done, 27 pending-device, 47 waiting and 0 blocked. The 75
 Phase 23–25 rows include 23 done, 5 pending-device and 47 waiting.
 The [restart audit](ledger-audit.md) measured 581 findings at de1d644d.
@@ -54,7 +54,7 @@ entries. Device work and the owner decision are deferred.
 | SizeBudgetTest | 6 passed | Archive limits and comparison identity |
 | Seam check | 20 contracts, 38 files, 3 JVM signatures | Both selector mutations detected |
 | [Ledger audit](ledger-audit.md) | 71 findings across 53 IDs at ac865d96 | Exit 1 across 3,434 reachable commits |
-| [Simplicity review](simplicity-report.md) | 25 modules, 255,617 Kotlin lines, 113,369 production, 252 public decisions and 33 interface pairs at ac7bcc2c | No image changes since ac865d96. Coverage and comparison pending |
+| [Simplicity review](simplicity-report.md) | 25 modules, 256,065 Kotlin lines, 113,429 production, 252 public decisions and 33 interface pairs at ba38cc26 | No image changes since ac865d96. Coverage and comparison pending |
 
 ### Later joined checks
 
@@ -64,10 +64,15 @@ entries. Device work and the owner decision are deferred.
 - At ac865d96 the three accessibility checks reported 58 undersized
   targets and 23 overlaps across 354 observations, 6,584 nodes and
   444 contrast checks. Preserve the five earlier truncations separately.
-- The phone departure case passed 1/1 at 85d1563ec and all three
-  episode routes failed there. The private change on
-  ac7bcc2c passed 3/3. [D's review](../questions/E.md#d--p2221--the-second-press-on-ac7bcc2c)
-  remains open. The result applies to that experiment alone.
+- At 5b98eaf2 the [three departure checks](phase-23-report.md#p2325--focus-restoration-at-5b98eaf2)
+  passed in 80.558 s. Retaining focus during pause produced a duplicate save.
+- The three episode routes failed on 85d1563ec. A private check on
+  ac7bcc2c passed 3/3. D's corresponding change joined at 81422850.
+  At 4d0c66a5 [all three routes passed](phase-25-report.md#p2512--joined-routes-and-media-at-4d0c66a5)
+  in 282.085 s. In that same selection MediaShotsTest failed after
+  eight matching images. The first light placeholder pair differed
+  at 7,110 of 376,980 pixels by direct RGBA comparison. There is no
+  acceptance for the remaining images or subsequent chat changes.
 
 ## Measured budgets and outstanding evidence
 
