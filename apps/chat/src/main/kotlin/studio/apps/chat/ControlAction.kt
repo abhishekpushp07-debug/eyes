@@ -59,7 +59,8 @@ private class MessageScope(
 
     fun available(issued: Any?): Boolean {
         val bounds = source?.bounds ?: return false
-        return issued != null && issued === interval && visible() && bounds.isAttached && !bounds.visibleInRoot().isEmpty
+        return issued != null && issued === interval && visible() && bounds.isAttached &&
+            !bounds.visibleInRoot().isEmpty
     }
 }
 
