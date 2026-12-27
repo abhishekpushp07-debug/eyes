@@ -5,11 +5,17 @@ umask 077
 cd "$(dirname "$0")/../.."
 [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted ]]
 [[ $(git rev-parse HEAD) == "$GITHUB_SHA" && -z $(git status --porcelain) ]]
+[[ ! -e app/src/release/assets ]]
 work=$(mktemp -d "$RUNNER_TEMP/eyes-qa.XXXXXXXX")
 mkdir "$work/media"
 extra=app/src/release/assets/titles/mini/s1/e01.pack
-[[ ! -e app/src/release/assets ]]
-trap 'rm -f "$extra"; rm -rf "$work"' EXIT
+cleanup() {
+  rm -f "$extra"
+  local assets=app/src/release/assets
+  rmdir "$assets/titles/mini/s1" "$assets/titles/mini" "$assets/titles" "$assets" 2>/dev/null || true
+  rm -rf "$work"
+}
+trap cleanup EXIT
 export STUDIO_KEY_ALIAS=qa STUDIO_KEYSTORE="$work/qa.p12"
 STUDIO_KEYSTORE_PASSWORD=$(openssl rand -hex 24)
 export STUDIO_KEYSTORE_PASSWORD STUDIO_KEY_PASSWORD="$STUDIO_KEYSTORE_PASSWORD"
