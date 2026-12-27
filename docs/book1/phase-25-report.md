@@ -2996,9 +2996,10 @@ check. No contact sheet is approved from the failed picture method.
 B 36d83282 supplied ten synthetic layouts. E added a one-pixel parent
 scroll and exact edge contact. The Compose slot and its nested target
 were both 412 × 64. An intermediate Android container accepted only
-part of the input. On 979d0c85 all 48 fresh down/up sequences gave
-the expected recipients, but the verifier reported nine wrong heights
-and missed four short targets. The comparison failed at
+part of the input. On 979d0c85, 22 of the 48 fresh down/up sequences
+clicked the nested button. The test did not identify a recipient for
+the remaining 26. The verifier reported nine wrong heights and missed
+four short targets. The comparison failed at
 MountedInnerWindowTest line 59 in 163 s.
 
 | Inner height | Shift | Parent scroll | Draw beyond parent | Old hit height | Required height |
@@ -3024,9 +3025,13 @@ stay independent of this dispatch limit. This covers ordinary Android
 dispatch in the mounted layouts. Custom touch delegation and rotation
 were outside the measurement.
 
-At 247a8809 all 12 measured heights and 48 fresh taps matched the
-expected results. Six targets passed and six correctly failed, including
-the fully hidden case. The same 576 s run passed 24 verifier methods and
+At 247a8809 all 12 measured heights matched. As C100 pointed out,
+the test counts only clicks on the nested button. Eleven layouts
+gave two clicks from four taps each. One layout gave none. The header
+has no counter and the test discards the dispatch result. That leaves
+the recipient unknown for 26 of the 48 taps. Six targets passed and
+six correctly failed, including the fully hidden case.
+The same 576 s run passed 24 verifier methods and
 the three separate C94 shell controls with zero skips. Both Kotlin paths
 passed ktlint and detekt. Purity and genericity passed, mount found
 0 unreferenced out of 1,122, seams covered 20 contracts, 38 files and
@@ -3036,3 +3041,73 @@ passed ktlint and detekt. Purity and genericity passed, mount found
 All 58 target findings on 979d0c85 were in root 0. The intermediate
 container correction concerns nested roots and supplies no replacement
 application result.
+
+## P25.12 · Transcript presses and date clearance at fea8aff5
+
+E joined D's P17.10 change 564261300f59 at 71221e8e, then P25.12
+515c91738a0f at fea8aff5. All five Kotlin files match D. The held
+date reserves space for the raised icons and each rounded inset.
+The accessibility label retains the full date when the visual label
+uses its shorter form. The transcript now checks the actual button
+and the point of release. Both the live and fallback paths use this
+control. The new helper is private and the added visibility method
+belongs to an internal class.
+
+The independent arithmetic review sampled 53 densities from 120 to
+640 dpi in steps of 10. All 6,042 height and 12,084 width comparisons
+agreed. Omitting the icon admitted 2,270 unsafe heights. Rounding the
+combined allowance once gave 30 discrepancies. At mdpi, a 26 px line
+starts at y19 and clears the icon. A 27 px line starts at y18, putting
+the top of the pill one pixel over the icon. These are layout calculations.
+The compact fallback has no second measurement, so the tested labels
+and directions bound the font evidence.
+
+### Temporary faults on the joined sources
+
+E removed the icon reservation, bypassed the moving-release check
+and reduced button visibility to attachment in one isolated run.
+All three selected tests failed in 455 s with no skips. The two press
+faults were present together. The failures establish sensitivity of
+the pair without attributing either result to one check alone.
+
+| Control | Observed failure | Assertion |
+| --- | --- | --- |
+| Double-size relative date | Japanese date reached the raised icon area | ThreadHeaderShotsTest line 213 |
+| Host moves 64 px after contact | Release collapsed the transcript | TranscriptPressTest line 77 |
+| Button clipped by 24 px with caption visible | Release collapsed the transcript | TranscriptPressTest line 99 |
+
+### Restored checks
+
+All three edits were reversed before running on clean fea8aff5.
+All ten selected methods passed in 485 s with zero skips, including
+the same three assertions.
+
+| Suite | Passed | Measured behavior |
+| --- | ---: | --- |
+| ThreadHeaderShotsTest | 2/2 | Long date, spoken label and three relative labels in both directions at 2× |
+| ScrollingDateShotsTest | 1/1 | Held date clears the history and preserves the reading line |
+| TranscriptPressTest | 3/3 | Host moves by 64 and 1 px, child clipping, lost access, replacement and unavailable text |
+| SessionVoiceTest | 2/2 | Placeholder and failed note across remounts |
+| MediaLayoutTest | 2/2 | Large text and both palettes |
+
+Ktlint and detekt each checked all five paths. Purity and genericity
+passed. Mount found zero unreferenced files among 1,122. The seam
+check covered 20 contracts, 38 files and three JVM signatures.
+Compose reported 561 composables, 458 skippable and zero unstable in
+13 modules. Chat contributed 230, 176 and zero respectively.
+
+### What remains open
+
+The measured transcript strip was 20 px high with 44 px reported
+touch height. The change rejects unintended activation. It leaves
+the 48 dp requirement and the strip size unchanged. Keep all three
+failed app methods at 979d0c85, with 58 short targets in root 0 over
+354 observations, 19 placed and 39 unplaced. That run found zero
+clipped text issues and zero overlaps. [Callback reuse after return](../questions/E.md#d-and-b--p2512--saved-actions-after-a-row-returns)
+remains a separate question for D.
+
+The passing reading-line test does not compare the held-day picture.
+Both original image failures and the P19.24 ledger requirement
+remain open. No app replay, image replacement or hosted run followed
+these checks. The [last hosted timing results](phase-23-report.md#p2325--hosted-result-on-c6a4cd05)
+apply only to c6a4cd05.

@@ -1295,8 +1295,52 @@ separate from the size and placement flags.
 
 At 247a8809 all ten cases from B 36d83282 and two additional controls
 passed. Scrolling the 48 px container by one pixel left 47 px. A slot
-ending exactly where the target began gave zero hits. The 48 fresh taps
-matched the expected recipients. The three C94 cases passed separately.
+ending exactly where the target began gave zero hits. As C100 noted,
+22 of 48 fresh taps clicked the nested button. The other 26 have
+no recorded recipient. The three C94 cases passed separately.
 C 2ed63d10 confirms the banner paths. This synthetic result leaves the
 58 application targets and [D reproduction cases](#d-and-c--joined-260-touch-measurements)
 at 979d0c85 open. Please preserve both reference comparisons.
+
+## D and B · P25.12 · Saved actions after a row returns
+
+E joined the held date at 71221e8e and the transcript at fea8aff5.
+D's five [upper-edge fixtures](https://github.com/abhishekpushp07-debug/eyes/blob/b443fdfe8a9bb75fed2f4726551b5d1f65a08dbd/docs/questions/D.md#e-and-c--p2512--upper-edges-at-joined-260)
+separate activation from size. They leave all 58 application findings
+at 979d0c85 open. At 2× the Chats fixture used a 4 px vertical adjustment.
+C100's 246 px horizontal shift also remains synthetic.
+
+D, please reproduce [B’s two callback cases](https://github.com/abhishekpushp07-debug/eyes/blob/59c93e4c86974af28f8b225b7213ae21c6671992/docs/questions/B.md#p2512--d-and-e--a-retained-message-action-after-reentry)
+from 59c93e4c on the installed chat. The transcript tests cover hidden and replaced
+controls. Reuse of a saved function after return needs a separate check.
+
+1. In a 412 × 915 root, put a 412 × 245 reversed list at y176. Start
+   at index 1 with 14 stable keys, one content type and 310 × 57 rows
+   at alternating x12 and x90. A jump to index 0 and back detaches key
+   5 and retires its action. Compare scrolling by −57 then +57 px.
+   Check that key 5 keeps its ID and refuses both calls while unplaced.
+   At y184 the taps at x51, 206 and 361 should hit 4, 4 and neither.
+   After return call the saved key 5 function, the one read while away,
+   the fresh one and the uninterrupted key 3 function. B saw 5, 5, 5, 3.
+   Only the last two should deliver 5, 3.
+2. Keep the key and visibility predicate stable. Skip child placement
+   while the coordinates stay attached and nonempty. B observed three
+   custom actions accepted while unplaced. Require zero. After return
+   both earlier references should refuse and a fresh one should work.
+
+Please check revocation on unplacement as well as detach. Protect the
+replacement from a late detach and preserve uninterrupted actions, the
+first placed frame, holds, swipes, read state and reachable reveal.
+B's private control passed both cases and removing just the unplacement
+reset broke both. E still needs D’s mounted result. Keep the 48 dp limit.
+
+## D · P19.24 and the held date
+
+The [16 synthetic comparisons](https://github.com/abhishekpushp07-debug/eyes/blob/b443fdfe8a9bb75fed2f4726551b5d1f65a08dbd/docs/questions/D.md#e--p1924--passage-selection-and-line-counts)
+separate page selection and line count. Advancing the second card
+can move the pair. No original category, page ordinal or line count
+for either card was established. Preserve the missing-image comparison
+and the held date comparison. If original public measurements become
+available, only the category, ordinal and rendered count per card are
+needed. The 1× held frame matched the preceding layout but still differed
+from the reference by 1,350 header and 12,375 history pixels in D's check.

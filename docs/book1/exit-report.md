@@ -65,7 +65,7 @@ entries. Device work and the owner decision are deferred.
 | SizeBudgetTest | 6 passed | Archive limits and comparison identity |
 | Seam check | 20 contracts, 38 files, 3 JVM signatures | Both selector mutations detected |
 | [Ledger audit](ledger-audit.md) | 71 findings across 53 IDs at c6a4cd05 | Exit 1 across 3,542 reachable commits |
-| [Simplicity review](simplicity-report.md) | 25 modules, 263,265 Kotlin lines, 114,494 production, 252 public decisions and 33 interface pairs at 247a8809 | No image changes since ac865d96. Coverage and comparison pending |
+| [Simplicity review](simplicity-report.md) | 25 modules, 263,509 Kotlin lines, 114,525 production, 252 public decisions and 33 interface pairs at fea8aff5 | No image changes since ac865d96. Coverage and comparison pending |
 
 ### Later joined checks
 
@@ -129,8 +129,14 @@ entries. Device work and the owner decision are deferred.
   The audit measured 6,585 nodes and reported zero text overlaps and
   zero clipped text issues. All 58 targets remain open.
 - The [nested Android controls](phase-25-report.md#p2512--inner-android-dispatch-at-247a8809)
-  at 247a8809 passed 12 layouts and 48 taps. This separate test
-  does not clear the root-level application findings.
+  at 247a8809 passed 12 layouts. Of 48 taps, 22 clicked the inner
+  button and 26 had no recorded recipient. The root-level application
+  findings remain open.
+- At fea8aff5 the [ten chat checks](phase-25-report.md#p2512--transcript-presses-and-date-clearance-at-fea8aff5)
+  passed in 485 s after three faults were caught and removed. These
+  checks cover date clearance and transcript activation. The 20 px
+  strip still reported a 44 px touch height. Both picture comparisons
+  and all three app methods remain open.
 
 ## Measured budgets and outstanding evidence
 
