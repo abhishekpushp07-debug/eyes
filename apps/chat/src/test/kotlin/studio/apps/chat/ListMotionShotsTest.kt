@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
@@ -25,6 +26,7 @@ import studio.apps.chat.list.RowActions
 import studio.apps.chat.list.ThreadCell
 import studio.apps.chat.list.threadList
 import studio.apps.chat.list.threadRow
+import studio.kernel.ThreadId
 import studio.script.model.Cast
 import studio.script.model.Lexicons
 import studio.ui.kit.Studio
@@ -76,6 +78,36 @@ internal class ListMotionShotsTest {
                 view.settleChat(16)
                 assertTrue(view.chatNodes().any { it.chatLabel()?.startsWith("Contact 4") == true })
             }
+        }
+    }
+
+    @Test
+    fun aPressBelowTheExpandingRowCannotTurnIntoATap() {
+        val motion = ListMotion(MotionTokens.Default, Color.White)
+        val earlier = cell(0)
+        val arrival = cell(1)
+        val order = mutableStateOf(listOf(earlier))
+        val scroll = LazyListState()
+        val style = sampleStyle()
+        val opened = mutableListOf<ThreadId>()
+        val actions = RowActions(opened::add)
+        withConversation(content = {
+            threadList(order, scroll, movement = motion.movement) { row, typing, placement ->
+                val entry = motion.appear(row.label.id == arrival.id)
+                threadRow(row, typing, style, actions, placement.then(entry))
+            }
+        }) { view ->
+            order.value += arrival
+            view.settleChat(6)
+            val slot = scroll.layoutInfo.visibleItemsInfo.last()
+            assertEquals(arrival.id.value, slot.key)
+            val point = Offset(view.width / 2f, slot.offset + slot.size * 0.9f)
+            val finger = TimelineFinger(view, point)
+            view.settleChat(12)
+            finger.lift()
+            assertTrue(opened.isEmpty())
+            TimelineFinger(view, point).lift()
+            assertEquals(listOf(arrival.id), opened)
         }
     }
 
