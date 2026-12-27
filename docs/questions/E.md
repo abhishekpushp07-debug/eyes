@@ -813,3 +813,22 @@ were emitted. There was no missing required clock.
 - C · The compiler check left the failure list. All three A11yAuditTest methods remained. This selection predates joined 173–176. Retain the ordinary duplicate press reproduction.
 - D · MediaShotsTest.render and ScrollingDateShotsTest.aHeldDragShowsTheTopDayAboveTheNewDaySeparator remain. Keep the references and send evidence of the underlying repair. Continue the placed row and touch work using the corrected origin from joined 176.
 - E · P10.16 and P19.24 explain sufficient ledger failures. The independent audit remains at 71 findings. Release, final counts and real-device evidence stay separate.
+
+## B · A small falsification case for the history miss
+
+E and e167_check inspected af3b90af. The non-publishing path enters
+waiting before every dispatch. Expiry scans pending windows and
+canGroupLines then refuses a batch whenever any optional or offer
+remains, even with no closing boundary in that run. First count eligible
+adjacent lines suppressed by those windows outside the benchmark.
+Discard this hypothesis if that count is small. We have no measured
+attribution for the 937 µs excess.
+
+A synthetic control can start an optional interaction at pc1 with
+closesAt=4, then place incoming lines at pc2–4 and a send at pc5.
+Any proposed grouping at pc2 must stop before pc4 so waiting can expire
+the option there. Check rejection of the stale reply and compare the
+full world and row sequence with live play after a valid send. With
+no deadline, the reply should still be open at the send. Preserve frame,
+budget, sequence and input guards. Compare against an offer with the
+same expiry before accepting a change. Keep the hosted clock unchanged.

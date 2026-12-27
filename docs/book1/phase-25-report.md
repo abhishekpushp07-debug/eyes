@@ -1555,3 +1555,54 @@ season without establishing user-interface answers. Job 160895251791
 published no per-episode answer or fallback counts. Keep 82/90 first
 right, 81/90 seeded and 85/90 combined on 3aac34a1. Release, audit and
 journey evidence are still incomplete.
+
+## P25.03 · Settled question identities at e71f2b66
+
+The counting check now accepts an ordered list of the three values
+it reads from each attempt. It preserves duplicates, question index,
+state and the nullable settled option. The mounted routes still supply
+the actual attempt records. The first fixture draft imported a type
+outside the permitted Android test surface. Purity rejected it. The
+final version uses a local test value and keeps the boundary unchanged.
+
+The positive synthetic case supplied six definitions out of which two
+were resolved, one recorded but unsettled and three unseen. It included
+settled option zero. Six negative cases covered a same-count identity
+swap, expired state on a required answer, missing settlement, a duplicate
+unsettled record and out-of-range record and omission indices.
+
+A private mutation replaced exact settled indices with their count.
+Only the identity swap escaped, failing its test in a 1.504 s suite.
+The restored suite passed 7/7 in 2.005 s, no errors or skips. Command
+exit 0 in 48 s. All three changed files passed ktlint and detekt. Purity
+and genericity passed. No unreferenced main file among 1,115. The seam
+check covered 20 seams, 38 files and three signatures. The controls
+neither add a gameplay answer nor change the first-right target of 90.
+
+### Both carried journeys at e71f2b66
+
+E ran only SeasonUiSmokeTest on the clean checkout of
+`e71f2b66f06a11aa48db536c4fa72896fca6e15e`. Both methods passed
+in 586.451 s, zero errors, skips or uncaught exceptions. The command
+exited 0 after 607 s. Each run began with the BEST first episode and
+continued through five further episodes using the preceding result.
+Each committed five pages and reached all six endings. Neither route
+had any recorded but unsettled interaction.
+
+| Route | Seconds | Submissions | Distinct settled | Unseen in episodes 1–6 |
+| --- | ---: | ---: | ---: | --- |
+| First-right | 217.442 | 82 | 82/90 | 1, 0, 1, 0, 6, 0 |
+| Seed 2503 | 366.320 | 108 | 81/90 | 1, 0, 1, 0, 6, 1 |
+
+Both routes reached 78 of the same questions. First-right added four
+others (episode 5 indices 5, 6, 8 and episode 6 index 11). The seed
+added three (episode 5 indices 10, 11, 13). Together they reached 85.
+Both missed episode 1 index 15, episode 3 index 7 and episode 5
+indices 9, 12, 14. All indices start at zero. e167_check matched the
+omissions to the two index sets enforced by the mounted tests. The
+27 extra seeded submissions do not count as distinct answers.
+
+The selected slice reader rejected the two-method report for 82/90
+first-right. This was the season check alone. No full slice or gate
+was rerun. The P25.03 contract and P25.02 dependency remain open.
+The earlier 3aac34a1 results agree and stay separate.
