@@ -63,7 +63,7 @@ jobs:
           assert expected == found
           PY
   focus:
-    if: contains(github.event.head_commit.message, '[scan-e]') || contains(github.event.head_commit.message, '[inputs-e]') || contains(github.event.head_commit.message, '[notebook-e]') || contains(github.event.head_commit.message, '[paint-e]') || contains(github.event.head_commit.message, '[draft-e]') || contains(github.event.head_commit.message, '[media-e]') || contains(github.event.head_commit.message, '[focus-e]') || contains(github.event.head_commit.message, '[season-e]') || contains(github.event.head_commit.message, '[archives-e]')
+    if: contains(github.event.head_commit.message, '[banner-e]') || contains(github.event.head_commit.message, '[scan-e]') || contains(github.event.head_commit.message, '[inputs-e]') || contains(github.event.head_commit.message, '[notebook-e]') || contains(github.event.head_commit.message, '[paint-e]') || contains(github.event.head_commit.message, '[draft-e]') || contains(github.event.head_commit.message, '[media-e]') || contains(github.event.head_commit.message, '[focus-e]') || contains(github.event.head_commit.message, '[season-e]') || contains(github.event.head_commit.message, '[archives-e]')
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
@@ -100,6 +100,34 @@ jobs:
         env:
           RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: bash tools/release/check-archives.sh
+      - name: Verify fresh and retained banner actions after a replacement
+        if: contains(github.event.head_commit.message, '[banner-e]')
+        shell: bash
+        run: |
+          result=0
+          ./gradlew --max-workers=2 --console=plain --continue -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64 \
+            :ui:phone:testDebugUnitTest --tests '*.MovingBannerPressTest' --tests '*.BannerHostTest' \
+            >"$RUNNER_TEMP/banner" 2>&1 || result=$?
+          echo "banner_exit=$result"
+          grep -Eo '[A-Za-z0-9_]+\.kt:[0-9]+:[0-9]+' "$RUNNER_TEMP/banner" | sort -u | head -12 || true
+          python3 -BI - 2>"$RUNNER_TEMP/banner-errors" <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree
+          for name, minimum, required in (
+              ("MovingBannerPressTest", 9, {"aReplacementCannotInheritAPressOnAnUnplacedCard",
+                                             "unplacingAndReturningToTheSameBoundsCancelsOnlyTheHeldPress"}),
+              ("BannerHostTest", 7, {"replacementRetiresTheOldPressBeforeTheNextFrame",
+                                     "updatingOnlyThePreviewKeepsTheSamePressAndShowsTheNewText"})):
+              suite = "studio.ui.phone." + name
+              root = ElementTree.parse(f"ui/phone/build/test-results/testDebugUnitTest/TEST-{suite}.xml").getroot()
+              cases = root.findall("testcase")
+              print(f"{name} tests={len(cases)} failures={len(root.findall('.//failure'))}")
+              assert root.get("name") == suite and len(cases) == int(root.get("tests")) >= minimum
+              assert required <= {c.get("name", "").removesuffix("[37]").removesuffix("()") for c in cases}
+              assert root.get("errors") == root.get("skipped") == root.get("failures") == "0"
+              assert all(c.get("classname") == suite and not len(c) for c in cases)
+          PY
+          test "$result" -eq 0
       - name: Verify changed inputs and release scans
         env:
           NOTEBOOK: ${{ contains(github.event.head_commit.message, '[notebook-e]') }}
@@ -600,7 +628,7 @@ jobs:
               require(media == failed and not media and not missing)
               sys.exit(0)
           check("ChatEdgeRecipientTest", {"firstTapOnTheTopVisibleRowOpensItsOwnThread"})
-          for name, count in (("MovingBannerPressTest", 8), ("BannerAccessibilityTest", 9), ("ThreadNoticeSpaceTest", 3)):
+          for name, count in (("MovingBannerPressTest", 9), ("BannerAccessibilityTest", 9), ("ThreadNoticeSpaceTest", 3)):
               path, = Path("ui/phone/build/test-results/testDebugUnitTest").glob(f"TEST-*.{name}.xml")
               root = ElementTree.parse(path).getroot()
               cases = root.findall("testcase")
@@ -610,6 +638,8 @@ jobs:
               require(not any(len(c) for c in cases))
               if name == "MovingBannerPressTest":
                   require(any(c.get("name", "").startswith("unplacingAndReturningToTheSameBoundsCancelsOnlyTheHeldPress")
+                              for c in cases))
+                  require(any(c.get("name", "").startswith("aReplacementCannotInheritAPressOnAnUnplacedCard")
                               for c in cases))
           if os.environ["INPUT_SUITE"] != "true":
               check("PageEntryTest", {"editableWordsUseOriginalIndicesAndDoNotFollowAnotherPage",

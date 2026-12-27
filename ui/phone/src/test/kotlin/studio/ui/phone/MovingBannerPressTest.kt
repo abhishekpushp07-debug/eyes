@@ -104,6 +104,28 @@ internal class MovingBannerPressTest : BannerFixture() {
         }
 
     @Test
+    fun aReplacementCannotInheritAPressOnAnUnplacedCard() =
+        withShell({ page() }) { view ->
+            val previous = view.tapAction()
+            val next = notice.copy(seq = 8L, context = "replacement")
+            val card = view.banner()
+            view.tapAcross(card.center, acceptsRelease = false) {
+                header = view.height
+                view.settleShell()
+                val hidden = view.shellNodes().single { SemanticsProperties.LiveRegion in it.config }
+                assertTrue(!hidden.layoutInfo.isPlaced)
+                current.value = next
+                view.settleShell()
+                header = 48
+            }
+            assertEquals(card, view.banner())
+            assertTrue(!previous())
+            assertTrue(actions.isEmpty())
+            assertTrue(view.tapAction()())
+            assertEquals(BannerAction.Open(next.context), actions.single())
+        }
+
+    @Test
     fun aPressThatStaysInsideTheMovingBannerStillOpensIt() =
         withShell({ page() }) { view ->
             view.hold(view.banner().bottom - 1f, nextHeader = 86)
@@ -200,6 +222,7 @@ internal class MovingBannerPressTest : BannerFixture() {
         point: Offset,
         release: Float = point.y,
         receiver: View = this,
+        acceptsRelease: Boolean = true,
         change: () -> Unit,
     ) {
         val down = SystemClock.uptimeMillis()
@@ -208,7 +231,7 @@ internal class MovingBannerPressTest : BannerFixture() {
             val at = if (action == MotionEvent.ACTION_UP) release else point.y
             val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, point.x, at, 0)
             try {
-                assertTrue(receiver.dispatchTouchEvent(event))
+                assertEquals(action == MotionEvent.ACTION_DOWN || acceptsRelease, receiver.dispatchTouchEvent(event))
             } finally {
                 event.recycle()
             }

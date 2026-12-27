@@ -100,7 +100,7 @@ internal fun <C : Any> bannerOverlay(
     val content: @Composable (Modifier, BannerButtons) -> Unit = { target, actions ->
         bannerCard(row, style, target.then(dismissGesture(row.seq, resumed, actions.dismiss)), actions.open)
     }
-    if (access == null) return content(layer, buttons)
+    if (access == null) return key(row.seq) { content(layer, buttons) }
     // A retained accessibility provider must not resolve the button from the next visit.
     key(row.seq, resumed) {
         val report by rememberUpdatedState(access.focus)
