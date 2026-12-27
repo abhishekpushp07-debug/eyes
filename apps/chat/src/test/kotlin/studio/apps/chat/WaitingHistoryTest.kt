@@ -181,7 +181,7 @@ internal class WaitingHistoryTest {
                 if (pause != null) {
                     view.revealAfterResume(this, host.lex, pause)
                 } else {
-                    view.revealClipped(this, host.lex, photo, shade)
+                    view.revealClipped(this, host.lex, photo, shade, anchors)
                 }
             }
         }
@@ -258,6 +258,7 @@ internal class WaitingHistoryTest {
         words: Lexicon,
         photo: Boolean,
         shade: CoveredHistory?,
+        anchors: EvidenceAnchors,
     ) {
         settleChat(26)
         val reply = words.text(LexKeys.LIVE_REPLY_ACTION)
@@ -285,12 +286,13 @@ internal class WaitingHistoryTest {
             TimelineFinger(this, target.center).lift()
         } else {
             if (photo) assertEquals(clipped, image?.boundsInRoot)
-            shade.check(this, button, held, words) { time.checkHistoryUnchanged(before) }
+            shade.check(this, button, held, words) { time.checkStationaryHistory(before) }
         }
         layoutChat()
         settleChat(24)
         checkRevealed(clippedReply(reply, history.top), source.id, image, expected, history)
         time.checkHistoryUnchanged(before)
+        if (photo) time.checkHistoryAnchor(before, anchors)
         assertEquals(alert, messageNode("Arrival").boundsInRoot)
     }
 }

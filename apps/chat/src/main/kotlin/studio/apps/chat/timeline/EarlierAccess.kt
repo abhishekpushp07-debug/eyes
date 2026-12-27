@@ -1,6 +1,7 @@
 package studio.apps.chat.timeline
 
 import androidx.compose.foundation.lazy.LazyListItemInfo
+import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -31,8 +32,11 @@ internal class EarlierAccess(
 ) {
     val photos = PhotoRoutes(thread, active)
     var current: FollowLatest? = null
+    var beforeReveal by mutableStateOf<Pair<LazyListState, LazyListLayoutInfo>?>(null)
 
     val transcripts = mutableStateListOf<PressBounds>()
+
+    fun owns(thread: ThreadId): Boolean = thread == this.thread && current != null && active()
 
     // A long caption can fill the history even with only a sliver of its toggle visible.
     fun clippedTranscript(
@@ -62,7 +66,7 @@ internal class EarlierAccess(
         slice: EarlierSlice,
     ): HistoryRequest? {
         val source = anchors.source(thread, slice.seq) ?: return null
-        return HistoryRequest(slice) {
+        return HistoryRequest(slice, this) {
             active() && current === owner && anchors.source(thread, slice.seq) === source && slice.current()
         }
     }
@@ -98,7 +102,12 @@ internal fun bindEarlierAccess(follow: FollowLatest) {
     val access = LocalEarlierAccess.current ?: return
     DisposableEffect(access, follow) {
         access.current = follow
-        onDispose { if (access.current === follow) access.current = null }
+        onDispose {
+            if (access.current === follow) {
+                access.current = null
+                access.beforeReveal = null
+            }
+        }
     }
 }
 
@@ -124,8 +133,14 @@ internal data class EarlierSlice(
 
 internal class HistoryRequest(
     val slice: EarlierSlice,
+    private val access: EarlierAccess,
     val active: () -> Boolean,
-)
+) {
+    fun show(footer: Int = ZERO) {
+        access.beforeReveal = slice.list to slice.list.layoutInfo
+        slice.show(footer)
+    }
+}
 
 // An explicit reveal across the follow threshold creates a new footer. Measure it before the list.
 internal class HistoryReveal {
@@ -145,7 +160,7 @@ internal class HistoryReveal {
         val slice = request.slice
         val crosses = near && (offset + slice.distance) / density > FOLLOW_LATEST_DP
         requested = request.takeIf { crosses }
-        if (!crosses) slice.show()
+        if (!crosses) request.show()
     }
 
     fun measure(modifier: Modifier): Modifier {
@@ -160,7 +175,7 @@ internal class HistoryReveal {
                 list.firstVisibleItemScrollOffset == pending.offset &&
                 list.layoutInfo.visibleItemsInfo.any { it.key == pending.seq.toLong() }
             ) {
-                pending.show(size.height)
+                request.show(size.height)
             }
         }
     }

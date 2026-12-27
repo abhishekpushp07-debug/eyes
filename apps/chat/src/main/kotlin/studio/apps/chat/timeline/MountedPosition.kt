@@ -3,9 +3,11 @@ package studio.apps.chat.timeline
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
+import kotlinx.coroutines.flow.first
 import studio.engine.session.Intent
 import studio.engine.session.ScrollAnchor
 import studio.ui.phone.shell.onThreadDeparture
@@ -32,7 +34,22 @@ internal fun <R> ConversationVisit.position(
         val lifecycle = LocalLifecycleOwner.current.lifecycle
         if (lifecycle.currentStateAsState().value.isAtLeast(Lifecycle.State.STARTED)) {
             saveTimelineAnchor(state, ::persist)
+            saveRevealedPosition()
         }
+    }
+}
+
+// requestScrollToItem can move the list without ever starting a scroll gesture.
+@Composable
+private fun ConversationVisit.saveRevealedPosition() {
+    val access = LocalEarlierAccess.current ?: return
+    val before = access.beforeReveal ?: return
+    if (before.first !== state) return
+    LaunchedEffect(this, access, before) {
+        snapshotFlow { state.layoutInfo }.first { it !== before.second }
+        if (access.beforeReveal !== before) return@LaunchedEffect
+        access.beforeReveal = null
+        if (access.owns(route.threadId) && !state.isScrollInProgress) persist()
     }
 }
 
