@@ -124,9 +124,17 @@ private fun DirectorSnapshot.previews(
     world: World,
 ): PersistentList<Notice> {
     if (notices.isEmpty()) return notices
+    // A notice may lead disclosure by one row, but replay may already have stopped for input.
+    val through = minOf(world.seq.toLong(), revealed.toLong().inc()).toInt()
+    val reachable =
+        notices.removingAll {
+            val seq = it.seq
+            seq != null && (seq <= INITIAL || seq > through)
+        }
+    if (reachable.isEmpty()) return reachable
     val candidates = mutableMapOf<Notice, ArrayDeque<Notice>>()
     val unaddressed = mutableMapOf<Pair<Int?, Int>, Notice>()
-    for (event in world.noticeEvents(revealed.inc())) {
+    for (event in world.noticeEvents(through)) {
         for (notice in event.previews(title, revealed)) {
             if (notice.kind == NoticeKind.BURST) {
                 unaddressed[notice.seq to notice.part] = notice
@@ -137,7 +145,7 @@ private fun DirectorSnapshot.previews(
     }
     // Older saves may have assigned these parts to the chat where the event ran.
     val restored =
-        notices.asReversed().map {
+        reachable.asReversed().map {
             unaddressed[it.seq to it.part] ?: candidates[it.copy(preview = "")]?.removeLastOrNull() ?: it
         }
     return restored.asReversed().toPersistentList()

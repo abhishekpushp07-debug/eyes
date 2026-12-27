@@ -1,11 +1,20 @@
 package studio.engine.director
 
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import studio.engine.CheckedVm
+import studio.engine.save.CurrentEpisode
+import studio.engine.save.SaveFile
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
+import studio.engine.session.rebuild
+import studio.engine.session.restoring
+import studio.engine.vm.Block
 import studio.engine.vm.Input
+import studio.engine.vm.Journal
 import studio.engine.vm.Step
 import studio.engine.world.World
 import studio.kernel.AppId
@@ -35,6 +44,7 @@ import studio.testkit.FakeWallClock
 import studio.testkit.VirtualDirector
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -63,6 +73,66 @@ internal class RestorePlaybackTest {
     private val pack = EpisodePack(header, listOf(Op.Enter(chat), send, send, Op.Lock("", true)))
     private val opening = CheckedVm.run(pack, World.start(title, pack))
     private val sent = checkNotNull(CheckedVm.apply(pack, opening.world, Input.Send).getOrNull())
+
+    @Test
+    fun anAbsentNoticeCannotAdvanceRestorePastThePendingSend() {
+        val missing = Notice(chat, peer.id, "", NoticeKind.MESSAGE, SEND_ROW)
+        val point =
+            DirectorSnapshot(revealed = FIRST, completedEmits = ENTER_AND_OPEN, notices = persistentListOf(missing))
+        val state = replayReplies(point, Block.NeedsSend)
+        assertEquals(FIRST, state.view.raw.seq)
+        assertEquals(FIRST, state.restoredThrough)
+        assertTrue(state.director.notices.isEmpty())
+    }
+
+    @Test
+    fun onlyTheNextReplyCanAdvanceRestoreAfterSend() {
+        val next = Notice(chat, peer.id, "", NoticeKind.MESSAGE, FIRST_REPLY)
+        val point = DirectorSnapshot(revealed = SEND_ROW, completedEmits = SEND_ONLY, notices = persistentListOf(next))
+        val journal = Journal().append(Input.Send)
+        val state = replayReplies(point, Block.Ended, journal)
+        assertEquals(LAST_REPLY, state.view.raw.seq)
+        assertEquals(FIRST_REPLY, state.restoredThrough)
+        val preview = next.copy(preview = "First reply")
+        assertEquals(preview, state.director.notices.single())
+
+        val earlier = next.copy(seq = FIRST, preview = "Opening")
+        val prompt = title.inputNotice(chat)
+        val later = next.copy(seq = LAST_REPLY)
+        val burst = later.copy(kind = NoticeKind.BURST, sender = null)
+        val mixed =
+            persistentListOf(next.copy(seq = HISTORY), next.copy(seq = ZERO), earlier, prompt, next, later, burst)
+        val restored = replayReplies(point.copy(notices = mixed), Block.Ended, journal)
+        assertEquals(FIRST_REPLY, restored.restoredThrough)
+        assertEquals(listOf(earlier, prompt, preview), restored.director.notices)
+    }
+
+    private fun replayReplies(
+        point: DirectorSnapshot,
+        block: Block,
+        journal: Journal = Journal(),
+    ): SessionState {
+        val ops =
+            listOf(
+                Op.Enter(chat),
+                Op.Say(peer.id, Body.Text("Opening")),
+                send,
+                Op.Say(peer.id, Body.Text("First reply")),
+                Op.Say(peer.id, Body.Text("Last reply")),
+                Op.Lock("End", true),
+            )
+        val episode = EpisodePack(header, ops)
+        val key = World.start(title, episode).episode
+        val current =
+            CurrentEpisode(key, header.contentHash, header.structureHash, journal = journal, director = point)
+        val file = SaveFile(manifest.id, manifest.version, current = current)
+        val boot = assertNotNull(rebuild(title, episode, file, current.seed).getOrNull())
+        assertNull(boot.notice)
+        assertEquals(block, boot.step.block)
+        val screen = assertNotNull(boot.point).restore()
+        val view = RevealedWorld(boot.step.world, screen.revealed, episode)
+        return SessionState(view, screen, SessionStatus.PLAYING).restoring(boot, null)
+    }
 
     @Test
     fun historyStaysVisibleWithoutStartingAReceiptBeforeTheFirstSend() =
@@ -211,6 +281,12 @@ internal class RestorePlaybackTest {
 
     private companion object {
         const val HISTORY = -1
+        const val ZERO = 0
+        const val SEND_ROW = 2
+        const val FIRST_REPLY = 3
+        const val LAST_REPLY = 4
+        const val ENTER_AND_OPEN = 2
+        const val SEND_ONLY = 1
         const val FIRST = 1
         const val LAST_MS = 1L
         const val YEAR = 2024
