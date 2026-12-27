@@ -724,3 +724,14 @@ delta from d4f66df8. The [25-module totals](../book1/simplicity-report.md#source
 are 254,102 lines and 113,077 production lines. No new visibility
 candidate, interface pair or changed reference file. The actual
 comparisons and review of uncovered branches remain open.
+
+## P25.24 · Full ancestry on af3b90af
+
+E ran the [selected audit](../book1/ledger-audit.md#joined-172--af3b90af8403f4d5cb013752a6380837e934d08a)
+once on 3,399 commits. Exit 1. e167_check matched all 71 findings on
+53 IDs and 67 waiting-parent links. Of 625 rows, 551 are marked done,
+47 waiting, 27 pending-device and zero blocked. The 38 integration
+waits include the original 34. There are eight mixed and one
+playtest-dependent wait. The five prior done marks still have seven
+findings. No change in eligibility. The sole shared run on this
+revision is [52036553192](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52036553192).

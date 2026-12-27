@@ -207,3 +207,25 @@ reachable commits in a clean checkout. Exit 1. The diagnostics matched
 the earlier 71 lines on 53 IDs in [the open list](../hand/E-open.csv).
 Both deviations printed, including the updated third-episode context.
 No device work was resumed. The full exit check remains open.
+
+### Joined 172 · af3b90af8403f4d5cb013752a6380837e934d08a
+
+A clean working tree with all 3,399 reachable commits returned exit 1.
+All 71 findings on 53 IDs match [the open list](../hand/E-open.csv).
+The 47 acceptance waits split into 38 integration-only, eight mixed
+and one requiring playtest feedback. All 67 listed edges to waiting
+parents match the pocket index. The list omits dependencies whose
+status is pending-device. The two deviations were printed.
+
+| Finding | Count |
+| --- | ---: |
+| Waiting for acceptance | 47 |
+| Unresolved or unacknowledged notes | 16 |
+| Missing build evidence | 7 |
+| Missing documentation evidence | 1 |
+
+The 625 unique IDs still include 551 historical done marks, 47 waits
+and 27 pending-device. Five historically done pockets have seven open
+findings. The 16 open notes do not indicate 16 ledger rows marked
+blocked. There are zero such rows. The pending inventory has 35 entries
+including the eight mixed waits. No phone or owner result was inferred.
