@@ -129,7 +129,7 @@ private fun DirectorSnapshot.previews(
     val reachable =
         notices.removingAll {
             val seq = it.seq
-            seq != null && (seq <= INITIAL || seq > through)
+            seq != null && seq !in FIRST_OCCURRENCE..through
         }
     if (reachable.isEmpty()) return reachable
     val candidates = mutableMapOf<Notice, ArrayDeque<Notice>>()
@@ -145,8 +145,11 @@ private fun DirectorSnapshot.previews(
     }
     // Older saves may have assigned these parts to the chat where the event ran.
     val restored =
-        reachable.asReversed().map {
-            unaddressed[it.seq to it.part] ?: candidates[it.copy(preview = "")]?.removeLastOrNull() ?: it
+        reachable.asReversed().mapNotNull { saved ->
+            // Only an exact, unused candidate can claim a preview ahead of the revealed prefix.
+            unaddressed[saved.seq to saved.part]
+                ?: candidates[saved.copy(preview = "")]?.removeLastOrNull()
+                ?: saved.takeIf { (it.seq ?: INITIAL) <= revealed }
         }
     return restored.asReversed().toPersistentList()
 }
@@ -166,15 +169,17 @@ private fun Emit.ItemAdded.previews(
     title: TitlePack,
     revealed: Int,
 ): List<Notice> {
+    val pending = item.seq > revealed
+    if (pending && !title.attention(context, item, focus = null).notify) return emptyList()
     val banners = title.banners(context, item)
     return when {
-        banners.isNotEmpty() && item.seq > revealed -> emptyList()
         banners.isNotEmpty() -> banners
-        item.seq <= revealed && title.manifest.attention == AttentionMode.FOLLOW -> emptyList()
+        !pending && title.manifest.attention == AttentionMode.FOLLOW -> emptyList()
         else -> listOf(title.notice(context, item))
     }
 }
 
+private const val FIRST_OCCURRENCE = 1
 private const val ZERO_MS = 0L
 
 internal fun SessionState.restoring(
