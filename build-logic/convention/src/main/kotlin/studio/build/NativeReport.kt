@@ -15,6 +15,8 @@ import stripTitles
 import java.io.File
 import java.util.zip.ZipFile
 
+private const val ZERO_BYTES = 0L
+
 internal enum class ReleaseAbi(
     val id: String,
 ) {
@@ -35,7 +37,7 @@ internal data class MeasuredDownload(
     val afterBytes: Long,
 ) {
     init {
-        require(beforeBytes > 0 && afterBytes > 0)
+        require(beforeBytes > ZERO_BYTES && afterBytes > ZERO_BYTES)
     }
 
     val delta: Long get() = afterBytes - beforeBytes
@@ -51,8 +53,8 @@ internal class NativeReport private constructor(
     val baseHeadroom: Long get() = BASE_BUDGET - arm64.afterBytes
 
     fun checkBudgets() {
-        check(stackHeadroom >= 0) { "3D arm64 download exceeds budget by ${-stackHeadroom} bytes" }
-        check(baseHeadroom >= 0) { "Base arm64 download exceeds budget by ${-baseHeadroom} bytes" }
+        check(stackHeadroom >= ZERO_BYTES) { "3D arm64 download exceeds budget by ${-stackHeadroom} bytes" }
+        check(baseHeadroom >= ZERO_BYTES) { "Base arm64 download exceeds budget by ${-baseHeadroom} bytes" }
     }
 
     fun render(): String =
@@ -88,14 +90,14 @@ internal class NativeReport private constructor(
                 for (entry in archive.entries()) {
                     if (entry.isDirectory) continue
                     val name = entry.name
-                    val match = native.matchEntire(name)
-                    if (match != null) {
+                    if (name.endsWith(".so")) {
+                        val match = requireNotNull(native.matchEntire(name)) { "Unexpected native release path $name" }
                         val (module, abi, library) = match.destructured
                         val files = requireNotNull(inventory[abi]) { "Unexpected release ABI $abi" }
                         require(files.add(module to library)) { "Duplicate native release path" }
-                        require(entry.compressedSize >= 0 && libraries.put(name, entry.compressedSize) == null)
+                        require(entry.compressedSize >= ZERO_BYTES && libraries.put(name, entry.compressedSize) == null)
                     } else if (rig.matches(name)) {
-                        require(entry.compressedSize >= 0 && rigs.put(name, entry.compressedSize) == null)
+                        require(entry.compressedSize >= ZERO_BYTES && rigs.put(name, entry.compressedSize) == null)
                     }
                 }
             }
@@ -180,6 +182,8 @@ abstract class NativeReportTask : DefaultTask() {
         const val ABI_INDEX = 2
 
         // Pre-3D :app:sizeReport base downloads. See docs/size.md for the precise build and device specs.
-        val before = mapOf(ReleaseAbi.ARM64 to 1_979_526L, ReleaseAbi.ARM32 to 1_979_274L)
+        const val PRE_3D_ARM64_BYTES = 1_979_526L
+        const val PRE_3D_ARM32_BYTES = 1_979_274L
+        val before = mapOf(ReleaseAbi.ARM64 to PRE_3D_ARM64_BYTES, ReleaseAbi.ARM32 to PRE_3D_ARM32_BYTES)
     }
 }

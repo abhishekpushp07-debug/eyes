@@ -15,7 +15,7 @@ class NativeReportTest {
     @get:Rule
     val temporary = TemporaryFolder()
 
-    private val sizes = ReleaseAbi.entries.associateWith { MeasuredDownload(8_500_000L, 15_000_000L) }
+    private val sizes = ReleaseAbi.entries.associateWith { MeasuredDownload(BEFORE_AT_LIMIT, AFTER_AT_LIMIT) }
 
     private fun bundle(vararg abis: String): File =
         archive(abis.map { "base/lib/$it/libsample.so" } + listOf("base/assets/rigs/desk.ktx", "base/dex/classes.dex"))
@@ -25,7 +25,7 @@ class NativeReportTest {
         ZipOutputStream(file.outputStream()).use { archive ->
             for (path in paths) {
                 archive.putNextEntry(ZipEntry(path))
-                archive.write(ByteArray(1024))
+                archive.write(ByteArray(ENTRY_BYTES))
                 archive.closeEntry()
             }
         }
@@ -37,15 +37,15 @@ class NativeReportTest {
         val file = bundle("armeabi-v7a", "arm64-v8a")
         val report = NativeReport.read(file, sizes)
         report.checkBudgets()
-        assertEquals(0L, report.stackHeadroom)
-        assertEquals(0L, report.baseHeadroom)
-        assertEquals(2, report.libraries.size)
+        assertEquals(NO_HEADROOM, report.stackHeadroom)
+        assertEquals(NO_HEADROOM, report.baseHeadroom)
+        assertEquals(ARM_SAMPLE_LIBRARIES, report.libraries.size)
         ZipFile(file).use {
             val actual = it.getEntry("base/assets/rigs/desk.ktx").compressedSize
             assertEquals(actual, report.rigs.values.single())
         }
         assertTrue(report.render().contains("delta=6500000"))
-        val over = sizes + (ReleaseAbi.ARM64 to MeasuredDownload(8_499_999L, 15_000_000L))
+        val over = sizes + (ReleaseAbi.ARM64 to MeasuredDownload(BEFORE_AT_LIMIT.dec(), AFTER_AT_LIMIT))
         assertThrows(IllegalStateException::class.java) { NativeReport.read(file, over).checkBudgets() }
     }
 
@@ -59,6 +59,27 @@ class NativeReportTest {
     }
 
     @Test
+    fun rejectsMisplacedLibrariesEvenWithTheFullReleaseInventory() {
+        val libraries = releaseNativePaths().map { "base/lib/$it" }
+        val rig = "base/assets/rigs/desk.ktx"
+        val symbols = "BUNDLE-METADATA/com.android.tools.build.debugsymbols/arm64-v8a/libgltfio-jni.so.sym"
+        val paths = libraries + rig + symbols
+        val report = NativeReport.read(archive(paths), sizes)
+        assertEquals(libraries.toSet(), report.libraries.keys)
+        assertEquals(setOf(rig), report.rigs.keys)
+        val misplaced =
+            listOf(
+                "base/assets/rigs/libgltfio-jni.so",
+                "base/root/lib/x86_64/libgltfio-jni.so",
+                "base/lib/arm64-v8a/nested/libgltfio-jni.so",
+            )
+        for (path in misplaced) {
+            val file = archive(paths + path)
+            assertThrows(path, IllegalArgumentException::class.java) { NativeReport.read(file, sizes) }
+        }
+    }
+
+    @Test
     fun requiresSameModuleAndLibrarySetAcrossArchitectures() {
         val arm = "base/lib/arm64-v8a/libsample.so"
         val wrongModule = "feature/lib/armeabi-v7a/libsample.so"
@@ -67,5 +88,13 @@ class NativeReportTest {
             val file = archive(listOf(arm, counterpart))
             assertThrows(IllegalArgumentException::class.java) { NativeReport.read(file, sizes) }
         }
+    }
+
+    private companion object {
+        const val BEFORE_AT_LIMIT = 8_500_000L
+        const val AFTER_AT_LIMIT = 15_000_000L
+        const val NO_HEADROOM = 0L
+        const val ARM_SAMPLE_LIBRARIES = 2
+        const val ENTRY_BYTES = 1024
     }
 }
