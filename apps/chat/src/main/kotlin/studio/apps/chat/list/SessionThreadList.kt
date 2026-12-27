@@ -8,6 +8,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -25,12 +27,14 @@ import studio.apps.chat.ChatStrings
 import studio.apps.chat.RouteHost
 import studio.apps.chat.anonymousContacts
 import studio.apps.chat.chatContent
+import studio.apps.chat.rememberControlAction
 import studio.apps.chat.sessionAvatarStyle
 import studio.engine.query.InteractionView
 import studio.kernel.ThreadId
 import studio.ui.kit.tokens.Dimens
 import studio.ui.phone.plugin.LocalEvidenceAnchors
 import studio.ui.phone.plugin.isAnonymousNumber
+import studio.ui.phone.shell.rememberPageAccess
 
 private const val NO_DOCK = 0
 
@@ -152,9 +156,31 @@ private fun ListPage.content(
             val arriving = remember(known, id) { id !in known }
             if (arriving) SideEffect { known += id }
             Box(placement.then(style.motion.appear(arriving))) {
-                threadRow(data, typing, row, actions)
+                threadRow(data, typing, row, actions.forRow(id, scroll))
                 popup(id)
             }
         }
+    }
+}
+
+// A retained row can outlive its placement, even while the list itself is still active.
+@Composable
+private fun RowActions.forRow(
+    id: ThreadId,
+    scroll: LazyListState,
+): RowActions {
+    val access = rememberPageAccess()
+    val visible = remember(scroll, id) { derivedStateOf { scroll.shows(id) } }
+    val current =
+        key(visible.value) {
+            rememberControlAction { active() && access?.invoke() == true && visible.value }
+        }
+    return remember(this, current) { RowActions(open, menu, current) }
+}
+
+private fun LazyListState.shows(id: ThreadId): Boolean {
+    val layout = layoutInfo
+    return layout.visibleItemsInfo.any {
+        it.key == id.value && it.offset < layout.viewportEndOffset && it.offset + it.size > layout.viewportStartOffset
     }
 }

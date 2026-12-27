@@ -57,6 +57,64 @@ internal class CoveredHeaderTest {
     @Test
     fun freshBackOpensList() = exercise(Target.BACK, Press.FRESH)
 
+    @Test
+    fun retainedListActionsRefuseWhileCovered() = checkList(covered = true)
+
+    @Test
+    fun retainedListActionsRefuseOnFirstUseAfterReturn() = checkList(covered = false)
+
+    private fun checkList(covered: Boolean) {
+        fixture.playing().use { time ->
+            val session = time.director
+            val route = "app/${fixture.cast.threads.single().host.value}"
+            session.intent(Intent.View(ViewState(route = route)))
+            fixture.unlock(time)
+            val list = page.copy(screen = PhoneFrameTag.Screen.CHAT_LIST)
+            time.mount { view ->
+                view.settleChat(36)
+                assertEquals(list, frame)
+                val before = session.state.value
+                val row = view.listRows().single()
+                val tap = assertNotNull(row.config[SemanticsActions.OnClick].action)
+                val hold = assertNotNull(row.config[SemanticsActions.OnLongClick].action)
+                view.openShade()
+                assertEquals(list.copy(surface = PhoneFrameTag.Surface.SHADE), frame)
+                if (!covered) view.dismissShade()
+                val opened = tap()
+                val menu = hold()
+                view.settleChat(36)
+                if (covered) view.dismissShade()
+                time.advanceUntilIdle()
+                val after = session.state.value
+                assertEquals(list, frame)
+                assertEquals(before.viewState, after.viewState)
+                assertEquals(before.readThrough, after.readThrough)
+                assertEquals(before.committedInputs, after.committedInputs)
+                assertEquals(false to false, opened to menu)
+                val current = view.listRows().single()
+                assertTrue(assertNotNull(current.config[SemanticsActions.OnClick].action)())
+                view.settleChat(36)
+                time.advanceUntilIdle()
+                assertEquals(page, frame)
+                assertEquals(fixture.thread, session.state.value.viewState.openThread)
+            }
+        }
+    }
+
+    private fun ComposeView.openShade() {
+        val open =
+            chatNodes().firstNotNullOf { node ->
+                node.config.getOrNull(SemanticsActions.CustomActions)?.find { it.label == "Notifications" }
+            }
+        assertTrue(open.action())
+        settleChat(36)
+    }
+
+    private fun ComposeView.dismissShade() {
+        (context as ComponentActivity).onBackPressedDispatcher.onBackPressed()
+        settleChat(36)
+    }
+
     private fun exercise(
         target: Target,
         press: Press,
@@ -113,16 +171,10 @@ internal class CoveredHeaderTest {
         assertEquals(page, frame)
         checkInfo(false)
         val retained = button(target)
-        val open =
-            chatNodes().firstNotNullOf { node ->
-                node.config.getOrNull(SemanticsActions.CustomActions)?.find { it.label == "Notifications" }
-            }
-        assertTrue(open.action())
-        settleChat(36)
+        openShade()
         assertEquals(shade, frame)
         if (press != Press.COVERED) {
-            (context as ComponentActivity).onBackPressedDispatcher.onBackPressed()
-            settleChat(36)
+            dismissShade()
             assertEquals(page, frame)
         }
         val accepted = if (press == Press.FRESH) button(target)() else retained()

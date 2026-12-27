@@ -111,10 +111,8 @@ internal class SessionThreadListTest {
                     assertEquals(listOf(fixture.thread), menu)
                     assertTrue(first.config[SemanticsActions.OnClick].action?.invoke() == true)
                     assertEquals(listOf<ChatRoute>(ChatRoute.Thread(fixture.thread)), actions.routes)
-                    assertTrue(
-                        time.director.state.value.readThrough
-                            .isEmpty(),
-                    )
+                    val reads = time.director.state.value.readThrough
+                    assertTrue(reads.isEmpty())
                     checkResume(view, time, host)
                 }
             }
@@ -225,27 +223,50 @@ internal class SessionThreadListTest {
             fixture.unlock(time)
             SessionPhoneHost(time.director, title, actions, Unit) {}.use { host ->
                 val listed = mutableStateOf(true)
+                val menu = mutableListOf<ThreadId>()
                 withConversation(content = {
-                    if (listed.value) chat.sessionThreadList(host, scroll, style)
+                    if (listed.value) chat.sessionThreadList(host, scroll, style, menu::add)
                 }) { view ->
-                    scroll.requestScrollToItem(5, 8)
-                    view.layoutChat()
-                    val before = firstRowKey()
-                    assertEquals(8, scroll.firstVisibleItemScrollOffset)
-                    listed.value = false
-                    view.layoutChat()
-                    listed.value = true
-                    view.layoutChat()
-                    assertEquals(before, firstRowKey())
-                    assertEquals(8, scroll.firstVisibleItemScrollOffset)
+                    view.checkReturn(time, menu) { listed.value = it }
                 }
             }
         }
     }
 
-    private fun firstRowKey(): Any {
-        val visible = scroll.layoutInfo.visibleItemsInfo
-        return visible.first().key
+    private fun ComposeView.checkReturn(
+        time: MediaSession,
+        menu: List<ThreadId>,
+        show: (Boolean) -> Unit,
+    ) {
+        checkRowReentry(scroll, fixture.thread)
+        val initial = listRows().first()
+        val tap = checkNotNull(initial.config[SemanticsActions.OnClick].action)
+        val hold = checkNotNull(initial.config[SemanticsActions.OnLongClick].action)
+        val reads = time.director.state.value.readThrough
+        scroll.requestScrollToItem(RETURN_INDEX, RETURN_OFFSET)
+        layoutChat()
+        val before = scroll.layoutInfo.visibleItemsInfo[START_INDEX].key
+        assertTrue(scroll.layoutInfo.visibleItemsInfo.none { it.key == fixture.thread.value })
+        assertFalse(hold())
+        assertFalse(tap())
+        assertTrue(menu.isEmpty() && actions.routes.isEmpty())
+        assertEquals(reads, time.director.state.value.readThrough)
+        assertEquals(RETURN_OFFSET, scroll.firstVisibleItemScrollOffset)
+        show(false)
+        layoutChat()
+        show(true)
+        layoutChat()
+        assertEquals(before, scroll.layoutInfo.visibleItemsInfo[START_INDEX].key)
+        assertEquals(RETURN_OFFSET, scroll.firstVisibleItemScrollOffset)
+        scroll.requestScrollToItem(START_INDEX)
+        layoutChat()
+        assertFalse(hold())
+        assertFalse(tap())
+        val current = listRows().first()
+        assertTrue(checkNotNull(current.config[SemanticsActions.OnLongClick].action)())
+        assertTrue(checkNotNull(current.config[SemanticsActions.OnClick].action)())
+        assertEquals(listOf(fixture.thread), menu)
+        assertEquals(listOf<ChatRoute>(ChatRoute.Thread(fixture.thread)), actions.routes)
     }
 
     private class Routes : PhoneNavigator<ChatRoute, String> {
@@ -268,6 +289,9 @@ internal class SessionThreadListTest {
     }
 
     private companion object {
+        const val START_INDEX = 0
+        const val RETURN_INDEX = 5
+        const val RETURN_OFFSET = 8
         const val LARGE_TEXT = 2f
         const val ONE_LARGE_ROW = 100
         const val PIN_COUNT = 123
