@@ -249,9 +249,9 @@ private fun SliceRoute.alternate(ask: Ask): Boolean =
     when (this) {
         SliceRoute.OTHER -> ask == Ask.COMPARE
         SliceRoute.SECOND_CHANCE -> ask == Ask.REASON
-        SliceRoute.REFUSED -> ask == Ask.REASON || ask == Ask.CUE
+        SliceRoute.REFUSED -> ask in setOf(Ask.REASON, Ask.CUE)
         SliceRoute.SHOWED_FIRST -> ask == Ask.FATHER
-        SliceRoute.STAY_AND_CUE -> ask == Ask.RIDE || ask == Ask.REASON
+        SliceRoute.STAY_AND_CUE -> ask in setOf(Ask.RIDE, Ask.REASON)
         SliceRoute.STAY -> ask == Ask.RIDE
         SliceRoute.LEAVE -> ask == Ask.FILES
         SliceRoute.AWAY -> ask == Ask.STAGE
