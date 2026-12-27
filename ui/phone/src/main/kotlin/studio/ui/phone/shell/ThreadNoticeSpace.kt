@@ -3,11 +3,9 @@ package studio.ui.phone.shell
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -18,7 +16,9 @@ import studio.ui.kit.tokens.Dimens
 private const val NO_GAP = 0
 
 internal class ThreadNoticeSlot {
-    var owner by mutableStateOf<Any?>(null)
+    // A cancelled transition can remove the incoming page while its predecessor stays mounted.
+    val pages = mutableStateListOf<Any>()
+    val owner get() = pages.lastOrNull()
     val mounted get() = owner != null
     val requested = mutableIntStateOf(NO_GAP)
     val inset = mutableIntStateOf(NO_GAP)
@@ -36,12 +36,10 @@ public fun Modifier.threadNoticeSpace(): Modifier {
     if (LocalPhonePreview.current) return this
     val page = remember(slot) { Any() }
     DisposableEffect(page) {
-        slot.owner = page
+        slot.pages.add(page)
         onDispose {
-            if (slot.owner === page) {
-                slot.owner = null
-                slot.inset.intValue = NO_GAP
-            }
+            slot.pages.remove(page)
+            if (!slot.mounted) slot.inset.intValue = NO_GAP
         }
     }
     return layout { measurable, constraints ->

@@ -56,8 +56,9 @@ internal class ChatEdgeRecipientTest {
         val row = checkNotNull(root.upperRow())
         val labels = row.labels()
         val thread = title.cast.threads.single { thread -> labels.any { it.startsWith(thread.title) } }
+        val id = thread.id
         val before = state
-        check(before.viewState.openThread != thread.id)
+        check(before.viewState.openThread != id)
         val point = row.boundsInWindow.center
         val down = SystemClock.uptimeMillis()
 
@@ -79,9 +80,19 @@ internal class ChatEdgeRecipientTest {
         check(state.readThrough == before.readThrough && state.viewState.readThrough == before.viewState.readThrough)
         dispatch(MotionEvent.ACTION_UP)
         advanceUntil("fresh chat row tap") {
-            state.viewState.openThread == thread.id && state.director.focus == OpContext.InThread(thread.id)
+            state.viewState.openThread == id && state.director.focus == OpContext.InThread(id)
         }
         check(state.lastRejection == null)
+
+        // Opening the recipient can publish its own viewport and read marks on a later frame.
+        settle()
+        val after = state
+        check(after.viewState.openThread == id && after.director.focus == OpContext.InThread(id))
+        check(after.lastRejection == null)
+        check(after.viewState.scroll - id == before.viewState.scroll - id)
+        check(after.readThrough - id == before.readThrough - id)
+        check(after.viewState.readThrough - id == before.viewState.readThrough - id)
+        check(after.readThrough == after.viewState.readThrough)
     }
 
     private companion object {
