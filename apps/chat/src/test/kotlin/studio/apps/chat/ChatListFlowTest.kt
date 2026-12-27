@@ -85,6 +85,28 @@ internal class ChatListFlowTest {
     }
 
     @Test
+    fun immediateBackFromANoticeRetiresTheOpenRowMenu() {
+        val walk = ListShadeWalk()
+        walk.withList { slot, session ->
+            val anchor = deliveryAnchor(walk, slot, session, ThreadId("rising"))
+            val row = listRows().single { it.chatLabel()?.startsWith("Desk 2,") == true }
+            assertTrue(row.config[SemanticsActions.OnLongClick].action?.invoke() == true)
+            settleChat(16)
+            val info = conversationInfo()
+            val banner = chatNodes().single { it.layoutInfo.isPlaced && SemanticsProperties.LiveRegion in it.config }
+            val open = assertNotNull(banner.config[SemanticsActions.OnClick].action)
+
+            assertTrue(open())
+            (context as ComponentActivity).onBackPressedDispatcher.onBackPressed()
+            assertEquals(false, info(), "The old menu must reject Conversation info immediately after Back")
+            drain(slot)
+            assertTrue(popupNodes(this).isEmpty())
+            assertTrue("Shared media · 0" !in chatTexts())
+            assertEquals(anchor, listAnchor())
+        }
+    }
+
+    @Test
     fun onlyTheFirstRowTapCanOpenAThreadBeforeTheNextFrame() {
         ListShadeWalk().withList { slot, session ->
             fun rowTap(index: Int): () -> Boolean {
@@ -131,12 +153,8 @@ internal class ChatListFlowTest {
             val fresh = menu()
             assertTrue(fresh())
             settleChat(16)
-            val info =
-                popupNodes(this).single {
-                    val label = it.config.getOrNull(SemanticsProperties.Text)
-                    label?.any { text -> text.text == "Conversation info" } == true
-                }
-            assertTrue(info.config[SemanticsActions.OnClick].action?.invoke() == true)
+            val info = conversationInfo()
+            assertTrue(info())
             settleChat(36)
             assertTrue(chatTexts().containsAll(listOf("Desk 2", "Shared media · 0")))
         }
@@ -240,6 +258,15 @@ internal class ChatListFlowTest {
             )
             assertEquals(8, retained.firstVisibleItemScrollOffset)
         }
+    }
+
+    private fun ComposeView.conversationInfo(): () -> Boolean {
+        val info =
+            popupNodes(this).single {
+                val label = it.config.getOrNull(SemanticsProperties.Text)
+                label?.any { text -> text.text == "Conversation info" } == true
+            }
+        return assertNotNull(info.config[SemanticsActions.OnClick].action)
     }
 
     private fun ComposeView.deliveryAnchor(

@@ -241,9 +241,13 @@ private fun ChatPlugin.messengerList(
     val haptic = LocalHapticPlayer.current
     val tick = Studio.haptics.tick
     val fallback = LocalHapticFeedback.current
-    var menu by remember(host) { mutableStateOf<RowMenu?>(null) }
+    // A popup can outlive the list visit that opened it, even across an immediate Back.
+    val view = LocalView.current
+    val access = rememberPageAccess()
+    val visit = remember(view, access) { ThreadAccess(view, access) }
+    var menu by remember(host, visit) { mutableStateOf<RowMenu?>(null) }
     val hold: (ThreadId) -> Unit =
-        remember(host, search, haptic, fallback) {
+        remember(host, visit, search, haptic, fallback) {
             { id ->
                 val actions = RowMenu(id, search, host.nav::push)
                 actions.show { haptic?.invoke(tick) ?: fallback.performHapticFeedback(HapticFeedbackType.SegmentTick) }
@@ -255,7 +259,11 @@ private fun ChatPlugin.messengerList(
         messengerListHeader(title, host.lex.text(LexKeys.CHAT_SEARCH), search)
         sessionThreadList(host, scroll, style, hold) { id ->
             val active = menu
-            if (active?.thread == id) rowMenu(active, strings::option, style.row) { menu = null }
+            if (active?.thread == id) {
+                CompositionLocalProvider(LocalThreadAccess provides visit) {
+                    rowMenu(active, strings::option, style.row) { menu = null }
+                }
+            }
         }
     }
 }
