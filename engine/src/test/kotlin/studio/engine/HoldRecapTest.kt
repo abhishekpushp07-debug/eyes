@@ -1,14 +1,23 @@
 package studio.engine
 
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import studio.engine.director.DirectorMode
+import studio.engine.director.Notice
 import studio.engine.director.Pace
 import studio.engine.director.PacingMath
 import studio.engine.director.Recap
+import studio.engine.director.notice
 import studio.engine.save.AtomicStore
 import studio.engine.session.Intent
 import studio.engine.session.TitleSession
+import studio.engine.session.rebuild
+import studio.engine.vm.Emit
+import studio.engine.world.Item
+import studio.engine.world.World
+import studio.script.model.ContactKind
+import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
@@ -203,7 +212,81 @@ internal class HoldRecapTest {
         return open().also { assertNotNull(it.state.value.restoredRecap) }
     }
 
+    @Test
+    fun aPartialHoldNeverShortensEitherEndingLockWait() {
+        val next =
+            OpContext.InThread(
+                title.cast.threads
+                    .first { it.id != chat.id }
+                    .id,
+            )
+        val sender = title.cast.contacts.first { it.kind == ContactKind.PERSON && it.typing.indicator }
+        val reply = Op.Say(sender.id, Body.Text("Ready"))
+        val script = listOf(Op.Enter(chat), message, Op.Enter(next), reply, Op.Lock("End", true))
+        val stages = mapOf("stage.3" to buildJsonObject { put("hold", HOLD_SECONDS) })
+        val pack = EpisodePack(fixture.second.header, script, direction = stages).withHashes()
+        val items = CheckedVm.run(pack, World.start(title, pack)).emits.filterIsInstance<Emit.ItemAdded>()
+        val line = items.last().item as Item.Bubble
+        val preview = title.notice(next, line)
+        val delay = timing.gapBefore(line, items.first().item) + timing.typingFor(line)
+        SaveRig(AtomicStore(MemoryFileSpace()), source = SamplePacks { _, _ -> title to pack }).use { rig ->
+            val first = rig.open()
+            first.intent(Intent.Unlock())
+            first.intent(Intent.Focus(chat))
+            rig.time.advance(gap + HALF_HOLD)
+            rig.pauseAndClose(first)
+            val file = assertNotNull(rig.store.load().getOrNull())
+            val saved = assertNotNull(file.current)
+            assertEquals(HALF_HOLD, saved.director.elapsedHoldMs)
+            assertEquals(emptyList(), saved.director.notices)
+            val numbered = preview.copy(preview = "")
+            for (notice in listOf(null, numbered, numbered.copy(seq = null))) {
+                val pending = if (notice == null) persistentListOf() else persistentListOf(notice)
+                val point = saved.director.copy(notices = pending)
+                val candidate = file.copy(current = saved.copy(director = point))
+                val direct = assertNotNull(rebuild(title, pack, candidate, saved.seed).getOrNull())
+                val prior = pending.filter { it.seq == null }
+                assertEquals(prior, assertNotNull(direct.point).notices)
+                assertNotNull(rig.store.save(candidate).getOrNull())
+                rig.verifyEndingLock(prior, preview, delay)
+            }
+        }
+    }
+
+    private fun SaveRig.verifyEndingLock(
+        prior: List<Notice>,
+        preview: Notice,
+        delay: Long,
+    ) {
+        val session = open()
+        val state = session.state
+        assertEquals(FIRST, state.value.restoredThrough)
+        assertEquals(prior, state.value.director.notices)
+        time.advance(HOLD_MS - HALF_HOLD + delay - TICK)
+        assertEquals(prior, state.value.director.notices)
+        time.advance(TICK)
+        assertEquals(prior + preview, state.value.director.notices)
+        session.intent(Intent.Focus(preview.context))
+        time.advance(NOW)
+        assertEquals(preview.seq, state.value.director.revealed)
+        val lock = title.manifest.pacing.lockHoldMs
+        time.advance(lock.dec())
+        assertEquals(false, state.value.director.locked)
+        time.advance(TICK)
+        assertEquals(
+            "End",
+            state.value.director.ending
+                ?.text,
+        )
+        time.advance(lock.dec())
+        assertEquals(DirectorMode.HOLDING, state.value.director.mode)
+        time.advance(TICK)
+        assertEquals(DirectorMode.ENDED, state.value.director.mode)
+        close(session)
+    }
+
     private companion object {
+        const val HALF_HOLD = 1_000L
         const val FIRST = 1
         const val SPENT = 750L
         const val HOLD_SECONDS = 2
