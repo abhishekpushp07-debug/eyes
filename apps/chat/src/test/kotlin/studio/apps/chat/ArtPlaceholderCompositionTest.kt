@@ -98,10 +98,8 @@ class ArtPlaceholderCompositionTest {
                     val line = layouts.single()
                     assertFalse(line.hasVisualOverflow)
                     assertFalse(line.isLineEllipsized(NONE))
-                    assertTrue(
-                        line.layoutInput.text.text
-                            .startsWith("Mar"),
-                    )
+                    val visible = line.layoutInput.text.text
+                    assertTrue(visible.startsWith("Mar"))
                     assertEquals(line.size.height.toFloat(), byline.boundsInRoot.height)
                     val stamp = view.textNode(image.time)
                     assertTrue(byline.boundsInRoot.bottom <= stamp.boundsInRoot.top)
@@ -151,11 +149,45 @@ class ArtPlaceholderCompositionTest {
 
     private fun ComposeView.textNode(value: String) =
         mediaNodes().single { node ->
-            node.config
-                .getOrNull(SemanticsProperties.Text)
-                .orEmpty()
-                .any { it.text == value }
+            val labels = node.config.getOrNull(SemanticsProperties.Text).orEmpty()
+            labels.any { it.text == value }
         }
+
+    @Test
+    fun aWideThumbnailShowsTheWholeFirstLineOfItsNote() {
+        withDebug(true) {
+            val full = noteInkHeight(CARD_HEIGHT)
+            assertTrue(full > NONE)
+            assertEquals(full, noteInkHeight(WIDE_HEIGHT))
+        }
+    }
+
+    private fun noteInkHeight(height: Int): Int {
+        val image = card.copy(widthPx = CARD_WIDTH, heightPx = height)
+        val note = mutableStateOf("MgMg")
+        var rows = NONE
+        withConversation(ChatViewport(CARD_WIDTH, height), {
+            StudioTheme {
+                val size = DpSize(CARD_WIDTH.dp, height.dp)
+                photoBubbleView(PhotoBubble(image.time, false), size, PhotoActions({}, {})) {
+                    artPlaceholderView(image, true, Modifier.fillMaxSize()) { note.value }
+                }
+            }
+        }) { view ->
+            val labels = view.mediaLabels()
+            val first = view.captureChat()
+            note.value = "QyQy"
+            view.settleChat()
+            val second = view.captureChat()
+            assertEquals(labels, view.mediaLabels())
+            assertTrue(first.timestampBand().sameAs(second.timestampBand()))
+            rows =
+                (NONE until height).count { y ->
+                    (NONE until CARD_WIDTH).any { x -> first.getPixel(x, y) != second.getPixel(x, y) }
+                }
+        }
+        return rows
+    }
 
     @Test
     fun longDescriptionsDoNotPaintOverTheTimestamp() {
@@ -232,14 +264,9 @@ class ArtPlaceholderCompositionTest {
     ) {
         val info = RuntimeEnvironment.getApplication().applicationInfo
         val saved = info.flags
+        val mask = ApplicationInfo.FLAG_DEBUGGABLE
         try {
-            info.flags =
-                if (enabled) {
-                    saved or ApplicationInfo.FLAG_DEBUGGABLE
-                } else {
-                    saved and
-                        ApplicationInfo.FLAG_DEBUGGABLE.inv()
-                }
+            info.flags = if (enabled) saved or mask else saved and mask.inv()
             check()
         } finally {
             info.flags = saved
@@ -263,6 +290,7 @@ class ArtPlaceholderCompositionTest {
         const val DOUBLE_TYPE = 2f
         const val CARD_WIDTH = 240
         const val CARD_HEIGHT = 180
+        const val WIDE_HEIGHT = 120
         const val LONG_TEXT = 300
         const val STAMP = 30
         const val WIDTH = 4

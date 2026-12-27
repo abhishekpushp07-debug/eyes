@@ -130,8 +130,27 @@ private fun thumbnailLabel(
         val available =
             if (compact) (limits.maxWidth - heading.width - gap).coerceAtLeast(NO_SPACE) else limits.maxWidth
         val label = if (clipped) measure.fitExcerpt(byline, style, available) else byline
-        photoDetails(byline, label, compact, edge, brief)
+        val noteEdge = measure.briefEdge(brief, label, limits, spare, stamp.height + inset)
+        photoDetails(byline, label, compact, minOf(edge, noteEdge ?: edge), brief.takeIf { noteEdge != null })
     }
+}
+
+/** Spend spare padding before cutting into the first line. The badge and clock keep their space. */
+@Composable
+private fun TextMeasurer.briefEdge(
+    brief: String?,
+    label: String,
+    limits: Constraints,
+    spare: Int,
+    bottom: Int,
+): Int? {
+    if (brief == null) return null
+    val style = MediaTokens.detail
+    val line = measure(brief, style, maxLines = ONE_LINE, constraints = limits, skipCache = true).size.height
+    val edge = (spare - measure(label, style, constraints = limits).size.height - line) / SIDES
+    val badge = measure(BADGE, MediaTokens.label, constraints = limits).size.height
+    val top = with(LocalDensity.current) { badge + MediaTokens.gap.roundToPx() + SIDES * MediaTokens.small.roundToPx() }
+    return edge.takeIf { it >= maxOf(top, bottom) }
 }
 
 @Composable
