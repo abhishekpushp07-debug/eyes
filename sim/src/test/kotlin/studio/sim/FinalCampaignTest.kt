@@ -16,6 +16,8 @@ import studio.kernel.Hash
 import studio.kernel.PinId
 import studio.kernel.Rng
 import studio.kernel.SeasonId
+import studio.kernel.StoryDate
+import studio.kernel.TitleId
 import studio.script.compiler.check.SeasonRule
 import studio.script.compiler.check.SimulationExpectations
 import studio.script.compiler.check.SimulationRule
@@ -23,7 +25,10 @@ import studio.script.compiler.check.SimulationRules
 import studio.script.compiler.lower.OpSourceMap
 import studio.script.model.EpisodeRef
 import studio.script.model.SeasonDef
+import studio.script.model.ir.AssetRef
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
+import studio.script.model.ir.PackHeader
 import studio.script.model.pack.StructureHash
 import studio.testkit.Fixtures
 import java.nio.file.Files
@@ -88,11 +93,21 @@ internal class FinalCampaignTest {
         check(source.size == data.episodes.size)
         return source.mapIndexed { index, item ->
             val packed = data.episodes[index]
-            check(StructureHash.of(item.pack) == StructureHash.of(packed))
+            checkCampaignSource(item.pack, packed)
             check(item.sources.refs.size == packed.ops.size)
             item.sources
         }
     }
+}
+
+private fun checkCampaignSource(
+    source: EpisodePack,
+    packed: EpisodePack,
+) {
+    check(StructureHash.of(source) == StructureHash.of(packed))
+    // The emitter adds info pages and resolved media after lowering. Everything else must match.
+    val expected = source.withInfoPages(packed.infoPages).withAssets(true, packed.header.assetRefs).withHashes()
+    check(expected.header.contentHash == packed.header.contentHash) { "Campaign source differs from release pack" }
 }
 
 // CompiledInputs flattens seasons, but playEpisode starts with empty carry at each boundary.
@@ -219,6 +234,18 @@ private class MeasuredSeason(
 }
 
 internal class CampaignProofTest {
+    @Test
+    fun sameStructureCannotCertifyAStaleLockLine() {
+        val header = PackHeader(TitleId("mini"), SeasonId("s01"), FIRST, "test", StoryDate(FIRST, FIRST, FIRST), "")
+        val source = EpisodePack(header, listOf(Op.Lock("current", true)))
+        val media = listOf(AssetRef("sample", "image", false, hash = Hash.sha256(byteArrayOf()).hex))
+        val packed = source.withAssets(true, media).withHashes()
+        checkCampaignSource(source, packed)
+        val stale = EpisodePack(header, listOf(Op.Lock("stale", true))).withAssets(true, media).withHashes()
+        assertEquals(StructureHash.of(source), StructureHash.of(stale))
+        assertFailsWith<IllegalStateException> { checkCampaignSource(source, stale) }
+    }
+
     @Test
     fun shippingRequiresOneContinuousSeason() {
         val rows = (FIRST..EPISODES).map { EpisodeRef(EpisodeId("e$it"), it, "e$it") }
