@@ -26,11 +26,26 @@ internal enum class ReleaseAbi(
     ARM32("armeabi-v7a"),
 }
 
+private val filamentLibraries = setOf("libfilament-jni.so", "libfilament-utils-jni.so", "libgltfio-jni.so")
+
 /** Require the same ARM libraries before stripping and in the packaged base module. */
 internal fun releaseNativePaths(): Set<String> {
-    val names =
-        setOf("libandroidx.graphics.path.so", "libfilament-jni.so", "libfilament-utils-jni.so", "libgltfio-jni.so")
+    val names = filamentLibraries + "libandroidx.graphics.path.so"
     return ReleaseAbi.entries.flatMap { abi -> names.map { "${abi.id}/$it" } }.toSet()
+}
+
+internal fun prepareNativeBaseline(
+    bundle: File,
+    output: File,
+) {
+    stripTitles(bundle, output)
+    ZipFile(output).use { archive ->
+        for (entry in archive.entries()) {
+            require(entry.name.substringAfterLast('/') !in filamentLibraries) {
+                "studio.baselineBundle must be a pre-3D build, found ${entry.name}"
+            }
+        }
+    }
 }
 
 /** Both measurements must use the same bundletool device configuration and title inputs. */
@@ -163,7 +178,7 @@ abstract class NativeReportTask : DefaultTask() {
         stripTitles(input, base)
         val initial =
             previous.orNull?.asFile?.let { old ->
-                temporaryDir.resolve("before.aab").also { stripTitles(old, it) }
+                temporaryDir.resolve("before.aab").also { prepareNativeBaseline(old, it) }
             }
         val measurements =
             ReleaseAbi.entries.associateWith { abi ->
