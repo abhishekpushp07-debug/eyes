@@ -138,7 +138,8 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
         val libraries = apkLibrariesFor(prefix)
         val missing = mutableSetOf(CATALOG)
         for (id in requestedTitles.get()) titleMetadata.mapTo(missing) { "$TITLES$id$it" }
-        for (entry in archive.entries().asSequence().filterNot(archive::emptyDirectory)) {
+        val entries = archive.entries().asSequence().onEach { inventory.checkEntryName(it.name, prefix, forbidden) }
+        for (entry in entries.filterNot(archive::emptyDirectory)) {
             val name = entry.name.removePrefix(prefix)
             if (TITLES in entry.name && !entry.name.startsWith(prefix + TITLES)) reject("misplaced title assets")
             if (name.startsWith(TITLES)) validateLocation(name, missing)

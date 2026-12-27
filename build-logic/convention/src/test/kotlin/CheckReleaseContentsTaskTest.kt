@@ -143,6 +143,8 @@ class CheckReleaseContentsTaskTest {
     fun aListedAssetStillRejectsSeedVocabulary() {
         val leak = "harbour".encodeToByteArray()
         rejectBoth("listed seed vocabulary", withIsland(island + (assetPath(leak) to leak)))
+        assertThrows(GradleException::class.java) { inspectApk(valid, mapOf("assets/HARBOUR/x" to byteArrayOf())) }
+        assertThrows(GradleException::class.java) { inspectBundle(valid, mapOf("feature/Harbour/" to byteArrayOf())) }
     }
 
     @Test
