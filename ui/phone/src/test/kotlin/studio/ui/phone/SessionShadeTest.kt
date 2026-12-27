@@ -96,6 +96,38 @@ internal class SessionShadeTest {
     }
 
     @Test
+    fun retainedLockNoticeRejectsPressAfterImmediateActivityResume() {
+        program.session().use { time ->
+            val session = time.director
+            val notices = SessionNotices(session, program.title, time.clock, time.scope)
+            val routes = mutableListOf<Ctx>()
+            val open: (Ctx) -> Unit = {
+                routes.add(it)
+                session.intent(Intent.Focus(it))
+            }
+            time.advanceUntilIdle()
+            withShellActivity({ lockedShade(notices, open) }) { activity, view ->
+                assertTrue(session.state.value.director.locked)
+                val held = view.waitingAction("Arrival")
+                activity.pause().resume()
+                assertFalse(held())
+                time.advance(0L)
+                view.settleShell()
+                assertFalse(held())
+                time.advance(0L)
+                assertTrue(routes.isEmpty())
+                assertTrue(session.state.value.director.locked)
+                assertFalse("Date" in view.shellText())
+                assertTrue(view.waitingAction("Arrival").invoke())
+                time.advanceUntilIdle()
+                assertEquals(listOf<Ctx>(chat), routes)
+                assertEquals(chat, session.state.value.director.focus)
+                assertFalse(session.state.value.director.locked)
+            }
+        }
+    }
+
+    @Test
     fun onlyTheFreshPillCanRouteAfterAnImmediateResume() = checkResume(inShade = false)
 
     @Test
