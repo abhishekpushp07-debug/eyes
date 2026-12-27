@@ -493,3 +493,16 @@ The 25 modules now contain 2,403 Kotlin files, 257,250 lines and
 pairs match their previous sets. One file exceeds 300 lines at 320 and
 no block function exceeds 60. Reference images are unchanged.
 Aggregate branch review and rendered equality remain open.
+
+## Source inventory at 6436ccdc
+
+Relative to 04efd89d the updated decoder and synthetic save fixtures
+add nine lines and remove three. Engine grows from 37,014 to 37,020,
+including 15,513 production lines, up from 15,511. e189_watch
+independently matched the changes of six total and two production.
+
+The 25 modules have 2,403 Kotlin files, 257,256 lines and 113,621 in
+production. The same 252 public candidates have decisions and all 33
+interface pairs match. Only one file exceeds 300 lines at 320.
+No block function exceeds 60. No reference image changed. Aggregate
+branch review and rendered equality remain open.
