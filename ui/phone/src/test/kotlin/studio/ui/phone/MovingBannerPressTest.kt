@@ -86,6 +86,24 @@ internal class MovingBannerPressTest : BannerFixture() {
         }
 
     @Test
+    fun unplacingAndReturningToTheSameBoundsCancelsOnlyTheHeldPress() =
+        withShell({ page() }) { view ->
+            val card = view.banner()
+            view.tapAcross(card.center) {
+                header = view.height
+                view.settleShell()
+                val notice = view.shellNodes().single { SemanticsProperties.LiveRegion in it.config }
+                assertTrue(!notice.layoutInfo.isPlaced)
+                assertEquals(card, notice.boundsInRoot)
+                header = 48
+            }
+            assertEquals(card, view.banner())
+            assertTrue(actions.isEmpty())
+            view.gesture(card.center.x, card.center.y)
+            assertEquals(BannerAction.Open(notice.context), actions.single())
+        }
+
+    @Test
     fun aPressThatStaysInsideTheMovingBannerStillOpensIt() =
         withShell({ page() }) { view ->
             view.hold(view.banner().bottom - 1f, nextHeader = 86)
