@@ -63,7 +63,7 @@ jobs:
           assert expected == found
           PY
   focus:
-    if: contains(github.event.head_commit.message, '[focus-e]')
+    if: contains(github.event.head_commit.message, '[focus-e]') || contains(github.event.head_commit.message, '[season-e]')
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
@@ -95,6 +95,27 @@ jobs:
             sudo apt-get install -y --no-install-recommends ffmpeg >>"$RUNNER_TEMP/apt.log" 2>&1
           fi
           ffmpeg -version >/dev/null
+      - name: Check the engine plans before playing the five histories
+        if: contains(github.event.head_commit.message, '[season-e]')
+        shell: bash
+        run: |
+          gradle=(./gradlew --max-workers=2 --console=plain -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64)
+          reports=app/build/test-results/testDebugUnitTest
+          run() {
+            local log="$RUNNER_TEMP/$1"
+            shift
+            if ! "${gradle[@]}" :app:testDebugUnitTest "$@" >"$log" 2>&1; then
+              sed -nE '/^> Task :[a-zA-Z0-9_:-]+ FAILED$/p' "$log"
+              grep -Eo '[A-Za-z0-9_]+\.kt:[0-9]+:[0-9]+' "$log" | sort -u | head -20 || true
+              grep -Eo '(Season[A-Za-z]+Test > [a-zA-Z0-9_]+ FAILED|OutOfMemoryError|daemon disappeared|Unresolved reference)' "$log" | sort -u || true
+              exit 1
+            fi
+          }
+          run plans --tests studio.app.SeasonPlansTest --tests studio.app.SeasonCoverageTest
+          grep -xE 'history=(FIRST_RIGHT|SEEDED|CUE|UNSIGNED|SWITCH_MISSED) answers=[0-9]{1,2}' \
+            "$reports/TEST-studio.app.SeasonPlansTest.xml" || true
+          run journeys --tests studio.app.SeasonUiSmokeTest --tests studio.app.SeasonBranchesTest
+          python3 -BI tools/season_routes.py 2>"$RUNNER_TEMP/routes-errors"
       - name: Check selected tests and ledger evidence privately
         if: contains(github.event.head_commit.message, '[focus-e]')
         shell: bash

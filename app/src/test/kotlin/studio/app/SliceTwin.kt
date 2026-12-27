@@ -34,6 +34,7 @@ internal enum class SliceRoute {
     UNOPENED,
     EXHAUSTED,
     UNKNOWN,
+    STAY_AND_CUE,
 }
 
 private enum class Ask {
@@ -201,7 +202,7 @@ internal class EpisodeOne {
             SliceRoute.OTHER -> best - setOf("RIG", "WHY", "SCREW")
             SliceRoute.REFUSED -> best - "WHY"
             SliceRoute.SHOWED_FIRST -> best - "ASKED"
-            SliceRoute.STAY -> best - "LEAVE" + "STAY"
+            SliceRoute.STAY, SliceRoute.STAY_AND_CUE -> best - "LEAVE" + "STAY"
             SliceRoute.STOPPED -> best - "BLESSED"
             SliceRoute.AWAY -> best - "WENT"
             SliceRoute.EXHAUSTED -> best - "SCREW"
@@ -250,6 +251,7 @@ private fun SliceRoute.alternate(ask: Ask): Boolean =
         SliceRoute.SECOND_CHANCE -> ask == Ask.REASON
         SliceRoute.REFUSED -> ask == Ask.REASON || ask == Ask.CUE
         SliceRoute.SHOWED_FIRST -> ask == Ask.FATHER
+        SliceRoute.STAY_AND_CUE -> ask == Ask.RIDE || ask == Ask.REASON
         SliceRoute.STAY -> ask == Ask.RIDE
         SliceRoute.LEAVE -> ask == Ask.FILES
         SliceRoute.AWAY -> ask == Ask.STAGE

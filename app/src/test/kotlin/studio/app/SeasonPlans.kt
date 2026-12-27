@@ -17,19 +17,43 @@ internal const val SEASON_LENGTH = 6
 private const val LIMIT = 150
 private const val SEED = 2503L
 
+private const val FIFTH = 5
+private const val PRICE = 1
+private const val SWITCH = 2
+private const val SIGN = 8
+private const val SECOND_SWITCH = 10
+private const val SECOND_OPTION = 1
+private const val THIRD_OPTION = 2
+
+internal enum class SeasonPath(
+    val opening: SliceRoute = SliceRoute.BEST,
+    val selections: Map<Int, Int> = emptyMap(),
+) {
+    FIRST_RIGHT,
+    SEEDED,
+    CUE(SliceRoute.STAY_AND_CUE, mapOf(PRICE to SECOND_OPTION)),
+    UNSIGNED(selections = mapOf(SIGN to THIRD_OPTION)),
+    SWITCH_MISSED(
+        selections = mapOf(SWITCH to SECOND_OPTION, SIGN to THIRD_OPTION, SECOND_SWITCH to SECOND_OPTION),
+    ),
+}
+
 internal class SeasonPlans(
     private val episode: EpisodeOne,
-    private val random: Boolean,
+    private val path: SeasonPath,
 ) {
+    private val random = path == SeasonPath.SEEDED
+    private val remaining = path.selections.toMutableMap()
     private var rng = Rng(SEED)
     private val folder = "build/titles/${referenceId().value}/s1"
     val plans =
         buildList<SliceTwin> {
-            add(episode.simulate(SliceRoute.BEST))
+            add(episode.simulate(path.opening))
             for (number in FIRST_LATER..SEASON_LENGTH) {
                 val carry = checkNotNull(last().step.world.result).carry
                 add(readEpisode(number, carry))
             }
+            check(remaining.isEmpty()) { "Unreached selections in $path" }
         }
 
     private fun readEpisode(
@@ -45,12 +69,23 @@ internal class SeasonPlans(
                 when (val block = twin.step.block) {
                     Block.NeedsSend -> Input.Send
                     is Block.NeedsPage -> pack.fillPage(block.page)
-                    is Block.NeedsChoice -> choice(twin, block.interaction)
+                    is Block.NeedsChoice -> overrideChoice(twin, block.interaction) ?: choice(twin, block.interaction)
                     else -> error("No action in episode $number at ${twin.inputs.size}")
                 }
             twin.apply(next)
         }
         error("Episode $number exceeded the input limit")
+    }
+
+    private fun overrideChoice(
+        twin: SliceTwin,
+        index: Int,
+    ): Input? {
+        if (twin.pack.header.episode != FIFTH) return null
+        val selected = remaining.remove(index) ?: return null
+        val ask = twin.pack.interactions[index]
+        check(ask.present != Presentation.PROOF && selected in ask.options.indices)
+        return Input.Choose(index, selected)
     }
 
     private fun choice(

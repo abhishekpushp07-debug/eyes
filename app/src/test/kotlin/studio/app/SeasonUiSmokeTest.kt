@@ -35,26 +35,6 @@ private const val MOVES = 5
 private const val NO_FLAGS = 0
 private const val EMPTY_COUNT = 0
 
-// The first-right flags bypass these zero-based questions. Other branches exercise them.
-private const val E1_REPLY = 15
-private const val E3_REPLY = 7
-private const val E5_FIRST = 9
-private const val E5_LAST = 14
-private val skipped =
-    listOf(setOf(E1_REPLY), emptySet(), setOf(E3_REPLY), emptySet(), (E5_FIRST..E5_LAST).toSet(), emptySet())
-
-// Seed 2503 follows BEST in Episode 1. Its skipped question IDs differ in Episodes 5 and 6.
-// These are zero-based fixture IDs, independent of the recorded attempts in the mounted run.
-private const val CHANGED_EPISODES = 2
-private const val E5_PAIR_START = 5
-private const val E5_PAIR_END = 6
-private const val E5_BEFORE_BRANCH = 8
-private const val E5_LATE = 12
-private const val E6_SEED_SKIP = 11
-private val seededSkips =
-    skipped.dropLast(CHANGED_EPISODES) +
-        listOf(setOf(E5_PAIR_START, E5_PAIR_END, E5_BEFORE_BRANCH, E5_FIRST, E5_LATE, E5_LAST), setOf(E6_SEED_SKIP))
-
 @RunWith(RobolectricTestRunner::class)
 @Config(
     shadows = [SliceAudio::class],
@@ -65,48 +45,61 @@ private val seededSkips =
 internal class SeasonUiSmokeTest {
     @get:Rule val frames = ActivityFrames()
 
-    @Test fun firstRight() = travel(false)
+    @Test fun firstRight() = frames.travel(SeasonPath.FIRST_RIGHT)
 
-    @Test fun seeded() = travel(true)
-
-    private fun travel(random: Boolean) {
-        SlicePlayer(frames).use { player ->
-            val plans = SeasonPlans(player.episode, random).plans
-            val finished = mutableListOf(player.playEpisodeOne { checkKinds() })
-            player.checkSave(plans.first())
-            for (plan in plans.drop(FIRST)) {
-                val previous = finished.last()
-                finished.add(player.playLater(plan, checkNotNull(previous.step.world.result).carry))
-            }
-            check(finished.sumOf { it.pack.interactions.size } == DEFINED)
-            val submissions =
-                finished.sumOf { episode ->
-                    episode.inputs.count { it is Input.Present || it is Input.Choose || it is Input.Act }
-                }
-            val pages = finished.sumOf { it.pages.size }
-            check(finished.size == SEASON_LENGTH && pages == PAGES)
-            val coverage = finished.map { it.coverage(random) }
-            val answered = coverage.sumOf { it.answered }
-            val expectedSubmissions = if (random) SEEDED_SUBMISSIONS else answered
-            check(submissions == expectedSubmissions) { "Expected $expectedSubmissions submissions, got $submissions" }
-            (player.activity.application as SeasonFrameApp).reportRenderedFallbacks()
-            for ((episode, _, unseen, recordedUnsettled) in coverage) {
-                System.out.appendLine("episode=$episode unseen=$unseen recordedUnsettled=$recordedUnsettled")
-            }
-            System.out.appendLine(
-                "seeded=$random choices=$answered submissions=$submissions definitions=$DEFINED " +
-                    "skipped=${DEFINED - answered} pages=$pages endings=${finished.size}",
-            )
-        }
-        SliceAudio.verifyClosed()
-    }
+    @Test fun seeded() = frames.travel(SeasonPath.SEEDED)
 }
 
-private fun SliceTwin.coverage(random: Boolean): SeasonCoverage {
-    val number = pack.header.episode
-    val omissions = (if (random) seededSkips else skipped)[number.dec()]
-    val attempts = checkNotNull(step.world.result).attempts.map { SeasonAttempt(it.index, it.state, it.settled) }
-    return seasonCoverage(number, pack.interactions.indices, omissions, attempts)
+@RunWith(RobolectricTestRunner::class)
+@Config(
+    shadows = [SliceAudio::class],
+    sdk = [Config.NEWEST_SDK],
+    application = SeasonFrameApp::class,
+    qualifiers = "w412dp-h915dp-mdpi",
+)
+internal class SeasonBranchesTest {
+    @get:Rule val frames = ActivityFrames()
+
+    @Test fun cue() = frames.travel(SeasonPath.CUE)
+
+    @Test fun unsigned() = frames.travel(SeasonPath.UNSIGNED)
+
+    @Test fun switchMissed() = frames.travel(SeasonPath.SWITCH_MISSED)
+}
+
+private fun ActivityFrames.travel(path: SeasonPath) {
+    val hashes = seasonHashes()
+    SlicePlayer(this).use { player ->
+        val plans = SeasonPlans(player.episode, path).plans
+        val finished = mutableListOf(player.playEpisodeOne(path.opening) { checkKinds() })
+        player.checkSave(plans.first())
+        for (plan in plans.drop(FIRST)) {
+            val previous = finished.last()
+            finished.add(player.playLater(plan, checkNotNull(previous.step.world.result).carry))
+        }
+        check(finished.sumOf { it.pack.interactions.size } == DEFINED)
+        val submissions =
+            finished.sumOf { episode ->
+                episode.inputs.count { it is Input.Present || it is Input.Choose || it is Input.Act }
+            }
+        val pages = finished.sumOf { it.pages.size }
+        check(finished.size == SEASON_LENGTH && pages == PAGES)
+        val coverage = finished.map { it.coverage(path) }
+        val answered = coverage.sumOf { it.answered }
+        val random = path == SeasonPath.SEEDED
+        val expectedSubmissions = if (random) SEEDED_SUBMISSIONS else answered
+        check(submissions == expectedSubmissions) { "Expected $expectedSubmissions submissions, got $submissions" }
+        reportSettlements(path, finished, hashes)
+        (player.activity.application as SeasonFrameApp).reportRenderedFallbacks()
+        for ((episode, _, unseen, recordedUnsettled) in coverage) {
+            System.out.appendLine("episode=$episode unseen=$unseen recordedUnsettled=$recordedUnsettled")
+        }
+        System.out.appendLine(
+            "seeded=$random choices=$answered submissions=$submissions definitions=$DEFINED " +
+                "skipped=${DEFINED - answered} pages=$pages endings=${finished.size}",
+        )
+    }
+    SliceAudio.verifyClosed()
 }
 
 private fun SlicePlayer.nextEpisodeButton() =
