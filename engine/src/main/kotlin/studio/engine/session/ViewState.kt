@@ -132,10 +132,14 @@ public class ViewState(
     )
 
     @Serializable
+    @OptIn(ExperimentalSerializationApi::class, ExperimentalVersionOverloading::class)
     public data class Draft(
         val page: Int,
         @Serializable(with = SavedList::class)
         val words: PersistentList<String?>,
+        @IntroducedAt("1.3")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val selected: Int? = null,
     )
 
     internal fun starting(key: EpisodeKey): ViewState {

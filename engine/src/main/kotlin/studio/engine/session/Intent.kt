@@ -37,7 +37,7 @@ public sealed interface Intent {
         val kind: String,
     ) : Intent
 
-    /** A draft contains player-entered words only. It is never a story action. */
+    /** Words and the selected blank are view state, never a story action. */
     public data class EditPage(
         val playback: Long,
         val draft: ViewState.Draft,
