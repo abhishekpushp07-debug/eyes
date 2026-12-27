@@ -1,6 +1,5 @@
 owner,id,ledger,scope,waiting_for,checks_open
 D,P03.25,done,prior,,BUILD#1 BUILD#2
-B,P13.21,done,prior,,BUILD#1 BUILD#2
 C,P17.06,done,prior,,BUILD#1
 E,P23.25,waiting,mixed,,acceptance
 E,P24.01,waiting,integration,P23.25,acceptance

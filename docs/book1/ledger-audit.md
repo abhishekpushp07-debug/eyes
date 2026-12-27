@@ -279,3 +279,56 @@ retains 53 IDs. Of the 625 rows, 551 are marked done, 27 pending-device,
 47 waiting and zero blocked. Five done marks still carry seven findings.
 Of the 47 waits, 38 are integration only, eight also need a device and
 one needs playtest feedback. No acceptance changed.
+
+### Joined audit · 27 December 2026 · eebd71a9
+
+The [selected-history check](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52138801437)
+read 3,694 reachable commits and 625 rows. All 69 outstanding findings on 51 IDs
+matched [E-open.csv](../hand/E-open.csv), including multiplicities. Replacing
+P06.09's checks with `ok` added exactly the JVM and DOC failures. The comparison
+passed. The ledger itself still fails with 47 waits, 15 unresolved notes and
+seven missing build results. Three historical done rows account for five of
+those results, two at P03.25, two at P13.21 and one at P17.06.
+
+The totals remain 113 BUILD, 33 DEV, 72 DOC, 490 JVM, 112 SHOT and 11 SIM.
+Recorded deviations are P07.12 (equality), P24.10 (texture limit) and P25.03
+(conditional coverage). No acceptance changed. The ledger has 551 done marks,
+27 pending-device, 47 waiting and zero blocked. Counting only waiting parents
+gives 67 links. P23.25 directly gates P24.01 and reaches 45 waiting descendants.
+P25.24 remains independently actionable.
+
+- P06.09 · 10496cd8. The five entries in the Episode 1 binding header on
+  lines 2–6 contain 1, 1, 2, 1 and 4 line references, all nine distinct.
+  Removing each prefix separately failed five controls. The JVM result is unchanged.
+- P07.12 · b1ff7f93 implements the rule and 4f7c6ea2 records ADR-0009.
+  D's 66e644f0 supplies the disposition. In the isolated dispatch check
+  with substitute world types, equality misclassification caused 18 mismatches
+  and early cursor movement caused 81. Restored dispatch matched 144/144.
+- P09.20 · The [previous comparison](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52138601810)
+  identified one additional ambiguous subject. Pinning 51735700 restored
+  the exact director implementation with four tests and 50 recorded restores.
+
+The original P03.25 checkout at a689b476 contains only the three phase
+reports in `docs/book1`. Its LedgerCheckTask requires `docs/book1/pockets.json`.
+The first joined restoration of that file is e28b472e. The later index
+cannot establish either historical build exit on the original 75 rows.
+
+### P13.21 · Signed QA controls at c63574e9
+
+[Run 52141002612](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52141002612)
+used the isolated review identity, demo-two and a disposable certificate.
+Both release content tasks passed on the clean archives. Adding a copy
+of the first episode under the unrequested mini path changed no previous
+title payload or metadata. Exactly the two inspection tasks failed for an
+unrequested fixture. Both passed after removal. All six signatures matched
+the temporary certificate. The key and archives were not published.
+
+| Trial | APK bytes | Bundle bytes | Font entries in either |
+| --- | ---: | ---: | ---: |
+| Clean | 15,454,474 | 15,666,158 | 0 |
+| Injected | 15,456,578 | 15,668,333 | 0 |
+| Restored | 15,454,474 | 15,666,158 | 0 |
+
+This accounts for the two missing P13.21 checks. The revised open list
+contains 67 findings on 50 IDs. P17.06 still needs the selected release
+size report. The QA run neither ran the campaign nor approved the export.
