@@ -265,6 +265,58 @@ jobs:
           sed -nE '/^> Task :[a-zA-Z0-9_:-]+ FAILED$/p' "$RUNNER_TEMP/static-api"
           grep -Eo '[A-Za-z0-9_]+\.kt:[0-9]+:[0-9]+' "$RUNNER_TEMP/static-api" | sort -u | head -15 || true
           exit "$status"
+      - name: Check both ARM inventories, alignment and budget regressions
+        if: "!cancelled() && contains(github.event.head_commit.message, '[release-e]')"
+        shell: bash
+        run: |
+          status=0
+          ./gradlew -p build-logic --max-workers=2 --console=plain :convention:test \
+            --tests CheckNativeLibsTaskTest --tests ReleaseApkNativeTest \
+            --tests studio.build.NativeReportTest --tests studio.build.SizeBudgetTest \
+            >"$RUNNER_TEMP/convention" 2>&1 || status=$?
+          echo "convention_exit=$status"
+          sed -nE '/^> Task :[a-zA-Z0-9_:-]+ FAILED$/p' "$RUNNER_TEMP/convention"
+          grep -Eo '[A-Za-z0-9_]+\.kt:[0-9]+:[0-9]+' "$RUNNER_TEMP/convention" | sort -u | head -12 || true
+          python3 -BI - 2>"$RUNNER_TEMP/convention-errors" <<'PY'
+          import runpy
+          from pathlib import Path
+          green = runpy.run_path("tools/gate_metrics.py")["green_report"]
+          for folder, suite, names in (
+              ("build-logic/convention/build/test-results/test", "CheckNativeLibsTaskTest", {
+                  "requiresEachReviewedLibraryExactlyOnceOnBothArmAbis",
+                  "rejectsFourKilobytesEvenOnLaterLoadSegment",
+                  "rejectsOversizedProgramHeadersThatHideAMisalignedLoad",
+                  "acceptsSixteenKilobytesOnBothArmAbis",
+                  "rejectsMismatchedAbiAndMissingLoadSegments",
+              }),
+              ("build-logic/convention/build/test-results/test", "ReleaseApkNativeTest", {
+                  "acceptsApprovedArmLibrariesInTheFinalApk",
+                  "namesTheLibraryWithAMisalignedSecondLoadInTheSecondApk",
+                  "rejectsAnArm64HeaderWithTheWrongMachine",
+                  "rejectsUnexpectedAbiNameAndLocation",
+              }),
+              ("build-logic/convention/build/test-results/test", "studio.build.NativeReportTest", {
+                  "entryBytesAreSeparateFromDownloadMeasurements",
+                  "rejectsMissingMeasurementsAndEmulatorArchitecture",
+                  "rejectsMisplacedLibrariesEvenWithTheFullReleaseInventory",
+                  "requiresSameModuleAndLibrarySetAcrossArchitectures",
+              }),
+              ("build-logic/convention/build/test-results/test", "studio.build.SizeBudgetTest", {
+                  "enforcesEveryBoundaryAndOnlyCountsArm64Libraries",
+                  "missingPackCannotBeCountedAsZero",
+                  "recognizerCannotChangeTheManifestAfterPackClassification",
+                  "omissionsNonAssetsAndUnrelatedAssetsCannotMasqueradeAsPacks",
+                  "outerCompressionCannotHideOversizeOrChangedPack",
+                  "nativeEvidenceMustMatchTheWholeBundleAndBothMeasurements",
+                  "releaseRowsAndProfileInventoryAreMandatory",
+              }),
+          ):
+              name = suite.split(".")[-1]
+              path, = Path(folder).glob(f"TEST-*{name}.xml")
+              green(path, suite, names)
+              print(f"{suite} verified={len(names)}")
+          PY
+          exit "$status"
       - name: Recreate a partial page before looking up the next word
         id: draft
         if: "!cancelled() && contains(github.event.head_commit.message, '[draft-e]')"
@@ -397,6 +449,7 @@ jobs:
         if: ${{ !cancelled() && (!contains(github.event.head_commit.message, '[draft-e]') || steps.draft.outputs.resolved == 'true') && (contains(github.event.head_commit.message, '[focus-e]') || contains(github.event.head_commit.message, '[media-e]')) }}
         env:
           INPUT_SUITE: ${{ contains(github.event.head_commit.message, '[inputs-e]') }}
+          RELEASE_CHECKS: ${{ contains(github.event.head_commit.message, '[release-e]') }}
           MATRIX_ONLY: ${{ !contains(github.event.head_commit.message, '[focus-e]') }}
         shell: bash
         run: |
@@ -408,10 +461,16 @@ jobs:
               >"$RUNNER_TEMP/tests" 2>&1 || tests=$?
           else
             extra=()
+            app_extra=()
             if [[ "$INPUT_SUITE" != true ]]; then
-              extra=(:sim:test --tests '*.CompiledInputsTest'
-                     :script:cli:test --tests '*.BundleTextScanTest' :apps:ledger:testDebugUnitTest
-                     --tests studio.apps.ledger.PageEntryTest --tests '*.FillStateTest')
+              extra=(:script:cli:test --tests '*.BundleTextScanTest' :apps:ledger:testDebugUnitTest
+                     --tests studio.apps.ledger.PageEntryTest --tests '*.FillStateTest'
+                     :sim:test --tests '*.CompiledInputsTest')
+            fi
+            if [[ "$RELEASE_CHECKS" == true ]]; then
+              if [[ "$INPUT_SUITE" == true ]]; then extra+=(:sim:test); fi
+              extra+=(--tests studio.sim.CampaignProofTest)
+              app_extra+=(--tests studio.app.ReleaseAuditTest)
             fi
             "${gradle[@]}" --continue "${extra[@]}" :apps:chat:testDebugUnitTest \
               --tests studio.apps.chat.TranscriptExpansionTest \
@@ -435,7 +494,7 @@ jobs:
               --tests studio.apps.chat.ScrollingDateShotsTest.aHeldDragShowsTheTopDayAboveTheNewDaySeparator \
               :ui:phone:testDebugUnitTest --tests '*.MovingBannerPressTest' --tests '*.BannerAccessibilityTest' \
               --tests '*.ThreadNoticeSpaceTest' \
-              :app:testDebugUnitTest --tests studio.app.ChatEdgeRecipientTest --tests studio.app.A11yAuditTest >"$RUNNER_TEMP/tests" 2>&1 || tests=$?
+              :app:testDebugUnitTest --tests studio.app.ChatEdgeRecipientTest --tests studio.app.A11yAuditTest "${app_extra[@]}" >"$RUNNER_TEMP/tests" 2>&1 || tests=$?
           fi
           sed -nE '/^> Task :[a-zA-Z0-9_:-]+ FAILED$/p' "$RUNNER_TEMP/tests"
           sed -nE 's/^.*\/([A-Za-z0-9_]+\.kt:[0-9]+:[0-9]+).*\[([A-Za-z]{3,60})\]$/\1 \2/p' "$RUNNER_TEMP/tests" | head -40 || true
@@ -463,6 +522,67 @@ jobs:
               hits = re.findall(r"^" + name + r" > ([a-zA-Z0-9_]+)(?:\[37\])? FAILED$", log, re.M)
               print(f"{name}_failure_lines={len(hits)}")
           PY
+          reports=0
+          if [[ "$MATRIX_ONLY" != true ]]; then
+            python3 -BI - 2>"$RUNNER_TEMP/suite-errors" <<'PY' || reports=$?
+          import os, runpy
+          from pathlib import Path
+          green = runpy.run_path("tools/gate_metrics.py")["green_report"]
+          suites = []
+          if os.environ["INPUT_SUITE"] != "true":
+              suites.extend([
+                  ("apps/ledger/build/test-results/testDebugUnitTest", "studio.apps.ledger.FillStateTest", {
+                      "neitherTheBankNorTheDraftAcceptsOutOfBandWords",
+                      "reuseOverwriteClearAndRestore",
+                      "halfFilledPageRoundTripsThroughViewStateWithItsNullGap",
+                      "recreationAfterBlankPressConsumesTheFirstWordOnce",
+                      "anotherPageOrAnInvalidSlotCannotTakeTheNextWord",
+                      "invalidWritesAndOutdatedSavedValuesAreIgnored",
+                  }),
+                  ("sim/build/test-results/test", "studio.sim.CompiledInputsTest", {
+                      "compilerOutputKeepsTheBoundInstructionsAndRefusesMissingEpisodes",
+                      "oversizedInputIsRejectedBeforeHashing",
+                      "validChecksumCannotHideAStaleCatalogVersion",
+                      "emptySeasonAddsNeitherDirectoryRequirementNorDigest",
+                  }),
+                  ("script/cli/build/test-results/test", "studio.script.cli.BundleTextScanTest", {
+                      "scansBinaryAcrossChunksAndReportsOnlyLocation",
+                      "handlesBothByteOrdersAndSurrogateOffsets",
+                      "modifiedUtf8InDexKeepsTheFirstByteOfTheSurrogatePair",
+                      "modifiedUtf8NullAcrossReadsKeepsTheDexStringOffset",
+                      "isolatedHighSurrogateCannotSwallowTheNextDexString",
+                      "sensitiveEntryNamesCannotLeakIntoTheReport",
+                      "cleanInputAndShortStringsDoNotMatch",
+                  }),
+              ])
+          if os.environ["RELEASE_CHECKS"] == "true":
+              print("release_unit_tests_only=1 selected_export_verified=0")
+              suites.extend([
+                  ("sim/build/test-results/test", "studio.sim.CampaignProofTest", {
+                      "sameStructureCannotCertifyAStaleLockLine",
+                      "shippingRequiresOneContinuousSeason",
+                      "proofRequiresAllPacksInOrderAndBothReportsByteForByte",
+                  }),
+                  ("app/build/test-results/testDebugUnitTest", "studio.app.ReleaseAuditTest", {
+                      "bothReleaseHostsAndSecondaryDexAreChecked",
+                      "onlyMeasuredLibrariesAndPacksReachTheApk",
+                      "inspectReleaseOrVerifyTheChecks",
+                  }),
+              ])
+          bad = 0
+          for folder, suite, names in suites:
+              name = suite.split(".")[-1]
+              try:
+                  path, = Path(folder).glob(f"TEST-*.{name}.xml")
+                  green(path, suite, names)
+                  print(f"{suite} verified={len(names)}")
+              except Exception:
+                  print(f"{suite} invalid_or_failed=1")
+                  bad += 1
+          raise SystemExit(bool(bad))
+          PY
+            echo "suite_exit=$reports"
+          fi
           # Compare only the known failed frames. Keep pixels and text on the runner.
           python3 -BI - 2>"$RUNNER_TEMP/pixel-errors" <<'PY'
           from pathlib import Path
@@ -512,11 +632,15 @@ jobs:
               pair = int(key.split("-")[2])
               change = sha256(bytes(x != y for x, y in zip(a, b))).hexdigest()
               print(f"{key} theme={theme} pair_diff={len(diff)} mask={change}")
+              print(f"{key} theme={theme} ref_rgba={sha256(a).hexdigest()} actual_rgba={sha256(b).hexdigest()}")
               unexplained = diff.copy()
               for slot, top in enumerate((475, 663), start=2 * pair):
                   old, new = mask(a, top), mask(b, top)
                   if old is None or new is None:
                       print(f"{key} theme={theme} slot={slot} inconsistent_paper=1")
+                      break
+                  if not old or not new:
+                      print(f"{key} theme={theme} slot={slot} empty_ink=1 ref_ink={len(old)} actual_ink={len(new)}")
                       break
                   rows = {i // 412 for i in new}
                   bands = sum(1 for y in rows if y-1 not in rows)
@@ -768,20 +892,11 @@ jobs:
               "draggingFromTheDateThenDismissingTheNoticeLeavesHistoryAtItsNewAnchor",
           })
           if os.environ["INPUT_SUITE"] != "true":
-              for folder, name, count in (("apps/ledger/build/test-results/testDebugUnitTest", "FillStateTest", 6),
-                                          ("sim/build/test-results/test", "CompiledInputsTest", 4),
-                                          ("script/cli/build/test-results/test", "BundleTextScanTest", 7)):
-                  path, = Path(folder).glob(f"TEST-*.{name}.xml")
-                  root = ElementTree.parse(path).getroot()
-                  cases = root.findall("testcase")
-                  print(f"{name} tests={len(cases)} failures={len(root.findall('.//failure'))}")
-                  require(len(cases) == int(root.get("tests")) >= count)
-                  require(root.get("errors") == root.get("skipped") == root.get("failures") == "0")
-                  require(not any(len(c) for c in cases))
               check("PageEntryTest", {"editableWordsUseOriginalIndicesAndDoNotFollowAnotherPage",
                                       "titleTokenMovesToTheEndAndBothTapAndDropKeepItReusable",
                                       "noProjectedPageTypeReturnsAnswersOrScores"})
           require(aligned and media == failed and not sum(runs) and not failed and not missing and not other)
           PY
+          test "$reports" -eq 0
           test "$tests" -eq 0
           if [[ "$MATRIX_ONLY" != true ]]; then test "$ledger" -eq 0; fi

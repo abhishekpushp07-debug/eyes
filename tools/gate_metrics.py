@@ -36,6 +36,25 @@ def read_report(path):
         return data.decode("utf-8")
 
 
+def green_report(path, suite, expected, *, robolectric=False):
+    """Verify each selected method once, with no skipped or failing results."""
+    path = os.fspath(path)
+    require(expected and os.path.basename(path) == f"TEST-{suite}.xml")
+    xml = read_report(path)
+    require("\0" not in xml and "<!DOCTYPE" not in xml and "<!ENTITY" not in xml)
+    root = ElementTree.fromstring(xml)
+    require(root.tag == "testsuite" and root.get("name") == suite)
+    require(root.get("skipped") == root.get("errors") == root.get("failures") == "0")
+    require(not any(root.findall(".//" + tag) for tag in ("skipped", "error", "failure")))
+    cases = root.findall("testcase")
+    require(cases == list(root.iter("testcase")) and root.get("tests") == str(len(cases)))
+    require(len(cases) == len(expected))
+    suffix = r"(?:\(\)|\[37\])\Z" if robolectric else r"\(\)\Z"
+    require(all(not len(case) and case.get("classname") == suite for case in cases))
+    require({re.sub(suffix, "", case.get("name", "")) for case in cases} == expected)
+    return root
+
+
 def journey_metrics(lines):
     """Pair TargetFrame's local placement with the immediately following rooted context."""
     scales = {"1.0", "1.3", "2.0"}

@@ -15,6 +15,44 @@ LAYOUT = "First layout samples in ms [5.0, 1.5, 7.1, 6.4, 2.2, 3.4, 9.0, 4.5, 8.
 CANARY = "never-print-this"
 
 
+class GreenReportTest(unittest.TestCase):
+    suite = "studio.apps.ledger.FillStateTest"
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(dir=".")
+        self.addCleanup(temp.cleanup)
+        self.path = Path(temp.name).resolve().relative_to(Path.cwd()) / f"TEST-{self.suite}.xml"
+        self.read = runpy.run_path(str(SCRIPT))["green_report"]
+        self.xml = (
+            f'<testsuite name="{self.suite}" tests="2" skipped="0" errors="0" failures="0">'
+            f'<testcase classname="{self.suite}" name="second()"/>'
+            f'<testcase classname="{self.suite}" name="first"/></testsuite>'
+        )
+
+    def test_exact_methods_in_any_order(self):
+        self.path.write_text(self.xml)
+        expected = {"first", "second"}
+        self.assertEqual(self.read(self.path, self.suite, expected).get("tests"), "2")
+        self.path.write_text(self.xml.replace("second()", "second[37]"))
+        with self.assertRaises(ValueError):
+            self.read(self.path, self.suite, expected)
+        self.read(str(self.path), self.suite, expected, robolectric=True)
+
+    def test_rejects_replacements_and_malformed_reports(self):
+        for before, after in (
+            ("second()", "other"), ("second()", "first()"), ("second()", "second[36]"),
+            ("second()", "second[37]()"), (f'name="{self.suite}"', 'name="wrong"'),
+            (f'classname="{self.suite}"', 'classname="wrong"'), ('tests="2"', 'tests="3"'),
+            ('skipped="0"', 'skipped="1"'), ('errors="0"', 'errors="1"'), ('failures="0"', 'failures="1"'),
+            ("</testsuite>", "<failure/></testsuite>"), ("</testsuite>", "<error/></testsuite>"),
+            ("</testsuite>", "<skipped/></testsuite>"), ("</testsuite>", "<extra><testcase/></extra></testsuite>"),
+            ("<testsuite ", "<!DOCTYPE testsuite><testsuite "),
+        ):
+            self.path.write_text(self.xml.replace(before, after, 1))
+            with self.subTest(after=after), self.assertRaises(ValueError):
+                self.read(self.path, self.suite, {"first", "second"}, robolectric=True)
+
+
 class JourneyMetricsTest(unittest.TestCase):
     target = "target=control8 layout.dp=0,0,48,48 placed=true observation=104"
     context = "targetContext=control8 root=0 observation=104 placed=true"
