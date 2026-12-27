@@ -23,8 +23,9 @@ internal object SheetGenerator {
 
     @JvmStatic
     fun main(args: Array<String>) {
-        val root = Path.of(args.first()).toRealPath()
-        val preview = args.last().toBooleanStrict()
+        val (path, mode) = args
+        val root = Path.of(path).toRealPath()
+        val preview = mode.toBooleanStrict()
         val folder = root.resolve(FOLDER)
         val output =
             if (preview) {
@@ -33,7 +34,7 @@ internal object SheetGenerator {
                 folder.resolve("index.html")
             }
         val guide = Files.readAllLines(folder.resolve("guide.tsv")).map(::reference)
-        val journey = if (preview) emptyList() else live(root)
+        val journey = if (preview) emptyList() else live(root, args.last())
         val frames = (guide + journey).sortedBy { it.placement.chapter }
         val counts = census(root)
         val document = ContactSheet.render(root, frames, counts)
@@ -67,7 +68,10 @@ internal object SheetGenerator {
         return JourneyFrame(module, caption, path, other, Placement(Chapter.valueOf(chapter.uppercase()), night))
     }
 
-    private fun live(root: Path): List<JourneyFrame> {
+    private fun live(
+        root: Path,
+        revision: String,
+    ): List<JourneyFrame> {
         val folder = root.resolve(EPISODE_FOLDER)
         val manifest = folder.resolve("complete.txt")
         require(Files.isRegularFile(manifest, NOFOLLOW_LINKS) && manifest.toRealPath() == manifest) {
@@ -75,7 +79,7 @@ internal object SheetGenerator {
         }
         val names = Files.readAllLines(manifest)
         require(names.size == checkpoints.size) { "Incomplete Episode 1 capture set" }
-        val hashes = CaptureReport.read(root, names)
+        val hashes = CaptureReport.read(root, names, revision)
         return checkpoints.map { (stage, entry) ->
             val file = names.single { it.startsWith("$stage-w") }
             val placement =

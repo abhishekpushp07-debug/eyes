@@ -12,17 +12,23 @@ internal object CaptureReport {
     private const val ACCESS_EXTERNAL_DTD = "http://javax.xml.XMLConstants/property/accessExternalDTD"
     private const val ACCESS_EXTERNAL_SCHEMA = "http://javax.xml.XMLConstants/property/accessExternalSchema"
     private const val FIRST_CHILD = 0
+    private const val SINGLE_STREAM = 1
     private const val SUITE = "studio.app.A11yAuditTest"
     private const val METHOD = "episodeOnePicturesAndLabels"
     private const val REPORT = "app/build/test-results/testDebugUnitTest/TEST-$SUITE.xml"
     private const val PREFIX = "episodePicture="
+    private const val REVISION = "episodePictureRevision="
+    private val gitId = Regex("[0-9a-f]{40}")
+    private val uncaught = Regex("""(?m)^[ \t]*Exception in thread "[^\r\n]*" \S""")
     private val frame = Regex("""[a-z]+-w[1-9]\d{0,3}dp-h[1-9]\d{0,3}dp-(night|notnight)-1\.0\.png""")
     private val receipt = Regex("""episodePicture=(\S+) sha256=([0-9a-f]{64})""")
 
     fun read(
         root: Path,
         names: List<String>,
+        revision: String,
     ): Map<String, String> {
+        require(gitId.matches(revision))
         val themes = names.map { requireNotNull(frame.matchEntire(it)).groupValues.last() }
         require(themes.distinct().singleOrNull() != null)
         val suite = load(root.resolve(REPORT))
@@ -31,12 +37,10 @@ internal object CaptureReport {
         require(case != null && case.getAttribute("classname") == SUITE && case.children().none()) {
             "A passing default-size Episode 1 audit is required"
         }
-        val output = requireNotNull(suite.children("system-out").singleOrNull())
-        val lines =
-            output.textContent
-                .lineSequence()
-                .filter { it.startsWith(PREFIX) }
-                .toList()
+        val output = suite.captureOutput()
+        val stamps = output.filter { REVISION in it }
+        require(stamps.singleOrNull() == REVISION + revision) { "Missing or stale capture revision" }
+        val lines = output.filter { PREFIX in it }
         require(lines.size == names.size)
         val hashes =
             lines.associate { line ->
@@ -45,6 +49,20 @@ internal object CaptureReport {
             }
         require(hashes.size == names.size && hashes.keys == names.toSet())
         return hashes
+    }
+
+    // A coroutine failure can appear outside a green testcase in the Gradle report.
+    private fun Element.captureOutput(): List<String> {
+        val output = requireNotNull(children("system-out").singleOrNull())
+        require(getElementsByTagName("system-out").length == SINGLE_STREAM)
+        val errors = children("system-err").toList()
+        require(errors.size <= SINGLE_STREAM && errors.size == getElementsByTagName("system-err").length)
+        for (stream in errors + output) {
+            require(stream.children().none() && !uncaught.containsMatchIn(stream.textContent))
+        }
+        val diagnostics = errors.singleOrNull()?.textContent.orEmpty()
+        require(PREFIX !in diagnostics && REVISION !in diagnostics)
+        return output.textContent.lines()
     }
 
     private fun Element.children(tag: String? = null): Sequence<Element> =

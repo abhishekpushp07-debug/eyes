@@ -120,6 +120,7 @@ tasks.withType<Test>().configureEach {
                 .trim()
         inputs.property("secondTitleRevision", revision)
         systemProperty("studio.secondTitleRevision", revision)
+        systemProperty("studio.captureRevision", revision)
     }
 }
 

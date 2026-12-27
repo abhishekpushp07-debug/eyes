@@ -31,7 +31,7 @@ internal class ContactSheetTest {
 
     private val episode by lazy { Files.createDirectories(root.resolve(EPISODE_FOLDER)) }
     private val report by lazy { root.resolve("app/build/test-results/testDebugUnitTest/TEST-$SUITE.xml") }
-    private val args by lazy { arrayOf(root.toString(), "false") }
+    private val args by lazy { arrayOf(root.toString(), "false", TEST_CAPTURE_REVISION) }
     private val passed = """<testcase classname="$SUITE" name="episodeOnePicturesAndLabels"/>"""
     private val names = listOf("lock", "conversation", "proof", "tool", "day", "ending").map { it + NIGHT }
 
@@ -40,9 +40,8 @@ internal class ContactSheetTest {
         val guide =
             frames.map {
                 val kind = if (it.dark == null) "single" else "pair"
-                val name = it.light.fileName
-                val suffix = name.toString().replace(DAY, NIGHT)
-                it.dark?.let { path -> Files.move(path, path.resolveSibling(suffix)) }
+                val name = it.light.fileName.toString()
+                it.dark?.let { path -> Files.move(path, path.resolveSibling(name.replace(DAY, NIGHT))) }
                 "Open\t$MODULE\t$name\t$kind\t${it.caption}"
             }
         Files.write(folder.resolve("guide.tsv"), guide)
@@ -56,7 +55,7 @@ internal class ContactSheetTest {
                 val hash = MessageDigest.getInstance("SHA-256").digest(bytes)
                 "episodePicture=$name sha256=${hash.toHexString()}"
             }
-        val receipt = lines.joinToString("\n")
+        val receipt = lines.joinToString("\n", postfix = "\nepisodePictureRevision=$TEST_CAPTURE_REVISION")
         return """<testsuite name="$SUITE">$passed<system-out><![CDATA[$receipt]]></system-out></testsuite>"""
     }
 
@@ -99,6 +98,7 @@ internal class ContactSheetTest {
             listOf(
                 xml.replace(passed, passed + passed),
                 xml.replaceFirst(SUITE, "Other"),
+                xml.replace(TEST_CAPTURE_REVISION, TEST_CAPTURE_REVISION.dropLast(ONE) + "8"),
                 xml.replace("classname=\"$SUITE\"", "classname=\"Other\""),
                 xml.replace("Labels", "Other"),
                 xml.replace("/>", "><skipped/></testcase>"),

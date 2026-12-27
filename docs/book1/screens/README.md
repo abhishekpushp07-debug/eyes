@@ -6,13 +6,20 @@ and test reports local.
 
 ## Regenerate
 
-Use the complete journey from the gate when it is available on the same
-revision. Check the result of `A11yAuditTest.episodeOnePicturesAndLabels`
-and the date of its six frames and completion file. The full sheet checks the debug JUnit report for a passing default-size
-method and matches each original PNG against its SHA-256 in that report.
-The other two scales have separate results. The six captures must all use
-one theme at 1.0×. A cached test result does not restore these private files. If the test failed or never started,
-an earlier contact sheet may still be on disk.
+Use a clean checkout of the revision under review. When the gate has
+already captured the journey there, use that result. Check the result of
+`A11yAuditTest.episodeOnePicturesAndLabels` and the dates of its six
+frames and completion file. The writer hashes each original PNG and
+verifies it again before reporting success. The full sheet requires a
+passing default-size method, one matching Git revision in the debug
+JUnit output and the original hash for every frame. A report with an
+uncaught worker exception cannot certify the pictures.
+
+The other two font scales have separate verdicts. All six captures
+must use the same theme at 1.0×. A cached test result does not restore
+the private files. After a checkout change, failed run or failed sheet
+generation, a previous HTML file may still be on disk. Only review the
+output of a successful task on the selected revision.
 
 For a separate design review with no current captures, use an isolated
 checkout. A filtered test replaces the app’s JUnit report, which would

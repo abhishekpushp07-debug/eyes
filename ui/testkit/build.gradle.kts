@@ -32,6 +32,17 @@ for (preview in listOf(false, true)) {
         if (preview) {
             outputs.file(layout.buildDirectory.file("reports/screens-preview.html"))
         } else {
+            val head =
+                providers.exec {
+                    workingDir(rootDir)
+                    commandLine("git", "rev-parse", "--verify", "HEAD")
+                }
+            val revision =
+                head.standardOutput.asText
+                    .get()
+                    .trim()
+            inputs.property("captureRevision", revision)
+            args(revision)
             inputs.dir(root.dir("app/build/reports/episode-one"))
             inputs.file(root.file("app/build/test-results/testDebugUnitTest/TEST-studio.app.A11yAuditTest.xml"))
             outputs.file(root.file("docs/book1/screens/index.html"))

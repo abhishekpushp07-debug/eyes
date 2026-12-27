@@ -4,17 +4,28 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Picture
 import android.view.View
+import studio.kernel.ContentHash
 import studio.kernel.Hash
+import java.io.ByteArrayOutputStream
 import java.io.File
 
 /** The contact sheet only sees a completed run. Checkpoint names never contain story text. */
-internal class EpisodePictures {
+internal class EpisodePictures(
+    private val folder: File = File("build/reports/episode-one"),
+    private val report: Appendable = System.out,
+) {
+    private data class Capture(
+        val file: File,
+        val hash: ContentHash,
+    )
+
     private val required = setOf("lock", "conversation", "proof", "tool", "day", "ending")
-    private val names = mutableMapOf<String, String>()
-    private val folder = File("build/reports/episode-one").apply { mkdirs() }
+    private val captures = mutableMapOf<String, Capture>()
     private val manifest = File(folder, "complete.txt")
+    private val revision = System.getProperty("studio.captureRevision")
 
     init {
+        check(folder.isDirectory || folder.mkdirs())
         check(!manifest.exists() || manifest.delete())
     }
 
@@ -23,7 +34,7 @@ internal class EpisodePictures {
         root: View,
         dark: Boolean,
     ) {
-        if (stage !in required || stage in names) return
+        if (stage !in required || stage in captures) return
         check(root.isShown && root.width > EMPTY && root.height > EMPTY)
         val theme = if (dark) "night" else "notnight"
         val name = "$stage-w${root.width}dp-h${root.height}dp-$theme-1.0.png"
@@ -40,22 +51,30 @@ internal class EpisodePictures {
                     root.draw(canvas)
                 }
             }
+        val encoded = ByteArrayOutputStream()
         val frame = Bitmap.createBitmap(picture, root.width, root.height, Bitmap.Config.ARGB_8888)
         try {
-            File(folder, name).outputStream().use { check(frame.compress(Bitmap.CompressFormat.PNG, QUALITY, it)) }
+            check(frame.compress(Bitmap.CompressFormat.PNG, QUALITY, encoded))
         } finally {
             frame.recycle()
         }
-        names[stage] = name
+        val bytes = encoded.toByteArray()
+        val file = File(folder, name)
+        file.writeBytes(bytes)
+        captures[stage] = Capture(file, Hash.sha256(bytes))
     }
 
     fun finish() {
-        check(names.keys == required) { "Missing captures ${required - names.keys}" }
-        for (file in names.values) {
-            val hash = Hash.sha256(File(folder, file).readBytes())
-            System.out.appendLine("episodePicture=$file sha256=${hash.hex}")
+        check(captures.keys == required) { "Missing captures ${required - captures.keys}" }
+        check(revision == null || revision.matches(Regex("[0-9a-f]{40}")))
+        for ((file, hash) in captures.values) {
+            check(Hash.sha256(file.readBytes()) == hash) { "Capture changed: ${file.name}" }
         }
-        manifest.writeText(names.values.joinToString("\n", postfix = "\n"))
+        for ((file, hash) in captures.values) {
+            report.appendLine("episodePicture=${file.name} sha256=${hash.hex}")
+        }
+        if (revision != null) report.appendLine("episodePictureRevision=$revision")
+        manifest.writeText(captures.values.joinToString("\n", postfix = "\n") { it.file.name })
     }
 
     private companion object {
