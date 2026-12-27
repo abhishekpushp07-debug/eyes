@@ -68,7 +68,13 @@ internal class CompiledInputs private constructor(
 
         private fun bytes(file: Path): ByteArray? =
             try {
-                if (Files.isRegularFile(file, NOFOLLOW_LINKS)) Files.readAllBytes(file) else null
+                if (Files.isRegularFile(file, NOFOLLOW_LINKS)) {
+                    Files.newInputStream(file, NOFOLLOW_LINKS).use { input ->
+                        input.readNBytes(MAX_PACK_BYTES + 1).takeIf { it.size <= MAX_PACK_BYTES }
+                    }
+                } else {
+                    null
+                }
             } catch (_: IOException) {
                 null
             }
@@ -78,6 +84,8 @@ internal class CompiledInputs private constructor(
                 listOf(Problem(ProblemCode.PACK_INVARIANT, Severity.ERROR, "Missing or invalid simulation input")),
             )
 
+        // PackEnvelope checks this same encoded limit after loading the bytes.
+        private const val MAX_PACK_BYTES = 4 * 1024 * 1024
         private const val DIGITS = 2
     }
 }
