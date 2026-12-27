@@ -146,7 +146,12 @@ internal class MountedOuterWindowTest {
                 "viewport.dp=none focused=false placed=true observation=1",
             targets.single(),
         )
-        val origin = (getChildAt(ZERO) as RootForTest).semanticsOwner.rootSemanticsNode.boundsInWindow.topLeft
+        val origin =
+            (getChildAt(ZERO) as RootForTest)
+                .semanticsOwner
+                .rootSemanticsNode
+                .boundsInWindow
+                .topLeft
         val window = windows.single()
         assertTrue(window.startsWith("targetWindow=$tag root=1 observation=1 "), window)
         assertTrue(window.endsWith(" hit.dp=${expected.translate(origin).fields()}"), window)
