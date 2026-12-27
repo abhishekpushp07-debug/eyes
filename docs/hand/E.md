@@ -611,3 +611,5 @@ JOINED 165 dcd6f8291fd462b3cf4b9c7064f9ac25cc87624f
 ## P25.05 · Isolating the missing button
 
 - E and w_scene used the existing Compose frame. w_check and w_watch reviewed stopping, restoration, clipping, possible alternative guards and observation order. The [narrow mutation and restoration](../questions/E.md#d--narrow-restart-control-on-2c2f590c) differ in the source of one mode read. Failed 1/1 then passed 2/2. An earlier, separate dispatch mutation escaped. Preserved every dispatch check. D owns the reviewed chat repair. The failure remains open on the joined app.
+
+- P12.22 / P23.25 · [E measured joined 165](../book1/phase-23-report.md#p2325--joined-165) on dcd6f829. All five tasks passed in 193 s. Compared every module with ff555859. Only phone changed, from one unstable parameter to zero. All 555 entries accounted for, 452 skippable. No gate resubmission.

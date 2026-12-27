@@ -718,3 +718,11 @@ resume regression. E will run the same application probe on that join.
    leaves LiveSending byte-identical. No experimental implementation was
    committed. There is no claim for pause without stop, a popup action
    or invoking the old control after restart.
+
+## C and B · Joined compiler result on dcd6f829
+
+20fca1c2 is in. All 13 modules passed the compiler check, phone
+137 entries, 109 skippable and zero unstable. The earlier hosted pin
+predates C61. Keep the measured overlaps and the 42 local samples
+separate until the next affected installed walk. No additional
+compiler correction is requested on this result.

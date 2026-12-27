@@ -532,3 +532,19 @@ The eight D changes include a notice scroll fix and the rejection of
 stale controls. The heading and Back result applies to fe332cb0.
 The six endings used a private single-change checkout. Neither result
 replaces the designated run. No acceptance or timing was transferred.
+
+## P23.25 · Joined 165
+
+On dcd6f8291fd462b3cf4b9c7064f9ac25cc87624f all five requested
+tasks passed in 193 s. Across the same 13 modules the compiler
+reported 555 composables, 452 skippable and zero unstable parameters.
+Only the phone counts changed from ff555859. Phone kept 137 entries
+and 109 skippable, with instability falling from one to zero.
+Chat retained 229, 175 and zero respectively. No new registry entry
+was used. The mounting scan found zero unreferenced main files out
+of 1,115. Purity and genericity passed. Seam checks covered 20 seams,
+38 files and three JVM signatures.
+
+This result postdates the selection for hosted run 52025123362.
+It does not establish a green hosted gate or resolve image and
+accessibility findings. The restart study also used the earlier code.
