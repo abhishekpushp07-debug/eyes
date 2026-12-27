@@ -424,6 +424,8 @@ jobs:
               --tests studio.apps.chat.EdgeNeighborTest \
               --tests studio.apps.chat.HiddenEdgeTest \
               --tests studio.apps.chat.MessagePlacementTest \
+              --tests studio.apps.chat.PhotoActionTest \
+              --tests studio.apps.chat.PhotoCompositionTest \
               --tests studio.apps.chat.PhotoReentryTest \
               --tests studio.apps.chat.ProofMessageTargetTest \
               --tests studio.apps.chat.MediaShotsTest.render \
@@ -695,6 +697,18 @@ jobs:
               })
               check("MessagePlacementTest", {"unplacedParentRetiresActionsEvenWhenTheKeyStaysVisible",
                                              "detachingThePreviousSourceLeavesTheReplacementActive"})
+              check("PhotoActionTest", {
+                  "clippingOnlyThePhotoRetiresBothReaderActions",
+                  "unplacingOnlyThePhotoRetiresBothReaderActions",
+                  "aReplacementCannotInheritATapOrHold",
+              })
+              check("PhotoCompositionTest", {
+                  "onlyTheLastViewerUncoversTheActiveConversation",
+                  "nativeViewerGestureMutatesTheLayerWithoutComposingItsImage",
+                  "aNewInsetCannotOpenOrSelectTheCoveredPartOfAPhoto",
+                  "sharedOriginComesFromTheTranslatedImageAtTapTime",
+                  "openingAndClosingASiblingOverlayLeavesTheBubbleComposedOnce",
+              })
               check("PhotoReentryTest", {"cachedPhotoCannotReviveItsReplyOpenOrHold", "swipeCannotFinishOnTheNextPlacementOfThePhoto",
                                          "holdCannotFinishOnTheNextPlacementOfThePhoto"})
               check("ProofMessageTargetTest", {"shortMessagesOwnTheProofActionAlongsideSelection",
