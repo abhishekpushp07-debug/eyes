@@ -286,6 +286,7 @@ jobs:
                   "requiresEachReviewedLibraryExactlyOnceOnBothArmAbis",
                   "rejectsFourKilobytesEvenOnLaterLoadSegment",
                   "rejectsOversizedProgramHeadersThatHideAMisalignedLoad",
+                  "requiresEachLoadToHonorItsDeclaredAlignmentBeyondSixteenKilobytes",
                   "acceptsSixteenKilobytesOnBothArmAbis",
                   "rejectsMismatchedAbiAndMissingLoadSegments",
               }),
@@ -308,6 +309,7 @@ jobs:
                   "omissionsNonAssetsAndUnrelatedAssetsCannotMasqueradeAsPacks",
                   "outerCompressionCannotHideOversizeOrChangedPack",
                   "nativeEvidenceMustMatchTheWholeBundleAndBothMeasurements",
+                  "sizeReportIdentifiesBothInputsAndRejectsReplacementDuringInspection",
                   "releaseRowsAndProfileInventoryAreMandatory",
               }),
           ):
@@ -560,12 +562,14 @@ jobs:
               suites.extend([
                   ("sim/build/test-results/test", "studio.sim.CampaignProofTest", {
                       "sameStructureCannotCertifyAStaleLockLine",
+                      "sameSeasonCannotCertifyStaleVocabulary",
                       "shippingRequiresOneContinuousSeason",
                       "proofRequiresAllPacksInOrderAndBothReportsByteForByte",
                   }),
                   ("app/build/test-results/testDebugUnitTest", "studio.app.ReleaseAuditTest", {
                       "bothReleaseHostsAndSecondaryDexAreChecked",
                       "onlyMeasuredLibrariesAndPacksReachTheApk",
+                      "sizeEvidenceMustIdentifyBothInputsOnce",
                       "inspectReleaseOrVerifyTheChecks",
                   }),
               ])
