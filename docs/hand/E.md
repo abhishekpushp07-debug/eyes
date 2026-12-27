@@ -785,3 +785,15 @@ JOINED 180 ca8f4060b716fe416b9ab896373f0d6f7a0c474b
 
 - D f2a43c29 offered 11cefe2b7c8b then 57fecba3b362. E matched the complete chat tree before and after both joins. D lead, Mover35, Check35 and Watch35 supplied 7/7, 9/9 and one additional menu case. Selections overlap. Their opacity, clip, visit and pending-action mutations failed and were restored. The revised row reserves space before entry and retires its list visit on the first local push.
 - E, e167_scene, e167_check and e167_watch reviewed seven files and the separate shell path. [Joined tests](../book1/phase-25-report.md#p2512--joined-180-chat-list) passed 3/3 app touches and 3/3 installed list methods. A private notice-only control passed but two retained list actions falsely succeeded. The tap also changed thread and Back destination. [Exact three-case reproduction for C and D](../questions/E.md#c-and-d--a-notice-followed-by-a-retained-list-action-on-joined-180). No changed reference, budget, acceptance or physical verdict.
+
+JOINED 181 afbbd039ffe5d31275eab7a4f3ae019a204b2536
+
+JOINED 182 eebf40b2cb05c2f17a4fa15f7b1c0bcb451727f2
+
+JOINED 183 ac865d96409f1ccf9446a8e5a6e78b88fccc150d
+
+- P10.16 · B 4abdc9dd then 8edf7194 offered 7dcc27c4cd81 and d254203e19a8 together. E matched all seven files before and after, retained the three joined director changes and verified the history clock source and workflow are unchanged. B lead, vm166, check166 and watch166 reported 13/13 then 15/15 with overlapping selections. E, e167_scene, e167_check and e167_watch reviewed grouping, send boundaries, pin placement and the last legal row. Four slots, fixed lead plus three selectable GPT-6.3 Astra Ultra workers.
+- Joined 181 · Removing the action setting from the narration count failed ReplayBoundaryTest line 224 in 3.809 s. Restored 10/10 boundary cases in 2.684 s and 3/3 functional history cases in 4.015 s, exit 0 in 45 s. The slower hosted result of 10,937 µs at af3b90af stands until remeasured. B's two synthetic fixtures had no active optional or offer window. The deadline experiment is excluded.
+- Joined 182 · Restored the P25.03 deviation label after the journey summary displaced it. The two routes still measure 82 and 81, with 85/90 distinct in total. No acceptance or index change.
+- Joined 183 · Moving the upper bound down one rejected the final valid row at HistoryCursorTest line 119, 1/2 failed in 2.320 s. Restored 2/2 in 3.175 s, exit 0 in 48 s. The exhausted grant cannot write a negative position. This is a pre-write guard, with no claim of whole-operation rollback. Both selections passed engine API, purity, genericity, 20 seams, 38 files, three signatures and mount 0/1,115. No skips.
+- P23.25 · Select ac865d96 for one hosted measurement. Since af3b90af, 17 main and 20 test Kotlin paths changed. The timed history path now batches mixed deliveries and intervening holds. Keep the unchanged eight warmups and eleven fresh trials, plus every other clock. The earlier image, accessibility and two private interaction failures remain open. A green test alone cannot accept a pocket.
