@@ -1,6 +1,5 @@
 import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
-import groovy.json.JsonSlurper
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.Project
@@ -21,6 +20,7 @@ import studio.build.releaseNativePaths
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 
 internal fun Project.installReleaseInspection() {
@@ -138,7 +138,7 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
         val libraries = apkLibrariesFor(prefix)
         val missing = mutableSetOf(CATALOG)
         for (id in requestedTitles.get()) titleMetadata.mapTo(missing) { "$TITLES$id$it" }
-        for (entry in archive.entries().asSequence().filterNot { it.isDirectory }) {
+        for (entry in archive.entries().asSequence().filterNot(archive::emptyDirectory)) {
             val name = entry.name.removePrefix(prefix)
             if (TITLES in entry.name && !entry.name.startsWith(prefix + TITLES)) reject("misplaced title assets")
             if (name.startsWith(TITLES)) validateLocation(name, missing)
@@ -190,6 +190,18 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
     }
 }
 
+private const val EMPTY_DIRECTORY_SIZE = 0L
+private const val END_OF_STREAM = -1
+
+// A trailing slash alone makes ZipEntry.isDirectory true, even when the entry stores a pack.
+private fun ZipFile.emptyDirectory(entry: ZipEntry): Boolean {
+    if (!entry.isDirectory) return false
+    if (entry.size != EMPTY_DIRECTORY_SIZE || getInputStream(entry).use { it.read() } != END_OF_STREAM) {
+        reject("nonempty directory")
+    }
+    return true
+}
+
 // NativeReport verifies the bundle separately. Check every APK after stripping and packaging.
 private fun apkLibrariesFor(prefix: String): MutableSet<String>? =
     if (prefix.isEmpty()) releaseNativePaths().mapTo(mutableSetOf()) { "lib/$it" } else null
@@ -233,9 +245,7 @@ private fun requireReleasePack(
     bytes: ByteArray,
 ) {
     if (!name.startsWith(TITLES)) reject("misplaced title pack")
-    val json = releaseBody(bytes)
-    val pack = JsonSlurper().parse(json) as? Map<*, *> ?: reject("invalid pack data")
-    checkPackDirectory(name, pack)
+    checkPackDirectory(name, releasePack(bytes))
 }
 
 private fun developmentClasses(file: File): Set<String> =

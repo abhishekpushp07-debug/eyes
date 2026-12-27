@@ -37,8 +37,11 @@ class CheckReleaseContentsTaskTest {
 
     @Test
     fun acceptsCompleteApkAndBundleMetadata() {
-        inspectBundle(valid)
-        inspectApk(valid)
+        val quoted = withIsland(island + (EPISODE to ReleaseArchiveFixture.quotedEpisode()))
+        for (assets in listOf(valid, quoted)) {
+            inspectBundle(assets)
+            inspectApk(assets)
+        }
     }
 
     @Test
@@ -101,6 +104,23 @@ class CheckReleaseContentsTaskTest {
         rejectBoth("wrong number", withIsland(island + (EPISODE to episodePack("island", episode = SECOND_EPISODE))))
         rejectBoth("episode zero", withIsland(payloads("island", "s1/e00.pack")))
         rejectBoth("excess padding", withIsland(payloads("island", "s1/e001.pack")))
+    }
+
+    @Test
+    fun duplicatePackFieldsCannotHideAMismatchedId() {
+        for ((path, pack) in ReleaseArchiveFixture.duplicateIds()) {
+            rejectBoth("duplicate ID in $path", withIsland(island + (path to pack)))
+        }
+    }
+
+    @Test
+    fun directoryRecordsCannotCarryPayloads() {
+        val path = "assets/empty/"
+        inspectApk(valid, mapOf(path to byteArrayOf()))
+        inspectBundle(valid, mapOf("base/$path" to byteArrayOf()))
+        val data = rootPack("elsewhere")
+        assertThrows(GradleException::class.java) { inspectApk(valid, mapOf(path to data)) }
+        assertThrows(GradleException::class.java) { inspectBundle(valid, mapOf("base/$path" to data)) }
     }
 
     @Test
@@ -198,15 +218,7 @@ class CheckReleaseContentsTaskTest {
 
     @Test
     fun acceptsOnlyTheSortedExactCatalog() {
-        val invalid =
-            listOf(
-                "island\n",
-                "island\nisland\n",
-                "island\nextra\n",
-                "island\nharbour\n",
-                "harbour\nisland/extra\n",
-            )
-        for (catalog in invalid) {
+        for (catalog in ReleaseArchiveFixture.invalidCatalogs()) {
             rejectBoth("invalid catalog $catalog", valid + ("catalog" to catalog.encodeToByteArray()))
         }
     }
@@ -226,16 +238,9 @@ class CheckReleaseContentsTaskTest {
 
     @Test
     fun rejectsUnapprovedDirectoriesAndIndexesAtAlternatePaths() {
-        val unexpected =
-            listOf(
-                "mini/label" to "clean".encodeToByteArray(),
-                "extra/label" to "clean".encodeToByteArray(),
-                "extra/index.json" to index("extra", inventory(payloads("extra"))),
-                "harbour/copy/index.json" to valid.getValue("harbour/index.json"),
-                "island/copy/index.json" to valid.getValue("island/index.json"),
-                "catalog.json" to "harbour\n".encodeToByteArray(),
-            )
-        for ((path, content) in unexpected) rejectBoth("unexpected $path", valid + (path to content))
+        for ((path, content) in ReleaseArchiveFixture.unexpectedEntries(valid)) {
+            rejectBoth("unexpected $path", valid + (path to content))
+        }
     }
 
     @Test
