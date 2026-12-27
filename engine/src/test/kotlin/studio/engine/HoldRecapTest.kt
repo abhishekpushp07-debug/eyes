@@ -58,6 +58,84 @@ internal class HoldRecapTest {
         }
     }
 
+    @Test
+    fun leavingInstantWhilePausedPreservesTheWaitOnResume() = roundTrip(recap = false, reopen = false)
+
+    @Test
+    fun leavingInstantWhilePausedPreservesTheWaitOnReload() = roundTrip(recap = false, reopen = true)
+
+    @Test
+    fun leavingInstantBehindARecapPreservesTheWaitOnDismissal() = roundTrip(recap = true, reopen = false)
+
+    @Test
+    fun leavingInstantBehindARecapPreservesTheWaitOnReload() = roundTrip(recap = true, reopen = true)
+
+    @Test
+    fun stayingInstantDeliversImmediatelyAfterResumeOrRecapDismissal() {
+        for (recap in listOf(false, true)) {
+            rig(AtomicStore(MemoryFileSpace())).use { rig ->
+                val session = rig.blockedAtInstant(recap)
+                session.continuePlayback()
+                rig.time.advance(NOW)
+                assertEquals(FIRST.inc(), session.state.value.director.revealed)
+                rig.close(session)
+            }
+        }
+    }
+
+    private fun roundTrip(
+        recap: Boolean,
+        reopen: Boolean,
+    ) {
+        rig(AtomicStore(MemoryFileSpace())).use { rig ->
+            val session = rig.blockedAtInstant(recap)
+            session.intent(Intent.SetPace(Pace.NORMAL))
+            rig.time.advance(NOW)
+            assertEquals(Pace.NORMAL, session.state.value.director.pace)
+            val ready =
+                when {
+                    !reopen -> {
+                        session
+                    }
+
+                    recap -> {
+                        rig.pauseAndClose(session)
+                        rig.returnAfterBreak(Pace.NORMAL)
+                    }
+
+                    else -> {
+                        rig.close(session)
+                        val saved = assertNotNull(rig.store.load().getOrNull())
+                        assertEquals(SPENT, assertNotNull(saved.current).director.elapsedHoldMs)
+                        rig.time.setEpochMs(saved.updatedMs + TICK)
+                        rig.open()
+                    }
+                }
+            rig.verifyDelivery(ready, HOLD_MS - SPENT, Pace.NORMAL)
+        }
+    }
+
+    private fun SaveRig.blockedAtInstant(recap: Boolean): TitleSession {
+        val first = partialHold()
+        first.intent(Intent.Pause)
+        time.advance(NOW)
+        if (recap) close(first)
+        val session = if (recap) returnAfterBreak(Pace.NORMAL) else first
+        session.intent(Intent.SetPace(Pace.INSTANT))
+        time.advance(NOW)
+        val state = session.state.value
+        assertEquals(Pace.INSTANT, state.director.pace)
+        assertEquals(FIRST, state.director.revealed)
+        if (recap) assertNotNull(state.restoredRecap) else assertEquals(DirectorMode.PAUSED, state.director.mode)
+        return session
+    }
+
+    private fun TitleSession.continuePlayback() {
+        val current = state.value
+        if (current.restoredRecap != null) intent(Intent.DismissRecap(current.playback))
+        if (current.director.mode == DirectorMode.PAUSED) intent(Intent.Resume)
+    }
+
     private fun rig(store: AtomicStore) = SaveRig(store, source = SamplePacks { _, _ -> title to episode })
 
     private fun checkHold(
@@ -72,12 +150,17 @@ internal class HoldRecapTest {
         }
     }
 
-    private fun SaveRig.savePartialHold(pace: Pace) {
+    private fun SaveRig.partialHold(): TitleSession {
         val first = open()
         first.intent(Intent.Unlock())
         first.intent(Intent.Focus(chat))
         time.advance(gap + SPENT)
         assertEquals(DirectorMode.HOLDING, first.state.value.director.mode)
+        return first
+    }
+
+    private fun SaveRig.savePartialHold(pace: Pace) {
+        val first = partialHold()
         first.intent(Intent.SetPace(pace))
         pauseAndClose(first)
     }
@@ -87,7 +170,7 @@ internal class HoldRecapTest {
         remaining: Long,
         pace: Pace,
     ) {
-        session.intent(Intent.DismissRecap(session.state.value.playback))
+        session.continuePlayback()
         time.advance(remaining - TICK)
         assertEquals(DirectorMode.HOLDING, session.state.value.director.mode)
         time.advance(TICK)

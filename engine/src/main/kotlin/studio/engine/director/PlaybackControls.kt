@@ -29,6 +29,10 @@ internal fun Playback.freeze() {
 internal fun Playback.thaw() {
     val pause = paused ?: return
     paused = null
+    if (fixed && progress.hold > ZERO_MS && current.pace == Pace.INSTANT) {
+        waitMs = ZERO_MS
+        progress.hold = ZERO_MS
+    }
     val recap = if (clock.monotonicMs() - pause.at > profile.ceilMs) Recap(current.notices) else null
     current =
         current.copy(
@@ -69,15 +73,25 @@ private fun Playback.refreshAutoSend() {
     }
 }
 
+private fun Playback.hasBlockedHold(): Boolean =
+    progress.offset > ZERO_MS || (paused != null && fixed && progress.hold > ZERO_MS)
+
 private fun Playback.multiplier(
     pace: Pace,
     typing: Boolean,
 ): Double =
     when {
         readingScene -> sceneExitMs(pace).toDouble()
+
         pace == Pace.NORMAL -> FULL
+
+        // Preserve normal milliseconds until the blocked hold actually resumes.
+        pace == Pace.INSTANT && hasBlockedHold() -> FULL
+
         pace == Pace.INSTANT -> NONE
+
         typing -> profile.fastTypingMultiplier
+
         else -> profile.fastMultiplier
     }
 
