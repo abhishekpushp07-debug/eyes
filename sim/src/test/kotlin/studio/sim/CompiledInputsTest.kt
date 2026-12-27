@@ -87,7 +87,7 @@ internal class CompiledInputsTest {
                 val number =
                     pack.header.episode
                         .toString()
-                        .padStart(2, '0')
+                        .padStart(EPISODE_DIGITS, '0')
                 val file = target.resolve(pack.header.season.value).resolve("e$number.pack")
                 Hash.sha256(Files.readAllBytes(file)).hex
             }
@@ -101,5 +101,9 @@ internal class CompiledInputsTest {
         val path = Fixtures.repoRoot().resolve("titles/_fixtures/mini")
         val source = assertNotNull(ManifestReader.read(path).getOrNull())
         return assertNotNull(Emitter.emit(source, output.root.toPath()).getOrNull())
+    }
+
+    private companion object {
+        const val EPISODE_DIGITS = 2
     }
 }
