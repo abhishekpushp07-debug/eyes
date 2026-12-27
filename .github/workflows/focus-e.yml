@@ -495,7 +495,7 @@ jobs:
               --tests studio.apps.chat.ScrollingDateShotsTest.heldHeaderDateClearsHistoryWithoutMovingTheReadingLine \
               --tests studio.apps.chat.ScrollingDateShotsTest.aHeldDragShowsTheTopDayAboveTheNewDaySeparator \
               :ui:phone:testDebugUnitTest --tests '*.MovingBannerPressTest' --tests '*.BannerAccessibilityTest' \
-              --tests '*.ThreadNoticeSpaceTest' \
+              --tests '*.ThreadNoticeSpaceTest' --tests studio.ui.phone.ListNoticeSpaceTest \
               :app:testDebugUnitTest --tests studio.app.ChatEdgeRecipientTest --tests studio.app.A11yAuditTest "${app_extra[@]}" >"$RUNNER_TEMP/tests" 2>&1 || tests=$?
           fi
           sed -nE '/^> Task :[a-zA-Z0-9_:-]+ FAILED$/p' "$RUNNER_TEMP/tests"
@@ -709,7 +709,7 @@ jobs:
               diagnostic("recipient", "app/build/test-results/testDebugUnitTest/TEST-studio.app.ChatEdgeRecipientTest.xml")
               diagnostic("expansion", chat + "TranscriptExpansionTest.xml")
               diagnostic("page", "apps/ledger/build/test-results/testDebugUnitTest/TEST-studio.apps.ledger.PageEntryTest.xml")
-              for name in ("MovingBannerPressTest", "BannerAccessibilityTest", "ThreadNoticeSpaceTest"):
+              for name in ("MovingBannerPressTest", "BannerAccessibilityTest", "ThreadNoticeSpaceTest", "ListNoticeSpaceTest"):
                   diagnostic(name, f"ui/phone/build/test-results/testDebugUnitTest/TEST-studio.ui.phone.{name}.xml")
           diagnostic("media", chat + "MediaShotsTest.xml")
           runs = []
@@ -719,6 +719,7 @@ jobs:
                                  "ChatEdgeRecipientTest": ("app", "studio.app."),
                                  "MovingBannerPressTest": ("ui/phone", "studio.ui.phone."),
                                  "BannerAccessibilityTest": ("ui/phone", "studio.ui.phone."),
+                                 "ListNoticeSpaceTest": ("ui/phone", "studio.ui.phone."),
                                  "ThreadNoticeSpaceTest": ("ui/phone", "studio.ui.phone."),
                                  "PageEntryTest": ("apps/ledger", "studio.apps.ledger.")}.get(
                                      name, ("apps/chat", "studio.apps.chat."))
@@ -826,6 +827,7 @@ jobs:
               check("MessagePlacementTest", {"unplacedParentRetiresActionsEvenWhenTheKeyStaysVisible",
                                              "detachingThePreviousSourceLeavesTheReplacementActive"})
               check("PhotoActionTest", {
+                  "placedClipRetiresReplyOpenAndHold",
                   "clippingOnlyThePhotoRetiresBothReaderActions",
                   "unplacingOnlyThePhotoRetiresBothReaderActions",
                   "aReplacementCannotInheritATapOrHold",
@@ -888,6 +890,11 @@ jobs:
               "losingTheSlotReleasesBothFocusHoldsAtTheOriginalDeadline",
               "fullyClippedSlotRetiresTheOldButtonUntilOnePixelReturns",
               "fullyClippedSlotReleasesBothFocusHoldsAtTheOriginalDeadline",
+          })
+          check("ListNoticeSpaceTest", {
+              "cancellingAReplacementKeepsTheOutgoingInboxClearUntilItsLastRegistrationLeaves",
+              "resizingBannersPreserveTheHeaderScrollAnchorAndFirstRowTaps",
+              "replacementClearsTheRowOnItsFirstFrameAndYieldsToItInAShortWindow",
           })
           check("ThreadNoticeSpaceTest", {
               "cancellingReplacementRestoresTheRetainedHistoryBelowTheNotice",
