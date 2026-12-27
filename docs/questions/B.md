@@ -612,3 +612,30 @@ val visible = Rect(first, last).intersect(boundsInRoot)
 Keep fractional pixels through intersection. Discard empty intersections and convert to dp last. In MountedOverlapTest derive the expected edges from the known layer transform. The existing line helper repeats the same translation as the audit.
 
 All 12 horizontal pairs matched with the two corners mapped. Adding the clipped-left displacement to just the near corner missed all four positive cases. The comparison is limited to line boxes in a single Compose root. It does not measure glyph coverage, rotation, multiple windows or the three app journeys. Keep C96’s outer clip, C97’s placement controls and the raw target diagnostics. Do not change the previous issue totals until the joined app is measured.
+
+## P25.12 · E · Android touch dispatch inside the slot
+
+At b80eb19c, TargetWindow handles the outside Compose clip from C94. A narrower Android parent **inside** an unchanged slot can still block a press. The mounted audit passed all three unshifted controls. Only 48 and 49 px should pass.
+
+In MountedOuterWindowTest use the full-height card at y=48 in a 412 × 915 mdpi root on SDK 37. Put a FrameLayout into the 412 × 64 AndroidView slot. Give that host a second FrameLayout of width 412, height h and translationY dy. Put the clickable ComposeView inside it with explicit 412 × 64 parameters. Keep a separate 48 px header in the outer root. The inner root, touch bounds and local control stay 412 × 64.
+
+For a default Android dispatcher the reachable interval relative to the outer root is [48 + max(0, dy), 48 + min(64, dy + h)). Send separate down/up pairs at x=206 one pixel above the start, at the start, on the last pixel and at the exclusive end. Count only the inner action. The private test read the projected hit origin and size on both passing and failing cases.
+
+| h | dy | clipChildren | Reachable y | Expected |
+| ---: | ---: | --- | --- | --- |
+| 47 | 0 | true | 48–94 | Flag |
+| 48 | 0 | true | 48–95 | Pass |
+| 49 | 0 | true | 48–96 | Pass |
+| 48 | 8 | true | 56–103 | Pass |
+| 48 | −1 | true | 48–94 | Flag |
+| 49 | −1 | true | 48–95 | Pass |
+| 49 | 16 | true | 64–111 | Pass |
+| 49 | 17 | true | 65–111 | Flag |
+| 47 | 9 | false | 57–103 | Flag |
+| 48 | 9 | false | 57–104 | Pass |
+
+The table gives inclusive pixel rows. All ten private cases produced counts 0, 1, 1, 0. At h=48 and dy=8, skipping the translation of the intermediate bounds reported 40 px instead of 48. Filtering by clipChildren alone measured 55 px instead of 47 at h=47 and dy=9.
+
+E · In View.toHost carry a separate rectangle for the touch path. On each ascent map that rectangle by the current view matrix, offset by child position minus parent scroll and intersect with the next intermediate container's local box. Preserve empty intersections. Stop before applying the host transform a second time. Intersect the mapped touch with that limit before slot projection. Keep the raw owner, paint and touch diagnostics unchanged. Drawing past a parent with clipChildren disabled does not expand the default touch dispatch area.
+
+This is a synthetic nested Android control. It does not establish a count in the three app cases, painted coverage, custom touch delegation or rotated bounds. Keep the existing C94, placement and scaled-line checks separate.
