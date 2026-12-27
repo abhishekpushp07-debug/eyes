@@ -35,7 +35,8 @@ private const val CENTER = 0.5f
 private class HeaderSpace {
     val windowScale = mutableStateOf<FloatState?>(null)
     val headers = mutableIntStateOf(NO_HEADERS)
-    val desktopList = mutableStateOf(false)
+    val desktopLists = mutableIntStateOf(0)
+    val hasDesktopList get() = desktopLists.intValue > 0
     val holdsWindow = mutableStateOf(false)
     val thread = ThreadNoticeSlot()
     val pinned = derivedStateOf { holdsWindow.value || thread.inset.intValue > ORIGIN_PX }
@@ -55,7 +56,7 @@ private class HeaderSpace {
 
     // The launcher can keep an outgoing list mounted while Home is already current.
     fun reservesSlot(page: PhonePageLayout): Boolean =
-        page == PhonePageLayout.ROOT_LIST || (page == PhonePageLayout.HOME && desktopList.value)
+        page == PhonePageLayout.ROOT_LIST || (page == PhonePageLayout.HOME && hasDesktopList)
 
     // Reserve once, either below the list header or inside the timeline above its composer.
     fun requestSpace(
@@ -122,8 +123,8 @@ internal fun trackDesktopList(currentIsRoot: Boolean) {
     val space = LocalHeaderSpace.current ?: return
     if (!currentIsRoot || LocalPhonePreview.current) return
     DisposableEffect(space) {
-        space.desktopList.value = true
-        onDispose { space.desktopList.value = false }
+        space.desktopLists.intValue++
+        onDispose { space.desktopLists.intValue-- }
     }
 }
 
@@ -232,7 +233,7 @@ internal fun phonePage(
         val notice = if (needsSpace) children.last().measure(bounds) else null
         space.requestSpace(notice, reserve)
         val gap = space.pageInset(constraints.maxHeight - Dimens.minTouchTarget.roundToPx())
-        val inset = if (space.desktopList.value) ORIGIN_PX else gap
+        val inset = if (space.hasDesktopList) ORIGIN_PX else gap
         space.windowInset.intValue = gap - inset
         val page = children.first().measure(constraints.offset(vertical = -inset))
         val top = if (pageLayout.appVisible || notice != null) space.headerBottom(page) else ORIGIN_PX

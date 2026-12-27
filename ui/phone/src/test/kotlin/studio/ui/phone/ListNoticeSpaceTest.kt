@@ -37,6 +37,7 @@ import studio.ui.phone.shell.PhoneUiState
 import studio.ui.phone.shell.pageLayout
 import studio.ui.phone.shell.phonePage
 import studio.ui.phone.shell.reportPhoneHeader
+import studio.ui.phone.shell.trackDesktopList
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -56,11 +57,16 @@ internal class ListNoticeSpaceTest {
     private var tapped: Int? = null
 
     @Composable
-    private fun page() {
+    private fun page(
+        retained: Boolean = false,
+        incoming: Boolean = false,
+    ) {
         val alerts: @Composable () -> Unit = {
             bannerOverlay(banner, style, BannerMotion(IMMEDIATE, reduceMotion = true)) { error("Banner tapped") }
         }
         phonePage(state.pageLayout(), alerts, Modifier.fillMaxSize()) {
+            trackDesktopList(retained)
+            trackDesktopList(incoming)
             Column(Modifier.fillMaxSize()) {
                 BasicText(
                     "Inbox",
@@ -77,6 +83,26 @@ internal class ListNoticeSpaceTest {
                     }
                 }
             }
+        }
+    }
+
+    @Test
+    fun cancellingAReplacementKeepsTheOutgoingInboxClearUntilItsLastRegistrationLeaves() {
+        state = home
+        var retained by mutableStateOf(true)
+        var incoming by mutableStateOf(false)
+        withShell({ page(retained, incoming) }) { view ->
+            val header = view.bounds("header")
+            val original = view.checkRow(header)
+            banner.value = tall
+            val inset = view.checkRow(header)
+            incoming = true
+            assertEquals(inset, view.checkRow(header))
+            incoming = false
+            assertEquals(inset, view.checkRow(header))
+            retained = false
+            view.settleShell()
+            assertEquals(original, view.bounds("row-$FIRST"))
         }
     }
 
