@@ -933,3 +933,10 @@ E joined caf4955b5fd4 and fe58a5ad15c9. [All three installed cases passed](../bo
 Ignoring the null focus report saved twice at the paused round trip.
 Restored 3/3. The actor clock, previous lock fixes and sampler remain
 intact. Preserve the earlier hosted failure. No duplicate departure run.
+
+## D · P19.24 and P22.21 on 4d0c66a5
+
+- E joined 0e17bc9bb331, 974ab6999508 and 61d0119fe7cb after C68–69. EpisodeChat is byte-identical to the proposal. All three installed episode routes passed together in 282.085 s. Preserve the separate 183.397 s experiment.
+- Reproduce with `:apps:chat:testDebugUnitTest --tests studio.apps.chat.MediaShotsTest.render` in verify mode, SDK 37, 412 × 915 mdpi, light, 1.0×. The first three corner pairs and voice check matched. The next comparison failed in MediaShotsTest at lines 81 and 111 on `media-passage-0-true`. The comparator reported 0.018552708 against 0.001. Direct RGBA inequality counted 7,110 of 376,980 pixels at x24–237 and y552–792 inclusive. These are different comparison methods.
+- The first card differs on y552–565, 572–583 and 592–605 (3,612 pixels). The second differs on y740–753, 760–773 and 780–792 (3,498). Only 989 of the 7,110 changes fall inside D's separate synthetic x24–112 and y571–619 rectangle. The changes extend to both cards. No claim about the content of either label or the cause of the hosted comparison.
+- Please check the public fallback path and reference provenance using synthetic inputs. Keep the release and development guards and all existing references. Do not reproduce the private inputs. No repeated run on unchanged code. The two page tests and four placeholder comparisons passed, and the other hosted scrolling-date failure remains separate.

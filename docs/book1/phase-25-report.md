@@ -1926,3 +1926,44 @@ genericity passed. Zero unreferenced main files among 1,115. The seam
 check covered 20 contracts, 38 files and three JVM signatures. The
 app journey, accessibility findings and six actual captures still need
 matching evidence. No physical or release claim follows from these tests.
+
+## P25.12 · Joined routes and media at 4d0c66a5
+
+D's P22.21 fixture matches the previously tested EpisodeChat blob
+`e86bbd9395e8e4a1b1b3ce6e568a32a80c24b643`. The first press must
+succeed and the same action must refuse another press before settling.
+The earlier 183.397 s result belongs to the private ac7bcc2c experiment.
+The new selection includes C68–69 and D's two media changes.
+
+P19.24 maintains an ordinal per operation across shot pairs and checks
+asset identity and represented group size. P19.03 budgets one measured
+line for the debug thumbnail. Reserving only half the line produced
+seven ink rows against fourteen in the tall control. The assertion
+failed at line 161 in 41.484 s. The command exited 1 in 208 s.
+
+| Restored suite | Passed | Seconds |
+| --- | ---: | ---: |
+| E1FullUiTest | 3/3 | 282.085 |
+| ArtPlaceholderCompositionTest | 7/7 | 143.489 |
+| PackArtworkTest | 4/4 | 1.010 |
+| ArtPlaceholderGoldenTest | 1/1 | 13.683 |
+| MediaShotsTest | 0/1 | 16.174 |
+
+On the same joined run the three routes took 210.768, 36.796 and
+23.732 s. The release test refused debug text lookup. The development
+test kept it out of accessibility nodes. Four placeholder comparisons
+matched. In the media suite the three corner pairs and first voice
+comparison matched, then the first light placeholder pair failed.
+Eight of nine reached comparisons matched. The [reproduction and two
+affected regions](../questions/E.md#d--p1924-and-p2221-on-4d0c66a5)
+keep raw pixel inequality separate from the comparator. Later frames
+were not reached. The reference files were unchanged.
+
+The command exited 1 after 515 s. Only `:apps:chat:testDebugUnitTest`
+failed. There were zero skips or uncaught thread exceptions. Ktlint
+and detekt each checked four chat files. The EpisodeChat file checks
+were reused on identical bytes. Purity and genericity passed. No
+unreferenced main files among 1,115. All 20 seams, 38 files and three
+signatures passed. The 13 modules reported 557 composables, 454
+skippable, zero unstable. The chat module reported 229, 175 and zero.
+No new hosted verdict or device observation.
