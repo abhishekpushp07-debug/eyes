@@ -52,12 +52,17 @@ private fun reportLines(path: Path): List<String> {
             ?.split("\",\"")
             .orEmpty()
     val fields = headers.indices.filter { headers[it] in setOf("description", "direction", "brief") }
+    if (fields.isEmpty()) return lines
+    val rows = lines.drop(HEADER_LINES).joinToString("\n")
     return lines +
-        lines.drop(HEADER_LINES).flatMap { line ->
-            val cells = line.removeSurrounding("\"").split("\",\"")
-            fields.mapNotNull { cells.getOrNull(it)?.replace("\"\"", "\"") }
-        }
+        reportCell
+            .findAll(rows)
+            .filterIndexed { index, _ -> index % headers.size in fields }
+            .flatMap { it.groupValues[1].replace("\"\"", "\"").lineSequence() }
 }
+
+// writeBriefCsv quotes every cell, doubles embedded quotes and preserves line breaks.
+private val reportCell = Regex(""""((?:[^"]|"")*+)"""")
 
 /** Match JSON-escaped text in the canonical, decoded pack as well as the source line. */
 private fun literalForms(line: String): Sequence<String> {
