@@ -10,36 +10,21 @@ import studio.engine.vm.Invariants
 import studio.engine.world.Carry
 import studio.engine.world.Status
 import studio.engine.world.World
-import studio.kernel.EpisodeId
 import studio.kernel.FlagId
-import studio.kernel.Hash
 import studio.kernel.PinId
 import studio.kernel.Rng
-import studio.kernel.SeasonId
-import studio.kernel.StoryDate
-import studio.kernel.TitleId
 import studio.script.compiler.check.SeasonRule
 import studio.script.compiler.check.SimulationExpectations
 import studio.script.compiler.check.SimulationRule
 import studio.script.compiler.check.SimulationRules
 import studio.script.compiler.lower.OpSourceMap
 import studio.script.compiler.read.ManifestReader
-import studio.script.model.EpisodeRef
-import studio.script.model.SeasonDef
-import studio.script.model.TitleManifest
-import studio.script.model.Vocab
-import studio.script.model.ir.AssetRef
-import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
-import studio.script.model.ir.PackHeader
-import studio.script.model.pack.StructureHash
 import studio.testkit.Fixtures
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.atomic.LongAdder
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
@@ -51,17 +36,17 @@ internal class FinalCampaignTest {
         val id = Fixtures.read("script/model/src/test/fixtures/catalog-ids.txt").lineSequence().first()
         val directory = root.resolve("titles").resolve(id)
         val revision = System.getProperty("studio.campaignRevision").orEmpty()
-        check(revision.matches(Regex("[0-9a-f]{$REVISION_LENGTH}"))) { "Missing campaign revision" }
+        check(revision.matches(Regex("[0-9a-f]{$CAMPAIGN_REVISION_LENGTH}"))) { "Missing campaign revision" }
         val selected = root.resolve("build/releaseTitles").resolve(id)
         val digests = mutableListOf<String>()
         val data = checkNotNull(CompiledInputs.read(selected, digests::add).getOrNull())
         check(data.title.release && data.title.manifest.id.value == id)
-        assertEquals(EPISODES, data.episodes.size)
+        assertEquals(CAMPAIGN_EPISODES, data.episodes.size)
         val manifest = checkNotNull(ManifestReader.readManifest(directory).getOrNull())
-        checkCampaignManifest(manifest, data.title.manifest)
+        checkCampaignManifest(manifest, data.title)
         check(data.episodes.all { it.header.release && it.header.contentHash.isNotEmpty() })
         val checks = checkNotNull(SimulationRules.readAll(directory.resolve("rules.toml")).getOrNull())
-        check(checks.season.all { (it.episode ?: FIRST) in FIRST..EPISODES })
+        check(checks.season.all { (it.episode ?: FIRST) in FIRST..CAMPAIGN_EPISODES })
         check(checks.endings.all { it.isInSeason() })
         val rule = checks.endings.filterIsInstance<SimulationRule.ExactlyOneOf>().single { it.episode == BALLOT }
         assertEquals(ENDINGS, rule.flags.size)
@@ -83,8 +68,8 @@ internal class FinalCampaignTest {
 
     private fun SimulationRule.isInSeason(): Boolean =
         when (this) {
-            is SimulationRule.AlwaysBy -> episode in FIRST..EPISODES
-            is SimulationRule.ExactlyOneOf -> episode in FIRST..EPISODES
+            is SimulationRule.AlwaysBy -> episode in FIRST..CAMPAIGN_EPISODES
+            is SimulationRule.ExactlyOneOf -> episode in FIRST..CAMPAIGN_EPISODES
             is SimulationRule.NeverTogether -> true
         }
 
@@ -102,45 +87,6 @@ internal class FinalCampaignTest {
             item.sources
         }
     }
-}
-
-private fun checkCampaignSource(
-    source: EpisodePack,
-    packed: EpisodePack,
-) {
-    check(StructureHash.of(source) == StructureHash.of(packed))
-    // The emitter adds info pages and resolved media after lowering. Everything else must match.
-    val expected = source.withInfoPages(packed.infoPages).withAssets(true, packed.header.assetRefs).withHashes()
-    check(expected.header.contentHash == packed.header.contentHash) { "Campaign source differs from release pack" }
-}
-
-private fun checkCampaignManifest(
-    source: TitleManifest,
-    packed: TitleManifest,
-) {
-    check(source == packed) { "Campaign manifest differs from release title" }
-    checkShippingSeason(packed.seasons)
-}
-
-// CompiledInputs flattens seasons, but playEpisode starts with empty carry at each boundary.
-private fun checkShippingSeason(seasons: List<SeasonDef>) {
-    val season = seasons.singleOrNull { it.episodes.isNotEmpty() }
-    check(season?.episodes?.map { it.number } == (FIRST..EPISODES).toList()) {
-        "Expected one carried season with episodes 1 through $EPISODES in order"
-    }
-}
-
-// Only a passing shippingSeason emits this line. The pack order is title, then manifest episodes.
-private fun campaignProof(
-    revision: String,
-    digests: List<String>,
-    metrics: String,
-    table: String,
-): String {
-    check(digests.size == EPISODES.inc())
-    val jsonHash = Hash.sha256(metrics.encodeToByteArray()).hex
-    val tableHash = Hash.sha256(table.encodeToByteArray()).hex
-    return "campaignProof=$revision packs=${digests.joinToString(",")} metrics=$jsonHash table=$tableHash"
 }
 
 /** Uses the existing policy draws and seed-ordered reducer. Each worker owns one route at a time. */
@@ -245,69 +191,6 @@ private class MeasuredSeason(
         }
 }
 
-internal class CampaignProofTest {
-    @Test
-    fun sameStructureCannotCertifyAStaleLockLine() {
-        val header = PackHeader(TitleId("mini"), SeasonId("s01"), FIRST, "test", StoryDate(FIRST, FIRST, FIRST), "")
-        val source = EpisodePack(header, listOf(Op.Lock("current", true)))
-        val media = listOf(AssetRef("sample", "image", false, hash = Hash.sha256(byteArrayOf()).hex))
-        val packed = source.withAssets(true, media).withHashes()
-        checkCampaignSource(source, packed)
-        val stale = EpisodePack(header, listOf(Op.Lock("stale", true))).withAssets(true, media).withHashes()
-        assertEquals(StructureHash.of(source), StructureHash.of(stale))
-        assertFailsWith<IllegalStateException> { checkCampaignSource(source, stale) }
-    }
-
-    @Test
-    fun sameSeasonCannotCertifyStaleVocabulary() {
-        val rows = (FIRST..EPISODES).map { EpisodeRef(EpisodeId("e$it"), it, "e$it") }
-        val seasons = listOf(SeasonDef(SeasonId("s01"), "Sample", rows))
-
-        fun title(me: String) =
-            TitleManifest(TitleId("mini"), "Sample", FIRST, FIRST, seasons = seasons, vocab = Vocab(me = me))
-
-        checkCampaignManifest(title("ME"), title("ME"))
-        assertFailsWith<IllegalStateException> { checkCampaignManifest(title("ME"), title("OLD")) }
-    }
-
-    @Test
-    fun shippingRequiresOneContinuousSeason() {
-        val rows = (FIRST..EPISODES).map { EpisodeRef(EpisodeId("e$it"), it, "e$it") }
-
-        fun season(
-            id: String,
-            episodes: List<EpisodeRef>,
-        ) = SeasonDef(SeasonId(id), id, episodes)
-
-        checkShippingSeason(listOf(season("a", rows)))
-        checkShippingSeason(listOf(season("empty", emptyList()), season("a", rows)))
-        val first = season("a", rows.dropLast(FIRST))
-        val lastEpisode = rows.last()
-        for (last in listOf(lastEpisode.copy(number = FIRST), lastEpisode)) {
-            val split = listOf(first, season("b", listOf(last)))
-            assertFailsWith<IllegalStateException> { checkShippingSeason(split) }
-        }
-        val skipped = first.episodes + lastEpisode.copy(number = EPISODES.inc())
-        for (invalid in listOf(first.episodes, rows.reversed(), skipped)) {
-            assertFailsWith<IllegalStateException> { checkShippingSeason(listOf(season("a", invalid))) }
-        }
-    }
-
-    @Test
-    fun proofRequiresAllPacksInOrderAndBothReportsByteForByte() {
-        val revision = "a".repeat(REVISION_LENGTH)
-        val packs = (NONE..EPISODES).map { Hash.sha256(it.toString().encodeToByteArray()).hex }
-        val metrics = "{}"
-        val table = "Sample\n"
-        val proof = campaignProof(revision, packs, metrics, table)
-        assertTrue(proof.startsWith("campaignProof=$revision packs=${packs.joinToString(",")} metrics="))
-        assertNotEquals(proof, campaignProof(revision, packs.reversed(), metrics, table))
-        assertNotEquals(proof, campaignProof(revision, packs, "$metrics\n", table))
-        assertNotEquals(proof, campaignProof(revision, packs, metrics, table.trimEnd()))
-        assertFailsWith<IllegalStateException> { campaignProof(revision, packs.dropLast(FIRST), metrics, table) }
-    }
-}
-
 internal class FinalCampaignFixtureTest {
     @Test
     fun impossibleSeasonExpectationsFailEvenWhenAllEpisodesEnd() {
@@ -328,9 +211,9 @@ internal class FinalCampaignFixtureTest {
     }
 }
 
-private const val REVISION_LENGTH = 40
+internal const val CAMPAIGN_REVISION_LENGTH = 40
 private const val SEASONS = 24_000
-private const val EPISODES = 6
+internal const val CAMPAIGN_EPISODES = 6
 private const val WORKERS = 4
 private const val SEED = 1L
 private const val BALLOT = 5
