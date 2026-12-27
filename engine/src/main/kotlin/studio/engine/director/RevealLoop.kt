@@ -65,9 +65,11 @@ public class RevealLoop(
     internal fun beginStep(
         step: Step,
         recap: Boolean,
+        dismissedDraft: Int?,
     ) {
         mailbox.trySend {
             waitingForRecap = recap
+            restoredDraft = dismissedDraft
             enqueue(step)
         }
     }
@@ -101,6 +103,12 @@ public class RevealLoop(
     }
 
     public fun snapshot(): DirectorSnapshot = synchronized(playback) { playback.capture() }
+
+    /** Snapshot the draft and its row under the same lock as the disclosed prefix. */
+    internal inline fun <T> checkpoint(build: (DirectorSnapshot, Boolean, Int?) -> T): T =
+        synchronized(playback) {
+            build(playback.capture(), playback.current.mode == DirectorMode.PAUSED, playback.dismissedDraft())
+        }
 
     public fun clearGate() {
         mailbox.trySend {

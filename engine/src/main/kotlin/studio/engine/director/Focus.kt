@@ -39,7 +39,7 @@ internal fun Playback.attend(event: Emit.ItemAdded) {
     watching = event
     if (attention.scene != null) {
         current = current.copy(scene = attention.scene, focus = ctx, locked = false)
-    } else if (attention.notify) {
+    } else if (attention.notify && restoredDraft != item.seq) {
         val notice = title.notice(ctx, item)
         if (attention.waitForFocus) {
             dots.finishAutomatic(ctx)

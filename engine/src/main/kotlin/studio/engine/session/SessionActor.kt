@@ -149,7 +149,7 @@ internal class SessionActor(
         files.begin(output.current.playback.inc(), step, boot?.files)
         world = step.world
         journal = boot?.file?.current?.journal ?: Journal()
-        loop.beginStep(step, recap != null)
+        loop.beginStep(step, recap != null, boot?.dismissedDraft(title))
         loop.sync()
         publish(restart = true, restoredRecap = recap)
         storage?.boot = null
@@ -284,8 +284,10 @@ internal class SessionActor(
 
     private fun save(replacement: Boolean = false) {
         val writer = saving ?: return
-        val paused = loop.state.value.mode == DirectorMode.PAUSED
-        val point = Checkpoint(episode, world, journal, loop.snapshot(), openingCarry, seed, paused)
+        val point =
+            loop.checkpoint { screen, paused, dismissed ->
+                Checkpoint(episode, world, journal, screen, openingCarry, seed, paused, dismissed)
+            }
         writer.capture(point, output.current, run, replacement)
     }
 }

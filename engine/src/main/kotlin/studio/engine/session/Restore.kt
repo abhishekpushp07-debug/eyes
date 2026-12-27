@@ -198,7 +198,7 @@ internal fun SessionState.restoring(
     val notified = saved?.notices?.maxOfOrNull { it.seq ?: INITIAL } ?: INITIAL
     return copy(
         readThrough = file.view.readThrough,
-        viewState = file.view,
+        viewState = file.current?.let { file.view.withoutPendingDismissals(it.director.revealed) } ?: file.view,
         notice = boot.notice,
         restoredThrough = maxOf(saved?.revealed ?: INITIAL, notified),
         restoredRecap = restoredRecap,

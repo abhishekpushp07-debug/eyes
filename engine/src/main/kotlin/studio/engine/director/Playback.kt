@@ -54,6 +54,7 @@ internal class Playback(
     var skipping = false
     var paused: Interruption? = null
     var waitingForRecap = false
+    var restoredDraft: Int? = null
     var typingMs = ZERO_MS
     var midLock = false
     val cueBus = CueBus()
@@ -124,7 +125,7 @@ internal class Playback(
         if (ctx != OpContext.InScene) queue.add { if (current.scene != null) current = current.copy(scene = null) }
         // A saved preview has already paid the hold, gap and typing time. It still counts against the hold budget.
         val hold = event.pc?.let { holds.before(pack, it) }
-        if (current.notices.none { it.seq == item.seq && it.context == ctx }) {
+        if (restoredDraft != item.seq && current.notices.none { it.seq == item.seq && it.context == ctx }) {
             hold?.let(::enqueueHold)
             enqueueDelay(ctx, item, reply)
         }
@@ -188,6 +189,7 @@ internal class Playback(
             )
         previous = item
         if (ctx == OpContext.InScene) unreadMs = readingAfter(item)
+        restoredDraft = null
         watching = null
         target = null
         publishItem(event, reply)
