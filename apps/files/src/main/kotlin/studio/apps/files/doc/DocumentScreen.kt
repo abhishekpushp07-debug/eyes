@@ -5,7 +5,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +30,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -43,6 +44,8 @@ import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentSetOf
 import studio.apps.files.evidenceButton
 import studio.apps.files.fileActionButton
+import studio.apps.files.readerColumn
+import studio.apps.files.withRowChoice
 import studio.kernel.AssetId
 import studio.kernel.Fold
 import studio.script.model.LexKeys
@@ -101,7 +104,7 @@ internal fun documentScreen(
     val list =
         rememberLazyListState(starts.pageOf(location?.line).coerceIn(FIRST, pages.lastIndex.coerceAtLeast(FIRST)))
     val position = remember(viewer, list) { DocumentPosition(list) }
-    Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
+    readerColumn(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
         selection?.let { owner ->
             key(owner) { lineActions(viewer, actions, position.bar) { selection === owner } }
         }
@@ -228,32 +231,35 @@ private fun DocumentViewport.fileLine(
     if (position != null) {
         DisposableEffect(position) { onDispose { position.release(placed) } }
     }
-    val choose = { select(placed) }
-    BasicText(
-        content,
-        searchHit(hit)
-            .onPlaced {
-                placed = it
-                position?.select(it)
-            }.fillMaxWidth()
-            .drawBehind {
-                if (chosen) drawRect(accent)
-                if (style.fontStyle ==
-                    FontStyle.Italic
-                ) {
-                    drawLine(rule, Offset(FIRST.toFloat(), size.height), Offset(size.width, size.height))
-                }
-            }.combinedClickable(
-                onClick = choose,
-                onLongClick = choose,
-                onDoubleClick = ::doubleTap,
-            ).semantics {
-                this[DocumentLineIndex] = line.index
-                this[DocumentLineText] = line.text
-                selected = chosen
-            },
-        style,
-    )
+    withRowChoice({ select(placed) }) { choose ->
+        val press = { choose(false) }
+        BasicText(
+            content,
+            searchHit(hit)
+                .onPlaced {
+                    placed = it
+                    position?.select(it)
+                }.fillMaxWidth()
+                .drawBehind {
+                    if (chosen) drawRect(accent)
+                    if (style.fontStyle == FontStyle.Italic) {
+                        drawLine(rule, Offset(FIRST.toFloat(), size.height), Offset(size.width, size.height))
+                    }
+                }.semantics {
+                    onClick(action = press)
+                    onLongClick(action = press)
+                }.combinedClickable(
+                    onClick = { if (!press()) return@combinedClickable },
+                    onLongClick = { if (!press()) return@combinedClickable },
+                    onDoubleClick = ::doubleTap,
+                ).semantics {
+                    this[DocumentLineIndex] = line.index
+                    this[DocumentLineText] = line.text
+                    selected = chosen
+                },
+            style,
+        )
+    }
 }
 
 private val segment = Regex("""\S+""")

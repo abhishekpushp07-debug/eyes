@@ -1,7 +1,10 @@
 package studio.apps.files
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -53,6 +56,48 @@ internal fun withFileVisit(
     val captured = visit
     val access = { captured != null && visit === captured && page?.invoke() == true && visible() }
     CompositionLocalProvider(LocalFileVisit provides access) { content(access) }
+}
+
+// Saved documents can also be opened outside EpisodeFiles. Share one visit across all rows.
+@Composable
+internal fun readerColumn(
+    modifier: Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    withActionVisit { Column(modifier, content = content) }
+}
+
+// An accessibility service may still hold this callback after a lazy item is gone.
+private class RowChoice(
+    private var choose: ((Boolean) -> Boolean)?,
+) : RememberObserver,
+    (Boolean) -> Boolean {
+    override fun invoke(gap: Boolean) = choose?.invoke(gap) == true
+
+    override fun onRemembered() = Unit
+
+    override fun onForgotten() {
+        choose = null
+    }
+
+    override fun onAbandoned() = onForgotten()
+}
+
+@Composable
+internal fun withRowChoice(
+    select: (Boolean) -> Unit,
+    content: @Composable ((Boolean) -> Boolean) -> Unit,
+) {
+    val active = checkNotNull(LocalFileVisit.current)
+    val choice =
+        remember(active, select) {
+            RowChoice { gap ->
+                val accepted = active()
+                if (accepted) select(gap)
+                accepted
+            }
+        }
+    content(choice)
 }
 
 /** An expired board offer must never fall through to a regular story submission. */

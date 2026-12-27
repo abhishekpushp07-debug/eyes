@@ -1,14 +1,19 @@
 package studio.apps.files
 
 import android.view.View.MeasureSpec
+import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleRegistry
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -62,6 +67,7 @@ internal class FileArgumentUiTest {
 
     private val date = StoryDate(YEAR, ONE, ONE)
     private val hour = StoryClock(START)
+    private val entries = persistentListOf(LogEntry(hour, "Opened"), LogEntry(StoryClock(START.inc()), "Closed"))
     private val id = AssetId("desk")
     private val thread = ThreadId("archived")
     private val unexpectedAnswer = "Unexpected evidence submission"
@@ -109,10 +115,38 @@ internal class FileArgumentUiTest {
     }
 
     @Test
-    fun changingRegisterRowsRetiresThePreviousBoardActionBeforeTheNextFrame() {
-        val rows = persistentListOf(LogEntry(hour, "Opened"), LogEntry(StoryClock(START.inc()), "Closed"))
+    fun resumedRegisterRequiresFreshRowAndGapSelections() {
         frames.mount { view ->
-            view.setBoard { register(rows) }
+            view.setBoard { register(entries) }
+            val retained = view.node("Opened")
+            val row = checkNotNull(retained.config[SemanticsActions.OnClick].action)
+            val gap = retained.config[SemanticsActions.CustomActions].single().action
+            val lifecycle = (view.context as ComponentActivity).lifecycle as LifecycleRegistry
+            lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
+            val paused = row() to gap()
+            lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+            val resumed = row() to gap()
+            val fresh = view.node("Opened")
+            val settled = row() to gap()
+            val rejected = false to false
+            assertEquals(listOf(rejected, rejected, rejected), listOf(paused, resumed, settled))
+            assertFalse(view.node("Opened").config[SemanticsProperties.Selected])
+            assertFalse(view.node("Closed").config[SemanticsProperties.Selected])
+            assertTrue(fresh.config[SemanticsActions.OnClick].action?.invoke() == true)
+            assertTrue(view.node("Opened").config[SemanticsProperties.Selected])
+            assertFalse(view.node("Closed").config[SemanticsProperties.Selected])
+            val current = view.node("Opened")
+            assertTrue(current.config[SemanticsActions.CustomActions].single().action())
+            assertTrue(view.node("Opened").config[SemanticsProperties.Selected])
+            assertTrue(view.node("Closed").config[SemanticsProperties.Selected])
+            assertTrue(chosen.isEmpty())
+        }
+    }
+
+    @Test
+    fun changingRegisterRowsRetiresThePreviousBoardActionBeforeTheNextFrame() {
+        frames.mount { view ->
+            view.setBoard { register(entries) }
             assertTrue(view.action("Opened")())
             val retained = view.action(use)
             val next = view.action("Closed")
@@ -134,6 +168,34 @@ internal class FileArgumentUiTest {
         attach { archive { error("Saved a pin") } }
         assertEquals(listOf(thread to SEED.toInt()), messages)
         assertTrue(chosen.isEmpty())
+    }
+
+    @Test
+    fun archiveRejectsARetainedMessageAfterPauseAndRemoval() {
+        val first = SeedEntry(SEED, thread, StoryInstant(date, hour), ContactId("agent"), "Arrival")
+        val last = SeedEntry(SEED.inc(), thread, StoryInstant(date, hour), ContactId("agent"), "Left")
+        val days = mutableStateOf(ArchiveThread(listOf(first, last)) { it.at.date }.days.toPersistentList())
+        val actions = ArchiveActions({ error("Saved a pin") }, { error(unexpectedAnswer) })
+        frames.mount { view ->
+            view.setBoard { archiveScreen("Archive", days.value, ContactId("self"), actions) }
+            val old = view.action("Arrival")
+            val lifecycle = (view.context as ComponentActivity).lifecycle as LifecycleRegistry
+            lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
+            assertFalse(old())
+            lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+            assertFalse(old())
+            val fresh = view.action("Arrival")
+            assertFalse(old())
+            assertTrue(fresh())
+            assertTrue(view.action(use)())
+            assertEquals(listOf(thread to SEED.toInt()), messages)
+            val removed = view.action("Arrival")
+            days.value = ArchiveThread(listOf(last)) { it.at.date }.days.toPersistentList()
+            assertTrue(view.action("Left")())
+            assertFalse(removed())
+            assertTrue(view.action(use)())
+            assertEquals(listOf(thread to SEED.toInt(), thread to SEED.inc().toInt()), messages)
+        }
     }
 
     @Test
@@ -189,7 +251,10 @@ internal class FileArgumentUiTest {
         }
     }
 
-    private fun ComposeView.action(label: String): () -> Boolean {
+    private fun ComposeView.action(label: String): () -> Boolean =
+        checkNotNull(node(label).config[SemanticsActions.OnClick].action)
+
+    private fun ComposeView.node(label: String): SemanticsNode {
         repeat(FRAMES) {
             frames.advance(FRAME_MS)
             measure(
@@ -207,8 +272,7 @@ internal class FileArgumentUiTest {
                 }
             }
         assertTrue(labels.values.none { direct in it })
-        val button = labels.keys.single { label in labels.getValue(it) }
-        return checkNotNull(button.config[SemanticsActions.OnClick].action)
+        return labels.keys.single { label in labels.getValue(it) }
     }
 
     private companion object {

@@ -20,12 +20,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
 import studio.apps.files.evidenceButton
 import studio.apps.files.fileActionButton
+import studio.apps.files.readerColumn
+import studio.apps.files.withRowChoice
 import studio.kernel.ContactId
 import studio.kernel.StoryDate
 import studio.script.model.LexKeys
@@ -70,7 +73,7 @@ internal fun archiveScreen(
 ) {
     val focus = remember(days, actions.matchedLine) { days.focusLine(actions.matchedLine) }
     var selection by remember(days) { mutableStateOf(initialSelection?.let(::ArchiveSelection)) }
-    Column(Modifier.fillMaxSize().background(Studio.colors.paper)) {
+    readerColumn(Modifier.fillMaxSize().background(Studio.colors.paper)) {
         Row(Modifier.fillMaxWidth().background(Studio.colors.surface1).padding(Studio.dimens.space16)) {
             Text(title, Modifier.weight(FILL), Studio.type.title)
             Text(Studio.lexicon.text(LexKeys.FILES_ARCHIVE), style = Studio.type.label)
@@ -137,23 +140,28 @@ private fun archiveRow(
             else -> Studio.colors.bubbleIn
         }
     val outline = if (chosen || found) Modifier.border(Studio.dimens.space2, Studio.colors.accent) else Modifier
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (outgoing) Arrangement.End else Arrangement.Start) {
-        Column(
-            Modifier
-                .widthIn(max = MAXIMUM.dp)
-                .background(fill)
-                .then(outline)
-                .clickable(onClick = select)
-                .semantics { selected = chosen }
-                .padding(Studio.dimens.space12),
-        ) {
-            Text(entry.text)
-            Text(
-                entry.at.clock.format(),
-                Modifier.align(Alignment.End),
-                Studio.type.meta,
-                Studio.colors.onSurfaceMedium,
-            )
+    withRowChoice({ select() }) { choose ->
+        val press = { choose(false) }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = if (outgoing) Arrangement.End else Arrangement.Start) {
+            Column(
+                Modifier
+                    .widthIn(max = MAXIMUM.dp)
+                    .background(fill)
+                    .then(outline)
+                    .semantics {
+                        selected = chosen
+                        onClick(action = press)
+                    }.clickable { if (!press()) return@clickable }
+                    .padding(Studio.dimens.space12),
+            ) {
+                Text(entry.text)
+                Text(
+                    entry.at.clock.format(),
+                    Modifier.align(Alignment.End),
+                    Studio.type.meta,
+                    Studio.colors.onSurfaceMedium,
+                )
+            }
         }
     }
 }
