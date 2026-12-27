@@ -8,6 +8,7 @@ import studio.engine.world.World
 import studio.engine.world.advance
 import studio.engine.world.append
 import studio.kernel.PinId
+import studio.kernel.StoryInstant
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
@@ -18,6 +19,9 @@ internal class Execution(
     val start: World,
     val publish: Boolean = true,
 ) {
+    // A history run keeps one cast for the entire journal. Live steps are short and need no index.
+    private val speakers = if (publish) null else start.cast.contacts.mapTo(HashSet()) { it.id }
+
     var world = start
     val emits = mutableListOf<Emit>()
     val visited = mutableListOf<Int>()
@@ -25,6 +29,8 @@ internal class Execution(
     var origin: Int? = null
     var resumeContext: Ctx? = null
     var exhaustedProof: Int? = null
+
+    fun knownSpeaker(op: Op.Say): Boolean = speakers?.contains(op.from) ?: world.cast.contacts.any { it.id == op.from }
 
     fun item(
         value: Item,
@@ -40,7 +46,7 @@ internal class Execution(
         op: Op.Say,
         consume: Boolean = false,
     ) {
-        val message = Item.Bubble(world.nextSeq, op.at ?: world.clock, op.from, op.body, op.meta)
+        val message = op.message(world.nextSeq, world.clock)
         val next = if (consume) world.cursor.advance(pack) else world.cursor
         item(message, if (publish) mediaOrigin(op) else null, next)
     }
@@ -92,3 +98,8 @@ internal class Execution(
         if (publish) emits.add(Emit.Closed(interaction, reason))
     }
 }
+
+internal fun Op.Say.message(
+    seq: Int,
+    clock: StoryInstant?,
+): Item.Bubble = Item.Bubble(seq, at ?: clock, from, body, meta)

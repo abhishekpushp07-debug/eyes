@@ -100,10 +100,16 @@ internal fun Execution.drive() {
     while (block == null) {
         block = waiting()
         if (block != null) break
-        if (remaining-- <= NONE) {
+        if (remaining <= NONE) {
             fault(ProblemCode.ENGINE_RUNAWAY, "Instruction budget exceeded")
-        } else {
+            break
+        }
+        val lines = if (publish) NONE else historyLines(remaining)
+        if (lines == NONE) {
             executeNext()
+            remaining--
+        } else {
+            remaining -= lines
         }
     }
 }
@@ -142,7 +148,7 @@ private fun Execution.executeNext() {
         fault(ProblemCode.ENGINE_OP_INVALID, "No instruction at cursor or missing ending lock")
         return
     }
-    if (op is Op.Say && world.cast.contacts.none { it.id == op.from }) {
+    if (op is Op.Say && !knownSpeaker(op)) {
         fault(ProblemCode.ENGINE_OP_INVALID, "Compiled speaker is absent from the cast")
         return
     }
