@@ -57,6 +57,70 @@ internal class AbuseRunTest {
     }
 }
 
+@RunWith(RobolectricTestRunner::class)
+@Config(
+    sdk = [Config.NEWEST_SDK],
+    application = InterruptionApp::class,
+    qualifiers = "w412dp-h915dp-mdpi",
+    shadows = [SliceAudio::class],
+)
+internal class SelectedBlankTest {
+    @get:Rule val frames = ActivityFrames()
+
+    @Test fun selectedBlankSurvivesRecreationBeforeWordLookup() {
+        SlicePlayer(frames).use { player ->
+            with(player) {
+                val reference = episode.simulate(SliceRoute.BEST)
+                val twin = SliceTwin(episode.title, reference.pack)
+                boot()
+                awaitOpeningLock()
+                var checked = false
+                afterBlank = { slot ->
+                    check(!checked)
+                    checkDraftRecreation(slot)
+                    checked = true
+                }
+                for ((index, input) in reference.inputs.withIndex()) {
+                    reachDecision()
+                    settle(SETTLE)
+                    check(state.committedInputs == index)
+                    act(reference.pack, input)
+                    advanceUntil("page input") { state.committedInputs > index || state.lastRejection != null }
+                    check(state.committedInputs == index.inc() && state.lastRejection == null)
+                    twin.apply(input)
+                    check(session.debugHash() == twin.hash)
+                    if (checked) break
+                    settle()
+                }
+                check(checked) { "No partial page reached" }
+            }
+        }
+        SliceAudio.verifyClosed()
+    }
+
+    private fun SlicePlayer.checkDraftRecreation(slot: Int) {
+        val before = state
+        val old = activity
+        val hash = session.debugHash()
+        val labels = selectedDraft(slot)
+        disturb(Disturbance.RECREATE) {
+            check(state.viewState.draft == before.viewState.draft)
+            check(state.viewState.route == before.viewState.route && state.director.focus == before.director.focus)
+            check(state.committedInputs == before.committedInputs && session.debugHash() == hash)
+            check(selectedDraft(slot) == labels)
+        }
+        check(activity !== old)
+        check(selectedDraft(slot) == labels)
+    }
+
+    private fun SlicePlayer.selectedDraft(slot: Int): List<String> {
+        val rows = nodes().filter(SemanticsNode::visibleAtCheckpoint)
+        val gaps = rows.filter { it.action() != null && it.config.contains(SemanticsProperties.Selected) }
+        check(gaps.indices.filter { gaps[it].config[SemanticsProperties.Selected] } == listOf(slot))
+        return pageBlanks(rows)
+    }
+}
+
 private class InterruptedRun(
     private val player: SlicePlayer,
 ) {

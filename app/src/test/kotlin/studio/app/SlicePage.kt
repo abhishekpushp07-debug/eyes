@@ -19,6 +19,7 @@ internal fun SlicePlayer.commitDay(
             }
         check(gaps.size == action.values.size) { "Missing blanks at $index" }
         press("blank", gaps[index])
+        if (index == action.values.size / HALF && index > 0) afterBlank?.invoke(index)
         select("word", page.bank[value])
         settle()
     }

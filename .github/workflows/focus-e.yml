@@ -63,7 +63,7 @@ jobs:
           assert expected == found
           PY
   focus:
-    if: contains(github.event.head_commit.message, '[media-e]') || contains(github.event.head_commit.message, '[focus-e]') || contains(github.event.head_commit.message, '[season-e]') || contains(github.event.head_commit.message, '[archives-e]')
+    if: contains(github.event.head_commit.message, '[draft-e]') || contains(github.event.head_commit.message, '[media-e]') || contains(github.event.head_commit.message, '[focus-e]') || contains(github.event.head_commit.message, '[season-e]') || contains(github.event.head_commit.message, '[archives-e]')
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
@@ -100,6 +100,30 @@ jobs:
         env:
           RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: bash tools/release/check-archives.sh
+      - name: Recreate a partial page before looking up the next word
+        if: contains(github.event.head_commit.message, '[draft-e]')
+        shell: bash
+        run: |
+          result=0
+          ./gradlew --max-workers=2 --console=plain -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64 \
+            :app:testDebugUnitTest --tests studio.app.SelectedBlankTest >"$RUNNER_TEMP/draft" 2>&1 || result=$?
+          grep -Eo '(SlicePage|SlicePlayer|AbuseRunTest)\.kt:[0-9]+:[0-9]+' "$RUNNER_TEMP/draft" | sort -u | head -12 || true
+          echo "draft_exit=$result"
+          python3 -BI - 2>"$RUNNER_TEMP/draft-errors" <<'PY'
+          import re
+          from xml.etree import ElementTree
+          root = ElementTree.parse("app/build/test-results/testDebugUnitTest/TEST-studio.app.SelectedBlankTest.xml").getroot()
+          case, = root.findall("testcase")
+          assert case.get("classname") == "studio.app.SelectedBlankTest"
+          assert case.get("name").removesuffix("[37]").removesuffix("()") == "selectedBlankSurvivesRecreationBeforeWordLookup"
+          for failure in case.findall("failure"):
+              for line in re.findall(r"\((?:AbuseRunTest|SlicePage|SlicePlayer)\.kt:[0-9]+\)", failure.text or "")[:6]:
+                  print(line)
+          assert root.get("tests") == "1" and root.get("errors") == root.get("skipped") == root.get("failures") == "0"
+          assert not len(case)
+          print("draft_verified=1")
+          PY
+          test "$result" -eq 0
       - name: Check the engine plans before playing the five histories
         if: contains(github.event.head_commit.message, '[season-e]')
         shell: bash

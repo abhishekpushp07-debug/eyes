@@ -30,6 +30,7 @@ internal class SlicePlayer(
     internal var owner = Robolectric.buildActivity(StudioActivity::class.java).setup()
     val activity: StudioActivity get() = owner.get()
     val host: RootHost get() = checkNotNull(activity.host)
+    internal var afterBlank: ((Int) -> Unit)? = null
     internal var progress: (() -> Unit)? = null
     val session: TitleSession get() = (host.state.value as RootState.InTitle).session
     val state get() = session.state.value
