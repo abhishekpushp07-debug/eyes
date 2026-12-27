@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -50,6 +51,7 @@ private const val OPEN = 1f
 internal class ShadePull(
     private val scope: CoroutineScope,
     private val sheet: FiniteAnimationSpec<Float>,
+    private val access: ResumeAccess,
 ) {
     var fraction by mutableFloatStateOf(CLOSED)
         private set
@@ -68,13 +70,16 @@ internal class ShadePull(
 
     private var settling: Job? = null
 
-    fun openHandle(label: String): Modifier =
-        dragHandle(opening = true)
+    fun openHandle(label: String): Modifier {
+        val resumed = access.current
+        return dragHandle(opening = true)
             .semantics {
-                customActions = listOf(CustomAccessibilityAction(label, ::open))
+                customActions = listOf(CustomAccessibilityAction(label) { resumed() && open() })
             }.minimumTouchTarget()
+    }
 
-    val handle = openHandle("Notifications")
+    val handle: Modifier get() = openHandle("Notifications")
+
     val closeHandle = dragHandle(opening = false)
 
     private fun dragHandle(opening: Boolean): Modifier =
@@ -175,7 +180,9 @@ internal class ShadePull(
 internal fun rememberShadePull(animation: () -> FiniteAnimationSpec<Float>): ShadePull {
     val sheet = animation()
     val scope = rememberCoroutineScope()
-    return remember(scope, sheet) { ShadePull(scope, sheet) }
+    val owner = LocalLifecycleOwner.current
+    val access = remember(owner) { ResumeAccess(owner.lifecycle) }
+    return remember(scope, sheet, access) { ShadePull(scope, sheet, access) }
 }
 
 internal val LocalShadePull = staticCompositionLocalOf<ShadePull?> { null }
