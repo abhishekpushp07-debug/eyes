@@ -24,7 +24,9 @@ import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import studio.ui.phone.shell.LocalNoticePlaced
+import studio.ui.phone.shell.ResumeAccess
 import studio.ui.phone.shell.rememberPageAccess
 import kotlin.math.abs
 
@@ -41,8 +43,9 @@ internal class BannerAccess(
 private fun BannerAccess?.allows(
     seq: Long,
     visible: Boolean,
+    resumed: () -> Boolean,
     allowExit: Boolean,
-): Boolean = visible && (this == null || active(seq, allowExit))
+): Boolean = visible && resumed() && (this == null || active(seq, allowExit))
 
 /** Place in the phone-column overlay slot below the status bar. Only the card owns pointer input. */
 @Composable
@@ -73,13 +76,15 @@ internal fun <C : Any> bannerOverlay(
     // Reserve the full slot before the first visible frame, without accepting a press or virtual focus.
     val visible by remember(progress) { derivedStateOf { progress.value > HIDDEN } }
     if (!visible) return measureBanner(row, style, layer)
-    val buttons = press.buttons(row, current, { access.allows(row.seq, visible, it) }, onAction)
+    val owner = LocalLifecycleOwner.current
+    val resumed = remember(owner) { ResumeAccess(owner.lifecycle) }.current
+    val buttons = press.buttons(row, current, { access.allows(row.seq, visible, resumed, it) }, onAction)
     val content: @Composable (Modifier, BannerButtons) -> Unit = { placement, actions ->
-        val card = placement.then(dismissGesture(row.seq, actions.dismiss))
-        bannerCard(row, style, card, actions.open)
+        bannerCard(row, style, placement.then(dismissGesture(row.seq, resumed, actions.dismiss)), actions.open)
     }
     if (access == null) return content(layer, buttons)
-    key(row.seq) {
+    // A retained accessibility provider must not resolve the button from the next visit.
+    key(row.seq, resumed) {
         val report by rememberUpdatedState(access.focus)
         // A nested accessibility root can stay active even after its parent stops placing it.
         if (noticeCovered()) {
@@ -169,10 +174,11 @@ private fun accessibleBannerActions(
 @Composable
 private fun dismissGesture(
     seq: Long,
+    resumed: () -> Boolean,
     dismiss: () -> Boolean,
 ): Modifier {
     val latest by rememberUpdatedState(dismiss)
-    return Modifier.pointerInput(seq) {
+    return Modifier.pointerInput(seq, resumed) {
         val threshold = DISMISS_DP.dp.toPx()
         var travel = Offset.Zero
         detectDragGestures(

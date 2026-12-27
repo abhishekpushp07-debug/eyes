@@ -14,6 +14,7 @@ import org.robolectric.annotation.Config
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.engine.world.Ctx
 import studio.kernel.StoryInstant
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
@@ -31,10 +32,12 @@ import studio.ui.phone.notify.NoticeStyle
 import studio.ui.phone.notify.NoticeTarget
 import studio.ui.phone.notify.NotifyA11y
 import studio.ui.phone.notify.SessionNotices
+import studio.ui.phone.notify.noticeWindow
 import studio.ui.phone.notify.sessionAlerts
 import studio.ui.phone.notify.sessionLock
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -111,13 +114,64 @@ internal class NoticeWindowTest {
         }
     }
 
-    private fun verifyFocus(
-        view: ComposeView,
+    @Test
+    fun retainedBannerRejectsPressDuringActivityPause() = checkActivityPause(resumeFirst = false)
+
+    @Test
+    fun retainedBannerRejectsPressAfterImmediateActivityResume() = checkActivityPause(resumeFirst = true)
+
+    private fun checkActivityPause(resumeFirst: Boolean) {
+        val program = NoticeProgram(pair, follow = true)
+        program.session().use { time ->
+            val session = time.director
+            val notices = SessionNotices(session, program.title, time.clock, time.scope)
+            time.advanceUntilIdle()
+            notices.tap(notices.state.value.playback, NoticeTarget.Open(chat)) {}
+            awaitBanner(time, notices)
+            val banner = assertNotNull(notices.state.value.center.banner)
+            val routes = mutableListOf<Ctx>()
+            withShellActivity({
+                noticeWindow(notices, openingApp = false)
+                sessionAlerts(notices, card, BannerMotion(0, true), leading) {
+                    routes.add(it)
+                    session.intent(Intent.Focus(it))
+                }
+            }) { activity, view ->
+                val alert = view.shellNodes().single { it.noticeDescription() == labels.banner(banner) }
+                val retained = assertNotNull(alert.config[SemanticsActions.OnClick].action)
+                activity.pause()
+                if (resumeFirst) activity.resume()
+                assertFalse(retained())
+                assertTrue(routes.isEmpty())
+                if (!resumeFirst) activity.resume()
+                view.settleShell()
+                time.advance(0L)
+                view.settleShell()
+                assertEquals(chat, session.state.value.director.focus)
+                assertFalse(retained())
+                val fresh = view.shellNodes().single { it.noticeDescription() == labels.banner(banner) }
+                assertTrue(fresh.config[SemanticsActions.OnClick].action?.invoke() == true)
+                time.advance(0L)
+                assertEquals(listOf<Ctx>(group), routes)
+                assertEquals(group, session.state.value.director.focus)
+            }
+        }
+    }
+
+    private fun awaitBanner(
         time: NoticeTime,
         notices: SessionNotices,
     ) {
         val end = time.nowMs + 10_000L
         while (notices.state.value.center.banner == null && time.nowMs < end) time.advance(10L)
+    }
+
+    private fun verifyFocus(
+        view: ComposeView,
+        time: NoticeTime,
+        notices: SessionNotices,
+    ) {
+        awaitBanner(time, notices)
         val current = notices.state.value
         val banner = assertNotNull(current.center.banner)
         notices.window(current.playback, BannerWindow(accessibilityFocus = banner.seq), false)
