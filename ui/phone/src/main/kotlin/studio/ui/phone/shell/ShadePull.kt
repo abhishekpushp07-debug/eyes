@@ -70,17 +70,18 @@ internal class ShadePull(
 
     private var settling: Job? = null
 
-    fun openHandle(label: String): Modifier {
-        val resumed = access.current
-        val interval = uncoveredInterval
-        val action =
-            CustomAccessibilityAction(label) {
-                interval != null && interval === uncoveredInterval && resumed() && open()
-            }
-        return dragHandle(opening = true)
-            .semantics { customActions = listOf(action) }
-            .minimumTouchTarget()
-    }
+    fun openHandle(label: String): Modifier =
+        dragHandle(opening = true)
+            .semantics {
+                // Retire the action without making the clock observe shade transitions.
+                val resumed = access.current
+                val interval = uncoveredInterval
+                val action =
+                    CustomAccessibilityAction(label) {
+                        interval != null && interval === uncoveredInterval && resumed() && open()
+                    }
+                customActions = listOf(action)
+            }.minimumTouchTarget()
 
     val handle: Modifier get() = openHandle("Notifications")
 
