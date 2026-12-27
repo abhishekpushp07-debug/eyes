@@ -4,12 +4,18 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -54,6 +60,30 @@ private fun rememberTranscriptPress(): PressBounds {
 }
 
 @Composable
+private fun rememberTranscriptToggle(
+    expanded: MutableState<Boolean>,
+    press: PressBounds,
+    requester: BringIntoViewRequester,
+): () -> Boolean {
+    // A reverse list grows upwards. Only an explicit open should move the reader.
+    var reveal by remember { mutableStateOf(false) }
+    if (reveal) {
+        val current = rememberControlAction { expanded.value }
+        LaunchedEffect(Unit) {
+            withFrameNanos { }
+            if (current()) requester.bringIntoView()
+        }
+    }
+    val open = expanded.value
+    return rememberControlAction {
+        if (!press.visible() || expanded.value != open) return@rememberControlAction false
+        expanded.value = !open
+        reveal = expanded.value
+        true
+    }
+}
+
+@Composable
 private fun transcriptToggle(
     text: String?,
     expanded: MutableState<Boolean>,
@@ -69,12 +99,8 @@ private fun transcriptToggle(
         )
     }
     val press = rememberTranscriptPress()
-    val toggle =
-        rememberControlAction {
-            if (!press.visible()) return@rememberControlAction false
-            expanded.value = !expanded.value
-            true
-        }
+    val requester = remember { BringIntoViewRequester() }
+    val toggle = rememberTranscriptToggle(expanded, press, requester)
     val semantics =
         Modifier.semantics {
             val issued = press.token
@@ -86,6 +112,7 @@ private fun transcriptToggle(
         "Transcript",
         semantics
             .minimumTouchTarget()
+            .bringIntoViewRequester(requester)
             .then(press.modifier)
             .clickable { if (!press.accepts() || !toggle()) return@clickable }
             .padding(MediaTokens.inset),
