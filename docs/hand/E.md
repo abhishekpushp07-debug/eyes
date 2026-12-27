@@ -774,3 +774,7 @@ total 254,718 lines with 113,219 in production. e167_scene matched all
 50 module counts and the 17-file delta. No new visibility, interface,
 length or reference finding. Actual image comparisons and aggregate
 coverage remain open.
+
+JOINED 178 ef622c87d0069b3e0b9a06ce9f54083078575229
+
+- P25.13 · [Capture checks](../book1/phase-25-report.md#p2513--evidence-for-a-single-capture-at-ef622c87). e167_scene bound the writer to the original bytes. E bound the full sheet to the debug revision and tightened receipt parsing. e167_check wrote the independent controls. e167_watch identified the replacement window and conflicting claims. Both mutations failed. Restored 18/18. After four style fixes, affected subset 10/10, exit 0. Revision arguments 3/3, ktlint 8 files, detekt 6. No approved frames. Await a clean default journey and actual review.

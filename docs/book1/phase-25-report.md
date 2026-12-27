@@ -1613,3 +1613,42 @@ Each carried route reported zero generic bodies and five generic events,
 all of kind `app.notice`. These are per-run counts. Neither establishes
 the complete registry on the final revision. The previous registry check
 stays at 3306be5c. P25.03 remains open.
+
+## P25.13 · Evidence for a single capture at ef622c87
+
+The writer used to hash the files only at completion. A different PNG
+written into a stage slot after capture could supply the reported hash.
+The writer now retains each digest from the exact encoded bytes, checks
+all six files before reporting any of them and writes the completion
+file last. The sheet continues to check the bytes it embeds.
+
+An intact earlier report and matching files could also outlive a checkout
+change. The debug test and full generator now use the selected Git
+revision. The reader requires a single matching stamp, flat report
+streams and six matching names and hashes. Conflicting diagnostics,
+nested receipts and uncaught worker exceptions invalidate the result.
+An ordinary failure at a different font scale retains its own verdict.
+Revision equality does not establish a clean tree. Use a clean checkout
+and successful generation as described in the [guide](screens/README.md).
+
+### Private checks on e71f2b66 with the staged changes
+
+| Check | Result |
+| --- | --- |
+| Replace last frame before completion, remove content comparison | Expected assertion failed 1/1 in 30.469 s |
+| Accept any single revision, offer a different valid ID | Expected assertion failed 1/1 in 2.371 s |
+| Restored native drawing on SDK 37, synthetic 32 × 48 views | 2/2 in 15.766 s |
+| Report reader | 8/8 in 3.227 s |
+| Temporary contact sheets, including 60 references and six journey frames | 8/8 in 1.475 s |
+
+The two deliberately broken checks exited 1 together in 82 s. All
+18 restored tests passed with zero skips. The command exited 1 after
+143 s on two formatting and two named-constant findings. After the
+line break and constant extraction, the eight reader tests passed in
+1.912 s and the two affected generator tests in 1.266 s. This subset
+overlaps the 18. The final command exited 0 in 69 s. All three revision
+inputs matched, including a preview with no revision argument. Across
+the scoped checks ktlint covered eight files and detekt six. Purity,
+genericity, 20 seams, 38 files, three signatures and mount 0/1,115
+passed. No actual journey pictures, references or generated HTML were
+committed or accepted. P25.02 and a clean journey review remain open.
