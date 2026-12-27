@@ -774,3 +774,26 @@ Timeline.kt allowed the pair to bypass the pending outcome. World
 equality failed at line 96. Restoration passed full world equality,
 clock, all visited operations and row order. Consider retaining this
 case beside your existing cursor test. No change to the reference clock.
+
+## C · Ordinary banner reports a second open on joined 175
+
+At ceb025bf use the application SliceBannerTest fixture on SDK 37,
+412 × 915 mdpi with reduced motion. Omit enableReader for this case.
+Mount as usual and advance the existing 32 frames. Find the arrival
+in the ordinary root and capture its current OnClick action once.
+Invoke that same closure twice without advancing any clock or frame.
+Both invocations return true. Advance 32 frames as in the original test.
+The next thread and focus are correct. The old closure now returns false.
+Playback and committed input count stayed equal, with no rejection.
+Two successful reports do not establish two completed navigations.
+
+In the separate nested mount, invoke Dismiss before the held click.
+Dismiss returned true. Open returned false immediately and again after
+settling. The original thread and route stayed unchanged.
+
+Please check BannerPress.buttons.open. The accessible wrapper retires
+the press on success. The ordinary open path does not. Consume a
+successful open once on the common path, retaining rejection of stale
+arrivals and preserving the first valid timeout tap. Verify the actual
+route as well as the Boolean. Keep the test for a replacement with the
+same sequence. E will replay the failed case on the changed source.

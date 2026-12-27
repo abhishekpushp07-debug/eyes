@@ -1493,3 +1493,15 @@ The bottom live element at y919–973 has an empty clip. This isolates
 the extra offset above the heading. Its cause and duration remain open.
 The probe samples geometry without proving final pixel visibility.
 No approval or reference changes.
+
+## P25.12 · Notice entry, replacement and exit at ceb025bf
+
+The original SliceBannerTest passed in 1.095 s, transparent and
+retained action filtering in 0.327 s and the lock-to-answer touch
+in 32.962 s. Two additional isolated mounts took 38.689 s. A nested
+dismissal rejected an immediate held press. The ordinary callback
+reported success twice on the same arrival in one frame. The second
+success failed the private assertion. The result was 4/5 with zero
+skips or uncaught thread failures. The command exited 1 in 264 s.
+Both probes checked the resulting thread and focus, committed count,
+playback and rejection state. No real reader or physical tap was used.

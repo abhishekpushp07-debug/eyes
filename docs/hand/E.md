@@ -735,3 +735,12 @@ waits include the original 34. There are eight mixed and one
 playtest-dependent wait. The five prior done marks still have seven
 findings. No change in eligibility. The sole shared run on this
 revision is [52036553192](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52036553192).
+
+JOINED 173 f6ed0d6d03c25dd5838497717a81585fc1226d16
+
+JOINED 174 fee8bb022c342e981dbf56d81584319734cf883c
+
+JOINED 175 ceb025bf3ff398e88878c70d9f6a4aa865e8dab9
+
+- C 20722fee · 03f612e525c7 reserves space before first paint. a216dd4e7a68 revokes replaced and swiped arrivals. 1c4b59b5e97a permits the visible timeout of the leading unread row. C lead, c62_impl, c62_check and c62_watch reported 40/40 in the final selection with zero skips and six separate mounted swipe cases. The earlier counts overlap. Their pending dismissal mutation failed and restored 1/1. E and e167_check matched ten input files and 16 successive transitions. e167_scene checked timeout and projection boundaries. e167_watch distinguished direct and nested actions. All four E slots used with three selectable GPT-6.3 Astra Ultra workers and fixed lead.
+- E · Existing application checks passed 3/3, including the installed banner and lock-to-answer touch. Private nested dismissal refused the held click immediately and later. A separate ordinary banner callback returned true twice before a frame. [Direct reproduction for C](../questions/E.md#c--ordinary-banner-reports-a-second-open-on-joined-175). Combined result 4/5 in 264 s with zero skips, exit 1. Compiler 556/453/0 across 13 modules. Purity, genericity, mount 0/1,115, 20 seams, 38 files and three signatures passed. Keep the separate geometry findings. Run 52036553192 remains on joined 172.
