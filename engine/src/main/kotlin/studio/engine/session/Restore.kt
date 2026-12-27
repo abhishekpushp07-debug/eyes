@@ -125,8 +125,9 @@ private fun DirectorSnapshot.previews(
     world: World,
 ): PersistentList<Notice> {
     if (notices.isEmpty()) return notices
-    // A notice may lead disclosure by one row, but replay may already have stopped for input.
-    val through = minOf(world.seq.toLong(), revealed.toLong().inc()).toInt()
+    // The fixed hold ends before the next row can post. Replay may also have stopped for input.
+    val limit = if (elapsedHoldMs > ZERO_MS) revealed.toLong() else revealed.toLong().inc()
+    val through = minOf(world.seq.toLong(), limit).toInt()
     val reachable = notices.removingAll { !it.reachableThrough(through) }
     if (reachable.isEmpty()) return reachable
     val candidates = mutableMapOf<Notice, ArrayDeque<Notice>>()

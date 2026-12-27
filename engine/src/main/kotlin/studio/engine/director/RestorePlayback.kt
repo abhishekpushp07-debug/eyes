@@ -130,7 +130,7 @@ private fun Playback.refreshNumbered(
 /** A numbered preview already owns the next row. Only a focus wait can identify a legacy reply. */
 private fun Playback.legacyReply(items: List<Emit.ItemAdded>): Notice? {
     val notices = current.notices
-    if (notices.none { it.seq == null && it.preview.isEmpty() }) return null
+    if (progress.offset > ZERO_MS || notices.none { it.seq == null && it.preview.isEmpty() }) return null
     val next = current.revealed.toLong().inc()
     if (notices.any { it.seq?.toLong() == next }) return null
     val event = items.firstOrNull { it.item.seq.toLong() == next } ?: return null
