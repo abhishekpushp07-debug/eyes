@@ -613,3 +613,8 @@ JOINED 165 dcd6f8291fd462b3cf4b9c7064f9ac25cc87624f
 - E and w_scene used the existing Compose frame. w_check and w_watch reviewed stopping, restoration, clipping, possible alternative guards and observation order. The [narrow mutation and restoration](../questions/E.md#d--narrow-restart-control-on-2c2f590c) differ in the source of one mode read. Failed 1/1 then passed 2/2. An earlier, separate dispatch mutation escaped. Preserved every dispatch check. D owns the reviewed chat repair. The failure remains open on the joined app.
 
 - P12.22 / P23.25 · [E measured joined 165](../book1/phase-23-report.md#p2325--joined-165) on dcd6f829. All five tasks passed in 193 s. Compared every module with ff555859. Only phone changed, from one unstable parameter to zero. All 555 entries accounted for, 452 skippable. No gate resubmission.
+
+## P23.25 · Shared result at 2c2f590c
+
+- E and three workers reviewed [attempt 1, run 52025123362](../book1/phase-23-report.md#p2325--hosted-result-on-2c2f590c). Exact revision verified. Job 160858264264 failed in 1,850 s. w_check matched 15 required and four optional readings. One timing miss among 13 limits. Saved boot 50.900241 ms, history 11,184 µs. w_scene verified the history workload. w_watch compared the two failure lists. Nine tasks and 18 methods became five and six, with no new identifiers. Historical done rows P10.16 and P19.24 depend on failed classes.
+- Next dependencies are [with B, C and D](../questions/E.md#b-c-and-d--shared-run-52025123362-on-2c2f590c). The joined compiler result at dcd6f829 and the private resume control are separate. No update to the 71 audit findings, mounted coverage, release status or owner decision. No repeated run.

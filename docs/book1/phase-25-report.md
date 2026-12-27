@@ -1376,3 +1376,13 @@ both read maps, app route, playback and committed input count stayed
 fixed. The two covered probes also dismissed the shade and found no
 latent pane or navigation. A fresh heading opened Info and a fresh
 Back returned to the list. These checks do not measure target size.
+
+## P25.01 and P25.03 · Hosted evidence at 2c2f590c
+
+[All measurements and failures](phase-23-report.md#p2325--hosted-result-on-2c2f590c)
+are tied to job 160858264264. Three accessibility methods are the
+remaining reported app failures. The clock of 7.116952 ms measures the
+engine season. The summary does not publish the two mounted answer
+ledgers, including skips and fallbacks. Retain first-right 82/90, seed
+2503 at 81/90 and union 85/90 on their measured earlier revision. The
+two-route requirement and the independent historical audit remain open.

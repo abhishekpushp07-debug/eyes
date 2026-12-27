@@ -548,3 +548,61 @@ of 1,115. Purity and genericity passed. Seam checks covered 20 seams,
 This result postdates the selection for hosted run 52025123362.
 It does not establish a green hosted gate or resolve image and
 accessibility findings. The restart study also used the earlier code.
+
+## P23.25 · Hosted result on 2c2f590c
+
+[Run 52025123362, attempt 1](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52025123362/job/160858264264)
+used gate/e at `2c2f590cd93a7298ff496127bd91f7d687835b7f`.
+Revision and full ancestry passed. The job failed in 1,850 s, including
+1,820 s of verification. All 15 required measurements and four optional
+ones were present. Zero missing groups. Aggregate coverage review was
+skipped. The summary omits individual trials and exception text.
+The unchanged pack procedure warms in batches of 25, at most 500,
+then measures 25 new reads. Only the median has the 15 ms time limit.
+
+| Episode | Cold ms | Median ms | Median under 15 ms |
+| --- | ---: | ---: | --- |
+| 1 | 24.386 | 4.025 | Yes |
+| 2 | 2.502 | 2.359 | Yes |
+| 3 | 2.800 | 2.300 | Yes |
+| 4 | 2.730 | 2.633 | Yes |
+| 5 | 2.787 | 2.693 | Yes |
+| 6 | 2.276 | 2.141 | Yes |
+
+| Clock | Observed | Requirement | Verdict |
+| --- | ---: | ---: | --- |
+| Replay of 200 journals | 46,108.44807987846 inputs/s | ≥20,000 | Pass |
+| Layout of 60 pins | 6.332673 ms | <16 ms | Pass |
+| Saved midpoint | 50.900241 ms | <120 ms | Pass |
+| First-right engine season | 7.116952 ms | <60 ms | Pass |
+| History | 11,184 µs | <10,000 µs | Miss |
+| Late load | 20,336 µs | <40,000 µs | Pass |
+| Campaign benchmark | 12,807 ms | <90,000 ms | Pass |
+
+The picker retained ten warmups and nine trials. Saved startup retained
+three warmups and nine trials, excluding the write. History used eight
+fresh warmups across all threads and eleven fresh loads of the longest
+thread. The sixth sorted value exceeded the boundary by 1,184 µs. The
+item comparisons precede the printed median. The clock includes history
+construction and reconstruction. It excludes episode setup and the
+post-load comparison. The campaign clock covers 4,000 seasons of six
+episodes. It supplies no final-pack campaign or release proof.
+
+### Five failed tasks and six failed methods
+
+| Task | Failure reported |
+| --- | --- |
+| `:composeReportCheck` | This run predates C61 on joined 165. The failure list does not include the compiler diagnostic. |
+| `:apps:chat:testDebugUnitTest` | `studio.apps.chat.MediaShotsTest#render` and `studio.apps.chat.ScrollingDateShotsTest#aHeldDragShowsTheTopDayAboveTheNewDaySeparator` |
+| `:app:testDebugUnitTest` | `studio.app.A11yAuditTest#episodeOnePicturesAndLabels`, `studio.app.A11yAuditTest#largeText`, `studio.app.A11yAuditTest#doubleText` |
+| `:engine:clockTest` | `studio.engine.HistoryTest#oneFreshEpisodeOfHistoryLoadsInUnderTenMilliseconds` |
+| `:ledgerCheck` | P10.16 and P19.24 require the failed HistoryTest and MediaShotsTest classes in their respective modules. These suffice to fail the task. Missing reports cannot be excluded. |
+
+All 951 direct dependencies of historical done rows had permitted marks
+on this revision. This JUnit-based check is separate from the
+[full-history audit](ledger-audit.md#result-after-the-two-evidence-corrections).
+The previous run at 40dd5131 named nine failed tasks and 18 failed
+methods. Four tasks and twelve identifiers disappeared from the failure
+list. No new ones appeared. Absence from that list does not prove
+execution, the 90-answer requirement, a matched solo and hub pair,
+native sizes, coverage or release eligibility. P23.25 stays waiting.
