@@ -671,3 +671,10 @@ checks seven ordered hashes and both generated reports. The private
 receipt binds the staged inventory and revision. P11.25 is recorded
 as done. P25.02, the approved selection and measured campaign remain
 open. No new export, campaign or adjustment to the limits.
+
+## P25.09 · Matched size checks after joined 170
+
+E and e167_scene matched five size and profile sources to f6ba301c.
+The P13.22 trial documented at 5ee76302 excluded the packs. Keep the
+six size cases and four profile cases on their original inputs. P24.21
+and the final selected download measurements remain outstanding.
