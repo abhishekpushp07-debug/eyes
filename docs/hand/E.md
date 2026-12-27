@@ -1001,3 +1001,36 @@ JOINED 230 f56cb771460d7fb8665e326fefe21b2632ffacd0
 - E used four isolated slots. The lead integrated and ran the checks. All three selectable slots used GPT-6.3 Astra Ultra. e211_reader checked confirmation and the callers, e211_check chose notice and press mutations, e211_watch verified paths. [Source inventory](../book1/simplicity-report.md#source-inventory-at-f56cb771) counted 2,411 files and 259,045 lines.
 - [Alert lifetime and moving targets](../book1/phase-25-report.md#p2512--alert-lifetime-and-moving-targets-at-f56cb771) · 6/6 temporary faults detected, restored 83/83 in 1,112 s. Ktlint and detekt each covered 25 paths, mount 0/1,117, seams 20/38/3, Compose 561/458/0. No audit thresholds, public contracts or assets changed.
 - Next are the C82–89 recovery changes, B embedded-image and bundle guards and D 30e889c82760. The three app and two chat image methods and ledgerCheck on c6a4cd05 remain open. No new combined or hardware result.
+
+## Joined 231–242 · Recovery, embedded images and touch controls
+
+JOINED 231 1e981695aa14f76061fe7192f2973c91c83c2a2c
+
+JOINED 232 eefe5770bc9eca9a988c3352bc7a40e11f6abf01
+
+JOINED 233 4dbb6675fa3be736d0e9096dddcd8c3ee6cd65c1
+
+JOINED 234 f9bad5ab0f0b4cf544a1762e933b4cc6f9957471
+
+JOINED 235 ff173bfa3f704b9c58388576686d8fecfdd2cbb3
+
+JOINED 236 bd0ffb4c021adc368095f5ad518d51c1ea9c8f52
+
+JOINED 237 26ee7ec3ee86aa0405e509eb8dc44c61bd8b2b4f
+
+JOINED 238 133977775705e667b267933d97253740feca55f1
+
+JOINED 239 faad5979490b9382df42de518b91640d68bc4237
+
+JOINED 240 40e05ec24f4967ce1dec00233d853c84e26b419e
+
+JOINED 241 552243079ffacf8786c4b7f8c82ac81e855f7f41
+
+JOINED 242 de3c9327f43a99af339ab315ab4e625a9487c6f8
+
+- C82–89 · P09.20, P10.03 and P10.24. In order, 463dbb801618, d7fe83fa3738, 06e7f8c9b6a2, 6b7256769537, 7e0b141db25d, c7d4f7593db8, 53878b32ccb9 and b06c20ce181d via 2830c0e1. C lead, the c77 and c86 implementers, checkers and watchers reviewed these. E retained the joined B decoder, c63f153715c6. All 15 engine paths match C. No new saved field.
+- B c3585d97d1b0 via 5c98a431 · P24.06–07. B lead, reader171, guard171 and watch171 reviewed the compiler guard. Both paths match. E paired the runtime preflight at 40e05ec2. No new public signature, budget or image.
+- D 30e889c82760 via 7270a4fe · P25.12. D lead, Check41, Watch41 and Mover41 reviewed the history control. The chat tree at 55224307 matches 7270a4fe. E added a second diagnostic for an existing short target at de3c9327.
+- E used four isolated slots, with GPT-6.3 Astra Ultra on all three selectable slots. The lead integrated and ran checks. e211_reader wrote the renderer and target changes, e211_check supplied independent tests and fault cases, e211_watch verified boundaries and output consumers. Existing targets, overlap reports, summary and rejection criteria stay in force.
+- [Interrupted waits and target attribution](../book1/phase-25-report.md#p2512-and-p2523--repeated-interruptions-and-target-identity-at-de3c9327) · 14/14 faults detected at de3c9327. A separate draft identity probe failed with a loose match, then passed 1/1 on restoration. Restored 182/182, zero skipped, engine API passed, mount 0/1,119, seams 20/38/3 and Compose 561/458/0. Gradle exited 1 after 1,530 s on one testkit detekt finding. At a4c7057105185aaeb2475a806a6288e51729d551 the changed test passed 1/1, both quality checks 3/3 in 141 s. All other paths retain their original checks.
+- [Embedded images](../book1/phase-24-report.md#p2406-p2407-and-p2410--embedded-images-at-de3c9327) · Compiler 19/19 and renderer 30/30 included above. [Inventory](../book1/simplicity-report.md#source-inventory-at-de3c9327) measured 260,967 lines. Next are [D's root clipping](../questions/E.md#d--independent-edge-cases-for-687112897a78), B f0d4b868 and c9c6a956. Keep the three hosted failures on c6a4cd05, no new gate or phone result.

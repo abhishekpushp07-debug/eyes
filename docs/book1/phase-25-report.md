@@ -2577,3 +2577,75 @@ This run does not include the later moving history control, a
 screen comparison or the full three-scale audit. Retain the
 [hosted result](phase-23-report.md#p2325--hosted-result-on-c6a4cd05)
 on its measured revision.
+
+## P25.12 and P25.23 · Repeated interruptions and target identity at de3c9327
+
+Six isolated engine checks rejected altered recovery logic. The
+faults dropped attendance after leaving the chat, ignored a live
+draft at recap, advanced a legacy notice, truncated a scaled offset,
+lost paid time on returning from Instant and lost a completed wait
+while typing. The tests distinguish the completed fixed hold from
+the replayable gap and typing interval. B's decoder and saved wire
+format are unchanged.
+
+An extra private control used two identical drafts in the same
+chat. A reader changed to match only the chat incorrectly dismissed
+row 2 after the earlier notice was cleared behind a recap. The
+case failed at the dismissal assertion in 192 s. Exact occurrence
+matching restored 1/1 in 111 s. The second draft was absent one
+tick before the gap and appeared once at the deadline.
+
+The history mutation remembered the size but lost the new origin.
+Both EdgePlacementTest methods failed. The target diagnostic
+mutation omitted the scroll viewport, reporting a 24 by 48 dp
+area instead of 24 by 24 dp on both observations. The new check
+failed at MountedTargetContextTest line 124. Those three failures,
+six engine assertions and five [embedded image failures](phase-24-report.md#p2406-p2407-and-p2410--embedded-images-at-de3c9327)
+came from a single 907 s fault run. The duplicate draft control
+above was separate.
+
+A failing target now emits a separate numeric context line. Root
+indices are zero-based and observations start at one. The record
+includes placement through layout ancestors, the nearest actionable
+parent, action flags and a custom action count. The clip intersects
+visible bounds, this root and the nearest vertical scroll viewport.
+This does not establish paint order or successful activation. It
+includes no label, message, screenshot or action value. No change
+was made to A11yAudit, the prior target or overlap lines, or the
+required screens.
+
+### Restored methods and quality checks
+
+At de3c9327 the restored run passed 182/182, including every one
+of the 14 negative controls. Zero failures, errors or skips in
+the test reports. The six private failures in the earlier press
+run were on a different candidate.
+
+| Scope | Suites | Passed |
+| --- | ---: | ---: |
+| Engine | 13 | 104 |
+| Compiler | 2 | 19 |
+| Render | 4 | 30 |
+| Chat | 3 | 19 |
+| Audit helpers | 4 | 10 |
+
+HoldRecapTest now includes the three earlier 1,000/2,000 ms
+variants. All restored through row 1, with no numbered reply one
+tick early and exactly one at the deadline. The two subsequent
+lock waits retained their full duration. PaidHoldTest exercised
+22 cases, including the ticks on both sides of the transition to
+gap and typing. The live reply, draft and saved dismissal remain
+distinct.
+
+Engine API, purity, genericity, mount (0/1,119), seams (20, 38
+files, three signatures) and the 13 Compose reports (561, 458
+skippable, zero unstable) passed. The overall task exited 1 in
+1,530 s. Ktlint checked 24 paths. Of the five scoped detekt
+tasks, only the testkit one failed. It flagged a literal scroll
+origin in MountedTargetContextTest at line 78.
+
+At a4c70571 the test uses the existing named zero for the same
+scroll position. The one changed test passed again and both
+quality checks passed on the three helper files in 141 s.
+The one repeat is excluded from 182. No production file, gate
+result, image or geometry total changed in this correction.

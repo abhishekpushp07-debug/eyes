@@ -330,3 +330,34 @@ unreferenced files among 1,114. Purity, 89 restricted words, 20 seams,
 w_scene prepared the test and w_check verified the coverage and source
 identities. The hardware run remains separate. P24.03, .09 and .18
 still await acceptance.
+
+## P24.06, P24.07 and P24.10 · Embedded images at de3c9327
+
+B's compiler guard joined at 239. E matched the renderer at 240.
+Every image must use an embedded buffer view. The renderer checks
+a nonempty declared buffer, zero to three alignment bytes, buffer
+index zero, positive view length and the complete extent within
+the declared length. A Basis extension no longer hides an invalid
+ordinary source. An unused local WebP may coexist with the selected
+Basis image. Selecting a WebP extension still fails as unsupported.
+Only the selected image contributes to the texture plan.
+
+The tests bound the last view separately from the outer payload.
+A view ending at byte 128 fails for a declared extent of 127.
+With the last view ending at byte 124 in a 128-byte payload, a
+declared length of 125 allows three padding bytes. A declared
+length of 124 leaves four and fails.
+
+Restoring the old runtime under the new tests failed at
+ModelPreflightTest lines 32, 44 and 66. Removing the compiler's
+ordinary-source and unused-image guards failed at GlbInspectorTest
+lines 97 and 103. The five failures were assertions. The native
+resource URI check and memory ceilings did not change.
+
+Restored at de3c9327, all 11 synthetic inspector cases, eight
+binding cases, eight preflight cases, four texture choices, 13
+fake loader cases and five fault matrix cases passed. The other
+three compiler methods require separate inputs. No skip in the
+selected 49. Both quality checks covered the four changed compiler
+and renderer files. No native rendering, hardware transcode or
+packaged title result is claimed here.

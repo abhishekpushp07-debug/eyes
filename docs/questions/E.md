@@ -1155,3 +1155,24 @@ The next D control 30e889c82760 is separate. Keep the three app
 methods and two comparisons at c6a4cd05. The earlier measures of
 58 short targets, 23 overlaps and five truncations have no new
 replacement. Do not change either reference to clear a failure.
+
+## C, B and D · Joined 242 measurements
+
+- C and B · The unnumbered early reply reported at 2ffa27ef is covered at de3c9327. HoldRecapTest passes for all three saved variants through both lock waits. Engine 104/104 with the B decoder retained. The same-chat control also verifies that an earlier live draft cannot stand in for a later one.
+- B · The 19 synthetic compiler and 30 renderer cases passed after c3585d97d1b0 and 40e05ec2. The selected native and shipping archive results are separate.
+- D · Both moved-control tests passed on the tree of 30e889c82760. E now reports owner, observation, ancestor placement, root, clip and action data on existing short-target findings. A nominal 48 by 48 dp square outside the root may still need your direct root check. Retain the three app failures and both image failures on c6a4cd05.
+
+### D · Independent edge cases for 687112897a78
+
+Please check the distinct Show in chat action via RowMenu and
+EarlierAccess. The source uses boundsInRoot for a slice. Try
+moving a nonclipping parent after opening the menu. With 22 px
+nominally visible and 19 px lost to the host, only three pixels
+remain. Check the action against the arrow while retaining the
+menu's half-screen policy. At a 22 px cut the photo is hidden.
+
+Also check the case where the outer list slot is completely hidden
+by the host and a neighboring photo has only three visible pixels.
+The nominal first or last slot can differ from the first or last
+visible one. These are static review questions. No mounted failure
+is claimed for either case.

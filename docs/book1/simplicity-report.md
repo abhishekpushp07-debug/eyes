@@ -569,3 +569,15 @@ The 25 modules now contain 2,411 Kotlin files and 259,045 lines,
 pairs still match. The one 320-line file predates this change.
 Zero block functions exceed 60 lines and zero images changed.
 The combined coverage report and visual review remain outstanding.
+
+## Source inventory at de3c9327
+
+In the 24 changed Kotlin files since f56cb771, 1,981 lines were
+added and 59 removed. The net additions are 1,437 in engine, 166
+in chat, 93 in scene3d, 37 in the compiler and 189 in testkit.
+Production grew by 147 lines. Across the 25 modules the 2,420
+files contain 260,967 lines, including 114,130 in production.
+
+All 252 public decisions and 33 interface pairs still match. One
+pre-existing file is 320 lines and no block function exceeds 60.
+No images changed. Coverage and visual acceptance are still open.
