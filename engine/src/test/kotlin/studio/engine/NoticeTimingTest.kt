@@ -4,10 +4,13 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import studio.engine.director.DirectorMode
+import studio.engine.director.Notice
 import studio.engine.director.PacingMath
+import studio.engine.director.draft
 import studio.engine.save.AtomicStore
 import studio.engine.session.Intent
 import studio.engine.session.TitleSession
+import studio.engine.session.rebuild
 import studio.engine.vm.Emit
 import studio.engine.world.Item
 import studio.engine.world.World
@@ -27,6 +30,7 @@ import kotlin.test.assertTrue
 internal class NoticeTimingTest {
     private val fixture = sample()
     private val title = fixture.first
+    private val free = title.copy(manifest = freeManifest())
     private val threads = title.cast.threads
     private val first = OpContext.InThread(threads.first().id)
     private val next = OpContext.InThread(threads.first { it.id != first.id }.id)
@@ -77,9 +81,7 @@ internal class NoticeTimingTest {
             assertEquals(DirectorMode.WAITING_FOCUS, waiting.mode)
             assertEquals(line.seq, waiting.notices.single().seq)
             assertTrue(waiting.typing.isEmpty())
-            session.intent(Intent.Pause)
-            rig.time.advance(NOW)
-            rig.close(session)
+            rig.pauseAndClose(session)
         }
         rig().use { rig ->
             val session = rig.open()
@@ -135,6 +137,12 @@ internal class NoticeTimingTest {
         }
     }
 
+    private fun SaveRig.pauseAndClose(session: TitleSession) {
+        session.intent(Intent.Pause)
+        time.advance(NOW)
+        close(session)
+    }
+
     private fun freeManifest() =
         title.manifest.run {
             TitleManifest(
@@ -150,7 +158,6 @@ internal class NoticeTimingTest {
 
     @Test
     fun restoringABlankFreeModePreviewCannotExposeTheNextLineOrSkipItsHold() {
-        val free = title.copy(manifest = freeManifest())
         val empty = Op.Sys(SysEvent("message", mapOf("label" to "")))
         val script = listOf(Op.Enter(first), empty, Op.Say(sender.id, Body.Text("Later")), Op.Lock("End", true))
         val hold = mapOf("stage.2" to buildJsonObject { put("hold", HOLD_SECONDS) })
@@ -165,9 +172,7 @@ internal class NoticeTimingTest {
             assertEquals(DirectorMode.HOLDING, before.mode)
             assertEquals("", notice.preview)
             assertEquals(before.revealed, notice.seq)
-            session.intent(Intent.Pause)
-            rig.time.advance(NOW)
-            rig.close(session)
+            rig.pauseAndClose(session)
 
             val restored = rig.open()
             rig.time.advance(HOLD_MS.dec())
@@ -181,52 +186,105 @@ internal class NoticeTimingTest {
         }
     }
 
-    private fun sameSenderRig(blank: Item.Bubble): SaveRig {
-        val free = title.copy(manifest = freeManifest())
+    private fun sameSenderProgram(blank: Item.Bubble): EpisodePack {
         val script =
             listOf(Op.Enter(next), Op.Say(sender.id, blank.body), Op.Say(sender.id, line.body), Op.Lock("End", true))
         val hold = mapOf("stage.2" to buildJsonObject { put("hold", HOLD_SECONDS) })
-        val program = EpisodePack(episode.header, script, direction = hold).withHashes()
-        return SaveRig(store, source = SamplePacks { _, _ -> free to program })
+        return EpisodePack(episode.header, script, direction = hold).withHashes()
     }
 
     @Test
-    fun aLegacyFreeModeNoticeCannotSkipTheNextHoldForTheSameSender() {
+    fun aLegacyFreeModeNoticeCannotSkipTheNextHoldForTheSameSender() = checkSameSenderHold(savedSeq = null)
+
+    @Test
+    fun aFutureFreeModeNoticeCannotSkipTheNextHoldForTheSameSender() = checkSameSenderHold(savedSeq = line.seq)
+
+    private fun SaveRig.saveDuringHold(
+        blank: Item.Bubble,
+        savedSeq: Int?,
+        program: EpisodePack,
+    ): List<Notice> {
+        val session = open()
+        session.intent(Intent.Unlock())
+        time.advance(timing.gapBefore(blank, null) + timing.typingFor(blank))
+        val before = session.state.value.director
+        val notice = before.notices.single()
+        assertEquals(DirectorMode.HOLDING, before.mode)
+        assertEquals("", notice.preview)
+        assertEquals(line.seq.dec(), before.revealed)
+        assertEquals(before.revealed, notice.seq)
+        pauseAndClose(session)
+
+        val file = assertNotNull(store.load().getOrNull())
+        val current = assertNotNull(file.current)
+        assertEquals(notice, current.director.notices.single())
+        val saved = current.director.copy(notices = persistentListOf(notice.copy(seq = savedSeq)))
+        val changed = file.copy(current = current.copy(director = saved))
+        val direct = assertNotNull(rebuild(free, program, changed, current.seed).getOrNull())
+        val expected = if (savedSeq == null) saved.notices else emptyList()
+        assertEquals(expected, assertNotNull(direct.point).notices)
+        assertNotNull(store.save(changed).getOrNull())
+        val decoded = assertNotNull(store.load().getOrNull()?.current)
+        assertEquals(saved.notices, decoded.director.notices)
+        return expected
+    }
+
+    private fun checkSameSenderHold(savedSeq: Int?) {
         val blank = line.copy(body = Body.Text(""))
-        sameSenderRig(blank).use { rig ->
-            val session = rig.open()
-            session.intent(Intent.Unlock())
-            rig.time.advance(timing.gapBefore(blank, null) + timing.typingFor(blank))
-            val before = session.state.value.director
-            val notice = before.notices.single()
-            assertEquals(DirectorMode.HOLDING, before.mode)
-            assertEquals("", notice.preview)
-            assertEquals(before.revealed, notice.seq)
-            session.intent(Intent.Pause)
-            rig.time.advance(NOW)
-            rig.close(session)
-
-            val file = assertNotNull(store.load().getOrNull())
-            val current = assertNotNull(file.current)
-            assertEquals(notice, current.director.notices.single())
-            val legacy = current.director.copy(notices = persistentListOf(notice.copy(seq = null)))
-            assertNotNull(store.save(file.copy(current = current.copy(director = legacy))).getOrNull())
-
+        val previous = line.seq.dec()
+        val program = sameSenderProgram(blank)
+        SaveRig(store, source = SamplePacks { _, _ -> free to program }).use { rig ->
+            val expected = rig.saveDuringHold(blank, savedSeq, program)
             val restored = rig.open()
+            assertEquals(previous, restored.state.value.restoredThrough)
+            assertEquals(expected, restored.state.value.director.notices)
             rig.time.advance(HOLD_MS.dec())
             val waiting = restored.state.value.director
             assertEquals(DirectorMode.HOLDING, waiting.mode)
-            assertEquals(before.revealed, waiting.revealed)
-            assertEquals(legacy.notices, waiting.notices)
+            assertEquals(previous, waiting.revealed)
+            assertEquals(expected, waiting.notices)
+            rig.time.advance(timing.gapBefore(line, blank) + typing)
+            assertEquals(previous, restored.state.value.view.revealed)
+            assertEquals(expected, restored.state.value.director.notices)
+            rig.time.advance(TICK)
+            val arrived = restored.state.value
+            assertEquals(line.seq, arrived.view.revealed)
+            assertEquals(line.body, (arrived.view.items(next).last() as Item.Bubble).body)
+            val posted = arrived.director.notices.last()
+            assertEquals(line.seq, posted.seq)
+            assertEquals(expected + posted, arrived.director.notices)
+            rig.close(restored)
+        }
+    }
+
+    @Test
+    fun aPostedFreeDraftSurvivesRecoveryExactlyOnce() {
+        val draft = Op.Sys(SysEvent("draft.deleted", mapOf("text" to "Almost")))
+        val program = EpisodePack(episode.header, listOf(Op.Enter(next), draft, Op.Lock("End", true))).withHashes()
+        SaveRig(store, source = SamplePacks { _, _ -> free to program }).use { rig ->
+            val session = rig.open()
+            session.intent(Intent.Unlock())
+            rig.time.advance(free.manifest.pacing.bubbleGapMs)
+            val before = session.state.value.director
+            assertNotNull(before.draft)
+            val posted = before.notices.single()
+            assertEquals(before.revealed.inc(), posted.seq)
+            rig.pauseAndClose(session)
+
+            val restored = rig.open()
+            val resumed = restored.state.value
+            assertEquals(posted.seq, resumed.restoredThrough)
+            assertEquals(before.revealed, resumed.view.revealed)
+            assertNotNull(resumed.director.draft)
+            assertEquals(before.notices, resumed.director.notices)
+            val pill = Item.Pill(assertNotNull(posted.seq), null, draft.event)
+            rig.time.advance(free.draft(next, pill).sumOf { it.durationMs }.dec())
+            assertEquals(before.revealed, restored.state.value.view.revealed)
+            rig.time.advance(TICK)
+            assertEquals(posted.seq, restored.state.value.view.revealed)
+            assertEquals(before.notices, restored.state.value.director.notices)
             rig.time.advanceUntilIdle()
-            assertEquals(
-                line.body,
-                (
-                    restored.state.value.view
-                        .items(next)
-                        .last() as Item.Bubble
-                ).body,
-            )
+            assertEquals(emptyList(), restored.state.value.director.notices)
             rig.close(restored)
         }
     }

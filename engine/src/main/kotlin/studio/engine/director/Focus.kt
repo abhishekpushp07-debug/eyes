@@ -44,7 +44,7 @@ internal fun Playback.attend(event: Emit.ItemAdded) {
         if (attention.waitForFocus) {
             dots.finishAutomatic(ctx)
             requireFocus(ctx, notice)
-        } else {
+        } else if (notice !in current.notices) {
             current = current.copy(notices = current.notices.adding(notice))
         }
     }
