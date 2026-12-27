@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -44,27 +45,10 @@ internal class PhotoActionTest {
     fun placedClipRetiresReplyOpenAndHold() {
         val scales = listOf(1f, 1.3f, 2f)
         val observed = mutableListOf<Pair<Boolean, List<String>>>()
-        val size = DpSize(240.dp, 53.dp)
         for (scale in scales) {
             var y by mutableIntStateOf(-9)
             val hits = mutableListOf<String>()
-            val actions = PhotoActions({ hits += "open" }, { hits += "hold" })
-            withConversation(ChatViewport(scale = scale), content = {
-                Box(Modifier.fillMaxSize().clipToBounds()) {
-                    Column(Modifier.offset { IntOffset(0, y) }) {
-                        withMessageActions({ true }) {
-                            Box(Modifier.messageBounds().replyAction("Reply") { hits += "reply" }) {
-                                photoBubbleView(PhotoBubble("12.30", false), size, actions) {
-                                    Box(Modifier.fillMaxSize())
-                                }
-                            }
-                        }
-                        withMessageActions({ true }) {
-                            Box(Modifier.size(size).messageBounds().replyAction("Reply") { hits += "neighbor" })
-                        }
-                    }
-                }
-            }) { view ->
+            withConversation(ChatViewport(scale = scale), content = { photoAndNeighbor({ y }, hits) }) { view ->
                 val photo = view.mediaNodes(merged = true).single { SemanticsActions.OnLongClick in it.config }
                 val parent = checkNotNull(photo.parent)
 
@@ -102,6 +86,29 @@ internal class PhotoActionTest {
         val stale = List(6) { false to emptyList<String>() }
         val live = listOf("reply", "open", "hold").map { true to listOf(it) }
         assertEquals(scales.flatMap { stale + live }, observed)
+    }
+
+    @Composable
+    private fun photoAndNeighbor(
+        y: () -> Int,
+        hits: MutableList<String>,
+    ) {
+        val size = DpSize(240.dp, 53.dp)
+        val actions = remember(hits) { PhotoActions({ hits += "open" }, { hits += "hold" }) }
+        Box(Modifier.fillMaxSize().clipToBounds()) {
+            Column(Modifier.offset { IntOffset(0, y()) }) {
+                withMessageActions({ true }) {
+                    Box(Modifier.messageBounds().replyAction("Reply") { hits += "reply" }) {
+                        photoBubbleView(PhotoBubble("12.30", false), size, actions) {
+                            Box(Modifier.fillMaxSize())
+                        }
+                    }
+                }
+                withMessageActions({ true }) {
+                    Box(Modifier.size(size).messageBounds().replyAction("Reply") { hits += "neighbor" })
+                }
+            }
+        }
     }
 
     @Test
@@ -145,24 +152,7 @@ internal class PhotoActionTest {
         val opens = mutableListOf<Float>()
         var holds = 0
         val actions = PhotoActions({ opens += it.height }, { holds++ })
-        val size = DpSize(240.dp, 180.dp)
-        withConversation(content = {
-            Box(Modifier.fillMaxSize()) {
-                withMessageActions({ true }) {
-                    Layout(
-                        modifier = Modifier.size(size).clipToBounds().messageBounds(),
-                        content = {
-                            photoBubbleView(PhotoBubble("12.30", false), size, actions) { Box(Modifier.fillMaxSize()) }
-                        },
-                    ) { children, constraints ->
-                        val photo = children.single().measure(constraints)
-                        layout(photo.width, photo.height) {
-                            if (placed) photo.place(0, visible - photo.height)
-                        }
-                    }
-                }
-            }
-        }) { view ->
+        withConversation(content = { clippedPhoto(actions, { placed }, { visible }) }) { view ->
             fun photo() = view.mediaNodes(merged = true).single { SemanticsActions.OnLongClick in it.config }
 
             val original = photo()
@@ -195,6 +185,30 @@ internal class PhotoActionTest {
             assertEquals(true to true, back.actions()())
             assertEquals(listOf(47f, 48f), opens)
             assertEquals(2, holds)
+        }
+    }
+
+    @Composable
+    private fun clippedPhoto(
+        actions: PhotoActions,
+        placed: () -> Boolean,
+        visible: () -> Int,
+    ) {
+        val size = DpSize(240.dp, 180.dp)
+        Box(Modifier.fillMaxSize()) {
+            withMessageActions({ true }) {
+                Layout(
+                    modifier = Modifier.size(size).clipToBounds().messageBounds(),
+                    content = {
+                        photoBubbleView(PhotoBubble("12.30", false), size, actions) { Box(Modifier.fillMaxSize()) }
+                    },
+                ) { children, constraints ->
+                    val photo = children.single().measure(constraints)
+                    layout(photo.width, photo.height) {
+                        if (placed()) photo.place(0, visible() - photo.height)
+                    }
+                }
+            }
         }
     }
 
