@@ -1,5 +1,8 @@
 package studio.apps.chat
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -39,13 +42,19 @@ internal class RouteHost(
 
     private var pending: CoroutineScope? = null
 
+    // The shell changes stacks synchronously, before it removes the old list from composition.
+    var listVisit by mutableStateOf(Any())
+        private set
+
+    fun acceptsRow(ui: CoroutineScope): Boolean = ui.isActive && pending !== ui
+
     /** Only a deliberate direct-chat row tap can fulfill a visible thread action. */
     fun openThread(
         id: ThreadId,
         prompt: InteractionView?,
         ui: CoroutineScope,
     ) {
-        if (!ui.isActive || pending === ui) return
+        if (!acceptsRow(ui)) return
         val target = Target.Thread(id)
         if (prompt?.present == Presentation.ACTION && target in prompt.actTargets && direct(id)) {
             actOnThread(target, prompt, ui)
@@ -91,6 +100,7 @@ internal class RouteHost(
         when (route) {
             is ChatRoute.Thread, ChatRoute.List -> {
                 val destination = destination(app, route) ?: return
+                listVisit = Any()
                 sheet(null)
                 if (destination.app ==
                     app

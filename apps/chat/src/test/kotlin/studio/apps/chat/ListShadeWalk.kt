@@ -98,12 +98,23 @@ internal class ListShadeWalk {
             add(Op.Lock("Finished", true))
         }
 
+    fun withList(check: ComposeView.(ExchangeSlot, TitleSession) -> Unit) =
+        ExchangeSlot(title, pack).use { slot ->
+            val session = slot.open()
+            try {
+                slot.start(session)
+                mount(slot, session, check)
+            } finally {
+                slot.release(session)
+            }
+        }
+
     fun run() =
         ExchangeSlot(title, pack).use { slot ->
             val session = slot.open()
             val saved =
                 try {
-                    start(slot, session)
+                    slot.start(session)
                     val before = slot.committed(session)
                     assertEquals(listOf(Input.Send), before)
                     mount(slot, session)
@@ -122,11 +133,8 @@ internal class ListShadeWalk {
             }
         }
 
-    private fun start(
-        slot: ExchangeSlot,
-        session: TitleSession,
-    ) {
-        val clock = slot.timer
+    private fun ExchangeSlot.start(session: TitleSession) {
+        val clock = timer
         // The first notice is delivered after the opening typing interval.
         clock.advanceUntilIdle()
         session.intent(
@@ -146,6 +154,7 @@ internal class ListShadeWalk {
     private fun mount(
         slot: ExchangeSlot,
         session: TitleSession,
+        check: (ComposeView.(ExchangeSlot, TitleSession) -> Unit)? = null,
     ) {
         val graph = InstalledChat(session, title, pack)
         val plugins = Plugins(ChatPlugins.forTitle(title), listOf(ExchangeSheet))
@@ -160,6 +169,7 @@ internal class ListShadeWalk {
                 held?.let { return@withConversation view.checkRestoredReadingPlace(it, host.lex) }
                 if (view.visibleLabels().none { it == "Chats" }) SemanticDriver(view).tap("Home")
                 SemanticDriver(view).tap("Chats")
+                if (check != null) return@withConversation view.check(slot, session)
                 view.readRising(slot, session)
                 view.checkInsertionAndShade(slot, session)
             }

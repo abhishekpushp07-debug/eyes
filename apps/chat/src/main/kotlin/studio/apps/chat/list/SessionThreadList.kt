@@ -102,7 +102,11 @@ internal fun ChatPlugin.sessionThreadList(
             source.session.interaction
                 .collectAsStateWithLifecycle(initialValue = null)
                 .value
-        val actions = remember(source, page, menu, prompt, ui) { page.rowActions(source, menu, prompt, ui) }
+        val visit = (source as? RouteHost)?.listVisit
+        val actions =
+            remember(source, page, menu, prompt, ui, visit) {
+                page.rowActions(source, menu, prompt, ui, visit)
+            }
         val listStyle =
             remember(this, source, style) {
                 SessionListStyle(sessionAvatarStyle(source, style.row), style.messagesAccent, style.motion)
@@ -117,6 +121,7 @@ private fun ListPage.rowActions(
     menu: ((ThreadId) -> Unit)?,
     prompt: InteractionView?,
     ui: CoroutineScope,
+    visit: Any?,
 ): RowActions =
     RowActions(
         open = { id ->
@@ -127,7 +132,9 @@ private fun ListPage.rowActions(
             }
         },
         menu = menu,
-        active = this::interactive,
+        active = {
+            interactive && (source !is RouteHost || (source.listVisit === visit && source.acceptsRow(ui)))
+        },
     )
 
 @Composable
