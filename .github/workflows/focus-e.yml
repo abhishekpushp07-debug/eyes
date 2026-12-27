@@ -27,16 +27,20 @@ jobs:
         shell: bash
         run: |
           python3 -BI - 2>"$RUNNER_TEMP/reader-errors" <<'PY'
-          import csv, json, re, runpy
+          import csv, json, os, re, runpy
           from collections import Counter
           from pathlib import Path
 
           root = Path.cwd()
           audit = runpy.run_path("tools/ledger_audit.py")
+          revision = os.environ["GITHUB_SHA"]
+          tree = audit["candidate_tree"](root, revision)
           history = audit["history"](root)
           index = json.loads(Path("docs/book1/pockets.json").read_text())
           with open("docs/ledger.csv", newline="") as ledger:
-              rows = list(csv.DictReader(ledger, strict=True))
+              reader = csv.DictReader(ledger, strict=True)
+              assert reader.fieldnames == audit["HEADER"]
+              rows = list(reader)
           assert len(rows) == len(index) == 625 and all(len(r) == 6 and None not in r.values() for r in rows)
           issues, counts, deviations = audit["audit"](root, rows, index, history)
           print(f"rows={len(rows)} commits={len(history)} issues={len(issues)} deviations={len(deviations)}")
@@ -52,15 +56,20 @@ jobs:
                       suffix = {"acceptance": "awaiting acceptance", "blocker": "unresolved or unacknowledged blocker"}
                       expected[row["id"] + " " + suffix.get(label, "unverified " + label)] += 1
           found = Counter(issues)
+          by_id = Counter(issue.split()[0] for issue in issues)
+          last = (by_id.pop("P25.24", 0), by_id.pop("P25.25", 0))
+          print(f"P25.24={last[0]} P25.25={last[1]} other_findings={sum(by_id.values())} other_ids={len(by_id)}")
           for name, delta in [("extra", found - expected), ("absent", expected - found)]:
               for error in delta:
                   assert re.fullmatch(r"P\d\d\.\d\d [A-Za-z0-9 #.-]+", error)
                   print(f"{name}={error}")
           bad = [dict(r, checks="ok") if r["id"] == "P06.09" else r for r in rows]
           mutated = Counter(audit["audit"](root, bad, index, history)[0])
-          assert mutated - found == Counter(["P06.09 unverified JVM#1", "P06.09 unverified DOC#1"])
+          assert mutated == found + Counter(["P06.09 unverified JVM#1", "P06.09 unverified DOC#1"])
           print("rejected_placeholder=1")
           assert expected == found
+          assert tree == audit["candidate_tree"](root, revision)
+          print(f"audited_tree={tree} clean_audit={int(not issues)}")
           PY
   focus:
     if: contains(github.event.head_commit.message, '[banner-e]') || contains(github.event.head_commit.message, '[scan-e]') || contains(github.event.head_commit.message, '[inputs-e]') || contains(github.event.head_commit.message, '[notebook-e]') || contains(github.event.head_commit.message, '[paint-e]') || contains(github.event.head_commit.message, '[draft-e]') || contains(github.event.head_commit.message, '[media-e]') || contains(github.event.head_commit.message, '[focus-e]') || contains(github.event.head_commit.message, '[season-e]') || contains(github.event.head_commit.message, '[archives-e]')

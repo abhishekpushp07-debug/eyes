@@ -52,6 +52,18 @@ def pending_ids(path):
     return set(_pending_rows(path))
 
 
+def candidate_tree(root, revision):
+    """Bind a fresh audit to the published tree, including files outside the ledger."""
+    head, tree = subprocess.check_output(
+        ["git", "rev-parse", "HEAD", "HEAD^{tree}"], cwd=root, encoding="utf-8"
+    ).splitlines()
+    if head != revision or subprocess.check_output(
+        ["git", "status", "--porcelain", "--ignored", "--untracked-files=all", "--ignore-submodules=none"], cwd=root
+    ):
+        sys.exit("Audit requires the selected revision with no local changes or extra evidence")
+    return tree
+
+
 def history(root):
     shallow = subprocess.check_output(["git", "rev-parse", "--is-shallow-repository"], cwd=root, encoding="utf-8")
     if shallow.strip() != "false":

@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from ledger_audit import IDS, audit, history, main, matches_commit, measured, pending_ids, report_path, resolved
+from ledger_audit import IDS, audit, candidate_tree, history, main, matches_commit, measured, pending_ids, report_path, resolved
 
 
 class LedgerAuditTest(unittest.TestCase):
@@ -18,6 +18,32 @@ class LedgerAuditTest(unittest.TestCase):
 
     def errors(self):
         return audit(self.root, self.rows, self.index, self.commits)[0]
+
+    def test_candidate_matches_the_entire_clean_publication_tree(self):
+        def git(*args):
+            return subprocess.check_output(["git", *args], cwd=self.root, encoding="utf-8").strip()
+
+        git("init", "-q")
+        (self.root / ".gitignore").write_text("ignored.xml\n")
+        source = self.root / "source.kt"
+        source.write_text("original")
+        git("add", ".")
+        git("-c", "user.name=Audit", "-c", "user.email=audit@example.invalid", "commit", "-qm", "P25.24: test")
+        head, tree = git("rev-parse", "HEAD"), git("rev-parse", "HEAD^{tree}")
+        self.assertEqual(tree, candidate_tree(self.root, head))
+        with self.assertRaises(SystemExit):
+            candidate_tree(self.root, "0" * 40)
+        for name in ("ignored.xml", "untracked.xml", "source.kt"):
+            path = self.root / name
+            path.write_text("extra")
+            with self.subTest(name=name), self.assertRaises(SystemExit):
+                candidate_tree(self.root, head)
+            path.unlink()
+        git("add", "-u")
+        with self.assertRaises(SystemExit):
+            candidate_tree(self.root, head)
+        git("restore", "--source=HEAD", "--staged", "--worktree", "source.kt")
+        self.assertEqual(tree, candidate_tree(self.root, head))
 
     def test_shallow_history_cannot_hide_a_duplicate_subject(self):
         subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
