@@ -93,7 +93,7 @@ private class Edges(
         source: LayoutCoordinates,
         top: Boolean,
     ): Rect? {
-        val crop = source.boundsInRoot()
+        val crop = source.visibleInRoot()
         if (crop.isEmpty || crop.height >= target) return null
         val y = source.positionInRoot().y
         val cut = if (top) crop.top > y else crop.bottom < y + source.size.height
@@ -115,15 +115,13 @@ private class Edges(
         val item = bubble(slot) ?: return null
         val source = anchors.source(thread, item.seq) ?: return null
         val crop = clipped(source, top) ?: return null
-        val height = info.viewportSize.height
-        val width = info.viewportSize.width
-        if (!fits(frame, height, width)) return null
-        val left = if (crop.center.x < frame.boundsInRoot().center.x) width - target else ZERO
-        val offset = IntOffset(left, if (top) ZERO else height - target)
+        val area = frame.edgeArea(info.viewportSize, target) ?: return null
+        val left = if (crop.center.x < frame.visibleInRoot().center.x) area.right - target else area.left
+        val offset = IntOffset(left, if (top) area.top else area.bottom - target)
         val corner = frame.localToRoot(Offset(offset.x.toFloat(), offset.y.toFloat()))
         val button = Rect(corner, Size(target.toFloat(), target.toFloat()))
         if (!clear(info, button, offset.y)) return null
-        val step = distance(source, crop, height, top)
+        val step = distance(source, crop, area.height, top)
         val reveal = EarlierSlice(list, item.seq, list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset, step)
         return EdgeButton(item, offset, top, button, reveal)
     }
@@ -149,12 +147,6 @@ private class Edges(
         return if (top) delta else -delta
     }
 
-    private fun fits(
-        frame: LayoutCoordinates,
-        height: Int,
-        width: Int,
-    ) = frame.isAttached && height in target..frame.size.height && width in target..frame.size.width
-
     // Include every adjacent row, even a short text row whose touch bounds exceed the paint.
     private fun clear(
         info: LazyListLayoutInfo,
@@ -178,30 +170,35 @@ private const val DOWN = 90f
 
 private fun LazyListState.restingLayout() = if (isScrollInProgress) null else layoutInfo
 
-// Coordinates can retain their identity when the viewport moves. Keep the rectangle from each placement.
+// A viewport can move under a fixed clip, or the clip can move over a stationary viewport.
 @Stable
 internal class EdgeViewport {
-    private var placement by mutableStateOf<Pair<LayoutCoordinates, Rect>?>(null)
+    private var placement by mutableStateOf<Triple<LayoutCoordinates, Offset, Rect>?>(null)
     private val targets = mutableMapOf<EdgeButton, () -> Boolean>()
 
     // The list keeps the complete drag stream. Only take an unconsumed tap in a clear gutter.
     val modifier =
-        Modifier.onGloballyPositioned { placement = it to it.boundsInRoot() }.pointerInput(this) {
-            awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false)
-                val frame = placement?.first?.takeIf { it.isAttached } ?: return@awaitEachGesture
-                if (down.isConsumed) return@awaitEachGesture
-                val button =
-                    targets.keys.firstOrNull { frame.localToRoot(down.position) in it.bounds }
-                        ?: return@awaitEachGesture
-                val press = targets[button] ?: return@awaitEachGesture
-                // Reserve this press even if reflow invalidates the button before release.
-                down.consume()
-                val up = waitForUpOrCancellation() ?: return@awaitEachGesture
-                if ((up.position - down.position).getDistance() > viewConfiguration.touchSlop) return@awaitEachGesture
-                if (frame.isAttached && frame.localToRoot(up.position) in button.bounds && press()) up.consume()
+        Modifier
+            .onGloballyPositioned {
+                placement = Triple(it, it.positionInRoot(), it.visibleInRoot())
+            }.pointerInput(this) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val frame = placement?.first?.takeIf { it.isAttached } ?: return@awaitEachGesture
+                    if (down.isConsumed) return@awaitEachGesture
+                    val button =
+                        targets.keys.firstOrNull { frame.localToRoot(down.position) in it.bounds }
+                            ?: return@awaitEachGesture
+                    val press = targets[button] ?: return@awaitEachGesture
+                    // Reserve this press even if reflow invalidates the button before release.
+                    down.consume()
+                    val up = waitForUpOrCancellation() ?: return@awaitEachGesture
+                    if ((up.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                        return@awaitEachGesture
+                    }
+                    if (frame.isAttached && frame.localToRoot(up.position) in button.bounds && press()) up.consume()
+                }
             }
-        }
 
     @Composable
     fun actions(
