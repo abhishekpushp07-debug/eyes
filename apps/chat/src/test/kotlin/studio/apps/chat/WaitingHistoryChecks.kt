@@ -77,6 +77,12 @@ internal fun ComposeView.imageInside(source: SemanticsNode) =
             SemanticsActions.OnLongClick in it.config && SemanticsActions.OnClick in it.config
     }
 
+// A layout layer can sit between the photo and the swipe row that owns Reply.
+private fun SemanticsNode.replyOwner() =
+    generateSequence(parent) { it.parent }
+        .takeWhile { it.boundsInRoot == boundsInRoot }
+        .single { SemanticsActions.CustomActions in it.config }
+
 internal fun ComposeView.checkClippedPhoto(
     source: SemanticsNode,
     words: Lexicon,
@@ -91,6 +97,7 @@ internal fun ComposeView.checkClippedPhoto(
     assertEquals(source.boundsInRoot, image.boundsInRoot)
     assertFalse(SemanticsActions.OnClick in image.config || SemanticsActions.OnLongClick in image.config)
     val reply = words.text(LexKeys.LIVE_REPLY_ACTION)
+    assertEquals(source.id, image.replyOwner().id)
     assertFalse(source.config[SemanticsActions.CustomActions].single { it.label == reply }.action())
     val more = chatNodes().single { it.chatLabel() == words.text(LexKeys.CHAT_MORE) }
     assertTrue(assertNotNull(more.config[SemanticsActions.OnClick].action)())
@@ -158,6 +165,7 @@ internal fun ComposeView.checkRevealed(
     if (image != null) {
         val opened = imageInside(full)
         assertEquals(image.id, opened.id)
+        assertEquals(originalId, opened.replyOwner().id)
         assertTrue(opened.computeEffectiveAlpha() > TRANSPARENT)
         assertTrue(timelineNode().boundsInRoot.bottom < history.bottom)
         assertEquals(full.boundsInRoot, opened.boundsInRoot)
