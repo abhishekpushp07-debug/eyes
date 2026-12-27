@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.viewinterop.AndroidView
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -88,6 +89,84 @@ internal class MountedJourneyAuditTest {
             measure(view)
             verifyScrollSlice(view)
         }
+    }
+
+    @Test
+    fun aNestedComposeControlIsAuditedOnceInItsOwnRoot() {
+        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
+            for (scale in listOf(HALF, FULL)) {
+                val (view, nested) = mountedPair(owner.get(), scale)
+                val root = nested.getChildAt(FIRST) as RootForTest
+                val nodes = root.semanticsOwner.getAllSemanticsNodes(true)
+                val control = nodes.single { it.config.getOrNull(SemanticsActions.OnClick)?.label == SMALL }
+                assertTrue(control.boundsInWindow.top > control.boundsInRoot.top)
+                assertEquals(TARGET, control.touchBoundsInRoot.width)
+                assertEquals(TARGET * scale, control.touchBoundsInRoot.height)
+                val reports = mutableListOf<String>()
+                val audit = JourneyAudit(emptySet(), view.resources.configuration.fontScale)
+                audit.reportTarget = { reports.add(it) }
+                audit.observe(STAGE, view, dark = true)
+                if (scale == FULL) {
+                    audit.verify(emptyMap())
+                    assertTrue(reports.isEmpty())
+                } else {
+                    val failure = assertFailsWith<IllegalStateException> { audit.verify(emptyMap()) }
+                    val id = "control${control.id}"
+                    assertTrue("$id target " in checkNotNull(failure.message).lines().single())
+                    val layout = Rect(control.positionInRoot, control.size.toSize())
+                    assertEquals(
+                        "target=$id layout${layout.diagnostic()} visible${control.boundsInRoot.diagnostic()} " +
+                            "touch${control.touchBoundsInRoot.diagnostic()} " +
+                            "viewport.dp=none focused=false placed=true observation=1",
+                        reports.single(),
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun decorationIsNotAnEmptySecondWindow() {
+        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
+            val (view, _) = mountedPair(owner.get(), null)
+            val audit = JourneyAudit(emptySet(), view.resources.configuration.fontScale)
+            audit.observe(STAGE, view, dark = true)
+            audit.verify(emptyMap())
+        }
+    }
+
+    @Test
+    fun childTextCannotCertifyAnUnmeasuredCriticalScreen() {
+        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
+            val (view, nested) = mountedPair(owner.get(), null)
+            nested.setContent { BasicText("A") }
+            measure(view)
+            val audit = JourneyAudit(setOf(STAGE), view.resources.configuration.fontScale)
+            audit.observe(STAGE, view, dark = true)
+            val failure = assertFailsWith<IllegalStateException> { audit.verify(emptyMap()) }
+            assertEquals("missing measured text at $STAGE", failure.message)
+        }
+    }
+
+    private fun mountedPair(
+        activity: ComponentActivity,
+        scale: Float?,
+    ): Pair<ComposeView, ComposeView> {
+        val view = ComposeView(activity)
+        activity.setContentView(view)
+        val nested = ComposeView(activity)
+        val button = Modifier.size(TARGET.dp)
+        nested.setContent {
+            if (scale == null) Box(button) else Box(button.scale(FULL, scale).clickable(onClickLabel = SMALL) {})
+        }
+        view.setContent {
+            Column {
+                Box(button.clickable(onClickLabel = GOOD) {})
+                AndroidView(factory = { nested }, modifier = button)
+            }
+        }
+        measure(view)
+        return view to nested
     }
 
     private fun measure(view: ComposeView) {

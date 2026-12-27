@@ -41,20 +41,19 @@ public class JourneyAudit(
         val placement = mutableMapOf<String, Boolean>()
         val overlaps = OverlapFrame(screens.inc()) { it.coordinates(density) }
         val frames =
-            windows.mapIndexed { index, owner ->
+            windows.mapIndexed { index, (owner, nested) ->
                 owner.measureAndLayoutForTest()
-                AuditScreen(
-                    stage,
-                    dark,
-                    scale,
-                    owner.readNodes(density, stage in critical, placement, index, overlaps),
-                )
+                val content = owner.readNodes(density, stage in critical, placement, index, overlaps)
+                AuditScreen(stage, dark, scale, content)
             }
+        // A decorative child belongs to its parent window. Every outer window must still pass on its own.
+        val visible = frames.filterIndexed { index, frame -> !windows[index].nested || frame.nodes.isNotEmpty() }
+        val outer = frames.filterIndexed { index, _ -> !windows[index].nested }
         val result =
-            A11yAudit.inspect(frames, emptySet()) { first, second ->
+            A11yAudit.inspect(visible, emptySet()) { first, second ->
                 reportOverlap(overlaps.describe(first, second))
             }
-        if (stage in critical && frames.none { frame -> frame.nodes.any { it.lines.isNotEmpty() } }) {
+        if (stage in critical && outer.none { frame -> frame.nodes.any { it.lines.isNotEmpty() } }) {
             issues += "missing measured text at $stage"
         }
         seen += stage
@@ -109,7 +108,7 @@ public class JourneyAudit(
 }
 
 // Use the audit's actual failures so the diagnostic never has its own target-size rule.
-private fun List<RootForTest>.reportTargets(
+private fun List<AuditRoot>.reportTargets(
     issues: List<String>,
     density: Float,
     report: (String) -> Unit,
@@ -120,7 +119,7 @@ private fun List<RootForTest>.reportTargets(
             .map { it.removeSuffix(TARGET_SUFFIX).substringAfterLast(' ') }
             .toSet()
     if (targets.isEmpty()) return
-    for (owner in this) {
+    for ((owner) in this) {
         for (node in owner.semanticsOwner.getAllSemanticsNodes(true)) {
             if ("control${node.id}" in targets) report(node.geometry(density))
         }
@@ -158,13 +157,24 @@ private fun String.withBounds(
         }
     }
 
-private fun View.owners(): List<RootForTest> =
-    when {
-        !isShown -> emptyList()
-        this is RootForTest -> listOf(this)
-        this is ViewGroup -> (ZERO until childCount).flatMap { getChildAt(it).owners() }
-        else -> emptyList()
+// An AndroidView inside a Compose root can host its own semantics tree.
+private data class AuditRoot(
+    val owner: RootForTest,
+    val nested: Boolean,
+)
+
+private fun View.owners(): List<AuditRoot> = buildList { collectOwners(this, nested = false) }
+
+private fun View.collectOwners(
+    owners: MutableList<AuditRoot>,
+    nested: Boolean,
+) {
+    if (!isShown) return
+    if (this is RootForTest) owners.add(AuditRoot(this, nested))
+    if (this is ViewGroup) {
+        for (index in ZERO until childCount) getChildAt(index).collectOwners(owners, nested || this is RootForTest)
     }
+}
 
 private fun RootForTest.readNodes(
     density: Float,
