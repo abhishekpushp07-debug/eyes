@@ -2888,3 +2888,66 @@ retired and the fresh tap exposed all 209 px. The lower action remained
 stable. Focus, both read positions, committed inputs and playback stayed
 unchanged. These are synthetic checks. The app methods, both reference
 comparisons, final campaign and release measurements remain separate.
+
+## P25.12 · Conversation edges and line measurements
+
+### Controls at 1ac18166
+
+D c7965a79 shared the clipped conversation viewport with the overflow
+menu. The reversed list can retain rows beyond the screen. A candidate
+slot must intersect the visible height. The menu and reveal actions
+need to agree on which message is at that edge.
+
+Four verifier regressions and two temporary chat faults each produced
+the expected failure in a 582 s run. The two changed chat files were
+restored before further checks.
+
+| Case | Evidence |
+| --- | --- |
+| Lower edge uses the nominal viewport | HiddenEdgeTest line 53 found no reveal above the hidden rows |
+| Menu computes travel from the uncut top | EdgeMenuTest line 42 exposed 190 of 209 px |
+| Banner arrives after placement | Same label at y48, 112, 48, all three taps delivered, measured text missing only at the notice stage |
+| Shrink to 0.875 | Expected the line to end at x60.875, reported x64.25 |
+| Enlarge to 1.25 | Missed the overlap with a line starting at y41.5 |
+| Crop a right-aligned line at 0.875 | Missed the quarter-pixel overlap |
+
+A separate 97 s run on the same pin caught three more cases. At
+the bottom of a 915 px root the audit counted a collision between
+lines starting at y915, even though neither line entered the window.
+At y914 the report overstated the one visible pixel. A separate
+in-window ellipsis was included to guard truncation reporting.
+When a pane remained measured but lost placement, the audit omitted
+the overlap between its two visible siblings.
+
+### Text geometry at 3b9d598f
+
+The verifier checks the placement chain before using a pane to scope
+the observation. It retains independent overflow checks. For a placed
+line it applies the paragraph alignment correction in local pixels,
+maps both ends into the same current root, then intersects the visible
+label and root bounds before converting to dp. This covers translation
+and axis-aligned scale. The measurement uses line boxes and does not
+estimate glyph coverage or arbitrary rotation.
+
+The 53 focused methods all passed with zero skips in the 988 s run.
+The 19 chat methods included 2 hidden-row, 2 menu, 8 placement,
+3 neighbor, 2 search and 2 waiting-history checks. The separate
+C97 shell retained one label through three stages and delivered three
+taps to the row. The 33 verifier methods included three scaled-line
+tests covering 24 pairs, two root-edge cases and one pane sequence.
+
+At scale 1, 0.875, 0.92 and 1.25 each axis included a quarter-pixel
+overlap, contact and a quarter-pixel gap. Only the overlap was reported.
+The unplaced pane could no longer mask a visible pair. Its placement
+sequence produced 0, 1 and 0 reports. At y915 neither line entered
+the root. At y914 both reported exactly 1 px of height. The in-window
+ellipsis remained a failure in both tests.
+
+The run exited 1 on a single detekt nesting rule in the scale fixture.
+At 979d0c85 the fixture computes the probe location separately. Its
+three methods and all 24 pairs passed again in 456 s, with both Kotlin
+checks passing for all five verifier files. The seven chat paths passed
+both checks in the earlier run. Purity and genericity passed. Mount
+found zero unused out of 1,122. Seams checked 20 contracts, 38 files
+and 3 signatures. Compose covered 13 modules, 561 composables, 458
+skippable and zero unstable. These checks alone cannot close P25.12.

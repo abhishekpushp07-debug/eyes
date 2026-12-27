@@ -1092,3 +1092,18 @@ JOINED 257 ed8d49b930ab4519c6e79650b04c29df0dbb14df
 - [P25.12](../book1/phase-25-report.md#p2512--enclosing-windows-and-held-presses) · On a7657879 the root-only check missed C94 at 47 px, with 48 and 49 px passing as expected. Five isolated changes triggered six assertions in 750 s. At 483fbc4d phone 19/19, chat 11/11, verifier 27/27. One line wrap failed ktlint in the 1,135 s run. The whitespace correction at ed8d49b9 passed that check and 3/3 C94 and 5/5 cancellation controls in 261 s. No skips. All 19 affected paths passed ktlint and detekt across these runs.
 - Mount 0/1,121, seams 20/38/3, Compose 13/561/458/0, purity and genericity passed. [Inventory](../book1/simplicity-report.md#source-inventory-at-ed8d49b9) found 262,402 lines. The previous hosted failures at c6a4cd05 still cover two images, three app methods and P19.24 ledgerCheck. Keep P23.25 and P25.24 open, including 71 findings across 53 IDs. No new gate, release, phone or owner outcome.
 - The hourly check found orders 07c1feba and remote E f4b5752d. B ac6b3597 sent scaled line cases and C ae557070 supplied placement controls. D da950c95 offers c7965a79 for chat menus after 50fb4ea2. Review these independently after this checkpoint.
+
+## Joined 258–260 · Menu actions and text placement
+
+JOINED 258 1ac18166a2c4d71d85de9e95bf2c0935d8e30250
+
+JOINED 259 3b9d598f13f3c0b5f264c31db2c36b275c65949c
+
+- E verified b80eb19c remotely. D c7965a79 via da950c95 followed 50fb4ea2. All seven chat paths match. The menu and photo controls now use the same visible conversation edge. The changed earlierSlice helper and the three additions are internal. No public signature or budget change.
+- Four isolated E slots. The fixed lead joined, implemented placed-line measurement and ran the checks. GPT-6.3 Astra Ultra occupied all three selectable slots. banner_verify prepared C97 and the unplaced pane. gesture_check prepared the independent scaled pairs. boundary_review checked D’s seven files, selected the two faults and supplied the physical root-edge controls.
+- [P25.12](../book1/phase-25-report.md#p2512--conversation-edges-and-line-measurements) · In 582 s, two temporary chat faults failed at 190/209 px and a missing lower reveal. Four new verifier methods exposed a lost line and three wrong scaled measurements. Three more cases failed in 97 s at the root and pane boundaries.
+
+JOINED 260 979d0c8501db3b5d38b66988fc9b9e217774ae11
+
+- At 3b9d598f chat 19/19, moved banner label 1/1 and audit 33/33 passed, no skips. The 988 s run found one excessive nesting level in the scale fixture. At 979d0c85 the three affected tests passed all 24 pairs again in 456 s. All 12 affected files passed ktlint and detekt across the two runs. Mount 0/1,122, seams 20/38/3, Compose 13/561/458/0. [Inventory](../book1/simplicity-report.md#source-inventory-at-979d0c85) found 263,037 lines.
+- Orders 07c1feba, B ac6b3597, C ae557070 and D da950c95. No additional code offer at this check. The app audit belongs to this new pin. Keep c6a4cd05, both images, three app methods, P19.24 ledgerCheck, P23.25, P25.24, the selected release controls and the single campaign open. No phone or owner decision.

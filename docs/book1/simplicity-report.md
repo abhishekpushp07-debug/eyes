@@ -615,3 +615,13 @@ candidates still have reviewed decisions and the 33 interface pairs are
 unchanged. CheckPurityTask remains the only file over 300 lines at 320.
 Zero block functions exceed 60 lines. No image changed. Coverage and
 visual review remain open.
+
+### Source inventory at 979d0c85
+
+Since ed8d49b9 the 12 Kotlin paths added 668 lines and removed 33.
+Chat gained 163 lines and UI test support gained 472. Across 25 modules
+the 2,434 Kotlin files contain 263,037 lines, 114,475 in production.
+The same 252 public candidates have recorded reviews and the 33 interface
+pairs are unchanged. CheckPurityTask remains at 320 lines. No other file
+exceeds 300 lines and no block function exceeds 60. No reference image
+changed. The final coverage and comparison evidence is outstanding.

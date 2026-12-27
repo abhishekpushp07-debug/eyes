@@ -1244,3 +1244,19 @@ D 50fb4ea2. Source and evidence are separate from the next hosted run.
   images. The failed hosted result remains c6a4cd05. P23.25 and P25.24
   still require a qualifying run and the unresolved ledger evidence.
   No new device or owner outcome.
+
+## Joined 258–260 · B, C and D
+
+- D · Seven paths from c7965a79 match. Both injected failures returned
+  at 1ac18166. The 19 restored chat checks passed at 3b9d598f.
+  The menu reached all 209 px and withdrawal covered the hidden case.
+  Keep the held-day comparison and media provenance separate.
+- C · C97 reproduced a missing measured line after placement at
+  1ac18166. The same 48 → 112 → 48 sequence and three row taps passed
+  after projecting both ends in the current root. C94 passed separately
+  at ed8d49b9.
+- B · The [scaled line checks](../book1/phase-25-report.md#text-geometry-at-3b9d598f)
+  now cover 24 pairs including fractional cuts, exact contact, quarter
+  pixel gaps and overlaps at four scales. The pane and lower root edge
+  controls also passed. These measurements belong to single-root text
+  fixtures. The app audit and the hosted gate are separate evidence.

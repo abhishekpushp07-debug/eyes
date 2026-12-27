@@ -65,7 +65,7 @@ entries. Device work and the owner decision are deferred.
 | SizeBudgetTest | 6 passed | Archive limits and comparison identity |
 | Seam check | 20 contracts, 38 files, 3 JVM signatures | Both selector mutations detected |
 | [Ledger audit](ledger-audit.md) | 71 findings across 53 IDs at c6a4cd05 | Exit 1 across 3,542 reachable commits |
-| [Simplicity review](simplicity-report.md) | 25 modules, 262,402 Kotlin lines, 114,420 production, 252 public decisions and 33 interface pairs at ed8d49b9 | No image changes since ac865d96. Coverage and comparison pending |
+| [Simplicity review](simplicity-report.md) | 25 modules, 263,037 Kotlin lines, 114,475 production, 252 public decisions and 33 interface pairs at 979d0c85 | No image changes since ac865d96. Coverage and comparison pending |
 
 ### Later joined checks
 
@@ -120,7 +120,10 @@ entries. Device work and the owner decision are deferred.
   57 selected phone, chat and verifier methods passed. The one formatting
   failure was corrected at ed8d49b9. All [eight focused controls](phase-25-report.md#focused-confirmation-at-ed8d49b9)
   passed, including the 47 px banner and five cancellation cases.
-  P25.12 remains open pending the app evidence.
+- At 3b9d598f all 53 focused methods passed. A detekt finding in the
+  scale fixture was resolved at 979d0c85, where [24 scaled pairs](phase-25-report.md#text-geometry-at-3b9d598f)
+  and both affected Kotlin checks passed. P25.12 still needs the app
+  and device evidence.
 
 ## Measured budgets and outstanding evidence
 
