@@ -1,9 +1,12 @@
 package studio.apps.chat
 
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -12,8 +15,11 @@ import studio.apps.chat.list.ThreadCell
 import studio.apps.chat.list.threadList
 import studio.apps.chat.list.threadRow
 import studio.apps.chat.thread.ReadTracking
+import studio.kernel.ThreadId
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 // Numeric literals are scenario inputs and independently specified expected results.
@@ -30,6 +36,66 @@ internal class ChatListFlowTest {
     @Test
     fun mountedListAndShadePreserveTheSavedInputJournal() {
         ListShadeWalk().run()
+    }
+
+    @Test
+    fun onlyTheFirstRowTapCanOpenAThreadBeforeTheNextFrame() {
+        ListShadeWalk().withList { slot, session ->
+            fun rowTap(index: Int): () -> Boolean {
+                val row = listRows().single { it.chatLabel()?.startsWith("Desk $index,") == true }
+                assertTrue(row.layoutInfo.isPlaced)
+                return assertNotNull(row.config[SemanticsActions.OnClick].action)
+            }
+
+            fun opened(): ThreadId? {
+                settleChat(36)
+                slot.timer.advance(0L)
+                settleChat(36)
+                return session.state.value.viewState.openThread
+            }
+
+            val first = rowTap(1)
+            val second = rowTap(2)
+            assertTrue(first())
+            assertEquals(false to false, first() to second())
+            assertEquals(ThreadId("desk-1"), opened())
+            (context as ComponentActivity).onBackPressedDispatcher.onBackPressed()
+            assertNull(opened())
+            val fresh = rowTap(2)
+            assertTrue(fresh())
+            assertEquals(ThreadId("desk-2"), opened())
+        }
+    }
+
+    @Test
+    fun immediateBackRetiresTheHeldRowMenuAction() {
+        ListShadeWalk().withList { _, _ ->
+            fun menu(): () -> Boolean {
+                val row = listRows().single { it.chatLabel()?.startsWith("Desk 2,") == true }
+                return assertNotNull(row.config[SemanticsActions.OnLongClick].action)
+            }
+
+            val held = menu()
+            val first = listRows().single { it.chatLabel()?.startsWith("Desk 1,") == true }
+            assertTrue(first.config[SemanticsActions.OnClick].action?.invoke() == true)
+            (context as ComponentActivity).onBackPressedDispatcher.onBackPressed()
+            val immediate = held()
+            settleChat(36)
+            assertEquals(false to false, immediate to held())
+            assertTrue(popupNodes(this).isEmpty())
+
+            val fresh = menu()
+            assertTrue(fresh())
+            settleChat(16)
+            val info =
+                popupNodes(this).single {
+                    val label = it.config.getOrNull(SemanticsProperties.Text)
+                    label?.any { text -> text.text == "Conversation info" } == true
+                }
+            assertTrue(info.config[SemanticsActions.OnClick].action?.invoke() == true)
+            settleChat(36)
+            assertTrue(chatTexts().containsAll(listOf("Desk 2", "Shared media · 0")))
+        }
     }
 
     @Test
