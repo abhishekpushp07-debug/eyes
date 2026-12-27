@@ -101,7 +101,7 @@ private fun photoGestures(
     origin: BubbleOrigin,
     actions: PhotoActions,
 ): Modifier {
-    val press = remember(origin) { PressBounds() }
+    val press = remember(origin) { PressBounds(mutableStateOf(null)) }
     val open =
         rememberControlAction {
             val coordinates = origin.coordinates
@@ -119,18 +119,26 @@ private fun photoGestures(
             if (active) actions.select()
             active
         }
+    // combinedClickable uses the latest callback even when DOWN belonged to another photo.
+    DisposableEffect(press, actions.open, actions.select) {
+        onDispose { press.interrupt() }
+    }
     return Modifier
         .semantics {
             actions.description?.let { contentDescription = it }
-            onClick(action = open)
-            onLongClick(action = select)
+            val issued = press.token
+            onClick { press.active(issued) && open() }
+            onLongClick { press.active(issued) && select() }
         }.then(press.modifier)
         .combinedClickable(
             hapticFeedbackEnabled = false, // Selection owns the tick, including for accessibility.
-            onClick = { if (!press.accepts() || !open()) return@combinedClickable },
-            onLongClick = { if (!press.accepts() || !select()) return@combinedClickable },
+            onClick = { if (!press.accepts() || !press.active() || !open()) return@combinedClickable },
+            onLongClick = { if (!press.accepts() || !press.active() || !select()) return@combinedClickable },
         )
 }
+
+// A photo may leave the viewport without its enclosing message being unplaced.
+private fun PressBounds.active(issued: Any? = token): Boolean = issued != null && issued === token && visible()
 
 /** Observe outgoing rows before registration and release only the layer owned by this node. */
 @Composable

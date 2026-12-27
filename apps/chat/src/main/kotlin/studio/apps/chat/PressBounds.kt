@@ -15,7 +15,10 @@ import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.LayoutAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.SemanticsModifierNode
 import androidx.compose.ui.node.UnplacedAwareModifierNode
+import androidx.compose.ui.node.invalidateSemantics
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import studio.apps.chat.timeline.visibleInRoot
 
 // A banner can move or clip a placed target without sending a pointer move. Observe the
@@ -69,6 +72,10 @@ internal class PressBounds(
         return frame.isAttached && !frame.visibleInRoot().isEmpty
     }
 
+    fun interrupt() {
+        interrupted = true
+    }
+
     fun accepts(): Boolean {
         val original = initial ?: return true // Keyboard or accessibility.
         if (interrupted) return false
@@ -93,7 +100,10 @@ internal class PressBounds(
         ) : Modifier.Node(),
             GlobalPositionAwareModifierNode,
             LayoutAwareModifierNode,
-            UnplacedAwareModifierNode {
+            UnplacedAwareModifierNode,
+            SemanticsModifierNode {
+            override fun SemanticsPropertyReceiver.applySemantics() = Unit
+
             override fun onPlaced(coordinates: LayoutCoordinates) {
                 press.coordinates = coordinates
             }
@@ -105,13 +115,21 @@ internal class PressBounds(
                 if (!press.visible()) {
                     onUnplaced()
                 } else if (exposure != null && exposure.value == null) {
-                    exposure.value = Any()
+                    expose(Any())
                 }
             }
 
+            // Placement can finish after the frame's snapshot notifications.
+            private fun expose(value: Any?) {
+                val state = press.exposure ?: return
+                if (state.value === value) return
+                state.value = value
+                if (isAttached) invalidateSemantics()
+            }
+
             override fun onUnplaced() {
-                press.exposure?.value = null
-                press.interrupted = true
+                expose(null)
+                press.interrupt()
             }
 
             override fun onDetach() = onUnplaced()
