@@ -1034,3 +1034,19 @@ JOINED 242 de3c9327f43a99af339ab315ab4e625a9487c6f8
 - E used four isolated slots, with GPT-6.3 Astra Ultra on all three selectable slots. The lead integrated and ran checks. e211_reader wrote the renderer and target changes, e211_check supplied independent tests and fault cases, e211_watch verified boundaries and output consumers. Existing targets, overlap reports, summary and rejection criteria stay in force.
 - [Interrupted waits and target attribution](../book1/phase-25-report.md#p2512-and-p2523--repeated-interruptions-and-target-identity-at-de3c9327) · 14/14 faults detected at de3c9327. A separate draft identity probe failed with a loose match, then passed 1/1 on restoration. Restored 182/182, zero skipped, engine API passed, mount 0/1,119, seams 20/38/3 and Compose 561/458/0. Gradle exited 1 after 1,530 s on one testkit detekt finding. At a4c7057105185aaeb2475a806a6288e51729d551 the changed test passed 1/1, both quality checks 3/3 in 141 s. All other paths retain their original checks.
 - [Embedded images](../book1/phase-24-report.md#p2406-p2407-and-p2410--embedded-images-at-de3c9327) · Compiler 19/19 and renderer 30/30 included above. [Inventory](../book1/simplicity-report.md#source-inventory-at-de3c9327) measured 260,967 lines. Next are [D's root clipping](../questions/E.md#d--independent-edge-cases-for-687112897a78), B f0d4b868 and c9c6a956. Keep the three hosted failures on c6a4cd05, no new gate or phone result.
+
+## Joined 243–246 · Clipped photos, native layout and carried seasons
+
+JOINED 243 37cfc27b8266b842cae91d9264914d8fc154c5fe
+
+JOINED 244 f87abb4bdd35ff8fd95b3fdd44c053de8943ab2e
+
+JOINED 245 a67f0800727aa9ea14243a7b1d46b486ed2f21b8
+
+JOINED 246 8eb900cfa2a7250b8d659c9a7a201968cef6080b
+
+- D lead, Mover43, Check43 and Watch43 offered 687112897a78 via 350cae5b after 30e889c82760. All three paths match. B lead, reader171, guard171 and watch171 offered f0d4b868e525 via 82c4688d and c9c6a95696b8 via 57a6eb1c. The two native files and one simulation file match. E aligned the independent receipt reader.
+- Four isolated E slots. Fixed lead integrated, ran checks and holds the publication decision. GPT-6.3 Astra Ultra filled all three selectable slots. e211_reader wrote the reader guard, e211_check wrote the receipt cases and selected faults, e211_watch reviewed layout, history and release callers.
+- [Root clipping](../book1/phase-25-report.md#p2512--root-clipping-at-37cfc27b) · Replacing the crop exposed 190 of 209 px at EdgePlacementTest line 184. Restored 6/6 in 443 s. Compose 561/458/0. [Library placement](../book1/phase-24-report.md#p2421--native-library-placement-at-f87abb4b) · The misplaced rig mutation failed and the native report suite passed 4/4 in 25 s.
+- [Carry integrity](../book1/phase-25-report.md#p2504--one-continuous-season-at-8eb900cf) · Flattening two seasons failed 1/2, restored 2/2. The previous Python reader admitted five invalid layouts, a narrow mutation admitted two. Restored 14/14 and three additional controls. Ktlint and detekt passed on all six affected Kotlin files across the two runs. Mount 0/1,120, seams 20/38/3. [Inventory](../book1/simplicity-report.md#source-inventory-at-8eb900cf) counted 261,096 lines.
+- This is local evidence until the remote head is verified. No new gate, campaign, archive, image or phone result. Keep the three failed tasks on c6a4cd05, the two comparison cases, the three accessibility cases, and 71 audit findings on 53 IDs open. The saved eligibility counts have not moved.

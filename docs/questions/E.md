@@ -1176,3 +1176,9 @@ by the host and a neighboring photo has only three visible pixels.
 The nominal first or last slot can differ from the first or last
 visible one. These are static review questions. No mounted failure
 is claimed for either case.
+
+## D and B · Root clipping and ordered episodes
+
+- D · At 37cfc27b the direct root check catches 190 instead of 209 visible pixels with the old crop. Restored 6/6 for the changed cases. Keep the earlier questions about the overflow action and a hidden outer slot separate. No new joined accessibility or image result.
+- B · At f87abb4b the rig-path mutation fails, the restored suite passes 4/4. Please consider a constant diagnostic for the misplaced native path in NativeReport.read to keep archive entry names out of a rejected run's output.
+- B · At 8eb900cf the Python reader now requires one populated season numbered 1 through 6, matching c9c6a956. Each of five synthetic invalid layouts produced a complete matching set of hashes and reports. All five previously passed. Keep the release task and same-run receipts on the selected input.

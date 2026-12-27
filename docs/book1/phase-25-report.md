@@ -2649,3 +2649,59 @@ scroll position. The one changed test passed again and both
 quality checks passed on the three helper files in 141 s.
 The one repeat is excluded from 182. No production file, gate
 result, image or geometry total changed in this correction.
+
+## P25.12 · Root clipping at 37cfc27b
+
+The history control must fit inside the visible root. A 19 px
+cut at the host can reduce a nominal 22 px photo sliver to three.
+On the joined tree, replacing the visible intersection with raw
+layout bounds left 190 of 209 px visible and failed
+EdgePlacementTest line 184. The negative run took 332 s.
+
+Restored in 443 s, all three placement tests, two history tests
+and one search entry case passed, with no skips. Ktlint and
+detekt covered all three changed files. Purity and genericity
+passed. Mount counted 0/1,120 unnamed files. Seams covered 20
+contracts, 38 files and three signatures. Thirteen Compose reports
+counted 561 composables, 458 skippable and zero unstable.
+
+The direct root check matters because a nominal 48 dp control
+can extend outside the host without failing the size check. The
+three full-scale audit methods and both image comparisons keep
+their previous results.
+
+## P25.04 · One continuous season at 8eb900cf
+
+Compiled inputs flatten the season list. The simulator restarts
+the carried state at a season boundary. A total of six episodes
+alone is insufficient. The producer and receipt reader now require
+one populated season with episode numbers 1 through 6 in order.
+Empty seasons may precede or follow that season. All identifiers
+must still be unique and the receipt must still bind the selected
+raw packs and both generated reports.
+
+Five synthetic layouts had matching receipts and still passed the
+old reader. Two restarted numbering after three or five episodes,
+one put number six in a new season, one swapped numbers three and
+four and one skipped number six. Removing just the continuity check
+again admitted the two restarts. The corrected reader and affected
+slice tests passed 14/14 with no skips. Three additional controls
+accepted a leading empty season and a single populated season, and
+rejected a Boolean in place of number one.
+
+For the producer, a private mutation preserved the number and
+order checks but combined the episodes across seasons. The 5+1
+case that put episode six in a different season failed the refusal
+assertion at FinalCampaignTest line 237. One failure out of two in
+1.947 s. With the exact producer restored, 2/2 passed in 0.202 s.
+The tests ran with JUnitCore on the Gradle test runtime classpath,
+which took 515 s to prepare for the control and 102 s on the
+restored tree including quality checks. Neither command invoked
+the release simulation or selected release inputs.
+
+Ktlint and detekt each passed on the two native report files and
+the changed simulation file. Purity and genericity passed. Mount
+found zero unnamed files among 1,120, and seams covered 20 contracts,
+38 files and three signatures. A release-only simulation of 24,000
+seasons, its actual pack hashes, both reports and timings on one
+approved build remain outstanding.

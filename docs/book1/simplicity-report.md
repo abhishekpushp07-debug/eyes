@@ -581,3 +581,13 @@ files contain 260,967 lines, including 114,130 in production.
 All 252 public decisions and 33 interface pairs still match. One
 pre-existing file is 320 lines and no block function exceeds 60.
 No images changed. Coverage and visual acceptance are still open.
+
+## Source inventory at 8eb900cf
+
+Compared with de3c9327, seven Kotlin files gained 190 lines and
+lost 61. Chat grew by 60, convention by 33 and simulation by 36.
+Across 25 modules, 2,421 Kotlin files contain 261,096 lines and
+114,166 production lines. The 252 public decisions and 33 interface
+pairs still match. One pre-existing file is 320 lines and zero
+block functions exceed 60. No images changed. Full coverage and
+visual acceptance remain open.

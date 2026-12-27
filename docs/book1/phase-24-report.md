@@ -361,3 +361,19 @@ three compiler methods require separate inputs. No skip in the
 selected 49. Both quality checks covered the four changed compiler
 and renderer files. No native rendering, hardware transcode or
 packaged title result is claimed here.
+
+## P24.21 · Native library placement at f87abb4b
+
+The bundle reader now checks each library location before counting
+rig assets. Symbol files ending in .so.sym and ordinary rigs remain
+valid. The prior ARM measurements, 16 KB alignment rule and both
+download ceilings are unchanged.
+
+A private runner initially resolved its setup file from the wrong
+project directory and ran zero tests. With that path corrected,
+allowing a misplaced library under rigs failed NativeReportTest
+line 78 in 131 s. The original file restored byte for byte passed
+4/4 in 25 s, with no skips or errors. These are synthetic archives.
+A report file alone cannot certify native verification. The selected
+release task, both archives and new paired download measurements are
+still required.
