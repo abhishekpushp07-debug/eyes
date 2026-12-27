@@ -138,9 +138,12 @@ private const val OFFSET_32 = 4
 private const val OFFSET_64 = 8
 private const val VADDR_32 = 8
 private const val VADDR_64 = 16
+private const val FILE_SIZE_32 = 16
+private const val FILE_SIZE_64 = 32
 private const val ALIGN_32 = 28
 private const val ALIGN_64 = 48
 private const val SINGLE_BIT = 1
+private const val NO_BYTES = 0L
 private const val ALIGNED = 0L
 private const val UNSIGNED_SHORT = 0xffff
 private const val UNSIGNED_INT = 0xffffffffL
@@ -187,7 +190,7 @@ private fun checkNativeElf(
     repeat(count) { index ->
         val entry = readHeader(offset + index.toLong() * size, size)
         if (entry.getInt(START) == PT_LOAD) {
-            checkAlignment(entry, wide)
+            checkLoad(entry, wide, length)
             hasLoad = true
         }
     }
@@ -211,13 +214,18 @@ private fun checkMachine(
     require(header.unsignedShort(MACHINE) == expectedMachine) { "ELF machine does not match ABI" }
 }
 
-private fun checkAlignment(
+private fun checkLoad(
     entry: ByteBuffer,
     wide: Boolean,
+    length: Long,
 ) {
     val align = if (wide) entry.getLong(ALIGN_64) else entry.unsignedInt(ALIGN_32)
     val offset = if (wide) entry.getLong(OFFSET_64) else entry.unsignedInt(OFFSET_32)
     val address = if (wide) entry.getLong(VADDR_64) else entry.unsignedInt(VADDR_32)
+    val fileSize = if (wide) entry.getLong(FILE_SIZE_64) else entry.unsignedInt(FILE_SIZE_32)
+    require(fileSize == NO_BYTES || (fileSize > NO_BYTES && offset in NO_BYTES..(length - fileSize))) {
+        "invalid ELF LOAD file range"
+    }
     require(align >= PAGE_BYTES && align.countOneBits() == SINGLE_BIT) {
         "LOAD alignment $align must be a power of two of at least $PAGE_BYTES bytes"
     }
