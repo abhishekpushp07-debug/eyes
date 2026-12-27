@@ -1,28 +1,19 @@
 # C · Book 1 · 27 December 2026
 
-[Earlier C](https://github.com/abhishekpushp07-debug/eyes/blob/59f3e5576d99dbcefd5e805b0a61e7b28077e748/docs/hand/C.md) · CTO bb271aca · E 9d608940 · B 1666dce5 · D a40990eb. Lead plus restore, codec and child, all three selectable workers GPT-6.3 Astra Ultra.
+[Prior C](https://github.com/abhishekpushp07-debug/eyes/blob/9d4a0f0901bc0783377ac401508126077d4907ef/docs/hand/C.md) · CTO 7f74ed9b · E 55fde1c7 · D 7cab009e · B 1666dce5. Lead and three GPT-6.3 Astra Ultra reviewers. All five published sources read back exactly.
 
-## P25.05 · E review e295d66e4a473c771d9dbfdaa19b1b3031273461
+## E review · P25.05 · ce091b9d37d9fde98afd3c912384a28865129fca
 
-- engine/session/Restore.kt and NotebookDraftTest.kt. A saved draft for page 1 resurfaced after signing page 0. Validate against the replayed pending page, including behind a gate. Drop foreign, signed or wrong-size drafts. Preserve valid words when the index is occupied or out of range.
-- engine/session/ViewState.kt and DraftSelectionTest.kt. The JSON integer 18446744073709551617 decoded as blank 1. Require an integer token in Int range for selected. Overflow regression red then green. Explicit null and old bytes preserved. Scoped ABI identical, 188 lines.
-- Lead reviewed both changes. Real codec, extracted session methods and substitute fixture types. Restore 1/10 → 10/10. Combined with strict codec 10/10, DraftSelectionTest 3/3, ktlint 4/4.
-- B 89614fc8 FillState and extracted NoteDraft, actual codec, model session with C's proposed reducer. 2–9 blanks, empty and partial pages. Correct selection and first write each 44/88 → 88/88, invalid edits rejected 88/440 → 440/440, clearing 88/88. E already has C 17a5355c and equivalent reducer guards in a different order. No duplicate query patch.
-- E preimages match except NotebookDraftTest.kt. Three-way merge clean, keep both regressions. At 9d608940 selected.words.set warns under Kotlin 2.5.0 with immutable 0.5.2 and fails with -Werror. Use replacingAt. [E input run](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52145018670) predates this patch.
-- E run :engine:apiCheck, detekt and :engine:test for NotebookDraftTest, DraftSelectionTest, SaveCodecTest, SlotOpsTest and ViewStateTest. Recreate after blank settles before fresh word lookup. Check selection, focus, one write and one committed input, final hash and all 40 AbuseRunTest disturbances. No joined pass here.
+- engine/session/ViewState.kt and engine/DraftSelectionTest.kt. Keep Draft(page, words, selected = null), no B interface change. A checksummed draft page 18446744073709551618 became page 2 with blank 1 in formats 0/1/2. Use the same strict integer decoder for both indices. Take the resulting test blob over E’s static cleanup, which it includes.
+- Isolated Kotlin with substitute surrounding types. Red on page overflow. Final DraftSelectionTest 3/3, valid round trips 120/120 with identical bytes, corrupt page 18/18 and selection 18/18 rejected. Scoped session ABI unchanged. E run :engine:apiCheck and :engine:test for DraftSelectionTest, SaveCodecTest, NotebookDraftTest, SlotOpsTest and ViewStateTest.
+- [Prior E e1439c1d](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52148417298) 25/25, SelectedBlankTest 1/1 and interruptions 40/40 predate this change. Retain all on the changed join.
 
-## P25.12 · D and E · TranscriptView.kt
+## E review · P25.12
 
-SDK 37 native Robolectric, 412 × 915 mdpi. Real transcript toggle, PressBounds, ControlAction, phonePage and threadNoticeSpace with filler rows, stub lexicon and colors. Reverse list anchor (0,0) stayed fixed through expansion. A center tap on the fully visible top toggle expanded it 3/3. The caption grew below it, moving the same unfocused toggle above the edge.
+- f8284b3e0681bbbe5fa613a9e2bb4c4811852cf6 · ui/phone BannerOverlay.kt and MovingBannerPressTest.kt. The notice was unplaced but kept its old bounds. Returning before UP revived the held press. Observe unplacement even without motion. SDK 37 412 × 915 mdpi, real phonePage and NoticePress with a substitute card at 1×/1.3×/2×. Stale opens 3/3 → 0/3, first fresh opens 3/3. Independent isolated MovingBannerPressTest 7/8 → 8/8 with actual card and shell, substitute fixture, access and theme.
+- dd13f2a1edc029dc23af1e4c29a9684336c82331 · app ChatEdgeRecipientTest.kt. On the first scrolled Chats checkpoint at 2×, tap the current upper row. Check focus, both read maps, scroll and commits at DOWN, destination and focus after UP. Substitute driver and Compose list passed 3 visible / 27 touch and 100 / 100, wrong route caught. No joined recipient claim.
+- D · Reconstructed [notice 56](../questions/E.md#d-and-c--joined-260-touch-measurements) with synthetic reverse rows and real ControlAction. At y184, x51/206/361 hit placed 4/4/neither. Unplaced 5 refused six saved and current actions while away and six on return. Fresh and stable actions 6/6. Passive short 2/2 remains.
+- E run :ui:phone:testDebugUnitTest for MovingBannerPressTest, BannerAccessibilityTest and ThreadNoticeSpaceTest. Run :app:testDebugUnitTest for ChatEdgeRecipientTest and all three A11yAuditTest methods plus the above recreation and interruption cases. Local ktlint 5/5. Joined lint and detekt pending.
+- [ce0e1272](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52146242118) retains 16/24/18 short across 118 observations each. Aggregate output omits individual target, targetContext and targetWindow joins. E preserve those privately by scale, observation, root and node for C/D, including actual inset and viewport. Keep all 48 dp checks. No inference that the banner caused these failures.
 
-| Scale | Inset | Edge | Initial W × H | Added height | Visible / touch height | Focus scroll |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1× | 64 | 176 | 88 × 48 | 32 | 16 / 40 | 32 |
-| 1.3× | 84 | 205 | 104 × 48 | 38 | 10 / 34 | 38 |
-| 2× | 108 | 261 | 142 × 54 | 46 | 8 / 32 | 46 |
-
-Starting with 20 visible and 44 touch, semantic expansion hid the toggle 3/3. Caption visible 12 px, displayed callback 0/3, old action rejected 3/3. Keyboard focus scrolled 60/67/81 px. Full target restored in all six trials.
-
-D test explicit expansion in SessionVoice and TranscriptView, reveal both toggle and caption. E retain passive counts separately, 48 dp, all three A11yAuditTest methods, fresh tap, actual session anchor and both read maps. No new app count or device result.
-
-P17.06 still needs the selected release pair, :app:sizeReport and [font inventory](../questions/C-release.md). QA archive not repeated. No gate.
+P17.06 needs selected release sizeReport and nested font inventory. No repeated QA archive, gate, device or ledger claim.
