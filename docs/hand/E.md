@@ -1107,3 +1107,9 @@ JOINED 260 979d0c8501db3b5d38b66988fc9b9e217774ae11
 
 - At 3b9d598f chat 19/19, moved banner label 1/1 and audit 33/33 passed, no skips. The 988 s run found one excessive nesting level in the scale fixture. At 979d0c85 the three affected tests passed all 24 pairs again in 456 s. All 12 affected files passed ktlint and detekt across the two runs. Mount 0/1,122, seams 20/38/3, Compose 13/561/458/0. [Inventory](../book1/simplicity-report.md#source-inventory-at-979d0c85) found 263,037 lines.
 - Orders 07c1feba, B ac6b3597, C ae557070 and D da950c95. No additional code offer at this check. The app audit belongs to this new pin. Keep c6a4cd05, both images, three app methods, P19.24 ledgerCheck, P23.25, P25.24, the selected release controls and the single campaign open. No phone or owner decision.
+
+### Joined 260 · Application result at 979d0c85
+
+- Remote c29ea16b verified. [Three methods failed](../book1/phase-25-report.md#p2512--joined-application-measurement-at-979d0c85) in 959 s at 979d0c85. At 1×, 1.3× and 2×, each reached 118 observations. Nodes 2,360 / 2,287 / 1,938. Short targets 16 / 24 / 18. No overlaps or clipped text on this pin. Historical findings remain attached to their own runs.
+- E lead and gesture_check matched 58/58 failure records independently. banner_verify and boundary_review verified root, placement and dimensions. All 58 are in root 0 across 49 observations. 19 placed, 39 unplaced. All 58 remain open. [Reproductions for D and C](../questions/E.md#d-and-c--joined-260-touch-measurements) include 1× notice 56, 1.3× notice 80 and 104, 2× chats 34 and notice 56. No physical or release result.
+- Hourly comparison · Orders 07c1feba, B 36d83282, C ae557070, D da950c95. B's inner Android boundary is a separate synthetic case. The existing two images, P19.24 ledgerCheck, P23.25, P25.24, signing and campaign evidence still require follow-up. No gate rerun.

@@ -2951,3 +2951,42 @@ both checks in the earlier run. Purity and genericity passed. Mount
 found zero unused out of 1,122. Seams checked 20 contracts, 38 files
 and 3 signatures. Compose covered 13 modules, 561 composables, 458
 skippable and zero unstable. These checks alone cannot close P25.12.
+
+## P25.12 · Joined application measurement at 979d0c85
+
+One focused run on 979d0c8501db3b5d38b66988fc9b9e217774ae11
+executed the three application A11yAuditTest methods on SDK 37,
+412 × 915 mdpi. All reached JourneyAudit.verify after playback. All
+three failed, zero errors and zero skips. The command took 959 s,
+the suite 783.130 s. Screens here count observations, including repeats.
+
+| Scale | Method time in seconds | Screens | Nodes | Contrast pairs | Short targets | Placed | Unplaced | Overlaps | Clipped text |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1× | 381.883 | 118 | 2,360 | 148 | 16 | 3 | 13 | 0 | 0 |
+| 1.3× | 241.193 | 118 | 2,287 | 148 | 24 | 9 | 15 | 0 | 0 |
+| 2× | 152.223 | 118 | 1,938 | 148 | 18 | 7 | 11 | 0 | 0 |
+| Total | 775.299 | 354 | 6,585 | 444 | 58 | 19 | 39 | 0 | 0 |
+
+The lead and gesture_check independently matched all 58 issue lines
+to the target records on the same revision. banner_verify and
+boundary_review checked placement and geometry. Each target had one
+matching context. All were in root 0 and crossed the top of a scroll
+viewport. The local and ancestor placement flags agreed throughout.
+There were no nested targetWindow findings. Width passed in every case.
+Reported touch heights ranged from 20 to 47 dp. All 19 placed controls
+had layouts at least 48 dp tall, with 3 to 25 dp visible. The only two
+short layouts, 33 and 47 dp, were unplaced. All 39 unplaced cases stay
+in the failure count.
+
+The 58 failures occurred in 49 of 354 observations. Of the failures,
+47 were at notice, 5 at decision, 1 at chats
+and 5 at other stages. The app run did not exercise individual retained
+actions or prove delivery to the exposed strips. It does not measure
+a banner inset from an absence of failures. See the [reproduction cases](../questions/E.md#d-and-c--joined-260-touch-measurements).
+
+The original 23 overlaps and earlier five truncation findings remain
+historical results on their original revisions. This audit found zero
+of each with the current placement and line measurement. No reference,
+threshold or target requirement changed. This run does not replace the
+two image comparisons, P19.24 ledgerCheck, the hosted gate or a device
+check. No contact sheet is approved from the failed picture method.

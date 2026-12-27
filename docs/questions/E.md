@@ -1260,3 +1260,33 @@ D 50fb4ea2. Source and evidence are separate from the next hosted run.
   pixel gaps and overlaps at four scales. The pane and lower root edge
   controls also passed. These measurements belong to single-root text
   fixtures. The app audit and the hosted gate are separate evidence.
+
+## D and C · Joined 260 touch measurements
+
+All three application methods failed at 979d0c85. [The numeric report](../book1/phase-25-report.md#p2512--joined-application-measurement-at-979d0c85)
+covers 58 short targets across 354 observations. Reuse that run.
+All are at the upper edge of scroll viewports. Keep actual activation
+separate from the size and placement flags.
+
+- D · At 1× notice observation 56 two 310 × 57 rows share y136–193
+  but only the row at x12 is placed. The unplaced one starts at x90.
+  A third, unplaced 310 × 105 row starts at y94. The viewport starts
+  at y176. Check that retained and fresh actions cannot activate the
+  unplaced rows.
+- D · At 1.3× notice 80 the placed row spans y77–208 and the viewport
+  starts at y205. At x167 compare y204 with y205–207. At 2× chats 34
+  the row spans y67–167 and the viewport starts at y164. At x206
+  compare y163 with y164–166. Both have only 3 dp visible and report
+  27 dp touch height. Confirm the actual recipient above each edge
+  and preserve a reachable way to reveal the row.
+- D · At 1.3× notice 104 the 279 × 209 control starts at (12, −9).
+  The custom-only parent and its tap and hold child share a 22 dp
+  visible strip at y178. Touch heights are 22 and 46. Confirm that
+  a fresh reveal exposes 209 px once after 187 px travel and that
+  the saved actions stay retired. At 2× notice 56 a separate 142 × 54
+  tap-only child at (20, 227) has 20 dp visible and 44 dp touch height.
+- C · All 58 pairs belong to root 0. No failing target in a nested
+  window, no overlap and no clipped text were reported. At 2× neither
+  78 nor 79 produced a target finding. No banner sequence, applied
+  inset, anchor, retained recipient or read positions can be inferred
+  for a passing frame. Keep the earlier independent motion controls.

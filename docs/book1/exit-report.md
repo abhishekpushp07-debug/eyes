@@ -124,6 +124,10 @@ entries. Device work and the owner decision are deferred.
   scale fixture was resolved at 979d0c85, where [24 scaled pairs](phase-25-report.md#text-geometry-at-3b9d598f)
   and both affected Kotlin checks passed. P25.12 still needs the app
   and device evidence.
+- The [three application methods](phase-25-report.md#p2512--joined-application-measurement-at-979d0c85)
+  failed at 979d0c85 with 58 short targets in 354 observations.
+  The audit measured 6,585 nodes and reported zero text overlaps and
+  zero clipped text issues. All 58 targets remain open.
 
 ## Measured budgets and outstanding evidence
 
