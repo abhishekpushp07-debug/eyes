@@ -350,3 +350,22 @@ The 2,398 files still have 252 reviewed visibility decisions and
 33 interface pairs. Only CheckPurityTask.kt exceeds 300 lines at 320.
 No block function exceeded 60 lines. No image file changed. Actual
 image comparisons and branch coverage remain open.
+
+## Source inventory at 5b98eaf2
+
+Compared with ac7bcc2c, nine Kotlin files gained 335 lines and lost
+40. The three production files gained 38 lines and lost 21. E and
+e189_watch matched all 50 module counts. The unchanged modules retain
+their previous totals.
+
+| Module | At ac7bcc2c | At 5b98eaf2 | Production at ac7bcc2c | Production at 5b98eaf2 |
+| --- | ---: | ---: | ---: | ---: |
+| `ui/phone` | 30,542 | 30,640 | 11,838 | 11,845 |
+| `ui/testkit` | 2,486 | 2,683 | 1,366 | 1,376 |
+| All 25 | 255,617 | 255,912 | 113,369 | 113,386 |
+
+There are 2,398 Kotlin files, including 1,124 production files. The same
+252 public candidates have decisions and all 33 interface pairs match.
+Only CheckPurityTask.kt exceeds 300 lines at 320. Zero block functions
+exceed 60 lines. No tracked reference image changed in scope. Rendering
+comparisons and full branch coverage remain open.
