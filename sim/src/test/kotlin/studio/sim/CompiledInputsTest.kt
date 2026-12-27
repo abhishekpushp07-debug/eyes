@@ -3,11 +3,16 @@ package studio.sim
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import studio.kernel.Hash
 import studio.kernel.Outcome
+import studio.kernel.SeasonId
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.read.ManifestReader
+import studio.script.model.SeasonDef
+import studio.script.model.TitleManifest
 import studio.testkit.Fixtures
 import java.nio.file.Files
+import java.nio.file.Path
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -18,9 +23,7 @@ internal class CompiledInputsTest {
 
     @Test
     fun compilerOutputKeepsTheBoundInstructionsAndRefusesMissingEpisodes() {
-        val path = Fixtures.repoRoot().resolve("titles/_fixtures/mini")
-        val source = assertNotNull(ManifestReader.read(path).getOrNull())
-        val target = assertNotNull(Emitter.emit(source, output.root.toPath()).getOrNull())
+        val target = emitMini()
         val input = assertNotNull(CompiledInputs.read(target).getOrNull())
         assertEquals(LocalPacks.mini.size, input.episodes.size)
         for ((actual, lowered) in input.episodes.zip(LocalPacks.mini)) {
@@ -38,5 +41,40 @@ internal class CompiledInputsTest {
             )
         Files.delete(folder.resolve("e01.pack"))
         assertIs<Outcome.Err>(CompiledInputs.read(target))
+    }
+
+    @Test
+    fun emptySeasonAddsNeitherDirectoryRequirementNorDigest() {
+        val target = emitMini()
+        val input = assertNotNull(CompiledInputs.read(target).getOrNull())
+        // The compiler creates season directories only when it writes an episode.
+        val manifest = input.title.manifest
+        val empty = SeasonDef(SeasonId("empty"), "Empty", emptyList())
+        val extended =
+            TitleManifest(
+                manifest.id,
+                manifest.name,
+                manifest.version,
+                manifest.engineApi,
+                seasons = manifest.seasons + empty,
+            )
+        val raw = input.title.copy(manifest = extended).encode()
+        Files.write(target.resolve("title.pack"), raw)
+        val episodeHashes =
+            input.episodes.map { pack ->
+                val number = pack.header.episode.toString().padStart(2, '0')
+                val file = target.resolve(pack.header.season.value).resolve("e$number.pack")
+                Hash.sha256(Files.readAllBytes(file)).hex
+            }
+        val digests = mutableListOf<String>()
+        val reloaded = assertNotNull(CompiledInputs.read(target, digests::add).getOrNull())
+        assertEquals(input.episodes, reloaded.episodes)
+        assertEquals(listOf(Hash.sha256(raw).hex) + episodeHashes, digests)
+    }
+
+    private fun emitMini(): Path {
+        val path = Fixtures.repoRoot().resolve("titles/_fixtures/mini")
+        val source = assertNotNull(ManifestReader.read(path).getOrNull())
+        return assertNotNull(Emitter.emit(source, output.root.toPath()).getOrNull())
     }
 }
