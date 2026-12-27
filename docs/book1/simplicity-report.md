@@ -274,3 +274,21 @@ the lazy list's visible keys.
 
 This is a two-file delta. The full inventory remains tied to
 d4f66df8. Actual image comparisons and branch coverage remain open.
+
+## Source inventory at af3b90af
+
+The full count on joined 172 covers 2,393 files. The six changed
+paths since d4f66df8 added 404 lines and removed eight. Four production
+files added 108 lines and removed seven. All other modules retain
+their counts.
+
+| Module | At d4f66df8 | At af3b90af | Production at d4f66df8 | Production at af3b90af |
+| --- | ---: | ---: | ---: | ---: |
+| `apps/chat` | 54,340 | 54,564 | 21,637 | 21,677 |
+| `engine` | 36,213 | 36,385 | 15,319 | 15,380 |
+| All 25 | 253,706 | 254,102 | 112,976 | 113,077 |
+
+All 252 visibility candidates and 33 interface pairs are unchanged.
+Keep their existing decisions and the shared 320-line purity scanner.
+No block function exceeds 60 lines. No reference file changed.
+The inventory cannot establish image equality or branch coverage.

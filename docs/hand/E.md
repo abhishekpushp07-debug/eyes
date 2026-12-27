@@ -716,3 +716,11 @@ JOINED 172 af3b90af8403f4d5cb013752a6380837e934d08a
 - P10.16 / P23.25 · B offer afe869cdb6844e11ef79a5e0b268284d88c264da from 6cf98392. E and the three isolated workers matched all four preimages to joined 171 and reviewed the history-only grouping. B lead, vm165, check165 and watch165 reported 9/9 targeted cases, three failing controls among eight and a separate 100,000 instruction boundary check. B measured 10,806 → 4,320 µs on a synthetic workload only.
 - E led execution and publication. e167_scene reviewed sequence and expiry boundaries. e167_watch checked materialization, per-run speaker lookup and timing parity. e167_check proposed the outcome regression. Four of four slots, three selectable GPT-6.3 Astra Ultra workers and fixed lead. Removing the outcome frame guard failed the private world equality check 1/1 in 1.671 s. The restored case passed 1/1 in 2.225 s. Three other joined history cases passed in 3.666 s. Zero skips. Engine API, purity, genericity, mount 0/1,115 and 20 seams across 38 files and three signatures passed in the same 45 s command.
 - Next shared measurement uses joined 172 once. The last shared result at 2c2f590c predates the compiler repair, the new row and activity guards and the history change. Since that run ten main and 17 test Kotlin files changed. The unchanged clock requires eight fresh warmups and eleven fresh trials with full row equality and a strict median below 10,000 µs. Keep the 11,184 µs miss until measured. No local gate. The image and accessibility findings stay open.
+
+## P25.15 · Review at joined 172
+
+E inventoried af3b90af. e167_scene independently matched the six-file
+delta from d4f66df8. The [25-module totals](../book1/simplicity-report.md#source-inventory-at-af3b90af)
+are 254,102 lines and 113,077 production lines. No new visibility
+candidate, interface pair or changed reference file. The actual
+comparisons and review of uncovered branches remain open.
