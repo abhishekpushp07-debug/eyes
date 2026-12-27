@@ -758,5 +758,5 @@ and three signatures. The 13 Compose modules reported 557 composables,
 and zero respectively.
 
 The hosted departure failure at ac865d96 stays recorded alongside the
-other ten method names and both clock misses. This local check used
+other ten reported methods, including both clock misses. This check used
 a simulated Android environment. Physical checks remain deferred.

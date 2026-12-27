@@ -1883,7 +1883,8 @@ was outside that selection. Eight campaign-proof cases passed in
 ## P25.12 · Nested controls at 7440d048
 
 The original observer stopped at the first Compose root. The driver
-can also reach a reader inside an AndroidView. The new traversal checks
+can reach a nested banner inside an AndroidView when the screen reader
+is enabled. The new traversal checks
 each visible tree in its own coordinates. A decorative child contributes
 no extra window. Empty outer windows still fail, and text in a child
 cannot supply the required measurement for an outer screen.

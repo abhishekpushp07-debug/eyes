@@ -49,7 +49,7 @@ entries. Device work and the owner decision are deferred.
 | Visible controls | 6/6 at b0131b35, including both restored selectors | Registry 28 positive differences and 6 status-only zeros. Hub only. No new route or screen audit |
 | History and notice controls | 5/5 chat and 4/7 application methods at bac536ed | All 40 interruptions passed. 81 findings across 354 observations and 6,584 nodes. No accepted captures |
 | Retained history under the shade | Two stale activations accepted at bac536ed. Four rejected and one fresh press accepted at 3306be5c | Separate synthetic probes. No pointer or device claim |
-| Title pair and narrow images | 2/2 title modes and 3/3 gallery and album cases at 062bd479 | Same revision verified. Installed notebook focus and physical behavior still unmeasured |
+| Title pair and narrow images | 2/2 title modes and 3/3 gallery and album cases at 062bd479 | Same revision verified. Notebook focus and physical behavior were unmeasured at 062bd479 |
 | Campaign and staged exports | 51/51 reader and export tests at 0ec07044 | Synthetic data only. Switched campaign, swapped paths and wrong revision all rejected |
 | SizeBudgetTest | 6 passed | Archive limits and comparison identity |
 | Seam check | 20 contracts, 38 files, 3 JVM signatures | Both selector mutations detected |
@@ -69,8 +69,9 @@ entries. Device work and the owner decision are deferred.
 - The three episode routes failed on 85d1563ec. A private check on
   ac7bcc2c passed 3/3. D's corresponding change joined at 81422850.
   At 4d0c66a5 [all three routes passed](phase-25-report.md#p2512--joined-routes-and-media-at-4d0c66a5)
-  in 282.085 s. In that same selection MediaShotsTest failed after
-  eight matching images. The first light placeholder pair differed
+  in 282.085 s. Eight of nine comparisons matched across two suites,
+  four in ArtPlaceholderGoldenTest and four in MediaShotsTest. In
+  MediaShotsTest the first light placeholder pair differed
   at 7,110 of 376,980 pixels by direct RGBA comparison. There is no
   acceptance for the remaining images or subsequent chat changes.
 
