@@ -2,7 +2,9 @@ package studio.apps.chat
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -26,6 +28,7 @@ import org.robolectric.annotation.Config
 import studio.apps.chat.media.Transcript
 import studio.apps.chat.media.transcriptView
 import studio.ui.kit.StudioTheme
+import studio.ui.kit.components.StudioLazyColumn
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -181,6 +184,48 @@ internal class TranscriptPressTest {
             layoutChat()
             assertEquals("Collapsed", state())
         }
+
+    @Test
+    fun mergedActionIsFreshOnTheFirstFrameBackInHistory() {
+        val history = LazyListState()
+        val slot = Modifier.size(263.dp, 160.dp)
+        withConversation(ChatViewport(412, 915, 2f), {
+            StudioTheme {
+                history.StudioLazyColumn(reverseLayout = true, modifier = Modifier.requiredSize(263.dp, 320.dp)) {
+                    item(key = "voice", contentType = "voice") {
+                        withMessageActions({ true }) {
+                            Box(slot.messageBounds()) { transcriptView(transcript, true) }
+                        }
+                    }
+                    repeat(3) { item(key = it, contentType = "text") { Box(slot) } }
+                }
+            }
+        }) { view ->
+            fun merged() = view.mediaNodes(merged = true).single { SemanticsProperties.StateDescription in it.config }
+
+            assertEquals(320, history.layoutInfo.viewportSize.height)
+            val original = merged()
+            val saved = checkNotNull(original.config[SemanticsActions.OnClick].action)
+            assertEquals(161f, history.dispatchRawDelta(161f))
+            view.settleChat(1)
+            val away = merged()
+            assertEquals(original.id, away.id)
+            assertFalse(away.layoutInfo.isPlaced)
+            val cached = checkNotNull(away.config[SemanticsActions.OnClick].action)
+            assertFalse(saved())
+            assertFalse(cached())
+            assertEquals(-161f, history.dispatchRawDelta(-161f))
+            view.settleChat(1)
+            val current = merged()
+            assertEquals(original.id, current.id)
+            assertTrue(current.layoutInfo.isPlaced)
+            assertFalse(saved())
+            assertFalse(cached())
+            assertTrue(checkNotNull(current.config[SemanticsActions.OnClick].action)())
+            view.layoutChat()
+            assertEquals("Collapsed", view.state())
+        }
+    }
 
     @Test
     fun transcriptRequiresCurrentAccessAndCannotToggleAReplacement() =
