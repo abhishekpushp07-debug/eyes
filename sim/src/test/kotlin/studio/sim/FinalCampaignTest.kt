@@ -10,15 +10,19 @@ import studio.engine.vm.Invariants
 import studio.engine.world.Carry
 import studio.engine.world.Status
 import studio.engine.world.World
+import studio.kernel.EpisodeId
 import studio.kernel.FlagId
 import studio.kernel.Hash
 import studio.kernel.PinId
 import studio.kernel.Rng
+import studio.kernel.SeasonId
 import studio.script.compiler.check.SeasonRule
 import studio.script.compiler.check.SimulationExpectations
 import studio.script.compiler.check.SimulationRule
 import studio.script.compiler.check.SimulationRules
 import studio.script.compiler.lower.OpSourceMap
+import studio.script.model.EpisodeRef
+import studio.script.model.SeasonDef
 import studio.script.model.ir.Op
 import studio.script.model.pack.StructureHash
 import studio.testkit.Fixtures
@@ -45,6 +49,7 @@ internal class FinalCampaignTest {
         val data = checkNotNull(CompiledInputs.read(selected, digests::add).getOrNull())
         check(data.title.release && data.title.manifest.id.value == id)
         assertEquals(EPISODES, data.episodes.size)
+        checkShippingSeason(data.title.manifest.seasons)
         check(data.episodes.all { it.header.release && it.header.contentHash.isNotEmpty() })
         val checks = checkNotNull(SimulationRules.readAll(directory.resolve("rules.toml")).getOrNull())
         check(checks.season.all { (it.episode ?: FIRST) in FIRST..EPISODES })
@@ -87,6 +92,14 @@ internal class FinalCampaignTest {
             check(item.sources.refs.size == packed.ops.size)
             item.sources
         }
+    }
+}
+
+// CompiledInputs flattens seasons, but playEpisode starts with empty carry at each boundary.
+private fun checkShippingSeason(seasons: List<SeasonDef>) {
+    val season = seasons.singleOrNull { it.episodes.isNotEmpty() }
+    check(season?.episodes?.map { it.number } == (FIRST..EPISODES).toList()) {
+        "Expected one carried season with episodes 1 through $EPISODES in order"
     }
 }
 
@@ -206,6 +219,29 @@ private class MeasuredSeason(
 }
 
 internal class CampaignProofTest {
+    @Test
+    fun shippingRequiresOneContinuousSeason() {
+        val rows = (FIRST..EPISODES).map { EpisodeRef(EpisodeId("e$it"), it, "e$it") }
+
+        fun season(
+            id: String,
+            episodes: List<EpisodeRef>,
+        ) = SeasonDef(SeasonId(id), id, episodes)
+
+        checkShippingSeason(listOf(season("a", rows)))
+        checkShippingSeason(listOf(season("empty", emptyList()), season("a", rows)))
+        val first = season("a", rows.dropLast(FIRST))
+        val lastEpisode = rows.last()
+        for (last in listOf(lastEpisode.copy(number = FIRST), lastEpisode)) {
+            val split = listOf(first, season("b", listOf(last)))
+            assertFailsWith<IllegalStateException> { checkShippingSeason(split) }
+        }
+        val skipped = first.episodes + lastEpisode.copy(number = EPISODES.inc())
+        for (invalid in listOf(first.episodes, rows.reversed(), skipped)) {
+            assertFailsWith<IllegalStateException> { checkShippingSeason(listOf(season("a", invalid))) }
+        }
+    }
+
     @Test
     fun proofRequiresAllPacksInOrderAndBothReportsByteForByte() {
         val revision = "a".repeat(REVISION_LENGTH)
