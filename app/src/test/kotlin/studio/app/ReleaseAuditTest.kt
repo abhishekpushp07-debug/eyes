@@ -4,10 +4,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
-import java.io.InputStream
-import java.io.OutputStream
-import java.security.DigestOutputStream
-import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
@@ -90,12 +86,22 @@ internal class ReleaseAuditTest {
             """{"bundleSha256":"a","nativeSha256":"b","baseBytes":100,"stackBytes":-1,"largestEpisodeBytes":10,""" +
                 """"episodeCount":1,"baselineRules":1,"profileBytes":33,"codeBytes":1,"resourcesBytes":0,""" +
                 """"nativeBytes":40,"studio_assetsBytes":29,"title_packsBytes":10}"""
-        assertTrue(matchesBudget(report, "a", "b"))
-        assertFalse(matchesBudget(report, "c", "b"))
-        assertFalse(matchesBudget(report, "a", "c"))
-        assertFalse(matchesBudget(report.replace("baseBytes", "bundleSha256"), "a", "b"))
-        assertFalse(matchesBudget(report.replace(""""codeBytes":1,""", ""), "a", "b"))
-        assertFalse(matchesBudget(report.dropLast(ONE), "a", "b"))
+        val arm64 = "arm64-v8a download bytes before=101 after=100 delta=-1"
+        val arm32 = "armeabi-v7a download bytes before=90 after=92 delta=2"
+        val rows = "$arm64\n$arm32\n"
+        assertTrue(matchesBudget(report, "a", "b", rows))
+        assertFalse(matchesBudget(report, "c", "b", rows))
+        assertFalse(matchesBudget(report, "a", "c", rows))
+        assertFalse(matchesBudget(report.replace("baseBytes", "bundleSha256"), "a", "b", rows))
+        assertFalse(matchesBudget(report.replace(""""codeBytes":1,""", ""), "a", "b", rows))
+        assertFalse(matchesBudget(report.dropLast(ONE), "a", "b", rows))
+        assertFalse(matchesBudget(report.replace("100", "101"), "a", "b", rows))
+        assertFalse(matchesBudget(report.replace("-1", "1"), "a", "b", rows))
+        for (row in listOf(arm64, arm32)) {
+            assertFalse(matchesBudget(report, "a", "b", row))
+            assertFalse(matchesBudget(report, "a", "b", rows + row))
+        }
+        assertFalse(matchesBudget(report, "a", "b", rows.replace("delta=2", "delta=3")))
     }
 
     @Test
@@ -110,9 +116,11 @@ internal class ReleaseAuditTest {
         val artifacts = listOf(bundle, apk, mapping)
         val identity = artifacts.map { it.inputStream().use(::sha256) }
         val native = input("native").readBytes()
-        val measured = native.decodeToString().lineSequence().single { it.startsWith("bundle sha256=") }
+        val rows = native.decodeToString()
+        val measured = rows.lineSequence().single { it.startsWith("bundle sha256=") }
         check(measured == "bundle sha256=${identity.first()}") { "Measured a different bundle" }
-        check(matchesBudget(input("size").readText(), identity.first(), native.inputStream().use(::sha256))) {
+        val nativeHash = native.inputStream().use(::sha256)
+        check(matchesBudget(input("size").readText(), identity.first(), nativeHash, rows)) {
             "Size budget does not match the audited bundle and native report"
         }
         check(samePayload(bundle, apk)) { "Release libraries or title assets differ between bundle and APK" }
@@ -260,64 +268,4 @@ internal class ReleaseAuditTest {
                 """Log\.[diwev]\((?:tag, name|LOG_TAG, reason\.name|(?:LOG_TAG|"Studio"|"StudioA11y"|"StudioFx"), (?:issue\.name|"[^"$]*"))""",
             )
     }
-}
-
-// SizeBudgetTask writes the two identities first, followed only by integer metrics.
-private fun matchesBudget(
-    report: String,
-    bundle: String,
-    native: String,
-): Boolean {
-    val prefix = """{"bundleSha256":"$bundle","nativeSha256":"$native","""
-    val text = report.trimEnd()
-    if (!text.startsWith(prefix) || !text.endsWith('}')) return false
-    val fields = text.removePrefix(prefix).removeSuffix("}").split(',')
-    val metrics =
-        setOf(
-            "baseBytes",
-            "stackBytes",
-            "largestEpisodeBytes",
-            "episodeCount",
-            "baselineRules",
-            "profileBytes",
-            "codeBytes",
-            "resourcesBytes",
-            "nativeBytes",
-            "studio_assetsBytes",
-            "title_packsBytes",
-        )
-    val metric = Regex(""""([a-zA-Z_]+)":-?(?:0|[1-9]\d*)""")
-    return fields.size == metrics.size &&
-        fields.mapTo(mutableSetOf()) { metric.matchEntire(it)?.groupValues?.get(1) } == metrics
-}
-
-private fun samePayload(
-    bundle: File,
-    apk: File,
-): Boolean {
-    val expected = payloadHashes(bundle, "base/")
-    return expected.keys.any { it.endsWith(".so") } && expected == payloadHashes(apk, "")
-}
-
-private fun payloadHashes(
-    archive: File,
-    prefix: String,
-): Map<String, String> =
-    ZipFile(archive).use { zip ->
-        val hashes = mutableMapOf<String, String>()
-        for (entry in zip.entries()) {
-            val name = entry.name
-            val title = !entry.isDirectory && name.startsWith("${prefix}assets/titles/")
-            if (!title && !name.endsWith(".so") && !name.endsWith(".pack")) continue
-            check(name.startsWith(prefix))
-            val key = name.removePrefix(prefix)
-            check(hashes.put(key, zip.getInputStream(entry).use(::sha256)) == null)
-        }
-        hashes
-    }
-
-private fun sha256(input: InputStream): String {
-    val digest = MessageDigest.getInstance("SHA-256")
-    DigestOutputStream(OutputStream.nullOutputStream(), digest).use { input.copyTo(it) }
-    return digest.digest().toHexString()
 }
