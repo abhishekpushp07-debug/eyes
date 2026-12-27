@@ -67,7 +67,9 @@ for mode in ('startup', 'baseline'):
     required = ['startup', 'player'] if mode=='baseline' else ['startup']
     rules = set()
     for journey in required:
-        reports = [f for f in files if 'ProfileGenerator_' + journey in f.name and f.is_file()]
+        name = f'ProfileGenerator_{journey}-{mode}-prof'
+        pattern = re.compile(rf'(^|[._-]){name}(?:-[0-9-]+)?\.txt$')
+        reports = [f for f in files if pattern.search(f.name) and f.is_file()]
         lines = (line.strip() for f in reports for line in f.read_text().splitlines())
         usable = {line for line in lines if line and not line.startswith('#') and 'BenchmarkActivity;' not in line}
         if not any(studio_owner(line) for line in usable):
@@ -102,7 +104,9 @@ import json, statistics, sys
 work, output = map(Path,sys.argv[1:])
 marker = (work / 'marker').stat().st_mtime_ns
 reports = [f for f in output.rglob('*benchmarkData.json') if f.stat().st_mtime_ns > marker]
-measurements = [item for f in reports for item in json.loads(f.read_text())['benchmarks']
+if len(reports) != 1:
+    sys.exit('Expected one cold startup report')
+measurements = [item for item in json.loads(reports[0].read_text())['benchmarks']
                 if item.get('className')=='studio.benchmark.ProfileStartupBenchmark']
 summary = {k+'Rules': len((work / (k+'-prof.txt')).read_text().splitlines()) for k in ('baseline', 'startup')}
 for label in ('withProfile','withoutProfile'):

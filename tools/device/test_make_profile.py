@@ -16,6 +16,12 @@ case "$*" in
             echo "Lstudio/$kind;" > "$out/ProfileGenerator_$kind-prof.txt"
         done
         echo "$PLAYER_RULE" > "$out/ProfileGenerator_player-baseline-prof.txt"
+        player="$out/ProfileGenerator_player-baseline-prof.txt"
+        case "$FAIL" in
+            other) mv "$player" "$out/ProfileGenerator_playerExtra-baseline-prof.txt" ;;
+            suffix) mv "$player" "$out/ProfileGenerator_player-baseline-profExtra.txt" ;;
+            *) mv "$player" "$out/ProfileGenerator_player-baseline-prof-2026-12-27-12-00-00.txt" ;;
+        esac
         ;;
     *ProfileStartupBenchmark*)
         grep -q 'Lstudio/startup-startup' app/src/main/baselineProfiles/startup-prof.txt
@@ -23,6 +29,9 @@ case "$*" in
         if [[ "$FAIL" == appeared ]]; then mkdir build/reports/profiles.json; fi
         if [[ "$FAIL" == timing ]]; then exit 17; fi
         cp samples.json benchmark/build/outputs/benchmarkData.json
+        if [[ "$FAIL" == split ]]; then
+            cp other.json benchmark/build/outputs/other-benchmarkData.json
+        fi
         ;;
     *) exit 99 ;;
 esac
@@ -62,6 +71,9 @@ class ProfilePublication(unittest.TestCase):
             ]
             if fail == 'bad':
                 samples[1]['metrics']['timeToInitialDisplayMs']['runs'][0] = True
+            if fail == 'split':
+                (root / 'other.json').write_text(json.dumps({'benchmarks': samples[1:]}))
+                samples = samples[:1]
             (root / 'samples.json').write_text(json.dumps({'benchmarks': samples}))
             env = dict(PATH=f'{root}:/usr/bin:/bin', APP_ID='test.profile', PROFILE_ROUTE=str(route),
                        ANDROID_SERIAL='test', FAIL=fail, PLAYER_RULE=player_rule)
@@ -70,7 +82,9 @@ class ProfilePublication(unittest.TestCase):
                 self.assertEqual(result.returncode, 17 if fail == 'timing' else 1, result.stderr)
                 if fail == 'bad':
                     self.assertIn('Invalid cold startup samples', result.stderr)
-                if fail == 'partial':
+                if fail == 'split':
+                    self.assertIn('Expected one cold startup report', result.stderr)
+                if fail in ('partial', 'other', 'suffix'):
                     self.assertIn('Missing fresh player baseline rules', result.stderr)
                 if fail in ('occupied', 'appeared'):
                     self.assertTrue(report.is_dir())
@@ -90,6 +104,13 @@ class ProfilePublication(unittest.TestCase):
 
     def test_publish_after_both_measurements(self):
         self.trial()
+
+    def test_unrelated_method_cannot_supply_player_rules(self):
+        self.trial('other')
+        self.trial('suffix')
+
+    def test_cold_start_pair_cannot_span_reports(self):
+        self.trial('split')
 
     def test_comment_only_player_report_cannot_borrow_startup_rules(self):
         self.trial('partial', player_rule='# no player rules')
