@@ -168,8 +168,12 @@ androidComponents {
         tasks.register<SizeReportTask>("sizeReport") {
             group = "reporting"
             description = "Measure the release bundle on both ARM devices."
-            dependsOn("bundleRelease")
-            bundle.set(releaseBundle)
+            if (supplied != null) {
+                bundle.set(supplied)
+            } else {
+                dependsOn("bundleRelease")
+                bundle.set(releaseBundle)
+            }
             aapt2.set(executable)
             report.set(destination)
         }
@@ -181,6 +185,8 @@ androidComponents {
         val manifest = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST)
         val mapping = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.OBFUSCATION_MAPPING_FILE)
         val packages = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.APK)
+        val bundle = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.BUNDLE)
+        val measured = tasks.named<studio.build.NativeReportTask>("nativeReport").flatMap { it.report }
         val destination = rootProject.layout.buildDirectory.file("reports/release-audit.json")
         val sources = rootProject.layout.projectDirectory
         val logs =
@@ -198,12 +204,14 @@ androidComponents {
             classpath = debug.classpath
             include("studio/app/ReleaseAuditTest.class")
             val usage = mapping.get().asFile.resolveSibling("usage.txt")
-            inputs.files(manifest, mapping, usage, packages, logs)
+            inputs.files(manifest, mapping, usage, packages, logs, bundle, measured)
             outputs.file(destination)
             outputs.upToDateWhen { false }
             systemProperty("audit.manifest", manifest.get().asFile.absolutePath)
             systemProperty("audit.mapping", mapping.get().asFile.absolutePath)
             systemProperty("audit.packages", packages.get().asFile.absolutePath)
+            systemProperty("audit.bundle", bundle.get().asFile.absolutePath)
+            systemProperty("audit.native", measured.get().asFile.absolutePath)
             systemProperty("audit.output", destination.get().asFile.absolutePath)
             systemProperty("audit.sources", sources.asFile.absolutePath)
         }

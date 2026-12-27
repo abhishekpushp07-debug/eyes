@@ -4,6 +4,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
+import java.security.DigestOutputStream
+import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
@@ -42,6 +46,39 @@ internal class ReleaseAuditTest {
     }
 
     @Test
+    fun onlyMeasuredLibrariesAndPacksReachTheApk() {
+        val paths = listOf("lib/arm64-v8a/a.so", "lib/armeabi-v7a/a.so", "assets/titles/sample/title.pack")
+        val apk = directory.newFile("sample.apk")
+        val bundle = directory.newFile("sample.aab")
+
+        fun write(
+            file: File,
+            entries: List<String>,
+            changed: String? = null,
+        ) {
+            ZipOutputStream(file.outputStream()).use { zip ->
+                for (path in entries) {
+                    zip.putNextEntry(ZipEntry(if (file == bundle) "base/$path" else path))
+                    zip.write(if (path == changed) ONE else NONE)
+                    zip.closeEntry()
+                }
+            }
+        }
+
+        write(bundle, paths)
+        write(apk, paths)
+        assertTrue(samePayload(bundle, apk))
+        for (entry in paths) {
+            write(apk, paths, entry)
+            assertFalse(samePayload(bundle, apk))
+            write(apk, paths - entry)
+            assertFalse(samePayload(bundle, apk))
+        }
+        write(apk, paths + "lib/x86/a.so")
+        assertFalse(samePayload(bundle, apk))
+    }
+
+    @Test
     fun inspectReleaseOrVerifyTheChecks() {
         checkDetectors()
         val output = System.getProperty("audit.output")?.let(::File) ?: return
@@ -49,6 +86,10 @@ internal class ReleaseAuditTest {
         val mapping = input("mapping")
         val usage = mapping.resolveSibling("usage.txt")
         val apk = input("packages").walkTopDown().single { it.extension == "apk" }
+        val bundle = input("bundle")
+        val measured = input("native").useLines { lines -> lines.single { it.startsWith("bundle sha256=") } }
+        check(measured == "bundle sha256=${bundle.inputStream().use(::sha256)}") { "Measured a different bundle" }
+        check(samePayload(bundle, apk)) { "Release libraries or packs differ between bundle and APK" }
         val issues = manifest.inputStream().use { ReleaseManifestAudit.inspect(it, backup) }
         val shrinker = removedCode(usage, mapping) + unsafeLogs(input("sources"))
         val payload = packaged(apk)
@@ -190,4 +231,34 @@ internal class ReleaseAuditTest {
                 """Log\.[diwev]\((?:tag, name|LOG_TAG, reason\.name|(?:LOG_TAG|"Studio"|"StudioA11y"|"StudioFx"), (?:issue\.name|"[^"$]*"))""",
             )
     }
+}
+
+private fun samePayload(
+    bundle: File,
+    apk: File,
+): Boolean {
+    val expected = payloadHashes(bundle, "base/")
+    return expected.keys.any { it.endsWith(".so") } && expected == payloadHashes(apk, "")
+}
+
+private fun payloadHashes(
+    archive: File,
+    prefix: String,
+): Map<String, String> =
+    ZipFile(archive).use { zip ->
+        val hashes = mutableMapOf<String, String>()
+        for (entry in zip.entries()) {
+            val name = entry.name
+            if (!name.endsWith(".so") && !name.endsWith(".pack")) continue
+            check(name.startsWith(prefix))
+            val key = name.removePrefix(prefix)
+            check(hashes.put(key, zip.getInputStream(entry).use(::sha256)) == null)
+        }
+        hashes
+    }
+
+private fun sha256(input: InputStream): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    DigestOutputStream(OutputStream.nullOutputStream(), digest).use { input.copyTo(it) }
+    return digest.digest().toHexString()
 }
