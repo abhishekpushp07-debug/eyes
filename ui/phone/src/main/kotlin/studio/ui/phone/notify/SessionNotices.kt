@@ -57,6 +57,7 @@ internal class SessionNotices(
     scope: CoroutineScope,
 ) {
     private val controls = MutableStateFlow(NoticeControls(session.state.value.playback))
+    private val pendingBurstDismissals = mutableSetOf<Pair<Long, Int>>()
     private val frames = MutableStateFlow(NoticeFrame(session.state.value.playback))
     val state: StateFlow<NoticeFrame> = frames.asStateFlow()
     val widgets = session.widgetLines(title, state)
@@ -219,6 +220,33 @@ internal class SessionNotices(
             current.status == SessionStatus.PLAYING && current.director.mode != DirectorMode.PAUSED &&
             current.director.ending == null
 
+    /** A prior batch can still be in the shade. Only the visible stack owns its floating actions. */
+    fun dismissBurst(
+        playback: Long,
+        sequence: Int,
+        index: Int,
+    ): Boolean {
+        val frame = frames.value
+        val burst = frame.burst ?: return false
+        val live = session.state.value
+        if (burst.sequence != sequence || burst.lines.none { it.index == index && it.label != null }) return false
+        if (live.director.locked || !interactive(playback, frame, live)) return false
+        val window = controls.value.takeIf { it.playback == playback }?.window
+        if (window?.foreground == false) return false
+        return dismissBatch(playback, sequence)
+    }
+
+    private fun dismissBatch(
+        playback: Long,
+        sequence: Int,
+    ): Boolean {
+        val dismissed = session.state.value.viewState.player.dismissedNotices
+        pendingBurstDismissals.removeAll { (owner, seq) -> owner != playback || seq in dismissed }
+        if (sequence in dismissed || !pendingBurstDismissals.add(playback to sequence)) return false
+        session.intent(Intent.DismissNotice(playback, sequence))
+        return true
+    }
+
     fun tap(
         playback: Long,
         target: NoticeTarget,
@@ -227,8 +255,11 @@ internal class SessionNotices(
         val frame = frames.value
         val current = session.state.value
         if (!interactive(playback, frame, current)) return
-        val burst = target is NoticeTarget.DismissBurst && frame.burst?.sequence == target.sequence
-        if (!burst && frame.leading.pill?.context != target && frame.shade.none { it.first().context == target }) return
+        if (!frame.offers(target)) return
+        if (target is NoticeTarget.DismissBurst) {
+            dismissBatch(playback, target.sequence)
+            return
+        }
         target.tap(
             open = route@{ context ->
                 val notice = current.director.notices.lastOrNull { it.context == context }
@@ -239,6 +270,11 @@ internal class SessionNotices(
             dismiss = { seq -> session.intent(Intent.DismissNotice(playback, seq.toInt())) },
         )
     }
+
+    private fun NoticeFrame.offers(target: NoticeTarget): Boolean =
+        (target is NoticeTarget.DismissBurst && burst?.sequence == target.sequence) ||
+            leading.pill?.context == target ||
+            shade.any { it.first().context == target }
 
     private inline fun change(
         playback: Long,

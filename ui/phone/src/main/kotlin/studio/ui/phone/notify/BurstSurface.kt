@@ -47,7 +47,7 @@ internal fun burstSurface(
     rows: PersistentList<BurstLine>,
     palette: NoticePalette,
     motion: BannerMotion,
-    onDismiss: (() -> Unit)? = null,
+    onDismiss: ((Int) -> Boolean)? = null,
 ) {
     var previous by remember { mutableStateOf(rows) }
     val progress = remember { Animatable(if (rows.isEmpty()) HIDDEN else SHOWN) }
@@ -82,7 +82,7 @@ private fun burstRow(
     row: BurstLine,
     palette: NoticePalette,
     resumed: () -> Boolean,
-    onDismiss: (() -> Unit)?,
+    onDismiss: ((Int) -> Boolean)?,
 ) {
     val label = row.label
     val shape = RoundedCornerShape(CORNER.dp)
@@ -92,8 +92,7 @@ private fun burstRow(
 
             fun dismiss(): Boolean {
                 if (!resumed() || !canTap()) return false
-                onDismiss()
-                return true
+                return onDismiss(row.index)
             }
             Modifier
                 .clip(shape)
