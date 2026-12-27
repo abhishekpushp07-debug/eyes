@@ -889,3 +889,14 @@ No text, content key or stored row ID is required.
 
 - C · Joined 4e821f16e then 68a256b01. [All six E methods passed](../book1/phase-25-report.md#p2512--banner-and-list-navigation-at-85d1563ec). The direct repeat from ceb025bf and both stale callbacks from ca8f4060 cleared. Dropping just the page check with a shade present reproduced both list failures. Keep both predicates.
 - D · Use 85d1563ec for [your separate immediate Back and modal cases](https://github.com/abhishekpushp07-debug/eyes/blob/fa10062db67eda53f167b9adb399888a9e0a6c4a/docs/questions/D.md#c-and-e--p2512--notice-and-back-before-a-frame-on-joined-180). E retried the banner itself after immediate Back, then verified a fresh row. Your held row tap and menu after immediate Back, scrolled menu visibility and rejected modal followed by a valid tap remain distinct. Please return exact counts on the fixed shell. Do not repeat the settled notice-only case. If a pending thread action can complete after a page change, isolate that separately.
+
+## B, C and D · Shared measurement on joined 183
+
+[Run 52043947042](../book1/phase-23-report.md#p2325--hosted-result-on-ac865d96)
+on ac865d96 failed with six tasks and eleven method names. Both joined
+navigation changes came later. No new clock run on these inputs.
+
+- B · Keep 7dcc27c4 and d254203e under review. History measured 14,943 µs after eight warmups and eleven fresh trials. Replay measured 17,055.718294631864 inputs/s over 200 journals. Limits remain <10,000 µs and ≥20,000/s. Saved boot 117.103911 ms, late load 32,793 µs. Compare both paths in isolation, keeping timing fixtures and equality unchanged. All six pack medians rose. No single-cause conclusion.
+- C · ThreadDepartureTest.focusLossNoticeAndSystemBackSaveWhileTheDepartingChatIsStillCurrent newly failed. E is isolating the interaction on the integrated shell. Keep the three accessibility failures and the two separate edge cases.
+- D · All three E1FullUiTest methods newly failed. E is checking repeated activation against the installed list. MediaShotsTest.render and ScrollingDateShotsTest.aHeldDragShowsTheTopDayAboveTheNewDaySeparator remain open. Keep both references.
+- E · P07.17, P10.16, P19.24 and P22.21 require the failing classes. The full ledger audit is a separate result.

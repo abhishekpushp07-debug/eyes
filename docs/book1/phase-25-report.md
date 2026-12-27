@@ -1782,3 +1782,13 @@ rejected modal path need separate results. Neither an in-flight action
 completion nor an already open menu was exercised here. The 81 findings
 at ac865d96, the five earlier truncations, P25.02 and deferred device
 work remain open. No reference changed.
+
+## P25.01 and P25.03 · Hosted evidence at ac865d96
+
+[Joined 183](phase-23-report.md#p2325--hosted-result-on-ac865d96)
+reported 11 failing method names across six failed tasks, including all
+three E1FullUiTest routes, one departure case and a replay throughput
+miss in addition to the prior six names. The 27.530556 ms first-right
+engine season supplies no mounted interaction count. Keep the two
+mounted routes on e71f2b66 at 82/90 and 81/90 with 85 distinct overall.
+No complete coverage review, journey acceptance or release verdict.

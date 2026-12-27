@@ -663,3 +663,67 @@ still has 71 findings. A failed aggregate step gives no independent
 native verdict, coverage percentage or full executed test count.
 Joined 173–176 changed the notice path after selection. P23.25 remains
 waiting. No gate rerun or physical result.
+
+## P23.25 · Hosted result on ac865d96
+
+[Run 52043947042, attempt 1](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52043947042/job/160918977206)
+ran gate/e at `ac865d96409f1ccf9446a8e5a6e78b88fccc150d`, joined 183.
+Revision and full ancestry passed. The job failed after 2,786 s.
+Verification took 2,751 s. Timing publication succeeded with 15/15
+required measurements, four optional clocks and no missing groups.
+Aggregate coverage review was skipped. Keep these results separate
+from the navigation changes on joined 184 and 185.
+
+| Episode | Cold ms | Median ms | Median under 15 ms |
+| --- | ---: | ---: | --- |
+| 1 | 44.647 | 14.866 | Yes |
+| 2 | 4.735 | 4.091 | Yes |
+| 3 | 3.869 | 3.500 | Yes |
+| 4 | 4.195 | 8.019 | Yes |
+| 5 | 5.354 | 4.477 | Yes |
+| 6 | 3.739 | 3.147 | Yes |
+
+| Clock | Observed | Requirement | Verdict |
+| --- | ---: | ---: | --- |
+| Replay of 200 journals | 17,055.718294631864 inputs/s | ≥20,000 | Miss |
+| Layout of 60 pins | 9.089875 ms | <16 ms | Pass |
+| Saved midpoint | 117.103911 ms | <120 ms | Pass |
+| First-right engine season | 27.530556 ms | <60 ms | Pass |
+| History | 14,943 µs | <10,000 µs | Miss |
+| Late load | 32,793 µs | <40,000 µs | Pass |
+| Campaign benchmark | 21,891 ms | <90,000 ms | Pass |
+
+The packs kept cold reads separate, warmed in batches of 25 up to
+500 and timed 25 fresh reads. The picker kept ten warmups and nine
+trials. Saved startup kept three warmups and nine trials excluding the
+write. History kept eight warmups and eleven fresh longest-thread
+loads. The sixth sorted result rose by 4,006 µs from af3b90af. Late
+load used eleven loads. No individual trial times were published.
+The four-worker benchmark ran 4,000 six-episode seasons. Release
+campaign evidence still requires the approved final inputs.
+
+Eleven of 13 budget comparisons passed. History exceeded the boundary
+by 4,943 µs. Replay fell from 34,557.11884464691 inputs/s. Every pack
+median rose, with only 0.134 ms left on the first. Saved startup had
+2.896089 ms left. These changes across one shared run do not isolate
+a cause. Keep the original workloads, limits and earlier results.
+
+### Six failed tasks and eleven reported methods
+
+| Task | Reported failures or matching requirement |
+| --- | --- |
+| `:surfaces:testDebugUnitTest` | `studio.surfaces.E1FullUiTest#otherSpotSkipsReason`, `studio.surfaces.E1FullUiTest#voiceNoteThenConversation`, `studio.surfaces.E1FullUiTest#consoleAndReason` |
+| `:apps:chat:testDebugUnitTest` | `studio.apps.chat.MediaShotsTest#render`, `studio.apps.chat.ScrollingDateShotsTest#aHeldDragShowsTheTopDayAboveTheNewDaySeparator` |
+| `:app:testDebugUnitTest` | `studio.app.A11yAuditTest#episodeOnePicturesAndLabels`, `studio.app.A11yAuditTest#largeText`, `studio.app.A11yAuditTest#doubleText` |
+| `:ui:phone:testDebugUnitTest` | `studio.ui.phone.ThreadDepartureTest#focusLossNoticeAndSystemBackSaveWhileTheDepartingChatIsStillCurrent` |
+| `:engine:clockTest` | `studio.engine.HistoryTest#oneFreshEpisodeOfHistoryLoadsInUnderTenMilliseconds`, `studio.engine.ReplayerTest#reproducesTwoHundredLiveJournalsAtTheReplayBudget` |
+| `:ledgerCheck` | Four historical done marks require classes with reported failures. P07.17 ReplayerTest, P10.16 HistoryTest, P19.24 MediaShotsTest and P22.21 E1FullUiTest. Any one suffices. |
+
+All four previously failing tasks and six previous method names
+remained. The two new tasks were surfaces and phone. Their four methods
+and ReplayerTest account for the five additional names. There are seven
+distinct class names. This summary cannot exclude other missing or
+failed XML, supply a full test count or establish a separate native
+verdict. The index and all 625 ID/status pairs match joined 172.
+The [separate audit](ledger-audit.md#joined-183--ac865d96409f1ccf9446a8e5a6e78b88fccc150d)
+still reports 71 findings. No rerun or device result. P23.25 waits.
