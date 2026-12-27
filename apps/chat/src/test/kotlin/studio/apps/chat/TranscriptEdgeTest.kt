@@ -35,6 +35,7 @@ internal class TranscriptEdgeTest : EdgePlacementFixture("Sample line\n".repeat(
     private fun reveal(useAction: Boolean) =
         checkPlacement(74f, scale = 2f, voice = true) { label, source ->
             val state = SemanticsProperties.StateDescription
+
             fun toggle() = mediaNodes(merged = true).single { it.config.getOrNull(state) == "Expanded" }
 
             fun scrollBy(delta: Float) {

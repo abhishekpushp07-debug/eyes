@@ -256,6 +256,7 @@ jobs:
       - name: Check selected tests and ledger evidence privately
         if: ${{ !cancelled() && (contains(github.event.head_commit.message, '[focus-e]') || contains(github.event.head_commit.message, '[media-e]')) }}
         env:
+          INPUT_SUITE: ${{ contains(github.event.head_commit.message, '[inputs-e]') }}
           MATRIX_ONLY: ${{ !contains(github.event.head_commit.message, '[focus-e]') }}
         shell: bash
         run: |
@@ -266,7 +267,11 @@ jobs:
             "${gradle[@]}" :apps:chat:testDebugUnitTest --tests studio.apps.chat.MediaShotsTest.render \
               >"$RUNNER_TEMP/tests" 2>&1 || tests=$?
           else
-            "${gradle[@]}" --continue :apps:chat:testDebugUnitTest \
+            extra=()
+            if [[ "$INPUT_SUITE" != true ]]; then
+              extra=(:ktlintCheck :apps:ledger:testDebugUnitTest --tests studio.apps.ledger.PageEntryTest)
+            fi
+            "${gradle[@]}" --continue "${extra[@]}" :apps:chat:testDebugUnitTest \
               --tests studio.apps.chat.TranscriptEdgeTest \
               --tests studio.apps.chat.TranscriptPressTest \
               --tests studio.apps.chat.SessionVoiceTest \
@@ -297,7 +302,13 @@ jobs:
                       "Configuration cache problems", "Could not find", "BUILD FAILED", "exited with non-zero"):
               if key in log:
                   print(f"diagnostic={key}")
-          for module in ("app", "apps/chat"):
+          if "Could not resolve" in log:
+              for hint in ("org.robolectric", "android-all", "status code 429", "status code 403", "status code 502",
+                           "status code 503", "Read timed out", "Connect timed out", "PKIX", "UnknownHostException",
+                           "Could not GET", "Could not HEAD", "No cached version", "No matching variant"):
+                  if hint in log:
+                      print(f"resolution_hint={hint}")
+          for module in ("app", "apps/chat", "apps/ledger"):
               found = list(Path(module, "build/test-results/testDebugUnitTest").glob("TEST-*.xml"))
               print(f"reports_{module}={len(found)}")
           for name in ("MediaShotsTest", "ScrollingDateShotsTest", "A11yAuditTest"):
@@ -400,7 +411,9 @@ jobs:
           runs = []
 
           def check(name, expected):
-              module, package = ("app", "studio.app.") if name == "A11yAuditTest" else ("apps/chat", "studio.apps.chat.")
+              module, package = {"A11yAuditTest": ("app", "studio.app."),
+                                 "PageEntryTest": ("apps/ledger", "studio.apps.ledger.")}.get(
+                                     name, ("apps/chat", "studio.apps.chat."))
               suite = package + name
               xml = helpers["read_report"](f"{module}/build/test-results/testDebugUnitTest/TEST-{suite}.xml")
               require("\0" not in xml and "<!DOCTYPE" not in xml and "<!ENTITY" not in xml)
@@ -550,6 +563,10 @@ jobs:
           if os.environ["MATRIX_ONLY"] == "true":
               require(media == failed and not media and not missing)
               sys.exit(0)
+          if os.environ["INPUT_SUITE"] != "true":
+              check("PageEntryTest", {"editableWordsUseOriginalIndicesAndDoNotFollowAnotherPage",
+                                      "titleTokenMovesToTheEndAndBothTapAndDropKeepItReusable",
+                                      "noProjectedPageTypeReturnsAnswersOrScores"})
           require(media == failed and not sum(runs) and not failed and not missing and not other)
           PY
           test "$tests" -eq 0
