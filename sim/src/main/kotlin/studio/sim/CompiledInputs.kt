@@ -31,6 +31,7 @@ internal class CompiledInputs private constructor(
                 val episodes = mutableListOf<EpisodePack>()
                 for (season in title.manifest.seasons) {
                     val id = SeasonId.of(season.id.value).getOrNull() ?: return@flatMap invalid()
+                    if (season.episodes.isEmpty()) continue
                     val path = directory.resolve(id.value)
                     if (!Files.isDirectory(path, NOFOLLOW_LINKS)) return@flatMap invalid()
                     for (episode in season.episodes) {
