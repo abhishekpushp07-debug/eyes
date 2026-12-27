@@ -1,5 +1,6 @@
 package studio.apps.chat
 
+import android.content.pm.ApplicationInfo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import studio.apps.chat.media.DocCard
 import studio.apps.chat.media.MediaTokens
@@ -102,6 +104,19 @@ class MediaShotsTest {
 
     @Test
     fun render() {
+        // The passage references show development cards. Robolectric can start with release flags.
+        val info = RuntimeEnvironment.getApplication().applicationInfo
+        val flags = info.flags
+        try {
+            check(!pack.header.release)
+            info.flags = flags or ApplicationInfo.FLAG_DEBUGGABLE
+            renderMatrix()
+        } finally {
+            info.flags = flags
+        }
+    }
+
+    private fun renderMatrix() {
         check(photos.isNotEmpty())
         photos.forEachIndexed { index, (operation, artwork) ->
             val page = photos.take(index).count { it.first == operation }
