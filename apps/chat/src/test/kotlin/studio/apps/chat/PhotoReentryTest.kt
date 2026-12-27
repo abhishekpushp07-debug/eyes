@@ -4,10 +4,14 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.ViewConfiguration
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -23,107 +27,206 @@ import kotlin.test.assertTrue
 @Config(sdk = [Config.NEWEST_SDK])
 internal class PhotoReentryTest : EdgePlacementFixture() {
     @Test
-    fun cachedPhotoCannotReviveItsReplyOpenOrHold() =
+    fun cachedPhotoCannotReviveItsReplyOpenOrHold() {
         checkPlacement { label, source ->
             val strip = source.boundsInRoot()
-            val photo = mediaNodes(merged = true).filter { it.boundsInRoot == strip }
-            val parent = photo.single { SemanticsActions.CustomActions in it.config }.id
-            val child = photo.single { SemanticsActions.OnLongClick in it.config }.id
+            val image = picture(strip)
             val neighbor = messageNode("Note 16")
             val reply = neighbor.config[SemanticsActions.CustomActions].single().action
+            val more = chatNodes().single { it.chatLabel() == Lexicons.defaults.text(LexKeys.CHAT_MORE) }
+            TimelineFinger(this, more.boundsInRoot.center).lift()
+            layoutChat()
+            val saved = menuActions()
+            assertEquals(3, saved.size)
 
-            fun actions(placed: Boolean): List<() -> Boolean> {
-                val rows = mediaNodes(merged = true)
-
-                fun node(id: Int): SemanticsNode = rows.single { it.id == id }
-                val row = node(parent)
-                val image = node(child)
-                assertEquals(placed, row.layoutInfo.isPlaced)
-                assertEquals(placed, image.layoutInfo.isPlaced)
-                assertTrue(node(neighbor.id).layoutInfo.isPlaced)
-                return listOf(
-                    row.config[SemanticsActions.CustomActions].single().action,
-                    checkNotNull(image.config[SemanticsActions.OnClick].action),
-                    checkNotNull(image.config[SemanticsActions.OnLongClick].action),
-                )
-            }
-
-            val saved = actions(true)
             scroll(-44f)
-            val cached = actions(false)
+            val hidden = mediaNodes(true).single { it.id == image.id }
+            assertFalse(hidden.layoutInfo.isPlaced)
+            assertTrue(mediaNodes(true).single { it.id == neighbor.id }.layoutInfo.isPlaced)
+            assertTrue(menuActions().isEmpty())
+            val cached = hidden.photoActions()
             assertTrue((saved + cached).map { it() }.none { it })
+
             scroll(44f)
-            val (quote, open, hold) = actions(true)
             assertEquals(strip, source.boundsInRoot())
-            val results = (saved + cached).map { it() }
-            settleChat()
-            assertNoQuote()
-            assertFalse(Lexicons.defaults.text(LexKeys.LIVE_MENU_INFO) in mediaLabels())
-            assertTrue(popupNodes(this).isEmpty())
-            assertTrue(results.none { it }, "Saved and cached actions returned $results")
+            assertEquals(image.id, picture(strip).id)
+            assertTrue(picture(strip).photoActions().isEmpty())
+            val fresh = menuActions()
+            assertEquals(3, fresh.size)
+            rejectStale(saved + cached)
+            assertTrue(fresh.first()())
+            dismissQuote()
+            assertTrue(fresh.map { it() }.none { it })
             pressCorner(label, source)
-            val close = Lexicons.defaults.text(LexKeys.LIVE_QUOTE_DISMISS)
-            for (respond in listOf(reply, quote)) {
-                assertTrue(respond())
-                settleChat()
-                assertTrue(close in visibleLabels())
-                SemanticDriver(this).tap(close)
-                assertNoQuote()
-            }
-            assertTrue(open())
-            assertTrue(hold())
-            settleChat()
-            assertTrue(Lexicons.defaults.text(LexKeys.LIVE_MENU_INFO) in mediaLabels())
-            assertTrue(popupNodes(this).isNotEmpty())
+            val full = picture(source.boundsInRoot())
+            assertEquals(image.id, full.id)
+            verifyFresh(reply, full.photoActions())
         }
+        checkPlacement(48f) { label, source -> checkDirect(label, source) }
+    }
+
+    private fun ComposeView.checkDirect(
+        label: String,
+        source: LayoutCoordinates,
+    ) {
+        val strip = source.boundsInRoot()
+        val photo = picture(strip)
+        val parent = photo.ancestors().single { SemanticsActions.CustomActions in it.config }.id
+        val neighbor = messageNode("Note 16")
+        val reply = neighbor.config[SemanticsActions.CustomActions].single().action
+
+        fun actions(placed: Boolean): List<() -> Boolean> {
+            val rows = mediaNodes(true)
+
+            fun node(id: Int): SemanticsNode = rows.single { it.id == id }
+            val row = node(parent)
+            val image = node(photo.id)
+            assertEquals(placed, row.layoutInfo.isPlaced)
+            assertEquals(placed, image.layoutInfo.isPlaced)
+            assertTrue(node(neighbor.id).layoutInfo.isPlaced)
+            return listOf(
+                row.config[SemanticsActions.CustomActions].single().action,
+                checkNotNull(image.config[SemanticsActions.OnClick].action),
+                checkNotNull(image.config[SemanticsActions.OnLongClick].action),
+            )
+        }
+
+        val saved = actions(true)
+        scroll(-70f)
+        val cached = actions(false)
+        assertTrue((saved + cached).map { it() }.none { it })
+        scroll(70f)
+        val current = actions(true)
+        assertEquals(strip, source.boundsInRoot())
+        rejectStale(saved + cached)
+        assertTrue(popupNodes(this).isEmpty())
+        pressCorner(label, source)
+        verifyFresh(reply, current)
+    }
+
+    private fun ComposeView.rejectStale(stale: List<() -> Boolean>) {
+        val results = stale.map { it() }
+        settleChat()
+        assertNoQuote()
+        assertFalse(Lexicons.defaults.text(LexKeys.LIVE_MENU_INFO) in mediaLabels())
+        assertTrue(results.none { it }, "Saved and cached actions returned $results")
+    }
+
+    private fun ComposeView.dismissQuote() {
+        settleChat()
+        val close = Lexicons.defaults.text(LexKeys.LIVE_QUOTE_DISMISS)
+        assertTrue(close in visibleLabels())
+        SemanticDriver(this).tap(close)
+        assertNoQuote()
+    }
+
+    private fun ComposeView.verifyFresh(
+        neighbor: () -> Boolean,
+        current: List<() -> Boolean>,
+    ) {
+        assertEquals(3, current.size)
+        val (quote, open, hold) = current
+        for (respond in listOf(neighbor, quote)) {
+            assertTrue(respond())
+            dismissQuote()
+        }
+        assertTrue(open())
+        assertTrue(hold())
+        settleChat()
+        assertTrue(Lexicons.defaults.text(LexKeys.LIVE_MENU_INFO) in mediaLabels())
+        assertTrue(popupNodes(this).isNotEmpty())
+    }
+
+    private fun ComposeView.menuActions(): List<() -> Boolean> {
+        val nodes = popupNodes(this)
+        return listOf(LexKeys.LIVE_REPLY_ACTION, LexKeys.CHAT_PHOTO, LexKeys.DECISION_SHOW_OPTIONS).mapNotNull { key ->
+            val label = Lexicons.defaults.text(key)
+            val option =
+                nodes.filter {
+                    it.config
+                        .getOrNull(SemanticsProperties.Text)
+                        ?.firstOrNull()
+                        ?.text == label
+                }
+            if (option.isEmpty()) return@mapNotNull null
+            checkNotNull(option.single().config[SemanticsActions.OnClick].action)
+        }
+    }
+
+    private fun ComposeView.picture(strip: Rect): SemanticsNode =
+        mediaNodes(true).single {
+            it.layoutInfo.isPlaced && it.boundsInRoot == strip && it.config.isMergingSemanticsOfDescendants &&
+                SemanticsProperties.Text in it.config
+        }
+
+    private fun SemanticsNode.ancestors() =
+        generateSequence(parent) { it.parent }.takeWhile { it.positionInRoot == positionInRoot }
+
+    private fun SemanticsNode.photoActions(): List<() -> Boolean> {
+        val reply = Lexicons.defaults.text(LexKeys.LIVE_REPLY_ACTION)
+        val actions = ancestors().flatMap { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty() }
+        return buildList {
+            for (action in actions) if (action.label == reply) add(action.action)
+            config.getOrNull(SemanticsActions.OnClick)?.action?.let(::add)
+            config.getOrNull(SemanticsActions.OnLongClick)?.action?.let(::add)
+        }
+    }
+
+    private fun checkSizes(inspect: ComposeView.(String, LayoutCoordinates) -> Unit) {
+        for (height in listOf(22f, 48f)) checkPlacement(height, inspect = inspect)
+    }
 
     @Test
     fun swipeCannotFinishOnTheNextPlacementOfThePhoto() =
-        checkPlacement { _, source ->
+        checkSizes { label, source ->
             val strip = source.boundsInRoot()
-            val photo =
-                mediaNodes(
-                    true,
-                ).single { it.boundsInRoot == strip && SemanticsActions.OnLongClick in it.config }
+            val photo = picture(strip)
+            val distance = strip.height + 22f
             val start = strip.center
             val end = start + Offset(72f, 0f)
 
             fun swipe(interrupt: () -> Unit) {
+                val before = source.boundsInRoot()
                 val down = SystemClock.uptimeMillis()
                 touch(down, MotionEvent.ACTION_DOWN, start)
                 settleChat(1)
                 touch(down, MotionEvent.ACTION_MOVE, end)
                 settleChat(1)
-                assertEquals(strip.translate(72f, 0f), source.boundsInRoot())
+                assertEquals(before.translate(72f, 0f), source.boundsInRoot())
                 interrupt()
                 touch(down, MotionEvent.ACTION_UP, end)
                 settleChat(12)
             }
 
             swipe {
-                scroll(-44f)
+                scroll(-distance)
                 assertFalse(mediaNodes(true).single { it.id == photo.id }.layoutInfo.isPlaced)
-                scroll(44f)
+                scroll(distance)
                 assertTrue(mediaNodes(true).single { it.id == photo.id }.layoutInfo.isPlaced)
             }
             assertNoQuote()
             assertEquals(strip, source.boundsInRoot())
             swipe {}
+            if (strip.height < 48f) {
+                assertNoQuote()
+                pressCorner(label, source)
+                swipe {}
+            }
             assertTrue(Lexicons.defaults.text(LexKeys.LIVE_QUOTE_DISMISS) in visibleLabels())
         }
 
     @Test
     fun holdCannotFinishOnTheNextPlacementOfThePhoto() =
-        checkPlacement { _, source ->
+        checkSizes { label, source ->
             val strip = source.boundsInRoot()
-            val photo =
-                mediaNodes(true).single { it.boundsInRoot == strip && SemanticsActions.OnLongClick in it.config }
+            val photo = picture(strip)
+            val distance = strip.height + 22f
             val menu = Lexicons.defaults.text(LexKeys.LIVE_MENU_INFO)
             val start = SystemClock.uptimeMillis()
             val held = TimelineFinger(this, strip.center)
-            scroll(-44f, 7)
+            scroll(-distance, 7)
             assertFalse(mediaNodes(true).single { it.id == photo.id }.layoutInfo.isPlaced)
-            scroll(44f, 7)
+            scroll(distance, 7)
             assertFalse(menu in mediaLabels())
             assertTrue(mediaNodes(true).single { it.id == photo.id }.layoutInfo.isPlaced)
             assertTrue(SystemClock.uptimeMillis() - start < ViewConfiguration.getLongPressTimeout())
@@ -135,12 +238,22 @@ internal class PhotoReentryTest : EdgePlacementFixture() {
             assertNoQuote()
             assertTrue(strip.center in source.boundsInRoot())
 
-            val fresh = TimelineFinger(this, strip.center)
-            settleChat(36)
-            fresh.lift()
-            settleChat()
+            if (strip.height < 48f) {
+                hold(strip.center)
+                assertFalse(menu in mediaLabels())
+                assertTrue(popupNodes(this).isEmpty())
+                pressCorner(label, source)
+            }
+            hold(source.boundsInRoot().center)
             assertTrue(menu in mediaLabels())
         }
+
+    private fun ComposeView.hold(at: Offset) {
+        val fresh = TimelineFinger(this, at)
+        settleChat(36)
+        fresh.lift()
+        settleChat()
+    }
 
     private fun ComposeView.scroll(
         delta: Float,

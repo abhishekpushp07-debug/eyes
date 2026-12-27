@@ -1,5 +1,8 @@
 package studio.apps.chat
 
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.inspector.WindowInspector
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.ComposeView
@@ -10,12 +13,18 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleRegistry
 import studio.engine.session.SessionState
+import studio.kernel.Lexicon
+import studio.script.model.LexKeys
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 private const val TRANSPARENT = 0f
 private const val NOW = 0L
+private const val TARGET = 48f
+private const val OUTSIDE = -1f
+private const val NO_META = 0
 
 internal fun ComposeView.clippedReply(
     reply: String,
@@ -46,6 +55,73 @@ internal fun ComposeView.imageInside(source: SemanticsNode) =
         it.layoutInfo.isPlaced && it.positionInRoot == source.positionInRoot &&
             SemanticsActions.OnLongClick in it.config && SemanticsActions.OnClick in it.config
     }
+
+internal fun ComposeView.checkClippedPhoto(
+    source: SemanticsNode,
+    words: Lexicon,
+): SemanticsNode {
+    // The placeholder keeps its stamp and identity while its two actions move to More.
+    val image =
+        mediaNodes(true).single {
+            it.layoutInfo.isPlaced && it.positionInRoot == source.positionInRoot &&
+                it.config.isMergingSemanticsOfDescendants && SemanticsProperties.Text in it.config
+        }
+    assertTrue(image.computeEffectiveAlpha() > TRANSPARENT)
+    assertEquals(source.boundsInRoot, image.boundsInRoot)
+    assertFalse(SemanticsActions.OnClick in image.config || SemanticsActions.OnLongClick in image.config)
+    val reply = words.text(LexKeys.LIVE_REPLY_ACTION)
+    assertFalse(source.config[SemanticsActions.CustomActions].single { it.label == reply }.action())
+    val more = chatNodes().single { it.chatLabel() == words.text(LexKeys.CHAT_MORE) }
+    assertTrue(assertNotNull(more.config[SemanticsActions.OnClick].action)())
+    layoutChat()
+    val options = popupNodes(this)
+    val locked = options.option(reply)
+    assertTrue(SemanticsProperties.Disabled in locked.config)
+    assertFalse(SemanticsActions.OnClick in locked.config)
+    val description = locked.config[SemanticsProperties.Text].last().text
+    assertTrue(description.isNotBlank() && description != reply)
+    assertEquals(image.chatLabel(), description)
+    val show = words.text(LexKeys.MEDIA_SHOW_IN_CHAT)
+    val active =
+        listOf(LexKeys.CHAT_PHOTO, LexKeys.DECISION_SHOW_OPTIONS, LexKeys.CHAT_EARLIER_MESSAGE).map { key ->
+            val item = options.option(words.text(key))
+            val detail = if (key == LexKeys.CHAT_EARLIER_MESSAGE) show else description
+            assertEquals(detail, item.config[SemanticsProperties.Text].last().text)
+            assertFalse(SemanticsProperties.Disabled in item.config)
+            assertNotNull(item.config[SemanticsActions.OnClick].action)
+        }
+    dismissHistoryMenu()
+    assertTrue(active.none { it() })
+    assertTrue(chatNodes().none { it.chatLabel() == words.text(LexKeys.LIVE_QUOTE_DISMISS) })
+    return image
+}
+
+private fun List<SemanticsNode>.option(label: String): SemanticsNode {
+    val item =
+        single {
+            it.config
+                .getOrNull(SemanticsProperties.Text)
+                ?.firstOrNull()
+                ?.text == label
+        }
+    assertTrue(item.layoutInfo.isPlaced && item.computeEffectiveAlpha() > TRANSPARENT)
+    assertTrue(item.boundsInRoot.width >= TARGET && item.boundsInRoot.height >= TARGET)
+    assertTrue(item.touchBoundsInRoot.width >= TARGET && item.touchBoundsInRoot.height >= TARGET)
+    return item
+}
+
+private fun ComposeView.dismissHistoryMenu() {
+    val popup = WindowInspector.getGlobalWindowViews().single { it !== rootView }
+    val now = SystemClock.uptimeMillis()
+    val outside = MotionEvent.obtain(now, now, MotionEvent.ACTION_OUTSIDE, OUTSIDE, OUTSIDE, NO_META)
+    try {
+        assertTrue(popup.dispatchTouchEvent(outside))
+    } finally {
+        outside.recycle()
+    }
+    layoutChat()
+    assertTrue(popupNodes(this).isEmpty())
+}
 
 internal fun ComposeView.checkRevealed(
     full: SemanticsNode,

@@ -126,6 +126,7 @@ internal class NoticePhotoRecipientTest {
         val reply = row.config[SemanticsActions.CustomActions].single { it.label == words(LexKeys.LIVE_REPLY_ACTION) }
         // The pending notice owns the next input. A Boolean alone cannot prove that a quote appeared.
         val accepted = reply.action()
+        check(!accepted)
         repeat(SETTLE_FRAMES) {
             frames.step()
             state.checkWaiting(before)

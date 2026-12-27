@@ -63,9 +63,10 @@ internal data class PhotoOption(
     private val child: PhotoPress,
     private val parent: ReplyPress,
     private val tokens: List<Any>,
+    val canReply: Boolean,
 ) {
     val description get() = child.description
-    val reply = { route.option() == this && parent.reply() }
+    val reply = { canReply && route.option() == this && parent.reply() }
     val open = { route.option() == this && child.open() }
     val select = { route.option() == this && child.select() }
 }
@@ -87,6 +88,7 @@ internal class ReplyPress(
 internal class PhotoRoute(
     private val photos: PhotoRoutes,
     private val seq: Int,
+    val canReply: () -> Boolean = { true },
 ) {
     // Returning to the same geometry must not revive an option from an earlier clipping interval.
     private class Cuts(
@@ -159,6 +161,7 @@ internal class PhotoRoute(
         val header = photos.token() ?: return null
         val picture = child.press.token ?: return null
         val message = row.press.token ?: return null
-        return PhotoOption(this, child, row, listOf(header, picture, message, cuts))
+        val tokens = listOf(header, picture, message, cuts)
+        return PhotoOption(this, child, row, tokens, canReply())
     }
 }

@@ -194,7 +194,12 @@ private fun messageOptions(
     for (option in access.photos.options(thread)) {
         key(option) {
             val photo = remember { option }
-            messageOption(lex.text(LexKeys.LIVE_REPLY_ACTION), photo.description, style, session, photo.reply)
+            val reply = lex.text(LexKeys.LIVE_REPLY_ACTION)
+            if (photo.canReply) {
+                messageOption(reply, photo.description, style, session, photo.reply)
+            } else {
+                Modifier.menuItem(reply, reply, style, { false }, photo.description)
+            }
             messageOption(lex.text(LexKeys.CHAT_PHOTO), photo.description, style, session, photo.open)
             messageOption(lex.text(LexKeys.DECISION_SHOW_OPTIONS), photo.description, style, session, photo.select)
         }
