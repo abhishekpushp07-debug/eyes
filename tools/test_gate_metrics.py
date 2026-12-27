@@ -68,7 +68,25 @@ class JourneyMetricsTest(unittest.TestCase):
             f"targets={total if scale == '1.3' else 0}"
             for scale in ("1.3", "1.0", "2.0")
         ]
-        return list(runpy.run_path(str(SCRIPT))["journey_metrics"](lines))
+        return list(runpy.run_path(str(SCRIPT))["journey_metrics"](lines, failed_methods={"largeText"}))
+
+    def test_all_three_journeys_require_exact_coverage_and_cannot_hide_issues(self):
+        metrics = runpy.run_path(str(SCRIPT))["journey_metrics"]
+        scales = {"1.0": "episodeOnePicturesAndLabels", "1.3": "largeText", "2.0": "doubleText"}
+        clean = [f"scale={s} screens=118 nodes=2293 contrastPairs=148 issues=0 targets=0" for s in scales]
+        self.assertEqual(6, len(list(metrics(clean, failed_methods=set()))))
+        for i, method in enumerate(scales.values()):
+            for count in (1, 117, 119):
+                partial = clean.copy()
+                partial[i] = partial[i].replace("screens=118", f"screens={count}")
+                with self.subTest(method=method, screens=count), self.assertRaises(ValueError):
+                    list(metrics(partial, failed_methods={method}))
+            reported = clean.copy()
+            reported[i] = reported[i].replace("issues=0", "issues=1")
+            for failed in (set(), set(scales.values()) - {method}):
+                with self.subTest(method=method, failed=failed), self.assertRaises(ValueError):
+                    list(metrics(reported, failed_methods=failed))
+            self.assertIn("issues=1", list(metrics(reported, failed_methods={method}))[2 * i])
 
     def test_root_from_context_and_unplaced_parent(self):
         second = self.context.replace("root=0", "root=1").replace("host=true placed=true", "host=false placed=false")

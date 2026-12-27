@@ -791,6 +791,9 @@ jobs:
           diagnostic("media", chat + "MediaShotsTest.xml")
           runs = []
 
+          def method_name(case):
+              return re.sub(r"(?:\(\)|\[37\])\Z", "", case.get("name", ""))
+
           def check(name, expected):
               module, package = {"A11yAuditTest": ("app", "studio.app."),
                                  "NoticePhotoRecipientTest": ("app", "studio.app."),
@@ -811,7 +814,7 @@ jobs:
               require(cases == list(root.iter("testcase")))
               require(len(cases) == len(expected) and root.get("tests") == str(len(cases)))
               for case in cases:
-                  method = re.sub(r"(?:\(\)|\[37\])$", "", case.get("name", ""))
+                  method = method_name(case)
                   require(case.get("classname") == suite and method in expected)
                   expected.remove(method)
                   require(len(case) <= 1 and all(child.tag == "failure" for child in case))
@@ -950,7 +953,8 @@ jobs:
               app, _ = check("A11yAuditTest", {"episodeOnePicturesAndLabels", "largeText", "doubleText"})
               output, = app.findall("system-out")
               require(not len(output))
-              for summary in helpers["journey_metrics"]((output.text or "").splitlines()):
+              failed_methods = {method_name(case) for case in app.findall("testcase") if len(case)}
+              for summary in helpers["journey_metrics"]((output.text or "").splitlines(), failed_methods=failed_methods):
                   print(summary)
           _, media = check("MediaShotsTest", {"render"})
           expected = {"media-voice width=360 dark=false", "media-album width=360 dark=false"}

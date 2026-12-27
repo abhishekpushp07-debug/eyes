@@ -55,9 +55,9 @@ def green_report(path, suite, expected, *, robolectric=False):
     return root
 
 
-def journey_metrics(lines):
+def journey_metrics(lines, *, failed_methods):
     """Pair TargetFrame's local placement with the immediately following rooted context."""
-    scales = {"1.0", "1.3", "2.0"}
+    scales = {"1.0": "episodeOnePicturesAndLabels", "1.3": "largeText", "2.0": "doubleText"}
     required = {
         "target": {"layout.dp", "visible.dp", "touch.dp", "viewport.dp", "focused"},
         "targetContext": {"root.dp", "clip.dp", "tap", "hold", "custom", "parent"},
@@ -109,12 +109,13 @@ def journey_metrics(lines):
             m = re.fullmatch(
                 r"scale=(1\.0|1\.3|2\.0) screens=(\d+) nodes=(\d+) contrastPairs=(\d+) issues=(\d+) targets=(\d+)", line)
             require(m and m[1] in scales and pending is None)
-            scales.remove(m[1])
+            method = scales.pop(m[1])
             screens, nodes, pairs, issues, total = map(int, m.groups()[1:])
             require(total == len(targets))
             require(all(k[0] == m[1] and host == (k in windows) for k, (_, _, host) in targets.items()))
             observations = {n for _, n, _, _ in targets}
-            require(min(screens, nodes, pairs) > 0 and all(0 < n <= screens for n in observations))
+            require(screens == 118 and (issues == 0 or method in failed_methods))
+            require(min(nodes, pairs) > 0 and all(0 < n <= screens for n in observations))
             placed = sum(local for local, _, _ in targets.values())
             chain = sum(live for _, live, _ in targets.values())
             rest = issues - len(targets) - overlaps
