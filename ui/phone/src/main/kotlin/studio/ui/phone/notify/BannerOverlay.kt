@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import studio.ui.phone.shell.LocalAlertAccess
 import studio.ui.phone.shell.LocalNoticePlaced
 import studio.ui.phone.shell.ResumeAccess
 import studio.ui.phone.shell.rememberPageAccess
@@ -39,6 +40,14 @@ internal class BannerAccess(
     val focus: (Long, Boolean) -> Unit,
     val active: (seq: Long, allowExit: Boolean) -> Boolean,
 )
+
+@Composable
+private fun rememberBannerAccess(): () -> Boolean {
+    val owner = LocalLifecycleOwner.current
+    val resumed = remember(owner) { ResumeAccess(owner.lifecycle) }.current
+    val allowed = LocalAlertAccess.current
+    return { resumed() && allowed() }
+}
 
 private fun BannerAccess?.allows(
     seq: Long,
@@ -76,8 +85,7 @@ internal fun <C : Any> bannerOverlay(
     // Reserve the full slot before the first visible frame, without accepting a press or virtual focus.
     val visible by remember(progress) { derivedStateOf { progress.value > HIDDEN } }
     if (!visible) return measureBanner(row, style, layer)
-    val owner = LocalLifecycleOwner.current
-    val resumed = remember(owner) { ResumeAccess(owner.lifecycle) }.current
+    val resumed = rememberBannerAccess()
     val buttons = press.buttons(row, current, { access.allows(row.seq, visible, resumed, it) }, onAction)
     val content: @Composable (Modifier, BannerButtons) -> Unit = { placement, actions ->
         bannerCard(row, style, placement.then(dismissGesture(row.seq, resumed, actions.dismiss)), actions.open)

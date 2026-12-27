@@ -8,6 +8,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.currentCompositionLocalContext
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -29,6 +30,7 @@ import studio.ui.kit.components.PreparedSheetHost
 import studio.ui.kit.components.SystemDialog
 import studio.ui.kit.components.Overlay as KitOverlay
 
+internal val LocalAlertAccess = compositionLocalOf<() -> Boolean> { { true } }
 private val LocalPhoneOverlay = staticCompositionLocalOf<PhoneOverlaySlot?> { null }
 
 /** App menus belong to the phone window. Standalone pages can still mount without a phone. */
@@ -104,9 +106,18 @@ internal fun phoneOverlayLayer(
     val occupied = layer != null && !layer.pinned
     // The same feedback row must stay visible above both the page and a full-screen tool.
     feedback.Provide {
-        val covered = if (occupied || slot.showing) coveredPage else Modifier
-        Box(covered.fillMaxSize()) {
-            CompositionLocalProvider(LocalPhoneOverlay provides slot, content = content)
+        val covered = occupied || slot.showing
+        // Clearing semantics hides the page but cannot revoke an action held by an accessibility service.
+        val interval = if (covered) null else remember { Any() }
+        val current by rememberUpdatedState(interval)
+        val allowed = remember(interval) { { interval != null && interval === current } }
+        val page = if (covered) coveredPage else Modifier
+        Box(page.fillMaxSize()) {
+            CompositionLocalProvider(
+                LocalPhoneOverlay provides slot,
+                LocalAlertAccess provides allowed,
+                content = content,
+            )
         }
         slot.render(occupied || state.locked)
         if (layer != null) surfaces.draw(layer)
