@@ -26,6 +26,7 @@ public class JourneyAudit(
     private var pairs = ZERO
     internal var reportTarget: (String) -> Unit = { System.out.appendLine(it) }
     internal var reportTargetContext: (String) -> Unit = { System.out.appendLine(it) }
+    internal var reportTargetWindow: (String) -> Unit = { System.out.appendLine(it) }
     internal var reportOverlap: (String) -> Unit = { System.out.appendLine(it) }
 
     public fun observe(
@@ -41,9 +42,9 @@ public class JourneyAudit(
         val placement = mutableMapOf<String, Boolean>()
         val overlaps = OverlapFrame(screens.inc()) { it.coordinates(density) }
         val frames =
-            windows.mapIndexed { index, (owner, nested) ->
-                owner.measureAndLayoutForTest()
-                val content = owner.readNodes(density, stage in critical, placement, index, overlaps)
+            windows.mapIndexed { index, window ->
+                window.owner.measureAndLayoutForTest()
+                val content = window.readNodes(density, stage in critical, placement, index, overlaps)
                 AuditScreen(stage, dark, scale, content)
             }
         // A decorative child belongs to its parent window. Every outer window must still pass on its own.
@@ -64,6 +65,10 @@ public class JourneyAudit(
             for (issue in result.issues) issues += issue.withBounds(bounds, placement)
             windows.reportTargets(result.issues) { node, index, rootBounds ->
                 node.reportTarget(this, index, screens, rootBounds, density)
+                windows[index].outer?.let { host ->
+                    val prefix = "targetWindow=control${node.id} root=$index observation=$screens"
+                    reportTargetWindow("$prefix ${host.describe(node, rootBounds, density)}")
+                }
             }
         }
     }
@@ -151,7 +156,9 @@ private fun String.withBounds(
 private data class AuditRoot(
     val owner: RootForTest,
     val nested: Boolean,
-)
+) {
+    val outer by lazy(LazyThreadSafetyMode.NONE) { owner.outerWindow() }
+}
 
 private fun View.owners(): List<AuditRoot> = buildList { collectOwners(this, nested = false) }
 
@@ -166,7 +173,7 @@ private fun View.collectOwners(
     }
 }
 
-private fun RootForTest.readNodes(
+private fun AuditRoot.readNodes(
     density: Float,
     layoutCheck: Boolean,
     placement: MutableMap<String, Boolean>,
@@ -174,13 +181,14 @@ private fun RootForTest.readNodes(
     overlaps: OverlapFrame,
 ): List<AuditNode> =
     buildList {
+        val semanticsOwner = owner.semanticsOwner
         val rootBounds = semanticsOwner.rootSemanticsNode.boundsInRoot
         for (node in semanticsOwner.getAllSemanticsNodes(true).filter { it.visible() }) {
             val controls = node.controls()
             if (controls.actionable) {
                 // Expanded touch bounds can extend outside this owner. Keep fully offscreen targets as failures.
                 val touch = node.touchBoundsInRoot.intersect(rootBounds)
-                val effective = if (touch.isEmpty) Rect.Zero else touch
+                val effective = outer?.relativeHit(touch, rootBounds) ?: if (touch.isEmpty) Rect.Zero else touch
                 add(AuditNode("control${node.id}", effective.dp(density), controls, null, false))
             }
         }
