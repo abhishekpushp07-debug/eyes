@@ -25,6 +25,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.onClick
@@ -122,33 +123,43 @@ private class BannerButtons(
 
 internal class NoticePress {
     private var card: LayoutCoordinates? = null
+    private var origin: Offset? = null
+    private var interrupted = false
     var missed = false
         private set
 
-    // A header or host can move during a press. Use the clipped window bounds for both
-    // endpoints only on release, leaving stationary touch slop, swipe and virtual actions alone.
+    // A header can move away and back without a pointer event. Only track presses inside
+    // the card so the stationary touch slop and virtual actions keep their normal behaviour.
     val modifier =
-        Modifier.onPlaced { card = it }.pointerInput(this) {
-            awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                val frame = card?.takeIf { it.isAttached } ?: return@awaitEachGesture
-                val before = frame.boundsInWindow()
-                val start = frame.localToWindow(down.position)
-                // Clickable can hand off to another finger. Its click fires on the last release.
-                var event = awaitPointerEvent(PointerEventPass.Initial)
-                while (event.changes.any { it.pressed }) event = awaitPointerEvent(PointerEventPass.Initial)
-                val up = event.changes.first()
-                val after = frame.takeIf { it.isAttached }?.boundsInWindow()
-                missed =
-                    after == null ||
-                    (before != after && (start !in after || frame.localToWindow(up.position) !in after))
-                try {
-                    awaitPointerEvent(PointerEventPass.Final)
-                } finally {
-                    missed = false
+        Modifier
+            .onPlaced { card = it }
+            .onGloballyPositioned { frame ->
+                val point = origin
+                if (point != null && point !in frame.boundsInWindow()) interrupted = true
+            }.pointerInput(this) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    val frame = card?.takeIf { it.isAttached } ?: return@awaitEachGesture
+                    val before = frame.boundsInWindow()
+                    val start = frame.localToWindow(down.position)
+                    interrupted = false
+                    origin = start.takeIf { it in before }
+                    try {
+                        // Clickable can hand off to another finger. Its click fires on the last release.
+                        var event = awaitPointerEvent(PointerEventPass.Initial)
+                        while (event.changes.any { it.pressed }) event = awaitPointerEvent(PointerEventPass.Initial)
+                        val up = event.changes.first()
+                        val after = frame.takeIf { it.isAttached }?.boundsInWindow()
+                        missed =
+                            interrupted || after == null ||
+                            (before != after && (start !in after || frame.localToWindow(up.position) !in after))
+                        awaitPointerEvent(PointerEventPass.Final)
+                    } finally {
+                        origin = null
+                        missed = false
+                    }
                 }
             }
-        }
 }
 
 // A new host for the same arrival must not reopen it.

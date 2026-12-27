@@ -69,6 +69,23 @@ internal class MovingBannerPressTest : BannerFixture() {
         }
 
     @Test
+    fun aReturningBannerCannotReviveAPressThatLeftItsBounds() =
+        withShell({ page() }) { view ->
+            val original = view.banner()
+            val point = Offset(original.center.x, original.top + 18f)
+            view.tapAcross(point) {
+                header = 86
+                view.settleShell()
+                assertTrue(point !in view.banner())
+                header = 48
+            }
+            assertEquals(original, view.banner())
+            assertTrue(actions.isEmpty())
+            view.gesture(point.x, point.y)
+            assertEquals(BannerAction.Open(notice.context), actions.single())
+        }
+
+    @Test
     fun aPressThatStaysInsideTheMovingBannerStillOpensIt() =
         withShell({ page() }) { view ->
             view.hold(view.banner().bottom - 1f, nextHeader = 86)
