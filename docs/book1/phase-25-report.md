@@ -1725,3 +1725,60 @@ At 2× observation 78 both overlap pairs moved up 112 dp. Their
 intersections remained 6 × 17 and 147 × 16 dp. This is consistent
 with the corrected footer position. Keep all 81 findings, the five
 earlier truncations and both retained-action failures open.
+
+## P25.12 · Banner and list navigation at 85d1563ec
+
+Joined 184 took C's 4e821f16e alone. An eligible ordinary open consumes
+the arrival before dispatch. Joined 185 took 68a256b01. A committed
+stack change now retires the installed page visit. A shade interval
+must also remain valid. A blocked navigation preserves the visit.
+All seven changes matched the reviewed inputs and outputs. The four
+joined lock sources and four tests match e476a59f and 24f593702.
+They differ from C's isolated tree and stayed in place.
+
+E tested the two changes together on the installed paths. In isolation
+we changed just the access predicate in ShadePull. When a shade was
+present the mutation accepted its interval without testing the page
+visit. The notice-only control passed. Both stale callbacks returned
+true. The tap displaced the arrival, moved focus and left Back pointing
+to the arrival. The hold reported success with no visible menu after
+settlement. Two of three failed in 51.912 s at the same assertions as
+ca8f4060. Command exit 1 in 364 s. The source was restored byte for byte.
+
+| Restored case | Methods passed | Suite seconds |
+| --- | ---: | ---: |
+| ArrivalProbe | 2/2 | 36.404 |
+| NoticeListProbe | 3/3 | 74.523 |
+| BannerReturnProbe | 1/1 | 5.678 |
+
+The ordinary open returned true, then false immediately and false
+after settlement. The intended group opened with focus. The nested
+dismissal control accepted dismissal and refused both later opens.
+Neither retained row action succeeded after a notice. All three list
+mounts settled on the intended thread and Back restored the list.
+The committed count stayed at one. Both immediate read maps were
+unchanged and neither arrival read flag was set at settlement.
+
+The last method used two new mounts. Each accepted the ordinary banner
+and dispatched Back before the next frame. Only the second mount then
+retried the retained banner. It returned false. Both mounts settled on
+the list without a visible popup. In each a fresh row action opened and
+focused the intended thread. The journal matched the initial journal
+after each step. Both read maps and focus agreed between mounts after
+Back and again after fresh navigation. These samples do not establish
+when a save was published or what happened between frames.
+
+Restored command exit 0 in 275 s. Six methods, zero failures, errors,
+skips or uncaught thread exceptions. Purity and genericity passed.
+The mount check found zero unreferenced main files of 1,115. The seam
+check counted 20 seams, 38 files and three signatures. Across 13 modules
+the compiler reported 557 composables, 454 skippable, zero unstable.
+Phone contributed 139, 111 and zero. C separately reported 32/32 in
+nine suites, matching JVM descriptor and passing ktlint and detekt for
+the same seven files. No summed test count across teams.
+
+D's retained row *after* immediate Back, the settled menu and the
+rejected modal path need separate results. Neither an in-flight action
+completion nor an already open menu was exercised here. The 81 findings
+at ac865d96, the five earlier truncations, P25.02 and deferred device
+work remain open. No reference changed.
