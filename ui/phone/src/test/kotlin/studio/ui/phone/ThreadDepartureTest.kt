@@ -162,10 +162,10 @@ internal class ThreadDepartureTest {
                 reader.offset = NOTICE
                 view.openNotice("Work")
                 time.advanceUntilIdle()
-                view.settleShell()
+                assertEquals(group, owner.state.value.director.focus)
                 assertEquals(AppRoute(app, group.id, openedFromNotice = true), reader.current)
                 assertEquals(ScrollAnchor(first, NOTICE), owner.state.value.viewState.scroll[chat.id])
-                view.openNotice("Jo")
+                view.openNotice("Jo Carter")
                 time.advanceUntilIdle()
                 view.settleShell()
                 reader.jumpAndReturn(view, first)
@@ -217,7 +217,8 @@ internal class ThreadDepartureTest {
     }
 
     private fun ComposeView.openNotice(sender: String) {
-        val row = shellNodes().single { it.noticeDescription()?.contains(sender) == true }
+        val row = awaitNoticeFrom(sender)
+        assertTrue(!row.boundsInRoot.isEmpty)
         assertTrue(row.config[SemanticsActions.OnClick].action?.invoke() == true)
         settleShell()
     }
