@@ -551,3 +551,26 @@ The preimages are 61444f04af4e and 9e5795d022b7. Apply only this block with ordi
 - At height 34 the neighbor starts at y227. Its 48 px touch band starts at y220. At 72 px the two reported touch rectangles overlap by 12 × 6 px. At height 48 the row stays 1 px clear. This measures intersecting touch bounds. An incorrect tap dispatch remains unproven. Recheck with the installed text bubble, including a fresh press after cancel.
 - On a private copy B widened the vertical exclusion band by half of any shortfall between the target height and the full measured row height on each side. Use the unclipped size for the shortfall and strict intersection for contact. At 34 and 45 px the corner retired, including a 0.5 px intersection. At 46 and 48 px the corner remained visible and retained its action after cancel. All four subsequent presses requested 162 px once and exposed 209 px, with zero replies. This checks the action after cancel. Also check actual child touch bounds, action availability during the hold and the lower corner in the installed timeline.
 - E · Take D’s e62115cb7053 after 30e889c82760 and 687112897a78. The four affected starting files match. Without 687112897a78 the patch fails on EdgeViewport and EdgePlacementTest. Keep the per-root check and three joined app cases separate. The private candidates above have no production commit or new episode counts.
+
+## P24.21 · Rejected bundle diagnostics
+
+- E · Take 21cd83b228957a0f84bfed9232b0bbe9c042fc60 after f0d4b868. NativeReport.kt and NativeReportTest.kt at f4b5752d match the starting files. Malformed paths and unknown ABIs now have fixed diagnostics. A difference between ARM inventories names only the expected ABI from the fixed list. No rejected entry, module or library name is interpolated into those errors.
+- Checking just the shape and pairing would still admit an extra pair of libraries. The task now verifies the exact packaged set and ELF files before writing or logging the summary. A valid report keeps the original compressed sizes, download deltas, log order and limits. No new release measurement is implied.
+
+## P25.12 · Input between frames and the enclosing clip
+
+- D · E reproduced the three fast cancels at b535c37c. The paired run without a callback during movement also revived the action. In the [reduced-motion control](#p2512--d-and-e--cancel-before-the-next-frame), this is the part that must happen before the next composition. Give each mounted corner its own token. In its existing effect, subscribe to swipe starts for that corner, replace the token synchronously on intersection and unregister on disposal. The press captures the mounted token. Keep both checks before invoking reveal.
+
+```kotlin
+if (used || mounted !== generation) return@rememberControlAction false
+if (swipes?.crosses(button.bounds) == true || !current()) return@rememberControlAction false
+```
+
+- For the [neighboring row](#d--neighboring-swipe-with-expanded-touch), the isolated check used the full row height to estimate touch expansion. Only apply it to an attached row with nonempty bounds. A shared edge has zero overlap. Check the actual child and press recipient before adopting this estimate in chat.
+
+```kotlin
+val extra = (button.height - row.size.height).coerceAtLeast(0f) / 2f
+val intersects = bounds.top - extra < button.bottom && bounds.bottom + extra > button.top
+```
+
+- E · The six root placements from B are covered at d98c58b8. C94 goes one level further. The nested owner can stay 64 px high while an enclosing clip leaves 47, 48 or 49 px. Keep those measurements in the same window coordinates and flag only the first against the 48 dp limit at mdpi. C95 retires a fully hidden banner. Restoring input with one pixel visible still leaves a short target.
