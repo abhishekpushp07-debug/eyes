@@ -75,7 +75,7 @@ internal class MountedTargetContextTest {
             val parent = Modifier.size(TARGET.dp).semantics { onClick(label = PARENT) { true } }
             val scroll =
                 Modifier.size(TARGET.dp, SLICE.dp).semantics {
-                    verticalScrollAxisRange = ScrollAxisRange(value = { 0f }, maxValue = { SLICE })
+                    verticalScrollAxisRange = ScrollAxisRange(value = { ZERO.toFloat() }, maxValue = { SLICE })
                 }
             val child =
                 Modifier.requiredSize(TARGET.dp).scale(HALF, FULL).semantics {
