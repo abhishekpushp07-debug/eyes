@@ -21,13 +21,13 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def fixture(root, revision):
-    """The index sorts paths. Playback instead follows two seasons with restarted numbering."""
+def fixture(root, revision, *, layout=(("z", range(1, 7)), ("a", ()))):
+    """Hash the selected episode files in the declared order, including for invalid layouts."""
     ids = root / "script/model/src/test/fixtures/catalog-ids.txt"
     ids.parent.mkdir(parents=True, exist_ok=True)
     ids.write_text("sample\nother\n")
     folder = root / "build/releaseTitles/sample"
-    seasons = [dict(id=key, episodes=[dict(number=i) for i in range(1, 4)]) for key in ("z", "a")]
+    seasons = [dict(id=key, episodes=[dict(number=i) for i in numbers]) for key, numbers in layout]
     title = json.dumps(dict(release=True, manifest=dict(id="sample", seasons=seasons))).encode()
     body = gzip.compress(title, compresslevel=6, mtime=0)
     packs = {"title.pack": b"STPK\x01" + body[:9] + b"\xff" + body[10:]}
@@ -165,11 +165,28 @@ class CampaignProofChecks(unittest.TestCase):
             path.write_bytes(data)
         self.check(True)
 
+    def test_matching_pack_hashes_still_require_one_continuous_season(self):
+        for case, first, second in (
+            ("split", (1, 2, 3), (1, 2, 3)),
+            ("restart", (1, 2, 3, 4, 5), (1,)),
+            ("continued", (1, 2, 3, 4, 5), (6,)),
+            ("reordered", (1, 2, 4, 3, 5, 6), ()),
+            ("skipped", (1, 2, 3, 4, 5, 7), ()),
+        ):
+            with self.subTest(layout=case):
+                # Start with a fresh pack directory so no leftover file can cause the refusal.
+                self.packs.rename(self.root / ("before-" + case))
+                self.out.text = fixture(self.root, HEAD, layout=(("z", first), ("a", second)))
+                self.check(False)
+
     def test_index_cannot_add_drop_redirect_or_repeat_a_pack(self):
         index = self.packs / "index.json"
         original = json.loads(index.read_bytes())
         rows = original["files"]
-        for changed in (rows[:-1], rows + rows[-1:], rows + [dict(rows[-1], path="z/e04.pack")],
+        index.write_text(json.dumps(dict(original, files=rows[::-1])))
+        self.check(True)
+        for changed in (rows[:-1], rows + rows[-1:], rows + [dict(rows[-1], path="z/e08.pack")],
+                        rows[:-1] + [dict(rows[-1], path="z/e07.pack")],
                         [dict(row, sha256="0" * 64) for row in rows], [dict(row, size=True) for row in rows]):
             index.write_text(json.dumps(dict(original, files=changed)))
             self.check(False)

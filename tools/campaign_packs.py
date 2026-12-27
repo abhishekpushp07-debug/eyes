@@ -54,10 +54,13 @@ def _episodes(raw, selected):
         name = season["id"]
         _require(len(name) <= 48 and _SLUG.fullmatch(name) and name not in seasons)
         seasons.add(name)
-        _require(isinstance(season["episodes"], list))
-        for entry in season["episodes"]:
+        episodes = season["episodes"]
+        _require(isinstance(episodes, list))
+        # The simulator resets carry at a season boundary. Empty seasons add no packs.
+        _require(not episodes or not paths)
+        for expected, entry in enumerate(episodes, start=1):
             number = entry["number"]
-            _require(type(number) is int and 1 <= number <= 2**31 - 1)
+            _require(type(number) is int and number == expected)
             paths.append(f"{name}/e{number:02}.pack")
     _require(len(paths) == len(set(paths)) == 6)
     return paths
