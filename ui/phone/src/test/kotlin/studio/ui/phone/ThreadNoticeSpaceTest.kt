@@ -77,7 +77,10 @@ internal class ThreadNoticeSpaceTest : BannerFixture() {
     @Composable
     private fun alerts() {
         if (burst) {
-            burstSurface(rows, style.palette, motion) { burst = false }
+            burstSurface(rows, style.palette, motion) {
+                burst = false
+                true
+            }
         } else {
             bannerOverlay(current, style, motion) {
                 actions.add(it)

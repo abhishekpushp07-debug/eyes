@@ -45,7 +45,10 @@ internal class BurstActionTest : BannerFixture() {
         var dismissals = 0
         withShell({
             Column {
-                burstSurface(rows.value, palette, BannerMotion(180, reduceMotion = true)) { dismissals++ }
+                burstSurface(rows.value, palette, BannerMotion(180, reduceMotion = true)) {
+                    dismissals++
+                    true
+                }
                 Box(Modifier.fillMaxSize().testTag("body"))
             }
         }) { view ->
@@ -90,7 +93,10 @@ internal class BurstActionTest : BannerFixture() {
         val palette = noticeStyle(false).palette
         var dismissals = 0
         withShellActivity({
-            burstSurface(rows, palette, BannerMotion(0, true)) { dismissals++ }
+            burstSurface(rows, palette, BannerMotion(0, true)) {
+                dismissals++
+                true
+            }
         }) { activity, view ->
             val retained = view.stackActions()
             activity.pause().resume()
@@ -114,7 +120,10 @@ internal class BurstActionTest : BannerFixture() {
         var dismissals = 0
         withShell({
             phonePage(inbox.pageLayout(), {
-                burstSurface(rows, palette, BannerMotion(0, true)) { dismissals++ }
+                burstSurface(rows, palette, BannerMotion(0, true)) {
+                    dismissals++
+                    true
+                }
             }, Modifier.fillMaxSize()) {
                 Column(Modifier.fillMaxSize()) {
                     Box(Modifier.reportPhoneHeader().fillMaxWidth().height(48.dp))

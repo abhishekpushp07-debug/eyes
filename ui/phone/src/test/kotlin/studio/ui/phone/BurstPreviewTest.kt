@@ -35,7 +35,10 @@ internal class BurstPreviewTest {
         var dismissals = NO_DISMISSALS
         withShell({
             CompositionLocalProvider(LocalDensity provides Density(MDPI, DOUBLE_SCALE)) {
-                burstSurface(rows, palette, BannerMotion(NO_MOTION, reduceMotion = true)) { dismissals++ }
+                burstSurface(rows, palette, BannerMotion(NO_MOTION, reduceMotion = true)) {
+                    dismissals++
+                    true
+                }
             }
         }) { view ->
             view.settleShell()
