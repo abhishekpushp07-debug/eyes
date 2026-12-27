@@ -422,3 +422,21 @@ The 2,399 Kotlin files retain 252 reviewed visibility decisions and
 lines at 320. No block function exceeds 60 lines. No reference file
 changed in scope. The failed passage comparison at 4d0c66a5 still
 needs resolution. Aggregate coverage remains open.
+
+## Source inventory at b4671b1a
+
+Since the selected hosted revision 4bbd51aa, 14 files gained 424 lines
+and lost 46. The six production files in the phone module gained 100
+and lost 22. The two chat paths are test fixtures. e189_watch matched
+the net changes of 378 total and 78 production lines.
+
+| Module | At 4bbd51aa | At b4671b1a | Production at 4bbd51aa | Production at b4671b1a |
+| --- | ---: | ---: | ---: | ---: |
+| `apps/chat` | 55,105 | 55,205 | 21,784 | 21,784 |
+| `ui/phone` | 30,640 | 30,918 | 11,845 | 11,923 |
+| All 25 | 256,278 | 256,656 | 113,481 | 113,559 |
+
+The 2,400 Kotlin files retain the same 252 visibility decisions and 33
+interface pairs. There is still one file above 300 lines and no block
+function over 60 lines. No source reference images changed. The hosted
+measurement at 4bbd51aa excludes these 14 files' later changes.
