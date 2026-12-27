@@ -6,16 +6,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import studio.apps.chat.PressBounds
+import studio.apps.chat.rememberControlAction
 import studio.script.model.LexKeys
 import studio.ui.kit.tokens.minimumTouchTarget
 
@@ -26,37 +28,50 @@ internal fun transcriptView(
     modifier: Modifier = Modifier,
     displayed: ((String) -> Boolean)? = null,
 ) {
-    var expanded by remember(transcript.text, initiallyExpanded) {
-        mutableStateOf(initiallyExpanded && transcript.available)
-    }
     val text = transcript.text
-    val color = LocalMediaPalette.current
-    val words = LocalMediaWords.current
+    val expanded = remember(text, initiallyExpanded) { mutableStateOf(initiallyExpanded && transcript.available) }
     Column(modifier.fillMaxWidth()) {
-        val access =
-            Modifier.semantics {
-                if (text != null) {
-                    stateDescription = if (expanded) "Expanded" else "Collapsed"
-                    if (!expanded) contentDescription = words.text(LexKeys.MEDIA_SPOKEN, "text" to text)
-                }
-            }
-        mediaText(
-            if (text == null) words.text(LexKeys.MEDIA_NO_TRANSCRIPT) else "Transcript",
-            access
-                .minimumTouchTarget()
-                .clickable(
-                    enabled = text != null,
-                ) { expanded = !expanded }
-                .padding(MediaTokens.inset),
-            MediaTokens.detail,
-            if (text == null) color.muted else color.accent,
-        )
-        if (expanded && text != null) {
+        key(expanded) { transcriptToggle(text, expanded) }
+        if (expanded.value && text != null) {
             val reported = remember(text) { mutableStateOf(false) }
             val report = reportVisibleTranscript(text, displayed, reported)
             mediaText(text, report.padding(MediaTokens.gap), MediaTokens.detail)
         }
     }
+}
+
+@Composable
+private fun transcriptToggle(
+    text: String?,
+    expanded: MutableState<Boolean>,
+) {
+    val color = LocalMediaPalette.current
+    val words = LocalMediaWords.current
+    val press = remember { PressBounds() }
+    val toggle =
+        rememberControlAction {
+            if (text == null || !press.visible()) return@rememberControlAction false
+            expanded.value = !expanded.value
+            true
+        }
+    val access =
+        Modifier.semantics {
+            onClick(action = toggle)
+            if (text != null) {
+                stateDescription = if (expanded.value) "Expanded" else "Collapsed"
+                if (!expanded.value) contentDescription = words.text(LexKeys.MEDIA_SPOKEN, "text" to text)
+            }
+        }
+    mediaText(
+        if (text == null) words.text(LexKeys.MEDIA_NO_TRANSCRIPT) else "Transcript",
+        access
+            .minimumTouchTarget()
+            .then(press.modifier)
+            .clickable(enabled = text != null) { if (!press.accepts() || !toggle()) return@clickable }
+            .padding(MediaTokens.inset),
+        MediaTokens.detail,
+        if (text == null) color.muted else color.accent,
+    )
 }
 
 /** A composed, pre-fetched or clipped row has not yet shown its full contents. */
