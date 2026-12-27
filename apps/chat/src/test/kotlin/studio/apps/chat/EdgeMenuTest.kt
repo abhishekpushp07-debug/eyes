@@ -151,8 +151,7 @@ internal class EdgeMenuTest : EdgePlacementFixture() {
         }
 
     private fun ComposeView.photoActions(): List<() -> Boolean> =
-        listOf(LexKeys.LIVE_REPLY_ACTION, LexKeys.CHAT_PHOTO, LexKeys.DECISION_SHOW_OPTIONS).map { key ->
-            val label = Lexicons.defaults.text(key)
+        photoMenuLabels.map { label ->
             val button =
                 popupNodes(this).single {
                     it.config

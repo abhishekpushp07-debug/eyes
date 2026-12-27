@@ -50,15 +50,15 @@ internal class QuoteGestures(
             proof.CurrentBubble(item, outgoing, proofGestures, selected, content)
             return
         }
+        val canQuote = LocalCanQuote.current
         val swipe =
-            remember(this, item, outgoing) {
-                val action = SwipeReply(outgoing, tick) { quote(item) }
+            remember(this, item, outgoing, canQuote) {
+                val action = SwipeReply(outgoing, tick, canQuote) { quote(item) }
                 SwipeTarget(action, outgoing, reserved)
             }
         val photos = LocalEarlierAccess.current?.photos
         val route =
             if (photos != null && (item.body as? Body.Media)?.kind == "photo") {
-                val canQuote = LocalCanQuote.current
                 remember(photos, swipe, item, canQuote) { PhotoRoute(photos, item.seq, canQuote) }
             } else {
                 null
