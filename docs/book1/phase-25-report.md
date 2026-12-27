@@ -1463,3 +1463,33 @@ calculation using the local height. This does not establish two insets.
 A software callback can miss cached layers. The measurements do not
 prove that both rows painted or identify a physical hit. Keep every
 finding until the controls and actual output have been checked.
+
+## P25.12 · Touch and notice checks at a5a5601d
+
+Three private application mounts at 1.3× and observation 34 passed at
+61bda4e5 in 163.607 s and at a5a5601d in 197.536 s. Each matched two
+controls at y164 with one placed. On the latter revision both down/up
+pairs dispatched at x206. Five frames separated down and up. The same
+placed node contained y175 and excluded y150 before up. After 36 more
+frames only y175 had opened a conversation, with matching focus and
+open thread. Neither position opened the unplaced row. A third mount
+invoked the current action of that unplaced node directly. It refused.
+The world hash, committed input count and both read maps stayed equal.
+These simulated touches do not establish an effective 48 dp target.
+
+The separate 2× probe stopped at observation 79 in 71.687 s. It matched
+the exact 388 × 578 history viewport at (12,335) and all three text
+rectangles from observation 78, with the same two placed and one
+unplaced. All listed y coordinates refer to the same 412 × 915 root.
+
+| Observation | Heading | Live notice | Scroll viewport | Bottom container inside root |
+| --- | --- | --- | --- | --- |
+| 77 | No heading sampled | 48–160 | 283–855 | Different page |
+| 78 and 79 | 160–223 | 223–335 | 335–913 | 913–915 of 913–979 |
+
+At 78 and 79 the notice fits exactly between the heading and history.
+The full-width ancestor starts at y160 inside a parent starting at y48.
+The bottom live element at y919–973 has an empty clip. This isolates
+the extra offset above the heading. Its cause and duration remain open.
+The probe samples geometry without proving final pixel visibility.
+No approval or reference changes.
