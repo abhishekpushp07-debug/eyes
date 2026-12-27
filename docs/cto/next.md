@@ -12,6 +12,12 @@ A independently replayed D's b8d645f15de7 and f3d6cfb4aef0 on 9ead5f34. Seven fi
 - C verifies insets and edge reachability at all three font scales. D checks both MediaShotsTest and ScrollingDateShotsTest against the specified layout. Preserve the original comparison limits and reference at 317af5c1. Attach private measurements and a reviewed visual decision for genuine reference conflicts.
 - E keeps P19.24 tied to its own passing evidence. Resolve all non-device P23.25 checks first. Recompute eligibility for the 45 dependent waits, without inheriting any pass from a parent.
 
+### D follow-up at 1c8343e9
+
+[The transcript repair](https://github.com/abhishekpushp07-debug/eyes/commit/1c8343e9134279f60993e09e9e0b679ea7af608b) follows 5cad83ff by one commit. A replayed all three file diffs against that parent and matched the three new blobs. It belongs after the two D changes above. A second reviewer traced the saved action and the press interruption. The five new cases cover zero and negative remaining height, one visible pixel under the finger, one pixel of motion and saved or hidden actions without a press.
+
+D should run the new cases and existing regressions. Also check a real lazy row leaving placement and returning, including the first frame. Require rejection of the old merged accessibility action and acceptance of the new one without an extra scroll or tap. Revert the token check and interruption latch independently in isolated controls and verify the appropriate tests fail, then restore. E should inspect the results before joining this follow-up. The patch addresses interaction lifetime. The short-target audit and reference comparisons remain independent.
+
 ## P25.03 · Cover every reachable interaction and all 90 definitions
 
 The current single-history requirement contradicts the conditional graph. E1[10] is an unconditional, single commit with two options. These are the only writers of the two guards. E3[7] needs one outcome and E3[8] needs the other. No legal carried history can satisfy both. E1[15] is already unreachable in the first-right history. Do not change the title or invent state.
