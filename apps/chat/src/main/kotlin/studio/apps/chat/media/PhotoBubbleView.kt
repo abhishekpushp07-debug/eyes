@@ -132,9 +132,13 @@ private fun photoGestures(
         }.then(press.modifier)
         .combinedClickable(
             hapticFeedbackEnabled = false, // Selection owns the tick, including for accessibility.
-            onClick = { if (!press.accepts() || !press.active() || !open()) return@combinedClickable },
-            onLongClick = { if (!press.accepts() || !press.active() || !select()) return@combinedClickable },
+            onClick = { press.perform(open) },
+            onLongClick = { press.perform(select) },
         )
+}
+
+private fun PressBounds.perform(action: () -> Boolean) {
+    if (!accepts() || !active() || !action()) return
 }
 
 // A photo may leave the viewport without its enclosing message being unplaced.
