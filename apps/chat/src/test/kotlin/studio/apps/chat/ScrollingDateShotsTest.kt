@@ -98,6 +98,14 @@ class ScrollingDateShotsTest {
             val today = placedDays().last().second.boundsInRoot
             assertTrue(held.top >= history.top && held.bottom < today.top)
 
+            // A floating surface can hide the partial row above READING without changing any bounds.
+            fun readingStrip(): Bitmap {
+                val top = history.top.toInt()
+                val height = held.bottom.toInt() - top
+                return Bitmap.createBitmap(captureChat(), history.left.toInt(), top, history.width.toInt(), height)
+            }
+            val visible = readingStrip()
+
             fun assertReadingPosition() {
                 assertEquals(history, timelineNode().boundsInRoot)
                 assertEquals(held, messageNode(READING).boundsInRoot)
@@ -112,6 +120,7 @@ class ScrollingDateShotsTest {
             val remaining = placedDays().single()
             assertEquals("Today", remaining.first)
             assertEquals(today, remaining.second.boundsInRoot)
+            assertTrue(visible.sameAs(readingStrip()), "Held date changed the first visible lines")
         }
     }
 
