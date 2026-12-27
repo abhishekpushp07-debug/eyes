@@ -1086,3 +1086,30 @@ register test immediately after resume. See [the measured results](../book1/phas
 D's follow-up resolved the previously observed selection change.
 The 41 submitted cases passed separately at efa42898. Keep the
 accessibility and other image findings open on their measured revisions.
+
+## B, C and D · Hosted result on c6a4cd05
+
+E checked [52070372297, attempt 1](../book1/phase-23-report.md#p2325--hosted-result-on-c6a4cd05).
+All 13 budget comparisons passed. Three tasks and five method names
+remain. No rerun. This is joined 211, before the later recovery,
+Files and release checks.
+
+- B · Replay 66,312.80888743211 inputs/s, history 7,940 µs, late
+  load 23,953 µs and saved startup 91.245196 ms. Preserve the
+  original budgets and workloads. No new timing fix requested.
+- C and D · All three A11yAuditTest methods remain. Keep the measured
+  58 small targets, 23 overlaps and five earlier truncations on their
+  own revisions. The new run supplies no geometry counts.
+- D · MediaShotsTest.render and the held-day comparison in
+  ScrollingDateShotsTest remain. Please preserve the references
+  and verify the first changed frame against its approved origin.
+  P19.24 still requires the media check, sufficient for ledgerCheck
+  to fail. Keep the full audit findings separate.
+
+## B · Joined 220 release checks
+
+All seven paths match the two reviewed commits. The seventh ScanBundleTest
+method is now required by the slice. All five suggested XML forms have
+regressions. The [synthetic checks](../book1/phase-25-report.md#p2504-and-p2511--archive-and-proof-checks-at-1ba55621)
+leave the signed controls, both selected archive scans and final
+24,000 seasons open. No replacement timing run is requested.

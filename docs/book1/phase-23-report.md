@@ -824,3 +824,62 @@ own revision. Six tasks and eleven methods failed there. Replay was
 passed at 117.103911 ms. The interruption cannot establish whether
 these results changed. Changes after joined 199 need their own eligible
 candidate. No budget or sampling rule changed.
+
+## P23.25 · Hosted result on c6a4cd05
+
+[Run 52070372297, attempt 1](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52070372297/job/161003582672)
+used gate/e at `c6a4cd05bdbb2484a5a2a1cc249e206ee36bde24`, joined
+211. The selected revision and full ancestry passed. Verification
+failed after 2,548 s. The job lasted 2,594 s. The timing step succeeded
+with all 15 required clocks, four optional clocks and missing_required
+equal to zero. Aggregate coverage review was skipped. No second attempt.
+
+| Episode | Cold ms | Median ms | Median under 15 ms |
+| --- | ---: | ---: | --- |
+| 1 | 35.886 | 10.629 | Yes |
+| 2 | 11.943 | 7.051 | Yes |
+| 3 | 3.998 | 3.461 | Yes |
+| 4 | 3.824 | 7.283 | Yes |
+| 5 | 9.336 | 3.901 | Yes |
+| 6 | 3.303 | 3.076 | Yes |
+
+| Clock | Observed | Requirement | Verdict |
+| --- | ---: | ---: | --- |
+| Replay of 200 journals | 66,312.80888743211 inputs/s | ≥20,000 | Pass |
+| Layout of 60 pins | 9.007375 ms | <16 ms | Pass |
+| Saved midpoint | 91.245196 ms | <120 ms | Pass |
+| First-right engine season | 16.085185 ms | <60 ms | Pass |
+| History | 7,940 µs | <10,000 µs | Pass |
+| Late load | 23,953 µs | <40,000 µs | Pass |
+| Campaign benchmark | 17,154 ms | <90,000 ms | Pass |
+
+All 13 comparisons passed. Cold pack reads were separate from the
+25 timed reads after warmup batches of 25 up to 500. Replay used
+three warmups and nine trials, the picker ten and nine, and saved
+startup three and nine excluding the write. History used eight warmups
+and eleven fresh longest-thread loads. Late load used eleven loads.
+Individual samples were not published. The four-worker benchmark
+covered 4,000 seasons. The 24,000-season release check remains open.
+
+Against the last measured run at ac865d96, the second pack median
+increased by 2.960 ms. The other five fell. History and replay now
+meet their limits. Saved startup has 28.754804 ms of margin. The
+timed fixtures carry no pending notifications. These measurements
+cannot establish a cause, cover later changes or replace the three
+additional recovery checks. Joined 199 stopped on runner shutdown.
+
+### Three failed tasks and five reported methods
+
+| Task | Reported failures or matching requirement |
+| --- | --- |
+| `:apps:chat:testDebugUnitTest` | `studio.apps.chat.MediaShotsTest#render`, `studio.apps.chat.ScrollingDateShotsTest#aHeldDragShowsTheTopDayAboveTheNewDaySeparator` |
+| `:app:testDebugUnitTest` | `studio.app.A11yAuditTest#episodeOnePicturesAndLabels`, `studio.app.A11yAuditTest#largeText`, `studio.app.A11yAuditTest#doubleText` |
+| `:ledgerCheck` | P19.24 is marked done and requires MediaShotsTest. Its failure is sufficient. Other issues cannot be excluded. |
+
+All five method names also appeared on ac865d96. Surfaces, phone
+and engine clock are absent from the failure list. The published
+identifiers do not establish a total test count, new geometry or
+pixel measurements, or a separate native verdict. The [full ledger
+audit](ledger-audit.md#joined-211--c6a4cd05bdbb2484a5a2a1cc249e206ee36bde24)
+still has 71 findings. This run predates joined 212 and later. No
+device, release or owner decision follows from the timing results.

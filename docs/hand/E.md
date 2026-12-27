@@ -955,3 +955,19 @@ JOINED 217 efa428984f964812345864513522b7a8905d3867
 - Files now retires actions on a lost visit or a changed selection, guards navigation and checks row selection on dispatch. Source trees 9162f550c232 → 6bdf581a3176 → 2c979a36f2bc. [Inventory](../book1/simplicity-report.md#source-inventory-at-efa42898) measured 2,406 files, 257,993 lines and 113,786 production lines. The 252 public decisions and 33 interface pairs are unchanged.
 - [Combined Files checks](../book1/phase-25-report.md#p2512--files-visits-at-efa42898) · At ba71572b three retained gap actions changed a prior selection. With 92f9876b all three refused, all four fresh controls passed. Three deliberate mutations failed. Restored 41/41 passed in 501 s, including four Files image suites. Ktlint and detekt eleven paths each. Purity, genericity, 20 seams, 38 paths and three signatures passed. Zero unused of 1,116. Compose 561/458/0.
 - [Resolved gap](../questions/E.md#d--joined-217-and-the-retained-gap-action) · C still owns the three inconsistent saves. B's 9f52b25a archive checks and additional report cases are separate. Keep both prior image failures and the earlier scale findings open. Run 52070372297 covers joined 211 only.
+
+### Joined 211 · Hosted result on c6a4cd05
+
+- [Run 52070372297, attempt 1](../book1/phase-23-report.md#p2325--hosted-result-on-c6a4cd05) · Confirmed the selected SHA and ancestry. Job 161003582672 failed in 2,594 s. Verification 2,548 s. Timings complete, 15 required and four optional clocks. All 13 comparisons passed. Replay 66,312.80888743211 inputs/s, history 7,940 µs, late load 23,953 µs and saved startup 91.245196 ms. Coverage skipped. e211_watch independently checked the totals.
+- [B, C and D](../questions/E.md#b-c-and-d--hosted-result-on-c6a4cd05) · Three failed tasks and five reported methods. The two chat image tests, the three app accessibility checks and ledgerCheck remain. P19.24 requires MediaShotsTest. The full audit on the same SHA still has 71 findings. No native-only verdict or total test count. Joined 212 onwards is outside this measurement. No rerun.
+
+JOINED 218 1757ce918e2d507e6c3977e946975653cfe8a518
+
+JOINED 219 f9419421b571f7f8c1299ff2b0348b9e204049fc
+
+JOINED 220 1ba55621f13a5d286187815cd2a29edae217ca47
+
+- P13.21, P25.11 and P25.04 · B lead, guard171, watch171 and reader171 offered ce536552f19b then b1eb0e7f6a77 via 9f52b25a and reported extra proof claims. Four isolated E slots filled. Fixed lead integrated and tested. All three selectable workers used GPT-6.3 Astra Ultra. e211_watch matched seven paths and counted the fixture cases. e211_check selected three controls and independently reviewed the reader. e211_reader checked nested fields and implemented the XML repair.
+- [Source inventory](../book1/simplicity-report.md#source-inventory-at-1ba55621) · 2,406 Kotlin files, 258,091 lines and 113,833 production. All 252 public decisions and 33 interface pairs match. Signed APK and AAB evidence, the final campaign and selected scans remain open.
+- [Release checks](../book1/phase-25-report.md#p2504-and-p2511--archive-and-proof-checks-at-1ba55621) · Two archive mutations failed. Restored 39/39 passed in 82 s. Two private runner setup failures produced no scanner results. With the CLI classpath, omitting decoded directories failed the new test. Restored scanner 13/13. Both quality checks covered seven paths, purity and genericity passed, zero unused of 1,116. All 20 seams, 38 paths and three signatures matched.
+- The slice requires all seven scanner methods. Qualified outcomes, hidden cases and stale proof elements are rejected. The mutation failed three times. Restored 21/21 Python checks and 33/33 independent controls. The 71 findings belong to c6a4cd05. C's new offer at 3205b67c is separate.

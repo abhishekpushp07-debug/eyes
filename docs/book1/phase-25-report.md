@@ -2401,3 +2401,72 @@ main files of 1,116. Across thirteen Compose modules, 458 of 561
 composables were skippable with zero unstable. Files measured 15/16,
 zero unstable. The four Files image suites passed with unchanged
 references. Other image findings and accessibility counts remain open.
+
+## P25.01, P25.03 and P25.12 · Hosted result on c6a4cd05
+
+[The combined job](phase-23-report.md#p2325--hosted-result-on-c6a4cd05)
+still reports the three A11yAuditTest methods and the two chat
+comparisons. No counts of short targets, overlaps, clipping or changed
+pixels were published here. Retain the older measurements on their
+original revisions. The 16.085185 ms engine season is a timing result.
+It supplies no counts from the interface. Neither an absent failure
+identifier nor an engine timing can raise the mounted 82/90 result.
+All newer Files and recovery changes are outside this job.
+
+## P25.04 and P25.11 · Archive and proof checks at 1ba55621
+
+B's release inspection and scanner changes entered as 1757ce91 and
+f9419421. All seven original files matched the offered preimages.
+The scanner now processes directory names, raw bytes and decoded pack
+contents even on entries named with a trailing slash. The build checks
+that an archive directory holds no payload and that parsing does not
+discard repeated JSON members. The quoted positive control covers
+escaped punctuation and distinct objects that reuse a field name.
+
+On f9419421, allowing a discarded member failed the duplicate-field
+case at CheckReleaseContentsTaskTest line 112. Treating every directory
+as empty failed the directory case at line 122. Two failures in two
+tests, no skips or errors, exit 1 in 122 s. With both original files
+restored, the four convention suites passed 39/39, zero errors or
+skips, exit 0 in 82 s.
+
+| Suite | Passed | Seconds |
+| --- | ---: | ---: |
+| CheckReleaseContentsTaskTest | 24/24 | 48.481 |
+| ReleaseTitleInventoryTest | 6/6 | 0.046 |
+| ReleaseApkNativeTest | 4/4 | 0.391 |
+| ReleaseDexTest | 5/5 | 1.065 |
+
+These use synthetic archives. P13.21 still needs the two signed build
+checks on the approved inputs.
+
+### Reading reports
+
+E reproduced the five extra XML forms B identified. A stale element,
+a nested property name or a qualified failure, error or skipped result
+could coexist with a valid campaign marker. The reader now also checks
+property keys, extra qualified cases and hidden uncaught exceptions.
+It keeps ordinary prose and unrelated property values. An independent
+probe found 21 false acceptances with all 12 positive controls intact
+across campaign, hub and solo. A mutation ignoring qualified outcomes
+failed three assertions. After restoration the independent probe
+passed 33/33. The Python checks passed 21/21 in 1.697 s, zero errors
+or skips, including a source comparison against the seven required
+scanner methods. No selected archive scan or campaign ran.
+
+### Scanner execution on f9419421
+
+Two private root tasks failed to resolve the CLI project's runtime
+classpath. Exit 1 in 449 s and 123 s, zero test cases in either.
+The second command still completed both quality checks on all seven
+paths, purity, genericity, the mount check and seam check. Zero
+unreferenced files among 1,116. All 20 seams, 38 paths and three
+signatures matched. The only failed task was the private test runner.
+
+E obtained the test classpath from the CLI project itself and ran
+JUnitCore on the compiled synthetic fixtures. Omitting directory
+records in the decoded path failed the new method at ScanBundleTest
+lines 47 and 123 in 2.090 s. After restoring the file byte for byte,
+ScanBundleTest passed 7/7 in 2.970 s and BundleTextScanTest passed
+6/6 in 0.047 s, no skips. This exercise used no selected release
+archive. The seventh method is required in the slice as of 1ba55621.

@@ -10,6 +10,12 @@ The row reviews support 510 of them. The remaining 71 comprise four
 with D, two with B, one with C and 64 with E. A clean audit and gate
 are still required.
 
+[Run 52070372297](phase-23-report.md#p2325--hosted-result-on-c6a4cd05)
+on c6a4cd05 passed all 13 timing comparisons. It failed three tasks
+with five reported methods. The two chat image checks, three app
+accessibility checks and the ledger check remain. Aggregate coverage
+was skipped. This measurement predates joined 212 and later changes.
+
 [Run 52057847965](phase-23-report.md#p2325--runner-shutdown-at-4bbd51aa)
 on 4bbd51aa ended on a runner shutdown during verification, exit 143.
 It published no replacement timings or task failure list. The aggregate
@@ -18,7 +24,7 @@ review was skipped. Later changes are outside that run.
 [Hosted run 52043947042](phase-23-report.md#p2325--hosted-result-on-ac865d96)
 at ac865d96 failed six tasks with eleven reported methods. The private
 preview at 088cc012 and later navigation fixes used different revisions.
-The selected candidate still needs its own measurements.
+Keep those older clocks on their original revision.
 
 The ledger counts are unchanged. Five of the 551 historical done marks
 have seven unresolved findings. Of the 47 waits, 38 are integration
@@ -59,7 +65,7 @@ entries. Device work and the owner decision are deferred.
 | SizeBudgetTest | 6 passed | Archive limits and comparison identity |
 | Seam check | 20 contracts, 38 files, 3 JVM signatures | Both selector mutations detected |
 | [Ledger audit](ledger-audit.md) | 71 findings across 53 IDs at c6a4cd05 | Exit 1 across 3,542 reachable commits |
-| [Simplicity review](simplicity-report.md) | 25 modules, 257,993 Kotlin lines, 113,786 production, 252 public decisions and 33 interface pairs at efa42898 | No image changes since ac865d96. Coverage and comparison pending |
+| [Simplicity review](simplicity-report.md) | 25 modules, 258,091 Kotlin lines, 113,833 production, 252 public decisions and 33 interface pairs at 1ba55621 | No image changes since ac865d96. Coverage and comparison pending |
 
 ### Later joined checks
 
@@ -109,9 +115,9 @@ entries. Device work and the owner decision are deferred.
 | --- | --- | --- |
 | Base and 3D | [5,161,409 / 15,000,000 bytes and 3,181,883 / 6,500,000](../size.md), packs excluded | Final paired size pending |
 | Episode pack and media | Staged maximum 20,206 / 60,000 bytes | Mean media against 8 MB and final asset limits pending |
-| Decode and replay | [Joined 183](phase-23-report.md#p2325--hosted-result-on-ac865d96) timed six medians from 3.147 to 14.866 ms | All six below 15 ms. Replay missed at 17,055.718 inputs/s against 20,000 |
-| History and late load | History took 14,943 µs and late load took 32,793 µs at ac865d96 | History missed the 10,000 µs bound. Late load passed below 40,000 µs |
-| Saved startup | Three warmups and nine trials at ac865d96 | 117.103911 ms passed below 120 ms |
+| Decode and replay | [Joined 211](phase-23-report.md#p2325--hosted-result-on-c6a4cd05) recorded six medians from 3.076 to 10.629 ms | All six below 15 ms. Replay passed at 66,312.80888743211 inputs/s against 20,000 |
+| History and late load | History 7,940 µs and late load 23,953 µs at c6a4cd05 | Both passed below 10,000 and 40,000 µs respectively |
+| Saved startup | Three warmups and nine trials at c6a4cd05 | 91.245196 ms passed below 120 ms |
 | Apply input and season search | P95 limit 2 ms per input, 10 ms per search | Both pending. Replay throughput cannot establish latency |
 | Mid-episode save | [LoaderTest](phase-10-report.md) measured 11.301 ms median over 11 opens against 40 ms | Joined run and 80 ms phone check pending |
 | Phone budgets | [Floor and reference limits](device-report.md) include cold start, lock, response, scroll, memory, decode and save | All [hardware observations](pending-device.md) pending |
