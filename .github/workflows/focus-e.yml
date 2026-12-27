@@ -465,7 +465,6 @@ jobs:
           python3 -BI - 2>"$RUNNER_TEMP/pixel-errors" <<'PY'
           from pathlib import Path
           from subprocess import check_output
-          from collections import Counter
 
           def pixels(path):
               data = check_output(["ffmpeg", "-v", "error", "-i", str(path), "-frames:v", "1",
@@ -473,13 +472,17 @@ jobs:
               assert len(data) == 412 * 915 * 4
               return memoryview(data).cast("I")
 
-          def mask(image, start):
+          def mask(image, top):
               points = set()
-              for y in range(start, start + 56):
-                  for col in range(24, 36):
-                      row = range(y*412 + col, y*412 + 240, 12)
-                      bg = Counter(image[i] for i in row).most_common(1)[0][0]
-                      points.update(i for i in row if image[i] != bg)
+              for y in range(75, 144):
+                  row = (top + y) * 412
+                  clean = (top + 132 + y % 12) * 412
+                  for x in range(24, 240):
+                      paper = image[row + 12 + x % 12]
+                      if paper != image[row + 240 + x % 12] or paper != image[clean + x]:
+                          return None
+                      if image[row + x] != paper:
+                          points.add(row + x)
               return points
 
           chat = Path("apps/chat")
@@ -505,20 +508,24 @@ jobs:
                   print(f"date_header={header} history={len(diff)-header}")
                   continue
               pair = int(key.split("-")[2])
-              if diff:
-                  compared.add(f"{key} width=412 dark={str(theme == 'night').lower()}")
               change = sha256(bytes(x != y for x, y in zip(a, b))).hexdigest()
               print(f"{key} theme={theme} pair_diff={len(diff)} mask={change}")
               unexplained = diff.copy()
-              for slot, start in enumerate((551, 739), start=2 * pair):
-                  old, new = mask(a, start), mask(b, start)
+              for slot, top in enumerate((475, 663), start=2 * pair):
+                  old, new = mask(a, top), mask(b, top)
+                  if old is None or new is None:
+                      print(f"{key} theme={theme} slot={slot} inconsistent_paper=1")
+                      break
                   rows = {i // 412 for i in new}
                   bands = sum(1 for y in rows if y-1 not in rows)
                   unexplained -= old | new
                   shared_changes = len(diff & old & new)
                   print(f"{key} theme={theme} slot={slot} shared_changes={shared_changes} ref_ink={len(old)} actual_ink={len(new)} bands={bands} "
                         f"lost={len(old-new)} gained={len(new-old)} shared={len(old & new)}")
-              print(f"{key} theme={theme} outside_ink={len(unexplained)}")
+              else:
+                  print(f"{key} theme={theme} outside_ink={len(unexplained)}")
+                  if diff and not unexplained:
+                      compared.add(f"{key} width=412 dark={str(theme == 'night').lower()}")
           (Path(os.environ["RUNNER_TEMP"]) / "pairs").write_text("\n".join(sorted(compared)))
           PY
           # A fresh focused runner lacks unrelated JUnit XML. Never use this diagnostic as a full gate.
@@ -713,7 +720,7 @@ jobs:
               r"media-passage-[0-2]-true width=412 dark=(?:true|false)", name)}
           compared = set((folder / "pairs").read_text().splitlines())
           aligned = compared == passages and slots == list(range(6))
-          print(f"passage_failed={len(passages)} passage_compared={len(compared)} aligned={int(aligned)}")
+          print(f"passage_failed={len(passages)} passage_ink_covered={len(compared)} aligned={int(aligned)}")
           if os.environ["MATRIX_ONLY"] == "true":
               require(aligned and media == failed and not media and not missing)
               sys.exit(0)
