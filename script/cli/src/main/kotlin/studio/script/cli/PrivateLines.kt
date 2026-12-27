@@ -44,7 +44,8 @@ private fun readLines(
 /** Generated reports quote every cell. Directions and art descriptions are private, transcripts are public. */
 private fun reportLines(path: Path): List<String> {
     val lines = Files.readAllLines(path)
-    if (!path.toString().endsWith(".csv")) return lines
+    val name = path.fileName.toString()
+    if (!name.endsWith(".csv", ignoreCase = true)) return lines
     val headers =
         lines
             .firstOrNull()
@@ -54,15 +55,44 @@ private fun reportLines(path: Path): List<String> {
     val fields = headers.indices.filter { headers[it] in setOf("description", "direction", "brief") }
     if (fields.isEmpty()) return lines
     val rows = lines.drop(HEADER_LINES).joinToString("\n")
-    return lines +
+    val source = if (voiceReport.matches(name)) reportSource(lines, headers, rows) else lines
+    return source +
         reportCell
             .findAll(rows)
             .filterIndexed { index, _ -> index % headers.size in fields }
-            .flatMap { it.groupValues[1].replace("\"\"", "\"").lineSequence() }
+            .flatMap { it.groupValues[CELL_CONTENT].replace("\"\"", "\"").lineSequence() }
 }
 
 // writeBriefCsv quotes every cell, doubles embedded quotes and preserves line breaks.
 private val reportCell = Regex(""""((?:[^"]|"")*+)"""")
+
+private val voiceReport = Regex("""(?i)voice[-_]brief(?:[-_].*)?\.csv""")
+private val voiceColumns = setOf("asset", "episode", "speaker", "seconds", "transcript", "direction", "warning")
+private const val START = 0
+
+/** Exclude transcript text only after accounting for every cell of every quoted row. */
+private fun reportSource(
+    lines: List<String>,
+    headers: List<String>,
+    rows: String,
+): List<String> {
+    if ("transcript" !in headers || "direction" !in headers) return lines
+    if (headers.distinct() != headers || headers.any { it !in voiceColumns }) return lines
+    if (lines.first() != headers.joinToString(",") { "\"$it\"" }) return lines
+    val cells = headers.joinToString(",") { reportCell.pattern }
+    val row = Regex("""$cells(?:\n|\z)""")
+    val transcript = headers.indexOf("transcript").inc()
+    val source = StringBuilder(lines.first()).append('\n')
+    var start = START
+    while (start < rows.length) {
+        val match = row.matchAt(rows, start) ?: return lines
+        val text = requireNotNull(match.groups[transcript]).range
+        val end = match.range.last.inc()
+        source.append(rows, start, text.first).append(rows, text.last.inc(), end)
+        start = end
+    }
+    return source.toString().lines()
+}
 
 /** Match JSON-escaped text in the canonical, decoded pack as well as the source line. */
 private fun literalForms(line: String): Sequence<String> {
@@ -119,6 +149,7 @@ private fun readRegionLabels(
     }
 }
 
+private const val CELL_CONTENT = 1
 private const val HEADER_LINES = 1
 private const val MIN_SOURCE = 24
 private val spaces = Regex("""[\p{javaWhitespace}\p{Z}]+""")

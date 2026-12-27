@@ -25,11 +25,8 @@ internal class CompiledInputs private constructor(
         fun read(
             directory: Path,
             recordDigest: ((String) -> Unit)? = null,
-        ): Outcome<CompiledInputs> {
-            val titleId = TitleId.of(directory.fileName?.toString() ?: return invalid()).getOrNull() ?: return invalid()
-            val header = bytes(directory.resolve("title.pack")) ?: return invalid()
-            recordDigest?.invoke(Hash.sha256(header).hex)
-            return PackReader.readTitle(header, titleId).flatMap { title ->
+        ): Outcome<CompiledInputs> =
+            readTitle(directory, recordDigest).flatMap { title ->
                 val episodes = mutableListOf<EpisodePack>()
                 for (season in title.manifest.seasons) {
                     val id = SeasonId.of(season.id.value).getOrNull() ?: return@flatMap invalid()
@@ -44,6 +41,15 @@ internal class CompiledInputs private constructor(
                 }
                 Outcome.Ok(CompiledInputs(title, episodes.toList()))
             }
+
+        private fun readTitle(
+            directory: Path,
+            recordDigest: ((String) -> Unit)?,
+        ): Outcome<TitlePack> {
+            val titleId = TitleId.of(directory.fileName?.toString() ?: return invalid()).getOrNull() ?: return invalid()
+            val header = bytes(directory.resolve("title.pack")) ?: return invalid()
+            recordDigest?.invoke(Hash.sha256(header).hex)
+            return PackReader.readTitle(header, titleId)
         }
 
         private fun readEpisode(
