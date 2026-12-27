@@ -7,12 +7,15 @@ import studio.engine.vm.ReplayResult
 import studio.engine.vm.Replayer
 import studio.engine.vm.Step
 import studio.engine.vm.Vm
+import studio.engine.vm.history
+import studio.engine.world.AttemptState
 import studio.engine.world.World
 import studio.kernel.AppId
 import studio.kernel.ContactId
 import studio.kernel.ProblemCode
 import studio.kernel.SeasonId
 import studio.kernel.StoryDate
+import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.kernel.TitleId
 import studio.script.model.Cast
@@ -24,9 +27,15 @@ import studio.script.model.ThreadKind
 import studio.script.model.TitleManifest
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.OptionDef
 import studio.script.model.ir.PackHeader
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.script.model.ir.SayMeta
+import studio.script.model.ir.SysEvent
 import studio.script.model.pack.TitlePack
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -39,11 +48,13 @@ internal class ReplayBoundaryTest {
     private val manifest = TitleManifest(TitleId("sample"), "A", ONE, ONE, seasons = emptyList())
     private val header = PackHeader(manifest.id, SeasonId("s"), ONE, "", StoryDate(YEAR, ONE, ONE), "")
     private val player = Contact(ContactId("me"), "Me", kind = ContactKind.ME)
+    private val peer = Contact(ContactId("peer"), "Peer")
     private val thread = ThreadDef(ThreadId("chat"), "Chat", ThreadKind.CHAT, "Chat", AppId("chat"))
-    private val cast = Cast(listOf(player), listOf(thread))
+    private val cast = Cast(listOf(player, peer), listOf(thread))
     private val title =
         TitlePack(manifest, cast, emptyMap(), CatalogEntry.from(manifest), emptyMap(), emptyMap(), false)
     private val send = Op.Say(player.id, Body.Text("Send"))
+    private val line = Op.Say(peer.id, Body.Text("Reply"))
     private val ops = listOf(Op.Enter(OpContext.InThread(thread.id)), send, Op.Hold(ONE), send)
     private val pack = EpisodePack(header, ops + Op.Lock("End", true))
     private val start = World.start(title, pack)
@@ -80,6 +91,16 @@ internal class ReplayBoundaryTest {
         assertEquals(ending.copy(world = saved.world), result.step)
         assertEquals(result, Replayer.replay(pack, start, journal) { observed.add(it) })
         assertEquals(saved, observed.last())
+        assertEquals(saved.world, Replayer.history(pack, start, journal))
+        val dropped = journal.append(Input.DropPin(thread.id, ONE))
+        val restored = assertIs<ReplayResult.Finished>(Replayer.replay(pack, start, dropped))
+        assertTrue(
+            restored.step.world.inventory.playerPins
+                .isEmpty(),
+        )
+        assertEquals(restored.step.world, Replayer.history(pack, start, dropped))
+        assertNull(Replayer.history(pack, start, journal.append(pin)))
+        assertNull(Replayer.history(pack, start, journal.append(Input.Send)))
         val rejected = assertIs<ReplayResult.Rejected>(Replayer.replay(pack, start, journal.append(Input.Send)))
         assertEquals(result.step, rejected.step)
     }
@@ -103,9 +124,99 @@ internal class ReplayBoundaryTest {
         assertEquals(Block.Faulted, failed.block)
         assertEquals(ProblemCode.ENGINE_OP_INVALID, failed.world.fault?.code)
         assertEquals(prior.world, failed.lastGood)
+        assertNull(Replayer.history(pack, edge, first.append(Input.Send)))
+    }
+
+    @Test
+    fun consecutiveMessagesKeepTheClockPresenceAndEndingBookmarkAcrossASend() {
+        val now = StoryInstant(NOW)
+        val old = StoryInstant(PAST)
+        val messages =
+            listOf(
+                Op.Enter(OpContext.InThread(thread.id)),
+                line.copy(at = now),
+                line.copy(at = old, meta = SayMeta(dated = true)),
+                line,
+                send.copy(at = old, meta = SayMeta(dated = true)),
+                send,
+                Op.Sys(SysEvent("presence.online", mapOf("who" to peer.id.value))),
+                line,
+                line,
+                line.copy(body = Body.Text("Last")),
+                Op.Lock("End", true),
+            )
+        val conversation = EpisodePack(header, messages)
+        val journal = first.append(Input.SavePin(thread.id, FINAL_ROW))
+        val step = assertIs<ReplayResult.Finished>(Replayer.replay(conversation, start, journal)).step
+        assertEquals(Block.Ended, step.block)
+        assertNull(Replayer.history(conversation, start, Journal()))
+        val history = assertNotNull(Replayer.history(conversation, start, journal))
+        assertEquals(step.world, history)
+        val state = history.threads.getValue(thread.id)
+        assertTrue(peer.id in state.online)
+        assertEquals(listOf(now, old, now, old, now, now, now, now, now), state.items.map { it.at })
+        assertEquals(
+            FINAL_ROW,
+            history.inventory.playerPins
+                .single()
+                .seq,
+        )
+    }
+
+    @Test
+    fun aBadSpeakerOrOverflowInsideASequenceDiscardsAllRows() {
+        val enter = Op.Enter(OpContext.InThread(thread.id))
+        val missing = line.copy(from = ContactId("missing"))
+        for ((middle, initial) in listOf(missing to start, line to start.copy(seq = Int.MAX_VALUE.dec().dec()))) {
+            val broken = EpisodePack(header, listOf(enter, line, line, middle, line, Op.Lock("End", true)))
+            val failed = Replayer.replay(broken, initial, Journal()).step
+            assertEquals(Block.Faulted, failed.block)
+            assertEquals(ProblemCode.ENGINE_OP_INVALID, failed.world.fault?.code)
+            assertNull(Replayer.history(broken, initial, Journal()))
+        }
+    }
+
+    @Test
+    fun optionalChoicesExpiringWithinConsecutiveLinesAreClosedBeforeTheSend() {
+        val options = listOf(OptionDef("Answer"))
+        val ask =
+            InteractionDef(Presentation.REPLY, null, Resolution.OPTIONAL, "Ask", null, options, closesAt = SECOND_LINE)
+        val enter = Op.Enter(OpContext.InThread(thread.id))
+        val lines = listOf(enter, Op.Ask(FIRST), line, line, line, send, Op.Lock("End", true))
+        val timed = EpisodePack(header, lines, listOf(ask))
+        val stale = Journal().append(Input.Choose(FIRST, FIRST)).append(Input.Send)
+        assertIs<ReplayResult.Rejected>(Replayer.replay(timed, start, stale))
+        assertNull(Replayer.history(timed, start, stale))
+        val step = assertIs<ReplayResult.Finished>(Replayer.replay(timed, start, first)).step
+        assertEquals(
+            AttemptState.EXPIRED,
+            step.world.pending
+                .attempt(FIRST)
+                .state,
+        )
+        assertEquals(step.world, Replayer.history(timed, start, first))
+    }
+
+    @Test
+    fun groupedDeliveriesChargeEveryInstructionIncludingTheWaitForSend() {
+        val enter = Op.Enter(OpContext.InThread(thread.id))
+        val prefix = listOf(enter) + List(MAX_OPS_PER_INPUT - ENTER_AND_SEND) { line }
+        val suffix = listOf(send, Op.Lock("End", true))
+        val exact = EpisodePack(header, prefix + suffix)
+        val history = assertNotNull(Replayer.history(exact, start, first))
+        assertEquals(MAX_OPS_PER_INPUT.dec(), history.seq)
+
+        val excess = EpisodePack(header, prefix + line + suffix)
+        assertTrue(Replayer.history(excess, start, first) == null)
     }
 
     private companion object {
+        const val ENTER_AND_SEND = 2
+        const val NOW = 90L
+        const val PAST = 10L
+        const val FINAL_ROW = 9
+        const val SECOND_LINE = 3
+        const val FIRST = 0
         const val YEAR = 2026
         const val ONE = 1
     }
