@@ -1863,3 +1863,66 @@ these three. The departure method was absent from that selection.
 is outside the joined tree. D's reviewed change and a future selected
 run are still needed. No shared run, acceptance or device verdict is
 inferred from this experiment.
+
+## P25.01 · Decimal counters at 34c227e8
+
+The previous reader treated five malformed XML totals as numbers.
+The reader accepts ASCII decimal digits including leading zeros.
+It rejects signs, separators, padding and non-ASCII digits before
+comparing the reported counts with the actual tests.
+
+On the staged reader, 10/10 boundary tests passed in 0.078 s. The
+synthetic command accepted one valid report and refused 14 invalid
+reports. All 15 printed all five facts through the final ledger line.
+Changing the digit check to accept Unicode digits lost the new
+regression. Restoring it passed that test and 23 isolated slice tests
+in 4.674 s. This overlaps the first ten. The source inventory test
+was outside that selection. Eight campaign-proof cases passed in
+0.247 s. They used synthetic packs and reports. No campaign was run.
+
+## P25.12 · Nested controls at 7440d048
+
+The original observer stopped at the first Compose root. The driver
+can also reach a reader inside an AndroidView. The new traversal checks
+each visible tree in its own coordinates. A decorative child contributes
+no extra window. Empty outer windows still fail, and text in a child
+cannot supply the required measurement for an outer screen.
+
+A mounted 48 × 24 dp child below a 48 × 48 dp control originally escaped
+the check. A first traversal then incorrectly rejected decoration.
+Visiting the nested control twice broke the one-report assertion.
+Restored checks include an exact geometry report, the 48 × 48 dp child
+control, decoration and the outer text requirement. No change to the
+driver, layout thresholds, reference images or app behavior.
+
+## P25.13 · A consistent capture report at 12ef7d6f
+
+A second default case under a wrapper, an orphan failure and incorrect
+totals all escaped the old reader. Four further tests exposed a mixed
+verdict, absent totals, an unrecognised scale and rejection of multiple
+diagnostics on a single failed sibling. A default capture now requires a
+unique passing method, direct cases from the known scales, one outcome
+kind per case and matching test, skip, error and failure counts. Other
+scales can still fail independently. Removing the nested-case check let
+a concealed second pass through and failed the regression.
+
+### Staged checks on 1fa5800b
+
+Both deliberately broken controls failed together in 79 s. The restored
+five Kotlin files passed all 30 methods with zero errors or skips and
+no uncaught thread exception.
+
+| Suite | Passed | Seconds |
+| --- | ---: | ---: |
+| MountedJourneyAuditTest | 5/5 | 60.650 |
+| A11yAuditTest in ui/testkit | 3/3 | 0.082 |
+| CaptureReportTest | 14/14 | 0.641 |
+| ContactSheetTest | 8/8 | 2.142 |
+
+The 189 s command exited 1 on chain formatting. After seven additional
+line breaks with identical non-whitespace content, ktlint and detekt
+passed on all five files in 85 s. The command exited 0. Purity and
+genericity passed. Zero unreferenced main files among 1,115. The seam
+check covered 20 contracts, 38 files and three JVM signatures. The
+app journey, accessibility findings and six actual captures still need
+matching evidence. No physical or release claim follows from these tests.
