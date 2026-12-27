@@ -14,7 +14,6 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.runner.RunWith
-import org.junit.runners.model.MultipleFailureException
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.chat.media.DocCard
@@ -86,7 +85,7 @@ internal fun EpisodePack.passagePhotos(): List<Pair<Int, PackArtwork>> {
 @Config(sdk = [Config.NEWEST_SDK])
 @Suppress("MagicNumber") // Fixture dimensions and shot state matrix.
 class MediaShotsTest {
-    private val failures = mutableListOf<Throwable>()
+    private val failures = mutableListOf<AssertionError>()
     private val title = Fixtures.read("script/model/src/test/fixtures/catalog-ids.txt").lineSequence().first()
     private val pack = checkNotNull(PackCodec.V1.decode(Fixtures.bytes("build/titles/$title/s1/e01.pack")).getOrNull())
     private val photos = pack.passagePhotos()
@@ -133,7 +132,12 @@ class MediaShotsTest {
         }
         passage("media-voice", small) { sampleVoice(false, true, false, voice) }
         album(small)
-        MultipleFailureException.assertEmpty(failures)
+        // One JUnit method must produce one verdict, even when several frames differ.
+        if (failures.isNotEmpty()) {
+            val error = AssertionError("Media frame failures: ${failures.size}")
+            failures.forEach(error::addSuppressed)
+            throw error
+        }
     }
 
     private fun album(config: ShotConfig) {

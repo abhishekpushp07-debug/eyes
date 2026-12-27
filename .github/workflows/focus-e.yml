@@ -63,7 +63,7 @@ jobs:
           assert expected == found
           PY
   focus:
-    if: contains(github.event.head_commit.message, '[focus-e]') || contains(github.event.head_commit.message, '[season-e]') || contains(github.event.head_commit.message, '[archives-e]')
+    if: contains(github.event.head_commit.message, '[media-e]') || contains(github.event.head_commit.message, '[focus-e]') || contains(github.event.head_commit.message, '[season-e]') || contains(github.event.head_commit.message, '[archives-e]')
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
@@ -122,23 +122,30 @@ jobs:
           run journeys --tests studio.app.SeasonUiSmokeTest --tests studio.app.SeasonBranchesTest
           python3 -BI tools/season_routes.py 2>"$RUNNER_TEMP/routes-errors"
       - name: Check selected tests and ledger evidence privately
-        if: contains(github.event.head_commit.message, '[focus-e]')
+        if: contains(github.event.head_commit.message, '[focus-e]') || contains(github.event.head_commit.message, '[media-e]')
+        env:
+          MATRIX_ONLY: ${{ !contains(github.event.head_commit.message, '[focus-e]') }}
         shell: bash
         run: |
           gradle=(./gradlew --max-workers=2 --console=plain -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64)
           tests=0 ledger=0 audit=0
           python3 -BI tools/ledger_audit.py >"$RUNNER_TEMP/audit" 2>"$RUNNER_TEMP/audit-errors" || audit=$?
-          "${gradle[@]}" --continue :apps:chat:testDebugUnitTest \
-            --tests studio.apps.chat.EdgePlacementTest \
-            --tests studio.apps.chat.EdgeMenuTest \
-            --tests studio.apps.chat.EdgeNeighborTest \
-            --tests studio.apps.chat.HiddenEdgeTest \
-            --tests studio.apps.chat.MessagePlacementTest \
-            --tests studio.apps.chat.PhotoReentryTest \
-            --tests studio.apps.chat.ProofMessageTargetTest \
-            --tests studio.apps.chat.MediaShotsTest.render \
-            --tests studio.apps.chat.ScrollingDateShotsTest.aHeldDragShowsTheTopDayAboveTheNewDaySeparator \
-            :app:testDebugUnitTest --tests studio.app.A11yAuditTest >"$RUNNER_TEMP/tests" 2>&1 || tests=$?
+          if [[ "$MATRIX_ONLY" == true ]]; then
+            "${gradle[@]}" :apps:chat:testDebugUnitTest --tests studio.apps.chat.MediaShotsTest.render \
+              >"$RUNNER_TEMP/tests" 2>&1 || tests=$?
+          else
+            "${gradle[@]}" --continue :apps:chat:testDebugUnitTest \
+              --tests studio.apps.chat.EdgePlacementTest \
+              --tests studio.apps.chat.EdgeMenuTest \
+              --tests studio.apps.chat.EdgeNeighborTest \
+              --tests studio.apps.chat.HiddenEdgeTest \
+              --tests studio.apps.chat.MessagePlacementTest \
+              --tests studio.apps.chat.PhotoReentryTest \
+              --tests studio.apps.chat.ProofMessageTargetTest \
+              --tests studio.apps.chat.MediaShotsTest.render \
+              --tests studio.apps.chat.ScrollingDateShotsTest.aHeldDragShowsTheTopDayAboveTheNewDaySeparator \
+              :app:testDebugUnitTest --tests studio.app.A11yAuditTest >"$RUNNER_TEMP/tests" 2>&1 || tests=$?
+          fi
           sed -nE '/^> Task :[a-zA-Z0-9_:-]+ FAILED$/p' "$RUNNER_TEMP/tests"
           grep -Eo '[A-Za-z0-9_]+\.kt:[0-9]+:[0-9]+' "$RUNNER_TEMP/tests" | sort -u | head -20 || true
           python3 -BI - "$RUNNER_TEMP/tests" <<'PY'
@@ -163,6 +170,7 @@ jobs:
           printf 'tests_exit=%d ledger_exit=%d audit_exit=%d\n' "$tests" "$ledger" "$audit"
           python3 -BI - "$RUNNER_TEMP" "$audit" "$ledger" 2>"$RUNNER_TEMP/reader-errors" <<'PY'
           import re
+          import os
           import runpy
           import sys
           from pathlib import Path
@@ -188,6 +196,24 @@ jobs:
               require(any(re.fullmatch(r"Ledger verified: [0-9]+ rows", s) for s in lines))
           print(f"p1924_media_failed={failed} p1924_media_missing={missing} other_missing_xml={other}")
 
+          # Independent diagnostics never grant acceptance. Keep messages and frame content private.
+          def diagnostic(stage, path):
+              try:
+                  data = helpers["read_report"](path)
+                  require("\0" not in data and "<!DOCTYPE" not in data and "<!ENTITY" not in data)
+                  suite = ElementTree.fromstring(data)
+                  cases = suite.findall("testcase")
+                  failures = suite.findall(".//failure")
+                  print(f"stage={stage} cases={len(cases)} failed_cases={sum(bool(c.findall('failure')) for c in cases)} "
+                        f"assertions={len(failures)} errors={len(suite.findall('.//error'))} skipped={len(suite.findall('.//skipped'))}")
+              except (OSError, ValueError, RuntimeError, ElementTree.ParseError):
+                  print(f"stage={stage} readable=0")
+
+          chat = "apps/chat/build/test-results/testDebugUnitTest/TEST-studio.apps.chat."
+          if os.environ["MATRIX_ONLY"] != "true":
+              diagnostic("date", chat + "ScrollingDateShotsTest.xml")
+              diagnostic("app", "app/build/test-results/testDebugUnitTest/TEST-studio.app.A11yAuditTest.xml")
+          diagnostic("media", chat + "MediaShotsTest.xml")
           runs = []
 
           def check(name, expected):
@@ -215,33 +241,11 @@ jobs:
               runs.append(failures)
               return root, failures
 
-          check("EdgePlacementTest", {
-              "revealStopsAtTheOppositeEdgeWhenThePhotoIsTallerThanTheVisibleHistory",
-              "tapRevealsTheClippedPhotoAtTheNewOrigin",
-              "returningToTheSameOriginDoesNotReviveTheOldAction",
-              "bothTheButtonAndTheRevealedPhotoFitInsideTheRoot",
-              "swipingTheClippedPhotoRetiresItsCornerUntilCancel",
-              "shortSwipeRejectsTheOldPressBeforeTheNextFrame",
-              "longSwipeRejectsTheOldPressBeforeTheNextFrame",
-              "shortSwipeRejectsTheFirstOldPressAfterRest",
-              "longSwipeRejectsTheFirstOldPressAfterRest",
-              "aLargerMediaStripStillOffersAFullTargetForClippedChildren",
-          })
-          check("EdgeMenuTest", {
-              "revealStopsAtTheOppositeEdgeWhenThePhotoIsTallerThanTheVisibleHistory",
-              "openMenuRevealsTheSamePhotoAsTheCornerAfterHostMovement",
-              "menuWithdrawsTheOptionWhenTheHostHidesThePhoto",
-              "menuRevealsMediaEvenWhenTheVisibleParentIsExactlyOneTargetHigh",
-              "menuRestoresAnExpandedTranscriptInsideALargerVoiceRow",
-          })
-          check("MessagePlacementTest", {"unplacedParentRetiresActionsEvenWhenTheKeyStaysVisible",
-                                         "detachingThePreviousSourceLeavesTheReplacementActive"})
-          check("PhotoReentryTest", {"cachedPhotoCannotReviveItsReplyOpenOrHold", "swipeCannotFinishOnTheNextPlacementOfThePhoto",
-                                     "holdCannotFinishOnTheNextPlacementOfThePhoto"})
-          check("ProofMessageTargetTest", {"shortMessagesOwnTheProofActionAlongsideSelection",
-                                           "returningProofMessageAcceptsOnlyTheFreshAction",
-                                           "sentExcerptSpeaksTheWholeQuoteAndJumpsWithoutSubmitting"})
-          shots, media = check("MediaShotsTest", {"render"})
+          path = "apps/chat/build/test-results/testDebugUnitTest/TEST-studio.apps.chat.MediaShotsTest.xml"
+          raw = helpers["read_report"](path)
+          require("\0" not in raw and "<!DOCTYPE" not in raw and "<!ENTITY" not in raw)
+          shots = ElementTree.fromstring(raw)
+          print(f"media_cases={len(shots.findall('testcase'))} media_failures={len(shots.findall('.//failure'))}")
           frames = {}
           for line in (shots.findtext("system-out") or "").splitlines():
               if re.fullmatch(r"slot=[0-9]+ page=[0-9]+ kind=(photo|screenshot|scan|video[.]loop)", line):
@@ -253,41 +257,78 @@ jobs:
                   if frames[match[1]]:
                       print(line)
           print(f"media_observed={len(frames)} media_assertions={sum(frames.values())}")
-          check("ScrollingDateShotsTest", {"aHeldDragShowsTheTopDayAboveTheNewDaySeparator"})
-          app, _ = check("A11yAuditTest", {"episodeOnePicturesAndLabels", "largeText", "doubleText"})
-          output, = app.findall("system-out")
-          require(not len(output))
-          scales = {"1.0", "1.3", "2.0"}
-          targets, contexts = {}, {}
-          overlaps = 0
-          for line in (output.text or "").splitlines():
-              if line.startswith(("target=", "targetContext=")):
-                  data = dict(field.split("=", 1) for field in line.split())
-                  context = "targetContext" in data
-                  bucket = contexts if context else targets
-                  key = data["targetContext" if context else "target"], int(data["observation"])
-                  require(key not in bucket and data["placed"] in ("true", "false"))
-                  bucket[key] = data["placed"]
-              if line.startswith("overlap="):
-                  overlaps += 1
-              if line.startswith("scale="):
-                  m = re.fullmatch(r"scale=(1\.0|1\.3|2\.0) screens=(\d+) nodes=(\d+) contrastPairs=(\d+) issues=(\d+)", line)
-                  require(m and m[1] in scales and targets == contexts)
-                  scales.remove(m[1])
-                  screens, nodes, pairs, issues = map(int, m.groups()[1:])
-                  observations = {n for _, n in targets}
-                  require(min(screens, nodes, pairs) > 0 and all(0 < n <= screens for n in observations))
-                  placed = sum(value == "true" for value in targets.values())
-                  rest = issues - len(targets) - overlaps
-                  require(rest >= 0)
-                  print(f"scale={m[1]} screens={screens} nodes={nodes} pairs={pairs} issues={issues} "
-                        f"placed={placed} unplaced={len(targets)-placed} affected={len(observations)} "
-                        f"overlaps={overlaps} other={rest}")
-                  targets.clear()
-                  contexts.clear()
-                  overlaps = 0
-          require(not scales and not targets and not contexts and not overlaps)
-          require(len(frames) == 22 and bool(media) == any(frames.values()))
+          if os.environ["MATRIX_ONLY"] != "true":
+              check("EdgePlacementTest", {
+                  "revealStopsAtTheOppositeEdgeWhenThePhotoIsTallerThanTheVisibleHistory",
+                  "tapRevealsTheClippedPhotoAtTheNewOrigin",
+                  "returningToTheSameOriginDoesNotReviveTheOldAction",
+                  "bothTheButtonAndTheRevealedPhotoFitInsideTheRoot",
+                  "swipingTheClippedPhotoRetiresItsCornerUntilCancel",
+                  "shortSwipeRejectsTheOldPressBeforeTheNextFrame",
+                  "longSwipeRejectsTheOldPressBeforeTheNextFrame",
+                  "shortSwipeRejectsTheFirstOldPressAfterRest",
+                  "longSwipeRejectsTheFirstOldPressAfterRest",
+                  "aLargerMediaStripStillOffersAFullTargetForClippedChildren",
+              })
+              check("EdgeMenuTest", {
+                  "revealStopsAtTheOppositeEdgeWhenThePhotoIsTallerThanTheVisibleHistory",
+                  "openMenuRevealsTheSamePhotoAsTheCornerAfterHostMovement",
+                  "menuWithdrawsTheOptionWhenTheHostHidesThePhoto",
+                  "menuRevealsMediaEvenWhenTheVisibleParentIsExactlyOneTargetHigh",
+                  "menuRestoresAnExpandedTranscriptInsideALargerVoiceRow",
+              })
+              check("MessagePlacementTest", {"unplacedParentRetiresActionsEvenWhenTheKeyStaysVisible",
+                                             "detachingThePreviousSourceLeavesTheReplacementActive"})
+              check("PhotoReentryTest", {"cachedPhotoCannotReviveItsReplyOpenOrHold", "swipeCannotFinishOnTheNextPlacementOfThePhoto",
+                                         "holdCannotFinishOnTheNextPlacementOfThePhoto"})
+              check("ProofMessageTargetTest", {"shortMessagesOwnTheProofActionAlongsideSelection",
+                                               "returningProofMessageAcceptsOnlyTheFreshAction",
+                                               "sentExcerptSpeaksTheWholeQuoteAndJumpsWithoutSubmitting"})
+              check("ScrollingDateShotsTest", {"aHeldDragShowsTheTopDayAboveTheNewDaySeparator"})
+              app, _ = check("A11yAuditTest", {"episodeOnePicturesAndLabels", "largeText", "doubleText"})
+              output, = app.findall("system-out")
+              require(not len(output))
+              scales = {"1.0", "1.3", "2.0"}
+              targets, contexts = {}, {}
+              overlaps = 0
+              for line in (output.text or "").splitlines():
+                  if line.startswith(("target=", "targetContext=")):
+                      data = dict(field.split("=", 1) for field in line.split())
+                      context = "targetContext" in data
+                      bucket = contexts if context else targets
+                      key = data["targetContext" if context else "target"], int(data["observation"])
+                      require(key not in bucket and data["placed"] in ("true", "false"))
+                      bucket[key] = data["placed"]
+                  if line.startswith("overlap="):
+                      overlaps += 1
+                  if line.startswith("scale="):
+                      m = re.fullmatch(r"scale=(1\.0|1\.3|2\.0) screens=(\d+) nodes=(\d+) contrastPairs=(\d+) issues=(\d+)", line)
+                      require(m and m[1] in scales and targets == contexts)
+                      scales.remove(m[1])
+                      screens, nodes, pairs, issues = map(int, m.groups()[1:])
+                      observations = {n for _, n in targets}
+                      require(min(screens, nodes, pairs) > 0 and all(0 < n <= screens for n in observations))
+                      placed = sum(value == "true" for value in targets.values())
+                      rest = issues - len(targets) - overlaps
+                      require(rest >= 0)
+                      print(f"scale={m[1]} screens={screens} nodes={nodes} pairs={pairs} issues={issues} "
+                            f"placed={placed} unplaced={len(targets)-placed} affected={len(observations)} "
+                            f"overlaps={overlaps} other={rest}")
+                      targets.clear()
+                      contexts.clear()
+                      overlaps = 0
+              require(not scales and not targets and not contexts and not overlaps)
+          _, media = check("MediaShotsTest", {"render"})
+          expected = {"media-voice width=360 dark=false", "media-album width=360 dark=false"}
+          for night in ("true", "false"):
+              names = ["album", "document", "note-true", "note-false"]
+              names += [f"passage-{i}-{state}" for i in range(3) for state in ("true", "false")]
+              expected.update(f"media-{name} width=412 dark={night}" for name in names)
+          require(set(frames) == expected and bool(media) == any(frames.values()))
+          if os.environ["MATRIX_ONLY"] == "true":
+              require(media == failed and not media and not missing)
+              sys.exit(0)
           require(media == failed and not sum(runs) and not failed and not missing and not other)
           PY
-          test "$tests" -eq 0 && test "$ledger" -eq 0
+          test "$tests" -eq 0
+          if [[ "$MATRIX_ONLY" != true ]]; then test "$ledger" -eq 0; fi
