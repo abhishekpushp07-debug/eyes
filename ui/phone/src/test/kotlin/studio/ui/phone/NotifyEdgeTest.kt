@@ -12,6 +12,7 @@ import studio.ui.phone.notify.NotificationCenter
 import studio.ui.phone.notify.route
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -39,7 +40,9 @@ internal class NotifyEdgeTest : BannerFixture() {
         mounted { view ->
             current.value = null
             view.settleShell(3)
-            assertTrue(view.tapAction()())
+            val press = view.tapAction()
+            assertTrue(press())
+            assertFalse(press())
             assertEquals(listOf<BannerAction<String>>(BannerAction.Open("thread")), actions)
         }
 
@@ -47,11 +50,15 @@ internal class NotifyEdgeTest : BannerFixture() {
     fun resizingUsesNewColumnBounds() =
         mounted { view ->
             view.gesture(20f, 60f)
+            assertEquals(listOf<BannerAction<String>>(BannerAction.Open(notice.context)), actions)
+            current.value = second
+            view.settleShell(50)
             view.resizeShell(840, 640)
             view.gesture(20f, 60f)
             assertEquals(1, actions.size)
             view.gesture(580f, 60f)
             assertEquals(2, actions.size)
+            assertEquals(BannerAction.Open(second.context), actions.last())
         }
 
     @Test

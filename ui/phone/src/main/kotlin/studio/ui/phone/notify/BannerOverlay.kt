@@ -123,6 +123,8 @@ private class BannerPress {
             ) {
                 return false
             }
+            // Retire this arrival before routing can invoke a held action again.
+            handled = true
             send(BannerAction.Open(row.context))
             return true
         }
