@@ -888,6 +888,7 @@ jobs:
           print(f"media_cases={len(shots.findall('testcase'))} media_failures={len(shots.findall('.//failure'))}")
           frames = {}
           slots = []
+          briefs = set()
           output, = shots.iter("system-out")
           require(output in shots and not len(output))
           for line in (output.text or "").splitlines():
@@ -895,6 +896,20 @@ jobs:
                   match = re.fullmatch(r"slot=([0-9]+) page=([0-9]+) kind=(?:photo|screenshot|scan|video[.]loop)", line)
                   require(match)
                   slots.append((int(match[1]), int(match[2])))
+                  print(line)
+              if line.startswith("brief slot="):
+                  brief = re.fullmatch(
+                      r"brief slot=([245]) dark=(true|false) left=(-?[0-9]+) top=(-?[0-9]+) width=([1-9][0-9]*) height=([1-9][0-9]*) "
+                      r"lines=([1-7]) visible=([0-9]+-[0-9]+(?:,[0-9]+-[0-9]+){0,6}) ellipsis=(true|false)", line)
+                  require(brief)
+                  key = (int(brief[1]), brief[2])
+                  ranges = [tuple(map(int, part.split("-"))) for part in brief[8].split(",")]
+                  require(key not in briefs and len(ranges) == int(brief[7]))
+                  left, top, width, height = map(int, brief.groups()[2:6])
+                  require(0 <= left < left + width <= 412 and 0 <= top < top + height <= 915)
+                  require(ranges[0][0] == 0 and all(start <= end for start, end in ranges))
+                  require(all(a[1] <= b[0] for a, b in zip(ranges, ranges[1:])))
+                  briefs.add(key)
                   print(line)
               match = re.fullmatch(r"frame=(media-(?:passage-[0-9]+-(?:true|false)|note-(?:true|false)|album|document|voice) width=(?:360|412) dark=(?:true|false)) failed=(true|false)", line)
               if match:
@@ -1040,7 +1055,8 @@ jobs:
           passages = {name for name, bad in frames.items() if bad and re.fullmatch(
               r"media-passage-[0-2]-true width=412 dark=(?:true|false)", name)}
           compared = set((folder / "pairs").read_text().splitlines())
-          covered = compared == passages and [slot for slot, _ in slots] == list(range(6))
+          print(f"brief_canvases={len(briefs)}")
+          covered = compared == passages and [slot for slot, _ in slots] == list(range(6)) and len(briefs) == 6
           aligned = False
           if os.environ["MATRIX_ONLY"] != "true":
               pages = folder / "compiler-pages"

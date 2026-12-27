@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.DpSize
@@ -19,6 +20,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import studio.apps.chat.media.DocCard
+import studio.apps.chat.media.LocalBriefCanvas
 import studio.apps.chat.media.MediaTokens
 import studio.apps.chat.media.PackArtwork
 import studio.apps.chat.media.PhotoActions
@@ -88,6 +90,8 @@ internal fun EpisodePack.passagePhotos(): List<Pair<Int, PackArtwork>> {
 @Suppress("MagicNumber") // Fixture dimensions and shot state matrix.
 class MediaShotsTest {
     private val failures = mutableListOf<AssertionError>()
+    private val measuredSlots = setOf(2, 4, 5)
+    private val briefRows = mutableMapOf<String, String>()
     private val title = Fixtures.read("script/model/src/test/fixtures/catalog-ids.txt").lineSequence().first()
     private val pack = checkNotNull(PackCodec.V1.decode(Fixtures.bytes("build/titles/$title/s1/e01.pack")).getOrNull())
     private val photos = pack.passagePhotos()
@@ -128,13 +132,7 @@ class MediaShotsTest {
         for (dark in listOf(false, true)) {
             val tall = ShotConfig.PhoneTall.copy(dark = dark)
             for (missing in listOf(false, true)) {
-                photos.chunked(2).forEachIndexed { index, group ->
-                    passage("media-passage-$index-$missing", tall) {
-                        Column(verticalArrangement = Arrangement.spacedBy(MediaTokens.gap)) {
-                            group.forEach { (operation, image) -> photo(operation, image, missing) }
-                        }
-                    }
-                }
+                photoPairs(tall, missing)
                 passage("media-note-$missing", tall) { sampleVoice(false, true, missing, voice) }
             }
             passage("media-document", tall) {
@@ -147,12 +145,44 @@ class MediaShotsTest {
         }
         passage("media-voice", small) { sampleVoice(false, true, false, voice) }
         album(small)
+        briefRows.forEach { (key, row) -> System.out.appendLine("brief $key $row") }
         // One JUnit method must produce one verdict, even when several frames differ.
         if (failures.isNotEmpty()) {
             val error = AssertionError("Media frame failures: ${failures.size}")
             failures.forEach(error::addSuppressed)
             throw error
         }
+        check(briefRows.size == 2 * measuredSlots.size)
+    }
+
+    private fun photoPairs(
+        config: ShotConfig,
+        missing: Boolean,
+    ) {
+        photos.chunked(2).forEachIndexed { index, group ->
+            passage("media-passage-$index-$missing", config) {
+                Column(verticalArrangement = Arrangement.spacedBy(MediaTokens.gap)) {
+                    group.forEachIndexed { offset, (operation, image) ->
+                        val slot = index * 2 + offset
+                        if (missing && slot in measuredSlots) {
+                            CompositionLocalProvider(briefCanvas(slot, config.dark)) { photo(operation, image, true) }
+                        } else {
+                            photo(operation, image, missing)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun briefCanvas(
+        slot: Int,
+        dark: Boolean,
+    ) = LocalBriefCanvas provides { bounds, visible, ellipsis ->
+        val ranges = visible.joinToString(",") { "${it.first}-${it.last + 1}" }
+        briefRows["slot=$slot dark=$dark"] =
+            "left=${bounds.left} top=${bounds.top} width=${bounds.width} height=${bounds.height} " +
+            "lines=${visible.size} visible=$ranges ellipsis=$ellipsis"
     }
 
     private fun album(config: ShotConfig) {
