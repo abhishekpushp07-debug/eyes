@@ -18,7 +18,7 @@ pack-format script/model/src/main/kotlin/studio/script/model/pack/PackReader.kt 
 pack-format script/model/src/main/kotlin/studio/script/model/pack/TitlePack.kt 65712e9add005a3768b5fdb212cc5fb0a529168841d8e19e8174db6ede5c592e
 phone-host ui/phone/src/main/kotlin/studio/ui/phone/plugin/PhoneHost.kt 686eebe8039b053eadb7c7e7f8948c879163a90674b3738a687ef9fae5752c75
 save-format engine/src/main/kotlin/studio/engine/save/Migrator.kt 756a488490e6c8ac0d935d640723261781786105b1edc7bca650d98467097eec
-save-format engine/src/main/kotlin/studio/engine/save/SaveCodec.kt b0fc2424b7af31af19096fced14f2f531a1ef616b8ffe201f8a3c82472653f10
+save-format engine/src/main/kotlin/studio/engine/save/SaveCodec.kt 410bd3054d1f22a7557794b0defcbdc550ce0c38ce24a8ccf54ad20780c24425
 save-format engine/src/main/kotlin/studio/engine/save/SaveFile.kt 2e1af5ed5cb4d09d08468dc39d1bd2da6e48466ce6ba7aadcb01bc8c886ad7b3
 save-format engine/src/main/kotlin/studio/engine/save/SaveSerializers.kt 42aa82b7aa8e713e601fdb1a02e9f917225b23f53c9e749adb2487939a4bf0c0
 save-format engine/src/main/kotlin/studio/engine/save/SavedJournal.kt db62db170a12bc98920983a9023b9a98ede0a62a585dd2ada01449759025e0c1
