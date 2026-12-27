@@ -37,7 +37,6 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -55,7 +54,6 @@ private const val TINT = 0.18f
 private const val HAIRLINE_ALPHA = 0.06f
 private const val TOP = 0f
 private const val FULL = 1f
-private const val BRIEF_LINES = 7
 private const val PHOTO = "PHOTO"
 private const val BADGE = "PLACEHOLDER"
 private const val ONE_LINE = 1
@@ -274,27 +272,5 @@ private fun hatch(
             drawLine(color.copy(alpha = HAIRLINE_ALPHA), Offset(start, size.height), Offset(start + size.height, TOP))
             start += stride
         }
-    }
-}
-
-/** Draw developer guidance without creating a text, selection or accessibility node. */
-@Composable
-private fun briefPixels(
-    brief: String,
-    color: Color,
-    modifier: Modifier,
-) {
-    val measure = rememberTextMeasurer()
-    val textStyle = MediaTokens.detail.copy(color = color)
-    val height = with(LocalDensity.current) { (textStyle.lineHeight * BRIEF_LINES).toDp() }
-    Canvas(modifier.fillMaxWidth().height(height)) {
-        drawText(
-            textMeasurer = measure,
-            text = brief,
-            style = textStyle,
-            maxLines = BRIEF_LINES,
-            overflow = TextOverflow.Ellipsis,
-            size = size,
-        )
     }
 }
