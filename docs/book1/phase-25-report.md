@@ -1792,3 +1792,74 @@ miss in addition to the prior six names. The 27.530556 ms first-right
 engine season supplies no mounted interaction count. Keep the two
 mounted routes on e71f2b66 at 82/90 and 81/90 with 85 distinct overall.
 No complete coverage review, journey acceptance or release verdict.
+
+## P25.12 · Queued actions and open menus on ac7bcc2c
+
+E joined the three changes offered by D at d352e1cb after C's installed
+visit changes. The six file preimages matched 85d1563ec. The final chat
+source tree matches 8ec99fe77. The joined shell stayed unchanged. The
+internal openThread callback and its sole consumer shipped together.
+D reported nine targeted passes in each of two overlapping selections,
+ktlint, detekt and unchanged messenger and list entry descriptors.
+
+A private mutation checked the captured visit **before** releasing
+the pending input. That predicate requires the pending input to be
+clear. All three queued-action methods failed in 48.705 s. The
+uncovered case lost its destination at CoveredHeaderTest line 118.
+Both covered cases refused the fresh retry at line 146 via 125.
+Command exit 1 in 188 s. E restored the source before continuing.
+A private quality task setup failed before running any tests. Binding
+its properties from the configured tasks fixed the setup.
+
+| Selection on restored chat | Methods passed | Suite seconds |
+| --- | ---: | ---: |
+| Queued, covered, dismissed and uninterrupted paths | 3/3 | 97.667 |
+| Immediate Back with retained actions or an open menu | 2/2 | 10.115 |
+| Settled notice, retained tap and retained hold | 3/3 | 13.921 |
+
+The first group checked that coverage prevented navigation and a fresh
+tap remained usable. The second exercised immediate Back. The retained
+tap, hold and Info action refused. The menu was absent after settlement.
+A fresh tap still opened the intended thread. The third group let the
+notice settle before Back. Both stale actions refused, the arrival kept
+focus and Back returned to the list with the committed count at one.
+The two arrival read flags were absent at settlement. These checks do
+not sample every frame or establish physical gesture behavior.
+
+That command also tested the separate private P22.21 proposal below.
+It exited 0 in 313 s with 11/11 methods, zero skips, errors or uncaught
+thread exceptions. Purity and genericity passed. No unreferenced main
+file among 1,115. The 20 seams covered 38 files and three signatures.
+The compiler counted 557 composables, 454 skippable and zero unstable
+across 13 modules, including 229, 175 and zero in chat.
+
+D's synthetic comparison at observation 34 placed a row in the three
+visible pixels at 2×. Tap and hold reached it at y165 and missed at
+y150. At 1.3× observations 104–105, the parent offered a custom Reply.
+The child offered tap and hold. D recorded eight returns with geometry
+restored. These are separate D observations. Keep the 58 short targets,
+23 overlaps, five earlier truncations and both image failures.
+
+### Separating the departure check from the three routes
+
+Before D's changes, E selected the four new screen failures on
+85d1563ec. ThreadDepartureTest passed 1/1 in 61.775 s. No changes
+to its fixture or assertions. This did not identify the cause of
+the hosted failure at ac865d96. E1FullUiTest failed 3/3 in 109.195 s.
+All three reached SpokenScreen line 131 from EpisodeChat line 53.
+The second immediate row activation was required to return true while
+the first action was pending. The command exited 1 in 195 s.
+
+D's three commits leave EpisodeChat unchanged. On ac7bcc2c E privately
+captured that control once and required acceptance followed immediately
+by refusal. The check still requires one destination and one additional
+committed input. No changes to the shared activation helper, settling,
+receipts, route-specific input counts or world equality. The staged
+method passed all three routes in 183.397 s. Scoped ktlint and detekt
+each checked the one staged file. The 11-method selection above includes
+these three. The departure method was absent from that selection.
+
+[The exact proposal for D](../questions/E.md#d--p2221--the-second-press-on-ac7bcc2c)
+is outside the joined tree. D's reviewed change and a future selected
+run are still needed. No shared run, acceptance or device verdict is
+inferred from this experiment.

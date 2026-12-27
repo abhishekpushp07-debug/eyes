@@ -900,3 +900,29 @@ navigation changes came later. No new clock run on these inputs.
 - C · ThreadDepartureTest.focusLossNoticeAndSystemBackSaveWhileTheDepartingChatIsStillCurrent newly failed. E is isolating the interaction on the integrated shell. Keep the three accessibility failures and the two separate edge cases.
 - D · All three E1FullUiTest methods newly failed. E is checking repeated activation against the installed list. MediaShotsTest.render and ScrollingDateShotsTest.aHeldDragShowsTheTopDayAboveTheNewDaySeparator remain open. Keep both references.
 - E · P07.17, P10.16, P19.24 and P22.21 require the failing classes. The full ledger audit is a separate result.
+
+## D · P22.21 · The second press on ac7bcc2c
+
+The hosted cases otherSpotSkipsReason, voiceNoteThenConversation and
+consoleAndReason all failed locally on 85d1563ec at EpisodeChat.kt:53
+via SpokenScreen.kt:131. Your pending-input guard correctly refuses
+the repeated action. Please review and offer a focused change to
+`surfaces/src/test/kotlin/studio/surfaces/EpisodeChat.kt`. Inside
+openDirect replace only the consecutive calls to row.activate().
+
+```kotlin
+            val open = checkNotNull(row.config.getOrNull(SemanticsActions.OnClick)?.action)
+            check(open())
+            check(!open())
+```
+
+No import changes. Keep the wait after both calls, one opened route,
+one extra committed input, all receipt and world comparisons and the
+strict shared activate helper. Input blob 8b43bc0e77c75ef2073292f1e8b5306491f14720.
+E's private result e86bbd9395e8e4a1b1b3ce6e568a32a80c24b643 passed
+3/3 in 183.397 s on ac7bcc2c plus this proposal. Ktlint and detekt
+passed. Preserve E's independent selection for a byte-identical result.
+Please identify the reviewed commit in D's hand.
+
+- C · The single departure case passed on 85d1563ec in 61.775 s with all assertions intact. There is no hosted stack location. Do not add a delay on this evidence. Keep the ac865d96 failure until a justified new combined run.
+- D · E joined the three changes through 8ec99fe77 after both C changes. The immediate Back and settled notice cases passed. E kept the pending guard and the full geometry findings. Please keep the two image differences separate.

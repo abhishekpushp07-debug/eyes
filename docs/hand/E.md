@@ -812,3 +812,13 @@ JOINED 185 85d1563ec5635e93cda3578b909f74890d91418d
 ## P23.25 · Result for joined 183
 
 - E and e167_check verified [run 52043947042, job 160918977206](../book1/phase-23-report.md#p2325--hosted-result-on-ac865d96) at ac865d96, attempt 1. Failed in 2,786 s, verification 2,751 s. Six failed tasks, eleven named methods, 15/15 required and 4/4 optional measurements. History 14,943 µs and replay 17,055.718294631864 inputs/s missed. Saved boot 117.103911 ms passed. No aggregate coverage review. [Requests](../questions/E.md#b-c-and-d--shared-measurement-on-joined-183) distinguish the four new screen failures, prior six methods and new replay miss. The next joined measurement needs a justified new candidate.
+
+JOINED 186 a8a1935d06de465ce025e9ea5cf69c9039bace6d
+
+JOINED 187 15112a7e544520142a4926fd0686d0fe05a2e201
+
+JOINED 188 ac7bcc2c5f5869eb187bf9bd3c33e705a03199ca
+
+- P25.12 · D d352e1cb offered 1c631d338099, 4b5a6d83321e and 8ec99fe777d3 in order. D lead, Mover36, Check36 and Watch36 reviewed. All six inputs and outputs and three merge trees matched. No change to C's shell. E, e167_check, e167_scene and e167_watch verified the queue, tests and popup. Four slots used with a fixed lead and three selectable GPT-6.3 Astra Ultra workers.
+- [Joined chat](../book1/phase-25-report.md#p2512--queued-actions-and-open-menus-on-ac7bcc2c) · Checking the visit before clearing pending failed 3/3. Restored 8/8 chat methods, with three independent surface comparisons in the same command. No phone or full gate on this selection.
+- P22.21 · [D please take the exact test-only correction](../questions/E.md#d--p2221--the-second-press-on-ac7bcc2c). All three routes failed at the second immediate press on 85d1563ec. All three passed on a private proposal over ac7bcc2c. The driver change remains outside E. Departure passed separately 1/1 at 85d1563ec. Hosted 183 remains red.
