@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -179,18 +180,27 @@ internal fun rememberShadePull(animation: () -> FiniteAnimationSpec<Float>): Sha
 
 internal val LocalShadePull = staticCompositionLocalOf<ShadePull?> { null }
 
+internal val LocalPageVisit = staticCompositionLocalOf<State<Any?>?> { null }
+
 private val standaloneAccess: () -> Boolean = { true }
 
 /**
- * Page actions are unavailable while the shade covers the page. Capture this callback
- * with the action and check it on activation. Even a cancelled pull retires the old
- * callback. Outside a shade layer access stays open. Callers still own action lifetime.
+ * Capture this callback with an action and check it on activation. A shade pull or a
+ * committed app route change retires it, even if the same page returns before a frame.
+ * A lock, scene or modal suspends access without replacing the visit. Standalone pages stay open.
  */
 @Composable
 public fun rememberPageAccess(): (() -> Boolean)? {
-    val pull = LocalShadePull.current ?: return standaloneAccess
-    val interval = pull.uncoveredInterval ?: return null
-    return remember(pull, interval) { { pull.uncoveredInterval === interval } }
+    val page = LocalPageVisit.current
+    val pull = LocalShadePull.current
+    if (page == null && pull == null) return standaloneAccess
+    val visit = page?.value
+    val interval = pull?.uncoveredInterval
+    if (page != null && (visit == null || LocalPhonePreview.current)) return null
+    if (pull != null && interval == null) return null
+    return remember(page, visit, pull, interval) {
+        { page?.value === visit && pull?.uncoveredInterval === interval }
+    }
 }
 
 /** Mount above the phone page. During travel neither the shade nor the page accepts a fresh tap. */
