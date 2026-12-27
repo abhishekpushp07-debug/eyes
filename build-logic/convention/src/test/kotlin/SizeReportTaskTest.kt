@@ -15,7 +15,8 @@ class SizeReportTaskTest {
 
     @Test
     fun deviceDownloadUsesMaximumAndRejectsUnrecognizedOutput() {
-        assertEquals(621L, maximumDownload("MIN,MAX\r\n412,621\r\n"))
+        assertEquals(MAX_DOWNLOAD, maximumDownload("MIN,MAX\r\n412,621\r\n"))
+        assertEquals(MAX_DOWNLOAD, maximumDownload("MAX,MIN\n120,90\n621,412\n88,50"))
         assertThrows(IllegalArgumentException::class.java) { maximumDownload("MIN,MAX\n0,0") }
         assertThrows(IllegalArgumentException::class.java) { maximumDownload("download\n937") }
     }
@@ -54,14 +55,15 @@ class SizeReportTaskTest {
                 "assets/titles/catalog.json",
                 "AndroidManifest.xml",
             )
-        val apk = zip(names.associateWith { ByteArray(1024) })
+        val apk = zip(names.associateWith { ByteArray(UNCOMPRESSED) })
         archive.writeBytes(zip(mapOf("splits/base.apk" to apk, "toc.pb" to byteArrayOf())))
         val entries = sizeEntries(archive)
         assertEquals(
             listOf("Dex", "Native · libxyz.so", "Resources", "Title · example", "Title catalog", "Other"),
             entries.map { it.category },
         )
-        assertEquals(true, entries.all { it.split == "base.apk" && it.bytes in 1L..1023L })
+        val compressed = MIN_COMPRESSED until UNCOMPRESSED.toLong()
+        assertEquals(true, entries.all { it.split == "base.apk" && it.bytes in compressed })
     }
 
     private fun zip(entries: Map<String, ByteArray>): ByteArray {
@@ -74,5 +76,11 @@ class SizeReportTaskTest {
             }
         }
         return bytes.toByteArray()
+    }
+
+    private companion object {
+        const val MAX_DOWNLOAD = 621L
+        const val UNCOMPRESSED = 1024
+        const val MIN_COMPRESSED = 1L
     }
 }

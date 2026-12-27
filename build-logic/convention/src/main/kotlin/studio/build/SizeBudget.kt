@@ -7,6 +7,7 @@ import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
@@ -186,6 +187,11 @@ abstract class SizeBudgetTask : DefaultTask() {
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val nativeReport: RegularFileProperty
 
+    @get:Optional
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val previous: RegularFileProperty
+
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val profile: RegularFileProperty
@@ -201,7 +207,7 @@ abstract class SizeBudgetTask : DefaultTask() {
     fun measure() {
         val release = bundle.get().asFile
         val evidence = nativeReport.get().asFile
-        val measured = verifiedNativeReport(release, evidence.readText())
+        val measured = verifiedNativeReport(release, evidence.readText(), previous.orNull?.asFile)
         val metrics = measured.arm64
         val result = inspectStaged(release, metrics, staged.get().asFile)
         logger.lifecycle(result.report())
@@ -215,29 +221,6 @@ abstract class SizeBudgetTask : DefaultTask() {
         }
         check(result.failures().isEmpty()) { result.failures().joinToString("\n") }
     }
-}
-
-private val downloadRow = Regex("""download bytes before=(\d+) after=(\d+) delta=-?\d+""")
-
-internal fun verifiedNativeReport(
-    bundle: File,
-    report: String,
-): NativeReport {
-    val measured =
-        ReleaseAbi.entries.associateWith { abi ->
-            val prefix = "${abi.id} "
-            val line =
-                requireNotNull(report.lineSequence().singleOrNull { it.startsWith(prefix) }) {
-                    "Missing or duplicate measurement for ${abi.id}"
-                }
-            val (before, after) = requireNotNull(downloadRow.matchEntire(line.removePrefix(prefix))).destructured
-            MeasuredDownload(before.toLong(), after.toLong())
-        }
-    val native = NativeReport.read(bundle, measured)
-    native.requireReleaseInventory()
-    // Rebuild all rows, including deltas, headroom and the digest of the selected bundle.
-    require(native.render() == report) { "Native report does not match the release bundle or measurements" }
-    return native
 }
 
 private val profileFiles =

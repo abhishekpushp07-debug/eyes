@@ -73,6 +73,15 @@ To compare two existing bundles with `:app:nativeReport`, also pass
 `-Pstudio.nativeBundle=/path/to/phase24.aab`. Read the download estimates in
 `build/reports/size.md` and the paired measurements in `build/reports/native.txt`.
 
+For Phase 24 require `baseline measured sha256=` and `bundle sha256=` matching the
+two original AABs. Check that both builds used the same selected packs and build
+settings. The report compares pack paths before removing titles and records the
+device spec used for each pair. It does not prove identical pack contents or build
+settings. ARM32 headroom is a comparison against the ARM64 limits only.
+For an internal export, set `STUDIO_BASELINE_BUNDLE` to the absolute path of the
+matched pre-3D AAB outside the checkout. Keep the two bundle hashes and the
+native report together. A `baseline historical phase=23` row cannot clear Phase 24.
+
 ## Phase 25 release gate
 
 Run `./gradlew :app:sizeBudget` with the approved release identity and title selection.

@@ -2,6 +2,7 @@ package studio.build
 
 import Device
 import checkNativeElf
+import deviceSpec
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.tasks.InputFile
@@ -39,11 +40,13 @@ internal fun prepareNativeBaseline(
     output: File,
 ) {
     stripTitles(bundle, output)
-    ZipFile(output).use { archive ->
-        for (entry in archive.entries()) {
-            require(entry.name.substringAfterLast('/') !in filamentLibraries) {
-                "studio.baselineBundle must be a pre-3D build, found ${entry.name}"
-            }
+    ZipFile(output).use { it.requirePre3d() }
+}
+
+private fun ZipFile.requirePre3d() {
+    for (entry in entries()) {
+        require(entry.name.substringAfterLast('/') !in filamentLibraries) {
+            "studio.baselineBundle must be a pre-3D build, found ${entry.name}"
         }
     }
 }
@@ -64,7 +67,24 @@ private fun InputStream.sha256Hex(): String = HexFormat.of().formatHex(use(::sha
 
 private fun File.bundleHash(): String = inputStream().sha256Hex()
 
+private fun ZipFile.selectedPacks(): Set<String> =
+    entries()
+        .asSequence()
+        .map { it.name }
+        .filter { it.startsWith("base/assets/titles/") && it.endsWith(".pack") }
+        .toSet()
+
+private fun File.checkBaselineFor(bundle: File) {
+    val before =
+        ZipFile(this).use {
+            it.requirePre3d()
+            it.selectedPacks()
+        }
+    require(before == ZipFile(bundle).use { it.selectedPacks() }) { "Different baseline pack selection" }
+}
+
 internal class NativeReport private constructor(
+    val baselineHash: String?,
     val bundleHash: String,
     val downloads: Map<ReleaseAbi, MeasuredDownload>,
     val libraries: Map<String, Long>,
@@ -98,7 +118,9 @@ internal class NativeReport private constructor(
     fun render(): String =
         buildString {
             appendLine("bundle sha256=$bundleHash")
+            appendLine(baselineHash?.let { "baseline measured sha256=$it" } ?: "baseline historical phase=23")
             for (abi in ReleaseAbi.entries) {
+                appendLine("device ${deviceSpec(abi.id)}")
                 val item = downloads.getValue(abi)
                 appendLine(
                     "${abi.id} download bytes before=${item.beforeBytes} after=${item.afterBytes} delta=${item.delta}",
@@ -108,6 +130,10 @@ internal class NativeReport private constructor(
             for ((entry, bytes) in rigs) appendLine("rig $entry compressed=$bytes")
             appendLine("Rig entries compressed bytes ${rigs.values.sum()}")
             appendLine("arm64 remaining bytes base=$baseHeadroom stack=$stackHeadroom")
+            val arm32 = downloads.getValue(ReleaseAbi.ARM32)
+            appendLine(
+                "arm32 comparison bytes base=${BASE_BUDGET - arm32.afterBytes} stack=${STACK_BUDGET - arm32.delta}",
+            )
             val checksum = toString().byteInputStream().sha256Hex()
             appendLine("measurements sha256=$checksum")
         }
@@ -122,6 +148,7 @@ internal class NativeReport private constructor(
         fun read(
             bundle: File,
             measured: Map<ReleaseAbi, MeasuredDownload>,
+            baseline: File? = null,
         ): NativeReport {
             require(measured.keys.containsAll(ReleaseAbi.entries)) { "Missing measured ABI" }
             val libraries = sortedMapOf<String, Long>()
@@ -147,9 +174,34 @@ internal class NativeReport private constructor(
             for ((abi, files) in inventory) {
                 require(files == expected) { "Native inventory mismatch in $abi" }
             }
-            return NativeReport(bundle.bundleHash(), measured.toMap(), libraries, rigs)
+            baseline?.checkBaselineFor(bundle)
+            return NativeReport(baseline?.bundleHash(), bundle.bundleHash(), measured.toMap(), libraries, rigs)
         }
     }
+}
+
+private val downloadRow = Regex("""download bytes before=(\d+) after=(\d+) delta=-?\d+""")
+
+internal fun verifiedNativeReport(
+    bundle: File,
+    report: String,
+    baseline: File? = null,
+): NativeReport {
+    val measured =
+        ReleaseAbi.entries.associateWith { abi ->
+            val prefix = "${abi.id} "
+            val line =
+                requireNotNull(report.lineSequence().singleOrNull { it.startsWith(prefix) }) {
+                    "Missing or duplicate measurement for ${abi.id}"
+                }
+            val (before, after) = requireNotNull(downloadRow.matchEntire(line.removePrefix(prefix))).destructured
+            MeasuredDownload(before.toLong(), after.toLong())
+        }
+    val native = NativeReport.read(bundle, measured, baseline)
+    native.requireReleaseInventory()
+    // Rebuild all rows, including deltas, headroom and the digest of the selected bundle.
+    require(native.render() == report) { "Native report does not match the release bundle or measurements" }
+    return native
 }
 
 @DisableCachingByDefault(because = "Bundletool uses the host AAPT2 executable")
@@ -176,8 +228,10 @@ abstract class NativeReportTask : DefaultTask() {
         val originalHash = input.bundleHash()
         val base = temporaryDir.resolve("base.aab")
         stripTitles(input, base)
+        val baseline = previous.orNull?.asFile
+        val beforeHash = baseline?.bundleHash()
         val initial =
-            previous.orNull?.asFile?.let { old ->
+            baseline?.let { old ->
                 temporaryDir.resolve("before.aab").also { prepareNativeBaseline(old, it) }
             }
         val measurements =
@@ -186,11 +240,14 @@ abstract class NativeReportTask : DefaultTask() {
                 val start = initial?.let { device.download(device.build(it, "before")) } ?: before.getValue(abi)
                 MeasuredDownload(start, device.download(device.build(base, "native")))
             }
-        val result = NativeReport.read(input, measurements)
+        val result = NativeReport.read(input, measurements, baseline)
         result.requireReleaseInventory()
         verifyPackagedLibraries(input, result.libraries.keys)
         check(result.bundleHash == originalHash && input.bundleHash() == originalHash) {
             "Release bundle changed during native measurement"
+        }
+        check(result.baselineHash == beforeHash && baseline?.bundleHash() == beforeHash) {
+            "Baseline changed during native measurement"
         }
         val summary = result.render()
         report.get().asFile.apply {

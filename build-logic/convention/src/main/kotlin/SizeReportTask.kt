@@ -53,6 +53,9 @@ abstract class SizeReportTask : DefaultTask() {
     }
 }
 
+internal fun deviceSpec(abi: String): String =
+    """{"sdkVersion":35,"screenDensity":420,"supportedAbis":["$abi"],"supportedLocales":["en-US"]}"""
+
 internal class Device(
     abi: String,
     private val directory: File,
@@ -60,9 +63,7 @@ internal class Device(
 ) {
     private val spec =
         directory.resolve("$abi.json").apply {
-            writeText(
-                """{"sdkVersion":35,"screenDensity":420,"supportedAbis":["$abi"],"supportedLocales":["en-US"]}""",
-            )
+            writeText(deviceSpec(abi))
         }
 
     fun build(
@@ -96,11 +97,24 @@ internal class Device(
     }
 }
 
+private const val ZERO_BYTES = 0L
+
 internal fun maximumDownload(csv: String): Long {
-    val lines = csv.trim().lines()
-    val index = lines.first().split(',').indexOf("MAX")
-    require(index >= 0) { "Missing MAX column in bundletool output" }
-    return lines.drop(1).maxOf { it.split(',')[index].toLong() }.also { require(it > 0) }
+    val rows = csv.trim().lineSequence().iterator()
+    val header = rows.next().split(',')
+    val index = header.indexOf("MAX")
+    require(index in header.indices) { "Missing MAX column in bundletool output" }
+    return rows.asSequence().maxOf { it.split(',')[index].toLong() }.also { require(it > ZERO_BYTES) }
+}
+
+private fun ZipFile.copyBaseTo(target: ZipOutputStream) {
+    for (entry in entries()) {
+        val name = entry.name
+        if (entry.isDirectory || name.startsWith("base/assets/titles/") || name.startsWith("META-INF/")) continue
+        target.putNextEntry(ZipEntry(name))
+        getInputStream(entry).use { it.copyTo(target) }
+        target.closeEntry()
+    }
 }
 
 // Only the temporary analysis copy changes. Drop the original JAR signatures along with title assets.
@@ -109,19 +123,7 @@ internal fun stripTitles(
     base: File,
 ) {
     ZipFile(bundle).use { source ->
-        ZipOutputStream(base.outputStream().buffered()).use { target ->
-            for (entry in source.entries()) {
-                val name = entry.name
-                if (entry.isDirectory || name.startsWith("base/assets/titles/") ||
-                    name.startsWith("META-INF/")
-                ) {
-                    continue
-                }
-                target.putNextEntry(ZipEntry(name))
-                source.getInputStream(entry).use { it.copyTo(target) }
-                target.closeEntry()
-            }
-        }
+        ZipOutputStream(base.outputStream().buffered()).use(source::copyBaseTo)
     }
 }
 
@@ -155,7 +157,7 @@ internal fun sizeEntries(archive: File): List<SizeEntry> =
                         // Data descriptors can carry the final compressed length only after the file contents.
                         apk.closeEntry()
                         if (!entry.isDirectory) {
-                            check(entry.compressedSize >= 0)
+                            check(entry.compressedSize >= ZERO_BYTES)
                             add(SizeEntry(split.name.substringAfterLast('/'), entry.name, entry.compressedSize))
                         }
                     }

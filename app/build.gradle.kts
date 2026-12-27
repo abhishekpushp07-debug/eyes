@@ -137,6 +137,7 @@ androidComponents {
             description = "Verify the arm64 base, 3D, episode and baseline profile budgets."
             bundle.set(native.flatMap { it.bundle })
             nativeReport.set(native.flatMap { it.report })
+            if (baseline != null) previous.set(baseline)
             profile.set(layout.projectDirectory.file("src/main/baseline-prof.txt"))
             staged.set(releaseTitles.flatMap { it.assets })
             report.set(budgetOutput)

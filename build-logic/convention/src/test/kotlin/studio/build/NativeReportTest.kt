@@ -7,6 +7,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.util.HexFormat
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
@@ -30,6 +31,26 @@ class NativeReportTest {
             }
         }
         return file
+    }
+
+    @Test
+    fun bindsBothArmMeasurementsToTheSelectedBaseline() {
+        val pack = "base/assets/titles/sample/1.pack"
+        val bundle = archive(releaseNativePaths().map { "base/lib/$it" } + pack)
+        val previous = archive(listOf(pack))
+        val other = archive(listOf(pack, "base/resources.pb"))
+        val historical = NativeReport.read(bundle, sizes).render()
+        val paired = NativeReport.read(bundle, sizes, previous).render()
+        val digest = HexFormat.of().formatHex(previous.inputStream().use(::sha256))
+        assertTrue(historical.contains("baseline historical phase=23"))
+        assertTrue(paired.contains("baseline measured sha256=$digest"))
+        assertEquals(sizes, verifiedNativeReport(bundle, paired, previous).downloads)
+        assertThrows(IllegalArgumentException::class.java) { verifiedNativeReport(bundle, paired) }
+        assertThrows(IllegalArgumentException::class.java) { verifiedNativeReport(bundle, historical, previous) }
+        assertThrows(IllegalArgumentException::class.java) { verifiedNativeReport(bundle, paired, other) }
+        assertThrows(IllegalArgumentException::class.java) { NativeReport.read(bundle, sizes, bundle) }
+        val missing = archive(listOf("base/resources.pb"))
+        assertThrows(IllegalArgumentException::class.java) { NativeReport.read(bundle, sizes, missing) }
     }
 
     @Test
