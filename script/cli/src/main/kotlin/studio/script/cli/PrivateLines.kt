@@ -58,7 +58,7 @@ private fun reportLines(path: Path): List<String> {
         reportCell
             .findAll(rows)
             .filterIndexed { index, _ -> index % headers.size in fields }
-            .flatMap { it.groupValues[1].replace("\"\"", "\"").lineSequence() }
+            .flatMap { it.groupValues[CELL_CONTENT].replace("\"\"", "\"").lineSequence() }
 }
 
 // writeBriefCsv quotes every cell, doubles embedded quotes and preserves line breaks.
@@ -119,6 +119,7 @@ private fun readRegionLabels(
     }
 }
 
+private const val CELL_CONTENT = 1
 private const val HEADER_LINES = 1
 private const val MIN_SOURCE = 24
 private val spaces = Regex("""[\p{javaWhitespace}\p{Z}]+""")
