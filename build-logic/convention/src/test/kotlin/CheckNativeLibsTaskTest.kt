@@ -45,6 +45,18 @@ class CheckNativeLibsTaskTest {
     }
 
     @Test
+    fun rejectsOversizedProgramHeadersThatHideAMisalignedLoad() {
+        for ((wide, abi) in listOf(true to "arm64-v8a", false to "armeabi-v7a")) {
+            val bytes = elf(wide, 16384, 4096).readBytes() + ByteArray(8)
+            val header = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+            val entrySize = if (wide) 54 else 42
+            header.putShort(entrySize, (header.getShort(entrySize) + 4).toShort())
+            val failure = assertThrows(IllegalArgumentException::class.java) { checkNativeElf(bytes, abi) }
+            assertEquals("invalid ELF program header table", failure.message)
+        }
+    }
+
+    @Test
     fun acceptsSixteenKilobytesOnBothArmAbis() {
         checkNativeElf(elf(true, 16384), "arm64-v8a")
         checkNativeElf(elf(false, 16384), "armeabi-v7a")

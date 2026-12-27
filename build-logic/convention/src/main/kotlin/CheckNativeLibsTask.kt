@@ -179,13 +179,13 @@ private fun checkNativeElf(
     val offset = if (wide) header.getLong(PHOFF_64) else header.unsignedInt(PHOFF_32)
     val size = header.unsignedShort(if (wide) PHENTSIZE_64 else PHENTSIZE_32)
     val count = header.unsignedShort(if (wide) PHNUM_64 else PHNUM_32)
-    val minimum = if (wide) PROGRAM_HEADER_64 else PROGRAM_HEADER_32
-    require(size >= minimum && offset >= headerSize && count.toLong() * size <= length - offset) {
+    val expectedSize = if (wide) PROGRAM_HEADER_64 else PROGRAM_HEADER_32
+    require(size == expectedSize && offset >= headerSize && count.toLong() * size <= length - offset) {
         "invalid ELF program header table"
     }
     var hasLoad = false
     repeat(count) { index ->
-        val entry = readHeader(offset + index.toLong() * size, minimum)
+        val entry = readHeader(offset + index.toLong() * size, size)
         if (entry.getInt(START) == PT_LOAD) {
             checkAlignment(entry, wide)
             hasLoad = true
