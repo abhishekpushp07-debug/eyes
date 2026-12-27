@@ -33,6 +33,20 @@ class NativeReportTest {
     }
 
     @Test
+    fun rejectsRendererLibrariesInThePre3dDownloadBaseline() {
+        val before = ReleaseAbi.entries.map { "base/lib/${it.id}/libandroidx.graphics.path.so" }
+        val output = temporary.newFile()
+        prepareNativeBaseline(archive(before), output)
+        for (library in listOf("libfilament-jni.so", "libfilament-utils-jni.so", "libgltfio-jni.so")) {
+            val path = "base/lib/armeabi-v7a/$library"
+            val baseline = archive(before + path)
+            val failure =
+                assertThrows(IllegalArgumentException::class.java) { prepareNativeBaseline(baseline, output) }
+            assertTrue(failure.message.orEmpty().contains(path))
+        }
+    }
+
+    @Test
     fun entryBytesAreSeparateFromDownloadMeasurements() {
         val file = bundle("armeabi-v7a", "arm64-v8a")
         val report = NativeReport.read(file, sizes)
