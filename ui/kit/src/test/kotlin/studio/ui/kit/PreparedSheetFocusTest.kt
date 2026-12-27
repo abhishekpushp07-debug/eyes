@@ -9,7 +9,11 @@ import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getAllSemanticsNodes
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -18,6 +22,7 @@ import studio.ui.kit.components.BottomSheet
 import studio.ui.kit.components.PreparedSheetHost
 import studio.ui.kit.components.Text
 import studio.ui.testkit.ViewFrames
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -67,7 +72,46 @@ internal class PreparedSheetFocusTest {
         }
     }
 
+    @Test
+    fun retainedDismissIsConsumedWithoutClosingTheReopenedSheet() {
+        val frames = ViewFrames()
+        val open = mutableStateOf(true)
+        val sheet = BottomSheet("Tools") { Text("Find") }
+        var dismissed = NONE
+        frames.mount { view ->
+            view.setContent {
+                StudioTheme(reduceMotion = true) {
+                    PreparedSheetHost(sheet, open.value, { dismissed++ }) { Text("Page") }
+                }
+            }
+            val bound = MeasureSpec.makeMeasureSpec(SIDE, MeasureSpec.EXACTLY)
+            view.measure(bound, bound)
+            view.layout(ORIGIN, ORIGIN, SIDE, SIDE)
+            frames.advance(SETTLED)
+            val previous = view.dismissAction()
+            open.value = false
+            frames.advance(SETTLED)
+            assertTrue(previous())
+            assertEquals(NONE, dismissed)
+            open.value = true
+            frames.advance(SETTLED)
+            assertTrue(previous())
+            assertEquals(NONE, dismissed)
+            val current = view.dismissAction()
+            assertTrue(current())
+            assertEquals(ONCE, dismissed)
+        }
+    }
+
+    private fun ComposeView.dismissAction(): () -> Boolean {
+        val nodes = (getChildAt(ORIGIN) as RootForTest).semanticsOwner.getAllSemanticsNodes(false)
+        val dismiss = SemanticsActions.Dismiss
+        return checkNotNull(nodes.single { dismiss in it.config }.config[dismiss].action)
+    }
+
     private companion object {
+        const val NONE = 0
+        const val ONCE = 1
         const val ORIGIN = 0
         const val SIDE = 360
         const val SETTLED = 64L
