@@ -229,3 +229,24 @@ and 27 pending-device. Five historically done pockets have seven open
 findings. The 16 open notes do not indicate 16 ledger rows marked
 blocked. There are zero such rows. The pending inventory has 35 entries
 including the eight mixed waits. No phone or owner result was inferred.
+
+### Joined 183 · ac865d96409f1ccf9446a8e5a6e78b88fccc150d
+
+The clean checkout had 3,434 reachable commits. The audit returned 1.
+The 71 diagnostics on 53 IDs are byte-identical to joined 172.
+[The open list](../hand/E-open.csv) accounts for all 47 waits, 16
+unresolved notes, seven missing build records and one missing document.
+Fourteen notes belong to waits, one to a historical done mark and one
+to a pending-device row. None is a ledger status of blocked.
+
+Of 625 distinct IDs, 551 carry done marks. Seven findings remain on
+P03.25, P06.09, P07.12, P13.21 and P17.06 among those 551. There are
+38 integration-only waits, eight mixed and one awaiting playtest
+feedback. The 27 pending-device rows and eight mixed waits account
+for the 35 physical entries. Of the 67 links to waiting parents, 66
+start at waits. The other runs from P25.19 to P25.18.
+
+The earlier 3,430-commit check printed only the P24.10 deviation.
+Joined 182 restored the missing P25.03 label. Both reasons printed
+at joined 183. The 82/90 first-right count remains below 90.
+No acceptance changed.
