@@ -1,26 +1,24 @@
 package studio.ui.phone
 
-import android.accessibilityservice.AccessibilityServiceInfo
 import android.view.View
-import android.view.ViewGroup
-import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.dp
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import studio.engine.session.Intent
 import studio.engine.world.Ctx
@@ -31,7 +29,6 @@ import studio.ui.phone.NoticePlayback.Companion.app
 import studio.ui.phone.NoticePlayback.Companion.chat
 import studio.ui.phone.NoticePlayback.Companion.group
 import studio.ui.phone.NoticePlayback.Companion.sender
-import studio.ui.phone.notify.BannerAccessibilityHost
 import studio.ui.phone.notify.BannerMotion
 import studio.ui.phone.notify.NoticeTarget
 import studio.ui.phone.notify.SessionNotices
@@ -56,6 +53,8 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class BannerAccessibilityTest {
+    private val page = mutableStateOf(Modifier.fillMaxSize())
+
     @Test
     fun virtualAccessibilityFocusHoldsTheBannerUntilCleared() =
         withFocusedBanner {
@@ -128,34 +127,24 @@ internal class BannerAccessibilityTest {
     fun unplacedBannerRejectsStaleVirtualActionsAndRecoversWhenItFits() =
         withFocusedBanner(inPage = true) {
             val expected = assertNotNull(frame.center.banner)
-            val stale = provider
-            val id = button.id
-            assertTrue(slotPlaced())
-            assertTrue(assertNotNull(stale.createAccessibilityNodeInfo(id)).isAccessibilityFocused)
+            assertTrue(slot.layoutInfo.isPlaced)
+            assertTrue(assertNotNull(provider.createAccessibilityNodeInfo(button.id)).isAccessibilityFocused)
 
             fun exact(px: Int) = View.MeasureSpec.makeMeasureSpec(px, View.MeasureSpec.EXACTLY)
             view.measure(exact(view.width), exact(159))
             view.layout(0, 0, view.width, 159)
-            assertFalse(slotPlaced())
-            assertFalse(stale.performAction(id, AccessibilityNodeInfo.ACTION_CLICK, null))
+            assertFalse(slot.layoutInfo.isPlaced)
+            assertFalse(perform(AccessibilityNodeInfo.ACTION_CLICK))
             view.resizeShell(view.width, 159)
-            assertFalse(slotPlaced())
-            assertFalse(stale.createAccessibilityNodeInfo(id)?.isAccessibilityFocused == true)
-            assertFalse(stale.performAction(id, AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null))
-            assertFalse(stale.performAction(id, AccessibilityNodeInfo.ACTION_CLICK, null))
-            assertFalse(stale.performAction(id, AccessibilityNodeInfo.ACTION_DISMISS, null))
+            assertFalse(slot.layoutInfo.isPlaced)
+            assertInactive()
             advance(0L)
             assertEquals(expected, frame.center.banner)
             assertTrue(routes.isEmpty())
 
             view.resizeShell(view.width, 160)
-            assertTrue(slotPlaced())
-            val restored = FocusedBanner(notices, routes, view, advance)
-            restored.focusVirtual()
-            assertTrue(restored.perform(AccessibilityNodeInfo.ACTION_CLICK))
-            assertFalse(restored.perform(AccessibilityNodeInfo.ACTION_CLICK))
-            advance(0L)
-            assertEquals(listOf<Ctx>(group), routes)
+            assertTrue(slot.layoutInfo.isPlaced)
+            openRestored()
         }
 
     @Test
@@ -176,6 +165,60 @@ internal class BannerAccessibilityTest {
             assertTrue(routes.isEmpty())
         }
 
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-mdpi")
+    fun fullyClippedSlotRetiresTheOldButtonUntilOnePixelReturns() = clipBanner(reveal = true)
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-mdpi")
+    fun fullyClippedSlotReleasesBothFocusHoldsAtTheOriginalDeadline() = clipBanner(reveal = false)
+
+    private fun clipBanner(reveal: Boolean) {
+        // Keep the page at y0 and 160 px tall while only its ancestor's top edge moves.
+        fun crop(top: Int) {
+            page.value =
+                Modifier
+                    .fillMaxSize()
+                    .padding(top = top.dp)
+                    .clipToBounds()
+                    .wrapContentHeight(Alignment.Top, unbounded = true)
+                    .height(160.dp)
+                    .offset(y = (-top).dp)
+        }
+        crop(0)
+        withFocusedBanner(inPage = true) {
+            keyboardFocus(true)
+            val shade = frame.shade
+            val expected = assertNotNull(frame.center.banner)
+            val deadline = assertNotNull(frame.center.queue.deadlineMs())
+            advance(500L)
+            crop(112)
+            view.settleShell()
+            assertTrue(slot.layoutInfo.isPlaced)
+            assertTrue(slot.boundsInRoot.isEmpty)
+            assertInactive()
+            advance(0L)
+            assertEquals(expected, frame.center.banner)
+            assertEquals(deadline, frame.center.queue.deadlineMs())
+            assertEquals(shade, frame.shade)
+            assertTrue(routes.isEmpty())
+            if (reveal) {
+                crop(111)
+                view.settleShell()
+                assertEquals(1f, slot.boundsInRoot.height)
+                assertInactive()
+                openRestored()
+            } else {
+                advance(deadline - nowMs() - 1L)
+                assertEquals(expected, frame.center.banner)
+                advance(1L)
+                assertNull(frame.center.banner)
+                assertEquals(shade, frame.shade)
+                assertTrue(routes.isEmpty())
+            }
+        }
+    }
+
     @Composable
     private fun bannerPage(
         inPage: Boolean,
@@ -188,7 +231,7 @@ internal class BannerAccessibilityTest {
         val inbox = PhoneReducer.reduce(PhoneUiState(locked = false), PhoneAction.OpenApp(app, AppRoute(app)))
         phonePage(inbox.pageLayout(), {
             Box(Modifier.testTag("slot")) { alerts.transient() }
-        }, Modifier.fillMaxSize()) {
+        }, page.value) {
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxWidth().reportPhoneHeader().height(48.dp))
                 Box(Modifier.fillMaxWidth().height(48.dp))
@@ -228,7 +271,7 @@ internal class BannerAccessibilityTest {
             }) { view ->
                 if (inPage) view.resizeShell(view.width, 160) else view.settleShell()
                 val banner =
-                    FocusedBanner(notices, routes, view) { elapsed ->
+                    FocusedBanner(notices, routes, view, { time.nowMs }) { elapsed ->
                         time.advance(elapsed)
                         view.settleShell()
                     }
@@ -237,64 +280,4 @@ internal class BannerAccessibilityTest {
             }
         }
     }
-
-    private class FocusedBanner(
-        val notices: SessionNotices,
-        val routes: List<Ctx>,
-        val view: ComposeView,
-        val advance: (Long) -> Unit,
-    ) {
-        private val card = assertNotNull(view.bannerHost()).getChildAt(0) as ComposeView
-        val button = card.shellNodes().single { it.noticeDescription()?.contains("Second") == true }
-        val provider get() = assertNotNull(card.getChildAt(0).accessibilityNodeProvider)
-        val frame get() = notices.state.value
-
-        fun slotPlaced() =
-            view
-                .shellNodes()
-                .single { it.config.getOrNull(SemanticsProperties.TestTag) == "slot" }
-                .layoutInfo.isPlaced
-
-        fun perform(action: Int): Boolean = provider.performAction(button.id, action, null)
-
-        fun focusVirtual() {
-            assertTrue(perform(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS))
-            val node = assertNotNull(provider.createAccessibilityNodeInfo(button.id))
-            assertTrue(node.actionList.any { it.id == AccessibilityNodeInfo.ACTION_DISMISS })
-        }
-
-        fun keyboardFocus(held: Boolean) {
-            if (held) {
-                assertTrue(card.requestFocusFromTouch())
-            } else {
-                // Move input focus outside the card without sending a virtual focus event.
-                view.isFocusableInTouchMode = true
-                assertTrue(view.requestFocus())
-            }
-            view.settleShell()
-            assertEquals(held, card.hasFocus())
-        }
-    }
-}
-
-internal fun enableBannerScreenReader() = enableAccessibility(touchExploration = true)
-
-private fun enableAccessibility(touchExploration: Boolean) {
-    val manager = checkNotNull(RuntimeEnvironment.getApplication().getSystemService(AccessibilityManager::class.java))
-    val service = AccessibilityServiceInfo().apply { feedbackType = AccessibilityServiceInfo.FEEDBACK_SPOKEN }
-    shadowOf(manager).apply {
-        setEnabledAccessibilityServiceList(listOf(service))
-        setEnabled(true)
-        setTouchExplorationEnabled(touchExploration)
-    }
-    assertTrue(manager.isEnabled)
-    assertEquals(touchExploration, manager.isTouchExplorationEnabled)
-}
-
-private const val FIRST_VIEW_CHILD = 0
-
-internal fun View.bannerHost(): BannerAccessibilityHost? {
-    if (this is BannerAccessibilityHost) return this
-    if (this !is ViewGroup) return null
-    return (FIRST_VIEW_CHILD until childCount).firstNotNullOfOrNull { getChildAt(it).bannerHost() }
 }

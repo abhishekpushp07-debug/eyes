@@ -20,7 +20,9 @@ import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.offset
 import studio.ui.kit.tokens.Dimens
 import studio.ui.phone.plugin.AppRoute
@@ -43,6 +45,13 @@ private class HeaderSpace {
     val bottom = HorizontalAlignmentLine { a, b -> maxOf(a, b) }
     val body = HorizontalAlignmentLine { a, b -> maxOf(a, b) }
     val requested = mutableIntStateOf(ORIGIN_PX)
+    val noticePlaced = mutableStateOf(false)
+
+    // Keep an empty slot ready for the first frame. A mounted card must reach the viewport.
+    val noticeSlot =
+        Modifier.onGloballyPositioned {
+            noticePlaced.value = it.size.height == ORIGIN_PX || !it.boundsInWindow().isEmpty
+        }
 
     // The launcher can keep an outgoing list mounted while Home is already current.
     fun reservesSlot(page: PhonePageLayout): Boolean =
@@ -84,6 +93,7 @@ private class HeaderSpace {
         list: Boolean,
         inset: Int,
     ): Boolean {
+        if (page.width == ORIGIN_PX || top == page.height) return false
         if (!list) {
             val cleared = thread.requested.intValue == ORIGIN_PX || thread.inset.intValue == height
             return cleared && height <= page.height - top
@@ -204,7 +214,6 @@ internal fun phonePage(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val space = remember { HeaderSpace() }
-    val placed = remember { mutableStateOf(false) }
     val thread = space.thread
     Layout(
         modifier = modifier,
@@ -212,8 +221,8 @@ internal fun phonePage(
             CompositionLocalProvider(LocalHeaderSpace provides space, LocalThreadNoticeSlot provides thread) {
                 Box(Modifier.fillMaxSize(), content = content)
             }
-            CompositionLocalProvider(LocalNoticePlaced provides placed) {
-                Box { if (pageLayout != PhonePageLayout.SCENE) transient() }
+            CompositionLocalProvider(LocalNoticePlaced provides space.noticePlaced) {
+                Box(space.noticeSlot) { if (pageLayout != PhonePageLayout.SCENE) transient() }
             }
         },
     ) { children, constraints ->
@@ -231,8 +240,7 @@ internal fun phonePage(
         val fits = space.fits(page, top, slot.height, reserve, gap)
         layout(page.width, page.height + inset) {
             page.placeRelative(ORIGIN_PX, inset)
-            placed.value = fits
-            if (fits) placeNotice(slot, space, top, page.height)
+            if (fits) placeNotice(slot, space, top, page.height) else space.noticePlaced.value = false
         }
     }
 }
