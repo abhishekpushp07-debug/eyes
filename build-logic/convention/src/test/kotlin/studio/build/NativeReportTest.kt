@@ -55,7 +55,8 @@ class NativeReportTest {
         assertThrows(IllegalArgumentException::class.java) { NativeReport.read(arm, sizes) }
         assertThrows(IllegalArgumentException::class.java) { NativeReport.read(arm, emptyMap()) }
         val x86 = bundle("arm64-v8a", "armeabi-v7a", "x86_64")
-        assertThrows(IllegalArgumentException::class.java) { NativeReport.read(x86, sizes) }
+        val failure = assertThrows(IllegalArgumentException::class.java) { NativeReport.read(x86, sizes) }
+        assertEquals("Unexpected release ABI", failure.message)
     }
 
     @Test
@@ -70,12 +71,14 @@ class NativeReportTest {
         val misplaced =
             listOf(
                 "base/assets/rigs/libgltfio-jni.so",
+                "base/assets/rigs/libsample\nextra.so",
                 "base/root/lib/x86_64/libgltfio-jni.so",
                 "base/lib/arm64-v8a/nested/libgltfio-jni.so",
             )
         for (path in misplaced) {
             val file = archive(paths + path)
-            assertThrows(path, IllegalArgumentException::class.java) { NativeReport.read(file, sizes) }
+            val failure = assertThrows(path, IllegalArgumentException::class.java) { NativeReport.read(file, sizes) }
+            assertEquals("Unexpected native release path", failure.message)
         }
     }
 
@@ -86,7 +89,8 @@ class NativeReportTest {
         val wrongName = "base/lib/armeabi-v7a/libother.so"
         for (counterpart in listOf(wrongModule, wrongName)) {
             val file = archive(listOf(arm, counterpart))
-            assertThrows(IllegalArgumentException::class.java) { NativeReport.read(file, sizes) }
+            val failure = assertThrows(IllegalArgumentException::class.java) { NativeReport.read(file, sizes) }
+            assertEquals("Native inventory mismatch in armeabi-v7a", failure.message)
         }
     }
 

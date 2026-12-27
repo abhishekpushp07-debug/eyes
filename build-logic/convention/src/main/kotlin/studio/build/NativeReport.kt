@@ -91,9 +91,9 @@ internal class NativeReport private constructor(
                     if (entry.isDirectory) continue
                     val name = entry.name
                     if (name.endsWith(".so")) {
-                        val match = requireNotNull(native.matchEntire(name)) { "Unexpected native release path $name" }
+                        val match = requireNotNull(native.matchEntire(name)) { "Unexpected native release path" }
                         val (module, abi, library) = match.destructured
-                        val files = requireNotNull(inventory[abi]) { "Unexpected release ABI $abi" }
+                        val files = requireNotNull(inventory[abi]) { "Unexpected release ABI" }
                         require(files.add(module to library)) { "Duplicate native release path" }
                         require(entry.compressedSize >= ZERO_BYTES && libraries.put(name, entry.compressedSize) == null)
                     } else if (rig.matches(name)) {
@@ -104,9 +104,7 @@ internal class NativeReport private constructor(
             val expected = inventory.getValue(ReleaseAbi.ARM64.id)
             require(expected.isNotEmpty()) { "Missing arm64 native libraries" }
             for ((abi, files) in inventory) {
-                require(files == expected) {
-                    "Native inventory mismatch in $abi, missing=${expected - files} extra=${files - expected}"
-                }
+                require(files == expected) { "Native inventory mismatch in $abi" }
             }
             return NativeReport(measured.toMap(), libraries, rigs)
         }
@@ -147,13 +145,14 @@ abstract class NativeReportTask : DefaultTask() {
                 MeasuredDownload(start, device.download(device.build(base, "native")))
             }
         val result = NativeReport.read(input, measurements)
+        verifyPackagedLibraries(input, result.libraries.keys)
         val summary = result.render()
         report.get().asFile.apply {
             parentFile.mkdirs()
             writeText(summary)
         }
         logger.lifecycle(summary)
-        verifyPackagedLibraries(input, result.libraries.keys)
+        logger.lifecycle("${result.libraries.size} packaged libraries verified for 16 KB pages")
         result.checkBudgets()
     }
 
@@ -163,7 +162,7 @@ abstract class NativeReportTask : DefaultTask() {
         entries: Set<String>,
     ) {
         val required = releaseNativePaths().mapTo(mutableSetOf()) { "base/lib/$it" }
-        check(entries == required) { "Native inventory missing=${required - entries}, extra=${entries - required}" }
+        check(entries == required) { "Unexpected packaged native inventory" }
         val binary = temporaryDir.resolve("packaged.so")
         ZipFile(input).use { zip ->
             for (name in entries) {
@@ -175,7 +174,6 @@ abstract class NativeReportTask : DefaultTask() {
                 }
             }
         }
-        logger.lifecycle("${entries.size} packaged libraries verified for 16 KB pages")
     }
 
     private companion object {
