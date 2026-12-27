@@ -91,7 +91,7 @@ internal fun <C : Any> bannerOverlay(
     // Reserve the full slot before the first visible frame, without accepting a press or virtual focus.
     val visible by remember(progress) { derivedStateOf { progress.value > HIDDEN } }
     if (!visible) return measureBanner(row, style, placement)
-    val layer = placement.then(press.target)
+    val layer = placement.then(press.target.modifier)
     val resumed = rememberBannerAccess()
     val buttons = press.buttons(row, current, { access.allows(row.seq, visible, resumed, it) }, onAction)
     val content: @Composable (Modifier, BannerButtons) -> Unit = { target, actions ->
@@ -120,16 +120,14 @@ private class BannerButtons(
     val dismiss: () -> Boolean,
 )
 
-// A new host for the same arrival must not reopen it.
-private class BannerPress {
-    var handled = false
-    private var dismissed = false
+internal class NoticePress {
     private var card: LayoutCoordinates? = null
-    private var missed = false
+    var missed = false
+        private set
 
     // A header or host can move during a press. Use the clipped window bounds for both
     // endpoints only on release, leaving stationary touch slop, swipe and virtual actions alone.
-    val target =
+    val modifier =
         Modifier.onPlaced { card = it }.pointerInput(this) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -151,6 +149,13 @@ private class BannerPress {
                 }
             }
         }
+}
+
+// A new host for the same arrival must not reopen it.
+private class BannerPress {
+    var handled = false
+    private var dismissed = false
+    val target = NoticePress()
 
     private fun available(
         active: (Boolean) -> Boolean,
@@ -165,7 +170,7 @@ private class BannerPress {
     ): BannerButtons {
         fun open(): Boolean {
             // A visible timeout exit still accepts taps. A swipe or a replacement revokes them immediately.
-            if (missed || dismissed || !available(active, allowExit = true) ||
+            if (target.missed || dismissed || !available(active, allowExit = true) ||
                 (current.value?.seq ?: row.seq) != row.seq
             ) {
                 return false

@@ -194,7 +194,7 @@ internal fun sessionAlertContents(
     val transient: @Composable () -> Unit = {
         key(playback) {
             val burst = current.burst
-            burstSurface(burst?.lines ?: persistentListOf(), style.palette, motion) { index ->
+            burstSurface(burst?.lines ?: persistentListOf(), style.palette, motion, burst?.sequence) { index ->
                 burst != null && notices.dismissBurst(playback, burst.sequence, index)
             }
             if (burst == null && !current.showsPill) {

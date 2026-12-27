@@ -47,6 +47,7 @@ internal fun burstSurface(
     rows: PersistentList<BurstLine>,
     palette: NoticePalette,
     motion: BannerMotion,
+    sequence: Int? = null,
     onDismiss: ((Int) -> Boolean)? = null,
 ) {
     var previous by remember { mutableStateOf(rows) }
@@ -70,8 +71,10 @@ internal fun burstSurface(
             if (visible) layer else layer.clearAndSetSemantics {},
             verticalArrangement = Arrangement.spacedBy(GAP.dp),
         ) {
+            val dismiss = onDismiss.takeIf { visible && rows.isNotEmpty() }
             for (row in rows.ifEmpty { previous }) {
-                key(row.index) { burstRow(row, palette, resumed, onDismiss.takeIf { visible && rows.isNotEmpty() }) }
+                // Consecutive batches can have identical text and row indices.
+                key(sequence, row.index) { burstRow(row, palette, resumed, dismiss) }
             }
         }
     }
@@ -88,6 +91,7 @@ private fun burstRow(
     val shape = RoundedCornerShape(CORNER.dp)
     val action =
         if (label != null && onDismiss != null && !noticeCovered()) {
+            val press = remember { NoticePress() }
             val canTap = rememberTapGuard(row.index.toLong(), floating = true)
 
             fun dismiss(): Boolean {
@@ -96,8 +100,9 @@ private fun burstRow(
             }
             Modifier
                 .clip(shape)
+                .then(press.modifier)
                 .semantics { onClick(action = ::dismiss) }
-                .clickable(role = Role.Button) { dismiss() }
+                .clickable(role = Role.Button) { if (!press.missed) dismiss() }
         } else {
             Modifier
         }
