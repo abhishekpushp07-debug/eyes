@@ -59,7 +59,7 @@ entries. Device work and the owner decision are deferred.
 | SizeBudgetTest | 6 passed | Archive limits and comparison identity |
 | Seam check | 20 contracts, 38 files, 3 JVM signatures | Both selector mutations detected |
 | [Ledger audit](ledger-audit.md) | 71 findings across 53 IDs at 4bbd51aa | Exit 1 across 3,493 reachable commits |
-| [Simplicity review](simplicity-report.md) | 25 modules, 256,278 Kotlin lines, 113,481 production, 252 public decisions and 33 interface pairs at 4bbd51aa | No image changes since ac865d96. Coverage and comparison pending |
+| [Simplicity review](simplicity-report.md) | 25 modules, 257,250 Kotlin lines, 113,619 production, 252 public decisions and 33 interface pairs at 04efd89d | No image changes since ac865d96. Coverage and comparison pending |
 
 ### Later joined checks
 
@@ -79,6 +79,23 @@ entries. Device work and the owner decision are deferred.
   MediaShotsTest the first light placeholder pair differed
   at 7,110 of 376,980 pixels by direct RGBA comparison. There is no
   acceptance for the remaining images or subsequent chat changes.
+
+- At b4671b1a [nine notification and five selection cases](phase-25-report.md#p2512--notification-actions-and-media-selection-at-b4671b1a)
+  passed. The same passage comparison failed. Its rendered frame
+  matched the earlier failing render byte for byte. The held-day
+  comparison remains a separate open case.
+- At 67d68822 [the save and compatibility checks](phase-25-report.md#p2523--saved-notifications-at-67d68822)
+  passed 14/14 and 4/4. The guard flagged one change to the decoder.
+  After review, the 38 source fingerprints and three API signatures
+  matched on 619e4ffe8. The next-chat restart passed there.
+- At 2723d445 [eleven lock checks](phase-25-report.md#p2512--lock-actions-at-2723d445)
+  passed. At 171ca0e5 [four card and six replay checks](phase-25-report.md#p2512-and-p2523--lock-notices-and-replay-at-171ca0e5)
+  passed. The retained tap refused twice with zero dispatches. One
+  fresh press routed once. The next preview survived and a missing
+  replay row no longer advanced the restored position.
+- At 04efd89d [22 chat list and menu checks](phase-25-report.md#p2512--chat-list-and-menu-at-04efd89d)
+  passed. The restored controls cover interruptions, search and
+  selection. The three-scale and image findings remain open.
 
 ## Measured budgets and outstanding evidence
 

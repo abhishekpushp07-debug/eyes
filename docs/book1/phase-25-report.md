@@ -2157,3 +2157,41 @@ Compose reported 558 composables, 455 skippable and zero unstable in
 the two earlier [lock](#p2512--lock-actions-at-2723d445) and
 [replay](#p2523--saved-notifications-at-67d68822) requests.
 The two image failures, three-scale audit and P25.15 remain open.
+
+## P25.12 · Chat list and menu at 04efd89d
+
+D's list and menu changes joined after the lock and recovery repairs.
+The installed list captures the visit that accepted the press. A
+prompt can commit while an expired navigation request is refused.
+The popup also checks the visit that opened it before selecting a
+conversation. The pause helper dispatches lifecycle events directly.
+
+A first private Search control ignored a required Boolean result and
+failed compilation in 60 s. No test ran on that draft. The corrected
+control consumed the result but reported success after a refusal.
+CoveredHeaderTest caught the false success at line 116 in 48.456 s.
+The second control selected the conversation before checking access.
+The tap still returned false. InstalledChatPluginTest caught the
+unwanted selection at line 216 in 2.337 s. Both controls failed in a
+222 s command. The two original files were restored byte for byte.
+
+| Restored scope | Passed | Suite seconds |
+| --- | ---: | ---: |
+| CoveredHeaderTest | 16/16 | 135.292 |
+| InstalledChatPluginTest | 4/4 | 10.525 |
+| SessionThreadListTest, row publication | 1/1 | 0.439 |
+| SearchEntryTest, disabled control | 1/1 | 2.344 |
+
+The command passed 22/22, no skips, errors or uncaught exceptions,
+exit 0 in 454 s. A queued request stayed closed after resume and the
+uninterrupted request opened the intended conversation. A retained
+search refused after pause and across the shade. The previous menu
+action could not select a conversation after reopening. The fresh
+action selected once.
+
+Ktlint and detekt each checked all seven chat files. Purity and
+genericity passed. Mount found zero unreferenced of 1,116. All 20
+seams, 38 files and three JVM signatures passed. Compose counted 558
+composables, 455 skippable and zero unstable across 13 modules.
+Chat reported 230, 176 and zero. The earlier geometry counts and
+the two image failures are independent of these action checks.

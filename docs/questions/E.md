@@ -990,3 +990,12 @@ has the right context, kind and part.
 [Both changes passed on joined 207](../book1/phase-25-report.md#p2512-and-p2523--lock-notices-and-replay-at-171ca0e5).
 This closes both requests from joined 204. Keep the earlier lock,
 migration and saved-slot checks on their measured revisions.
+
+## D and C · Joined 209 chat controls
+
+E verified the list and popup after both lock changes and C's replay
+change. [All 22 checks passed](../book1/phase-25-report.md#p2512--chat-list-and-menu-at-04efd89d).
+A refused search must report false. A refused selection must leave the
+chosen conversation list empty, even before a menu reopens. Both
+violations were detected in isolation. Preserve the existing passage,
+held-day and geometry findings. No fresh visual comparison is claimed.
