@@ -11,7 +11,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.findRootCoordinates
-import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.node.LayoutAwareModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.UnplacedAwareModifierNode
 import studio.apps.chat.timeline.visibleInRoot
 
 // A banner can move or clip a placed target without sending a pointer move. Observe the
@@ -19,14 +21,16 @@ import studio.apps.chat.timeline.visibleInRoot
 internal class PressBounds {
     private var coordinates: LayoutCoordinates? = null
     private var initial: Rect? = null
+    private var interrupted = false
     private var start = Offset.Unspecified
     private var latest = Offset.Unspecified
 
     val modifier =
-        Modifier.onPlaced { coordinates = it }.pointerInput(this) {
+        Modifier.then(Placement(this)).pointerInput(this) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                 val frame = coordinates?.takeIf { it.isAttached } ?: return@awaitEachGesture
+                interrupted = false
                 initial = frame.boundsInRoot()
                 start = frame.findRootCoordinates().localPositionOf(frame, down.position)
                 latest = start
@@ -59,9 +63,37 @@ internal class PressBounds {
 
     fun accepts(): Boolean {
         val original = initial ?: return true // Keyboard or accessibility.
+        if (interrupted) return false
         val bounds = coordinates?.takeIf { it.isAttached }?.boundsInRoot() ?: return false
         // Preserve the normal touch target and slop when nothing moved.
         if (bounds == original) return true
         return start in bounds && latest.isSpecified && latest in bounds
+    }
+
+    // A cached row can return to the exact press coordinates before the long-press timeout.
+    private data class Placement(
+        val press: PressBounds,
+    ) : ModifierNodeElement<Placement.Node>() {
+        override fun create(): Node = Node(press)
+
+        override fun update(node: Node) {
+            node.press = press
+        }
+
+        class Node(
+            var press: PressBounds,
+        ) : Modifier.Node(),
+            LayoutAwareModifierNode,
+            UnplacedAwareModifierNode {
+            override fun onPlaced(coordinates: LayoutCoordinates) {
+                press.coordinates = coordinates
+            }
+
+            override fun onUnplaced() {
+                press.interrupted = true
+            }
+
+            override fun onDetach() = onUnplaced()
+        }
     }
 }

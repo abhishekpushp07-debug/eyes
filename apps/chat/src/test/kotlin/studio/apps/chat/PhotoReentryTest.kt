@@ -2,6 +2,7 @@ package studio.apps.chat
 
 import android.os.SystemClock
 import android.view.MotionEvent
+import android.view.ViewConfiguration
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.platform.ComposeView
@@ -111,8 +112,41 @@ internal class PhotoReentryTest : EdgePlacementFixture() {
             assertTrue(Lexicons.defaults.text(LexKeys.LIVE_QUOTE_DISMISS) in visibleLabels())
         }
 
-    private fun ComposeView.scroll(delta: Float) {
+    @Test
+    fun holdCannotFinishOnTheNextPlacementOfThePhoto() =
+        checkPlacement { _, source ->
+            val strip = source.boundsInRoot()
+            val photo =
+                mediaNodes(true).single { it.boundsInRoot == strip && SemanticsActions.OnLongClick in it.config }
+            val menu = Lexicons.defaults.text(LexKeys.LIVE_MENU_INFO)
+            val start = SystemClock.uptimeMillis()
+            val held = TimelineFinger(this, strip.center)
+            scroll(-44f, 7)
+            assertFalse(mediaNodes(true).single { it.id == photo.id }.layoutInfo.isPlaced)
+            scroll(44f, 7)
+            assertFalse(menu in mediaLabels())
+            assertTrue(mediaNodes(true).single { it.id == photo.id }.layoutInfo.isPlaced)
+            assertTrue(SystemClock.uptimeMillis() - start < ViewConfiguration.getLongPressTimeout())
+            settleChat(22)
+            held.lift()
+            settleChat()
+            assertFalse(menu in mediaLabels())
+            assertTrue(popupNodes(this).isEmpty())
+            assertNoQuote()
+            assertTrue(strip.center in source.boundsInRoot())
+
+            val fresh = TimelineFinger(this, strip.center)
+            settleChat(36)
+            fresh.lift()
+            settleChat()
+            assertTrue(menu in mediaLabels())
+        }
+
+    private fun ComposeView.scroll(
+        delta: Float,
+        frames: Int = 40,
+    ) {
         assertTrue(checkNotNull(timelineNode().config[SemanticsActions.ScrollBy].action)(0f, delta))
-        settleChat(40)
+        settleChat(frames)
     }
 }
