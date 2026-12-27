@@ -269,3 +269,13 @@ marks carry seven findings. There are 38 integration waits, eight
 mixed waits and one waiting for playtest feedback. The 27 device rows
 and eight mixed waits account for the 35 physical entries. No verdict
 changed because a narrower control passed.
+
+### Joined 211 · c6a4cd05bdbb2484a5a2a1cc249e206ee36bde24
+
+The clean, non-shallow checkout had 3,542 reachable commits. The
+audit returned 1. Its totals, two deviations and all 71 findings
+matched joined 199 byte for byte. The [open inventory](../hand/E-open.csv)
+retains 53 IDs. Of the 625 rows, 551 are marked done, 27 pending-device,
+47 waiting and zero blocked. Five done marks still carry seven findings.
+Of the 47 waits, 38 are integration only, eight also need a device and
+one needs playtest feedback. No acceptance changed.

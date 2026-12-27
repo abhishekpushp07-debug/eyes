@@ -2230,3 +2230,23 @@ All 20 seams, 38 sources and three JVM signatures matched. The generated
 register matched the reviewed one byte for byte. The slot files and
 wire representation remain unchanged by reading. In-memory pending
 notice identity and duplicate matching remain a separate C request.
+
+## P25.04 · Conflicting report claims at c6a4cd05
+
+At efb3632c the reader required the exact line in the suite output.
+It still accepted another claim written as an XML attribute name or
+a JUnit property name or key. On synthetic reports, all 18 conflicting
+claims were accepted across the campaign, hub and solo modes. The 15
+positive and existing negative controls behaved as expected. Two new
+test methods exposed eight incorrect acceptances in 0.214 s.
+
+The reader now checks local XML names and trims the decoded property
+identifier. Incidental metadata stays valid. A campaign claim and a
+title-mode claim remain independent. Dropping the property key check
+failed one case in each mode. With the guard restored all 33 checks
+passed. The 18 affected reader tests passed in 0.837 s, zero errors
+or skips. The selected raw pack order, both generated report hashes,
+one passing shipping method, numeric budgets and source guards remain
+unchanged. The test inputs were synthetic. Zero release seasons were
+run here. P25.02, both archive scans and the measured campaign on
+approved inputs remain outstanding.

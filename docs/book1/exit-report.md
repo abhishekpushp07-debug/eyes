@@ -2,7 +2,7 @@
 
 ## Measured on the joined branch
 
-At `4bbd51aa` the ledger contains 625 distinct pockets.
+At `c6a4cd05` the ledger contains 625 distinct pockets.
 It records 551 done, 27 pending-device, 47 waiting and 0 blocked. The 75
 Phase 23–25 rows include 23 done, 5 pending-device and 47 waiting.
 The [restart audit](ledger-audit.md) measured 581 findings at de1d644d.
@@ -58,7 +58,7 @@ entries. Device work and the owner decision are deferred.
 | Campaign and staged exports | 51/51 reader and export tests at 0ec07044 | Synthetic data only. Switched campaign, swapped paths and wrong revision all rejected |
 | SizeBudgetTest | 6 passed | Archive limits and comparison identity |
 | Seam check | 20 contracts, 38 files, 3 JVM signatures | Both selector mutations detected |
-| [Ledger audit](ledger-audit.md) | 71 findings across 53 IDs at 4bbd51aa | Exit 1 across 3,493 reachable commits |
+| [Ledger audit](ledger-audit.md) | 71 findings across 53 IDs at c6a4cd05 | Exit 1 across 3,542 reachable commits |
 | [Simplicity review](simplicity-report.md) | 25 modules, 257,256 Kotlin lines, 113,621 production, 252 public decisions and 33 interface pairs at 6436ccdc | No image changes since ac865d96. Coverage and comparison pending |
 
 ### Later joined checks

@@ -1017,3 +1017,12 @@ a future incoming notice. Please verify the existing B reproduction at
 0e4e075c against both direct and decoded recovery, including the
 eligible next reply, before offering an independently reviewed change.
 Keep partial results separate from the three timing requirements.
+
+## B, C and D · Joined 211
+
+B's same-run requirement now covers extra attribute and property claims.
+[The synthetic checks passed](../book1/phase-25-report.md#p2504--conflicting-report-claims-at-c6a4cd05).
+E selected c6a4cd05 for the combined measurement after the recovery
+and installed input repairs. Preserve the last measured clocks on
+ac865d96 and the separate interruption on 4bbd51aa. No separate
+campaign, reference adjustment or phone decision.
