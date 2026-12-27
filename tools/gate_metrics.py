@@ -55,15 +55,26 @@ def green_report(path, suite, expected, *, robolectric=False):
     return root
 
 
+def rect_size(rect):
+    parts = rect.split(",")
+    require(len(parts) == 4 and all(re.fullmatch("-?" + NUMBER, part) for part in parts))
+    return parts[2:]
+
+
 def journey_metrics(lines, *, failed_methods):
-    """Pair TargetFrame's local placement with the immediately following rooted context."""
+    """Join placement, context, host window and sampled ancestry within each journey."""
     scales = {"1.0": "episodeOnePicturesAndLabels", "1.3": "largeText", "2.0": "doubleText"}
+    edge_pattern = re.compile(
+        r"bubbleEdge=(-?[0-9]+) root=(0) scale=(1[.]0|1[.]3|2[.]0) observation=([1-9][0-9]{0,2}) "
+        r"merged=-?[0-9]+ raw=-?[0-9]+ scroll=-?[0-9]+ localCustom=[0-9]+ reply=[0-9]+ proof=[0-9]+ "
+        rf"rowPx=-?{NUMBER},-?{NUMBER} depth=-?[0-9]+ cutPx=-?{NUMBER},-?{NUMBER}")
     required = {
         "target": {"layout.dp", "visible.dp", "touch.dp", "viewport.dp", "focused"},
         "targetContext": {"root.dp", "clip.dp", "tap", "hold", "custom", "parent"},
         "targetWindow": {"owner.dp", "slot.dp", "paint.dp", "touch.dp", "hit.dp"},
     }
     targets, windows = {}, set()
+    sampled, parentless, parentless_310, edges = set(), set(), set(), {}
     actions = {}
     pending = None
     overlaps = 0
@@ -86,23 +97,36 @@ def journey_metrics(lines, *, failed_methods):
             placed = data["placed"] == "true"
             if kind == "target":
                 require(pending is None and key not in targets)
-                pending = key, placed, data["touch.dp"]
+                visible = all(Decimal(side) > 0 for side in rect_size(data["visible.dp"]))
+                pending = key, placed, rect_size(data["touch.dp"]), visible
             else:
                 require(pending and pending[0] == key and (not placed or pending[1]))
+                _, local, touch, visible = pending
                 require(data.get("host") in ("true", "false"))
-                targets[key] = pending[1], placed, data["host"] == "true"
+                targets[key] = local, placed, data["host"] == "true"
                 require(data["tap"] in ("true", "false") and data["hold"] in ("true", "false"))
                 require(re.fullmatch(r"[0-9]+", data["custom"]) and re.fullmatch(r"-?[0-9]+", data["parent"]))
+                if data["parent"] == "-1":
+                    parentless.add(key)
+                    if Decimal(touch[0]) == 310:
+                        parentless_310.add(key)
+                # BubbleEdges checks boundsInRoot on the first shown owner, independent of placement or viewport.
+                if key[2] == "0" and visible and data["tap"] == data["hold"] == "true" and int(data["custom"]) > 0:
+                    sampled.add(key)
                 # Group by actionable geometry, never by content or generated semantics ID.
-                sizes = []
-                for rect in (pending[2], data["clip.dp"]):
-                    parts = rect.split(",")
-                    require(len(parts) == 4 and all(re.fullmatch("-?" + NUMBER, part) for part in parts))
-                    sizes.append("x".join(parts[2:]))
+                clip = rect_size(data["clip.dp"])
                 group = (f"root={key[2]} host={data['host']} live={int(placed)} tap={data['tap']} hold={data['hold']} "
-                         f"custom={int(data['custom'])} parent={int(data['parent'] != '-1')} touch={sizes[0]} clip={sizes[1]}")
+                         f"custom={int(data['custom'])} parent={int(data['parent'] != '-1')} "
+                         f"touch={'x'.join(touch)} clip={'x'.join(clip)}")
                 actions.setdefault(group, []).append(key[1])
                 pending = None
+        elif line.startswith("bubbleEdge="):
+            edge = edge_pattern.fullmatch(line)
+            require(edge)
+            node, root, scale, observation = edge.groups()
+            key = scale, int(observation), root, "control" + node
+            require(scale in scales and key not in edges)
+            edges[key] = line
         elif line.startswith("overlap="):
             overlaps += 1
         elif line.startswith("scale="):
@@ -127,11 +151,27 @@ def journey_metrics(lines, *, failed_methods):
             yield f"window_links={len(windows)} placed={live} unplaced={len(windows)-live} unmatched=0"
             for group, frames in sorted(actions.items(), key=lambda entry: -len(entry[1])):
                 yield f"short_scale={m[1]} count={len(frames)} {group} observations=" + ",".join(map(str, frames))
+            # The producer also reports healthy bubbles. Only failed targets require a match.
+            require(all(key[0] == m[1] and key[1] <= screens for key in edges))
+            matched = sampled & edges.keys()
+            if targets:
+                yield (f"edge_scale={m[1]} required={len(sampled)} matched={len(matched)} "
+                       f"parentless_matched={len(parentless & matched)} parentless_unmatched={len(parentless - matched)} "
+                       f"parentless_310_matched={len(parentless_310 & matched)} "
+                       f"parentless_310_unmatched={len(parentless_310 - matched)}")
+            for key, line in edges.items():
+                if key in matched:
+                    yield line
+            require(sampled == matched)
+            sampled.clear()
+            parentless.clear()
+            parentless_310.clear()
+            edges.clear()
             actions.clear()
             windows.clear()
             targets.clear()
             overlaps = 0
-    require(not scales and pending is None and not targets and not overlaps and not windows)
+    require(not scales and pending is None and not targets and not overlaps and not windows and not edges)
 
 
 def clock(module, suite_name, method):

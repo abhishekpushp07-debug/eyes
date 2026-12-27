@@ -38,7 +38,7 @@ internal class A11yAuditTest {
                 // A route can bypass the chat list or the transient banner. Audit either when mounted.
                 if (stage in ADDITIONAL_LAYOUT) layoutStages.add(stage)
                 audit.observe(stage, root, dark)
-                if (scale != DEFAULT && ++observation in EDGE_FRAMES) root.reportBubbleEdges(observation, title)
+                root.reportBubbleEdges(++observation, title)
                 pictures?.observe(stage, root, dark)
             }.use { player ->
                 title = player.episode.title
@@ -58,10 +58,6 @@ internal class A11yAuditTest {
         const val LARGE = 1.3f
         const val DOUBLE = 2f
         const val BEFORE_FIRST = 0
-        const val FIRST_EDGE = 10
-        const val SECOND_EDGE = 50
-        const val THIRD_EDGE = 98
-        val EDGE_FRAMES = setOf(FIRST_EDGE, SECOND_EDGE, THIRD_EDGE)
         val CRITICAL = setOf("lock", "conversation", "picker", "decision", "day")
         val ADDITIONAL_LAYOUT = setOf("chats", "notice")
     }

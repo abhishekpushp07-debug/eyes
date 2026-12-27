@@ -92,7 +92,9 @@ class JourneyMetricsTest(unittest.TestCase):
         second = self.context.replace("root=0", "root=1").replace("host=true placed=true", "host=false placed=false")
         rows = [self.target, self.context, self.window, self.target.replace("root=0", "root=1"), second]
         summaries = self.summaries(rows, total=2)
-        self.assertEqual(len(summaries), 8)
+        self.assertEqual(len(summaries), 9)
+        self.assertIn("edge_scale=1.3 required=0 matched=0 parentless_matched=0 parentless_unmatched=2 "
+                      "parentless_310_matched=0 parentless_310_unmatched=0", summaries)
         self.assertIn("placed=2 unplaced=0 chain_placed=1 affected=1", summaries[0])
         self.assertIn("window_links=1 placed=1", summaries[1])
         self.assertNotIn("control8", str(summaries))
@@ -126,6 +128,56 @@ class JourneyMetricsTest(unittest.TestCase):
                      [t + " root=1", c], [t.replace("true", "false"), c]):
             with self.subTest(rows=rows), self.assertRaises(ValueError):
                 self.summaries(rows)
+
+    def test_each_surviving_bubble_needs_its_own_edge(self):
+        target = self.target.replace("104", "10").replace("48,48", "310,48").replace("placed=true", "placed=false")
+        context = (self.context.replace("104", "10").replace("host=true placed=true", "host=false placed=false")
+                   .replace("hold=false custom=0", "hold=true custom=2"))
+        edge = ("bubbleEdge=8 root=0 scale=1.3 observation=10 merged=-1 raw=37 scroll=23 localCustom=0 "
+                "reply=1 proof=1 rowPx=-20.5,49.0 depth=1 cutPx=0.0,48.0")
+        later = [line.replace("observation=10", "observation=98") for line in (target, context, edge)]
+        rows = [target, context, edge, *later[:2]]
+        unrelated = edge.replace("bubbleEdge=8", "bubbleEdge=9")
+        summaries = self.summaries([*rows, unrelated, later[2]], total=2)
+        self.assertEqual([edge, later[2]], [s for s in summaries if s.startswith("bubbleEdge=")])
+        self.assertIn("parentless_matched=2 parentless_unmatched=0", " ".join(summaries))
+        self.assertIn("parentless_310_matched=2 parentless_310_unmatched=0", " ".join(summaries))
+        for extra in ([], [unrelated], [edge], [later[2]] * 2, [later[2].replace("root=0", "root=1")],
+                      [later[2].replace("1.3", "2.0")], [later[2].replace("49.0", CANARY)],
+                      [later[2].replace("observation=98", "observation=11")]):
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                self.summaries(rows + extra, total=2)
+
+        # Other owners, empty bounds and controls without all three actions have no required diagnostic.
+        for before, after in (("root=0", "root=1"), ("visible.dp=0,0,48,4", "visible.dp=0,0,48,0"),
+                              ("visible.dp=0,0,48,4", "visible.dp=0,0,0,4"),
+                              ("tap=true", "tap=false"), ("hold=true", "hold=false"), ("custom=2", "custom=0")):
+            summaries = self.summaries([s.replace(before, after) for s in (target, context)] + [unrelated])
+            self.assertIn("parentless_matched=0 parentless_unmatched=1", " ".join(summaries))
+            self.assertIn("parentless_310_matched=0 parentless_310_unmatched=1", " ".join(summaries))
+
+    def test_edges_cover_all_journeys_and_observation_boundaries(self):
+        metrics = runpy.run_path(str(SCRIPT))["journey_metrics"]
+        methods = {"episodeOnePicturesAndLabels", "largeText", "doubleText"}
+        target = self.target.replace("touch.dp=0,0,48,48", "touch.dp=0,0,310.0,48")
+        context = (self.context.replace("host=true", "host=false").replace("hold=false custom=0", "hold=true custom=1")
+                   .replace("clip.dp=0,0,48,4", "clip.dp=0,0,0,0"))
+        edge = ("bubbleEdge=8 root=0 scale=1.3 observation=104 merged=-1 raw=21 scroll=-1 localCustom=1 "
+                "reply=1 proof=0 rowPx=0.0,48.0 depth=-1 cutPx=-1,-1")
+        lines = []
+        for scale in ("1.0", "1.3", "2.0"):
+            for frame in ("1", "11", "118"):
+                lines.extend(s.replace("1.3", scale).replace("104", frame) for s in (target, context, edge))
+            lines.append(f"scale={scale} screens=118 nodes=2293 contrastPairs=148 issues=3 targets=3")
+        self.assertEqual(9, sum(s.startswith("bubbleEdge=") for s in metrics(lines, failed_methods=methods)))
+        for i, line in enumerate(lines):
+            if line.startswith("bubbleEdge="):
+                with self.subTest(drop=i), self.assertRaises(ValueError):
+                    list(metrics(lines[:i] + lines[i + 1:], failed_methods=methods))
+        for frame in ("0", "119"):
+            bad = edge.replace("104", frame).replace("1.3", "1.0")
+            with self.subTest(frame=frame), self.assertRaises(ValueError):
+                list(metrics([bad] + lines, failed_methods=methods))
 
 
 class GateMetricsTest(unittest.TestCase):

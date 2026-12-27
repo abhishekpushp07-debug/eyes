@@ -26,10 +26,12 @@ internal fun SwipeTarget.replyBubble(
     glyph: @Composable () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val route = LocalPhotoRoute.current
-    if (!text && route != null) {
+    val route = LocalPhotoRoute.current?.takeUnless { text }
+    val allowed = replyPermission(route?.canReply ?: reply.canReply)
+    val target: SwipeTarget
+    val action: Modifier
+    if (route != null) {
         val press = remember(route) { PressBounds(mutableStateOf(null)) }
-        val allowed = replyPermission(route.canReply)
         val respond =
             rememberControlAction {
                 if (!allowed()) return@rememberControlAction false
@@ -38,7 +40,7 @@ internal fun SwipeTarget.replyBubble(
             }
         route.bindReply(press, respond)
         val direct = press.directPhotoAction(route) { replyShort && canReply() }
-        val parent =
+        action =
             press
                 .photoBounds { route.replyShort = it }
                 .semantics {
@@ -46,16 +48,15 @@ internal fun SwipeTarget.replyBubble(
                         customActions = listOf(CustomAccessibilityAction(label) { direct() && respond() })
                     }
                 }
-        val target =
+        target =
             remember(this, direct, allowed) {
                 copy(reply = reply.guarded { allowed() && direct?.invoke() == true })
             }
-        swipeReply(target, glyph, parent, content = content)
-        return
+    } else {
+        action = Modifier.replyAction(label, allowed, reply.onReply)
+        target = remember(this, allowed) { copy(reply = reply.guarded(allowed)) }
     }
-    val allowed = replyPermission(reply.canReply)
-    val action = Modifier.replyAction(label, allowed, reply.onReply)
-    val target = remember(this, allowed) { copy(reply = reply.guarded(allowed)) }
+    // A shade retires the photo route. Keep the same row and image mounted underneath.
     if (text) {
         CompositionLocalProvider(LocalMessageReply provides action) {
             swipeReply(target, glyph, content = content)
