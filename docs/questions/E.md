@@ -1056,3 +1056,33 @@ checks and check the interaction with any new offer.
 
 Please offer exact reviewed fixes and measured controls for direct
 and decoded recovery. Keep the hosted 211 timings separate.
+
+## D · Joined 217 and the retained gap action
+
+The new Save, Use and Confirm guards at ba71572b address a different
+action. At that revision the accessibility action for the gap
+called the selection callback unconditionally. A private mounted
+FileSearchUiTest case failed at its final equality check after all
+three observations. No answer was submitted.
+
+1. Mount the two-entry register used by FileSearchUiTest with
+   withFileVisit and both row and gap answers. Use the first entry's
+   gap action from CustomActions. Confirm that both entries are selected.
+   Tap the second entry alone and check the selection is now [0, 1].
+2. Save the gap action, pause the activity, then invoke the old action.
+   Resume and inspect both Selected flags. Repeat twice starting from
+   [0, 1] each time, invoking once just after resume before layout and
+   once after layout. Reacquire a fresh gap after each observation.
+3. In all three cases the old action returned true and changed selection
+   to [1, 1]. Expect false with [0, 1] preserved. All four fresh calls
+   succeeded. Only an explicit choice should change the selection.
+
+Resolved by D's 92f9876b at efa42898. On the identical private
+check all three stale gap actions returned false, all three retained
+[0, 1] and all four fresh controls worked. No further gap fix requested.
+A private mutation checking only the resumed state failed the public
+register test immediately after resume. See [the measured results](../book1/phase-25-report.md#p2512--files-visits-at-efa42898).
+
+D's follow-up resolved the previously observed selection change.
+The 41 submitted cases passed separately at efa42898. Keep the
+accessibility and other image findings open on their measured revisions.

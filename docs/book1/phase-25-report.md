@@ -2321,3 +2321,83 @@ Ktlint and detekt each checked five paths. Engine API, purity and
 genericity passed. Zero unreferenced of 1,116 main files. The seam
 check matched 20 seams, 38 files and three signatures. These results
 do not cover the three new probes or the hosted measurement on 211.
+
+## P25.12 · Files visits at efa42898
+
+D's two changes entered in order at f6a4119a and ba71572b. The first
+protects reader actions on interruption or a selection change. The
+second checks list membership on navigation, prevents two opens in
+one frame and retires the reader on Back. The Files source tree
+changed from 9162f550c232 to 6bdf581a3176. Eight existing files and
+the absence of both test helpers matched the starting tree.
+
+### Additional accessibility check
+
+A private register test on the submitted production code failed.
+It mounted two synthetic entries in the Files visit and used the gap
+action from the first entry. With only the second row selected, the
+retained action accepted and selected both rows during pause, just
+after resume and after the next layout. Expected zero accepts and
+zero selection changes. Observed three of each. Four fresh controls
+worked, zero answers submitted. The final comparison failed at
+FileSearchUiTest line 295 in the private copy. One test, one assertion
+failure, zero errors or skips. Exit 1 in 341 s. The [reproduction and follow-up](../questions/E.md#d--joined-217-and-the-retained-gap-action)
+is separate from the submitted suites below.
+
+At ba71572b a private replacement allowed a retained register action
+whenever any row was selected. A second replacement suppressed the
+in-frame opening guard. The first failed at FileArgumentUiTest line 122,
+the second at FileNavigation line 48. Two assertions failed in two tests,
+no errors or skips, exit 1 in 205 s. Both files were restored byte for
+byte before taking D's follow-up.
+
+### Additional row guard
+
+D's 92f9876b added the reader visit check to document lines, register
+rows and gaps, and archive messages. The six source paths match the
+offer at 2b285ef8. There are no changes to the recovery code in joined
+214. The standalone Files listing and its reader now share the visit
+with their controls. A saved document opened from elsewhere obtains
+a reader visit when needed.
+
+For a private mutation, checking only whether the activity was resumed
+for a gap allowed the old action to succeed immediately after resume
+and before layout. FileArgumentUiTest line 132 failed. The old row
+was rejected in all three states, and the old gap was rejected while
+paused and after layout. One failure, no errors or skips. Exit 1 in
+132 s. With the production file restored byte for byte, E reapplied
+the exact private test from ba71572b. All three stale gap actions
+were rejected, all three selections stayed on the second row and
+all four fresh actions succeeded. Zero submissions. The test passed
+in 69.183 s, exit 0 in 144 s. Its source was restored before the
+combined check.
+
+### Combined Files check on efa42898
+
+The clean selection passed 41/41 with zero failures, errors, skips or
+uncaught exceptions. Exit 0 in 501 s. It included the deliberate
+same-directory rejection, the installed highlighted second page,
+Back, a saved line, three interrupted selections and archive removal.
+
+| Suite | Passed | Seconds |
+| --- | ---: | ---: |
+| DocumentSelectionTest | 9/9 | 28.724 |
+| FileArgumentUiTest | 8/8 | 27.728 |
+| FileSearchUiTest | 4/4 | 8.084 |
+| FilesPluginTest | 2/2 | 0.049 |
+| ArchiveLinkTest | 2/2 | 71.86 |
+| RevealedArchiveTest | 4/4 | 0.209 |
+| LogSelectionTest | 2/2 | 0.028 |
+| WideLogTest | 1/1 | 2.714 |
+| FilesRegistrationTest | 5/5 | 6.426 |
+| FilesListShotsTest | 1/1 | 13.759 |
+| LogViewerShotsTest | 1/1 | 10.819 |
+| DocViewerShotsTest | 1/1 | 12.293 |
+| ArchiveThreadShotsTest | 1/1 | 11.931 |
+
+Ktlint and detekt each checked eleven paths. Purity, genericity, the
+20 seams, 38 files and three signatures passed. Zero unreferenced
+main files of 1,116. Across thirteen Compose modules, 458 of 561
+composables were skippable with zero unstable. Files measured 15/16,
+zero unstable. The four Files image suites passed with unchanged
+references. Other image findings and accessibility counts remain open.

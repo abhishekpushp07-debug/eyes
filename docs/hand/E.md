@@ -944,3 +944,14 @@ JOINED 214 7e162d22e82cb0dbe69a02291ba40f07bdfe9baf
 - [Recovery results](../book1/phase-25-report.md#p2523--numbered-and-legacy-previews-at-7e162d22) · Two deliberate changes each failed the selected check. Restored 35/35 passed in 108 s. Ktlint and detekt five paths each, engine API, purity and genericity passed. Zero unused of 1,116. Matched 20 seams, 38 files and three signatures.
 - [Three additional probes failed](../questions/E.md#c-and-b--joined-214-numbered-recovery) on the submitted production files with deliberately inconsistent snapshots. A focused chat and a FREE hold disclosed the next numbered reply. Direct recovery retained a negative part. C owns recovery and B owns decode. Requests on 0e4e075c and 7507b1da contain no other offers. D's new Files work at 2c3da108 is separate.
 - Hosted run 52070372297 uses joined 211 only. The last full audit on 211 found 71 issues across 53 IDs. Counts unchanged. Of 625 pockets, 551 are marked done, 27 pending-device, 47 waiting and zero blocked. Of the waits, 38 are integration only, eight mixed and one playtest. Five earlier done marks have seven unresolved findings. Keep phone work and the decision deferred.
+
+JOINED 215 f6a4119af6805a91f263f216e227457a617510ad
+
+JOINED 216 ba71572b76f3e31e4f16f27bfa51a33272e90a3e
+
+JOINED 217 efa428984f964812345864513522b7a8905d3867
+
+- P25.12 and P21.09 · D lead, Mover40, Check40 and Watch40 offered 184bc6a12061 then 63f1b6bb39ae via 2c3da108 and 92f9876b9c83 via 2b285ef8. Four isolated E slots filled. Fixed lead integrated and tested. All three selectable workers used GPT-6.3 Astra Ultra. e211_reader built a retained gap check. e211_watch matched inputs and outputs across eleven paths and counted 41 tests in thirteen suites. e211_check selected three mutations.
+- Files now retires actions on a lost visit or a changed selection, guards navigation and checks row selection on dispatch. Source trees 9162f550c232 → 6bdf581a3176 → 2c979a36f2bc. [Inventory](../book1/simplicity-report.md#source-inventory-at-efa42898) measured 2,406 files, 257,993 lines and 113,786 production lines. The 252 public decisions and 33 interface pairs are unchanged.
+- [Combined Files checks](../book1/phase-25-report.md#p2512--files-visits-at-efa42898) · At ba71572b three retained gap actions changed a prior selection. With 92f9876b all three refused, all four fresh controls passed. Three deliberate mutations failed. Restored 41/41 passed in 501 s, including four Files image suites. Ktlint and detekt eleven paths each. Purity, genericity, 20 seams, 38 paths and three signatures passed. Zero unused of 1,116. Compose 561/458/0.
+- [Resolved gap](../questions/E.md#d--joined-217-and-the-retained-gap-action) · C still owns the three inconsistent saves. B's 9f52b25a archive checks and additional report cases are separate. Keep both prior image failures and the earlier scale findings open. Run 52070372297 covers joined 211 only.

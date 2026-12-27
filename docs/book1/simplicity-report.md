@@ -518,3 +518,17 @@ Across 25 modules there are 2,404 Kotlin files, 257,590 lines and
 pairs match. The existing 320-line file is the only one above 300.
 No block function exceeds 60 lines. No reference image changed.
 Aggregate coverage and rendered equality remain open.
+
+## Source inventory at efa42898
+
+The first two Files changes at ba71572b measured 5,362 module lines,
+including 2,493 production. With the reader selection change these rose
+to 5,510 and 2,555 respectively. Relative to 7e162d22, eleven paths
+gained 552 lines and lost 149. Of the net increase, 140 lines are
+production and 263 are tests. Two new files support tests.
+
+Across 25 modules there are 2,406 Kotlin files, 257,993 lines and
+113,786 production lines. All 252 public decisions and 33 interface
+pairs match. One file remains above 300 lines at 320. No block
+function exceeds 60 lines. No reference image changed. Aggregate
+coverage and full visual comparison remain open.
