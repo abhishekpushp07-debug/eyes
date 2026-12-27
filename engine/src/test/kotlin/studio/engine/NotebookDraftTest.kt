@@ -87,6 +87,29 @@ internal class NotebookDraftTest {
     }
 
     @Test
+    fun restorationDropsForeignDraftsAndKeepsWordsWhenSelectionIsInvalid() {
+        rig().use { rig ->
+            rig.close(rig.enter())
+            val saved = assertNotNull(store.load().getOrNull())
+
+            fun restored(edit: ViewState.Draft): ViewState.Draft? {
+                val view = saved.view.copy(player = saved.view.player.copy(draft = edit))
+                assertNotNull(store.save(saved.copy(view = view)).getOrNull())
+                val session = rig.enter()
+                val result = session.state.value.viewState.draft
+                rig.close(session)
+                return result
+            }
+
+            assertNull(restored(draft.copy(page = FIRST.inc())))
+            assertNull(restored(draft.copy(words = draft.words.adding(null), selected = count)))
+            for (slot in listOf(FIRST.dec(), FIRST, count)) {
+                assertEquals(draft, restored(draft.copy(selected = slot)))
+            }
+        }
+    }
+
+    @Test
     fun signedPagesAreSearchableAndCanBeBookmarkedWithoutAStoryInput() {
         rig().use { rig ->
             val session = rig.enter()

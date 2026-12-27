@@ -33,6 +33,7 @@ import studio.script.model.AttentionMode
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.PagePart
 import studio.script.model.pack.TitlePack
 
 @Suppress("LongParameterList")
@@ -194,11 +195,13 @@ internal fun SessionState.restoring(
     restoredRecap: Recap?,
 ): SessionState {
     val file = boot?.file ?: return this
+    val view = file.current?.let { file.view.withoutPendingDismissals(it.director.revealed) } ?: file.view
+    val draft = view.draft?.let { restoredDraft(boot, it) }
     val saved = boot.point
     val notified = saved?.notices?.maxOfOrNull { it.seq ?: INITIAL } ?: INITIAL
     return copy(
         readThrough = file.view.readThrough,
-        viewState = file.current?.let { file.view.withoutPendingDismissals(it.director.revealed) } ?: file.view,
+        viewState = if (draft == view.draft) view else view.copy(player = view.player.copy(draft = draft)),
         notice = boot.notice,
         restoredThrough = maxOf(saved?.revealed ?: INITIAL, notified),
         restoredRecap = restoredRecap,
@@ -208,6 +211,21 @@ internal fun SessionState.restoring(
                 ?.inputs
                 ?.size ?: INITIAL,
     )
+}
+
+private fun restoredDraft(
+    boot: Restored,
+    draft: ViewState.Draft,
+): ViewState.Draft? {
+    val world = boot.step.world
+    if (boot.file?.current == null || draft.page != world.pending.page || draft.page in world.pages) return null
+    val page = boot.pack.pages.getOrNull(draft.page) ?: return null
+    val count = page.lines.sumOf { line -> line.count { it is PagePart.Blank } }
+    if (draft.words.size != count) return null
+    val selected = draft.selected?.takeIf { it in draft.words.indices && draft.words[it] == null }
+    val words = draft.words.map { word -> word?.takeIf { it in page.bank } }.toPersistentList()
+    if (selected == null && words.all { it == null }) return null
+    return ViewState.Draft(draft.page, words, selected)
 }
 
 internal fun Restored.recap(
