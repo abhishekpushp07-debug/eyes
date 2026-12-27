@@ -27,7 +27,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import studio.ui.kit.Studio
+import studio.ui.phone.shell.ResumeAccess
 
 private const val FILL = 1f
 private const val PEAK = 1.04f
@@ -67,6 +69,15 @@ internal fun <C : Any> leadingPill(
             scale.animateTo(FILL, spec)
         }
     }
+    val owner = LocalLifecycleOwner.current
+    val resumed = remember(owner) { ResumeAccess(owner.lifecycle) }.current
+    val canTap = rememberTapGuard(row.seq, floating = true)
+
+    fun activate(): Boolean {
+        if (!resumed() || !canTap()) return false
+        open(row.context)
+        return true
+    }
     val pill =
         Modifier
             .graphicsLayer {
@@ -74,15 +85,12 @@ internal fun <C : Any> leadingPill(
                 scaleY = scale.value
             }.defaultMinSize(minHeight = MINIMUM_TARGET.dp)
             .background(style.palette.surface, CircleShape)
-            .clickable(role = Role.Button) { open(row.context) }
             .clearAndSetSemantics {
                 contentDescription = style.description(row)
                 role = Role.Button
-                onClick {
-                    open(row.context)
-                    true
-                }
-            }.padding(horizontal = INSET.dp)
+                onClick(action = ::activate)
+            }.clickable(role = Role.Button) { activate() }
+            .padding(horizontal = INSET.dp)
     Box(Modifier.fillMaxWidth().padding(vertical = Studio.dimens.space2), contentAlignment = Alignment.Center) {
         Row(pill, Arrangement.spacedBy(GAP.dp), Alignment.CenterVertically) {
             if (row.yourTurn) pencil(Modifier.size(PENCIL_DP.dp)) else style.icon(row)

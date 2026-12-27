@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextStyle
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import studio.kernel.StoryInstant
 import studio.ui.kit.LocalOpenSettings
@@ -47,8 +48,10 @@ internal class ShadePullTest {
     private val opened = mutableListOf<Long>()
     private val settings = mutableStateOf<(() -> Unit)?>(null)
 
-    private fun mounted(test: (ComposeView) -> Unit) {
-        withShell({
+    private fun mounted(test: (ComposeView) -> Unit) = mountedActivity { _, view -> test(view) }
+
+    private fun mountedActivity(test: (ActivityController<ComponentActivity>, ComposeView) -> Unit) {
+        withShellActivity({
             pull = rememberShadePull { MotionTokens.returning() }
             shadeLayer(pull, {
                 Column {
@@ -61,7 +64,7 @@ internal class ShadePullTest {
                     shadePanel({ content }, fraction, { it }, { opened.add(it) }) { BasicText("Notice $it") }
                 }
             }
-        }, test)
+        }, check = test)
     }
 
     @Test
@@ -172,7 +175,7 @@ internal class ShadePullTest {
     fun settingsNeedALiveOwnerAndDismissAnEmptyShadeOnce() {
         rows.value = emptyList()
         var launches = 0
-        mounted { view ->
+        mountedActivity { activity, view ->
             view.send(MotionEvent.ACTION_DOWN, 8f)
             view.send(MotionEvent.ACTION_MOVE, 670f)
             view.send(MotionEvent.ACTION_UP, 670f)
@@ -191,6 +194,8 @@ internal class ShadePullTest {
             }
             view.settleShell()
             assertFalse(retired())
+            view.checkSettingsAcrossResume(activity)
+            assertEquals(0, launches)
             val tap = view.settingsTap()
             assertTrue(tap())
             assertFalse(tap())
@@ -200,6 +205,18 @@ internal class ShadePullTest {
             assertEquals(1, launches)
             assertTrue(opened.isEmpty())
         }
+    }
+
+    private fun ComposeView.checkSettingsAcrossResume(activity: ActivityController<ComponentActivity>) {
+        val held = settingsTap()
+        activity.pause()
+        assertFalse(held())
+        activity.resume()
+        assertFalse(held())
+        assertTrue(pull.ready)
+        settleShell()
+        assertFalse(held())
+        assertTrue(pull.ready)
     }
 
     private fun ComposeView.settingsTap(): () -> Boolean {

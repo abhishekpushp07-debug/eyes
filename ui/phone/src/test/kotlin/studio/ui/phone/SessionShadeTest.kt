@@ -21,8 +21,10 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.Op
 import studio.script.model.ir.SysEvent
 import studio.ui.phone.NoticePlayback.Companion.chat
+import studio.ui.phone.NoticePlayback.Companion.group
 import studio.ui.phone.NoticePlayback.Companion.sender
 import studio.ui.phone.lock.LockStyle
+import studio.ui.phone.notify.AlertLabel
 import studio.ui.phone.notify.BannerMotion
 import studio.ui.phone.notify.NoticeStyle
 import studio.ui.phone.notify.NoticeTarget
@@ -91,6 +93,56 @@ internal class SessionShadeTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun onlyTheFreshPillCanRouteAfterAnImmediateResume() = checkResume(inShade = false)
+
+    @Test
+    fun onlyTheFreshShadeRowCanRouteAfterAnImmediateResume() = checkResume(inShade = true)
+
+    private fun checkResume(inShade: Boolean) {
+        val messages = script + Op.Enter(group) + Op.Say(sender, Body.Text("Waiting"), StoryInstant(361L))
+        val inbox = NoticeProgram(messages, follow = true)
+        inbox.session().use { time ->
+            val notices = SessionNotices(time.director, inbox.title, time.clock, time.scope)
+            time.advanceUntilIdle()
+            notices.tap(notices.state.value.playback, NoticeTarget.Open(chat)) {}
+            time.advanceUntilIdle()
+            val waiting = checkNotNull(notices.state.value.leading.pill)
+            assertEquals(NoticeTarget.Open(group), waiting.context)
+            val pill = AlertLabel("New", { "Pending ${it.preview}" })
+            val description = if (inShade) waiting.preview else pill.description(waiting)
+            val routes = mutableListOf<Ctx>()
+            val open: (Ctx) -> Unit = { routes.add(it) }
+            withShellActivity({
+                val pull = rememberShadePull { snap() }
+                sessionShade(notices, pull, shade, open) {
+                    Column {
+                        statusBar(clock, profile, TextStyle.Default, pull.handle) {}
+                        sessionAlerts(notices, card, BannerMotion(0, true), pill, open)
+                    }
+                }
+            }) { activity, view ->
+                if (inShade) view.expand()
+                val retained = view.waitingAction(description)
+                activity.pause()
+                assertFalse(retained())
+                activity.resume()
+                assertFalse(retained())
+                view.settleShell()
+                assertFalse(retained())
+                assertEquals(inShade, "Date" in view.shellText())
+                assertTrue(routes.isEmpty())
+                assertTrue(view.waitingAction(description).invoke())
+                assertEquals(listOf<Ctx>(group), routes)
+            }
+        }
+    }
+
+    private fun ComposeView.waitingAction(description: String): () -> Boolean {
+        val row = shellNodes().single { it.noticeDescription() == description }
+        return checkNotNull(row.config[SemanticsActions.OnClick].action)
     }
 
     @Test

@@ -29,8 +29,10 @@ import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
+import studio.ui.phone.shell.ResumeAccess
 
 private const val SHOWN = 1f
 private const val HIDDEN = 0f
@@ -61,13 +63,15 @@ internal fun burstSurface(
     if (rows.isNotEmpty() || previous.isNotEmpty()) {
         // An empty stack can start a fade at zero opacity. Keep its space without publishing buttons.
         val visible by remember { derivedStateOf { progress.value > HIDDEN } }
+        val owner = LocalLifecycleOwner.current
+        val resumed = remember(owner) { ResumeAccess(owner.lifecycle) }.current
         val layer = Modifier.bannerPlacement(motion) { progress.value }
         Column(
             if (visible) layer else layer.clearAndSetSemantics {},
             verticalArrangement = Arrangement.spacedBy(GAP.dp),
         ) {
             for (row in rows.ifEmpty { previous }) {
-                key(row.index) { burstRow(row, palette, onDismiss.takeIf { visible && rows.isNotEmpty() }) }
+                key(row.index) { burstRow(row, palette, resumed, onDismiss.takeIf { visible && rows.isNotEmpty() }) }
             }
         }
     }
@@ -77,6 +81,7 @@ internal fun burstSurface(
 private fun burstRow(
     row: BurstLine,
     palette: NoticePalette,
+    resumed: () -> Boolean,
     onDismiss: (() -> Unit)?,
 ) {
     val label = row.label
@@ -86,7 +91,7 @@ private fun burstRow(
             val canTap = rememberTapGuard(row.index.toLong(), floating = true)
 
             fun dismiss(): Boolean {
-                if (!canTap()) return false
+                if (!resumed() || !canTap()) return false
                 onDismiss()
                 return true
             }
