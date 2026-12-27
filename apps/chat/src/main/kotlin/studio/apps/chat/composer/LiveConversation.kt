@@ -63,7 +63,8 @@ internal fun liveConversation(
                 !viewer.open && host.chatPlayback() === playback
             }
         }
-    val bounds = remember(actions) { FlightBounds(actions) }
+    val paused = remember(frame) { derivedStateOf { frame.value.director.mode == DirectorMode.PAUSED } }
+    val bounds = remember(actions, paused) { FlightBounds(actions, paused) }
     var size by remember { mutableStateOf(IntSize.Zero) }
     DisposableEffect(actions) { onDispose { actions.retire() } }
     val watch =

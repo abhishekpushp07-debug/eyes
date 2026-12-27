@@ -212,7 +212,9 @@ internal class EdgeViewport {
         val anchors = LocalEvidenceAnchors.current ?: return
         val frame = coordinates ?: return
         if (LocalArchivedConversation.current) return
-        val sender = LocalFlight.current?.sender?.takeIf { it.canRevealHistory() } ?: return
+        // Keep observing resume even when returning before the list subscribes to layout.
+        val sender = LocalFlight.current?.takeUnless { it.paused.value }?.sender ?: return
+        if (!sender.canRevealHistory()) return
         val px = with(LocalDensity.current) { Studio.dimens.minTouchTarget.roundToPx() }
         val edges = remember(list, rows, thread, anchors, px) { Edges(list, rows, thread, anchors, px) }
         val idle by remember(list) { derivedStateOf { list.restingLayout() } }
