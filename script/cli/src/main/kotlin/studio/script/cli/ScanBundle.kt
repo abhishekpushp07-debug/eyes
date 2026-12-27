@@ -22,7 +22,6 @@ internal class BundleTextScan(
         buildList {
             ZipFile(bundle).use { archive ->
                 for ((index, entry) in archive.entries().asSequence().withIndex()) {
-                    if (entry.isDirectory) continue
                     val nameHit = firstHit(entry.name.byteInputStream())
                     val safeName =
                         if (nameHit != NO_HIT ||

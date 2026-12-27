@@ -38,6 +38,17 @@ internal class ScanBundleTest {
     }
 
     @Test
+    fun directoryRecordsCannotHidePrivateNamesOrPayloads() {
+        work.newFolder("docs").resolve("model-brief.md").writeText(REVIEW_SENTINEL)
+        for (path in listOf("assets/", "base/assets/")) {
+            verify(path, byteArrayOf(), SUCCESS, "passed")
+            verify("$path$REVIEW_SENTINEL/", byteArrayOf(), CONTENT_ERROR, "entry-0 byte")
+            verify(path, REVIEW_SENTINEL.encodeToByteArray(), CONTENT_ERROR, "$path byte 0")
+            verify(path, pack(REVIEW_SENTINEL), CONTENT_ERROR, "$path decoded byte")
+        }
+    }
+
+    @Test
     fun mixedCaseBuilderDirectoriesProtectBothApkAndBundleEntries() {
         // Keep the scanner populated even if it misses the mixed-case directory.
         work.newFolder("docs").resolve("model-brief.md").writeText(PRIVATE)
