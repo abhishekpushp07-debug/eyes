@@ -49,8 +49,9 @@ internal class EpisodeChat(
         withChat(id, list = true) {
             val before = phone.state.committedInputs
             val row = threadCell(thread.title, phone.title.cast.threads.size)
-            row.activate()
-            row.activate()
+            val open = checkNotNull(row.config.getOrNull(SemanticsActions.OnClick)?.action)
+            check(open())
+            check(!open())
             phone.time.advanceUntilIdle()
             advance(FRAME)
             phone.time.advanceUntilIdle()
