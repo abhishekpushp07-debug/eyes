@@ -190,6 +190,44 @@ internal class ThreadNoticeSpaceTest : BannerFixture() {
     }
 
     @Test
+    fun cancellingReplacementRestoresTheRetainedHistoryBelowTheNotice() {
+        var replacing by mutableStateOf(false)
+        var height by mutableStateOf(128.dp)
+        val taps = mutableListOf<String>()
+        withShell({
+            phonePage(thread.pageLayout(), {
+                Box(Modifier.fillMaxWidth().height(80.dp).clickable { taps.add("notice") })
+            }, Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxWidth().reportPhoneHeader().height(98.dp))
+                    Box(Modifier.fillMaxWidth().height(height)) {
+                        val page = Modifier.fillMaxSize()
+                        Box(page.threadNoticeSpace().testTag("old").clickable { taps.add("old") })
+                        if (replacing) Box(page.threadNoticeSpace().clickable { taps.add("new") })
+                    }
+                }
+            }
+        }) { view ->
+            val original = view.bounds("old")
+            assertEquals(48f, original.height)
+            replacing = true
+            view.settleShell()
+            view.gesture(167f, original.top)
+            replacing = false
+            view.settleShell()
+            val restored = view.bounds("old")
+            view.gesture(167f, original.top - 1f)
+            view.gesture(167f, original.top)
+            height = 127.dp
+            view.settleShell()
+            view.gesture(167f, original.top - 1f)
+            assertEquals(listOf("new", "notice", "old", "old"), taps)
+            assertEquals(original, restored)
+            assertEquals(127f, view.bounds("old").height)
+        }
+    }
+
+    @Test
     fun previewAndRetiringOwnerCannotTakeTheSlotAndShortWindowsRecover() {
         val slot = ThreadNoticeSlot()
         slot.requested.intValue = 80
