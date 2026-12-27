@@ -1,7 +1,9 @@
 package studio.apps.chat
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -15,10 +17,12 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.apps.chat.composer.replyAction
 import studio.apps.chat.media.PhotoActions
 import studio.apps.chat.media.PhotoBubble
 import studio.apps.chat.media.photoBubbleView
@@ -35,6 +39,70 @@ internal class PhotoActionTest {
 
     @Test
     fun unplacingOnlyThePhotoRetiresBothReaderActions() = interrupt(unplace = true)
+
+    @Test
+    fun placedClipRetiresReplyOpenAndHold() {
+        val scales = listOf(1f, 1.3f, 2f)
+        val observed = mutableListOf<Pair<Boolean, List<String>>>()
+        val size = DpSize(240.dp, 53.dp)
+        for (scale in scales) {
+            var y by mutableIntStateOf(-9)
+            val hits = mutableListOf<String>()
+            val actions = PhotoActions({ hits += "open" }, { hits += "hold" })
+            withConversation(ChatViewport(scale = scale), content = {
+                Box(Modifier.fillMaxSize().clipToBounds()) {
+                    Column(Modifier.offset { IntOffset(0, y) }) {
+                        withMessageActions({ true }) {
+                            Box(Modifier.messageBounds().replyAction("Reply") { hits += "reply" }) {
+                                photoBubbleView(PhotoBubble("12.30", false), size, actions) {
+                                    Box(Modifier.fillMaxSize())
+                                }
+                            }
+                        }
+                        withMessageActions({ true }) {
+                            Box(Modifier.size(size).messageBounds().replyAction("Reply") { hits += "neighbor" })
+                        }
+                    }
+                }
+            }) { view ->
+                val photo = view.mediaNodes(merged = true).single { SemanticsActions.OnLongClick in it.config }
+                val parent = checkNotNull(photo.parent)
+
+                fun readActions(): List<() -> Boolean> {
+                    val nodes = view.mediaNodes(merged = true)
+                    val row = nodes.single { it.id == parent.id }
+                    val child = nodes.single { it.id == photo.id }
+                    for (node in listOf(row, child)) {
+                        assertTrue(node.layoutInfo.isPlaced)
+                        assertEquals(y.toFloat(), node.positionInRoot.y)
+                        assertEquals(53f + y, node.boundsInRoot.height)
+                    }
+                    val neighbor = nodes.single { it.id != row.id && SemanticsActions.CustomActions in it.config }
+                    assertTrue(neighbor.layoutInfo.isPlaced && !neighbor.boundsInRoot.isEmpty)
+                    return listOf(
+                        row.config[SemanticsActions.CustomActions].single().action,
+                        checkNotNull(child.config[SemanticsActions.OnClick].action),
+                        checkNotNull(child.config[SemanticsActions.OnLongClick].action),
+                    )
+                }
+
+                val saved = readActions()
+                y = -53
+                view.settleChat(1)
+                val hidden = readActions()
+                y = -9
+                view.settleChat(1)
+                val fresh = readActions()
+                for (invoke in saved + hidden + fresh) {
+                    observed += invoke() to hits.toList()
+                    hits.clear()
+                }
+            }
+        }
+        val stale = List(6) { false to emptyList<String>() }
+        val live = listOf("reply", "open", "hold").map { true to listOf(it) }
+        assertEquals(scales.flatMap { stale + live }, observed)
+    }
 
     @Test
     fun aReplacementCannotInheritATapOrHold() {
