@@ -1676,3 +1676,52 @@ No menu remained visible after the hold. Private suite 6.018 s.
 Combined 4/6, zero skips, errors or uncaught thread exceptions, exit 1
 in 116 s. The 58 small targets, 23 overlaps, five earlier truncations
 and two image failures retain their earlier measurements.
+
+## P25.12 · Touch bounds across observations at ac865d96
+
+After the notice and row changes E measured the first episode at
+412 × 915 mdpi. A private diagnostic sampled merged controls just
+after each existing observation, without a new wait, scroll or layout
+request. All three walks reached JourneyAudit.verify and failed there.
+The suite ran in 423.306 s with zero errors, skips or uncaught thread
+exceptions. Command exit 1 in 721 s. No capture set was accepted.
+
+| Scale | Seconds | Screens | Audited nodes | Contrast pairs | Short targets | Overlaps | Findings |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1× | 201.016 | 118 | 2,358 | 148 | 16 | 3 | 19 |
+| 1.3× | 113.226 | 118 | 2,287 | 148 | 24 | 9 | 33 |
+| 2× | 105.876 | 118 | 1,939 | 148 | 18 | 11 | 29 |
+| Total | 423.306 | 354 | 6,584 | 444 | 58 | 23 | 81 |
+
+A separate pass over 18,005 merged node samples found the same 58
+short targets. Each lacked height. Each had a handler, no local
+disabled marker and an attached ancestor chain. Those facts alone
+cannot establish activation. There were 19 placed and 39 unplaced.
+Of the 23 overlapping text pairs, 17 had one placed member and six
+had neither. No finding was removed.
+
+The table matches generated IDs within one scale and root. A match
+requires both touch dimensions ≥48 dp on another observation, visible
+action semantics, placement, attachment, a handler and no local disabled
+marker. A repeated ID cannot establish row identity or successful input.
+
+| Placement at failure | Earlier only | Later only | Both | Neither |
+| --- | ---: | ---: | ---: | ---: |
+| Placed | 4 | 2 | 0 | 13 |
+| Unplaced | 13 | 0 | 0 | 26 |
+
+All 19 matches included an adjacent observation. On the next
+observation 56 IDs were absent and two met the size threshold. Absence
+provides no evidence of repair. Observations need not be consecutive
+display frames. The independent reader rejected 21/21 corrupted
+synthetic samples, then reproduced the original output.
+
+Compared with 61bda4e5, 56/58 target and 21/23 overlap records matched
+at the same scale, stage and observation with identical geometry and
+placement. The four differences involved only the vertical position of
+20 rectangles. At 1× observation 78 one target moved up 64 dp. At 1.3×
+observation 79 one moved up 82 dp. Heights stayed 34 and 46 dp.
+At 2× observation 78 both overlap pairs moved up 112 dp. Their
+intersections remained 6 × 17 and 147 × 16 dp. This is consistent
+with the corrected footer position. Keep all 81 findings, the five
+earlier truncations and both retained-action failures open.

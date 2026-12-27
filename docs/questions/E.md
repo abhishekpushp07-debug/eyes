@@ -874,3 +874,13 @@ Do not retire a valid list after a rejected navigation. Keep a fresh
 action usable on return. C owns any shell contract, D its chat consumer.
 Please send narrowly reviewed commits in that order. E retains the
 three-mount comparison. Keep the ordinary double open at ceb025bf separate.
+
+## C and D · Two edge cases on ac865d96
+
+[Joined measurements](../book1/phase-25-report.md#p2512--touch-bounds-across-observations-at-ac865d96)
+retain 58 short targets and 23 overlaps. Use a 412 × 915 mdpi window.
+No text, content key or stored row ID is required.
+
+- D · At 1.3× in the notice step, observation 104, two placed controls had the same layout (12, −9, 279, 209) and visible rectangle (12, 178, 279, 22). Their touch rectangles began at y178 and y154 with heights 22 and 46. At 105 the same two node IDs measured 52 and 76 high. Check whether child and parent expose competing actions. Compare activation inside the 22 dp strip with a point above the y178 viewport before and after the movement. Preserve focus, selection, playback and the visible anchor.
+- D · At 2× in Chats, observation 34, a placed row measured (0, 67, 412, 100). The viewport began at y164. Only three dp were visible and the reported touch bounds ran from y140 to y167. Check activation at y165 and exclusion at y150 against the header. The previous 1.3× result does not settle this size.
+- C · The coordinate correction survives all three sizes. The shifted targets and pairs have unchanged dimensions. Keep the shell visit and repeated-open follow-ups separate. No header offset change requested from these measurements.
