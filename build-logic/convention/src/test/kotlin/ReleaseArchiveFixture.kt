@@ -98,6 +98,41 @@ internal object ReleaseArchiveFixture {
         )
     }
 
+    fun duplicateIds(): List<Pair<String, ByteArray>> {
+        val id = """{"id":"harbour","id":"island"}"""
+        val validId = """{"id":"island"}"""
+        val manifest = pack("""{"catalog":$validId,"manifest":$id,"release":true}""")
+        val catalog = pack("""{"catalog":$id,"manifest":$validId,"release":true}""")
+        val header = """{"episode":1,"release":true,"season":"s1","title":"harbour","tit\u006ce":"island"}"""
+        val episode = pack("""{"header":$header}""")
+        return listOf(ROOT_PACK to manifest, ROOT_PACK to catalog, EPISODE to episode)
+    }
+
+    fun quotedEpisode(): ByteArray {
+        val header = """{"episode":1,"release":true,"season":"s1","title":"island"}"""
+        val body = """[{"text":"दोपहर 12:30 \"title\":\"harbour\" \\"},{"text":"🙂"}]"""
+        return pack("""{"body":$body,"header":$header}""")
+    }
+
+    fun invalidCatalogs() =
+        listOf(
+            "island\n",
+            "island\nisland\n",
+            "island\nextra\n",
+            "island\nharbour\n",
+            "harbour\nisland/extra\n",
+        )
+
+    fun unexpectedEntries(valid: Map<String, ByteArray>) =
+        listOf(
+            "mini/label" to "clean".encodeToByteArray(),
+            "extra/label" to "clean".encodeToByteArray(),
+            "extra/index.json" to index("extra", inventory(payloads("extra"))),
+            "harbour/copy/index.json" to valid.getValue("harbour/index.json"),
+            "island/copy/index.json" to valid.getValue("island/index.json"),
+            "catalog.json" to "harbour\n".encodeToByteArray(),
+        )
+
     fun invalidEnvelopes(pack: ByteArray): Map<String, ByteArray> {
         val version = PACK_MAGIC.length
         val mtime = version + Byte.SIZE_BYTES + GZIP_MTIME_OFFSET
