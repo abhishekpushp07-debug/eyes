@@ -65,11 +65,11 @@ public class RevealLoop(
     internal fun beginStep(
         step: Step,
         recap: Boolean,
-        dismissedDraft: Int?,
+        attendedDraft: Int?,
     ) {
         mailbox.trySend {
             waitingForRecap = recap
-            restoredDraft = dismissedDraft
+            restoredDraft = attendedDraft
             enqueue(step)
         }
     }

@@ -18,13 +18,13 @@ internal fun ViewState.withoutPendingDismissals(revealed: Int): ViewState {
     return copy(player = player.copy(dismissedNotices = saved.removingAll { it > revealed }))
 }
 
-/** Unmarked saves still get their first announcement. A live post always wins. */
-internal fun Restored.dismissedDraft(title: TitlePack): Int? {
+/** A validated post has already paid the delay, even if focus clears it before recap dismissal. */
+internal fun Restored.attendedDraft(title: TitlePack): Int? {
     val saved = point ?: return null
+    if (title.manifest.attention != AttentionMode.FREE || saved.elapsedHoldMs != ZERO_MS) return null
     val dismissed = file?.view?.player?.dismissedNotices ?: return null
-    if (dismissed.isEmpty() || title.manifest.attention != AttentionMode.FREE) return null
     val seq = saved.revealed.inc()
-    if (seq !in dismissed || saved.elapsedHoldMs > ZERO_MS || saved.notices.any { it.seq == seq }) return null
+    if (seq !in dismissed && saved.notices.none { it.seq == seq }) return null
     val next = step.emits.firstOrNull { it is Emit.ItemAdded && it.item.seq == seq } as? Emit.ItemAdded ?: return null
     return seq.takeIf { title.draft(next.context, next.item).isNotEmpty() }
 }
