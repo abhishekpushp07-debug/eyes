@@ -89,6 +89,51 @@ internal class PendingNoticeTest {
         verify(afterSend(legacy), Recovery(SEND_ROW, listOf(legacy), listOf(preview)))
     }
 
+    @Test
+    fun anUnnumberedOpeningCannotBecomeThePlayersSend() {
+        val earlier = next.copy(seq = null)
+        val point = DirectorSnapshot(revealed = OPENING, notices = persistentListOf(earlier))
+        verify(point, Recovery(OPENING, listOf(earlier)))
+        val own = earlier.copy(sender = start.player)
+        verify(point.copy(notices = persistentListOf(own)), Recovery(OPENING, listOf(own)))
+    }
+
+    @Test
+    fun anUnmatchedLegacyNoticeKeepsItsOriginalIdentity() {
+        val legacy = next.copy(seq = null)
+        val wrong =
+            listOf(
+                legacy.copy(sender = start.player),
+                legacy.copy(context = OpContext.InScene),
+                legacy.copy(kind = NoticeKind.GROUP),
+                legacy.copy(part = SECOND_PART),
+            )
+        for (notice in wrong) {
+            verify(afterSend(notice), Recovery(SEND_ROW, listOf(notice)))
+        }
+    }
+
+    @Test
+    fun aLegacyNoticeCannotSkipTheDelayInTheFocusedChat() {
+        val legacy = next.copy(seq = null)
+        verify(afterSend(legacy).copy(focus = chat), Recovery(SEND_ROW, listOf(legacy)))
+    }
+
+    @Test
+    fun onlyTheLatestMatchingLegacyNoticeCanBecomeThePendingReply() {
+        val legacy = next.copy(seq = null)
+        val expected = Recovery(SEND_ROW, listOf(legacy, legacy), listOf(legacy, preview))
+        verify(afterSend(legacy, legacy), expected)
+    }
+
+    @Test
+    fun aNumberedReplyTakesPrecedenceOverLegacyMatchesInEitherOrder() {
+        val legacy = next.copy(seq = null)
+        verify(afterSend(legacy, next), Recovery(FIRST_REPLY, listOf(legacy, preview)))
+        verify(afterSend(next, legacy), Recovery(FIRST_REPLY, listOf(preview, legacy)))
+        verify(afterSend(next, legacy), Recovery(FIRST_REPLY, listOf(next, legacy)), text = "")
+    }
+
     private fun afterSend(vararg notices: Notice) =
         DirectorSnapshot(revealed = SEND_ROW, completedEmits = SEND_ONLY, notices = persistentListOf(*notices))
 
