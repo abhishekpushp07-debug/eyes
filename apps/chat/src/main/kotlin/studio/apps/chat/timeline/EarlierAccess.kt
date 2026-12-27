@@ -46,10 +46,22 @@ internal class EarlierAccess(
         return transcripts.firstNotNullOfOrNull { it.cut(crop, top, available) }
     }
 
+    // A replacement can have the same sequence, scroll offset and clipped height.
+    private fun request(
+        owner: FollowLatest,
+        slice: EarlierSlice,
+    ): HistoryRequest? {
+        val source = anchors.source(thread, slice.seq) ?: return null
+        return HistoryRequest(slice) {
+            active() && current === owner && anchors.source(thread, slice.seq) === source && slice.current()
+        }
+    }
+
     fun reveal(slice: EarlierSlice): Boolean {
         val owner = current ?: return false
-        if (!active()) return false
-        owner.reveal(HistoryRequest(slice) { active() && slice.current() })
+        val request = request(owner, slice) ?: return false
+        if (!request.active()) return false
+        owner.reveal(request)
         return true
     }
 
@@ -57,13 +69,14 @@ internal class EarlierAccess(
         if (thread != this.thread || !active()) return null
         val owner = current ?: return null
         val slice = owner.earlierSlice(this) ?: return null
+        val request = request(owner, slice) ?: return null
         var used = false
         return {
-            if (used || !active() || current !== owner || owner.earlierSlice(this) != slice) {
+            if (used || !request.active() || owner.earlierSlice(this) != slice) {
                 false
             } else {
                 used = true
-                owner.reveal(HistoryRequest(slice) { active() && slice.current() })
+                owner.reveal(request)
                 true
             }
         }
