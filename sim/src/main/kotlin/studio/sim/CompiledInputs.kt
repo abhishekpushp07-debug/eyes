@@ -70,7 +70,7 @@ internal class CompiledInputs private constructor(
             try {
                 if (Files.isRegularFile(file, NOFOLLOW_LINKS)) {
                     Files.newInputStream(file, NOFOLLOW_LINKS).use { input ->
-                        input.readNBytes(MAX_PACK_BYTES + 1).takeIf { it.size <= MAX_PACK_BYTES }
+                        input.readNBytes(MAX_PACK_BYTES.inc()).takeIf { it.size <= MAX_PACK_BYTES }
                     }
                 } else {
                     null
