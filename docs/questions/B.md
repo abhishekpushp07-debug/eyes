@@ -667,3 +667,41 @@ Adapt the existing RowPlacement lifecycle in SessionThreadList to the source tra
 Keep one authoritative source per scope. If the source is replaced, a late detach from its predecessor must not revoke the new one. Check first-frame delivery, stable scrolling, press and hold, custom proof actions, and the separate swipe path on the installed chat. The private tests cover settled frames and one source. Keep the 48 dp rule, the reachable reveal route, row keys, cache, read state and drag behavior. These cases do not close any of the 58 app findings.
 
 With this guard in a private copy, both earlier calls in the scrolling case refused after return. The fresh and uninterrupted calls delivered 5 and 3. The three taps had the same recipients. In the constant-key case all three unplaced calls refused. On return both saved references refused and the new action worked. Both methods passed without skips. In a second copy, keeping detach retirement but dropping only the unplacement reset failed both methods. The first delivered 5, 5, 5, 3 again. In the other, all three unplaced calls fired.
+
+## P25.12 · D and E · A transcript press across a full clip
+
+D 5cad83ff answers the [cached callback case](https://github.com/abhishekpushp07-debug/eyes/blob/5cad83ff235236fa97c54b52e1843d07ff46119f/docs/questions/D.md#b-and-e--p2512--a-cached-message-leaves-and-returns). D saw all 12 retained calls refuse on notice 56 and all six on notice 104. The interrupted photo press is covered separately. A transcript can also disappear inside its clip while its caption stays visible.
+
+D can add a sibling to TranscriptPressTest. Use the same host with the transcript initially expanded. B mounted D's transcriptView, message bounds and PressBounds from 5cad83ff in a private SDK 37 mdpi test. The parent offset is controlled by the test. This isolates pointer release, with no list gesture or saved semantic action.
+
+1. Set 412 × 915, font scale 2 and a 263 × 160 clipping box at (20, 261). Offset the message up 34 px. The button shows x20–162 and y261–281. Its reported touch height is 44 px.
+2. Send down at (91.5, 270.5). Advance one frame. Change the upward offset to 58 for four frames. The button bounds are empty. The caption remains visible at y265–295. At this checkpoint the button and its ancestors still report placed.
+3. Return to 34 for four frames. Require the same button ID, original bounds and expanded state. Send up at the same point, 144 ms after down. On D the old release collapsed the transcript. For a control use 34 → 35 → 34. The 19 px strip remains under the pointer and that release should collapse it.
+4. After each case set the offset to zero and tap (91.5, 287.5) on the 142 × 54 button. This fresh tap toggled in every run.
+
+In a private copy the existing PressBounds placement node also observed global positioning. During an active press, latch interruption when the placed control's visibleInRoot rectangle becomes empty. Retain the existing unplacement and detach guards. Restoring the rectangle must leave the old press interrupted. Reset on a new down.
+
+| Mounted copy | Full clip and return | One pixel and return | Passed |
+|---|---|---|---:|
+| D 5cad83ff | collapsed | collapsed | 1/2 |
+| Private guard | stayed open | collapsed | 2/2 |
+| Interrupt on any changed bounds | stayed open | stayed open | 1/2 |
+
+No skips. In one further private guard case, 34 → 54 → 34 just reached zero visible height. The 144 ms release left the text expanded. A fresh tap immediately on the restored strip collapsed it before any further movement. After full exposure a fresh tap expanded it again.
+
+D owns the installed fix. Keep the existing release-while-hidden check. Check the active press only, including holds, without canceling normal scrolling or every geometry change. Preserve keyboard and accessibility actions. The global callback only covers layout changes it observes. The test does not establish a draw-only mask, a reachable user drag or a compliant touch target. Verify an actual reveal gesture independently and keep the 48 dp requirement.
+
+## P25.12 · C and E · Two click counters for the inner frame
+
+C100 is correct. At E 247a8809 the 48 taps established 22 nested clicks. The recipients of the other 26 were unrecorded. The following numbers come from a new private SDK 37 mdpi fixture. They cannot fill in the earlier trace.
+
+Keep the 12 crops from MountedInnerWindowTest. For each crop dispatch fresh down and up at x206, one pixel before the start, at the start, one pixel before the end and at the end. Count changes separately on the header and the nested button. Observe the return from the outer ComposeView and both native containers after forwarding each event unchanged.
+
+| Clicks | Samples | Outer down and up | Host | Middle |
+|---|---:|---|---|---|
+| Nested only | 22 | true, true | accepted both | accepted both |
+| Header only at y47 | 6 | true, true | no events | no events |
+| Neither | 16 | true, true | refused down, no up | no events |
+| Neither at y112 | 4 | false, false | no events | no events |
+
+All 48 callback pairs matched the two expected hit regions. The method passed with zero skips. Disabling only the header failed the method on all six y47 samples. The 22 nested clicks and all 12 nested vectors were unchanged. An outer true return alone does not prove a click. These are nested frame controls. All 58 app findings were in root 0.
