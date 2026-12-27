@@ -201,7 +201,8 @@ internal class Playback(
         val remaining = (waitMs - elapsed).coerceAtLeast(ZERO_MS)
         // A scene's skippable reading time can follow a completed, mandatory lock hold.
         val spent = if (readingScene) progress.hold else (progress.hold - remaining).coerceAtLeast(ZERO_MS)
-        return current.snapshot(spent, progress.completed)
+        // A restored recap can be saved again before fixedWait consumes the offset.
+        return current.snapshot(maxOf(progress.offset, spent), progress.completed)
     }
 
     fun cancelWait() {
