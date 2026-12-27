@@ -189,8 +189,10 @@ def audit(root, rows, index, commits):
         errors.extend(check_results(key, required, row["checks"], root))
         has_device = workflow or installation or any(device_check(c) for c in checks)
         if has_device:
-            named = re.search(r"(?i)(?:^|[;|])\s*device\s*=\s*([^;|]+)", row["checks"])
-            recorded = named and named[1].strip().casefold() not in PLACEHOLDERS
+            devices = re.findall(r"(?i)(?:^|[;|])\s*device\s*=([^;|]*)", row["checks"])
+            recorded = devices and all(
+                name.strip().casefold() not in PLACEHOLDERS | {"ok", "unverified"} for name in devices
+            )
             if status == "done" and not recorded:
                 errors.append(f"{key} device not named")
             elif status != "done":

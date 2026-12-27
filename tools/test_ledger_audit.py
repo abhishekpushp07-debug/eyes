@@ -188,6 +188,15 @@ class LedgerAuditTest(unittest.TestCase):
         self.rows[0]["checks"] = "tests=2; device=Example handset"
         self.assertEqual([], self.errors())
 
+    def test_every_supplied_device_must_be_named(self):
+        self.index[0]["checks"].append({"kind": "DEV"})
+        for value in ("ok", "unverified", "Example | device=pending-device", "Example; DEVICE = ", " | device=Example"):
+            self.rows[0]["checks"] = "tests=2; device=" + value
+            with self.subTest(value=value):
+                self.assertIn("P01.01 device not named", self.errors())
+        self.rows[0]["checks"] = "tests=2; device=Example A | device=Example B"
+        self.assertEqual([], self.errors())
+
     def test_only_an_exact_regular_artifact_in_the_root_is_evidence(self):
         artifact = self.root / "actual.md"
         artifact.write_text("result", encoding="utf-8")
