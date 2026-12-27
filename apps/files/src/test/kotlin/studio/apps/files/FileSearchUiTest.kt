@@ -185,12 +185,15 @@ internal class FileSearchUiTest {
             val host = title.filesHost(session)
             frames.mount { view ->
                 var label = ""
+                var back = ""
                 view.setContent {
                     StudioTheme(dark = false) {
+                        back = Studio.lexicon.text(LexKeys.FILES_TITLE)
                         label = Studio.lexicon.text(LexKeys.EVIDENCE_SAVE)
                         plugin.Screen(route, host)
                     }
                 }
+                view.verifyFileNavigation(file.details.name, back, HIT, label) { view.nodes() }
                 view.findHit()
                 val pins = session.state.value.viewState.linePins
                 assertTrue(pins.isEmpty())

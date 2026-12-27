@@ -20,17 +20,24 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import studio.apps.files.evidenceButton
+import studio.apps.files.withFileVisit
 import studio.script.model.LexKeys
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileDef
@@ -100,6 +107,8 @@ internal fun catalogScreen(
     // A new frame can replace a stale action while reusing the same directory and search text.
     var obsolete by remember(directory, open) { mutableStateOf(false) }
     if (obsolete) return
+    val scope = rememberCoroutineScope()
+    var opening by remember(open) { mutableStateOf(false) }
     LaunchedEffect(state, state.input.text.toString()) { state.refresh() }
     Column(
         Modifier.fillMaxSize().background(Studio.colors.surface0).padding(Studio.dimens.space16),
@@ -107,20 +116,27 @@ internal fun catalogScreen(
     ) {
         Text(Studio.lexicon.text(LexKeys.FILES_TITLE), style = Studio.type.title)
         fileField(state.input)
-        LazyColumn {
-            items(catalog.narration, contentType = { "narration" }) {
-                Text(it, Modifier.padding(vertical = Studio.dimens.space8), color = Studio.colors.onSurfaceMedium)
-            }
-            for (folder in directory.folders) {
-                val children = state[folder.id] ?: continue
-                item(key = "folder:${folder.id}", contentType = "folder") { folderHeading(folder.name) }
-                items(children, key = { it.file.id.value }, contentType = { "entry" }) { hit ->
-                    fileRow(hit.file, state.ready, { state.accepts(hit) }) { obsolete = !open(hit) }
+        withFileVisit { active ->
+            LazyColumn {
+                items(catalog.narration, contentType = { "narration" }) {
+                    Text(it, Modifier.padding(vertical = Studio.dimens.space8), color = Studio.colors.onSurfaceMedium)
                 }
-            }
-            if (state.empty) {
-                item(contentType = "empty") {
-                    Text(Studio.lexicon.text(LexKeys.SEARCH_EMPTY), style = Studio.type.bodySmall)
+                for (folder in directory.folders) {
+                    val children = state[folder.id] ?: continue
+                    item(key = "folder:${folder.id}", contentType = "folder") { folderHeading(folder.name) }
+                    items(children, key = { it.file.id.value }, contentType = { "entry" }) { hit ->
+                        val current = { active() && !obsolete && !opening && state.accepts(hit) }
+                        fileRow(hit.file, state.ready, current) {
+                            opening = true
+                            scope.launch { withFrameNanos { opening = false } }
+                            obsolete = !open(hit)
+                        }
+                    }
+                }
+                if (state.empty) {
+                    item(contentType = "empty") {
+                        Text(Studio.lexicon.text(LexKeys.SEARCH_EMPTY), style = Studio.type.bodySmall)
+                    }
                 }
             }
         }
@@ -168,6 +184,13 @@ private fun fileRow(
     current: () -> Boolean,
     open: () -> Unit,
 ) {
+    // A search can replace the hit while reusing the same lazy item and file id.
+    val scope = key(current, open) { rememberCoroutineScope() }
+    val press = {
+        val accepted = scope.isActive && ready && current()
+        if (accepted) open()
+        accepted
+    }
     val (icon, kind) =
         when (file.source) {
             is FileContent.Document -> Icons.File to LexKeys.CHAT_DOCUMENT
@@ -178,7 +201,8 @@ private fun fileRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(enabled = ready, role = Role.Button) { if (current()) open() }
+            .semantics { onClick(action = press) }
+            .clickable(enabled = ready, role = Role.Button) { if (!press()) return@clickable }
             .padding(vertical = Studio.dimens.space12),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space12),
@@ -194,7 +218,7 @@ private fun fileRow(
             )
             if (ready) {
                 val offer = LocalArgumentLinks.current?.offer(Target.File(file.id))
-                evidenceButton(offer?.let { attach -> { current() && attach() } })
+                evidenceButton(offer, current = current)
             }
         }
     }

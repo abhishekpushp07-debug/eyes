@@ -45,7 +45,6 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import studio.ui.kit.Studio
-import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
 import studio.ui.phone.plugin.AppPlugin
@@ -104,10 +103,12 @@ private class EpisodeFiles(
         if (hit == null) {
             plugin.Screen(route, host)
         } else {
-            PageBackHandler { selected = null }
-            Column(Modifier.fillMaxSize()) {
-                QuietButton(Studio.lexicon.text(LexKeys.FILES_TITLE), { selected = null })
-                reading(hit, frame, host)
+            PageBackHandler { if (selected === hit) selected = null }
+            withFileVisit({ selected === hit }) {
+                Column(Modifier.fillMaxSize()) {
+                    fileActionButton(Studio.lexicon.text(LexKeys.FILES_TITLE), null) { selected = null }
+                    reading(hit, frame, host)
+                }
             }
         }
     }
