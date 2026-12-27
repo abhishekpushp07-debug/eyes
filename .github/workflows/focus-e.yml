@@ -63,7 +63,7 @@ jobs:
           assert expected == found
           PY
   focus:
-    if: contains(github.event.head_commit.message, '[draft-e]') || contains(github.event.head_commit.message, '[media-e]') || contains(github.event.head_commit.message, '[focus-e]') || contains(github.event.head_commit.message, '[season-e]') || contains(github.event.head_commit.message, '[archives-e]')
+    if: contains(github.event.head_commit.message, '[paint-e]') || contains(github.event.head_commit.message, '[draft-e]') || contains(github.event.head_commit.message, '[media-e]') || contains(github.event.head_commit.message, '[focus-e]') || contains(github.event.head_commit.message, '[season-e]') || contains(github.event.head_commit.message, '[archives-e]')
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
@@ -100,6 +100,12 @@ jobs:
         env:
           RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: bash tools/release/check-archives.sh
+      - name: Isolate the previous placeholder renderer in a disposable comparison
+        if: contains(github.event.head_commit.message, '[paint-e]')
+        shell: bash
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash tools/compare-placeholder.sh
       - name: Recreate a partial page before looking up the next word
         if: contains(github.event.head_commit.message, '[draft-e]')
         shell: bash
