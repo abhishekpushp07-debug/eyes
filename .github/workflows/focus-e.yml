@@ -241,7 +241,18 @@ jobs:
           check("ProofMessageTargetTest", {"shortMessagesOwnTheProofActionAlongsideSelection",
                                            "returningProofMessageAcceptsOnlyTheFreshAction",
                                            "sentExcerptSpeaksTheWholeQuoteAndJumpsWithoutSubmitting"})
-          _, media = check("MediaShotsTest", {"render"})
+          shots, media = check("MediaShotsTest", {"render"})
+          frames = {}
+          for line in (shots.findtext("system-out") or "").splitlines():
+              if re.fullmatch(r"slot=[0-9]+ page=[0-9]+ kind=(photo|screenshot|scan|video[.]loop)", line):
+                  print(line)
+              match = re.fullmatch(r"frame=(media-(?:passage-[0-9]+-(?:true|false)|note-(?:true|false)|album|document|voice) width=(?:360|412) dark=(?:true|false)) failed=(true|false)", line)
+              if match:
+                  require(match[1] not in frames)
+                  frames[match[1]] = match[2] == "true"
+                  if frames[match[1]]:
+                      print(line)
+          print(f"media_observed={len(frames)} media_assertions={sum(frames.values())}")
           check("ScrollingDateShotsTest", {"aHeldDragShowsTheTopDayAboveTheNewDaySeparator"})
           app, _ = check("A11yAuditTest", {"episodeOnePicturesAndLabels", "largeText", "doubleText"})
           output, = app.findall("system-out")
@@ -276,6 +287,7 @@ jobs:
                   contexts.clear()
                   overlaps = 0
           require(not scales and not targets and not contexts and not overlaps)
+          require(len(frames) == 22 and bool(media) == any(frames.values()))
           require(media == failed and not sum(runs) and not failed and not missing and not other)
           PY
           test "$tests" -eq 0 && test "$ledger" -eq 0

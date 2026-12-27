@@ -14,6 +14,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.runner.RunWith
+import org.junit.runners.model.MultipleFailureException
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.chat.media.DocCard
@@ -85,6 +86,7 @@ internal fun EpisodePack.passagePhotos(): List<Pair<Int, PackArtwork>> {
 @Config(sdk = [Config.NEWEST_SDK])
 @Suppress("MagicNumber") // Fixture dimensions and shot state matrix.
 class MediaShotsTest {
+    private val failures = mutableListOf<Throwable>()
     private val title = Fixtures.read("script/model/src/test/fixtures/catalog-ids.txt").lineSequence().first()
     private val pack = checkNotNull(PackCodec.V1.decode(Fixtures.bytes("build/titles/$title/s1/e01.pack")).getOrNull())
     private val photos = pack.passagePhotos()
@@ -102,6 +104,13 @@ class MediaShotsTest {
     @Test
     fun render() {
         check(photos.isNotEmpty())
+        photos.forEachIndexed { index, (operation, artwork) ->
+            val page = photos.take(index).count { it.first == operation }
+            val kind = pack.body(operation).kind
+            check(kind in passageKinds || kind == "video.loop")
+            check(PackArtwork.resolve(pack, operation, page, "Sender", "13.05")?.card == artwork.card)
+            System.out.appendLine("slot=$index page=$page kind=$kind")
+        }
         for (dark in listOf(false, true)) {
             val tall = ShotConfig.PhoneTall.copy(dark = dark)
             for (missing in listOf(false, true)) {
@@ -124,6 +133,7 @@ class MediaShotsTest {
         }
         passage("media-voice", small) { sampleVoice(false, true, false, voice) }
         album(small)
+        MultipleFailureException.assertEmpty(failures)
     }
 
     private fun album(config: ShotConfig) {
@@ -136,17 +146,25 @@ class MediaShotsTest {
         content: @Composable () -> Unit,
     ) {
         val screen = LiveScenes(config.dark, config.widthDp)
-        Shot.capture(name, config) {
-            StudioTheme(dark = config.dark, reduceMotion = true) {
-                mediaTheme {
-                    screen.show(LiveScene.READY, passage = {
-                        Box(
-                            Modifier.fillMaxSize().padding(MediaTokens.inset),
-                            contentAlignment = Alignment.BottomStart,
-                        ) { content() }
-                    })
+        val frame = "$name width=${config.widthDp} dark=${config.dark}"
+        try {
+            Shot.capture(name, config) {
+                StudioTheme(dark = config.dark, reduceMotion = true) {
+                    mediaTheme {
+                        screen.show(LiveScene.READY, passage = {
+                            Box(
+                                Modifier.fillMaxSize().padding(MediaTokens.inset),
+                                contentAlignment = Alignment.BottomStart,
+                            ) { content() }
+                        })
+                    }
                 }
             }
+            System.out.appendLine("frame=$frame failed=false")
+        } catch (failure: AssertionError) {
+            // Finish the matrix and propagate every original assertion to JUnit.
+            failures.add(failure)
+            System.out.appendLine("frame=$frame failed=true")
         }
     }
 
