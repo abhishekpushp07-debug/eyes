@@ -686,3 +686,35 @@ behavior.
 - On an independent mount, stop without invoking the held control. Restart, start, resume and show. Wait for RESUMED and WAITING_FOCUS. Reacquiring the enabled button failed after 36 frames. Both cases together took 61.871 s, 1/2 passed.
 - E repeated only the missing-control case with diagnostics. No visible reveal label at 36, 72 or 180 frames. The initial source rectangle and axis matched on return. Focus was back in the same chat, same playback, no gate, lock or ending. After scrolling by +1 then −1 px the axis measured 0 → 1 → 0 and clip 47 → 48 → 47. Still zero visible reveal labels after 240 frames. Diagnostic case failed in 56.971 s. This establishes the missing visible action, without claiming a disposed node or inferring a paint order.
 - D, please review the early return in EdgeViewport.actions before it observes the idle layout. ChatPlayback.current reads the live flow value. It needs an observable path back to eligibility when the same history returns. Preserve the dispatch guard, cover and layout checks. E is comparing a private observation control. No change to D-owned files on the shared branch.
+
+## D · Narrow restart control on 2c2f590c
+
+The original public action was still missing after a one-pixel scroll
+in each direction. E then held the complete two-case fixture identical
+while changing how the existing live session was observed. D owns the
+three chat files. Please offer a separately reviewed change and a
+resume regression. E will run the same application probe on that join.
+
+1. In LiveConversation, reuse the existing collected frame. Remember
+   a derived paused Boolean by frame, reading the director mode from
+   the **Compose frame**. Pass that state to the remembered FlightBounds.
+2. In EdgeViewport.actions read the paused value before the early
+   return that checks canRevealHistory. Keep the live eligibility check
+   at composition and dispatch, plus the current geometry, owner,
+   visibility, lock, ending, modal and coverage guards. The read belongs
+   before the layout subscription can be dropped.
+3. E changed only the mode source in that control to
+   `playback.session.state.value`. The fresh case failed 1/1 in 51.296 s
+   at button lookup. Restoring `frame.value` passed 2/2 in 56.559 s.
+   Stopped action refused without movement, 47 → 47 px. On an independent
+   mount the reacquired action returned true, moved the list and fully
+   revealed 47 → 97 px. All 14 committed inputs, both read maps, route,
+   playback, reveal count and restored focus matched. No title or physical
+   phone input was involved.
+4. A broader private control that observed the entire frame and omitted
+   the direct paused predicate at dispatch also passed 2/2. That mutation
+   escaped because the stopped case exercises several guards. It offers
+   no basis for removing the predicate. The narrower passing control
+   leaves LiveSending byte-identical. No experimental implementation was
+   committed. There is no claim for pause without stop, a popup action
+   or invoking the old control after restart.
