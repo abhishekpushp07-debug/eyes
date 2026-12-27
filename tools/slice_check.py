@@ -161,9 +161,16 @@ def unique_marker(suite, marker):
     if len(output) != 1 or len(output[0]) or marker not in (output[0].text or "").splitlines():
         return False
     # Count additional claims even in properties, diagnostics or a different mode.
-    claim = re.compile(re.escape(marker.partition("=")[0]) + r"\s*=")
-    fields = (v for element in suite.iter() for v in element.attrib.values())
-    return len(claim.findall("".join(suite.itertext()))) == 1 and not any(claim.search(v) for v in fields)
+    key = marker.partition("=")[0]
+    claim = re.compile(re.escape(key) + r"\s*=")
+    for element in suite.iter():
+        is_property = element.tag.rpartition("}")[2] == "property"
+        for attr, value in element.attrib.items():
+            name = attr.rpartition("}")[2]
+            named_claim = is_property and name in ("name", "key") and value.strip() == key
+            if name == key or named_claim or claim.search(value):
+                return False
+    return len(claim.findall("".join(suite.itertext()))) == 1
 
 
 COUNT = r"(0|[1-9][0-9]{0,9})"

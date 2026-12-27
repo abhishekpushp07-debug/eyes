@@ -394,6 +394,19 @@ class SecondTitleChecks(unittest.TestCase):
         for token in ("fixture-output", "secondTitleProof=", self.revision):
             self.assertNotIn(token, detail)
 
+    def test_stale_property_cannot_be_paired_with_a_valid_title_mode(self):
+        for path in (self.hub, self.solo):
+            original = path.read_text()
+            for key, accepted in (("secondTitleProo&#102;", False), ("campaignProof", True)):
+                extra = f'<properties><property key="{key}">stale</property></properties>'
+                path.write_text(original.replace("<system-err/>", extra))
+                with self.subTest(mode=path.parent.name, key=key):
+                    if accepted:
+                        self.assertTrue(suite_check(self.app, SECOND)[0])
+                    else:
+                        self.reject()
+            path.write_text(original)
+
     def test_only_a_current_pair_proves_both_title_modes(self):
         spec = tomllib.loads((ROOT / "docs/book1/slice.toml").read_text())
 

@@ -110,6 +110,24 @@ class CampaignProofChecks(unittest.TestCase):
         self.out.text = ""
         self.check(False)
 
+    def test_stale_campaign_attribute_or_property_invalidates_a_matching_line(self):
+        stale = self.line.partition("=")[2].replace(HEAD, "b" * 40)
+        properties = ET.SubElement(self.suite, "properties")
+        for prefix in ("", "{urn:report}"):
+            self.case.set(prefix + "campaignProof", stale)
+            with self.subTest(attribute=prefix):
+                self.check(False)
+            del self.case.attrib[prefix + "campaignProof"]
+            field = ET.SubElement(properties, prefix + "property", value=stale)
+            for attr in ("name", "key"):
+                field.set(prefix + attr, " campaignProof ")
+                with self.subTest(property=prefix, field=attr):
+                    self.check(False)
+                del field.attrib[prefix + attr]
+            field.set("name", "campaignProofNote")
+            field.set("value", "checked campaignProof")
+            self.check(True)
+
     def test_all_raw_hashes_and_order_are_required(self):
         prefix, rest = self.line.split(" packs=")
         packed, reports = rest.split(" metrics=")
