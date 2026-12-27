@@ -149,7 +149,7 @@ internal class SessionActor(
         files.begin(output.current.playback.inc(), step, boot?.files)
         world = step.world
         journal = boot?.file?.current?.journal ?: Journal()
-        loop.beginStep(step, recap != null, boot?.dismissedDraft(title))
+        loop.beginStep(step, recap != null, boot?.attendedDraft(title))
         loop.sync()
         publish(restart = true, restoredRecap = recap)
         storage?.boot = null
