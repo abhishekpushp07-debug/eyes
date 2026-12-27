@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -18,6 +19,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputChange
@@ -35,6 +37,18 @@ import studio.ui.kit.tokens.MotionTokens
 import kotlin.math.abs
 
 private const val REST = 0f
+private const val HALF = 0.5f
+private const val NO_PADDING = 0f
+
+// Compose expands a short target equally on each side, even by a half pixel.
+// Use its measured size so clipping a large photo does not create extra hit area.
+internal fun LayoutCoordinates.expandedTouchBounds(minimum: Size): Rect {
+    val bounds = boundsInRoot()
+    if (bounds.isEmpty) return bounds
+    val dx = (minimum.width - size.width).coerceAtLeast(NO_PADDING) * HALF
+    val dy = (minimum.height - size.height).coerceAtLeast(NO_PADDING) * HALF
+    return Rect(bounds.left - dx, bounds.top - dy, bounds.right + dx, bounds.bottom + dy)
+}
 
 internal val LocalSwipeRows = staticCompositionLocalOf<SwipeRows?> { null }
 
@@ -42,18 +56,35 @@ internal val LocalSwipeRows = staticCompositionLocalOf<SwipeRows?> { null }
 @Stable
 internal class SwipeRows {
     private val rows = mutableStateListOf<LayoutCoordinates>()
+    private val corners = mutableMapOf<Rect, MutableState<Any>>()
     val active get() = rows.toList()
 
     fun start(row: LayoutCoordinates): () -> Unit {
         rows.add(row)
+        for ((bounds, token) in corners) {
+            if (row.crosses(bounds)) token.value = Any()
+        }
         return { rows.remove(row) }
     }
 
-    fun crosses(button: Rect): Boolean =
-        rows.any { row ->
-            val bounds = row.takeIf { it.isAttached }?.boundsInRoot()
-            bounds != null && !bounds.isEmpty && bounds.top < button.bottom && bounds.bottom > button.top
-        }
+    fun watch(
+        button: Rect,
+        token: MutableState<Any>,
+    ) {
+        corners[button] = token
+    }
+
+    fun forget(button: Rect) {
+        corners.remove(button)
+    }
+
+    fun crosses(button: Rect): Boolean = rows.any { it.crosses(button) }
+
+    private fun LayoutCoordinates.crosses(button: Rect): Boolean {
+        if (!isAttached) return false
+        val bounds = expandedTouchBounds(button.size)
+        return !bounds.isEmpty && bounds.top < button.bottom && bounds.bottom > button.top
+    }
 }
 
 @Stable

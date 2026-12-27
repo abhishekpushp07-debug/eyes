@@ -39,7 +39,6 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
@@ -57,6 +56,7 @@ import studio.apps.chat.composer.LocalFlight
 import studio.apps.chat.earlierText
 import studio.apps.chat.gesture.LocalSwipeRows
 import studio.apps.chat.gesture.SwipeRows
+import studio.apps.chat.gesture.expandedTouchBounds
 import studio.apps.chat.rememberControlAction
 import studio.engine.world.Item
 import studio.kernel.ThreadId
@@ -66,7 +66,6 @@ import studio.ui.kit.components.Icon
 import studio.ui.kit.icons.Icons
 import studio.ui.phone.plugin.EvidenceAnchors
 import studio.ui.phone.plugin.LocalEvidenceAnchors
-import kotlin.math.ceil
 
 private const val ZERO = 0
 private const val BOTH = 2
@@ -78,7 +77,12 @@ private data class EdgeButton(
     val top: Boolean,
     val bounds: Rect,
     val reveal: EarlierSlice,
-)
+) {
+    fun chevronRotation(direction: LayoutDirection): Float {
+        val rtl = direction == LayoutDirection.Rtl
+        return if (top == rtl) DOWN else -DOWN
+    }
+}
 
 private class Edges(
     val list: LazyListState,
@@ -124,7 +128,7 @@ private class Edges(
         val corner = frame.localToRoot(Offset(offset.x.toFloat(), offset.y.toFloat()))
         val button = Rect(corner, Size(target.toFloat(), target.toFloat()))
         if (!clear(info, button, offset.y)) return null
-        val step = distance(source, crop, area.height, top)
+        val step = source.revealDistance(crop, area.height, top)
         val reveal = EarlierSlice(list, item.seq, list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset, step)
         return EdgeButton(item, offset, top, button, reveal)
     }
@@ -138,18 +142,6 @@ private class Edges(
         return listOfNotNull(upper, lower?.takeIf { upper == null || !upper.bounds.overlaps(it.bounds) })
     }
 
-    private fun distance(
-        source: LayoutCoordinates,
-        crop: Rect,
-        height: Int,
-        top: Boolean,
-    ): Int {
-        val y = source.positionInRoot().y
-        val missing = if (top) crop.top - y else y + source.size.height - crop.bottom
-        val delta = minOf(ceil(missing).toInt(), height - crop.height.toInt())
-        return if (top) delta else -delta
-    }
-
     // Include every adjacent row, even a short text row whose touch bounds exceed the paint.
     private fun clear(
         info: LazyListLayoutInfo,
@@ -160,10 +152,8 @@ private class Edges(
             val bottom = info.viewportSize.height - slot.offset
             if (bottom + target / BOTH <= localTop || bottom - slot.size - target / BOTH >= localTop + target) continue
             val item = bubble(slot) ?: return false
-            val source = anchors.source(thread, item.seq) ?: return false
-            val bounds = source.boundsInRoot()
-            val pad = (target - source.size.width).coerceAtLeast(ZERO) / BOTH
-            if (bounds.isEmpty || (bounds.left - pad < button.right && bounds.right + pad > button.left)) return false
+            val bounds = anchors.source(thread, item.seq)?.expandedTouchBounds(button.size) ?: return false
+            if (bounds.isEmpty || bounds.overlaps(button)) return false
         }
         return true
     }
@@ -241,22 +231,29 @@ internal class EdgeViewport {
     ) {
         if (swipes?.crosses(button.bounds) == true) return
         val access = LocalEarlierAccess.current ?: return
+        // MOVE and CANCEL may both arrive before Compose sees the moving row.
+        val token = remember { mutableStateOf(Any()) }
+        val issued = token.value
         var used by remember { mutableStateOf(false) }
         val press =
             rememberControlAction {
-                if (used || swipes?.crosses(button.bounds) == true || !current()) return@rememberControlAction false
+                if (issued !== token.value || swipes?.crosses(button.bounds) == true) return@rememberControlAction false
+                if (used || !current()) return@rememberControlAction false
                 used = access.reveal(button.reveal)
                 used
             }
-        DisposableEffect(button, press) {
+        DisposableEffect(button, press, swipes) {
             targets[button] = press
-            onDispose { targets.remove(button) }
+            swipes?.watch(button.bounds, token)
+            onDispose {
+                swipes?.forget(button.bounds)
+                targets.remove(button)
+            }
         }
         val lex = Studio.lexicon
         val subject = button.item.body.earlierText(lex)
         val label = lex.text(LexKeys.MEDIA_SHOW_IN_CHAT)
-        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-        val turn = if (button.top == rtl) DOWN else -DOWN
+        val turn = button.chevronRotation(LocalLayoutDirection.current)
         val modifier =
             Modifier
                 .absoluteOffset { button.offset }
