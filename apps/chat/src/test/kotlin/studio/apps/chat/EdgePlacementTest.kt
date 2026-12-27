@@ -3,12 +3,15 @@ package studio.apps.chat
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.offset
 import org.junit.runner.RunWith
@@ -41,14 +44,19 @@ import kotlin.test.assertTrue
 internal class EdgePlacementTest {
     private val fixture = MediaSessionFixture()
     private val anchors = EvidenceAnchors()
-    private val inset = mutableIntStateOf(0)
+    private val shift = mutableStateOf(IntOffset.Zero)
     private val photo = 15
 
-    @Test
-    fun tapRevealsTheClippedPhotoAtTheNewOrigin() = checkPlacement(returnToStart = false)
+    private enum class Move { DOWN, ROUND_TRIP, CLIPPED }
 
     @Test
-    fun returningToTheSameOriginDoesNotReviveTheOldAction() = checkPlacement(returnToStart = true)
+    fun tapRevealsTheClippedPhotoAtTheNewOrigin() = checkPlacement(Move.DOWN)
+
+    @Test
+    fun returningToTheSameOriginDoesNotReviveTheOldAction() = checkPlacement(Move.ROUND_TRIP)
+
+    @Test
+    fun bothTheButtonAndTheRevealedPhotoFitInsideTheRoot() = checkPlacement(Move.CLIPPED)
 
     private fun passage(): EpisodePack {
         val contacts = fixture.cast.contacts
@@ -68,7 +76,7 @@ internal class EdgePlacementTest {
         return EpisodePack(fixture.pack.header, ops).withAssets(false, listOf(image)).withHashes()
     }
 
-    private fun checkPlacement(returnToStart: Boolean) {
+    private fun checkPlacement(move: Move) {
         val pack = passage()
         fixture.playing(pack).use { time ->
             val chat = TimelinePassage(fixture, time, pack)
@@ -83,7 +91,7 @@ internal class EdgePlacementTest {
                 }
             val graph = InstalledChat(chat.session, fixture.title, pack, images)
             graph.host.use { host ->
-                mount(graph) { checkReveal(host.lex.text(LexKeys.MEDIA_SHOW_IN_CHAT), returnToStart) }
+                mount(graph) { checkReveal(host.lex.text(LexKeys.MEDIA_SHOW_IN_CHAT), move) }
             }
             val after = chat.session.state.value
             assertEquals(before.director.focus, after.director.focus)
@@ -115,7 +123,7 @@ internal class EdgePlacementTest {
                         modifier = Modifier.fillMaxSize(),
                     ) { children, constraints ->
                         val page = children.single().measure(constraints.offset(vertical = -221))
-                        layout(412, 915) { page.place(0, 130 + inset.intValue) }
+                        layout(412, 915) { page.place(IntOffset(0, 130) + shift.value) }
                     }
                 }
             }
@@ -124,7 +132,7 @@ internal class EdgePlacementTest {
 
     private fun ComposeView.checkReveal(
         label: String,
-        returnToStart: Boolean,
+        move: Move,
     ) {
         settleChat(30)
         assertTrue(checkNotNull(timelineNode().config[SemanticsActions.ScrollToIndex].action)(16))
@@ -137,30 +145,50 @@ internal class EdgePlacementTest {
         val slice = source.boundsInRoot()
         assertEquals(22f, slice.height)
         val old = checkNotNull(corner(label).config[SemanticsActions.OnClick].action)
-        inset.intValue = 64
+        // This parent does not clip. Compose can report a full target outside the physical root.
+        val delta =
+            if (move == Move.CLIPPED) {
+                IntOffset(width - history.right.toInt() + 29, -history.top.toInt() - 19)
+            } else {
+                IntOffset(0, 64)
+            }
+        shift.value = delta
         settleChat(1)
-        assertEquals(history.translate(0f, 64f), timelineNode().boundsInRoot)
-        assertEquals(slice.translate(0f, 64f), source.boundsInRoot())
+        assertEquals(history.translate(delta.x.toFloat(), delta.y.toFloat()), timelineNode().boundsInRoot)
+        assertEquals(slice.translate(delta.x.toFloat(), delta.y.toFloat()), source.boundsInRoot())
         assertFalse(old())
-        if (returnToStart) {
-            inset.intValue = 0
+        if (move == Move.ROUND_TRIP) {
+            shift.value = IntOffset.Zero
             settleChat(12)
             assertEquals(slice, source.boundsInRoot())
             assertFalse(old())
         }
+        pressCorner(label, source, move)
+    }
+
+    private fun ComposeView.pressCorner(
+        label: String,
+        source: LayoutCoordinates,
+        move: Move,
+    ) {
+        val root = Rect(0f, 0f, width.toFloat(), height.toFloat())
+        if (move == Move.CLIPPED) assertEquals(3f, source.boundsInRoot().intersect(root).height)
         val button = corner(label)
         val hit = button.touchBoundsInRoot
         assertEquals(button.boundsInRoot, hit)
+        assertEquals(hit, hit.intersect(root))
         assertTrue(hit.width >= 48f && hit.height >= 48f && !hit.overlaps(source.boundsInRoot()))
         val press = checkNotNull(button.config[SemanticsActions.OnClick].action)
-        if (returnToStart) assertTrue(press()) else TimelineFinger(this, hit.center).lift()
+        if (move == Move.ROUND_TRIP) assertTrue(press()) else TimelineFinger(this, hit.center).lift()
         settleChat(36)
-        assertEquals(209f, source.boundsInRoot().height)
+        assertEquals(209f, source.boundsInRoot().intersect(root).height)
         assertFalse(press())
     }
 
     private fun ComposeView.corner(label: String) =
         chatNodes().single {
-            it.layoutInfo.isPlaced && it.chatLabel() == label && it.boundsInRoot.top == timelineNode().boundsInRoot.top
+            it.layoutInfo.isPlaced &&
+                it.chatLabel() == label &&
+                it.boundsInRoot.top == timelineNode().boundsInRoot.top.coerceAtLeast(0f)
         }
 }
