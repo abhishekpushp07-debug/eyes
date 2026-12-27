@@ -35,7 +35,10 @@ public object Replayer {
         journal: Journal,
         accepted: ((Step) -> Unit)?,
     ): ReplayResult {
-        // Without an observer only the last accepted step needs immutable copies of its events and visits.
+        if (accepted == null) {
+            replayLast(pack, start, journal)?.let { return ReplayResult.Finished(it) }
+        }
+        // Observers, rejections and closing bookmarks need the original sequence of accepted steps.
         var current = Execution(pack, start)
         current.runRecorded()
         var published = accepted?.let { current.snapshot().also(it) }
@@ -57,6 +60,32 @@ public object Replayer {
         }
         return ReplayResult.Finished(published ?: current.snapshot())
     }
+
+    /** A rejected entry or an early ending needs the previous reveal queue. Fall back to recorded replay. */
+    private fun replayLast(
+        pack: EpisodePack,
+        start: World,
+        journal: Journal,
+    ): Step? {
+        if (journal.inputs.isEmpty()) return null
+        val run = Execution(pack, start, Execution.Mode.REPLAY_PREFIX)
+        run.runRecorded()
+        val inputs = journal.inputs.iterator()
+        while (run.world.status == Status.RUNNING && inputs.hasNext()) {
+            val input = inputs.next()
+            if (!inputs.hasNext()) return Vm.apply(pack, run.world, input).getOrNull()
+            run.resetBoundary()
+            if (run.runRecorded(input) != null) return null
+        }
+        return null
+    }
+}
+
+private fun Execution.resetBoundary() {
+    block = null
+    origin = null
+    emits.clear()
+    visited.clear()
 }
 
 /** A closed episode has no director. Reuse one private accumulator and discard every failed route. */
@@ -65,15 +94,12 @@ internal fun Replayer.history(
     start: World,
     journal: Journal,
 ): World? {
-    val run = Execution(pack, start, publish = false)
+    val run = Execution(pack, start, Execution.Mode.HISTORY)
     return try {
         run.drive()
         for (input in journal.inputs) {
             if (run.world.status != Status.RUNNING && !run.world.endingBookmark(input)) return null
-            run.block = null
-            run.origin = null
-            run.emits.clear()
-            run.visited.clear()
+            run.resetBoundary()
             if (run.accept(input) != null) return null
             run.drive()
         }

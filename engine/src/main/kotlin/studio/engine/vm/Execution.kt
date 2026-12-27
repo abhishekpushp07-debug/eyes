@@ -17,9 +17,14 @@ import studio.script.model.ir.Op
 internal class Execution(
     val pack: EpisodePack,
     val start: World,
-    val publish: Boolean = true,
+    mode: Mode = Mode.LIVE,
 ) {
-    // A history run keeps one cast for the entire journal. Live steps are short and need no index.
+    enum class Mode { LIVE, REPLAY_PREFIX, HISTORY }
+
+    val publish: Boolean = mode == Mode.LIVE
+    val groupDeliveries: Boolean = mode == Mode.HISTORY
+
+    // Private replays keep one cast for the entire journal. Live steps are short and need no index.
     private val speakers = if (publish) null else start.cast.contacts.mapTo(HashSet()) { it.id }
 
     var world = start
@@ -29,6 +34,7 @@ internal class Execution(
     var origin: Int? = null
     var resumeContext: Ctx? = null
     var exhaustedProof: Int? = null
+    var deliveredAfterSend: Int = NO_DELIVERIES
 
     fun knownSpeaker(op: Op.Say): Boolean = speakers?.contains(op.from) ?: world.cast.contacts.any { it.id == op.from }
 
@@ -103,3 +109,5 @@ internal fun Op.Say.message(
     seq: Int,
     clock: StoryInstant?,
 ): Item.Bubble = Item.Bubble(seq, at ?: clock, from, body, meta)
+
+internal const val NO_DELIVERIES = 0
