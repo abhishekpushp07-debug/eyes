@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import org.junit.runner.RunWith
@@ -51,6 +52,7 @@ import studio.ui.testkit.ViewFrames
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -61,6 +63,8 @@ internal class FileArgumentUiTest {
     private val date = StoryDate(YEAR, ONE, ONE)
     private val hour = StoryClock(START)
     private val id = AssetId("desk")
+    private val thread = ThreadId("archived")
+    private val unexpectedAnswer = "Unexpected evidence submission"
     private val chosen = mutableListOf<Target>()
     private val messages = mutableListOf<Pair<ThreadId, Int>>()
     private var use = ""
@@ -90,23 +94,75 @@ internal class FileArgumentUiTest {
         val actions = DocumentActions(null, { error("Submitted a line") })
         attach { documentScreen(id, persistentListOf(page), actions, initialSelection = ONE) }
         assertEquals(listOf<Target>(Target.Line(id, ONE)), chosen)
-        attach("Opened") {
-            val rows = persistentListOf(LogEntry(hour, "Opened"))
-            val answers = LogAnswers(row = { error("Submitted a register entry") })
-            logScreen(id, rows, persistentListOf("Time", "Event"), answers = answers)
-        }
+        attach("Opened") { register() }
         assertEquals(listOf<Target>(Target.Line(id, ONE), LogRowTarget(id, ONE)), chosen)
     }
 
     @Test
+    fun resumedRegisterOnlyAcceptsAFreshBoardActionOnce() {
+        frames.mount { view ->
+            view.setBoard { register() }
+            assertTrue(view.action("Opened")())
+            view.verifyActionAfterPause(writes = chosen) { view.action(use) }
+            assertEquals(listOf<Target>(LogRowTarget(id, ONE)), chosen)
+        }
+    }
+
+    @Test
+    fun changingRegisterRowsRetiresThePreviousBoardActionBeforeTheNextFrame() {
+        val rows = persistentListOf(LogEntry(hour, "Opened"), LogEntry(StoryClock(START.inc()), "Closed"))
+        frames.mount { view ->
+            view.setBoard { register(rows) }
+            assertTrue(view.action("Opened")())
+            val retained = view.action(use)
+            val next = view.action("Closed")
+            // The first tap selects the gap between adjacent rows. The second selects row two alone.
+            assertTrue(next())
+            assertTrue(next())
+            assertFalse(retained())
+            val fresh = view.action(use)
+            assertFalse(retained())
+            assertTrue(chosen.isEmpty())
+            assertTrue(fresh())
+            assertFalse(fresh())
+            assertEquals(listOf<Target>(LogRowTarget(id, SECOND_ROW)), chosen)
+        }
+    }
+
+    @Test
     fun archivePassesTheOriginalThreadAndNegativeSequence() {
-        val thread = ThreadId("archived")
-        val row = SeedEntry(SEED, thread, StoryInstant(date, hour), ContactId("agent"), "Arrival")
-        val days = ArchiveThread(listOf(row)) { it.at.date }.days.toPersistentList()
-        val actions = ArchiveActions({ error("Saved a pin") }, { error("Submitted a seed") })
-        attach { archiveScreen("Archive", days, ContactId("self"), actions, SEED) }
+        attach { archive { error("Saved a pin") } }
         assertEquals(listOf(thread to SEED.toInt()), messages)
         assertTrue(chosen.isEmpty())
+    }
+
+    @Test
+    fun resumedArchiveOnlyAcceptsAFreshSaveOnce() {
+        val saved = mutableListOf<Long>()
+        var save = ""
+        frames.mount { view ->
+            view.setBoard {
+                save = Studio.lexicon.text(LexKeys.EVIDENCE_SAVE)
+                archive(saved::add)
+            }
+            view.verifyActionAfterPause(writes = saved) { view.action(save) }
+            assertEquals(listOf(SEED), saved)
+            assertTrue(messages.isEmpty())
+        }
+    }
+
+    @Composable
+    private fun archive(save: (Long) -> Unit) {
+        val row = SeedEntry(SEED, thread, StoryInstant(date, hour), ContactId("agent"), "Arrival")
+        val days = ArchiveThread(listOf(row)) { it.at.date }.days.toPersistentList()
+        val actions = ArchiveActions(save, { error(unexpectedAnswer) })
+        archiveScreen("Archive", days, ContactId("self"), actions, SEED)
+    }
+
+    @Composable
+    private fun register(rows: ImmutableList<LogEntry> = persistentListOf(LogEntry(hour, "Opened"))) {
+        val answers = LogAnswers(row = { error(unexpectedAnswer) })
+        logScreen(id, rows, persistentListOf("Time", "Event"), answers = answers)
     }
 
     private fun attach(
@@ -115,21 +171,25 @@ internal class FileArgumentUiTest {
     ) {
         val before = chosen.size + messages.size
         frames.mount { view ->
-            view.setContent {
-                StudioTheme(dark = false) {
-                    direct = Studio.lexicon.text(LexKeys.EVIDENCE_USE)
-                    use = Studio.lexicon.text(LexKeys.ARGUMENT_USE)
-                    CompositionLocalProvider(LocalArgumentLinks provides links, content = content)
-                }
-            }
-            if (select != null) view.clickLabel(select)
+            view.setBoard(content)
+            if (select != null) assertTrue(view.action(select)())
             assertEquals(before, chosen.size + messages.size)
-            view.clickLabel(use)
+            assertTrue(view.action(use)())
             assertEquals(before.inc(), chosen.size + messages.size)
         }
     }
 
-    private fun ComposeView.clickLabel(label: String) {
+    private fun ComposeView.setBoard(content: @Composable () -> Unit) {
+        setContent {
+            StudioTheme(dark = false) {
+                direct = Studio.lexicon.text(LexKeys.EVIDENCE_USE)
+                use = Studio.lexicon.text(LexKeys.ARGUMENT_USE)
+                CompositionLocalProvider(LocalArgumentLinks provides links, content = content)
+            }
+        }
+    }
+
+    private fun ComposeView.action(label: String): () -> Boolean {
         repeat(FRAMES) {
             frames.advance(FRAME_MS)
             measure(
@@ -148,7 +208,7 @@ internal class FileArgumentUiTest {
             }
         assertTrue(labels.values.none { direct in it })
         val button = labels.keys.single { label in labels.getValue(it) }
-        assertTrue(button.config[SemanticsActions.OnClick].action?.invoke() == true)
+        return checkNotNull(button.config[SemanticsActions.OnClick].action)
     }
 
     private companion object {
@@ -157,6 +217,7 @@ internal class FileArgumentUiTest {
         const val SEED = -16L
         const val ZERO = 0
         const val ONE = 1
+        const val SECOND_ROW = 2
         const val WIDTH = 360
         const val HEIGHT = 640
         const val FRAMES = 4
