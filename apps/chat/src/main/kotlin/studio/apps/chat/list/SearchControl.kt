@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import studio.apps.chat.rememberControlAction
 
 private const val TARGET = 48
 private const val THRESHOLD = 68
@@ -32,15 +33,15 @@ internal fun searchControl(
     label: String,
     glyph: @Composable () -> Unit,
 ) {
+    val open = rememberControlAction { entry.open(scope) }
     val button =
         Modifier
             .size(TARGET.dp)
-            .clickable(enabled = entry.enabled, role = Role.Button) { entry.open(scope) }
             .clearAndSetSemantics {
                 role = Role.Button
                 contentDescription = entry.description(label)
-                if (entry.enabled) onClick { entry.open(scope) } else disabled()
-            }
+                if (entry.enabled) onClick(action = open) else disabled()
+            }.clickable(enabled = entry.enabled, role = Role.Button) { if (!open()) return@clickable }
     Box(button, contentAlignment = Alignment.Center) { glyph() }
 }
 
@@ -48,8 +49,9 @@ internal fun searchControl(
 internal fun Modifier.pullToSearch(entry: SearchEntry): Modifier {
     if (!entry.enabled) return this
     val threshold = with(LocalDensity.current) { THRESHOLD.dp.toPx() }
+    val active = rememberControlAction { true }
     val connection =
-        remember(entry, threshold) {
+        remember(entry, active, threshold) {
             object : NestedScrollConnection {
                 private var distance = START
 
@@ -65,7 +67,7 @@ internal fun Modifier.pullToSearch(entry: SearchEntry): Modifier {
                 }
 
                 override suspend fun onPreFling(available: Velocity): Velocity {
-                    if (distance >= threshold) entry.open(SearchScope.All)
+                    if (distance >= threshold && active()) entry.open(SearchScope.All)
                     distance = START
                     return Velocity.Zero
                 }

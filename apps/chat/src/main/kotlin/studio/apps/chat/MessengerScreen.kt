@@ -108,7 +108,9 @@ internal fun ChatPlugin.messengerScreen(
                     messengerThread(host, local, route, style.row, sheet != null)
                 }
             } else {
-                searchablePage(host, local, null) { entry, _ -> messengerList(local, scroll, style, entry) }
+                searchablePage(host, local, null) { entry, _ ->
+                    chatControls(host, route, null) { messengerList(local, scroll, style, entry) }
+                }
             }
         }
     }
@@ -186,7 +188,7 @@ private fun ChatPlugin.messengerThread(
             )
         }
     searchablePage(host, local, route.threadId) { entry, searching ->
-        threadControls(host, route, playback) {
+        chatControls(host, route, playback) {
             Column(Modifier.fillMaxSize()) {
                 sessionHeader(local, route.threadId, style, shared, entry)
                 messengerTimeline(host, route, covered || searching, shared)
@@ -196,9 +198,9 @@ private fun ChatPlugin.messengerThread(
 }
 
 @Composable
-private fun threadControls(
+private fun chatControls(
     host: AppPluginHost,
-    route: ChatRoute.Thread,
+    route: ChatRoute,
     playback: ChatPlayback?,
     content: @Composable () -> Unit,
 ) {
@@ -212,7 +214,7 @@ private fun threadControls(
         var resumed = true
         val visit = ThreadAccess(view) { resumed && pageAccess?.invoke() == true }
         thread = visit
-        if (anchors != null && playback != null && pageAccess != null) {
+        if (route is ChatRoute.Thread && anchors != null && playback != null && pageAccess != null) {
             access =
                 EarlierAccess(route.threadId, anchors) {
                     visit.available() && host.chatPlayback() === playback
@@ -244,9 +246,7 @@ private fun ChatPlugin.messengerList(
     val tick = Studio.haptics.tick
     val fallback = LocalHapticFeedback.current
     // A popup can outlive the list visit that opened it, even across an immediate Back.
-    val view = LocalView.current
-    val access = rememberPageAccess()
-    val visit = remember(view, access) { ThreadAccess(view, access) }
+    val visit = LocalThreadAccess.current
     var menu by remember(host, visit) { mutableStateOf<RowMenu?>(null) }
     val hold: (ThreadId) -> Unit =
         remember(host, visit, search, haptic, fallback) {
@@ -262,9 +262,7 @@ private fun ChatPlugin.messengerList(
         sessionThreadList(host, scroll, style, hold) { id ->
             val active = menu
             if (active?.thread == id) {
-                CompositionLocalProvider(LocalThreadAccess provides visit) {
-                    rowMenu(active, strings::option, style.row) { menu = null }
-                }
+                rowMenu(active, strings::option, style.row) { menu = null }
             }
         }
     }
