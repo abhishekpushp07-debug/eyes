@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -20,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -57,12 +59,15 @@ internal fun burstSurface(
         }
     }
     if (rows.isNotEmpty() || previous.isNotEmpty()) {
+        // An empty stack can start a fade at zero opacity. Keep its space without publishing buttons.
+        val visible by remember { derivedStateOf { progress.value > HIDDEN } }
+        val layer = Modifier.bannerPlacement(motion) { progress.value }
         Column(
-            Modifier.bannerPlacement(motion) { progress.value },
+            if (visible) layer else layer.clearAndSetSemantics {},
             verticalArrangement = Arrangement.spacedBy(GAP.dp),
         ) {
             for (row in rows.ifEmpty { previous }) {
-                key(row.index) { burstRow(row, palette, onDismiss.takeIf { rows.isNotEmpty() }) }
+                key(row.index) { burstRow(row, palette, onDismiss.takeIf { visible && rows.isNotEmpty() }) }
             }
         }
     }

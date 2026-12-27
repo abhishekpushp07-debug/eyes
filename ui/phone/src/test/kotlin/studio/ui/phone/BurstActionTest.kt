@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.testTag
@@ -34,7 +35,54 @@ import kotlin.test.assertTrue
 @Suppress("MagicNumber")
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], qualifiers = "w412dp-h915dp-mdpi")
-internal class BurstActionTest {
+internal class BurstActionTest : BannerFixture() {
+    @Test
+    fun transparentStackReservesItsSpaceWithoutAnnouncingOrDismissing() {
+        val burst = BannerBurst(listOf("One", "Two", "Three"), mapOf(0 to "A", 1 to "B", 2 to "C"))
+        val rows = mutableStateOf(burst.visible(-1L))
+        val palette = noticeStyle(false).palette
+        var dismissals = 0
+        withShell({
+            Column {
+                burstSurface(rows.value, palette, BannerMotion(180, reduceMotion = true)) { dismissals++ }
+                Box(Modifier.fillMaxSize().testTag("body"))
+            }
+        }) { view ->
+            fun top() =
+                view
+                    .shellNodes()
+                    .single { it.config.getOrNull(SemanticsProperties.TestTag) == "body" }
+                    .boundsInRoot.top
+
+            assertEquals(0f, top())
+            rows.value = burst.visible(700L)
+            view.settleShell(1)
+            val reserved = top()
+            assertTrue(reserved > 0f)
+            val hidden = view.shellNodes()
+            assertTrue(
+                hidden.none {
+                    it.config
+                        .getOrNull(SemanticsActions.OnClick)
+                        ?.action
+                        ?.invoke() == true
+                },
+            )
+            assertEquals(0, dismissals)
+            assertTrue(hidden.none { SemanticsProperties.LiveRegion in it.config })
+
+            val x = view.width / 2f
+            val y = reserved / 2f
+            view.gesture(x, y, frameAfterDown = true)
+            view.settleShell(50)
+            assertEquals(0, dismissals)
+            assertEquals(reserved, top())
+            view.stackActions()
+            view.gesture(x, y)
+            assertEquals(1, dismissals)
+        }
+    }
+
     @Test
     fun refusedStackRetiresAllThreeActionsEvenAfterItFitsAgain() {
         val app = AppId("chat")
