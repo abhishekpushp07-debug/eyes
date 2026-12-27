@@ -136,6 +136,35 @@ internal class ScanBundleTest {
         verify("assets/menu", PUBLIC.encodeToByteArray(), CONTENT_ERROR, "assets/menu byte 0")
     }
 
+    @Test
+    fun aTruncatedRowCannotShiftTheFollowingDirectionIntoAPublicColumn() {
+        val report = work.newFolder("docs").resolve("voice-brief.csv")
+        val header = "\"transcript\",\"direction\"\n"
+        for (broken in listOf("\"truncated\"", "\"unfinished")) {
+            report.writeText(header + "$broken\n\"$PUBLIC\",\"$PRIVATE\"")
+            verify("assets/index", PRIVATE.encodeToByteArray(), CONTENT_ERROR, "assets/index byte 0")
+        }
+    }
+
+    @Test
+    fun trailingCharactersCannotHideAQuotedDirection() {
+        val report = work.newFolder("docs").resolve("voice-brief.csv")
+        for (tail in listOf(" ", "extra")) {
+            report.writeText("\"transcript\",\"direction\"\n\"$PUBLIC\",\"$PRIVATE\"$tail")
+            verify("assets/index", PRIVATE.encodeToByteArray(), CONTENT_ERROR, "assets/index byte 0")
+        }
+    }
+
+    @Test
+    fun escapedLineBreaksCannotHidePrivateRegionLabelsInPacks() {
+        val source = work.newFolder("titles", "fixture", "seasons", "s1")
+        val label = "The second paragraph\nis for the sculptor"
+        val quoted = label.replace("\n", "\\n")
+        source.resolve("e1.bind.toml").writeText("[[art.regions]]\nid='area'\nlabel=\"$quoted\"\naltLabel='$PUBLIC'")
+        verify("assets/index", pack(label), CONTENT_ERROR, "decoded byte")
+        verify("assets/index", pack(PUBLIC), SUCCESS, "passed")
+    }
+
     private fun verify(
         name: String,
         data: ByteArray,
