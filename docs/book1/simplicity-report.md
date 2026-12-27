@@ -440,3 +440,16 @@ The 2,400 Kotlin files retain the same 252 visibility decisions and 33
 interface pairs. There is still one file above 300 lines and no block
 function over 60 lines. No source reference images changed. The hosted
 measurement at 4bbd51aa excludes these 14 files' later changes.
+
+## Source inventory at 67d68822
+
+The decoder and its new synthetic recovery test add 166 lines and
+remove one across two engine files since b4671b1a. Engine totals move
+from 36,760 to 36,925 lines and from 15,487 to 15,503 in production.
+e189_watch independently counted the same net changes of 165 and 16.
+
+Across 25 modules there are 2,401 Kotlin files, 256,821 lines and
+113,575 production lines. The same 252 public candidates have recorded
+decisions and all 33 interface pairs match. The 320-line file remains
+the only file over 300. No block function exceeds 60 lines. No reference
+image changed. Aggregate branch coverage and visual equality are open.
