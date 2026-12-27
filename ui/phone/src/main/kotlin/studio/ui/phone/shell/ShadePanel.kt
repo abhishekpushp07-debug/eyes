@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.collections.immutable.toPersistentList
 import studio.ui.kit.LocalOpenSettings
 import studio.ui.kit.components.Icon
@@ -116,6 +117,8 @@ private fun <N> shadeRows(
     pull: ShadePull?,
     banner: @Composable (N) -> Unit,
 ) {
+    val owner = LocalLifecycleOwner.current
+    val resumed = remember(owner) { ResumeAccess(owner.lifecycle) }.current
     val groups = readGroups()
     val list = rememberLazyListState()
     LazyColumn(
@@ -126,7 +129,7 @@ private fun <N> shadeRows(
     ) {
         groups.forEach { group ->
             items(group, key = { key(it) }) { notice ->
-                val action = remember(notice, open, pull) { ShadeAction(pull) { open(notice) } }
+                val action = remember(notice, open, pull, resumed) { ShadeAction(pull, resumed) { open(notice) } }
                 DisposableEffect(action) { onDispose { action.retire() } }
                 val row = Modifier.fillMaxWidth().semantics { onClick(action = action::invoke) }
                 Column(row.clickable { action() }) { banner(notice) }
@@ -145,7 +148,9 @@ private fun shadeHeader(
         BasicText(content.date, style = content.style)
         return
     }
-    val action = remember(pull, open) { ShadeAction(pull, open) }
+    val owner = LocalLifecycleOwner.current
+    val resumed = remember(owner) { ResumeAccess(owner.lifecycle) }.current
+    val action = remember(pull, open, resumed) { ShadeAction(pull, resumed, open) }
     DisposableEffect(action) { onDispose { action.retire() } }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         BasicText(content.date, Modifier.weight(DATE_WEIGHT), style = content.style)
@@ -190,6 +195,7 @@ private val gear by lazy {
 /** A retained callback cannot open settings or a different notice after the shade changes. */
 private class ShadeAction(
     private val pull: ShadePull?,
+    private val resumed: () -> Boolean,
     open: () -> Unit,
 ) {
     private var current: (() -> Unit)? = open
@@ -200,7 +206,7 @@ private class ShadeAction(
 
     operator fun invoke(): Boolean {
         val action = current ?: return false
-        if (pull != null && !pull.ready) return false
+        if (!resumed() || (pull != null && !pull.ready)) return false
         pull?.dismiss()
         action()
         return true

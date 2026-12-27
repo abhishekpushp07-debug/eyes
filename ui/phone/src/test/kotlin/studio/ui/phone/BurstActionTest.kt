@@ -36,9 +36,10 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], qualifiers = "w412dp-h915dp-mdpi")
 internal class BurstActionTest : BannerFixture() {
+    private val burst = BannerBurst(listOf("One", "Two", "Three"), mapOf(0 to "A", 1 to "B", 2 to "C"))
+
     @Test
     fun transparentStackReservesItsSpaceWithoutAnnouncingOrDismissing() {
-        val burst = BannerBurst(listOf("One", "Two", "Three"), mapOf(0 to "A", 1 to "B", 2 to "C"))
         val rows = mutableStateOf(burst.visible(-1L))
         val palette = noticeStyle(false).palette
         var dismissals = 0
@@ -84,11 +85,31 @@ internal class BurstActionTest : BannerFixture() {
     }
 
     @Test
+    fun immediateActivityResumeRetiresAllThreeStackActions() {
+        val rows = burst.visible(700L)
+        val palette = noticeStyle(false).palette
+        var dismissals = 0
+        withShellActivity({
+            burstSurface(rows, palette, BannerMotion(0, true)) { dismissals++ }
+        }) { activity, view ->
+            val retained = view.stackActions()
+            activity.pause().resume()
+            assertTrue(retained.none { it() })
+            assertEquals(0, dismissals)
+            view.settleShell()
+            assertTrue(retained.none { it() })
+            assertEquals(0, dismissals)
+            assertTrue(view.stackActions().first()())
+            assertEquals(1, dismissals)
+        }
+    }
+
+    @Test
     fun refusedStackRetiresAllThreeActionsEvenAfterItFitsAgain() {
         val app = AppId("chat")
         val home = PhoneUiState<AppRoute>(locked = false)
         val inbox = PhoneReducer.reduce(home, PhoneAction.OpenApp(app, AppRoute(app)))
-        val rows = BannerBurst(listOf("One", "Two", "Three"), mapOf(0 to "A", 1 to "B", 2 to "C")).visible(700L)
+        val rows = burst.visible(700L)
         val palette = noticeStyle(false).palette
         var dismissals = 0
         withShell({
