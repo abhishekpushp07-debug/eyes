@@ -26,7 +26,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.node.LayoutAwareModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.UnplacedAwareModifierNode
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -128,11 +130,36 @@ internal class NoticePress {
     var missed = false
         private set
 
+    // A temporarily unplaced slot can retain its old bounds and return before the next pointer event.
+    private data class Placement(
+        val press: NoticePress,
+    ) : ModifierNodeElement<Placement.Node>() {
+        override fun create(): Node = Node(press)
+
+        override fun update(node: Node) {
+            node.press = press
+        }
+
+        class Node(
+            var press: NoticePress,
+        ) : Modifier.Node(),
+            LayoutAwareModifierNode,
+            UnplacedAwareModifierNode {
+            override fun onPlaced(coordinates: LayoutCoordinates) {
+                press.card = coordinates
+            }
+
+            override fun onUnplaced() {
+                press.interrupted = true
+            }
+        }
+    }
+
     // A header can move away and back without a pointer event. Only track presses inside
     // the card so the stationary touch slop and virtual actions keep their normal behaviour.
     val modifier =
         Modifier
-            .onPlaced { card = it }
+            .then(Placement(this))
             .onGloballyPositioned { frame ->
                 val point = origin
                 if (point != null && point !in frame.boundsInWindow()) interrupted = true
