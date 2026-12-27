@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -34,6 +35,7 @@ private const val LIMIT = 280
 @Stable
 internal class FlightBounds(
     val sender: LiveSending,
+    val paused: State<Boolean>,
 ) {
     var field by mutableStateOf<LayoutCoordinates?>(null)
     var destination by mutableStateOf<LayoutCoordinates?>(null)

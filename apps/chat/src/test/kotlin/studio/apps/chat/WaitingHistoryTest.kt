@@ -6,10 +6,9 @@ package studio.apps.chat
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.runner.RunWith
@@ -18,10 +17,10 @@ import org.robolectric.annotation.Config
 import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
 import studio.engine.session.Intent
-import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.session.ViewState
 import studio.engine.vm.Input
+import studio.engine.world.Item
 import studio.kernel.ContactId
 import studio.kernel.Lexicon
 import studio.kernel.ThreadId
@@ -88,6 +87,9 @@ internal class WaitingHistoryTest {
     fun revealClippedForwardWhileAnotherThreadWaitsForFocus() = checkHistory(photo = false)
 
     @Test
+    fun clippedForwardCanBeRevealedAgainAfterPlaybackResumes() = checkHistory(photo = false, restart = true)
+
+    @Test
     fun revealTallPhotoLeavesRoomForTheLatestMessagesChip() = checkHistory(photo = true)
 
     @Test
@@ -111,6 +113,7 @@ internal class WaitingHistoryTest {
     private fun checkHistory(
         photo: Boolean,
         press: HistoryPress? = null,
+        restart: Boolean = false,
     ) {
         val pack = passage(photo)
         val time: MediaSession =
@@ -139,7 +142,7 @@ internal class WaitingHistoryTest {
             val items = frame.view.items(context)
             session.intent(Intent.Read(chat.id, items.last().seq, frame.playback))
             time.advance(0)
-            time.checkPhone(pack, photo, press?.let(::CoveredHistory))
+            time.checkPhone(pack, photo, press?.let(::CoveredHistory), restart)
         }
     }
 
@@ -147,6 +150,7 @@ internal class WaitingHistoryTest {
         pack: EpisodePack,
         photo: Boolean,
         shade: CoveredHistory?,
+        restart: Boolean,
     ) {
         val images =
             object : SessionPhotosTest.RecordingImages() {
@@ -157,7 +161,9 @@ internal class WaitingHistoryTest {
         val phone = PhoneInstallation(director, demo, plugins, clock) { graph.services }
         val anchors = EvidenceAnchors()
         graph.host.use { host ->
-            withConversation(ChatViewport(412, 915, 1.3f), {
+            // With the banner dismissed, 907 leaves a 595 px history and 47 px of the forward.
+            val height = if (restart) 907 else 915
+            withConversation(ChatViewport(412, height, 1.3f), {
                 StudioTheme(demo.manifest.phone, reduceMotion = true) {
                     CompositionLocalProvider(
                         LocalEvidenceAnchors provides anchors,
@@ -166,17 +172,75 @@ internal class WaitingHistoryTest {
                         StoryPhone(phone, { null }, emit = {}, leave = {})
                     }
                 }
-            }) { view -> view.revealClipped(this, host.lex, photo, shade) }
+            }) { view ->
+                if (restart) {
+                    view.revealAfterResume(this, host.lex)
+                } else {
+                    view.revealClipped(this, host.lex, photo, shade)
+                }
+            }
         }
     }
 
-    private fun ComposeView.clippedReply(
-        reply: String,
-        top: Float,
-    ) = mediaNodes(true).single { node ->
-        val actions = node.config.getOrNull(SemanticsActions.CustomActions).orEmpty()
-        node.layoutInfo.isPlaced && node.computeEffectiveAlpha() > 0f &&
-            node.boundsInRoot.top == top && actions.any { it.label == reply }
+    private fun ComposeView.dismissAlertAndReturnToTail() {
+        settleChat(26)
+        val alert = messageNode("Arrival").boundsInRoot
+        val swipe = TimelineFinger(this, alert.center)
+        swipe.moveBy(-alert.height)
+        swipe.lift()
+        settleChat(36)
+        assertTrue(checkNotNull(timelineNode().config[SemanticsActions.ScrollToIndex].action)(0))
+        settleChat(36)
+    }
+
+    private fun ComposeView.revealAfterResume(
+        time: MediaSession,
+        words: Lexicon,
+    ) {
+        dismissAlertAndReturnToTail()
+        val reply = words.text(LexKeys.LIVE_REPLY_ACTION)
+        val show = words.text(LexKeys.MEDIA_SHOW_IN_CHAT)
+        val history = timelineNode().boundsInRoot
+        val source = clippedReply(reply, history.top)
+        val clipped = source.boundsInRoot
+        val expected = source.size.height.toFloat()
+        assertEquals(47f, clipped.height)
+        assertTrue(expected >= 48f && source.positionInRoot.y < history.top)
+
+        fun corner(): Rect {
+            val button = messageNode(show)
+            assertTrue(button.layoutInfo.isPlaced && button.computeEffectiveAlpha() > 0f)
+            assertEquals(bundle, button.config[SemanticsProperties.StateDescription])
+            assertEquals(Role.Button, button.config[SemanticsProperties.Role])
+            assertFalse(SemanticsProperties.Disabled in button.config)
+            val hit = button.touchBoundsInRoot
+            assertTrue(hit.width >= 48f && hit.height >= 48f && !hit.overlaps(clipped))
+            return hit
+        }
+
+        val target = corner()
+        val before = time.director.state.value
+        assertEquals(DirectorMode.WAITING_FOCUS, before.director.mode)
+        val rows = before.view.items(this@WaitingHistoryTest.context)
+        assertEquals(14, rows.count { it is Item.Bubble && it.from == me })
+        time.director.intent(Intent.Pause)
+        time.advance(0)
+        settleChat(36)
+        assertEquals(DirectorMode.PAUSED, time.director.state.value.director.mode)
+        assertTrue(chatNodes().none { it.layoutInfo.isPlaced && it.chatLabel() == show })
+        time.director.intent(Intent.Resume)
+        time.advance(0)
+        settleChat(36)
+        time.checkHistoryUnchanged(before)
+        assertEquals(history, timelineNode().boundsInRoot)
+        assertEquals(clipped, clippedReply(reply, history.top).boundsInRoot)
+        val restored = corner()
+        assertEquals(target, restored)
+        TimelineFinger(this, restored.center).lift()
+        layoutChat()
+        settleChat(24)
+        checkRevealed(clippedReply(reply, history.top), source.id, null, expected, history)
+        time.checkHistoryUnchanged(before)
     }
 
     private fun ComposeView.revealClipped(
@@ -211,53 +275,12 @@ internal class WaitingHistoryTest {
             TimelineFinger(this, target.center).lift()
         } else {
             if (photo) assertEquals(clipped, image?.boundsInRoot)
-            shade.check(this, button, held, words) { time.checkUnchanged(before) }
+            shade.check(this, button, held, words) { time.checkHistoryUnchanged(before) }
         }
         layoutChat()
         settleChat(24)
         checkRevealed(clippedReply(reply, history.top), source.id, image, expected, history)
-        time.checkUnchanged(before)
+        time.checkHistoryUnchanged(before)
         assertEquals(alert, messageNode("Arrival").boundsInRoot)
-    }
-
-    private fun MediaSession.checkUnchanged(before: SessionState) {
-        advance(0)
-        val after = director.state.value
-        assertEquals(before.director.mode, after.director.mode)
-        assertEquals(before.director.focus, after.director.focus)
-        assertEquals(before.director.notices, after.director.notices)
-        assertEquals(before.readThrough, after.readThrough)
-        assertEquals(before.viewState.readThrough, after.viewState.readThrough)
-        assertEquals(before.committedInputs, after.committedInputs)
-    }
-
-    private fun ComposeView.imageInside(source: SemanticsNode) =
-        mediaNodes(true).single {
-            it.layoutInfo.isPlaced && it.positionInRoot == source.positionInRoot &&
-                SemanticsActions.OnLongClick in it.config && SemanticsActions.OnClick in it.config
-        }
-
-    private fun ComposeView.checkRevealed(
-        full: SemanticsNode,
-        originalId: Int,
-        image: SemanticsNode?,
-        expected: Float,
-        history: Rect,
-    ) {
-        assertEquals(originalId, full.id)
-        assertEquals(expected, full.boundsInRoot.height)
-        assertEquals(full.boundsInRoot, full.touchBoundsInRoot)
-        assertEquals(history.top, full.boundsInRoot.top)
-        if (image != null) {
-            val opened = imageInside(full)
-            assertEquals(image.id, opened.id)
-            assertTrue(opened.computeEffectiveAlpha() > 0f)
-            assertTrue(timelineNode().boundsInRoot.bottom < history.bottom)
-            assertEquals(full.boundsInRoot, opened.boundsInRoot)
-            assertEquals(full.boundsInRoot, opened.touchBoundsInRoot)
-        } else {
-            val summary = timelineText("Summary")
-            assertTrue(summary.layoutInfo.isPlaced && summary.computeEffectiveAlpha() > 0f)
-        }
     }
 }
