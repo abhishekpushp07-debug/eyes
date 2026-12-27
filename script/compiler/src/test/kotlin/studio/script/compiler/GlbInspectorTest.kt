@@ -13,6 +13,8 @@ import java.nio.file.Files
 import java.util.HexFormat
 
 internal class GlbInspectorTest {
+    private val withFallback = ModelExtensions(source = FALLBACK_INDEX)
+
     @Test
     fun committedMiniObjectHasTwoNamedFacesAndTrueMetreBounds() {
         val path = Fixtures.repoRoot().resolve("titles/_fixtures/mini/assets/models/box.glb")
@@ -80,6 +82,30 @@ internal class GlbInspectorTest {
     }
 
     @Test
+    fun aBasisTextureCannotHideAnExternalFallback() {
+        // The unselected WebP declaration reuses the view without decoding its bytes.
+        val embedded = modelBytes(extensions = withFallback, layout = ModelLayout(fallbackImage = EMBEDDED_FALLBACK))
+        val model = GlbInspector.inspect(embedded) as Inspection.Model
+        assertEquals(listOf(TextureInfo(WIDTH, HEIGHT, "image/ktx2")), model.surface.textures)
+        val external = modelBytes(extensions = withFallback, layout = ModelLayout(fallbackImage = EXTERNAL_FALLBACK))
+        assertTrue(GlbInspector.inspect(external) is Inspection.Invalid)
+    }
+
+    @Test
+    fun aBasisTextureCannotHideAMissingFallbackImage() {
+        val bytes = modelBytes(extensions = withFallback)
+        assertTrue(GlbInspector.inspect(bytes) is Inspection.Invalid)
+    }
+
+    @Test
+    fun unusedImagesMustAlsoBeEmbedded() {
+        val mixed = """{"bufferView":2,"mimeType":"image/ktx2","uri":"fallback.ktx2"}"""
+        assertTrue(GlbInspector.inspect(modelBytes(layout = ModelLayout(fallbackImage = mixed))) is Inspection.Invalid)
+        val bytes = modelBytes(layout = ModelLayout(fallbackImage = EXTERNAL_FALLBACK))
+        assertTrue(GlbInspector.inspect(bytes) is Inspection.Invalid)
+    }
+
+    @Test
     fun malformedMetadataAndChunkSizesAreContained() {
         val bytes = modelBytes()
         for (size in listOf(NEGATIVE, UNALIGNED, Int.MAX_VALUE, Int.SIZE_BYTES)) {
@@ -109,6 +135,9 @@ internal class GlbInspectorTest {
     }
 
     private companion object {
+        const val FALLBACK_INDEX = 1
+        const val EMBEDDED_FALLBACK = """{"bufferView":2,"mimeType":"image/webp"}"""
+        const val EXTERNAL_FALLBACK = """{"uri":"fallback.webp","mimeType":"image/webp"}"""
         const val SIDE = 0.1
         const val MATERIALS = 1
         const val X = 1.0
@@ -152,6 +181,7 @@ internal data class ModelExtensions(
     val optional: String? = null,
     val selected: Boolean = false,
     val vkFormat: Int = KTX_FORMAT,
+    val source: Int? = null,
 )
 
 internal data class ModelLayout(
@@ -159,6 +189,7 @@ internal data class ModelLayout(
     val indices: Int = INDEX_ACCESSOR,
     val mesh: String = "0",
     val imageBytes: Int = IMAGE_HEADER,
+    val fallbackImage: String? = null,
 )
 
 internal fun modelBytes(
@@ -173,6 +204,8 @@ internal fun modelBytes(
     val extension = extensions.required
     val declared = extensions.optional?.let { ""","$it"""" }.orEmpty()
     val selected = if (extensions.selected) """$declared:{"source":0}""" else ""
+    val fallback = layout.fallbackImage?.let { ",$it" }.orEmpty()
+    val source = extensions.source?.let { """"source":$it,""" }.orEmpty()
     val metadata =
         """
         {"asset":{"version":"2.0"},"buffers":[{"byteLength":$dataLength}],
@@ -183,8 +216,8 @@ internal fun modelBytes(
             "type":"VEC3","min":[-1,-2,-3],"max":[1,2,3]},
           {"bufferView":1,"componentType":5123,"count":${triangles * CORNERS},"type":"SCALAR"}],
          "materials":[{}],"nodes":[{"name":"box","mesh":${layout.mesh}},{"name":"front"},{"name":"back"}],
-         "images":[{"bufferView":2,"mimeType":"image/ktx2"}],
-         "textures":[{"extensions":{"KHR_texture_basisu":{"source":0}$selected}}],
+         "images":[{"bufferView":2,"mimeType":"image/ktx2"}$fallback],
+         "textures":[{$source"extensions":{"KHR_texture_basisu":{"source":0}$selected}}],
          "meshes":[{"primitives":[{"indices":${layout.indices},"attributes":{"POSITION":0},"material":0}]}],
          "extensionsUsed":["$extension"$declared],"extensionsRequired":["$extension"],
          "animations":[{}],"skins":[{}]}

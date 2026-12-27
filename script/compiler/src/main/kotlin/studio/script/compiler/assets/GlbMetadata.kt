@@ -164,23 +164,27 @@ internal class GlbMetadata(
     }
 
     private fun textures(): List<TextureInfo> {
-        val images = root.items("images")
-        val cache = mutableMapOf<Int, TextureInfo>()
+        val images = root.items("images").map { embeddedImage(it.jsonObject) }
         return root.items("textures").map {
             val texture = it.jsonObject
+            val fallback = texture["source"]?.numeric()?.int
+            if (fallback != null) require(fallback in images.indices)
             val basis = texture["extensions"]?.jsonObject?.get("KHR_texture_basisu")
-            val index = (basis?.jsonObject ?: texture).number("source")
-            cache.getOrPut(index) { imageInfo(images[index].jsonObject) }
+            val index = basis?.jsonObject?.number("source") ?: requireNotNull(fallback)
+            images[index].value
         }
     }
 
-    private fun imageInfo(image: JsonObject): TextureInfo {
+    // All images must live in the GLB. Read headers only for formats the loader selects.
+    private fun embeddedImage(image: JsonObject): Lazy<TextureInfo> {
         require("uri" !in image)
         val mime = requireNotNull(image["mimeType"]).string()
         val view = views[image.number("bufferView")].jsonObject
         require(view.number("buffer") == EMBEDDED)
-        val data = binary.slice(view.number("byteOffset", START), view.number("byteLength"))
-        return ImageHeader.read(data, mime)
+        return lazy(LazyThreadSafetyMode.NONE) {
+            val data = binary.slice(view.number("byteOffset", START), view.number("byteLength"))
+            ImageHeader.read(data, mime)
+        }
     }
 
     private companion object {
