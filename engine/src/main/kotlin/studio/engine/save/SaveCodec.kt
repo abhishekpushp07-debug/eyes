@@ -43,7 +43,23 @@ public object SaveCodec {
             .array()
     }
 
-    public fun decode(bytes: ByteArray): Outcome<SaveFile> = checked(bytes, Migrator::read)
+    public fun decode(bytes: ByteArray): Outcome<SaveFile> =
+        checked(bytes) { version, text -> Migrator.read(version, text).trimUnreachableNotices() }
+
+    /** Only the next row can announce itself before delivery. Legacy prompts have no occurrence. */
+    private fun SaveFile.trimUnreachableNotices(): SaveFile {
+        val episode = current ?: return this
+        val point = episode.director
+        if (point.notices.isEmpty()) return this
+        val through = point.revealed.toLong().inc()
+        val kept =
+            point.notices.removingAll {
+                val seq = it.seq
+                seq != null && (seq <= START || seq > through)
+            }
+        if (kept.size == point.notices.size) return this
+        return copy(current = episode.copy(director = point.copy(notices = kept)))
+    }
 
     /** Validate the same envelope for both full replay and the hub's metadata-only projection. */
     internal fun <T> checked(
