@@ -2000,3 +2000,43 @@ modules reported 558 composables, 455 skippable, zero unstable. Chat
 reported 230, 176 and zero. Fresh action results refer to settled UI.
 There is no first-frame or physical-device result. Keep the earlier
 image and accessibility failures open.
+
+## P25.12 · Notification actions and media selection at b4671b1a
+
+The private control read the live visit at invocation and accepted an
+expired action. StatusHandleTest caught it at line 89. A separate
+control accepted any model at a grant and PackArtworkTest caught it at
+line 75. Both assertions failed in the 400 s command, exit 1. The
+original bytes were restored before the joined checks.
+
+| Restored suite | Passed | Suite seconds |
+| --- | ---: | ---: |
+| NoticeWindowTest | 2/2 | 45.836 |
+| ShadeBannerFocusTest | 1/1 | 4.185 |
+| BurstActionTest | 1/1 | 3.398 |
+| SessionShadeTest | 2/2 | 11.416 |
+| ShadePullTest | 1/1 | 2.775 |
+| StatusHandleTest | 2/2 | 207.204 |
+| PackArtworkTest | 5/5 | 9.632 |
+| MediaShotsTest | 0/1 | 245.303 |
+
+Nine mounted tests passed for the banner, virtual host, stack, pill,
+shade rows, Settings and handle during pause or immediate resume. The
+separate lock card still needs its own check. All five synthetic media
+selection tests passed. The joined command returned 1 in 671 s with
+one failed task, `:apps:chat:testDebugUnitTest`. Four comparisons
+matched in MediaShotsTest. The first light missing-image passage failed
+at MediaShotsTest line 139, scoring 0.018552708 against 0.001. The
+direct RGBA count is 7,110 of 376,980 pixels within x24–237, y552–792.
+The rendered PNG is byte-identical to the one from 4d0c66a5. Earlier
+suite totals include other images. Original label category, page number
+and line count remain unknown for both cards. The held-day failure
+remains separate.
+
+Ktlint and detekt each checked all 14 paths. Mount found zero
+unreferenced main files among 1,116. Purity, genericity, 20 seams,
+38 files and three JVM signatures passed. Across 13 modules Compose
+counted 558 composables, 455 skippable and zero unstable. Phone
+contributed 139, 111 and zero. Chat contributed 230, 176 and zero.
+Keep the 58 short targets, 23 overlaps and five earlier truncations
+open. No screen-reader result or owner decision was collected.
