@@ -55,7 +55,9 @@ public object SaveCodec {
         val kept =
             point.notices.removingAll {
                 val seq = it.seq
-                seq != null && (seq <= START || seq > through)
+                // Multipart banners are created only after their row is revealed.
+                val last = if (it.part == START) through else point.revealed.toLong()
+                seq != null && (seq <= START || it.part < START || seq > last)
             }
         if (kept.size == point.notices.size) return this
         return copy(current = episode.copy(director = point.copy(notices = kept)))

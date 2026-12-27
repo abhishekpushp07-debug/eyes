@@ -68,7 +68,7 @@ internal class SaveNoticeTest {
     @Test
     fun closingBookmarkRestoresOnlyTheNextWaitingPreview() {
         val next = Notice(chat, peer.id, "", NoticeKind.MESSAGE, 3)
-        val notices = persistentListOf(next, next.copy(seq = 4))
+        val notices = persistentListOf(next.copy(part = 1), next, next.copy(seq = 4))
         val current =
             CurrentEpisode(
                 World.start(title, pack).episode,
@@ -79,6 +79,7 @@ internal class SaveNoticeTest {
             )
         val encoded = SaveCodec.encode(SaveFile(manifest.id, 1, current = current))
         val decoded = assertNotNull(SaveCodec.decode(encoded).getOrNull())
+        assertEquals(persistentListOf(next), decoded.current?.director?.notices)
         val boot = assertNotNull(rebuild(title, pack, decoded, 0L).getOrNull())
         assertNull(boot.notice)
         assertEquals(Block.Ended, boot.step.block)
@@ -106,6 +107,7 @@ internal class SaveNoticeTest {
         val prompt = Notice(chat, null, "", NoticeKind.MESSAGE)
         val prior = Notice(chat, peer.id, "", NoticeKind.MESSAGE, 1)
         val latest = prior.copy(seq = 2)
+        val laterPart = latest.copy(part = 2)
         val pending = prior.copy(seq = 3)
         val invalid = prior.copy(seq = Int.MAX_VALUE)
         val notices =
@@ -115,6 +117,8 @@ internal class SaveNoticeTest {
                 invalid,
                 prompt,
                 latest,
+                latest.copy(part = -1),
+                laterPart,
                 prior.copy(seq = 0),
                 pending,
                 prior.copy(seq = 4),
@@ -127,7 +131,7 @@ internal class SaveNoticeTest {
         val bytes = SaveCodec.encode(save)
         val slots = mutableMapOf(AtomicStore.MAIN to bytes.copyOf(), AtomicStore.BACKUP to backup.copyOf())
         val files = MemoryFileSpace(slots)
-        val expected = point.copy(notices = persistentListOf(prior, prompt, latest, pending))
+        val expected = point.copy(notices = persistentListOf(prior, prompt, latest, laterPart, pending))
         val loaded = assertNotNull(AtomicStore(files).load().getOrNull())
         assertEquals(save.copy(current = episode.copy(director = expected)), loaded)
         assertContentEquals(bytes, files.read(AtomicStore.MAIN))
