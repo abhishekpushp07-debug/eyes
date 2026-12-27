@@ -151,7 +151,7 @@ private fun HeaderActions.callControls(style: RowStyle) {
         }
         if (day != null) {
             BoxWithConstraints(Modifier.matchParentSize(), contentAlignment = Alignment.BottomCenter) {
-                headerDay(chip, day, constraints.maxWidth)
+                headerDay(chip, day, constraints)
             }
         }
     }
@@ -161,16 +161,25 @@ private fun HeaderActions.callControls(style: RowStyle) {
 private fun headerDay(
     chip: HeaderDate,
     day: StoryDate,
-    width: Int,
+    bounds: Constraints,
 ) {
     val label = chip.format(day)
     val type = Studio.type.meta
-    val pad = Studio.dimens.space4
-    val limit = with(LocalDensity.current) { (width - pad.roundToPx() * PAD_SIDES).coerceAtLeast(NO_ROOM) }
+    val dims = Studio.dimens
+    val limit =
+        with(LocalDensity.current) {
+            // Reserve the raised icon and round each padding edge as the layout does.
+            val icon = dims.space2.roundToPx() + dims.space16.roundToPx()
+            val inset = dims.space2.roundToPx() + dims.outline.roundToPx() * PAD_SIDES
+            Constraints(
+                maxWidth = (bounds.maxWidth - dims.space4.roundToPx() * PAD_SIDES).coerceAtLeast(NO_ROOM),
+                maxHeight = (bounds.maxHeight - icon - inset).coerceAtLeast(NO_ROOM),
+            )
+        }
     val measurer = rememberTextMeasurer()
     val shown =
         remember(label, day, type, measurer, limit) {
-            val full = measurer.measure(label, type, maxLines = DATE_LINES, constraints = Constraints(maxWidth = limit))
+            val full = measurer.measure(label, type, maxLines = DATE_LINES, constraints = limit)
             // StoryDate.format is "day Mon year". The in-list date and speech retain the full label.
             if (full.hasVisualOverflow) day.format().substringBeforeLast(' ') else label
         }
@@ -179,9 +188,9 @@ private fun headerDay(
         shown,
         Modifier
             .graphicsLayer { alpha = chip.opacity.value }
-            .padding(bottom = Studio.dimens.space2)
+            .padding(bottom = dims.space2)
             .background(Studio.colors.pill, Studio.shapes.pill)
-            .padding(horizontal = pad, vertical = Studio.dimens.outline)
+            .padding(horizontal = dims.space4, vertical = dims.outline)
             .then(speech),
         style = type,
         maxLines = DATE_LINES,

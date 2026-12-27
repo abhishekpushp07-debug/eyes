@@ -1,16 +1,23 @@
 package studio.apps.chat
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -25,6 +32,8 @@ import studio.apps.chat.timeline.LocalHeaderDate
 import studio.kernel.StoryDate
 import studio.script.model.ThreadKind
 import studio.ui.kit.StudioTheme
+import studio.ui.kit.components.Icon
+import studio.ui.kit.icons.Icons
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -148,6 +157,62 @@ internal class ThreadHeaderShotsTest {
             assertTrue(!line.isLineEllipsized(0) && !line.didOverflowHeight)
             assertTrue(!before.overlaps(chip.boundsInRoot))
         }
+    }
+
+    @Test
+    fun tallRelativeDatesLeaveBothRaisedIconsClearAtDoubleSize() {
+        val date = mutableStateOf(StoryDate(2099, 5, 29))
+        val label = mutableStateOf("Today")
+        val chip = HeaderDate(date, mutableStateOf(1f), mutableStateOf({ _: StoryDate -> label.value }))
+        val slot = mutableStateOf<HeaderDate?>(chip)
+        val state = mutableStateOf(base.copy(online = true))
+        val style = sampleStyle()
+        val actions = HeaderActions("Back", {}, {}, "Call unavailable", "Video unavailable")
+        for (direction in LayoutDirection.entries) {
+            withConversation(ChatViewport(width = 320, scale = 2f), {
+                StudioTheme {
+                    CompositionLocalProvider(LocalHeaderDate provides slot, LocalLayoutDirection provides direction) {
+                        actions.threadHeader(state, style, words, null) {
+                            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                                Icon(Icons.More, "More", tint = style.palette.title.color)
+                            }
+                        }
+                    }
+                }
+            }) { view ->
+                for ((spoken, shown) in listOf("Today" to "Today", "昨日" to "29 May", "أمس" to "29 May")) {
+                    label.value = spoken
+                    view.settleChat()
+                    view.assertHeaderDay(spoken, shown)
+                }
+            }
+        }
+    }
+
+    private fun ComposeView.assertHeaderDay(
+        spoken: String,
+        shown: String,
+    ) {
+        val nodes = chatNodes()
+        val day =
+            nodes.single {
+                val text =
+                    it.config
+                        .getOrNull(SemanticsProperties.Text)
+                        ?.singleOrNull()
+                        ?.text
+                (it.chatLabel() ?: text) == spoken
+            }
+        val calls = nodes.filter { SemanticsProperties.Disabled in it.config }
+        assertEquals(2, calls.size)
+        for (call in calls) {
+            val box = call.boundsInRoot
+            assertEquals(48f, box.width)
+            assertEquals(48f, box.height)
+            // The 16 dp icon sits 2 dp from the top. The pill extends 1 dp above its text.
+            assertTrue(day.boundsInRoot.top - 1f >= box.top + 2f + 16f, spoken)
+        }
+        assertEquals(shown, day.config[SemanticsProperties.Text].single().text)
     }
 
     @Test
