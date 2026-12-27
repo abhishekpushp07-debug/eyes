@@ -388,3 +388,20 @@ single implementations did not change. All 252 visibility decisions
 and 33 pairs still match. One file exceeds 300 lines. Zero block
 functions exceed 60 lines. Zero reference images changed in scope.
 Coverage and actual image comparison remain separate checks.
+
+## Source inventory at ba38cc26
+
+Six chat files gained 102 lines and lost 41 compared with 4d0c66a5.
+Three production paths gained 45 and lost 21. e189_watch independently
+matched both deltas. The other 24 modules did not change.
+
+| Module | At 4d0c66a5 | At ba38cc26 | Production at 4d0c66a5 | Production at ba38cc26 |
+| --- | ---: | ---: | ---: | ---: |
+| `apps/chat` | 55,044 | 55,105 | 21,760 | 21,784 |
+| All 25 | 256,004 | 256,065 | 113,405 | 113,429 |
+
+The file count remains 2,398. All 252 visibility decisions still apply
+and the same 33 single-implementation pairs remain. One file exceeds
+300 lines, zero block functions exceed 60 lines and there were zero
+reference image changes in scope. Actual pixel comparisons remain
+separate from this source inventory.
