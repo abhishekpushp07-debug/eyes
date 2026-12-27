@@ -20,9 +20,20 @@ internal fun forwardCardView(
     open: (ForwardTarget) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val visible = (card as? ForwardCard.Bundle)?.visible(threadVisible, preview)
+    forwardPreview(card, { (card as? ForwardCard.Bundle)?.visible(threadVisible, preview) }, open, modifier)
+}
+
+@Composable
+internal fun forwardPreview(
+    card: ForwardCard,
+    preview: () -> ForwardPreview?,
+    open: (ForwardTarget) -> Unit,
+    modifier: Modifier = Modifier,
+    current: (ForwardTarget) -> Boolean = { true },
+) {
+    val visible = preview()
     key(card, visible?.target, open) {
-        mountedForward(card, visible, open, modifier)
+        mountedForward(card, visible, open, modifier, current)
     }
 }
 
@@ -32,11 +43,17 @@ private fun mountedForward(
     visible: ForwardPreview?,
     open: (ForwardTarget) -> Unit,
     modifier: Modifier,
+    current: (ForwardTarget) -> Boolean,
 ) {
     val palette = LocalMediaPalette.current
     val words = LocalMediaWords.current
     val target = visible?.target
-    val action = if (target == null) Modifier else Modifier.mediaAction { open(target) }
+    val action =
+        if (target == null) {
+            Modifier
+        } else {
+            Modifier.mediaAction(current = { current(target) }) { open(target) }
+        }
     Column(
         modifier
             .fillMaxWidth()

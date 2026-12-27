@@ -101,14 +101,19 @@ internal fun liveForward(
     val source by remember(host, thread, active, definition, card, item) {
         derivedStateOf { state.value.source(thread, item, definition, card.count, host.lex) }
     }
-    val target = source?.let { ForwardTarget(definition.id.value, it.route.at) }
-    forwardCardView(card.copy(source = target), target != null, { source?.lines.orEmpty().asSequence() }, { requested ->
-        val latest = active.session.state.value
-        val valid = latest.focusedSource(thread, item, definition, card.count, host.lex)
-        if (host.chatPlayback() === active && valid != null && requested == target) {
-            host.openForward(thread, valid.route)
-        }
-    })
+    val route = source?.route
+    val target = route?.let { ForwardTarget(definition.id.value, it.at) }
+    val bundle = card.copy(source = target)
+    forwardPreview(
+        bundle,
+        { bundle.visible(target != null) { source?.lines.orEmpty().asSequence() } },
+        { host.openForward(thread, checkNotNull(route)) },
+        current = { requested ->
+            val latest = active.session.state.value
+            requested == target && host.chatPlayback() === active &&
+                latest.focusedSource(thread, item, definition, card.count, host.lex)?.route == route
+        },
+    )
 }
 
 private fun SessionState.focusedSource(

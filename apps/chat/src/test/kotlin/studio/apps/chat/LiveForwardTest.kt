@@ -1,5 +1,6 @@
 package studio.apps.chat
 
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import org.junit.runner.RunWith
@@ -12,6 +13,7 @@ import studio.apps.chat.media.forwardSource
 import studio.apps.chat.media.liveAttachment
 import studio.engine.director.Pace
 import studio.engine.session.Intent
+import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.script.model.Cast
 import studio.script.model.ir.Body
@@ -24,6 +26,7 @@ import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.PhoneNavigator
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -71,19 +74,50 @@ class LiveForwardTest {
                 assertTrue("1 message" in lines)
                 assertTrue("First\nSecond" in lines)
                 assertTrue(lines.none { "Later" in it })
-                val jump = view.chatNodes().firstNotNullOf { it.config.getOrNull(SemanticsActions.OnClick)?.action }
-                assertTrue(jump())
-                assertEquals(listOf(AppRoute(thread.host, thread.id, forward.seq.toLong())), routes.opened)
-                owner.intent(Intent.Focus(null))
-                time.advanceUntilIdle()
-                if (jump()) view.layoutChat()
-                assertEquals(SINGLE, routes.opened.size)
-                host.close()
-                view.layoutChat()
-                if (jump()) view.layoutChat()
-                assertEquals(SINGLE, routes.opened.size)
+                view.checkForwardJumps(time, forward, routes, host)
             }
         }
+    }
+
+    private fun ComposeView.checkForwardJumps(
+        time: MediaSession,
+        forward: Item.Bubble,
+        routes: RecordingDestinations,
+        host: AutoCloseable,
+    ) {
+        fun jump() = chatNodes().firstNotNullOf { it.config.getOrNull(SemanticsActions.OnClick)?.action }
+
+        val owner = time.director
+        val retained = jump()
+        val initial = AppRoute(thread.host, thread.id, forward.seq.toLong())
+        assertTrue(retained())
+        assertEquals(listOf(initial), routes.opened)
+
+        owner.intent(Intent.Play(Input.Send))
+        time.advanceUntilIdle()
+        val latest =
+            owner.state.value.view
+                .items(fixture.context)
+                .last()
+                .seq
+        assertTrue(latest > forward.seq)
+        assertFalse(retained())
+        assertEquals(listOf(initial), routes.opened)
+        settleChat(SETTLE)
+        layoutChat()
+        val current = jump()
+        assertTrue(current())
+        val expected = listOf(initial, initial.copy(at = latest.toLong()))
+        assertEquals(expected, routes.opened)
+
+        owner.intent(Intent.Focus(null))
+        time.advanceUntilIdle()
+        assertFalse(current())
+        assertEquals(expected, routes.opened)
+        host.close()
+        layoutChat()
+        assertFalse(current())
+        assertEquals(expected, routes.opened)
     }
 
     private fun open(time: MediaSession) {
@@ -105,13 +139,12 @@ class LiveForwardTest {
         val message = Op.Say(sender, Body.Text("First\nSecond"))
         val forward = Op.Say(sender, Body.Forward("${thread.written}, 1 message"))
         val later = Op.Say(sender, Body.Text("Later"))
-        return EpisodePack(original.header, listOf(ops.first(), message, forward, ready, later, ops.last()))
+        return EpisodePack(original.header, listOf(ops.first(), message, forward, ready, later, ready, ops.last()))
             .withAssets(false, emptyList())
             .withHashes()
     }
 
     private companion object {
-        const val SINGLE = 1
         const val START = 0L
         const val SETTLE = 24
         const val CARD_WIDTH = 280
