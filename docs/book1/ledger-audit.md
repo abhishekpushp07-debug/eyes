@@ -346,3 +346,31 @@ size report. The QA run neither ran the campaign nor approved the export.
 Totals remain 490 JVM, 33 DEV, 113 BUILD, 112 SHOT, 11 SIM and 72 DOC. P07.12 and P24.10 retain the reasons above. For P25.03, [the five histories](phase-25-report.md#p2503--five-carried-histories-at-d4e4af33) now cover all 90 definitions together. The original first-right result is still 82/90. Contract disposition and candidate checks remain open.
 
 The inventory counts evidence recorded in the ledger. Current regressions such as [P19.24](phase-19-report.md#p1924--development-placeholder-comparison) are tracked separately. A historical mark does not clear a failing comparison.
+
+## P25.24 · Candidate identity and final rows at 22f597ca
+
+[28 December 2026 comparison](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52181305769/job/161359205294)
+read 3,802 reachable commits and 625 rows. The clean checkout before and after the audit matched
+the published tree `f81da6ea7b0ec8e4c47683a709bf6757d1e585e7`. Replacing P06.09 with
+`ok` retained every original finding and added exactly the two missing JVM and DOC results.
+The comparison passed with **clean_audit=0**. The audit remains open. The six check totals
+and the three deviations above are unchanged.
+
+| Rows | Findings | Outstanding |
+| --- | ---: | --- |
+| P25.24 | 2 | Acceptance and unresolved blocker. Parents are P25.19 pending-device and P01.18 done. |
+| P25.25 | 3 | Acceptance, BUILD#1 and unresolved blocker. P25.24 is one of eight parents. |
+| 48 other IDs | 62 | 45 acceptances, 13 notes and 4 BUILD results |
+| Total | 67 | 50 distinct IDs |
+
+The dependency graph is acyclic. The timing of acceptance still needs a decision.
+P25.24 SIM requires the clean audit. P25.25 BUILD requires it again in a fresh clone.
+Either waiting mark makes that audit fail, and P25.25 cannot earn BUILD#1 from the
+failed run. Resolving both notes alone leaves that loop intact. A remains responsible
+for deciding how to authorize the two marks together after the evidence exists.
+No premark, exemption or substitution of a failed exit as success.
+
+For a disposable candidate, keep both rows and their actual evidence in the full
+625-row comparison. Match the printed tree to the intended publication tree and
+repeat gate, sliceCheck, seamCheck and the audit on the exact fresh clone for exit.
+A later documentation or ledger edit changes the tree and needs its own verification.
