@@ -23,6 +23,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -205,11 +206,21 @@ private fun threadControls(
     val view = LocalView.current
     val pageAccess = rememberPageAccess()
     val thread = remember(view, pageAccess) { ThreadAccess(view, pageAccess) }
-    val access =
-        remember(host, route, anchors, playback, pageAccess) {
-            if (anchors == null || playback == null || pageAccess == null) return@remember null
-            EarlierAccess(route.threadId, anchors) { pageAccess() && host.chatPlayback() === playback }
+    var access by remember(host, route, anchors, playback, pageAccess) { mutableStateOf<EarlierAccess?>(null) }
+    if (anchors != null && playback != null && pageAccess != null) {
+        LifecycleResumeEffect(host, route, anchors, playback, pageAccess) {
+            // Pause can precede the director update and the next composition.
+            var resumed = true
+            access =
+                EarlierAccess(route.threadId, anchors) {
+                    resumed && pageAccess() && host.chatPlayback() === playback
+                }
+            onPauseOrDispose {
+                resumed = false
+                access = null
+            }
         }
+    }
     val date = remember(host, route) { mutableStateOf<HeaderDate?>(null) }
     CompositionLocalProvider(
         LocalEarlierAccess provides access,

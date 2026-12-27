@@ -52,6 +52,8 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], qualifiers = "w412dp-h915dp-mdpi")
 internal class WaitingHistoryTest {
+    private enum class Pause { PLAYBACK, LIFECYCLE }
+
     private val sample = ArtworkEpisode()
     private val cast = sample.titlePack.cast
     private val chat = cast.threads.single()
@@ -87,7 +89,10 @@ internal class WaitingHistoryTest {
     fun revealClippedForwardWhileAnotherThreadWaitsForFocus() = checkHistory(photo = false)
 
     @Test
-    fun clippedForwardCanBeRevealedAgainAfterPlaybackResumes() = checkHistory(photo = false, restart = true)
+    fun clippedForwardCanBeRevealedAgainAfterPlaybackResumes() = checkHistory(photo = false, pause = Pause.PLAYBACK)
+
+    @Test
+    fun retainedCornerExpiresBeforeTheFirstPauseFrame() = checkHistory(photo = false, pause = Pause.LIFECYCLE)
 
     @Test
     fun revealTallPhotoLeavesRoomForTheLatestMessagesChip() = checkHistory(photo = true)
@@ -113,7 +118,7 @@ internal class WaitingHistoryTest {
     private fun checkHistory(
         photo: Boolean,
         press: HistoryPress? = null,
-        restart: Boolean = false,
+        pause: Pause? = null,
     ) {
         val pack = passage(photo)
         val time: MediaSession =
@@ -142,7 +147,7 @@ internal class WaitingHistoryTest {
             val items = frame.view.items(context)
             session.intent(Intent.Read(chat.id, items.last().seq, frame.playback))
             time.advance(0)
-            time.checkPhone(pack, photo, press?.let(::CoveredHistory), restart)
+            time.checkPhone(pack, photo, press?.let(::CoveredHistory), pause)
         }
     }
 
@@ -150,7 +155,7 @@ internal class WaitingHistoryTest {
         pack: EpisodePack,
         photo: Boolean,
         shade: CoveredHistory?,
-        restart: Boolean,
+        pause: Pause?,
     ) {
         val images =
             object : SessionPhotosTest.RecordingImages() {
@@ -162,7 +167,7 @@ internal class WaitingHistoryTest {
         val anchors = EvidenceAnchors()
         graph.host.use { host ->
             // With the banner dismissed, 907 leaves a 595 px history and 47 px of the forward.
-            val height = if (restart) 907 else 915
+            val height = if (pause != null) 907 else 915
             withConversation(ChatViewport(412, height, 1.3f), {
                 StudioTheme(demo.manifest.phone, reduceMotion = true) {
                     CompositionLocalProvider(
@@ -173,8 +178,8 @@ internal class WaitingHistoryTest {
                     }
                 }
             }) { view ->
-                if (restart) {
-                    view.revealAfterResume(this, host.lex)
+                if (pause != null) {
+                    view.revealAfterResume(this, host.lex, pause)
                 } else {
                     view.revealClipped(this, host.lex, photo, shade)
                 }
@@ -196,6 +201,7 @@ internal class WaitingHistoryTest {
     private fun ComposeView.revealAfterResume(
         time: MediaSession,
         words: Lexicon,
+        pause: Pause,
     ) {
         dismissAlertAndReturnToTail()
         val reply = words.text(LexKeys.LIVE_REPLY_ACTION)
@@ -223,13 +229,17 @@ internal class WaitingHistoryTest {
         assertEquals(DirectorMode.WAITING_FOCUS, before.director.mode)
         val rows = before.view.items(this@WaitingHistoryTest.context)
         assertEquals(14, rows.count { it is Item.Bubble && it.from == me })
-        time.director.intent(Intent.Pause)
-        time.advance(0)
-        settleChat(36)
-        assertEquals(DirectorMode.PAUSED, time.director.state.value.director.mode)
-        assertTrue(chatNodes().none { it.layoutInfo.isPlaced && it.chatLabel() == show })
-        time.director.intent(Intent.Resume)
-        time.advance(0)
+        if (pause == Pause.LIFECYCLE) {
+            checkHistoryPause(messageNode(show), time)
+        } else {
+            time.director.intent(Intent.Pause)
+            time.advance(0)
+            settleChat(36)
+            assertEquals(DirectorMode.PAUSED, time.director.state.value.director.mode)
+            assertTrue(chatNodes().none { it.layoutInfo.isPlaced && it.chatLabel() == show })
+            time.director.intent(Intent.Resume)
+            time.advance(0)
+        }
         settleChat(36)
         time.checkHistoryUnchanged(before)
         assertEquals(history, timelineNode().boundsInRoot)
