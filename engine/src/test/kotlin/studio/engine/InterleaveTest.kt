@@ -172,6 +172,11 @@ internal class InterleaveTest {
             restored.context,
         )
         assertEquals("Unaddressed detail", restored.preview)
+
+        // A fully revealed cursor must still find earlier parts at the last representable occurrence.
+        val last = step.copy(world = step.world.copy(seq = Int.MAX_VALUE))
+        val complete = snapshot.copy(revealed = Int.MAX_VALUE)
+        assertEquals(restored, complete.wording(title, last).notices.single())
     }
 
     @Test
