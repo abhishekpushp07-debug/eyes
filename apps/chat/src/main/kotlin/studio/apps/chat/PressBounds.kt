@@ -60,6 +60,10 @@ internal class PressBounds(
         }
 
     // A child can be fully clipped while the rest of its message is still visible.
+    val token get() = exposure?.value
+    val exposed: LayoutCoordinates?
+        get() = coordinates?.takeIf { token != null && it.isAttached }
+
     fun visible(): Boolean {
         val frame = coordinates ?: return false
         return frame.isAttached && !frame.visibleInRoot().isEmpty

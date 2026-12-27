@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -18,6 +19,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import studio.apps.chat.PressBounds
 import studio.apps.chat.rememberControlAction
+import studio.apps.chat.timeline.LocalEarlierAccess
 import studio.script.model.LexKeys
 import studio.ui.kit.tokens.minimumTouchTarget
 
@@ -47,32 +49,46 @@ private fun transcriptToggle(
 ) {
     val color = LocalMediaPalette.current
     val words = LocalMediaWords.current
-    val exposure = remember { mutableStateOf<Any?>(Any()) }
+    if (text == null) {
+        mediaText(
+            words.text(LexKeys.MEDIA_NO_TRANSCRIPT),
+            Modifier.minimumTouchTarget().padding(MediaTokens.inset),
+            MediaTokens.detail,
+            color.muted,
+        )
+        return
+    }
+    val exposure = remember { mutableStateOf<Any?>(null) }
     val press = remember { PressBounds(exposure) }
+    val access = LocalEarlierAccess.current
+    if (access != null) {
+        DisposableEffect(access, press) {
+            access.transcripts.add(press)
+            onDispose { access.transcripts.remove(press) }
+        }
+    }
     val toggle =
         rememberControlAction {
-            if (text == null || !press.visible()) return@rememberControlAction false
+            if (!press.visible()) return@rememberControlAction false
             expanded.value = !expanded.value
             true
         }
-    val access =
+    val semantics =
         Modifier.semantics {
             val issued = exposure.value
             onClick { issued != null && issued === exposure.value && toggle() }
-            if (text != null) {
-                stateDescription = if (expanded.value) "Expanded" else "Collapsed"
-                if (!expanded.value) contentDescription = words.text(LexKeys.MEDIA_SPOKEN, "text" to text)
-            }
+            stateDescription = if (expanded.value) "Expanded" else "Collapsed"
+            if (!expanded.value) contentDescription = words.text(LexKeys.MEDIA_SPOKEN, "text" to text)
         }
     mediaText(
-        if (text == null) words.text(LexKeys.MEDIA_NO_TRANSCRIPT) else "Transcript",
-        access
+        "Transcript",
+        semantics
             .minimumTouchTarget()
             .then(press.modifier)
-            .clickable(enabled = text != null) { if (!press.accepts() || !toggle()) return@clickable }
+            .clickable { if (!press.accepts() || !toggle()) return@clickable }
             .padding(MediaTokens.inset),
         MediaTokens.detail,
-        if (text == null) color.muted else color.accent,
+        color.accent,
     )
 }
 

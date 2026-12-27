@@ -19,7 +19,6 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import org.junit.runner.RunWith
@@ -259,13 +258,7 @@ internal class TranscriptPressTest {
             transcript = Transcript(null)
             layoutChat()
             assertFalse(second())
-            val missing = mediaNodes(true).singleOrNull { SemanticsActions.OnClick in it.config }
-            assertFalse(
-                missing
-                    ?.config
-                    ?.getOrNull(SemanticsActions.OnClick)
-                    ?.action
-                    ?.invoke() == true,
-            )
+            assertTrue("No transcript" in mediaLabels())
+            assertTrue(mediaNodes(true).none { SemanticsActions.OnClick in it.config })
         }
 }

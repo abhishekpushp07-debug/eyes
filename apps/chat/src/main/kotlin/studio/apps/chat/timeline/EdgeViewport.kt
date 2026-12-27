@@ -90,6 +90,7 @@ private class Edges(
     val thread: ThreadId,
     val anchors: EvidenceAnchors,
     val target: Int,
+    val access: EarlierAccess,
 ) {
     private fun bubble(row: LazyListItemInfo): Item.Bubble? {
         val item = if (row.index < rows.size) rows[row.index] as? Item.Bubble else null
@@ -122,14 +123,18 @@ private class Edges(
         val item = bubble(slot) ?: return null
         val source = anchors.source(thread, item.seq) ?: return null
         val crop = clipped(source, top) ?: return null
-        if (!item.needsReveal(crop.height, target.toFloat(), source.size.height, area.height)) return null
+        val child = access.clippedTranscript(source, crop, top, area.height)
+        if (child == null && !item.needsReveal(crop.height, target.toFloat(), source.size.height, area.height)) {
+            return null
+        }
         val left = if (crop.center.x < frame.visibleInRoot().center.x) area.right - target else area.left
         val offset = IntOffset(left, if (top) area.top else area.bottom - target)
         val corner = frame.localToRoot(Offset(offset.x.toFloat(), offset.y.toFloat()))
         val button = Rect(corner, Size(target.toFloat(), target.toFloat()))
         if (!clear(info, button, offset.y)) return null
-        val step = source.revealDistance(crop, area.height, top)
-        val reveal = EarlierSlice(list, item.seq, list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset, step)
+        val step = child?.distance ?: source.revealDistance(crop, area.height, top)
+        val reveal =
+            EarlierSlice(list, item.seq, list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset, step, child)
         return EdgeButton(item, offset, top, button, reveal)
     }
 
@@ -205,12 +210,15 @@ internal class EdgeViewport {
         val sender = LocalFlight.current?.takeUnless { it.paused.value }?.sender ?: return
         if (!sender.canRevealHistory()) return
         val px = with(LocalDensity.current) { Studio.dimens.minTouchTarget.roundToPx() }
-        val edges = remember(list, rows, thread, anchors, px) { Edges(list, rows, thread, anchors, px) }
+        val access = LocalEarlierAccess.current ?: return
+        val edges = remember(list, rows, thread, anchors, px, access) { Edges(list, rows, thread, anchors, px, access) }
         val idle by remember(list) { derivedStateOf { list.restingLayout() } }
         val layout = idle ?: return
         val swipes = LocalSwipeRows.current
         var buttons by remember(edges, placement) { mutableStateOf(edges.buttons(layout, frame)) }
-        LaunchedEffect(edges, layout, placement, swipes?.active) {
+        // An unavailable voice can replace a toggle without changing the row size.
+        val tokens = access.transcripts.map { it.token }
+        LaunchedEffect(edges, layout, placement, swipes?.active, tokens) {
             withFrameNanos { }
             buttons = edges.buttons(layout, frame).filterNot { swipes?.crosses(it.bounds) == true }
         }
