@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import studio.apps.chat.rememberControlAction
 import studio.ui.kit.Studio
 import studio.ui.kit.tokens.MotionTokens
 import kotlin.math.abs
@@ -150,6 +151,7 @@ internal fun swipeReply(
                 target,
                 layer,
                 LocalSwipeRows.current,
+                rememberControlAction { true },
             ) { if (motion.reduced) layer.dragTo(REST) else layer.reset(scope, motion.bubbleIn.spec) },
         contentAlignment = side,
     ) {
@@ -162,9 +164,10 @@ private fun Modifier.trackSwipe(
     target: SwipeTarget,
     layer: SwipeLayer,
     rows: SwipeRows?,
+    current: () -> Boolean,
     release: () -> Unit,
 ): Modifier =
-    pointerInput(target, layer, rows) {
+    pointerInput(target, layer, rows, current) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             val gesture = target.reply
@@ -186,7 +189,8 @@ private fun Modifier.trackSwipe(
                     released = !change.pressed
                 }
             } finally {
-                gesture.end(cancelled = !released)
+                // The lazy list may have cached this row and placed it again during the drag.
+                gesture.end(cancelled = !released || !current())
                 release()
                 layer.afterReturn(finish)
             }

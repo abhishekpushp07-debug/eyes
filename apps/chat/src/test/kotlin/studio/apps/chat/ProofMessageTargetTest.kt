@@ -26,6 +26,7 @@ import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -70,6 +71,69 @@ internal class ProofMessageTargetTest {
                 view.settleChat()
                 assertTrue(view.mediaNodes().any { it.config.getOrNull(SemanticsProperties.PaneTitle) == title })
                 assertEquals(before, chat.session.state.value.committedInputs)
+            }
+        }
+    }
+
+    // Scroll the first partially visible message just outside the cached reverse viewport and back.
+    @Test
+    @Suppress("MagicNumber")
+    fun returningProofMessageAcceptsOnlyTheFreshAction() {
+        val pack = passage("Line")
+        fixture.playing(pack).use { time ->
+            val chat = TimelinePassage(fixture, time, pack)
+            chat.session.intent(Intent.SetPace(Pace.INSTANT))
+            chat.open()
+            chat.until { it.interaction?.present == Presentation.PROOF }
+            chat.readThrough(chat.items.size)
+            val before = chat.session.state.value
+            chat.mount(ChatViewport(412, 915, 1.3f), reduced = true) { view, graph ->
+                val label = graph.host.lex.text(LexKeys.EVIDENCE_ATTACH)
+                val title = graph.host.lex.text(LexKeys.EVIDENCE_PICKER_TITLE)
+
+                fun targets() =
+                    view.mediaNodes(merged = true).filter { node ->
+                        node.config
+                            .getOrNull(SemanticsActions.CustomActions)
+                            .orEmpty()
+                            .any { it.label == label }
+                    }
+
+                fun scroll(delta: Float) {
+                    assertTrue(checkNotNull(view.timelineNode().config[SemanticsActions.ScrollBy].action)(0f, delta))
+                    view.settleChat(36)
+                }
+
+                view.settleChat(20)
+                assertTrue(checkNotNull(view.timelineNode().config[SemanticsActions.ScrollToIndex].action)(10))
+                view.settleChat(36)
+                val first =
+                    targets()
+                        .filter { it.layoutInfo.isPlaced && !it.boundsInRoot.isEmpty }
+                        .minBy { it.boundsInRoot.top }
+                val delta = first.boundsInRoot.bottom - view.timelineNode().boundsInRoot.top + 11f
+
+                fun action(placed: Boolean): () -> Boolean {
+                    val node = targets().single { it.id == first.id }
+                    assertEquals(placed, node.layoutInfo.isPlaced)
+                    return node.config[SemanticsActions.CustomActions].single { it.label == label }.action
+                }
+
+                val saved = action(true)
+                scroll(-delta)
+                val cached = action(false)
+                scroll(delta)
+                val fresh = action(true)
+                assertFalse(saved())
+                assertFalse(cached())
+                assertTrue(fresh())
+                view.settleChat(20)
+                assertTrue(view.mediaNodes().any { it.config.getOrNull(SemanticsProperties.PaneTitle) == title })
+                val after = chat.session.state.value
+                assertEquals(before.readThrough, after.readThrough)
+                assertEquals(before.viewState.readThrough, after.viewState.readThrough)
+                assertEquals(before.committedInputs, after.committedInputs)
+                assertEquals(before.playback, after.playback)
             }
         }
     }
