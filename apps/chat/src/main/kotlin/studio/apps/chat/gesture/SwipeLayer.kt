@@ -9,17 +9,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.unit.dp
@@ -31,6 +35,26 @@ import studio.ui.kit.tokens.MotionTokens
 import kotlin.math.abs
 
 private const val REST = 0f
+
+internal val LocalSwipeRows = staticCompositionLocalOf<SwipeRows?> { null }
+
+// Only start and finish invalidate the corners. Translation stays on the graphics layer.
+@Stable
+internal class SwipeRows {
+    private val rows = mutableStateListOf<LayoutCoordinates>()
+    val active get() = rows.toList()
+
+    fun start(row: LayoutCoordinates): () -> Unit {
+        rows.add(row)
+        return { rows.remove(row) }
+    }
+
+    fun crosses(button: Rect): Boolean =
+        rows.any { row ->
+            val bounds = row.takeIf { it.isAttached }?.boundsInRoot()
+            bounds != null && !bounds.isEmpty && bounds.top < button.bottom && bounds.bottom > button.top
+        }
+}
 
 @Stable
 internal class SwipeLayer {
@@ -46,6 +70,12 @@ internal class SwipeLayer {
         returning?.cancel()
         springing.value = false
         drag.floatValue = dp
+    }
+
+    fun afterReturn(done: (() -> Unit)?) {
+        if (done == null) return
+        val animation = returning
+        if (animation == null) done() else animation.invokeOnCompletion { done() }
     }
 
     fun reset(
@@ -88,6 +118,7 @@ internal fun swipeReply(
             .trackSwipe(
                 target,
                 layer,
+                LocalSwipeRows.current,
             ) { if (motion.reduced) layer.dragTo(REST) else layer.reset(scope, motion.bubbleIn.spec) },
         contentAlignment = side,
     ) {
@@ -99,33 +130,34 @@ internal fun swipeReply(
 private fun Modifier.trackSwipe(
     target: SwipeTarget,
     layer: SwipeLayer,
+    rows: SwipeRows?,
     release: () -> Unit,
 ): Modifier =
-    pointerInput(target, layer) {
+    pointerInput(target, layer, rows) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             val gesture = target.reply
             val origin = layer.coordinates?.takeIf { it.isAttached } ?: return@awaitEachGesture
             gesture.begin(target.reserved(origin.positionInWindow().x + down.position.x))
-            var cancelled = true
+            var finish: (() -> Unit)? = null
+            var released = false
             try {
-                while (true) {
+                while (!released) {
                     val change = awaitPointerEvent().changes.active(down.id) ?: break
                     val distance = change.position - down.position
                     val axis = gesture.move(distance.x / density, distance.y / density)
                     if (axis == SwipeAxis.LIST) break
                     if (axis == SwipeAxis.BUBBLE) {
+                        finish = finish ?: rows?.start(origin)
                         layer.dragTo(gesture.shiftDp)
                         change.consume()
                     }
-                    if (!change.pressed) {
-                        cancelled = false
-                        break
-                    }
+                    released = !change.pressed
                 }
             } finally {
-                gesture.end(cancelled)
+                gesture.end(cancelled = !released)
                 release()
+                layer.afterReturn(finish)
             }
         }
     }
