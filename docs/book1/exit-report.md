@@ -65,7 +65,7 @@ entries. Device work and the owner decision are deferred.
 | SizeBudgetTest | 6 passed | Archive limits and comparison identity |
 | Seam check | 20 contracts, 38 files, 3 JVM signatures | Both selector mutations detected |
 | [Ledger audit](ledger-audit.md) | 71 findings across 53 IDs at c6a4cd05 | Exit 1 across 3,542 reachable commits |
-| [Simplicity review](simplicity-report.md) | 25 modules, 261,492 Kotlin lines, 114,210 production, 252 public decisions and 33 interface pairs at b535c37c | No image changes since ac865d96. Coverage and comparison pending |
+| [Simplicity review](simplicity-report.md) | 25 modules, 262,402 Kotlin lines, 114,420 production, 252 public decisions and 33 interface pairs at ed8d49b9 | No image changes since ac865d96. Coverage and comparison pending |
 
 ### Later joined checks
 
@@ -115,7 +115,12 @@ entries. Device work and the owner decision are deferred.
 - At d98c58b8 [21 focused checks](phase-25-report.md#p2512--reachable-controls-at-d98c58b8)
   passed. At b535c37c ten chat checks passed. A separate [fast cancel
   probe](phase-25-report.md#fast-cancellation-still-fails) revived the
-  old reveal in three of three cases. P25.12 remains open.
+  old reveal in three of three cases.
+- At 803d28fa all four native report controls passed. At 483fbc4d all
+  57 selected phone, chat and verifier methods passed. The one formatting
+  failure was corrected at ed8d49b9. All [eight focused controls](phase-25-report.md#focused-confirmation-at-ed8d49b9)
+  passed, including the 47 px banner and five cancellation cases.
+  P25.12 remains open pending the app evidence.
 
 ## Measured budgets and outstanding evidence
 

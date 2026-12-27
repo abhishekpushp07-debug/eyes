@@ -604,3 +604,14 @@ Across 25 modules, 2,422 Kotlin files contain 261,492 lines and
 decisions and the 33 interface pairs are unchanged. The one existing
 320-line file remains. Zero block functions exceed 60 lines. Neither
 comparison changed an image. Coverage and visual acceptance remain open.
+
+### Source inventory at ed8d49b9
+
+Relative to b535c37c, the 19 Kotlin paths added 1,290 lines and removed
+380. Net changes were +2 in build conventions, +394 in phone, +206 in
+chat and +308 in UI test support. The 25 modules now contain 2,428 Kotlin
+files with 262,402 lines, including 114,420 in production. All 252 public
+candidates still have reviewed decisions and the 33 interface pairs are
+unchanged. CheckPurityTask remains the only file over 300 lines at 320.
+Zero block functions exceed 60 lines. No image changed. Coverage and
+visual review remain open.

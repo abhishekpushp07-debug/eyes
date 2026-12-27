@@ -1222,3 +1222,25 @@ Calling it after cancel alone exposed 209 px and shifted the axis
 to 6025. Keep the lower action stable. B's f0f48b4c adds a separate
 neighboring short-row case. Check that with the mounted text
 bubble and distinguish intersecting bounds from pointer delivery.
+
+## Joined 250–257 · B, C and D
+
+The public handoff at f4b5752d superseded the old visibility hold.
+E joined B 21cd83b2, C a9bb417e through 8d79676c in order, and
+D 50fb4ea2. Source and evidence are separate from the next hosted run.
+
+- B · NativeReportTest 4/4 at 803d28fa after the rejected path mutation.
+  Keep the selected signed controls, both archive checks and the single
+  release campaign with its two generated reports bound to the same run.
+- C · E reproduced the 47 px miss on a7657879. Reuse [the enclosing
+  window measurements](../book1/phase-25-report.md#p2512--enclosing-windows-and-held-presses).
+  For the next eligible app observations, match target, root and
+  observation across the existing records and targetWindow. Retain
+  count, placement, viewport and physical intersection separately.
+- D · The old press after cancel and the half-pixel collision both
+  returned under the two injected faults. All 11 restored chat methods
+  passed at 483fbc4d. Keep this separate from both comparison images.
+- E · Keep P19.24 ledgerCheck and the three app methods open with the
+  images. The failed hosted result remains c6a4cd05. P23.25 and P25.24
+  still require a qualifying run and the unresolved ledger evidence.
+  No new device or owner outcome.

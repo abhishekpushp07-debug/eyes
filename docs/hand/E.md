@@ -1065,3 +1065,30 @@ JOINED 249 b535c37ce3e5dfae7dc12d844ccfc74868087e38
 - [P25.12](../book1/phase-25-report.md#p2512--the-opposite-corner-at-b535c37c) · The wrong key replaced the other corner, ID 319 to 321. Restored 10/10 in 694 s, four files passed ktlint and detekt. Mount 0/1,120, seams 20/38/3, Compose 561/458/0. [Inventory](../book1/simplicity-report.md#source-inventory-at-b535c37c) counted 261,492 lines.
 - [D follow-up](../questions/E.md#d--cancel-before-the-first-moving-frame) · At b535c37c three fast cancellations revived the saved press. A matched pair without any drag-time callback isolated the stale activation. With no saved press, 22 px remained. The saved press revealed 209 px. Keep this open alongside B's short-neighbor case from f0f48b4c.
 - Publication held. The repository reported public at the hourly check, remote E still 42fb0610. Orders 07c1feba, B f0f48b4c, C 2830c0e1 and D bcf6847f. No new gate, archive, campaign, image or phone result. Preserve the three app cases, two image comparisons and P19.24 on c6a4cd05, P23.25, P25.24 and the 71 outstanding findings. The owner decision and physical checks remain deferred.
+
+## Joined 250–257 · Rejected paths, notifications and chat
+
+JOINED 250 803d28fab403d2a1021f6970f90f601dd7e65a91
+
+JOINED 251 70f385d2b52fa93a6cee069c123d014470568901
+
+JOINED 252 44a79d8cb7e6d874d4f5517f62b963f097662a2f
+
+JOINED 253 cfeb9f918d5d3485f6a846e5edf1fe3b47172115
+
+JOINED 254 4190dd93e5461f874546cb6581899142cd4b46d8
+
+JOINED 255 a765787989f84932fbf90babb7814e20ec9db088
+
+JOINED 256 483fbc4dfdf8c81822b740da42b6433c59fe711d
+
+- The owner confirmed public publication. GitHub verified f4b5752d on studio/e-23-24, including b535c37c. This supersedes the earlier publication hold. Shared results stay on E. Main and the release decision remain separate.
+- B 21cd83b2 via 8db0522b, C a9bb417e then 3c60f33c then fbf1459a then 8d79676c via 9427ab51, D 50fb4ea2 via 0b0b67d7. The two native, eight phone and six chat paths match. No moving tips, budget edits or reference changes.
+- Four isolated slots. The fixed E lead integrated, implemented window projection and ran the joined checks. All three selectable workers used GPT-6.3 Astra Ultra. banner_verify built the mounted cases, gesture_check reviewed the projection and Android compatibility, boundary_review verified the inputs and added child, combined scale and translation cases to the review.
+- [P24.21](../book1/phase-24-report.md#p2421--rejected-bundle-paths-at-803d28fa) · Reintroducing the rejected path failed one selected method in 289 s. Restored 4/4 in 60 s. Synthetic archives only.
+
+JOINED 257 ed8d49b930ab4519c6e79650b04c29df0dbb14df
+
+- [P25.12](../book1/phase-25-report.md#p2512--enclosing-windows-and-held-presses) · On a7657879 the root-only check missed C94 at 47 px, with 48 and 49 px passing as expected. Five isolated changes triggered six assertions in 750 s. At 483fbc4d phone 19/19, chat 11/11, verifier 27/27. One line wrap failed ktlint in the 1,135 s run. The whitespace correction at ed8d49b9 passed that check and 3/3 C94 and 5/5 cancellation controls in 261 s. No skips. All 19 affected paths passed ktlint and detekt across these runs.
+- Mount 0/1,121, seams 20/38/3, Compose 13/561/458/0, purity and genericity passed. [Inventory](../book1/simplicity-report.md#source-inventory-at-ed8d49b9) found 262,402 lines. The previous hosted failures at c6a4cd05 still cover two images, three app methods and P19.24 ledgerCheck. Keep P23.25 and P25.24 open, including 71 findings across 53 IDs. No new gate, release, phone or owner outcome.
+- The hourly check found orders 07c1feba and remote E f4b5752d. B ac6b3597 sent scaled line cases and C ae557070 supplied placement controls. D da950c95 offers c7965a79 for chat menus after 50fb4ea2. Review these independently after this checkpoint.

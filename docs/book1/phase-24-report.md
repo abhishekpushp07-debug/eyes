@@ -377,3 +377,18 @@ line 78 in 131 s. The original file restored byte for byte passed
 A report file alone cannot certify native verification. The selected
 release task, both archives and new paired download measurements are
 still required.
+
+### P24.21 · Rejected bundle paths at 803d28fa
+
+B 21cd83b2 joined at 803d28fa. The report uses fixed diagnostics for
+malformed native paths, unsupported ABIs and duplicates. The release task
+compares the packaged inventory with the required paths and checks each
+ELF before writing or logging the summary. Only an approved path can
+appear in the ELF diagnostic.
+
+On the joined tree, adding the rejected path back to the malformed-path
+diagnostic failed NativeReportTest at line 81 in 289 s. Restoring the
+original bytes passed all four methods in 60 s with zero skips. The
+archives were synthetic. This check supplies no new download measurement
+or signed release result. P24.03 and the final paired measurements remain
+open.

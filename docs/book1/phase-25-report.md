@@ -2808,3 +2808,83 @@ The other variant invoked the saved action after cancellation.
 It returned true and moved the axis to 6025, exposing 209 px.
 This isolates the retained action from the cancel itself. It
 does not establish overlap during a drawn frame.
+
+## P25.12 · Enclosing windows and held presses
+
+### C94 on the joined phone shell
+
+On a7657879 a 412 × 915 mdpi shell had a 48 px header and a nested
+banner at y48–112. The local owner, clickable area and touch region
+stayed 412 × 64. Moving just the external clip produced three different
+reachable heights. The test located a single matching AndroidView host
+at each position. At x206 a fresh tap one pixel above each cut missed.
+A tap on each cut opened the notice exactly once.
+
+| Clip starts at y | Reachable height | Required | Audit at a7657879 |
+| --- | --- | --- | --- |
+| 65 | 47 px | Flag | Missed |
+| 64 | 48 px | Pass | Passed |
+| 63 | 49 px | Pass | Passed |
+
+The negative control failed at OuterClipProbeTest line 111 after
+1,090 s. The root-only check reported zero issues in each case.
+The existing root intersection still protects the edge of each local
+window. The enclosing clip requires an additional measurement.
+
+At 483fbc4d the verifier matches the host by view identity. It maps
+the clipped local touch rectangle through the child view and the parent
+slot, intersecting successive visible windows. Local bounds remain a
+limit even under magnification. The extra numeric diagnostic separates
+the owner, slot, paint, touch and reachable rectangles. The previous
+target and context fields stay available. These measurements cover
+translation, axis-aligned scaling and clipping in the synthetic mounts.
+
+### Negative controls on a7657879
+
+Five temporary one-line changes caused all six selected methods to fail
+in 750 s. The runner restored all five files before advancing. Each
+failure came from a test assertion, with zero skips.
+
+| Change in isolation from the joined branch | Failure site | Observation |
+| --- | --- | --- |
+| Reverse the moved-card comparison | MovingBannerPressTest 61 and 143 | An outside release and a resize both consumed an old press |
+| Collapse the sequence in the row key | BurstHandoffTest 128 | A held press dismissed the identical successor, batch 2 |
+| Accept a locally wide, fully clipped slot | FocusedBanner 38 | The host kept focus |
+| Allow the prior action until used | EdgePlacementTest 81 | A canceled swipe revived the old press before another frame |
+| Round down vertical touch padding | EdgeNeighborTest 50 | A half-pixel intersection left the corner active |
+
+### Restored behavior at 483fbc4d
+
+All 57 selected methods passed with no errors or skips. The 19 phone
+checks covered motion and resize (6), burst handoff (4), and banner
+accessibility (9). Chat passed 8 placement checks and 3 neighbor checks.
+The 27 verifier checks included 8 new mounted cases. They cover the
+47/48/49 boundary, two scales, a shorter child in a tall slot, combined
+scale and clip, and a translated Android child. A sibling outside the
+clip retained its target. The three A11yAuditTest methods here belong to
+UI test support. The app's three failed methods still need evidence.
+
+The 1,135 s run exited 1 on one formatting check at
+MountedOuterWindowTest line 149. Detekt checked 19 files and ktlint
+passed 16 files in the other three groups. Purity and genericity passed.
+Mount found 0 unreferenced files out of 1,121. Seams checked 20 contracts,
+38 files and 3 JVM signatures. Compose reported 13 modules, 561 composables,
+458 skippable and 0 unstable. At ed8d49b9 only the test's origin expression
+changed line wrapping. Its non-whitespace characters are identical.
+
+### Focused confirmation at ed8d49b9
+
+The outstanding three-file ktlint check and all eight private mounted
+controls passed in 261 s, with zero skips. The original C94 shell now
+reports exactly one target issue at y65. The local owner, paint and raw
+touch are 412 × 64 at y48. The external slot and the reachable
+intersection are 412 × 47 at y65. Cuts at y64 and y63 each produced
+zero issues. All three cut-edge taps still opened exactly once.
+
+In chat, three immediate cancellation cases used 20 or 72 px travel,
+including one with 12 frames after cancellation. Two more controls
+isolated the saved callback from the drag. The canceled press stayed
+retired and the fresh tap exposed all 209 px. The lower action remained
+stable. Focus, both read positions, committed inputs and playback stayed
+unchanged. These are synthetic checks. The app methods, both reference
+comparisons, final campaign and release measurements remain separate.
