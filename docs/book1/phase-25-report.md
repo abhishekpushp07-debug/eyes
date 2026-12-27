@@ -301,6 +301,16 @@ items across four categories. The [owner’s guide](../handbook/owner-guide-hing
 explains that only the test copy offers playtest export. A scratch check
 rejected omissions on all six pages. Owner feedback remains outstanding.
 
+The six tracked pages at d4f66df8 match ec096b42 and C hand
+33e45e21 byte for byte. The nine fenced blocks, including eight
+shell blocks across all six pages, match 96863b51. At that revision
+C ran the six Mini commands. The two compiler omissions at 5cbb6b4d
+each exited 1. Those checks are separate from the earlier four
+omission checks. The later notebook clarification at 86908d55
+preserved the command examples. The owner's guide explains the two
+file extensions by what each contains. Installation, final reports
+and owner feedback have no new evidence. P25.17 still waits on P25.16.
+
 ## Mounted journeys on be1b140e
 
 In 2,605 seconds, seven of eight tests passed. Only the seeded season

@@ -652,3 +652,13 @@ the Vertical name collision and zero changed reference paths.
 [The table](../book1/simplicity-report.md#sources-at-3cbc1645-and-d4f66df8)
 records 253,706 Kotlin lines, including 112,976 production lines.
 Aggregate coverage and actual reference comparisons remain outstanding.
+
+## P25.17 · Tracked guide evidence
+
+E and e167_scene matched six pages at d4f66df8 to C 33e45e21 and
+ec096b42. All nine fenced examples match 96863b51. e167_watch reviewed
+the 74-line owner guide. E checked that the two file endings on line 61
+are explained together by purpose. The six historical Mini commands,
+8/8 endings per episode and zero faults retain their original scope.
+The [open note](../blockers/P25.17.md) now distinguishes the tracked
+guides from the deferred install and owner work. No rerun or approval.
