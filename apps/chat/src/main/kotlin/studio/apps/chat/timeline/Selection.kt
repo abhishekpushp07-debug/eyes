@@ -13,12 +13,18 @@ internal class Selection(
     private val tick: () -> Unit,
     private val changed: (Long?) -> Unit = {},
 ) {
-    var key: Long? by mutableStateOf(null)
+    // A new selection of the same message must not revive a retained menu action.
+    class Pick(
+        val key: Long,
+    )
+
+    var pick: Pick? by mutableStateOf(null)
         private set
+    val key: Long? get() = pick?.key
 
     fun longPress(seq: Long) {
         if (key == seq) return
-        key = seq
+        pick = Pick(seq)
         changed(seq)
         tick()
     }
@@ -38,7 +44,7 @@ internal class Selection(
     /** true consumes back. A second press may leave the conversation. */
     fun clear(): Boolean {
         if (key == null) return false
-        key = null
+        pick = null
         changed(null)
         return true
     }

@@ -321,6 +321,9 @@ class JourneyMetricsTest(unittest.TestCase):
               "touch.dp=0,0,48,48 hit.dp=0,0,48,1")
     action = "actionEdge=8 root=0 scale=1.3 observation=104 merged=-1 raw=37,21 tap=8 hold=-1 custom=-1"
 
+    route = ("routeEdge=12 root=0 scale=1.3 observation=104 reply=1 proof=0 node=12 placed=0 tap=0 hold=0 "
+             "singleLabel=0 route=0 available=-1 replyShort=-1 photoShort=-1 canReply=1")
+
     def summaries(self, rows, total=1):
         lines = rows + [
             f"scale={scale} screens=118 nodes=2293 contrastPairs=148 issues={2 if scale == '1.3' else 0} "
@@ -426,6 +429,8 @@ class JourneyMetricsTest(unittest.TestCase):
                 with self.subTest(field=before), self.assertRaises(ValueError):
                     self.summaries(rows)
                 rows.append(record)
+                source = self.route.replace("=12 ", "=9 ").replace("104", "10")
+                rows.append(source.replace(before, after))
             summaries = self.summaries(rows)
             self.assertIn("parentless_matched=0 parentless_unmatched=1", " ".join(summaries))
             self.assertIn("parentless_310_matched=0 parentless_310_unmatched=1", " ".join(summaries))
@@ -438,7 +443,7 @@ class JourneyMetricsTest(unittest.TestCase):
         custom = self.action.replace("tap=8", "tap=-1").replace("custom=-1", "custom=12")
         gestures = "actionEdge=9 root=0 scale=1.3 observation=104 merged=8 raw=8,37,21 tap=9 hold=9 custom=-1"
         unrelated = self.action.replace("actionEdge=8", "actionEdge=10")
-        summaries = self.summaries([gestures, unrelated, *rows, custom], total=2)
+        summaries = self.summaries([gestures, unrelated, self.route, *rows, custom], total=2)
         self.assertEqual([custom, gestures], [s for s in summaries if s.startswith("actionEdge=")])
         self.assertIn("action_scale=1.3 required=2 matched=2 absent=3 unresolved=0 resolved=3", summaries)
         for candidates in ([custom], [gestures], [custom, gestures, custom],
@@ -448,7 +453,32 @@ class JourneyMetricsTest(unittest.TestCase):
                            [custom, gestures.replace("root=0", "root=1")],
                            [custom, gestures.replace("104", "105")]):
             with self.subTest(candidates=candidates), self.assertRaises(ValueError):
-                self.summaries(rows + candidates + [unrelated], total=2)
+                self.summaries(rows + candidates + [unrelated, self.route], total=2)
+
+    def test_route_follows_the_raw_custom_owner_and_never_a_sibling(self):
+        context = self.context.replace("tap=true hold=false custom=0", "tap=false hold=false custom=1")
+        action = self.action.replace("tap=8", "tap=-1").replace("custom=-1", "custom=12")
+        rows = [self.target, context, self.window, action]
+        source = self.route
+        child = (source.split("node=")[0] + "node=19 placed=1 tap=1 hold=1 singleLabel=1 route=1 "
+                 "available=0 replyShort=1 photoShort=0 canReply=0")
+        sibling = source.replace("=12 ", "=18 ")
+        routes = [sibling, source, child]
+        result = self.summaries(routes + rows)
+        self.assertEqual([source, child], [s for s in result if s.startswith("routeEdge=")])
+        self.assertIn(source, self.summaries(rows + [source]))
+        for extra in ([sibling], [child], [source, source], [source, child, child],
+                      [source, child.replace("reply=1", "reply=0")],
+                      [source, child.replace("route=1", "route=0")],
+                      [source, child.replace("node=19", "node=12")],
+                      [source, sibling, child, child.replace("Edge=12", "Edge=18")]):
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                self.summaries(rows + extra)
+        for before, after in (("root=0", "root=1"), ("104", "105"), ("104", "119"), ("1.3", "1.0"),
+                              ("placed=0", "placed=2"), ("canReply=1", "canReply=" + CANARY),
+                              ("route=0", "route=1"), ("node=12", "node=012"), ("reply=1", "reply=-2")):
+            with self.subTest(after=after), self.assertRaises(ValueError):
+                self.summaries(rows + [source.replace(before, after)])
 
     def test_ambiguous_callbacks_preserve_the_independently_resolved_hold(self):
         context = self.context.replace("hold=false custom=0", "hold=true custom=2")

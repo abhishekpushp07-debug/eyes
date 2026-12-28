@@ -1,0 +1,87 @@
+package studio.app
+
+import androidx.compose.runtime.CompositionLocal
+import androidx.compose.runtime.CompositionLocalMap
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.getOrNull
+import studio.script.model.LexKeys
+
+// Read public JVM getters in the debug test only. Keep chat internals out of the app's production API.
+private object RouteLocals {
+    // The isolated C branch predates the joined route. Missing getters on a joined build must still fail.
+    private val photos =
+        try {
+            Class.forName("studio.apps.chat.timeline.PhotoRouteKt")
+        } catch (_: ClassNotFoundException) {
+            null
+        }
+    private val composer = Class.forName("studio.apps.chat.composer.QuotePreviewKt")
+    val route = photos?.local("getLocalPhotoRoute")
+    val label = photos?.local("getLocalPhotoLabel")
+    val quote = photos?.let { composer.local("getLocalCanQuote") }
+
+    private fun Class<*>.local(name: String) = getMethod(name).invoke(null) as CompositionLocal<*>
+}
+
+private fun Boolean.bit() = if (this) YES else NO
+
+private fun Any.flag(getter: String) = (javaClass.getMethod(getter).invoke(this) as Boolean).bit()
+
+private fun SemanticsNode.locals() =
+    layoutInfo.javaClass.getMethod("getCompositionLocalMap").invoke(layoutInfo) as CompositionLocalMap
+
+private fun CompositionLocalMap.hasLabel() = RouteLocals.label?.let { this[it] } != null
+
+private fun CompositionLocalMap.flags(): String {
+    val route = RouteLocals.route?.let { this[it] }
+    val permission =
+        if (route == null) {
+            RouteLocals.quote?.let { this[it] }
+        } else {
+            route.javaClass.getMethod("getCanReply").invoke(route)
+        }
+    val allowed = permission?.let { ((it as Function0<*>).invoke() as Boolean).bit() } ?: NO_ROUTE
+    return "singleLabel=${hasLabel().bit()} route=${(route != null).bit()} " +
+        "available=${route?.flag("available") ?: NO_ROUTE} replyShort=${route?.flag("getReplyShort") ?: NO_ROUTE} " +
+        "photoShort=${route?.flag("getPhotoShort") ?: NO_ROUTE} canReply=$allowed"
+}
+
+// Keep raw ancestry even when a child loses both direct gestures. Never associate a sibling by bounds.
+internal fun SemanticsNode.reportRoute(
+    key: String,
+    word: (String) -> String,
+    report: (String) -> Unit,
+) {
+    val actions = config.getOrNull(SemanticsActions.CustomActions).orEmpty()
+    if (actions.isEmpty()) return
+    val reply = actions.count { it.label == word(LexKeys.LIVE_REPLY_ACTION) }
+    val proof = actions.count { it.label == word(LexKeys.EVIDENCE_ATTACH) }
+    val prefix = "routeEdge=$id $key reply=$reply proof=$proof"
+    report("$prefix ${sample(locals())}")
+    reportChildren(prefix, report)
+}
+
+private fun SemanticsNode.reportChildren(
+    prefix: String,
+    report: (String) -> Unit,
+) {
+    for (child in children) {
+        if (!child.config.getOrNull(SemanticsActions.CustomActions).isNullOrEmpty()) continue
+        val locals = child.locals()
+        if (locals.hasLabel() || SemanticsActions.OnClick in child.config ||
+            SemanticsActions.OnLongClick in child.config
+        ) {
+            report("$prefix ${child.sample(locals)}")
+        }
+        child.reportChildren(prefix, report)
+    }
+}
+
+private fun SemanticsNode.sample(locals: CompositionLocalMap) =
+    "node=$id placed=${layoutInfo.isPlaced.bit()} tap=${(SemanticsActions.OnClick in config).bit()} " +
+        "hold=${(SemanticsActions.OnLongClick in config).bit()} ${locals.flags()}"
+
+private const val YES = 1
+private const val NO = 0
+private const val NO_ROUTE = -1
