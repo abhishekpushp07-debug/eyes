@@ -1,0 +1,15 @@
+# P45.03 · Entitlements · isolated proposal
+
+Run from the directory containing P45.03 with the local Kotlin distribution at `KC`.
+
+```sh
+mkdir -p build/l1
+"$KC/bin/kotlinc" $(find P45.03 -name '*.kt') -d build/l1/ownership.jar &&
+java -Djava.io.tmpdir=build/l1 -cp "build/l1/ownership.jar:$KC/lib/kotlin-stdlib.jar" studio.services.core.EntitlementsTest
+```
+
+Use one instance per app-private no-backup file. Load at the service boundary, then query the immutable
+snapshot offline. The verifier must return false on malformed input. On each read it must bind the signed package, product and purchased
+state. Internal and beta grants come from build configuration only. They cannot be loaded from disk.
+The fixture compares synthetic proofs. Production ID mapping, verifier wiring, the actual save-schema scan,
+Android storage compatibility, integration and dependency gates remain open. Do not ship this proposal.

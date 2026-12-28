@@ -1,0 +1,90 @@
+package studio.services.core.pay
+
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.io.FileOutputStream
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption
+import studio.services.core.pay.EntitlementSource.Grant
+import studio.services.core.pay.EntitlementSource.Purchase
+
+/**
+ * One writer per private no-backup file. Verify provenance and product binding independently
+ * of current catalogue membership. Reject malformed proofs with false, never an exception.
+ */
+class EntitlementStore(
+    private val file: Path,
+    catalogue: Map<TitleId, Map<Int, Set<ProductId>>>,
+    build: Build = Build.Release,
+    grants: Map<ProductId, Grant> = emptyMap(),
+    private val verify: (ProductId, Purchase) -> Boolean,
+) {
+    private val access = catalogue.mapValues { (_, rows) -> rows.mapValues { it.value.toSet() } }
+    private val products = access.values.flatMap { it.values.flatten() }.toSet()
+    private val overrides = if (build == Build.Release) emptyMap() else grants.filterKeys { it in products }
+
+    private fun verified(): MutableMap<ProductId, Purchase> {
+        val result = mutableMapOf<ProductId, Purchase>()
+        try {
+            DataInputStream(Files.newInputStream(file).buffered()).use { input ->
+                if (input.readInt() != 1) return mutableMapOf()
+                val count = input.readInt()
+                if (count !in 0..4096) return mutableMapOf()
+                repeat(count) {
+                    val id = ProductId(input.readUTF())
+                    val proof = Purchase(input.readUTF(), input.readUTF())
+                    if (verify(id, proof)) result[id] = proof
+                }
+                if (input.read() != -1) return mutableMapOf()
+            }
+        } catch (_: java.nio.file.NoSuchFileException) {
+            return mutableMapOf()
+        } catch (_: java.io.EOFException) {
+            return mutableMapOf()
+        } catch (_: java.io.UTFDataFormatException) {
+            return mutableMapOf()
+        }
+        return result
+    }
+
+    private fun replace(held: Map<ProductId, Purchase>) {
+        require(held.size <= 4096)
+        val dir = file.toAbsolutePath().parent
+        Files.createDirectories(dir)
+        val tmp = Files.createTempFile(dir, "owned-", ".tmp")
+        try {
+            FileOutputStream(tmp.toFile()).use { stream ->
+                val out = DataOutputStream(stream.buffered())
+                out.writeInt(1)
+                out.writeInt(held.size)
+                for ((id, proof) in held) {
+                    out.writeUTF(id.value)
+                    out.writeUTF(proof.receipt)
+                    out.writeUTF(proof.signature)
+                }
+                out.flush()
+                stream.fd.sync()
+            }
+            Files.move(tmp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        } finally {
+            Files.deleteIfExists(tmp)
+        }
+    }
+
+    @Synchronized fun read() = Entitlements(access, overrides + verified().filterKeys { it in products })
+
+    @Synchronized fun record(id: ProductId, proof: Purchase): Boolean {
+        if (id !in products || !verify(id, proof)) return false
+        val held = verified()
+        if (held.put(id, proof) != proof) replace(held)
+        return true
+    }
+
+    @Synchronized fun remove(id: ProductId, reason: Removal): Removal? {
+        val held = verified()
+        if (held.remove(id) == null) return null
+        replace(held)
+        return reason
+    }
+}
