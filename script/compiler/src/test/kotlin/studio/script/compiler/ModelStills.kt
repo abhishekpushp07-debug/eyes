@@ -29,6 +29,18 @@ internal object ModelStills {
                 lossless.copyOf().apply { this[27] = 1 },
                 lossless.copyOf().apply { this[39] = 1 },
             )
-        return malformed + mismatched
+        return malformed + mismatched + invalidFrames()
     }
+
+    @Suppress("MagicNumber") // Version, frame tag and partition bits in the synthetic frames.
+    private fun invalidFrames() =
+        listOf(
+            front.copyOf().apply { this[24] = 0x20 }, // VP8L version 1
+            lossless.copyOf().apply { this[42] = 0x40 },
+            back.copyOf().apply { this[48] = 0x11 }, // interframe
+            back.copyOf().apply { this[48] = 0x18 }, // reserved profile
+            back.copyOf().apply { this[48] = 0 }, // hidden frame
+            back.copyOf().apply { this[49] = 0 }, // empty first partition
+            back.copyOf().apply { this[50] = 1 }, // first partition past VP8 chunk
+        )
 }

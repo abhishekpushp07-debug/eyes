@@ -154,8 +154,7 @@ internal class ModelFiles(
     ): Boolean {
         val path = root.resolve("assets/img/e$episode/$id.webp")
         if (path !in files || Files.size(path) > MAX_STILL) return false
-        val bytes = Files.newInputStream(path).use { it.readNBytes(MAX_STILL) }
-        return bytes.hasWebpFrame()
+        return Files.newInputStream(path).use { it.readNBytes(MAX_STILL) }.hasWebpFrame()
     }
 }
 
@@ -194,13 +193,18 @@ private fun ByteBuffer.matchesFrame(
         if (length <= 5 || get(payload).toInt() != 0x2f) return false
         val bits = getInt(payload + 1)
         val canvas = AssetHeaders.inspect("image", array())
-        return canvas.width == (bits and 0x3fff) + 1 && canvas.height == ((bits ushr 14) and 0x3fff) + 1
+        return bits ushr 29 == 0 &&
+            canvas.width == (bits and 0x3fff) + 1 && canvas.height == ((bits ushr 14) and 0x3fff) + 1
     }
     if (length <= 10 || getInt(payload + 3) and 0xffffff != 0x2a019d) return false
+    if (!(getInt(payload) and 0xffffff).isStillTag(length)) return false
     val canvas = AssetHeaders.inspect("image", array())
     return canvas.width == getShort(payload + 6).toInt() and 0x3fff &&
         canvas.height == getShort(payload + 8).toInt() and 0x3fff
 }
+
+@Suppress("MagicNumber") // Visible VP8 key frame, profile 0..3, nonempty first partition and room for the next.
+private fun Int.isStillTag(length: Int): Boolean = this and 0x19 == 0x10 && (this ushr 5) in 1 until (length - 10)
 
 internal fun ModelIssue.diagnostic(inspection: Inspection): String {
     if (this != ModelIssue.ASSET_MODEL_EXTENSION || inspection !is Inspection.Model) return name
