@@ -1,0 +1,104 @@
+package studio.services.core
+
+import java.nio.channels.FileChannel
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import java.nio.file.StandardCopyOption.REPLACE_EXISTING
+import java.nio.file.StandardOpenOption.WRITE
+import studio.services.core.consent.AppConsentStore
+import studio.services.core.consent.ConsentSettings
+import studio.services.core.consent.Purpose.Usage
+import studio.services.core.consent.Purpose.Diagnostics
+import studio.services.core.telemetry.*
+
+private class Disk(private val file: Path, private val kill: Boolean = false) : QueueFile {
+    private val temp = file.resolveSibling("staging")
+    var faults = 0
+    override fun reportCorruptSnapshot() { faults++ }
+    override fun read(): ByteArray {
+        Files.deleteIfExists(temp)
+        return if (Files.notExists(file)) byteArrayOf() else Files.readAllBytes(file)
+    }
+
+    override fun replace(bytes: ByteArray) {
+        Files.write(temp, bytes)
+        FileChannel.open(temp, WRITE).use { it.force(true) }
+        if (kill) Runtime.getRuntime().halt(79)
+        Files.move(temp, file, REPLACE_EXISTING, ATOMIC_MOVE)
+    }
+}
+
+object BatchQueueTest {
+    private fun id(n: Int) = BatchId(0L, n.toLong())
+
+    @JvmStatic
+    fun main(args: Array<String>) {
+        if (args.isNotEmpty()) {
+            BatchQueue(Disk(Path.of(args.single()), true)) { 0 }.append(Usage, id(2), byteArrayOf(7))
+            error("expected process termination before commit")
+        }
+        val root = Files.createTempDirectory(Path.of("build/l3"), "queue-")
+        try {
+            var day = 0
+            val file = root.resolve("queue")
+            fun reopen() = BatchQueue(Disk(file)) { day }
+            val q = reopen()
+            q.append(Usage, id(1), byteArrayOf(1))
+            val child = ProcessBuilder(
+                Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "-cp", System.getProperty("java.class.path"), BatchQueueTest::class.java.name, file.toString()
+            ).inheritIO().start()
+            check(child.waitFor() == 79 && Files.exists(root.resolve("staging")))
+            check(reopen().pending(Usage) == listOf(id(1)) && !Files.exists(root.resolve("staging")))
+            val intact = Files.readAllBytes(file)
+            val corrupt = intact.copyOf()
+            corrupt[corrupt.lastIndex] = 9
+            Files.write(file, corrupt)
+            val damaged = Disk(file)
+            check(BatchQueue(damaged) { day }.body(Usage, id(1)) == null)
+            check(damaged.faults == 1 && Files.size(file) == 0L)
+            Files.write(file, intact)
+            check(!q.append(Usage, id(1), byteArrayOf(9)))
+            check(!q.append(Usage, id(2), ByteArray(32769)))
+            for (n in 2..201) q.append(Usage, id(n), byteArrayOf(1))
+            check(reopen().pending(Usage) == (2..201).map(::id))
+            q.clear(Usage)
+            check(Files.size(file) == 0L)
+            for (n in 1..8) q.append(Usage, id(n), ByteArray(32768))
+            check(reopen().pending(Usage) == (2..8).map(::id) && Files.size(file) <= 262144)
+            q.clear(Usage)
+            q.append(Usage, id(3), byteArrayOf(3))
+            day = 1
+            q.append(Usage, id(4), byteArrayOf(4))
+            day = 7
+            check(reopen().pending(Usage) == listOf(id(4)))
+            check(q.sent(id(4)) && !q.sent(id(4)))
+            val consent = AppConsentStore(ConsentSettings(), { 1 }, { day }, q::clear)
+            consent.grant(Usage, true)
+            consent.grant(Diagnostics, true)
+            q.append(Diagnostics, id(5), byteArrayOf(5))
+            val baseline = Files.readAllBytes(file)
+            q.append(Usage, id(6), ByteArray(500) { 6 })
+            val stale = q.pending(Usage).single()
+            consent.decline(Usage)
+            check(Files.readAllBytes(file).contentEquals(baseline))
+            check(reopen().pending(Diagnostics) == listOf(id(5)))
+            consent.grant(Usage, true)
+            check(q.body(Usage, stale) == null && !q.sent(stale))
+            day = 8
+            check(q.sent(id(5)))
+            day = 6
+            check(reopen().remembered() == listOf(id(4), id(5)))
+            day = 36
+            check(reopen().remembered() == listOf(id(4), id(5)))
+            day = 37
+            check(reopen().remembered() == listOf(id(5)))
+            day = 38
+            check(reopen().remembered().isEmpty() && Files.size(file) == 0L)
+            println("BatchQueueTest PASS count, bytes, age, halt, consent purge, stale handle, expiry, rollback, corruption")
+        } finally {
+            root.toFile().deleteRecursively()
+        }
+    }
+}
