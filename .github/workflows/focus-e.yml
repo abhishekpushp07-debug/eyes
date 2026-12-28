@@ -454,8 +454,14 @@ jobs:
                       print(f"draft_source={position}")
                   # Other dependencies may also be rate limited. Let Gradle retry, never probe an unknown URL.
                   limited = re.search(r"Could not (?:GET|HEAD|resolve)\b[^\n]*status code 429\b", text)
+                  # A compile or resource task may stop at classpath resolution before any test worker starts.
+                  pretest = (r"^Execution failed for task ':[\w:-]+:(?:checkDebugAarMetadata|"
+                             r"compileDebug(?:UnitTest)?Kotlin|processDebugResources)'[.]\r?\n"
+                             r"(?=> Could not resolve all (?:files|dependencies|artifacts) for configuration )")
                   started = re.search(r"tests? completed|There were failing tests|Gradle Test Executor|"
-                                      r"Test worker| > .+ FAILED|Execution failed for task '(?!:app:testDebugUnitTest')", text)
+                                      r"Test worker| > .+ FAILED|Execution failed for task '(?!:app:testDebugUnitTest')",
+                                      re.sub(pretest, "", text, flags=re.M))
+                  print(f"draft_request_429={int(bool(limited))} draft_other_failure_or_execution={int(bool(started))}")
                   if (attempt < 2 and limited and not started and not positions
                           and reasons == {"Could not resolve", "status code 429"}
                           and set(re.findall(r"status code (\d{3})", text)) == {"429"}):

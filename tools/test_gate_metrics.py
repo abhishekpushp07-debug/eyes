@@ -293,6 +293,37 @@ class PassageTest(unittest.TestCase):
                 self.fingerprints(bad, failed)
 
 
+class DraftResolutionTest(unittest.TestCase):
+    def test_only_pretest_dependency_throttling_can_retry(self):
+        workflow = (SCRIPT.parents[1] / ".github/workflows/focus-e.yml").read_text()
+        block = workflow.split("# Warm the shared Gradle", 1)[1].split("<<'PY'\n", 1)[1]
+        script = dedent(block.split("\n          PY\n", 1)[0])
+        cause = ("> Could not resolve all files for configuration ':app:debugRuntimeClasspath'.\n"
+                 "  > Could not GET 'https://example.invalid/a'. Received status code 429\n")
+        prefix = "Execution failed for task ':app:checkDebugAarMetadata'.\n"
+        for failure, attempts in (
+            (prefix + cause, 3),
+            (prefix.replace("checkDebugAarMetadata", "compileDebugUnitTestKotlin") + cause, 3),
+            (prefix.replace("checkDebugAarMetadata", "testReleaseUnitTest") + cause, 1),
+            (prefix + "> Compilation error\n" + cause, 1),
+            (prefix + cause + "status code 403\n", 1),
+            (prefix + cause + "Gradle Test Executor 1\n", 1),
+            (prefix + cause + "ExampleTest > method FAILED\n", 1),
+        ):
+            with self.subTest(failure=failure), tempfile.TemporaryDirectory() as folder:
+                stub = ("import subprocess, time\n"
+                        "def run(args, stdout, stderr):\n"
+                        f"    stdout.write({failure.encode()!r})\n"
+                        "    return subprocess.CompletedProcess(args, 1)\n"
+                        "subprocess.run = run\ntime.sleep = lambda _: None\n")
+                result = subprocess.run([sys.executable, "-BI", "-"], input=stub + script, text=True,
+                                        cwd=folder, env={"RUNNER_TEMP": folder}, capture_output=True)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("draft_reports=0", result.stderr)
+                self.assertEqual(result.stdout.count("draft_attempt="), attempts)
+                self.assertNotIn("example.invalid", result.stdout + result.stderr)
+
+
 class NoticeMetricsTest(unittest.TestCase):
     def test_reply_pairs_keep_their_own_identity_and_first_short_side(self):
         metrics = runpy.run_path(SCRIPT)["reveal_metrics"]
