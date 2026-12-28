@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import studio.apps.chat.PressBounds
 import studio.apps.chat.rememberControlAction
 import studio.ui.kit.Studio
 import studio.ui.kit.tokens.MotionTokens
@@ -143,15 +144,18 @@ internal fun swipeReply(
 ) {
     val scope = rememberCoroutineScope()
     val motion = Studio.motion
+    // Track the stationary row, not the layer translated by the swipe itself.
+    val press = remember { PressBounds() }
     val side = if (target.outgoing) Alignment.CenterEnd else Alignment.CenterStart
     Box(
         modifier
+            .then(press.modifier)
             .onPlaced { layer.coordinates = it }
             .trackSwipe(
                 target,
                 layer,
                 LocalSwipeRows.current,
-                rememberControlAction { true },
+                rememberControlAction { press.accepts() },
             ) { if (motion.reduced) layer.dragTo(REST) else layer.reset(scope, motion.bubbleIn.spec) },
         contentAlignment = side,
     ) {
@@ -177,7 +181,7 @@ private fun Modifier.trackSwipe(
             var released = false
             try {
                 while (!released) {
-                    val change = awaitPointerEvent().changes.active(down.id) ?: break
+                    val change = awaitPointerEvent().changes.active(down.id, current) ?: break
                     val distance = change.position - down.position
                     val axis = gesture.move(distance.x / density, distance.y / density)
                     if (axis == SwipeAxis.LIST) break
@@ -197,5 +201,7 @@ private fun Modifier.trackSwipe(
         }
     }
 
-private fun List<PointerInputChange>.active(id: PointerId): PointerInputChange? =
-    singleOrNull()?.takeIf { it.id == id && !it.isConsumed }
+private fun List<PointerInputChange>.active(
+    id: PointerId,
+    current: () -> Boolean,
+): PointerInputChange? = singleOrNull()?.takeIf { it.id == id && !it.isConsumed && current() }
