@@ -101,10 +101,13 @@ private fun HeaderHost.chatOptions(
 ) {
     val press = remember(this, thread, LocalThreadAccess.current) { PressBounds(mutableStateOf(null)) }
     var opened by remember(press) { mutableStateOf(false) }
+    val routes = LocalEarlierAccess.current?.photos
+    val interval = routes?.interval
     val issued = press.token
     val open =
         rememberControlAction {
             if (issued == null || issued !== press.token || !press.visible()) return@rememberControlAction false
+            if (routes?.owns(press, interval) == false) return@rememberControlAction false
             opened = true
             true
         }
@@ -113,7 +116,7 @@ private fun HeaderHost.chatOptions(
             .size(MENU_TARGET.dp)
             .semantics { onClick(action = open) }
             .clickable(role = Role.Button) { if (!press.accepts() || !open()) return@clickable }
-    val more = LocalEarlierAccess.current?.photos?.more(target, press) ?: target.then(press.modifier)
+    val more = routes?.more(target, press) ?: target.then(press.modifier)
     Box(more, contentAlignment = Alignment.Center) {
         Icon(Icons.More, lex.text(LexKeys.CHAT_MORE), tint = style.palette.title.color)
         if (opened) {

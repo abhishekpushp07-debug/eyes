@@ -66,13 +66,21 @@ internal class ForwardPressTest {
             assertFalse(hidden())
             offset.intValue = 0
             view.settleChat()
-            assertTrue(view.card().boundsInWindow.height >= 48f)
-            assertTrue(view.card().touchBoundsInRoot.height >= 48f)
-            assertEquals(listOf(source), opened)
-            assertTrue(view.open()())
-            TimelineFinger(view, view.card().boundsInRoot.center).lift()
-            assertEquals(listOf(source, source, source), opened)
+            view.checkFreshOpens(source, opened)
         }
+    }
+
+    private fun ComposeView.checkFreshOpens(
+        source: ForwardTarget,
+        opened: List<ForwardTarget>,
+    ) {
+        assertTrue(card().boundsInWindow.height >= 48f)
+        assertTrue(card().touchBoundsInRoot.height >= 48f)
+        assertEquals(listOf(source), opened)
+        assertTrue(open()())
+        assertEquals(listOf(source, source), opened)
+        TimelineFinger(this, card().boundsInRoot.center).lift()
+        assertEquals(listOf(source, source, source), opened)
     }
 
     private fun ComposeView.partialCard(): SemanticsNode {

@@ -28,6 +28,8 @@ internal class PhotoRoutes(
 ) {
     val textRows = mutableStateMapOf<Int, TextRoute>()
     val rows = mutableStateMapOf<Int, PhotoRoute>()
+    private var attached: PressBounds? = null
+    private var exposure: Any? = null
     private var header by mutableStateOf<PressBounds?>(null)
 
     // A clipped header can return and disappear again before fallback callbacks leave composition.
@@ -41,18 +43,33 @@ internal class PhotoRoutes(
     ): Modifier {
         val minimum = with(LocalDensity.current) { TARGET_DP.dp.roundToPx() }
         DisposableEffect(this, press) {
-            onDispose { if (header === press) header = null }
+            attach(press)
+            onDispose { if (attached === press) attach(null) }
         }
         return modifier.then(press.modifier).onGloballyPositioned {
+            if (attached !== press) return@onGloballyPositioned
             val bounds = it.visibleInRoot()
-            if (bounds.width >= minimum && bounds.height >= minimum) {
-                if (header !== press) interval = Any()
-                header = press
-            } else if (header === press) {
-                header = null
+            val reachable = press.takeIf { bounds.width >= minimum && bounds.height >= minimum }
+            if (header !== reachable || exposure !== press.token) {
+                press.interrupt()
+                exposure = press.token
+                header = reachable
+                interval = Any()
             }
         }
     }
+
+    // The replacement can itself be too short, and an older sibling can still be placed.
+    private fun attach(press: PressBounds?) {
+        attached = press
+        header = null
+        interval = Any()
+    }
+
+    fun owns(
+        press: PressBounds,
+        issued: Any?,
+    ): Boolean = attached === press && interval === issued && active()
 
     fun token(): Pair<Any, Any>? {
         val issued = header?.takeIf { active() && it.visible() }?.token ?: return null

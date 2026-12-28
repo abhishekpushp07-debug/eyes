@@ -74,6 +74,9 @@ internal fun SessionVoiceTest.RecordingVoice.checkVoicePress(
         assertTrue(rates.isEmpty())
         assertTrue(seeks.isEmpty())
         view.controls().forEach { assertTrue(it()) }
+        assertEquals(listOf("clip", "clip"), toggles)
+        assertEquals(listOf(1.5f), rates)
+        assertEquals(listOf(30_000L), seeks)
         TimelineFinger(view, restored.boundsInRoot.center).lift()
         assertEquals(listOf("clip", "clip", "clip"), toggles)
         assertEquals(listOf(1.5f), rates)
