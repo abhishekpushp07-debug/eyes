@@ -1,0 +1,196 @@
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/media/PhotoBubbleView.kt b/apps/chat/src/main/kotlin/studio/apps/chat/media/PhotoBubbleView.kt
+index 86cd49172cffb76d7985b48eae19a98831490018..3e6033d8454418a5efd8b65fe3972fb87eb431fc 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/media/PhotoBubbleView.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/media/PhotoBubbleView.kt
+@@ -166,9 +166,11 @@ internal fun PressBounds.directPhotoAction(
+     if (route == null) return { true }
+     val edge = route.cut()
+     if (edge?.short == true && route.available()) return null
++    val fallback = if (edge?.short == true) route.headerInterval else null
+     val issued = token
+     return rememberControlAction {
+-        active(issued) && edge === route.cut() && !(edge?.short == true && route.available())
++        active(issued) && edge === route.cut() &&
++            (fallback == null || (fallback === route.headerInterval && !route.available()))
+     }
+ }
+ 
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/PhotoRoute.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/PhotoRoute.kt
+index 73b6ea4b7a0727b2fa470019101f195f4e8bbab5..d3dba2ee7efc5cf019305545b1aabe3cf2b0dfa5 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/PhotoRoute.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/PhotoRoute.kt
+@@ -29,7 +29,10 @@ internal class PhotoRoutes(
+     val textRows = mutableStateMapOf<Int, TextRoute>()
+     val rows = mutableStateMapOf<Int, PhotoRoute>()
+     private var header by mutableStateOf<PressBounds?>(null)
+-    private var interval = Any()
++
++    // A clipped header can return and disappear again before fallback callbacks leave composition.
++    var interval by mutableStateOf(Any())
++        private set
+ 
+     @Composable
+     fun more(
+@@ -100,6 +103,8 @@ internal class PhotoRoute(
+         val short: Boolean,
+     )
+ 
++    val headerInterval get() = photos.interval
++
+     var photoCut by mutableStateOf(Cut(false))
+         private set
+     var replyCut by mutableStateOf(Cut(false))
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/TextRoute.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/TextRoute.kt
+index 1848111bd66873aaf1c5c162192ec3b49319e099..ab7c5bfe749faa0d9202d530834e53684fb57944 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/TextRoute.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/TextRoute.kt
+@@ -109,6 +109,9 @@ internal class TextRoute(
+     fun direct(): (() -> Boolean)? {
+         if (option() != null) return null
+         val issued = cut
+-        return rememberControlAction { issued === cut && option() == null }
++        val fallback = if (issued.short) routes.interval else null
++        return rememberControlAction {
++            issued === cut && (fallback == null || fallback === routes.interval) && option() == null
++        }
+     }
+ }
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/PhotoRouteTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/PhotoRouteTest.kt
+index 3f6f4aeb54154128256f93a851240e2c6ce22973..51be1907d0aaff83cf9f10c36ac5dbea9f996cd1 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/PhotoRouteTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/PhotoRouteTest.kt
+@@ -23,7 +23,8 @@ import kotlin.test.assertTrue
+ internal class PhotoRouteTest {
+     @Test
+     fun clippedActionsMoveToMoreAndOnlyFreshOnesReturn() {
+-        checkQuickCut()
++        checkQuickCut(headerCut = 0)
++        checkQuickCut(headerCut = 2)
+         val row = RoutedPhoto()
+         withConversation(ChatViewport(scale = 1.3f), content = { row.show() }) { view ->
+             val original = view.mediaNodes(true).single { SemanticsActions.OnLongClick in it.config }
+@@ -61,11 +62,18 @@ internal class PhotoRouteTest {
+         }
+     }
+ 
+-    private fun checkQuickCut() {
++    private fun checkQuickCut(headerCut: Int) {
+         val row = RoutedPhoto()
+-        row.height = 48
++        // Either the message loses a pixel, or an already short message briefly gains a usable More.
++        val initial = if (headerCut == 0) 48 else 47
++        row.height = initial
++        row.headerCut = headerCut
+         withConversation(content = { row.show() }) { view ->
+-            fun place(height: Int) {
++            fun place(
++                height: Int,
++                cut: Int,
++            ) {
++                row.headerCut = cut
+                 row.height = height
+                 Snapshot.sendApplyNotifications()
+                 view.captureChat().recycle()
+@@ -82,11 +90,11 @@ internal class PhotoRouteTest {
+             val actions = nodes.single { SemanticsActions.OnLongClick in it.config }.actions()
+             val parent = nodes.single { SemanticsActions.CustomActions in it.config }
+             val reply = parent.config[SemanticsActions.CustomActions].single().action
+-            place(47)
++            place(47, 0)
+             val menu = row.routes.options(row.thread).single()
+             assertEquals(false to false, actions())
+             assertTrue(!reply())
+-            place(48)
++            place(initial, headerCut)
+             assertTrue(row.routes.options(row.thread).isEmpty())
+             assertTrue(!menu.open() && !menu.select() && !menu.reply())
+             assertEquals(false to false, actions())
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/ReplyFixture.kt b/apps/chat/src/test/kotlin/studio/apps/chat/ReplyFixture.kt
+index 8b70c028bfa8f13a840404ac5364cc4f493b8873..83bcc9932db8dce61918f4be501e0c9462c76583 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/ReplyFixture.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/ReplyFixture.kt
+@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.lazy.LazyListState
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.MutableIntState
+ import androidx.compose.runtime.mutableIntStateOf
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+@@ -99,10 +100,12 @@ internal abstract class ReplyFixture {
+         val routes = PhotoRoutes(thread) { true }
+         val route = TextRoute(routes, 2) { true }
+         val visible = mutableIntStateOf(48)
++        val header = mutableIntStateOf(48)
+         withConversation(ChatViewport(scale = 1.3f), content = {
+             Box {
+                 val press = remember { PressBounds(mutableStateOf(null)) }
+-                Spacer(routes.more(Modifier.offset(x = 310.dp).size(48.dp), press).clickable { headers++ })
++                val button = Modifier.offset { IntOffset(310, header.intValue - 48) }.size(48.dp)
++                Spacer(routes.more(button, press).clickable { headers++ })
+                 Box(Modifier.offset { IntOffset(0, visible.intValue - 69) }) {
+                     CompositionLocalProvider(LocalTextRoute provides route) { message(69, outgoing = false) }
+                 }
+@@ -131,7 +134,40 @@ internal abstract class ReplyFixture {
+             assertFalse(reply() || hold())
+             assertTrue(view.ownerAt(48).reply()())
+             assertEquals(1, replies)
++            place(47)
++            view.moreFallback(routes, header)
++        }
++    }
++
++    private fun ComposeView.moreFallback(
++        routes: PhotoRoutes,
++        header: MutableIntState,
++    ) {
++        fun more(height: Int) {
++            header.intValue = height
++            Snapshot.sendApplyNotifications()
++            captureChat().recycle()
++            val button = mediaNodes(true).single { it.boundsInRoot.width == 48f }
++            assertEquals(height.toFloat(), button.boundsInWindow.height)
+         }
++
++        more(46)
++        settleChat()
++        val fallback = ownerAt(47)
++        val respond = fallback.reply()
++        val select = checkNotNull(fallback.config[SemanticsActions.OnLongClick].action)
++        more(48)
++        val moved = routes.textOptions(routes.thread).single()
++        assertFalse(respond())
++        assertFalse(select())
++        more(46)
++        assertTrue(routes.textOptions(routes.thread).isEmpty())
++        assertFalse(moved.reply() || moved.select())
++        assertFalse(respond())
++        assertFalse(select())
++        settleChat()
++        assertTrue(ownerAt(47).reply()())
++        assertEquals(2, replies)
+     }
+ 
+     private fun ComposeView.ownerAt(height: Int): SemanticsNode {
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/RoutedPhoto.kt b/apps/chat/src/test/kotlin/studio/apps/chat/RoutedPhoto.kt
+index 0d93c33291d9b34a2dfb54baf512b42efa58e781..221b628ca1c8bcad6478cc916638a57659669aff 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/RoutedPhoto.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/RoutedPhoto.kt
+@@ -40,6 +40,7 @@ internal class RoutedPhoto {
+     var height by mutableIntStateOf(PHOTO_HEIGHT)
+     var childOffset by mutableIntStateOf(ORIGIN)
+     var header by mutableIntStateOf(TARGET)
++    var headerCut by mutableIntStateOf(ORIGIN)
+     var allowed by mutableStateOf(true)
+     private val more = PressBounds(mutableStateOf(null))
+     private val route = PhotoRoute(routes, MESSAGE) { allowed }
+@@ -49,7 +50,8 @@ internal class RoutedPhoto {
+     @Composable
+     fun show() {
+         Box(Modifier.fillMaxSize().clipToBounds()) {
+-            Box(routes.more(Modifier.offset(x = HEADER_LEFT.dp).size(TARGET.dp, header.dp), more))
++            val button = Modifier.offset(x = HEADER_LEFT.dp).offset { IntOffset(ORIGIN, -headerCut) }
++            Box(routes.more(button.size(TARGET.dp, header.dp), more))
+             withMessageActions({ true }) {
+                 Box(Modifier.offset { IntOffset(ORIGIN, height - PHOTO_HEIGHT) }.messageBounds()) {
+                     CompositionLocalProvider(LocalPhotoRoute provides route) {
