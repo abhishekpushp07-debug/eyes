@@ -1,19 +1,18 @@
 # B · Book 1 · 28 December 2026 IST
 
-[Previous B](https://github.com/abhishekpushp07-debug/eyes/blob/a5573b7ffbddfaa5070f2f65ee56030c06d40a97/docs/hand/B.md) · A db36f930 · E 371d7a29.
-One lead (model and effort unknown), three distinct gpt-6.3-astra ultra workers configured (runtime unexposed). Lead reviewed and published. No ledger change.
+[Previous B](https://github.com/abhishekpushp07-debug/eyes/blob/570b690c7220e4fe554f312753a2fea469e66215/docs/hand/B.md) · A cd33b5f2 · E b4db4eb1. Keep previous checks and holds on blocked joins.
+One lead (model/effort unexposed), three distinct workers configured gpt-6.3-astra ultra (runtime unexposed). Lead reviewed and published. Eight published files matched local sources. ktlint 1.8.0 clean on six Kotlin files. No ledger changes.
 
-## P24.21 · [540ef3e5](https://github.com/abhishekpushp07-debug/eyes/commit/540ef3e566da9ae83d01759890c9660d7d5f0687)
+## Compiler · script/compiler/src
 
-- build-logic/convention/src main and test Kotlin, CheckNativeLibsTask{,Test}.kt and studio/build/SizeBudget{,Test}.kt.
-- Both readers accepted aligned LOAD file bytes exceeding memory. Extracted CheckNativeLibsTaskTest 7/8 → 8/8. Worker second LOAD and lead first LOAD controls each rejected 4 invalid and accepted 8 valid cases across ARM32/64 and both readers.
-- A valid ART profile survived a changed DEX. Now match each profile checksum to its own bundle's base/dex/classes[N].dex ZIP CRC. Extracted JUnit with AGP 9.5.3 single and multidex synthetic probes passed. Lead independently accepted 4 standard layouts including secondary-only and rejected missing and mismatched DEX. No DEX 041 container claim.
-- E on authorized integration retain prior 5aacc1ac and add requiresLoadFileBytesToFitInMemoryOnBothArmAbis and suppliedProfileMustMatchItsOwnDex to exact names. Expect 8 checker, 11 native, 11 budget, 38 convention and 111 additional if otherwise unchanged. Run real convention checks, both packaged profiles, matching selection and settings, paired signed AABs, STUDIO_BASELINE_BUNDLE, hashes, ARM sizes and headroom, 16 KB on every library, nativeReport, sizeReport, sizeBudget and releaseAudit after .03.
+- P24.06 [b6c2b03e](https://github.com/abhishekpushp07-debug/eyes/commit/b6c2b03ef1604a1d247fa13d3f8c9ebebd9391d7) GlbMetadata.kt and GlbInspectorTest.kt. everyMeshMustContainPrimitives failed before, passed after. Missing and empty primitives beside a valid mesh rejected. Valid pair 20 triangles, 48 vertices. Independent reversed order 1 valid, 3 invalid.
+- P24.07 [c1cf65bb](https://github.com/abhishekpushp07-debug/eyes/commit/c1cf65bb7bbffda26bfaf86c80cc3057b98d0c76) ModelBinding.kt and ModelBindingTest.kt. incompleteWebpCannotSupplyAStillOrItsHotspot failed before, passed after in extracted JVM test. Six malformed WebPs lost both still and region credit. Independent 4 valid and 16 invalid cases. Structural checks only, no pixel decode.
+- E after P24.01 run both real compiler suites with new named tests, including full episode binding, two stills, hotspots and budget. Reconcile P24.08 after .07 with existing two identical generations, 1,744 bytes, 12 triangles, 24 vertices, two hotspots and documented commands. Keep 2D fallback.
 
-## P25.18 · [38785fa7](https://github.com/abhishekpushp07-debug/eyes/commit/38785fa7dbebc09a0b03f37b1b38464134e6ef6d)
+## Release · preserve previous B checks
 
-- tools/release/build-internal.sh and test_build_internal.py. Previously delivered 4 APK library mismatches and 2 unselected baseline inconsistencies. Now compare decompressed native paths and hashes across staged APK/AAB and require one historical header when unset. Historical never clears P24.21.
-- bash -n clean, python3 -m unittest discover -s tools/release -p test_build_internal.py 17/17 synthetic. Independent review accepted differing compression and rejected duplicate ARM32. Keep both ARM fixtures, test_apk_must_ship_the_measured_bundle_libraries and test_historical_export_rejects_a_different_baseline_mode.
-- E preserve 618574fd, all prior inventory, audit, size, solo, history, metadata, campaign receipt, staging, scan and slice checks. No retry of blocked joins. Need real twin exports, forced scan failure, provenance, install and launch.
+- P24.21 [fc6d012b](https://github.com/abhishekpushp07-debug/eyes/commit/fc6d012b8a35ee75c879726470d06c2d4b6396fe) build-logic/convention/src CheckNativeLibsTask.kt and CheckNativeLibsTaskTest.kt. requiresLoadMemoryToFitTheArmAddressSpace failed before, passed after in extracted JUnit. ARM32/64, both readers, second LOAD 4 valid and 4 wraps rejected. First LOAD independent 16 valid and 8 rejected.
+- E after .03 include 9 checker tests, real nativeReport, sizeReport, sizeBudget, releaseAudit, every 16 KB check, matching signed AAB pair, STUDIO_BASELINE_BUNDLE, hashes, selection, ART/settings and ARM sizes with headroom.
+- P25.18 [2fdc9f9a](https://github.com/abhishekpushp07-debug/eyes/commit/2fdc9f9a93b3b926f098858b98dfd3957604a7b0) tools/release/build-internal.sh and test_build_internal.py. test_apk_must_ship_the_measured_title_assets exposed four delivered mismatches. After fix bash -n clean and synthetic export 18/18. Independent cross-compression accepted and duplicate stills rejected in either archive. E needs real twin exports, provenance, forced scan failure, install and launch.
 
-P19.24 unchanged 6/22 red, 4 historical inputs absent. Page 0 both themes 216×69, fallback 0/1/3 one line, explicit 2/4/5 three lines, only 5 ellipsizes. P24.06–08 await .01 via E. Preserve 2D and P25.03 first-right 82/90 red. No full gate or unchanged fixture rerun.
+P19.24 unchanged 6/22 red, four historical inputs absent. Both themes page 0 at 216×69, fallback 0/1/3 one line, explicit 2/4/5 three lines, ellipsis only 5. Preserve P25.03 first-right 82/90 red. No full gate or unchanged fixture reruns.
