@@ -1,0 +1,220 @@
+diff --git a/app/src/test/kotlin/studio/app/NoticeMore.kt b/app/src/test/kotlin/studio/app/NoticeMore.kt
+index 555495d2067e63374cb09612e017ceee48c70afb..608f9e28c5744322bc2b8a57faf7f9a8769453da 100644
+--- a/app/src/test/kotlin/studio/app/NoticeMore.kt
++++ b/app/src/test/kotlin/studio/app/NoticeMore.kt
+@@ -15,6 +15,7 @@ internal fun SlicePlayer.openMore(
+     hold: Boolean,
+     opening: Int,
+     description: String,
++    revealed: Boolean = false,
+     checkPending: () -> Unit,
+ ): View {
+     val existing = WindowInspector.getGlobalWindowViews().toSet()
+@@ -31,11 +32,18 @@ internal fun SlicePlayer.openMore(
+         checkPending()
+         popup() != null
+     }
+-    return awaitMenu(description, "noticeMore hold=$hold opening=$opening", search, ::popup, checkPending)
++    val path = if (revealed) "noticeRevealedMore hold=$hold" else "noticeMore hold=$hold opening=$opening"
++    val required = if (revealed) listOf(LexKeys.LIVE_REPLY_ACTION) else OPTIONS
++    return awaitMenu(MenuOptions(description, required), path, search, ::popup, checkPending)
+ }
+ 
++private class MenuOptions(
++    val description: String,
++    val required: List<String>,
++)
++
+ private fun SlicePlayer.awaitMenu(
+-    description: String,
++    menu: MenuOptions,
+     path: String,
+     search: String,
+     popup: () -> View?,
+@@ -59,7 +67,7 @@ private fun SlicePlayer.awaitMenu(
+         val ready = scale == PROBE && panel.computeEffectiveAlpha() == FULL_ALPHA
+         val terminal = ready && frame >= CHECKPOINT
+         val sample = "$path frame=$frame ready=$ready span=$scale viewport=${panel.boundsInWindow}"
+-        val options = traceOptions(items, description, sample, terminal, failures)
++        val options = traceOptions(items, menu, sample, terminal, failures)
+         if (terminal) {
+             options.forEach(SemanticsNode::checkSize)
+             check(failures.isEmpty()) { "$path entry failures=$failures" }
+@@ -84,13 +92,13 @@ private fun SemanticsNode.lockedOption() =
+ 
+ private fun SlicePlayer.traceOptions(
+     items: List<SemanticsNode>,
+-    description: String,
++    menu: MenuOptions,
+     path: String,
+     terminal: Boolean,
+     failures: MutableSet<String>,
+ ): List<SemanticsNode> =
+-    OPTIONS.map { key ->
+-        val detail = if (key == LexKeys.CHAT_EARLIER_MESSAGE) words(LexKeys.MEDIA_SHOW_IN_CHAT) else description
++    menu.required.map { key ->
++        val detail = if (key == LexKeys.CHAT_EARLIER_MESSAGE) words(LexKeys.MEDIA_SHOW_IN_CHAT) else menu.description
+         val node = items.option(words(key), detail)
+         System.out.appendLine(
+             "$path key=$key id=${node.id} enabled=${node.enabledOption()} layout=${node.size} " +
+@@ -136,6 +144,21 @@ internal fun View.reached(result: String) =
+             it.config.getOrNull(SemanticsActions.OnClick)?.action != null
+     }
+ 
++internal fun SlicePlayer.dismissMore(
++    popup: View,
++    checkDismissed: () -> Unit,
++    checkPending: () -> Unit,
++) {
++    popup.dismissOutside()
++    checkDismissed()
++    advanceUntil("dismiss More") {
++        checkPending()
++        popup !in WindowInspector.getGlobalWindowViews()
++    }
++    checkDismissed()
++    checkPending()
++}
++
+ internal fun View.dismissOutside() {
+     val now = SystemClock.uptimeMillis()
+     val outside = MotionEvent.obtain(now, now, MotionEvent.ACTION_OUTSIDE, OUTSIDE, OUTSIDE, NO_META)
+diff --git a/app/src/test/kotlin/studio/app/NoticePhotoRecipientTest.kt b/app/src/test/kotlin/studio/app/NoticePhotoRecipientTest.kt
+index e2449aaa79f58749cd585334a9b6c7ebd28f7fc1..053fa54e7333acecc16164b3ab8944a7bd050c46 100644
+--- a/app/src/test/kotlin/studio/app/NoticePhotoRecipientTest.kt
++++ b/app/src/test/kotlin/studio/app/NoticePhotoRecipientTest.kt
+@@ -1,6 +1,5 @@
+ package studio.app
+ 
+-import android.view.inspector.WindowInspector
+ import androidx.compose.ui.semantics.SemanticsActions
+ import androidx.compose.ui.semantics.SemanticsNode
+ import androidx.compose.ui.semantics.SemanticsProperties
+@@ -76,8 +75,10 @@ internal class NoticePhotoRecipientTest {
+         check(!button.touchBoundsInRoot.overlaps(photo.boundsInRoot))
+         val reveal = checkNotNull(button.action())
+         System.out.appendLine("noticePath=$PHOTO_NOTICE hold=$hold")
++        val locked = photo.lockedReply(words(LexKeys.LIVE_REPLY_ACTION))
++        check(!locked())
+         traceReveal(photo, reveal)
+-        check(!reveal())
++        check(!reveal() && !locked())
+         val anchor = checkNotNull(state.viewState.scroll[thread])
+         check(anchor != before.viewState.scroll[thread] && anchor.offset >= MIN_OFFSET)
+         check(state.view.items(OpContext.InThread(thread)).any { it.seq == anchor.seq })
+@@ -92,8 +93,32 @@ internal class NoticePhotoRecipientTest {
+         listOf(row, opened).forEach { it.checkTarget() }
+         check(SemanticsActions.OnClick in opened.config && SemanticsActions.OnLongClick in opened.config)
+         System.out.appendLine("notice=$PHOTO_NOTICE visible=${strip.height} touch=$touch revealed=$height")
+-        checkPendingReply(opened.messageReply(words(LexKeys.LIVE_REPLY_ACTION)).second)
+-        val fresh = nodes().single { it.id == opened.id && it.parent?.id == row.id }
++        checkRevealedRecipient(opened, row.id, hold, locked)
++    }
++
++    private fun SlicePlayer.checkRevealedRecipient(
++        opened: SemanticsNode,
++        row: Int,
++        hold: Boolean,
++        locked: () -> Boolean,
++    ) {
++        val reply = words(LexKeys.LIVE_REPLY_ACTION)
++        val (owner, pending) = opened.lockedReply(reply, revealed = true)
++        val clipped = owner.shortSide() != null
++        checkPendingReply(pending)
++
++        fun checkLocked() = check(!locked() && !pending())
++        if (clipped) {
++            // Show in chat may retire Earlier and restore image actions while Reply is still clipped.
++            val before = state
++            val description = opened.config[SemanticsProperties.ContentDescription].single()
++            val popup = openMore(hold, FIRST_OPEN, description, revealed = true) { checkPending(before) }
++            popup.sliceNodes().item(reply, description).checkLocked()
++            dismissMore(popup, ::checkLocked) { checkPending(before) }
++        } else {
++            checkLocked()
++        }
++        val fresh = nodes().single { it.id == opened.id && it.parent?.id == row }
+         fresh.checkTarget()
+         val key = if (hold) SemanticsActions.OnLongClick else SemanticsActions.OnClick
+         checkRecipient(hold, checkNotNull(fresh.config[key].action))
+@@ -152,14 +177,7 @@ internal class NoticePhotoRecipientTest {
+             check(listOf(stale(), other(), show(), pendingReply()).none { it })
+         }
+ 
+-        popup.dismissOutside()
+-        checkDismissed()
+-        advanceUntil("dismiss More") {
+-            checkPending(before)
+-            popup !in WindowInspector.getGlobalWindowViews()
+-        }
+-        checkDismissed()
+-        checkPending(before)
++        dismissMore(popup, ::checkDismissed) { checkPending(before) }
+         val same = nodes().single { it.clippedPhoto() }
+         check(same.id == photo.id && same.parent?.id == row.id)
+         check(same.config[SemanticsProperties.ContentDescription].single() == description)
+diff --git a/app/src/test/kotlin/studio/app/RouteEdges.kt b/app/src/test/kotlin/studio/app/RouteEdges.kt
+index 65c8291a770f3dd1805b8cc3f551d220ff09779b..86a9a5a46ff5571e27c3ece7f6c1451fd29cfc73 100644
+--- a/app/src/test/kotlin/studio/app/RouteEdges.kt
++++ b/app/src/test/kotlin/studio/app/RouteEdges.kt
+@@ -121,18 +121,23 @@ private class Binding(
+ internal fun SemanticsNode.messageReply(
+     label: String,
+     exposed: LayoutCoordinates? = null,
+-) =
+-    generateSequence(parent) { it.parent }
+-        .takeWhile { it.positionInRoot == positionInRoot && SemanticsProperties.VerticalScrollAxisRange !in it.config }
+-        .flatMap { owner ->
+-            val actions = owner.config.getOrNull(SemanticsActions.CustomActions).orEmpty()
+-            actions.filter { it.label == label }.map { owner to it.action }
+-        }.single().also { (owner, _) ->
+-            check(owner.layoutInfo.isPlaced && owner.visibleAtCheckpoint())
+-            if (exposed != null) owner.checkPress(exposed)
+-        }
++) = generateSequence(parent) { it.parent }
++    .takeWhile { it.positionInRoot == positionInRoot && SemanticsProperties.VerticalScrollAxisRange !in it.config }
++    .flatMap { owner ->
++        val actions = owner.config.getOrNull(SemanticsActions.CustomActions).orEmpty()
++        actions.filter { it.label == label }.map { owner to it.action }
++    }.single()
++    .also { (owner, _) ->
++        check(owner.layoutInfo.isPlaced && owner.visibleAtCheckpoint())
++        if (exposed != null) owner.checkPress(exposed)
++    }
++
++internal fun SemanticsNode.lockedReply(label: String) = lockedReply(label, revealed = false).second
+ 
+-internal fun SemanticsNode.lockedReply(label: String): () -> Boolean {
++internal fun SemanticsNode.lockedReply(
++    label: String,
++    revealed: Boolean,
++): Pair<SemanticsNode, () -> Boolean> {
+     val key = checkNotNull(RouteLocals.route)
+     val route = checkNotNull(locals()[key])
+     val (owner, callback) = messageReply(label, route.exposed("getParent"))
+@@ -142,11 +147,20 @@ internal fun SemanticsNode.lockedReply(label: String): () -> Boolean {
+     with(binding) {
+         check(registered && header && current == true && photo == YES && reply == YES) { flags() }
+     }
+-    check(route.flag("getReplyShort") == YES && route.flag("getPhotoShort") == YES)
+-    val option = checkNotNull(route.read("option"))
+-    check(option.flag("getCanReply") == NO)
+-    check(option.read("getDescription") == config[SemanticsProperties.ContentDescription].single())
+-    return callback
++    System.out.appendLine(
++        "noticeReply revealed=$revealed id=${owner.id} window=${owner.boundsInWindow} " +
++            "touch=${owner.touchBoundsInRoot} first=${owner.shortSide()}",
++    )
++    if (!revealed || owner.shortSide() != null) {
++        check(route.flag("getReplyShort") == YES)
++        if (!revealed) check(route.flag("getPhotoShort") == YES)
++        val option = checkNotNull(route.read("option"))
++        check(option.flag("getCanReply") == NO)
++        check(option.read("getDescription") == config[SemanticsProperties.ContentDescription].single())
++    } else {
++        owner.checkSize()
++    }
++    return owner to callback
+ }
+ 
+ private fun Any.exposed(getter: String): LayoutCoordinates {
