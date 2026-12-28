@@ -95,3 +95,78 @@ internal class SpokenA11y(private var readerOn: Boolean, private var soundOn: Bo
         return listOf(Stop(playing))
     }
 }
+
+/**
+ * UI-thread bridge. Call ended with the exact token only after speech ends or a cut has fallen silent.
+ * A synchronous callback from emit may change what is wanted before the next command is sent.
+ */
+internal class SpokenA11yHost(
+    readerOn: Boolean,
+    soundOn: Boolean,
+    private val emit: (SpokenA11y.Command) -> Unit,
+) {
+    private val policy = SpokenA11y(readerOn, soundOn)
+    private val displays = ArrayDeque<SpokenA11y.Display>()
+    private var wanted: SpokenA11y.Playback? = null
+    private var playing: SpokenA11y.Playback? = null
+    private var stopping = false
+    private var draining = false
+
+    fun present(line: SpokenA11y.Line) {
+        val commands = policy.present(line)
+        if (commands.isNotEmpty()) displays.clear()
+        apply(commands)
+    }
+
+    fun skip(occurrence: Long) {
+        displays.removeAll { it.occurrence == occurrence }
+        apply(policy.skip(occurrence))
+    }
+
+    fun output(readerOn: Boolean, soundOn: Boolean) = apply(policy.output(readerOn, soundOn))
+
+    fun voiceUnavailable(voice: SpokenA11y.PlayVoice) {
+        if (playing === voice) apply(policy.voiceUnavailable(voice))
+    }
+
+    fun ended(token: SpokenA11y.Playback) {
+        if (playing !== token) return
+        playing = null
+        stopping = false
+        if (wanted === token) wanted = null
+        apply(policy.finished(token))
+    }
+
+    private fun apply(commands: List<SpokenA11y.Command>) {
+        for (command in commands) {
+            when (command) {
+                is SpokenA11y.Display -> displays.addLast(command)
+                is SpokenA11y.Playback -> wanted = command
+                is SpokenA11y.Stop -> if (wanted === command.playback) wanted = null
+            }
+        }
+        if (draining) return
+        draining = true
+        try {
+            while (!stopping) {
+                val current = playing
+                val next = wanted
+                when {
+                    current != null -> {
+                        if (current === next) return
+                        stopping = true
+                        emit(SpokenA11y.Stop(current))
+                    }
+                    displays.isNotEmpty() -> emit(displays.removeFirst())
+                    next != null -> {
+                        playing = next
+                        emit(next)
+                    }
+                    else -> return
+                }
+            }
+        } finally {
+            draining = false
+        }
+    }
+}

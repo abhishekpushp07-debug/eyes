@@ -7,6 +7,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.ui.phone.speech.SpokenA11y
+import studio.ui.phone.speech.SpokenA11yHost
 import studio.ui.phone.speech.SpokenA11y.Command
 import studio.ui.phone.speech.SpokenA11y.Display
 import studio.ui.phone.speech.SpokenA11y.Line
@@ -171,5 +172,117 @@ class SpokenA11yTest {
             policy.present(line.copy(occurrence = 2, sounds = listOf(" ")))
         }
         assertEquals(listOf(Stop(speaking!!)), policy.skip(1))
+    }
+}
+
+class SpokenA11yHostTest {
+    private val line = Line(1, "caption", voiced = true)
+    private val described = line.copy(sounds = listOf("bell"))
+    private var held: Playback? = null
+    private var callback: (Command) -> Unit = {}
+    private val events = mutableListOf<String>()
+    private var emitting = false
+    private val host = SpokenA11yHost(readerOn = true, soundOn = true) { command ->
+        check(!emitting) { "Nested dispatch" }
+        emitting = true
+        when (command) {
+            is Display -> events.add("show ${command.text}")
+            is Playback -> {
+                assertNull(held)
+                held = command
+                events.add(if (command is ReadPolitely) "read ${command.text}" else "voice ${command.occurrence}")
+            }
+            is Stop -> {
+                assertSame(held, command.playback)
+                events.add("cut")
+            }
+        }
+        callback(command)
+        emitting = false
+    }
+
+    private fun end(): Playback {
+        val token = checkNotNull(held)
+        held = null
+        host.ended(token)
+        return token
+    }
+
+    @Test
+    fun muteWaitsForFadeEndAndLateFailureCannotCutTheReader() {
+        host.present(line)
+        val voice = held as PlayVoice
+        repeat(2) { host.output(readerOn = true, soundOn = false) }
+        assertEquals(listOf("show caption", "voice 1", "cut"), events)
+        end()
+        host.voiceUnavailable(voice)
+        host.ended(voice)
+        assertEquals(listOf("show caption", "voice 1", "cut", "read caption"), events)
+    }
+
+    @Test
+    fun repeatedReplacementDuringCutDropsUnstartedDescriptionsAndStaleSkips() {
+        host.present(described)
+        host.present(described.copy(occurrence = 2))
+        host.present(line.copy(occurrence = 3))
+        host.skip(2)
+        host.present(described.copy(occurrence = 2))
+        val old = end()
+        host.ended(old)
+        assertEquals(listOf("show bell", "read bell", "cut", "show caption", "voice 3"), events)
+    }
+
+    @Test
+    fun skipPendingLineDuringCutLeavesNoDeferredPlayback() {
+        host.present(line)
+        host.present(described.copy(occurrence = 2))
+        host.skip(2)
+        end()
+        assertNull(held)
+        assertEquals(listOf("show caption", "voice 1", "cut"), events)
+    }
+
+    @Test
+    fun repeatedTextStillRequiresEachDistinctSpeechEnd() {
+        host.present(described.copy(sounds = listOf("bell", "bell")))
+        val first = end()
+        host.ended(first)
+        assertEquals(listOf("show bell", "read bell", "show bell", "read bell"), events)
+        end()
+        assertTrue(held is PlayVoice)
+    }
+
+    @Test
+    fun synchronousFailureAndStopCompletionAreSerialized() {
+        callback = {
+            if (it is PlayVoice) host.voiceUnavailable(it)
+            if (it is Stop) end()
+        }
+        host.present(line)
+        assertEquals(listOf("show caption", "voice 1", "cut", "read caption"), events)
+    }
+
+    @Test
+    fun skipFromDisplayPreventsVoiceStart() {
+        callback = { if (it is Display) host.skip(it.occurrence) }
+        host.present(line)
+        assertEquals(listOf("show caption"), events)
+    }
+
+    @Test
+    fun immediateReaderCallbacksDrainWithoutRecursion() {
+        callback = { if (it is ReadPolitely) end() }
+        host.present(line.copy(sounds = List(1_000) { "tick" }))
+        assertEquals(1_000, events.count { it == "read tick" })
+        assertEquals("voice 1", events.last())
+    }
+
+    @Test
+    fun mutedReplacementWhileStoppingRetainsOnlyThePoliteCaption() {
+        host.present(line)
+        host.present(line.copy(occurrence = 2, caption = "second"))
+        host.output(readerOn = true, soundOn = false)
+        end()
+        assertEquals(listOf("show caption", "voice 1", "cut", "show second", "read second"), events)
     }
 }
