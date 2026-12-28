@@ -509,6 +509,8 @@ def journey_metrics(lines, *, failed_methods):
                         require(owner in access)
                         record = access.pop(owner)
                         require(photo == (" photo=1 " in record))
+                        if " photoOption=1 " in record:
+                            require(" available=1 " in row and (" replyShort=1 " in row or " photoShort=1 " in row))
                         samples.setdefault(row, []).append(record)
             require(not bindings and not access)
             placed = sum(local for local, _, _ in targets.values())
@@ -523,7 +525,7 @@ def journey_metrics(lines, *, failed_methods):
             for group, frames in sorted(actions.items(), key=lambda entry: -len(entry[1])):
                 summaries.append(f"short_scale={m[1]} count={len(frames)} {group} observations=" +
                                  ",".join(map(str, frames)))
-            # The producer also reports healthy bubbles. Only failed targets require a match.
+            # Only failed targets require a bubble. Every reported local action needs its raw family.
             require(all(key[0] == m[1] and key[1] <= screens for key in edges))
             matched = sampled.keys() & edges.keys()
             if targets:
@@ -535,10 +537,11 @@ def journey_metrics(lines, *, failed_methods):
             require(sampled.keys() == matched)
             needed = set()
             for key, (line, local, reply, proof) in edges.items():
+                source = (*key[:3], key[3].removeprefix("control"))
+                if local or key in matched:
+                    require((source in routes) == (local > 0))
                 if key not in matched:
                     continue
-                source = (*key[:3], key[3].removeprefix("control"))
-                require((source in routes) == (local > 0))
                 raw_reply = raw_proof = 0
                 if local:
                     needed.add(source)
@@ -566,9 +569,14 @@ def journey_metrics(lines, *, failed_methods):
                                  f"absent={absent} unresolved={unresolved} resolved={resolved}")
                 for key in expected_actions:
                     summaries.append(action_edges[key][0])
-            needed.update((*key[:3], source) for key in expected_actions
-                          for source in action_edges[key][2][2:] if source not in ("-1", "-2"))
-            require(needed <= routes.keys())
+            for key, (_, _, owners) in action_edges.items():
+                for source in owners[2:]:
+                    if source in ("-1", "-2"):
+                        continue
+                    family = (*key[:3], source)
+                    require(family in routes)
+                    if key in expected_actions:
+                        needed.add(family)
             # Gestures can identify a raw descendant, never the rest of its custom owner's subtree.
             for key in sorted(routes):
                 for node, row in routes[key][1].items():

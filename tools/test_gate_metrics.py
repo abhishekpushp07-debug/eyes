@@ -640,6 +640,37 @@ class JourneyMetricsTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 next(metrics(bad, failed_methods=set()))
 
+    def test_healthy_custom_owners_cannot_lose_the_entire_route_family(self):
+        metrics = runpy.run_path(str(SCRIPT))["journey_metrics"]
+        clean = [f"scale={s} screens=118 nodes=2293 contrastPairs=148 issues=0 targets=0"
+                 for s in ("1.0", "2.0", "1.3")]
+        bubble = ("bubbleEdge=12 root=0 scale=1.3 observation=104 merged=-1 raw=21 scroll=-1 localCustom=1 "
+                  "reply=1 proof=0 rowPx=0.0,48.0 depth=-1 cutPx=-1,-1")
+        action = self.action.replace("custom=-1", "custom=12")
+        for edge in (bubble, action):
+            lines = clean[:2] + [edge, self.route, self.access, clean[-1]]
+            self.assertEqual(6, len(list(metrics(lines, failed_methods=set()))))
+            for substitute in ([], [s.replace("=12 ", "=8 ") for s in (self.route, self.access)]):
+                with self.subTest(edge=edge, sibling=bool(substitute)), self.assertRaises(ValueError):
+                    next(metrics(clean[:2] + [edge, *substitute, clean[-1]], failed_methods=set()))
+        for edge in (bubble.replace("localCustom=1", "localCustom=0"), action.replace("custom=12", "custom=-2")):
+            self.assertEqual(6, len(list(metrics(clean[:2] + [edge, clean[-1]], failed_methods=set()))))
+
+    def test_photo_option_needs_an_available_route_and_either_cut_even_when_locked(self):
+        key = self.route.split(" tap=")[0].replace("placed=0", "placed=1")
+        route = key + " tap=1 hold=1 singleLabel=1 route=1 available=1 replyShort=1 photoShort=0 canReply=0"
+        binding = (key.replace("routeEdge=", "bindingEdge=") +
+                   " registered=1 header=1 current=1 photoExposed=1 replyExposed=1")
+        access = key.replace("routeEdge=", "accessEdge=") + " photo=1 photoOption=1 text=0"
+        uncut = route.replace("replyShort=1", "replyShort=0")
+        for sample in (route, uncut.replace("photoShort=0", "photoShort=1")):
+            self.assertEqual(6, len(self.summaries([sample, binding, access], total=0)))
+        for sample, owner in ((uncut, binding), (route.replace("available=1", "available=0"),
+                                                 binding.replace("current=1", "current=0"))):
+            with self.subTest(sample=sample), self.assertRaises(ValueError):
+                self.summaries([sample, owner, access], total=0)
+            self.summaries([sample, owner, access.replace("photoOption=1", "photoOption=0")], total=0)
+
     def test_access_distinguishes_unavailable_absent_and_bound_without_permission(self):
         context = self.context.replace("custom=0", "custom=1")
         action = self.action.replace("custom=-1", "custom=12")
