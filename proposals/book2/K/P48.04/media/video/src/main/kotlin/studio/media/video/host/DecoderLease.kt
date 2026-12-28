@@ -1,0 +1,100 @@
+package studio.media.video.host
+
+import studio.media.video.api.ClipPlayback
+import studio.media.video.api.ClipRef
+import studio.platform.memory.MemoryBudget
+import studio.platform.memory.Pool
+import studio.platform.memory.PoolKind
+
+// Synchronous fake-host signals. Releasing the decoder retains the last picture until close.
+internal interface ClipHost {
+    fun acquire(clip: ClipRef, frame: Int): Boolean
+    fun release(frame: Int)
+    fun clearPicture()
+    fun takeVoice(): Boolean
+    fun dropVoice()
+    fun keepScreenOn(enabled: Boolean)
+}
+
+// One serialized, non-reentrant owner shared by all viewers in the app.
+internal class DecoderLease(
+    val host: ClipHost,
+    private val budget: MemoryBudget,
+    private val decoderBytes: Long,
+    private val pictureBytes: Long,
+    private val images: Pool? = null,
+) : Pool {
+    override val name = PoolKind.DECODED_PICTURES.id
+    private var held = false
+    private var pinned = false
+    var visible = true
+        private set
+    var active: ClipPlayback? = null
+        private set
+
+    init {
+        require(decoderBytes > 0 && pictureBytes in 1..Long.MAX_VALUE - decoderBytes)
+        require(images == null || images.name == name)
+        budget.register(this)
+    }
+
+    fun replace(open: () -> ClipPlayback): ClipPlayback {
+        active?.close()
+        return open().also { active = it }
+    }
+
+    fun acquire(clip: ClipRef, frame: Int): Boolean {
+        if (held) return true
+        val growth = decoderBytes + if (pinned) 0L else pictureBytes
+        budget.tryGrow(this, growth) {
+            held = host.acquire(clip, frame)
+            if (held) pinned = true
+        }
+        return held
+    }
+
+    fun release() {
+        if (!held) return
+        held = false
+        host.release(checkNotNull(active).frame())
+    }
+
+    fun close() {
+        release()
+        if (pinned) host.clearPicture()
+        pinned = false
+        active = null
+    }
+
+    fun background() {
+        visible = false
+        pressure()
+    }
+
+    fun foreground() {
+        visible = true
+    }
+
+    fun pressure() {
+        active?.pause()
+        release()
+    }
+
+    fun focusLost() = active?.pause() ?: Unit
+
+    fun voiceNoteStarting() = focusLost()
+
+    private fun clipBytes() = (if (held) decoderBytes else 0L) + (if (pinned) pictureBytes else 0L)
+
+    override fun bytes(): Long {
+        val shared = images?.bytes() ?: 0L
+        require(shared >= 0)
+        return shared + minOf(clipBytes(), Long.MAX_VALUE - shared)
+    }
+
+    override fun trim(toBytes: Long) {
+        require(toBytes >= 0L)
+        images?.trim((toBytes - clipBytes()).coerceAtLeast(0L))
+        if (held && bytes() > toBytes) pressure()
+    }
+}

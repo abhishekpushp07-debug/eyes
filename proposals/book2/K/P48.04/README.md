@@ -1,0 +1,27 @@
+# P48.04 · One viewer lease
+
+Isolated Kotlin/JVM lifecycle contract. Share one serialized, non-reentrant `DecoderLease`
+across viewers. The host supplies synchronous, nonthrowing signals and conservative byte
+reservations. Give the lease the image pool **before** registration and register only the
+aggregate. Admit growth for either through that aggregate. Trimming can release the decoder
+while retaining the visible picture until close. The test's byte sizes are synthetic.
+
+P48.03 supplies the fake timeline. Play needs a foreground viewer and an attached surface.
+Pressure, background and detach pause at the current frame. Returning requires explicit play.
+Poll `frame()` for completion. A voice note or focus loss pauses playback. An absent local
+size pair or refused decoder selects silent 2D stills for that viewer. No actual media,
+audio, Android focus or window code runs. Level 0, 2D fallback and CAST-01 remain intact.
+
+Run with JDK 17+ and the existing Kotlin 2.5.0, coroutines 1.11.0 and JUnit 4.13.2 jars
+in `lib/`. The script writes temporary Surface, AssetId and DeviceTier doubles outside the
+module. Use a fresh output directory. An optional third argument points to the folder
+containing P47.05 and P48.03 if they are outside this pocket's parent.
+
+```sh
+mkdir -p build/k2
+bash proposals/book2/K/P48.04/run.sh lib build/k2/lease
+```
+
+Keep P48.03, P19.08, P23.07, P24.19, P47.05 and P47.14 open. The actual
+`checkNoWakeLocks` build task, device evidence, integration, P25.25, Book 1 GO,
+approved immutable P26.01 and P42.25 GO remain outstanding. No formal acceptance.
