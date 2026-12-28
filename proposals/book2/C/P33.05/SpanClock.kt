@@ -1,0 +1,70 @@
+package studio.ui.phone.shell
+
+import studio.engine.director.RealtimeRun.Rate
+import studio.engine.director.SpanState
+
+/** One status-bar slot per retained visit. Only the selected director owner supplies samples. */
+class SpanClock(
+    private val firstMinute: Int,
+    entered: SpanState,
+    initialRate: Rate,
+    private val describe: (time: String, end: String) -> String,
+    private val tick: () -> Unit
+) {
+    data class Label(val time: String, val end: String, val alertEnd: Boolean, val description: String)
+
+    private val end = entered.endsAt.minute
+    private val length = end - firstMinute
+    private val capMs = entered.totalMs / initialRate.allowance()
+    private var elapsedMs = 0L
+    private var remainingSeconds = length * 60L
+    private var minute = -1
+    var label: Label? = null
+        private set
+
+    init {
+        require(firstMinute in 0..end && capMs in 60_000..150_000)
+        sample(entered, initialRate, false)
+    }
+
+    private fun Rate.allowance() = if (this == Rate.Untimed) 1L else Rate.Standard.units / units
+
+    private fun time(at: Int): String {
+        val hour = (at / 60 % 24).toString().padStart(2, '0')
+        return hour + ":" + (at % 60).toString().padStart(2, '0')
+    }
+
+    fun sample(span: SpanState?, rate: Rate, haptics: Boolean) {
+        if (span == null || span.remainingMs == 0L || length == 0) {
+            elapsedMs = capMs
+            label = null
+            return
+        }
+        // A rate edit rescales only the remainder. Round it up as in the director and the bound cue schedule.
+        val scale = rate.allowance()
+        val progress = capMs - (span.remainingMs + scale - 1) / scale
+        if (span.endsAt.minute != end || progress !in elapsedMs..<capMs) return
+        elapsedMs = progress
+        val timed = rate != Rate.Untimed
+        val seconds = length * 60L - elapsedMs * length * 60 / capMs
+        val mark = seconds in 1..5 || (seconds in 10..50 && seconds % 10 == 0L)
+        val request = mark && seconds < remainingSeconds && haptics && timed && label?.alertEnd == true
+        remainingSeconds = seconds
+        val current = firstMinute + (elapsedMs * length / capMs).toInt()
+        if (minute != current || label?.alertEnd != timed) {
+            minute = current
+            val now = time(current)
+            val until = time(end)
+            label = Label(now, until, timed, describe(now, until))
+        }
+        if (request) tick()
+    }
+
+    /** Draw a clockwise one-dp stroke in the clock slot. The arc has no separate semantics. */
+    fun draw(reduceMotion: Boolean, arc: (startDegrees: Float, sweepDegrees: Float, strokeDp: Float) -> Unit) {
+        if (label?.alertEnd != true) return
+        val offset = elapsedMs * length % capMs
+        val sweep = if (reduceMotion) (offset * 6 / capMs) * 60f else (offset * 360.0 / capMs).toFloat()
+        arc(-90f, sweep, 1f)
+    }
+}

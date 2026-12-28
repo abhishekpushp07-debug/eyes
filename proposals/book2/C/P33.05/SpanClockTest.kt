@@ -1,0 +1,119 @@
+package studio.ui.phone
+
+import studio.engine.director.RealtimeRun
+import studio.engine.director.RealtimeRun.*
+import studio.engine.director.StoryInstant
+import studio.ui.phone.shell.SpanClock
+
+private class Visit(val rate: Rate = Rate.Standard, capMs: Long = 120_000) {
+    val run = RealtimeRun(capMs, StoryInstant(1441), listOf(Cue(1, (capMs + 1) / 2), Cue(2, capMs)), rate)
+    var host = checkNotNull(run.restore(run.checkpoint(), 0))
+    val ticks = mutableListOf<Long>()
+    val clock = SpanClock(1439, run.entered, rate, { now, end -> "Time $now, ends at $end" }) {
+        ticks.add(run.checkpoint().activeMs)
+    }
+
+    fun show(at: Long, haptics: Boolean = true) {
+        check(host.tick(at))
+        val state = run.checkpoint()
+        clock.sample(state.span, state.rate, haptics)
+    }
+
+    fun sweep(reduceMotion: Boolean = false): Float? {
+        var angle: Float? = null
+        clock.draw(reduceMotion) { start, sweep, width ->
+            check(start == -90f && width == 1f && angle == null)
+            angle = sweep
+        }
+        return angle
+    }
+}
+
+private fun minuteAndMarks() {
+    val visit = Visit()
+    with(visit) {
+        val first = checkNotNull(clock.label)
+        check(first.description == "Time 23:59, ends at 00:01" && first.alertEnd)
+        val steps = mutableSetOf<Float?>()
+        for (at in 0L until 60_000) {
+            show(at)
+            check(clock.label === first)
+            steps.add(sweep(true))
+        }
+        check(steps == setOf(0f, 60f, 120f, 180f, 240f, 300f) && ticks.isEmpty())
+        show(60_000)
+        val second = checkNotNull(clock.label)
+        check(second !== first && second.time == "00:00" && sweep() == 0f)
+        for (at in 60_001L until 120_000) {
+            show(at)
+            check(clock.label === second)
+        }
+        check(ticks == listOf(70_000L, 80_000L, 90_000L, 100_000L, 110_000L,
+            115_000L, 116_000L, 117_000L, 118_000L, 119_000L))
+        show(120_000)
+        check(clock.label == null && sweep() == null)
+    }
+}
+
+private fun pauseReturnAndRateHistory() {
+    with(Visit()) {
+        show(30_000)
+        check(sweep() == 180f)
+        check(host.change(30_000, Rate.DoubleTime))
+        show(30_000)
+        check(sweep() == 180f)
+        val first = host
+        val saved = checkNotNull(first.pause(50_000))
+        clock.sample(saved.span, saved.rate, true)
+        check(sweep() == 240f)
+        host = checkNotNull(run.restore(saved, 650_000))
+        check(!first.tick(700_000))
+        show(650_000)
+        check(sweep() == 240f && ticks.isEmpty())
+        check(host.change(650_000, Rate.Extended))
+        show(709_999)
+        check(clock.label?.time == "23:59" && run.journal().isEmpty())
+        show(710_000)
+        check(clock.label?.time == "00:00" && run.journal() == listOf(Reveal(1, 110_000, false, false)))
+        show(740_000)
+        show(740_000)
+        check(ticks == listOf(140_000L))
+        check(run.history() == listOf(Edit(0, Rate.Standard), Edit(30_000, Rate.DoubleTime), Edit(50_000, Rate.Extended)))
+    }
+}
+
+private fun manualAndMuted() {
+    with(Visit(Rate.Untimed)) {
+        show(800_000)
+        check(sweep() == null && clock.label?.alertEnd == false && clock.label?.end == "00:01")
+        check(host.letPass(800_000))
+        show(800_000)
+        check(clock.label?.time == "00:00")
+        check(host.change(800_000, Rate.Standard))
+        show(800_000)
+        check(sweep() == 0f)
+        for (at in 800_001L..859_999) show(at, false)
+        show(859_999)
+        check(ticks.isEmpty())
+        clock.sample(null, Rate.Standard, true)
+        check(clock.label == null && sweep() == null)
+    }
+}
+
+private fun fractionalTurn() {
+    with(Visit(Rate.DoubleTime, 60_001)) {
+        check(host.change(1, Rate.Extended))
+        show(90_002)
+        check(clock.label?.time == "23:59" && run.journal().isEmpty())
+        show(90_003)
+        check(clock.label?.time == "00:00" && run.journal().size == 1)
+    }
+}
+
+fun main() {
+    minuteAndMarks()
+    pauseReturnAndRateHistory()
+    manualAndMuted()
+    fractionalTurn()
+    println("P33.05 4/4, one label change at 60,000 ms, six motion steps, ten tick requests")
+}
