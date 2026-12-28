@@ -233,6 +233,8 @@ class LedgerAuditTest(unittest.TestCase):
         for value in (
             "`pending-device`", "**UNVERIFIED**", "Unverified — awaiting owner", "__unverified__ — waiting",
             "_unverified_: waiting", "`pending-device`.", "**PENDING-DEVICE** — waiting", "pending-device:",
+            "No.", "Pending.", "~~pending~~", "False!", "**TBD** — awaiting evidence", "**UNKNOWN**: no reply",
+            "**\u00a0pending\u00a0**.",
         ):
             with self.subTest(value=value):
                 note.write_text(f"Owner acknowledgement: {value}", encoding="utf-8")

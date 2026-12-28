@@ -138,17 +138,16 @@ def check_results(key, specs, raw, root):
     return problems
 
 
-def placeholder(value):
-    # A punctuated status is still a placeholder. Keep prose about pending-device measurements.
-    label = value.strip().strip("`*_").strip().casefold()
+def placeholder(value, labels=PLACEHOLDERS):
+    # An explanation after a status is not evidence. Keep prose about pending-device measurements.
+    head = re.split(r":|\s+[–—-]\s+", value, maxsplit=1)[0]
+    label = re.sub(r"^[\s`*_~.!?]+|[\s`*_~.!?]+$", "", head).casefold()
     status = re.match(r"unverified_*\b|pending-device[`*_]*\s*(?:-\s|[^\w\s`*-])", label)
-    return label in PLACEHOLDERS or status is not None
+    return label in labels or status is not None
 
 
 def named_device(value):
-    # A formatted status with a trailing explanation still supplies no handset name.
-    name = re.split(r":|\s+[–—-]\s+", value, maxsplit=1)[0].strip(" \t\r\n`*_~.!?")
-    return name.casefold() != "ok" and not placeholder(name)
+    return not placeholder(value, PLACEHOLDERS | {"ok"})
 
 
 def resolved(note, commits):
