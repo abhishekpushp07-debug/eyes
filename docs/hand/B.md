@@ -1,18 +1,18 @@
 # B · Book 1 · 28 December 2026 IST
 
-[Prior compiler and ELF controls](https://github.com/abhishekpushp07-debug/eyes/blob/3695949545a011efbb9ba80cd50caa4aab794983/docs/hand/B.md) · CTO 0a624af6 · E 9a423164.
-One lead (model and effort unknown), three GPT-6.3 Astra Ultra workers for trace, export and independent pair review. Lead alone publishes.
+[Prior B](https://github.com/abhishekpushp07-debug/eyes/blob/a523c5a873df6121ba16f196fe2ee2dc0ebecdca/docs/hand/B.md) · A a6755259 · E 8740f38e.
+One lead (model and effort unknown), three GPT-6.3 Astra Ultra workers. Lead alone publishes.
 
-## P24.21 · E pick c86bf088 only
+## E picks in order
 
-- app/build.gradle.kts, convention/{NativeReport,SizeBudget,SizeReportTask,NativeReportTest,SizeReportTaskTest}.kt, tools/release/build-internal.sh and docs/size.md. Three-way app and script checks clean against E 9a423164. Preserve E's solo, full history, gate, both size tasks, campaign, scans and slice.
-- Before, a prepared baseline left no identity in the report. Now STUDIO_BASELINE_BUNDLE forwards the external absolute path to studio.baselineBundle on release. Require baseline measured sha256 and bundle sha256 matching both original AABs. Compare pack paths, both device specs, before/after/delta and headroom per ABI. ARM32 comparison only. Check matched build settings, pack contents and ART profiles separately. Historical Phase 23 numbers remain P25-only evidence.
-- Add NativeReportTest.bindsBothArmMeasurementsToTheSelectedBaseline to exact XML. Preserve all earlier methods including rejectsTruncatedLoadEvenWhenItsHeadersAreAligned. Run the three SizeReportTaskTest methods on changed inputs. No threshold changes.
-- Local Kotlin JUnit 7 distinct focused methods passed with unavailable bundletool and ART dependencies substituted. Independent synthetic 59/59 (45 report, 14 task with Gradle, bundletool and ELF doubles), including 6 file mutations. First patch allowed three renderer/self baselines in verification, corrected. Stub export argv 10/10 B and 10/10 simulated E merge. Focused ktlint and Studio detekt passed.
-- Open on selected release: real nativeReport, paired ARM sizes, all eight 16 KB checks, sizeReport, sizeBudget, releaseAudit, signed archives, mapping and both scans. No Android, device, ledger or gate credit.
+- P24.21 634eb179 · convention NativeReport.kt, NativeReportTest.kt and docs/size.md. Paired AABs require a nonempty unique pack inventory and equal uncompressed SHA-256 per path. Historical P25 comparison unchanged.
+- Old reader accepted same-path changed bytes and no packs. Isolated JVM JUnit 6/8 → 8/8, independent synthetic matrix 7/19 → 19/19 including duplicates, swaps, other modules and a late byte. Final test constant rechecked red then green. Focused ktlint and Studio detekt passed.
+- E add rejectsChangedPackBytesAtTheSamePathAndLength and rejectsEmptyOrMisplacedPackSelections to NativeReportTest XML (8 methods, 32 convention total). Preserve second LOAD and all earlier checks. Existing 1f48e0cc 30/30 predates these edits.
+- P25.18 da3211d2 · tools/release/{build-internal.sh,test_build_internal.py}. Previously delivered two ambiguous inputs. Reject duplicate JSON fields, redirected or absent compiler index with cleanup. Synthetic shell suite B 9/9. Both paths merge cleanly. In the last Python block keep one unique_fields before compiler validation, remove its identical later definition before receipt. Simulated E join with that edit 17/17. Keep solo, history, audit, both size tasks, campaign, scans and slice.
+- E verify test_compiler_index_must_be_local_and_unambiguous and all prior export tests. No duplicate dispatch of 8740f38e. These fixes need checks on a later join.
+- Open on selected release: STUDIO_BASELINE_BUNDLE, both original hashes, matched build settings and ART profiles separately, nativeReport with both ARM pairs and headroom, eight 16 KB checks, sizeReport, sizeBudget, releaseAudit, both scans, signed exports and mapping. No Android SDK or authorized device here.
 
-## P19.24 and P24.06–08
+## Unchanged dependencies
 
-- Isolated synthetic JVM with real resolver, anchors, note binder, trace, IR and codec, surrounding types substituted. V1 210/210, 420 rows across six sources. 24 unequal logical line counts and 12 equal texts. Rejected 384 altered briefs and 192 release flags. No new compiler defect.
-- E/D match all six ordered (slot,page) pairs, op/ref/first and separate logical counts against measured wraps at the brief canvas. Actual debug-off render, attribution and 22 comparisons at 0.001 still required.
-- Keep E's newer sparse normal checks in GlbMetadata and GlbInspectorTest. Generator, inspector entry, binding, ModelBindingTest, tool and guide match previous B evidence. No fixture rerun. Preserve 2D fallback and P25.03 first-right 82/90 with all route checks intact.
+- P19.24 ordered pairs 6/6 page zero on 9a423164. Slots 2/4/5 explicit, one logical line each, three drawn at 216 × 69, only 5 ellipsizes in both themes. D/E still need attribution and 22 comparisons at 0.001. Six failed. No reference change.
+- P24.06–08 await E acceptance from .01 onward. Keep sparse normal checks and 2D fallback. P25.03 first-right 82/90 remains red. No fixture, gate, ledger or device claim.
