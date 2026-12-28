@@ -227,6 +227,28 @@ class LedgerAuditTest(unittest.TestCase):
         note.write_text("Owner acknowledgement: accepted risk", encoding="utf-8")
         self.assertEqual(["P01.01 lacks measured JVM evidence"], self.errors())
 
+    def test_formatted_placeholders_cannot_clear_a_blocker_or_explain_a_deviation(self):
+        note = self.root / "docs/blockers/P25.24.md"
+        note.parent.mkdir(parents=True)
+        for value in (
+            "`pending-device`", "**UNVERIFIED**", "Unverified — awaiting owner", "__unverified__ — waiting",
+            "_unverified_: waiting", "`pending-device`.", "**PENDING-DEVICE** — waiting", "pending-device:",
+        ):
+            with self.subTest(value=value):
+                note.write_text(f"Owner acknowledgement: {value}", encoding="utf-8")
+                self.rows[-2]["notes"] = f"Deviation: {value}"
+                errors, _, reasons = audit(self.root, self.rows, self.index, self.commits)
+                self.assertCountEqual(errors, [
+                    "P25.24 unresolved or unacknowledged blocker", "P25.24 missing deviation reason",
+                ])
+                self.assertEqual([], reasons)
+        note.write_text("Owner acknowledgement: accepted the pending-device risk", encoding="utf-8")
+        reason = "Pending-device measurements were consolidated to avoid duplicate runs"
+        self.rows[-2]["notes"] = "Deviation: " + reason
+        errors, _, reasons = audit(self.root, self.rows, self.index, self.commits)
+        self.assertEqual([], errors)
+        self.assertEqual([("P25.24", reason)], reasons)
+
     def test_device_name_cannot_be_a_placeholder(self):
         self.index[0]["checks"].append({"kind": "DEV"})
         self.rows[0]["checks"] = "tests=2; device=pending-device"

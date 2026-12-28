@@ -138,9 +138,16 @@ def check_results(key, specs, raw, root):
     return problems
 
 
+def placeholder(value):
+    # A punctuated status is still a placeholder. Keep prose about pending-device measurements.
+    label = value.strip().strip("`*_").strip().casefold()
+    status = re.match(r"unverified_*\b|pending-device[`*_]*\s*(?:-\s|[^\w\s`*-])", label)
+    return label in PLACEHOLDERS or status is not None
+
+
 def resolved(note, commits):
     reply = re.search(r"(?im)^Owner acknowledgement:[ \t]*(.+)$", note)
-    if reply and reply[1].strip().casefold() not in PLACEHOLDERS:
+    if reply and not placeholder(reply[1]):
         return True
     found = re.search(r"(?im)^Resolved:[ \t]*([0-9a-f]{7,40})[ \t]*$", note)
     return bool(found and sum(sha.startswith(found[1]) for sha in commits) == 1)
@@ -227,7 +234,7 @@ def audit(root, rows, index, commits):
             errors.append(f"{key} has no DEV check")
         for match in DEVIATION.finditer(row["notes"]):
             reason = match[1].strip()
-            if reason.casefold() in PLACEHOLDERS:
+            if placeholder(reason):
                 errors.append(f"{key} missing deviation reason")
             else:
                 deviations.append((key, reason))
