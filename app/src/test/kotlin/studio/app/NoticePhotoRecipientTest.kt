@@ -163,24 +163,25 @@ internal class NoticePhotoRecipientTest {
         val options = reopened.sliceNodes()
         val fresh = options.item(words(key), description).directClick()
         val competing = options.item(words(noticeKey(!hold)), description).directClick()
+        val reveal = options.item(words(LexKeys.CHAT_EARLIER_MESSAGE), words(LexKeys.MEDIA_SHOW_IN_CHAT)).directClick()
         checkPending(before)
-        checkSelection(hold, fresh, competing) { check(!stale() && !show()) }
+        checkSelection(hold, fresh, listOf(competing, reveal)) { check(!stale() && !show()) }
     }
 
     private fun SlicePlayer.checkSelection(
         hold: Boolean,
         fresh: () -> Boolean,
-        competing: () -> Boolean,
+        others: List<() -> Boolean>,
         checkDismissed: () -> Unit,
     ) {
         val before = state
         checkRecipient(hold) {
             val accepted = fresh()
-            check(!fresh() && !competing()) { "More accepted a second selection before disposal" }
+            check(!fresh() && others.none { it() }) { "More accepted a second selection before disposal" }
             accepted
         }
         val recipient = root
-        check(!fresh() && !competing())
+        check(!fresh() && others.none { it() })
         checkDismissed()
         val expected = words(if (hold) LexKeys.LIVE_MENU_INFO else LexKeys.MEDIA_SAVE)
         val wrong = words(if (hold) LexKeys.MEDIA_SAVE else LexKeys.LIVE_MENU_INFO)
