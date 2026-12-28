@@ -191,19 +191,38 @@ internal class PhotoRouteTest {
         row.allowed = false
         withConversation(content = { row.show() }) { view ->
             val parent = view.mediaNodes(true).single { SemanticsActions.CustomActions in it.config }
-            val saved = parent.config[SemanticsActions.CustomActions].single().action
+            assertTrue(parent.layoutInfo.isPlaced)
+            assertEquals(22f, parent.boundsInWindow.height)
+            val saved = parent.config[SemanticsActions.CustomActions].single()
+            assertEquals("Reply", saved.label)
             val pending = row.routes.options(row.thread).single()
-            assertTrue(!pending.canReply && !pending.reply() && !saved())
+            assertEquals("Photo", pending.description)
+            assertTrue(!pending.canReply && !pending.reply() && !saved.action())
             assertTrue(pending.open() && pending.select())
+            row.header = 47
+            view.settleChat()
+            assertTrue(row.routes.options(row.thread).isEmpty())
+            val fallback = view.mediaNodes(true).single { SemanticsActions.OnLongClick in it.config }.actions()
+            val locked = view.mediaNodes(true).single { SemanticsActions.CustomActions in it.config }
+            val retained = locked.config[SemanticsActions.CustomActions].single()
+            assertEquals("Reply", retained.label)
+            assertTrue(!retained.action() && !pending.open() && !pending.select())
+            assertEquals(true to true, fallback())
+            row.header = 48
+            view.settleChat()
+            assertEquals(false to false, fallback())
+            val restored = row.routes.options(row.thread).single()
+            assertTrue(!restored.canReply && !restored.reply())
             row.allowed = true
             view.settleChat()
-            assertTrue(!saved() && !pending.reply())
-            assertEquals(listOf("open", "hold"), row.hits)
+            assertTrue(listOf(saved.action, retained.action, pending.reply, restored.reply).none { it() })
+            assertTrue(view.mediaNodes(true).none { SemanticsActions.CustomActions in it.config })
+            assertEquals(listOf("open", "hold", "open", "hold"), row.hits)
             val fresh = row.routes.options(row.thread).single()
             assertTrue(fresh.canReply && fresh.reply())
             row.allowed = false
             assertTrue(!fresh.reply())
-            assertEquals(listOf("open", "hold", "reply"), row.hits)
+            assertEquals(listOf("open", "hold", "open", "hold", "reply"), row.hits)
         }
     }
 
