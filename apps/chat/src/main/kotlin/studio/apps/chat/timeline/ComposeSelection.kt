@@ -67,21 +67,7 @@ internal fun Modifier.selectMessage(
             source.selectable(press, longPressLabel, select, clear)
         } else {
             route.bindSelection(press, select, clear) { selection.pick }
-            val minimum = with(LocalDensity.current) { TARGET.dp.roundToPx().toFloat() }
-            val target = Size(minimum, minimum)
-            val access = LocalEarlierAccess.current
-            val measured =
-                source.onGloballyPositioned {
-                    val viewport =
-                        access
-                            ?.current
-                            ?.edges
-                            ?.viewport
-                            ?.takeIf { frame -> frame.isAttached }
-                            ?: it.findRootCoordinates()
-                    val area = it.expandedTouchBounds(target).intersect(viewport.visibleInRoot())
-                    route.short = !it.visibleInRoot().isEmpty && (area.width < minimum || area.height < minimum)
-                }
+            val measured = source.measureTextRoute(route)
             val direct = route.direct()
             if (direct == null) {
                 measured.then(press.modifier).semantics(mergeDescendants = true) {}
@@ -91,6 +77,24 @@ internal fun Modifier.selectMessage(
                 measured.selectable(press, longPressLabel, hold, tap)
             }
         }
+    }
+}
+
+@Composable
+private fun Modifier.measureTextRoute(route: TextRoute): Modifier {
+    val minimum = with(LocalDensity.current) { TARGET.dp.roundToPx().toFloat() }
+    val target = Size(minimum, minimum)
+    val access = LocalEarlierAccess.current
+    return onGloballyPositioned {
+        val viewport =
+            access
+                ?.current
+                ?.edges
+                ?.viewport
+                ?.takeIf { frame -> frame.isAttached }
+                ?: it.findRootCoordinates()
+        val area = it.expandedTouchBounds(target).intersect(viewport.visibleInRoot())
+        route.short = !it.visibleInRoot().isEmpty && (area.width < minimum || area.height < minimum)
     }
 }
 

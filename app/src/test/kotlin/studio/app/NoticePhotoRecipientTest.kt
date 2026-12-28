@@ -1,6 +1,5 @@
 package studio.app
 
-import android.view.inspector.WindowInspector
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -76,8 +75,10 @@ internal class NoticePhotoRecipientTest {
         check(!button.touchBoundsInRoot.overlaps(photo.boundsInRoot))
         val reveal = checkNotNull(button.action())
         System.out.appendLine("noticePath=$PHOTO_NOTICE hold=$hold")
+        val locked = photo.lockedReply(words(LexKeys.LIVE_REPLY_ACTION))
+        check(!locked())
         traceReveal(photo, reveal)
-        check(!reveal())
+        check(!reveal() && !locked())
         val anchor = checkNotNull(state.viewState.scroll[thread])
         check(anchor != before.viewState.scroll[thread] && anchor.offset >= MIN_OFFSET)
         check(state.view.items(OpContext.InThread(thread)).any { it.seq == anchor.seq })
@@ -92,8 +93,32 @@ internal class NoticePhotoRecipientTest {
         listOf(row, opened).forEach { it.checkTarget() }
         check(SemanticsActions.OnClick in opened.config && SemanticsActions.OnLongClick in opened.config)
         System.out.appendLine("notice=$PHOTO_NOTICE visible=${strip.height} touch=$touch revealed=$height")
-        checkPendingReply(opened.messageReply(words(LexKeys.LIVE_REPLY_ACTION)).second)
-        val fresh = nodes().single { it.id == opened.id && it.parent?.id == row.id }
+        checkRevealedRecipient(opened, row.id, hold, locked)
+    }
+
+    private fun SlicePlayer.checkRevealedRecipient(
+        opened: SemanticsNode,
+        row: Int,
+        hold: Boolean,
+        locked: () -> Boolean,
+    ) {
+        val reply = words(LexKeys.LIVE_REPLY_ACTION)
+        val (owner, pending) = opened.lockedReply(reply, revealed = true)
+        val clipped = owner.shortSide() != null
+        checkPendingReply(pending)
+
+        fun checkLocked() = check(!locked() && !pending())
+        if (clipped) {
+            // Show in chat may retire Earlier and restore image actions while Reply is still clipped.
+            val before = state
+            val description = opened.config[SemanticsProperties.ContentDescription].single()
+            val popup = openMore(hold, FIRST_OPEN, description, revealed = true) { checkPending(before) }
+            popup.sliceNodes().item(reply, description).checkLocked()
+            dismissMore(popup, ::checkLocked) { checkPending(before) }
+        } else {
+            checkLocked()
+        }
+        val fresh = nodes().single { it.id == opened.id && it.parent?.id == row }
         fresh.checkTarget()
         val key = if (hold) SemanticsActions.OnLongClick else SemanticsActions.OnClick
         checkRecipient(hold, checkNotNull(fresh.config[key].action))
@@ -152,14 +177,7 @@ internal class NoticePhotoRecipientTest {
             check(listOf(stale(), other(), show(), pendingReply()).none { it })
         }
 
-        popup.dismissOutside()
-        checkDismissed()
-        advanceUntil("dismiss More") {
-            checkPending(before)
-            popup !in WindowInspector.getGlobalWindowViews()
-        }
-        checkDismissed()
-        checkPending(before)
+        dismissMore(popup, ::checkDismissed) { checkPending(before) }
         val same = nodes().single { it.clippedPhoto() }
         check(same.id == photo.id && same.parent?.id == row.id)
         check(same.config[SemanticsProperties.ContentDescription].single() == description)

@@ -36,6 +36,7 @@ internal class TextRouteTest : ReplyFixture() {
 
     @Test
     fun onlyCurrentTextActionsMoveBetweenTheCutAndMore() {
+        checkQuickCut(thread)
         routed(1f, 177, 20, false)
         routed(1f, 105, 14, true)
         routed(1f, 105, 7, true)

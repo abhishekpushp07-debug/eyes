@@ -15,6 +15,7 @@ internal fun SlicePlayer.openMore(
     hold: Boolean,
     opening: Int,
     description: String,
+    revealed: Boolean = false,
     checkPending: () -> Unit,
 ): View {
     val existing = WindowInspector.getGlobalWindowViews().toSet()
@@ -31,11 +32,18 @@ internal fun SlicePlayer.openMore(
         checkPending()
         popup() != null
     }
-    return awaitMenu(description, "noticeMore hold=$hold opening=$opening", search, ::popup, checkPending)
+    val path = if (revealed) "noticeRevealedMore hold=$hold" else "noticeMore hold=$hold opening=$opening"
+    val required = if (revealed) listOf(LexKeys.LIVE_REPLY_ACTION) else OPTIONS
+    return awaitMenu(MenuOptions(description, required), path, search, ::popup, checkPending)
 }
 
+private class MenuOptions(
+    val description: String,
+    val required: List<String>,
+)
+
 private fun SlicePlayer.awaitMenu(
-    description: String,
+    menu: MenuOptions,
     path: String,
     search: String,
     popup: () -> View?,
@@ -59,7 +67,7 @@ private fun SlicePlayer.awaitMenu(
         val ready = scale == PROBE && panel.computeEffectiveAlpha() == FULL_ALPHA
         val terminal = ready && frame >= CHECKPOINT
         val sample = "$path frame=$frame ready=$ready span=$scale viewport=${panel.boundsInWindow}"
-        val options = traceOptions(items, description, sample, terminal, failures)
+        val options = traceOptions(items, menu, sample, terminal, failures)
         if (terminal) {
             options.forEach(SemanticsNode::checkSize)
             check(failures.isEmpty()) { "$path entry failures=$failures" }
@@ -84,13 +92,13 @@ private fun SemanticsNode.lockedOption() =
 
 private fun SlicePlayer.traceOptions(
     items: List<SemanticsNode>,
-    description: String,
+    menu: MenuOptions,
     path: String,
     terminal: Boolean,
     failures: MutableSet<String>,
 ): List<SemanticsNode> =
-    OPTIONS.map { key ->
-        val detail = if (key == LexKeys.CHAT_EARLIER_MESSAGE) words(LexKeys.MEDIA_SHOW_IN_CHAT) else description
+    menu.required.map { key ->
+        val detail = if (key == LexKeys.CHAT_EARLIER_MESSAGE) words(LexKeys.MEDIA_SHOW_IN_CHAT) else menu.description
         val node = items.option(words(key), detail)
         System.out.appendLine(
             "$path key=$key id=${node.id} enabled=${node.enabledOption()} layout=${node.size} " +
@@ -135,6 +143,21 @@ internal fun View.reached(result: String) =
             SemanticsProperties.Disabled !in it.config &&
             it.config.getOrNull(SemanticsActions.OnClick)?.action != null
     }
+
+internal fun SlicePlayer.dismissMore(
+    popup: View,
+    checkDismissed: () -> Unit,
+    checkPending: () -> Unit,
+) {
+    popup.dismissOutside()
+    checkDismissed()
+    advanceUntil("dismiss More") {
+        checkPending()
+        popup !in WindowInspector.getGlobalWindowViews()
+    }
+    checkDismissed()
+    checkPending()
+}
 
 internal fun View.dismissOutside() {
     val now = SystemClock.uptimeMillis()

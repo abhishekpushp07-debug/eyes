@@ -267,6 +267,47 @@ class PassageTest(unittest.TestCase):
 
 
 class NoticeMetricsTest(unittest.TestCase):
+    def test_revealed_reply_requires_its_own_visible_locked_alternative_only_when_short(self):
+        metrics = runpy.run_path(SCRIPT)["reveal_metrics"]
+        full = "Rect.fromLTRB(8.0, 8.0, 296.0, 56.0)"
+        short = "Rect.fromLTRB(8.0, 8.0, 296.0, 30.0)"
+        owner = f"noticeReply revealed=false id=3 window={short} touch={short} first=windowHeight"
+        after = owner.replace("false", "true")
+        refused = "noticeReply accepted=false dismissVisible=false"
+        photo = "notice=104 visible=22.0 touch=22.0 revealed=209.0"
+        lines = [owner, refused, owner] * 2 + ["noticePath=104 hold=false", owner, photo, after, refused]
+        start = len(lines)
+        for frame in range(6):
+            head = (f"noticeRevealedMore hold=false frame={frame} ready=true span=Offset(1024.0, 1024.0) "
+                    f"viewport={full} key=chat.a11y.reply id=7")
+            lines.append(f"{head} enabled=false layout=288 x 48 window={full} touch={full} first=null")
+            lines.append(f"visibility {head} placed=true rootEmpty=false windowEmpty=false alpha=1.0 "
+                         "visible=true disabled=true click=false")
+        direct = after.replace(short, full).replace("windowHeight", "null")
+        stop = len(lines)
+        lines.extend(["noticePath=104 hold=true", owner, photo, direct, refused])
+        result = list(metrics(lines))
+        self.assertEqual(len(result), 10)
+        self.assertIn("touch=288.0x22.0", result[1])
+        self.assertIn("touch=288.0x48.0", result[3])
+        recovered = lines[:start - 2] + [direct, refused] + lines[stop:]
+        self.assertEqual(len(list(metrics(recovered))), 4)
+        for bad in (lines[1:], lines[:-1], lines[:start] + lines[stop:], lines + [refused],
+                    lines[:start] + lines[start + 2:], lines + [after], lines[:-2] + [after, refused],
+                    lines[:start - 3] + lines[start - 2:], recovered[:start] + lines[start:]):
+            with self.assertRaises(ValueError):
+                list(metrics(bad))
+        for index, old, new in (
+            (start - 2, "windowHeight", "null"), (start - 2, "id=3", CANARY), (start, "hold=false", "hold=true"),
+            (start + 1, "disabled=true", "disabled=false"), (start + 1, "click=false", "click=true"),
+            (stop - 2, "touch=" + full, "touch=" + short), (stop - 1, "placed=true", "placed=false"),
+            (-5, "hold=true", "hold=false"), (-1, "accepted=false", "accepted=true"),
+        ):
+            changed = lines.copy()
+            changed[index] = changed[index].replace(old, new)
+            with self.subTest(index=index, change=new), self.assertRaises(ValueError):
+                list(metrics(changed))
+
     def test_complete_notice_openings_and_every_entry_frame(self):
         metrics = runpy.run_path(SCRIPT)["notice_metrics"]
         rect = "Rect.fromLTRB(8.0, 8.0, 296.0, 56.0)"

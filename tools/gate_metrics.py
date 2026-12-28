@@ -166,14 +166,69 @@ def passage_complete(coverage):
     return coverage == {(pair, dark): (2, 2) for pair in range(3) for dark in FAILED_PAIRS}
 
 
-def notice_metrics(lines):
+def reveal_metrics(lines):
+    """Match the labelled Reply before and after Show in chat, independently of image height."""
+    number = r"-?[0-9]{1,6}[.][0-9]"
+    rect = rf"Rect[.]fromLTRB[(]({number}, {number}, {number}, {number})[)]"
+    owner = re.compile(r"noticeReply revealed=(true|false) id=(-?[0-9]{1,10}) "
+                       rf"window={rect} touch={rect} first=(null|windowWidth|windowHeight|touchWidth|touchHeight)")
+    clipped, seen = set(), set()
+    hold = None
+    phase, before, refusals = 2, 0, 0
+    photo = False
+    for line in lines:
+        if line.startswith("noticePath="):
+            path = re.fullmatch(r"noticePath=104 hold=(true|false)", line)
+            require(path and phase == 2)
+            hold = int(path[1] == "true")
+            require(hold not in seen)
+            seen.add(hold)
+            phase = 0
+            photo = False
+        elif line.startswith("notice=104 visible="):
+            require(phase == 1 and not photo)
+            require(re.fullmatch(rf"notice=104 visible={NUMBER} touch={NUMBER} revealed={NUMBER}", line))
+            photo = True
+        elif line.startswith("noticeReply accepted="):
+            require(line == "noticeReply accepted=false dismissVisible=false")
+            refusals += 1
+        elif line.startswith("noticeReply revealed="):
+            match = owner.fullmatch(line)
+            require(match)
+            after, node, window, touch, first = match.groups()
+            revealed = int(after == "true")
+            before += 1 - revealed
+            if not revealed and phase == 2:
+                continue  # Two ordinary More openings per gesture are measured separately.
+            require(phase == revealed and photo == bool(revealed))
+            phase += 1
+            sizes = []
+            for bounds in (window, touch):
+                left, top, right, bottom = map(Decimal, bounds.split(", "))
+                sizes.extend((right - left, bottom - top))
+            require(min(sizes) > 0 and (first != "null" or min(sizes) >= 48))
+            if revealed and first != "null":
+                clipped.add(hold)
+            yield (f"reply_owner hold={hold} revealed={revealed} id={node} window={sizes[0]}x{sizes[1]} "
+                   f"touch={sizes[2]}x{sizes[3]} first={first}")
+        elif "noticeRevealedMore" in line:
+            require(hold in clipped and f"noticeRevealedMore hold={str(bool(hold)).lower()} " in line)
+    require(seen == {0, 1} and phase == 2 and before == 6 and refusals == 4)
+    yield from notice_metrics(lines, revealed=clipped)
+
+
+def notice_metrics(lines, *, revealed=None):
     """Pair each option with its visibility sample before reporting bounded diagnostics."""
     options = ("chat.a11y.reply", "chat.media.photo", "decision.showOptions", "chat.earlier.message")
     sides = ("null", "windowWidth", "windowHeight", "touchWidth", "touchHeight")
     number = r"-?[0-9]{1,6}[.][0-9]"
     rect = rf"Rect[.]fromLTRB[(]({number}, {number}, {number}, {number})[)]"
+    name, opening_pattern = "noticeMore", r" opening=([12])"
+    if revealed is not None:
+        options = options[:1]
+        name, opening_pattern = "noticeRevealedMore", "()"
     sample = re.compile(
-        r"(noticeMore hold=(true|false) opening=([12]) frame=([0-9]|1[0-9]|2[0-4]) ready=(true|false) "
+        rf"({name} hold=(true|false){opening_pattern} frame=([0-9]|1[0-9]|2[0-4]) ready=(true|false) "
         rf"span=Offset[(]({number}, {number})[)] viewport={rect} key=([a-zA-Z0-9.]{{1,32}}) id=(-?[0-9]{{1,10}})) "
         rf"enabled=(true|false) layout=([0-9]{{1,5}}) x ([0-9]{{1,5}}) window={rect} touch={rect} "
         r"first=([a-zA-Z]{1,12})")
@@ -181,8 +236,10 @@ def notice_metrics(lines):
         rf"placed=(true|false) rootEmpty=(true|false) windowEmpty=(true|false) alpha=({NUMBER}) "
         r"visible=(true|false) disabled=(true|false) click=(true|false)")
     paths = {(hold, opening): {} for hold in (0, 1) for opening in (1, 2)}
+    if revealed is not None:
+        paths = {(hold, 0): {} for hold in revealed}
     valid = True
-    rows = (line for line in lines if "noticeMore" in line)
+    rows = (line for line in lines if name in line)
     for line in rows:
         match = sample.fullmatch(line)
         require(match)
@@ -198,7 +255,8 @@ def notice_metrics(lines):
         require(0 <= alpha <= 1)
         placed, root_empty, window_empty, visible, disabled, click = (
             int(state[index] == "true") for index in (1, 2, 3, 5, 6, 7))
-        hold, opening, frame = int(hold == "true"), int(opening), int(frame)
+        hold, opening, frame = int(hold == "true"), int(opening or 0), int(frame)
+        require((hold, opening) in paths)
         ready, enabled = int(ready == "true"), int(enabled == "true")
         signal = ready, span, viewport
         observed, keys = paths[hold, opening].setdefault(frame, (signal, {}))
@@ -209,7 +267,7 @@ def notice_metrics(lines):
             left, top, right, bottom = map(Decimal, bounds.split(", "))
             sizes.extend((right - left, bottom - top))
         span, viewport, window, touch = (s.replace(" ", "") for s in (span, viewport, window, touch))
-        yield (f"noticeMore hold={hold} opening={opening} frame={frame} ready={ready} "
+        yield (f"{name} hold={hold} opening={opening} frame={frame} ready={ready} "
                f"span={span} viewport={viewport} key={key} id={node} enabled={enabled} layout={width}x{height} "
                f"window={window} touch={touch} first={sides.index(first)} placed={placed} rootEmpty={root_empty} "
                f"windowEmpty={window_empty} alpha={state[4]} hidden={1-visible} disabled={disabled} click={click}")

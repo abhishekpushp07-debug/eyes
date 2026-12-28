@@ -1239,6 +1239,8 @@ jobs:
               notice_lines = (notice_output.text or "").splitlines()
               for summary in helpers["notice_metrics"](notice_lines):
                   print(summary)
+              for summary in helpers["reveal_metrics"](notice_lines):
+                  print(summary)
               complete = True
           except ValueError:
               complete = False

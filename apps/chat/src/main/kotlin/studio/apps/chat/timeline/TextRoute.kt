@@ -41,15 +41,20 @@ internal class TextRoute(
     val actionKey: String = LexKeys.LIVE_REPLY_ACTION,
     private val canReply: () -> Boolean,
 ) {
-    private var cut by mutableStateOf<Any?>(null)
+    // Two placements can cross the target and return before the old actions leave composition.
+    private class Cut(
+        val short: Boolean,
+    )
+
+    private var cut by mutableStateOf(Cut(false))
     private var selection by mutableStateOf<TextPress?>(null)
     private var reply by mutableStateOf<(() -> Boolean)?>(null)
     private var label by mutableStateOf<String?>(null)
 
     var short: Boolean
-        get() = cut != null
+        get() = cut.short
         set(value) {
-            if (value != short) cut = if (value) Any() else null
+            if (value != short) cut = Cut(value)
         }
 
     @Composable
@@ -89,7 +94,7 @@ internal class TextRoute(
     }
 
     fun option(): TextOption? {
-        val edge = cut ?: return null
+        val edge = cut.takeIf { it.short } ?: return null
         val press = selection ?: return null
         val action = reply ?: return null
         val description = label ?: return null

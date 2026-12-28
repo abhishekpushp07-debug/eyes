@@ -48,7 +48,9 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], qualifiers = "w412dp-h915dp-mdpi")
 @Suppress("MagicNumber")
-internal class ProofMenuTest : ProofSessionFixture(), ProofPresentation {
+internal class ProofMenuTest :
+    ProofSessionFixture(),
+    ProofPresentation {
     private val fixture = MediaSessionFixture()
     private val target = "Receipt number fifteen with the correct amount printed clearly"
     private lateinit var current: ConversationProof
@@ -94,7 +96,10 @@ internal class ProofMenuTest : ProofSessionFixture(), ProofPresentation {
     fun onlyTheProofThreadCanOfferItsTextActions() =
         exercise { time, owner ->
             val host = time.director
-            val row = host.state.value.view.items(context).single { it.seq == host.anchorLine() } as Item.Bubble
+            val row =
+                host.state.value.view
+                    .items(context)
+                    .single { it.seq == host.anchorLine() } as Item.Bubble
             val proof = ConversationProof(checkNotNull(owner.open()), emptySet()) { time.nowMs }
             val gestures = QuoteGestures({}, { error("Unexpected Reply") }, selectableText = true) { false }
             val routes = mutableMapOf<ThreadId, Int?>()
