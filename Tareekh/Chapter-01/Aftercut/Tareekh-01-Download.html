@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="hi-Latn">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
+<title>Tareekh • Chapter 1 downloads</title>
+<style>
+:root{color-scheme:dark;--gold:#ffd18e}
+body{margin:0;background:radial-gradient(at top right,#1f4246,transparent 70%),#08161a;color:#faf3e2;min-height:100vh;font:17px/1.54 system-ui,sans-serif}
+main{max-width:37em;margin:auto;padding:clamp(30px,7vh,80px) 6vw}
+h1{font:600 clamp(49px,12vw,88px)/1.2 Georgia,serif;margin:4px 0 12px}
+header{font:14px/1.6 monospace;letter-spacing:.13em;color:var(--gold)}
+p{color:#cfdbda}
+button,a{font:inherit;color:inherit}
+button,#save{box-sizing:border-box;width:100%;font-weight:650;background:#ffffff08;border:1px solid #ddd8bb4a;border-radius:8px;display:flex;flex-wrap:wrap;gap:.6em;justify-content:space-between;padding:15px 18px;margin:12px 0;cursor:pointer}
+button:first-of-type,#save{background:var(--gold);color:#201608}
+button span{font-weight:400}
+button:disabled{opacity:.55;cursor:progress}
+[hidden]{display:none!important}
+#save{justify-content:center;text-align:center;text-decoration:none;overflow-wrap:anywhere}
+progress{height:9px;width:100%;accent-color:var(--gold)}
+details{padding-top:16px;margin-top:25px;border-top:1px solid #fff3}
+summary{cursor:pointer}
+input{max-width:100%;font:inherit}
+#info{overflow-wrap:anywhere;color:#ffdb9d}
+</style>
+<main>
+<header>CHAPTER 01 &nbsp; / &nbsp; AFTERCUT</header>
+<h1>Tareekh</h1>
+<p>Ek file chuno. Ye page GitHub se uske hisse jod kar original file se milaayega. Phir neeche Save dabaao.</p>
+<button data-k="HTML">Game HTML <span>45.5 MB</span></button>
+<button data-k="Play">Game ZIP <span>34.2 MB</span></button>
+<button data-k="Build">Full build ZIP <span>73.6 MB</span></button>
+<progress hidden value="0" max="1"></progress>
+<p role="status" id="info">Khelne ke liye sirf HTML kaafi hai. Download ke baad Chrome mein kholo aur “Kahani suno” dabaao. Phir internet ki zaroorat nahi hai.</p>
+<a id="save" hidden>Save</a>
+<details>
+<summary>Agar parts pehle se download kiye hain</summary>
+<p>Ek hi file ke saare numbered parts chuno. Ye isi device par jode jaayenge. Kuch bhi upload nahi hoga.</p>
+<input id="parts" type="file" aria-label="Numbered parts" multiple>
+</details>
+</main>
+<script>
+const base='https://raw.githubusercontent.com/abhishekpushp07-debug/eyes/gpt28decfinalchapters/Tareekh/Chapter-01/Aftercut/parts/';
+const files={"Build":["Tareekh-01-Aftercut-Build.zip",8,"40d6d4a1cbe7f13d7dfe2bda89a51bc95d81d0b0b7b892b770c436794281781b"],"Play":["Tareekh-01-Aftercut-Play.zip",4,"d92c65565657a55c79105e9e4476315052f063fd3c4fd34d946b8a276b8dff06"],"HTML":["Tareekh-01-Aftercut.html",5,"52881941c1acfa27b21cc4d5a552a424d46146a4f94ae0baa9f27daee74ff0a1"]};
+const $=s=>document.querySelector(s), statusEl=$('#info'), bar=$('progress'), link=$('#save'),picker=$('#parts');
+let current;
+function lock(v){document.querySelectorAll('button,input').forEach(el=>el.disabled=v)}
+async function assemble(k,local){
+ if(current)URL.revokeObjectURL(current);
+ link.hidden=true;
+ lock(true);
+ try{
+  if(!files[k])throw Error('Ek original file ke sabhi parts chuno. Naam badle hon toh unhein pehle sahi kar lo.');
+  if(!globalThis.crypto?.subtle)throw Error('Checksum ke liye is file ko Chrome mein kholo.');
+  const [name,count,hash]=files[k],buffers=[];
+  if(local&&local.length!==count)throw Error('Iske liye '+count+' parts chahiye.');
+  bar.max=count;bar.value=0;bar.hidden=false;
+  for(let i=1;i<=count;i++){
+    const f=name+'.'+String(i).padStart(3,'0');
+    statusEl.textContent='Hissa '+i+' / '+count+'  ·  '+name;
+    let b;
+    if(local){
+     const input=local.find(file=>file.name===f);
+     if(!input)throw Error('Ye hissa nahi mila — '+f);
+     b=await input.arrayBuffer();
+    }else{
+     try{
+      const res=await fetch(base+k+'/'+f,{credentials:'omit',referrerPolicy:'no-referrer'});
+      if(!res.ok)throw Error();
+      b=await res.arrayBuffer();
+     }catch(e){throw Error('GitHub se download nahi hua. Internet check karo ya parts download karke neeche jodo.')}
+    }
+    buffers.push(b);bar.value=i;
+  }
+  const file=new Blob(buffers,{type:'application/octet-stream'});
+  const bytes=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
+  const digest=Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
+  if(digest!==hash)throw Error('File match nahi hui. Saare hisse dobara download karo.');
+  statusEl.textContent='Checksum match hua. Ab file save kar lo.';
+  current=URL.createObjectURL(file);link.href=current;link.download=name;link.textContent='Save '+name;link.hidden=false;
+  link.scrollIntoView({block:'nearest'});
+ }catch(e){statusEl.textContent=e.message}
+ finally{bar.hidden=true;lock(false);picker.value=''}
+}
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>assemble(b.dataset.k));
+picker.onchange=()=>{const a=Array.from(picker.files); if(a.length)assemble(Object.keys(files).find(k=>a[0].name.startsWith(files[k][0]+'.')),a)};
+</script>
+</html>

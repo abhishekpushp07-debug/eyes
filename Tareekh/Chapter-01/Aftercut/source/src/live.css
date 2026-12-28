@@ -1,0 +1,15 @@
+.tr-atmosphere {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tr-atmosphere { display: none }
+}
+.mist{position:absolute;inset:0;width:100%;height:100%;z-index:1;touch-action:none;cursor:grab}
+.mist:active{cursor:grabbing}
+.tr-vo{display:inline-flex;gap:8px;align-items:center;font-size:.9rem;font-weight:bold;color:var(--tr-gold);margin-top:8px;min-height:36px;padding:0 3px}
+.tr-vo .tr-icon{width:18px;height:18px}
