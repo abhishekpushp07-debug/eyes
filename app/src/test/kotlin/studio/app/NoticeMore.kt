@@ -59,7 +59,7 @@ private fun SlicePlayer.awaitMenu(
         val ready = scale == PROBE && panel.computeEffectiveAlpha() == FULL_ALPHA
         val terminal = ready && frame >= CHECKPOINT
         val sample = "$path frame=$frame ready=$ready span=$scale viewport=${panel.boundsInWindow}"
-        val options = traceOptions(items, description, sample, failures)
+        val options = traceOptions(items, description, sample, terminal, failures)
         if (terminal) {
             options.forEach(SemanticsNode::checkSize)
             check(failures.isEmpty()) { "$path entry failures=$failures" }
@@ -76,6 +76,7 @@ private fun SlicePlayer.traceOptions(
     items: List<SemanticsNode>,
     description: String,
     path: String,
+    terminal: Boolean,
     failures: MutableSet<String>,
 ): List<SemanticsNode> =
     OPTIONS.map { key ->
@@ -97,6 +98,8 @@ private fun SlicePlayer.traceOptions(
         if (node.enabledOption()) {
             if (!visible) failures.add("hidden:$key")
             node.shortSide()?.let { failures.add("$it:$key") }
+        } else if (terminal && key != LexKeys.LIVE_REPLY_ACTION) {
+            failures.add("inactive:$key")
         }
         node
     }
@@ -133,6 +136,31 @@ internal fun View.dismissOutside() {
     }
 }
 
+internal fun SemanticsNode.checkTarget() {
+    check(SemanticsProperties.Disabled !in config)
+    checkSize()
+}
+
+internal fun SemanticsNode.checkSize() {
+    check(visibleAtCheckpoint()) { "Hidden target id=$id" }
+    check(shortSide() == null) { "Undersized target id=$id first=${shortSide()}" }
+}
+
+internal fun SemanticsNode.shortSide(): String? =
+    when {
+        !(boundsInWindow.width >= MIN_TARGET) -> "windowWidth"
+        !(boundsInWindow.height >= MIN_TARGET) -> "windowHeight"
+        !(touchBoundsInRoot.width >= MIN_TARGET) -> "touchWidth"
+        !(touchBoundsInRoot.height >= MIN_TARGET) -> "touchHeight"
+        else -> null
+    }
+
+internal fun SemanticsNode.directClick(): () -> Boolean {
+    checkTarget()
+    return checkNotNull(config[SemanticsActions.OnClick].action)
+}
+
+internal const val MIN_TARGET = 48f
 private const val OUTSIDE = -1f
 private const val NO_META = 0
 private const val FIRST = 0

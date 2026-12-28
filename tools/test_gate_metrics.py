@@ -463,10 +463,24 @@ class JourneyMetricsTest(unittest.TestCase):
         child = (source.split("node=")[0] + "node=19 placed=1 tap=1 hold=1 singleLabel=1 route=1 "
                  "available=0 replyShort=1 photoShort=0 canReply=0")
         sibling = source.replace("=12 ", "=18 ")
-        routes = [sibling, source, child]
+        binding = (child.split(" tap=")[0].replace("routeEdge=", "bindingEdge=") +
+                   " registered=1 header=1 current=1 photoExposed=0 replyExposed=1")
+        routes = [sibling, source, child, binding]
         result = self.summaries(routes + rows)
         self.assertEqual([source, child], [s for s in result if s.startswith("routeEdge=")])
+        self.assertIn(binding, result)
         self.assertIn(source, self.summaries(rows + [source]))
+        active = binding.replace("photoExposed=0", "photoExposed=1")
+        live = child.replace("available=0", "available=1")
+        self.assertIn(active, self.summaries(rows + [source, active, live]))
+        for bad in ([], [binding, binding], [active], [binding + CANARY]):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                self.summaries(rows + [source, child, *bad])
+        for before, after in (("root=0", "root=1"), ("104", "105"), ("1.3", "1.0"), ("placed=1", "placed=0"),
+                              ("reply=1", "reply=0"), ("proof=0", "proof=1"), ("node=19", "node=12"),
+                              ("Edge=12", "Edge=18"), ("current=1", "current=-1"), ("header=1", "header=2")):
+            with self.subTest(binding=after), self.assertRaises(ValueError):
+                self.summaries(rows + [source, child, binding.replace(before, after)])
         for extra in ([sibling], [child], [source, source], [source, child, child],
                       [source, child.replace("reply=1", "reply=0")],
                       [source, child.replace("route=1", "route=0")],

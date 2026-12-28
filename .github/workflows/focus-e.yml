@@ -543,6 +543,7 @@ jobs:
               --tests studio.apps.chat.PhotoActionTest \
               --tests studio.apps.chat.PhotoCompositionTest \
               --tests studio.apps.chat.QuotePreviewTest \
+              --tests studio.apps.chat.InstalledPhotoRouteTest \
               --tests studio.apps.chat.PictureQuoteTest \
               --tests studio.apps.chat.PhotoRouteTest \
               --tests studio.apps.chat.WaitingHistoryTest \
@@ -1065,6 +1066,11 @@ jobs:
               })
               check("QuotePreviewTest", {"dismissAndSendingBothClearThePreviewWithoutJumping",
                                          "voiceReplyRequiresFreshFocusAndCreatesOnePreview"})
+              check("InstalledPhotoRouteTest", {
+                  "singlePicturesMoveToMoreAt47AndRestoreFreshActionsAt48",
+                  "eitherAlbumSignalExcludesTheRoute",
+                  "missingFirstPageBindingCannotRelocateReply",
+              })
               check("PictureQuoteTest", {"quoteGesturesRouteOnlyMountedSinglePictures"})
               check("PhotoRouteTest", {
                   "clippedActionsMoveToMoreAndOnlyFreshOnesReturn",

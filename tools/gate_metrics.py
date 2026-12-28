@@ -257,6 +257,9 @@ def journey_metrics(lines, *, failed_methods):
         rf"(reply={index} proof={index}) node=({index}) placed=[01] tap=[01] hold=[01] singleLabel=[01] "
         r"(?:route=0 available=-1 replyShort=-1 photoShort=-1 canReply=(?:-1|[01])|"
         r"route=1 available=[01] replyShort=[01] photoShort=[01] canReply=[01])")
+    binding_pattern = re.compile(
+        r"bindingEdge=(.+) registered=([01]) header=([01]) current=(-1|[01]) photoExposed=(-1|[01]) replyExposed=(-1|[01])")
+    bindings = {}
     routes, route_nodes = {}, set()
     required = {
         "target": {"layout.dp", "visible.dp", "touch.dp", "viewport.dp", "focused"},
@@ -341,6 +344,13 @@ def journey_metrics(lines, *, failed_methods):
             family, nodes = routes.setdefault((*frame, source), (labels, {}))
             require(family == labels)
             nodes[node] = line
+        elif line.lstrip().startswith("bindingEdge"):
+            binding = binding_pattern.fullmatch(line)
+            require(binding)
+            owner, registered, header, current, photo, reply = binding.groups()
+            require(owner not in bindings and (current == "-1") == (photo == "-1"))
+            available = all(flag == "1" for flag in (registered, header, current, photo, reply))
+            bindings[owner] = line, available
         elif line.startswith("overlap="):
             overlaps += 1
         elif line.startswith("scale="):
@@ -393,13 +403,25 @@ def journey_metrics(lines, *, failed_methods):
                 for key in expected_actions:
                     yield action_edges[key][0]
             # Only the raw custom callback source owns this subtree. Tap and hold may belong to a child.
+            samples = {}
             for (scale, step, _, source), (_, nodes) in routes.items():
                 require(scale == m[1] and step <= screens and source in nodes)
+                for row in nodes.values():
+                    if " route=1 " in row:
+                        owner = row.split(" tap=", 1)[0].removeprefix("routeEdge=")
+                        require(owner in bindings)
+                        sample, available = bindings.pop(owner)
+                        require(available == (" available=1 " in row))
+                        samples[row] = sample
+            require(not bindings)
             needed = {(*key[:3], source) for key in expected_actions
                       for source in action_edges[key][2][2:] if source not in ("-1", "-2")}
             require(needed <= routes.keys())
             for key in sorted(needed):
-                yield from routes[key][1].values()
+                for row in routes[key][1].values():
+                    yield row
+                    if row in samples:
+                        yield samples[row]
             routes.clear()
             route_nodes.clear()
             expected_actions.clear()
@@ -413,7 +435,7 @@ def journey_metrics(lines, *, failed_methods):
             targets.clear()
             overlaps = 0
     require(not scales and pending is None and not targets and not overlaps and not windows and not edges
-            and not action_edges and not routes)
+            and not action_edges and not routes and not bindings)
 
 
 def clock(module, suite_name, method):
