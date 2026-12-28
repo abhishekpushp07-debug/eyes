@@ -1,0 +1,24 @@
+# Gathering an unordered set
+
+Run `bash check.sh /path/to/compiler-libs` with Kotlin 2.5.0, JUnit 4.13.2, Hamcrest 1.3 and JDK 21.
+The runner compiles JVM 17 sources with warnings treated as errors.
+
+Keep one GatherBoard on the UI thread for a live attempt, including provider changes. Supply only public
+set sizes. Include zero only when an empty answer is legal. Map stable, immutable evidence keys to the
+host's message, pin, row and file targets. The host maps the two answer variants to SetOf and Nothing.
+
+- Reserve an installation with prepare before scheduling it. Use install with that same ticket and a
+  synchronous provider of currently revealed eligible keys. Replace on every evidence change, including
+  an equal replacement. A null result or depart permanently closes the board.
+- A fresh Find opens one roaming request. A semantic Use checks that request and the unique visible key
+  again at press time. Dispose the old ReadingA11y binding before activating a replacement. Supply
+  localized labels and counts.
+- Keep the exact beginRemove ticket with the writer. While its outcome is unknown, no Find, chip edit,
+  board publication or submission can read the provider. Unrelated navigation stays with the host.
+  Settle once from the terminal receipt. Refusal preserves the chip and success drops it. The new state
+  uses the latest provider on the next explicit action. No blocked action is queued.
+- Submit returns false only for a definite refusal. If the call throws, reconcile the write with the
+  host before replacing the attempt.
+
+The bridge to the shared target model, persistence, navigation, rendering and PhoneSmall four-slot
+screenshot with three filled remain open. These synthetic JVM tests do not exercise Android or TalkBack.

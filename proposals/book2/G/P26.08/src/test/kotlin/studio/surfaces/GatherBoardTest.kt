@@ -1,0 +1,265 @@
+package studio.surfaces
+
+import org.junit.Assert.*
+import org.junit.Test
+import studio.surfaces.cross.GatherBoard
+import studio.surfaces.cross.GatherBoard.Answer
+import studio.surfaces.cross.GatherBoard.SetOf
+
+internal class GatherBoardTest {
+    private data class Message(val thread: String, val row: Int)
+    private val a = Message("north", 1)
+    private val b = Message("east", 1)
+    private val c = Message("west", 1)
+    private val rows = listOf(a, b, c)
+    private val board = GatherBoard<Message>(setOf(1, 3))
+    private val host = ReadingA11y(board)
+    private val answers = mutableListOf<Answer<Message>>()
+    private var reads = 0
+
+    private fun install(source: () -> List<Message>? = { rows }) {
+        assertTrue(board.install(requireNotNull(board.prepare())) {
+            reads++
+            source()
+        })
+    }
+
+    private fun read() = host.gather({ it.thread }, { "Send $it" }, answers::add)
+
+    private fun send(order: List<Message>): Answer<Message> {
+        val attempt = GatherBoard<Message>(setOf(3))
+        assertTrue(attempt.install(requireNotNull(attempt.prepare())) { rows })
+        for (item in order) {
+            val request = requireNotNull(attempt.find())
+            assertTrue(attempt.attach(request, item))
+        }
+        assertTrue(attempt.commit(answers::add))
+        assertFalse(attempt.commit(answers::add))
+        return answers.last()
+    }
+
+    @Test fun threeConversationsProduceOneUnorderedAnswerPerAttempt() {
+        assertEquals(SetOf(rows.toSet()), send(rows))
+        assertEquals(answers.first(), send(rows.reversed()))
+        assertEquals(2, answers.size)
+    }
+
+    @Test fun partialAnswersRetainSetIdentity() {
+        assertEquals(SetOf(setOf(a, b)), send(rows.take(2)))
+        assertEquals(SetOf(setOf(a)), send(listOf(a)))
+    }
+
+    @Test fun explicitEmptyAndLargestCapacity() {
+        install()
+        assertNull(requireNotNull(read()).send)
+        assertFalse(board.commit(answers::add))
+        val optional = GatherBoard<Message>(setOf(0, 2, 4))
+        assertEquals(4, optional.capacity)
+        assertTrue(optional.install(requireNotNull(optional.prepare())) { rows })
+        assertTrue(optional.commit(answers::add))
+        assertSame(GatherBoard.Nothing, answers.single())
+    }
+
+    @Test fun duplicateInvisibleAmbiguousAndFullAreQuietRefusals() {
+        install()
+        assertTrue(board.add(a))
+        assertFalse(board.add(a.copy()))
+        assertEquals(listOf(a), board.chips)
+        assertFalse(board.add(Message("south", 8)))
+        install { rows + b.copy() }
+        assertFalse(board.add(b))
+        install()
+        assertTrue(board.add(b))
+        assertTrue(board.add(c))
+        assertNull(board.find())
+        install { rows.drop(1) }
+        assertFalse(board.commit(answers::add))
+        assertTrue(answers.isEmpty())
+    }
+
+    private fun pendingRemoval(removed: Boolean) {
+        install()
+        assertTrue(board.add(a))
+        val request = requireNotNull(board.find())
+        val stale = requireNotNull(host.use(request, b))
+        val receipt = requireNotNull(board.beginRemove(a))
+        val before = board.revision
+        val originalReads = reads
+        var currentReads = 0
+        val other = GatherBoard<Message>(setOf(3))
+        assertTrue(other.install(requireNotNull(other.prepare())) { rows })
+        assertTrue(other.add(a))
+        val foreign = requireNotNull(other.beginRemove(a))
+
+        fun blocked() {
+            assertNull(board.find())
+            assertNull(board.pending)
+            assertFalse(board.attach(request, b))
+            assertNull(host.use(request, b))
+            assertFalse(stale())
+            assertFalse(board.add(b))
+            assertNull(board.beginRemove(a))
+            assertFalse(board.commit(answers::add))
+            assertNull(host.gather({ error("label") }, { error("count") }, answers::add))
+            assertEquals(before, board.revision)
+            assertEquals(originalReads, reads)
+            assertEquals(0, currentReads)
+            assertTrue(answers.isEmpty())
+        }
+        blocked()
+        install { error("retired provider") }
+        blocked()
+        install {
+            currentReads++
+            rows.map { it.copy() }
+        }
+        blocked()
+        assertFalse(board.settle(foreign, !removed))
+        blocked()
+        // Ordinary navigation is outside the selection lock.
+        assertTrue(other.settle(foreign, false))
+        assertNotNull(other.find())
+        blocked()
+        assertTrue(board.settle(receipt, removed))
+        assertFalse(board.settle(receipt, !removed))
+        assertEquals(before + 1, board.revision)
+        assertEquals(if (removed) emptyList<Message>() else listOf(a), board.chips)
+        assertNull(board.pending)
+        assertNull(host.use(request, b))
+        assertFalse(board.attach(request, b))
+        assertEquals(0, currentReads)
+        val next = requireNotNull(board.find())
+        assertNotSame(request, next)
+        assertEquals(1, currentReads)
+        val use = requireNotNull(host.use(next, b))
+        assertTrue(use())
+        assertFalse(use())
+        val reading = requireNotNull(read())
+        assertEquals(if (removed) "Send 1" else "Send 2", reading.countLabel)
+        assertTrue(requireNotNull(reading.send)())
+        assertEquals(SetOf(if (removed) setOf(b) else setOf(a, b)), answers.single())
+    }
+
+    @Test fun unresolvedEditAcrossDraftsRefused() = pendingRemoval(false)
+    @Test fun unresolvedEditAcrossDraftsRemoved() = pendingRemoval(true)
+
+    @Test fun refusalOnFullBoardDoesNotCreateSpace() {
+        install()
+        rows.forEach { assertTrue(board.add(it)) }
+        val ticket = requireNotNull(requireNotNull(read()).rows.first().remove())
+        assertNull(board.find())
+        assertTrue(board.settle(ticket, false))
+        assertNull(board.find())
+        assertEquals(rows, board.chips)
+    }
+
+    @Test fun settledReplacementInvalidatesOldRequestAndLateInstall() {
+        install()
+        val old = requireNotNull(board.find())
+        val use = requireNotNull(host.use(old, a))
+        val late = requireNotNull(board.prepare())
+        install { rows.map { it.copy() } }
+        assertFalse(board.install(late) { error("late") })
+        assertFalse(use())
+        assertNull(host.use(old, a))
+        val next = requireNotNull(board.find())
+        board.cancel(old)
+        assertTrue(requireNotNull(host.use(next, a))())
+    }
+
+    @Test fun departureRevokesDelayedProviderReceiptAndUse() {
+        install()
+        assertTrue(board.add(a))
+        val old = requireNotNull(host.use(requireNotNull(board.find()), b))
+        val edit = requireNotNull(board.beginRemove(a))
+        val delayed = requireNotNull(board.prepare())
+        val before = reads
+        board.depart()
+        assertFalse(board.install(delayed) { error("late") })
+        assertFalse(board.settle(edit, false))
+        assertFalse(old())
+        assertNull(board.prepare())
+        assertNull(board.find())
+        assertNull(read())
+        assertEquals(before, reads)
+    }
+
+    @Test fun replacementDuringCopyRejectsStaleUseEvenWhenRowsAreEqual() {
+        var replace = false
+        install {
+            object : AbstractList<Message>() {
+                override val size = rows.size
+                override fun get(index: Int): Message {
+                    if (replace) {
+                        replace = false
+                        install()
+                    }
+                    return rows[index]
+                }
+            }
+        }
+        val use = requireNotNull(host.use(requireNotNull(board.find()), a))
+        replace = true
+        assertFalse(use())
+        assertTrue(board.chips.isEmpty())
+        assertTrue(requireNotNull(host.use(requireNotNull(board.find()), a))())
+    }
+
+    @Test fun staleNullResultCannotRevokeSuccessor() {
+        install {
+            install()
+            null
+        }
+        assertNull(board.find())
+        assertNotNull(board.find())
+        board.cancel(requireNotNull(board.pending))
+        install { null }
+        assertNull(board.find())
+        assertNull(board.prepare())
+    }
+
+    @Test fun disposalInsideUseLeavesQuestionAvailableToReplacement() {
+        var dispose = false
+        install {
+            if (dispose) host.dispose()
+            rows
+        }
+        val request = requireNotNull(board.find())
+        val use = requireNotNull(host.use(request, a))
+        dispose = true
+        assertFalse(use())
+        assertNull(host.use(request, a))
+        assertTrue(requireNotNull(ReadingA11y(board).use(request, a))())
+    }
+
+    @Test fun staleReadAndNestedDispatchCannotEditOrSend() {
+        install()
+        assertTrue(board.add(a))
+        val old = requireNotNull(read())
+        val live = requireNotNull(read())
+        assertNull(old.rows.single().remove())
+        assertFalse(requireNotNull(old.send)())
+        assertTrue(board.commit {
+            assertFalse(requireNotNull(live.send)())
+            assertNull(board.beginRemove(a))
+            assertFalse(board.commit(answers::add))
+            answers.add(it)
+        })
+        assertEquals(SetOf(setOf(a)), answers.single())
+    }
+
+    @Test fun knownRefusalCanRetryButLostResultCannotDuplicateAWrite() {
+        install()
+        assertTrue(board.add(a))
+        assertFalse(board.commit { false })
+        assertThrows(IllegalStateException::class.java) {
+            board.commit {
+                answers.add(it)
+                error("lost acknowledgment")
+            }
+        }
+        assertFalse(board.commit(answers::add))
+        assertNull(board.find())
+        assertEquals(1, answers.size)
+    }
+}
