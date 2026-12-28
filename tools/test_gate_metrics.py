@@ -533,7 +533,7 @@ class JourneyMetricsTest(unittest.TestCase):
                 "reply=1 proof=1 rowPx=-20.5,49.0 depth=1 cutPx=0.0,48.0")
         later = [line.replace("observation=10", "observation=98") for line in (target, context, edge)]
         rows = [target, context, edge, *later[:2]]
-        unrelated = edge.replace("bubbleEdge=8", "bubbleEdge=9")
+        unrelated = edge.replace("bubbleEdge=8", "bubbleEdge=99")  # Node 9 owns raw actions below.
         summaries = self.summaries([*rows, unrelated, later[2]], total=2)
         self.assertEqual([edge, later[2]], [s for s in summaries if s.startswith("bubbleEdge=")])
         self.assertIn("parentless_matched=2 parentless_unmatched=0", " ".join(summaries))
@@ -679,7 +679,7 @@ class JourneyMetricsTest(unittest.TestCase):
         metrics = runpy.run_path(str(SCRIPT))["journey_metrics"]
         clean = [f"scale={s} screens=118 nodes=2293 contrastPairs=148 issues=0 targets=0"
                  for s in ("1.3", "1.0", "2.0")]
-        child = self.route.replace("node=12", "node=13")
+        child = self.route.replace("node=12", "node=13").replace("singleLabel=0", "singleLabel=1")
         other, proof = (s.replace("=12 ", "=14 ").replace("reply=1 proof=0", "reply=0 proof=2")
                         for s in (self.route, self.access))
         unlabeled = self.route.replace("=12 ", "=15 ").replace("reply=1", "reply=0")
@@ -720,6 +720,27 @@ class JourneyMetricsTest(unittest.TestCase):
                     next(metrics(clean[:2] + [edge, *substitute, clean[-1]], failed_methods=set()))
         for edge in (bubble.replace("localCustom=1", "localCustom=0"), action.replace("custom=12", "custom=-2")):
             self.assertEqual(6, len(list(metrics(clean[:2] + [edge, clean[-1]], failed_methods=set()))))
+
+    def test_healthy_bubbles_keep_their_own_raw_labels_before_filtering(self):
+        metrics = runpy.run_path(str(SCRIPT))["journey_metrics"]
+        clean = [f"scale={s} screens=118 nodes=2293 contrastPairs=148 issues=0 targets=0"
+                 for s in ("1.0", "2.0", "1.3")]
+        bubble = ("bubbleEdge=12 root=0 scale=1.3 observation=104 merged=-1 raw=21 scroll=-1 localCustom=1 "
+                  "reply=1 proof=0 rowPx=0.0,48.0 depth=-1 cutPx=-1,-1")
+        sibling = bubble.replace("=12 ", "=18 ").replace("reply=1 proof=0", "reply=0 proof=1")
+        reply = [self.compact_route, self.compact_access]
+        proof = [s.replace(" 12 ", " 18 ").replace("104 1 0", "104 0 1") for s in reply]
+        merged = sibling.replace("reply=0", "reply=1")
+        for other in (sibling, merged):
+            lines = [*clean[:2], bubble, other, *proof, *reply, clean[-1]]
+            self.assertEqual(6, len(list(metrics(lines, failed_methods=set()))))
+        for left, right, records in (
+            (bubble, sibling, [s.replace(" 12 ", " 18 ") for s in reply] + [s.replace(" 18 ", " 12 ") for s in proof]),
+            (bubble, merged, reply + [s.replace("104 0 1", "104 1 1") for s in proof]),
+            (bubble.replace("localCustom=1", "localCustom=0"), sibling, reply + proof),
+        ):
+            with self.subTest(records=records), self.assertRaises(ValueError):
+                next(metrics([*clean[:2], left, right, *records, clean[-1]], failed_methods=set()))
 
     def test_photo_option_needs_an_available_route_and_either_cut_even_when_locked(self):
         key = self.route.split(" tap=")[0].replace("placed=0", "placed=1")
@@ -788,7 +809,7 @@ class JourneyMetricsTest(unittest.TestCase):
                  "available=0 replyShort=1 photoShort=0 canReply=0")
         binding = (child.split(" tap=")[0].replace("routeEdge=", "bindingEdge=") +
                    " registered=1 header=1 current=1 photoExposed=0 replyExposed=1")
-        sibling = self.route.replace("node=12", "node=20").replace("tap=0", "tap=1")
+        sibling = self.route.replace("node=12", "node=20").replace("tap=0 hold=0", "tap=1 hold=1")
         routes = [self.route, self.access, sibling, child, binding]
         tap = self.action.replace("tap=8", "tap=19")
         both = self.context.replace("hold=false", "hold=true")
@@ -808,6 +829,18 @@ class JourneyMetricsTest(unittest.TestCase):
             self.assertEqual([], selected(tap, samples=[s.replace(old, new) for s in routes]))
         self.assertEqual(routes, selected(tap.replace("custom=-1", "custom=12"),
                                           self.context.replace("custom=0", "custom=1")))
+
+    def test_direct_gesture_stays_with_the_nearest_raw_custom_parent(self):
+        action = self.action.replace("raw=37,21", "raw=37,12,18,21")
+        sibling = [s.replace("=12 ", "=18 ") for s in (self.route, self.access)]
+        rows = [self.target, self.context, self.window, action, *sibling, self.route, self.access]
+        child = self.route.split("node=")[0] + "node=8 placed=1 tap=1 hold=0 singleLabel=0 route=0 " + (
+            "available=-1 replyShort=-1 photoShort=-1 canReply=1")
+        self.assertIn(child, self.summaries(rows + [child]))
+        for bad in ([], [child.replace("Edge=12", "Edge=18")], [child.replace("tap=1 hold=0", "tap=0 hold=1")],
+                    [child, child.replace("node=8", "node=19").replace("tap=1", "tap=0")]):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                self.summaries(rows + bad)
 
     def test_ambiguous_callbacks_preserve_the_independently_resolved_hold(self):
         context = self.context.replace("hold=false custom=0", "hold=true custom=2")

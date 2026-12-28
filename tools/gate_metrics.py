@@ -356,7 +356,7 @@ def journey_metrics(lines, *, failed_methods):
     owner = rf"(?:-2|{index})"
     action_pattern = re.compile(
         rf"actionEdge=({index}) root=({index}) scale=(1[.]0|1[.]3|2[.]0) observation=([1-9][0-9]{{0,2}}) "
-        rf"merged=(?:-1|{index}) raw=(?:-1|{index}(?:,{index})*) "
+        rf"merged=(?:-1|{index}) raw=(-1|{index}(?:,{index})*) "
         rf"tap=(-1|{owner}) hold=(-1|{owner}) custom=(-1|{owner}(?:,{owner})*)")
     route_pattern = re.compile(
         rf"routeEdge=({index}) root=({index}) scale=(1[.]0|1[.]3|2[.]0) observation=([1-9][0-9]{{0,2}}) "
@@ -455,13 +455,13 @@ def journey_metrics(lines, *, failed_methods):
         elif line.lstrip().startswith("actionEdge"):
             action = action_pattern.fullmatch(line)
             require(action)
-            node, root, scale, observation, tap, hold, custom = action.groups()
+            node, root, scale, observation, ancestors, tap, hold, custom = action.groups()
             key = scale, int(observation), root, "control" + node
             require(scale in scales and key not in action_edges)
             owners = (tap, hold, *custom.split(","))
             flags = tap != "-1", hold != "-1", 0 if custom == "-1" else len(owners) - 2
             require(any(flags) and (root != "0" or not all(flags)))
-            action_edges[key] = line, flags, owners
+            action_edges[key] = line, flags, owners, ancestors
         elif line.lstrip().startswith("routeEdge"):
             route = route_pattern.fullmatch(line)
             require(route)
@@ -470,6 +470,7 @@ def journey_metrics(lines, *, failed_methods):
             frame = scale, int(observation), root
             key = (*frame, "control" + node)
             require(scale in scales and key not in route_nodes)
+            require(node == source or " tap=0 hold=0 singleLabel=0 " not in line)
             route_nodes[key] = placed == "1"
             family, nodes, encoded = routes.setdefault((*frame, source), (labels, {}, compact))
             require(family == labels and encoded == compact)
@@ -554,17 +555,15 @@ def journey_metrics(lines, *, failed_methods):
             needed = set()
             for key, (line, local, reply, proof) in edges.items():
                 source = (*key[:3], key[3].removeprefix("control"))
-                if local or key in matched:
-                    require((source in routes) == (local > 0))
+                require((source in routes) == (local > 0))
+                raw_reply, raw_proof = routes[source][0] if local else (0, 0)
+                # Merging can add actions, never replace a raw Reply or proof, even on healthy bubbles.
+                require(raw_reply <= reply and raw_proof <= proof and raw_reply + raw_proof <= local)
                 if key not in matched:
                     continue
-                raw_reply = raw_proof = 0
                 if local:
                     needed.add(source)
-                    raw_reply, raw_proof = routes[source][0]
-                # Merging can add actions, never replace the raw owner's Reply or proof.
-                require(raw_reply <= reply and raw_proof <= proof)
-                require(0 <= local - raw_reply - raw_proof <= sampled[key] - reply - proof)
+                require(local - raw_reply - raw_proof <= sampled[key] - reply - proof)
                 summaries.append(line)
             # Healthy candidates need valid, distinct keys too. Only join failed targets.
             require(all(key[0] == m[1] and key[1] <= screens for key in action_edges))
@@ -585,7 +584,17 @@ def journey_metrics(lines, *, failed_methods):
                                  f"absent={absent} unresolved={unresolved} resolved={resolved}")
                 for key in expected_actions:
                     summaries.append(action_edges[key][0])
-            for key, (_, _, owners) in action_edges.items():
+            for key, (_, _, owners, ancestors) in action_edges.items():
+                # reportChildren stops at nested custom actions. Only a direct callback proves its own gesture.
+                node = key[3].removeprefix("control")
+                if node in owners[:2]:
+                    for parent in (node, *ancestors.split(",")):
+                        family = (*key[:3], parent)
+                        if family in routes:
+                            row = routes[family][1].get(node)
+                            require(row and (owners[0] != node or " tap=1 " in row)
+                                    and (owners[1] != node or " hold=1 " in row))
+                            break
                 for source in owners[2:]:
                     if source in ("-1", "-2"):
                         continue
