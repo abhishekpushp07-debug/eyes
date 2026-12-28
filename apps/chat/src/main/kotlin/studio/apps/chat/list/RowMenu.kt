@@ -183,7 +183,7 @@ private fun rowMenuSurface(
                         menu.select(option)
                         true
                     }
-                    Modifier.menuItem(label(option), menu.hint(option), style, { session.choose(select) })
+                    session.menuOption(label(option), menu.hint(option), style, select, menu.enabled(option))
                 }
                 messageOptions(menu.thread, style, session)
             }
@@ -222,48 +222,33 @@ private fun messageOptions(
         key(option) {
             val photo = remember { option }
             val reply = lex.text(LexKeys.LIVE_REPLY_ACTION)
-            if (photo.canReply) {
-                messageOption(reply, photo.description, style, session, photo.reply)
-            } else {
-                Modifier.menuItem(reply, reply, style, { false }, photo.description)
-            }
-            messageOption(lex.text(LexKeys.CHAT_PHOTO), photo.description, style, session, photo.open)
-            messageOption(lex.text(LexKeys.DECISION_SHOW_OPTIONS), photo.description, style, session, photo.select)
+            session.menuOption(reply, photo.description, style, photo.reply, photo.canReply)
+            session.menuOption(lex.text(LexKeys.CHAT_PHOTO), photo.description, style, photo.open)
+            session.menuOption(lex.text(LexKeys.DECISION_SHOW_OPTIONS), photo.description, style, photo.select)
         }
     }
     val reveal = access.offer(thread) ?: return
     val show = lex.text(LexKeys.MEDIA_SHOW_IN_CHAT)
-    messageOption(lex.text(LexKeys.CHAT_EARLIER_MESSAGE), show, style, session, reveal)
+    session.menuOption(lex.text(LexKeys.CHAT_EARLIER_MESSAGE), show, style, reveal)
 }
 
 @Composable
-private fun messageOption(
+private fun MenuSession.menuOption(
     label: String,
     detail: String?,
     style: RowStyle,
-    session: MenuSession,
     action: () -> Boolean,
+    enabled: Boolean = true,
 ) {
-    // A clickable updates its callback even when DOWN belonged to a previous offer.
+    // An attachment can shift even Info and Search out from under an existing press.
     val press = remember { PressBounds() }
     DisposableEffect(press, action) {
         onDispose { press.interrupt() }
     }
-    press.modifier.menuItem(label, null, style, { press.accepts() && session.choose(action) }, detail)
-}
-
-@Composable
-private fun Modifier.menuItem(
-    label: String,
-    hint: String?,
-    style: RowStyle,
-    select: () -> Boolean,
-    detail: String? = hint,
-) {
-    val item = fillMaxWidth().defaultMinSize(minHeight = Studio.dimens.minTouchTarget)
+    val item = press.modifier.fillMaxWidth().defaultMinSize(minHeight = Studio.dimens.minTouchTarget)
     val target =
-        if (hint == null && LocalMenuVisible.current) {
-            val active = rememberControlAction(select)
+        if (enabled && LocalMenuVisible.current) {
+            val active = rememberControlAction { press.accepts() && choose(action) }
             item
                 .semantics {
                     onClick(

@@ -53,10 +53,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-// Synthetic mdpi geometry, including the upper cuts of observations 31 and 44.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], qualifiers = "w412dp-h915dp-mdpi")
-@Suppress("MagicNumber")
+@Suppress("MagicNumber") // Synthetic mdpi cuts, including observations 31 and 44.
 internal class ClippedReplyTest {
     private val selection = Selection({})
     private val swipes = SwipeRows()
@@ -166,17 +165,15 @@ internal class ClippedReplyTest {
             val start = replies
             view.holdAcrossCut(list, top, visible, outgoing)
             view.interrupt(list, row, top, outgoing)
-            val viewportNode = view.mediaNodes(true).single { SemanticsActions.ScrollBy in it.config }
-            val scroll = checkNotNull(viewportNode.config[SemanticsActions.ScrollBy].action)
+            val scroll = checkNotNull(view.viewport().config[SemanticsActions.ScrollBy].action)
             assertTrue(scroll(0f, (48 - visible).toFloat()))
             view.settleChat(1)
             var remaining = 60
             while (list.isScrollInProgress && remaining-- > 0) view.settleChat(1)
             assertFalse(list.isScrollInProgress)
-            val full = view.recipient(48, outgoing, true)
-            assertTrue(full.reply()())
+            assertTrue(view.recipient(48, outgoing, true).reply()())
             view.touch(top + 47f, if (outgoing) -64f else 64f)
-            assertEquals(start + 3, replies)
+            assertEquals(start + 4, replies)
         }
     }
 
@@ -197,14 +194,20 @@ internal class ClippedReplyTest {
         val y = top + visible / 2f
         val edge = visible - visible / 2
         for (distance in listOf(edge, edge - 1)) {
-            touch(y) {
+            fun cut() {
                 shift(list, -distance)
-                val cut = recipient(visible - distance, outgoing, true)
-                assertEquals(distance < edge, y < cut.boundsInRoot.bottom)
+                val bottom = recipient(visible - distance, outgoing, true).boundsInRoot.bottom
+                assertEquals(distance < edge, y < bottom)
                 shift(list, distance)
+            }
+            val expected = if (distance < edge) replies + 1 else replies
+            touch(y) {
+                cut()
                 settleChat(37)
             }
             assertEquals(distance < edge, selection.clear())
+            touch(y, if (outgoing) -64f else 64f, ::cut)
+            assertEquals(expected, replies)
         }
     }
 
@@ -217,27 +220,25 @@ internal class ClippedReplyTest {
         val before = headers
         val start = replies
         val visible = row.last - top + 1
-        val height = row.count()
         val initial = recipient(visible, outgoing, true)
         assertEquals(row.first.toFloat(), initial.positionInRoot.y)
-        assertEquals(height, initial.size.height)
+        assertEquals(row.count(), initial.size.height)
         assertEquals(visible + 24f, initial.touchBoundsInRoot.height)
         val retained = initial.reply()
         val hold = checkNotNull(initial.config[SemanticsActions.OnLongClick].action)
         val y = top + visible / 2f
-        val drag = if (outgoing) -64f else 64f
         touch(top - 1f)
         assertEquals(before + 1, headers)
-        touch(y, drag) {
+        touch(y, if (outgoing) -64f else 64f) {
             assertEquals(1, swipes.active.size)
-            shift(list, -height)
+            shift(list, -row.count())
             val cached = recipient(visible, outgoing, false)
             assertEquals(initial.id, cached.id)
             val away = cached.reply()
             assertFalse(retained())
             assertFalse(away())
             assertFalse(hold())
-            shift(list, height)
+            shift(list, row.count())
             assertEquals(initial.id, recipient(visible, outgoing, true).id)
             assertFalse(retained())
             assertFalse(away())
@@ -251,6 +252,8 @@ internal class ClippedReplyTest {
         assertTrue(current.reply()())
         assertEquals(start + 1, replies)
     }
+
+    private fun ComposeView.viewport() = mediaNodes(true).single { SemanticsActions.ScrollBy in it.config }
 
     private fun SemanticsNode.reply() = config[SemanticsActions.CustomActions].single().action
 
@@ -267,8 +270,7 @@ internal class ClippedReplyTest {
         assertEquals(310f, child.boundsInRoot.width)
         assertEquals(visible.toFloat(), child.boundsInRoot.height)
         assertEquals(child.boundsInRoot, owner.boundsInRoot)
-        val viewport = mediaNodes(true).single { SemanticsActions.ScrollBy in it.config }
-        assertEquals(owner.boundsInRoot, owner.touchBoundsInRoot.intersect(viewport.boundsInRoot))
+        assertEquals(owner.boundsInRoot, owner.touchBoundsInRoot.intersect(viewport().boundsInRoot))
         return owner
     }
 
@@ -279,20 +281,18 @@ internal class ClippedReplyTest {
     ) {
         val start = SystemClock.uptimeMillis()
 
-        fun send(
-            action: Int,
-            x: Float,
-        ) {
+        fun send(action: Int) {
+            val x = if (action == MotionEvent.ACTION_DOWN) 206f else 206f + dx
             val event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, x, y, 0)
             dispatchTouchEvent(event)
             event.recycle()
             settleChat(1)
         }
 
-        send(MotionEvent.ACTION_DOWN, 206f)
-        if (dx != 0f) send(MotionEvent.ACTION_MOVE, 206f + dx)
+        send(MotionEvent.ACTION_DOWN)
+        if (dx != 0f) send(MotionEvent.ACTION_MOVE)
         held()
-        send(MotionEvent.ACTION_UP, 206f + dx)
+        send(MotionEvent.ACTION_UP)
         var remaining = 60
         while (swipes.active.isNotEmpty() && remaining-- > 0) settleChat(1)
         assertTrue(swipes.active.isEmpty())

@@ -159,6 +159,48 @@ internal class RowMenuEntryTest {
         assertTrue(!show)
     }
 
+    @Test
+    fun returningInfoRequiresAFreshTap() = checkReturningOption("INFO")
+
+    @Test
+    fun returningSearchRequiresAFreshTap() = checkReturningOption("SEARCH")
+
+    private fun checkReturningOption(label: String) {
+        var offered by mutableStateOf(false)
+        val offers =
+            object : ArgumentOffers {
+                override fun offer(target: Target): (() -> Boolean)? = if (offered) links.offer(target) else null
+            }
+        val search = SearchEntry(true, { hits.add("SEARCH") }, "Later")
+        val options = RowMenu(thread, search) { hits.add("INFO") }
+        withConversation(ChatViewport(scale = 1.3f), { screen(offers, options = options) }) { view ->
+            TimelineFinger(view, Offset(24f, 24f)).lift()
+            view.settleChat(12)
+            val original = view.option(label).boundsInRoot
+            val at = original.center
+            val popup = WindowInspector.getGlobalWindowViews().single { it !== view.rootView }
+            val down = SystemClock.uptimeMillis()
+            popup.touch(down, MotionEvent.ACTION_DOWN, at)
+            offered = true
+            view.settleChat()
+            assertTrue(at !in view.option(label).boundsInRoot)
+            offered = false
+            view.settleChat()
+            assertEquals(original, view.option(label).boundsInRoot)
+            popup.touch(down, MotionEvent.ACTION_UP, at)
+            view.settleChat()
+            assertEquals(emptyList(), hits)
+            assertTrue(show)
+
+            val fresh = SystemClock.uptimeMillis()
+            popup.touch(fresh, MotionEvent.ACTION_DOWN, at)
+            popup.touch(fresh, MotionEvent.ACTION_UP, at)
+            view.settleChat()
+            assertEquals(listOf(label), hits)
+            assertTrue(!show)
+        }
+    }
+
     private fun checkEntry(
         frame: Int,
         held: Boolean,
@@ -199,6 +241,7 @@ internal class RowMenuEntryTest {
     private fun screen(
         links: ArgumentOffers? = null,
         reduced: Boolean = false,
+        options: RowMenu = menu,
     ) {
         StudioTheme(reduceMotion = reduced) {
             CompositionLocalProvider(LocalEarlierAccess provides access, LocalArgumentLinks provides links) {
@@ -207,7 +250,7 @@ internal class RowMenuEntryTest {
                     route.bindPhoto(child, { hits.add("open") }, { hits.add("hold") }, { true }, "Sample")
                     Box(parent.modifier.size(240.dp, 22.dp)) { Box(child.modifier.fillMaxSize()) }
                     Box(access.photos.more(Modifier.size(48.dp), more).clickable { show = true }) {
-                        if (show) rowMenu(menu, { it.name }, style) { show = false }
+                        if (show) rowMenu(options, { it.name }, style) { show = false }
                     }
                 }
             }

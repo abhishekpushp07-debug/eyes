@@ -1009,6 +1009,8 @@ jobs:
                   "hiddenPressCannotAttachAfterReveal",
                   "hiddenPressCannotAttachOnSecondFrame",
                   "reducedMotionCannotAttachBeforePlacement",
+                  "returningInfoRequiresAFreshTap",
+                  "returningSearchRequiresAFreshTap",
               })
               check("ClippedReplyTest", {
                   "directReplySurvivesRevealButNotUnplacement",
