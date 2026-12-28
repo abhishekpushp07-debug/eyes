@@ -514,6 +514,7 @@ jobs:
             "${gradle[@]}" --continue "${extra[@]}" :apps:chat:testDebugUnitTest \
               --tests studio.apps.chat.TranscriptExpansionTest \
               --tests studio.apps.chat.TranscriptEdgeTest \
+              --tests studio.apps.chat.ChatListPressTest \
               --tests studio.apps.chat.TranscriptPressTest \
               --tests studio.apps.chat.SessionVoiceTest \
               --tests studio.apps.chat.MediaLayoutTest \
@@ -545,7 +546,7 @@ jobs:
               :ui:phone:testDebugUnitTest --tests '*.MovingBannerPressTest' --tests '*.BannerAccessibilityTest' \
               --tests '*.ThreadNoticeSpaceTest' --tests studio.ui.phone.ListNoticeSpaceTest \
               :app:testDebugUnitTest --tests studio.app.ChatEdgeRecipientTest --tests studio.app.NoticePhotoRecipientTest \
-              --tests studio.app.A11yAuditTest "${app_extra[@]}" >"$RUNNER_TEMP/tests" 2>&1 || tests=$?
+              --tests studio.app.ActionEdgeTest --tests studio.app.A11yAuditTest "${app_extra[@]}" >"$RUNNER_TEMP/tests" 2>&1 || tests=$?
           fi
           sed -nE '/^> Task :[a-zA-Z0-9_:-]+ FAILED$/p' "$RUNNER_TEMP/tests"
           sed -nE 's/^.*\/([A-Za-z0-9_]+\.kt:[0-9]+:[0-9]+).*\[([A-Za-z]{3,60})\]$/\1 \2/p' "$RUNNER_TEMP/tests" | head -40 || true
@@ -852,6 +853,7 @@ jobs:
 
           def check(name, expected):
               module, package = {"A11yAuditTest": ("app", "studio.app."),
+                                 "ActionEdgeTest": ("app", "studio.app."),
                                  "NoticePhotoRecipientTest": ("app", "studio.app."),
                                  "ChatEdgeRecipientTest": ("app", "studio.app."),
                                  "MovingBannerPressTest": ("ui/phone", "studio.ui.phone."),
@@ -936,6 +938,11 @@ jobs:
                   "tapRevealsThenCollapsesATranscriptTallerThanHistory",
                   "readerRevealsThenCollapsesATranscriptTallerThanHistory",
               })
+              check("ChatListPressTest", {
+                  "noticeMovingAPressedRowCancelsItsTap",
+                  "noticeMovingAPressedRowCancelsItsHold",
+                  "noticeMovingARowKeepsATapStillInsideThatRow",
+              })
               check("TranscriptPressTest", {
                   "releaseMustStillLandOnTheTranscript",
                   "aVisibleCaptionCannotKeepItsHiddenButtonPressed",
@@ -999,10 +1006,14 @@ jobs:
                   "tapOnFrameOneCannotOpenPhoto",
                   "pressOnFrameZeroCannotSurviveReveal",
                   "pressOnFrameOneCannotSurviveReveal",
+                  "hiddenPressCannotAttachAfterReveal",
+                  "hiddenPressCannotAttachOnSecondFrame",
+                  "reducedMotionCannotAttachBeforePlacement",
               })
               check("ClippedReplyTest", {
                   "directReplySurvivesRevealButNotUnplacement",
                   "receiptMergesOnlyTheCurrentBubbleReply",
+                  "aForwardingLabelAloneCannotKeepTheReceiptActive",
               })
               check("MessagePlacementTest", {"unplacedParentRetiresActionsEvenWhenTheKeyStaysVisible",
                                              "detachingThePreviousSourceLeavesTheReplacementActive"})
@@ -1050,6 +1061,10 @@ jobs:
                                                       "developmentTextAffectsPixelsButNoAccessibleNode"})
               check("ScrollingDateShotsTest", {"aHeldDragShowsTheTopDayAboveTheNewDaySeparator",
                                                "heldHeaderDateClearsHistoryWithoutMovingTheReadingLine"})
+              check("ActionEdgeTest", {
+                  "customSourceAndNestedGesturesRemainDistinct",
+                  "sharedCallbacksDoNotHideUniqueHold",
+              })
               app, _ = check("A11yAuditTest", {"episodeOnePicturesAndLabels", "largeText", "doubleText"})
           _, media = check("MediaShotsTest", {"render"})
           expected = {"media-voice width=360 dark=false", "media-album width=360 dark=false"}

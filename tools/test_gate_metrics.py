@@ -267,6 +267,7 @@ class JourneyMetricsTest(unittest.TestCase):
                "tap=true hold=false custom=0 parent=-1")
     window = (f"targetWindow={key} owner.dp=0,0,48,60 slot.dp=0,0,48,4 paint.dp=0,0,48,4 "
               "touch.dp=0,0,48,48 hit.dp=0,0,48,1")
+    action = "actionEdge=8 root=0 scale=1.3 observation=104 merged=-1 raw=37,21 tap=8 hold=-1 custom=-1"
 
     def summaries(self, rows, total=1):
         lines = rows + [
@@ -296,9 +297,13 @@ class JourneyMetricsTest(unittest.TestCase):
 
     def test_root_from_context_and_unplaced_parent(self):
         second = self.context.replace("root=0", "root=1").replace("host=true placed=true", "host=false placed=false")
-        rows = [self.target, self.context, self.window, self.target.replace("root=0", "root=1"), second]
+        rows = [self.target, self.context, self.window, self.action,
+                self.target.replace("root=0", "root=1"), second, self.action.replace("root=0", "root=1")]
         summaries = self.summaries(rows, total=2)
-        self.assertEqual(len(summaries), 9)
+        self.assertEqual(len(summaries), 12)
+        self.assertIn("action_scale=1.3 required=2 matched=2 absent=4 unresolved=0 resolved=2", summaries)
+        with self.assertRaises(ValueError):
+            self.summaries(rows[:-1], total=2)
         self.assertIn("edge_scale=1.3 required=0 matched=0 parentless_matched=0 parentless_unmatched=2 "
                       "parentless_310_matched=0 parentless_310_unmatched=0", summaries)
         self.assertIn("placed=2 unplaced=0 chain_placed=1 affected=1", summaries[0])
@@ -307,7 +312,8 @@ class JourneyMetricsTest(unittest.TestCase):
 
     def test_rank_actions_without_ids_or_unvalidated_fields(self):
         top = self.context.replace("host=true", "host=false")
-        rows = [self.target, top, self.target.replace("104", "105"), top.replace("104", "105")]
+        rows = [self.target, top, self.action, self.target.replace("104", "105"), top.replace("104", "105"),
+                self.action.replace("104", "105")]
         summary = self.summaries(rows, total=2)
         self.assertIn("short_scale=1.3 count=2 root=0 host=false live=1 tap=true hold=false", summary[2])
         self.assertIn("custom=0 parent=0 touch=48x48 clip=48x4 observations=104,105", summary[2])
@@ -315,17 +321,17 @@ class JourneyMetricsTest(unittest.TestCase):
         for value in ("tap=true", "hold=false", "custom=0", "parent=-1", "clip.dp=0,0,48,4"):
             bad = top.replace(value, value.split("=")[0] + "=" + CANARY)
             with self.subTest(value=value), self.assertRaises(ValueError):
-                self.summaries([self.target, bad])
+                self.summaries([self.target, bad, self.action])
 
     def test_window_required_only_for_host_nodes_at_the_recorded_scale(self):
         t, c, w = self.target, self.context, self.window
         top = c.replace("host=true", "host=false")
-        self.assertIn("window_links=0", self.summaries([t, top])[1])
+        self.assertIn("window_links=0", self.summaries([t, top, self.action])[1])
         for rows in ([], [t, c, w.split(" owner.dp")[0]], [t, c.replace(" clip.dp=0,0,48,4", ""), w],
                      [t, c], [t, top, w], [t, c.replace(" host=true", ""), w],
                      [t, c, w.replace("1.3", "2.0")], [s.replace("1.3", "1.0") for s in (t, c, w)]):
             with self.subTest(rows=rows), self.assertRaises(ValueError):
-                self.summaries(rows)
+                self.summaries(rows + [self.action])
 
     def test_missing_duplicate_and_mismatched_evidence(self):
         t, c, w = self.target, self.context, self.window
@@ -333,7 +339,7 @@ class JourneyMetricsTest(unittest.TestCase):
                      [t, c.replace("104", "105")], [t, c.replace("control8", "control9")],
                      [t + " root=1", c], [t.replace("true", "false"), c]):
             with self.subTest(rows=rows), self.assertRaises(ValueError):
-                self.summaries(rows)
+                self.summaries(rows + [self.action])
 
     def test_each_surviving_bubble_needs_its_own_edge(self):
         target = self.target.replace("104", "10").replace("48,48", "310,48").replace("placed=true", "placed=false")
@@ -354,13 +360,66 @@ class JourneyMetricsTest(unittest.TestCase):
             with self.subTest(extra=extra), self.assertRaises(ValueError):
                 self.summaries(rows + extra, total=2)
 
-        # Other owners, empty bounds and controls without all three actions have no required diagnostic.
-        for before, after in (("root=0", "root=1"), ("visible.dp=0,0,48,4", "visible.dp=0,0,48,0"),
-                              ("visible.dp=0,0,48,4", "visible.dp=0,0,0,4"),
-                              ("tap=true", "tap=false"), ("hold=true", "hold=false"), ("custom=2", "custom=0")):
-            summaries = self.summaries([s.replace(before, after) for s in (target, context)] + [unrelated])
+        # Other owners and partial action sets need actionEdge instead. Empty bounds need neither.
+        action = "actionEdge=8 root=0 scale=1.3 observation=10 merged=-1 raw=37 tap=8 hold=8 custom=9,9"
+        for before, after, record in (
+                ("root=0", "root=1", action.replace("root=0", "root=1")),
+                ("visible.dp=0,0,48,4", "visible.dp=0,0,48,0", None),
+                ("visible.dp=0,0,48,4", "visible.dp=0,0,0,4", None),
+                ("tap=true", "tap=false", action.replace("tap=8", "tap=-1")),
+                ("hold=true", "hold=false", action.replace("hold=8", "hold=-1")),
+                ("custom=2", "custom=0", action.replace("custom=9,9", "custom=-1"))):
+            rows = [s.replace(before, after) for s in (target, context)] + [unrelated]
+            if record:
+                with self.subTest(field=before), self.assertRaises(ValueError):
+                    self.summaries(rows)
+                rows.append(record)
+            summaries = self.summaries(rows)
             self.assertIn("parentless_matched=0 parentless_unmatched=1", " ".join(summaries))
             self.assertIn("parentless_310_matched=0 parentless_310_unmatched=1", " ".join(summaries))
+
+    def test_action_edges_distinguish_nested_controls_at_the_same_step(self):
+        context = self.context.replace("host=true", "host=false")
+        parent = context.replace("tap=true hold=false custom=0", "tap=false hold=false custom=1")
+        child = context.replace("hold=false", "hold=true").replace("parent=-1", "parent=8")
+        rows = [self.target, parent, *(s.replace("control8", "control9") for s in (self.target, child))]
+        custom = self.action.replace("tap=8", "tap=-1").replace("custom=-1", "custom=12")
+        gestures = "actionEdge=9 root=0 scale=1.3 observation=104 merged=8 raw=8,37,21 tap=9 hold=9 custom=-1"
+        unrelated = self.action.replace("actionEdge=8", "actionEdge=10")
+        summaries = self.summaries([gestures, unrelated, *rows, custom], total=2)
+        self.assertEqual([custom, gestures], [s for s in summaries if s.startswith("actionEdge=")])
+        self.assertIn("action_scale=1.3 required=2 matched=2 absent=3 unresolved=0 resolved=3", summaries)
+        for candidates in ([custom], [gestures], [custom, gestures, custom],
+                           [custom.replace("Edge=8", "Edge=9"), gestures.replace("Edge=9", "Edge=8")],
+                           [custom.replace("custom=12", "custom=12,12"), gestures],
+                           [custom, gestures.replace("hold=9", "hold=-1")],
+                           [custom, gestures.replace("root=0", "root=1")],
+                           [custom, gestures.replace("104", "105")]):
+            with self.subTest(candidates=candidates), self.assertRaises(ValueError):
+                self.summaries(rows + candidates + [unrelated], total=2)
+
+    def test_ambiguous_callbacks_preserve_the_independently_resolved_hold(self):
+        context = self.context.replace("hold=false custom=0", "hold=true custom=2")
+        action = self.action.split(" tap=")[0] + " tap=-2 hold=19 custom=-2,-2"
+        rows = [s.replace("root=0", "root=1") for s in (self.target, context, self.window, action)]
+        summaries = self.summaries(rows)
+        self.assertIn("action_scale=1.3 required=1 matched=1 absent=0 unresolved=3 resolved=1", summaries)
+        self.assertIn(rows[-1], summaries)
+        none = self.context.replace("tap=true", "tap=false")
+        self.assertIn("action_scale=1.3 required=0 matched=0 absent=0 unresolved=0 resolved=0",
+                      self.summaries([self.target, none, self.window]))
+
+    def test_validate_even_unmatched_action_candidates_before_ignoring_them(self):
+        self.assertEqual(6, len(self.summaries([self.action], total=0)))
+        with self.assertRaises(ValueError):
+            self.summaries([self.action, self.action], total=0)
+        for before, after in (("root=0", "root=-1"), ("1.3", "2.0"), ("104", "0"), ("104", "119"),
+                              ("Edge=8", "Edge=08"), ("raw=37,21", "raw=-1,21"), ("37,21", "37,"),
+                              ("tap=8", "tap=-3"), ("tap=8", "tap=-1"), ("merged=-1", "merged=-2"),
+                              ("hold=-1", "hold=" + CANARY), ("custom=-1", "custom=-1,4"),
+                              (" custom=-1", ""), ("custom=-1", "custom=1 " + CANARY)):
+            with self.subTest(after=after), self.assertRaises(ValueError):
+                self.summaries([self.action.replace(before, after)], total=0)
 
     def test_edges_cover_all_journeys_and_observation_boundaries(self):
         metrics = runpy.run_path(str(SCRIPT))["journey_metrics"]

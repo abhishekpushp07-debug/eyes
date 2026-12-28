@@ -198,12 +198,15 @@ private fun attachOption(
 ) {
     val enabled = LocalMenuVisible.current
     val use = rememberControlAction { enabled && session.choose(attach) }
-    QuietButton(
-        Studio.lexicon.text(LexKeys.ARGUMENT_USE),
-        { if (!use()) return@QuietButton },
-        if (enabled) Modifier.semantics { onClick(action = use) } else Modifier.clearAndSetSemantics { disabled() },
-        enabled = enabled,
-    )
+    // A disabled clickable can otherwise deliver a held press to the next enabled offer.
+    key(enabled, attach) {
+        QuietButton(
+            Studio.lexicon.text(LexKeys.ARGUMENT_USE),
+            { if (!use()) return@QuietButton },
+            if (enabled) Modifier.semantics { onClick(action = use) } else Modifier.clearAndSetSemantics { disabled() },
+            enabled = enabled,
+        )
+    }
 }
 
 @Composable

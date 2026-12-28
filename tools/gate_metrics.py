@@ -227,12 +227,18 @@ def rect_size(rect):
 
 
 def journey_metrics(lines, *, failed_methods):
-    """Join placement, context, host window and sampled ancestry within each journey."""
+    """Join placement, context, host window, sampled ancestry and action owners within each journey."""
     scales = {"1.0": "episodeOnePicturesAndLabels", "1.3": "largeText", "2.0": "doubleText"}
     edge_pattern = re.compile(
         r"bubbleEdge=(-?[0-9]+) root=(0) scale=(1[.]0|1[.]3|2[.]0) observation=([1-9][0-9]{0,2}) "
         r"merged=-?[0-9]+ raw=-?[0-9]+ scroll=-?[0-9]+ localCustom=[0-9]+ reply=[0-9]+ proof=[0-9]+ "
         rf"rowPx=-?{NUMBER},-?{NUMBER} depth=-?[0-9]+ cutPx=-?{NUMBER},-?{NUMBER}")
+    index = r"(?:0|[1-9][0-9]{0,9})"
+    owner = rf"(?:-2|{index})"
+    action_pattern = re.compile(
+        rf"actionEdge=({index}) root=({index}) scale=(1[.]0|1[.]3|2[.]0) observation=([1-9][0-9]{{0,2}}) "
+        rf"merged=(?:-1|{index}) raw=(?:-1|{index}(?:,{index})*) "
+        rf"tap=(-1|{owner}) hold=(-1|{owner}) custom=(-1|{owner}(?:,{owner})*)")
     required = {
         "target": {"layout.dp", "visible.dp", "touch.dp", "viewport.dp", "focused"},
         "targetContext": {"root.dp", "clip.dp", "tap", "hold", "custom", "parent"},
@@ -240,6 +246,7 @@ def journey_metrics(lines, *, failed_methods):
     }
     targets, windows = {}, set()
     sampled, parentless, parentless_310, edges = set(), set(), set(), {}
+    expected_actions, action_edges = {}, {}
     actions = {}
     pending = None
     overlaps = 0
@@ -276,8 +283,11 @@ def journey_metrics(lines, *, failed_methods):
                     if Decimal(touch[0]) == 310:
                         parentless_310.add(key)
                 # BubbleEdges checks boundsInRoot on the first shown owner, independent of placement or viewport.
-                if key[2] == "0" and visible and data["tap"] == data["hold"] == "true" and int(data["custom"]) > 0:
+                flags = data["tap"] == "true", data["hold"] == "true", int(data["custom"])
+                if key[2] == "0" and visible and all(flags):
                     sampled.add(key)
+                elif visible and any(flags):
+                    expected_actions[key] = flags
                 # Group by actionable geometry, never by content or generated semantics ID.
                 clip = rect_size(data["clip.dp"])
                 group = (f"root={key[2]} host={data['host']} live={int(placed)} tap={data['tap']} hold={data['hold']} "
@@ -292,6 +302,16 @@ def journey_metrics(lines, *, failed_methods):
             key = scale, int(observation), root, "control" + node
             require(scale in scales and key not in edges)
             edges[key] = line
+        elif line.lstrip().startswith("actionEdge"):
+            action = action_pattern.fullmatch(line)
+            require(action)
+            node, root, scale, observation, tap, hold, custom = action.groups()
+            key = scale, int(observation), root, "control" + node
+            require(scale in scales and key not in action_edges)
+            owners = (tap, hold, *custom.split(","))
+            flags = tap != "-1", hold != "-1", 0 if custom == "-1" else len(owners) - 2
+            require(any(flags) and (root != "0" or not all(flags)))
+            action_edges[key] = line, flags, owners
         elif line.startswith("overlap="):
             overlaps += 1
         elif line.startswith("scale="):
@@ -328,6 +348,23 @@ def journey_metrics(lines, *, failed_methods):
                 if key in matched:
                     yield line
             require(sampled == matched)
+            # Healthy candidates need valid, distinct keys too. Only join failed targets.
+            require(all(key[0] == m[1] and key[1] <= screens for key in action_edges))
+            absent = unresolved = resolved = 0
+            for key, flags in expected_actions.items():
+                require(key in action_edges and action_edges[key][1] == flags)
+                owners = action_edges[key][2]
+                absent += owners.count("-1")
+                unresolved += owners.count("-2")
+                resolved += sum(owner not in ("-1", "-2") for owner in owners)
+            if targets:
+                count = len(expected_actions)
+                yield (f"action_scale={m[1]} required={count} matched={count} "
+                       f"absent={absent} unresolved={unresolved} resolved={resolved}")
+                for key in expected_actions:
+                    yield action_edges[key][0]
+            expected_actions.clear()
+            action_edges.clear()
             sampled.clear()
             parentless.clear()
             parentless_310.clear()
@@ -336,7 +373,8 @@ def journey_metrics(lines, *, failed_methods):
             windows.clear()
             targets.clear()
             overlaps = 0
-    require(not scales and pending is None and not targets and not overlaps and not windows and not edges)
+    require(not scales and pending is None and not targets and not overlaps and not windows and not edges
+            and not action_edges)
 
 
 def clock(module, suite_name, method):

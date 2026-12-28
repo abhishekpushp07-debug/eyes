@@ -5,7 +5,9 @@ import android.view.ViewGroup
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsConfiguration
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsOwner
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
@@ -18,11 +20,30 @@ internal fun View.reportBubbleEdges(
     observation: Int,
     title: TitlePack,
 ) {
-    val owner = firstShownOwner()?.semanticsOwner ?: return
-    val raw = owner.getAllSemanticsNodes(false).associateBy { it.id }
-    for (node in owner.getAllSemanticsNodes(true)) {
+    val owners = buildList { collectShownOwners(this) }
+    for ((index, owner) in owners.withIndex()) {
+        owner.reportEdges(index, resources.configuration.fontScale, observation, title::word) {
+            System.out.appendLine(it)
+        }
+    }
+}
+
+internal fun SemanticsOwner.reportEdges(
+    index: Int,
+    scale: Float,
+    observation: Int,
+    word: (String) -> String,
+    report: (String) -> Unit,
+) {
+    val key = "root=$index scale=$scale observation=$observation"
+    val raw = getAllSemanticsNodes(false).associateBy { it.id }
+    for (node in getAllSemanticsNodes(true)) {
         val actions = node.config.getOrNull(SemanticsActions.CustomActions).orEmpty()
-        if (actions.isEmpty() || !node.hasGestures()) continue
+        if (node.boundsInRoot.isEmpty) continue
+        if (index != FIRST || actions.isEmpty() || !node.hasGestures()) {
+            node.actionEdge(raw[node.id], key)?.let(report)
+            continue
+        }
         val viewport =
             generateSequence(node.parent) { it.parent }.firstOrNull {
                 SemanticsProperties.VerticalScrollAxisRange in it.config
@@ -33,10 +54,10 @@ internal fun View.reportBubbleEdges(
                 ?.getOrNull(SemanticsActions.CustomActions)
                 .orEmpty()
                 .size
-        val reply = actions.count { it.label == title.word(LexKeys.LIVE_REPLY_ACTION) }
-        val proof = actions.count { it.label == title.word(LexKeys.EVIDENCE_ATTACH) }
-        System.out.appendLine(
-            "bubbleEdge=${node.id} root=0 scale=${resources.configuration.fontScale} observation=$observation " +
+        val reply = actions.count { it.label == word(LexKeys.LIVE_REPLY_ACTION) }
+        val proof = actions.count { it.label == word(LexKeys.EVIDENCE_ATTACH) }
+        report(
+            "bubbleEdge=${node.id} $key " +
                 "merged=${node.parentId()} raw=${raw[node.id].parentId()} " +
                 "scroll=${viewport?.id ?: ABSENT} localCustom=$local reply=$reply proof=$proof ${node.firstCut()}",
         )
@@ -48,15 +69,65 @@ private fun TitlePack.word(key: String) = lexicon[key] ?: Lexicons.defaults.text
 private fun SemanticsNode?.parentId() = this?.parent?.id ?: ABSENT
 
 private fun SemanticsNode.hasGestures(): Boolean =
-    !boundsInRoot.isEmpty && SemanticsActions.OnClick in config && SemanticsActions.OnLongClick in config
+    SemanticsActions.OnClick in config && SemanticsActions.OnLongClick in config
 
-private fun View.firstShownOwner(): RootForTest? =
-    when {
-        !isShown -> null
-        this is RootForTest -> this
-        this is ViewGroup -> (FIRST until childCount).firstNotNullOfOrNull { getChildAt(it).firstShownOwner() }
-        else -> null
+// Same preorder as JourneyAudit, including nested AndroidView owners.
+private fun View.collectShownOwners(owners: MutableList<SemanticsOwner>) {
+    if (!isShown) return
+    if (this is RootForTest) owners.add(semanticsOwner)
+    if (this is ViewGroup) {
+        for (index in FIRST until childCount) getChildAt(index).collectShownOwners(owners)
     }
+}
+
+// A merged label may come from a different node than its callback. Never match by label or geometry.
+private fun SemanticsNode.actionEdge(
+    raw: SemanticsNode?,
+    key: String,
+): String? {
+    val merged = config
+    val tap = merged.getOrNull(SemanticsActions.OnClick)
+    val hold = merged.getOrNull(SemanticsActions.OnLongClick)
+    val actions = merged.getOrNull(SemanticsActions.CustomActions).orEmpty()
+    if (tap == null && hold == null && actions.isEmpty()) return null
+    val path = generateSequence(raw?.parent) { it.parent }.joinToString(",") { it.id.toString() }
+    val sources = buildList { raw?.collectSources(this) }
+    val click =
+        tap?.let {
+            sources.ownerOf { tap.action != null && it.getOrNull(SemanticsActions.OnClick)?.action === tap.action }
+        }
+    val long =
+        hold?.let {
+            sources.ownerOf {
+                hold.action != null && it.getOrNull(SemanticsActions.OnLongClick)?.action === hold.action
+            }
+        }
+    val custom =
+        actions.joinToString(",") { action ->
+            val owner =
+                sources.ownerOf { source ->
+                    source.getOrNull(SemanticsActions.CustomActions).orEmpty().any { it.action === action.action }
+                }
+            owner.toString()
+        }
+    return "actionEdge=$id $key merged=${parentId()} raw=${path.ifEmpty { ABSENT.toString() }} " +
+        "tap=${click ?: ABSENT} hold=${long ?: ABSENT} custom=${custom.ifEmpty { ABSENT.toString() }}"
+}
+
+private fun SemanticsNode.collectSources(
+    sources: MutableList<SemanticsNode>,
+    descend: Boolean = config.isMergingSemanticsOfDescendants,
+) {
+    sources.add(this)
+    if (!descend || config.isClearingSemantics) return
+    for (child in children) {
+        if (!child.config.isMergingSemanticsOfDescendants) child.collectSources(sources, descend = true)
+    }
+}
+
+// Reused callbacks are ambiguous. Do not credit a neighbouring control.
+private fun List<SemanticsNode>.ownerOf(match: (SemanticsConfiguration) -> Boolean) =
+    filter { match(it.config) }.singleOrNull()?.id ?: UNKNOWN
 
 // Clipping applies while mapping a coordinate into its parent, including intermediate modifier layers.
 private fun SemanticsNode.firstCut(): String {
@@ -76,4 +147,5 @@ private fun SemanticsNode.firstCut(): String {
 }
 
 private const val FIRST = 0
+private const val UNKNOWN = -2
 private const val ABSENT = -1

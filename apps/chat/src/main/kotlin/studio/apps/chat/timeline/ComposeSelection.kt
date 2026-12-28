@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import studio.apps.chat.PressBounds
+import studio.apps.chat.messageBounds
 import studio.apps.chat.proof.LocalMessageProof
 import studio.apps.chat.rememberControlAction
 
@@ -53,7 +54,9 @@ internal fun Modifier.selectMessage(
                 true
             }
         val clear = rememberControlAction { selection.clear() }
-        then(LocalMessageProof.current)
+        // A forwarded label may remain visible after the selectable text has left the viewport.
+        messageBounds()
+            .then(LocalMessageProof.current)
             .semantics {
                 onLongClick(label = longPressLabel, action = select)
                 onClick(action = clear)

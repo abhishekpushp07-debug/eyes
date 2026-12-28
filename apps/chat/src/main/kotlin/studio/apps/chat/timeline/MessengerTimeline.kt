@@ -274,7 +274,8 @@ private class Display(
         typed: StoryInstant?,
     ) {
         val key = item.seq.toLong()
-        forwardedPanel(item, layer.messageBounds().evidenceSource(thread.id, item.seq)) { source ->
+        val panel = if (item.body is Body.Text) layer else layer.messageBounds()
+        forwardedPanel(item, panel.evidenceSource(thread.id, item.seq)) { source ->
             if (item.body is Body.Text) {
                 val modifier = source.selectMessage(key, selection.state, menu)
                 val input = remember(item, first, typed) { graphics.cast.input(item, first, typed) }

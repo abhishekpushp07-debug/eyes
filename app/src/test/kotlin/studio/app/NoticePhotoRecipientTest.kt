@@ -1,7 +1,5 @@
 package studio.app
 
-import android.os.SystemClock
-import android.view.MotionEvent
 import android.view.View
 import android.view.inspector.WindowInspector
 import androidx.compose.ui.semantics.SemanticsActions
@@ -146,7 +144,7 @@ internal class NoticePhotoRecipientTest {
         val items = popup.sliceNodes()
         val locked = items.item(words(LexKeys.LIVE_REPLY_ACTION), description)
         check(SemanticsProperties.Disabled in locked.config && SemanticsActions.OnClick !in locked.config)
-        val key = if (hold) LexKeys.DECISION_SHOW_OPTIONS else LexKeys.CHAT_PHOTO
+        val key = noticeKey(hold)
         val stale = items.item(words(key), description).directClick()
         val show = items.item(words(LexKeys.CHAT_EARLIER_MESSAGE), words(LexKeys.MEDIA_SHOW_IN_CHAT)).directClick()
         popup.dismissOutside()
@@ -162,9 +160,33 @@ internal class NoticePhotoRecipientTest {
         check(same.config[SemanticsProperties.ContentDescription].single() == description)
         val reopened = openMore(hold, REOPEN, description) { checkPending(before) }
         check(!stale() && !show())
-        val fresh = reopened.sliceNodes().item(words(key), description).directClick()
+        val options = reopened.sliceNodes()
+        val fresh = options.item(words(key), description).directClick()
+        val competing = options.item(words(noticeKey(!hold)), description).directClick()
         checkPending(before)
-        checkRecipient(hold, fresh)
+        checkSelection(hold, fresh, competing)
+        check(!stale() && !show())
+        checkPending(before)
+    }
+
+    private fun SlicePlayer.checkSelection(
+        hold: Boolean,
+        fresh: () -> Boolean,
+        competing: () -> Boolean,
+    ) {
+        val before = state
+        checkRecipient(hold) {
+            val accepted = fresh()
+            check(!fresh() && !competing()) { "More accepted a second selection before disposal" }
+            accepted
+        }
+        check(!fresh() && !competing())
+        val wrong = words(if (hold) LexKeys.MEDIA_SAVE else LexKeys.LIVE_MENU_INFO)
+        repeat(SETTLE_FRAMES) {
+            frames.step()
+            checkPending(before)
+            check(!root.reached(wrong) && !activity.window.decorView.reached(wrong))
+        }
     }
 
     private fun SlicePlayer.checkRecipient(
@@ -184,13 +206,6 @@ internal class NoticePhotoRecipientTest {
             if (hold) inMenu && root === activity.window.decorView else inViewer
         }
     }
-
-    private fun View.reached(result: String) =
-        sliceNodes().any {
-            it.visibleAtCheckpoint() && result in it.labels() &&
-                SemanticsProperties.Disabled !in it.config &&
-                it.config.getOrNull(SemanticsActions.OnClick)?.action != null
-        }
 
     private fun SlicePlayer.checkPendingReply(photo: SemanticsNode) {
         val before = state
@@ -281,16 +296,4 @@ internal fun SemanticsNode.directClick(): () -> Boolean {
     return checkNotNull(config[SemanticsActions.OnClick].action)
 }
 
-private fun View.dismissOutside() {
-    val now = SystemClock.uptimeMillis()
-    val outside = MotionEvent.obtain(now, now, MotionEvent.ACTION_OUTSIDE, OUTSIDE, OUTSIDE, NO_META)
-    try {
-        check(dispatchTouchEvent(outside))
-    } finally {
-        outside.recycle()
-    }
-}
-
-private const val OUTSIDE = -1f
-private const val NO_META = 0
 private const val MIN_TARGET = 48f

@@ -41,6 +41,7 @@ import studio.apps.chat.timeline.Selection
 import studio.apps.chat.timeline.ThreadTicks
 import studio.apps.chat.timeline.TickStyle
 import studio.apps.chat.timeline.conversationBubble
+import studio.apps.chat.timeline.forwardedMessage
 import studio.apps.chat.timeline.receiptBubble
 import studio.apps.chat.timeline.rememberBubblePaths
 import studio.apps.chat.timeline.rememberRowLayouts
@@ -80,6 +81,7 @@ internal class ClippedReplyTest {
     private fun message(
         height: Int,
         outgoing: Boolean,
+        forwarded: Boolean = false,
     ) {
         val layouts = rememberRowLayouts(388, 0, RowCacheBudget(1, 2), style = { TextStyle(fontSize = 12.sp) })
         val glyphs = layouts.prepare(BubbleInput(2, "M", null, "0"), outgoing)
@@ -88,8 +90,8 @@ internal class ClippedReplyTest {
         val paths = rememberBubblePaths()
         val target = remember { SwipeTarget(SwipeReply(outgoing, {}) { replies++ }, outgoing) { false } }
         withMessageActions({ true }) {
-            target.replyBubble("reply", true, {}) {
-                val select = Modifier.messageBounds().selectMessage(2, selection, "hold")
+            val body: @Composable () -> Unit = {
+                val select = Modifier.selectMessage(2, selection, "hold")
                 if (outgoing) {
                     val owner = remember { Receipts(ThreadTicks(), DirectorState()) }
                     val ticks = BubbleReceipts(owner, TickStyle(Color.Gray, Color.Blue))
@@ -98,6 +100,39 @@ internal class ClippedReplyTest {
                     conversationBubble(row, style, paths, select)
                 }
             }
+            target.replyBubble("reply", true, {}) {
+                if (forwarded) forwardedMessage("Forwarded", outgoing, Modifier, body) else body()
+            }
+        }
+    }
+
+    @Test
+    fun aForwardingLabelAloneCannotKeepTheReceiptActive() {
+        val list = LazyListState()
+        withConversation(ChatViewport(412, 915, 1.3f), content = {
+            Column {
+                LazyColumn(Modifier.size(388.dp, 480.dp), state = list, reverseLayout = true) {
+                    item { message(69, outgoing = true, forwarded = true) }
+                    item { Spacer(Modifier.size(388.dp, 600.dp)) }
+                }
+            }
+        }) { view ->
+            fun owner() = view.mediaNodes(true).single { SemanticsActions.CustomActions in it.config }
+            val original = owner()
+            val saved = original.reply()
+            view.shift(list, 69)
+            val hidden = owner()
+            val away = hidden.reply()
+            assertTrue(hidden.layoutInfo.isPlaced && hidden.boundsInRoot.isEmpty)
+            assertFalse(saved())
+            assertFalse(checkNotNull(hidden.config[SemanticsActions.OnLongClick].action)())
+            view.shift(list, -48)
+            assertEquals(original.id, view.recipient(48, true, true).id)
+            view.settleChat(1)
+            assertFalse(saved())
+            assertFalse(away())
+            assertTrue(view.recipient(48, true, true).reply()())
+            assertEquals(1, replies)
         }
     }
 
@@ -129,6 +164,7 @@ internal class ClippedReplyTest {
             }
         }) { view ->
             val start = replies
+            view.holdAcrossCut(list, top, visible, outgoing)
             view.interrupt(list, row, top, outgoing)
             val viewportNode = view.mediaNodes(true).single { SemanticsActions.ScrollBy in it.config }
             val scroll = checkNotNull(viewportNode.config[SemanticsActions.ScrollBy].action)
@@ -144,6 +180,34 @@ internal class ClippedReplyTest {
         }
     }
 
+    private fun ComposeView.shift(
+        list: LazyListState,
+        delta: Int,
+    ) {
+        assertEquals(delta.toFloat(), list.dispatchRawDelta(delta.toFloat()))
+        settleChat(1)
+    }
+
+    private fun ComposeView.holdAcrossCut(
+        list: LazyListState,
+        top: Int,
+        visible: Int,
+        outgoing: Boolean,
+    ) {
+        val y = top + visible / 2f
+        val edge = visible - visible / 2
+        for (distance in listOf(edge, edge - 1)) {
+            touch(y) {
+                shift(list, -distance)
+                val cut = recipient(visible - distance, outgoing, true)
+                assertEquals(distance < edge, y < cut.boundsInRoot.bottom)
+                shift(list, distance)
+                settleChat(37)
+            }
+            assertEquals(distance < edge, selection.clear())
+        }
+    }
+
     private fun ComposeView.interrupt(
         list: LazyListState,
         row: IntRange,
@@ -154,12 +218,6 @@ internal class ClippedReplyTest {
         val start = replies
         val visible = row.last - top + 1
         val height = row.count()
-
-        fun shift(delta: Int) {
-            assertEquals(delta.toFloat(), list.dispatchRawDelta(delta.toFloat()))
-            settleChat(1)
-        }
-
         val initial = recipient(visible, outgoing, true)
         assertEquals(row.first.toFloat(), initial.positionInRoot.y)
         assertEquals(height, initial.size.height)
@@ -172,14 +230,14 @@ internal class ClippedReplyTest {
         assertEquals(before + 1, headers)
         touch(y, drag) {
             assertEquals(1, swipes.active.size)
-            shift(-height)
+            shift(list, -height)
             val cached = recipient(visible, outgoing, false)
             assertEquals(initial.id, cached.id)
             val away = cached.reply()
             assertFalse(retained())
             assertFalse(away())
             assertFalse(hold())
-            shift(height)
+            shift(list, height)
             assertEquals(initial.id, recipient(visible, outgoing, true).id)
             assertFalse(retained())
             assertFalse(away())

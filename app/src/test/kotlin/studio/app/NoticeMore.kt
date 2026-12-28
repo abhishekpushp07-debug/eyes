@@ -1,5 +1,7 @@
 package studio.app
 
+import android.os.SystemClock
+import android.view.MotionEvent
 import android.view.View
 import android.view.inspector.WindowInspector
 import androidx.compose.ui.geometry.Offset
@@ -112,6 +114,27 @@ private fun List<SemanticsNode>.option(
         node.config.getOrNull(SemanticsProperties.Text)?.map { it.text } == listOf(label, detail)
     }
 
+internal fun noticeKey(hold: Boolean) = if (hold) LexKeys.DECISION_SHOW_OPTIONS else LexKeys.CHAT_PHOTO
+
+internal fun View.reached(result: String) =
+    sliceNodes().any {
+        it.visibleAtCheckpoint() && result in it.labels() &&
+            SemanticsProperties.Disabled !in it.config &&
+            it.config.getOrNull(SemanticsActions.OnClick)?.action != null
+    }
+
+internal fun View.dismissOutside() {
+    val now = SystemClock.uptimeMillis()
+    val outside = MotionEvent.obtain(now, now, MotionEvent.ACTION_OUTSIDE, OUTSIDE, OUTSIDE, NO_META)
+    try {
+        check(dispatchTouchEvent(outside))
+    } finally {
+        outside.recycle()
+    }
+}
+
+private const val OUTSIDE = -1f
+private const val NO_META = 0
 private const val FIRST = 0
 private const val CHECKPOINT = 5
 private const val ENTRY_LIMIT = 24
