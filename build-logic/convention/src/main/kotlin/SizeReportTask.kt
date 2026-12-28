@@ -11,8 +11,12 @@ import org.gradle.api.tasks.TaskAction
 import org.gradle.work.DisableCachingByDefault
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.OutputStream
 import java.io.PrintStream
 import java.nio.ByteBuffer
+import java.nio.file.Files
+import java.util.zip.CRC32
+import java.util.zip.CheckedInputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
@@ -172,26 +176,57 @@ private fun ZipInputStream.matchesTableRange(count: ByteArray): Boolean {
     return range.size == Short.SIZE_BYTES && ByteBuffer.wrap(range).short == expected.toShort()
 }
 
+private fun ZipFile.verifyEntry(entry: ZipEntry) {
+    val checksum = CRC32()
+    val bytes = CheckedInputStream(getInputStream(entry), checksum).use { it.copyTo(OutputStream.nullOutputStream()) }
+    check(bytes == entry.size && checksum.value == entry.crc) { "Invalid ZIP entry ${entry.name}" }
+}
+
+private fun ZipEntry.matchesLocal(local: ZipEntry): Boolean =
+    method == local.method && size == local.size && compressedSize == local.compressedSize && crc == local.crc
+
+// A local stream can end at a valid prefix. Directory metadata alone never exercises its offsets.
+private fun File.readArchive(visit: (ZipEntry, ZipInputStream) -> Unit) {
+    ZipFile(this).use { zip ->
+        val remaining = zip.entries().asSequence().associateByTo(mutableMapOf()) { it.name }
+        check(remaining.size == zip.size()) { "Duplicate entry in $name" }
+        ZipInputStream(inputStream().buffered()).use { input ->
+            while (true) {
+                val local = input.nextEntry ?: break
+                val entry = checkNotNull(remaining.remove(local.name)) { "Unindexed entry in $name" }
+                zip.verifyEntry(entry)
+                visit(entry, input)
+                input.closeEntry()
+                check(entry.matchesLocal(local)) { "Inconsistent entry in $name" }
+            }
+        }
+        check(remaining.isEmpty()) { "Missing entries in $name" }
+    }
+}
+
+private fun File.splitEntries(split: String): List<SizeEntry> =
+    buildList {
+        readArchive { entry, content ->
+            if (!entry.isDirectory) {
+                add(SizeEntry(split, entry.name, entry.compressedSize, content.fontCandidate(entry.name)))
+            }
+        }
+        check(isNotEmpty()) { "No entries in APK split $split" }
+    }
+
 internal fun sizeEntries(archive: File): List<SizeEntry> =
     buildList {
-        ZipFile(archive).use { source ->
-            for (split in source.entries()) {
-                if (!split.name.endsWith(".apk", ignoreCase = true)) continue
-                val start = size
-                ZipInputStream(source.getInputStream(split).buffered()).use { apk ->
-                    while (true) {
-                        val entry = apk.nextEntry ?: break
-                        val font = apk.fontCandidate(entry.name)
-                        // Data descriptors can carry the final compressed length only after the file contents.
-                        apk.closeEntry()
-                        if (!entry.isDirectory) {
-                            check(entry.compressedSize >= ZERO_BYTES)
-                            add(SizeEntry(split.name.substringAfterLast('/'), entry.name, entry.compressedSize, font))
-                        }
-                    }
+        val apk = Files.createTempFile("size-report-", ".apk").toFile()
+        try {
+            archive.readArchive { split, input ->
+                if (split.name.endsWith(".apk", ignoreCase = true)) {
+                    check(split.size > ZERO_BYTES) { "Empty split ${split.name}" }
+                    apk.outputStream().buffered().use { input.copyTo(it) }
+                    addAll(apk.splitEntries(split.name.substringAfterLast('/')))
                 }
-                check(size > start) { "No entries in APK split" }
             }
+        } finally {
+            Files.delete(apk.toPath())
         }
         check(isNotEmpty()) { "No APK contents found in ${archive.name}" }
     }
@@ -228,7 +263,14 @@ internal fun markdown(rows: List<Measurement>): String =
             appendLine("Font candidates: ${fonts.size} (resource path, extension or file signature)")
             if (fonts.isNotEmpty()) {
                 appendLine()
-                fileTable(fonts)
+                val (xml, files) = fonts.partition { it.name.endsWith(".xml", ignoreCase = true) }
+                if (files.isNotEmpty()) fileTable(files)
+                if (xml.isNotEmpty()) {
+                    appendLine()
+                    appendLine("Review XML candidates for provider-only declarations versus bundled resources.")
+                    appendLine()
+                    fileTable(xml)
+                }
             }
             appendLine()
             appendLine("### Ten largest files")

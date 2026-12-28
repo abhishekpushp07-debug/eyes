@@ -6,6 +6,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
+import java.util.zip.ZipException
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 
@@ -86,6 +87,7 @@ class SizeReportTaskTest {
         val clean = entries.filter { it.split == "base.apk" }
         val report = markdown(listOf(Measurement("arm64-v8a", MAX_DOWNLOAD, MAX_DOWNLOAD, entries)))
         assertEquals(true, "Font candidates: 5" in report)
+        assertEquals(true, "Review XML candidates" in report.substringBefore("| more.APK | res/font-v26/a.xml |"))
         for (name in files.keys - "assets/note.ttf.txt") {
             assertEquals(true, "| more.APK | $name |" in report)
         }
@@ -93,6 +95,30 @@ class SizeReportTaskTest {
         assertThrows(IllegalStateException::class.java) { sizeEntries(archive) }
         val other = markdown(listOf(Measurement("armeabi-v7a", MAX_DOWNLOAD, MAX_DOWNLOAD, clean)))
         assertEquals(true, "Font candidates: 0" in other)
+    }
+
+    @Test
+    fun splitNeedsItsCompleteDirectoryAndMatchingLocalFiles() {
+        val archive = temporary.newFile()
+        val font = "hidden.ttf"
+        val apk = zip(mapOf("classes.dex" to byteArrayOf(), font to byteArrayOf()))
+        val text = apk.toString(Charsets.ISO_8859_1)
+        val local = text.indexOf(font)
+        val central = text.lastIndexOf(font)
+        val truncated = apk.copyOf(text.lastIndexOf("PK\u0003\u0004"))
+        archive.writeBytes(zip(mapOf("base.apk" to truncated)))
+        assertThrows(ZipException::class.java) { sizeEntries(archive) }
+        val displaced = apk.clone()
+        val pointer = text.indexOf("PK\u0001\u0002") + LOCAL_HEADER_OFFSET
+        displaced[pointer] = displaced[pointer].inc()
+        archive.writeBytes(zip(mapOf("base.apk" to displaced)))
+        assertThrows(ZipException::class.java) { sizeEntries(archive) }
+        for (offset in listOf(local, central)) {
+            val mismatched = apk.clone()
+            mismatched[offset] = 'x'.code.toByte()
+            archive.writeBytes(zip(mapOf("base.apk" to mismatched)))
+            assertThrows(IllegalStateException::class.java) { sizeEntries(archive) }
+        }
     }
 
     private fun zip(entries: Map<String, ByteArray>): ByteArray {
@@ -108,6 +134,7 @@ class SizeReportTaskTest {
     }
 
     private companion object {
+        const val LOCAL_HEADER_OFFSET = 42
         const val LARGE_FILES = 12
         const val MAX_DOWNLOAD = 621L
         const val UNCOMPRESSED = 1024
