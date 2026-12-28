@@ -26,6 +26,42 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class PhotoReentryTest : EdgePlacementFixture() {
+    private fun ComposeView.openMore() {
+        val more = chatNodes().single { it.chatLabel() == Lexicons.defaults.text(LexKeys.CHAT_MORE) }
+        TimelineFinger(this, more.boundsInRoot.center).lift()
+        layoutChat()
+    }
+
+    private fun SemanticsNode.texts() = config.getOrNull(SemanticsProperties.Text).orEmpty()
+
+    @Test
+    fun oppositeTextCutsKeepTheirOwnRepliesAlongsideThePhoto() {
+        val separator = Lexicons.defaults.text(LexKeys.MEDIA_SEPARATOR)
+        val owners = listOf("Note 27", "Note 28")
+        val labels = listOf(photoMenuLabels.first(), photoMenuLabels.last())
+        val expected = owners.flatMap { owner -> labels.map { it + separator + owner } }
+        for (owner in owners) {
+            checkPlacement { _, _ ->
+                openMore()
+                val photo = menuActions().also { assertEquals(3, it.size) }
+                val actions =
+                    popupNodes(this).mapNotNull { node ->
+                        val title = node.texts().singleOrNull()?.text
+                        if (title !in expected) return@mapNotNull null
+                        title to checkNotNull(node.config[SemanticsActions.OnClick].action)
+                    }
+                assertEquals(expected, actions.map { it.first })
+                val reply = actions.single { it.first == labels.first() + separator + owner }.second
+                assertTrue(reply())
+                assertTrue(actions.none { it.second() } && photo.none { it() })
+                settleChat()
+                assertTrue(Lexicons.defaults.text(LexKeys.LIVE_QUOTE_DISMISS) in visibleLabels())
+                val previews = chatNodes().flatMap { it.texts() }
+                assertEquals(listOf(owner), previews.map { it.text }.filter { it in owners })
+            }
+        }
+    }
+
     @Test
     fun cachedPhotoCannotReviveItsReplyOpenOrHold() {
         checkPlacement { label, source ->
@@ -33,12 +69,8 @@ internal class PhotoReentryTest : EdgePlacementFixture() {
             val image = picture(strip)
             val neighbor = messageNode("Note 16")
             val reply = neighbor.config[SemanticsActions.CustomActions].single().action
-            val more = chatNodes().single { it.chatLabel() == Lexicons.defaults.text(LexKeys.CHAT_MORE) }
-            TimelineFinger(this, more.boundsInRoot.center).lift()
-            layoutChat()
-            val saved = menuActions()
-            assertEquals(3, saved.size)
-
+            openMore()
+            val saved = menuActions().also { assertEquals(3, it.size) }
             scroll(-44f)
             val hidden = mediaNodes(true).single { it.id == image.id }
             assertFalse(hidden.layoutInfo.isPlaced)
@@ -51,16 +83,25 @@ internal class PhotoReentryTest : EdgePlacementFixture() {
             assertEquals(strip, source.boundsInRoot())
             assertEquals(image.id, picture(strip).id)
             assertTrue(picture(strip).photoActions().isEmpty())
-            val fresh = menuActions()
-            assertEquals(3, fresh.size)
+            val fresh = menuActions().also { assertEquals(3, it.size) }
             rejectStale(saved + cached)
+
+            fun direct() = messageNode("Note 16").config[SemanticsActions.CustomActions].single().action
+            assertTrue(reply === direct())
             assertTrue(fresh.first()())
+            settleChat()
+            // The quote strip takes 60 px. Only 47 px of the neighbour's expanded target remain.
+            val cut = messageNode("Note 16")
+            assertEquals(4f, cut.boundsInRoot.top - timelineNode().boundsInRoot.top)
+            assertTrue(SemanticsActions.CustomActions !in cut.config)
+            assertFalse(reply())
             dismissQuote()
             assertTrue(fresh.map { it() }.none { it })
             pressCorner(label, source)
             val full = picture(source.boundsInRoot())
             assertEquals(image.id, full.id)
-            verifyFresh(reply, full.photoActions())
+            assertFalse(reply())
+            verifyFresh(direct(), full.photoActions())
         }
         checkPlacement(48f) { label, source -> checkDirect(label, source) }
     }
@@ -140,15 +181,9 @@ internal class PhotoReentryTest : EdgePlacementFixture() {
     private fun ComposeView.menuActions(): List<() -> Boolean> {
         val nodes = popupNodes(this)
         return photoMenuLabels.mapNotNull { label ->
-            val option =
-                nodes.filter {
-                    it.config
-                        .getOrNull(SemanticsProperties.Text)
-                        ?.firstOrNull()
-                        ?.text == label
-                }
-            if (option.isEmpty()) return@mapNotNull null
-            checkNotNull(option.single().config[SemanticsActions.OnClick].action)
+            val matches = nodes.filter { it.texts().firstOrNull()?.text == label }
+            if (matches.isEmpty()) return@mapNotNull null
+            checkNotNull(matches.single().config[SemanticsActions.OnClick].action)
         }
     }
 

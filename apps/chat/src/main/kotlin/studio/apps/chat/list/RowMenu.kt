@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,6 +57,8 @@ import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Surface
 import studio.ui.phone.plugin.LocalArgumentLinks
 
+private const val SINGLE_OWNER = 1
+private const val CELL_WEIGHT = 1f
 private const val EDGE = 0
 private const val MENU_TIER = 2
 private const val HIDDEN = 0f
@@ -217,16 +220,32 @@ private fun messageOptions(
 ) {
     val access = LocalEarlierAccess.current ?: return
     val lex = Studio.lexicon
-    for (option in access.photos.textOptions(thread)) {
+    val texts = access.photos.textOptions(thread)
+    val photos = access.photos.options(thread)
+    val paired = texts.size > SINGLE_OWNER || photos.isNotEmpty()
+    for (option in texts) {
         key(option) {
             val text = remember { option }
-            session.menuOption(lex.text(LexKeys.LIVE_REPLY_ACTION), text.description, style, text.reply, text.canReply)
-            session.menuOption(lex.text(LexKeys.DECISION_SHOW_OPTIONS), text.description, style, text.select)
+            val reply = lex.text(LexKeys.LIVE_REPLY_ACTION)
+            val hold = lex.text(LexKeys.DECISION_SHOW_OPTIONS)
+            if (paired) {
+                val detail = lex.text(LexKeys.MEDIA_SEPARATOR) + text.description
+                FlowRow(Modifier.fillMaxWidth()) {
+                    val cell = Modifier.weight(CELL_WEIGHT).widthIn(min = Studio.dimens.minTouchTarget)
+                    Box(cell) {
+                        session.menuOption(reply + detail, null, style, text.reply, text.canReply)
+                    }
+                    Box(cell) { session.menuOption(hold + detail, null, style, text.select) }
+                }
+            } else {
+                session.menuOption(reply, text.description, style, text.reply, text.canReply)
+                session.menuOption(hold, text.description, style, text.select)
+            }
             if (text.selected) session.menuOption(lex.text(LexKeys.CHAT_BACK), text.description, style, text.clear)
         }
     }
     // A hold or narrow viewport can prevent a reveal while the photo is still actionable.
-    for (option in access.photos.options(thread)) {
+    for (option in photos) {
         key(option) {
             val photo = remember { option }
             val reply = lex.text(LexKeys.LIVE_REPLY_ACTION)

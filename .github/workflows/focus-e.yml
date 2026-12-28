@@ -1059,7 +1059,8 @@ jobs:
                   "firstUseAfterShortShadeDragStillRefuses",
                   "headerOffersRetireWhenTheShadeOpens",
               })
-              check("PhotoReentryTest", {"cachedPhotoCannotReviveItsReplyOpenOrHold", "swipeCannotFinishOnTheNextPlacementOfThePhoto",
+              check("PhotoReentryTest", {"oppositeTextCutsKeepTheirOwnRepliesAlongsideThePhoto",
+                                         "cachedPhotoCannotReviveItsReplyOpenOrHold", "swipeCannotFinishOnTheNextPlacementOfThePhoto",
                                          "holdCannotFinishOnTheNextPlacementOfThePhoto"})
               check("ProofMessageTargetTest", {"shortMessagesOwnTheProofActionAlongsideSelection",
                                                "returningProofMessageAcceptsOnlyTheFreshAction",
