@@ -1,0 +1,241 @@
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/media/MediaAction.kt b/apps/chat/src/main/kotlin/studio/apps/chat/media/MediaAction.kt
+index d3a22128ea33699e2cf7556e0ed5746a29962068..01ab14ee4ccf7d42cbf26b93002882524680b3ab 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/media/MediaAction.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/media/MediaAction.kt
+@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.semantics.disabled
+ import androidx.compose.ui.semantics.onClick
+ import androidx.compose.ui.semantics.semantics
++import studio.apps.chat.PressBounds
+ import studio.apps.chat.rememberControlAction
+ 
+ /** Keep accessibility and touch bound to the same mounted asset. */
+@@ -13,14 +14,24 @@ import studio.apps.chat.rememberControlAction
+ internal fun Modifier.mediaAction(
+     enabled: Boolean = true,
+     current: () -> Boolean = { true },
++    press: PressBounds? = null,
+     action: () -> Unit,
+ ): Modifier {
+     if (!enabled) return semantics { disabled() }
+     val active =
+         rememberControlAction {
+-            if (!current()) return@rememberControlAction false
++            if (press?.visible() == false || !current()) return@rememberControlAction false
+             action()
+             true
+         }
+-    return semantics { onClick(action = active) }.clickable { if (!active()) return@clickable }
++    val button =
++        if (press == null) {
++            semantics { onClick(action = active) }
++        } else {
++            semantics {
++                val issued = press.token
++                onClick { issued != null && issued === press.token && active() }
++            }.then(press.modifier)
++        }
++    return button.clickable { if (press?.accepts() == false || !active()) return@clickable }
+ }
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/media/VoiceBubbleView.kt b/apps/chat/src/main/kotlin/studio/apps/chat/media/VoiceBubbleView.kt
+index 0e1d4769b440a43c2aac915a92d1dbc55d098c50..ce5d93a16c2cb8384f9560e179cb3c0648734bf7 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/media/VoiceBubbleView.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/media/VoiceBubbleView.kt
+@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.layout.sizeIn
+ import androidx.compose.runtime.Composable
+-import androidx.compose.runtime.DisposableEffect
+ import androidx.compose.runtime.Immutable
+ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.key
+@@ -42,6 +41,8 @@ import androidx.lifecycle.Lifecycle
+ import androidx.lifecycle.compose.LocalLifecycleOwner
+ import androidx.lifecycle.compose.currentStateAsState
+ import kotlinx.collections.immutable.toPersistentList
++import studio.apps.chat.PressBounds
++import studio.apps.chat.rememberControlAction
+ import studio.apps.chat.timeline.PixelSize
+ import studio.apps.chat.timeline.attachmentSlot
+ import studio.render.fx.rate.FrameRateIntent
+@@ -133,6 +134,10 @@ private fun voiceCaption(
+     transcript()
+ }
+ 
++// A transcript can keep the message visible after its playback controls leave the viewport.
++@Composable
++private fun rememberVoicePress() = remember { PressBounds(mutableStateOf(null)) }
++
+ @Composable
+ private fun voiceRow(
+     note: VoiceNote,
+@@ -149,7 +154,7 @@ private fun voiceRow(
+             Box(
+                 touch
+                     .semantics { contentDescription = description }
+-                    .mediaAction(note.playable, note.current, actions.toggle),
++                    .mediaAction(note.playable, note.current, rememberVoicePress(), actions.toggle),
+                 contentAlignment = Alignment.Center,
+             ) {
+                 val glyph = if (note.playing) Icons.Pause else Icons.Play
+@@ -159,7 +164,7 @@ private fun voiceRow(
+             mediaText(
+                 note.rate.label,
+                 touch
+-                    .mediaAction(note.playable, note.current) { actions.rate(note.rate.next()) }
++                    .mediaAction(note.playable, note.current, rememberVoicePress()) { actions.rate(note.rate.next()) }
+                     .padding(MediaTokens.gap),
+                 MediaTokens.detail,
+                 palette.accent,
+@@ -229,22 +234,24 @@ private fun Modifier.seek(
+     labelWidth: Float,
+     current: () -> Boolean,
+ ): Modifier {
+-    val target = remember(head) { mutableStateOf<VoicePlayhead?>(head) }
+-    DisposableEffect(target) {
+-        onDispose { target.value = null }
+-    }
++    val press = rememberVoicePress()
++    val active = rememberControlAction { press.visible() && current() }
+     return semantics {
++        val issued = press.token
+         contentDescription = "Seek"
+         progressBarRangeInfo = ProgressBarRangeInfo(head.fraction(), START..FULL)
+-        setProgress { current() && target.value?.seek(it, FULL) == true }
+-    }.pointerInput(head, labelWidth) {
+-        detectTapGestures { head.seek(it.x, size.width - labelWidth) }
+-    }.pointerInput(head, labelWidth) {
+-        detectHorizontalDragGestures { change, _ ->
+-            change.consume()
+-            head.seek(change.position.x, size.width - labelWidth)
++        setProgress { issued != null && issued === press.token && active() && head.seek(it, FULL) }
++    }.then(press.modifier)
++        .pointerInput(head, labelWidth, active) {
++            detectTapGestures {
++                if (press.accepts() && active()) head.seek(it.x, size.width - labelWidth)
++            }
++        }.pointerInput(head, labelWidth, active) {
++            detectHorizontalDragGestures { change, _ ->
++                change.consume()
++                if (press.accepts() && active()) head.seek(change.position.x, size.width - labelWidth)
++            }
+         }
+-    }
+ }
+ 
+ private fun DrawScope.bars(
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/SessionVoiceTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/SessionVoiceTest.kt
+index 112d73fd09ffdff124271cfb0683ed7947cdde40..9503177df84f84b9afeba8caf7c03154643ccf45 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/SessionVoiceTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/SessionVoiceTest.kt
+@@ -36,6 +36,22 @@ class SessionVoiceTest {
+     private val episode = MediaSessionFixture(voice = true)
+     private val slot = RecordingVoice()
+ 
++    @Test
++    fun clippedVoiceControlsCannotBorrowVisibilityFromTheTranscript() {
++        episode.playing().use { time ->
++            episode.unlock(time)
++            val host = SessionPhoneHost(time.director, episode.title, NoNavigation, slot) {}
++            val voice = assertNotNull(host.sessionVoice(time.director, episode.pack))
++            val note = first(time)
++            slot.playback.value = VoicePlayback(selected = true)
++            slot.checkVoicePress({
++                val progress = seek()
++                listOf(play(), textAction("1×"), { progress(0.5f) })
++            }) { voice.bubble(episode.thread, note, expandedByDefault = true) }
++            host.close()
++        }
++    }
++
+     @Test
+     fun pausedPlaybackRejectsRetainedVoiceControlsAndResumesWithoutAutoPlay() {
+         episode.playing().use { time ->
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/VoicePress.kt b/apps/chat/src/test/kotlin/studio/apps/chat/VoicePress.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..70f702c5ab3ff7134319b5215fff136ffbde51b6
+--- /dev/null
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/VoicePress.kt
+@@ -0,0 +1,82 @@
++package studio.apps.chat
++
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.offset
++import androidx.compose.foundation.layout.size
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.mutableIntStateOf
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.clipToBounds
++import androidx.compose.ui.platform.ComposeView
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import androidx.compose.ui.unit.IntOffset
++import androidx.compose.ui.unit.dp
++import studio.apps.chat.gesture.SwipeReply
++import studio.apps.chat.gesture.SwipeTarget
++import studio.apps.chat.gesture.replyBubble
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++private fun ComposeView.playButton() =
++    mediaNodes(merged = true).single {
++        "Play" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
++    }
++
++@Suppress("MagicNumber") // Synthetic viewport and clip distance.
++@Composable
++private fun clippedVoice(
++    cut: () -> Int,
++    content: @Composable () -> Unit,
++) {
++    val target = SwipeTarget(SwipeReply(false, {}, { false }) {}, false) { false }
++    Box(Modifier.size(263.dp, 240.dp).clipToBounds()) {
++        Box(Modifier.offset { IntOffset(0, -cut()) }) {
++            withMessageActions({ true }) {
++                target.replyBubble("Reply", false, {}) { Box(Modifier.messageBounds()) { content() } }
++            }
++        }
++    }
++}
++
++@Suppress("MagicNumber") // Synthetic 2× viewport, clip distances, playback rate and duration.
++internal fun SessionVoiceTest.RecordingVoice.checkVoicePress(
++    controls: ComposeView.() -> List<() -> Boolean>,
++    content: @Composable () -> Unit,
++) {
++    val cut = mutableIntStateOf(36)
++    withConversation(ChatViewport(412, 915, 2f), { clippedVoice({ cut.intValue }, content) }) { view ->
++        val child = view.playButton()
++        assertEquals(20f, child.boundsInWindow.height)
++        assertEquals(44f, child.touchBoundsInRoot.height)
++        val reply = view.mediaNodes().single { SemanticsActions.CustomActions in it.config }
++        assertFalse(reply.config[SemanticsActions.CustomActions].single().action())
++        assertTrue(checkNotNull(child.config[SemanticsActions.OnClick].action)())
++        val saved = view.controls()
++        val held = TimelineFinger(view, child.boundsInRoot.center)
++        cut.intValue = 80
++        view.settleChat()
++        assertTrue(view.playButton().boundsInRoot.isEmpty)
++        assertFalse(view.timelineText("Spoken words").boundsInRoot.isEmpty)
++        val retired = saved + view.controls()
++        retired.forEach { assertFalse(it()) }
++        cut.intValue = 0
++        view.settleChat()
++        held.lift()
++        val restored = view.playButton()
++        assertEquals(child.id, restored.id)
++        assertEquals(48f, restored.boundsInWindow.height)
++        assertEquals(48f, restored.touchBoundsInRoot.height)
++        retired.forEach { assertFalse(it()) }
++        assertEquals(listOf("clip"), toggles)
++        assertTrue(rates.isEmpty())
++        assertTrue(seeks.isEmpty())
++        view.controls().forEach { assertTrue(it()) }
++        TimelineFinger(view, restored.boundsInRoot.center).lift()
++        assertEquals(listOf("clip", "clip", "clip"), toggles)
++        assertEquals(listOf(1.5f), rates)
++        assertEquals(listOf(30_000L), seeks)
++    }
++}
