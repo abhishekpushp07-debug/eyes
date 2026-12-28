@@ -1,0 +1,149 @@
+package studio.services.net
+
+import studio.services.core.consent.AppConsentStore
+import studio.services.core.consent.ConsentSettings
+import studio.services.core.consent.Purpose.Diagnostics
+import studio.services.core.consent.Purpose.Usage
+import studio.services.core.telemetry.BatchId
+import studio.services.core.telemetry.BatchQueue
+import studio.services.core.telemetry.QueueFile
+import studio.services.net.telemetry.BatchSender
+import studio.services.net.telemetry.SendWindow
+import studio.services.net.telemetry.UsageGate
+
+object BatchSenderTest {
+    private fun id(n: Int) = BatchId(0, n.toLong())
+
+    private class Trial {
+        var day = 1
+        var words = 1
+        var now = SendWindow(0L, online = true, handlingInput = false, openOrClosing = true, deletionPending = false)
+        var status: Int? = 204
+        var admit = true
+        var atGate: () -> Unit = {}
+        var daysDuringPost = 0
+        val bodies = mutableListOf<Int>()
+        val queue = BatchQueue(object : QueueFile {
+            private var data = byteArrayOf()
+            override fun read() = data.copyOf()
+            override fun replace(bytes: ByteArray) { data = bytes.copyOf() }
+            override fun reportCorruptSnapshot() = error("corrupt fixture")
+        }) { day }
+        val consent = AppConsentStore(ConsentSettings(), { words }, { day }, queue::clear)
+        val sender = BatchSender(queue, consent, { now }, UsageGate { block ->
+            atGate()
+            if (admit) block()
+        }, { bytes ->
+            bodies += bytes.single().toInt()
+            day += daysDuringPost
+            status
+        }, { 1234L })
+
+        fun enqueue(n: Int) = check(queue.append(Usage, id(n), byteArrayOf(n.toByte())))
+        fun triggerAt(ms: Long) {
+            now = now.copy(elapsedMillis = ms)
+            sender.trigger()
+        }
+    }
+
+    @JvmStatic
+    fun main(args: Array<String>) {
+        for (reply in listOf(200, 400)) with(Trial()) {
+            consent.grant(Usage, true)
+            enqueue(1)
+            day += 6
+            daysDuringPost = 1
+            status = reply
+            sender.trigger()
+            check(bodies == listOf(1) && queue.pending(Usage).isEmpty())
+            if (reply == 200) {
+                check(sender.rejected == 0 && queue.remembered() == listOf(id(1)))
+                day += 29
+                check(queue.remembered() == listOf(id(1)))
+                day++
+                check(queue.remembered().isEmpty())
+            } else {
+                check(sender.rejected == 1 && queue.remembered().isEmpty())
+            }
+        }
+        with(Trial()) {
+            consent.grant(Usage, true)
+            check(queue.append(Diagnostics, id(9), byteArrayOf(9)))
+            for (n in 1..3) enqueue(n)
+            triggerAt(0)
+            triggerAt(299_999)
+            check(bodies == listOf(1) && queue.remembered() == listOf(id(1)))
+            status = 400
+            triggerAt(300_000)
+            check(bodies == listOf(1, 2) && sender.rejected == 1)
+            check(queue.remembered() == listOf(id(1)) && queue.pending(Usage) == listOf(id(3)))
+            check(queue.pending(Diagnostics) == listOf(id(9)))
+        }
+        with(Trial()) {
+            consent.grant(Usage, true)
+            enqueue(1)
+            enqueue(2)
+            status = 500
+            triggerAt(0)
+            triggerAt(601_233)
+            check(bodies == listOf(1) && queue.pending(Usage) == listOf(id(1), id(2)))
+            status = null
+            triggerAt(601_234)
+            triggerAt(1_802_467)
+            check(bodies == listOf(1, 1) && queue.remembered().isEmpty())
+            status = 200
+            triggerAt(1_802_468)
+            triggerAt(2_102_468)
+            check(bodies == listOf(1, 1, 1, 2) && queue.remembered() == listOf(id(1), id(2)))
+        }
+        with(Trial()) {
+            consent.grant(Diagnostics, true)
+            enqueue(1) // Deliberately seed stale data behind a closed gate.
+            sender.trigger()
+            consent.decline(Usage)
+            enqueue(2)
+            sender.trigger()
+            consent.answerMinor()
+            consent.grant(Usage, true)
+            enqueue(3)
+            sender.trigger()
+            check(bodies.isEmpty())
+        }
+        with(Trial()) {
+            consent.grant(Usage, true)
+            enqueue(1)
+            val ready = now
+            admit = false
+            sender.trigger()
+            admit = true
+            for (blocked in listOf(ready.copy(online = false), ready.copy(handlingInput = true),
+                ready.copy(openOrClosing = false), ready.copy(deletionPending = true))) {
+                now = ready
+                atGate = { now = blocked }
+                sender.trigger()
+            }
+            check(bodies.isEmpty() && queue.pending(Usage) == listOf(id(1)))
+            now = ready
+            atGate = {
+                consent.decline(Usage)
+                consent.grant(Usage, true)
+                enqueue(2)
+            }
+            sender.trigger()
+            check(bodies.isEmpty() && queue.pending(Usage) == listOf(id(2)))
+            atGate = { words++ }
+            sender.trigger()
+            check(bodies.isEmpty() && queue.pending(Usage).isEmpty())
+            consent.grant(Usage, true)
+            enqueue(3)
+            atGate = { day += 7 }
+            sender.trigger()
+            check(bodies.isEmpty() && queue.pending(Usage).isEmpty())
+            atGate = {}
+            enqueue(4)
+            sender.trigger()
+            check(bodies == listOf(4))
+        }
+        println("BatchSenderTest PASS success, 400, 500, timeout, spacing, gate, consent, re-grant, expiry, rollover")
+    }
+}

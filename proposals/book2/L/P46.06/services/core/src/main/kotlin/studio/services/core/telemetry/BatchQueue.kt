@@ -51,7 +51,12 @@ class BatchQueue(private val file: QueueFile, private val day: () -> Int) {
         edit { rows, _ -> rows.removeAll { it.purpose == null && it.id in ids } }
     }
 
-    fun sent(id: BatchId): Boolean = edit { rows, now ->
+    fun sent(id: BatchId): Boolean = record(id, null)
+
+    // Only for a confirmed dispatch on the single writer. Its body may expire during the call.
+    fun accepted(id: BatchId): Boolean = record(id, id)
+
+    private fun record(id: BatchId, admitted: BatchId?): Boolean = edit(admitted) { rows, now ->
         val index = rows.indexOfFirst { it.purpose != null && it.id == id }
         if (index >= 0) rows[index] = Entry(null, now, id, byteArrayOf())
         index >= 0
@@ -64,7 +69,7 @@ class BatchQueue(private val file: QueueFile, private val day: () -> Int) {
         update(bytes, 4, bytes.size - 4)
     }.value.toInt()
 
-    private fun decode(previous: ByteArray, now: Int): MutableList<Entry>? {
+    private fun decode(previous: ByteArray, now: Int, admitted: BatchId?): MutableList<Entry>? {
         val input = ByteBuffer.wrap(previous)
         if (previous.isEmpty()) return mutableListOf()
         if (previous.size !in (4 + HEADER)..MAX_BYTES || input.int != checksum(previous)) return null
@@ -83,17 +88,17 @@ class BatchQueue(private val file: QueueFile, private val day: () -> Int) {
             input.get(body)
             val age = now - written
             // Fail closed on future payloads. Keep prior deletion references across a clock rollback.
-            val keep = if (purpose == null) age < 30 else age in 0..6
+            val keep = if (purpose == null) age < 30 else id == admitted || age in 0..6
             if (keep) rows += Entry(purpose, written, id, body)
         }
         return rows
     }
 
-    private fun <T> edit(change: (MutableList<Entry>, Int) -> T): T {
+    private fun <T> edit(admitted: BatchId? = null, change: (MutableList<Entry>, Int) -> T): T {
         val now = day()
         require(now >= 0)
         val previous = file.read()
-        val rows = decode(previous, now) ?: run {
+        val rows = decode(previous, now, admitted) ?: run {
             file.reportCorruptSnapshot()
             mutableListOf()
         }

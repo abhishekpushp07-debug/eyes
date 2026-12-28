@@ -1,0 +1,71 @@
+package studio.services.net.telemetry
+
+import kotlin.random.Random
+import studio.services.core.consent.ConsentState.Granted
+import studio.services.core.consent.ConsentStore
+import studio.services.core.consent.Purpose.Usage
+import studio.services.core.telemetry.BatchQueue
+
+private const val FIVE_MINUTES = 300_000L
+
+data class SendWindow(
+    val elapsedMillis: Long,
+    val online: Boolean,
+    val handlingInput: Boolean,
+    val openOrClosing: Boolean,
+    val deletionPending: Boolean
+)
+
+// Fake stand-in for Outbound.send(UsageBatch). Run the block synchronously once or refuse it.
+fun interface UsageGate {
+    fun send(block: () -> Unit)
+}
+
+// One app-scoped sender on the consent and queue writer. No suspension or deferred body hand-off.
+class BatchSender(
+    private val queue: BatchQueue,
+    private val consent: ConsentStore,
+    private val window: () -> SendWindow,
+    private val gate: UsageGate,
+    private val post: (ByteArray) -> Int?, // Fake status, null for timeout.
+    private val jitterMillis: () -> Long = { Random.nextLong(30_001L) }
+) {
+    var rejected = 0
+        private set
+    private var lastAttempt: Long? = null
+    private var delay = FIVE_MINUTES
+    private var backoff = FIVE_MINUTES
+
+    private fun eligible(now: SendWindow): Boolean {
+        if (!now.online || now.handlingInput || !now.openOrClosing || now.deletionPending) return false
+        if (now.elapsedMillis < 0) return false
+        val last = lastAttempt
+        return (last == null || now.elapsedMillis - last >= delay) && consent.state(Usage) is Granted
+    }
+
+    fun trigger() {
+        if (!eligible(window())) return
+        val id = queue.pending(Usage).firstOrNull() ?: return
+        gate.send {
+            val now = window()
+            if (!eligible(now)) return@send
+            // Re-grant can look identical to the old grant. Resolve the selected id only now.
+            val body = queue.body(Usage, id) ?: return@send
+            lastAttempt = now.elapsedMillis
+            when (post(body) ?: 0) {
+                in 200..299 -> check(queue.accepted(id))
+                400 -> {
+                    queue.discard(Usage, id)
+                    rejected++
+                }
+                else -> {
+                    backoff = (backoff * 2).coerceAtMost(12 * FIVE_MINUTES)
+                    delay = backoff + jitterMillis().coerceIn(0L, 30_000L)
+                    return@send
+                }
+            }
+            backoff = FIVE_MINUTES
+            delay = FIVE_MINUTES
+        }
+    }
+}
