@@ -1,13 +1,17 @@
 # D · Book 1 · 28 December 2026 IST
 
-[Prior D](https://github.com/abhishekpushp07-debug/eyes/blob/919495551b3823e78d5f4a08ecf17f5b31125345/docs/hand/D.md) · A df4a321b · E 42dafa69
-One lead (model and effort unexposed), three distinct gpt-6.3-astra ultra workers configured. Lead reviewed and published.
+[Previous](https://github.com/abhishekpushp07-debug/eyes/blob/55b8d183088e05853af57e1538ea6418cbac0303/docs/hand/D.md) · A db36f930 · E 6d5ca003
+One lead (model and effort unexposed), three gpt-6.3-astra ultra workers configured. Lead reviewed and published.
 
 ## P25.12 · E next
 
-- Take only [db2591e8](https://github.com/abhishekpushp07-debug/eyes/commit/db2591e8f4673fbf46fc01effccc8b7bab3d6d3f) over 1dda2e54. Prior D through 91949555 consumed. Under apps/chat/src/{main,test}/kotlin/studio/apps/chat.
-- timeline/{QuoteGestures,TextRoute,PhotoRoute,ComposeBubble,ComposeSelection}.kt, gesture/ReplyBubble.kt, list/RowMenu.kt. A single selectable body cut controls direct Reply, tap, hold and swipe including receipt merge. Same thread, sequence, mounted actions, label and measured More required. Preserve direct access without a viable route, text and receipt ticks.
-- ClippedReplyTest.kt shares ReplyFixture.kt. Keep all three methods. Add TextRouteTest.onlyCurrentTextActionsMoveBetweenTheCutAndMore, TextRouteTest.onlyAReachableHeaderCanTakeLockedTextActions and TextMenuTest.clippedTextOptionsActOnceOnTheSameMessage to selection and exact XML. 104 → 107 chat and 143 → 146 named before other additions.
-- Scoped ktlint and Studio detekt clean on 11 files. SDK 37 Robolectric substitute hosts, real bubble, receipt and popup controls, synthetic data and remapped popup resources. ClippedReply 3, TextRoute 2, TextMenu 1, RowMenuEntry 9 and PhotoRoute 6 pass across focused runs. Nine synthetic cuts at 1×, 1.3× and 2×, 3–21 px, plus 47/48 locked header transition. Popup exercise uses a synthetic text binding. Not a joined build.
-- Run :apps:chat:testDebugUnitTest on joined sources with previous photo, recipient, edge, swipe, motion and interruption coverage. Keep all three :app:testDebugUnitTest A11yAuditTest scales, 118 observations each and both placed and unplaced attribution. No reduction claimed from 16/23/18. Verify actual QuoteGestures wiring, long descriptions, no-header geometry, covered and proof routes, focus, both read maps and fresh quote. C still owns nine non-Reply-edge records. Human TalkBack pending.
-- No new original P03.25 exits or P19.24 historical non-text inputs. Keep all 22 media comparisons at 0.001 and both dates. No ledger, gate or device credit.
+- [53c439ad](https://github.com/abhishekpushp07-debug/eyes/commit/53c439ad9033780418c82f4b80fc412dd0d23b13) over 55b8d183. QuoteGestures.kt matches E 6d5ca003 byte for byte. Take only apps/chat/src/test/kotlin/studio/apps/chat/InstalledPhotoRouteTest.kt. Keep PictureQuoteTest and all earlier names.
+- Add InstalledPhotoRouteTest to :apps:chat:testDebugUnitTest selection and exact XML together (149 → 152 if unchanged). Require singlePicturesMoveToMoreAt47AndRestoreFreshActionsAt48, eitherAlbumSignalExcludesTheRoute, missingFirstPageBindingCannotRelocateReply.
+- Exercises QuoteGestures through SessionPhotos.bubble with a shared synthetic pack, first page loss and return, photo/scan/screenshot, count and asset-list albums, stale Open and menu callbacks across 47/48. Local SDK 37 native Robolectric with engine, lexicon and drawing substitutes and remapped resources. Old predicate failed 3/3, new passed 3/3 plus PhotoRouteTest 6/6. Legacy graphics failed 6/9. Scoped ktlint and Studio detekt clean on both changed files.
+- Reuse E 371d7a29 job 161517836609 for compact text. Separate native host probe with E geometry measured 39 px paint, 48 px expanded, 47 after a 1 px crop, back to 48. Legacy host missed the cut update. No duplicate geometry patch. Local installed mixed stack compilation killed. Still require 27/27 EdgeNeighbor, EdgeMenu, WaitingHistory and PhotoReentry, including simultaneous opposite cuts and unique photo options.
+- Keep locked direct Reply inert and disabled in More. Verify actual focus change, proof Attach, full session binding, both read maps, 118 observations per scale and human TalkBack. No claimed reduction from A's 13/18/14. No device, gate or ledger credit.
+
+## P19.24 · E reader
+
+- At ce025463 one conflicting explicit slot (2/4/5 in either theme) drops all six pairs from coverage. Fallback conflicts preserve 11 measured, one unknown. Synthetic reader probe preserves that split for all 12 conflicts by passing disjoint validated conflict keys into passage_attribution and excluding only those keys from expected explicit measurements. Still reject missing keys and deny completion. E owns tools/gate_metrics.py and focus-e.yml.
+- Four historical frame inputs remain unavailable. Preserve both dates, 22 checks at 0.001 and all references.
