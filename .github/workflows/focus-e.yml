@@ -547,6 +547,7 @@ jobs:
               --tests studio.apps.chat.WaitingHistoryTest \
               --tests studio.apps.chat.PhotoReentryTest \
               --tests studio.apps.chat.ProofMessageTargetTest \
+              --tests studio.apps.chat.BriefRowsTest \
               --tests studio.apps.chat.MediaShotsTest.render \
               --tests studio.apps.chat.ArtPlaceholderCompositionTest.aReleaseBuildNeverRequestsDebugText \
               --tests studio.apps.chat.ArtPlaceholderCompositionTest.developmentTextAffectsPixelsButNoAccessibleNode \
@@ -915,6 +916,7 @@ jobs:
           frames = {}
           slots = []
           briefs = {}
+          conflicts = set()
           output, = shots.iter("system-out")
           require(output in shots and not len(output))
           for line in (output.text or "").splitlines():
@@ -923,6 +925,13 @@ jobs:
                   require(match)
                   slots.append((int(match[1]), int(match[2])))
                   print(line)
+              if line.startswith("conflicting canvas "):
+                  conflict = re.fullmatch(r"conflicting canvas slot=([0-5]) dark=(true|false)", line)
+                  require(conflict)
+                  key = (int(conflict[1]), conflict[2])
+                  require(key not in conflicts and key not in briefs)
+                  conflicts.add(key)
+                  print(line)
               if line.startswith("brief slot="):
                   brief = re.fullmatch(
                       r"brief slot=([0-5]) dark=(true|false) left=(-?[0-9]+) top=(-?[0-9]+) width=([1-9][0-9]*) height=([1-9][0-9]*) "
@@ -930,7 +939,7 @@ jobs:
                   require(brief)
                   key = (int(brief[1]), brief[2])
                   ranges = [tuple(map(int, part.split("-"))) for part in brief[8].split(",")]
-                  require(key not in briefs and len(ranges) == int(brief[7]))
+                  require(key not in conflicts and key not in briefs and len(ranges) == int(brief[7]))
                   left, top, width, height = map(int, brief.groups()[2:6])
                   require(0 <= left < left + width <= 412 and 0 <= top < top + height <= 915)
                   require(ranges[0][0] == 0 and all(start <= end for start, end in ranges))
@@ -1026,6 +1035,7 @@ jobs:
                   "returningInfoRequiresAFreshTap",
                   "returningSearchRequiresAFreshTap",
               })
+              check("BriefRowsTest", {"repeatedDrawsAgreeButAConflictStaysUnknownWithinItsTheme"})
               check("TextRouteTest", {
                   "onlyCurrentTextActionsMoveBetweenTheCutAndMore",
                   "onlyAReachableHeaderCanTakeLockedTextActions",
@@ -1093,7 +1103,7 @@ jobs:
               names = ["album", "document", "note-true", "note-false"]
               names += [f"passage-{i}-{state}" for i in range(3) for state in ("true", "false")]
               expected.update(f"media-{name} width=412 dark={night}" for name in names)
-          require(set(frames) == expected and bool(media) == any(frames.values()))
+          require(set(frames) == expected and bool(media) == (any(frames.values()) or bool(conflicts)))
           passages = {name for name, bad in frames.items() if bad and re.fullmatch(
               r"media-passage-[0-2]-true width=412 dark=(?:true|false)", name)}
           import json

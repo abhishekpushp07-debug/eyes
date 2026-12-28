@@ -85,13 +85,21 @@ internal fun EpisodePack.passagePhotos(): List<Pair<Int, PackArtwork>> {
     return photos
 }
 
+// A later redraw cannot tell us which conflicting measurement belongs to the captured frame.
+internal fun MutableMap<String, String?>.recordCanvas(
+    key: String,
+    row: String,
+) {
+    this[key] = if (key in this && this[key] != row) null else row
+}
+
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 @Suppress("MagicNumber") // Fixture dimensions and shot state matrix.
 class MediaShotsTest {
     private val failures = mutableListOf<AssertionError>()
     private val measuredSlots = setOf(0, 1, 2, 3, 4, 5)
-    private val briefRows = mutableMapOf<String, String>()
+    private val briefRows = mutableMapOf<String, String?>()
     private val title = Fixtures.read("script/model/src/test/fixtures/catalog-ids.txt").lineSequence().first()
     private val pack = checkNotNull(PackCodec.V1.decode(Fixtures.bytes("build/titles/$title/s1/e01.pack")).getOrNull())
     private val photos = pack.passagePhotos()
@@ -145,10 +153,17 @@ class MediaShotsTest {
         }
         passage("media-voice", small) { sampleVoice(false, true, false, voice) }
         album(small)
-        briefRows.forEach { (key, row) -> System.out.appendLine("brief $key $row") }
+        briefRows.forEach { (key, row) ->
+            if (row == null) {
+                System.out.appendLine("conflicting canvas $key")
+                failures.add(AssertionError("Conflicting canvas measurements for $key"))
+            } else {
+                System.out.appendLine("brief $key $row")
+            }
+        }
         // One JUnit method must produce one verdict, even when several frames differ.
         if (failures.isNotEmpty()) {
-            val error = AssertionError("Media frame failures: ${failures.size}")
+            val error = AssertionError("Media assertions failed: ${failures.size}")
             failures.forEach(error::addSuppressed)
             throw error
         }
@@ -180,9 +195,11 @@ class MediaShotsTest {
         dark: Boolean,
     ) = LocalBriefCanvas provides { bounds, visible, ellipsis ->
         val ranges = visible.joinToString(",") { "${it.first}-${it.last + 1}" }
-        briefRows["slot=$slot dark=$dark"] =
+        briefRows.recordCanvas(
+            "slot=$slot dark=$dark",
             "left=${bounds.left} top=${bounds.top} width=${bounds.width} height=${bounds.height} " +
-            "lines=${visible.size} visible=$ranges ellipsis=$ellipsis"
+                "lines=${visible.size} visible=$ranges ellipsis=$ellipsis",
+        )
     }
 
     private fun album(config: ShotConfig) {
