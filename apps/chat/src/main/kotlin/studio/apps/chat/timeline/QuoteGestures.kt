@@ -19,6 +19,7 @@ import studio.apps.chat.gesture.showWithLexicon
 import studio.apps.chat.live.ChatCues
 import studio.apps.chat.live.ChatEvent
 import studio.apps.chat.media.LocalMediaWords
+import studio.apps.chat.media.rendererKey
 import studio.apps.chat.proof.ProofGestures
 import studio.engine.world.Item
 import studio.script.model.ir.Body
@@ -58,7 +59,7 @@ internal class QuoteGestures(
             }
         val photos = LocalEarlierAccess.current?.photos
         val route =
-            if (photos != null && (item.body as? Body.Media)?.kind == "photo") {
+            if (photos != null && item.body.rendererKey() == "photo") {
                 remember(photos, swipe, item, canQuote) { PhotoRoute(photos, item.seq, canQuote) }
             } else {
                 null
