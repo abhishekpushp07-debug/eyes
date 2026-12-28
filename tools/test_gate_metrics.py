@@ -275,7 +275,11 @@ class NoticeMetricsTest(unittest.TestCase):
         after = owner.replace("false", "true")
         refused = "noticeReply accepted=false dismissVisible=false"
         photo = "notice=104 visible=22.0 touch=22.0 revealed=209.0"
-        lines = [owner, refused, owner] * 2 + ["noticePath=104 hold=false", owner, photo, after, refused]
+        lines = []
+        for hold in ("false", "true"):
+            menu = f"noticeMore hold={hold} opening="
+            lines.extend([owner, refused, menu + "1 frame=0", owner, menu + "2 frame=0"])
+        lines.extend(["noticePath=104 hold=false", owner, photo, after, refused])
         start = len(lines)
         for frame in range(6):
             head = (f"noticeRevealedMore hold=false frame={frame} ready=true span=Offset(1024.0, 1024.0) "
@@ -292,12 +296,19 @@ class NoticeMetricsTest(unittest.TestCase):
         self.assertIn("touch=288.0x48.0", result[3])
         recovered = lines[:start - 2] + [direct, refused] + lines[stop:]
         self.assertEqual(len(list(metrics(recovered))), 4)
-        for bad in (lines[1:], lines[:-1], lines[:start] + lines[stop:], lines + [refused],
+        # Preserve all four refusals but give one gesture another gesture's result.
+        for index in (1, 6, start - 1, len(lines) - 1):
+            moved = lines.copy()
+            moved.insert(start + 2, moved.pop(index))
+            with self.subTest(moved=index), self.assertRaises(ValueError):
+                list(metrics(moved))
+        for bad in (lines + ["noticeReply mystery=false"], lines[1:], lines[:-1], lines[:start] + lines[stop:], lines + [refused],
                     lines[:start] + lines[start + 2:], lines + [after], lines[:-2] + [after, refused],
                     lines[:start - 3] + lines[start - 2:], recovered[:start] + lines[start:]):
             with self.assertRaises(ValueError):
                 list(metrics(bad))
         for index, old, new in (
+            (2, "opening=1", "opening=2"), (4, "hold=false", "hold=true"),
             (start - 2, "windowHeight", "null"), (start - 2, "id=3", CANARY), (start, "hold=false", "hold=true"),
             (start + 1, "disabled=true", "disabled=false"), (start + 1, "click=false", "click=true"),
             (stop - 2, "touch=" + full, "touch=" + short), (stop - 1, "placed=true", "placed=false"),

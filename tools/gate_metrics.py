@@ -174,34 +174,51 @@ def reveal_metrics(lines):
                        rf"window={rect} touch={rect} first=(null|windowWidth|windowHeight|touchWidth|touchHeight)")
     clipped, seen = set(), set()
     hold = None
-    phase, before, refusals = 2, 0, 0
-    photo = False
+    expected, ordinary, popup = "start", set(), None
     for line in lines:
+        # Collapse consecutive samples from one popup. notice_metrics checks every frame and visibility pair.
+        menu = re.match(r"(?:visibility )?noticeMore hold=(true|false) opening=([12]) ", line)
+        if menu:
+            gesture, opening = int(menu[1] == "true"), menu[2]
+            if popup == (gesture, opening):
+                continue
+            popup = gesture, opening
+            if opening == "1":
+                require(expected == "first menu" and gesture not in ordinary)
+                ordinary.add(gesture)
+                hold, expected = gesture, "reopen"
+            else:
+                require(expected == "second menu" and hold == gesture)
+                hold, expected = None, "start"
+            continue
+        if line.startswith(("noticePath=", "noticeReply ")):
+            popup = None
         if line.startswith("noticePath="):
             path = re.fullmatch(r"noticePath=104 hold=(true|false)", line)
-            require(path and phase == 2)
+            require(path and expected == "start")
             hold = int(path[1] == "true")
             require(hold not in seen)
             seen.add(hold)
-            phase = 0
-            photo = False
+            expected = "owner"
         elif line.startswith("notice=104 visible="):
-            require(phase == 1 and not photo)
+            require(expected == "photo")
             require(re.fullmatch(rf"notice=104 visible={NUMBER} touch={NUMBER} revealed={NUMBER}", line))
-            photo = True
+            expected = "revealed"
         elif line.startswith("noticeReply accepted="):
             require(line == "noticeReply accepted=false dismissVisible=false")
-            refusals += 1
+            require(expected in ("ordinary refusal", "revealed refusal"))
+            expected = "first menu" if expected == "ordinary refusal" else "start"
         elif line.startswith("noticeReply revealed="):
             match = owner.fullmatch(line)
             require(match)
             after, node, window, touch, first = match.groups()
             revealed = int(after == "true")
-            before += 1 - revealed
-            if not revealed and phase == 2:
-                continue  # Two ordinary More openings per gesture are measured separately.
-            require(phase == revealed and photo == bool(revealed))
-            phase += 1
+            if not revealed and expected in ("start", "reopen"):
+                # Ordinary More invokes the locked callback only on the first opening.
+                expected = "ordinary refusal" if expected == "start" else "second menu"
+                continue
+            require(expected == ("revealed" if revealed else "owner"))
+            expected = "revealed refusal" if revealed else "photo"
             sizes = []
             for bounds in (window, touch):
                 left, top, right, bottom = map(Decimal, bounds.split(", "))
@@ -211,9 +228,12 @@ def reveal_metrics(lines):
                 clipped.add(hold)
             yield (f"reply_owner hold={hold} revealed={revealed} id={node} window={sizes[0]}x{sizes[1]} "
                    f"touch={sizes[2]}x{sizes[3]} first={first}")
+        elif line.startswith("noticeReply "):
+            raise ValueError
         elif "noticeRevealedMore" in line:
-            require(hold in clipped and f"noticeRevealedMore hold={str(bool(hold)).lower()} " in line)
-    require(seen == {0, 1} and phase == 2 and before == 6 and refusals == 4)
+            require(expected == "start" and popup is None and hold in clipped)
+            require(f"noticeRevealedMore hold={str(bool(hold)).lower()} " in line)
+    require(seen == ordinary == {0, 1} and expected == "start")
     yield from notice_metrics(lines, revealed=clipped)
 
 
