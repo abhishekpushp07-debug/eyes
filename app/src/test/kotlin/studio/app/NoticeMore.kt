@@ -1,0 +1,111 @@
+package studio.app
+
+import android.view.View
+import android.view.inspector.WindowInspector
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import studio.script.model.LexKeys
+
+internal fun SlicePlayer.openMore(
+    hold: Boolean,
+    opening: Int,
+    description: String,
+    checkPending: () -> Unit,
+): View {
+    val existing = WindowInspector.getGlobalWindowViews().toSet()
+    val more = words(LexKeys.CHAT_MORE)
+    val open = nodes().single { it.visibleAtCheckpoint() && more in it.labels() }.directClick()
+    check(open())
+    val search = words(LexKeys.CHAT_SEARCH_THREAD)
+
+    fun popup() =
+        WindowInspector.getGlobalWindowViews().singleOrNull { view ->
+            view !in existing && view.sliceNodes().any { search in it.labels() }
+        }
+    advanceUntil("notice More") {
+        checkPending()
+        popup() != null
+    }
+    return awaitMenu(description, "noticeMore hold=$hold opening=$opening", search, ::popup, checkPending)
+}
+
+private fun SlicePlayer.awaitMenu(
+    description: String,
+    path: String,
+    search: String,
+    popup: () -> View?,
+    checkPending: () -> Unit,
+): View {
+    val original = checkNotNull(popup())
+    var completed = false
+    for (frame in FIRST..ENTRY_LIMIT) {
+        if (frame > FIRST) {
+            settle(ONE_FRAME)
+            checkPending()
+        }
+        val current = checkNotNull(popup())
+        check(current === original)
+        val items = current.sliceNodes()
+        val marker = items.single { it.labels().firstOrNull() == search }
+        // Probe the panel transform on Search. Neither clipping nor the option size affects this vector.
+        val coordinates = marker.layoutInfo.coordinates
+        val scale = coordinates.localToRoot(PROBE) - coordinates.localToRoot(Offset.Zero)
+        val ready = scale == PROBE
+        val terminal = ready && frame >= CHECKPOINT
+        if (frame == FIRST || frame == CHECKPOINT || ready != completed) {
+            val viewport = items.single { SemanticsProperties.VerticalScrollAxisRange in it.config }.boundsInWindow
+            val options = traceOptions(items, description, "$path frame=$frame span=$scale viewport=$viewport")
+            if (terminal) options.forEach(SemanticsNode::checkSize)
+        }
+        if (terminal) return current
+        completed = ready
+    }
+    error("$path entry did not finish")
+}
+
+private fun SlicePlayer.traceOptions(
+    items: List<SemanticsNode>,
+    description: String,
+    path: String,
+): List<SemanticsNode> =
+    OPTIONS.map { key ->
+        val detail = if (key == LexKeys.CHAT_EARLIER_MESSAGE) words(LexKeys.MEDIA_SHOW_IN_CHAT) else description
+        val node = items.option(words(key), detail)
+        val enabled =
+            SemanticsProperties.Disabled !in node.config && node.config.getOrNull(SemanticsActions.OnClick)?.action != null
+        System.out.appendLine(
+            "$path key=$key id=${node.id} enabled=$enabled layout=${node.size} " +
+                "window=${node.boundsInWindow} touch=${node.touchBoundsInRoot} first=${node.shortSide()}",
+        )
+        node
+    }
+
+internal fun List<SemanticsNode>.item(
+    label: String,
+    detail: String,
+): SemanticsNode = option(label, detail).also { it.checkSize() }
+
+private fun List<SemanticsNode>.option(
+    label: String,
+    detail: String,
+): SemanticsNode =
+    single { node ->
+        node.config.getOrNull(SemanticsProperties.Text)?.map { it.text } == listOf(label, detail)
+    }
+
+private const val FIRST = 0
+private const val CHECKPOINT = 5
+private const val ENTRY_LIMIT = 24
+private const val SPAN = 1024f
+private val PROBE = Offset(SPAN, SPAN)
+private const val ONE_FRAME = 1
+private val OPTIONS =
+    listOf(
+        LexKeys.LIVE_REPLY_ACTION,
+        LexKeys.CHAT_PHOTO,
+        LexKeys.DECISION_SHOW_OPTIONS,
+        LexKeys.CHAT_EARLIER_MESSAGE,
+    )
