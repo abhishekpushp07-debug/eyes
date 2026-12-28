@@ -13,6 +13,8 @@ class LedgerAuditTest(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
         self.index = [{"id": p, "checks": [{"kind": "JVM"}]} for p in IDS]
+        self.index[-2]["deps"] = ["P25.19", "P01.18"]
+        self.index[-1]["deps"] = ["P25.04", "P25.05", "P25.07", "P25.11", "P25.14", "P25.22", "P25.23", "P25.24"]
         self.commits = {f"{i:040x}": p + ": Example" for i, p in enumerate(IDS)}
         self.rows = [dict(id=p, status="done", commit=":/^" + p + ":", checks="tests=1", notes="") for p in IDS]
 
@@ -65,9 +67,27 @@ class LedgerAuditTest(unittest.TestCase):
         self.rows[-1]["checks"] = "JVM#1=unverified, 3 sources"
         self.assertIn("P25.25 unverified JVM#1", self.errors())
 
+    def test_final_dependencies_cannot_move_after_acceptance(self):
+        self.assertEqual([], self.errors())
+        for pocket, parent, other in (("P25.24", "P01.18", "P01.17"), ("P25.25", "P25.07", "P25.06")):
+            deps = self.index[IDS.index(pocket)]["deps"]
+            i = deps.index(parent)
+            for replacement in (other, deps[0]):
+                with self.subTest(pocket=pocket, replacement=replacement):
+                    deps[i] = replacement
+                    self.assertEqual([f"{pocket} mismatched direct parents"], self.errors())
+            deps[i] = parent
+
+    def test_final_dependencies_require_arrays_of_pocket_ids(self):
+        for pocket in self.index[-2:]:
+            parents = pocket["deps"]
+            for malformed in (dict.fromkeys(parents, 1), None, [parents]):
+                with self.subTest(pocket=pocket["id"], malformed=malformed):
+                    pocket["deps"] = malformed
+                    self.assertEqual([f"{pocket['id']} mismatched direct parents"], self.errors())
+            pocket["deps"] = parents
+
     def test_final_pockets_cannot_depend_on_themselves_or_each_other(self):
-        self.index[-2]["deps"] = ["P25.19", "P01.18"]
-        self.index[-1]["deps"] = ["P25.24"]
         self.assertEqual([], self.errors())
         for extra in ("P25.24", "P25.25"):
             with self.subTest(parent=extra):
@@ -75,7 +95,6 @@ class LedgerAuditTest(unittest.TestCase):
                 self.assertTrue(any("cyclic pocket dependencies" in error for error in self.errors()))
 
     def test_pending_owner_decision_cannot_clear_a_blocked_audit(self):
-        self.index[-1]["deps"] = ["P25.24"]
         self.index[-1]["checks"].append({"kind": "DEV"})
         self.rows[-1]["status"] = "pending-device"
         self.write_inventory("| P25.25 | owner | pending-device |")

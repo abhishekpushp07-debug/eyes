@@ -11,6 +11,11 @@ from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
 
 IDS = tuple(f"P{phase:02d}.{part:02d}" for phase in range(1, 26) for part in range(1, 26))
+# These prerequisites still apply after the final rows leave the open inventory.
+FINAL_PARENTS = {
+    "P25.24": ("P25.19", "P01.18"),
+    "P25.25": ("P25.04", "P25.05", "P25.07", "P25.11", "P25.14", "P25.22", "P25.23", "P25.24"),
+}
 HEADER = ["id", "status", "commit", "date", "checks", "notes"]
 NUMBER = re.compile(r"(?<![\w.])[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:%|[a-zA-Z]{1,4})?(?![\w.])")
 ARTIFACT = re.compile(
@@ -159,6 +164,12 @@ def audit(root, rows, index, commits):
     status_by_id = {row["id"]: row["status"] for row in rows}
     if len(index) != len(IDS) or set(definitions) != set(IDS):
         errors.append("expected the complete unique Book 1 index")
+    for key, parents in FINAL_PARENTS.items():
+        actual = deps.get(key)
+        if not isinstance(actual, list) or not all(isinstance(parent, str) for parent in actual):
+            deps[key] = ()
+        if Counter(deps[key]) != Counter(parents):
+            errors.append(f"{key} mismatched direct parents")
     try:
         TopologicalSorter(deps).prepare()
     except CycleError as cycle:
