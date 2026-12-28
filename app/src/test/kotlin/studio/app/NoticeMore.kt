@@ -72,6 +72,16 @@ private fun SlicePlayer.awaitMenu(
 private fun SemanticsNode.enabledOption() =
     SemanticsProperties.Disabled !in config && config.getOrNull(SemanticsActions.OnClick)?.action != null
 
+internal fun SemanticsNode.checkLocked() {
+    check(lockedOption())
+}
+
+private fun SemanticsNode.lockedOption() =
+    SemanticsProperties.Disabled in config &&
+        SemanticsActions.OnClick !in config &&
+        SemanticsActions.OnLongClick !in config &&
+        config.getOrNull(SemanticsActions.CustomActions).isNullOrEmpty()
+
 private fun SlicePlayer.traceOptions(
     items: List<SemanticsNode>,
     description: String,
@@ -94,7 +104,7 @@ private fun SlicePlayer.traceOptions(
                 "rootEmpty=${node.boundsInRoot.isEmpty} windowEmpty=${node.boundsInWindow.isEmpty} " +
                 "alpha=${node.computeEffectiveAlpha()} visible=$visible disabled=$disabled click=$click",
         )
-        if (key == LexKeys.LIVE_REPLY_ACTION && (!disabled || click)) failures.add("unlockedReply")
+        if (key == LexKeys.LIVE_REPLY_ACTION && !node.lockedOption()) failures.add("unlockedReply")
         if (node.enabledOption()) {
             if (!visible) failures.add("hidden:$key")
             node.shortSide()?.let { failures.add("$it:$key") }
@@ -143,6 +153,9 @@ internal fun SemanticsNode.checkTarget() {
 
 internal fun SemanticsNode.checkSize() {
     check(visibleAtCheckpoint()) { "Hidden target id=$id" }
+    check(generateSequence(this) { it.parent }.none { SemanticsProperties.HideFromAccessibility in it.config }) {
+        "Target hidden from accessibility id=$id"
+    }
     check(shortSide() == null) { "Undersized target id=$id first=${shortSide()}" }
 }
 
