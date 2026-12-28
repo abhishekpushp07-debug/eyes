@@ -41,7 +41,7 @@ internal fun SwipeTarget.replyBubble(
         val press = remember(route) { PressBounds(mutableStateOf(null)) }
         val respond = response(allowed)
         route.bindReply(press, respond)
-        val direct = press.directPhotoAction(route) { replyShort && canReply() }
+        val direct = press.directPhotoAction(route) { replyCut.takeIf { canReply() } }
         action =
             press
                 .photoBounds { route.replyShort = it }

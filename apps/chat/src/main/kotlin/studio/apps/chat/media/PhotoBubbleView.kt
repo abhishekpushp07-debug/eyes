@@ -117,7 +117,7 @@ private fun photoGestures(
     val route = LocalPhotoRoute.current
     route?.bindPhoto(press, open, select, actions.current, actions.description)
     val bounds = if (route == null) press.modifier else press.photoBounds { route.photoShort = it }
-    val direct = press.directPhotoAction(route) { photoShort }
+    val direct = press.directPhotoAction(route) { photoCut }
     // combinedClickable uses the latest callback even when DOWN belonged to another photo.
     DisposableEffect(press, actions.open, actions.select, direct) {
         onDispose { press.interrupt() }
@@ -161,12 +161,15 @@ internal fun PressBounds.photoBounds(short: (Boolean) -> Unit): Modifier {
 @Composable
 internal fun PressBounds.directPhotoAction(
     route: PhotoRoute?,
-    short: PhotoRoute.() -> Boolean,
+    cut: PhotoRoute.() -> PhotoRoute.Cut?,
 ): (() -> Boolean)? {
     if (route == null) return { true }
-    if (route.short() && route.available()) return null
+    val edge = route.cut()
+    if (edge?.short == true && route.available()) return null
     val issued = token
-    return rememberControlAction { active(issued) && !(route.short() && route.available()) }
+    return rememberControlAction {
+        active(issued) && edge === route.cut() && !(edge?.short == true && route.available())
+    }
 }
 
 private fun PressBounds.perform(

@@ -73,7 +73,7 @@ private fun SemanticsNode.hasGestures(): Boolean =
     SemanticsActions.OnClick in config && SemanticsActions.OnLongClick in config
 
 // Same preorder as JourneyAudit, including nested AndroidView owners.
-private fun View.collectShownOwners(owners: MutableList<SemanticsOwner>) {
+internal fun View.collectShownOwners(owners: MutableList<SemanticsOwner>) {
     if (!isShown) return
     if (this is RootForTest) owners.add(semanticsOwner)
     if (this is ViewGroup) {

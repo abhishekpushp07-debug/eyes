@@ -96,23 +96,25 @@ internal class PhotoRoute(
     val canReply: () -> Boolean = { true },
 ) {
     // Returning to the same geometry must not revive an option from an earlier clipping interval.
-    private class Cuts(
-        val photo: Boolean,
-        val reply: Boolean,
+    class Cut(
+        val short: Boolean,
     )
 
-    private var cuts by mutableStateOf(Cuts(photo = false, reply = false))
+    var photoCut by mutableStateOf(Cut(false))
+        private set
+    var replyCut by mutableStateOf(Cut(false))
+        private set
 
     var photoShort: Boolean
-        get() = cuts.photo
+        get() = photoCut.short
         set(value) {
-            if (value != photoShort) cuts = Cuts(value, replyShort)
+            if (value != photoShort) photoCut = Cut(value)
         }
 
     var replyShort: Boolean
-        get() = cuts.reply
+        get() = replyCut.short
         set(value) {
-            if (value != replyShort) cuts = Cuts(photoShort, value)
+            if (value != replyShort) replyCut = Cut(value)
         }
 
     private var photo by mutableStateOf<PhotoPress?>(null)
@@ -166,7 +168,7 @@ internal class PhotoRoute(
         val header = photos.token() ?: return null
         val picture = child.press.token ?: return null
         val message = row.press.token ?: return null
-        val tokens = listOf(header, picture, message, cuts)
+        val tokens = listOf(header, picture, message, photoCut, replyCut)
         return PhotoOption(this, child, row, tokens, canReply())
     }
 }

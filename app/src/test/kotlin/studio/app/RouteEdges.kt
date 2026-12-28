@@ -163,6 +163,54 @@ internal fun SemanticsNode.lockedReply(
     return owner to callback
 }
 
+internal class CachedReply(
+    val rows: Any,
+    val key: Long,
+    val stale: List<() -> Boolean>,
+)
+
+// Require a retained Reply. A missing callback cannot prove that the cached one refused.
+internal fun List<SemanticsNode>.cachedReply(label: String): CachedReply {
+    val local = checkNotNull(RouteLocals.route)
+    val (route, nodes) =
+        filterNot { it.layoutInfo.isPlaced }
+            .groupBy { it.locals()[local] }
+            .entries
+            .single { (candidate, _) ->
+                candidate != null &&
+                    with(candidate.binding()) {
+                        registered && header && current == false && photo == NO && reply == NO
+                    }
+            }
+    val source = checkNotNull(route)
+    check(source.flag("available") == NO && source.read("option") == null)
+    val retained =
+        nodes.flatMap { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty() }.single { it.label == label }
+    val stale =
+        nodes.flatMap { node ->
+            val config = node.config
+            listOfNotNull(
+                config.getOrNull(SemanticsActions.OnClick)?.action,
+                config.getOrNull(SemanticsActions.OnLongClick)?.action,
+            )
+        } + retained.action
+    return CachedReply(source.field("photos"), (source.field("seq") as Int).toLong(), stale)
+}
+
+internal fun SemanticsNode.returnedReply(
+    row: CachedReply,
+    label: String,
+): (() -> Boolean)? {
+    val route = locals()[checkNotNull(RouteLocals.route)] ?: return null
+    if (route.field("photos") !== row.rows || (route.field("seq") as Int).toLong() != row.key) return null
+    val actions = config.getOrNull(SemanticsActions.CustomActions).orEmpty()
+    val reply = actions.singleOrNull { it.label == label } ?: return null
+    check(route.flag("available") == YES)
+    checkPress(route.exposed("getParent"))
+    checkTarget()
+    return reply.action
+}
+
 private fun Any.exposed(getter: String): LayoutCoordinates {
     val press = checkNotNull(checkNotNull(read(getter)).read("getPress"))
     return press.read("getExposed") as LayoutCoordinates

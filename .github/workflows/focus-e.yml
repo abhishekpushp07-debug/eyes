@@ -429,7 +429,7 @@ jobs:
                           reasons.add(reason)
                           print(f"draft_diagnostic={reason}")
                   positions = re.findall(
-                      r"^e: [^\n]*/((?:ActionEdgeTest|BubbleEdges|RouteEdges|NoticePhotoRecipientTest|ReplyBubble|"
+                      r"^e: [^\n]*/((?:ActionEdgeTest|BubbleEdges|CachedReplyTest|RouteEdges|NoticePhotoRecipientTest|ReplyBubble|"
                       r"RowMenu|ComposeBubble|ComposeSelection|PhotoRoute|QuoteGestures|Selection|TextRoute)"
                       r"\.kt:[0-9]{1,5}:[0-9]{1,5})\b", text, re.M)
                   for position in sorted(set(positions))[:20]:
@@ -605,7 +605,7 @@ jobs:
               :ui:phone:testDebugUnitTest --tests '*.MovingBannerPressTest' --tests '*.BannerAccessibilityTest' \
               --tests '*.ThreadNoticeSpaceTest' --tests studio.ui.phone.ListNoticeSpaceTest \
               :app:testDebugUnitTest --tests studio.app.ChatEdgeRecipientTest --tests studio.app.NoticePhotoRecipientTest \
-              --tests studio.app.ActionEdgeTest --tests studio.app.A11yAuditTest "${app_extra[@]}" >"$RUNNER_TEMP/tests" 2>&1 || tests=$?
+              --tests studio.app.CachedReplyTest --tests studio.app.ActionEdgeTest --tests studio.app.A11yAuditTest "${app_extra[@]}" >"$RUNNER_TEMP/tests" 2>&1 || tests=$?
           fi
           sed -nE '/^> Task :[a-zA-Z0-9_:-]+ FAILED$/p' "$RUNNER_TEMP/tests"
           sed -nE 's/^.*\/([A-Za-z0-9_]+\.kt:[0-9]+:[0-9]+).*\[([A-Za-z]{3,60})\]$/\1 \2/p' "$RUNNER_TEMP/tests" | head -40 || true
@@ -898,6 +898,7 @@ jobs:
           if os.environ["MATRIX_ONLY"] != "true":
               diagnostic("date", chat + "ScrollingDateShotsTest.xml")
               diagnostic("app", "app/build/test-results/testDebugUnitTest/TEST-studio.app.A11yAuditTest.xml")
+              diagnostic("cache", "app/build/test-results/testDebugUnitTest/TEST-studio.app.CachedReplyTest.xml")
               diagnostic("notice", "app/build/test-results/testDebugUnitTest/TEST-studio.app.NoticePhotoRecipientTest.xml")
               diagnostic("recipient", "app/build/test-results/testDebugUnitTest/TEST-studio.app.ChatEdgeRecipientTest.xml")
               diagnostic("expansion", chat + "TranscriptExpansionTest.xml")
@@ -923,6 +924,7 @@ jobs:
 
           def verify_suite(name, expected):
               module, package = {"A11yAuditTest": ("app", "studio.app."),
+                                 "CachedReplyTest": ("app", "studio.app."),
                                  "ActionEdgeTest": ("app", "studio.app."),
                                  "NoticePhotoRecipientTest": ("app", "studio.app."),
                                  "ChatEdgeRecipientTest": ("app", "studio.app."),
@@ -951,6 +953,9 @@ jobs:
                   for child in case:
                       for line in re.findall(r"\(" + name + r"\.kt:([0-9]{1,5})\)", child.text or "")[:3]:
                           print(f"{name}_line={line}")
+                      if name == "CachedReplyTest":
+                          for number in re.findall(r"\(RouteEdges\.kt:([0-9]{1,5})\)", child.text or "")[:3]:
+                              print(f"RouteEdges_line={number}")
                       if name == "NoticePhotoRecipientTest":
                           for number in re.findall(r"\(NoticeMore\.kt:([0-9]{1,5})\)", child.text or "")[:3]:
                               print(f"NoticeMore_line={number}")
@@ -1112,6 +1117,7 @@ jobs:
                                                       "developmentTextAffectsPixelsButNoAccessibleNode"})
               check("ScrollingDateShotsTest", {"aHeldDragShowsTheTopDayAboveTheNewDaySeparator",
                                                "heldHeaderDateClearsHistoryWithoutMovingTheReadingLine"})
+              check("CachedReplyTest", {"returningMessageRequiresFreshReply"})
               check("ActionEdgeTest", {
                   "customSourceAndNestedGesturesRemainDistinct",
                   "sharedCallbacksDoNotHideUniqueHold",

@@ -2,40 +2,17 @@ package studio.apps.chat
 
 import android.os.SystemClock
 import android.view.MotionEvent
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.size
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import studio.apps.chat.gesture.SwipeReply
-import studio.apps.chat.gesture.SwipeTarget
-import studio.apps.chat.gesture.replyBubble
-import studio.apps.chat.media.PhotoActions
-import studio.apps.chat.media.PhotoBubble
-import studio.apps.chat.media.photoBubbleView
-import studio.apps.chat.timeline.LocalPhotoRoute
-import studio.apps.chat.timeline.PhotoRoute
-import studio.apps.chat.timeline.PhotoRoutes
-import studio.kernel.ThreadId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -46,6 +23,7 @@ import kotlin.test.assertTrue
 internal class PhotoRouteTest {
     @Test
     fun clippedActionsMoveToMoreAndOnlyFreshOnesReturn() {
+        checkQuickCut()
         val row = RoutedPhoto()
         withConversation(ChatViewport(scale = 1.3f), content = { row.show() }) { view ->
             val original = view.mediaNodes(true).single { SemanticsActions.OnLongClick in it.config }
@@ -80,6 +58,45 @@ internal class PhotoRouteTest {
             }
             assertTrue(!menu.reply() && !menu.open() && !menu.select())
             assertEquals(3, row.hits.size)
+        }
+    }
+
+    private fun checkQuickCut() {
+        val row = RoutedPhoto()
+        row.height = 48
+        withConversation(content = { row.show() }) { view ->
+            fun place(height: Int) {
+                row.height = height
+                Snapshot.sendApplyNotifications()
+                view.captureChat().recycle()
+                val nodes = view.mediaNodes(true)
+                val parent = nodes.single { SemanticsActions.CustomActions in it.config }
+                val child = nodes.single { SemanticsActions.OnLongClick in it.config }
+                for (node in listOf(parent, child)) {
+                    assertEquals(height.toFloat(), node.boundsInWindow.height)
+                    assertEquals(height.toFloat(), node.touchBoundsInRoot.intersect(node.boundsInRoot).height)
+                }
+            }
+
+            val nodes = view.mediaNodes(true)
+            val actions = nodes.single { SemanticsActions.OnLongClick in it.config }.actions()
+            val parent = nodes.single { SemanticsActions.CustomActions in it.config }
+            val reply = parent.config[SemanticsActions.CustomActions].single().action
+            place(47)
+            val menu = row.routes.options(row.thread).single()
+            assertEquals(false to false, actions())
+            assertTrue(!reply())
+            place(48)
+            assertTrue(row.routes.options(row.thread).isEmpty())
+            assertTrue(!menu.open() && !menu.select() && !menu.reply())
+            assertEquals(false to false, actions())
+            assertTrue(!reply())
+            view.settleChat()
+            val fresh = view.mediaNodes(true)
+            assertEquals(true to true, fresh.single { SemanticsActions.OnLongClick in it.config }.actions()())
+            val restored = fresh.single { SemanticsActions.CustomActions in it.config }
+            assertTrue(restored.config[SemanticsActions.CustomActions].single().action())
+            assertEquals(listOf("open", "hold", "reply"), row.hits)
         }
     }
 
@@ -246,43 +263,6 @@ internal class PhotoRouteTest {
             event.recycle()
         }
         settleChat(3)
-    }
-
-    private class RoutedPhoto {
-        val thread = ThreadId("test")
-        val routes = PhotoRoutes(thread) { true }
-        val hits = mutableListOf<String>()
-        var height by mutableIntStateOf(53)
-        var childOffset by mutableIntStateOf(0)
-        var header by mutableIntStateOf(48)
-        var allowed by mutableStateOf(true)
-        private val more = PressBounds(mutableStateOf(null))
-        private val route = PhotoRoute(routes, 7) { allowed }
-        private val actions = PhotoActions({ hits += "open" }, { hits += "hold" }, description = "Photo")
-        private val swipe = SwipeTarget(SwipeReply(false, { hits += "tick" }, { hits += "reply" }), false) { false }
-
-        @Composable
-        fun show() {
-            Box(Modifier.fillMaxSize().clipToBounds()) {
-                Box(routes.more(Modifier.offset(x = 280.dp).size(48.dp, header.dp), more))
-                withMessageActions({ true }) {
-                    Box(Modifier.offset { IntOffset(0, height - 53) }.messageBounds()) {
-                        CompositionLocalProvider(LocalPhotoRoute provides route) {
-                            swipe.replyBubble("Reply", false, {}) { picture() }
-                        }
-                    }
-                }
-            }
-        }
-
-        @Composable
-        private fun picture() {
-            Box(Modifier.offset { IntOffset(0, childOffset) }) {
-                photoBubbleView(PhotoBubble("12.30", false), DpSize(240.dp, 53.dp), actions) {
-                    Box(Modifier.fillMaxSize())
-                }
-            }
-        }
     }
 
     private fun SemanticsNode.actions(): () -> Pair<Boolean, Boolean> {
