@@ -9,7 +9,8 @@ from zipfile import ZipFile
 
 
 class InternalExport(unittest.TestCase):
-    def trial(self, reject='', *, change='', wrong_root='', mismatch=False, payload=b'synthetic', drift=''):
+    def trial(self, reject='', *, change='', wrong_root='', mismatch=False, payload=b'synthetic', drift='',
+              baseline=False):
         with tempfile.TemporaryDirectory() as temp:
             base = Path(temp)
             root, out = base / 'checkout', base / 'delivery'
@@ -32,6 +33,7 @@ case "$1" in
 esac
 ''')
             put('gradlew', '''#!/bin/sh
+printf '%s\\0' "$@" '' >> gradle-argv
 case "$*" in
   *sliceCheck*)
     test -f checked-aab && test -f checked-apk || exit 98
@@ -40,12 +42,15 @@ case "$*" in
       staged) printf x >> "$(cat checked-apk)" ;;
       ?*) printf x >> "app/build/outputs/$CHANGE" ;;
     esac ;;
-  *:sim:finalCampaign*) touch campaign ;;
+  *:sim:finalCampaign*)
+    touch campaign
+    if test "$REJECT" = native; then exit 35; fi ;;
   *gate*) touch gate ;;
   *) exit 99 ;;
 esac
 ''')
             put('script/cli/build/install/studioc/bin/studioc', '''#!/bin/sh
+touch scan
 test "$1" = scan-bundle && test -f "$2" && test -f gate && test -f campaign || exit 98
 ext=${2##*.}
 printf '%s\n' "$2" >> "checked-$ext"
@@ -96,7 +101,33 @@ if test "$ext" = "$REJECT"; then exit 34; fi
                     for relative, data in files.items():
                         archive.writestr(folder + 'sample/' + relative, data)
             env = dict(PATH=f'{root}:/usr/bin:/bin', STUDIO_TITLES='sample', REJECT=reject, CHANGE=change)
+            if baseline:
+                previous = base / 'previous release.aab'
+                with ZipFile(previous, 'w') as archive:
+                    archive.writestr('base/lib/arm64-v8a/libsample.so', b'old')
+                alias = base / 'baseline alias.aab'
+                alias.symlink_to(previous)
+                env['STUDIO_BASELINE_BUNDLE'] = str(alias)
+                put('mktemp', '#!/bin/sh\ntouch staging\nexec /usr/bin/mktemp "$@"\n')
             trial = subprocess.run(['bash', script, out], env=env, cwd=root, capture_output=True, text=True)
+            if baseline:
+                calls = [args.split('\0') for args in (root / 'gradle-argv').read_text().split('\0\0') if args]
+                release, = (i for i, args in enumerate(calls) if ':sim:finalCampaign' in args)
+                self.assertTrue(any('gate' in args for args in calls[:release]))
+                required = {'-Pstudio.titles=sample', ':script:cli:installDist', ':app:assembleRelease',
+                            ':app:bundleRelease', ':app:sizeBudget', ':app:releaseAudit'}
+                self.assertLessEqual(required, set(calls[release]))
+                self.assertEqual([(i, arg) for i, args in enumerate(calls) for arg in args
+                                  if arg.startswith('-Pstudio.baselineBundle')],
+                                 [(release, f'-Pstudio.baselineBundle={previous.resolve()}')])
+                if reject == 'native':
+                    self.assertEqual(trial.returncode, 35, trial.stderr)
+                    self.assertEqual(len(calls), release + 1)
+                    for marker in ('staging', 'scan', 'slice'):
+                        self.assertFalse((root / marker).exists(), marker)
+                    self.assertFalse(any(base.glob('.studio-internal.*')))
+                    self.assertFalse(out.exists())
+                    return
             if drift:
                 self.assertFalse(out.exists(), 'Delivered archives disagree with compiler output')
                 self.assertEqual(trial.returncode, 1, trial.stderr)
@@ -140,6 +171,11 @@ if test "$ext" = "$REJECT"; then exit 34; fi
                           for name, data in expected.items()}, first)
         self.assertEqual(first, self.trial())
         self.assertNotEqual(first, self.trial(payload=b'changed'))
+
+    def test_baseline_reaches_release_and_native_failure_stops_export(self):
+        for reject in ('', 'native'):
+            with self.subTest(reject=reject):
+                self.trial(reject, baseline=True)
 
     def test_matching_archives_must_match_the_compiler(self):
         for drift in ('root-only', 'subset', 'wrong-hash'):
