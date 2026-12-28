@@ -34,8 +34,21 @@ class BatchQueue(private val file: QueueFile, private val day: () -> Int) {
     fun body(purpose: Purpose, id: BatchId): ByteArray? =
         edit { rows, _ -> rows.find { it.purpose == purpose && it.id == id }?.body }
 
+    // A validation rejection has no remote record to forget.
+    fun discard(purpose: Purpose, id: BatchId): Boolean =
+        edit { rows, _ -> rows.removeAll { it.purpose == purpose && it.id == id } }
+
     fun clear(purpose: Purpose) {
         edit { rows, _ -> rows.removeAll { it.purpose == purpose } }
+    }
+
+    fun clearPending() {
+        edit { rows, _ -> rows.removeAll { it.purpose != null } }
+    }
+
+    // Retire only acknowledged references. Never erase a newer send on a late reply.
+    fun forget(ids: Set<BatchId>) {
+        edit { rows, _ -> rows.removeAll { it.purpose == null && it.id in ids } }
     }
 
     fun sent(id: BatchId): Boolean = edit { rows, now ->

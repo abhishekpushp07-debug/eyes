@@ -30,3 +30,7 @@ Production must provide bounded reads, cleanup of abandoned staging files, durab
 and a local fault signal without payloads. File failures must leave sending disabled and retry pending
 purges. Keep the final consent check, body lookup and admission on one writer. Use only validated,
 encoded bodies. This proposal includes no sender or deletion transport.
+
+On a validation rejection, discard only the matching purpose and batch without saving a sent ID.
+For an explicit deletion, clearPending removes both queues in one replacement. Call forget only
+after confirmation, with the exact sent references covered by that response. Other references survive.
