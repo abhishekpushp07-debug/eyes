@@ -7,6 +7,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.util.HexFormat
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
@@ -25,13 +27,13 @@ class NativeReportTest {
 
     private fun archive(
         paths: List<String>,
-        content: ByteArray = ByteArray(ENTRY_BYTES),
+        content: (String) -> ByteArray = { ByteArray(ENTRY_BYTES) },
     ): File {
         val file = temporary.newFile()
         ZipOutputStream(file.outputStream()).use { archive ->
             for (path in paths) {
                 archive.putNextEntry(ZipEntry(path))
-                archive.write(content)
+                archive.write(content(path))
                 archive.closeEntry()
             }
         }
@@ -62,7 +64,7 @@ class NativeReportTest {
     fun rejectsChangedPackBytesAtTheSamePathAndLength() {
         val pack = "base/assets/titles/sample/1.pack"
         val release = archive(releaseNativePaths().map { "base/lib/$it" } + pack)
-        val changed = archive(before + pack, ByteArray(ENTRY_BYTES) { Byte.MAX_VALUE })
+        val changed = archive(before + pack) { ByteArray(ENTRY_BYTES) { Byte.MAX_VALUE } }
         assertThrows(IllegalArgumentException::class.java) { NativeReport.read(release, sizes, changed) }
     }
 
@@ -111,20 +113,57 @@ class NativeReportTest {
         val emulator = "base/lib/x86_64/libandroidx.graphics.path.so"
         for (paths in listOf(emptyList(), before.take(1), before.takeLast(1), before + extra, before + emulator)) {
             val previous = archive(paths + pack)
-            assertThrows(IllegalArgumentException::class.java) { prepareNativeBaseline(previous, temporary.newFile()) }
+            assertThrows(IllegalArgumentException::class.java) {
+                prepareNativeBaseline(previous, temporary.newFile(), temporary.newFile())
+            }
             assertThrows(IllegalArgumentException::class.java) { NativeReport.read(release, sizes, previous) }
+        }
+    }
+
+    private fun pathElf(wide: Boolean): ByteArray {
+        val header = if (wide) 64 else 52
+        val segment = if (wide) 56 else 32
+        val bytes = ByteBuffer.allocate(header + segment).order(ByteOrder.LITTLE_ENDIAN)
+        bytes.putInt(0, 0x464c457f)
+        bytes.put(4, if (wide) 2 else 1)
+        bytes.put(5, 1)
+        bytes.put(6, 1)
+        bytes.putShort(16, 3)
+        bytes.putShort(18, if (wide) 183 else 40)
+        bytes.putInt(20, 1)
+        if (wide) bytes.putLong(32, header.toLong()) else bytes.putInt(28, header)
+        bytes.putShort(if (wide) 52 else 40, header.toShort())
+        bytes.putShort(if (wide) 54 else 42, segment.toShort())
+        bytes.putShort(if (wide) 56 else 44, 1)
+        bytes.putInt(header, 1)
+        if (wide) bytes.putLong(header + 48, 16_384L) else bytes.putInt(header + 28, 16_384)
+        return bytes.array()
+    }
+
+    @Test
+    fun checksTheActualArmAbiOfEachPre3dLibrary() {
+        val output = temporary.newFile()
+        val binary = temporary.newFile()
+        val arm64 = "base/lib/arm64-v8a/libandroidx.graphics.path.so"
+        prepareNativeBaseline(archive(before) { pathElf(it == arm64) }, output, binary)
+        for (wrong in before) {
+            val bundle = archive(before) { pathElf(wrong != arm64) }
+            val failure =
+                assertThrows(IllegalStateException::class.java) { prepareNativeBaseline(bundle, output, binary) }
+            assertEquals("$wrong: ELF class does not match ABI", failure.message)
         }
     }
 
     @Test
     fun rejectsRendererLibrariesInThePre3dDownloadBaseline() {
         val output = temporary.newFile()
-        prepareNativeBaseline(archive(before), output)
         for (library in listOf("libfilament-jni.so", "libfilament-utils-jni.so", "libgltfio-jni.so")) {
             val path = "base/lib/armeabi-v7a/$library"
             val baseline = archive(before + path)
             val failure =
-                assertThrows(IllegalArgumentException::class.java) { prepareNativeBaseline(baseline, output) }
+                assertThrows(IllegalArgumentException::class.java) {
+                    prepareNativeBaseline(baseline, output, temporary.newFile())
+                }
             assertTrue(failure.message.orEmpty().contains(path))
         }
     }

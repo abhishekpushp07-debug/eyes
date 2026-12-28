@@ -207,12 +207,14 @@ abstract class SizeBudgetTask : DefaultTask() {
     fun measure() {
         val release = bundle.get().asFile
         val evidence = nativeReport.get().asFile
-        val measured = verifiedNativeReport(release, evidence.readText(), previous.orNull?.asFile)
+        val baseline = previous.orNull?.asFile
+        val measured = verifiedNativeReport(release, evidence.readText(), baseline)
         val metrics = measured.arm64
         val result = inspectStaged(release, metrics, staged.get().asFile)
         logger.lifecycle(result.report())
         val rules = profile.get().asFile.useLines { lines -> lines.count { it.isNotBlank() && !it.startsWith('#') } }
         val bytes = packagedProfile(release)
+        checkBaselineProfile(baseline, measured.baselineHash)
         val summary = measured.identities(release, evidence) + result.facts(metrics, rules, bytes)
         logger.lifecycle("Release size and profile {}", summary)
         report.get().asFile.apply {
@@ -221,6 +223,15 @@ abstract class SizeBudgetTask : DefaultTask() {
         }
         check(result.failures().isEmpty()) { result.failures().joinToString("\n") }
     }
+}
+
+internal fun checkBaselineProfile(
+    baseline: File?,
+    expectedHash: String?,
+) {
+    // DEX contents change with the renderer, so validate each ART profile independently.
+    if (baseline != null) packagedProfile(baseline)
+    check(baseline?.bundleHash() == expectedHash) { "Baseline changed during size measurement" }
 }
 
 private val profileFiles =

@@ -19,6 +19,7 @@ import java.util.HexFormat
 import java.util.zip.ZipFile
 
 private const val ZERO_BYTES = 0L
+private const val ABI_INDEX = 2
 
 internal enum class ReleaseAbi(
     val id: String,
@@ -39,19 +40,37 @@ internal fun releaseNativePaths(): Set<String> {
 internal fun prepareNativeBaseline(
     bundle: File,
     output: File,
+    binary: File,
 ) {
     stripTitles(bundle, output)
-    ZipFile(output).use { it.requirePre3d() }
+    ZipFile(output).use { it.verifyPackagedLibraries(it.requirePre3d(), binary) }
 }
 
-private fun ZipFile.requirePre3d() {
-    val missing = ReleaseAbi.entries.mapTo(mutableSetOf()) { "base/lib/${it.id}/$PATH_LIBRARY" }
+private fun ZipFile.requirePre3d(): Set<String> {
+    val expected = ReleaseAbi.entries.mapTo(mutableSetOf()) { "base/lib/${it.id}/$PATH_LIBRARY" }
+    val missing = expected.toMutableSet()
     for (entry in entries()) {
         if (entry.name.endsWith(".so")) {
             require(missing.remove(entry.name)) { "Unexpected pre-3D library: ${entry.name}" }
         }
     }
     require(missing.isEmpty()) { "Missing pre-3D libraries: $missing" }
+    return expected
+}
+
+// Check the packaged bytes after stripping, in both bundles used for the comparison.
+private fun ZipFile.verifyPackagedLibraries(
+    paths: Set<String>,
+    binary: File,
+) {
+    for (path in paths) {
+        getInputStream(getEntry(path)).use { stream -> binary.outputStream().use(stream::copyTo) }
+        try {
+            checkNativeElf(binary, path.split('/')[ABI_INDEX])
+        } catch (problem: IllegalArgumentException) {
+            error("$path: ${problem.message}")
+        }
+    }
 }
 
 /** Both measurements must use the same bundletool device configuration and title inputs. */
@@ -68,7 +87,7 @@ internal data class MeasuredDownload(
 
 private fun InputStream.sha256Hex(): String = HexFormat.of().formatHex(use(::sha256))
 
-private fun File.bundleHash(): String = inputStream().sha256Hex()
+internal fun File.bundleHash(): String = inputStream().sha256Hex()
 
 private val packPath = Regex("""base/assets/titles/[a-z][a-z0-9_-]*/[^\\]*[^/\\]\.pack""")
 
@@ -242,9 +261,10 @@ abstract class NativeReportTask : DefaultTask() {
         stripTitles(input, base)
         val baseline = previous.orNull?.asFile
         val beforeHash = baseline?.bundleHash()
+        val binary = temporaryDir.resolve("packaged.so")
         val initial =
             baseline?.let { old ->
-                temporaryDir.resolve("before.aab").also { prepareNativeBaseline(old, it) }
+                temporaryDir.resolve("before.aab").also { prepareNativeBaseline(old, it, binary) }
             }
         val measurements =
             ReleaseAbi.entries.associateWith { abi ->
@@ -254,7 +274,7 @@ abstract class NativeReportTask : DefaultTask() {
             }
         val result = NativeReport.read(input, measurements, baseline)
         result.requireReleaseInventory()
-        verifyPackagedLibraries(input, result.libraries.keys)
+        ZipFile(input).use { it.verifyPackagedLibraries(result.libraries.keys, binary) }
         check(result.bundleHash == originalHash && input.bundleHash() == originalHash) {
             "Release bundle changed during native measurement"
         }
@@ -271,27 +291,7 @@ abstract class NativeReportTask : DefaultTask() {
         result.checkBudgets()
     }
 
-    // Verify the final bytes after AGP's strip and package steps as well as the regular pre-package check.
-    private fun verifyPackagedLibraries(
-        input: File,
-        entries: Set<String>,
-    ) {
-        val binary = temporaryDir.resolve("packaged.so")
-        ZipFile(input).use { zip ->
-            for (name in entries) {
-                zip.getInputStream(zip.getEntry(name)).use { stream -> binary.outputStream().use(stream::copyTo) }
-                try {
-                    checkNativeElf(binary, name.split('/')[ABI_INDEX])
-                } catch (problem: IllegalArgumentException) {
-                    error("$name: ${problem.message}")
-                }
-            }
-        }
-    }
-
     private companion object {
-        const val ABI_INDEX = 2
-
         // Pre-3D :app:sizeReport base downloads. See docs/size.md for the precise build and device specs.
         const val PRE_3D_ARM64_BYTES = 1_979_526L
         const val PRE_3D_ARM32_BYTES = 1_979_274L

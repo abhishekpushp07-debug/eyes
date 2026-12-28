@@ -198,6 +198,15 @@ class SizeBudgetTest {
     }
 
     @Test
+    fun suppliedBaselineNeedsItsOwnProfile() {
+        checkBaselineProfile(null, null)
+        val before = release(100)
+        val hash = before.bundleHash()
+        assertThrows(IllegalArgumentException::class.java) { checkBaselineProfile(before, hash) }
+        assertThrows(IllegalStateException::class.java) { checkBaselineProfile(null, hash) }
+    }
+
+    @Test
     fun releaseRowsAndProfileInventoryAreMandatory() {
         val bundle = release(60_000)
         assertThrows(IllegalArgumentException::class.java) { packagedProfile(bundle) }
