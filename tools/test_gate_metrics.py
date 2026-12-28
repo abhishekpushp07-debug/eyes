@@ -1250,6 +1250,17 @@ class GateMetricsTest(unittest.TestCase):
             self.replay.write_text(source.replace(REPLAY[2], REPLAY[2] + suffix))
             self.assertIn("missing_replay", self.summary(1))
 
+    def test_suppressed_or_ambiguous_clock_cannot_supply_a_measurement(self):
+        data = self.replay.read_text()
+        for tag, flag in (("testsuite", 'disabled="1"'), ("testcase", 'status="skipped"'),
+                          ("testcase", 'result="suppressed"'), ("testcase", 'skipped="1"')):
+            with self.subTest(flag=flag):
+                self.replay.write_text(data.replace(f"<{tag} ", f"<{tag} {flag} "))
+                self.assertEqual("1", self.summary(1)["missing_replay"])
+        self.replay.write_text(data)
+        self.replay.with_name("TEST-other.ReplayerTest.xml").write_text(data)
+        self.assertEqual("1", self.summary(1)["missing_replay"])
+
     def test_malformed_skipped_wrong_method_nested_or_unsafe_xml(self):
         data = self.replay.read_text()
         for bad in (b"\xff", b"\0", data[:-4].encode(), f"<!DOCTYPE testsuite>{data}".encode(),

@@ -674,10 +674,8 @@ def journey_metrics(lines, *, failed_methods, header_edges=False):
 
 def clock(module, suite_name, method):
     path = f"{module}/build/test-results/clockTest/TEST-{suite_name}.xml"
-    text = read_report(path)
-    require("\0" not in text and "<!DOCTYPE" not in text and "<!ENTITY" not in text)
-    suite = ElementTree.fromstring(text)
-    require(suite.tag == "testsuite" and suite.get("name") == suite_name and suite.get("tests") == "1")
+    suite = selected_suite(path, suite_name)
+    require(suite.get("tests") == "1")
     require(suite.get("errors") == suite.get("skipped") == "0" and not suite.findall(".//skipped"))
     case, = suite.iter("testcase")
     # Exact JUnit 4 or no-argument platform names. Only the Robolectric class may use the configured SDK suffix.
