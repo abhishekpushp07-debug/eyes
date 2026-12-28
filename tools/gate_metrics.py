@@ -72,26 +72,65 @@ FAILED_PAIRS = {
 }
 
 
-def passage_attribution(briefs, pairs, failed):
-    """Match numeric ink evidence to the measured canvas, independent of page alignment."""
-    expected = {(slot, dark): (24, 550 + 188 * (slot % 2), 216, 69)
-                for slot in (2, 4, 5) for dark in ("false", "true")}
-    require(briefs == expected)
+# Current compiler and canvas observations from job 161404333307, not historical inputs.
+PASSAGE_WRAPS = {
+    2: ((0, 28), (29, 59), (60, 65)),
+    4: ((0, 29), (30, 61), (62, 85)),
+    5: ((0, 34), (35, 70), (71, 102)),
+}
+
+
+def passage_compiler(rows):
+    """Read the six single-page operations in reference order, retaining source and line counts."""
+    require(len(rows) == 6)
+    compiler = []
+    last_ref = last_op = -1
+    for index, line in enumerate(rows):
+        match = re.fullmatch(
+            r"passage slot=([0-9]+) ref=([0-9]+) op=([0-9]+) page=([0-9]+) first=([0-9]+) "
+            r"source=(loaded|explicit|adjacent|none|caption|fallback) briefLines=([0-9]+) captionLines=([0-9]+)", line)
+        require(match)
+        slot, ref, op, page, first = map(int, match.groups()[:5])
+        require(slot == index and ref > last_ref and op > last_op and page == 0 and first == ref)
+        compiler.append((slot, page, match[6], int(match[7]), int(match[8])))
+        last_ref, last_op = ref, op
+    return compiler
+
+
+def passage_fingerprints(pairs, failed):
+    """Compare whole RGBA frames independently of compiler and layout evidence."""
     seen = set()
-    for pair, dark, reference, actual, total, changes in pairs:
+    for pair, dark, reference, actual, _, _ in pairs:
         name = f"media-passage-{pair}-true width=412 dark={dark}"
         require(name in failed and name not in seen and pair in range(3) and dark in FAILED_PAIRS)
         seen.add(name)
         require(all(re.fullmatch("[a-f0-9]{64}", digest) for digest in (reference, actual)))
         require(sha256(bytes.fromhex(reference + actual)).hexdigest() == FAILED_PAIRS[dark][pair])
+    require(seen == failed)
+
+
+def passage_attribution(briefs, pairs, slots, compiler):
+    """Count measured slots per changed frame. Matrix-only runs have no compiler evidence."""
+    require(slots == [(slot, 0) for slot in range(6)])
+    if compiler is not None:
+        require(compiler == [(slot, page, "explicit" if slot in PASSAGE_WRAPS else "fallback", 1, 0)
+                             for slot, page in slots])
+    expected = {(slot, dark): (24, 550 + 188 * (slot % 2), 216, 69, ranges, slot == 5)
+                for slot, ranges in PASSAGE_WRAPS.items() for dark in FAILED_PAIRS}
+    require(briefs == expected)
+    measured = {}
+    for pair, dark, _, _, total, changes in pairs:
+        require(pair in range(3) and dark in FAILED_PAIRS and (pair, dark) not in measured)
         require(len(changes) == 2 and total == sum(row[1] for row in changes))
+        measured[pair, dark] = 0
         for offset, (slot, count, x0, y0, x1, y1) in enumerate(changes):
             require(slot == 2 * pair + offset and count > 0)
             if (slot, dark) in briefs:
-                x, y, width, height = briefs[slot, dark]
+                x, y, width, height, _, _ = briefs[slot, dark]
                 require(x <= x0 <= x1 < x + width and y <= y0 <= y1 < y + height)
                 require(count <= (x1 - x0 + 1) * (y1 - y0 + 1))
-    require(seen == failed)
+                measured[pair, dark] += 1
+    return measured if compiler is not None else {}
 
 
 def rect_size(rect):

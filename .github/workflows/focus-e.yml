@@ -577,9 +577,10 @@ jobs:
             python3 -BI - 2>"$RUNNER_TEMP/suite-errors" <<'PY' || reports=$?
           import os, re, runpy
           from pathlib import Path
-          page_file = Path(os.environ["RUNNER_TEMP"]) / "compiler-pages"
+          page_file = Path(os.environ["RUNNER_TEMP"]) / "compiler-passages"
           page_file.unlink(missing_ok=True)
-          green = runpy.run_path("tools/gate_metrics.py")["green_report"]
+          helpers = runpy.run_path("tools/gate_metrics.py")
+          green = helpers["green_report"]
           suites = [
               ("script/compiler/build/test-results/test", "studio.script.compiler.PlaceholdersTest", {
                   "partialArtIsPlayableOnlyInDevelopment",
@@ -697,23 +698,8 @@ jobs:
                       assert output in root
                       rows = [line for line in (output.text or "").splitlines() if line.startswith("passage ")]
                       assert len(rows) == 6 and not len(output)
-                      compiler_slots = []
-                      pages = {}
-                      last = -1
-                      for index, line in enumerate(rows):
-                          match = re.fullmatch(
-                              r"passage slot=([0-9]+) ref=([0-9]+) op=([0-9]+) page=([0-9]+) first=([0-9]+) "
-                              r"source=(loaded|explicit|adjacent|none|caption|fallback) briefLines=[0-9]+ captionLines=[0-9]+", line)
-                          assert match
-                          slot, ref, op, page, first = map(int, match.groups()[:5])
-                          refs = pages.setdefault(op, [])
-                          assert slot == index and ref > last and page == len(refs)
-                          refs.append(ref)
-                          assert first == refs[0]
-                          compiler_slots.append((slot, page))
-                          last = ref
-                      page_file.write_text(
-                          "".join(f"{slot} {page}\n" for slot, page in compiler_slots))
+                      helpers["passage_compiler"](rows)
+                      page_file.write_text("\n".join(rows) + "\n")
                       print(*rows, sep="\n")
                   print(f"{suite} verified={len(names)}")
               except Exception:
@@ -932,7 +918,7 @@ jobs:
                   require(0 <= left < left + width <= 412 and 0 <= top < top + height <= 915)
                   require(ranges[0][0] == 0 and all(start <= end for start, end in ranges))
                   require(all(a[1] <= b[0] for a, b in zip(ranges, ranges[1:])))
-                  briefs[key] = (left, top, width, height)
+                  briefs[key] = (left, top, width, height, tuple(ranges), brief[9] == "true")
                   print(line)
               match = re.fullmatch(r"frame=(media-(?:passage-[0-9]+-(?:true|false)|note-(?:true|false)|album|document|voice) width=(?:360|412) dark=(?:true|false)) failed=(true|false)", line)
               if match:
@@ -1067,23 +1053,32 @@ jobs:
               r"media-passage-[0-2]-true width=412 dark=(?:true|false)", name)}
           import json
           pairs = json.loads((folder / "pairs").read_text())
-          compared = {f"media-passage-{pair}-true width=412 dark={dark}" for pair, dark, *_ in pairs}
+          matrix = os.environ["MATRIX_ONLY"] == "true"
           try:
-              helpers["passage_attribution"](briefs, pairs, passages)
-              attributed = True
+              helpers["passage_fingerprints"](pairs, passages)
+              fingerprints = True
           except ValueError:
-              attributed = False
-          print(f"passage_attributed={int(attributed)}")
-          print(f"brief_canvases={len(briefs)}")
-          covered = compared == passages and [slot for slot, _ in slots] == list(range(6)) and len(briefs) == 6
+              fingerprints = False
+          print(f"passage_failed={len(passages)} fingerprint_match={int(fingerprints and bool(passages))} brief_canvases={len(briefs)}")
+          # Only the compiler report can connect the measured lines to a source and page.
           aligned = False
-          if os.environ["MATRIX_ONLY"] != "true":
-              pages = folder / "compiler-pages"
-              aligned = covered and pages.is_file() and pages.read_text() == "".join(
-                  f"{slot} {page}\n" for slot, page in slots)
-          print(f"passage_failed={len(passages)} passage_ink_covered={len(compared)} aligned={int(aligned)}")
-          if os.environ["MATRIX_ONLY"] == "true":
-              require(attributed and covered and media == failed and not media and not missing)
+          try:
+              compiler = None
+              if not matrix:
+                  rows = (folder / "compiler-passages").read_text().splitlines()
+                  compiler = helpers["passage_compiler"](rows)
+                  aligned = slots == [row[:2] for row in compiler]
+              coverage = helpers["passage_attribution"](briefs, pairs, slots, compiler)
+              measured = True
+          except (FileNotFoundError, ValueError):
+              coverage = {}
+              measured = False
+          for (pair, dark), count in sorted(coverage.items()):
+              print(f"pair={pair} night={int(dark == 'true')} measured_slots={count} total_slots=2")
+          print(f"layout_verified={int(measured)} aligned={int(aligned)} measured_slots={sum(coverage.values())} "
+                f"failed_slots={2 * len(passages)}")
+          if matrix:
+              require(fingerprints and measured and media == failed and not media and not missing)
               sys.exit(0)
           notice, _ = check("NoticePhotoRecipientTest", {
               "clippedNoticePhotoOpensFromMore",
@@ -1160,7 +1155,8 @@ jobs:
           lines = (output.text or "").splitlines()
           for summary in helpers["journey_metrics"](lines, failed_methods=failed_methods):
               print(summary)
-          require(attributed and aligned and media == failed and not sum(runs) and not failed and not missing and not other)
+          require(fingerprints and measured and aligned)
+          require(media == failed and not sum(runs) and not failed and not missing and not other)
           PY
           test "$reports" -eq 0
           test "$tests" -eq 0

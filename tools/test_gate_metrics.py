@@ -54,37 +54,104 @@ class GreenReportTest(unittest.TestCase):
 
 
 class PassageTest(unittest.TestCase):
-    def test_measured_ink_is_bound_to_its_slot_theme_and_colours(self):
-        from hashlib import sha256
-
-        check = runpy.run_path(SCRIPT)["passage_attribution"]
+    def setUp(self):
+        helpers = runpy.run_path(SCRIPT)
+        self.parse = helpers["passage_compiler"]
+        self.check = helpers["passage_attribution"]
+        self.fingerprints = helpers["passage_fingerprints"]
+        self.slots = [(slot, 0) for slot in range(6)]
+        self.rows = [
+            f"passage slot={i} ref={ref} op={op} page=0 first={ref} source={source} briefLines=1 captionLines=0"
+            for i, (ref, op, source) in enumerate((
+                (0, 3, "fallback"), (1, 104, "fallback"), (3, 124, "explicit"),
+                (4, 137, "fallback"), (5, 143, "explicit"), (6, 193, "explicit")))
+        ]
+        self.compiler = self.parse(self.rows)
+        self.briefs = {(slot, dark): (24, top, 216, 69, ranges, ellipsis)
+                       for dark in ("false", "true") for slot, top, ranges, ellipsis in (
+                           (2, 550, ((0, 28), (29, 59), (60, 65)), False),
+                           (4, 550, ((0, 29), (30, 61), (62, 85)), False),
+                           (5, 738, ((0, 34), (35, 70), (71, 102)), True))}
         # Pair 2 digests from job 161380912994. Use synthetic boundary locations.
-        briefs = {(slot, dark): (24, top, 216, 69) for slot, top in ((2, 550), (4, 550), (5, 738))
-                  for dark in ("false", "true")}
-        failed = {f"media-passage-2-true width=412 dark={dark}" for dark in ("false", "true")}
         changes = [[4, 1, 24, 550, 24, 550], [5, 2, 238, 806, 239, 806]]
-        pairs = [
+        self.pairs = [
             [2, "false", "3ee06ea1f44baf04ad8b998657a4903592fd72a5295e0f40ca7299e33937093f",
              "cd9836fdeac276fc61ee34008f05cbaaa2f0884653558ce9fac67a0e71911274", 3, changes],
             [2, "true", "c0e6ada9d9355b440d2690e85fa4e924659ee0f88215a11e2f587deb1d02a8da",
              "813bf5b861fdb0cacfbe793be902b4a12d970dce7477608c444a7878aadbf1dc", 3, changes],
         ]
-        check(briefs, pairs, failed)
-        check(briefs, [], set())
-        swapped = dict(briefs)
-        swapped[4, "true"], swapped[5, "true"] = briefs[5, "true"], briefs[4, "true"]
+
+    def test_ordered_compiler_rows_and_rendered_pages(self):
+        self.assertEqual(self.compiler[2], (2, 0, "explicit", 1, 0))
+        for before, after in (("slot=2", "slot=1"), ("ref=3", "ref=1"), ("op=124", "op=104"),
+                              ("op=124", "op=99"), ("page=0", "page=1"), ("first=3", "first=1"),
+                              ("explicit", "unknown"), ("captionLines=0", "captionLines=0 extra")):
+            rows = self.rows.copy()
+            rows[2] = rows[2].replace(before, after)
+            with self.subTest(after=after), self.assertRaises(ValueError):
+                self.parse(rows)
+        for rows in (self.rows[1:], self.rows + self.rows[:1]):
+            with self.assertRaises(ValueError):
+                self.parse(rows)
+        for slots in (self.slots[:2] + [(2, 1)] + self.slots[3:], self.slots[::-1]):
+            with self.assertRaises(ValueError):
+                self.check(self.briefs, self.pairs, slots, self.compiler)
+
+    def test_same_canvas_cannot_hide_changed_source_or_line_counts(self):
+        for slot in range(6):
+            source = self.compiler[slot][2]
+            for before, after in ((source, "adjacent"), ("briefLines=1", "briefLines=2"),
+                                  ("captionLines=0", "captionLines=1")):
+                rows = self.rows.copy()
+                rows[slot] = rows[slot].replace(before, after)
+                with self.subTest(slot=slot, after=after), self.assertRaises(ValueError):
+                    self.check(self.briefs, self.pairs, self.slots, self.parse(rows))
+
+    def test_both_themes_require_exact_wrap_and_ellipsis_at_the_same_bounds(self):
+        for key, (*rect, ranges, ellipsis) in self.briefs.items():
+            changed = ((0, ranges[0][1] - 1), *ranges[1:])
+            for bad in ((*rect, changed, ellipsis), (*rect, ranges[:-1], ellipsis), (*rect, ranges, not ellipsis)):
+                with self.subTest(key=key, bad=bad), self.assertRaises(ValueError):
+                    self.check({**self.briefs, key: bad}, self.pairs, self.slots, self.compiler)
+        for other in (2, 5):
+            swapped = self.briefs.copy()
+            swapped[4, "true"], swapped[other, "true"] = swapped[other, "true"], swapped[4, "true"]
+            with self.assertRaises(ValueError):
+                self.check(swapped, self.pairs, self.slots, self.compiler)
+
+    def test_coverage_counts_only_measured_slots_with_compiler_evidence(self):
+        pairs = self.pairs.copy()
+        for pair in (0, 1):
+            changes = [[2 * pair, 1, 24, 550, 24, 550], [2 * pair + 1, 2, 238, 806, 239, 806]]
+            pairs.extend([pair, dark, "", "", 3, changes] for dark in ("true", "false"))
+        self.assertEqual(self.check(self.briefs, pairs, self.slots, self.compiler),
+                         {(pair, dark): count for dark in ("false", "true") for pair, count in enumerate((0, 1, 2))})
+        self.assertEqual(self.check(self.briefs, pairs, self.slots, None), {})
+        self.assertEqual(self.check(self.briefs, [], self.slots, self.compiler), {})
         with self.assertRaises(ValueError):
-            check(swapped, pairs, failed)
-        for index, bad in ((0, 1), (1, "true"), (2, pairs[1][2]), (3, sha256(b"wrong colour").hexdigest()),
-                           (4, 4), (5, list(reversed(pairs[0][5]))),
-                           (5, [pairs[0][5][0], [5, 2, 239, 806, 240, 806]])):
+            self.check(self.briefs, pairs, self.slots, [])
+        changes = pairs[0][5]
+        for index, bad in ((4, 4), (5, changes[::-1]), (5, [changes[0], [5, 2, 239, 806, 240, 806]])):
             changed = pairs[0].copy()
             changed[index] = bad
             with self.assertRaises(ValueError):
-                check(briefs, [changed, pairs[1]], failed)
+                self.check(self.briefs, [changed], self.slots, self.compiler)
+
+    def test_full_frame_colours_and_pair_identity(self):
+        from hashlib import sha256
+
+        failed = {f"media-passage-2-true width=412 dark={dark}" for dark in ("false", "true")}
+        pairs = self.pairs
+        self.fingerprints(pairs, failed)
+        self.fingerprints([], set())
+        for index, bad in ((0, 1), (1, "true"), (2, pairs[1][2]), (3, sha256(b"wrong colour").hexdigest())):
+            changed = pairs[0].copy()
+            changed[index] = bad
+            with self.assertRaises(ValueError):
+                self.fingerprints([changed, pairs[1]], failed)
         for bad in (pairs[:1], pairs * 2):
             with self.assertRaises(ValueError):
-                check(briefs, bad, failed)
+                self.fingerprints(bad, failed)
 
 
 class JourneyMetricsTest(unittest.TestCase):
