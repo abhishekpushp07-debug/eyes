@@ -151,7 +151,8 @@ private fun Any?.exposure(): Int {
     return (press.read("getExposed") != null).bit()
 }
 
-private fun Any.field(name: String): Any = javaClass.getDeclaredField(name).apply { isAccessible = true }.get(this)
+private fun Any.field(name: String): Any =
+    checkNotNull(javaClass.getDeclaredField(name).apply { isAccessible = true }.get(this))
 
 private fun Any.read(name: String): Any? = javaClass.getDeclaredMethod(name).apply { isAccessible = true }.invoke(this)
 
