@@ -1,0 +1,235 @@
+package studio.script.compiler
+
+import java.io.File
+import kotlin.system.measureNanoTime
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import studio.script.compiler.incremental.CompileCache
+import studio.script.compiler.incremental.CompiledEpisode
+import studio.script.compiler.incremental.EpisodeSource
+import studio.script.compiler.incremental.EpisodeSummary
+
+class CompileCacheTest {
+    @get:Rule val temp = TemporaryFolder()
+
+    private lateinit var manifest: File
+    private lateinit var cast: File
+    private lateinit var episodes: List<EpisodeSource>
+    private val compiled = mutableListOf<String>()
+    private val checks = mutableListOf<Map<String, EpisodeSummary>>()
+    private val directory get() = File(temp.root, ".packs.compile-cache")
+
+    private fun input(name: String, content: String) = temp.newFile(name).apply { writeText(content) }
+
+    @Before fun setup() {
+        manifest = input("manifest", "m")
+        cast = input("cast", "c")
+        val selectors = listOf(
+            null, null,
+            EpisodeSummary(flags = setOf("x")),
+            EpisodeSummary(pins = setOf("x")),
+            EpisodeSummary(threads = setOf("x")),
+            null,
+        )
+        episodes = selectors.mapIndexed { index, reads ->
+            val id = (index + 1).toString()
+            EpisodeSource(id, input("s$id", "v$id"), input("b$id", "b$id"), reads)
+        }
+    }
+
+    // Reopen the disk cache every time. This stand-in consumes only synthetic byte snapshots.
+    private fun build(version: String = "a"): Map<String, ByteArray> {
+        compiled.clear()
+        return CompileCache(File(temp.root, "packs"), version).build(
+            manifest, cast, episodes,
+            compile = { inputs ->
+                compiled += inputs.id
+                val script = inputs.script.bytes()
+                val lines = script.decodeToString().lines()
+                fun names(prefix: String) = lines.filter { it.startsWith(prefix) }
+                    .map { it.removePrefix(prefix) }.toSet()
+                val summary = EpisodeSummary(names("p="), names("f="), names("t="))
+                val pack = byteArrayOf(0, -1) + script + inputs.bindings.bytes() +
+                    inputs.manifest.bytes() + inputs.cast.bytes() +
+                    inputs.earlier.toString().encodeToByteArray()
+                CompiledEpisode(pack, summary)
+            },
+            checkSeason = { checks += it.toMap() },
+        )
+    }
+
+    private fun assertPacks(expected: Map<String, ByteArray>, actual: Map<String, ByteArray>) {
+        assertEquals(expected.keys.toList(), actual.keys.toList())
+        for ((id, bytes) in expected) assertArrayEquals(id, bytes, actual.getValue(id))
+    }
+
+    @Test fun oneLineEditOnlyRebuildsTheEditedPack() {
+        val original = build()
+        assertEquals(episodes.map { it.id }, compiled)
+        assertPacks(original, build())
+        assertTrue(compiled.isEmpty())
+        episodes[1].script.writeText("v7")
+        val nanos = measureNanoTime { build() }
+        assertEquals(listOf("2"), compiled)
+        println("Synthetic one-line edit across six episodes took ${nanos / 1_000_000.0} ms")
+        assertTrue("Synthetic edit exceeded 300 ms", nanos < 300_000_000L)
+        assertEquals(3, checks.size)
+        assertEquals(checks.first(), checks.last())
+    }
+
+    @Test fun addedAndRemovedNamesInvalidateOnlyPossibleReadersByCategory() {
+        build()
+        val source = episodes[1].script
+        source.appendText("\nf=x")
+        build()
+        assertEquals(listOf("2", "3", "6"), compiled)
+        assertEquals(setOf("x"), checks.last().getValue("2").flags)
+        source.appendText("\np=x")
+        build()
+        assertEquals(listOf("2", "4", "6"), compiled)
+        source.appendText("\nt=x")
+        build()
+        assertEquals(listOf("2", "5", "6"), compiled)
+        source.writeText("v2\np=x\nt=x")
+        build()
+        assertEquals(listOf("2", "3", "6"), compiled)
+    }
+
+    @Test fun cacheDeletionAndMixedHitsProduceIdenticalBytesAndChecks() {
+        episodes[1].script.appendText("\nf=z\nf=x\np=x\nt=x")
+        val initial = build()
+        assertPacks(initial, build())
+        assertTrue(compiled.isEmpty())
+        episodes.last().bindings.writeText("new")
+        val mixed = build()
+        assertEquals(listOf("6"), compiled)
+        assertTrue(directory.deleteRecursively())
+        assertPacks(mixed, build())
+        assertEquals(episodes.map { it.id }, compiled)
+        assertEquals(4, checks.size)
+        assertEquals(1, checks.distinct().size)
+    }
+
+    @Test fun titleAndCompilerChangesInvalidateEveryPack() {
+        val ids = episodes.map { it.id }
+        build()
+        manifest.writeText("n")
+        build()
+        assertEquals(ids, compiled)
+        cast.writeText("d")
+        build()
+        assertEquals(ids, compiled)
+        build(version = "b")
+        assertEquals(ids, compiled)
+    }
+
+    @Test fun corruptEntryIsRepairedWithoutInvalidatingUnrelatedPacks() {
+        val original = build()
+        val file = directory.listFiles()!!.first()
+        val bytes = file.readBytes()
+        bytes[bytes.lastIndex] = bytes.last().inc()
+        file.writeBytes(bytes)
+        assertPacks(original, build())
+        assertEquals(1, compiled.size)
+        assertPacks(original, build())
+        assertTrue(compiled.isEmpty())
+    }
+
+    @Test fun transitiveConsumersTrackOnlyTheirOwnCategoryEvenWhenTimestampsMatch() {
+        val sources = listOf(
+            episodes[0],
+            episodes[1].copy(reads = EpisodeSummary(flags = setOf("x"))),
+            episodes[2].copy(reads = EpisodeSummary(threads = setOf("y"))),
+            episodes[3], // Only reads the pin named x.
+            episodes[4].copy(reads = EpisodeSummary()),
+        )
+        fun lower(): Map<String, ByteArray> {
+            compiled.clear()
+            return CompileCache(File(temp.root, "packs"), "chain").build(manifest, cast, sources, { input ->
+                compiled += input.id
+                val exports = when {
+                    input.id == "1" && input.script.bytes().decodeToString() == "on" ->
+                        EpisodeSummary(flags = setOf("x"))
+                    input.id == "2" && "x" in input.earlier["1"]?.flags.orEmpty() ->
+                        EpisodeSummary(threads = setOf("y"))
+                    else -> EpisodeSummary()
+                }
+                CompiledEpisode(input.script.bytes() + input.earlier.toString().encodeToByteArray(), exports)
+            }, { checks += it.toMap() })
+        }
+        val original = lower()
+        val script = sources.first().script
+        val before = script.lastModified()
+        script.writeText("on")
+        assertTrue(script.setLastModified(before))
+        val changed = lower()
+        assertEquals(listOf("1", "2", "3"), compiled)
+        assertEquals(setOf("y"), checks.last().getValue("2").threads)
+        assertTrue(!original.getValue("3").contentEquals(changed.getValue("3")))
+        assertPacks(changed, lower())
+        assertTrue(compiled.isEmpty())
+        assertTrue(directory.deleteRecursively())
+        assertPacks(changed, lower())
+        script.writeText("v1")
+        assertPacks(original, lower())
+        assertEquals(listOf("1", "2", "3"), compiled)
+    }
+
+    @Test fun savesDuringLoweringAreVisibleTogetherOnTheNextBuild() {
+        val flags = mutableSetOf("x")
+        val later = episodes[1].copy(reads = EpisodeSummary(flags = flags))
+        val sources = mutableListOf(episodes[0], later)
+        fun lower() = CompileCache(File(temp.root, "packs"), "snap").build(manifest, cast, sources, { input ->
+            compiled += input.id
+            if (input.id == "1") {
+                later.script.writeText("v3")
+                later.bindings.writeText("b3")
+                flags.clear()
+            }
+            val data = input.script.bytes() + input.bindings.bytes() + input.earlier.size.toByte()
+            CompiledEpisode(data, EpisodeSummary(flags = setOf("x")))
+        }, { checks += it.toMap() })
+        assertArrayEquals("v2b2".encodeToByteArray() + 1.toByte(), lower().getValue("2"))
+        compiled.clear()
+        val updated = lower()
+        assertEquals(listOf("2"), compiled)
+        assertArrayEquals("v3b3".encodeToByteArray() + 0.toByte(), updated.getValue("2"))
+        assertTrue(directory.deleteRecursively())
+        assertPacks(updated, lower())
+    }
+
+    @Test fun cachedAndCleanPacksAgreeWhenLoweringReusesItsBuffer() {
+        val buffer = ByteArray(2)
+        fun lower() = CompileCache(File(temp.root, "packs"), "buffer").build(manifest, cast, episodes, { input ->
+            input.script.bytes().copyInto(buffer)
+            CompiledEpisode(buffer, EpisodeSummary())
+        }, { checks += it.toMap() })
+        val cold = lower()
+        buffer.fill(0)
+        assertArrayEquals(episodes.first().script.readBytes(), cold.getValue("1"))
+        assertPacks(cold, lower())
+    }
+
+    @Test fun oneConsumerCannotChangeSharedInputsForTheNext() {
+        fun lower() = CompileCache(File(temp.root, "packs"), "guard").build(manifest, cast, episodes, { input ->
+            compiled += input.id
+            if (input.id == "1") input.manifest.digest.fill(0)
+            if (input.id == "2" || input.id == "3") {
+                val flags = input.earlier.getValue("1").flags
+                assertThrows(UnsupportedOperationException::class.java) { (flags as MutableSet).clear() }
+            }
+            CompiledEpisode(input.script.bytes(), EpisodeSummary(flags = setOf("x")))
+        }, { checks += it.toMap() })
+        val cold = lower()
+        compiled.clear()
+        assertPacks(cold, lower())
+        assertTrue(compiled.isEmpty())
+        assertEquals(setOf("x"), checks.last().getValue("1").flags)
+    }
+}
