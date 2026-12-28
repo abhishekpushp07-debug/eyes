@@ -111,6 +111,28 @@ class CheckNativeLibsTaskTest {
     }
 
     @Test
+    fun requiresLoadMemoryToFitTheArmAddressSpace() {
+        for ((wide, abi) in listOf(true to "arm64-v8a", false to "armeabi-v7a")) {
+            val binary = elf(wide, 16384, 16384)
+            val bytes = binary.readBytes()
+            val header = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+            val second = if (wide) 64 + 56 else 52 + 32
+            // Start at the last 16 KB page of the unsigned address space.
+            if (wide) header.putLong(second + 16, -16384L) else header.putInt(second + 8, -16384)
+            val memorySize = second + if (wide) 40 else 20
+            header.putInt(memorySize, 16384)
+            binary.writeBytes(bytes)
+            checkNativeElf(bytes, abi)
+            checkNativeElf(binary, abi)
+            header.putInt(memorySize, 16385)
+            binary.writeBytes(bytes)
+            val failure = assertThrows(IllegalArgumentException::class.java) { checkNativeElf(bytes, abi) }
+            assertEquals("ELF LOAD memory range exceeds ABI address space", failure.message)
+            assertThrows(IllegalArgumentException::class.java) { checkNativeElf(binary, abi) }
+        }
+    }
+
+    @Test
     fun acceptsSixteenKilobytesOnBothArmAbis() {
         checkNativeElf(elf(true, 16384), "arm64-v8a")
         checkNativeElf(elf(false, 16384), "armeabi-v7a")

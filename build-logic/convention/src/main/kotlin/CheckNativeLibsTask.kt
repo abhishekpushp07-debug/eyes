@@ -230,6 +230,10 @@ private fun checkLoad(
     }
     val memorySize = if (wide) entry.getLong(MEMORY_SIZE_64) else entry.unsignedInt(MEMORY_SIZE_32)
     require(fileSize <= memorySize) { "ELF LOAD file size exceeds memory size" }
+    val maxAddress = if (wide) ULong.MAX_VALUE else UNSIGNED_INT.toULong()
+    require(memorySize == NO_BYTES || memorySize.dec().toULong() <= maxAddress - address.toULong()) {
+        "ELF LOAD memory range exceeds ABI address space"
+    }
     require(align >= PAGE_BYTES && align.countOneBits() == SINGLE_BIT) {
         "LOAD alignment $align must be a power of two of at least $PAGE_BYTES bytes"
     }
