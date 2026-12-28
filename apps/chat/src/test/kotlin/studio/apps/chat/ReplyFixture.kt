@@ -58,7 +58,9 @@ internal abstract class ReplyFixture {
         val style = BubbleStyle(BubbleSpec.corners(outgoing, true, 1f), BubbleInk(0, 0, 0, 0, 0), "M")
         val paths = rememberBubblePaths()
         val target =
-            remember(outgoing, canReply) { SwipeTarget(SwipeReply(outgoing, {}, canReply) { replies++ }, outgoing) { false } }
+            remember(outgoing, canReply) {
+                SwipeTarget(SwipeReply(outgoing, {}, canReply) { replies++ }, outgoing) { false }
+            }
         withMessageActions({ true }) {
             val body: @Composable () -> Unit = {
                 val select = Modifier.selectMessage(2, selection, "hold")
