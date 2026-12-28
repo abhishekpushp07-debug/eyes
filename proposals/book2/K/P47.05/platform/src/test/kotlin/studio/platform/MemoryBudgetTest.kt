@@ -1,0 +1,255 @@
+package studio.platform
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import studio.platform.device.DeviceTier
+import studio.platform.memory.MemoryBudget
+import studio.platform.memory.Pool
+import studio.platform.memory.PoolKind
+import studio.platform.memory.PressureLevel
+
+class MemoryBudgetTest {
+    private val mib = 1024L * 1024
+    private val targets = mutableListOf<Pair<String, Long>>()
+    private val order = listOf(
+        "search-index", "loaded-cues", "measured-text", "decoded-packs",
+        "drawn-pages", "engine-resources", "decoded-pictures",
+    )
+
+    private inner class Fake(
+        override val name: String,
+        var size: Long,
+        var visible: Long = 0L,
+    ) : Pool {
+        override fun bytes() = size
+
+        override fun trim(toBytes: Long) {
+            assertTrue(toBytes in 0L until size)
+            targets += name to toBytes
+            size = maxOf(visible, toBytes)
+        }
+    }
+
+    @Test fun tierSharesAndPressureOrderAreIndependentOfRegistrationOrder() {
+        val limits = listOf(48L, 96L, 192L, 320L)
+        val shares = listOf(1, 2, 4, 5, 6, 6, 8)
+        for ((tier, limit) in DeviceTier.entries.zip(limits)) {
+            for ((level, quarters) in PressureLevel.entries.zip(listOf(3, 2, 0))) {
+                targets.clear()
+                val budget = MemoryBudget(tier)
+                assertEquals(limit * mib, budget.softBytes)
+                assertEquals(limit * mib * 5 / 4, budget.hardBytes)
+                assertEquals(budget.softBytes, PoolKind.entries.sumOf(budget::shareBytes))
+                val pools = order.map { Fake(it, limit * mib, 17L) }
+                pools.reversed().forEach(budget::register)
+                budget.onPressure(level)
+                val expected = shares.map { limit * mib * it * quarters / 128 }
+                assertEquals(order.zip(expected), targets)
+                assertEquals(expected.map { maxOf(it, 17L) }, pools.map { it.size })
+                assertEquals(7 * limit * mib, budget.peakBytes)
+            }
+        }
+    }
+
+    @Test fun exactCeilingsDoNotTriggerTheHigherResponse() {
+        val budget = MemoryBudget(DeviceTier.Lite)
+        val pool = Fake("decoded-pictures", budget.softBytes)
+        budget.register(pool)
+        assertEquals(budget.softBytes, budget.check().remainingBytes)
+        assertTrue(targets.isEmpty())
+        for (size in listOf(budget.softBytes + 1, budget.hardBytes)) {
+            pool.size = size
+            val action = budget.check()
+            assertEquals(12 * mib, action.remainingBytes)
+            assertFalse(action.dropBackdrops)
+            assertFalse(action.requestStills)
+        }
+    }
+
+    @Test fun hardCrossingRequestsSafePointOnceAndRetainsPeak() {
+        val budget = MemoryBudget(DeviceTier.Floor)
+        val pool = Fake("engine-resources", budget.hardBytes + 1, 20 * mib)
+        budget.register(pool)
+        val action = budget.check()
+        assertTrue(action.dropBackdrops)
+        assertTrue(action.requestStills)
+        assertEquals(20 * mib, pool.size)
+        assertEquals(0L, action.overHardByBytes)
+        assertFalse(budget.check().requestStills)
+        assertEquals(budget.hardBytes + 1, budget.peakBytes)
+    }
+
+    @Test fun pressureCannotEraseAForegroundFallback() {
+        val budget = MemoryBudget(DeviceTier.Mid)
+        budget.register(Fake("drawn-pages", budget.hardBytes + 1))
+        budget.onPressure(PressureLevel.CRITICAL)
+        budget.onPressure(PressureLevel.LOW)
+        val action = budget.check()
+        assertEquals(0L, action.remainingBytes)
+        assertTrue(action.requestStills && action.dropBackdrops)
+        assertFalse(budget.check().requestStills)
+    }
+
+    @Test fun pinnedOverflowBorrowsOtherSharesAcrossAllTiers() {
+        for (tier in DeviceTier.entries) {
+            val budget = MemoryBudget(tier)
+            val pinned = Fake("drawn-pages", budget.hardBytes, budget.hardBytes)
+            val others = order.filterNot { it == pinned.name }.map { Fake(it, budget.softBytes) }
+            (others + pinned).forEach(budget::register)
+            val action = budget.check()
+            assertEquals(budget.hardBytes, pinned.size + others.sumOf { it.size })
+            assertEquals(budget.hardBytes, action.remainingBytes)
+            assertEquals(0L, action.overHardByBytes)
+            assertTrue(action.requestStills)
+        }
+    }
+
+    @Test fun impossiblePinnedOverageIsReportedUntilSafeRelease() {
+        val budget = MemoryBudget(DeviceTier.Lite)
+        val pool = Fake("engine-resources", budget.hardBytes + 9, budget.hardBytes + 9)
+        budget.register(pool)
+        assertEquals(9L, budget.check().overHardByBytes)
+        assertEquals(pool.visible, pool.size)
+        pool.visible = 0L
+        assertEquals(0L, budget.check().overHardByBytes)
+        assertTrue(pool.size <= budget.hardBytes)
+    }
+
+    @Test fun aggregateOverflowCannotHideHardCrossing() {
+        val budget = MemoryBudget(DeviceTier.Reference)
+        budget.register(Fake("measured-text", Long.MAX_VALUE))
+        budget.register(Fake("loaded-cues", Long.MAX_VALUE))
+        assertTrue(budget.check().requestStills)
+        assertEquals(Long.MAX_VALUE, budget.peakBytes)
+        assertTrue(budget.check().remainingBytes <= budget.hardBytes)
+    }
+
+    @Test fun rejectsInvalidAccountingAndKeepsOriginalPool() {
+        val budget = MemoryBudget(DeviceTier.Lite)
+        val pool = Fake("decoded-packs", 4L)
+        budget.register(pool)
+        for (bad in listOf(Fake(pool.name, 3L), Fake("unknown", 0L), Fake("search-index", -1L))) {
+            assertThrows(IllegalArgumentException::class.java) { budget.register(bad) }
+        }
+        assertEquals(4L, budget.check().remainingBytes)
+        pool.size = -1L
+        assertThrows(IllegalArgumentException::class.java) { budget.check() }
+    }
+
+    @Test fun registrationRecordsAHardCrossingEvenWhenTheCacheShrinksBeforeFirstCheck() {
+        val budget = MemoryBudget(DeviceTier.Lite)
+        val pictures = Fake("decoded-pictures", budget.hardBytes)
+        budget.register(pictures)
+        budget.register(Fake("drawn-pages", 1L))
+        pictures.size = 0L
+        val action = budget.check()
+        assertEquals(budget.hardBytes + 1, budget.peakBytes)
+        assertEquals(1L, action.remainingBytes)
+        assertTrue(action.dropBackdrops && action.requestStills)
+        assertFalse(budget.check().requestStills)
+    }
+
+    @Test fun visibleGrowthStopsAtTheLastByteAndResumesAfterRelease() {
+        for (tier in DeviceTier.entries) {
+            val budget = MemoryBudget(tier)
+            val pictures = Fake("decoded-pictures", budget.hardBytes - 8, budget.hardBytes - 8)
+            val pages = Fake("drawn-pages", 0L)
+            budget.register(pictures)
+            budget.register(pages)
+            assertTrue(budget.tryGrow(pages, 8L) {
+                pages.size = 8L
+                pages.visible = 8L
+            })
+            assertFalse(budget.tryGrow(pictures, 1L) { error("Spent a pinned byte") })
+            for (level in PressureLevel.entries) {
+                budget.onPressure(level)
+                val action = budget.check()
+                assertEquals(budget.hardBytes, action.remainingBytes)
+                assertFalse(action.requestStills || action.dropBackdrops)
+            }
+            pages.visible = 7L
+            assertTrue(budget.tryGrow(pictures, 1L) {
+                assertEquals(7L, pages.size)
+                pictures.size++
+                pictures.visible++
+            })
+            assertEquals(budget.hardBytes, budget.check().remainingBytes)
+            assertEquals(budget.hardBytes, budget.peakBytes)
+        }
+    }
+
+    @Test fun reclaimUsesFixedOrderBeforeGrowthAndCountsOutstandingReservations() {
+        val budget = MemoryBudget(DeviceTier.Lite)
+        val pictures = Fake("decoded-pictures", budget.hardBytes - 10, budget.hardBytes - 10)
+        val cues = Fake("loaded-cues", 5L, 2L)
+        val index = Fake("search-index", 5L, 3L)
+        listOf(pictures, cues, index).forEach(budget::register)
+        assertTrue(budget.tryGrow(pictures, 4L) {
+            assertEquals(listOf("search-index" to 1L, "loaded-cues" to 3L), targets)
+            pictures.size += 4L
+            pictures.visible += 4L
+        })
+        assertFalse(budget.tryGrow(cues, 2L) { error("Reservation counted twice as free") })
+        assertTrue(budget.tryGrow(cues, 1L) { cues.size++ })
+        assertEquals(budget.hardBytes, budget.peakBytes)
+        assertTrue(budget.check().remainingBytes <= budget.hardBytes)
+    }
+
+    @Test fun refusesInvalidAndOversizedRequestsWithoutCallingGrowth() {
+        val budget = MemoryBudget(DeviceTier.Mid)
+        val pool = Fake("decoded-packs", 1L)
+        budget.register(pool)
+        assertThrows(IllegalArgumentException::class.java) {
+            budget.tryGrow(Fake(pool.name, 0L), 1L) { error("Impostor admitted") }
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            budget.tryGrow(pool, -1L) { error("Negative request admitted") }
+        }
+        assertFalse(budget.tryGrow(pool, Long.MAX_VALUE) { error("Overflow admitted") })
+        assertTrue(targets.isEmpty())
+        assertEquals(1L, budget.peakBytes)
+    }
+
+    @Test fun callbacksCannotReenterAndFailuresKeepBothPeakAndNextCheck() {
+        val budget = MemoryBudget(DeviceTier.Floor)
+        val pool = Fake("engine-resources", 0L)
+        budget.register(pool)
+        assertThrows(IllegalStateException::class.java) {
+            budget.tryGrow(pool, 1L) { budget.tryGrow(pool, 1L) { throw AssertionError("Nested growth") } }
+        }
+        assertThrows(UnsupportedOperationException::class.java) {
+            budget.tryGrow(pool, 1L) {
+                pool.size = 1L
+                throw UnsupportedOperationException()
+            }
+        }
+        assertEquals(1L, budget.peakBytes)
+        assertThrows(IllegalStateException::class.java) {
+            budget.tryGrow(pool, 1L) { pool.size = budget.hardBytes + 1 }
+        }
+        assertEquals(budget.hardBytes + 1, budget.peakBytes)
+        val action = budget.check()
+        assertTrue(action.requestStills && action.dropBackdrops)
+        assertEquals(0L, action.overHardByBytes)
+    }
+
+    @Test fun saturatedAggregateCannotHideARequiredReclaim() {
+        val budget = MemoryBudget(DeviceTier.Reference)
+        val index = Fake("search-index", Long.MAX_VALUE)
+        val cues = Fake("loaded-cues", 9L, 9L)
+        budget.register(index)
+        budget.register(cues)
+        assertTrue(budget.tryGrow(cues, budget.hardBytes - 9) {
+            assertEquals(0L, index.size)
+            cues.size = budget.hardBytes
+            cues.visible = cues.size
+        })
+        assertEquals(Long.MAX_VALUE, budget.peakBytes)
+        val action = budget.check()
+        assertEquals(budget.hardBytes, action.remainingBytes)
+        assertTrue(action.requestStills)
+    }
+}
