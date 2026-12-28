@@ -14,6 +14,7 @@ import studio.script.compiler.assets.Inspection
 import studio.script.compiler.bind.BoundModel
 import studio.script.compiler.bind.CameraBinding
 import studio.script.compiler.bind.ModelBinding
+import studio.script.compiler.bind.ModelFiles
 import studio.script.compiler.bind.ModelIssue
 import studio.script.compiler.bind.ModelPart
 import studio.script.compiler.bind.ModelSource
@@ -32,6 +33,7 @@ import studio.script.model.pack.PackReader
 import studio.script.model.pack.TitlePack
 import studio.testkit.Fixtures
 import java.nio.file.Files
+import java.util.Base64
 
 internal class ModelBindingTest {
     private fun asset(raw: String): AssetId = requireNotNull(AssetId.of(raw).getOrNull())
@@ -149,6 +151,40 @@ internal class ModelBindingTest {
             assertTrue(rejected.files.isEmpty())
             val problems = rejected.compilation.problems
             assertTrue(problems.any { it.code == ProblemCode.ASSET_DUPLICATE && it.severity == Severity.ERROR })
+        }
+    }
+
+    @Test
+    @Suppress("MagicNumber") // Byte offsets within the synthetic WebPs.
+    fun incompleteWebpCannotSupplyAStillOrItsHotspot() {
+        val root = temporary.newFolder().toPath()
+        val views = Files.createDirectories(root.resolve("assets/img/e1"))
+        val decoder = Base64.getDecoder()
+        // Synthetic one-pixel lossless and extended WebPs.
+        val front = decoder.decode("UklGRhwAAABXRUJQVlA4TA8AAAAvAAAAAAcQ/Y/+ByKi/wEA")
+        val back =
+            decoder.decode(
+                "UklGRlgAAABXRUJQVlA4WAoAAAAQAAAAAAAAAAAAQUxQSAIAAAAAv1ZQOCAwAAAA" +
+                    "EAIAnQEqAQABAAIANCWgAnS6AfgB+AADyAD+5mnf+1oDg1X+Z//774UR26/zFAAA",
+            )
+        Files.write(views.resolve("a.webp"), front)
+        val second = Files.write(views.resolve("b.webp"), back)
+        val files = ModelFiles(root)
+
+        fun issues() = binding.validate(model, images.filterKeys { files.still(1, it) }, supported)
+
+        assertTrue(issues().isEmpty())
+        val truncated = back.copyOf(back.lastIndex)
+        val canvasOnly = decoder.decode("UklGRhYAAABXRUJQVlA4WAoAAAAQAAAAAAAAAAAA")
+        val wrongCanvas = back.copyOf().apply { this[16] = 9 }
+        val wrongSignature = back.copyOf().apply { this[51] = 0 }
+        val shortChunk = front.copyOf(front.size - 2).apply { this[4] = (size - 8).toByte() }
+        val duplicate = (front + front.copyOfRange(12, front.size)).apply { this[4] = (size - 8).toByte() }
+        val expected = setOf(ModelIssue.BIND_MODEL_NO_STILLS, ModelIssue.BIND_MODEL_REGION_MISSING)
+        val malformed = listOf(truncated, canvasOnly, wrongCanvas, wrongSignature, shortChunk, duplicate)
+        for (broken in malformed) {
+            Files.write(second, broken)
+            assertEquals(expected, issues())
         }
     }
 
