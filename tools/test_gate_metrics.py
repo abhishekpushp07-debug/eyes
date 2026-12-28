@@ -69,7 +69,10 @@ class PassageTest(unittest.TestCase):
         self.compiler = self.parse(self.rows)
         self.briefs = {(slot, dark): (24, top, 216, 69, ranges, ellipsis)
                        for dark in ("false", "true") for slot, top, ranges, ellipsis in (
+                           (0, 550, ((0, 13),), False),
+                           (1, 738, ((0, 13),), False),
                            (2, 550, ((0, 28), (29, 59), (60, 65)), False),
+                           (3, 738, ((0, 13),), False),
                            (4, 550, ((0, 29), (30, 61), (62, 85)), False),
                            (5, 738, ((0, 34), (35, 70), (71, 102)), True))}
         # Pair 2 digests from job 161380912994. Use synthetic boundary locations.
@@ -120,6 +123,8 @@ class PassageTest(unittest.TestCase):
                 self.check(swapped, self.pairs, self.slots, self.compiler)
 
     def test_partial_changes_preserve_every_other_pair_and_theme(self):
+        explicit = {k: v for k, v in self.briefs.items() if k[0] in (2, 4, 5)}
+        conflicts = self.briefs.keys() - explicit.keys()
         pairs = self.pairs.copy()
         for pair in (0, 1):
             changes = [[2 * pair, 1, 24, 550, 24, 550], [2 * pair + 1, 2, 238, 806, 239, 806]]
@@ -136,17 +141,16 @@ class PassageTest(unittest.TestCase):
                     # The collector omits a frame with no changed pixels.
                     del coverage[pair, dark]
                 with self.subTest(pair=pair, dark=dark, rows=rows):
-                    self.assertEqual(self.check(self.briefs, others, self.slots, self.compiler), coverage)
-                    self.assertEqual(self.check(self.briefs, others, self.slots, None),
+                    self.assertEqual(self.check(explicit, others, self.slots, self.compiler, conflicts), coverage)
+                    self.assertEqual(self.check(explicit, others, self.slots, None, conflicts),
                                      {key: (changed, 0) for key, (changed, _) in coverage.items()})
         self.assertEqual(self.check(self.briefs, [], self.slots, self.compiler), {})
+        with self.assertRaises(ValueError):
+            self.check(explicit, [[0, "false", "", "", 1, [[0, 1, 23, 550, 23, 550]]]],
+                       self.slots, self.compiler, conflicts)
 
     def test_fallback_slots_need_their_own_observations_and_compiler_sources(self):
-        briefs = self.briefs.copy()
-        for slot in (0, 1, 3):
-            top = 550 + 188 * (slot % 2)
-            for dark in ("true", "false"):
-                briefs[slot, dark] = (24, top, 216, 69, ((0, 13),), False)
+        briefs = self.briefs
         for slot in (0, 1, 3):
             pair = slot // 2
             key = slot, "true"
@@ -155,7 +159,7 @@ class PassageTest(unittest.TestCase):
             self.assertEqual(self.check(briefs, pairs, self.slots, self.compiler), {(pair, "true"): (1, 1)})
             missing = briefs.copy()
             del missing[key]
-            self.assertEqual(self.check(missing, pairs, self.slots, self.compiler), {(pair, "true"): (1, 0)})
+            self.assertEqual(self.check(missing, pairs, self.slots, self.compiler, {key}), {(pair, "true"): (1, 0)})
             self.assertEqual(self.check(briefs, pairs, self.slots, None), {(pair, "true"): (1, 0)})
             for bad in ((x, y + 1, w, h, ranges, flag), (x, y, w, h, ranges, True),
                         (x, y, w, h, ((0, 5), (4, 6)), flag), (x, y, w, h, ((0, 0),), flag)):
@@ -169,10 +173,7 @@ class PassageTest(unittest.TestCase):
 
     def test_complete_attribution_requires_both_real_theme_samples_and_compiler(self):
         complete = runpy.run_path(SCRIPT)["passage_complete"]
-        briefs = self.briefs.copy()
-        for dark in ("true", "false"):
-            for slot in (0, 1, 3):
-                briefs[slot, dark] = (24, 550 + 188 * (slot % 2), 216, 69, ((0, 13),), False)
+        briefs = self.briefs
         pairs = [[i, dark, "", "", 2, [[2*i, 1, 24, 550, 24, 550], [2*i+1, 1, 24, 738, 24, 738]]]
                  for dark in ("true", "false") for i in range(3)]
         full = self.check(briefs, pairs, self.slots, self.compiler)
@@ -180,18 +181,40 @@ class PassageTest(unittest.TestCase):
         self.assertFalse(complete(self.check(briefs, pairs, self.slots, None)))
         self.assertFalse(complete(self.check(briefs, pairs[:-1], self.slots, self.compiler)))
         self.assertFalse(complete(self.check(briefs, [], self.slots, self.compiler)))
-        for slot in (0, 1, 3):
+        for slot in range(6):
             for missing in ({"true"}, {"false"}, {"true", "false"}):
-                partial = {k: v for k, v in briefs.items() if k[0] != slot or k[1] not in missing}
-                coverage = self.check(partial, pairs, self.slots, self.compiler)
-                self.assertFalse(complete(coverage))
-                self.assertEqual(sum(count for _, count in coverage.values()), 12 - len(missing))
+                conflicts = {(slot, dark) for dark in missing}
+                partial = {k: v for k, v in briefs.items() if k not in conflicts}
+                with self.subTest(missing=conflicts), self.assertRaises(ValueError):
+                    self.check(partial, pairs, self.slots, self.compiler)
+                with self.subTest(conflicts=conflicts):
+                    coverage = self.check(partial, pairs, self.slots, self.compiler, conflicts)
+                    self.assertFalse(complete(coverage))
+                    self.assertEqual(coverage, full | {(slot // 2, dark): (2, 1) for dark in missing})
+                    self.assertEqual(sum(count for _, count in coverage.values()), 12 - len(missing))
+        for slot in (0, 1, 3):
             for end, flag in ((12, False), (14, False), (13, True)):
                 wrong = briefs.copy()
                 for dark in ("true", "false"):
                     wrong[slot, dark] = (*briefs[slot, dark][:4], ((0, end),), flag)
                 with self.subTest(slot=slot, end=end, flag=flag), self.assertRaises(ValueError):
                     self.check(wrong, pairs, self.slots, self.compiler)
+
+    def test_conflicts_require_unique_disjoint_keys_and_correct_source(self):
+        key = (0, "true")
+        partial = self.briefs.copy()
+        del partial[key]
+        for bad in ([key, key], [key, (2, "false")], [(0, "false")], [(False, "true")],
+                    [(6, "true")], [(0, "light")], [None]):
+            with self.subTest(conflicts=bad), self.assertRaises(ValueError):
+                self.check(partial, [], self.slots, self.compiler, bad)
+        swapped = self.compiler.copy()
+        swapped[0], swapped[2] = (0, 0, "explicit", 1, 0), (2, 0, "fallback", 1, 0)
+        with self.assertRaises(ValueError):
+            self.check(partial, [], self.slots, swapped, {key})
+        del partial[2, "false"]
+        with self.assertRaises(ValueError):
+            self.check(partial, [], self.slots, self.compiler, [key, key])
 
     def test_metadata_is_still_checked_when_all_frames_pass(self):
         for briefs, compiler in (({}, self.compiler), (self.briefs, []),

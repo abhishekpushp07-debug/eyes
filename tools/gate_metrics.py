@@ -120,23 +120,26 @@ def passage_fingerprints(pairs, failed):
     require(seen == failed)
 
 
-def passage_attribution(briefs, pairs, slots, compiler):
+def passage_attribution(briefs, pairs, slots, compiler, conflicts=()):
     """Return (changed, measured) per failed pair. Measurement needs both canvas and compiler evidence."""
     require(slots == [(slot, 0) for slot in range(6)])
     if compiler is not None:
         require(compiler == [(slot, page, "explicit" if slot in EXPLICIT_SLOTS else "fallback", 1, 0)
                              for slot, page in slots])
     bounds = {slot: (24, 550 + 188 * (slot % 2), 216, 69) for slot, _ in slots}
-    expected = {(slot, dark): (*bounds[slot], ranges, slot == 5)
-                for slot, ranges in PASSAGE_WRAPS.items() for dark in FAILED_PAIRS}
-    require(expected.items() <= briefs.items())
-    for (slot, dark), canvas in briefs.items():
-        if (slot, dark) in expected:
-            continue
-        require(slot in bounds and dark in FAILED_PAIRS and canvas[:4] == bounds[slot])
+    # Each slot and theme must have either a canvas or an explicit redraw conflict, exactly once.
+    require(isinstance(briefs, dict) and isinstance(conflicts, (set, frozenset, list, tuple)))
+    expected = {(slot, dark) for slot in bounds for dark in FAILED_PAIRS}
+    require(len(briefs) + len(conflicts) == len(expected))
+    for key in (*briefs, *conflicts):
+        require(isinstance(key, tuple) and len(key) == 2 and type(key[0]) is int and isinstance(key[1], str))
+        require(key in expected)
+        expected.remove(key)
+    for (slot, _), canvas in briefs.items():
+        require(isinstance(canvas, tuple) and len(canvas) == 6 and canvas[:4] == bounds[slot])
         # Both fallback themes measured one untruncated line in job 161474859638.
         ranges, ellipsis = canvas[4:]
-        require(ranges == ((0, 13),) and ellipsis is False)
+        require(ranges == PASSAGE_WRAPS.get(slot, ((0, 13),)) and ellipsis is (slot == 5))
     coverage = {}
     for pair, dark, _, _, total, changes in passage_pairs(pairs):
         require(isinstance(changes, (list, tuple)) and 1 <= len(changes) <= 2)

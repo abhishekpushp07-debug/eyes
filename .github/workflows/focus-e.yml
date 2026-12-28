@@ -1133,7 +1133,7 @@ jobs:
                   rows = (folder / "compiler-passages").read_text().splitlines()
                   compiler = helpers["passage_compiler"](rows)
                   aligned = slots == [row[:2] for row in compiler]
-              coverage = helpers["passage_attribution"](briefs, pairs, slots, compiler)
+              coverage = helpers["passage_attribution"](briefs, pairs, slots, compiler, conflicts)
               measured = True
           except (FileNotFoundError, ValueError):
               coverage = {}
