@@ -519,6 +519,7 @@ jobs:
               --tests studio.apps.chat.MediaLayoutTest \
               --tests studio.apps.chat.EdgePlacementTest \
               --tests studio.apps.chat.EdgeMenuTest \
+              --tests studio.apps.chat.RowMenuEntryTest \
               --tests studio.apps.chat.ClippedReplyTest \
               --tests studio.apps.chat.EarlierAccessTest.sameSlotReplacementRequiresAFreshReveal \
               --tests studio.apps.chat.EdgeNeighborTest \
@@ -990,6 +991,14 @@ jobs:
                   "returningMoreRejectsAnOldClickAndAnInterruptedPress",
                   "moreKeepsFullTargetsDuringEntry",
                   "moreKeepsFullTargetsWithReducedMotion",
+                  "hiddenReplyRejectsAccessibilityClicks",
+                  "hiddenReplyRejectsDirectClicks",
+              })
+              check("RowMenuEntryTest", {
+                  "tapOnFrameZeroCannotOpenPhoto",
+                  "tapOnFrameOneCannotOpenPhoto",
+                  "pressOnFrameZeroCannotSurviveReveal",
+                  "pressOnFrameOneCannotSurviveReveal",
               })
               check("ClippedReplyTest", {
                   "directReplySurvivesRevealButNotUnplacement",

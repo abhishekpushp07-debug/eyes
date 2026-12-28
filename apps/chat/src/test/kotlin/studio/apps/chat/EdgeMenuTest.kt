@@ -1,13 +1,17 @@
 package studio.apps.chat
 
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.inspector.WindowInspector
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.IntOffset
+import androidx.core.view.allViews
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -93,8 +97,7 @@ internal class EdgeMenuTest : EdgePlacementFixture() {
     @Test
     fun menuRestoresAnExpandedTranscriptInsideALargerVoiceRow() =
         checkPlacement(74f, scale = 2f, voice = true) { label, source ->
-            fun toggle() =
-                mediaNodes().single { it.config.getOrNull(SemanticsProperties.StateDescription) == "Expanded" }
+            fun toggle() = mediaNodes().single { it.config.getOrNull(SemanticsProperties.StateDescription) == "Expanded" }
 
             val scroll = checkNotNull(timelineNode().config[SemanticsActions.ScrollBy].action)
             val history = timelineNode().boundsInRoot
@@ -181,20 +184,73 @@ internal class EdgeMenuTest : EdgePlacementFixture() {
     @Test
     fun moreKeepsFullTargetsWithReducedMotion() = checkMenuEntry()
 
+    @Test
+    fun hiddenReplyRejectsAccessibilityClicks() =
+        checkHiddenReply { button ->
+            val popup = WindowInspector.getGlobalWindowViews().single { it !== rootView }
+            val owner = popup.allViews.single { it is RootForTest }
+            val provider = assertNotNull(owner.accessibilityNodeProvider)
+            provider.performAction(button.id, AccessibilityNodeInfo.ACTION_CLICK, null)
+        }
+
+    @Test
+    fun hiddenReplyRejectsDirectClicks() =
+        checkHiddenReply { button ->
+            val click = button.config.getOrNull(SemanticsActions.OnClick)?.action
+            click?.invoke() == true
+        }
+
+    private fun checkHiddenReply(click: ComposeView.(SemanticsNode) -> Boolean) {
+        reduceMotion = false
+        for (frame in 0..1) {
+            checkPlacement { _, source ->
+                tapMore()
+                settleChat(frame)
+                val hidden = popupNodes(this).menuButton(photoMenuLabels.first())
+                assertTrue(hidden.layoutInfo.isPlaced)
+                assertEquals(0f, hidden.computeEffectiveAlpha())
+                assertFalse(click(hidden), "hidden click at frame $frame")
+                assertTrue(SemanticsProperties.Disabled in hidden.config)
+                assertFalse(SemanticsActions.OnClick in hidden.config)
+                repeat(12) {
+                    settleChat(1)
+                    assertNoQuote()
+                }
+                assertEquals(22f, source.boundsInRoot().height)
+                val visible = popupNodes(this).menuButton(photoMenuLabels.first())
+                assertEquals(1f, visible.computeEffectiveAlpha())
+                assertTrue(click(visible))
+                assertFalse(click(visible))
+                settleChat(12)
+                assertTrue(popupNodes(this).isEmpty())
+                val dismiss = Lexicons.defaults.text(LexKeys.LIVE_QUOTE_DISMISS)
+                assertEquals(1, chatNodes().count { it.chatLabel() == dismiss })
+            }
+        }
+    }
+
     private fun checkMenuEntry() =
         checkPlacement { label, source ->
-            val more = chatNodes().single { it.chatLabel() == Lexicons.defaults.text(LexKeys.CHAT_MORE) }
-            TimelineFinger(this, more.boundsInRoot.center).lift()
+            tapMore()
+            val labels = popupNodes(this).mapNotNull { it.config.getOrNull(SemanticsProperties.Text) }
             repeat(16) {
                 val items = popupNodes(this).filter { SemanticsProperties.Text in it.config }
-                val fresh = photoActions(items)
+                val alpha = items.first().computeEffectiveAlpha()
+                val fresh = if (alpha > 0f) photoActions(items) else emptyList()
+                assertEquals(labels, items.map { it.config[SemanticsProperties.Text] })
                 for (item in items) {
+                    assertTrue(item.layoutInfo.isPlaced)
+                    assertEquals(alpha, item.computeEffectiveAlpha())
+                    if (alpha == 0f) {
+                        assertTrue(SemanticsProperties.Disabled in item.config)
+                        assertFalse(SemanticsActions.OnClick in item.config)
+                    }
                     val window = item.boundsInWindow
                     val hit = item.touchBoundsInRoot
                     assertTrue(window.width >= 48f && window.height >= 48f)
                     assertTrue(hit.width >= 48f && hit.height >= 48f)
                 }
-                if (items.first().computeEffectiveAlpha() == 1f) {
+                if (alpha == 1f) {
                     assertEquals(22f, source.boundsInRoot().height)
                     val reveal = assertNotNull(menuAction(label))
                     assertTrue(fresh.first()())
@@ -207,30 +263,34 @@ internal class EdgeMenuTest : EdgePlacementFixture() {
             error("More did not finish entering")
         }
 
+    private fun List<SemanticsNode>.menuButton(label: String): SemanticsNode =
+        single { node ->
+            val text = node.config.getOrNull(SemanticsProperties.Text)
+            text?.firstOrNull()?.text == label
+        }
+
     private fun ComposeView.photoActions(items: List<SemanticsNode> = popupNodes(this)): List<() -> Boolean> =
         photoMenuLabels.map { label ->
-            val button =
-                items.single {
-                    it.config
-                        .getOrNull(SemanticsProperties.Text)
-                        ?.firstOrNull()
-                        ?.text == label
-                }
+            val button = items.menuButton(label)
+            assertFalse(SemanticsProperties.Disabled in button.config)
             val hit = button.touchBoundsInRoot
             assertTrue(hit.width >= 48f && hit.height >= 48f)
             checkNotNull(button.config[SemanticsActions.OnClick].action)
         }
 
-    private fun ComposeView.openMenu(label: String): () -> Boolean {
+    private fun ComposeView.tapMore() {
         val more = chatNodes().single { it.chatLabel() == Lexicons.defaults.text(LexKeys.CHAT_MORE) }
         TimelineFinger(this, more.boundsInRoot.center).lift()
+    }
+
+    private fun ComposeView.openMenu(label: String): () -> Boolean {
+        tapMore()
         layoutChat()
         return assertNotNull(menuAction(label))
     }
 
     private fun ComposeView.menuAction(label: String): (() -> Boolean)? {
-        fun SemanticsNode.hasText(text: String) =
-            config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == text }
+        fun SemanticsNode.hasText(text: String) = config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == text }
 
         val popup = popupNodes(this)
         assertTrue(popup.any { it.hasText(Lexicons.defaults.text(LexKeys.CHAT_SEARCH_THREAD)) })
