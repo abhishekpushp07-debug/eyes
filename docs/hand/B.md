@@ -1,16 +1,19 @@
-# B · Book 1 · 28 December 2026 IST
+# B · Book 1 · 29 December 2026 IST
 
-[Previous](https://github.com/abhishekpushp07-debug/eyes/blob/9e6f6927858c7f93021e913683c105f9ae9f8ba6/docs/hand/B.md) · [CTO](https://github.com/abhishekpushp07-debug/eyes/blob/37c84452a857fcf03eaf17d1c8955ce916eca613/docs/cto/next.md) · [Joined input](https://github.com/abhishekpushp07-debug/eyes/tree/274f5ea655300bf0224d303449687a09bb4bc20f) · [Focus cc3c63f1](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52346867695/job/161904125369)
+[Previous](https://github.com/abhishekpushp07-debug/eyes/blob/e57194f6a86940cb93c1632b35dd480d35b4bb92/docs/hand/B.md) · [CTO](https://github.com/abhishekpushp07-debug/eyes/blob/027467c5f832e47e55e50a5d64f393673e18ba66/docs/cto/next.md) · [Joined base](https://github.com/abhishekpushp07-debug/eyes/tree/500007cb480e44dc6025dbfdd3e8deee5c404167) · [Last focus](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52358157244/job/161942905718)
 
-## P25.12 · E1 take [B2 footer fix](B2-footer-274f5ea6.patch)
+## P25.12 · E1 take [press replacement](B-header-500007cb.patch)
 
-- apps/chat/src/test/kotlin/studio/apps/chat/DelayedFooterTest.kt 180fac7753201469024925eafc724f957f7a8daa → 9f3cdc242a6beea5cc15f85652b7b81e0f42f8ac. Identical input on cc3c63f1 and 274f5ea6. Absent on repair/b. Apply just this diff.
-- cc3c63f1 step 12 static_api_exit=1. Only :detekt FAILED, ComposableString at 179:49. :ktlintCheck and :engine:apiCheck listed without failures. B2 moves the failure string outside composition. B3 independently matched output and checked the one offending literal → zero. B0 checked forward and reverse patch and byte-exact source after constant inlining. No new suppression. No local Gradle or Detekt verdict.
-- E1 recheck all three tasks and both DelayedFooterTest methods on changed join. Preserve six invalidations at 110/0 including 48→47→48 and fresh absent, 46, 48 at 167/10, 167/10, 157/0 with duplicate measurement. E2 retain [sibling delta](B1-sibling-cc3c63f1.patch) if not yet joined. Reader already integrated.
+- apps/chat/src/main/kotlin/studio/apps/chat/PressBounds.kt d21bfa82 → 3a74d4bb. On modifier reuse retire the previous press and clear its coordinates before switching owners. Ordinary clipping keeps its existing lifecycle. No copied coordinates or size-based token.
+- apps/chat/src/test/kotlin/studio/apps/chat/HeaderPlacementTest.kt 9cefe418, select sameSizeReplacementAtLargeText and sameSizeReplacementAtDoubleText. Joined source in isolated SDK 37 host failed both with the retired token still exposed. Patch passed 2/2. B0 A→B→A fresh ownership 1/1. B3 reviewed. Local Kotlin 2.5, Compose 1.13.1, Robolectric 4.18.1, synthetic thread and labels. Scoped ktlint and core detekt only.
+- 1.3× and 2×, 21/14 px cuts. Stable placement/global 1/1. Same-size replacement before draw changes interval and retains direct access. Draw reaches 2/2 at 48×48. Unplacement retires exposure, return 3/3. Stale Reply refused and one fresh quote. This does not establish the cause of observation 98.
 
-## cc3c63f1 only · B0 and B1
+## P25.12 · E1 take [forwarded summary regression](B-forward-500007cb.patch)
 
-- Step 13 convention 30 exit 0. Chat compile and draft exit 0, 40 disturbances. Step 17 tests, ledger and audit exit 1. 164 distinct names in 43 suites, 160 passed including both footer and both date methods. Three A11yAuditTest failures and MediaShotsTest.render, six prior mismatches. Separate 73 verified, suite_exit=0. No export.
-- 118 screens each, 13/18/14 findings, six placed and 39 unplaced. 192 noticeMore rows, 32 hidden and zero hidden clicks. B1 verified all six header v2 rows have registry attachment and measurement but no coordinates or token. Only the two 98 sources were placed. Neither proves header size or reachability. No attribution transfer to 274f5ea6.
-- B2 isolate 1.3×17 custom-only owner with no text/photo route. Measure actual reveal displacement and bounds before changing routing. At 2×56 keep tap-only child separate from Reply ancestor. Preserve 55 unplaced vs 104 placed locked. No passive reveal.
-- Keep all 22 frames at 0.001, both dates, seed 2505, 2D fallback, 82/90 and release holds. Four historical media inputs, two P03.25 exits and both ABI zero-font reports still outstanding. No gate, ledger or device credit.
+- In the same test package, EdgePlacementFixture.kt 89d05941 → 41efc713 and ForwardEdgeTest.kt bb6bc1fa. Select summaryRevealDependsOnForwardedMetadata. Passive audits untouched. Both patches checked together forward and reverse.
+- B2 isolated 1/1 with real edge, scroll and card code, substitute session, theme and attachment plumbing. Only forwarded changed across fresh mounts. At 1.3×, 25 px custom-only Reply without photo/text route. Normal corner +72 → 97 px. Forwarded no offer or corner, 0 idle, manual +92 → 117 px. Window, touch and neighbour movement checked. B3 removed the forwarded exclusion only in EdgeButtons locally and the empty-corner assertion failed. Synthetic dimensions do not identify observation 17. Require installed fixture on join.
+
+## E0/E1/E2 · one changed focus
+
+- Apply against the pinned join only. Keep all 164 names across 43 suites plus the new methods above. Require chat compilation, static/API, separate 73 and convention 30, seed 2505 six kinds and 40 disturbances. Verify header intervals, both footers, three passive audits at 118 screens per scale, 55/104 and 46/48, 34 and 56, both dates and 22 media frames at 0.001.
+- Last focus 160/164. All three app audits and MediaShotsTest.render still open. No joined pass, device, ledger or gate claim. Preserve 2D fallback, 82/90 and release holds. P03.25 exits, P17.06 release and zero-font proof, four historical frame inputs remain outstanding.
