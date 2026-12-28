@@ -351,7 +351,7 @@ def rect_size(rect):
     return parts[2:]
 
 
-def journey_metrics(lines, *, failed_methods):
+def journey_metrics(lines, *, failed_methods, header_edges=False):
     """Join placement, context, host window, sampled ancestry and action owners within each journey."""
     scales = {"1.0": "episodeOnePicturesAndLabels", "1.3": "largeText", "2.0": "doubleText"}
     edge_pattern = re.compile(
@@ -381,11 +381,16 @@ def journey_metrics(lines, *, failed_methods):
     compact_fields = {
         ("routeEdge:1", 16): ("routeEdge " + address +
                             "tap hold singleLabel route available replyShort photoShort canReply").split(),
+        ("headerEdge:1", 13): ("headerEdge root scale observation sourcePlaced attached headerPlaced "
+                               "fullWindowAndTouch pressToken measuredHeader mountChanged tokenChanged "
+                               "intervalChanged").split(),
         ("accessEdge:1", 11): presence.split(),
         ("accessEdge:1", 22): (presence + " selection owner registered short header token visible "
                                "replyBound labelBound option optionReply").split(),
     }
     bindings, access = {}, {}
+    pending_header = None
+    text_steps = set()
     summaries = []
     routes, route_nodes = {}, {}
     required = {
@@ -400,8 +405,11 @@ def journey_metrics(lines, *, failed_methods):
     pending = None
     overlaps = 0
     for line in lines:
+        # Each sampled header precedes its own access, even for equally placed siblings.
+        if pending_header is not None:
+            require(line.startswith("accessEdge:"))
         # Expand a bounded positional record, then apply the same checks as the labelled form.
-        compact = line.startswith(("routeEdge:", "accessEdge:"))
+        compact = line.startswith(("routeEdge:", "accessEdge:", "headerEdge:"))
         if compact:
             version, *values = line.split(" ", 23)
             names = compact_fields.get((version, len(values)))
@@ -472,7 +480,7 @@ def journey_metrics(lines, *, failed_methods):
             action_edges[key] = line, flags, owners, ancestors
         elif line.lstrip().startswith("routeEdge"):
             route = route_pattern.fullmatch(line)
-            require(route)
+            require(route and (compact or not header_edges))
             source, root, scale, observation, reply, proof, node, placed = route.groups()
             labels = int(reply), int(proof)
             frame = scale, int(observation), root
@@ -490,6 +498,19 @@ def journey_metrics(lines, *, failed_methods):
             require(owner not in bindings and (current == "-1") == (photo == "-1"))
             available = all(flag == "1" for flag in (registered, header, current, photo, reply))
             bindings[owner] = line, available
+        elif line.lstrip().startswith("headerEdge"):
+            require(header_edges and compact)
+            source, root, scale, step, local, attached, placed, full, token, measured, *changes = values
+            bits = ("0", "1")
+            if attached == "0":
+                require(placed == full == token == "-1" and measured == "0")
+            else:
+                require(attached == "1" and token in bits and measured in bits)
+                require((placed == "1" and full in bits) or (placed in ("-1", "0") and full == "-1"))
+            # An available header still contributes history. The registry may be shared by siblings.
+            if changes != ["-1"] * 3:
+                require(all(bit in bits for bit in changes) and (scale, int(step) - 1) in text_steps)
+            pending_header = (source, root, scale, step, local), line
         elif line.lstrip().startswith("accessEdge"):
             record = access_pattern.fullmatch(line)
             require(record)
@@ -502,7 +523,17 @@ def journey_metrics(lines, *, failed_methods):
                 if " option=1 " in line:
                     guards = selection, registered, short, header, token, visible, reply, label
                     require(all(flag == "1" for flag in guards))
-            access[source] = line, compact
+            detail = None
+            if header_edges:
+                require(compact)
+                if header is not None:
+                    text_steps.add((values[2], int(values[3])))
+                require((pending_header is not None) == (header == "0"))
+                if pending_header is not None:
+                    header_key, detail = pending_header
+                    require(header_key == (*values[:4], values[7]))
+                    pending_header = None
+            access[source] = line, compact, detail
         elif line.startswith("overlap="):
             overlaps += 1
         elif line.startswith("scale="):
@@ -532,12 +563,16 @@ def journey_metrics(lines, *, failed_methods):
                         samples[row] = [sample]
                     if node == source and any(labels):
                         require(owner in access)
-                        record, compact = access.pop(owner)
+                        record, compact, detail = access.pop(owner)
                         require(encoded == compact and photo == (" photo=1 " in record))
                         if " photoOption=1 " in record:
                             require(" available=1 " in row and (" replyShort=1 " in row or " photoShort=1 " in row))
-                        samples.setdefault(row, []).append(record)
+                        records = samples.setdefault(row, [])
+                        if detail is not None:
+                            records.append(detail)
+                        records.append(record)
             require(not bindings and not access)
+            text_steps.clear()
             placed = sum(local for local, _, _ in targets.values())
             chain = sum(live for _, live, _ in targets.values())
             rest = issues - len(targets) - overlaps
@@ -632,7 +667,7 @@ def journey_metrics(lines, *, failed_methods):
             targets.clear()
             overlaps = 0
     require(not scales and pending is None and not targets and not overlaps and not windows and not edges
-            and not action_edges and not routes and not bindings and not access)
+            and not action_edges and not routes and not bindings and not access and pending_header is None)
     # Withhold earlier scales until the entire report validates.
     yield from summaries
 

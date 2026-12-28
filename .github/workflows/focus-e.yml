@@ -600,6 +600,7 @@ jobs:
               --tests studio.apps.chat.PhotoCompositionTest \
               --tests studio.apps.chat.QuotePreviewTest \
               --tests studio.apps.chat.InstalledPhotoRouteTest \
+              --tests studio.apps.chat.HeaderPressTest \
               --tests studio.apps.chat.ProofMenuTest \
               --tests studio.apps.chat.PictureQuoteTest \
               --tests studio.apps.chat.PhotoRouteTest \
@@ -1116,6 +1117,10 @@ jobs:
                   "eitherAlbumSignalExcludesTheRoute",
                   "missingFirstPageBindingCannotRelocateReply",
               })
+              check("HeaderPressTest", {
+                  "aPartialHeaderRetiresMoreBeforeRecomposition",
+                  "aClearCornerRevealsTheSameTextWithoutAHeader",
+              })
               check("ProofMenuTest", {
                   "clippedProofKeepsAttachAndSelectionOnTheSameMessage",
                   "onlyTheProofThreadCanOfferItsTextActions",
@@ -1306,7 +1311,7 @@ jobs:
               require(output in app and not len(output))
               failed_methods = {method_name(case) for case in app.findall("testcase") if len(case)}
               lines = (output.text or "").splitlines()
-              journey = list(helpers["journey_metrics"](lines, failed_methods=failed_methods))
+              journey = list(helpers["journey_metrics"](lines, failed_methods=failed_methods, header_edges=True))
           except ValueError:
               print("diagnostics_only=1 journey_observed=0 paired_observed=0")
               raise

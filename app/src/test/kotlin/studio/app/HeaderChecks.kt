@@ -1,0 +1,66 @@
+package studio.app
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.InternalComposeApi
+import androidx.compose.runtime.currentComposer
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsOwner
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+
+// Use the mounted chat modifier, including its placement callbacks. No More or message action may be invoked.
+@OptIn(InternalComposeApi::class)
+internal fun checkHeaderHistory(mount: ((SemanticsOwner) -> Unit, @Composable () -> Unit) -> Unit) {
+    checkReplacements()
+    val type = Class.forName("studio.apps.chat.timeline.PhotoRoutes")
+    val create = type.declaredConstructors.single { !it.isSynthetic }.apply { isAccessible = true }
+    val more = type.declaredMethods.single { it.name == "more" }
+    val bounds = Class.forName("studio.apps.chat.PressBounds").constructors.single { it.parameterCount == ONE }
+    val history = HeaderHistory()
+    var active = false
+    val rows = create.newInstance("synthetic", { active })
+    val other = create.newInstance("synthetic", { false })
+
+    fun verify(tree: SemanticsOwner) {
+        val raw = tree.getAllSemanticsNodes(false)
+        val node = raw.first { SemanticsActions.OnClick in it.config }
+        check(history.sample(rows, node, ONE, raw) == "1 1 1 1 1 1 -1 -1 -1")
+        check(history.sample(other, node, ONE, raw) == "1 1 1 0 1 0 -1 -1 -1")
+        active = true
+        check(history.sample(rows, node, TWO, raw) == null)
+        active = false
+        check(history.sample(rows, node, THREE, raw) == "1 1 1 1 1 1 0 0 0")
+        check(history.sample(other, node, THREE, raw) == "1 1 1 0 1 0 -1 -1 -1")
+    }
+
+    mount(::verify) {
+        for ((route, height) in listOf(rows to FULL, other to CUT)) {
+            val press = bounds.newInstance(mutableStateOf<Any?>(null))
+            val target = Modifier.size(FULL.dp, height.dp).semantics { onClick { error("invoked") } }
+            Box(more.invoke(route, target, press, currentComposer, ZERO) as Modifier)
+        }
+    }
+}
+
+private fun checkReplacements() {
+    val press = Any()
+    val token = Any()
+    val interval = Any()
+    val before = HeaderHistory.Sample(press, token, interval)
+    check(HeaderHistory.Sample(Any(), Any(), Any()).changes(before) == "1 1 1")
+    check(HeaderHistory.Sample(press, token, Any()).changes(before) == "0 0 1")
+    check(HeaderHistory.Sample(press, null, interval).changes(before) == "0 1 0")
+}
+
+private const val ZERO = 0
+private const val ONE = 1
+private const val TWO = 2
+private const val THREE = 3
+private const val CUT = 47
+private const val FULL = 48

@@ -58,6 +58,13 @@ internal fun SemanticsNode.reportRoute(
     key: String,
     word: (String) -> String,
     report: (String) -> Unit,
+) = reportRoute(key, word, {}, report)
+
+internal fun SemanticsNode.reportRoute(
+    key: String,
+    word: (String) -> String,
+    header: (Any) -> Unit,
+    report: (String) -> Unit,
 ) {
     val actions = config.getOrNull(SemanticsActions.CustomActions).orEmpty()
     if (actions.isEmpty()) return
@@ -68,6 +75,7 @@ internal fun SemanticsNode.reportRoute(
     val locals = locals()
     reportSample(prefix, locals, report)
     if (reply != NO || proof != NO) {
+        RouteLocals.text?.let { locals[it] }?.let { header(it.field("routes")) }
         report("accessEdge=$source node=$id placed=${layoutInfo.isPlaced.bit()} ${access(locals)}")
     }
     reportChildren(prefix, report)
@@ -277,20 +285,12 @@ private fun Any.exposed(getter: String): LayoutCoordinates {
     return press.read("getExposed") as LayoutCoordinates
 }
 
-// Equal bounds and labels cannot distinguish two overlapping messages. Stay inside this layout's modifiers.
-private fun SemanticsNode.ownsPress(exposed: LayoutCoordinates): Boolean {
-    val coordinates = layoutInfo.coordinates
-    return generateSequence(coordinates) { it.parentCoordinates }
-        .takeWhile { it !== coordinates.parentLayoutCoordinates }
-        .any { it === exposed }
-}
-
 private fun Any?.exposure() = this?.read("getPress").bound("getExposed")
 
 private fun Any.field(name: String): Any =
     checkNotNull(javaClass.getDeclaredField(name).apply { isAccessible = true }.get(this))
 
-private fun Any.read(name: String): Any? = javaClass.getDeclaredMethod(name).apply { isAccessible = true }.invoke(this)
+internal fun Any.read(name: String): Any? = javaClass.getDeclaredMethod(name).apply { isAccessible = true }.invoke(this)
 
 private const val YES = 1
 private const val NO = 0

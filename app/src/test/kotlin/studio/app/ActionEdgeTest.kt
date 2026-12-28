@@ -65,6 +65,7 @@ internal class ActionEdgeTest {
         }
         ReplySource.entries.forEach(::checkReplyOwner)
         checkUnboundText()
+        checkHeaderHistory(::checkTree)
     }
 
     // Install the real chat local only at the raw source, before any selection or reply has bound.
@@ -90,6 +91,8 @@ internal class ActionEdgeTest {
                     "photo=0 photoOption=-1 text=1 selection=0 owner=-1 registered=0 short=0 header=0 " +
                     "token=-1 visible=-1 replyBound=0 labelBound=0 option=0 optionReply=-1",
             )
+            val header = records.single { it.startsWith("headerEdge:1 ") }
+            check(header == "headerEdge:1 ${source.id} 0 1.3 55 1 0 -1 -1 -1 0 -1 -1 -1")
             val address = "${source.id} 0 1.3 55 1 0 ${source.id} 1"
             check(edge.compactEdge() == "accessEdge:1 $address 0 -1 1 0 -1 0 0 0 -1 -1 0 0 0 -1")
         }

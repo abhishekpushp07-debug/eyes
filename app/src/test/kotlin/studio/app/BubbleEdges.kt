@@ -19,10 +19,12 @@ import studio.script.model.pack.TitlePack
 internal fun View.reportBubbleEdges(
     observation: Int,
     title: TitlePack,
+    headers: HeaderHistory = HeaderHistory(),
 ) {
     val owners = buildList { collectShownOwners(this) }
     for ((index, owner) in owners.withIndex()) {
-        owner.reportEdges(index, resources.configuration.fontScale, observation, title::word) {
+        val frame = EdgeFrame(index, resources.configuration.fontScale, observation, headers)
+        owner.reportEdges(frame, title::word) {
             System.out.appendLine(it.compactEdge())
         }
     }
@@ -60,20 +62,47 @@ internal fun String.compactEdge(): String {
     }
 }
 
+private class EdgeFrame(
+    val index: Int,
+    val scale: Float,
+    val observation: Int,
+    val headers: HeaderHistory,
+) {
+    val key = "root=$index scale=$scale observation=$observation"
+
+    fun header(
+        source: SemanticsNode,
+        routes: Any,
+        raw: Collection<SemanticsNode>,
+    ): String? {
+        val state = headers.sample(routes, source, observation, raw) ?: return null
+        return "headerEdge:1 ${source.id} $index $scale $observation $state"
+    }
+}
+
 internal fun SemanticsOwner.reportEdges(
     index: Int,
     scale: Float,
     observation: Int,
     word: (String) -> String,
     report: (String) -> Unit,
+) = reportEdges(EdgeFrame(index, scale, observation, HeaderHistory()), word, report)
+
+private fun SemanticsOwner.reportEdges(
+    frame: EdgeFrame,
+    word: (String) -> String,
+    report: (String) -> Unit,
 ) {
-    val key = "root=$index scale=$scale observation=$observation"
+    val key = frame.key
     val raw = getAllSemanticsNodes(false).associateBy { it.id }
-    for (source in raw.values) source.reportRoute(key, word, report)
+    for (source in raw.values) {
+        val header: (Any) -> Unit = { frame.header(source, it, raw.values)?.let(report) }
+        source.reportRoute(key, word, header, report)
+    }
     for (node in getAllSemanticsNodes(true)) {
         val actions = node.config.getOrNull(SemanticsActions.CustomActions).orEmpty()
         if (node.boundsInRoot.isEmpty) continue
-        if (index != FIRST || actions.isEmpty() || !node.hasGestures()) {
+        if (frame.index != FIRST || actions.isEmpty() || !node.hasGestures()) {
             node.actionEdge(raw[node.id], key)?.let(report)
             continue
         }
@@ -81,12 +110,7 @@ internal fun SemanticsOwner.reportEdges(
             generateSequence(node.parent) { it.parent }.firstOrNull {
                 SemanticsProperties.VerticalScrollAxisRange in it.config
             }
-        val local =
-            raw[node.id]
-                ?.config
-                ?.getOrNull(SemanticsActions.CustomActions)
-                .orEmpty()
-                .size
+        val local = raw[node.id].customCount()
         val reply = actions.count { it.label == word(LexKeys.LIVE_REPLY_ACTION) }
         val proof = actions.count { it.label == word(LexKeys.EVIDENCE_ATTACH) }
         report(
@@ -98,6 +122,13 @@ internal fun SemanticsOwner.reportEdges(
 }
 
 private fun TitlePack.word(key: String) = lexicon[key] ?: Lexicons.defaults.text(key)
+
+private fun SemanticsNode?.customCount() =
+    this
+        ?.config
+        ?.getOrNull(SemanticsActions.CustomActions)
+        .orEmpty()
+        .size
 
 private fun SemanticsNode?.parentId() = this?.parent?.id ?: ABSENT
 

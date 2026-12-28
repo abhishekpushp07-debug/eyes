@@ -29,6 +29,7 @@ internal class A11yAuditTest {
         val pictures = if (scale == DEFAULT) EpisodePictures() else null
         val layoutStages = CRITICAL.toMutableSet()
         val audit = JourneyAudit(layoutStages, scale)
+        val headers = HeaderHistory()
         var observation = BEFORE_FIRST
         lateinit var title: TitlePack
         var dark = true
@@ -38,7 +39,7 @@ internal class A11yAuditTest {
                 // A route can bypass the chat list or the transient banner. Audit either when mounted.
                 if (stage in ADDITIONAL_LAYOUT) layoutStages.add(stage)
                 audit.observe(stage, root, dark)
-                root.reportBubbleEdges(++observation, title)
+                root.reportBubbleEdges(++observation, title, headers)
                 pictures?.observe(stage, root, dark)
             }.use { player ->
                 title = player.episode.title

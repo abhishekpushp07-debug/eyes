@@ -512,7 +512,12 @@ class NoticeMetricsTest(unittest.TestCase):
                             f'<system-out>{CANARY}\n{outputs.get(name, "")}</system-out></testsuite>')
         app = reports["A11yAuditTest"]
         xml = app.read_text()
+        header = "headerEdge:1 12 0 2.0 55 1 0 -1 -1 -1 0 -1 -1 -1\n"
+        sample = ("routeEdge:1 12 0 2.0 55 1 0 12 1 0 0 0 0 -1 -1 -1 1\n" + header +
+                  "accessEdge:1 12 0 2.0 55 1 0 12 1 0 -1 1 0 -1 0 0 0 -1 -1 0 0 0 -1\n")
+        paired = xml.replace("scale=2.0", sample + "scale=2.0").ljust(1024 * 1024)
         for case, data in (("control", xml), ("truncated", xml[:-1]),
+                           ("exact", paired), ("oversize", paired + " "), ("stripped", paired.replace(header, "")),
                            ("duplicate", xml.replace("</system-out>", "</system-out><system-out/>")),
                            ("partial", xml.replace("2.0 screens=118", "2.0 screens=117"))):
             with self.subTest(case=case):
@@ -524,12 +529,13 @@ class NoticeMetricsTest(unittest.TestCase):
                 self.assertNotIn(CANARY, result.stdout)
                 self.assertEqual(result.stdout.count("ScrollingDateShotsTest."), 2)
                 self.assertIn("media_observed=22 media_assertions=1", result.stdout)
-                if case == "control":
+                if case in ("control", "exact"):
                     self.assertEqual(result.stdout.count("_failed=1\n"), 4)
                     self.assertEqual(result.stdout.count("noticeMore hold="), 248)
                     self.assertEqual(result.stdout.count(" screens=118 "), 3)
                 else:
-                    self.assertIsNone(re.search(r"(?m)^(?:notice|reply_owner|scale=|window_links=)", result.stdout))
+                    self.assertIsNone(re.search(r"(?m)^(?:notice|reply_owner|scale=|window_links=|headerEdge)",
+                                                result.stdout))
                     self.assertIn("diagnostics_only=1 journey_observed=0 paired_observed=0", result.stdout)
 
 
@@ -549,14 +555,18 @@ class JourneyMetricsTest(unittest.TestCase):
               "photo=0 photoOption=-1 text=0")
     compact_route = "routeEdge:1 12 0 1.3 104 1 0 12 0 0 0 0 0 -1 -1 -1 1"
     compact_access = "accessEdge:1 12 0 1.3 104 1 0 12 0 0 -1 0"
+    compact_text = compact_access[:-1] + "1 1 1 1 1 0 1 1 1 1 0 -1"
+    compact_available = compact_access[:-1] + "1 1 1 1 1 1 1 1 1 1 0 -1"
+    compact_header = "headerEdge:1 12 0 1.3 104 0 1 1 1 1 1 -1 -1 -1"
 
-    def summaries(self, rows, total=1):
+    def summaries(self, rows, total=1, *, header_edges=False):
         lines = rows + [
             f"scale={scale} screens=118 nodes=2293 contrastPairs=148 issues={2 if scale == '1.3' else 0} "
             f"targets={total if scale == '1.3' else 0}"
             for scale in ("1.3", "1.0", "2.0")
         ]
-        return list(runpy.run_path(str(SCRIPT))["journey_metrics"](lines, failed_methods={"largeText"}))
+        metrics = runpy.run_path(str(SCRIPT))["journey_metrics"]
+        return list(metrics(lines, failed_methods={"largeText"}, header_edges=header_edges))
 
     def test_all_three_journeys_require_exact_coverage_and_cannot_hide_issues(self):
         metrics = runpy.run_path(str(SCRIPT))["journey_metrics"]
@@ -797,6 +807,71 @@ class JourneyMetricsTest(unittest.TestCase):
         for ending in ([], [clean[-1], access], [route.replace(":1", ":2"), clean[-1]]):
             with self.assertRaises(ValueError):
                 next(metrics(start + [route, access] + ending, failed_methods=set()))
+
+    def test_header_history_preserves_absence_inactive_full_and_replacement(self):
+        route, header, access = self.compact_route, self.compact_header, self.compact_text
+        target = [self.target, self.context.replace("custom=0", "custom=1"), self.window,
+                  self.action.replace("custom=-1", "custom=12")]
+        prior = [s.replace("12 0 1.3 104", "18 1 1.3 103").replace(" 12 ", " 18 ")
+                 for s in (route, self.compact_available)]
+        gap = [s.replace("103", "102") for s in prior]
+        prefix = "headerEdge=12 root=0 scale=1.3 observation=104 sourcePlaced=0 "
+        for state, fields in (
+            ("0 -1 -1 -1 0", "attached=0 headerPlaced=-1 fullWindowAndTouch=-1 pressToken=-1 measuredHeader=0"),
+            ("1 -1 -1 0 0", "attached=1 headerPlaced=-1 fullWindowAndTouch=-1 pressToken=0 measuredHeader=0"),
+            ("1 0 -1 1 0", "attached=1 headerPlaced=0 fullWindowAndTouch=-1 pressToken=1 measuredHeader=0"),
+            ("1 1 0 1 0", "attached=1 headerPlaced=1 fullWindowAndTouch=0 pressToken=1 measuredHeader=0"),
+            ("1 1 1 1 1", "attached=1 headerPlaced=1 fullWindowAndTouch=1 pressToken=1 measuredHeader=1"),
+        ):
+            row = header.replace("104 0 1 1 1 1 1", "104 0 " + state)
+            result = self.summaries(target + gap + [route, row, access], header_edges=True)
+            self.assertIn(prefix + fields + " mountChanged=-1 tokenChanged=-1 intervalChanged=-1", result)
+            self.assertIn("header=0", result[result.index(self.route) + 2])
+        for changes in ("0 0 0", "0 0 1", "0 1 0", "1 1 1"):
+            row = header.replace("-1 -1 -1", changes)
+            output = self.summaries(target + prior + [route, row, access], header_edges=True)
+            mount, token, interval = changes.split()
+            changed, = [s for s in output if s.startswith("headerEdge=")]
+            self.assertTrue(changed.endswith(f"mountChanged={mount} tokenChanged={token} intervalChanged={interval}"))
+            with self.assertRaises(ValueError):
+                self.summaries(target + gap + [route, row, access], header_edges=True)
+        self.summaries(target + [route, access])
+        with self.assertRaises(ValueError):
+            self.summaries(target + [route, header, access])
+
+    def test_last_scale_requires_header_only_for_its_exact_raw_text_source(self):
+        metrics = runpy.run_path(str(SCRIPT))["journey_metrics"]
+        clean = [f"scale={s} screens=118 nodes=2293 contrastPairs=148 issues=0 targets=0"
+                 for s in ("1.0", "2.0", "1.3")]
+        route, header, access = self.compact_route, self.compact_header, self.compact_text
+        active = self.compact_available
+        sibling, other, text, available = (s.replace(" 12 ", " 18 ") for s in (route, header, access, active))
+        child = route.replace(" 12 0 0 0 0", " 19 0 1 0 0")
+        valid = [route, header, access, child, sibling, available]
+        rows = [*clean[:2], *valid, clean[-1]]
+        self.assertEqual(6, len(list(metrics(rows, failed_methods=set(), header_edges=True))))
+        twins = [*clean[:2], route, header, access, sibling, other, text, clean[-1]]
+        self.assertEqual(6, len(list(metrics(twins, failed_methods=set(), header_edges=True))))
+        for sample in ([route, access], [route, access, header], [route, header, header, access],
+                       [route, other, access, sibling, header, text], [route, sibling, other, header, access, text],
+                       [route, sibling, header, other, text, access],
+                       [route, header, active], [route, header, self.compact_access],
+                       [route, other, access, sibling, available], [*valid, other], [*valid, clean[-1], other],
+                       [*valid, header.replace(" 12 ", " 19 ")], [self.route, self.access],
+                       [*valid, header[:-1]], [route, header, access[:-2]]):
+            with self.subTest(sample=sample), self.assertRaises(ValueError):
+                next(metrics([*clean[:2], *sample, clean[-1]], failed_methods=set(), header_edges=True))
+        with self.assertRaises(ValueError):
+            next(metrics([*rows, other], failed_methods=set(), header_edges=True))
+        for old, new in ((":1 ", ":2 "), (":1 ", ":1  "), (" 12 ", " 19 "), (" 12 0 ", " 12 1 "),
+                         ("1.3", "2.0"), ("104", "103"), ("104 0", "104 1"), ("104 0", "104 " + CANARY),
+                         ("1 1 1 1 1", "0 1 1 1 1"), ("1 1 1 1 1", "1 0 1 1 1"),
+                         ("1 1 1 1 1", "1 1 -1 1 1"), ("1 1 1 1 1", "1 1 1 -1 1"),
+                         ("-1 -1 -1", "-1 0 -1"), ("-1 -1 -1", "1 0 2"), ("-1 -1 -1", "1 1 1"),
+                         ("-1 -1 -1", "-1 -1"), ("-1 -1 -1", "-1 -1 -1 0")):
+            bad = [line.replace(old, new) if line == header else line for line in rows]
+            with self.subTest(old=old, new=new), self.assertRaises(ValueError):
+                next(metrics(bad, failed_methods=set(), header_edges=True))
 
     def test_access_matches_every_raw_source_before_filtering(self):
         metrics = runpy.run_path(str(SCRIPT))["journey_metrics"]
