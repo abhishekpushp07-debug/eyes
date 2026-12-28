@@ -54,7 +54,7 @@ private fun SlicePlayer.awaitMenu(
         val coordinates = marker.layoutInfo.coordinates
         val scale = coordinates.localToRoot(PROBE) - coordinates.localToRoot(Offset.Zero)
         val panel = items.single { SemanticsProperties.VerticalScrollAxisRange in it.config }
-        val ready = scale == PROBE && panel.computeEffectiveAlpha() == 1f
+        val ready = scale == PROBE && panel.computeEffectiveAlpha() == FULL_ALPHA
         val terminal = ready && frame >= CHECKPOINT
         val sample = "$path frame=$frame ready=$ready span=$scale viewport=${panel.boundsInWindow}"
         val options = traceOptions(items, description, sample)
@@ -102,6 +102,7 @@ private fun List<SemanticsNode>.option(
 private const val FIRST = 0
 private const val CHECKPOINT = 5
 private const val ENTRY_LIMIT = 24
+private const val FULL_ALPHA = 1f
 private const val SPAN = 1024f
 private val PROBE = Offset(SPAN, SPAN)
 private const val ONE_FRAME = 1
