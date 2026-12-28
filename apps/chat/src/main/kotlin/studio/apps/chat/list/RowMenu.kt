@@ -14,17 +14,23 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
@@ -54,6 +60,8 @@ private const val EDGE = 0
 private const val MENU_TIER = 2
 private const val HIDDEN = 0f
 private const val SHOWN = 1f
+
+private val LocalMenuVisible = staticCompositionLocalOf { false }
 
 internal enum class RowOption { INFO, SEARCH }
 
@@ -150,37 +158,52 @@ private fun rowMenuSurface(
     val motion = Studio.motion.pillIn.spec
     val progress = remember(menu, reduced) { Animatable(if (reduced) SHOWN else HIDDEN) }
     LaunchedEffect(progress) { if (!reduced) progress.animateTo(SHOWN, motion) }
+    // A transparent graphics layer still accepts pointer and accessibility actions.
+    // Popup's own layer is transparent until placement, even with reduced motion.
+    val placed = remember(menu) { mutableStateOf(false) }
+    val visible = remember(progress, placed) { derivedStateOf { placed.value && progress.value > HIDDEN } }
     val panel =
         Modifier
+            .onGloballyPositioned { placed.value = true }
             .padding(size.space8)
             .graphicsLayer { alpha = progress.value }
             .shadow(size.space4, shape)
     Surface(tier = MENU_TIER, modifier = panel, shape = shape) {
-        Column(
-            Modifier
-                .widthIn(min = size.minTouchTarget)
-                .width(IntrinsicSize.Max)
-                .verticalScroll(rememberScrollState())
-                .padding(vertical = size.space4),
-        ) {
-            if (attach != null) {
-                val use = rememberControlAction { session.choose(attach) }
-                QuietButton(
-                    Studio.lexicon.text(LexKeys.ARGUMENT_USE),
-                    { if (!use()) return@QuietButton },
-                    Modifier.semantics { onClick(action = use) },
-                )
-            }
-            for (option in RowOption.entries) {
-                val select = {
-                    menu.select(option)
-                    true
+        CompositionLocalProvider(LocalMenuVisible provides visible.value) {
+            Column(
+                Modifier
+                    .widthIn(min = size.minTouchTarget)
+                    .width(IntrinsicSize.Max)
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = size.space4),
+            ) {
+                if (attach != null) attachOption(session, attach)
+                for (option in RowOption.entries) {
+                    val select = {
+                        menu.select(option)
+                        true
+                    }
+                    Modifier.menuItem(label(option), menu.hint(option), style, { session.choose(select) })
                 }
-                Modifier.menuItem(label(option), menu.hint(option), style, { session.choose(select) })
+                messageOptions(menu.thread, style, session)
             }
-            messageOptions(menu.thread, style, session)
         }
     }
+}
+
+@Composable
+private fun attachOption(
+    session: MenuSession,
+    attach: () -> Boolean,
+) {
+    val enabled = LocalMenuVisible.current
+    val use = rememberControlAction { enabled && session.choose(attach) }
+    QuietButton(
+        Studio.lexicon.text(LexKeys.ARGUMENT_USE),
+        { if (!use()) return@QuietButton },
+        if (enabled) Modifier.semantics { onClick(action = use) } else Modifier.clearAndSetSemantics { disabled() },
+        enabled = enabled,
+    )
 }
 
 @Composable
@@ -236,7 +259,7 @@ private fun Modifier.menuItem(
 ) {
     val item = fillMaxWidth().defaultMinSize(minHeight = Studio.dimens.minTouchTarget)
     val target =
-        if (hint == null) {
+        if (hint == null && LocalMenuVisible.current) {
             val active = rememberControlAction(select)
             item
                 .semantics {
