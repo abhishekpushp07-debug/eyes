@@ -519,6 +519,7 @@ jobs:
               --tests studio.apps.chat.MediaLayoutTest \
               --tests studio.apps.chat.EdgePlacementTest \
               --tests studio.apps.chat.EdgeMenuTest \
+              --tests studio.apps.chat.ClippedReplyTest \
               --tests studio.apps.chat.EarlierAccessTest.sameSlotReplacementRequiresAFreshReveal \
               --tests studio.apps.chat.EdgeNeighborTest \
               --tests studio.apps.chat.HiddenEdgeTest \
@@ -890,6 +891,9 @@ jobs:
                   for child in case:
                       for line in re.findall(r"\(" + name + r"\.kt:([0-9]{1,5})\)", child.text or "")[:3]:
                           print(f"{name}_line={line}")
+                      if name == "NoticePhotoRecipientTest":
+                          for number in re.findall(r"\(NoticeMore\.kt:([0-9]{1,5})\)", child.text or "")[:3]:
+                              print(f"NoticeMore_line={number}")
                       if name == "WaitingHistoryTest":
                           for source, number in re.findall(
                                   r"\((CoveredHistory|WaitingHistoryChecks)\.kt:([0-9]{1,5})\)", child.text or "")[:4]:
@@ -998,6 +1002,12 @@ jobs:
                   "menuRestoresAnExpandedTranscriptInsideALargerVoiceRow",
                   "returningPhotoRequiresFreshMenuActions",
                   "returningMoreRejectsAnOldClickAndAnInterruptedPress",
+                  "moreKeepsFullTargetsDuringEntry",
+                  "moreKeepsFullTargetsWithReducedMotion",
+              })
+              check("ClippedReplyTest", {
+                  "directReplySurvivesRevealButNotUnplacement",
+                  "receiptMergesOnlyTheCurrentBubbleReply",
               })
               check("MessagePlacementTest", {"unplacedParentRetiresActionsEvenWhenTheKeyStaysVisible",
                                              "detachingThePreviousSourceLeavesTheReplacementActive"})
@@ -1081,7 +1091,17 @@ jobs:
               "revealedNoticePhotoOpensTheViewer",
               "revealedNoticePhotoHoldOpensTheMessageMenu",
           })
+          number = r"-?[0-9]{1,6}[.][0-9]"
+          rect = rf"Rect[.]fromLTRB[(]{number}, {number}, {number}, {number}[)]"
+          option = r"(?:chat[.]a11y[.]reply|chat[.]media[.]photo|decision[.]showOptions|chat[.]earlier[.]message)"
+          more = re.compile(
+              r"noticeMore hold=(true|false) opening=([12]) frame=([0-9]|1[0-9]|2[0-4]) ready=(true|false) "
+              rf"span=Offset[(]{number}, {number}[)] viewport={rect} key=({option}) id=-?[0-9]{{1,10}} "
+              rf"enabled=(true|false) layout=[0-9]{{1,5}} x [0-9]{{1,5}} window={rect} touch={rect} "
+              r"first=(null|hidden|windowWidth|windowHeight|touchWidth|touchHeight)")
           for line in (notice.findtext("system-out") or "").splitlines():
+              if more.fullmatch(line):
+                  print(line)
               if re.fullmatch(r"noticePath=104 hold=(true|false)", line):
                   print(line)
               if re.fullmatch(r"notice=104 missing=[0-9.-]+ accepted=(true|false) axis=[0-9.-]+", line):
