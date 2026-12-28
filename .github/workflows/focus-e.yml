@@ -749,9 +749,10 @@ jobs:
           chat = Path("apps/chat")
           files = list((chat / "build").rglob("*.png"))
           frames = [(f"media-passage-{i}-true", theme) for theme in ("notnight", "night") for i in range(3)]
+          import json
           import os
           from hashlib import sha256
-          compared = set()
+          compared = []
           for key, theme in frames + [("timeline-date", "notnight")]:
               base = f"{key}-w412dp-h915dp-{theme}-1.0"
               reference = chat / "src/test/snapshots" / (base + ".png")
@@ -771,8 +772,10 @@ jobs:
               pair = int(key.split("-")[2])
               change = sha256(bytes(x != y for x, y in zip(a, b))).hexdigest()
               print(f"{key} theme={theme} pair_diff={len(diff)} mask={change}")
-              print(f"{key} theme={theme} ref_rgba={sha256(a).hexdigest()} actual_rgba={sha256(b).hexdigest()}")
+              ref_hash, actual_hash = sha256(a).hexdigest(), sha256(b).hexdigest()
+              print(f"{key} theme={theme} ref_rgba={ref_hash} actual_rgba={actual_hash}")
               unexplained = diff.copy()
+              changes = []
               for slot, top in enumerate((475, 663), start=2 * pair):
                   old, new = mask(a, top), mask(b, top)
                   if old is None or new is None:
@@ -783,15 +786,21 @@ jobs:
                       break
                   rows = {i // 412 for i in new}
                   bands = sum(1 for y in rows if y-1 not in rows)
-                  unexplained -= old | new
+                  changed = diff & (old | new)
+                  unexplained -= changed
+                  if changed:
+                      ys, xs = zip(*(divmod(i, 412) for i in changed))
+                      changes.append((slot, len(changed), min(xs), min(ys), max(xs), max(ys)))
+                      print(f"{key} theme={theme} slot={slot} changed={len(changed)} "
+                            f"bounds={min(xs)},{min(ys)},{max(xs)},{max(ys)}")
                   shared_changes = len(diff & old & new)
                   print(f"{key} theme={theme} slot={slot} shared_changes={shared_changes} ref_ink={len(old)} actual_ink={len(new)} bands={bands} "
                         f"lost={len(old-new)} gained={len(new-old)} shared={len(old & new)}")
               else:
                   print(f"{key} theme={theme} outside_ink={len(unexplained)}")
                   if diff and not unexplained:
-                      compared.add(f"{key} width=412 dark={str(theme == 'night').lower()}")
-          (Path(os.environ["RUNNER_TEMP"]) / "pairs").write_text("\n".join(sorted(compared)))
+                      compared.append((pair, str(theme == "night").lower(), ref_hash, actual_hash, len(diff), changes))
+          (Path(os.environ["RUNNER_TEMP"]) / "pairs").write_text(json.dumps(compared))
           PY
           # A fresh focused runner lacks unrelated JUnit XML. Never use this diagnostic as a full gate.
           "${gradle[@]}" :ledgerCheck >"$RUNNER_TEMP/ledger" 2>&1 || ledger=$?
@@ -898,7 +907,7 @@ jobs:
           print(f"media_cases={len(shots.findall('testcase'))} media_failures={len(shots.findall('.//failure'))}")
           frames = {}
           slots = []
-          briefs = set()
+          briefs = {}
           output, = shots.iter("system-out")
           require(output in shots and not len(output))
           for line in (output.text or "").splitlines():
@@ -919,7 +928,7 @@ jobs:
                   require(0 <= left < left + width <= 412 and 0 <= top < top + height <= 915)
                   require(ranges[0][0] == 0 and all(start <= end for start, end in ranges))
                   require(all(a[1] <= b[0] for a, b in zip(ranges, ranges[1:])))
-                  briefs.add(key)
+                  briefs[key] = (left, top, width, height)
                   print(line)
               match = re.fullmatch(r"frame=(media-(?:passage-[0-9]+-(?:true|false)|note-(?:true|false)|album|document|voice) width=(?:360|412) dark=(?:true|false)) failed=(true|false)", line)
               if match:
@@ -1046,7 +1055,15 @@ jobs:
           require(set(frames) == expected and bool(media) == any(frames.values()))
           passages = {name for name, bad in frames.items() if bad and re.fullmatch(
               r"media-passage-[0-2]-true width=412 dark=(?:true|false)", name)}
-          compared = set((folder / "pairs").read_text().splitlines())
+          import json
+          pairs = json.loads((folder / "pairs").read_text())
+          compared = {f"media-passage-{pair}-true width=412 dark={dark}" for pair, dark, *_ in pairs}
+          try:
+              helpers["passage_attribution"](briefs, pairs, passages)
+              attributed = True
+          except ValueError:
+              attributed = False
+          print(f"passage_attributed={int(attributed)}")
           print(f"brief_canvases={len(briefs)}")
           covered = compared == passages and [slot for slot, _ in slots] == list(range(6)) and len(briefs) == 6
           aligned = False
@@ -1056,7 +1073,7 @@ jobs:
                   f"{slot} {page}\n" for slot, page in slots)
           print(f"passage_failed={len(passages)} passage_ink_covered={len(compared)} aligned={int(aligned)}")
           if os.environ["MATRIX_ONLY"] == "true":
-              require(covered and media == failed and not media and not missing)
+              require(attributed and covered and media == failed and not media and not missing)
               sys.exit(0)
           notice, _ = check("NoticePhotoRecipientTest", {
               "clippedNoticePhotoOpensFromMore",
@@ -1123,7 +1140,7 @@ jobs:
           lines = (output.text or "").splitlines()
           for summary in helpers["journey_metrics"](lines, failed_methods=failed_methods):
               print(summary)
-          require(aligned and media == failed and not sum(runs) and not failed and not missing and not other)
+          require(attributed and aligned and media == failed and not sum(runs) and not failed and not missing and not other)
           PY
           test "$reports" -eq 0
           test "$tests" -eq 0

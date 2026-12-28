@@ -6,6 +6,7 @@ import stat
 import sys
 from contextlib import ExitStack
 from decimal import Decimal
+from hashlib import sha256
 from xml.etree import ElementTree
 
 MAX_BYTES = 1024 * 1024
@@ -53,6 +54,44 @@ def green_report(path, suite, expected, *, robolectric=False):
     require(all(not len(case) and case.get("classname") == suite for case in cases))
     require({re.sub(suffix, "", case.get("name", "")) for case in cases} == expected)
     return root
+
+
+# Fingerprints of failures in job 161380912994, never passing references.
+# SHA-256 of the concatenated reference and actual SHA-256 bytes, in pair order.
+FAILED_PAIRS = {
+    "false": (
+        "e7fb7e53c41b41231300c1218d2e93e2c627fdf19bbf23993797353644de252b",
+        "5b963ba2f9d5cba2e4230405f361676fa849171d0503c1a2b8303bdc10e5405d",
+        "a00e046e26d8017300851e7f4fe75c41b64425eb1690358df42dfdb7f2fd619e",
+    ),
+    "true": (
+        "dfa560298d1ca1bf400e4457ec53f4d14e9ad0dd1825c5e7d7fff2b7669cfb7e",
+        "08c2cf49cbda0596da9fdf0bb3e4733e0be2a78a1530e1b452462a8babd341a7",
+        "e2413dc48a1229a23adbbcc0e3fa2072debb0717517fcb0256519b08bae34b4e",
+    ),
+}
+
+
+def passage_attribution(briefs, pairs, failed):
+    """Match numeric ink evidence to the measured canvas, independent of page alignment."""
+    expected = {(slot, dark): (24, 550 + 188 * (slot % 2), 216, 69)
+                for slot in (2, 4, 5) for dark in ("false", "true")}
+    require(briefs == expected)
+    seen = set()
+    for pair, dark, reference, actual, total, changes in pairs:
+        name = f"media-passage-{pair}-true width=412 dark={dark}"
+        require(name in failed and name not in seen and pair in range(3) and dark in FAILED_PAIRS)
+        seen.add(name)
+        require(all(re.fullmatch("[a-f0-9]{64}", digest) for digest in (reference, actual)))
+        require(sha256(bytes.fromhex(reference + actual)).hexdigest() == FAILED_PAIRS[dark][pair])
+        require(len(changes) == 2 and total == sum(row[1] for row in changes))
+        for offset, (slot, count, x0, y0, x1, y1) in enumerate(changes):
+            require(slot == 2 * pair + offset and count > 0)
+            if (slot, dark) in briefs:
+                x, y, width, height = briefs[slot, dark]
+                require(x <= x0 <= x1 < x + width and y <= y0 <= y1 < y + height)
+                require(count <= (x1 - x0 + 1) * (y1 - y0 + 1))
+    require(seen == failed)
 
 
 def rect_size(rect):

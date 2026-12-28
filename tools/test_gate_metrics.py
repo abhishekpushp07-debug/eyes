@@ -53,6 +53,40 @@ class GreenReportTest(unittest.TestCase):
                 self.read(self.path, self.suite, {"first", "second"}, robolectric=True)
 
 
+class PassageTest(unittest.TestCase):
+    def test_measured_ink_is_bound_to_its_slot_theme_and_colours(self):
+        from hashlib import sha256
+
+        check = runpy.run_path(SCRIPT)["passage_attribution"]
+        # Pair 2 digests from job 161380912994. Use synthetic boundary locations.
+        briefs = {(slot, dark): (24, top, 216, 69) for slot, top in ((2, 550), (4, 550), (5, 738))
+                  for dark in ("false", "true")}
+        failed = {f"media-passage-2-true width=412 dark={dark}" for dark in ("false", "true")}
+        changes = [[4, 1, 24, 550, 24, 550], [5, 2, 238, 806, 239, 806]]
+        pairs = [
+            [2, "false", "3ee06ea1f44baf04ad8b998657a4903592fd72a5295e0f40ca7299e33937093f",
+             "cd9836fdeac276fc61ee34008f05cbaaa2f0884653558ce9fac67a0e71911274", 3, changes],
+            [2, "true", "c0e6ada9d9355b440d2690e85fa4e924659ee0f88215a11e2f587deb1d02a8da",
+             "813bf5b861fdb0cacfbe793be902b4a12d970dce7477608c444a7878aadbf1dc", 3, changes],
+        ]
+        check(briefs, pairs, failed)
+        check(briefs, [], set())
+        swapped = dict(briefs)
+        swapped[4, "true"], swapped[5, "true"] = briefs[5, "true"], briefs[4, "true"]
+        with self.assertRaises(ValueError):
+            check(swapped, pairs, failed)
+        for index, bad in ((0, 1), (1, "true"), (2, pairs[1][2]), (3, sha256(b"wrong colour").hexdigest()),
+                           (4, 4), (5, list(reversed(pairs[0][5]))),
+                           (5, [pairs[0][5][0], [5, 2, 239, 806, 240, 806]])):
+            changed = pairs[0].copy()
+            changed[index] = bad
+            with self.assertRaises(ValueError):
+                check(briefs, [changed, pairs[1]], failed)
+        for bad in (pairs[:1], pairs * 2):
+            with self.assertRaises(ValueError):
+                check(briefs, bad, failed)
+
+
 class JourneyMetricsTest(unittest.TestCase):
     key = "control8 root=0 observation=104 scale=1.3"
     target = (f"target={key} layout.dp=0,0,48,48 visible.dp=0,0,48,4 touch.dp=0,0,48,48 "
