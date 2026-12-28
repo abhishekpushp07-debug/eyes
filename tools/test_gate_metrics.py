@@ -517,6 +517,26 @@ class JourneyMetricsTest(unittest.TestCase):
             with self.subTest(after=after), self.assertRaises(ValueError):
                 self.summaries(rows + [source.replace(before, after)])
 
+    def test_route_and_binding_together_cannot_swap_local_placement(self):
+        context = self.context.replace("tap=true hold=false custom=0", "tap=false hold=false custom=1")
+        action = self.action.replace("tap=8", "tap=-1").replace("custom=-1", "custom=8")
+        targets = [self.target, context, self.window, action]
+        cached = [s.replace("104", "55").replace("placed=true", "placed=false") for s in targets]
+
+        def pair(step, live):
+            key = f"8 root=0 scale=1.3 observation={step} reply=1 proof=0 node=8 placed={live}"
+            return [f"routeEdge={key} tap=0 hold=0 singleLabel=1 route=1 available={live} "
+                    f"replyShort=1 photoShort=1 canReply={1-live}",
+                    f"bindingEdge={key} registered=1 header=1 current={live} photoExposed={live} replyExposed={live}"]
+
+        pairs = pair(104, 1) + pair(55, 0)
+        result = self.summaries(pairs + cached + targets, total=2)
+        self.assertCountEqual(pairs, [s for s in result if s.startswith(("routeEdge=", "bindingEdge="))])
+        targets[1] = context.replace("placed=true", "placed=false")
+        self.summaries(pairs + cached + targets, total=2)
+        with self.assertRaises(ValueError):
+            self.summaries(cached + targets + pair(55, 1) + pair(104, 0), total=2)
+
     def test_gestures_sample_only_the_exact_raw_descendant(self):
         child = (self.route.split("node=")[0] + "node=19 placed=1 tap=1 hold=1 singleLabel=1 route=1 "
                  "available=0 replyShort=1 photoShort=0 canReply=0")

@@ -257,13 +257,13 @@ def journey_metrics(lines, *, failed_methods):
         rf"tap=(-1|{owner}) hold=(-1|{owner}) custom=(-1|{owner}(?:,{owner})*)")
     route_pattern = re.compile(
         rf"routeEdge=({index}) root=({index}) scale=(1[.]0|1[.]3|2[.]0) observation=([1-9][0-9]{{0,2}}) "
-        rf"(reply={index} proof={index}) node=({index}) placed=[01] tap=[01] hold=[01] singleLabel=[01] "
+        rf"(reply={index} proof={index}) node=({index}) placed=([01]) tap=[01] hold=[01] singleLabel=[01] "
         r"(?:route=0 available=-1 replyShort=-1 photoShort=-1 canReply=(?:-1|[01])|"
         r"route=1 available=[01] replyShort=[01] photoShort=[01] canReply=[01])")
     binding_pattern = re.compile(
         r"bindingEdge=(.+) registered=([01]) header=([01]) current=(-1|[01]) photoExposed=(-1|[01]) replyExposed=(-1|[01])")
     bindings = {}
-    routes, route_nodes = {}, set()
+    routes, route_nodes = {}, {}
     required = {
         "target": {"layout.dp", "visible.dp", "touch.dp", "viewport.dp", "focused"},
         "targetContext": {"root.dp", "clip.dp", "tap", "hold", "custom", "parent"},
@@ -340,10 +340,11 @@ def journey_metrics(lines, *, failed_methods):
         elif line.lstrip().startswith("routeEdge"):
             route = route_pattern.fullmatch(line)
             require(route)
-            source, root, scale, observation, labels, node = route.groups()
+            source, root, scale, observation, labels, node, placed = route.groups()
             frame = scale, int(observation), root
-            require(scale in scales and (*frame, node) not in route_nodes)
-            route_nodes.add((*frame, node))
+            key = (*frame, "control" + node)
+            require(scale in scales and key not in route_nodes)
+            route_nodes[key] = placed == "1"
             family, nodes = routes.setdefault((*frame, source), (labels, {}))
             require(family == labels)
             nodes[node] = line
@@ -364,6 +365,8 @@ def journey_metrics(lines, *, failed_methods):
             screens, nodes, pairs, issues, total = map(int, m.groups()[1:])
             require(total == len(targets))
             require(all(k[0] == m[1] and host == (k in windows) for k, (_, _, host) in targets.items()))
+            # Raw and merged views of the same node report local placement, independent of its ancestors.
+            require(all(route_nodes[k] == targets[k][0] for k in route_nodes.keys() & targets.keys()))
             observations = {n for _, n, _, _ in targets}
             require(screens == 118 and (issues == 0 or method in failed_methods))
             require(min(nodes, pairs) > 0 and all(0 < n <= screens for n in observations))

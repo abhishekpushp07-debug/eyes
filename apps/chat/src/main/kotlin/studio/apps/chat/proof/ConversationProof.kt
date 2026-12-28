@@ -213,6 +213,7 @@ public class ConversationProof internal constructor(
     ): TextRoute? {
         if (!selectableText) return null
         val photos = LocalEarlierAccess.current?.photos ?: return null
+        if (photos.thread != thread) return null
         val route =
             remember(photos, item) {
                 TextRoute(photos, item.seq, LexKeys.EVIDENCE_ATTACH) { stage == ProofStage.Idle }

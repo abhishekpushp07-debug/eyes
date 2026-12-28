@@ -1053,7 +1053,10 @@ jobs:
                   "eitherAlbumSignalExcludesTheRoute",
                   "missingFirstPageBindingCannotRelocateReply",
               })
-              check("ProofMenuTest", {"clippedProofKeepsAttachAndSelectionOnTheSameMessage"})
+              check("ProofMenuTest", {
+                  "clippedProofKeepsAttachAndSelectionOnTheSameMessage",
+                  "onlyTheProofThreadCanOfferItsTextActions",
+              })
               check("PictureQuoteTest", {"quoteGesturesRouteOnlyMountedSinglePictures"})
               check("PhotoRouteTest", {
                   "clippedActionsMoveToMoreAndOnlyFreshOnesReturn",

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -88,7 +89,7 @@ internal class TextRouteTest : ReplyFixture() {
     fun onlyAReachableHeaderCanTakeLockedTextActions() {
         val header = mutableStateOf(48)
         val routes = PhotoRoutes(thread) { true }
-        val route = TextRoute(routes, 2) { false }
+        val route = mutableStateOf<TextRoute?>(null)
         val list = LazyListState(1, 0)
         withConversation(content = {
             Column {
@@ -98,13 +99,14 @@ internal class TextRouteTest : ReplyFixture() {
                     item { Spacer(Modifier.size(100.dp)) }
                     item { Spacer(Modifier.size(193.dp)) }
                     item {
-                        CompositionLocalProvider(LocalTextRoute provides route) {
+                        CompositionLocalProvider(LocalTextRoute provides route.value) {
                             message(100, outgoing = true, canReply = { false })
                         }
                     }
                 }
             }
         }) { view ->
+            view.attachLockedRoute(routes, route)
             val original = routes.textOptions(thread).single()
             assertFalse(original.canReply || original.reply())
             header.value = 47
@@ -120,6 +122,22 @@ internal class TextRouteTest : ReplyFixture() {
             assertTrue(routes.textOptions(thread).single().select())
             assertEquals(0, replies)
         }
+    }
+
+    private fun ComposeView.attachLockedRoute(
+        routes: PhotoRoutes,
+        route: MutableState<TextRoute?>,
+    ) {
+        val initial = recipient(47, true, true)
+        val staleHold = checkNotNull(initial.config[SemanticsActions.OnLongClick].action)
+        val staleTap = checkNotNull(initial.config[SemanticsActions.OnClick].action)
+        route.value = TextRoute(routes, 2) { false }
+        checkHeader(48)
+        assertFalse(staleHold())
+        assertTrue(routes.textOptions(thread).single().select())
+        assertFalse(staleTap())
+        assertEquals(2L, selection.key)
+        assertTrue(routes.textOptions(thread).single().clear())
     }
 
     private fun ComposeView.checkHeader(size: Int) {

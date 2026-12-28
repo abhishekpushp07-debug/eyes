@@ -51,10 +51,10 @@ internal fun Modifier.selectMessage(
     key: Long,
     selection: Selection,
     longPressLabel: String,
-): Modifier =
-    key(key, selection) {
-        val route = LocalTextRoute.current?.takeIf { it.seq.toLong() == key }
-        val press = remember(route) { PressBounds(if (route != null) mutableStateOf(null) else null) }
+): Modifier {
+    val route = LocalTextRoute.current?.takeIf { it.seq.toLong() == key }
+    return key(key, selection, route) {
+        val press = remember { PressBounds(if (route != null) mutableStateOf(null) else null) }
         val select =
             rememberControlAction {
                 selection.longPress(key)
@@ -92,6 +92,7 @@ internal fun Modifier.selectMessage(
             }
         }
     }
+}
 
 private fun Modifier.selectable(
     press: PressBounds,

@@ -23,7 +23,7 @@ private const val TARGET_DP = 48
 
 // The actual More button must be reachable. A scroll offer can vanish during a gesture.
 internal class PhotoRoutes(
-    private val thread: ThreadId,
+    val thread: ThreadId,
     private val active: () -> Boolean,
 ) {
     val textRows = mutableStateMapOf<Int, TextRoute>()

@@ -3,6 +3,7 @@ package studio.apps.chat
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -11,13 +12,19 @@ import androidx.compose.ui.semantics.getOrNull
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.apps.chat.composer.LocalConversationProof
 import studio.apps.chat.proof.ConversationProof
 import studio.apps.chat.proof.ProofPresentation
+import studio.apps.chat.timeline.EarlierAccess
+import studio.apps.chat.timeline.LocalEarlierAccess
+import studio.apps.chat.timeline.LocalTextRoute
+import studio.apps.chat.timeline.QuoteGestures
 import studio.engine.director.Pace
 import studio.engine.query.Pins
 import studio.engine.session.Intent
 import studio.engine.world.Item
 import studio.kernel.PinId
+import studio.kernel.ThreadId
 import studio.script.model.ContactKind
 import studio.script.model.LexKeys
 import studio.script.model.ir.Body
@@ -41,7 +48,7 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], qualifiers = "w412dp-h915dp-mdpi")
 @Suppress("MagicNumber")
-internal class ProofMenuTest : ProofPresentation {
+internal class ProofMenuTest : ProofSessionFixture(), ProofPresentation {
     private val fixture = MediaSessionFixture()
     private val target = "Receipt number fifteen with the correct amount printed clearly"
     private lateinit var current: ConversationProof
@@ -82,6 +89,36 @@ internal class ProofMenuTest : ProofPresentation {
             }
         return EpisodePack(fixture.pack.header, ops, listOf(question), pins = listOf(PinDef(pin, "Test", "")))
     }
+
+    @Test
+    fun onlyTheProofThreadCanOfferItsTextActions() =
+        exercise { time, owner ->
+            val host = time.director
+            val row = host.state.value.view.items(context).single { it.seq == host.anchorLine() } as Item.Bubble
+            val proof = ConversationProof(checkNotNull(owner.open()), emptySet()) { time.nowMs }
+            val gestures = QuoteGestures({}, { error("Unexpected Reply") }, selectableText = true) { false }
+            val routes = mutableMapOf<ThreadId, Int?>()
+            val other = ThreadId("other")
+            val headers = listOf(other, proof.thread).associateWith { EarlierAccess(it, EvidenceAnchors()) { true } }
+            withConversation(content = {
+                StudioTheme(reduceMotion = true) {
+                    for ((thread, access) in headers) {
+                        CompositionLocalProvider(
+                            LocalConversationProof provides proof,
+                            LocalEarlierAccess provides access,
+                        ) {
+                            gestures.bubble(row, false) {
+                                val seq = LocalTextRoute.current?.seq
+                                SideEffect { routes[thread] = seq }
+                            }
+                        }
+                    }
+                }
+            }) {
+                assertEquals(mapOf(other to null, proof.thread to row.seq), routes)
+                assertFalse(proof.picking())
+            }
+        }
 
     @Test
     fun clippedProofKeepsAttachAndSelectionOnTheSameMessage() {
