@@ -190,6 +190,7 @@ private fun File.readArchive(visit: (ZipEntry, ZipInputStream) -> Unit) {
     ZipFile(this).use { zip ->
         val remaining = zip.entries().asSequence().associateByTo(mutableMapOf()) { it.name }
         check(remaining.size == zip.size()) { "Duplicate entry in $name" }
+        checkDirectoryCounts(remaining.size)
         ZipInputStream(inputStream().buffered()).use { input ->
             while (true) {
                 val local = input.nextEntry ?: break

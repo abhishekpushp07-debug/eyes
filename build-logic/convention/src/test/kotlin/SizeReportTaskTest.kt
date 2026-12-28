@@ -9,6 +9,9 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipException
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
+import java.util.zip.ZipOutputStream.ENDHDR
+import java.util.zip.ZipOutputStream.ENDSUB
+import java.util.zip.ZipOutputStream.ENDTOT
 
 class SizeReportTaskTest {
     @get:Rule
@@ -121,6 +124,26 @@ class SizeReportTaskTest {
         }
     }
 
+    @Test
+    fun declaredCountsMustMatchBothArchiveAndSplitContents() {
+        val archive = temporary.newFile()
+        val apk = zip(mapOf("classes.dex" to byteArrayOf(), "tiny.ttf" to byteArrayOf()))
+
+        fun bundle(split: ByteArray) = zip(mapOf("toc.pb" to byteArrayOf(), "base.apk" to split))
+        archive.writeBytes(bundle(apk))
+        assertEquals("tiny.ttf", sizeEntries(archive).single { it.fontCandidate }.name)
+        for (fields in listOf(listOf(ENDSUB, ENDTOT), listOf(ENDSUB), listOf(ENDTOT))) {
+            fun undercount(bytes: ByteArray) =
+                bytes.clone().also { copy ->
+                    for (field in fields) copy[copy.size - ENDHDR + field] = UNDERCOUNT
+                }
+            for (bad in listOf(bundle(undercount(apk)), undercount(bundle(apk)))) {
+                archive.writeBytes(bad)
+                assertThrows(IllegalStateException::class.java) { sizeEntries(archive) }
+            }
+        }
+    }
+
     private fun zip(entries: Map<String, ByteArray>): ByteArray {
         val bytes = ByteArrayOutputStream()
         ZipOutputStream(bytes).use { zip ->
@@ -134,6 +157,7 @@ class SizeReportTaskTest {
     }
 
     private companion object {
+        const val UNDERCOUNT: Byte = 1
         const val LOCAL_HEADER_OFFSET = 42
         const val LARGE_FILES = 12
         const val MAX_DOWNLOAD = 621L
