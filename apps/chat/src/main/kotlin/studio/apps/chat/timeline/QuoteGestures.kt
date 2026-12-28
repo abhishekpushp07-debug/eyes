@@ -66,7 +66,7 @@ internal class QuoteGestures(
             }
         val text =
             if (photos != null && selectableText && item.body is Body.Text) {
-                remember(photos, swipe, item, canQuote) { TextRoute(photos, item.seq, canQuote) }
+                remember(photos, swipe, item, canQuote) { TextRoute(photos, item.seq, canReply = canQuote) }
             } else {
                 null
             }

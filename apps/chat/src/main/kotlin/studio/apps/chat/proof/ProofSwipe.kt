@@ -19,23 +19,24 @@ public fun ProofSwipe(
     release: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    Modifier.proofSwipe(outgoing, reserved, tick, release, content)
+    Modifier.proofSwipe(outgoing, ProofGestures(reserved, tick), release, content = content)
 }
 
 @Composable
 internal fun Modifier.proofSwipe(
     outgoing: Boolean,
-    reserved: (Float) -> Boolean,
-    tick: () -> Unit,
+    gestures: ProofGestures,
     release: () -> Unit,
+    direct: (() -> Boolean)? = { true },
     content: @Composable () -> Unit,
 ) {
     val latest = rememberUpdatedState(release)
-    val pulse = rememberUpdatedState(tick)
-    val edge = rememberUpdatedState(reserved)
+    val pulse = rememberUpdatedState(gestures.tick)
+    val edge = rememberUpdatedState(gestures.reserved)
     val target =
-        remember(outgoing) {
-            SwipeTarget(SwipeReply(outgoing, { pulse.value() }, { latest.value() }), outgoing) { edge.value(it) }
+        remember(outgoing, direct) {
+            val action = SwipeReply(outgoing, { pulse.value() }, { latest.value() })
+            SwipeTarget(action.guarded(direct), outgoing) { edge.value(it) }
         }
     swipeReply(target, { Icon(Icons.Pin, null) }, this, content = content)
 }

@@ -226,7 +226,7 @@ private fun messageOptions(
     for (option in texts) {
         key(option) {
             val text = remember { option }
-            val reply = lex.text(LexKeys.LIVE_REPLY_ACTION)
+            val reply = lex.text(text.actionKey)
             val hold = lex.text(LexKeys.DECISION_SHOW_OPTIONS)
             if (paired) {
                 val detail = lex.text(LexKeys.MEDIA_SEPARATOR) + text.description

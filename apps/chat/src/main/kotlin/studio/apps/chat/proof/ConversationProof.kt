@@ -33,6 +33,9 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.delay
 import studio.apps.chat.rememberControlAction
+import studio.apps.chat.timeline.LocalEarlierAccess
+import studio.apps.chat.timeline.LocalTextRoute
+import studio.apps.chat.timeline.TextRoute
 import studio.engine.query.Pins
 import studio.engine.query.Selectors.ProofChoice
 import studio.engine.query.proofOptionDelayMs
@@ -172,16 +175,24 @@ public class ConversationProof internal constructor(
         val seq = item.seq
         key(controller, thread, seq) {
             val label = Studio.lexicon.text(LexKeys.EVIDENCE_ATTACH)
-            val pick = rememberControlAction { controller.swipe(seq).also { if (it) refresh() } }
-            val action = Modifier.semantics { customActions = listOf(CustomAccessibilityAction(label, pick)) }
+            val pick = rememberControlAction { startPick(item) }
+            val route = proofRoute(item, selectableText, pick)
+            val direct = if (route == null) ALWAYS_DIRECT else route.direct()
+            val action = attachAction(label, direct, pick)
             val swipe = if (selectableText) Modifier else action
             val message: @Composable () -> Unit =
                 if (selectableText) {
-                    { CompositionLocalProvider(LocalMessageProof provides action, content = content) }
+                    {
+                        CompositionLocalProvider(
+                            LocalTextRoute provides route,
+                            LocalMessageProof provides action,
+                            content = content,
+                        )
+                    }
                 } else {
                     content
                 }
-            swipe.proofSwipe(outgoing, gestures.reserved, gestures.tick, { if (controller.swipe(seq)) refresh() }) {
+            swipe.proofSwipe(outgoing, gestures, { if (!pick()) return@proofSwipe }, direct) {
                 if (mode == ProofMode.Explicit && controller.anchoredAt(seq)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(ROW_SHARE)) { message() }
@@ -192,6 +203,28 @@ public class ConversationProof internal constructor(
                 }
             }
         }
+    }
+
+    @Composable
+    private fun proofRoute(
+        item: Item,
+        selectableText: Boolean,
+        pick: () -> Boolean,
+    ): TextRoute? {
+        if (!selectableText) return null
+        val photos = LocalEarlierAccess.current?.photos ?: return null
+        val route =
+            remember(photos, item) {
+                TextRoute(photos, item.seq, LexKeys.EVIDENCE_ATTACH) { stage == ProofStage.Idle }
+            }
+        route.bindReply(pick)
+        return route
+    }
+
+    private fun startPick(item: Item): Boolean {
+        if (!controller.permits(thread, item) || !controller.swipe(item.seq)) return false
+        refresh()
+        return true
     }
 
     internal fun refresh() {
@@ -246,4 +279,16 @@ public fun rememberConversationProof(
     return proof
 }
 
+@Composable
+private fun attachAction(
+    label: String,
+    direct: (() -> Boolean)?,
+    pick: () -> Boolean,
+): Modifier {
+    if (direct == null) return Modifier
+    val attach = rememberControlAction { direct() && pick() }
+    return Modifier.semantics { customActions = listOf(CustomAccessibilityAction(label, attach)) }
+}
+
+private val ALWAYS_DIRECT = { true }
 private const val ROW_SHARE = 1f
