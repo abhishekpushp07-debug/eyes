@@ -304,13 +304,19 @@ def notice_metrics(lines, *, revealed=None):
         require((hold, opening) in paths)
         ready, enabled = int(ready == "true"), int(enabled == "true")
         signal = ready, span, viewport
-        observed, keys = paths[hold, opening].setdefault(frame, (signal, {}))
+        frames = paths[hold, opening]
+        observed, keys = frames.setdefault(frame, (signal, {}))
+        require(frame == len(frames) - 1)
         require(key not in keys and int(node) not in keys.values() and signal == observed)
         keys[key] = int(node)
         sizes = []
         for bounds in (window, touch):
             left, top, right, bottom = map(Decimal, bounds.split(", "))
             sizes.extend((right - left, bottom - top))
+        # Rect rounds both edges. A reported short side may print as exactly 48 during entry.
+        index = sides.index(first) - 1 if first != "null" else len(sizes)
+        if any(size < 48 for size in sizes[:index]) or (first != "null" and sizes[index] > 48):
+            valid = False
         span, viewport, window, touch = (s.replace(" ", "") for s in (span, viewport, window, touch))
         yield (f"{name} hold={hold} opening={opening} frame={frame} ready={ready} "
                f"span={span} viewport={viewport} key={key} id={node} enabled={enabled} layout={width}x{height} "

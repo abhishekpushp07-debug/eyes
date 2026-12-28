@@ -441,6 +441,24 @@ class NoticeMetricsTest(unittest.TestCase):
             with self.subTest(index=index, change=new), self.assertRaises(ValueError):
                 list(metrics(bad))
 
+    def test_entry_samples_follow_the_popup_clock_and_report_the_actual_short_side(self):
+        metrics = runpy.run_path(SCRIPT)["notice_metrics"]
+        rect, lines = self.notice_samples()
+        # Opening two starts at line 48. Reply is locked during entry.
+        short = lines.copy()
+        short[48] = short[48].replace("window=" + rect, "window=" + rect.replace("56.0", "55.0"))
+        corrected = short.copy()
+        corrected[48] = corrected[48].replace("first=null", "first=windowHeight")
+        self.assertEqual(len(list(metrics(corrected))), 248)
+        # Rect prints one decimal. A raw 47.99 px edge can be reported as 48.0.
+        rounded = lines.copy()
+        rounded[48] = rounded[48].replace("first=null", "first=windowHeight")
+        self.assertEqual(len(list(metrics(rounded))), 248)
+        reversed_frames = lines[:48] + lines[56:64] + lines[48:56] + lines[64:]
+        for name, bad in (("stale frame", reversed_frames), ("wrong side", short)):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                list(metrics(bad))
+
     def focus_blocks(self):
         workflow = (SCRIPT.parents[1] / ".github/workflows/focus-e.yml").read_text()
         step = workflow.split('python3 -BI - "$RUNNER_TEMP" "$audit" "$ledger"', 1)[1].split("\n      - ", 1)[0]
