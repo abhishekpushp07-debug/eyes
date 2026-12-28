@@ -90,6 +90,14 @@ internal abstract class EdgePlacementFixture(
         scale: Float = 1.3f,
         voice: Boolean = false,
         inspect: ComposeView.(String, LayoutCoordinates) -> Unit,
+    ) = withPlacement(height, neighbor, scale, voice) { label, source, _ -> inspect(label, source) }
+
+    protected fun withPlacement(
+        height: Float,
+        neighbor: Body?,
+        scale: Float,
+        voice: Boolean,
+        inspect: ComposeView.(String, LayoutCoordinates, TimelinePassage) -> Unit,
     ) {
         val pack = passage(neighbor, voice)
         fixture.playing(pack).use { time ->
@@ -107,7 +115,7 @@ internal abstract class EdgePlacementFixture(
             graph.host.use { host ->
                 mount(graph, scale) {
                     val label = host.lex.text(LexKeys.MEDIA_SHOW_IN_CHAT)
-                    inspect(label, positionPhoto(height))
+                    inspect(label, positionPhoto(height), chat)
                 }
             }
             val after = chat.session.state.value

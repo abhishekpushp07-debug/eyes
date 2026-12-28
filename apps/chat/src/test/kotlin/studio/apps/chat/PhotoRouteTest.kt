@@ -23,7 +23,8 @@ import kotlin.test.assertTrue
 internal class PhotoRouteTest {
     @Test
     fun clippedActionsMoveToMoreAndOnlyFreshOnesReturn() {
-        checkQuickCut()
+        checkQuickCut(headerCut = 0)
+        checkQuickCut(headerCut = 2)
         val row = RoutedPhoto()
         withConversation(ChatViewport(scale = 1.3f), content = { row.show() }) { view ->
             val original = view.mediaNodes(true).single { SemanticsActions.OnLongClick in it.config }
@@ -61,11 +62,18 @@ internal class PhotoRouteTest {
         }
     }
 
-    private fun checkQuickCut() {
+    private fun checkQuickCut(headerCut: Int) {
         val row = RoutedPhoto()
-        row.height = 48
+        // Either the message loses a pixel, or an already short message briefly gains a usable More.
+        val initial = if (headerCut == 0) 48 else 47
+        row.height = initial
+        row.headerCut = headerCut
         withConversation(content = { row.show() }) { view ->
-            fun place(height: Int) {
+            fun place(
+                height: Int,
+                cut: Int,
+            ) {
+                row.headerCut = cut
                 row.height = height
                 Snapshot.sendApplyNotifications()
                 view.captureChat().recycle()
@@ -82,11 +90,11 @@ internal class PhotoRouteTest {
             val actions = nodes.single { SemanticsActions.OnLongClick in it.config }.actions()
             val parent = nodes.single { SemanticsActions.CustomActions in it.config }
             val reply = parent.config[SemanticsActions.CustomActions].single().action
-            place(47)
+            place(47, 0)
             val menu = row.routes.options(row.thread).single()
             assertEquals(false to false, actions())
             assertTrue(!reply())
-            place(48)
+            place(initial, headerCut)
             assertTrue(row.routes.options(row.thread).isEmpty())
             assertTrue(!menu.open() && !menu.select() && !menu.reply())
             assertEquals(false to false, actions())

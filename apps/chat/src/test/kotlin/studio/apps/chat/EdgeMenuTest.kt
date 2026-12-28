@@ -29,7 +29,7 @@ import kotlin.test.assertTrue
 @Config(sdk = [Config.NEWEST_SDK])
 internal class EdgeMenuTest : EdgePlacementFixture() {
     @Test
-    fun revealStopsAtTheOppositeEdgeWhenThePhotoIsTallerThanTheVisibleHistory() =
+    fun revealStopsAtTheOppositeEdgeWhenThePhotoIsTallerThanTheVisibleHistory() {
         checkPlacement(74f) { label, source ->
             val root = Rect(0f, 0f, width.toFloat(), height.toFloat())
             shift.value = IntOffset(0, height - timelineNode().boundsInRoot.top.toInt() - 180)
@@ -43,6 +43,8 @@ internal class EdgeMenuTest : EdgePlacementFixture() {
             assertFalse(saved())
             assertTrue(corners(label).isEmpty())
         }
+        LockedReveal().check()
+    }
 
     @Test
     fun openMenuRevealsTheSamePhotoAsTheCornerAfterHostMovement() =
@@ -260,12 +262,6 @@ internal class EdgeMenuTest : EdgePlacementFixture() {
                 settleChat(1)
             }
             error("More did not finish entering")
-        }
-
-    private fun List<SemanticsNode>.menuButton(label: String): SemanticsNode =
-        single { node ->
-            val text = node.config.getOrNull(SemanticsProperties.Text)
-            text?.firstOrNull()?.text == label
         }
 
     private fun ComposeView.photoActions(items: List<SemanticsNode> = popupNodes(this)): List<() -> Boolean> =

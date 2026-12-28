@@ -29,7 +29,10 @@ internal class PhotoRoutes(
     val textRows = mutableStateMapOf<Int, TextRoute>()
     val rows = mutableStateMapOf<Int, PhotoRoute>()
     private var header by mutableStateOf<PressBounds?>(null)
-    private var interval = Any()
+
+    // A clipped header can return and disappear again before fallback callbacks leave composition.
+    var interval by mutableStateOf(Any())
+        private set
 
     @Composable
     fun more(
@@ -99,6 +102,8 @@ internal class PhotoRoute(
     class Cut(
         val short: Boolean,
     )
+
+    val headerInterval get() = photos.interval
 
     var photoCut by mutableStateOf(Cut(false))
         private set

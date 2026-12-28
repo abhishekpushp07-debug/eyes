@@ -199,14 +199,11 @@ internal fun SemanticsNode.lockedReply(
     return owner to callback
 }
 
-internal class CachedReply(
-    val rows: Any,
-    val key: Long,
-    val stale: List<() -> Boolean>,
-)
-
 // Require a retained Reply. A missing callback cannot prove that the cached one refused.
-internal fun List<SemanticsNode>.cachedReply(label: String): CachedReply {
+internal fun List<SemanticsNode>.cachedReply(
+    label: String,
+    merged: List<SemanticsNode>,
+): CachedReply {
     val local = checkNotNull(RouteLocals.route)
     val (route, nodes) =
         filterNot { it.layoutInfo.isPlaced }
@@ -222,6 +219,7 @@ internal fun List<SemanticsNode>.cachedReply(label: String): CachedReply {
     check(source.flag("available") == NO && source.read("option") == null)
     val retained =
         nodes.flatMap { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty() }.single { it.label == label }
+    merged.checkMergedReply(label, retained.action, source, placed = false)
     val stale =
         nodes.flatMap { node ->
             val config = node.config
@@ -230,21 +228,41 @@ internal fun List<SemanticsNode>.cachedReply(label: String): CachedReply {
                 config.getOrNull(SemanticsActions.OnLongClick)?.action,
             )
         } + retained.action
-    return CachedReply(source.field("photos"), (source.field("seq") as Int).toLong(), stale)
+    return CachedReply(source, (source.field("seq") as Int).toLong(), stale)
 }
 
 internal fun SemanticsNode.returnedReply(
     row: CachedReply,
     label: String,
+    merged: List<SemanticsNode>,
 ): (() -> Boolean)? {
     val route = locals()[checkNotNull(RouteLocals.route)] ?: return null
-    if (route.field("photos") !== row.rows || (route.field("seq") as Int).toLong() != row.key) return null
+    if (route !== row.route) return null
     val actions = config.getOrNull(SemanticsActions.CustomActions).orEmpty()
     val reply = actions.singleOrNull { it.label == label } ?: return null
-    check(route.flag("available") == YES)
+    check(layoutInfo.isPlaced && route.flag("available") == YES)
     checkPress(route.exposed("getParent"))
     checkTarget()
+    merged.checkMergedReply(label, reply.action, route, placed = true)
     return reply.action
+}
+
+private fun List<SemanticsNode>.checkMergedReply(
+    label: String,
+    action: () -> Boolean,
+    route: Any,
+    placed: Boolean,
+) {
+    val owner =
+        single { node ->
+            val actions = node.config.getOrNull(SemanticsActions.CustomActions).orEmpty()
+            actions.any { it.action === action }
+        }
+    val actions = owner.config[SemanticsActions.CustomActions]
+    check(actions.single { it.label == label }.action === action)
+    check(actions.single { it.action === action }.label == label)
+    check(owner.locals()[checkNotNull(RouteLocals.route)] === route && owner.layoutInfo.isPlaced == placed)
+    if (placed) owner.checkTarget()
 }
 
 private fun Any.exposed(getter: String): LayoutCoordinates {

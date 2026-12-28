@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -99,10 +100,12 @@ internal abstract class ReplyFixture {
         val routes = PhotoRoutes(thread) { true }
         val route = TextRoute(routes, 2) { true }
         val visible = mutableIntStateOf(48)
+        val header = mutableIntStateOf(48)
         withConversation(ChatViewport(scale = 1.3f), content = {
             Box {
                 val press = remember { PressBounds(mutableStateOf(null)) }
-                Spacer(routes.more(Modifier.offset(x = 310.dp).size(48.dp), press).clickable { headers++ })
+                val button = Modifier.offset { IntOffset(310, header.intValue - 48) }.size(48.dp)
+                Spacer(routes.more(button, press).clickable { headers++ })
                 Box(Modifier.offset { IntOffset(0, visible.intValue - 69) }) {
                     CompositionLocalProvider(LocalTextRoute provides route) { message(69, outgoing = false) }
                 }
@@ -131,7 +134,40 @@ internal abstract class ReplyFixture {
             assertFalse(reply() || hold())
             assertTrue(view.ownerAt(48).reply()())
             assertEquals(1, replies)
+            place(47)
+            view.moreFallback(routes, header)
         }
+    }
+
+    private fun ComposeView.moreFallback(
+        routes: PhotoRoutes,
+        header: MutableIntState,
+    ) {
+        fun more(height: Int) {
+            header.intValue = height
+            Snapshot.sendApplyNotifications()
+            captureChat().recycle()
+            val button = mediaNodes(true).single { it.boundsInRoot.width == 48f }
+            assertEquals(height.toFloat(), button.boundsInWindow.height)
+        }
+
+        more(46)
+        settleChat()
+        val fallback = ownerAt(47)
+        val respond = fallback.reply()
+        val select = checkNotNull(fallback.config[SemanticsActions.OnLongClick].action)
+        more(48)
+        val moved = routes.textOptions(routes.thread).single()
+        assertFalse(respond())
+        assertFalse(select())
+        more(46)
+        assertTrue(routes.textOptions(routes.thread).isEmpty())
+        assertFalse(moved.reply() || moved.select())
+        assertFalse(respond())
+        assertFalse(select())
+        settleChat()
+        assertTrue(ownerAt(47).reply()())
+        assertEquals(2, replies)
     }
 
     private fun ComposeView.ownerAt(height: Int): SemanticsNode {

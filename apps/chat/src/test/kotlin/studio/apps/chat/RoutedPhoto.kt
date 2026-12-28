@@ -40,6 +40,7 @@ internal class RoutedPhoto {
     var height by mutableIntStateOf(PHOTO_HEIGHT)
     var childOffset by mutableIntStateOf(ORIGIN)
     var header by mutableIntStateOf(TARGET)
+    var headerCut by mutableIntStateOf(ORIGIN)
     var allowed by mutableStateOf(true)
     private val more = PressBounds(mutableStateOf(null))
     private val route = PhotoRoute(routes, MESSAGE) { allowed }
@@ -49,7 +50,8 @@ internal class RoutedPhoto {
     @Composable
     fun show() {
         Box(Modifier.fillMaxSize().clipToBounds()) {
-            Box(routes.more(Modifier.offset(x = HEADER_LEFT.dp).size(TARGET.dp, header.dp), more))
+            val button = Modifier.offset(x = HEADER_LEFT.dp).offset { IntOffset(ORIGIN, -headerCut) }
+            Box(routes.more(button.size(TARGET.dp, header.dp), more))
             withMessageActions({ true }) {
                 Box(Modifier.offset { IntOffset(ORIGIN, height - PHOTO_HEIGHT) }.messageBounds()) {
                     CompositionLocalProvider(LocalPhotoRoute provides route) {

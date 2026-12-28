@@ -109,6 +109,9 @@ internal class TextRoute(
     fun direct(): (() -> Boolean)? {
         if (option() != null) return null
         val issued = cut
-        return rememberControlAction { issued === cut && option() == null }
+        val fallback = if (issued.short) routes.interval else null
+        return rememberControlAction {
+            issued === cut && (fallback == null || fallback === routes.interval) && option() == null
+        }
     }
 }

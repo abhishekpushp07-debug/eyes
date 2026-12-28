@@ -894,6 +894,12 @@ jobs:
 
           # Independent diagnostics never grant acceptance. Keep messages and frame content private.
           def diagnostic(stage, path):
+              if stage == "app":
+                  try:
+                      size = Path(path).lstat().st_size
+                  except OSError:
+                      size = -1
+                  print(f"stage=app xml_bytes={size}")
               try:
                   data = helpers["read_report"](path)
                   require("\0" not in data and "<!DOCTYPE" not in data and "<!ENTITY" not in data)
@@ -1181,7 +1187,9 @@ jobs:
                                       "titleTokenMovesToTheEndAndBothTapAndDropKeepItReusable",
                                       "noProjectedPageTypeReturnsAnswersOrScores"})
           shots, media = check("MediaShotsTest", {"render"})
-          require(not invalid)
+          if invalid:
+              require(os.environ["MATRIX_ONLY"] != "true" and invalid == ["A11yAuditTest"])
+              print("diagnostics_only=1 journey_observed=0")
           print(f"media_cases={len(shots.findall('testcase'))} media_failures={len(shots.findall('.//failure'))}")
           frames = {}
           slots = []
@@ -1297,6 +1305,7 @@ jobs:
                   print(line)
               if re.fullmatch(r"noticeReply accepted=(true|false) dismissVisible=false", line):
                   print(line)
+          require(not invalid)
           output, = app.iter("system-out")
           require(output in app and not len(output))
           failed_methods = {method_name(case) for case in app.findall("testcase") if len(case)}

@@ -166,9 +166,11 @@ internal fun PressBounds.directPhotoAction(
     if (route == null) return { true }
     val edge = route.cut()
     if (edge?.short == true && route.available()) return null
+    val fallback = if (edge?.short == true) route.headerInterval else null
     val issued = token
     return rememberControlAction {
-        active(issued) && edge === route.cut() && !(edge?.short == true && route.available())
+        active(issued) && edge === route.cut() &&
+            (fallback == null || (fallback === route.headerInterval && !route.available()))
     }
 }
 
