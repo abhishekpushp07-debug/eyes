@@ -47,6 +47,44 @@ internal class TextRouteTest : ReplyFixture() {
     }
 
     @Test
+    fun compactTextKeepsItsExpandedTouchUntilClipped() {
+        val routes = PhotoRoutes(thread) { true }
+        val list = LazyListState(1, 0)
+        withConversation(content = {
+            Column {
+                val press = remember { PressBounds(mutableStateOf(null)) }
+                Spacer(routes.more(Modifier.size(48.dp), press).clickable { headers++ })
+                LazyColumn(Modifier.size(320.dp, 240.dp), state = list, reverseLayout = true) {
+                    item { Spacer(Modifier.size(100.dp)) }
+                    item { Spacer(Modifier.size(180.dp)) }
+                    item {
+                        val route = remember { TextRoute(routes, 2) { true } }
+                        CompositionLocalProvider(LocalTextRoute provides route) { message(38, outgoing = false) }
+                    }
+                    item { Spacer(Modifier.size(100.dp)) }
+                }
+            }
+        }) { view ->
+            val direct = view.mediaNodes(true).single { SemanticsActions.OnLongClick in it.config }
+            assertEquals(38f, direct.boundsInRoot.height)
+            assertEquals(48f, direct.touchBoundsInRoot.intersect(view.viewport().boundsInRoot).height)
+            assertTrue(routes.textOptions(thread).isEmpty())
+            val hold = checkNotNull(direct.config[SemanticsActions.OnLongClick].action)
+            view.shift(list, -23)
+            view.settleChat(3)
+            val cut = routes.textOptions(thread).single()
+            assertFalse(hold())
+            view.shift(list, 23)
+            view.settleChat(3)
+            assertFalse(cut.select() || hold())
+            assertTrue(routes.textOptions(thread).isEmpty())
+            val restored = view.mediaNodes(true).single { SemanticsActions.OnLongClick in it.config }
+            assertTrue(checkNotNull(restored.config[SemanticsActions.OnLongClick].action)())
+            assertEquals(2L, selection.key)
+        }
+    }
+
+    @Test
     fun onlyAReachableHeaderCanTakeLockedTextActions() {
         val header = mutableStateOf(48)
         val routes = PhotoRoutes(thread) { true }

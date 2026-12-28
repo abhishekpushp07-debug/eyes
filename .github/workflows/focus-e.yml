@@ -1037,6 +1037,7 @@ jobs:
               })
               check("BriefRowsTest", {"repeatedDrawsAgreeButAConflictStaysUnknownWithinItsTheme"})
               check("TextRouteTest", {
+                  "compactTextKeepsItsExpandedTouchUntilClipped",
                   "onlyCurrentTextActionsMoveBetweenTheCutAndMore",
                   "onlyAReachableHeaderCanTakeLockedTextActions",
               })

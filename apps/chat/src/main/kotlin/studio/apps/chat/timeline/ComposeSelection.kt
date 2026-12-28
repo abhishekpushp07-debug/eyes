@@ -13,6 +13,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -22,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import studio.apps.chat.PressBounds
+import studio.apps.chat.gesture.expandedTouchBounds
 import studio.apps.chat.messageBounds
 import studio.apps.chat.proof.LocalMessageProof
 import studio.apps.chat.rememberControlAction
@@ -64,11 +67,20 @@ internal fun Modifier.selectMessage(
             source.selectable(press, longPressLabel, select, clear)
         } else {
             route.bindSelection(press, select, clear) { selection.pick }
-            val minimum = with(LocalDensity.current) { TARGET.dp.roundToPx() }
+            val minimum = with(LocalDensity.current) { TARGET.dp.roundToPx().toFloat() }
+            val target = Size(minimum, minimum)
+            val access = LocalEarlierAccess.current
             val measured =
                 source.onGloballyPositioned {
-                    val area = it.visibleInRoot()
-                    route.short = !area.isEmpty && (area.width < minimum || area.height < minimum)
+                    val viewport =
+                        access
+                            ?.current
+                            ?.edges
+                            ?.viewport
+                            ?.takeIf { frame -> frame.isAttached }
+                            ?: it.findRootCoordinates()
+                    val area = it.expandedTouchBounds(target).intersect(viewport.visibleInRoot())
+                    route.short = !it.visibleInRoot().isEmpty && (area.width < minimum || area.height < minimum)
                 }
             val direct = route.direct()
             if (direct == null) {
