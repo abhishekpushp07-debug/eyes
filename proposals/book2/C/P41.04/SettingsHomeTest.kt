@@ -1,0 +1,81 @@
+package studio.ui.hub
+
+import java.nio.file.Files
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import studio.platform.a11y.*
+import studio.platform.settings.*
+import studio.ui.hub.settings.*
+
+internal fun fixture(opener: Opener, test: (SettingsHome, MutableStateFlow<ComfortSnapshot>, SettingsStore,
+    List<SettingsSample>, List<Opener>) -> Unit) {
+    val dir = Files.createTempDirectory("settings-home-")
+    val scope = CoroutineScope(Dispatchers.Unconfined)
+    try {
+        val input = MutableStateFlow(ComfortSnapshot())
+        val store = SettingsV2(dir.resolve("settings"))
+        val applied = mutableListOf<SettingsSample>()
+        val exits = mutableListOf<Opener>()
+        val linked = MutableStateFlow<Map<Section, List<SettingRow>>>(emptyMap())
+        val times = listOf("Standard", "Extended", "Untimed")
+        fun setTime(index: Int) {
+            linked.value = mapOf(Section.Time to listOf(
+                SettingRow("Answer time", "Give yourself more time to answer.", times[index]) {
+                    setTime((index + 1) % times.size)
+                }
+            ))
+        }
+        setTime(0)
+        val home = SettingsHome(scope, store, ComfortPort(scope, input), TitleId("sample"), opener, linked,
+            { applied += it }, { exits += it })
+        test(home, input, store, applied, exits)
+        val saved = SettingsV2(dir.resolve("settings"))
+        check(saved.get(TextScale) == store.get(TextScale))
+        check(saved.get(Captions, TitleId("sample")) == store.get(Captions, TitleId("sample")))
+    } finally {
+        scope.cancel()
+        dir.toFile().deleteRecursively()
+    }
+}
+
+fun main() {
+    for (opener in Opener.entries) fixture(opener) { home, phone, store, applied, exits ->
+        fun rows() = home.view.value.rows
+        fun press(label: String) = rows().single { it.label == label }.activate()
+        check(rows().map { it.label } == listOf("Reading", "Sound and captions", "Motion and light", "Time",
+            "Touch", "Guidance", "How the days arrive", "Language", "About"))
+        press("Reading")
+        press("Text size")
+        check(rows().first().sample == applied.last() && applied.last().fontScale == 1.25f)
+        check("Follows your phone" in rows().last().spoken)
+        phone.value = ComfortSnapshot(fontScale = 1.8f, boldText = true, contrast = 1f, screenReader = true)
+        check(applied.last().fontScale == 2f && applied.last().bold)
+        press("Bold text")
+        check(rows().last().source == null)
+        press("Bold text")
+        check(!applied.last().bold)
+        store.set(HighContrast, Follow.Off)
+        store.set(TwoPress, Follow.Off)
+        check(applied.last().contrast && applied.last().twoPress)
+        home.back()
+        press("Motion and light")
+        check("requires" in rows().last().spoken)
+        phone.value = ComfortSnapshot()
+        check(!applied.last().contrast && !applied.last().twoPress)
+        press("Reduce motion")
+        check(applied.last().reducedMotion)
+        home.back()
+        press("Sound and captions")
+        press("Captions")
+        check(applied.last().captions && store.get(Captions) == Follow.System)
+        home.back()
+        press("Time")
+        press("Answer time")
+        check(rows().single().value == "Extended")
+        home.back()
+        check(exits.isEmpty())
+        home.back()
+        check(exits == listOf(opener))
+    }
+    println("P41.04 synthetic | 9 sections, 3 hidden, both openers, live sample/session and reopen passed")
+}

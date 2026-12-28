@@ -1,0 +1,22 @@
+package studio.ui.hub.settings
+
+data class SettingsSample(
+    val fontScale: Float,
+    val bold: Boolean,
+    val contrast: Boolean,
+    val captions: Boolean,
+    val reducedMotion: Boolean,
+    val twoPress: Boolean
+)
+
+data class SettingRow(
+    val label: String,
+    val effect: String,
+    val value: String,
+    val source: String? = null,
+    val sample: SettingsSample? = null,
+    val activate: () -> Unit
+) {
+    init { require(label.isNotBlank() && effect.isNotBlank() && value.isNotBlank()) }
+    val spoken = listOfNotNull(label, effect, value, source).joinToString(". ")
+}
