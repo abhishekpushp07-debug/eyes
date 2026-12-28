@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsOwner
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
@@ -62,8 +63,7 @@ internal class ActionEdgeTest {
                 )
             }
         }
-        checkReplyOwner(moved = false)
-        checkReplyOwner(moved = true)
+        ReplySource.entries.forEach(::checkReplyOwner)
         checkUnboundText()
     }
 
@@ -107,15 +107,23 @@ internal class ActionEdgeTest {
         }
     }
 
-    private fun checkReplyOwner(moved: Boolean) {
+    private enum class ReplySource { BOUND, ANCESTOR, MERGED_CHILD }
+
+    private fun checkReplyOwner(source: ReplySource) {
         val other = CustomAccessibilityAction("other") { error("invoked") }
         val reply = CustomAccessibilityAction(LexKeys.LIVE_REPLY_ACTION) { false }
         lateinit var bound: LayoutCoordinates
 
         fun verify(tree: SemanticsOwner) {
             val photo = tree.getAllSemanticsNodes(true).single { SemanticsActions.OnClick in it.config }
-            check(photo.messageReply(reply.label).second === reply.action)
-            if (moved) {
+            val (owner, callback) = photo.messageReply(reply.label)
+            check(callback === reply.action)
+            val raw =
+                tree.getAllSemanticsNodes(false).single {
+                    reply in it.config.getOrNull(SemanticsActions.CustomActions).orEmpty()
+                }
+            check((raw.id != owner.id) == (source == ReplySource.MERGED_CHILD))
+            if (source != ReplySource.BOUND) {
                 assertThrows(IllegalStateException::class.java) { photo.messageReply(reply.label, bound) }
             } else {
                 check(!photo.messageReply(reply.label, bound).second())
@@ -126,15 +134,19 @@ internal class ActionEdgeTest {
         checkTree(::verify) {
             Box(
                 box.semantics(mergeDescendants = true) {
-                    if (moved) customActions = listOf(reply)
+                    if (source == ReplySource.ANCESTOR) customActions = listOf(reply)
                 },
             ) {
                 Box(
                     box.onGloballyPositioned { bound = it }.semantics(mergeDescendants = true) {
-                        customActions = if (moved) listOf(other) else listOf(other, reply)
+                        customActions = if (source == ReplySource.BOUND) listOf(other, reply) else listOf(other)
                     },
                 ) {
-                    Box(box.semantics(mergeDescendants = true) {}) {
+                    Box(
+                        box.semantics(mergeDescendants = source != ReplySource.MERGED_CHILD) {
+                            if (source == ReplySource.MERGED_CHILD) customActions = listOf(reply)
+                        },
+                    ) {
                         Box(box.semantics(mergeDescendants = true) { onClick { error("invoked") } })
                     }
                 }

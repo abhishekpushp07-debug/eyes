@@ -6,6 +6,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import studio.script.model.LexKeys
 
@@ -163,9 +164,15 @@ internal fun SemanticsNode.messageReply(
         val actions = owner.config.getOrNull(SemanticsActions.CustomActions).orEmpty()
         actions.filter { it.label == label }.map { owner to it.action }
     }.single()
-    .also { (owner, _) ->
+    .also { (owner, callback) ->
         check(owner.layoutInfo.isPlaced && owner.visibleAtCheckpoint())
-        if (exposed != null) owner.checkPress(exposed)
+        if (exposed != null) {
+            check(owner.ownsPress(exposed))
+            // Descendant actions merge into a bound parent even when it owns only unrelated actions.
+            val raw = checkNotNull(owner.root).semanticsOwner.getAllSemanticsNodes(false).single { it.id == owner.id }
+            val actions = raw.config.getOrNull(SemanticsActions.CustomActions).orEmpty()
+            check(actions.singleOrNull { it.label == label }?.action === callback)
+        }
     }
 
 internal fun SemanticsNode.lockedReply(label: String) = lockedReply(label, revealed = false).second
@@ -178,7 +185,7 @@ internal fun SemanticsNode.lockedReply(
     val route = checkNotNull(locals()[key])
     val (owner, callback) = messageReply(label, route.exposed("getParent"))
     check(owner.locals()[key] === route)
-    checkPress(route.exposed("getPhoto"))
+    check(ownsPress(route.exposed("getPhoto")))
     val binding = route.binding()
     with(binding) {
         check(registered && header && current == true && photo == YES && reply == YES) { flags() }
@@ -241,7 +248,7 @@ internal fun SemanticsNode.returnedReply(
     val actions = config.getOrNull(SemanticsActions.CustomActions).orEmpty()
     val reply = actions.singleOrNull { it.label == label } ?: return null
     check(layoutInfo.isPlaced && route.flag("available") == YES)
-    checkPress(route.exposed("getParent"))
+    check(ownsPress(route.exposed("getParent")))
     checkTarget()
     merged.checkMergedReply(label, reply.action, route, placed = true)
     return reply.action
@@ -271,10 +278,6 @@ private fun Any.exposed(getter: String): LayoutCoordinates {
 }
 
 // Equal bounds and labels cannot distinguish two overlapping messages. Stay inside this layout's modifiers.
-private fun SemanticsNode.checkPress(exposed: LayoutCoordinates) {
-    check(ownsPress(exposed))
-}
-
 private fun SemanticsNode.ownsPress(exposed: LayoutCoordinates): Boolean {
     val coordinates = layoutInfo.coordinates
     return generateSequence(coordinates) { it.parentCoordinates }
@@ -282,10 +285,7 @@ private fun SemanticsNode.ownsPress(exposed: LayoutCoordinates): Boolean {
         .any { it === exposed }
 }
 
-private fun Any?.exposure(): Int {
-    val press = this?.read("getPress") ?: return NO_ROUTE
-    return (press.read("getExposed") != null).bit()
-}
+private fun Any?.exposure() = this?.read("getPress").bound("getExposed")
 
 private fun Any.field(name: String): Any =
     checkNotNull(javaClass.getDeclaredField(name).apply { isAccessible = true }.get(this))

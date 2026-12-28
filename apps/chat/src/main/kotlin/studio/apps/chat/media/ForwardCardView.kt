@@ -6,7 +6,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import studio.apps.chat.PressBounds
 import studio.script.model.LexKeys
 
 private const val SINGLE_MESSAGE = 1
@@ -52,7 +55,8 @@ private fun mountedForward(
         if (target == null) {
             Modifier
         } else {
-            Modifier.mediaAction(current = { current(target) }) { open(target) }
+            val press = remember { PressBounds(mutableStateOf(null)) }
+            Modifier.mediaAction(current = { current(target) }, press = press) { open(target) }
         }
     Column(
         modifier
