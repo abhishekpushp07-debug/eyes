@@ -12,6 +12,7 @@ import org.gradle.work.DisableCachingByDefault
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.PrintStream
+import java.nio.ByteBuffer
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
@@ -131,6 +132,7 @@ internal data class SizeEntry(
     val split: String,
     val name: String,
     val bytes: Long,
+    val fontCandidate: Boolean,
 ) {
     val category: String
         get() =
@@ -146,35 +148,62 @@ internal data class SizeEntry(
         if ('/' in relative) "Title · ${relative.substringBefore('/')}" else "Title catalog"
 }
 
+private val fontPath =
+    Regex("""^res/font(?:-[^/]+)?/|\.(?:ttf|ttc|otf|otc|woff2?|eot|pfa|pfb)$""", RegexOption.IGNORE_CASE)
+private val sfntHeaders = setOf("\u0000\u0001\u0000\u0000", "OTTO", "true", "typ1")
+private val containerHeaders = setOf("ttcf", "wOFF", "wOF2")
+private const val SIGNATURE_BYTES = 4
+private const val TABLE_RECORD_BYTES = 16
+private const val MIN_TABLES = 1
+private const val MAX_TABLES = 4095
+
+private fun ZipInputStream.fontCandidate(name: String): Boolean {
+    val header = readNBytes(SIGNATURE_BYTES).toString(Charsets.ISO_8859_1)
+    if (header in containerHeaders || fontPath.containsMatchIn(name)) return true
+    // A plain JSON boolean also starts with "true". Check the sfnt table count.
+    val count = readNBytes(Short.SIZE_BYTES)
+    val validCount = count.size == Short.SIZE_BYTES && ByteBuffer.wrap(count).short.toInt() in MIN_TABLES..MAX_TABLES
+    return header in sfntHeaders && validCount && (header != "true" || matchesTableRange(count))
+}
+
+private fun ZipInputStream.matchesTableRange(count: ByteArray): Boolean {
+    val range = readNBytes(Short.SIZE_BYTES)
+    val expected = Integer.highestOneBit(ByteBuffer.wrap(count).short.toInt()) * TABLE_RECORD_BYTES
+    return range.size == Short.SIZE_BYTES && ByteBuffer.wrap(range).short == expected.toShort()
+}
+
 internal fun sizeEntries(archive: File): List<SizeEntry> =
     buildList {
         ZipFile(archive).use { source ->
             for (split in source.entries()) {
-                if (!split.name.endsWith(".apk")) continue
+                if (!split.name.endsWith(".apk", ignoreCase = true)) continue
+                val start = size
                 ZipInputStream(source.getInputStream(split).buffered()).use { apk ->
                     while (true) {
                         val entry = apk.nextEntry ?: break
+                        val font = apk.fontCandidate(entry.name)
                         // Data descriptors can carry the final compressed length only after the file contents.
                         apk.closeEntry()
                         if (!entry.isDirectory) {
                             check(entry.compressedSize >= ZERO_BYTES)
-                            add(SizeEntry(split.name.substringAfterLast('/'), entry.name, entry.compressedSize))
+                            add(SizeEntry(split.name.substringAfterLast('/'), entry.name, entry.compressedSize, font))
                         }
                     }
                 }
+                check(size > start) { "No entries in APK split" }
             }
         }
         check(isNotEmpty()) { "No APK contents found in ${archive.name}" }
     }
 
-private data class Measurement(
+internal data class Measurement(
     val abi: String,
     val total: Long,
     val base: Long,
     val entries: List<SizeEntry>,
 )
 
-private fun markdown(rows: List<Measurement>): String =
+internal fun markdown(rows: List<Measurement>): String =
     buildString {
         appendLine("# Release download")
         appendLine()
@@ -195,16 +224,25 @@ private fun markdown(rows: List<Measurement>): String =
                 appendLine("| ${label.cell()} | ${items.sumOf { it.bytes }} |")
             }
             appendLine()
+            val fonts = row.entries.filter { it.fontCandidate }
+            appendLine("Font candidates: ${fonts.size} (resource path, extension or file signature)")
+            if (fonts.isNotEmpty()) {
+                appendLine()
+                fileTable(fonts)
+            }
+            appendLine()
             appendLine("### Ten largest files")
             appendLine()
-            appendLine("| Split | File | Bytes |")
-            appendLine("| --- | --- | ---: |")
             val descending = compareByDescending<SizeEntry> { it.bytes }.thenBy { it.name }.thenBy { it.split }
-            row.entries.sortedWith(descending).take(LARGEST).forEach {
-                appendLine("| ${it.split.cell()} | ${it.name.cell()} | ${it.bytes} |")
-            }
+            fileTable(row.entries.sortedWith(descending).take(LARGEST))
         }
     }
+
+private fun StringBuilder.fileTable(files: List<SizeEntry>) {
+    appendLine("| Split | File | Bytes |")
+    appendLine("| --- | --- | ---: |")
+    for (item in files) appendLine("| ${item.split.cell()} | ${item.name.cell()} | ${item.bytes} |")
+}
 
 private fun String.cell(): String = replace('|', '/').replace('\n', ' ').replace('\r', ' ')
 

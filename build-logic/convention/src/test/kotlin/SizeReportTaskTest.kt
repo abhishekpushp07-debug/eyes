@@ -66,6 +66,35 @@ class SizeReportTaskTest {
         assertEquals(true, entries.all { it.split == "base.apk" && it.bytes in compressed })
     }
 
+    @Test
+    fun fontInventoryIncludesSmallFilesAcrossSplits() {
+        val archive = temporary.newFile()
+        val names = List(LARGE_FILES) { "large$it" }
+        val large = names.associateWith { ByteArray(UNCOMPRESSED) { it.toByte() } }
+        val base = zip(large + ("assets/feature.json" to "true\r\n".toByteArray()))
+        val files =
+            mapOf(
+                "assets/tiny.TtF" to byteArrayOf(),
+                "res/font-v26/a.xml" to byteArrayOf(),
+                "assets/legacy" to "true\u0000\u0001\u0000\u0010".toByteArray(),
+                "assets/other.bin" to "ttcf".toByteArray(),
+                "assets/a" to "\u0000\u0001\u0000\u0000\u0000\u0001".toByteArray(),
+                "assets/note.ttf.txt" to byteArrayOf(),
+            )
+        archive.writeBytes(zip(mapOf("base.apk" to base, "more.APK" to zip(files))))
+        val entries = sizeEntries(archive)
+        val clean = entries.filter { it.split == "base.apk" }
+        val report = markdown(listOf(Measurement("arm64-v8a", MAX_DOWNLOAD, MAX_DOWNLOAD, entries)))
+        assertEquals(true, "Font candidates: 5" in report)
+        for (name in files.keys - "assets/note.ttf.txt") {
+            assertEquals(true, "| more.APK | $name |" in report)
+        }
+        archive.writeBytes(zip(mapOf("base.apk" to base, "empty.apk" to byteArrayOf())))
+        assertThrows(IllegalStateException::class.java) { sizeEntries(archive) }
+        val other = markdown(listOf(Measurement("armeabi-v7a", MAX_DOWNLOAD, MAX_DOWNLOAD, clean)))
+        assertEquals(true, "Font candidates: 0" in other)
+    }
+
     private fun zip(entries: Map<String, ByteArray>): ByteArray {
         val bytes = ByteArrayOutputStream()
         ZipOutputStream(bytes).use { zip ->
@@ -79,6 +108,7 @@ class SizeReportTaskTest {
     }
 
     private companion object {
+        const val LARGE_FILES = 12
         const val MAX_DOWNLOAD = 621L
         const val UNCOMPRESSED = 1024
         const val MIN_COMPRESSED = 1L
