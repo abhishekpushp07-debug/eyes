@@ -20,13 +20,16 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
 internal class SizedDecodeTest {
+    private fun requestBytes(request: Request) = 4L * request.output.width * request.output.height
+    private fun arrayBytes(image: ByteArray) = image.size.toLong()
+
     private val full = Size(2048, 2048)
     private val photo = Picture("photo", full)
     private val bubble = Size(192, 128)
 
     @Test
     fun physicalSlotBoundsPreserveAspectAndAvoidUpscaling() {
-        val cache = SizedDecode<Request>(1_000_000, true) { request, _ -> request }
+        val cache = SizedDecode<Request>(1_000_000, true, ::requestBytes) { request, _ -> request }
         val cases =
             mapOf(
                 full to Size(128, 128),
@@ -46,7 +49,7 @@ internal class SizedDecodeTest {
     @Test
     fun zoomBoundaryUsesScreenThenOnlyOneFullResolutionSourceRegion() {
         val calls = mutableListOf<Request>()
-        val cache = SizedDecode<Request>(8_000_000, true) { request, _ -> request.also(calls::add) }
+        val cache = SizedDecode<Request>(8_000_000, true, ::requestBytes) { request, _ -> request.also(calls::add) }
         val screen = Size(1080, 1920)
         val tile = Tile(1831, 1557, Size(217, 491))
         val scaled = checkNotNull(cache.viewer(photo, screen, 2.0, tile))
@@ -71,7 +74,7 @@ internal class SizedDecodeTest {
     fun shaderAndPlatformPolicySelectDistinctCompatibleImages() {
         for (allowed in listOf(true, false)) {
             var calls = 0
-            val cache = SizedDecode<Request>(1_000_000, allowed) { request, _ ->
+            val cache = SizedDecode<Request>(1_000_000, allowed, ::requestBytes) { request, _ ->
                 calls++
                 request
             }
@@ -88,7 +91,7 @@ internal class SizedDecodeTest {
         val starts = IntArray(12)
         val padded = 128 * 128 * 4 + 64
         val limit = 4L * padded + 1
-        val cache = SizedDecode<ByteArray>(limit, true) { request, grow ->
+        val cache = SizedDecode<ByteArray>(limit, true, ::arrayBytes) { request, grow ->
             assertEquals(Size(128, 128), request.output)
             val id = request.picture.id.toInt()
             starts[id]++
@@ -117,7 +120,7 @@ internal class SizedDecodeTest {
     @Test
     fun impossibleAdmissionProtectsVisibleImagesAndAvoidsPartialEvictions() {
         var calls = 0
-        val cache = SizedDecode<Request>(512, false) { request, _ ->
+        val cache = SizedDecode<Request>(512, false, ::requestBytes) { request, _ ->
             calls++
             request
         }
@@ -163,7 +166,7 @@ internal class SizedDecodeTest {
         var allocated = 0
         lateinit var pending: Future<ByteArray?>
         lateinit var cache: SizedDecode<ByteArray>
-        cache = SizedDecode(122_880, true) { request, grow ->
+        cache = SizedDecode(122_880, true, ::arrayBytes) { request, grow ->
             when (request.picture) {
                 anchor -> ByteArray(16_384)
                 peer -> {
@@ -212,7 +215,7 @@ internal class SizedDecodeTest {
     fun failedGrowthCannotPublishOrStealAReplacementReservation() {
         var starts = 0
         lateinit var old: (Long) -> Boolean
-        val cache = SizedDecode<Request>(70_000, true) { request, grow ->
+        val cache = SizedDecode<Request>(70_000, true, ::requestBytes) { request, grow ->
             starts++
             if (starts == 1) {
                 old = grow
@@ -235,7 +238,7 @@ internal class SizedDecodeTest {
     @Test
     fun exceptionRollsBackAndOverflowIsRejectedBeforeDispatch() {
         var calls = 0
-        val cache = SizedDecode<Request>(Long.MAX_VALUE, true) { request, grow ->
+        val cache = SizedDecode<Request>(Long.MAX_VALUE, true, ::requestBytes) { request, grow ->
             calls++
             if (calls == 1) {
                 assertTrue(grow(100))
@@ -249,5 +252,89 @@ internal class SizedDecodeTest {
         assertEquals(0L, cache.accountedBytes)
         assertNotNull(cache.slot(photo, bubble))
         assertEquals(2, calls)
+    }
+
+    @Test
+    fun actualAllocationReleasesSlackAndRefusesLateGrowthBeforeRetry() {
+        val retired = mutableListOf<Int>()
+        val side = Size(8, 8)
+        var calls = 0
+        lateinit var cache: SizedDecode<ByteArray>
+        cache = SizedDecode(320, false, ::arrayBytes, discard = {
+            assertEquals(320L, cache.accountedBytes)
+            retired += it.size
+        }) { _, grow ->
+            calls++
+            assertTrue(grow(64))
+            ByteArray(if (calls == 1) 321 else 288)
+        }
+        cache.viewport(mapOf(photo.id to 0))
+        assertNull(cache.visibleSlot(photo, side))
+        assertEquals(listOf(321), retired)
+        assertEquals(0L, cache.accountedBytes)
+        val retry = checkNotNull(cache.visibleSlot(photo, side))
+        assertSame(retry, cache.visibleSlot(photo, side))
+        assertEquals(288L, cache.accountedBytes)
+        assertEquals(320L, cache.peakBytes)
+        assertEquals(2, calls)
+    }
+
+    @Test
+    fun duplicateRebindUsesOneDecodeAndCannotDeliverAcrossViewportChanges() {
+        var starts = 0
+        lateinit var cache: SizedDecode<ByteArray>
+        val side = Size(8, 8)
+        cache = SizedDecode(256, false, ::arrayBytes) { _, _ ->
+            starts++
+            assertNull(cache.visibleSlot(photo, side))
+            cache.viewport(emptyMap())
+            assertNull(cache.visibleSlot(photo, side))
+            cache.viewport(mapOf(photo.id to 0))
+            ByteArray(256)
+        }
+        cache.viewport(mapOf(photo.id to 0))
+        assertNull(cache.visibleSlot(photo, side))
+        val retry = checkNotNull(cache.visibleSlot(photo, side))
+        assertSame(retry, cache.visibleSlot(photo, side))
+        cache.viewport(emptyMap())
+        assertNull(cache.visibleSlot(photo, side))
+        assertEquals(1, starts)
+    }
+
+    @Test
+    fun otherPoolsRespectTierPinsAndInFlightGrowth() {
+        val side = Size(8, 8)
+        val far = Picture("far", full)
+        val peer = Picture("peer", full)
+        var starts = 0
+        lateinit var cache: SizedDecode<ByteArray>
+        cache = SizedDecode(576, false, ::arrayBytes, aggregateLimit = 768) { request, grow ->
+            starts++
+            if (request.picture == peer) {
+                assertEquals(704L, cache.aggregateBytes)
+                assertTrue(grow(64))
+                assertEquals(768L, cache.aggregateBytes)
+                assertFalse(cache.tryOtherBytes(193))
+                assertFalse(grow(1))
+                return@SizedDecode null
+            }
+            ByteArray(256)
+        }
+        cache.viewport(mapOf(photo.id to 0, far.id to 5, peer.id to 0))
+        val pinned = checkNotNull(cache.visibleSlot(photo, side))
+        val distant = checkNotNull(cache.slot(far, side))
+        assertFalse(cache.tryOtherBytes(513))
+        assertSame(distant, cache.slot(far, side))
+        assertTrue(cache.tryOtherBytes(512))
+        assertEquals(256L, cache.accountedBytes)
+        assertNull(cache.visibleSlot(peer, side))
+        assertTrue(cache.tryOtherBytes(192))
+        assertNull(cache.visibleSlot(peer, side))
+        assertEquals(448L, cache.aggregateBytes)
+        assertSame(pinned, cache.visibleSlot(photo, side))
+        assertFalse(cache.tryOtherBytes(-1))
+        assertFalse(cache.tryOtherBytes(Long.MAX_VALUE))
+        assertEquals(3, starts)
+        assertEquals(576L, cache.peakBytes)
     }
 }

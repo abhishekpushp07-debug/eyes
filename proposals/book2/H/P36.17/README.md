@@ -1,10 +1,10 @@
 # Image requests bounded by slot and budget
 
-P36.17 is a JVM draft. Feed physical slot sizes and item distances to SizedDecode. Distance zero pins visible images. The synchronous decoder must reserve extra bytes before allocation, release partial work on failure and retry a pending duplicate after its first request completes. The viewer requests a single visible region at source resolution above 2× zoom.
+P36.17 is an isolated JVM draft. Supply physical pixel bounds and viewport distances. Zero pins a visible picture. Retry a missed visibleSlot on the next bind. A changed viewport invalidates delivery, even when the picture reappears. The viewer requests one source region above 2× zoom.
 
-Nine checks use synthetic 2048-pixel sources, a twelve-picture scroll and competing reservations. With a 122,880-byte allowance, checks include exact fit and overruns of 1, 2,304 and 6,400 declared bytes. The old estimate in the negative control misses the largest overrun.
+One owner admits image reservations against both the tier and aggregate limits. Use tryOtherBytes to replace the total for all other pools before growing them and after shrinking them. Exclude images from that total. The decoder must reserve every extra chunk before allocation and release partial work on failure. Supply a byte reader and a discard callback for rejected results. Measuring a late overrun prevents retention but cannot undo its transient peak.
 
-The accounting covers retained entries and reservations. Host-held references, actual bitmap sizes and decoder allocations still require Android integration and measurement.
+Twelve checks use synthetic 2048-pixel sources, actual JVM array lengths, duplicate binds, competing reservations and a twelve-picture scroll. The 122,880-byte case keeps exact fit and excesses of 1, 2,304 and 6,400 bytes. A stale estimate admits the largest overrun. Android bitmap measurement, host-held references, UI scheduling and integration with other pools remain unverified.
 
 ## Reproduce the isolated JVM check
 

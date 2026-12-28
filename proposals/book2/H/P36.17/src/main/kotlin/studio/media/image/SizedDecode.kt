@@ -9,10 +9,13 @@ package studio.media.image
 internal class SizedDecode<I : Any>(
     private val limit: Long,
     private val hardwareAllowed: Boolean,
+    private val allocationBytes: (I) -> Long,
+    private val aggregateLimit: Long = limit,
+    private val discard: (I) -> Unit = {},
     private val decode: (request: Request, grow: (Long) -> Boolean) -> I?,
 ) {
     init {
-        require(limit > 0)
+        require(limit > 0 && aggregateLimit > 0)
     }
 
     data class Size(
@@ -60,17 +63,40 @@ internal class SizedDecode<I : Any>(
     private val retained = linkedMapOf<Request, Entry<I>>()
     private val pending = mutableSetOf<Request>()
     private var distance: Map<String, Int> = emptyMap()
+    private var revision = 0L
+    private var otherBytes = 0L
     private var used = 0L
     private var peak = 0L
 
     val accountedBytes: Long get() = synchronized(lock) { used }
+    val aggregateBytes: Long get() = synchronized(lock) { used + otherBytes }
     val peakBytes: Long get() = synchronized(lock) { peak }
 
     /** Publish distances from the nearest current use. Missing images are farthest away. */
     fun viewport(distances: Map<String, Int>) {
         val snapshot = distances.toMap()
         require(snapshot.values.all { it >= 0 })
-        synchronized(lock) { distance = snapshot }
+        synchronized(lock) {
+            distance = snapshot
+            revision++
+        }
+    }
+
+    /** Submit the entire non-image charge before changing other pools on the same owner. */
+    fun tryOtherBytes(total: Long): Boolean = synchronized(lock) {
+        if (total !in 0..aggregateLimit || !reserve(0, total)) return@synchronized false
+        otherBytes = total
+        true
+    }
+
+    /** Retry a miss on the next bind. An old viewport must never deliver into a new one. */
+    fun visibleSlot(picture: Picture, box: Size, shader: Boolean = false): I? {
+        val start = synchronized(lock) {
+            if (distance[picture.id] != 0) return null
+            revision
+        }
+        val image = slot(picture, box, shader)
+        return synchronized(lock) { if (revision == start) image else null }
     }
 
     fun slot(picture: Picture, box: Size, shader: Boolean = false): I? =
@@ -120,13 +146,19 @@ internal class SizedDecode<I : Any>(
                         open
                     }
                 } ?: return null
-            synchronized(lock) {
-                if (!open) return null
-                open = false
-                retained[request] = Entry(image, charged)
-                committed = true
+            try {
+                val actual = allocationBytes(image)
+                synchronized(lock) {
+                    if (!open || actual !in 1..charged) return null
+                    open = false
+                    retained[request] = Entry(image, actual)
+                    used -= charged - actual
+                    committed = true
+                }
+                return image
+            } finally {
+                if (!committed) discard(image)
             }
-            return image
         } finally {
             synchronized(lock) {
                 open = false
@@ -137,9 +169,10 @@ internal class SizedDecode<I : Any>(
     }
 
     /** Called with lock held. Plan the complete eviction before dropping any retained value. */
-    private fun reserve(bytes: Long): Boolean {
-        var room = limit - used
-        if (bytes > limit) return false
+    private fun reserve(bytes: Long, others: Long = otherBytes): Boolean {
+        val available = minOf(limit, aggregateLimit - others)
+        if (bytes > available) return false
+        var room = available - used
         if (bytes > room) {
             val victims = retained.keys.sortedByDescending { distance[it.picture.id] ?: Int.MAX_VALUE }
             var count = 0
