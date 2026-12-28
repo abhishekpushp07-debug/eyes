@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
-from zipfile import ZipFile
+from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 
 class InternalExport(unittest.TestCase):
@@ -72,8 +72,12 @@ if test "$ext" = "$REJECT"; then exit 34; fi
 
             compiled = {'title.pack': b'root', 's1/e01.pack': b'first', pack_path: payload, 'catalog.days': bytes(8),
                         'still.webp': b'fallback'}
+            if drift in ('stale-still', 'stale-index', 'stale-bytes'):
+                compiled.update({f's1/e{i:02}.pack': bytes([i]) for i in range(3, 7)})
             put('build/releaseTitles/sample/index.json', index(compiled))
             packaged = compiled.copy()
+            if drift in ('stale-still', 'stale-index'):
+                packaged['still.webp'] = b'FALLBACK'
             if drift in ('root-only', 'subset'):
                 del packaged[pack_path]
             if drift == 'root-only':
@@ -99,7 +103,7 @@ if test "$ext" = "$REJECT"; then exit 34; fi
                 files = packaged.copy()
                 if mismatch and path.suffix == '.apk':
                     files[pack_path] = b'different'
-                with ZipFile(path, 'w') as archive:
+                with ZipFile(path, 'w', compression=ZIP_DEFLATED if path == package else ZIP_STORED) as archive:
                     for abi in ('arm64-v8a', 'armeabi-v7a'):
                         name = prefix + 'lib/' + abi + '/libsample.so'
                         if path == package and native_drift == 'missing' and abi == 'armeabi-v7a':
@@ -121,7 +125,9 @@ if test "$ext" = "$REJECT"; then exit 34; fi
                         if relative == 'still.webp':
                             if delta == 'missing':
                                 continue
-                            if delta == 'changed':
+                            if drift == 'stale-index':
+                                data = compiled[relative]
+                            if delta == 'changed' or drift == 'stale-bytes':
                                 data = b'FALLBACK'
                         archive.writestr(folder + 'sample/' + relative, data)
 
@@ -227,7 +233,10 @@ if test "$ext" = "$REJECT"; then exit 34; fi
                     self.assertNotIn('Traceback', trial.stderr)
                     self.assertFalse(any(base.glob('.studio-internal.*')))
                     return
-                self.assertIn('Release packs differ from compiler output', trial.stderr)
+                if drift.startswith('stale-'):
+                    self.assertIn('Title assets differ from compiler output', trial.stderr)
+                else:
+                    self.assertIn('Release packs differ from compiler output', trial.stderr)
             elif change or wrong_root or invalid_pack or mismatch:
                 error = ('Artifact changed' if change else 'No matching pack set' if mismatch else 'Invalid pack entry')
                 self.assertFalse(out.exists(), 'Delivered invalid artifacts')
@@ -327,6 +336,11 @@ if test "$ext" = "$REJECT"; then exit 34; fi
         for delta in ('missing', 'changed', 'extra', 'catalog'):
             with self.subTest(delta=delta):
                 self.trial(asset_drift=delta)
+
+    def test_matching_exports_must_ship_the_indexed_still(self):
+        for drift in ('stale-still', 'stale-index', 'stale-bytes'):
+            with self.subTest(drift=drift):
+                self.trial(drift=drift)
 
     def test_apk_must_ship_the_measured_bundle_libraries(self):
         for drift in ('arm64-v8a', 'armeabi-v7a', 'missing', 'extra'):

@@ -204,27 +204,32 @@ def unique_fields(pairs):
     return fields
 
 compiled = {}
+indexed_assets = {}
 for title in sorted(selected):
     path = Path('build/releaseTitles') / title / 'index.json'
     try:
         if not path.is_file() or path.resolve(strict=True) != path.absolute():
             raise ValueError
-        index = json.loads(path.read_bytes(), object_pairs_hook=unique_fields)
+        raw = path.read_bytes()
+        index = json.loads(raw, object_pairs_hook=unique_fields)
         if index['title'] != title or not isinstance(index['files'], list):
             raise ValueError
+        indexed_assets[f'assets/titles/{title}/index.json'] = hashlib.sha256(raw).hexdigest()
         for entry in index['files']:
             name = entry['path']
             if not isinstance(name, str):
                 raise ValueError
-            if name.endswith('.pack'):
-                key = f'assets/titles/{title}/{name}'
-                if key in compiled:
-                    sys.exit("Duplicate compiler pack")
-                compiled[key] = entry['sha256']
+            key = f'assets/titles/{title}/{name}'
+            inventory = compiled if name.endswith('.pack') else indexed_assets
+            if key in inventory or not isinstance(entry['sha256'], str):
+                raise ValueError
+            inventory[key] = entry['sha256']
     except (KeyError, TypeError, ValueError, OSError, RuntimeError):
         sys.exit("Invalid compiler index")
 if hashes != compiled:
     sys.exit("Release packs differ from compiler output")
+if any(measured_assets.get(key) != digest for key, digest in indexed_assets.items()):
+    sys.exit("Title assets differ from compiler output")
 versions = tomllib.loads(Path('gradle/libs.versions.toml').read_text())['versions']
 info = dict(reviewMedia=(review=="1"), commit=commit, versionName=version, versionCode=int(count), signing=signing,
             packs=hashes, date=datetime.datetime.now(datetime.timezone.utc).isoformat(),
