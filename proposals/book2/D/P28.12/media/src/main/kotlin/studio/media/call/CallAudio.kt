@@ -1,0 +1,123 @@
+package studio.media.call
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** A single-use grant issued by the selected session, never reconstructed from a save. */
+class VoiceOwner(val kind: Kind) {
+    enum class Kind { CALL, RECORDING, NOTE }
+    internal var spent = false
+}
+
+/** Session operations run on one serialized dispatcher. Release consumes the exact grant. */
+class VoicePath {
+    private val held = MutableStateFlow<VoiceOwner?>(null)
+    val current: StateFlow<VoiceOwner?> = held.asStateFlow()
+
+    fun acquire(owner: VoiceOwner): Boolean {
+        if (owner.spent || held.value != null) return false
+        owner.spent = true
+        held.value = owner
+        return held.value === owner
+    }
+
+    fun release(owner: VoiceOwner) {
+        held.compareAndSet(owner, null)
+    }
+}
+
+/** Retain this occurrence outside both restorable call projections. Only the director issues it. */
+internal class CallOccurrence(val incoming: Boolean, val ringtone: String? = null) {
+    internal val grant = VoiceOwner(VoiceOwner.Kind.CALL)
+    internal var answered = false
+    internal var connected = false
+    internal var retired = false
+}
+
+/** Replacing a mix cancels previous loops and vibration. Blips play once per transition. */
+internal data class CallMix(
+    val cueLoop: String? = null,
+    val ringHaptic: Boolean = false,
+    val blip: String? = null,
+    val voiceBed: String? = null,
+    val line: String? = null,
+) {
+    val duckBed: Boolean get() = line != null
+}
+
+/** Session-scoped. The host installs synchronous non-throwing output and serializes selection with calls. */
+internal class CallAudio(
+    private val path: VoicePath,
+    private val output: (CallMix) -> Unit,
+) {
+    private var selected: CallOccurrence? = null
+    private var visible = true
+    private var changing = false
+    private var mix = CallMix()
+
+    private inline fun change(block: () -> Boolean): Boolean {
+        if (changing) return false
+        changing = true
+        return try { block() } finally { changing = false }
+    }
+
+    private fun apply(next: CallMix) {
+        mix = next
+        output(next)
+    }
+
+    // A null authority fails closed. A withdrawn occurrence cannot be reselected by a stale host.
+    fun select(next: CallOccurrence?): Boolean = change {
+        if (next?.retired == true) return@change false
+        if (next === selected) return@change true
+        selected?.let { stop(it, false) }
+        selected = next
+        true
+    }
+
+    fun show(show: Boolean): Boolean = change {
+        if (visible == show) return@change true
+        visible = show
+        if (!show) apply(CallMix())
+        true
+    }
+
+    fun ring(call: CallOccurrence): Boolean = change {
+        if (!visible || selected !== call || call.answered || call.retired) return@change false
+        if (mix.cueLoop == null) {
+            val tone = if (call.incoming) call.ringtone?.takeIf { it.isNotBlank() } ?: "ring" else "ringback"
+            apply(CallMix(cueLoop = tone, ringHaptic = call.incoming))
+        }
+        true
+    }
+
+    fun connect(call: CallOccurrence, bed: String?, line: String?): Boolean = change {
+        if (!visible || selected !== call || call.retired) return@change false
+        val first = !call.connected
+        call.answered = true
+        if (first && !path.acquire(call.grant)) {
+            if (mix.cueLoop != null) apply(CallMix())
+            return@change false
+        }
+        if (path.current.value !== call.grant) return@change false
+        call.connected = true
+        if (first || mix.voiceBed != bed || mix.line != line) {
+            apply(CallMix(blip = if (first) "connect" else null, voiceBed = bed, line = line))
+        }
+        true
+    }
+
+    fun end(call: CallOccurrence): Boolean = change {
+        if (selected !== call || call.retired) return@change false
+        stop(call, visible)
+        true
+    }
+
+    private fun stop(call: CallOccurrence, audible: Boolean) {
+        selected = null
+        call.retired = true
+        apply(CallMix(blip = if (audible) "end" else null))
+        if (call.connected) path.release(call.grant)
+    }
+}

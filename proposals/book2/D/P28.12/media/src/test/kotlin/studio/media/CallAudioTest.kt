@@ -1,0 +1,134 @@
+package studio.media
+
+import org.junit.Assert.*
+import org.junit.Test
+import studio.media.call.*
+
+class CallAudioTest {
+    private val path = VoicePath()
+    private val frames = mutableListOf<CallMix>()
+    private val audio = CallAudio(path) { frames.add(it) }
+    private val incoming = CallOccurrence(true, "custom")
+
+    @Test fun answerStopsBothLoopsAndExcludesOtherVoices() {
+        assertTrue(audio.select(incoming))
+        assertTrue(audio.ring(incoming))
+        assertEquals(CallMix(cueLoop = "custom", ringHaptic = true), frames.single())
+        assertTrue(audio.connect(incoming, "bed", "line"))
+        assertEquals(CallMix(blip = "connect", voiceBed = "bed", line = "line"), frames.last())
+        assertTrue(frames.last().duckBed)
+        for (kind in VoiceOwner.Kind.entries) {
+            val other = VoiceOwner(kind)
+            assertFalse(path.acquire(other))
+            path.release(other)
+            assertSame(incoming.grant, path.current.value)
+        }
+        assertTrue(audio.connect(incoming, "bed", null))
+        assertFalse(frames.last().duckBed)
+        assertTrue(audio.end(incoming))
+        assertEquals(CallMix(blip = "end"), frames.last())
+        assertNull(path.current.value)
+    }
+
+    @Test fun backgroundClearsRingAndVoiceWithoutGrantingAnotherSpeaker() {
+        val call = CallOccurrence(true, " ")
+        audio.select(call)
+        audio.ring(call)
+        assertEquals("ring", frames.last().cueLoop)
+        audio.show(false)
+        assertEquals(CallMix(), frames.last())
+        assertFalse(audio.ring(call))
+        audio.show(true)
+        assertTrue(audio.connect(call, "bed", "one"))
+        audio.show(false)
+        assertEquals(CallMix(), frames.last())
+        assertFalse(audio.connect(call, "bed", "two"))
+        assertFalse(path.acquire(VoiceOwner(VoiceOwner.Kind.NOTE)))
+        audio.show(true)
+        assertTrue(audio.connect(call, "bed", "one"))
+        assertEquals(CallMix(voiceBed = "bed", line = "one"), frames.last())
+        audio.show(false)
+        audio.end(call)
+        assertEquals(CallMix(), frames.last())
+        assertNull(path.current.value)
+    }
+
+    @Test fun dialingAndBusyVoiceCanRetryWithoutStealing() {
+        val recording = VoiceOwner(VoiceOwner.Kind.RECORDING)
+        assertTrue(path.acquire(recording))
+        val dial = CallOccurrence(false)
+        audio.select(dial)
+        audio.ring(dial)
+        audio.ring(dial)
+        assertEquals(CallMix(cueLoop = "ringback"), frames.single())
+        assertFalse(audio.connect(dial, null, null))
+        path.release(recording)
+        assertTrue(audio.connect(dial, null, null))
+        path.release(recording)
+        assertSame(dial.grant, path.current.value)
+    }
+
+    @Test fun answeredWhileBusySilencesHapticsAndRejectsLateRing() {
+        val recording = VoiceOwner(VoiceOwner.Kind.RECORDING)
+        path.acquire(recording)
+        audio.select(incoming)
+        audio.ring(incoming)
+        assertFalse(audio.connect(incoming, "bed", "a"))
+        assertEquals(CallMix(), frames.last())
+        assertSame(recording, path.current.value)
+        assertFalse(audio.ring(incoming))
+        path.release(recording)
+        assertTrue(audio.connect(incoming, "bed", "a"))
+        assertEquals(1, frames.count { it.blip == "connect" })
+    }
+
+    @Test fun jointRollbackCannotRearmOrStopSuccessor() {
+        val copies = List(2) { incoming }
+        audio.select(incoming)
+        audio.connect(incoming, null, "a")
+        audio.connect(incoming, null, "a")
+        assertTrue(audio.end(incoming))
+        assertEquals(2, frames.size)
+        val next = CallOccurrence(true, "custom")
+        audio.select(next)
+        audio.connect(next, null, "b")
+        for (old in copies) {
+            assertFalse(audio.select(old))
+            assertFalse(audio.ring(old))
+            assertFalse(audio.connect(old, null, "a"))
+            assertFalse(audio.end(old))
+            assertSame(next.grant, path.current.value)
+        }
+        assertTrue(audio.end(next))
+        assertFalse(path.acquire(incoming.grant))
+        assertEquals(2, frames.count { it.blip == "end" })
+    }
+
+    @Test fun missingAuthorityAndLookalikeCopiesCannotStartAudio() {
+        repeat(2) { assertFalse(audio.ring(CallOccurrence(true, "custom"))) }
+        audio.select(incoming)
+        assertFalse(audio.connect(CallOccurrence(true, "custom"), null, "a"))
+        assertTrue(frames.isEmpty())
+        audio.ring(incoming)
+        audio.select(null)
+        assertFalse(audio.ring(incoming))
+        assertFalse(audio.select(incoming))
+        assertEquals(CallMix(), frames.last())
+    }
+
+    @Test fun nestedEndCannotReleaseTwice() {
+        lateinit var host: CallAudio
+        var ends = 0
+        host = CallAudio(path) {
+            if (it.blip == "end") {
+                ends++
+                assertFalse(host.end(incoming))
+            }
+        }
+        host.select(incoming)
+        host.connect(incoming, "bed", null)
+        assertTrue(host.end(incoming))
+        assertEquals(1, ends)
+        assertNull(path.current.value)
+    }
+}
