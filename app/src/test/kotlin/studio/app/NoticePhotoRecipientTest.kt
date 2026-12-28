@@ -164,15 +164,14 @@ internal class NoticePhotoRecipientTest {
         val fresh = options.item(words(key), description).directClick()
         val competing = options.item(words(noticeKey(!hold)), description).directClick()
         checkPending(before)
-        checkSelection(hold, fresh, competing)
-        check(!stale() && !show())
-        checkPending(before)
+        checkSelection(hold, fresh, competing) { check(!stale() && !show()) }
     }
 
     private fun SlicePlayer.checkSelection(
         hold: Boolean,
         fresh: () -> Boolean,
         competing: () -> Boolean,
+        checkDismissed: () -> Unit,
     ) {
         val before = state
         checkRecipient(hold) {
@@ -180,12 +179,16 @@ internal class NoticePhotoRecipientTest {
             check(!fresh() && !competing()) { "More accepted a second selection before disposal" }
             accepted
         }
+        val recipient = root
         check(!fresh() && !competing())
+        checkDismissed()
+        val expected = words(if (hold) LexKeys.LIVE_MENU_INFO else LexKeys.MEDIA_SAVE)
         val wrong = words(if (hold) LexKeys.MEDIA_SAVE else LexKeys.LIVE_MENU_INFO)
-        repeat(SETTLE_FRAMES) {
-            frames.step()
+        for (frame in BEFORE_FIRST..SETTLE_FRAMES) {
+            if (frame > BEFORE_FIRST) frames.step()
             checkPending(before)
-            check(!root.reached(wrong) && !activity.window.decorView.reached(wrong))
+            check(root === recipient && recipient.reached(expected))
+            check(!recipient.reached(wrong) && !activity.window.decorView.reached(wrong))
         }
     }
 
@@ -225,11 +228,8 @@ internal class NoticePhotoRecipientTest {
         state.checkWaiting(before)
         check(state.viewState.scroll == before.viewState.scroll)
         val dismiss = words(LexKeys.LIVE_QUOTE_DISMISS)
-        check(
-            activity.window.decorView
-                .sliceNodes()
-                .none { it.visibleAtCheckpoint() && dismiss in it.labels() },
-        )
+        val mounted = activity.window.decorView.sliceNodes()
+        check(mounted.none { it.visibleAtCheckpoint() && dismiss in it.labels() })
     }
 
     private fun SessionState.checkWaiting(before: SessionState) {
