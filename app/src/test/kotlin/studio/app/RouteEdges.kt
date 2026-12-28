@@ -7,7 +7,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.getOrNull
 import studio.script.model.LexKeys
 
-// Read public JVM getters in the debug test only. Keep chat internals out of the app's production API.
+// Read JVM getters in the debug test only. Keep chat internals out of the app's production API.
 private object RouteLocals {
     // The isolated C branch predates the joined route. Missing getters on a joined build must still fail.
     private val photos =
@@ -58,7 +58,7 @@ internal fun SemanticsNode.reportRoute(
     val reply = actions.count { it.label == word(LexKeys.LIVE_REPLY_ACTION) }
     val proof = actions.count { it.label == word(LexKeys.EVIDENCE_ATTACH) }
     val prefix = "routeEdge=$id $key reply=$reply proof=$proof"
-    report("$prefix ${sample(locals())}")
+    reportSample(prefix, locals(), report)
     reportChildren(prefix, report)
 }
 
@@ -72,15 +72,68 @@ private fun SemanticsNode.reportChildren(
         if (locals.hasLabel() || SemanticsActions.OnClick in child.config ||
             SemanticsActions.OnLongClick in child.config
         ) {
-            report("$prefix ${child.sample(locals)}")
+            child.reportSample(prefix, locals, report)
         }
         child.reportChildren(prefix, report)
     }
 }
 
-private fun SemanticsNode.sample(locals: CompositionLocalMap) =
-    "node=$id placed=${layoutInfo.isPlaced.bit()} tap=${(SemanticsActions.OnClick in config).bit()} " +
-        "hold=${(SemanticsActions.OnLongClick in config).bit()} ${locals.flags()}"
+private fun SemanticsNode.reportSample(
+    prefix: String,
+    locals: CompositionLocalMap,
+    report: (String) -> Unit,
+) {
+    val owner = "$prefix node=$id placed=${layoutInfo.isPlaced.bit()}"
+    val tap = (SemanticsActions.OnClick in config).bit()
+    val hold = (SemanticsActions.OnLongClick in config).bit()
+    report("$owner tap=$tap hold=$hold ${locals.flags()}")
+    val route = RouteLocals.route?.let { locals[it] } ?: return
+    report("bindingEdge=${owner.substringAfter('=')} ${route.binding().flags()}")
+}
+
+// available() short-circuits. Sample every guard independently without dispatching a message action.
+private fun Any.binding(): Binding {
+    val photos = field("photos")
+    val rows = photos.read("getRows") as Map<*, *>
+    val registered = rows[field("seq")] === this
+    val child = read("getPhoto")
+    val parent = read("getParent")
+    val current = child?.read("getCurrent") as Function0<*>?
+    val mounted = current?.invoke() as Boolean?
+    return Binding(registered, photos.read("token") != null, mounted, child.exposure(), parent.exposure())
+}
+
+private class Binding(
+    val registered: Boolean,
+    val header: Boolean,
+    val current: Boolean?,
+    val photo: Int,
+    val reply: Int,
+) {
+    fun flags() =
+        "registered=${registered.bit()} header=${header.bit()} current=${current?.bit() ?: NO_ROUTE} " +
+            "photoExposed=$photo replyExposed=$reply"
+}
+
+internal fun SemanticsNode.checkLockedRoute() {
+    val route = checkNotNull(locals()[checkNotNull(RouteLocals.route)])
+    val binding = route.binding()
+    with(binding) {
+        check(registered && header && current == true && photo == YES && reply == YES) { flags() }
+    }
+    check(route.flag("getReplyShort") == YES && route.flag("getPhotoShort") == YES)
+    val option = checkNotNull(route.read("option"))
+    check(option.flag("getCanReply") == NO)
+}
+
+private fun Any?.exposure(): Int {
+    val press = this?.read("getPress") ?: return NO_ROUTE
+    return (press.read("getExposed") != null).bit()
+}
+
+private fun Any.field(name: String): Any = javaClass.getDeclaredField(name).apply { isAccessible = true }.get(this)
+
+private fun Any.read(name: String): Any? = javaClass.getDeclaredMethod(name).apply { isAccessible = true }.invoke(this)
 
 private const val YES = 1
 private const val NO = 0

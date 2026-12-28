@@ -1,6 +1,5 @@
 package studio.app
 
-import android.view.View
 import android.view.inspector.WindowInspector
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -139,33 +138,42 @@ internal class NoticePhotoRecipientTest {
         val row = checkNotNull(photo.parent)
         val description = photo.config[SemanticsProperties.ContentDescription].single().also { check(it.isNotBlank()) }
         check(SemanticsActions.OnClick !in photo.config && SemanticsActions.OnLongClick !in photo.config)
-        checkPendingReply(photo)
+        photo.checkLockedRoute()
+        val pendingReply = checkPendingReply(photo)
         val popup = openMore(hold, FIRST_OPEN, description) { checkPending(before) }
         val items = popup.sliceNodes()
-        val locked = items.item(words(LexKeys.LIVE_REPLY_ACTION), description)
-        check(SemanticsProperties.Disabled in locked.config && SemanticsActions.OnClick !in locked.config)
+        val reply = words(LexKeys.LIVE_REPLY_ACTION)
+        items.item(reply, description).checkLocked()
         val key = noticeKey(hold)
         val stale = items.item(words(key), description).directClick()
+        val other = items.item(words(noticeKey(!hold)), description).directClick()
         val show = items.item(words(LexKeys.CHAT_EARLIER_MESSAGE), words(LexKeys.MEDIA_SHOW_IN_CHAT)).directClick()
+
+        fun checkDismissed() {
+            check(listOf(stale(), other(), show(), pendingReply()).none { it })
+        }
+
         popup.dismissOutside()
-        check(!stale() && !show())
+        checkDismissed()
         advanceUntil("dismiss More") {
             checkPending(before)
             popup !in WindowInspector.getGlobalWindowViews()
         }
-        check(!stale() && !show())
+        checkDismissed()
         checkPending(before)
         val same = nodes().single { it.clippedPhoto() }
         check(same.id == photo.id && same.parent?.id == row.id)
         check(same.config[SemanticsProperties.ContentDescription].single() == description)
+        check(!same.messageReply(reply).action())
         val reopened = openMore(hold, REOPEN, description) { checkPending(before) }
-        check(!stale() && !show())
+        checkDismissed()
         val options = reopened.sliceNodes()
+        options.item(reply, description).checkLocked()
         val fresh = options.item(words(key), description).directClick()
         val competing = options.item(words(noticeKey(!hold)), description).directClick()
         val reveal = options.item(words(LexKeys.CHAT_EARLIER_MESSAGE), words(LexKeys.MEDIA_SHOW_IN_CHAT)).directClick()
         checkPending(before)
-        checkSelection(hold, fresh, listOf(competing, reveal)) { check(!stale() && !show()) }
+        checkSelection(hold, fresh, listOf(competing, reveal), ::checkDismissed)
     }
 
     private fun SlicePlayer.checkSelection(
@@ -178,6 +186,7 @@ internal class NoticePhotoRecipientTest {
         checkRecipient(hold) {
             val accepted = fresh()
             check(!fresh() && others.none { it() }) { "More accepted a second selection before disposal" }
+            checkDismissed()
             accepted
         }
         val recipient = root
@@ -211,7 +220,7 @@ internal class NoticePhotoRecipientTest {
         }
     }
 
-    private fun SlicePlayer.checkPendingReply(photo: SemanticsNode) {
+    private fun SlicePlayer.checkPendingReply(photo: SemanticsNode): () -> Boolean {
         val before = state
         // The pending notice owns the next input. A Boolean alone cannot prove that a quote appeared.
         val reply = photo.messageReply(words(LexKeys.LIVE_REPLY_ACTION))
@@ -223,6 +232,7 @@ internal class NoticePhotoRecipientTest {
             checkPending(before)
         }
         System.out.appendLine("noticeReply accepted=$accepted dismissVisible=false")
+        return reply.action
     }
 
     private fun SlicePlayer.checkPending(before: SessionState) {
@@ -270,31 +280,12 @@ private fun SemanticsNode.clippedPhoto() =
 private fun SemanticsNode.messageReply(label: String) =
     generateSequence(parent) { it.parent }
         .takeWhile { it.positionInRoot == positionInRoot && SemanticsProperties.VerticalScrollAxisRange !in it.config }
-        .flatMap { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty() }
-        .single { it.label == label }
+        .flatMap { owner ->
+            val actions = owner.config.getOrNull(SemanticsActions.CustomActions).orEmpty()
+            if (actions.any { it.label == label }) check(owner.layoutInfo.isPlaced && owner.visibleAtCheckpoint())
+            actions
+        }.single { it.label == label }
 
-private fun SemanticsNode.checkTarget() {
-    check(SemanticsProperties.Disabled !in config)
-    checkSize()
+private fun SemanticsNode.checkLocked() {
+    check(SemanticsProperties.Disabled in config && SemanticsActions.OnClick !in config)
 }
-
-internal fun SemanticsNode.checkSize() {
-    check(visibleAtCheckpoint()) { "Hidden target id=$id" }
-    check(shortSide() == null) { "Undersized target id=$id first=${shortSide()}" }
-}
-
-internal fun SemanticsNode.shortSide(): String? =
-    when {
-        !(boundsInWindow.width >= MIN_TARGET) -> "windowWidth"
-        !(boundsInWindow.height >= MIN_TARGET) -> "windowHeight"
-        !(touchBoundsInRoot.width >= MIN_TARGET) -> "touchWidth"
-        !(touchBoundsInRoot.height >= MIN_TARGET) -> "touchHeight"
-        else -> null
-    }
-
-internal fun SemanticsNode.directClick(): () -> Boolean {
-    checkTarget()
-    return checkNotNull(config[SemanticsActions.OnClick].action)
-}
-
-private const val MIN_TARGET = 48f
