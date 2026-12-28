@@ -5,6 +5,7 @@ import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
@@ -28,23 +29,51 @@ import org.robolectric.annotation.Config
 internal class ActionEdgeTest {
     @Test
     fun customSourceAndNestedGesturesRemainDistinct() {
+        checkTree(::checkEdges) {
+            Box(
+                Modifier.size(SIDE).semantics {
+                    customActions = listOf(CustomAccessibilityAction("private label") { error("invoked") })
+                },
+            )
+            Box(
+                Modifier.size(SIDE).semantics(mergeDescendants = true) {
+                    onClick { error("invoked") }
+                    onLongClick { error("invoked") }
+                },
+            )
+        }
+    }
+
+    @Test
+    fun sharedCallbacksDoNotHideUniqueHold() {
+        val tap: () -> Boolean = { error("invoked") }
+        val custom: () -> Boolean = { error("invoked") }
+        checkTree(::checkSharedCallbacks) {
+            Box(
+                Modifier.size(SIDE).semantics {
+                    onClick(action = tap)
+                    customActions = listOf(CustomAccessibilityAction("first", custom))
+                },
+            )
+            Box(
+                Modifier.size(SIDE).semantics {
+                    onClick(action = tap)
+                    onLongClick { error("invoked") }
+                    customActions = listOf(CustomAccessibilityAction("second", custom))
+                },
+            )
+        }
+    }
+
+    private fun checkTree(
+        verify: (SemanticsOwner) -> Unit,
+        content: @Composable () -> Unit,
+    ) {
         Robolectric.buildActivity(ComponentActivity::class.java).setup().use { controller ->
             val activity = controller.get()
             val view = ComposeView(activity)
             view.setContent {
-                Box(Modifier.semantics(mergeDescendants = true) {}) {
-                    Box(
-                        Modifier.size(SIDE).semantics {
-                            customActions = listOf(CustomAccessibilityAction("private label") { error("invoked") })
-                        },
-                    )
-                    Box(
-                        Modifier.size(SIDE).semantics(mergeDescendants = true) {
-                            onClick { error("invoked") }
-                            onLongClick { error("invoked") }
-                        },
-                    )
-                }
+                Box(Modifier.semantics(mergeDescendants = true) {}) { content() }
             }
             activity.setContentView(view)
             val spec = View.MeasureSpec.makeMeasureSpec(SIZE, View.MeasureSpec.EXACTLY)
@@ -52,7 +81,7 @@ internal class ActionEdgeTest {
             view.layout(FIRST, FIRST, SIZE, SIZE)
             val host = view.getChildAt(FIRST) as RootForTest
             host.measureAndLayoutForTest()
-            checkEdges(host.semanticsOwner)
+            verify(host.semanticsOwner)
         }
     }
 
@@ -73,8 +102,29 @@ internal class ActionEdgeTest {
         check("private label" !in custom)
     }
 
+    private fun checkSharedCallbacks(tree: SemanticsOwner) {
+        val raw = tree.getAllSemanticsNodes(false).filter { SemanticsActions.OnClick in it.config }
+        val first = raw.single { SemanticsActions.OnLongClick !in it.config }
+        val second = raw.single { SemanticsActions.OnLongClick in it.config }
+        val parent = tree.getAllSemanticsNodes(true).single { SemanticsActions.OnClick in it.config }
+        check(first.parent?.id == parent.id && second.parent?.id == parent.id)
+        val tap = checkNotNull(parent.config[SemanticsActions.OnClick].action)
+        check(raw.all { it.config[SemanticsActions.OnClick].action === tap })
+        val a = first.config[SemanticsActions.CustomActions].single()
+        val b = second.config[SemanticsActions.CustomActions].single()
+        check(a !== b && a.action === b.action)
+        check(parent.config[SemanticsActions.CustomActions] == listOf(a, b))
+        val records = mutableListOf<String>()
+        // A secondary root reports all three action kinds outside the sampled bubbles.
+        tree.reportEdges(SECOND, SCALE, STEP, { error("unexpected lookup") }, records::add)
+        val edge = records.single()
+        check(edge.startsWith("actionEdge=${parent.id} root=$SECOND scale=$SCALE observation=$STEP "))
+        check(edge.endsWith("tap=-2 hold=${second.id} custom=-2,-2"))
+    }
+
     private companion object {
         const val FIRST = 0
+        const val SECOND = 1
         const val SIZE = 128
         const val SCALE = 1.3f
         const val STEP = 55

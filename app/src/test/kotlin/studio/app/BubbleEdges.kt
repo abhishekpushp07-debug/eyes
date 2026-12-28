@@ -106,7 +106,7 @@ private fun SemanticsNode.actionEdge(
         actions.joinToString(",") { action ->
             val owner =
                 sources.ownerOf { source ->
-                    source.getOrNull(SemanticsActions.CustomActions).orEmpty().any { it === action }
+                    source.getOrNull(SemanticsActions.CustomActions).orEmpty().any { it.action === action.action }
                 }
             owner.toString()
         }
