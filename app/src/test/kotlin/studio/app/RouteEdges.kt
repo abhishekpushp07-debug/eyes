@@ -12,16 +12,19 @@ import studio.script.model.LexKeys
 // Read JVM getters in the debug test only. Keep chat internals out of the app's production API.
 private object RouteLocals {
     // The isolated C branch predates the joined route. Missing getters on a joined build must still fail.
-    private val photos =
+    private val photos = source("PhotoRouteKt")
+    private val composer = Class.forName("studio.apps.chat.composer.QuotePreviewKt")
+    val route = photos?.local("getLocalPhotoRoute")
+    val text = source("TextRouteKt")?.local("getLocalTextRoute")
+    val label = photos?.local("getLocalPhotoLabel")
+    val quote = photos?.let { composer.local("getLocalCanQuote") }
+
+    private fun source(name: String) =
         try {
-            Class.forName("studio.apps.chat.timeline.PhotoRouteKt")
+            Class.forName("studio.apps.chat.timeline.$name")
         } catch (_: ClassNotFoundException) {
             null
         }
-    private val composer = Class.forName("studio.apps.chat.composer.QuotePreviewKt")
-    val route = photos?.local("getLocalPhotoRoute")
-    val label = photos?.local("getLocalPhotoLabel")
-    val quote = photos?.let { composer.local("getLocalCanQuote") }
 
     private fun Class<*>.local(name: String) = getMethod(name).invoke(null) as CompositionLocal<*>
 }
@@ -59,10 +62,43 @@ internal fun SemanticsNode.reportRoute(
     if (actions.isEmpty()) return
     val reply = actions.count { it.label == word(LexKeys.LIVE_REPLY_ACTION) }
     val proof = actions.count { it.label == word(LexKeys.EVIDENCE_ATTACH) }
-    val prefix = "routeEdge=$id $key reply=$reply proof=$proof"
-    reportSample(prefix, locals(), report)
+    val source = "$id $key reply=$reply proof=$proof"
+    val prefix = "routeEdge=$source"
+    val locals = locals()
+    reportSample(prefix, locals, report)
+    if (reply != NO || proof != NO) {
+        report("accessEdge=$source node=$id placed=${layoutInfo.isPlaced.bit()} ${access(locals)}")
+    }
     reportChildren(prefix, report)
 }
+
+// Sample the raw custom action's own locals. An absent binding cannot answer a dependent question.
+private fun SemanticsNode.access(locals: CompositionLocalMap): String {
+    val photo = RouteLocals.route?.let { locals[it] }
+    val text = RouteLocals.text?.let { locals[it] }
+    val hasPhoto = RouteLocals.route?.let { (photo != null).bit() } ?: NO_ROUTE
+    val hasText = RouteLocals.text?.let { (text != null).bit() } ?: NO_ROUTE
+    val presence = "photo=$hasPhoto photoOption=${photo.bound("option")} text=$hasText"
+    return if (text == null) presence else "$presence ${textFlags(text)}"
+}
+
+private fun SemanticsNode.textFlags(text: Any): String {
+    val routes = text.field("routes")
+    val rows = routes.read("getTextRows") as Map<*, *>
+    val registered = rows[text.read("getSeq")] === text
+    val selection = text.read("getSelection")
+    val press = selection?.read("getPress")
+    val exposed = press?.read("getExposed") as LayoutCoordinates?
+    val owner = exposed?.let { ownsPress(it).bit() } ?: NO_ROUTE
+    val option = text.read("option")
+    return "selection=${(selection != null).bit()} owner=$owner registered=${registered.bit()} " +
+        "short=${text.flag("getShort")} header=${routes.bound("token")} token=${press.bound("getToken")} " +
+        "visible=${press?.flag("visible") ?: NO_ROUTE} replyBound=${text.bound("getReply")} " +
+        "labelBound=${text.bound("getLabel")} option=${(option != null).bit()} " +
+        "optionReply=${option?.flag("getCanReply") ?: NO_ROUTE}"
+}
+
+private fun Any?.bound(getter: String) = if (this == null) NO_ROUTE else (read(getter) != null).bit()
 
 private fun SemanticsNode.reportChildren(
     prefix: String,
@@ -218,12 +254,14 @@ private fun Any.exposed(getter: String): LayoutCoordinates {
 
 // Equal bounds and labels cannot distinguish two overlapping messages. Stay inside this layout's modifiers.
 private fun SemanticsNode.checkPress(exposed: LayoutCoordinates) {
+    check(ownsPress(exposed))
+}
+
+private fun SemanticsNode.ownsPress(exposed: LayoutCoordinates): Boolean {
     val coordinates = layoutInfo.coordinates
-    check(
-        generateSequence(coordinates) { it.parentCoordinates }
-            .takeWhile { it !== coordinates.parentLayoutCoordinates }
-            .any { it === exposed },
-    )
+    return generateSequence(coordinates) { it.parentCoordinates }
+        .takeWhile { it !== coordinates.parentLayoutCoordinates }
+        .any { it === exposed }
 }
 
 private fun Any?.exposure(): Int {

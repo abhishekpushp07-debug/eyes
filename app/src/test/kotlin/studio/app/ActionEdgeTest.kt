@@ -6,6 +6,8 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ProvidedValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -62,6 +64,45 @@ internal class ActionEdgeTest {
         }
         checkReplyOwner(moved = false)
         checkReplyOwner(moved = true)
+        checkUnboundText()
+    }
+
+    // Install the real chat local only at the raw source, before any selection or reply has bound.
+    private fun checkUnboundText() {
+        val timeline = "studio.apps.chat.timeline"
+        val registry = Class.forName("$timeline.PhotoRoutes").declaredConstructors.single { !it.isSynthetic }
+        registry.isAccessible = true
+        val rows = registry.newInstance("synthetic", { true })
+        val create = Class.forName("$timeline.TextRoute").declaredConstructors.single { !it.isSynthetic }
+        val route = create.newInstance(rows, FIRST, LexKeys.LIVE_REPLY_ACTION, { false })
+        val local = Class.forName("$timeline.TextRouteKt").getMethod("getLocalTextRoute").invoke(null)
+        val provided = local.javaClass.getMethod("provides", Any::class.java).invoke(local, route) as ProvidedValue<*>
+        val label = "private action"
+
+        fun verify(tree: SemanticsOwner) {
+            val source = tree.getAllSemanticsNodes(false).single { SemanticsActions.CustomActions in it.config }
+            val records = mutableListOf<String>()
+            tree.reportEdges(FIRST, SCALE, STEP, { if (it == LexKeys.LIVE_REPLY_ACTION) label else it }, records::add)
+            check(records.none { label in it })
+            val edge = records.single { it.startsWith("accessEdge=") }
+            check(
+                edge == "accessEdge=${source.id} $KEY reply=1 proof=0 node=${source.id} placed=1 " +
+                    "photo=0 photoOption=-1 text=1 selection=0 owner=-1 registered=0 short=0 header=0 " +
+                    "token=-1 visible=-1 replyBound=0 labelBound=0 option=0 optionReply=-1",
+            )
+        }
+
+        checkTree(::verify) {
+            CompositionLocalProvider(provided) {
+                Box(
+                    Modifier.size(SIDE).semantics {
+                        customActions = listOf(CustomAccessibilityAction(label) { error("invoked") })
+                        onClick { error("invoked") }
+                        onLongClick { error("invoked") }
+                    },
+                )
+            }
+        }
     }
 
     private fun checkReplyOwner(moved: Boolean) {
@@ -113,6 +154,9 @@ internal class ActionEdgeTest {
         check("tap=1 hold=1 singleLabel=0 route=0" in nested)
         check("available=-1 replyShort=-1 photoShort=-1" in nested)
         check(nested.endsWith("canReply=0") || nested.endsWith("canReply=-1"))
+        val access = records.single { it.startsWith("accessEdge=") }
+        val owner = "accessEdge=${source.id} $KEY reply=1 proof=0 node=${source.id} placed=1"
+        check(access == "$owner photo=0 photoOption=-1 text=0")
     }
 
     @Test

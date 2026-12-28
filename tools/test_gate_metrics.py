@@ -435,6 +435,8 @@ class JourneyMetricsTest(unittest.TestCase):
 
     route = ("routeEdge=12 root=0 scale=1.3 observation=104 reply=1 proof=0 node=12 placed=0 tap=0 hold=0 "
              "singleLabel=0 route=0 available=-1 replyShort=-1 photoShort=-1 canReply=1")
+    access = ("accessEdge=12 root=0 scale=1.3 observation=104 reply=1 proof=0 node=12 placed=0 "
+              "photo=0 photoOption=-1 text=0")
 
     def summaries(self, rows, total=1):
         lines = rows + [
@@ -541,8 +543,8 @@ class JourneyMetricsTest(unittest.TestCase):
                 with self.subTest(field=before), self.assertRaises(ValueError):
                     self.summaries(rows)
                 rows.append(record)
-                source = self.route.replace("=12 ", "=9 ").replace("104", "10")
-                rows.append(source.replace(before, after))
+                for record in (self.route, self.access):
+                    rows.append(record.replace("=12 ", "=9 ").replace("104", "10").replace(before, after))
             summaries = self.summaries(rows)
             self.assertIn("parentless_matched=0 parentless_unmatched=1", " ".join(summaries))
             self.assertIn("parentless_310_matched=0 parentless_310_unmatched=1", " ".join(summaries))
@@ -555,7 +557,7 @@ class JourneyMetricsTest(unittest.TestCase):
         custom = self.action.replace("tap=8", "tap=-1").replace("custom=-1", "custom=12")
         gestures = "actionEdge=9 root=0 scale=1.3 observation=104 merged=8 raw=8,37,21 tap=9 hold=9 custom=-1"
         unrelated = self.action.replace("actionEdge=8", "actionEdge=10")
-        summaries = self.summaries([gestures, unrelated, self.route, *rows, custom], total=2)
+        summaries = self.summaries([gestures, unrelated, self.route, self.access, *rows, custom], total=2)
         self.assertEqual([custom, gestures], [s for s in summaries if s.startswith("actionEdge=")])
         self.assertIn("action_scale=1.3 required=2 matched=2 absent=3 unresolved=0 resolved=3", summaries)
         for candidates in ([custom], [gestures], [custom, gestures, custom],
@@ -565,21 +567,23 @@ class JourneyMetricsTest(unittest.TestCase):
                            [custom, gestures.replace("root=0", "root=1")],
                            [custom, gestures.replace("104", "105")]):
             with self.subTest(candidates=candidates), self.assertRaises(ValueError):
-                self.summaries(rows + candidates + [unrelated, self.route], total=2)
+                self.summaries(rows + candidates + [unrelated, self.route, self.access], total=2)
 
     def test_route_follows_the_raw_custom_owner_and_never_a_sibling(self):
         context = self.context.replace("tap=true hold=false custom=0", "tap=false hold=false custom=1")
         action = self.action.replace("tap=8", "tap=-1").replace("custom=-1", "custom=12")
-        rows = [self.target, context, self.window, action]
+        rows = [self.target, context, self.window, action, self.access]
         source = self.route
         child = (source.split("node=")[0] + "node=19 placed=1 tap=1 hold=1 singleLabel=1 route=1 "
                  "available=0 replyShort=1 photoShort=0 canReply=0")
         sibling = source.replace("=12 ", "=18 ")
+        other = self.access.replace("=12 ", "=18 ")
         binding = (child.split(" tap=")[0].replace("routeEdge=", "bindingEdge=") +
                    " registered=1 header=1 current=1 photoExposed=0 replyExposed=1")
-        routes = [sibling, source, child, binding]
+        routes = [sibling, other, source, child, binding]
         result = self.summaries(routes + rows)
         self.assertEqual([source, child], [s for s in result if s.startswith("routeEdge=")])
+        self.assertEqual([self.access], [s for s in result if s.startswith("accessEdge=")])
         self.assertIn(binding, result)
         self.assertIn(source, self.summaries(rows + [source]))
         active = binding.replace("photoExposed=0", "photoExposed=1")
@@ -593,11 +597,11 @@ class JourneyMetricsTest(unittest.TestCase):
                               ("Edge=12", "Edge=18"), ("current=1", "current=-1"), ("header=1", "header=2")):
             with self.subTest(binding=after), self.assertRaises(ValueError):
                 self.summaries(rows + [source, child, binding.replace(before, after)])
-        for extra in ([sibling], [child], [source, source], [source, child, child],
+        for extra in ([sibling, other], [child], [source, source], [source, child, child],
                       [source, child.replace("reply=1", "reply=0")],
                       [source, child.replace("route=1", "route=0")],
                       [source, child.replace("node=19", "node=12")],
-                      [source, sibling, child, child.replace("Edge=12", "Edge=18")]):
+                      [source, sibling, other, child, child.replace("Edge=12", "Edge=18")]):
             with self.subTest(extra=extra), self.assertRaises(ValueError):
                 self.summaries(rows + extra)
         for before, after in (("root=0", "root=1"), ("104", "105"), ("104", "119"), ("1.3", "1.0"),
@@ -605,6 +609,58 @@ class JourneyMetricsTest(unittest.TestCase):
                               ("route=0", "route=1"), ("node=12", "node=012"), ("reply=1", "reply=-2")):
             with self.subTest(after=after), self.assertRaises(ValueError):
                 self.summaries(rows + [source.replace(before, after)])
+
+    def test_access_matches_every_raw_source_before_filtering(self):
+        metrics = runpy.run_path(str(SCRIPT))["journey_metrics"]
+        clean = [f"scale={s} screens=118 nodes=2293 contrastPairs=148 issues=0 targets=0"
+                 for s in ("1.3", "1.0", "2.0")]
+        child = self.route.replace("node=12", "node=13")
+        other, proof = (s.replace("=12 ", "=14 ").replace("reply=1 proof=0", "reply=0 proof=2")
+                        for s in (self.route, self.access))
+        unlabeled = self.route.replace("=12 ", "=15 ").replace("reply=1", "reply=0")
+        records = [self.route, child, other, unlabeled, proof, self.access]
+        result = list(metrics(records + clean, failed_methods=set()))
+        self.assertEqual(6, len(result))
+        self.assertIn("nodes=2293 pairs=148 issues=0", result[0])
+        for extra in (self.access, proof, self.access.replace("node=12", "node=13"),
+                      self.access.replace("=12 ", "=15 ").replace("reply=1", "reply=0")):
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                list(metrics(records + [extra] + clean, failed_methods=set()))
+        for old, new in (("Edge=12", "Edge=14"), ("node=12", "node=13"), ("root=0", "root=1"),
+                         ("=12 ", "=14 "), ("104", "105"), ("1.3", "2.0"), ("placed=0", "placed=1"),
+                         ("reply=1", "reply=2"), ("proof=0", "proof=1"),
+                         ("photo=0 photoOption=-1", "photo=1 photoOption=0"),
+                         ("photoOption=-1", "photoOption=0"), ("text=0", "text=1"), ("text=0", "text=0 " + CANARY)):
+            with self.subTest(change=new), self.assertRaises(ValueError):
+                list(metrics(records[:-1] + [self.access.replace(old, new)] + clean, failed_methods=set()))
+        swapped = [self.access.replace("=12 ", "=14 "), proof.replace("=14 ", "=12 ")]
+        last = self.route.replace("1.3", "2.0")
+        for bad in (records[:-2] + swapped + clean, records[:-2] + [self.access] + clean,
+                    records + clean[:2] + [last, clean[2]], records + clean + [self.access]):
+            with self.assertRaises(ValueError):
+                next(metrics(bad, failed_methods=set()))
+
+    def test_access_distinguishes_unavailable_absent_and_bound_without_permission(self):
+        context = self.context.replace("custom=0", "custom=1")
+        action = self.action.replace("custom=-1", "custom=12")
+        rows = [self.target, context, self.window, action, self.route]
+        unavailable = self.access.replace("photo=0", "photo=-1").replace("text=0", "text=-1")
+        text = self.access.replace("text=0", "text=1 ")
+        unbound = (text + "selection=0 owner=-1 registered=0 short=0 header=0 token=-1 visible=-1 "
+                   "replyBound=0 labelBound=0 option=0 optionReply=-1")
+        bound = (text + "selection=1 owner=0 registered=1 short=1 header=1 token=1 visible=1 "
+                 "replyBound=1 labelBound=1 option=1 optionReply=0")
+        for record in (unavailable, self.access, unbound, bound, bound.replace("optionReply=0", "optionReply=1")):
+            self.assertIn(record, self.summaries(rows + [record]))
+        for record in (unbound.replace("text=1", "text=0"), unbound.replace("owner=-1", "owner=1"),
+                       unbound.replace("token=-1", "token=0"), unbound.replace("visible=-1", "visible=1"),
+                       unbound.replace("optionReply=-1", "optionReply=0"), bound.replace("owner=0", "owner=2"),
+                       bound.replace("optionReply=0", "optionReply=-1"), bound + " " + CANARY):
+            with self.subTest(record=record), self.assertRaises(ValueError):
+                self.summaries(rows + [record])
+        for field in ("selection", "registered", "short", "header", "token", "visible", "replyBound", "labelBound"):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                self.summaries(rows + [bound.replace(field + "=1", field + "=0")])
 
     def test_route_and_binding_together_cannot_swap_local_placement(self):
         context = self.context.replace("tap=true hold=false custom=0", "tap=false hold=false custom=1")
@@ -616,13 +672,18 @@ class JourneyMetricsTest(unittest.TestCase):
             key = f"8 root=0 scale=1.3 observation={step} reply=1 proof=0 node=8 placed={live}"
             return [f"routeEdge={key} tap=0 hold=0 singleLabel=1 route=1 available={live} "
                     f"replyShort=1 photoShort=1 canReply={1-live}",
-                    f"bindingEdge={key} registered=1 header=1 current={live} photoExposed={live} replyExposed={live}"]
+                    f"bindingEdge={key} registered=1 header=1 current={live} photoExposed={live} replyExposed={live}",
+                    f"accessEdge={key} photo=1 photoOption={live} text=0"]
 
         pairs = pair(104, 1) + pair(55, 0)
         result = self.summaries(pairs + cached + targets, total=2)
-        self.assertCountEqual(pairs, [s for s in result if s.startswith(("routeEdge=", "bindingEdge="))])
+        self.assertCountEqual(pairs, [s for s in result if s.startswith(("routeEdge=", "bindingEdge=", "accessEdge="))])
         targets[1] = context.replace("placed=true", "placed=false")
         self.summaries(pairs + cached + targets, total=2)
+        for value in ("0", "-1"):
+            missing = pairs[2].replace("photo=1 photoOption=1", f"photo={value} photoOption=-1")
+            with self.subTest(photo=value), self.assertRaises(ValueError):
+                self.summaries(pairs[:2] + [missing] + pairs[3:] + cached + targets, total=2)
         with self.assertRaises(ValueError):
             self.summaries(cached + targets + pair(55, 1) + pair(104, 0), total=2)
 
@@ -632,13 +693,13 @@ class JourneyMetricsTest(unittest.TestCase):
         binding = (child.split(" tap=")[0].replace("routeEdge=", "bindingEdge=") +
                    " registered=1 header=1 current=1 photoExposed=0 replyExposed=1")
         sibling = self.route.replace("node=12", "node=20").replace("tap=0", "tap=1")
-        routes = [self.route, sibling, child, binding]
+        routes = [self.route, self.access, sibling, child, binding]
         tap = self.action.replace("tap=8", "tap=19")
         both = self.context.replace("hold=false", "hold=true")
 
         def selected(action, context=self.context, samples=routes):
             rows = self.summaries([self.target, context, self.window, action, *samples])
-            return [s for s in rows if s.startswith(("routeEdge=", "bindingEdge="))]
+            return [s for s in rows if s.startswith(("routeEdge=", "bindingEdge=", "accessEdge="))]
 
         for action, context in ((tap, self.context), (self.action.replace("hold=-1", "hold=19"), both),
                                 (tap.replace("hold=-1", "hold=19"), both)):
@@ -687,16 +748,17 @@ class JourneyMetricsTest(unittest.TestCase):
                  "singleLabel=1 route=1 available=1 replyShort=1 photoShort=1 canReply=0")
         binding = (route.split(" tap=")[0].replace("routeEdge=", "bindingEdge=") +
                    " registered=1 header=1 current=1 photoExposed=1 replyExposed=1")
+        access = route.split(" tap=")[0].replace("routeEdge=", "accessEdge=") + " photo=1 photoOption=0 text=-1"
         lines = []
         for scale in ("1.0", "1.3", "2.0"):
             for frame in ("1", "11", "118"):
-                rows = (target, context, edge, self.route, route, binding)
+                rows = (target, context, edge, self.route, route, binding, access, self.access)
                 lines.extend(s.replace("1.3", scale).replace("104", frame) for s in rows)
             lines.append(f"scale={scale} screens=118 nodes=2293 contrastPairs=148 issues=3 targets=3")
         result = list(metrics(lines, failed_methods=methods))
-        for kind in ("bubbleEdge=", "routeEdge=", "bindingEdge="):
+        for kind in ("bubbleEdge=", "routeEdge=", "bindingEdge=", "accessEdge="):
             self.assertEqual(9, sum(s.startswith(kind) for s in result))
-        self.assertFalse(any(s.startswith("routeEdge=12 ") for s in result))
+        self.assertFalse(any(s.startswith(("routeEdge=12 ", "accessEdge=12 ")) for s in result))
         # A raw Reply may gain a merged proof action, but cannot become that action.
         extra = lines.copy()
         extra[1] = extra[1].replace("custom=1", "custom=2")
@@ -704,8 +766,10 @@ class JourneyMetricsTest(unittest.TestCase):
         list(metrics(extra, failed_methods=methods))
         for labels in ("reply=0 proof=1", "reply=0 proof=0", "reply=1 proof=1"):
             crossed = lines.copy()
-            for i in (4, 5):
+            for i in (4, 5, 6):
                 crossed[i] = crossed[i].replace("reply=1 proof=0", labels)
+            if labels == "reply=0 proof=0":
+                del crossed[6]
             with self.subTest(labels=labels), self.assertRaises(ValueError):
                 list(metrics(crossed, failed_methods=methods))
         for value in ("0", "2"):
@@ -714,11 +778,11 @@ class JourneyMetricsTest(unittest.TestCase):
             with self.subTest(local=value), self.assertRaises(ValueError):
                 list(metrics(bad, failed_methods=methods))
         for i, line in enumerate(lines):
-            if line.startswith(("bubbleEdge=", "routeEdge=8 ", "bindingEdge=")):
+            if line.startswith(("bubbleEdge=", "routeEdge=8 ", "bindingEdge=", "accessEdge=")):
                 with self.subTest(drop=i), self.assertRaises(ValueError):
                     list(metrics(lines[:i] + lines[i + 1:], failed_methods=methods))
         with self.assertRaises(ValueError):
-            list(metrics(lines[:4] + lines[6:], failed_methods=methods))
+            list(metrics(lines[:4] + lines[7:], failed_methods=methods))
         for frame in ("0", "119"):
             bad = edge.replace("104", frame).replace("1.3", "1.0")
             with self.subTest(frame=frame), self.assertRaises(ValueError):

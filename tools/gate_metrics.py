@@ -365,7 +365,13 @@ def journey_metrics(lines, *, failed_methods):
         r"route=1 available=[01] replyShort=[01] photoShort=[01] canReply=[01])")
     binding_pattern = re.compile(
         r"bindingEdge=(.+) registered=([01]) header=([01]) current=(-1|[01]) photoExposed=(-1|[01]) replyExposed=(-1|[01])")
-    bindings = {}
+    access_pattern = re.compile(
+        r"accessEdge=(.+) (?:photo=(?:-1|0) photoOption=-1|photo=1 photoOption=[01]) "
+        r"(?:text=(?:-1|0)|text=1 selection=([01]) owner=(-1|[01]) registered=([01]) short=([01]) header=([01]) "
+        r"token=(-1|[01]) visible=(-1|[01]) replyBound=([01]) labelBound=([01]) "
+        r"(?:option=0 optionReply=-1|option=1 optionReply=[01]))")
+    bindings, access = {}, {}
+    summaries = []
     routes, route_nodes = {}, {}
     required = {
         "target": {"layout.dp", "visible.dp", "touch.dp", "viewport.dp", "focused"},
@@ -459,6 +465,19 @@ def journey_metrics(lines, *, failed_methods):
             require(owner not in bindings and (current == "-1") == (photo == "-1"))
             available = all(flag == "1" for flag in (registered, header, current, photo, reply))
             bindings[owner] = line, available
+        elif line.lstrip().startswith("accessEdge"):
+            record = access_pattern.fullmatch(line)
+            require(record)
+            source, selection, owner, registered, short, header, token, visible, reply, label = record.groups()
+            require(source not in access)
+            if selection is not None:
+                require((selection == "0") == (token == "-1") == (visible == "-1"))
+                require(owner == "-1" or token == "1")
+                # TextRoute.option needs these guards, independently of who owns the press or can reply.
+                if " option=1 " in line:
+                    guards = selection, registered, short, header, token, visible, reply, label
+                    require(all(flag == "1" for flag in guards))
+            access[source] = line
         elif line.startswith("overlap="):
             overlaps += 1
         elif line.startswith("scale="):
@@ -474,25 +493,45 @@ def journey_metrics(lines, *, failed_methods):
             observations = {n for _, n, _, _ in targets}
             require(screens == 118 and (issues == 0 or method in failed_methods))
             require(min(nodes, pairs) > 0 and all(0 < n <= screens for n in observations))
+            # Children inherit label counts. Only the raw source reports access, even in healthy families.
+            samples = {}
+            for (scale, step, _, source), (labels, members) in routes.items():
+                require(scale == m[1] and step <= screens and source in members)
+                for node, row in members.items():
+                    owner = row.split(" tap=", 1)[0].removeprefix("routeEdge=")
+                    photo = " route=1 " in row
+                    if photo:
+                        require(owner in bindings)
+                        sample, available = bindings.pop(owner)
+                        require(available == (" available=1 " in row))
+                        samples[row] = [sample]
+                    if node == source and any(labels):
+                        require(owner in access)
+                        record = access.pop(owner)
+                        require(photo == (" photo=1 " in record))
+                        samples.setdefault(row, []).append(record)
+            require(not bindings and not access)
             placed = sum(local for local, _, _ in targets.values())
             chain = sum(live for _, live, _ in targets.values())
             rest = issues - len(targets) - overlaps
             require(rest >= 0)
-            yield (f"scale={m[1]} screens={screens} nodes={nodes} pairs={pairs} issues={issues} "
-                   f"placed={placed} unplaced={len(targets)-placed} chain_placed={chain} affected={len(observations)} "
-                   f"overlaps={overlaps} other={rest}")
+            summaries.append(f"scale={m[1]} screens={screens} nodes={nodes} pairs={pairs} issues={issues} "
+                             f"placed={placed} unplaced={len(targets)-placed} chain_placed={chain} "
+                             f"affected={len(observations)} overlaps={overlaps} other={rest}")
             live = sum(targets[k][1] for k in windows)
-            yield f"window_links={len(windows)} placed={live} unplaced={len(windows)-live} unmatched=0"
+            summaries.append(f"window_links={len(windows)} placed={live} unplaced={len(windows)-live} unmatched=0")
             for group, frames in sorted(actions.items(), key=lambda entry: -len(entry[1])):
-                yield f"short_scale={m[1]} count={len(frames)} {group} observations=" + ",".join(map(str, frames))
+                summaries.append(f"short_scale={m[1]} count={len(frames)} {group} observations=" +
+                                 ",".join(map(str, frames)))
             # The producer also reports healthy bubbles. Only failed targets require a match.
             require(all(key[0] == m[1] and key[1] <= screens for key in edges))
             matched = sampled.keys() & edges.keys()
             if targets:
-                yield (f"edge_scale={m[1]} required={len(sampled)} matched={len(matched)} "
-                       f"parentless_matched={len(parentless & matched)} parentless_unmatched={len(parentless - matched)} "
-                       f"parentless_310_matched={len(parentless_310 & matched)} "
-                       f"parentless_310_unmatched={len(parentless_310 - matched)}")
+                summaries.append(f"edge_scale={m[1]} required={len(sampled)} matched={len(matched)} "
+                                 f"parentless_matched={len(parentless & matched)} "
+                                 f"parentless_unmatched={len(parentless - matched)} "
+                                 f"parentless_310_matched={len(parentless_310 & matched)} "
+                                 f"parentless_310_unmatched={len(parentless_310 - matched)}")
             require(sampled.keys() == matched)
             needed = set()
             for key, (line, local, reply, proof) in edges.items():
@@ -507,7 +546,7 @@ def journey_metrics(lines, *, failed_methods):
                 # Merging can add actions, never replace the raw owner's Reply or proof.
                 require(raw_reply <= reply and raw_proof <= proof)
                 require(0 <= local - raw_reply - raw_proof <= sampled[key] - reply - proof)
-                yield line
+                summaries.append(line)
             # Healthy candidates need valid, distinct keys too. Only join failed targets.
             require(all(key[0] == m[1] and key[1] <= screens for key in action_edges))
             gestures = {}
@@ -523,22 +562,10 @@ def journey_metrics(lines, *, failed_methods):
                 resolved += sum(owner not in ("-1", "-2") for owner in owners)
             if targets:
                 count = len(expected_actions)
-                yield (f"action_scale={m[1]} required={count} matched={count} "
-                       f"absent={absent} unresolved={unresolved} resolved={resolved}")
+                summaries.append(f"action_scale={m[1]} required={count} matched={count} "
+                                 f"absent={absent} unresolved={unresolved} resolved={resolved}")
                 for key in expected_actions:
-                    yield action_edges[key][0]
-            # Only the raw custom callback source owns this subtree. Tap and hold may belong to a child.
-            samples = {}
-            for (scale, step, _, source), (_, nodes) in routes.items():
-                require(scale == m[1] and step <= screens and source in nodes)
-                for row in nodes.values():
-                    if " route=1 " in row:
-                        owner = row.split(" tap=", 1)[0].removeprefix("routeEdge=")
-                        require(owner in bindings)
-                        sample, available = bindings.pop(owner)
-                        require(available == (" available=1 " in row))
-                        samples[row] = sample
-            require(not bindings)
+                    summaries.append(action_edges[key][0])
             needed.update((*key[:3], source) for key in expected_actions
                           for source in action_edges[key][2][2:] if source not in ("-1", "-2"))
             require(needed <= routes.keys())
@@ -549,9 +576,8 @@ def journey_metrics(lines, *, failed_methods):
                         flags = gestures.get((*key[:3], node), ())
                         if node == key[3] or not any(flag in row for flag in flags):
                             continue
-                    yield row
-                    if row in samples:
-                        yield samples[row]
+                    summaries.append(row)
+                    summaries.extend(samples.get(row, ()))
             routes.clear()
             route_nodes.clear()
             expected_actions.clear()
@@ -565,7 +591,9 @@ def journey_metrics(lines, *, failed_methods):
             targets.clear()
             overlaps = 0
     require(not scales and pending is None and not targets and not overlaps and not windows and not edges
-            and not action_edges and not routes and not bindings)
+            and not action_edges and not routes and not bindings and not access)
+    # Withhold earlier scales until the entire report validates.
+    yield from summaries
 
 
 def clock(module, suite_name, method):

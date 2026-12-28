@@ -10,6 +10,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
@@ -26,6 +27,7 @@ import studio.kernel.ThreadId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -43,6 +45,7 @@ internal class TextRouteTest : ReplyFixture() {
         routed(1.3f, 69, 21, false)
         routed(1.3f, 162, 3, false)
         routed(1.3f, 69, 20, true)
+        routed(2f, 119, 14, false)
         routed(2f, 119, 12, false)
         routed(2f, 215, 21, true)
         routed(2f, 215, 12, true)
@@ -214,11 +217,47 @@ internal class TextRouteTest : ReplyFixture() {
         checkRestored(outgoing, option)
         touch(95f, dx)
         assertEquals(start + 3, replies)
-        shift(list, delta)
+        checkHandoff(list, delta, outgoing, routes)
         settleChat(3)
         assertFalse(option.reply())
         assertTrue(routes.textOptions(thread).single().reply())
         assertEquals(start + 4, replies)
+    }
+
+    private fun ComposeView.checkHandoff(
+        list: LazyListState,
+        delta: Int,
+        outgoing: Boolean,
+        routes: PhotoRoutes,
+    ) {
+        val direct = recipient(48, outgoing, true)
+        val reply = direct.reply()
+        val hold = checkNotNull(direct.config[SemanticsActions.OnLongClick].action)
+        val tap = checkNotNull(direct.config[SemanticsActions.OnClick].action)
+        // Observe the placement before recomposition can retire the direct semantics.
+        assertEquals(delta.toFloat(), list.dispatchRawDelta(delta.toFloat()))
+        Snapshot.sendApplyNotifications()
+        captureChat().recycle()
+        val visible = 48 + delta
+        assertEquals(visible.toFloat(), direct.boundsInWindow.height)
+        assertEquals(visible + 24f, direct.touchBoundsInRoot.height)
+        assertTrue(routes.textOptions(thread).single().canReply)
+        if (mediaNodes().none { SemanticsActions.CustomActions in it.config }) {
+            checkEntry(routes)
+        } else {
+            val clipped = recipient(visible, outgoing, true)
+            assertSame(reply, clipped.reply())
+            assertSame(hold, clipped.config[SemanticsActions.OnLongClick].action)
+            assertSame(tap, clipped.config[SemanticsActions.OnClick].action)
+        }
+        selection.longPress(3L)
+        assertFalse(tap())
+        assertFalse(hold())
+        assertFalse(reply())
+        assertEquals(3L, selection.key)
+        assertTrue(selection.clear())
+        settleChat(1)
+        checkEntry(routes)
     }
 
     private fun checkReplacement(routes: PhotoRoutes) {
