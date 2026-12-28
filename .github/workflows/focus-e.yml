@@ -1206,7 +1206,6 @@ jobs:
           shots, media = check("MediaShotsTest", {"render"})
           if invalid:
               require(os.environ["MATRIX_ONLY"] != "true" and invalid == ["A11yAuditTest"])
-              print("diagnostics_only=1 journey_observed=0")
           print(f"media_cases={len(shots.findall('testcase'))} media_failures={len(shots.findall('.//failure'))}")
           frames = {}
           slots = []
@@ -1301,6 +1300,16 @@ jobs:
           if matrix:
               require(fingerprints and measured and media == failed and not media and not missing)
               sys.exit(0)
+          try:
+              require(not invalid)
+              output, = app.iter("system-out")
+              require(output in app and not len(output))
+              failed_methods = {method_name(case) for case in app.findall("testcase") if len(case)}
+              lines = (output.text or "").splitlines()
+              journey = list(helpers["journey_metrics"](lines, failed_methods=failed_methods))
+          except ValueError:
+              print("diagnostics_only=1 journey_observed=0 paired_observed=0")
+              raise
           notice_lines = []
           try:
               notice_output, = notice.iter("system-out")
@@ -1326,16 +1335,14 @@ jobs:
                   print(line)
               if re.fullmatch(r"noticeReply accepted=(true|false) dismissVisible=false", line):
                   print(line)
-          require(not invalid)
-          output, = app.iter("system-out")
-          require(output in app and not len(output))
-          failed_methods = {method_name(case) for case in app.findall("testcase") if len(case)}
-          lines = (output.text or "").splitlines()
-          for summary in helpers["journey_metrics"](lines, failed_methods=failed_methods):
+          for summary in journey:
               print(summary)
           require(fingerprints and measured and aligned and complete)
           require(media == failed and not sum(runs) and not failed and not missing and not other)
           PY
           test "$reports" -eq 0
           test "$tests" -eq 0
-          if [[ "$MATRIX_ONLY" != true ]]; then test "$ledger" -eq 0; fi
+          if [[ "$MATRIX_ONLY" != true ]]; then
+            test "$ledger" -eq 0
+            test "$audit" -eq 0
+          fi

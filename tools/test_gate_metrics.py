@@ -1,9 +1,11 @@
+import re
 import runpy
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from textwrap import dedent
 from xml.etree.ElementTree import ParseError
 
 SCRIPT = Path(__file__).with_name("gate_metrics.py").resolve()
@@ -369,8 +371,7 @@ class NoticeMetricsTest(unittest.TestCase):
             with self.subTest(index=index, change=new), self.assertRaises(ValueError):
                 list(metrics(changed))
 
-    def test_complete_notice_openings_and_every_entry_frame(self):
-        metrics = runpy.run_path(SCRIPT)["notice_metrics"]
+    def notice_samples(self):
         rect = "Rect.fromLTRB(8.0, 8.0, 296.0, 56.0)"
         keys = ("chat.a11y.reply", "chat.media.photo", "decision.showOptions", "chat.earlier.message")
         lines = []
@@ -385,6 +386,11 @@ class NoticeMetricsTest(unittest.TestCase):
                         lines.append(f"{head} enabled={enabled} layout=288 x 48 window={rect} touch={rect} first=null")
                         lines.append(f"visibility {head} placed=true rootEmpty=false windowEmpty=false alpha=1.0 "
                                      f"visible=true disabled={str(node == 0).lower()} click={enabled}")
+        return rect, lines
+
+    def test_complete_notice_openings_and_every_entry_frame(self):
+        metrics = runpy.run_path(SCRIPT)["notice_metrics"]
+        rect, lines = self.notice_samples()
         summaries = list(metrics([CANARY] + lines))
         self.assertEqual(len(summaries), 248)
         self.assertNotRegex(str(summaries), f"{CANARY}|true|false")
@@ -434,6 +440,79 @@ class NoticeMetricsTest(unittest.TestCase):
             bad[index] = bad[index].replace(old, new)
             with self.subTest(index=index, change=new), self.assertRaises(ValueError):
                 list(metrics(bad))
+
+    def focus_blocks(self):
+        workflow = (SCRIPT.parents[1] / ".github/workflows/focus-e.yml").read_text()
+        step = workflow.split('python3 -BI - "$RUNNER_TEMP" "$audit" "$ledger"', 1)[1].split("\n      - ", 1)[0]
+        return dedent(step.split("<<'PY'\n", 1)[1]).split("\nPY\n", 1)
+
+    def test_focus_requires_every_exit(self):
+        _, tail = self.focus_blocks()
+        flags = ("reports", "tests", "ledger", "audit")
+        for failed in (None, *flags):
+            with self.subTest(failed=failed), tempfile.TemporaryDirectory() as folder:
+                env = {name: str(int(name == failed)) for name in flags}
+                result = subprocess.run(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", tail],
+                                        cwd=folder, env=dict(env, MATRIX_ONLY="false", TMPDIR=folder),
+                                        capture_output=True)
+                self.assertEqual(result.returncode, int(failed is not None))
+
+    def test_focus_rejected_app_keeps_media_without_paired_or_journey_samples(self):
+        reader, _ = self.focus_blocks()
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name)
+        (root / "tools").mkdir()
+        (root / "tools/gate_metrics.py").write_bytes(SCRIPT.read_bytes())
+        (root / "audit").write_text("audit\nrows 1 checks {} issues 0\n")
+        (root / "ledger").write_text("> Task :ledgerCheck FAILED\nP19.24: MediaShotsTest failed\n")
+        (root / "pairs").write_text("[]")
+        frames = ["voice width=360 dark=false failed=true", "album width=360 dark=false failed=false"]
+        names = ["album", "document", "note-true", "note-false"]
+        names += [f"passage-{i}-{state}" for i in range(3) for state in ("true", "false")]
+        frames += [f"{name} width=412 dark={night} failed=false" for name in names for night in ("true", "false")]
+        outputs = {
+            "MediaShotsTest": "\n".join("frame=media-" + frame for frame in frames),
+            "NoticePhotoRecipientTest": "\n".join(self.notice_samples()[1] + ["noticePath=104 hold=true"]),
+            "A11yAuditTest": "\n".join(f"scale={s} screens=118 nodes=1 contrastPairs=1 issues=1 targets=0"
+                                       for s in ("1.0", "1.3", "2.0")),
+        }
+        # Populate the reader's full selection without copying unrelated method lists.
+        modules = {n: (m, p) for n, m, p in re.findall(r'"(\w+)": \("([\w/]+)", "([\w.]+)"\)', reader)}
+        reports = {}
+        for name, expected in re.findall(r'check\("(\w+)", \{([^}]+)\}\)', reader):
+            module, package = modules.get(name, ("apps/chat", "studio.apps.chat."))
+            suite = package + name
+            path = root / module / f"build/test-results/testDebugUnitTest/TEST-{suite}.xml"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            reports[name] = path
+            failure = "<failure/>" if name in ("MediaShotsTest", "A11yAuditTest") else ""
+            cases = [f'<testcase classname="{suite}" name="{m}">{failure}</testcase>'
+                     for m in re.findall(r'"(\w+)"', expected)]
+            path.write_text(f'<testsuite name="{suite}" tests="{len(cases)}" skipped="0" errors="0" '
+                            f'failures="{len(cases) if failure else 0}">{"".join(cases)}'
+                            f'<system-out>{CANARY}\n{outputs.get(name, "")}</system-out></testsuite>')
+        app = reports["A11yAuditTest"]
+        xml = app.read_text()
+        for case, data in (("control", xml), ("truncated", xml[:-1]),
+                           ("duplicate", xml.replace("</system-out>", "</system-out><system-out/>")),
+                           ("partial", xml.replace("2.0 screens=118", "2.0 screens=117"))):
+            with self.subTest(case=case):
+                app.write_text(data)
+                result = subprocess.run([sys.executable, "-BI", "-", ".", "0", "1"], cwd=root,
+                                        env={"MATRIX_ONLY": "false", "TMPDIR": str(root)},
+                                        input=reader, text=True, capture_output=True)
+                self.assertEqual(result.returncode, 1)
+                self.assertNotIn(CANARY, result.stdout)
+                self.assertEqual(result.stdout.count("ScrollingDateShotsTest."), 2)
+                self.assertIn("media_observed=22 media_assertions=1", result.stdout)
+                if case == "control":
+                    self.assertEqual(result.stdout.count("_failed=1\n"), 4)
+                    self.assertEqual(result.stdout.count("noticeMore hold="), 248)
+                    self.assertEqual(result.stdout.count(" screens=118 "), 3)
+                else:
+                    self.assertIsNone(re.search(r"(?m)^(?:notice|reply_owner|scale=|window_links=)", result.stdout))
+                    self.assertIn("diagnostics_only=1 journey_observed=0 paired_observed=0", result.stdout)
 
 
 class JourneyMetricsTest(unittest.TestCase):
