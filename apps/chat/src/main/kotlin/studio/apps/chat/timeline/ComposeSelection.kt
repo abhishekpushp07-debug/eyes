@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -69,12 +70,18 @@ internal fun Modifier.selectMessage(
             route.bindSelection(press, select, clear) { selection.pick }
             val measured = source.measureTextRoute(route)
             val direct = route.direct()
-            if (direct == null) {
-                measured.then(press.modifier).semantics(mergeDescendants = true) {}
+            val owner =
+                if (direct == null) {
+                    measured.then(press.modifier).semantics(mergeDescendants = true) {}
+                } else {
+                    val hold = rememberControlAction { direct() && select() }
+                    val tap = rememberControlAction { direct() && clear() }
+                    measured.selectable(press, longPressLabel, hold, tap)
+                }
+            if (route.reserved > NO_TEXT_GAP) {
+                owner.sizeIn(minWidth = TARGET.dp, minHeight = TARGET.dp).wrapContentSize()
             } else {
-                val hold = rememberControlAction { direct() && select() }
-                val tap = rememberControlAction { direct() && clear() }
-                measured.selectable(press, longPressLabel, hold, tap)
+                owner
             }
         }
     }
@@ -85,6 +92,7 @@ private fun Modifier.measureTextRoute(route: TextRoute): Modifier {
     val minimum = with(LocalDensity.current) { TARGET.dp.roundToPx().toFloat() }
     val target = Size(minimum, minimum)
     val access = LocalEarlierAccess.current
+    val reserved = route.reserved
     return onGloballyPositioned {
         val viewport =
             access
@@ -93,8 +101,15 @@ private fun Modifier.measureTextRoute(route: TextRoute): Modifier {
                 ?.viewport
                 ?.takeIf { frame -> frame.isAttached }
                 ?: it.findRootCoordinates()
-        val area = it.expandedTouchBounds(target).intersect(viewport.visibleInRoot())
-        route.short = !it.visibleInRoot().isEmpty && (area.width < minimum || area.height < minimum)
+        val frame = viewport.visibleInRoot()
+        val area = it.expandedTouchBounds(target).intersect(frame)
+        val visible = it.visibleInRoot()
+        val short = !visible.isEmpty && minOf(area.width, area.height) < minimum
+        val room = minOf(frame.width, frame.height) >= minimum
+        val gap = if (room) (minimum.toInt() - it.size.height).coerceAtLeast(NO_TEXT_GAP) else NO_TEXT_GAP
+        route.measure(short, visible.height == it.size.height.toFloat(), gap)
+        val inside = area.top > frame.top && area.bottom + reserved <= frame.bottom
+        if (reserved > NO_TEXT_GAP && (short || area.isEmpty || inside)) route.reserve(NO_TEXT_GAP)
     }
 }
 

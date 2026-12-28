@@ -2,6 +2,7 @@ package studio.app
 
 import androidx.compose.runtime.CompositionLocal
 import androidx.compose.runtime.CompositionLocalMap
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -214,7 +215,7 @@ internal fun SemanticsNode.lockedReply(
     return owner to callback
 }
 
-// Require a retained Reply. A missing callback cannot prove that the cached one refused.
+// Unplaced rows lose exposure. Match the labelled callback to the bound press modifier on the raw node.
 internal fun List<SemanticsNode>.cachedReply(
     label: String,
     merged: List<SemanticsNode>,
@@ -234,6 +235,9 @@ internal fun List<SemanticsNode>.cachedReply(
     check(source.flag("available") == NO && source.read("option") == null)
     val retained =
         nodes.flatMap { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty() }.single { it.label == label }
+    val owner = nodes.single { retained in it.config.getOrNull(SemanticsActions.CustomActions).orEmpty() }
+    val modifier = source.press("getParent").read("getModifier") as Modifier
+    check(modifier.all { element -> owner.layoutInfo.getModifierInfo().any { it.modifier === element } })
     merged.checkMergedReply(label, retained.action, source, placed = false)
     val stale =
         nodes.flatMap { node ->
@@ -280,10 +284,9 @@ private fun List<SemanticsNode>.checkMergedReply(
     if (placed) owner.checkTarget()
 }
 
-private fun Any.exposed(getter: String): LayoutCoordinates {
-    val press = checkNotNull(checkNotNull(read(getter)).read("getPress"))
-    return press.read("getExposed") as LayoutCoordinates
-}
+private fun Any.press(getter: String) = checkNotNull(read(getter)?.read("getPress"))
+
+private fun Any.exposed(getter: String) = press(getter).read("getExposed") as LayoutCoordinates
 
 private fun Any?.exposure() = this?.read("getPress").bound("getExposed")
 

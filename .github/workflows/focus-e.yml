@@ -447,7 +447,7 @@ jobs:
                           reasons.add(reason)
                           print(f"draft_diagnostic={reason}")
                   positions = re.findall(
-                      r"^e: [^\n]*/((?:ActionEdgeTest|BubbleEdges|CachedReplyTest|RouteEdges|NoticePhotoRecipientTest|ReplyBubble|"
+                      r"^e: [^\n]*/((?:ActionEdgeTest|BubbleEdges|CachedOwnerChecks|CachedReplyTest|RouteEdges|NoticePhotoRecipientTest|ReplyBubble|"
                       r"RowMenu|ComposeBubble|ComposeSelection|PhotoRoute|QuoteGestures|Selection|TextRoute)"
                       r"\.kt:[0-9]{1,5}:[0-9]{1,5})\b", text, re.M)
                   for position in sorted(set(positions))[:20]:
@@ -1118,6 +1118,7 @@ jobs:
                   "missingFirstPageBindingCannotRelocateReply",
               })
               check("HeaderPressTest", {
+                  "compactTextGetsAFullTargetBeforeMoreCanTakeOver",
                   "aPartialHeaderRetiresMoreBeforeRecomposition",
                   "aClearCornerRevealsTheSameTextWithoutAHeader",
               })
@@ -1158,6 +1159,7 @@ jobs:
                                                "heldHeaderDateClearsHistoryWithoutMovingTheReadingLine"})
               check("CachedReplyTest", {"returningMessageRequiresFreshReply"})
               check("ActionEdgeTest", {
+                  "retainedReplyRequiresBoundSource",
                   "customSourceAndNestedGesturesRemainDistinct",
                   "sharedCallbacksDoNotHideUniqueHold",
               })

@@ -1,9 +1,12 @@
 package studio.apps.chat
 
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.IntOffset
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -74,25 +77,64 @@ internal class HeaderPressTest : EdgePlacementFixture() {
         reveal(2f, 14f)
     }
 
+    @Test
+    fun compactTextGetsAFullTargetBeforeMoreCanTakeOver() {
+        reveal(1.3f, 21f, "Short note")
+        reveal(1.3f, 21f, "Short note", 46)
+    }
+
+    private fun ComposeView.recut(
+        body: String,
+        fullHeader: Int,
+        reply: () -> Boolean,
+    ) {
+        val scroll = checkNotNull(timelineNode().config[SemanticsActions.ScrollBy].action)
+        assertTrue(scroll(0f, timelineNode().boundsInRoot.top + 21f - messageNode(body).boundsInRoot.bottom))
+        settleChat(36)
+        assertFalse(reply())
+        val direct = messageNode(body)
+        assertEquals(21f, direct.boundsInWindow.height)
+        assertEquals(38, direct.size.height)
+        val clipped = direct.config[SemanticsActions.CustomActions].single().action
+        shift.value = IntOffset(0, fullHeader)
+        settleChat(36)
+        assertFalse(clipped())
+        assertFalse(SemanticsActions.CustomActions in messageNode(body).config)
+        more().assertTarget()
+        assertTrue(more().click()())
+        layoutChat()
+        val button =
+            popupNodes(this).single { node ->
+                val text = node.config.getOrNull(SemanticsProperties.Text).orEmpty()
+                text.any { it.text.startsWith(photoMenuLabels.first()) } && text.any { body in it.text }
+            }
+        button.assertTarget()
+        assertTrue(button.click()())
+    }
+
     private fun reveal(
         scale: Float,
         cut: Float,
+        body: String = "A longer note with a unique ending so its reply can be identified",
+        header: Int = 0,
     ) {
         shift.value = IntOffset.Zero
-        val body = "A longer note with a unique ending so its reply can be identified"
         checkPlacement(cut, Body.Text(body), scale) { label, _ ->
             val top = timelineNode().boundsInRoot.top
             val scroll = checkNotNull(timelineNode().config[SemanticsActions.ScrollBy].action)
             assertTrue(scroll(0f, top + cut - messageNode(body).boundsInRoot.bottom))
             settleChat(36)
-            shift.value = IntOffset(0, -top.toInt())
+            val full = -more().boundsInRoot.top.toInt()
+            shift.value = IntOffset(0, if (header == 0) -top.toInt() else full + header - 48)
             settleChat(36)
-            assertTrue(more().boundsInWindow.isEmpty)
+            if (header == 0) assertTrue(more().boundsInWindow.isEmpty)
+            assertEquals(header.toFloat(), more().boundsInWindow.height)
             val node = messageNode(body)
             assertEquals(cut, node.boundsInWindow.height)
             val original = clippedReply(photoMenuLabels.first(), timelineNode().boundsInRoot.top)
             assertEquals(node.id, original.id)
             val retained = original.config[SemanticsActions.CustomActions].single().action
+            val hold = checkNotNull(original.config[SemanticsActions.OnLongClick].action)
             val edge = corner(label)
             edge.assertTarget()
             assertFalse(edge.touchBoundsInRoot.overlaps(original.touchBoundsInRoot))
@@ -101,15 +143,24 @@ internal class HeaderPressTest : EdgePlacementFixture() {
             settleChat(36)
             val fresh = messageNode(body)
             assertFalse(retained())
+            assertFalse(hold())
             assertEquals(node.id, fresh.id)
             fresh.assertTarget()
+            val root = Rect(0f, 0f, width.toFloat(), height.toFloat())
+            val hit = fresh.touchBoundsInRoot.intersect(root).intersect(timelineNode().boundsInRoot)
+            assertTrue(hit.width >= 48f && hit.height >= 48f)
             assertNoQuote()
-            assertTrue(fresh.config[SemanticsActions.CustomActions].single().action())
+            val reply = fresh.config[SemanticsActions.CustomActions].single().action
+            if (header == 0) assertTrue(reply()) else recut(body, full, reply)
             settleChat(36)
-            val quote = timelineText(body)
-            assertTrue(SemanticsActions.OnClick in quote.config)
-            val dismiss = chatNodes().single { it.chatLabel() == words.text(LexKeys.LIVE_QUOTE_DISMISS) }
-            assertTrue(dismiss.boundsInRoot.center.y in quote.boundsInRoot.top..quote.boundsInRoot.bottom)
+            assertQuote(body)
         }
+    }
+
+    private fun ComposeView.assertQuote(body: String) {
+        val quote = timelineText(body)
+        assertTrue(SemanticsActions.OnClick in quote.config)
+        val dismiss = chatNodes().single { it.chatLabel() == words.text(LexKeys.LIVE_QUOTE_DISMISS) }
+        assertTrue(dismiss.boundsInRoot.center.y in quote.boundsInRoot.top..quote.boundsInRoot.bottom)
     }
 }

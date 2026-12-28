@@ -184,6 +184,9 @@ internal class ActionEdgeTest {
     }
 
     @Test
+    fun retainedReplyRequiresBoundSource() = checkCachedOwner(::checkTree)
+
+    @Test
     fun sharedCallbacksDoNotHideUniqueHold() {
         val tap: () -> Boolean = { error("invoked") }
         val custom: () -> Boolean = { error("invoked") }

@@ -34,6 +34,13 @@ internal data class TextOption(
     val clear = { selected && route.option() == this && actions.clear() }
 }
 
+internal const val NO_TEXT_GAP = 0
+
+internal data class TextRecovery(
+    val gap: Int,
+    private val tokens: List<Any>,
+)
+
 // A receipt merges the child's Reply into the selectable parent. Route both from that parent's cut.
 internal class TextRoute(
     private val routes: PhotoRoutes,
@@ -44,6 +51,7 @@ internal class TextRoute(
     // Two placements can cross the target and return before the old actions leave composition.
     private class Cut(
         val short: Boolean,
+        val whole: Boolean = false,
     )
 
     private var cut by mutableStateOf(Cut(false))
@@ -51,11 +59,37 @@ internal class TextRoute(
     private var reply by mutableStateOf<(() -> Boolean)?>(null)
     private var label by mutableStateOf<String?>(null)
 
+    private var reservation by mutableStateOf<Pair<Any, Int>?>(null)
+    private var gap = NO_TEXT_GAP
+    val reserved get() = reservation?.takeIf { it.first === selection?.press?.token }?.second ?: NO_TEXT_GAP
+
+    fun reserve(height: Int) {
+        reservation = if (height > NO_TEXT_GAP) selection?.press?.token?.let { it to height } else null
+    }
+
+    // A delayed footer measurement must not recover a reused row or a superseded direct action.
+    fun recovery(): TextRecovery? {
+        if (gap <= NO_TEXT_GAP || routes.token() != null) return null
+        val press = selection?.press ?: return null
+        val row = press.token ?: return null
+        val crop = press.exposed?.visibleInRoot() ?: return null
+        return TextRecovery(gap, listOf(this, row, cut, routes.interval, crop))
+    }
+
     var short: Boolean
         get() = cut.short
-        set(value) {
-            if (value != short) cut = Cut(value)
-        }
+        set(value) = measure(value, false, NO_TEXT_GAP)
+
+    // A compact line can be fully painted while part of its touch target is still outside the list.
+    fun measure(
+        clipped: Boolean,
+        whole: Boolean,
+        missing: Int,
+    ) {
+        gap = if (clipped) missing else NO_TEXT_GAP
+        val compact = gap > NO_TEXT_GAP && whole
+        if (cut.short != clipped || cut.whole != compact) cut = Cut(clipped, compact)
+    }
 
     @Composable
     fun bindReply(action: () -> Boolean) {

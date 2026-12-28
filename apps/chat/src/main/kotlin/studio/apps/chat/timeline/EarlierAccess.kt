@@ -141,11 +141,20 @@ internal data class EarlierSlice(
 }
 
 internal class HistoryRequest(
-    val slice: EarlierSlice,
+    slice: EarlierSlice,
     private val access: EarlierAccess,
-    val active: () -> Boolean,
+    current: () -> Boolean,
 ) {
+    private val text = access.photos.textRows[slice.seq]
+    private val recovery = text?.recovery()
+    val active = { current() && (recovery == null || recovery == access.photos.textRows[slice.seq]?.recovery()) }
+
+    // The reverse list pins the bottom of a row. Include its new padding only at the upper edge.
+    val slice =
+        if (recovery != null && slice.distance > ZERO) slice.copy(distance = slice.distance + recovery.gap) else slice
+
     fun show(footer: Int = ZERO) {
+        if (recovery != null) text?.reserve(recovery.gap)
         access.beforeReveal = slice.list to slice.list.layoutInfo
         slice.show(footer)
     }
