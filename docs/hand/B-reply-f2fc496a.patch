@@ -1,0 +1,196 @@
+diff --git a/app/src/test/kotlin/studio/app/ActionEdgeTest.kt b/app/src/test/kotlin/studio/app/ActionEdgeTest.kt
+index ed85b0934b411fd365eae4bc4e0aac247910236c..1c55c05a85133d5c94026b44fb8f88314f58d4b9 100644
+--- a/app/src/test/kotlin/studio/app/ActionEdgeTest.kt
++++ b/app/src/test/kotlin/studio/app/ActionEdgeTest.kt
+@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.runtime.Composable
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.layout.LayoutCoordinates
++import androidx.compose.ui.layout.onGloballyPositioned
+ import androidx.compose.ui.node.RootForTest
+ import androidx.compose.ui.platform.ComposeView
+ import androidx.compose.ui.semantics.CustomAccessibilityAction
+@@ -18,6 +20,7 @@ import androidx.compose.ui.semantics.onClick
+ import androidx.compose.ui.semantics.onLongClick
+ import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.unit.dp
++import org.junit.Assert.assertThrows
+ import org.junit.Test
+ import org.junit.runner.RunWith
+ import org.robolectric.Robolectric
+@@ -57,6 +60,43 @@ internal class ActionEdgeTest {
+                 )
+             }
+         }
++        checkReplyOwner(moved = false)
++        checkReplyOwner(moved = true)
++    }
++
++    private fun checkReplyOwner(moved: Boolean) {
++        val other = CustomAccessibilityAction("other") { error("invoked") }
++        val reply = CustomAccessibilityAction(LexKeys.LIVE_REPLY_ACTION) { false }
++        lateinit var bound: LayoutCoordinates
++
++        fun verify(tree: SemanticsOwner) {
++            val photo = tree.getAllSemanticsNodes(true).single { SemanticsActions.OnClick in it.config }
++            check(photo.messageReply(reply.label).second === reply.action)
++            if (moved) {
++                assertThrows(IllegalStateException::class.java) { photo.messageReply(reply.label, bound) }
++            } else {
++                check(!photo.messageReply(reply.label, bound).second())
++            }
++        }
++
++        val box = Modifier.size(SIDE)
++        checkTree(::verify) {
++            Box(
++                box.semantics(mergeDescendants = true) {
++                    if (moved) customActions = listOf(reply)
++                },
++            ) {
++                Box(
++                    box.onGloballyPositioned { bound = it }.semantics(mergeDescendants = true) {
++                        customActions = if (moved) listOf(other) else listOf(other, reply)
++                    },
++                ) {
++                    Box(box.semantics(mergeDescendants = true) {}) {
++                        Box(box.semantics(mergeDescendants = true) { onClick { error("invoked") } })
++                    }
++                }
++            }
++        }
+     }
+ 
+     private fun checkNested(tree: SemanticsOwner) {
+diff --git a/app/src/test/kotlin/studio/app/NoticePhotoRecipientTest.kt b/app/src/test/kotlin/studio/app/NoticePhotoRecipientTest.kt
+index 93d14dc92dd08749e6d24714c15482548ff44320..e2449aaa79f58749cd585334a9b6c7ebd28f7fc1 100644
+--- a/app/src/test/kotlin/studio/app/NoticePhotoRecipientTest.kt
++++ b/app/src/test/kotlin/studio/app/NoticePhotoRecipientTest.kt
+@@ -92,7 +92,7 @@ internal class NoticePhotoRecipientTest {
+         listOf(row, opened).forEach { it.checkTarget() }
+         check(SemanticsActions.OnClick in opened.config && SemanticsActions.OnLongClick in opened.config)
+         System.out.appendLine("notice=$PHOTO_NOTICE visible=${strip.height} touch=$touch revealed=$height")
+-        checkPendingReply(opened)
++        checkPendingReply(opened.messageReply(words(LexKeys.LIVE_REPLY_ACTION)).second)
+         val fresh = nodes().single { it.id == opened.id && it.parent?.id == row.id }
+         fresh.checkTarget()
+         val key = if (hold) SemanticsActions.OnLongClick else SemanticsActions.OnClick
+@@ -138,11 +138,10 @@ internal class NoticePhotoRecipientTest {
+         val row = checkNotNull(photo.parent)
+         val description = photo.config[SemanticsProperties.ContentDescription].single().also { check(it.isNotBlank()) }
+         check(SemanticsActions.OnClick !in photo.config && SemanticsActions.OnLongClick !in photo.config)
+-        photo.checkLockedRoute()
+-        val pendingReply = checkPendingReply(photo)
++        val reply = words(LexKeys.LIVE_REPLY_ACTION)
++        val pendingReply = checkPendingReply(photo.lockedReply(reply))
+         val popup = openMore(hold, FIRST_OPEN, description) { checkPending(before) }
+         val items = popup.sliceNodes()
+-        val reply = words(LexKeys.LIVE_REPLY_ACTION)
+         items.item(reply, description).checkLocked()
+         val key = noticeKey(hold)
+         val stale = items.item(words(key), description).directClick()
+@@ -164,8 +163,7 @@ internal class NoticePhotoRecipientTest {
+         val same = nodes().single { it.clippedPhoto() }
+         check(same.id == photo.id && same.parent?.id == row.id)
+         check(same.config[SemanticsProperties.ContentDescription].single() == description)
+-        same.checkLockedRoute()
+-        val locked = same.messageReply(reply).action
++        val locked = same.lockedReply(reply)
+         check(!locked())
+         val reopened = openMore(hold, REOPEN, description) { checkPending(before) }
+         checkDismissed()
+@@ -224,19 +222,18 @@ internal class NoticePhotoRecipientTest {
+         }
+     }
+ 
+-    private fun SlicePlayer.checkPendingReply(photo: SemanticsNode): () -> Boolean {
++    private fun SlicePlayer.checkPendingReply(reply: () -> Boolean): () -> Boolean {
+         val before = state
+         // The pending notice owns the next input. A Boolean alone cannot prove that a quote appeared.
+-        val reply = photo.messageReply(words(LexKeys.LIVE_REPLY_ACTION))
+-        val accepted = reply.action()
++        val accepted = reply()
+         check(!accepted)
+         repeat(SETTLE_FRAMES) { frame ->
+             frames.step()
+-            if (frame == RETRY_FRAME) check(!reply.action())
++            if (frame == RETRY_FRAME) check(!reply())
+             checkPending(before)
+         }
+         System.out.appendLine("noticeReply accepted=$accepted dismissVisible=false")
+-        return reply.action
++        return reply
+     }
+ 
+     private fun SlicePlayer.checkPending(before: SessionState) {
+@@ -279,13 +276,3 @@ private fun SemanticsNode.clippedPhoto() =
+             it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.reverseScrolling == true &&
+                 it.boundsInWindow.top == boundsInWindow.top
+         }
+-
+-// A source wrapper can sit between the image and its Reply owner. Never search neighbouring messages.
+-private fun SemanticsNode.messageReply(label: String) =
+-    generateSequence(parent) { it.parent }
+-        .takeWhile { it.positionInRoot == positionInRoot && SemanticsProperties.VerticalScrollAxisRange !in it.config }
+-        .flatMap { owner ->
+-            val actions = owner.config.getOrNull(SemanticsActions.CustomActions).orEmpty()
+-            if (actions.any { it.label == label }) check(owner.layoutInfo.isPlaced && owner.visibleAtCheckpoint())
+-            actions
+-        }.single { it.label == label }
+diff --git a/app/src/test/kotlin/studio/app/RouteEdges.kt b/app/src/test/kotlin/studio/app/RouteEdges.kt
+index eb7cfa9d2b61626d2223129a7c9308cc70372409..65c8291a770f3dd1805b8cc3f551d220ff09779b 100644
+--- a/app/src/test/kotlin/studio/app/RouteEdges.kt
++++ b/app/src/test/kotlin/studio/app/RouteEdges.kt
+@@ -117,13 +117,27 @@ private class Binding(
+             "photoExposed=$photo replyExposed=$reply"
+ }
+ 
+-internal fun SemanticsNode.checkLockedRoute() {
++// A source wrapper can sit between the image and its Reply owner. Never search neighbouring messages.
++internal fun SemanticsNode.messageReply(
++    label: String,
++    exposed: LayoutCoordinates? = null,
++) =
++    generateSequence(parent) { it.parent }
++        .takeWhile { it.positionInRoot == positionInRoot && SemanticsProperties.VerticalScrollAxisRange !in it.config }
++        .flatMap { owner ->
++            val actions = owner.config.getOrNull(SemanticsActions.CustomActions).orEmpty()
++            actions.filter { it.label == label }.map { owner to it.action }
++        }.single().also { (owner, _) ->
++            check(owner.layoutInfo.isPlaced && owner.visibleAtCheckpoint())
++            if (exposed != null) owner.checkPress(exposed)
++        }
++
++internal fun SemanticsNode.lockedReply(label: String): () -> Boolean {
+     val key = checkNotNull(RouteLocals.route)
+     val route = checkNotNull(locals()[key])
+-    val owner = generateSequence(parent) { it.parent }.first { SemanticsActions.CustomActions in it.config }
++    val (owner, callback) = messageReply(label, route.exposed("getParent"))
+     check(owner.locals()[key] === route)
+-    owner.checkPress(route.read("getParent"))
+-    checkPress(route.read("getPhoto"))
++    checkPress(route.exposed("getPhoto"))
+     val binding = route.binding()
+     with(binding) {
+         check(registered && header && current == true && photo == YES && reply == YES) { flags() }
+@@ -132,12 +146,16 @@ internal fun SemanticsNode.checkLockedRoute() {
+     val option = checkNotNull(route.read("option"))
+     check(option.flag("getCanReply") == NO)
+     check(option.read("getDescription") == config[SemanticsProperties.ContentDescription].single())
++    return callback
++}
++
++private fun Any.exposed(getter: String): LayoutCoordinates {
++    val press = checkNotNull(checkNotNull(read(getter)).read("getPress"))
++    return press.read("getExposed") as LayoutCoordinates
+ }
+ 
+ // Equal bounds and labels cannot distinguish two overlapping messages. Stay inside this layout's modifiers.
+-private fun SemanticsNode.checkPress(binding: Any?) {
+-    val press = checkNotNull(checkNotNull(binding).read("getPress"))
+-    val exposed = press.read("getExposed") as LayoutCoordinates
++private fun SemanticsNode.checkPress(exposed: LayoutCoordinates) {
+     val coordinates = layoutInfo.coordinates
+     check(
+         generateSequence(coordinates) { it.parentCoordinates }
