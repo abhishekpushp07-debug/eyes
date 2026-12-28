@@ -12,6 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.script.model.WatchAppearance
 import studio.ui.phone.shell.WatchSkin
+import studio.ui.phone.shell.WatchSurface
 
 /** Headless JVM illustration of a game prop. Device screenshot review is separate. */
 class WatchSkinShotsTest {
@@ -19,7 +20,9 @@ class WatchSkinShotsTest {
     private val indicator = Rectangle(320, 10, 16, 16)
     private val space = Rectangle(85, 183, 190, 34)
 
-    private fun draw(skin: WatchSkin): IntArray {
+    private fun draw(skin: WatchSkin) = draw(WatchSurface.Frame(skin.spaceBarLabel ?: "Space", skin.indicatorId))
+
+    private fun draw(skin: WatchSurface.Frame): IntArray {
         val g = frame.createGraphics()
         try {
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
@@ -46,7 +49,7 @@ class WatchSkinShotsTest {
                 letters.forEachIndexed { i, letter -> key(offset + 35 * i, 54 + 43 * row, 30, letter.toString()) }
             }
             key(8, space.y, 69, "123")
-            key(space.x, space.y, space.width, skin.spaceBarLabel.orEmpty())
+            key(space.x, space.y, space.width, skin.spaceBarLabel)
             key(283, space.y, 69, "Return")
         } finally {
             g.dispose()
@@ -82,5 +85,31 @@ class WatchSkinShotsTest {
         capture("clean")
         assertArrayEquals(watched, draw(WatchSkin.resolve(mini, "chat", true)))
         assertArrayEquals(plain, draw(WatchSkin.resolve(mini, "chat", false)))
+    }
+
+    @Test
+    fun delayedUpdatesCannotRepaintAnInterruptedKeyboardOrEraseItsSuccessor() {
+        val mini = WatchAppearance("Mini", "dot", clean = listOf("notes"))
+        val phone = WatchSurface("Space")
+        val plain = draw(WatchSurface.Frame("Space", null))
+        assertArrayEquals(plain, draw(WatchSkin.Plain))
+        val watched = draw(WatchSkin.Watched("Mini", "dot"))
+        val old = phone.show("chat", mini, legacyLabel = "Mini", active = true)
+        assertArrayEquals(watched, draw(phone.frame))
+        old.interrupt()
+        old.update(true)
+        assertArrayEquals(plain, draw(phone.frame))
+        capture("interrupted")
+
+        val clean = phone.show("notes", mini, legacyLabel = "Mini", active = true)
+        assertArrayEquals(plain, draw(phone.frame))
+        val back = phone.show("chat", mini, legacyLabel = "Mini")
+        old.update(true)
+        assertArrayEquals(plain, draw(phone.frame))
+        back.update(true)
+        clean.interrupt()
+        old.update(false)
+        assertArrayEquals(watched, draw(phone.frame))
+        capture("returned")
     }
 }

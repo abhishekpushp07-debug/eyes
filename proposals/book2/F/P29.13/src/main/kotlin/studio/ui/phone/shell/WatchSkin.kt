@@ -23,3 +23,43 @@ internal sealed interface WatchSkin {
             }
     }
 }
+
+/** One UI-thread owner for the decorative keyboard and status mark. Read both from one frame. */
+internal class WatchSurface(private val plainLabel: String) {
+    data class Frame(val spaceBarLabel: String, val indicatorId: String?)
+
+    private val plain = Frame(plainLabel, null)
+    private var current: Visit? = null
+    var frame = plain
+        private set
+
+    /** Capture this visit in the condition subscription, including on re-entry to the same app. */
+    fun <AppId : Any> show(
+        app: AppId,
+        appearance: WatchAppearance<AppId>?,
+        legacyLabel: String = plainLabel,
+        active: Boolean = false,
+    ): Visit {
+        val off = if (appearance == null) Frame(legacyLabel, null) else plain
+        val on = when (val skin = WatchSkin.resolve(appearance, app, active = true)) {
+            WatchSkin.Plain -> off
+            is WatchSkin.Watched -> Frame(skin.spaceBarLabel, skin.indicatorId)
+        }
+        return Visit(off, on).also {
+            current = it
+            it.update(active)
+        }
+    }
+
+    inner class Visit internal constructor(private val off: Frame, private val on: Frame) {
+        fun update(active: Boolean) {
+            if (current === this) frame = if (active) on else off
+        }
+
+        fun interrupt() {
+            if (current !== this) return
+            current = null
+            frame = plain
+        }
+    }
+}

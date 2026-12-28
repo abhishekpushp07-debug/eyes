@@ -9,10 +9,14 @@ import studio.script.model.WatchAppearance
 import studio.script.model.WatchCondition
 import studio.script.model.WatchDef
 import studio.ui.phone.shell.WatchSkin
+import studio.ui.phone.shell.WatchSurface
 
 class WatchSkinTest {
     private val mini = WatchAppearance("Mini", "dot", clean = listOf("notes", "clock"))
     private val decorated = WatchSkin.Watched("Mini", "dot")
+    private val phone = WatchSurface("Space")
+    private val plain = WatchSurface.Frame("Space", null)
+    private val marked = WatchSurface.Frame("Mini", "dot")
 
     private fun evaluate(condition: WatchCondition<() -> Boolean>): Boolean = when (condition) {
         WatchCondition.Always -> true
@@ -75,6 +79,66 @@ class WatchSkinTest {
         for (bad in listOf("", "  ", "a\nb", "x\u0000")) {
             assertThrows(IllegalArgumentException::class.java) { WatchAppearance<String>(bad, "dot") }
             assertThrows(IllegalArgumentException::class.java) { WatchAppearance<String>("Mini", bad) }
+        }
+    }
+
+    @Test
+    fun interruptionClearsImmediatelyAndRequiresANewObservationAfterReentry() {
+        val first = phone.show("chat", mini, active = true)
+        assertEquals(marked, phone.frame)
+        first.interrupt()
+        first.update(true)
+        assertEquals(plain, phone.frame)
+
+        val second = phone.show("chat", mini)
+        first.update(true)
+        assertEquals(plain, phone.frame)
+        second.update(true)
+        first.update(false)
+        first.interrupt()
+        assertEquals(marked, phone.frame)
+        second.update(false)
+        assertEquals(plain, phone.frame)
+    }
+
+    @Test
+    fun switchingAppsWithoutDisposalCannotLeakAnOldTitleLabelIntoACleanKeyboard() {
+        val chat = phone.show("chat", mini, legacyLabel = "Mini", active = true)
+        val notes = phone.show("notes", mini, legacyLabel = "Mini", active = true)
+        assertEquals(plain, phone.frame)
+        chat.update(true)
+        notes.update(false)
+        notes.update(true)
+        assertEquals(plain, phone.frame)
+        phone.show("chat", mini, legacyLabel = "Mini")
+        chat.update(true)
+        assertEquals(plain, phone.frame)
+    }
+
+    @Test
+    fun replacingTheProfileOnTheSameAppRetiresBothFields() {
+        val old = phone.show("chat", mini, active = true)
+        val other = WatchAppearance<String>("Sample B", "ring")
+        val now = phone.show("chat", other, active = true)
+        old.update(true)
+        old.interrupt()
+        assertEquals(WatchSurface.Frame("Sample B", "ring"), phone.frame)
+        now.interrupt()
+        assertEquals(plain, phone.frame)
+    }
+
+    @Test
+    fun missingTableKeepsOneLegacySpaceBarAcrossAppsAndDropsThePreviousIndicator() {
+        val old = phone.show("chat", mini, active = true)
+        for (app in listOf("chat", "notes")) {
+            val current = phone.show(app, null, legacyLabel = "Sample")
+            for (active in listOf(true, false)) {
+                current.update(active)
+                old.update(true)
+                assertEquals(WatchSurface.Frame("Sample", null), phone.frame)
+            }
+            current.interrupt()
+            assertEquals(plain, phone.frame)
         }
     }
 }
