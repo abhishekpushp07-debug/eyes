@@ -112,6 +112,8 @@ internal class PressBounds(
             override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
                 val exposure = press.exposure
                 if (press.initial == null && exposure == null) return
+                // A partially exposed row may leave the finger and return before UP or timeout.
+                if (!press.accepts()) press.interrupt()
                 if (!press.visible()) {
                     onUnplaced()
                 } else if (exposure != null && exposure.value == null) {
