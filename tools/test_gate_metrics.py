@@ -119,20 +119,54 @@ class PassageTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.check(swapped, self.pairs, self.slots, self.compiler)
 
-    def test_coverage_counts_only_measured_slots_with_compiler_evidence(self):
+    def test_partial_changes_preserve_every_other_pair_and_theme(self):
         pairs = self.pairs.copy()
         for pair in (0, 1):
             changes = [[2 * pair, 1, 24, 550, 24, 550], [2 * pair + 1, 2, 238, 806, 239, 806]]
             pairs.extend([pair, dark, "", "", 3, changes] for dark in ("true", "false"))
-        self.assertEqual(self.check(self.briefs, pairs, self.slots, self.compiler),
-                         {(pair, dark): count for dark in ("false", "true") for pair, count in enumerate((0, 1, 2))})
-        self.assertEqual(self.check(self.briefs, pairs, self.slots, None), {})
+        expected = {(pair, dark): (2, pair) for dark in ("false", "true") for pair in range(3)}
+        for index, (pair, dark, ref, actual, _, changes) in enumerate(pairs):
+            for rows in (changes[:1], changes[1:], changes, []):
+                others = pairs[:index] + pairs[index + 1:]
+                coverage = expected.copy()
+                if rows:
+                    others.append([pair, dark, ref, actual, sum(row[1] for row in rows), rows])
+                    coverage[pair, dark] = len(rows), sum(row[0] in (2, 4, 5) for row in rows)
+                else:
+                    # The collector omits a frame with no changed pixels.
+                    del coverage[pair, dark]
+                with self.subTest(pair=pair, dark=dark, rows=rows):
+                    self.assertEqual(self.check(self.briefs, others, self.slots, self.compiler), coverage)
+                    self.assertEqual(self.check(self.briefs, others, self.slots, None),
+                                     {key: (changed, 0) for key, (changed, _) in coverage.items()})
         self.assertEqual(self.check(self.briefs, [], self.slots, self.compiler), {})
+
+    def test_metadata_is_still_checked_when_all_frames_pass(self):
+        for briefs, compiler in (({}, self.compiler), (self.briefs, []),
+                                 ({**self.briefs, (4, "true"): self.briefs[5, "true"]}, self.compiler)):
+            with self.assertRaises(ValueError):
+                self.check(briefs, [], self.slots, compiler)
+
+    def test_rejects_invalid_slot_evidence_even_without_measured_bounds(self):
+        first, second = [0, 1, 24, 550, 24, 550], [1, 2, 238, 806, 239, 806]
+        for total, rows in (
+            (0, []), (3, [first]), (3, [second]), (2, [first, first]), (3, [second, first]),
+            (4, [first, second, first]), (1, [[2, *first[1:]]]), (2, [[3, *second[1:]]]),
+            (0, [[0, 0, 24, 550, 24, 550]]), (2, [[0, 2, 24, 550, 24, 550]]),
+            (1, [[0, 1, 23, 550, 23, 550]]), (2, [[1, 2, 238, 806, 239, 807]]),
+            (1, [[0, 1, 24, 738, 24, 738]]), (1, [[0, 1, 25, 550, 24, 550]]),
+            (1, [[False, *first[1:]]]), (1, [first[:-1]]), (1, None), (True, [first]),
+        ):
+            with self.subTest(total=total, rows=rows), self.assertRaises(ValueError):
+                self.check(self.briefs, [[0, "false", "", "", total, rows]], self.slots, self.compiler)
+        for pairs in (self.pairs * 2, [None], [self.pairs[0][:-1]], [[3, *self.pairs[0][1:]]]):
+            with self.assertRaises(ValueError):
+                self.check(self.briefs, pairs, self.slots, self.compiler)
         with self.assertRaises(ValueError):
-            self.check(self.briefs, pairs, self.slots, [])
-        changes = pairs[0][5]
-        for index, bad in ((4, 4), (5, changes[::-1]), (5, [changes[0], [5, 2, 239, 806, 240, 806]])):
-            changed = pairs[0].copy()
+            self.check(self.briefs, self.pairs, self.slots, [])
+        first, second = self.pairs[0][5]
+        for index, bad in ((4, 4), (5, [second, first]), (5, [first, [5, 2, 239, 806, 240, 806]])):
+            changed = self.pairs[0].copy()
             changed[index] = bad
             with self.assertRaises(ValueError):
                 self.check(self.briefs, [changed], self.slots, self.compiler)
@@ -144,7 +178,10 @@ class PassageTest(unittest.TestCase):
         pairs = self.pairs
         self.fingerprints(pairs, failed)
         self.fingerprints([], set())
-        for index, bad in ((0, 1), (1, "true"), (2, pairs[1][2]), (3, sha256(b"wrong colour").hexdigest())):
+        with self.assertRaises(ValueError):
+            self.fingerprints(pairs, set())
+        for index, bad in ((0, 1), (1, "true"), (2, pairs[1][2]), (3, sha256(b"wrong colour").hexdigest()),
+                           (2, None), (3, pairs[0][3][:-1])):
             changed = pairs[0].copy()
             changed[index] = bad
             with self.assertRaises(ValueError):

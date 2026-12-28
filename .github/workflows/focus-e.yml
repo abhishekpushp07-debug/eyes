@@ -1059,7 +1059,8 @@ jobs:
               fingerprints = True
           except ValueError:
               fingerprints = False
-          print(f"passage_failed={len(passages)} fingerprint_match={int(fingerprints and bool(passages))} brief_canvases={len(briefs)}")
+          print(f"passage_failed={len(passages)} prior_failure_match={int(fingerprints and bool(passages))} "
+                f"brief_canvases={len(briefs)}")
           # Only the compiler report can connect the measured lines to a source and page.
           aligned = False
           try:
@@ -1073,10 +1074,19 @@ jobs:
           except (FileNotFoundError, ValueError):
               coverage = {}
               measured = False
-          for (pair, dark), count in sorted(coverage.items()):
-              print(f"pair={pair} night={int(dark == 'true')} measured_slots={count} total_slots=2")
-          print(f"layout_verified={int(measured)} aligned={int(aligned)} measured_slots={sum(coverage.values())} "
-                f"failed_slots={2 * len(passages)}")
+          failures = {(i, dark) for i in range(3) for dark in ("true", "false")
+                      if f"media-passage-{i}-true width=412 dark={dark}" in passages}
+          for pair, dark in sorted(failures - coverage.keys()):
+              print(f"pair={pair} night={int(dark == 'true')} changed_slots=unknown")
+          for (pair, dark), (changed, count) in sorted(coverage.items()):
+              print(f"pair={pair} night={int(dark == 'true')} changed_slots={changed} "
+                    f"measured_slots={count} unknown_slots={changed - count}")
+          measured = measured and coverage.keys() == failures
+          changed = sum(n for n, _ in coverage.values())
+          attributed = sum(n for _, n in coverage.values())
+          print(f"layout_verified={int(measured)} aligned={int(aligned)} measured_slots={attributed} "
+                f"changed_slots={changed} unknown_slots={changed - attributed} "
+                f"unaccounted_frames={len(failures - coverage.keys())}")
           if matrix:
               require(fingerprints and measured and media == failed and not media and not missing)
               sys.exit(0)

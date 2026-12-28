@@ -97,40 +97,57 @@ def passage_compiler(rows):
     return compiler
 
 
-def passage_fingerprints(pairs, failed):
-    """Compare whole RGBA frames independently of compiler and layout evidence."""
+def passage_pairs(pairs):
+    require(isinstance(pairs, (list, tuple)))
     seen = set()
-    for pair, dark, reference, actual, _, _ in pairs:
-        name = f"media-passage-{pair}-true width=412 dark={dark}"
-        require(name in failed and name not in seen and pair in range(3) and dark in FAILED_PAIRS)
-        seen.add(name)
-        require(all(re.fullmatch("[a-f0-9]{64}", digest) for digest in (reference, actual)))
+    for row in pairs:
+        require(isinstance(row, (list, tuple)) and len(row) == 6)
+        pair, dark = row[:2]
+        require(type(pair) is int and pair in range(3) and isinstance(dark, str) and dark in FAILED_PAIRS)
+        require((pair, dark) not in seen)
+        seen.add((pair, dark))
+        yield row
+
+
+def passage_fingerprints(pairs, failed):
+    """Compare historical RGBA failures independently of current slot coverage."""
+    seen = set()
+    for pair, dark, reference, actual, _, _ in passage_pairs(pairs):
+        seen.add(f"media-passage-{pair}-true width=412 dark={dark}")
+        require(all(isinstance(d, str) and re.fullmatch("[a-f0-9]{64}", d) for d in (reference, actual)))
         require(sha256(bytes.fromhex(reference + actual)).hexdigest() == FAILED_PAIRS[dark][pair])
     require(seen == failed)
 
 
 def passage_attribution(briefs, pairs, slots, compiler):
-    """Count measured slots per changed frame. Matrix-only runs have no compiler evidence."""
+    """Return (changed, measured) per failed pair. Measurement needs both canvas and compiler evidence."""
     require(slots == [(slot, 0) for slot in range(6)])
     if compiler is not None:
         require(compiler == [(slot, page, "explicit" if slot in PASSAGE_WRAPS else "fallback", 1, 0)
                              for slot, page in slots])
-    expected = {(slot, dark): (24, 550 + 188 * (slot % 2), 216, 69, ranges, slot == 5)
+    bounds = {slot: (24, 550 + 188 * (slot % 2), 216, 69) for slot, _ in slots}
+    expected = {(slot, dark): (*bounds[slot], ranges, slot == 5)
                 for slot, ranges in PASSAGE_WRAPS.items() for dark in FAILED_PAIRS}
     require(briefs == expected)
-    measured = {}
-    for pair, dark, _, _, total, changes in pairs:
-        require(pair in range(3) and dark in FAILED_PAIRS and (pair, dark) not in measured)
-        require(len(changes) == 2 and total == sum(row[1] for row in changes))
-        measured[pair, dark] = 0
-        for offset, (slot, count, x0, y0, x1, y1) in enumerate(changes):
-            require(slot == 2 * pair + offset and count > 0)
-            if (slot, dark) in briefs:
-                x, y, width, height, _, _ = briefs[slot, dark]
-                require(x <= x0 <= x1 < x + width and y <= y0 <= y1 < y + height)
-                require(count <= (x1 - x0 + 1) * (y1 - y0 + 1))
-                measured[pair, dark] += 1
-    return measured if compiler is not None else {}
+    coverage = {}
+    for pair, dark, _, _, total, changes in passage_pairs(pairs):
+        require(isinstance(changes, (list, tuple)) and 1 <= len(changes) <= 2)
+        previous = 2 * pair - 1
+        pixels = measured = 0
+        for row in changes:
+            require(isinstance(row, (list, tuple)) and len(row) == 6 and all(type(n) is int for n in row))
+            slot, count, x0, y0, x1, y1 = row
+            require(previous < slot <= 2 * pair + 1)
+            previous = slot
+            x, y, width, height = bounds[slot]
+            require(x <= x0 <= x1 < x + width and y <= y0 <= y1 < y + height)
+            require(0 < count <= (x1 - x0 + 1) * (y1 - y0 + 1))
+            pixels += count
+            if compiler is not None and (slot, dark) in briefs:
+                measured += 1
+        require(type(total) is int and total == pixels)
+        coverage[pair, dark] = len(changes), measured
+    return coverage
 
 
 def notice_metrics(lines):
