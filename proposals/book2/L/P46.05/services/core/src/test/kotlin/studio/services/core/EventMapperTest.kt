@@ -1,0 +1,43 @@
+package studio.services.core
+
+import studio.script.model.Skill
+import studio.services.core.telemetry.*
+
+object EventMapperTest {
+    @JvmStatic
+    fun main(args: Array<String>) {
+        val questions = listOf(
+            PackQuestion(87, Skill.Choose, listOf(7, 2)),
+            PackQuestion(30, Skill.Proof, emptyList()),
+            PackQuestion(20, Skill.Choose, listOf(55, 0, 3))
+        )
+        val answers = listOf(Answer(20, 8, 2, true, 15, 0), Answer(87, 0, 0, false, 2, 7))
+        val mini = EpisodeRecord(TitleId.SampleA, 1, questions, answers, setOf(Comfort.Captions), 900)
+        val settings = DailySample()
+        var draws = 0
+        var ids = 0L
+        fun map(record: EpisodeRecord = mini, day: Int = 40, rate: Float = 1f) =
+            EventMapper(settings, { draws += 1; 0.5f }, { BatchId(0, ++ids) })
+                .map(record, day, rate, 12, 8, ReportLanguage.En)
+        check(map(mini.copy(finishedSeconds = null)) == null && map(rate = 0f) == null)
+        check(draws == 0 && ids == 0L)
+        val batch = checkNotNull(map())
+        check(batch.events == listOf(
+            EpisodeBegan(TitleId.SampleA, 1),
+            QuestionAnswered(TitleId.SampleA, 1, 3, Skill.Choose, 3, 2, true, 2),
+            DecisionMade(TitleId.SampleA, 1, 3, 1),
+            QuestionAnswered(TitleId.SampleA, 1, 1, Skill.Choose, 0, 0, false, 0),
+            DecisionMade(TitleId.SampleA, 1, 1, 0),
+            ComfortOn(TitleId.SampleA, 1, Comfort.Captions),
+            EpisodeEnded(TitleId.SampleA, 1, 7)
+        ))
+        check(batch.events.filterIsInstance<QuestionAnswered>().size == answers.size)
+        check(Batch::class.java.declaredFields.map { it.name }.toSet() ==
+            setOf("id", "day", "appVersion", "titleVersion", "language", "events"))
+        check(map(rate = 0.5f) == null && draws == 1 && ids == 1L)
+        check(map(mini.copy(answers = listOf(answers.first().copy(decisionKey = -1)))) == null)
+        check(map(mini.copy(questions = questions + questions.first())) == null)
+        check(map(day = 41)?.id != batch.id && draws == 2 && ids == 2L)
+        println("EventMapperTest PASS 1 synthetic mini, 2 answers, 2 decisions, 7 events, 2 daily draws")
+    }
+}
