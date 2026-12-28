@@ -1108,6 +1108,8 @@ jobs:
               print(f"pair={pair} night={int(dark == 'true')} changed_slots={changed} "
                     f"measured_slots={count} unknown_slots={changed - count}")
           measured = measured and len(briefs) == 12 and coverage.keys() == failures
+          attributed_all = measured and aligned and fingerprints and helpers["passage_complete"](coverage)
+          print(f"attribution_complete={int(attributed_all)}")
           changed = sum(n for n, _ in coverage.values())
           attributed = sum(n for _, n in coverage.values())
           print(f"layout_verified={int(measured)} aligned={int(aligned)} measured_slots={attributed} "

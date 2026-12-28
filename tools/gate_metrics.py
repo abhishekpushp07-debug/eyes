@@ -134,13 +134,9 @@ def passage_attribution(briefs, pairs, slots, compiler):
         if (slot, dark) in expected:
             continue
         require(slot in bounds and dark in FAILED_PAIRS and canvas[:4] == bounds[slot])
-        # Fallback lengths are observed, never inferred from another slot or from a reference image.
+        # Both fallback themes measured one untruncated line in job 161474859638.
         ranges, ellipsis = canvas[4:]
-        require(type(ellipsis) is bool and 1 <= len(ranges) <= 7 and ranges[0][0] == 0)
-        require(all(0 <= start < end for start, end in ranges))
-        require(all(a[1] <= b[0] for a, b in zip(ranges, ranges[1:])))
-        other = "false" if dark == "true" else "true"
-        require(briefs.get((slot, other), canvas) == canvas)
+        require(ranges == ((0, 13),) and ellipsis is False)
     coverage = {}
     for pair, dark, _, _, total, changes in passage_pairs(pairs):
         require(isinstance(changes, (list, tuple)) and 1 <= len(changes) <= 2)
@@ -160,6 +156,11 @@ def passage_attribution(briefs, pairs, slots, compiler):
         require(type(total) is int and total == pixels)
         coverage[pair, dark] = len(changes), measured
     return coverage
+
+
+def passage_complete(coverage):
+    """Only the fixed six failed pairs with both slots independently measured are complete."""
+    return coverage == {(pair, dark): (2, 2) for pair in range(3) for dark in FAILED_PAIRS}
 
 
 def notice_metrics(lines):

@@ -146,7 +146,7 @@ class PassageTest(unittest.TestCase):
         for slot in (0, 1, 3):
             top = 550 + 188 * (slot % 2)
             for dark in ("true", "false"):
-                briefs[slot, dark] = (24, top, 216, 69, ((0, 12), (13, 23 + slot)), False)
+                briefs[slot, dark] = (24, top, 216, 69, ((0, 13),), False)
         for slot in (0, 1, 3):
             pair = slot // 2
             key = slot, "true"
@@ -166,6 +166,32 @@ class PassageTest(unittest.TestCase):
             swapped[2] = (2, 0, "fallback", 1, 0)
             with self.assertRaises(ValueError):
                 self.check(briefs, pairs, self.slots, swapped)
+
+    def test_complete_attribution_requires_both_real_theme_samples_and_compiler(self):
+        complete = runpy.run_path(SCRIPT)["passage_complete"]
+        briefs = self.briefs.copy()
+        for dark in ("true", "false"):
+            for slot in (0, 1, 3):
+                briefs[slot, dark] = (24, 550 + 188 * (slot % 2), 216, 69, ((0, 13),), False)
+        pairs = [[i, dark, "", "", 2, [[2*i, 1, 24, 550, 24, 550], [2*i+1, 1, 24, 738, 24, 738]]]
+                 for dark in ("true", "false") for i in range(3)]
+        full = self.check(briefs, pairs, self.slots, self.compiler)
+        self.assertTrue(complete(full))
+        self.assertFalse(complete(self.check(briefs, pairs, self.slots, None)))
+        self.assertFalse(complete(self.check(briefs, pairs[:-1], self.slots, self.compiler)))
+        self.assertFalse(complete(self.check(briefs, [], self.slots, self.compiler)))
+        for slot in (0, 1, 3):
+            for missing in ({"true"}, {"false"}, {"true", "false"}):
+                partial = {k: v for k, v in briefs.items() if k[0] != slot or k[1] not in missing}
+                coverage = self.check(partial, pairs, self.slots, self.compiler)
+                self.assertFalse(complete(coverage))
+                self.assertEqual(sum(count for _, count in coverage.values()), 12 - len(missing))
+            for end, flag in ((12, False), (14, False), (13, True)):
+                wrong = briefs.copy()
+                for dark in ("true", "false"):
+                    wrong[slot, dark] = (*briefs[slot, dark][:4], ((0, end),), flag)
+                with self.subTest(slot=slot, end=end, flag=flag), self.assertRaises(ValueError):
+                    self.check(wrong, pairs, self.slots, self.compiler)
 
     def test_metadata_is_still_checked_when_all_frames_pass(self):
         for briefs, compiler in (({}, self.compiler), (self.briefs, []),
