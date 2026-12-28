@@ -29,12 +29,16 @@ internal fun checkHeaderHistory(mount: ((SemanticsOwner) -> Unit, @Composable ()
     var active = false
     val rows = create.newInstance("synthetic", { active })
     val other = create.newInstance("synthetic", { false })
+    val twin = create.newInstance("synthetic", { false })
 
     fun verify(tree: SemanticsOwner) {
         val raw = tree.getAllSemanticsNodes(false)
-        val node = raw.first { SemanticsActions.OnClick in it.config && it.layoutInfo.isPlaced }
+        val placed = raw.filter { SemanticsActions.OnClick in it.config && it.layoutInfo.isPlaced }
+        val node = placed.first { it.shortSide() == null }
+        val sibling = placed.single { it.id != node.id && it.boundsInRoot == node.boundsInRoot }
         val cached = raw.single { SemanticsActions.OnClick in it.config && !it.layoutInfo.isPlaced }
-        checkHeaderOwners(node, cached)
+        checkHeaderOwners(node, cached, sibling)
+        checkHeaderOwners(sibling, cached, node)
         check(history.sample(rows, node, ONE, raw) == "1 1 1 1 1 1 -1 -1 -1 1 1 1")
         check(history.sample(rows, cached, ONE, raw) == "0 1 1 1 1 1 -1 -1 -1 1 1 1")
         check(history.sample(other, node, ONE, raw) == "1 1 1 0 1 0 -1 -1 -1 1 1 1")
@@ -46,7 +50,7 @@ internal fun checkHeaderHistory(mount: ((SemanticsOwner) -> Unit, @Composable ()
     }
 
     mount(::verify) {
-        for ((route, height) in listOf(rows to FULL, other to CUT)) {
+        for ((route, height) in listOf(rows to FULL, other to CUT, twin to FULL)) {
             val press = bounds.newInstance(mutableStateOf<Any?>(null))
             val target = Modifier.size(FULL.dp, height.dp).semantics { onClick { error("invoked") } }
             Box(more.invoke(route, target, press, currentComposer, ZERO) as Modifier)
@@ -63,6 +67,7 @@ internal fun checkHeaderHistory(mount: ((SemanticsOwner) -> Unit, @Composable ()
 private fun checkHeaderOwners(
     node: SemanticsNode,
     cached: SemanticsNode,
+    sibling: SemanticsNode,
 ) {
     val frame = node.layoutInfo.coordinates
     val detached =
@@ -74,6 +79,10 @@ private fun checkHeaderOwners(
     check(sample.fields(null, listOf(node), true, sample) == "$unknown 0 -1 -1")
     check(sample.fields(detached, listOf(node), true, sample) == "$unknown 1 0 0")
     check(sample.fields(frame, emptyList(), true, sample) == "$unknown 1 1 0")
+    check(sibling.layoutInfo.coordinates !== frame)
+    check(sample.fields(frame, listOf(sibling), true, sample) == "$unknown 1 1 0")
+    check(sample.fields(frame, listOf(node, sibling), true, sample) == "1 1 1 0 1 0 0 0 1 1 1")
+    check(sample.fields(frame, listOf(sibling, node), true, sample) == "1 1 1 0 1 0 0 0 1 1 1")
     check(sample.fields(frame, listOf(node, node), true, sample) == "$unknown 1 1 2")
     check(sample.fields(cached.layoutInfo.coordinates, listOf(cached), true, sample) == "1 0 -1 0 1 0 0 0 1 1 1")
 }

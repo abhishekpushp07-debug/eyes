@@ -44,6 +44,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+private const val UNEXPECTED_REPLY = "Unexpected reply"
+
 @Suppress("MagicNumber")
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], qualifiers = "w412dp-h915dp-mdpi")
@@ -176,7 +178,7 @@ internal class DelayedFooterTest {
                         val press = remember { PressBounds(token) }
                         route.bindSelection(press, { true }, { true }) { pick }
                         route.bindLabel("Note")
-                        route.bindReply { error("Unexpected reply") }
+                        route.bindReply { error(UNEXPECTED_REPLY) }
                         Spacer(Modifier.size(110.dp, 38.dp).evidenceSource(thread, 3).then(press.modifier))
                     }
                     item(key = 2L) { Spacer(Modifier.size(110.dp, 200.dp).evidenceSource(thread, 2)) }
