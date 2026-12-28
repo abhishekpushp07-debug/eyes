@@ -37,14 +37,29 @@ def read_report(path):
         return data.decode("utf-8")
 
 
-def green_report(path, suite, expected, *, robolectric=False):
-    """Verify each selected method once, with no skipped or failing results."""
-    path = os.fspath(path)
-    require(expected and os.path.basename(path) == f"TEST-{suite}.xml")
-    xml = read_report(path)
+def selected_suite(path, suite):
+    """A wildcard selection must have one unambiguous Gradle report."""
+    folder, filename = os.path.split(path)
+    require(filename == f"TEST-{suite}.xml")
+    xml = read_report(os.fspath(path))
+    short = suite.rsplit(".", 1)[-1]
+    matches = [name for name in os.listdir(folder or ".")
+               if name.startswith("TEST-") and (name == f"TEST-{short}.xml" or name.endswith(f".{short}.xml"))]
+    require(matches == [filename])
     require("\0" not in xml and "<!DOCTYPE" not in xml and "<!ENTITY" not in xml)
     root = ElementTree.fromstring(xml)
     require(root.tag == "testsuite" and root.get("name") == suite)
+    require(root.find(".//testsuite") is None)
+    for case in root.iter("testcase"):
+        require(case.get("status", "run") == "run" and case.get("result", "completed") == "completed")
+        require(case.get("skipped", "0") == "0" and case.get("disabled", "false") == "false")
+    return root
+
+
+def green_report(path, suite, expected, *, robolectric=False):
+    """Verify each selected method once, with no skipped or failing results."""
+    require(expected)
+    root = selected_suite(path, suite)
     require(root.get("skipped") == root.get("errors") == root.get("failures") == "0")
     require(not any(root.findall(".//" + tag) for tag in ("skipped", "error", "failure")))
     cases = root.findall("testcase")
@@ -170,10 +185,11 @@ def reveal_metrics(lines):
     """Match the labelled Reply before and after Show in chat, independently of image height."""
     number = r"-?[0-9]{1,6}[.][0-9]"
     rect = rf"Rect[.]fromLTRB[(]({number}, {number}, {number}, {number})[)]"
+    sides = ("windowWidth", "windowHeight", "touchWidth", "touchHeight")
     owner = re.compile(r"noticeReply revealed=(true|false) id=(-?[0-9]{1,10}) "
-                       rf"window={rect} touch={rect} first=(null|windowWidth|windowHeight|touchWidth|touchHeight)")
+                       rf"window={rect} touch={rect} first=(null|{'|'.join(sides)})")
     clipped, seen = set(), set()
-    hold = None
+    hold = owner_id = None
     expected, ordinary, popup = "start", set(), None
     for line in lines:
         # Collapse consecutive samples from one popup. notice_metrics checks every frame and visibility pair.
@@ -201,8 +217,10 @@ def reveal_metrics(lines):
             seen.add(hold)
             expected = "owner"
         elif line.startswith("notice=104 visible="):
-            require(expected == "photo")
-            require(re.fullmatch(rf"notice=104 visible={NUMBER} touch={NUMBER} revealed={NUMBER}", line))
+            photo = re.fullmatch(rf"notice=104 visible=({NUMBER}) touch=({NUMBER}) revealed=({NUMBER})", line)
+            require(expected == "photo" and photo)
+            visible, touch, height = map(Decimal, photo.groups())
+            require(0 < visible < 48 <= height and touch > 0)
             expected = "revealed"
         elif line.startswith("noticeReply accepted="):
             require(line == "noticeReply accepted=false dismissVisible=false")
@@ -213,17 +231,22 @@ def reveal_metrics(lines):
             require(match)
             after, node, window, touch, first = match.groups()
             revealed = int(after == "true")
+            # Compare the Reply owner only within one reveal or dismiss/reopen journey.
+            if expected in ("start", "owner"):
+                owner_id = node
+            else:
+                require(node == owner_id)
+            sizes = []
+            for bounds in (window, touch):
+                left, top, right, bottom = map(Decimal, bounds.split(", "))
+                sizes.extend((right - left, bottom - top))
+            require(min(sizes) > 0 and first == next((s for s, n in zip(sides, sizes) if n < 48), "null"))
             if not revealed and expected in ("start", "reopen"):
                 # Ordinary More invokes the locked callback only on the first opening.
                 expected = "ordinary refusal" if expected == "start" else "second menu"
                 continue
             require(expected == ("revealed" if revealed else "owner"))
             expected = "revealed refusal" if revealed else "photo"
-            sizes = []
-            for bounds in (window, touch):
-                left, top, right, bottom = map(Decimal, bounds.split(", "))
-                sizes.extend((right - left, bottom - top))
-            require(min(sizes) > 0 and (first != "null" or min(sizes) >= 48))
             if revealed and first != "null":
                 clipped.add(hold)
             yield (f"reply_owner hold={hold} revealed={revealed} id={node} window={sizes[0]}x{sizes[1]} "

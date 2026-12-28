@@ -38,6 +38,13 @@ class GreenReportTest(unittest.TestCase):
             self.read(self.path, self.suite, expected)
         self.read(str(self.path), self.suite, expected, robolectric=True)
 
+    def test_skipped_sibling_makes_the_selection_ambiguous(self):
+        self.path.write_text(self.xml)
+        other = self.path.with_name("TEST-foreign.FillStateTest.xml")
+        other.write_text('<testsuite name="foreign.FillStateTest" tests="1" skipped="1"/>')
+        with self.assertRaises(ValueError):
+            self.read(self.path, self.suite, {"first", "second"})
+
     def test_rejects_replacements_and_malformed_reports(self):
         for before, after in (
             ("second()", "other"), ("second()", "first()"), ("second()", "second[36]"),
@@ -46,6 +53,9 @@ class GreenReportTest(unittest.TestCase):
             ('skipped="0"', 'skipped="1"'), ('errors="0"', 'errors="1"'), ('failures="0"', 'failures="1"'),
             ("</testsuite>", "<failure/></testsuite>"), ("</testsuite>", "<error/></testsuite>"),
             ("</testsuite>", "<skipped/></testsuite>"), ("</testsuite>", "<extra><testcase/></extra></testsuite>"),
+            ("</testsuite>", '<testsuite name="other" tests="1" skipped="1"/></testsuite>'),
+            ("<testcase ", '<testcase status="skipped" '), ("<testcase ", '<testcase result="suppressed" '),
+            ("<testcase ", '<testcase skipped="1" '), ("<testcase ", '<testcase disabled="true" '),
             ("<testsuite ", "<!DOCTYPE testsuite><testsuite "),
         ):
             self.path.write_text(self.xml.replace(before, after, 1))
@@ -267,6 +277,31 @@ class PassageTest(unittest.TestCase):
 
 
 class NoticeMetricsTest(unittest.TestCase):
+    def test_reply_pairs_keep_their_own_identity_and_first_short_side(self):
+        metrics = runpy.run_path(SCRIPT)["reveal_metrics"]
+        full = "Rect.fromLTRB(0.0, 0.0, 279.0, 48.0)"
+        short = full.replace("48.0", "22.0")
+        refused = "noticeReply accepted=false dismissVisible=false"
+        photo = "notice=104 visible=22.0 touch=22.0 revealed=209.0"
+        lines = []
+        for hold, node in (("false", 7), ("true", 9)):
+            menu = f"noticeMore hold={hold} opening="
+            owner = f"noticeReply revealed=false id={node} window={full} touch={short} first=touchHeight"
+            lines.extend([owner, refused, menu + "1 frame=0", owner, menu + "2 frame=0"])
+            before = owner.replace(f"id={node}", f"id={node + 1}")
+            after = before.replace("false", "true").replace(short, full).replace("touchHeight", "null")
+            lines.extend([f"noticePath=104 hold={hold}", before, photo, after, refused])
+        self.assertEqual(len(list(metrics(lines))), 4)
+        for index, old, new in (
+            (3, "id=7", "id=9"), (8, "id=8", "id=10"), (16, "id=10", "id=9"),
+            (0, "279.0", "0.0"), (3, "touchHeight", "windowHeight"), (6, "touchHeight", "null"),
+            (7, "visible=22.0", "visible=48.0"), (17, "revealed=209.0", "revealed=22.0"),
+        ):
+            changed = lines.copy()
+            changed[index] = changed[index].replace(old, new)
+            with self.subTest(index=index, change=new), self.assertRaises(ValueError):
+                list(metrics(changed))
+
     def test_revealed_reply_requires_its_own_visible_locked_alternative_only_when_short(self):
         metrics = runpy.run_path(SCRIPT)["reveal_metrics"]
         full = "Rect.fromLTRB(8.0, 8.0, 296.0, 56.0)"

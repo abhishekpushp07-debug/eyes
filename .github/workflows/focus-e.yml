@@ -463,10 +463,8 @@ jobs:
           for name, method in (("SelectedBlankTest", "selectedBlankSurvivesRecreationBeforeWordLookup"),
                                ("AbuseRunTest", "interruptionsAndRecreationPreserveTheBESTRoute")):
               suite = "studio.app." + name
-              xml = helpers["read_report"](f"app/build/test-results/testDebugUnitTest/TEST-{suite}.xml")
-              require("\0" not in xml and "<!DOCTYPE" not in xml and "<!ENTITY" not in xml)
-              root = ElementTree.fromstring(xml)
-              require(root.tag == "testsuite" and root.get("name") == suite and root.get("tests") == "1")
+              root = helpers["selected_suite"](f"app/build/test-results/testDebugUnitTest/TEST-{suite}.xml", suite)
+              require(root.get("tests") == "1")
               case, = root.iter("testcase")
               require(case in root)
               require(case.get("classname") == suite and case.get("name") in (method, method + "()", method + "[37]"))
@@ -919,10 +917,7 @@ jobs:
                                  "PageEntryTest": ("apps/ledger", "studio.apps.ledger.")}.get(
                                      name, ("apps/chat", "studio.apps.chat."))
               suite = package + name
-              xml = helpers["read_report"](f"{module}/build/test-results/testDebugUnitTest/TEST-{suite}.xml")
-              require("\0" not in xml and "<!DOCTYPE" not in xml and "<!ENTITY" not in xml)
-              root = ElementTree.fromstring(xml)
-              require(root.tag == "testsuite" and root.get("name") == suite)
+              root = helpers["selected_suite"](f"{module}/build/test-results/testDebugUnitTest/TEST-{suite}.xml", suite)
               require(root.get("errors") == root.get("skipped") == "0")
               cases = root.findall("testcase")
               require(cases == list(root.iter("testcase")))
