@@ -1,0 +1,168 @@
+package studio.engine
+
+import studio.engine.director.RealtimeRun
+import studio.engine.director.RealtimeRun.*
+import studio.engine.director.SpanState
+import studio.engine.director.StoryInstant
+
+private val end = StoryInstant(2)
+private val pair = listOf(Cue(1, 60_000), Cue(2, 120_000))
+private fun run(rate: Rate = Rate.Standard, cues: List<Cue> = pair) = RealtimeRun(120_000, end, cues, rate)
+private fun RealtimeRun.attach(nowMs: Long = 0) = checkNotNull(restore(checkpoint(), nowMs))
+private fun RealtimeRun.decision() = journal().filterIsInstance<Decision>().single()
+
+private fun pauseHurryAndCuts() {
+    val visit = run()
+    check(visit.entered == SpanState(120_000, 120_000, end))
+    val first = visit.attach()
+    check(first.play(0, 60_001, 60_000))
+    first.hurry()
+    val paused = checkNotNull(first.pause(30_000))
+    check(paused.span.remainingMs == 90_000L)
+    check(!first.tick(630_000) && visit.checkpoint() === paused)
+    val back = checkNotNull(visit.restore(paused, 630_000))
+    back.hurry()
+    check(back.tick(659_999) && visit.journal().isEmpty())
+    check(back.tick(660_000) && visit.journal() == listOf(Reveal(1, 60_000, true, false)))
+    check(back.play(660_000, 70_000, 60_001))
+    check(back.tick(719_999) && visit.journal().size == 1)
+    check(back.tick(720_000) && visit.journal().last() == Reveal(2, 120_000, true, true))
+    check(back.tick(Long.MAX_VALUE) && visit.checkpoint().activeMs == 120_000L)
+    check(visit.checkpoint().span.remainingMs == 0L && visit.journal().size == 2)
+}
+
+private fun allowanceAndInheritedDeadline() {
+    val visit = run(Rate.DoubleTime)
+    val host = visit.attach()
+    check(visit.entered.totalMs == 240_000L && host.open(0, 7))
+    check(host.tick(119_999) && visit.journal().isEmpty())
+    check(host.tick(120_000) && visit.journal().single() == Reveal(1, 120_000, false, false))
+    check(host.tick(239_999) && visit.checkpoint().span.remainingMs == 1L)
+    check(!host.choose(240_000, 7))
+    check(visit.journal().takeLast(2) == listOf(Reveal(2, 240_000, false, false), Decision(7, 240_000, true)))
+}
+
+private fun editedHistoryWinsAcrossOwners() {
+    val visit = run()
+    val first = visit.attach()
+    check(first.open(0, 17, 18_000))
+    val stale = visit.checkpoint()
+    check(first.change(17_996, Rate.Extended))
+    check(first.change(17_999, Rate.Standard))
+    check(visit.restore(stale, 0) == null)
+    val paused = checkNotNull(first.pause(18_000))
+    check(paused.activeMs == 18_000L && visit.journal().isEmpty())
+
+    val other = run()
+    val wrong = other.attach()
+    check(wrong.open(0, 17, 18_000) && wrong.tick(18_000))
+    val early = other.decision()
+    check(early == Decision(17, 18_000, true))
+    check(visit.restore(other.checkpoint(), 0) == null)
+    val second = checkNotNull(visit.restore(paused, 700_000))
+    check(!second.consume(early) && !first.tick(18_002))
+    check(second.tick(700_001) && visit.journal().isEmpty())
+    val third = visit.attach(5)
+    check(!second.change(700_002, Rate.Untimed))
+    check(third.tick(6) && visit.decision() == Decision(17, 18_002, true))
+    check(visit.history() == listOf(Edit(0, Rate.Standard), Edit(17_996, Rate.Extended), Edit(17_999, Rate.Standard)))
+    val due = visit.decision()
+    val fourth = visit.attach()
+    check(!third.consume(due) && !fourth.consume(early) && !fourth.consume(due.copy()))
+    check(fourth.consume(due) && !fourth.consume(due) && !visit.attach().consume(due))
+}
+
+private fun originalDeadlineSurvivesEditedClaim() {
+    val visit = run()
+    val first = visit.attach()
+    check(first.open(0, 17, 18_000))
+    val paused = checkNotNull(first.pause(17_999))
+    val conflict = run()
+    val edited = conflict.attach()
+    check(edited.open(0, 17, 18_000))
+    check(edited.change(17_996, Rate.Extended) && edited.change(17_999, Rate.Standard))
+    check(edited.tick(18_002))
+    val late = conflict.decision()
+    check(late == Decision(17, 18_002, true))
+    val second = checkNotNull(visit.restore(paused, 100))
+    check(!second.consume(late) && second.tick(101))
+    val due = visit.decision()
+    check(due == Decision(17, 18_000, true))
+    val third = visit.attach()
+    check(!third.consume(late) && !second.consume(due) && third.consume(due))
+    check(!third.consume(late) && !visit.attach().consume(late))
+    check(visit.journal() == listOf(due))
+}
+
+private fun fractionalRemainderAndLateWake() {
+    val visit = run()
+    val host = visit.attach()
+    check(host.open(0, 5, 18_000))
+    check(host.change(17_998, Rate.Extended) && host.change(17_999, Rate.Standard))
+    check(host.change(18_000, Rate.Extended))
+    val next = visit.attach()
+    check(next.tick(1) && visit.journal().isEmpty())
+    check(next.tick(Long.MAX_VALUE) && visit.decision() == Decision(5, 18_002, true))
+}
+
+private fun deliberateActionsAndTies() {
+    val visit = run(Rate.Untimed, listOf(Cue(9, 60_000)) + pair)
+    val host = visit.attach()
+    check(host.open(0, 3, 60_000) && host.play(0, 500, 500))
+    check(host.tick(400_000) && visit.journal().isEmpty())
+    check(visit.checkpoint().span == visit.entered && host.letPass(400_000))
+    check(visit.journal() == listOf(
+        Reveal(9, 400_000, false, false), Reveal(1, 400_000, false, false), Decision(3, 400_000, true)
+    ))
+    check(host.tick(500_000) && visit.journal().size == 3)
+    check(host.letPass(500_000) && visit.journal().last() == Reveal(2, 500_000, false, false))
+    check(!host.letPass(500_000))
+}
+
+private fun staleSelectionsAndReversedSamples() {
+    val visit = run()
+    val token = visit.checkpoint()
+    val first = checkNotNull(visit.restore(token, 50))
+    check(visit.restore(token, 50) == null)
+    val second = visit.attach(50)
+    check(!first.tick(51) && !second.tick(49) && first.pause(50) == null)
+    check(second.open(50, 6, 1_000) && second.choose(1_049, 6))
+    check(!second.open(1_049, 6) && second.tick(2_000))
+    check(visit.journal() == listOf(Decision(6, 999, false)))
+}
+
+private fun replaySyntheticWorld() {
+    data class World(val visible: List<Int> = emptyList(), val answers: Map<Int, Boolean> = emptyMap())
+    fun World.apply(event: Event) = when (event) {
+        is Reveal -> copy(visible = visible + event.item)
+        is Decision -> copy(answers = answers + (event.item to event.timeout))
+    }
+
+    val visit = run()
+    val host = visit.attach()
+    check(host.open(0, 7, 75_000))
+    var live = World()
+    var cursor = 0
+    for (at in listOf(60_000L, 75_000L, 120_000L)) {
+        check(host.tick(at))
+        live = live.apply(visit.journal()[cursor++])
+    }
+    val replay = visit.journal().fold(World()) { world, event -> world.apply(event) }
+    check(live == World(listOf(1, 2), mapOf(7 to true)))
+    check(live == replay && live.hashCode() == replay.hashCode())
+    val batched = run()
+    val other = batched.attach()
+    check(other.open(0, 7, 75_000) && other.tick(200_000))
+    check(batched.journal() == visit.journal())
+}
+
+fun main() {
+    val cases = listOf(::pauseHurryAndCuts, ::allowanceAndInheritedDeadline, ::editedHistoryWinsAcrossOwners,
+        ::originalDeadlineSurvivesEditedClaim, ::fractionalRemainderAndLateWake, ::deliberateActionsAndTies, ::staleSelectionsAndReversedSamples,
+        ::replaySyntheticWorld)
+    for (test in cases) {
+        test()
+        println("PASS ${test.name}")
+    }
+    println("P33.04 ${cases.size}/${cases.size}")
+}

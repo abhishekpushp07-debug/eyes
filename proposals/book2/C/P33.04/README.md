@@ -1,0 +1,30 @@
+# P33.04 · Foreground director
+
+Run in this directory with Kotlin/JVM 2.x and a JDK.
+
+```sh
+kotlinc *.kt -include-runtime -d /tmp/realtime-run.jar
+java -jar /tmp/realtime-run.jar
+```
+
+Retain one RealtimeRun per visit. Read entered once, then select a host via
+restore(checkpoint(), nowMs). Feed monotonic samples. At a handoff, call pause
+at the last foreground sample and restore its checkpoint on the next host's time base.
+An active replacement resumes at the last sampled instant and loses any unsampled interval.
+The lifecycle coordinator alone may obtain checkpoints. Each selection invalidates the
+previous host and checkpoint, including when the time values are identical.
+
+Offsets are unscaled positive milliseconds after the entry items. The schedule fixes tie order.
+A deadline follows all reveals at the same instant and precedes input or a rate edit.
+A batched wake records each due instant. In untimed mode, the displayed remainder is
+nominal and the caller hides the clock. Natural typing and speech still run.
+LetPass advances through one tied group.
+
+Only the selected host may consume the next original decision, once. An independent
+history cannot supply a matching receipt by value. The tests cover both 18,000 ms and
+18,002 ms winners with the other as a conflicting input.
+
+The checkpoint is an in-memory handle to the retained visit. This proposal supplies
+no durable store, cross-process arbitration or external effect delivery. StoryInstant
+and the replay world are synthetic. The test compares value equality and JVM hashCode.
+Actual kernel types, product world hashes, clock switching and gate checks remain open.
