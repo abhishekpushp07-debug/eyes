@@ -99,13 +99,14 @@ try:
     lines = native.splitlines()
     if sum(line.startswith(b'bundle sha256=') for line in lines) != 1:
         raise ValueError
+    paired = b'baseline historical phase=23'
     if sys.argv[2]:
         with open(os.environ['STUDIO_BASELINE_BUNDLE'], 'rb') as stream:
             if hashlib.file_digest(stream, 'sha256').hexdigest() != sys.argv[2]:
                 raise ValueError
         paired = f'baseline measured sha256={sys.argv[2]}'.encode()
-        if lines[1:2] != [paired] or sum(line.startswith(b'baseline ') for line in lines) != 1:
-            raise ValueError
+    if lines[1:2] != [paired] or sum(line.startswith(b'baseline ') for line in lines) != 1:
+        raise ValueError
 except (KeyError, TypeError, ValueError, OSError, RuntimeError):
     sys.exit(error)
 
@@ -145,11 +146,18 @@ out, stage = Path(out), Path(stage)
 
 def inspect(archive, prefix):
     packs = {}
+    libraries = {}
     with zipfile.ZipFile(archive) as z:
         for entry in z.infolist():
             name = entry.filename
             if entry.orig_filename != name:
                 sys.exit("Invalid pack entry")
+            if name.endswith('.so'):
+                key = name.removeprefix(prefix)
+                if not name.startswith(prefix + 'lib/') or key in libraries:
+                    sys.exit("Invalid native entry")
+                with z.open(entry) as stream:
+                    libraries[key] = hashlib.file_digest(stream, 'sha256').hexdigest()
             if not name.endswith('.pack'):
                 continue
             key = name.removeprefix(prefix)
@@ -159,7 +167,7 @@ def inspect(archive, prefix):
                 sys.exit("Invalid pack entry")
             with z.open(entry) as stream:
                 packs[key] = hashlib.file_digest(stream, 'sha256').hexdigest()
-    return packs
+    return packs, libraries
 
 copies = [stage/Path(path).name for path in artifacts]
 if set(stage.iterdir()) != set(copies):
@@ -170,8 +178,11 @@ for source, copy, digest in zip(artifacts, copies, expected.split(), strict=True
             if hashlib.file_digest(stream, 'sha256').hexdigest() != digest:
                 sys.exit("Artifact changed before delivery")
 bundle, apk, _ = copies
-hashes = inspect(bundle, 'base/')
-if not hashes or hashes != inspect(apk, ''):
+hashes, measured_libraries = inspect(bundle, 'base/')
+apk_hashes, apk_libraries = inspect(apk, '')
+if not measured_libraries or measured_libraries != apk_libraries:
+    sys.exit("Native libraries differ from measured bundle")
+if not hashes or hashes != apk_hashes:
     sys.exit("No matching pack set")
 selected = set(os.environ['STUDIO_TITLES'].split(','))
 if {key.split('/')[2] for key in hashes} != selected:

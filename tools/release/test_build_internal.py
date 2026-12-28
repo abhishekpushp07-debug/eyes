@@ -10,7 +10,7 @@ from zipfile import ZipFile
 
 class InternalExport(unittest.TestCase):
     def trial(self, reject='', *, change='', wrong_root='', mismatch=False, payload=b'synthetic', drift='',
-              baseline=False, pack_path='s1/e02.pack', invalid_pack=False, measurement='', audit_error=''):
+              baseline=False, pack_path='s1/e02.pack', invalid_pack=False, measurement='', audit_error='', native_drift=''):
         with tempfile.TemporaryDirectory() as temp:
             base = Path(temp)
             root, out = base / 'checkout', base / 'delivery'
@@ -94,13 +94,20 @@ if test "$ext" = "$REJECT"; then exit 34; fi
 
             def write_archive(path, prefix, library):
                 path.parent.mkdir(parents=True, exist_ok=True)
-                if path.suffix == wrong_root:
-                    prefix = '' if prefix else 'base/'
                 files = packaged.copy()
                 if mismatch and path.suffix == '.apk':
                     files[pack_path] = b'different'
                 with ZipFile(path, 'w') as archive:
-                    archive.writestr(prefix + 'lib/arm64-v8a/libsample.so', library)
+                    for abi in ('arm64-v8a', 'armeabi-v7a'):
+                        name = prefix + 'lib/' + abi + '/libsample.so'
+                        if path == package and native_drift == 'missing' and abi == 'armeabi-v7a':
+                            continue
+                        data = b'other' if path == package and native_drift == abi else library
+                        archive.writestr(name, data)
+                    if path == package and native_drift == 'extra':
+                        archive.writestr('lib/arm64-v8a/libextra.so', library)
+                    if path.suffix == wrong_root:
+                        prefix = '' if prefix else 'base/'
                     folder = prefix + 'assets/titles/'
                     archive.writestr(folder + 'catalog', b'sample\n')
                     # The two archives can agree even when both carry a stale index and payloads.
@@ -192,7 +199,12 @@ if test "$ext" = "$REJECT"; then exit 34; fi
                     self.assertFalse((root / marker).exists(), marker)
                 self.assertFalse(any(base.glob('.studio-internal.*')))
                 return
-            if drift:
+            if native_drift:
+                self.assertFalse(out.exists(), 'Exported APK with different native code')
+                self.assertEqual(trial.returncode, 1, trial.stderr)
+                self.assertIn('Native libraries differ', trial.stderr)
+                self.assertFalse(any(base.glob('.studio-internal.*')))
+            elif drift:
                 self.assertFalse(out.exists(), 'Delivered archives disagree with compiler output')
                 self.assertEqual(trial.returncode, 1, trial.stderr)
                 if drift in ('redirect', 'duplicate', 'missing'):
@@ -255,6 +267,11 @@ if test "$ext" = "$REJECT"; then exit 34; fi
             with self.subTest(measurement=measurement):
                 self.trial(measurement=measurement)
 
+    def test_historical_export_rejects_a_different_baseline_mode(self):
+        for measurement in ('wrong-baseline', 'duplicate-baseline'):
+            with self.subTest(measurement=measurement):
+                self.trial(measurement=measurement)
+
     def test_selected_baseline_must_match_native_measurements(self):
         for measurement in ('historical', 'wrong-baseline', 'duplicate-baseline', 'changed-baseline'):
             with self.subTest(measurement=measurement):
@@ -290,6 +307,11 @@ if test "$ext" = "$REJECT"; then exit 34; fi
         for path in ('s1/../e02.pack', 's1/./e02.pack', 's1//e02.pack', '/e02.pack', r's1\e02.pack'):
             with self.subTest(path=path):
                 self.trial(pack_path=path, invalid_pack=True)
+
+    def test_apk_must_ship_the_measured_bundle_libraries(self):
+        for drift in ('arm64-v8a', 'armeabi-v7a', 'missing', 'extra'):
+            with self.subTest(drift=drift):
+                self.trial(baseline=True, native_drift=drift)
 
     def test_mismatched_pack_bytes_prevent_delivery(self):
         self.trial(mismatch=True)
