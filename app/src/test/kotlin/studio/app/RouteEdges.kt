@@ -2,8 +2,10 @@ package studio.app
 
 import androidx.compose.runtime.CompositionLocal
 import androidx.compose.runtime.CompositionLocalMap
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import studio.script.model.LexKeys
 
@@ -116,7 +118,12 @@ private class Binding(
 }
 
 internal fun SemanticsNode.checkLockedRoute() {
-    val route = checkNotNull(locals()[checkNotNull(RouteLocals.route)])
+    val key = checkNotNull(RouteLocals.route)
+    val route = checkNotNull(locals()[key])
+    val owner = generateSequence(parent) { it.parent }.first { SemanticsActions.CustomActions in it.config }
+    check(owner.locals()[key] === route)
+    owner.checkPress(route.read("getParent"))
+    checkPress(route.read("getPhoto"))
     val binding = route.binding()
     with(binding) {
         check(registered && header && current == true && photo == YES && reply == YES) { flags() }
@@ -124,6 +131,19 @@ internal fun SemanticsNode.checkLockedRoute() {
     check(route.flag("getReplyShort") == YES && route.flag("getPhotoShort") == YES)
     val option = checkNotNull(route.read("option"))
     check(option.flag("getCanReply") == NO)
+    check(option.read("getDescription") == config[SemanticsProperties.ContentDescription].single())
+}
+
+// Equal bounds and labels cannot distinguish two overlapping messages. Stay inside this layout's modifiers.
+private fun SemanticsNode.checkPress(binding: Any?) {
+    val press = checkNotNull(checkNotNull(binding).read("getPress"))
+    val exposed = press.read("getExposed") as LayoutCoordinates
+    val coordinates = layoutInfo.coordinates
+    check(
+        generateSequence(coordinates) { it.parentCoordinates }
+            .takeWhile { it !== coordinates.parentLayoutCoordinates }
+            .any { it === exposed },
+    )
 }
 
 private fun Any?.exposure(): Int {

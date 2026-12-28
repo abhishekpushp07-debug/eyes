@@ -164,7 +164,9 @@ internal class NoticePhotoRecipientTest {
         val same = nodes().single { it.clippedPhoto() }
         check(same.id == photo.id && same.parent?.id == row.id)
         check(same.config[SemanticsProperties.ContentDescription].single() == description)
-        check(!same.messageReply(reply).action())
+        same.checkLockedRoute()
+        val locked = same.messageReply(reply).action
+        check(!locked())
         val reopened = openMore(hold, REOPEN, description) { checkPending(before) }
         checkDismissed()
         val options = reopened.sliceNodes()
@@ -173,7 +175,7 @@ internal class NoticePhotoRecipientTest {
         val competing = options.item(words(noticeKey(!hold)), description).directClick()
         val reveal = options.item(words(LexKeys.CHAT_EARLIER_MESSAGE), words(LexKeys.MEDIA_SHOW_IN_CHAT)).directClick()
         checkPending(before)
-        checkSelection(hold, fresh, listOf(competing, reveal), ::checkDismissed)
+        checkSelection(hold, fresh, listOf(competing, reveal, locked), ::checkDismissed)
     }
 
     private fun SlicePlayer.checkSelection(
@@ -190,12 +192,14 @@ internal class NoticePhotoRecipientTest {
             accepted
         }
         val recipient = root
-        check(!fresh() && others.none { it() })
-        checkDismissed()
         val expected = words(if (hold) LexKeys.LIVE_MENU_INFO else LexKeys.MEDIA_SAVE)
         val wrong = words(if (hold) LexKeys.MEDIA_SAVE else LexKeys.LIVE_MENU_INFO)
         for (frame in BEFORE_FIRST..SETTLE_FRAMES) {
-            if (frame > BEFORE_FIRST) frames.step()
+            if (frame > BEFORE_FIRST) {
+                check(!fresh() && others.none { it() })
+                checkDismissed()
+                frames.step()
+            }
             checkPending(before)
             check(root === recipient && recipient.reached(expected))
             check(!recipient.reached(wrong) && !activity.window.decorView.reached(wrong))
@@ -285,7 +289,3 @@ private fun SemanticsNode.messageReply(label: String) =
             if (actions.any { it.label == label }) check(owner.layoutInfo.isPlaced && owner.visibleAtCheckpoint())
             actions
         }.single { it.label == label }
-
-private fun SemanticsNode.checkLocked() {
-    check(SemanticsProperties.Disabled in config && SemanticsActions.OnClick !in config)
-}
