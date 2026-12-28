@@ -1,0 +1,17 @@
+# P49.03 · Watch
+
+Isolated Kotlin/JVM draft for `:script:cli`. Use one serialized owner. `WatchDraft.run` blocks on
+a null timeout and restarts its quiet window after every save. Supply a monotonic clock, a
+complete ordered result from the incremental compiler and a live independent grant. Enroll
+before any producer reads. Call `saved()` for edits during a callback, including identical saves.
+A superseded result is silent. A failed compile retains the preceding in-memory generation.
+
+The authority must advance its epoch for every withdrawal and return, independently of pack
+contents and local events. Missing or conflicting evidence retires the observed epoch. A later
+save needs a newer grant. A simulated undispatched prepare stays pending across edits until a
+current newer grant explicitly voids that exact occurrence. Identities last for this process only.
+No file observation, disk publication, real compiler connection, service, restart or dispatch.
+
+Run `bash K/P49.03/run.sh` or `bash proposals/book2/K/P49.03/run.sh` from a root with the existing
+Kotlin 2.5.0, JUnit 4.13.2 and supporting jars in `lib/` and JDK 17+. Scratch stays in `build/k3/`.
+P49.02, P04.11, P25.25, Book 1 GO, approved immutable P26.01 and P42.25 GO remain open.

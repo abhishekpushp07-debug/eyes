@@ -1,0 +1,169 @@
+package studio.script.cli
+
+import org.junit.Assert.*
+import org.junit.Test
+import studio.script.cli.WatchDraft.*
+
+class WatchTest {
+    private var grant: Grant? = Grant(71)
+    private val watch = WatchDraft({ grant }, 100)
+    private val output = mutableListOf<String>()
+    private val starts = mutableListOf<Long>()
+    private val waits = mutableListOf<Long?>()
+    private var now = 0L
+    private var source = ""
+
+    private fun built() = Built(linkedMapOf("a" to source.toByteArray(), "b" to byteArrayOf(7)), listOf("a"))
+
+    private fun run(vararg saves: Pair<Long, String>, compile: () -> Result = ::built) {
+        val queue = ArrayDeque(saves.toList())
+        watch.run({ timeout ->
+            waits += timeout
+            val save = queue.firstOrNull()
+            when {
+                timeout != null && (save == null || now + timeout < save.first) -> {
+                    now += timeout
+                    Event.QUIET
+                }
+                save == null -> Event.CLOSED
+                else -> {
+                    now = queue.removeFirst().first
+                    source = save.second
+                    Event.SAVE
+                }
+            }
+        }, {
+            starts += now
+            now += 7
+            compile()
+        }, output::add, { now * 1_000_000 })
+    }
+
+    @Test fun idleBlocksOnceWithoutOutputOrCompile() {
+        run()
+        assertEquals(listOf<Long?>(null), waits)
+        assertTrue(starts.isEmpty() && output.isEmpty())
+        assertNull(watch.lastGood)
+    }
+
+    @Test fun threeSavesExtendOneQuietWindow() {
+        run(10L to "a", 90L to "b", 170L to "c")
+        assertEquals(listOf(null, 100L, 100L, 100L, null), waits)
+        assertEquals(listOf(270L), starts)
+        assertEquals(listOf("Rebuilt a in 7 ms"), output)
+        val good = checkNotNull(watch.lastGood)
+        assertEquals(1L, good.number)
+        assertEquals(listOf("a", "b"), good.ids)
+        assertEquals("c", good.pack("a").decodeToString())
+    }
+
+    @Test fun brokenSaveKeepsThePreviousPairUntilOneFixedGeneration() {
+        run(1L to "a")
+        val first = checkNotNull(watch.lastGood)
+        run(300L to "?") {
+            Failed(listOf(
+                Diagnostic("x", 3, 3, "\t ?", "Unexpected symbol", "Remove the symbol."),
+                Diagnostic("y", 1, 1, "", "Missing value", "Add a value."),
+            ))
+        }
+        assertSame(first, watch.lastGood)
+        assertNull(watch.prepare())
+        run(600L to "b")
+        assertEquals("a", first.pack("a").decodeToString())
+        assertEquals("b", watch.lastGood!!.pack("a").decodeToString())
+        assertEquals(2L, watch.lastGood!!.number)
+        assertEquals(listOf(
+            "Rebuilt a in 7 ms",
+            "x:3:3: Unexpected symbol\n\t ?\n\t ^\nRemove the symbol.",
+            "y:1:1: Missing value\n\n^\nAdd a value.",
+            "Rebuilt a in 7 ms",
+        ), output)
+    }
+
+    @Test fun sameBytesSavedBetweenProducerReadsRetireTheFirstSelection() {
+        run(1L to "a") {
+            val left = source.toByteArray()
+            if (starts.size == 1) watch.saved()
+            Built(mapOf("a" to left, "b" to source.toByteArray()), emptyList())
+        }
+        assertEquals(listOf(101L, 208L), starts)
+        assertEquals(listOf("Rebuilt nothing in 7 ms"), output)
+        assertEquals(1L, watch.lastGood!!.number)
+    }
+
+    @Test fun supersededDiagnosticsDoNotDescribeTheFixedSave() {
+        run(1L to "?") {
+            if (starts.size == 1) {
+                watch.saved()
+                source = "fixed"
+                Failed(listOf(Diagnostic("x", 1, 1, "?", "Invalid", "Remove it.")))
+            } else built()
+        }
+        assertEquals(listOf("Rebuilt a in 7 ms"), output)
+        assertEquals("fixed", watch.lastGood!!.pack("a").decodeToString())
+    }
+
+    @Test fun withdrawalBetweenProducerReadsAndReplayBothFailClosed() {
+        run(1L to "a") {
+            grant = Grant(72)
+            built()
+        }
+        assertNull(watch.lastGood)
+        grant = Grant(71)
+        run(300L to "a")
+        grant = Grant(72)
+        run(600L to "a")
+        assertEquals(listOf(101L), starts)
+        assertTrue(output.isEmpty())
+        grant = Grant(73)
+        run(900L to "a")
+        assertEquals(1L, watch.lastGood!!.number)
+    }
+
+    @Test fun missingAuthorityAfterCompileDisablesPreparationDespiteRestoredEpoch() {
+        run(1L to "a")
+        grant = null
+        assertNull(watch.prepare())
+        grant = Grant(71)
+        assertNull(watch.prepare())
+        run(300L to "a")
+        assertEquals(1L, watch.lastGood!!.number)
+        assertNull(watch.prepare())
+    }
+
+    @Test fun voidRequiresExactUndispatchedOccurrenceAndCurrentIndependentDecision() {
+        run(1L to "a")
+        val first = checkNotNull(watch.prepare())
+        assertTrue(watch.isCurrent(first))
+        run(300L to "a")
+        assertFalse(watch.isCurrent(first))
+        assertNull(watch.prepare())
+        val wrong = Prepare(first.generation, first.epoch)
+        grant = Grant(72, wrong)
+        assertFalse(watch.voidUndispatched(checkNotNull(grant)))
+        val answer = Grant(73, first)
+        assertFalse(watch.voidUndispatched(answer))
+        assertSame(first, watch.pending)
+        grant = answer
+        assertTrue(watch.voidUndispatched(answer))
+        assertFalse(watch.voidUndispatched(answer))
+        assertNull(watch.prepare())
+        run(600L to "a")
+        val second = checkNotNull(watch.prepare())
+        assertNotSame(first, second)
+        assertTrue(watch.isCurrent(second))
+        assertFalse(watch.voidUndispatched(answer))
+        grant = null
+        assertFalse(watch.isCurrent(second))
+        assertSame(second, watch.pending)
+    }
+
+    @Test fun generationHoldsCopiesAcrossCompilerAndReaderBufferReuse() {
+        val scratch = byteArrayOf(1, 2)
+        run(1L to "a") { Built(mapOf("a" to scratch), listOf("a")) }
+        scratch.fill(3)
+        val generation = checkNotNull(watch.lastGood)
+        generation.pack("a").fill(4)
+        assertArrayEquals(byteArrayOf(1, 2), generation.pack("a"))
+    }
+}

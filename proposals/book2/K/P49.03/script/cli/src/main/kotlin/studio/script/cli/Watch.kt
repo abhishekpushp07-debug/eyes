@@ -1,0 +1,136 @@
+package studio.script.cli
+
+/** One serialized owner. Only saved() may interrupt a callback. No disk, dispatch or publication. */
+internal class WatchDraft(
+    private val authority: () -> Grant?,
+    private val debounceMs: Long = 150,
+) {
+    init { require(debounceMs > 0) }
+
+    enum class Event { SAVE, QUIET, CLOSED }
+    sealed interface Result
+    data class Built(val packs: Map<String, ByteArray>, val rebuilt: List<String>) : Result
+    data class Failed(val diagnostics: List<Diagnostic>) : Result {
+        init { require(diagnostics.isNotEmpty()) }
+    }
+
+    data class Diagnostic(
+        val file: String, val line: Int, val column: Int,
+        val sourceLine: String, val problem: String, val advice: String,
+    ) {
+        init {
+            require(line > 0 && column in 1..sourceLine.length + 1)
+            require(advice.isNotBlank())
+        }
+
+        fun render(): String {
+            val indent = sourceLine.take(column - 1).map { if (it == '\t') it else ' ' }.joinToString("")
+            return "$file:$line:$column: $problem\n$sourceLine\n$indent^\n$advice"
+        }
+    }
+
+    class Generation(val number: Long, packs: Map<String, ByteArray>) {
+        private val bytes = packs.mapValues { it.value.copyOf() }
+        val ids get() = bytes.keys.toList()
+        fun pack(id: String) = bytes.getValue(id).copyOf()
+    }
+
+    // An occurrence is an identity, independent of bytes and the generation number.
+    class Prepare(val generation: Long, val epoch: Long)
+    data class Grant(val epoch: Long, val voided: Prepare? = null)
+
+    var lastGood: Generation? = null
+        private set
+    var pending: Prepare? = null
+        private set
+    private var highest: Grant? = null
+    private var retired = false
+    private var selected: Grant? = null
+    private var dirty = false
+    private var running = false
+
+    // Only a strictly later independent epoch can recover from a lost or contradictory grant.
+    private fun live(): Grant? {
+        val observed = authority()
+        val prior = highest
+        if (observed != null && (prior == null || observed.epoch > prior.epoch)) {
+            highest = observed
+            retired = false
+            selected = null
+        } else if (observed == null || observed != prior) {
+            retired = true
+            selected = null
+        }
+        return observed.takeUnless { retired }
+    }
+
+    fun saved() {
+        dirty = true
+        selected = null
+    }
+
+    fun prepare(): Prepare? {
+        val grant = live() ?: return null
+        if (selected != grant || pending != null) return null
+        return Prepare(checkNotNull(lastGood).number, grant.epoch).also { pending = it }
+    }
+
+    fun isCurrent(attempt: Prepare): Boolean {
+        val grant = live() ?: return false
+        return pending === attempt && selected == grant && lastGood?.number == attempt.generation
+    }
+
+    fun voidUndispatched(answer: Grant): Boolean {
+        val attempt = pending ?: return false
+        if (live() != answer || answer.voided !== attempt || answer.epoch <= attempt.epoch) return false
+        pending = null
+        return true
+    }
+
+    /** Null means block indefinitely. Each save restarts the quiet interval. */
+    fun run(
+        await: (Long?) -> Event,
+        compileIncrementally: () -> Result,
+        printLine: (String) -> Unit,
+        nanoTime: () -> Long,
+    ) {
+        check(!running)
+        running = true
+        try {
+            while (true) {
+                when (await(if (dirty) debounceMs else null)) {
+                    Event.CLOSED -> return
+                    Event.SAVE -> saved()
+                    Event.QUIET -> {
+                        check(dirty)
+                        dirty = false
+                        val before = live() ?: continue
+                        if (dirty) continue
+                        val start = nanoTime()
+                        val result = compileIncrementally()
+                        val next = if (result is Built) {
+                            Generation(Math.incrementExact(lastGood?.number ?: 0L), result.packs)
+                        } else null
+                        val lines = when (result) {
+                            is Failed -> result.diagnostics.map { it.render() }
+                            is Built -> {
+                                val ids = result.rebuilt.toList()
+                                require(checkNotNull(next).ids.containsAll(ids))
+                                val elapsed = (nanoTime() - start) / 1_000_000
+                                listOf("Rebuilt ${ids.joinToString().ifEmpty { "nothing" }} in $elapsed ms")
+                            }
+                        }
+                        if (live() != before || dirty) continue
+                        if (next != null) {
+                            lastGood = next
+                            selected = before
+                        }
+                        lines.forEach(printLine)
+                    }
+                }
+            }
+        } finally {
+            running = false
+        }
+    }
+}
