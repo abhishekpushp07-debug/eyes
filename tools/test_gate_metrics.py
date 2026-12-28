@@ -154,6 +154,74 @@ class PassageTest(unittest.TestCase):
                 self.fingerprints(bad, failed)
 
 
+class NoticeMetricsTest(unittest.TestCase):
+    def test_complete_notice_openings_and_every_entry_frame(self):
+        metrics = runpy.run_path(SCRIPT)["notice_metrics"]
+        rect = "Rect.fromLTRB(8.0, 8.0, 296.0, 56.0)"
+        keys = ("chat.a11y.reply", "chat.media.photo", "decision.showOptions", "chat.earlier.message")
+        lines = []
+        for hold in ("true", "false"):
+            for opening, ready in ((1, 0), (2, 24)):
+                for frame in range(max(5, ready) + 1):
+                    for node, key in enumerate(keys):
+                        head = (f"noticeMore hold={hold} opening={opening} frame={frame} "
+                                f"ready={str(frame >= ready).lower()} "
+                                f"span=Offset(1024.0, 1024.0) viewport={rect} key={key} id={node}")
+                        enabled = str(node != 0).lower()
+                        lines.append(f"{head} enabled={enabled} layout=288 x 48 window={rect} touch={rect} first=null")
+                        lines.append(f"visibility {head} placed=true rootEmpty=false windowEmpty=false alpha=1.0 "
+                                     f"visible=true disabled={str(node == 0).lower()} click={enabled}")
+        summaries = list(metrics([CANARY] + lines))
+        self.assertEqual(len(summaries), 248)
+        self.assertNotRegex(str(summaries), f"{CANARY}|true|false")
+        self.assertIn("hold=0 opening=2 frame=24 ready=1", summaries[-1])
+        gated = lines.copy()
+        gated[50] = lines[50].replace("enabled=true", "enabled=false")
+        gated[51] = (lines[51].replace("alpha=1.0 visible=true", "alpha=0.0 visible=false")
+                     .replace("disabled=false click=true", "disabled=true click=false"))
+        self.assertIn("hidden=1", list(metrics(gated))[25])
+        gated[51] = gated[51].replace("click=false", "click=true")
+        diagnostics = []
+        with self.assertRaises(ValueError):
+            diagnostics.extend(metrics(gated))
+        self.assertEqual(len(diagnostics), 248)
+        self.assertIn("hidden=1 disabled=1 click=1", diagnostics[25])
+        for bad in ([], lines[48:], lines[:-2], lines[:8] + lines[16:], lines + lines[:2],
+                    lines[:-2] + lines[:2], lines + ["noticeMore " + CANARY], lines[:-1], lines[1:],
+                    lines + lines[-1:], lines[:51] + lines[52:], lines[:51] + [lines[53]] + lines[52:],
+                    [line.replace("id=1", "id=2") for line in lines],
+                    [line.replace("chat.media.photo", "chat.media.other") for line in lines],
+                    [line.replace("1024.0", "1023.0") for line in lines],
+                    [line.replace("frame=24 ready=true", "frame=24 ready=false") for line in lines],
+                    [line.replace("frame=6 ready=false", "frame=6 ready=true") for line in lines]):
+            with self.assertRaises(ValueError):
+                list(metrics(bad))
+        # Opening two starts at row 48 and reaches its terminal Reply at row 240.
+        for index, old, new in (
+            (48, "enabled=false", "enabled=true"), (240, "enabled=false", "enabled=true"),
+            (49, "visible=true", "visible=false"),
+            (49, "disabled=true", "disabled=false"), (49, "click=false", "click=true"),
+            (241, "disabled=true", "disabled=false"), (241, "click=false", "click=true"),
+            (50, "first=null", "first=hidden"), (51, "ready=false", "ready=true"),
+            (51, "id=1", "id=2"), (51, "frame=0", "frame=1"), (51, "opening=2", "opening=1"),
+            (51, "visible=true", "visible=false"), (51, "click=true", "click=false"),
+            (51, "disabled=false", "disabled=true"), (51, "alpha=1.0", "alpha=NaN"),
+            (51, "placed=true", "placed=false"), (51, "rootEmpty=false", "rootEmpty=true"),
+            (51, "windowEmpty=false", "windowEmpty=true"), (51, "alpha=1.0", "alpha=0.0"),
+            (51, "alpha=1.0", "alpha=1.01"), (51, "alpha=1.0", "alpha=-0.01"),
+            (50, "key=chat.media.photo", "key=" + CANARY), (50, "frame=0", "frame=25"),
+            (50, "window=" + rect, "window=" + rect.replace("56.0", "55.0")),
+            (50, "touch=" + rect, "touch=" + rect.replace("296.0", "55.0")),
+            (242, "enabled=true", "enabled=false"), (244, "enabled=true", "enabled=false"),
+            (246, "enabled=true", "enabled=false"), (50, "key=chat.media.photo", "key=chat.media.other"),
+            (240, "first=null", "first=windowHeight"),
+        ):
+            bad = lines.copy()
+            bad[index] = bad[index].replace(old, new)
+            with self.subTest(index=index, change=new), self.assertRaises(ValueError):
+                list(metrics(bad))
+
+
 class JourneyMetricsTest(unittest.TestCase):
     key = "control8 root=0 observation=104 scale=1.3"
     target = (f"target={key} layout.dp=0,0,48,48 visible.dp=0,0,48,4 touch.dp=0,0,48,48 "

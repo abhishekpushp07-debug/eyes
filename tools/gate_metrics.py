@@ -133,6 +133,76 @@ def passage_attribution(briefs, pairs, slots, compiler):
     return measured if compiler is not None else {}
 
 
+def notice_metrics(lines):
+    """Pair each option with its visibility sample before reporting bounded diagnostics."""
+    options = ("chat.a11y.reply", "chat.media.photo", "decision.showOptions", "chat.earlier.message")
+    sides = ("null", "windowWidth", "windowHeight", "touchWidth", "touchHeight")
+    number = r"-?[0-9]{1,6}[.][0-9]"
+    rect = rf"Rect[.]fromLTRB[(]({number}, {number}, {number}, {number})[)]"
+    sample = re.compile(
+        r"(noticeMore hold=(true|false) opening=([12]) frame=([0-9]|1[0-9]|2[0-4]) ready=(true|false) "
+        rf"span=Offset[(]({number}, {number})[)] viewport={rect} key=([a-zA-Z0-9.]{{1,32}}) id=(-?[0-9]{{1,10}})) "
+        rf"enabled=(true|false) layout=([0-9]{{1,5}}) x ([0-9]{{1,5}}) window={rect} touch={rect} "
+        r"first=([a-zA-Z]{1,12})")
+    visibility = re.compile(
+        rf"placed=(true|false) rootEmpty=(true|false) windowEmpty=(true|false) alpha=({NUMBER}) "
+        r"visible=(true|false) disabled=(true|false) click=(true|false)")
+    paths = {(hold, opening): {} for hold in (0, 1) for opening in (1, 2)}
+    valid = True
+    rows = (line for line in lines if "noticeMore" in line)
+    for line in rows:
+        match = sample.fullmatch(line)
+        require(match)
+        (identity, hold, opening, frame, ready, span, viewport, key, node, enabled,
+         width, height, window, touch, first) = match.groups()
+        require(key in options and first in sides)
+        prefix = f"visibility {identity} "
+        companion = next(rows, "")
+        require(companion.startswith(prefix))
+        state = visibility.fullmatch(companion, len(prefix))
+        require(state)
+        alpha = Decimal(state[4])
+        require(0 <= alpha <= 1)
+        placed, root_empty, window_empty, visible, disabled, click = (
+            int(state[index] == "true") for index in (1, 2, 3, 5, 6, 7))
+        hold, opening, frame = int(hold == "true"), int(opening), int(frame)
+        ready, enabled = int(ready == "true"), int(enabled == "true")
+        signal = ready, span, viewport
+        observed, keys = paths[hold, opening].setdefault(frame, (signal, {}))
+        require(key not in keys and int(node) not in keys.values() and signal == observed)
+        keys[key] = int(node)
+        sizes = []
+        for bounds in (window, touch):
+            left, top, right, bottom = map(Decimal, bounds.split(", "))
+            sizes.extend((right - left, bottom - top))
+        span, viewport, window, touch = (s.replace(" ", "") for s in (span, viewport, window, touch))
+        yield (f"noticeMore hold={hold} opening={opening} frame={frame} ready={ready} "
+               f"span={span} viewport={viewport} key={key} id={node} enabled={enabled} layout={width}x{height} "
+               f"window={window} touch={touch} first={sides.index(first)} placed={placed} rootEmpty={root_empty} "
+               f"windowEmpty={window_empty} alpha={state[4]} hidden={1-visible} disabled={disabled} click={click}")
+        terminal = ready and frame >= 5
+        # Ready also depends on opacity, so a full span alone cannot end entry.
+        if (ready and span != "1024.0,1024.0") or (enabled and (disabled or not click)):
+            valid = False
+        if visible != (placed and not root_empty and not window_empty and alpha > 0):
+            valid = False
+        if not visible and click:
+            valid = False
+        if key == options[0]:
+            if enabled or not disabled or click:
+                valid = False
+        elif terminal and not enabled:
+            valid = False
+        if (enabled or terminal) and (not visible or min(sizes) < 48 or first != "null"):
+            valid = False
+    for frames in paths.values():
+        last = max(frames, default=-1)
+        require(last >= 5 and len(frames) == last + 1)
+        for frame, ((ready, _, _), keys) in frames.items():
+            require(len(keys) == len(options) and (ready and frame >= 5) == (frame == last))
+    require(valid)
+
+
 def rect_size(rect):
     parts = rect.split(",")
     require(len(parts) == 4 and all(re.fullmatch("-?" + NUMBER, part) for part in parts))

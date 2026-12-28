@@ -1086,17 +1086,18 @@ jobs:
               "revealedNoticePhotoOpensTheViewer",
               "revealedNoticePhotoHoldOpensTheMessageMenu",
           })
-          number = r"-?[0-9]{1,6}[.][0-9]"
-          rect = rf"Rect[.]fromLTRB[(]{number}, {number}, {number}, {number}[)]"
-          option = r"(?:chat[.]a11y[.]reply|chat[.]media[.]photo|decision[.]showOptions|chat[.]earlier[.]message)"
-          more = re.compile(
-              r"noticeMore hold=(true|false) opening=([12]) frame=([0-9]|1[0-9]|2[0-4]) ready=(true|false) "
-              rf"span=Offset[(]{number}, {number}[)] viewport={rect} key=({option}) id=-?[0-9]{{1,10}} "
-              rf"enabled=(true|false) layout=[0-9]{{1,5}} x [0-9]{{1,5}} window={rect} touch={rect} "
-              r"first=(null|hidden|windowWidth|windowHeight|touchWidth|touchHeight)")
-          for line in (notice.findtext("system-out") or "").splitlines():
-              if more.fullmatch(line):
-                  print(line)
+          notice_lines = []
+          try:
+              notice_output, = notice.iter("system-out")
+              require(notice_output in notice and not len(notice_output))
+              notice_lines = (notice_output.text or "").splitlines()
+              for summary in helpers["notice_metrics"](notice_lines):
+                  print(summary)
+              complete = True
+          except ValueError:
+              complete = False
+          print(f"notice_complete={int(complete)}")
+          for line in notice_lines:
               if re.fullmatch(r"noticePath=104 hold=(true|false)", line):
                   print(line)
               if re.fullmatch(r"notice=104 missing=[0-9.-]+ accepted=(true|false) axis=[0-9.-]+", line):
@@ -1155,7 +1156,7 @@ jobs:
           lines = (output.text or "").splitlines()
           for summary in helpers["journey_metrics"](lines, failed_methods=failed_methods):
               print(summary)
-          require(fingerprints and measured and aligned)
+          require(fingerprints and measured and aligned and complete)
           require(media == failed and not sum(runs) and not failed and not missing and not other)
           PY
           test "$reports" -eq 0

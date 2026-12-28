@@ -263,12 +263,12 @@ private fun SemanticsNode.checkTarget() {
 }
 
 internal fun SemanticsNode.checkSize() {
+    check(visibleAtCheckpoint()) { "Hidden target id=$id" }
     check(shortSide() == null) { "Undersized target id=$id first=${shortSide()}" }
 }
 
 internal fun SemanticsNode.shortSide(): String? =
     when {
-        !visibleAtCheckpoint() -> "hidden"
         !(boundsInWindow.width >= MIN_TARGET) -> "windowWidth"
         !(boundsInWindow.height >= MIN_TARGET) -> "windowHeight"
         !(touchBoundsInRoot.width >= MIN_TARGET) -> "touchWidth"

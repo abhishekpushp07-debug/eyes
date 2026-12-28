@@ -40,7 +40,7 @@ private fun SlicePlayer.awaitMenu(
     checkPending: () -> Unit,
 ): View {
     val original = checkNotNull(popup())
-    var shortDuringEntry = false
+    val failures = mutableSetOf<String>()
     for (frame in FIRST..ENTRY_LIMIT) {
         if (frame > FIRST) {
             settle(ONE_FRAME)
@@ -57,11 +57,10 @@ private fun SlicePlayer.awaitMenu(
         val ready = scale == PROBE && panel.computeEffectiveAlpha() == FULL_ALPHA
         val terminal = ready && frame >= CHECKPOINT
         val sample = "$path frame=$frame ready=$ready span=$scale viewport=${panel.boundsInWindow}"
-        val options = traceOptions(items, description, sample)
-        if (options.any { it.enabledOption() && it.shortSide() != null }) shortDuringEntry = true
+        val options = traceOptions(items, description, sample, failures)
         if (terminal) {
             options.forEach(SemanticsNode::checkSize)
-            check(!shortDuringEntry) { "Short active option during entry" }
+            check(failures.isEmpty()) { "$path entry failures=$failures" }
             return current
         }
     }
@@ -75,6 +74,7 @@ private fun SlicePlayer.traceOptions(
     items: List<SemanticsNode>,
     description: String,
     path: String,
+    failures: MutableSet<String>,
 ): List<SemanticsNode> =
     OPTIONS.map { key ->
         val detail = if (key == LexKeys.CHAT_EARLIER_MESSAGE) words(LexKeys.MEDIA_SHOW_IN_CHAT) else description
@@ -83,6 +83,19 @@ private fun SlicePlayer.traceOptions(
             "$path key=$key id=${node.id} enabled=${node.enabledOption()} layout=${node.size} " +
                 "window=${node.boundsInWindow} touch=${node.touchBoundsInRoot} first=${node.shortSide()}",
         )
+        val disabled = SemanticsProperties.Disabled in node.config
+        val click = SemanticsActions.OnClick in node.config
+        val visible = node.visibleAtCheckpoint()
+        System.out.appendLine(
+            "visibility $path key=$key id=${node.id} placed=${node.layoutInfo.isPlaced} " +
+                "rootEmpty=${node.boundsInRoot.isEmpty} windowEmpty=${node.boundsInWindow.isEmpty} " +
+                "alpha=${node.computeEffectiveAlpha()} visible=$visible disabled=$disabled click=$click",
+        )
+        if (key == LexKeys.LIVE_REPLY_ACTION && (!disabled || click)) failures.add("unlockedReply")
+        if (node.enabledOption()) {
+            if (!visible) failures.add("hidden:$key")
+            node.shortSide()?.let { failures.add("$it:$key") }
+        }
         node
     }
 
