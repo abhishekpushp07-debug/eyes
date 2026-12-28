@@ -16,6 +16,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextStyle
@@ -34,8 +36,11 @@ import studio.apps.chat.timeline.PhotoRoute
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
 import studio.script.model.Lexicons
+import studio.script.model.ir.Target
 import studio.ui.kit.StudioTheme
+import studio.ui.phone.plugin.ArgumentOffers
 import studio.ui.phone.plugin.EvidenceAnchors
+import studio.ui.phone.plugin.LocalArgumentLinks
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -69,6 +74,91 @@ internal class RowMenuEntryTest {
     @Test
     fun pressOnFrameOneCannotSurviveReveal() = checkEntry(1, held = true)
 
+    @Test
+    fun hiddenPressCannotAttachAfterReveal() = checkAttachment(0, reduced = false)
+
+    @Test
+    fun hiddenPressCannotAttachOnSecondFrame() = checkAttachment(1, reduced = false)
+
+    @Test
+    fun reducedMotionCannotAttachBeforePlacement() = checkAttachment(0, reduced = true)
+
+    private var request by mutableStateOf(1)
+    private val links =
+        object : ArgumentOffers {
+            override fun offer(target: Target): (() -> Boolean)? {
+                if (target != Target.Thread(thread)) return null
+                val issued = request
+                return { issued == request && hits.add("attach-$issued") }
+            }
+        }
+
+    private fun ComposeView.option(label: String) =
+        popupNodes(this).single {
+            it.config
+                .getOrNull(SemanticsProperties.Text)
+                ?.firstOrNull()
+                ?.text == label
+        }
+
+    private fun checkAttachment(
+        frame: Int,
+        reduced: Boolean,
+    ) {
+        val label = Lexicons.defaults.text(LexKeys.ARGUMENT_USE)
+        withConversation(ChatViewport(scale = 1.3f), { screen(links, reduced) }) { view ->
+            TimelineFinger(view, Offset(24f, 24f)).lift()
+            view.settleChat(frame)
+            // The hidden attachment clears its label and is the first disabled option.
+            val hidden =
+                popupNodes(view)
+                    .filter { SemanticsProperties.Disabled in it.config }
+                    .minBy { it.boundsInRoot.top }
+            assertTrue(hidden.layoutInfo.isPlaced)
+            assertEquals(0f, hidden.computeEffectiveAlpha())
+            assertTrue(SemanticsActions.OnClick !in hidden.config)
+            val at = hidden.boundsInRoot.center
+            val popup = WindowInspector.getGlobalWindowViews().single { it !== view.rootView }
+            val down = SystemClock.uptimeMillis()
+            popup.touch(down, MotionEvent.ACTION_DOWN, at)
+            view.settleChat(12)
+            val visible = view.option(label)
+            assertEquals(1f, visible.computeEffectiveAlpha())
+            assertEquals(at, visible.boundsInRoot.center)
+            assertTrue(visible.boundsInWindow.width >= 48 && visible.boundsInWindow.height >= 48)
+            popup.touch(down, MotionEvent.ACTION_UP, at)
+            view.settleChat(12)
+            assertTrue(show)
+            assertEquals(emptyList(), hits)
+
+            val first = checkNotNull(visible.config[SemanticsActions.OnClick].action)
+            replaceWhileHeld(view, popup, at, first)
+        }
+    }
+
+    private fun replaceWhileHeld(
+        view: ComposeView,
+        popup: View,
+        at: Offset,
+        first: () -> Boolean,
+    ) {
+        val held = SystemClock.uptimeMillis()
+        popup.touch(held, MotionEvent.ACTION_DOWN, at)
+        request++
+        view.settleChat(4)
+        assertTrue(!first())
+        popup.touch(held, MotionEvent.ACTION_UP, at)
+        view.settleChat(12)
+        assertEquals(emptyList(), hits)
+        assertTrue(show)
+        val fresh = SystemClock.uptimeMillis()
+        popup.touch(fresh, MotionEvent.ACTION_DOWN, at)
+        popup.touch(fresh, MotionEvent.ACTION_UP, at)
+        view.settleChat(12)
+        assertEquals(listOf("attach-2"), hits)
+        assertTrue(!show)
+    }
+
     private fun checkEntry(
         frame: Int,
         held: Boolean,
@@ -76,17 +166,9 @@ internal class RowMenuEntryTest {
         withConversation(ChatViewport(scale = 1.3f), { screen() }) { view ->
             val label = Lexicons.defaults.text(LexKeys.CHAT_PHOTO)
 
-            fun photo() =
-                popupNodes(view).single {
-                    it.config
-                        .getOrNull(SemanticsProperties.Text)
-                        ?.firstOrNull()
-                        ?.text == label
-                }
-
             TimelineFinger(view, Offset(24f, 24f)).lift()
             view.settleChat(frame)
-            val hidden = photo()
+            val hidden = view.option(label)
             assertTrue(hidden.layoutInfo.isPlaced)
             assertEquals(0f, hidden.computeEffectiveAlpha())
             val at = hidden.boundsInRoot.center
@@ -96,14 +178,14 @@ internal class RowMenuEntryTest {
             if (!held) popup.touch(down, MotionEvent.ACTION_UP, at)
             for (index in frame + 1..11) {
                 view.settleChat(1)
-                assertEquals(index >= 2, photo().computeEffectiveAlpha() > 0f)
+                assertEquals(index >= 2, view.option(label).computeEffectiveAlpha() > 0f)
             }
             if (held) popup.touch(down, MotionEvent.ACTION_UP, at)
             view.settleChat(12)
             assertEquals(emptyList(), hits)
             assertTrue(show)
-            assertEquals(1f, photo().computeEffectiveAlpha())
-            assertEquals(at, photo().boundsInRoot.center)
+            assertEquals(1f, view.option(label).computeEffectiveAlpha())
+            assertEquals(at, view.option(label).boundsInRoot.center)
             val fresh = SystemClock.uptimeMillis()
             popup.touch(fresh, MotionEvent.ACTION_DOWN, at)
             popup.touch(fresh, MotionEvent.ACTION_UP, at)
@@ -114,9 +196,12 @@ internal class RowMenuEntryTest {
     }
 
     @Composable
-    private fun screen() {
-        StudioTheme(reduceMotion = false) {
-            CompositionLocalProvider(LocalEarlierAccess provides access) {
+    private fun screen(
+        links: ArgumentOffers? = null,
+        reduced: Boolean = false,
+    ) {
+        StudioTheme(reduceMotion = reduced) {
+            CompositionLocalProvider(LocalEarlierAccess provides access, LocalArgumentLinks provides links) {
                 Box(Modifier.fillMaxSize().clickable { hits.add("behind") }) {
                     route.bindReply(parent) { hits.add("reply") }
                     route.bindPhoto(child, { hits.add("open") }, { hits.add("hold") }, { true }, "Sample")
