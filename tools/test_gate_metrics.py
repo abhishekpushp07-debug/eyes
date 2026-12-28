@@ -54,6 +54,8 @@ class GreenReportTest(unittest.TestCase):
             ("</testsuite>", "<failure/></testsuite>"), ("</testsuite>", "<error/></testsuite>"),
             ("</testsuite>", "<skipped/></testsuite>"), ("</testsuite>", "<extra><testcase/></extra></testsuite>"),
             ("</testsuite>", '<testsuite name="other" tests="1" skipped="1"/></testsuite>'),
+            ("<testsuite ", '<testsuite disabled="1" '), ("<testsuite ", '<testsuite status="skipped" '),
+            ("<testsuite ", '<testsuite result="suppressed" '),
             ("<testcase ", '<testcase status="skipped" '), ("<testcase ", '<testcase result="suppressed" '),
             ("<testcase ", '<testcase skipped="1" '), ("<testcase ", '<testcase disabled="true" '),
             ("<testsuite ", "<!DOCTYPE testsuite><testsuite "),
@@ -695,6 +697,22 @@ class JourneyMetricsTest(unittest.TestCase):
         for kind in ("bubbleEdge=", "routeEdge=", "bindingEdge="):
             self.assertEqual(9, sum(s.startswith(kind) for s in result))
         self.assertFalse(any(s.startswith("routeEdge=12 ") for s in result))
+        # A raw Reply may gain a merged proof action, but cannot become that action.
+        extra = lines.copy()
+        extra[1] = extra[1].replace("custom=1", "custom=2")
+        extra[2] = extra[2].replace("proof=0", "proof=1")
+        list(metrics(extra, failed_methods=methods))
+        for labels in ("reply=0 proof=1", "reply=0 proof=0", "reply=1 proof=1"):
+            crossed = lines.copy()
+            for i in (4, 5):
+                crossed[i] = crossed[i].replace("reply=1 proof=0", labels)
+            with self.subTest(labels=labels), self.assertRaises(ValueError):
+                list(metrics(crossed, failed_methods=methods))
+        for value in ("0", "2"):
+            bad = lines.copy()
+            bad[2] = bad[2].replace("localCustom=1", "localCustom=" + value)
+            with self.subTest(local=value), self.assertRaises(ValueError):
+                list(metrics(bad, failed_methods=methods))
         for i, line in enumerate(lines):
             if line.startswith(("bubbleEdge=", "routeEdge=8 ", "bindingEdge=")):
                 with self.subTest(drop=i), self.assertRaises(ValueError):

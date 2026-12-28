@@ -50,6 +50,8 @@ def selected_suite(path, suite):
     root = ElementTree.fromstring(xml)
     require(root.tag == "testsuite" and root.get("name") == suite)
     require(root.find(".//testsuite") is None)
+    require(root.get("disabled", "0") in ("0", "false"))
+    require(root.get("status", "run") == "run" and root.get("result", "completed") == "completed")
     for case in root.iter("testcase"):
         require(case.get("status", "run") == "run" and case.get("result", "completed") == "completed")
         require(case.get("skipped", "0") == "0" and case.get("disabled", "false") == "false")
@@ -348,7 +350,7 @@ def journey_metrics(lines, *, failed_methods):
     scales = {"1.0": "episodeOnePicturesAndLabels", "1.3": "largeText", "2.0": "doubleText"}
     edge_pattern = re.compile(
         r"bubbleEdge=(-?[0-9]+) root=(0) scale=(1[.]0|1[.]3|2[.]0) observation=([1-9][0-9]{0,2}) "
-        r"merged=-?[0-9]+ raw=-?[0-9]+ scroll=-?[0-9]+ localCustom=(?:0|[1-9][0-9]*) reply=[0-9]+ proof=[0-9]+ "
+        r"merged=-?[0-9]+ raw=-?[0-9]+ scroll=-?[0-9]+ localCustom=(0|[1-9][0-9]*) reply=([0-9]+) proof=([0-9]+) "
         rf"rowPx=-?{NUMBER},-?{NUMBER} depth=-?[0-9]+ cutPx=-?{NUMBER},-?{NUMBER}")
     index = r"(?:0|[1-9][0-9]{0,9})"
     owner = rf"(?:-2|{index})"
@@ -358,7 +360,7 @@ def journey_metrics(lines, *, failed_methods):
         rf"tap=(-1|{owner}) hold=(-1|{owner}) custom=(-1|{owner}(?:,{owner})*)")
     route_pattern = re.compile(
         rf"routeEdge=({index}) root=({index}) scale=(1[.]0|1[.]3|2[.]0) observation=([1-9][0-9]{{0,2}}) "
-        rf"(reply={index} proof={index}) node=({index}) placed=([01]) tap=[01] hold=[01] singleLabel=[01] "
+        rf"reply=({index}) proof=({index}) node=({index}) placed=([01]) tap=[01] hold=[01] singleLabel=[01] "
         r"(?:route=0 available=-1 replyShort=-1 photoShort=-1 canReply=(?:-1|[01])|"
         r"route=1 available=[01] replyShort=[01] photoShort=[01] canReply=[01])")
     binding_pattern = re.compile(
@@ -371,7 +373,7 @@ def journey_metrics(lines, *, failed_methods):
         "targetWindow": {"owner.dp", "slot.dp", "paint.dp", "touch.dp", "hit.dp"},
     }
     targets, windows = {}, set()
-    sampled, parentless, parentless_310, edges = set(), set(), set(), {}
+    sampled, parentless, parentless_310, edges = {}, set(), set(), {}
     expected_actions, action_edges = {}, {}
     actions = {}
     pending = None
@@ -411,7 +413,7 @@ def journey_metrics(lines, *, failed_methods):
                 # BubbleEdges checks boundsInRoot on the first shown owner, independent of placement or viewport.
                 flags = data["tap"] == "true", data["hold"] == "true", int(data["custom"])
                 if key[2] == "0" and visible and all(flags):
-                    sampled.add(key)
+                    sampled[key] = flags[2]
                 elif visible and any(flags):
                     expected_actions[key] = flags
                 # Group by actionable geometry, never by content or generated semantics ID.
@@ -424,10 +426,10 @@ def journey_metrics(lines, *, failed_methods):
         elif line.startswith("bubbleEdge="):
             edge = edge_pattern.fullmatch(line)
             require(edge)
-            node, root, scale, observation = edge.groups()
+            node, root, scale, observation, local, reply, proof = edge.groups()
             key = scale, int(observation), root, "control" + node
             require(scale in scales and key not in edges)
-            edges[key] = line
+            edges[key] = line, int(local), int(reply), int(proof)
         elif line.lstrip().startswith("actionEdge"):
             action = action_pattern.fullmatch(line)
             require(action)
@@ -441,7 +443,8 @@ def journey_metrics(lines, *, failed_methods):
         elif line.lstrip().startswith("routeEdge"):
             route = route_pattern.fullmatch(line)
             require(route)
-            source, root, scale, observation, labels, node, placed = route.groups()
+            source, root, scale, observation, reply, proof, node, placed = route.groups()
+            labels = int(reply), int(proof)
             frame = scale, int(observation), root
             key = (*frame, "control" + node)
             require(scale in scales and key not in route_nodes)
@@ -484,16 +487,27 @@ def journey_metrics(lines, *, failed_methods):
                 yield f"short_scale={m[1]} count={len(frames)} {group} observations=" + ",".join(map(str, frames))
             # The producer also reports healthy bubbles. Only failed targets require a match.
             require(all(key[0] == m[1] and key[1] <= screens for key in edges))
-            matched = sampled & edges.keys()
+            matched = sampled.keys() & edges.keys()
             if targets:
                 yield (f"edge_scale={m[1]} required={len(sampled)} matched={len(matched)} "
                        f"parentless_matched={len(parentless & matched)} parentless_unmatched={len(parentless - matched)} "
                        f"parentless_310_matched={len(parentless_310 & matched)} "
                        f"parentless_310_unmatched={len(parentless_310 - matched)}")
-            for key, line in edges.items():
-                if key in matched:
-                    yield line
-            require(sampled == matched)
+            require(sampled.keys() == matched)
+            needed = set()
+            for key, (line, local, reply, proof) in edges.items():
+                if key not in matched:
+                    continue
+                source = (*key[:3], key[3].removeprefix("control"))
+                require((source in routes) == (local > 0))
+                raw_reply = raw_proof = 0
+                if local:
+                    needed.add(source)
+                    (raw_reply, raw_proof), _ = routes[source]
+                # Merging can add actions, never replace the raw owner's Reply or proof.
+                require(raw_reply <= reply and raw_proof <= proof)
+                require(0 <= local - raw_reply - raw_proof <= sampled[key] - reply - proof)
+                yield line
             # Healthy candidates need valid, distinct keys too. Only join failed targets.
             require(all(key[0] == m[1] and key[1] <= screens for key in action_edges))
             gestures = {}
@@ -525,11 +539,8 @@ def journey_metrics(lines, *, failed_methods):
                         require(available == (" available=1 " in row))
                         samples[row] = sample
             require(not bindings)
-            needed = {(*key[:3], source) for key in expected_actions
-                      for source in action_edges[key][2][2:] if source not in ("-1", "-2")}
-            # BubbleEdges emits no actionEdge for a complete first-root bubble. Merged-only owners remain unknown.
-            needed.update((*key[:3], key[3].removeprefix("control")) for key in matched
-                          if " localCustom=0 " not in edges[key])
+            needed.update((*key[:3], source) for key in expected_actions
+                          for source in action_edges[key][2][2:] if source not in ("-1", "-2"))
             require(needed <= routes.keys())
             # Gestures can identify a raw descendant, never the rest of its custom owner's subtree.
             for key in sorted(routes):

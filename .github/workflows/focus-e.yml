@@ -101,6 +101,8 @@ jobs:
     if: contains(github.event.head_commit.message, '[release-e]') || contains(github.event.head_commit.message, '[banner-e]') || contains(github.event.head_commit.message, '[scan-e]') || contains(github.event.head_commit.message, '[inputs-e]') || contains(github.event.head_commit.message, '[notebook-e]') || contains(github.event.head_commit.message, '[paint-e]') || contains(github.event.head_commit.message, '[draft-e]') || contains(github.event.head_commit.message, '[media-e]') || contains(github.event.head_commit.message, '[focus-e]') || contains(github.event.head_commit.message, '[season-e]') || contains(github.event.head_commit.message, '[archives-e]')
     runs-on: ubuntu-24.04
     timeout-minutes: 75
+    env:
+      JOINED: ${{ contains(github.event.head_commit.message, '[focus-e]') || (contains(github.event.head_commit.message, '[draft-e]') && contains(github.event.head_commit.message, '[resume-e]')) }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -188,14 +190,18 @@ jobs:
         shell: bash
         run: |
           result=0
-          suites=(:script:cli:test --tests '*.ScanBundleTest' --tests '*.BundleTextScanTest')
+          suites=(:script:cli:test --tests '*.ScanBundleTest')
+          if [[ "$JOINED" != true ]]; then suites+=(--tests '*.BundleTextScanTest'); fi
           if [[ "$SCAN_ONLY" != true ]]; then
             if [[ "$NOTEBOOK" != true ]]; then suites+=(:engine:test --tests '*.DraftSelectionTest'); fi
-            suites+=(:sim:test --tests '*.CompiledInputsTest'
-                     :apps:ledger:testDebugUnitTest --tests '*.PageEntryTest')
+            if [[ "$JOINED" != true ]]; then
+              suites+=(:sim:test --tests '*.CompiledInputsTest'
+                       :apps:ledger:testDebugUnitTest --tests '*.PageEntryTest')
+            fi
           fi
+          if [[ "$JOINED" != true ]]; then suites+=(:ktlintCheck :detekt); fi
           ./gradlew --max-workers=2 --console=plain --continue -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64 \
-            "${suites[@]}" :ktlintCheck :detekt >"$RUNNER_TEMP/inputs" 2>&1 || result=$?
+            "${suites[@]}" >"$RUNNER_TEMP/inputs" 2>&1 || result=$?
           echo "inputs_exit=$result"
           sed -nE 's/^.*\/([A-Za-z0-9_]+\.kt:[0-9]+:[0-9]+).*\[([A-Za-z]{3,60})\]$/\1 \2/p' "$RUNNER_TEMP/inputs" | head -40 || true
           sed -nE '/^> Task :[a-zA-Z0-9_:-]+ FAILED$/p' "$RUNNER_TEMP/inputs"
@@ -205,12 +211,15 @@ jobs:
           import re
           from xml.etree import ElementTree
           import os
-          suites = [("script/cli", "test", "ScanBundleTest"), ("script/cli", "test", "BundleTextScanTest")]
+          suites = [("script/cli", "test", "ScanBundleTest")]
+          if os.environ["JOINED"] != "true":
+              suites.append(("script/cli", "test", "BundleTextScanTest"))
           if os.environ["SCAN_ONLY"] != "true":
               if os.environ["NOTEBOOK"] != "true":
                   suites.append(("engine", "test", "DraftSelectionTest"))
-              suites.extend([("sim", "test", "CompiledInputsTest"),
-                             ("apps/ledger", "testDebugUnitTest", "PageEntryTest")])
+              if os.environ["JOINED"] != "true":
+                  suites.extend([("sim", "test", "CompiledInputsTest"),
+                                 ("apps/ledger", "testDebugUnitTest", "PageEntryTest")])
           for module, task, name in suites:
               paths = list(Path(module, "build/test-results", task).glob(f"TEST-*.{name}.xml"))
               print(f"{name}_reports={len(paths)}")
@@ -251,19 +260,23 @@ jobs:
         shell: bash
         run: |
           result=0
+          extra=()
+          if [[ "$JOINED" != true ]]; then extra+=(:engine:apiCheck :apps:ledger:testDebugUnitTest --tests '*.FillStateTest'); fi
           ./gradlew --max-workers=2 --console=plain --continue -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64 \
-            :engine:apiCheck :engine:test --tests '*.DraftSelectionTest' --tests '*.NotebookDraftTest' \
+            :engine:test --tests '*.DraftSelectionTest' --tests '*.NotebookDraftTest' \
             --tests '*.SaveCodecTest' --tests '*.EngineApiTest' \
             --tests '*.SlotOpsTest' --tests '*.ViewStateTest' \
-            :apps:ledger:testDebugUnitTest --tests '*.FillStateTest' >"$RUNNER_TEMP/notebook" 2>&1 || result=$?
+            "${extra[@]}" >"$RUNNER_TEMP/notebook" 2>&1 || result=$?
           echo "notebook_exit=$result"
           sed -nE '/^> Task :[a-zA-Z0-9_:-]+ FAILED$/p' "$RUNNER_TEMP/notebook"
           grep -Eo '[A-Za-z0-9_]+\.kt:[0-9]+:[0-9]+' "$RUNNER_TEMP/notebook" | sort -u | head -12 || true
           python3 -BI - 2>"$RUNNER_TEMP/engine-errors" <<'PY'
           from pathlib import Path
-          import re
+          import os, re
           from xml.etree import ElementTree
           for name in ("DraftSelectionTest", "NotebookDraftTest", "SaveCodecTest", "EngineApiTest", "SlotOpsTest", "ViewStateTest", "FillStateTest"):
+              if name == "FillStateTest" and os.environ["JOINED"] == "true":
+                  continue
               folder = "apps/ledger/build/test-results/testDebugUnitTest" if name == "FillStateTest" else "engine/build/test-results/test"
               path, = Path(folder).glob(f"TEST-*.{name}.xml")
               root = ElementTree.parse(path).getroot()
@@ -290,7 +303,7 @@ jobs:
           RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: bash tools/compare-placeholder.sh
       - name: Record static and API checks independently of Android test resolution
-        if: "!cancelled() && contains(github.event.head_commit.message, '[focus-e]') && !contains(github.event.head_commit.message, '[inputs-e]')"
+        if: "!cancelled() && env.JOINED == 'true'"
         shell: bash
         run: |
           status=0
@@ -505,7 +518,7 @@ jobs:
           PY
           test "$result" -eq 0
       - name: Check static analysis after the joined save changes
-        if: contains(github.event.head_commit.message, '[notebook-e]') && !contains(github.event.head_commit.message, '[inputs-e]') && !contains(github.event.head_commit.message, '[scan-e]')
+        if: env.JOINED != 'true' && contains(github.event.head_commit.message, '[notebook-e]') && !contains(github.event.head_commit.message, '[inputs-e]') && !contains(github.event.head_commit.message, '[scan-e]')
         shell: bash
         run: |
           result=0
@@ -539,7 +552,6 @@ jobs:
       - name: Check selected tests and ledger evidence privately
         if: ${{ !cancelled() && (!contains(github.event.head_commit.message, '[draft-e]') || steps.draft.outputs.resolved == 'true') && (contains(github.event.head_commit.message, '[focus-e]') || contains(github.event.head_commit.message, '[media-e]') || (steps.draft.outputs.resolved == 'true' && contains(github.event.head_commit.message, '[resume-e]'))) }}
         env:
-          INPUT_SUITE: ${{ contains(github.event.head_commit.message, '[inputs-e]') }}
           RELEASE_CHECKS: ${{ contains(github.event.head_commit.message, '[release-e]') || contains(github.event.head_commit.message, '[resume-e]') }}
           MATRIX_ONLY: ${{ !contains(github.event.head_commit.message, '[focus-e]') && !contains(github.event.head_commit.message, '[resume-e]') }}
         shell: bash
@@ -551,15 +563,12 @@ jobs:
             "${gradle[@]}" :apps:chat:testDebugUnitTest --tests studio.apps.chat.MediaShotsTest.render \
               >"$RUNNER_TEMP/tests" 2>&1 || tests=$?
           else
-            extra=()
+            # Keep the exact report set together even when input scans were also requested.
+            extra=(:script:cli:test --tests '*.BundleTextScanTest' :apps:ledger:testDebugUnitTest
+                   --tests studio.apps.ledger.PageEntryTest --tests '*.FillStateTest'
+                   :sim:test --tests '*.CompiledInputsTest')
             app_extra=()
-            if [[ "$INPUT_SUITE" != true ]]; then
-              extra=(:script:cli:test --tests '*.BundleTextScanTest' :apps:ledger:testDebugUnitTest
-                     --tests studio.apps.ledger.PageEntryTest --tests '*.FillStateTest'
-                     :sim:test --tests '*.CompiledInputsTest')
-            fi
             if [[ "$RELEASE_CHECKS" == true ]]; then
-              if [[ "$INPUT_SUITE" == true ]]; then extra+=(:sim:test); fi
               extra+=(--tests studio.sim.CampaignProofTest)
               app_extra+=(--tests studio.app.ReleaseAuditTest)
             fi
@@ -705,33 +714,30 @@ jobs:
               ("ui/testkit/build/test-results/testDebugUnitTest", "studio.ui.testkit.audit.MountedTargetContextTest", {
                   "aShortTargetKeepsItsOwnerScrollClipAndNearestActionableAncestor",
               }),
+              ("apps/ledger/build/test-results/testDebugUnitTest", "studio.apps.ledger.FillStateTest", {
+                  "neitherTheBankNorTheDraftAcceptsOutOfBandWords",
+                  "reuseOverwriteClearAndRestore",
+                  "halfFilledPageRoundTripsThroughViewStateWithItsNullGap",
+                  "recreationAfterBlankPressConsumesTheFirstWordOnce",
+                  "anotherPageOrAnInvalidSlotCannotTakeTheNextWord",
+                  "invalidWritesAndOutdatedSavedValuesAreIgnored",
+              }),
+              ("sim/build/test-results/test", "studio.sim.CompiledInputsTest", {
+                  "compilerOutputKeepsTheBoundInstructionsAndRefusesMissingEpisodes",
+                  "oversizedInputIsRejectedBeforeHashing",
+                  "validChecksumCannotHideAStaleCatalogVersion",
+                  "emptySeasonAddsNeitherDirectoryRequirementNorDigest",
+              }),
+              ("script/cli/build/test-results/test", "studio.script.cli.BundleTextScanTest", {
+                  "scansBinaryAcrossChunksAndReportsOnlyLocation",
+                  "handlesBothByteOrdersAndSurrogateOffsets",
+                  "modifiedUtf8InDexKeepsTheFirstByteOfTheSurrogatePair",
+                  "modifiedUtf8NullAcrossReadsKeepsTheDexStringOffset",
+                  "isolatedHighSurrogateCannotSwallowTheNextDexString",
+                  "sensitiveEntryNamesCannotLeakIntoTheReport",
+                  "cleanInputAndShortStringsDoNotMatch",
+              }),
           ]
-          if os.environ["INPUT_SUITE"] != "true":
-              suites.extend([
-                  ("apps/ledger/build/test-results/testDebugUnitTest", "studio.apps.ledger.FillStateTest", {
-                      "neitherTheBankNorTheDraftAcceptsOutOfBandWords",
-                      "reuseOverwriteClearAndRestore",
-                      "halfFilledPageRoundTripsThroughViewStateWithItsNullGap",
-                      "recreationAfterBlankPressConsumesTheFirstWordOnce",
-                      "anotherPageOrAnInvalidSlotCannotTakeTheNextWord",
-                      "invalidWritesAndOutdatedSavedValuesAreIgnored",
-                  }),
-                  ("sim/build/test-results/test", "studio.sim.CompiledInputsTest", {
-                      "compilerOutputKeepsTheBoundInstructionsAndRefusesMissingEpisodes",
-                      "oversizedInputIsRejectedBeforeHashing",
-                      "validChecksumCannotHideAStaleCatalogVersion",
-                      "emptySeasonAddsNeitherDirectoryRequirementNorDigest",
-                  }),
-                  ("script/cli/build/test-results/test", "studio.script.cli.BundleTextScanTest", {
-                      "scansBinaryAcrossChunksAndReportsOnlyLocation",
-                      "handlesBothByteOrdersAndSurrogateOffsets",
-                      "modifiedUtf8InDexKeepsTheFirstByteOfTheSurrogatePair",
-                      "modifiedUtf8NullAcrossReadsKeepsTheDexStringOffset",
-                      "isolatedHighSurrogateCannotSwallowTheNextDexString",
-                      "sensitiveEntryNamesCannotLeakIntoTheReport",
-                      "cleanInputAndShortStringsDoNotMatch",
-                  }),
-              ])
           if os.environ["RELEASE_CHECKS"] == "true":
               print("release_unit_tests_only=1 selected_export_verified=0")
               suites.extend([
@@ -1166,10 +1172,9 @@ jobs:
                   "previewAndRetiringOwnerCannotTakeTheSlotAndShortWindowsRecover",
                   "draggingFromTheDateThenDismissingTheNoticeLeavesHistoryAtItsNewAnchor",
               })
-              if os.environ["INPUT_SUITE"] != "true":
-                  check("PageEntryTest", {"editableWordsUseOriginalIndicesAndDoNotFollowAnotherPage",
-                                          "titleTokenMovesToTheEndAndBothTapAndDropKeepItReusable",
-                                          "noProjectedPageTypeReturnsAnswersOrScores"})
+              check("PageEntryTest", {"editableWordsUseOriginalIndicesAndDoNotFollowAnotherPage",
+                                      "titleTokenMovesToTheEndAndBothTapAndDropKeepItReusable",
+                                      "noProjectedPageTypeReturnsAnswersOrScores"})
           shots, media = check("MediaShotsTest", {"render"})
           require(not invalid)
           print(f"media_cases={len(shots.findall('testcase'))} media_failures={len(shots.findall('.//failure'))}")
