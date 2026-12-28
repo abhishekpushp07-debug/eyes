@@ -73,6 +73,7 @@ FAILED_PAIRS = {
 
 
 # Current compiler and canvas observations from job 161404333307, not historical inputs.
+EXPLICIT_SLOTS = {2, 4, 5}
 PASSAGE_WRAPS = {
     2: ((0, 28), (29, 59), (60, 65)),
     4: ((0, 29), (30, 61), (62, 85)),
@@ -123,12 +124,23 @@ def passage_attribution(briefs, pairs, slots, compiler):
     """Return (changed, measured) per failed pair. Measurement needs both canvas and compiler evidence."""
     require(slots == [(slot, 0) for slot in range(6)])
     if compiler is not None:
-        require(compiler == [(slot, page, "explicit" if slot in PASSAGE_WRAPS else "fallback", 1, 0)
+        require(compiler == [(slot, page, "explicit" if slot in EXPLICIT_SLOTS else "fallback", 1, 0)
                              for slot, page in slots])
     bounds = {slot: (24, 550 + 188 * (slot % 2), 216, 69) for slot, _ in slots}
     expected = {(slot, dark): (*bounds[slot], ranges, slot == 5)
                 for slot, ranges in PASSAGE_WRAPS.items() for dark in FAILED_PAIRS}
-    require(briefs == expected)
+    require(expected.items() <= briefs.items())
+    for (slot, dark), canvas in briefs.items():
+        if (slot, dark) in expected:
+            continue
+        require(slot in bounds and dark in FAILED_PAIRS and canvas[:4] == bounds[slot])
+        # Fallback lengths are observed, never inferred from another slot or from a reference image.
+        ranges, ellipsis = canvas[4:]
+        require(type(ellipsis) is bool and 1 <= len(ranges) <= 7 and ranges[0][0] == 0)
+        require(all(0 <= start < end for start, end in ranges))
+        require(all(a[1] <= b[0] for a, b in zip(ranges, ranges[1:])))
+        other = "false" if dark == "true" else "true"
+        require(briefs.get((slot, other), canvas) == canvas)
     coverage = {}
     for pair, dark, _, _, total, changes in passage_pairs(pairs):
         require(isinstance(changes, (list, tuple)) and 1 <= len(changes) <= 2)

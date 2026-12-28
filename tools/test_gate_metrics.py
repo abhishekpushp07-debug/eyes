@@ -141,6 +141,32 @@ class PassageTest(unittest.TestCase):
                                      {key: (changed, 0) for key, (changed, _) in coverage.items()})
         self.assertEqual(self.check(self.briefs, [], self.slots, self.compiler), {})
 
+    def test_fallback_slots_need_their_own_observations_and_compiler_sources(self):
+        briefs = self.briefs.copy()
+        for slot in (0, 1, 3):
+            top = 550 + 188 * (slot % 2)
+            for dark in ("true", "false"):
+                briefs[slot, dark] = (24, top, 216, 69, ((0, 12), (13, 23 + slot)), False)
+        for slot in (0, 1, 3):
+            pair = slot // 2
+            key = slot, "true"
+            x, y, w, h, ranges, flag = briefs[key]
+            pairs = [[pair, "true", "", "", 1, [[slot, 1, x, y, x, y]]]]
+            self.assertEqual(self.check(briefs, pairs, self.slots, self.compiler), {(pair, "true"): (1, 1)})
+            missing = briefs.copy()
+            del missing[key]
+            self.assertEqual(self.check(missing, pairs, self.slots, self.compiler), {(pair, "true"): (1, 0)})
+            self.assertEqual(self.check(briefs, pairs, self.slots, None), {(pair, "true"): (1, 0)})
+            for bad in ((x, y + 1, w, h, ranges, flag), (x, y, w, h, ranges, True),
+                        (x, y, w, h, ((0, 5), (4, 6)), flag), (x, y, w, h, ((0, 0),), flag)):
+                with self.assertRaises(ValueError):
+                    self.check({**briefs, key: bad}, pairs, self.slots, self.compiler)
+            swapped = self.compiler.copy()
+            swapped[slot] = (slot, 0, "explicit", 1, 0)
+            swapped[2] = (2, 0, "fallback", 1, 0)
+            with self.assertRaises(ValueError):
+                self.check(briefs, pairs, self.slots, swapped)
+
     def test_metadata_is_still_checked_when_all_frames_pass(self):
         for briefs, compiler in (({}, self.compiler), (self.briefs, []),
                                  ({**self.briefs, (4, "true"): self.briefs[5, "true"]}, self.compiler)):

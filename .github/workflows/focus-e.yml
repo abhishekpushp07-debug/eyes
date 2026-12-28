@@ -911,7 +911,7 @@ jobs:
                   print(line)
               if line.startswith("brief slot="):
                   brief = re.fullmatch(
-                      r"brief slot=([245]) dark=(true|false) left=(-?[0-9]+) top=(-?[0-9]+) width=([1-9][0-9]*) height=([1-9][0-9]*) "
+                      r"brief slot=([0-5]) dark=(true|false) left=(-?[0-9]+) top=(-?[0-9]+) width=([1-9][0-9]*) height=([1-9][0-9]*) "
                       r"lines=([1-7]) visible=([0-9]+-[0-9]+(?:,[0-9]+-[0-9]+){0,6}) ellipsis=(true|false)", line)
                   require(brief)
                   key = (int(brief[1]), brief[2])
@@ -1105,7 +1105,7 @@ jobs:
           for (pair, dark), (changed, count) in sorted(coverage.items()):
               print(f"pair={pair} night={int(dark == 'true')} changed_slots={changed} "
                     f"measured_slots={count} unknown_slots={changed - count}")
-          measured = measured and coverage.keys() == failures
+          measured = measured and len(briefs) == 12 and coverage.keys() == failures
           changed = sum(n for n, _ in coverage.values())
           attributed = sum(n for _, n in coverage.values())
           print(f"layout_verified={int(measured)} aligned={int(aligned)} measured_slots={attributed} "
