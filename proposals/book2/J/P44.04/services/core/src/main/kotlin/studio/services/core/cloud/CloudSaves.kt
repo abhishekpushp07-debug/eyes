@@ -1,0 +1,30 @@
+package studio.services.core.cloud
+
+import studio.kernel.TitleId
+
+public data class CloudMeta(
+    val episode: Int,
+    val fraction: Float,
+    val playSeconds: Long,
+    val writtenAtEpochMs: Long,
+    val installLabel: String,
+    val bytes: Int,
+)
+
+public sealed interface CloudResult<out T> {
+    public data class Success<T>(val value: T) : CloudResult<T>
+
+    public enum class Failure : CloudResult<Nothing> {
+        Offline, NotSignedIn, Quota, Conflict, Missing,
+    }
+}
+
+public interface CloudSaves {
+    public suspend fun peek(title: TitleId): CloudResult<CloudMeta?>
+
+    public suspend fun download(title: TitleId): CloudResult<ByteArray>
+
+    public suspend fun upload(title: TitleId, bytes: ByteArray, meta: CloudMeta): CloudResult<Unit>
+
+    public suspend fun delete(title: TitleId): CloudResult<Unit>
+}
