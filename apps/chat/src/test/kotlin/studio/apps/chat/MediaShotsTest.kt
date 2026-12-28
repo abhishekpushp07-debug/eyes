@@ -90,7 +90,7 @@ internal fun EpisodePack.passagePhotos(): List<Pair<Int, PackArtwork>> {
 @Suppress("MagicNumber") // Fixture dimensions and shot state matrix.
 class MediaShotsTest {
     private val failures = mutableListOf<AssertionError>()
-    private val measuredSlots = setOf(2, 4, 5)
+    private val measuredSlots = setOf(0, 1, 2, 3, 4, 5)
     private val briefRows = mutableMapOf<String, String>()
     private val title = Fixtures.read("script/model/src/test/fixtures/catalog-ids.txt").lineSequence().first()
     private val pack = checkNotNull(PackCodec.V1.decode(Fixtures.bytes("build/titles/$title/s1/e01.pack")).getOrNull())
