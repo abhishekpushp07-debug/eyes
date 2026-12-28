@@ -102,11 +102,13 @@ internal fun bindEarlierAccess(follow: FollowLatest) {
     }
 }
 
+internal sealed interface RevealCut
+
 internal data class TranscriptCut(
     val press: PressBounds,
     val token: Any,
     val distance: Int,
-)
+) : RevealCut
 
 private fun PressBounds.cut(
     crop: Rect,
@@ -128,13 +130,13 @@ internal data class EarlierSlice(
     val list: LazyListState,
     val seq: Int,
     val distance: Int,
-    val child: TranscriptCut? = null,
+    val child: RevealCut? = null,
     private val position: Pair<Int, Int> = list.firstVisibleItemIndex to list.firstVisibleItemScrollOffset,
 ) {
     val index get() = position.first
     val offset get() = position.second
 
-    fun current(): Boolean = child == null || child.press.token === child.token
+    fun current(): Boolean = child !is TranscriptCut || child.press.token === child.token
 
     // Reverse layout. Move only the missing part of the message or its clipped control.
     fun show(footer: Int = ZERO) = list.requestScrollToItem(index, offset + distance + footer)
@@ -146,12 +148,12 @@ internal class HistoryRequest(
     current: () -> Boolean,
 ) {
     private val text = access.photos.textRows[slice.seq]
-    private val recovery = text?.recovery()
+    private val recovery = slice.child as? TextRecovery ?: text?.recovery()
     val active = { current() && (recovery == null || recovery == access.photos.textRows[slice.seq]?.recovery()) }
 
     // The reverse list pins the bottom of a row. Include its new padding only at the upper edge.
-    val slice =
-        if (recovery != null && slice.distance > ZERO) slice.copy(distance = slice.distance + recovery.gap) else slice
+    private val upper = slice.distance > ZERO || slice.child is TextRecovery
+    val slice = if (recovery != null && upper) slice.copy(distance = slice.distance + recovery.gap) else slice
 
     fun show(footer: Int = ZERO) {
         if (recovery != null && recovery.gap > NO_TEXT_GAP) text?.reserve(recovery.gap)

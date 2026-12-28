@@ -1141,6 +1141,7 @@ jobs:
                   "missingFirstPageBindingCannotRelocateReply",
               })
               check("HeaderPressTest", {
+                  "compactTextCanRecoverWhenMoreClipsAfterReveal",
                   "compactTextGetsAFullTargetBeforeMoreCanTakeOver",
                   "aPartialHeaderRetiresMoreBeforeRecomposition",
                   "aClearCornerRevealsTheSameTextWithoutAHeader",

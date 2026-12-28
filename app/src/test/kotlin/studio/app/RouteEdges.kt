@@ -238,7 +238,7 @@ internal fun List<SemanticsNode>.cachedReply(
     val owner = nodes.single { retained in it.config.getOrNull(SemanticsActions.CustomActions).orEmpty() }
     val modifier = source.press("getParent").read("getModifier") as Modifier
     check(modifier.all { element -> owner.layoutInfo.getModifierInfo().any { it.modifier === element } })
-    merged.checkMergedReply(label, retained.action, source, placed = false)
+    merged.checkMergedReply(owner, label, retained.action, source, placed = false)
     val stale =
         nodes.flatMap { node ->
             val config = node.config
@@ -262,22 +262,21 @@ internal fun SemanticsNode.returnedReply(
     check(layoutInfo.isPlaced && route.flag("available") == YES)
     check(ownsPress(route.exposed("getParent")))
     checkTarget()
-    merged.checkMergedReply(label, reply.action, route, placed = true)
+    merged.checkMergedReply(this, label, reply.action, route, placed = true)
     return reply.action
 }
 
 private fun List<SemanticsNode>.checkMergedReply(
+    raw: SemanticsNode,
     label: String,
     action: () -> Boolean,
     route: Any,
     placed: Boolean,
 ) {
-    val owner =
-        single { node ->
-            val actions = node.config.getOrNull(SemanticsActions.CustomActions).orEmpty()
-            actions.any { it.action === action }
-        }
-    val actions = owner.config[SemanticsActions.CustomActions]
+    val custom = SemanticsActions.CustomActions
+    val owner = single { it.config.getOrNull(custom)?.any { it.action === action } == true }
+    check(raw.mergesInto(owner))
+    val actions = owner.config[custom]
     check(actions.single { it.label == label }.action === action)
     check(actions.single { it.action === action }.label == label)
     check(owner.locals()[checkNotNull(RouteLocals.route)] === route && owner.layoutInfo.isPlaced == placed)

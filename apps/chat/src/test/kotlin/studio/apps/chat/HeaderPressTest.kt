@@ -83,6 +83,78 @@ internal class HeaderPressTest : EdgePlacementFixture() {
         reveal(1.3f, 21f, "Short note", 46)
     }
 
+    private fun ComposeView.align(
+        body: String,
+        cut: Float,
+        header: Int,
+    ): Int {
+        val top = timelineNode().boundsInRoot.top
+        val scroll = checkNotNull(timelineNode().config[SemanticsActions.ScrollBy].action)
+        assertTrue(scroll(0f, top + cut - messageNode(body).boundsInRoot.bottom))
+        settleChat(36)
+        val full = -more().boundsInRoot.top.toInt()
+        shift.value = IntOffset(0, if (header == 0) -top.toInt() else full + header - 48)
+        settleChat(36)
+        if (header == 0) assertTrue(more().boundsInWindow.isEmpty)
+        assertEquals(header.toFloat(), more().boundsInWindow.height)
+        return full
+    }
+
+    @Test
+    fun compactTextCanRecoverWhenMoreClipsAfterReveal() {
+        val body = "Short note"
+        checkPlacement(21f, Body.Text(body)) { label, _ ->
+            val full = align(body, 21f, 48)
+            more().assertTarget()
+            assertEquals(21f, messageNode(body).boundsInWindow.height)
+            assertTrue(corner(label).click()())
+            settleChat(36)
+            assertEquals(38f, messageNode(body).boundsInWindow.height)
+            assertFalse(SemanticsActions.CustomActions in messageNode(body).config)
+            assertTrue(corners(label).isEmpty())
+            shift.value = IntOffset(0, full - 2)
+            settleChat(36)
+            assertEquals(46f, more().boundsInWindow.height)
+            val direct = messageNode(body)
+            assertEquals(38f, direct.boundsInWindow.height)
+            val root = Rect(0f, 0f, width.toFloat(), height.toFloat())
+            val frame = timelineNode().boundsInRoot.intersect(root)
+            assertEquals(43f, direct.touchBoundsInRoot.intersect(frame).height)
+            val reply = direct.config[SemanticsActions.CustomActions].single().action
+            val hold = checkNotNull(direct.config[SemanticsActions.OnLongClick].action)
+            val obsolete = corner(label).click()
+            for (offset in listOf(full, full - 2)) {
+                shift.value = IntOffset(0, offset)
+                Snapshot.sendApplyNotifications()
+                captureChat().recycle()
+                assertFalse(obsolete() || reply() || hold())
+            }
+            settleChat(36)
+            recover(body, label, frame)
+        }
+    }
+
+    private fun ComposeView.recover(
+        body: String,
+        label: String,
+        frame: Rect,
+    ) {
+        val corner = corner(label)
+        corner.assertTarget()
+        val reveal = corner.click()
+        assertTrue(reveal())
+        assertFalse(reveal())
+        settleChat(36)
+        assertTrue(corners(label).isEmpty())
+        val fresh = messageNode(body)
+        fresh.assertTarget()
+        assertEquals(48f, fresh.touchBoundsInRoot.intersect(frame).height)
+        assertNoQuote()
+        assertTrue(fresh.config[SemanticsActions.CustomActions].single().action())
+        settleChat(36)
+        assertQuote(body)
+    }
+
     private fun ComposeView.recut(
         body: String,
         fullHeader: Int,
@@ -120,15 +192,7 @@ internal class HeaderPressTest : EdgePlacementFixture() {
     ) {
         shift.value = IntOffset.Zero
         checkPlacement(cut, Body.Text(body), scale) { label, _ ->
-            val top = timelineNode().boundsInRoot.top
-            val scroll = checkNotNull(timelineNode().config[SemanticsActions.ScrollBy].action)
-            assertTrue(scroll(0f, top + cut - messageNode(body).boundsInRoot.bottom))
-            settleChat(36)
-            val full = -more().boundsInRoot.top.toInt()
-            shift.value = IntOffset(0, if (header == 0) -top.toInt() else full + header - 48)
-            settleChat(36)
-            if (header == 0) assertTrue(more().boundsInWindow.isEmpty)
-            assertEquals(header.toFloat(), more().boundsInWindow.height)
+            val full = align(body, cut, header)
             val node = messageNode(body)
             assertEquals(cut, node.boundsInWindow.height)
             val original = clippedReply(photoMenuLabels.first(), timelineNode().boundsInRoot.top)

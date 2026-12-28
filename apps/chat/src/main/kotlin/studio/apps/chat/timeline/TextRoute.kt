@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.geometry.Rect
 import studio.apps.chat.PressBounds
 import studio.apps.chat.rememberControlAction
 import studio.script.model.LexKeys
@@ -39,7 +40,7 @@ internal const val NO_TEXT_GAP = 0
 internal data class TextRecovery(
     val gap: Int,
     private val tokens: List<Any>,
-)
+) : RevealCut
 
 // A receipt merges the child's Reply into the selectable parent. Route both from that parent's cut.
 internal class TextRoute(
@@ -68,11 +69,12 @@ internal class TextRoute(
     }
 
     // A delayed footer measurement must not recover a reused row or a superseded direct action.
-    fun recovery(): TextRecovery? {
+    fun recovery(whole: Rect? = null): TextRecovery? {
         if (gap <= NO_TEXT_GAP) return null
         val press = selection?.press ?: return null
         val row = press.token ?: return null
         val crop = press.exposed?.visibleInRoot() ?: return null
+        if (whole != null && (!cut.whole || crop != whole)) return null
         // The upper corner can still request a reveal when More supplies the full target.
         val header = routes.token()
         val padding = if (header == null) gap else NO_TEXT_GAP

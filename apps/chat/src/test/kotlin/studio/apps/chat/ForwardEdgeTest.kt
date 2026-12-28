@@ -31,6 +31,11 @@ private const val SUMMARY_SCALE = 1.3f
 private const val MIN_HEIGHT_PX = 48
 private const val SETTLE_FRAMES = 36
 private const val TOUCH_TARGET_PX = 48f
+private const val NO_HORIZONTAL_SCROLL = 0f
+private const val NO_CLIP_PX = 0f
+private const val COMPOSE_ROOT_INDEX = 0
+private const val FRAMES_PER_LAYOUT = 1
+private const val TRANSPARENT_ALPHA = 0f
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], qualifiers = "w412dp-h915dp-mdpi")
@@ -50,7 +55,7 @@ internal class ForwardEdgeTest : EdgePlacementFixture() {
                 val measuredWidth = source.size.width.toFloat()
                 val history = timelineNode().boundsInRoot
                 val scroll = assertNotNull(timelineNode().config[SemanticsActions.ScrollBy].action)
-                assertTrue(scroll(0f, history.top + SUMMARY_CUT - source.boundsInRoot().bottom))
+                assertTrue(scroll(NO_HORIZONTAL_SCROLL, history.top + SUMMARY_CUT - source.boundsInRoot().bottom))
                 settlePlacement()
                 assertEquals(history, timelineNode().boundsInRoot)
                 val owner = summaryOwner(history.top)
@@ -62,7 +67,7 @@ internal class ForwardEdgeTest : EdgePlacementFixture() {
                 val top = source.positionInRoot().y
                 val distance = history.top - top
                 assertEquals(source.size.height - SUMMARY_CUT, distance)
-                assertTrue(distance > 0f && source.size.height >= MIN_HEIGHT_PX)
+                assertTrue(distance > NO_CLIP_PX && source.size.height >= MIN_HEIGHT_PX)
                 checkMovement(label, item, access, owner, distance)
                 assertEquals(history, timelineNode().boundsInRoot)
                 assertSame(source, access.source(item.seq))
@@ -79,9 +84,9 @@ internal class ForwardEdgeTest : EdgePlacementFixture() {
 
     // The corner reads the placed row on the next frame, after the list offset changes.
     private fun ComposeView.settlePlacement() {
-        val root = getChildAt(0) as RootForTest
+        val root = getChildAt(COMPOSE_ROOT_INDEX) as RootForTest
         repeat(SETTLE_FRAMES) {
-            settleChat(1)
+            settleChat(FRAMES_PER_LAYOUT)
             root.measureAndLayoutForTest()
         }
     }
@@ -122,7 +127,7 @@ internal class ForwardEdgeTest : EdgePlacementFixture() {
             assertEquals(prior, messageNode("Note 16").positionInRoot.y)
             // A manual list scroll is a separate control when both reveal paths are unavailable.
             val scroll = assertNotNull(timelineNode().config[SemanticsActions.ScrollBy].action)
-            assertTrue(scroll(0f, distance))
+            assertTrue(scroll(NO_HORIZONTAL_SCROLL, distance))
         } else {
             edge.single().reveal(item.body as Body.Forward, owner)
         }
@@ -157,7 +162,7 @@ internal class ForwardEdgeTest : EdgePlacementFixture() {
     }
 
     private fun SemanticsNode.checkCut(height: Float) {
-        assertTrue(layoutInfo.isPlaced && computeEffectiveAlpha() > 0f)
+        assertTrue(layoutInfo.isPlaced && computeEffectiveAlpha() > TRANSPARENT_ALPHA)
         assertEquals(height, boundsInWindow.height)
         assertEquals(height, touchBoundsInRoot.height)
         assertEquals(boundsInRoot, touchBoundsInRoot)

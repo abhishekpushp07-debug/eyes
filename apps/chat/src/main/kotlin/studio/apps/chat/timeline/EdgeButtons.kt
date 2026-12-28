@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.LayoutDirection
 import studio.apps.chat.gesture.expandedTouchBounds
 import studio.engine.world.Item
+import studio.script.model.ir.Body
 
 private const val ZERO = 0
 private const val BOTH = 2
@@ -43,15 +44,39 @@ internal class EdgeButtons(
         return item?.takeIf { it.seq >= ZERO && it.seq.toLong() == row.key && !it.meta.forwarded }
     }
 
-    private fun clipped(
+    private fun compact(
+        item: Item.Bubble,
+        crop: Rect,
+        top: Float,
+    ): EarlierSlice? {
+        if (item.body !is Body.Text) return null
+        val recovery = access.photos.textRows[item.seq]?.recovery(crop) ?: return null
+        val inset = crop.top - top
+        if (inset < ZERO || inset * BOTH >= recovery.gap) return null
+        return EarlierSlice(list, item.seq, -inset.toInt(), recovery)
+    }
+
+    private fun reveal(
+        item: Item.Bubble,
         source: LayoutCoordinates,
+        frame: LayoutCoordinates,
         top: Boolean,
-    ): Rect? {
+        available: Int,
+    ): EarlierSlice? {
         val crop = source.visibleInRoot()
         if (crop.isEmpty) return null
         val y = source.positionInRoot().y
         val cut = if (top) crop.top > y else crop.bottom < y + source.size.height
-        return crop.takeIf { cut }
+        if (!cut) {
+            // A whole compact line can lose More while the top of its touch target is still clipped.
+            return if (top) compact(item, crop, frame.visibleInRoot().top) else null
+        }
+        val child = access.clippedTranscript(source, crop, top, available)
+        if (child == null && !item.needsReveal(crop.height, target.toFloat(), source.size.height, available)) {
+            return null
+        }
+        val step = child?.distance ?: source.revealDistance(crop, available, top)
+        return EarlierSlice(list, item.seq, step, child)
     }
 
     fun current(
@@ -68,17 +93,12 @@ internal class EdgeButtons(
         val slot = info.edgeSlot(area, top) ?: return null
         val item = bubble(slot) ?: return null
         val source = sourceFor(item.seq) ?: return null
-        val crop = clipped(source, top) ?: return null
-        val child = access.clippedTranscript(source, crop, top, area.height)
-        if (child == null && !item.needsReveal(crop.height, target.toFloat(), source.size.height, area.height)) {
-            return null
-        }
+        val reveal = reveal(item, source, frame, top, area.height) ?: return null
+        val crop = source.visibleInRoot()
         val offset = area.cornerOffset(crop.center.x < frame.visibleInRoot().center.x, top)
         val corner = frame.localToRoot(Offset(offset.x.toFloat(), offset.y.toFloat()))
         val button = Rect(corner, Size(target.toFloat(), target.toFloat()))
         if (!clear(info, button, offset.y)) return null
-        val step = child?.distance ?: source.revealDistance(crop, area.height, top)
-        val reveal = EarlierSlice(list, item.seq, step, child)
         return EdgeButton(item, offset, top, button, reveal)
     }
 

@@ -50,7 +50,7 @@ private const val REPLY_LABEL = "reply"
 @Config(sdk = [Config.NEWEST_SDK], qualifiers = "w412dp-h915dp-mdpi")
 internal class HeaderPlacementTest {
     private val routes = PhotoRoutes(ThreadId("test")) { true }
-    private val placed = mutableStateOf(false)
+    private val placed = mutableStateOf<PressBounds?>(null)
     private val first = PressBounds(mutableStateOf(null))
     private val next = PressBounds(mutableStateOf(null))
     private val header = mutableStateOf(first, neverEqualPolicy())
@@ -79,10 +79,11 @@ internal class HeaderPlacementTest {
     ) {
         withConversation(ChatViewport(scale = scale), content = {
             Box {
-                Layout(content = { Spacer(routes.more(button, header.value)) }) { children, constraints ->
+                val owner = header.value
+                Layout(content = { Spacer(routes.more(button, owner)) }) { children, constraints ->
                     val child = children.single().measure(constraints)
                     layout(child.width, child.height) {
-                        if (placed.value) child.place(IntOffset.Zero)
+                        if (placed.value === owner) child.place(IntOffset.Zero)
                     }
                 }
                 route.bindSelection(row, { false }, { false }) { pick }
@@ -104,7 +105,7 @@ internal class HeaderPlacementTest {
             assertNull(global)
             assertTrue(routes.owns(first, routes.interval))
             val original = view.fallback()
-            placed.value = true
+            placed.value = first
             view.drawHeader(first)
             assertFalse(original())
             view.replace()
@@ -123,7 +124,7 @@ internal class HeaderPlacementTest {
         assertSame(token, first.token)
         assertEquals(previous, route.option())
 
-        // Reading semantics forces layout. Inspect the replacement before its first draw instead.
+        // Settling the attached activity can lay out the replacement. Only the first owner has placement yet.
         placement = null
         global = null
         header.value = next
@@ -140,6 +141,7 @@ internal class HeaderPlacementTest {
         assertFalse(previous.reply())
         val fallback = assertNotNull(direct)
         assertTrue(fallback())
+        placed.value = next
         drawHeader(next)
         assertSame(frame, placement)
         assertNull(first.token)
@@ -152,7 +154,7 @@ internal class HeaderPlacementTest {
         val previous = assertNotNull(route.option())
         val token = assertNotNull(next.token)
         val interval = routes.interval
-        placed.value = false
+        placed.value = null
         settleChat()
         captureChat().recycle()
         settleChat()
@@ -162,7 +164,7 @@ internal class HeaderPlacementTest {
         assertFalse(previous.reply())
         placement = null
         global = null
-        placed.value = true
+        placed.value = next
         drawHeader(next)
         assertNotSame(interval, routes.interval)
         assertNotSame(token, next.token)

@@ -145,7 +145,7 @@ internal class EdgeViewport {
         var buttons by remember(edges, placement) { mutableStateOf(edges.buttons(layout, frame)) }
         // An unavailable voice can replace a toggle without changing the row size.
         val tokens = edges.access.transcripts.map { it.token }
-        LaunchedEffect(edges, layout, placement, swipes?.active, tokens) {
+        LaunchedEffect(edges, layout, placement, swipes?.active, tokens, edges.access.photos.interval) {
             withFrameNanos { }
             buttons = edges.buttons(layout, frame).filterNot { swipes?.crosses(it.bounds) == true }
         }
