@@ -1,0 +1,246 @@
+diff --git a/app/src/test/kotlin/studio/app/ActionEdgeTest.kt b/app/src/test/kotlin/studio/app/ActionEdgeTest.kt
+index 1c55c05a85133d5c94026b44fb8f88314f58d4b9..1cf328b909b353920a135d26b64ac8e0c85c8f66 100644
+--- a/app/src/test/kotlin/studio/app/ActionEdgeTest.kt
++++ b/app/src/test/kotlin/studio/app/ActionEdgeTest.kt
+@@ -6,6 +6,8 @@ import androidx.activity.ComponentActivity
+ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.ProvidedValue
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.layout.LayoutCoordinates
+ import androidx.compose.ui.layout.onGloballyPositioned
+@@ -62,6 +64,45 @@ internal class ActionEdgeTest {
+         }
+         checkReplyOwner(moved = false)
+         checkReplyOwner(moved = true)
++        checkUnboundText()
++    }
++
++    // Install the real chat local only at the raw source, before any selection or reply has bound.
++    private fun checkUnboundText() {
++        val timeline = "studio.apps.chat.timeline"
++        val registry = Class.forName("$timeline.PhotoRoutes").declaredConstructors.single { !it.isSynthetic }
++        registry.isAccessible = true
++        val rows = registry.newInstance("synthetic", { true })
++        val create = Class.forName("$timeline.TextRoute").declaredConstructors.single { !it.isSynthetic }
++        val route = create.newInstance(rows, FIRST, LexKeys.LIVE_REPLY_ACTION, { false })
++        val local = Class.forName("$timeline.TextRouteKt").getMethod("getLocalTextRoute").invoke(null)
++        val provided = local.javaClass.getMethod("provides", Any::class.java).invoke(local, route) as ProvidedValue<*>
++        val label = "private action"
++
++        fun verify(tree: SemanticsOwner) {
++            val source = tree.getAllSemanticsNodes(false).single { SemanticsActions.CustomActions in it.config }
++            val records = mutableListOf<String>()
++            tree.reportEdges(FIRST, SCALE, STEP, { if (it == LexKeys.LIVE_REPLY_ACTION) label else it }, records::add)
++            check(records.none { label in it })
++            val edge = records.single { it.startsWith("accessEdge=") }
++            check(
++                edge == "accessEdge=${source.id} $KEY reply=1 proof=0 node=${source.id} placed=1 " +
++                    "photo=0 photoOption=-1 text=1 selection=0 owner=-1 registered=0 short=0 header=0 " +
++                    "token=-1 visible=-1 replyBound=0 labelBound=0 option=0 optionReply=-1",
++            )
++        }
++
++        checkTree(::verify) {
++            CompositionLocalProvider(provided) {
++                Box(
++                    Modifier.size(SIDE).semantics {
++                        customActions = listOf(CustomAccessibilityAction(label) { error("invoked") })
++                        onClick { error("invoked") }
++                        onLongClick { error("invoked") }
++                    },
++                )
++            }
++        }
+     }
+ 
+     private fun checkReplyOwner(moved: Boolean) {
+@@ -113,6 +154,9 @@ internal class ActionEdgeTest {
+         check("tap=1 hold=1 singleLabel=0 route=0" in nested)
+         check("available=-1 replyShort=-1 photoShort=-1" in nested)
+         check(nested.endsWith("canReply=0") || nested.endsWith("canReply=-1"))
++        val access = records.single { it.startsWith("accessEdge=") }
++        val owner = "accessEdge=${source.id} $KEY reply=1 proof=0 node=${source.id} placed=1"
++        check(access == "$owner photo=0 photoOption=-1 text=0")
+     }
+ 
+     @Test
+diff --git a/app/src/test/kotlin/studio/app/RouteEdges.kt b/app/src/test/kotlin/studio/app/RouteEdges.kt
+index 2e541679db16dfff6301b5bdba70a3d4cc626c56..3847c367bfd8d1cc876777dfd1c7811a92360595 100644
+--- a/app/src/test/kotlin/studio/app/RouteEdges.kt
++++ b/app/src/test/kotlin/studio/app/RouteEdges.kt
+@@ -12,17 +12,20 @@ import studio.script.model.LexKeys
+ // Read JVM getters in the debug test only. Keep chat internals out of the app's production API.
+ private object RouteLocals {
+     // The isolated C branch predates the joined route. Missing getters on a joined build must still fail.
+-    private val photos =
+-        try {
+-            Class.forName("studio.apps.chat.timeline.PhotoRouteKt")
+-        } catch (_: ClassNotFoundException) {
+-            null
+-        }
++    private val photos = source("PhotoRouteKt")
+     private val composer = Class.forName("studio.apps.chat.composer.QuotePreviewKt")
+     val route = photos?.local("getLocalPhotoRoute")
++    val text = source("TextRouteKt")?.local("getLocalTextRoute")
+     val label = photos?.local("getLocalPhotoLabel")
+     val quote = photos?.let { composer.local("getLocalCanQuote") }
+ 
++    private fun source(name: String) =
++        try {
++            Class.forName("studio.apps.chat.timeline.$name")
++        } catch (_: ClassNotFoundException) {
++            null
++        }
++
+     private fun Class<*>.local(name: String) = getMethod(name).invoke(null) as CompositionLocal<*>
+ }
+ 
+@@ -59,11 +62,44 @@ internal fun SemanticsNode.reportRoute(
+     if (actions.isEmpty()) return
+     val reply = actions.count { it.label == word(LexKeys.LIVE_REPLY_ACTION) }
+     val proof = actions.count { it.label == word(LexKeys.EVIDENCE_ATTACH) }
+-    val prefix = "routeEdge=$id $key reply=$reply proof=$proof"
+-    reportSample(prefix, locals(), report)
++    val source = "$id $key reply=$reply proof=$proof"
++    val prefix = "routeEdge=$source"
++    val locals = locals()
++    reportSample(prefix, locals, report)
++    if (reply != NO || proof != NO) {
++        report("accessEdge=$source node=$id placed=${layoutInfo.isPlaced.bit()} ${access(locals)}")
++    }
+     reportChildren(prefix, report)
+ }
+ 
++// Sample the raw custom action's own locals. An absent binding cannot answer a dependent question.
++private fun SemanticsNode.access(locals: CompositionLocalMap): String {
++    val photo = RouteLocals.route?.let { locals[it] }
++    val text = RouteLocals.text?.let { locals[it] }
++    val hasPhoto = RouteLocals.route?.let { (photo != null).bit() } ?: NO_ROUTE
++    val hasText = RouteLocals.text?.let { (text != null).bit() } ?: NO_ROUTE
++    val presence = "photo=$hasPhoto photoOption=${photo.bound("option")} text=$hasText"
++    return if (text == null) presence else "$presence ${textFlags(text)}"
++}
++
++private fun SemanticsNode.textFlags(text: Any): String {
++    val routes = text.field("routes")
++    val rows = routes.read("getTextRows") as Map<*, *>
++    val registered = rows[text.read("getSeq")] === text
++    val selection = text.read("getSelection")
++    val press = selection?.read("getPress")
++    val exposed = press?.read("getExposed") as LayoutCoordinates?
++    val owner = exposed?.let { ownsPress(it).bit() } ?: NO_ROUTE
++    val option = text.read("option")
++    return "selection=${(selection != null).bit()} owner=$owner registered=${registered.bit()} " +
++        "short=${text.flag("getShort")} header=${routes.bound("token")} token=${press.bound("getToken")} " +
++        "visible=${press?.flag("visible") ?: NO_ROUTE} replyBound=${text.bound("getReply")} " +
++        "labelBound=${text.bound("getLabel")} option=${(option != null).bit()} " +
++        "optionReply=${option?.flag("getCanReply") ?: NO_ROUTE}"
++}
++
++private fun Any?.bound(getter: String) = if (this == null) NO_ROUTE else (read(getter) != null).bit()
++
+ private fun SemanticsNode.reportChildren(
+     prefix: String,
+     report: (String) -> Unit,
+@@ -218,12 +254,14 @@ private fun Any.exposed(getter: String): LayoutCoordinates {
+ 
+ // Equal bounds and labels cannot distinguish two overlapping messages. Stay inside this layout's modifiers.
+ private fun SemanticsNode.checkPress(exposed: LayoutCoordinates) {
++    check(ownsPress(exposed))
++}
++
++private fun SemanticsNode.ownsPress(exposed: LayoutCoordinates): Boolean {
+     val coordinates = layoutInfo.coordinates
+-    check(
+-        generateSequence(coordinates) { it.parentCoordinates }
+-            .takeWhile { it !== coordinates.parentLayoutCoordinates }
+-            .any { it === exposed },
+-    )
++    return generateSequence(coordinates) { it.parentCoordinates }
++        .takeWhile { it !== coordinates.parentLayoutCoordinates }
++        .any { it === exposed }
+ }
+ 
+ private fun Any?.exposure(): Int {
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/TextRouteTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/TextRouteTest.kt
+index dc82ae5a8fe23bdf00e091a2fc051ad8dc708b3c..f1bbf4997085a4853f33655d9f8004386f1f9194 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/TextRouteTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/TextRouteTest.kt
+@@ -10,6 +10,7 @@ import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.runtime.MutableState
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
++import androidx.compose.runtime.snapshots.Snapshot
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.platform.ComposeView
+ import androidx.compose.ui.semantics.SemanticsActions
+@@ -26,6 +27,7 @@ import studio.kernel.ThreadId
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ import kotlin.test.assertFalse
++import kotlin.test.assertSame
+ import kotlin.test.assertTrue
+ 
+ @RunWith(RobolectricTestRunner::class)
+@@ -43,6 +45,7 @@ internal class TextRouteTest : ReplyFixture() {
+         routed(1.3f, 69, 21, false)
+         routed(1.3f, 162, 3, false)
+         routed(1.3f, 69, 20, true)
++        routed(2f, 119, 14, false)
+         routed(2f, 119, 12, false)
+         routed(2f, 215, 21, true)
+         routed(2f, 215, 12, true)
+@@ -214,13 +217,49 @@ internal class TextRouteTest : ReplyFixture() {
+         checkRestored(outgoing, option)
+         touch(95f, dx)
+         assertEquals(start + 3, replies)
+-        shift(list, delta)
++        checkHandoff(list, delta, outgoing, routes)
+         settleChat(3)
+         assertFalse(option.reply())
+         assertTrue(routes.textOptions(thread).single().reply())
+         assertEquals(start + 4, replies)
+     }
+ 
++    private fun ComposeView.checkHandoff(
++        list: LazyListState,
++        delta: Int,
++        outgoing: Boolean,
++        routes: PhotoRoutes,
++    ) {
++        val direct = recipient(48, outgoing, true)
++        val reply = direct.reply()
++        val hold = checkNotNull(direct.config[SemanticsActions.OnLongClick].action)
++        val tap = checkNotNull(direct.config[SemanticsActions.OnClick].action)
++        // Observe the placement before recomposition can retire the direct semantics.
++        assertEquals(delta.toFloat(), list.dispatchRawDelta(delta.toFloat()))
++        Snapshot.sendApplyNotifications()
++        captureChat().recycle()
++        val visible = 48 + delta
++        assertEquals(visible.toFloat(), direct.boundsInWindow.height)
++        assertEquals(visible + 24f, direct.touchBoundsInRoot.height)
++        assertTrue(routes.textOptions(thread).single().canReply)
++        if (mediaNodes().none { SemanticsActions.CustomActions in it.config }) {
++            checkEntry(routes)
++        } else {
++            val clipped = recipient(visible, outgoing, true)
++            assertSame(reply, clipped.reply())
++            assertSame(hold, clipped.config[SemanticsActions.OnLongClick].action)
++            assertSame(tap, clipped.config[SemanticsActions.OnClick].action)
++        }
++        selection.longPress(3L)
++        assertFalse(tap())
++        assertFalse(hold())
++        assertFalse(reply())
++        assertEquals(3L, selection.key)
++        assertTrue(selection.clear())
++        settleChat(1)
++        checkEntry(routes)
++    }
++
+     private fun checkReplacement(routes: PhotoRoutes) {
+         val retained = routes.textOptions(thread).single()
+         selection.longPress(3L)
