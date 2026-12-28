@@ -27,7 +27,7 @@ jobs:
         shell: bash
         run: |
           python3 -BI - 2>"$RUNNER_TEMP/reader-errors" <<'PY'
-          import csv, json, os, re, runpy
+          import csv, json, os, re, runpy, subprocess
           from collections import Counter
           from pathlib import Path
 
@@ -55,6 +55,10 @@ jobs:
           columns = {"waiting": "waiting_for", "done": "done_parents", "pending-device": "pending_device_parents"}
           seen = set()
           orders = {}
+          # The hand and the working notes can move the same finding together.
+          baseline = "ef05856ca02ee46f9c51977480dd51000a38f502"
+          reviewed = subprocess.check_output(["git", "show", baseline + ":docs/hand/E-open.csv"], text=True)
+          allowed = {(r["id"], label) for r in csv.DictReader(reviewed.splitlines()) for label in r["checks_open"].split()}
           with open("docs/hand/E-open.csv", newline="") as hand:
               reader = csv.DictReader(hand, strict=True)
               assert reader.fieldnames == ["owner", "id", "ledger", "scope", "waiting_for", "checks_open",
@@ -78,6 +82,7 @@ jobs:
                   assert len(parents[key]) == len(set(parents[key]))
                   assert Counter(deps.split(", ")) == Counter(parents[key])
                   for label in row["checks_open"].split():
+                      assert (key, label) in allowed
                       suffix = {"acceptance": "awaiting acceptance", "blocker": "unresolved or unacknowledged blocker"}
                       expected[row["id"] + " " + suffix.get(label, "unverified " + label)] += 1
           print(f"open_ids={len(seen)} parent_links={sum(len(parents[key]) for key in seen)}")
