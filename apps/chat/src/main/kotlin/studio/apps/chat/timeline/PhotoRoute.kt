@@ -57,9 +57,10 @@ internal class PhotoRoutes(
     }
 
     fun textOptions(thread: ThreadId): List<TextOption> =
-        if (thread == this.thread) textRows.values.mapNotNull { it.option() } else emptyList()
+        if (thread == this.thread) textRows.keys.sorted().mapNotNull { textRows[it]?.option() } else emptyList()
 
-    fun options(thread: ThreadId): List<PhotoOption> = if (thread == this.thread) rows.values.mapNotNull { it.option() } else emptyList()
+    fun options(thread: ThreadId): List<PhotoOption> =
+        if (thread == this.thread) rows.keys.sorted().mapNotNull { rows[it]?.option() } else emptyList()
 }
 
 internal data class PhotoOption(
