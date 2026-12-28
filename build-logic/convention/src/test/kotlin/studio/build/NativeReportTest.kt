@@ -76,6 +76,32 @@ class NativeReportTest {
     }
 
     @Test
+    fun rejectsMatchingNoncanonicalPackPaths() {
+        val libraries = releaseNativePaths().map { "base/lib/$it" }
+        val root = "base/assets/titles/"
+        val valid = root + "sample/s1/e01.pack"
+        val previous = archive(listOf(valid))
+        assertEquals(sizes, NativeReport.read(archive(libraries + valid), sizes, previous).downloads)
+        val invalid =
+            listOf(
+                "sample/../x.pack",
+                "sample/./x.pack",
+                "sample//x.pack",
+                "sample/a\\x.pack",
+                "x.pack",
+                "sample/s1/.pack",
+            )
+        for (path in invalid) {
+            val packs = listOf(valid, root + path)
+            val failure =
+                assertThrows(path, IllegalArgumentException::class.java) {
+                    NativeReport.read(archive(libraries + packs), sizes, archive(packs))
+                }
+            assertEquals("Unexpected pack path", failure.message)
+        }
+    }
+
+    @Test
     fun rejectsRendererLibrariesInThePre3dDownloadBaseline() {
         val before = ReleaseAbi.entries.map { "base/lib/${it.id}/libandroidx.graphics.path.so" }
         val output = temporary.newFile()

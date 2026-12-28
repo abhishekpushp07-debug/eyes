@@ -67,12 +67,16 @@ private fun InputStream.sha256Hex(): String = HexFormat.of().formatHex(use(::sha
 
 private fun File.bundleHash(): String = inputStream().sha256Hex()
 
+private val packPath = Regex("""base/assets/titles/[a-z][a-z0-9_-]*/[^\\]*[^/\\]\.pack""")
+
 private fun ZipFile.selectedPacks(): Map<String, String> {
     val packs = mutableMapOf<String, String>()
     for (entry in entries()) {
         val name = entry.name
         if (!name.endsWith(".pack")) continue
-        require(name.startsWith("base/assets/titles/")) { "Unexpected pack path" }
+        require(packPath.matches(name) && name.split('/').none { it.isEmpty() || it == "." || it == ".." }) {
+            "Unexpected pack path"
+        }
         require(packs.put(name, getInputStream(entry).sha256Hex()) == null) { "Duplicate pack path" }
     }
     require(packs.isNotEmpty()) { "Missing release packs" }
