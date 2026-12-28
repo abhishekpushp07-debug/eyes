@@ -4,7 +4,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
-import org.junit.Assert.assertEquals
+import org.junit.Assert.*
 import org.junit.Test
 import studio.services.core.notify.BudgetVerdict.*
 import studio.services.core.notify.Candidate
@@ -12,6 +12,8 @@ import studio.services.core.notify.Kind
 import studio.services.core.notify.NotificationBudget
 import studio.services.core.notify.Posted
 import studio.services.core.notify.QuietHours
+import studio.services.core.notify.RetainedBudget
+import studio.services.core.notify.RetainedBudget.Wake
 
 class NotificationBudgetTest {
     private fun ms(instant: String) = Instant.parse(instant).toEpochMilli()
@@ -28,7 +30,7 @@ class NotificationBudgetTest {
     ) = NotificationBudget.decide(ms(now), ZoneId.of(zone), history, candidates.toList())
 
     @Test fun duplicateArrivalDropsEvenWithRoomLeftAndOtherTitlesAreIndependent() {
-        val history = listOf(Posted("a", Kind.Arrival, ms("2024-01-01T07:00:00Z")))
+        val history = listOf(Posted("a", Kind.Arrival, ms("2024-01-01T07:00:00Z"), night))
         assertEquals(listOf(Drop, Post), decide("2024-01-01T11:00:00Z", first, first.copy(title = "b"), history = history))
         assertEquals(listOf(Post, Drop), decide("2024-01-02T08:00:00Z", first, first, history = history))
     }
@@ -49,23 +51,23 @@ class NotificationBudgetTest {
     }
 
     @Test fun midnightResetsDayButDoesNotGrantAnotherStoryHour() {
-        val history = listOf("a", "b", "c").map { Posted(it, Kind.StoryHour, ms("2024-01-01T23:40:00Z")) }
+        val history = listOf("a", "b", "c").map { Posted(it, Kind.StoryHour, ms("2024-01-01T23:40:00Z"), night, night) }
         assertEquals(listOf(Drop, Post), decide("2024-01-02T00:01:00Z", story, story.copy(title = "d"), history = history))
         assertEquals(listOf(Post), decide("2024-01-02T22:00:00Z", story.copy(chosenNight = night.plusDays(1)), history = history))
     }
 
     @Test fun simultaneousArrivalsHavePriorityForLastSlotAcrossTitles() {
-        val history = listOf("x", "y").map { Posted(it, Kind.Arrival, ms("2024-01-01T09:00:00Z")) }
+        val history = listOf("x", "y").map { Posted(it, Kind.Arrival, ms("2024-01-01T09:00:00Z"), night) }
         val laterQuiet = QuietHours(LocalTime.of(23, 0), LocalTime.of(7, 0))
         val second = first.copy(title = "b", quiet = laterQuiet)
         assertEquals(listOf(Drop, Post, Drop), decide("2024-01-01T22:30:00Z",
             story, second, second.copy(title = "c"), history = history))
-        val full = history + Posted("z", Kind.Arrival, ms("2024-01-01T09:00:00Z"))
+        val full = history + Posted("z", Kind.Arrival, ms("2024-01-01T09:00:00Z"), night)
         assertEquals(listOf(Drop), decide("2024-01-01T12:00:00Z", first, history = full))
     }
 
     @Test fun localDayIsNotUtcAndShiftDoesNotConsumeTheLastSlot() {
-        val history = listOf("x", "y").map { Posted(it, Kind.Arrival, ms("2024-01-01T16:00:00Z")) }
+        val history = listOf("x", "y").map { Posted(it, Kind.Arrival, ms("2024-01-01T16:00:00Z"), night) }
         assertEquals(listOf(Shift(ms("2024-01-02T12:00:00Z")), Post), decide("2024-01-02T04:00:00Z",
             first, story, history = history, zone = "America/New_York"))
     }
@@ -78,7 +80,7 @@ class NotificationBudgetTest {
         val end = "2024-01-02T07:00:00Z"
         assertEquals(listOf(Shift(ms(end))), decide("2024-01-02T06:10:00Z", first))
         assertEquals(listOf(Drop), decide(end, first.copy(notificationsEnabled = false)))
-        assertEquals(listOf(Drop), decide(end, first, history = listOf(Posted("a", Kind.Arrival, ms(end)))))
+        assertEquals(listOf(Drop), decide(end, first, history = listOf(Posted("a", Kind.Arrival, ms(end), night.plusDays(1)))))
         assertEquals(listOf(Post), decide(end, first))
     }
 
@@ -88,7 +90,116 @@ class NotificationBudgetTest {
         val after = "2024-11-03T06:30:00Z"
         val zone = "America/New_York"
         assertEquals(listOf(Post), decide(before, chosen, zone = zone))
-        val history = listOf(Posted(chosen.title, chosen.kind, ms(before)))
+        val history = listOf(Posted(chosen.title, chosen.kind, ms(before), chosen.chosenNight!!.plusDays(1), chosen.chosenNight))
         assertEquals(listOf(Drop), decide(after, chosen, zone = zone, history = history))
+    }
+
+    @Test fun flyingWestKeepsOriginalDayAndFlyingEastKeepsProjectedDay() {
+        val at = ms("2024-01-01T23:00:00Z")
+        val today = night.plusDays(1)
+        val west = Posted("a", Kind.Arrival, at, today)
+        val east = Posted("a", Kind.Arrival, at, night)
+        val now = "2024-01-02T08:00:00Z"
+        assertEquals(listOf(Drop), decide(now, first, history = listOf(west)))
+        assertEquals(listOf(Drop), decide(now, first, history = listOf(east), zone = "Asia/Tokyo"))
+        val both = Posted("b", Kind.Arrival, ms(now), today)
+        val three = listOf(west, both, both.copy(title = "c"))
+        assertEquals(listOf(Drop), decide(now, first.copy(title = "d"), history = three))
+        assertEquals(listOf(Post), decide(now, first.copy(title = "d"), history = three.take(2)))
+    }
+
+    @Test fun sameChosenNightRemainsSpentWhenTravelMovesItsInstantOutsideQuietHours() {
+        val prior = Posted("a", Kind.StoryHour, ms("2024-01-01T14:40:00Z"), night, night)
+        assertEquals(listOf(Drop), decide("2024-01-01T23:40:00Z", story, history = listOf(prior)))
+    }
+
+    private val utc = ZoneId.of("UTC")
+    private val early = ms("2024-01-02T06:10:00Z")
+    private val due = ms("2024-01-02T07:00:00Z")
+    private val wake = Wake(1, first.title, first.kind, early)
+    private val moved = wake.copy(due = due)
+
+    @Test fun shiftRetiresOldAuthorityAndRejectsTwoRolledBackCopies() {
+        val owner = RetainedBudget()
+        var count = 0
+        assertTrue(owner.schedule(wake) { count++ })
+        val old = owner.authorize(wake)!!
+        assertEquals(Shift(due), owner.fire(wake, old, early, utc, first))
+        assertNull(owner.authorize(wake))
+        assertNull(owner.fire(moved, old, due, utc, first))
+        val fresh = owner.authorize(moved)!!
+        assertNull(owner.fire(moved, fresh, due - 1, utc, first))
+        assertNull(owner.fire(moved, fresh, due, utc, first.copy(title = "b")))
+        assertNull(owner.fire(moved, fresh, due, utc, first))
+        val current = owner.authorize(moved)!!
+        assertEquals(Post, owner.fire(moved, current, due, utc, first))
+        repeat(2) {
+            assertFalse(owner.schedule(wake.copy()) { error("reissued") })
+            assertNull(owner.fire(wake.copy(), old, due, utc, first))
+            assertNull(owner.fire(moved.copy(), current, due, utc, first))
+            assertNull(owner.authorize(moved.copy()))
+        }
+        assertEquals(1, count)
+    }
+
+    @Test fun shiftedWakeRechecksInterveningPostsAndSettingsEvenWithAFreshGrant() {
+        for (disable in listOf(true, false)) {
+            val owner = RetainedBudget()
+            assertTrue(owner.schedule(wake) { error("stale decision") })
+            assertEquals(Shift(due), owner.fire(wake, owner.authorize(wake), early, utc, first))
+            val next = owner.authorize(moved)!!
+            if (!disable) {
+                val other = moved.copy(id = 2)
+                assertTrue(owner.schedule(other) {})
+                assertEquals(Post, owner.fire(other, owner.authorize(other), due, utc, first))
+            }
+            val settings = first.copy(notificationsEnabled = !disable)
+            assertEquals(Drop, owner.fire(moved, next, due, utc, settings))
+            assertNull(owner.authorize(moved))
+        }
+    }
+
+    @Test fun ambiguousReceiverAndReentryCannotReplayOrFreeBudget() {
+        val owner = RetainedBudget()
+        val next = moved.copy(id = 2)
+        lateinit var token: RetainedBudget.Grant
+        assertTrue(owner.schedule(moved) {
+            assertNull(owner.fire(moved, token, due, utc, first))
+            assertEquals(Drop, owner.fire(next, owner.authorize(next), due, utc, first))
+            throw java.io.IOException()
+        })
+        assertTrue(owner.schedule(next) { error("duplicate") })
+        token = owner.authorize(moved)!!
+        assertThrows(java.io.IOException::class.java) { owner.fire(moved, token, due, utc, first) }
+        assertNull(owner.fire(moved, token, due, utc, first))
+        assertNull(owner.authorize(moved))
+    }
+
+    @Test fun missingOrForeignGrantCannotReactivateWithdrawnWake() {
+        val owner = RetainedBudget()
+        val other = RetainedBudget()
+        for (o in listOf(owner, other)) assertTrue(o.schedule(moved) { error("unauthorized") })
+        val own = owner.authorize(moved)!!
+        assertNull(owner.authorize(moved))
+        assertNull(owner.fire(moved, other.authorize(moved), due, utc, first))
+        assertNull(owner.fire(moved, null, due, utc, first))
+        owner.withdraw(moved.id)
+        assertNull(owner.fire(moved, own, due, utc, first))
+        assertFalse(owner.schedule(moved) {})
+    }
+
+    @Test fun missingSelectionOrAnotherChosenNightConsumesTheAttemptWithoutRelease() {
+        val owner = RetainedBudget()
+        val at = ms("2024-01-01T23:40:00Z")
+        val original = Wake(1, story.title, story.kind, at, night)
+        assertFalse(owner.schedule(original.copy(chosenNight = null)) {})
+        assertTrue(owner.schedule(original) { error("different occurrence") })
+        val old = owner.authorize(original)!!
+        assertNull(owner.fire(original, old, at, utc, null))
+        assertNull(owner.fire(original, old, at, utc, story))
+        val fresh = owner.authorize(original)!!
+        val next = story.copy(chosenNight = night.plusDays(1))
+        assertNull(owner.fire(original, fresh, ms("2024-01-02T23:40:00Z"), utc, next))
+        assertNull(owner.fire(original, fresh, at, utc, story))
     }
 }
