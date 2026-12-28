@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
@@ -42,6 +41,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import kotlinx.collections.immutable.toPersistentList
+import studio.apps.chat.PressBounds
+import studio.apps.chat.rememberControlAction
 import studio.apps.chat.timeline.PixelSize
 import studio.apps.chat.timeline.attachmentSlot
 import studio.render.fx.rate.FrameRateIntent
@@ -133,6 +134,10 @@ private fun voiceCaption(
     transcript()
 }
 
+// A transcript can keep the message visible after its playback controls leave the viewport.
+@Composable
+private fun rememberVoicePress() = remember { PressBounds(mutableStateOf(null)) }
+
 @Composable
 private fun voiceRow(
     note: VoiceNote,
@@ -149,7 +154,7 @@ private fun voiceRow(
             Box(
                 touch
                     .semantics { contentDescription = description }
-                    .mediaAction(note.playable, note.current, actions.toggle),
+                    .mediaAction(note.playable, note.current, rememberVoicePress(), actions.toggle),
                 contentAlignment = Alignment.Center,
             ) {
                 val glyph = if (note.playing) Icons.Pause else Icons.Play
@@ -159,7 +164,7 @@ private fun voiceRow(
             mediaText(
                 note.rate.label,
                 touch
-                    .mediaAction(note.playable, note.current) { actions.rate(note.rate.next()) }
+                    .mediaAction(note.playable, note.current, rememberVoicePress()) { actions.rate(note.rate.next()) }
                     .padding(MediaTokens.gap),
                 MediaTokens.detail,
                 palette.accent,
@@ -229,22 +234,24 @@ private fun Modifier.seek(
     labelWidth: Float,
     current: () -> Boolean,
 ): Modifier {
-    val target = remember(head) { mutableStateOf<VoicePlayhead?>(head) }
-    DisposableEffect(target) {
-        onDispose { target.value = null }
-    }
+    val press = rememberVoicePress()
+    val active = rememberControlAction { press.visible() && current() }
     return semantics {
+        val issued = press.token
         contentDescription = "Seek"
         progressBarRangeInfo = ProgressBarRangeInfo(head.fraction(), START..FULL)
-        setProgress { current() && target.value?.seek(it, FULL) == true }
-    }.pointerInput(head, labelWidth) {
-        detectTapGestures { head.seek(it.x, size.width - labelWidth) }
-    }.pointerInput(head, labelWidth) {
-        detectHorizontalDragGestures { change, _ ->
-            change.consume()
-            head.seek(change.position.x, size.width - labelWidth)
+        setProgress { issued != null && issued === press.token && active() && head.seek(it, FULL) }
+    }.then(press.modifier)
+        .pointerInput(head, labelWidth, active) {
+            detectTapGestures {
+                if (press.accepts() && active()) head.seek(it.x, size.width - labelWidth)
+            }
+        }.pointerInput(head, labelWidth, active) {
+            detectHorizontalDragGestures { change, _ ->
+                change.consume()
+                if (press.accepts() && active()) head.seek(change.position.x, size.width - labelWidth)
+            }
         }
-    }
 }
 
 private fun DrawScope.bars(

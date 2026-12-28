@@ -90,6 +90,8 @@ internal class ActionEdgeTest {
                     "photo=0 photoOption=-1 text=1 selection=0 owner=-1 registered=0 short=0 header=0 " +
                     "token=-1 visible=-1 replyBound=0 labelBound=0 option=0 optionReply=-1",
             )
+            val address = "${source.id} 0 1.3 55 1 0 ${source.id} 1"
+            check(edge.compactEdge() == "accessEdge:1 $address 0 -1 1 0 -1 0 0 0 -1 -1 0 0 0 -1")
         }
 
         checkTree(::verify) {
@@ -157,6 +159,13 @@ internal class ActionEdgeTest {
         val access = records.single { it.startsWith("accessEdge=") }
         val owner = "accessEdge=${source.id} $KEY reply=1 proof=0 node=${source.id} placed=1"
         check(access == "$owner photo=0 photoOption=-1 text=0")
+        val address = "${source.id} 0 1.3 55 1 0"
+        check(access.compactEdge() == "accessEdge:1 $address ${source.id} 1 0 -1 0")
+        val permission = nested.substringAfter("canReply=")
+        check(nested.compactEdge() == "routeEdge:1 $address ${child.id} 1 1 1 0 0 -1 -1 -1 $permission")
+        assertThrows(IllegalArgumentException::class.java) {
+            nested.replace("tap=1 hold=1", "hold=1 tap=1").compactEdge()
+        }
     }
 
     @Test
@@ -236,6 +245,7 @@ internal class ActionEdgeTest {
         val edge = records.single { it.startsWith("actionEdge=") }
         check(edge.startsWith("actionEdge=${parent.id} root=$SECOND scale=$SCALE observation=$STEP "))
         check(edge.endsWith("tap=-2 hold=${second.id} custom=-2,-2"))
+        check(edge.compactEdge() == edge)
     }
 
     private companion object {

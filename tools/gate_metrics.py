@@ -408,6 +408,8 @@ def journey_metrics(lines, *, failed_methods):
             kind, node = fields[0]
             require(re.fullmatch(r"control-?[0-9]+", node))
             require(all(data.get(field) for field in required[kind]))
+            sizes = {field: rect_size(data[field]) for field in required[kind]
+                     if field.endswith(".dp") and not (field == "viewport.dp" and data[field] == "none")}
             require(data.get("scale") in scales and re.fullmatch(r"0|[1-9][0-9]*", data.get("root", "")))
             require(re.fullmatch(r"[1-9][0-9]*", data.get("observation", "")))
             key = data["scale"], int(data["observation"]), data["root"], node
@@ -419,8 +421,8 @@ def journey_metrics(lines, *, failed_methods):
             placed = data["placed"] == "true"
             if kind == "target":
                 require(pending is None and key not in targets)
-                visible = all(Decimal(side) > 0 for side in rect_size(data["visible.dp"]))
-                pending = key, placed, rect_size(data["touch.dp"]), visible
+                visible = all(Decimal(side) > 0 for side in sizes["visible.dp"])
+                pending = key, placed, sizes["touch.dp"], visible
             else:
                 require(pending and pending[0] == key and (not placed or pending[1]))
                 _, local, touch, visible = pending
@@ -439,7 +441,7 @@ def journey_metrics(lines, *, failed_methods):
                 elif visible and any(flags):
                     expected_actions[key] = flags
                 # Group by actionable geometry, never by content or generated semantics ID.
-                clip = rect_size(data["clip.dp"])
+                clip = sizes["clip.dp"]
                 group = (f"root={key[2]} host={data['host']} live={int(placed)} tap={data['tap']} hold={data['hold']} "
                          f"custom={int(data['custom'])} parent={int(data['parent'] != '-1')} "
                          f"touch={'x'.join(touch)} clip={'x'.join(clip)}")

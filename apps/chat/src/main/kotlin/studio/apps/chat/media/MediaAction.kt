@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import studio.apps.chat.PressBounds
 import studio.apps.chat.rememberControlAction
 
 /** Keep accessibility and touch bound to the same mounted asset. */
@@ -13,14 +14,24 @@ import studio.apps.chat.rememberControlAction
 internal fun Modifier.mediaAction(
     enabled: Boolean = true,
     current: () -> Boolean = { true },
+    press: PressBounds? = null,
     action: () -> Unit,
 ): Modifier {
     if (!enabled) return semantics { disabled() }
     val active =
         rememberControlAction {
-            if (!current()) return@rememberControlAction false
+            if (press?.visible() == false || !current()) return@rememberControlAction false
             action()
             true
         }
-    return semantics { onClick(action = active) }.clickable { if (!active()) return@clickable }
+    val button =
+        if (press == null) {
+            semantics { onClick(action = active) }
+        } else {
+            semantics {
+                val issued = press.token
+                onClick { issued != null && issued === press.token && active() }
+            }.then(press.modifier)
+        }
+    return button.clickable { if (press?.accepts() == false || !active()) return@clickable }
 }

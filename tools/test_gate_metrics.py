@@ -517,6 +517,32 @@ class JourneyMetricsTest(unittest.TestCase):
             with self.subTest(rows=rows), self.assertRaises(ValueError):
                 self.summaries(rows + [self.action])
 
+    def test_every_target_rectangle_validates_before_any_scale_is_emitted(self):
+        metrics = runpy.run_path(str(SCRIPT))["journey_metrics"]
+        clean = [f"scale={s} screens=118 nodes=2293 contrastPairs=148 issues=0 targets=0" for s in ("1.0", "2.0")]
+        rows = [self.target.replace("none", "-2.5,-1,48,60"), self.context,
+                self.window.replace("hit.dp=0,0,48,1", "hit.dp=-1,-2,0,0"), self.action,
+                "scale=1.3 screens=118 nodes=2293 contrastPairs=148 issues=1 targets=1"]
+        result = list(metrics(clean + rows, failed_methods={"largeText"}))
+        self.assertIn("window_links=1 placed=1 unplaced=0 unmatched=0", result)
+        for i, row in enumerate(rows[:3]):
+            for field in row.split():
+                name, value = field.split("=", 1)
+                if not name.endswith(".dp"):
+                    continue
+                parts = value.split(",")
+                invalid = [value + ",1", "0,0,48"]
+                if name != "viewport.dp":
+                    invalid.append("none")
+                for j in range(4):
+                    for replacement in ("", "NaN"):
+                        invalid.append(",".join(parts[:j] + [replacement] + parts[j + 1:]))
+                for bad in invalid:
+                    changed = rows.copy()
+                    changed[i] = row.replace(field, f"{name}={bad}")
+                    with self.subTest(record=i, name=name, bad=bad), self.assertRaises(ValueError):
+                        next(metrics(clean + changed, failed_methods={"largeText"}))
+
     def test_missing_duplicate_and_mismatched_evidence(self):
         t, c, w = self.target, self.context, self.window
         for rows in ([t], [c], [t, t, c], [t, c, t, c], [t, c, w, w], [t, c, w.replace("root=0", "root=1")],

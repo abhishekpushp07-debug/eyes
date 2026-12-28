@@ -37,6 +37,22 @@ class SessionVoiceTest {
     private val slot = RecordingVoice()
 
     @Test
+    fun clippedVoiceControlsCannotBorrowVisibilityFromTheTranscript() {
+        episode.playing().use { time ->
+            episode.unlock(time)
+            val host = SessionPhoneHost(time.director, episode.title, NoNavigation, slot) {}
+            val voice = assertNotNull(host.sessionVoice(time.director, episode.pack))
+            val note = first(time)
+            slot.playback.value = VoicePlayback(selected = true)
+            slot.checkVoicePress({
+                val progress = seek()
+                listOf(play(), textAction("1×"), { progress(0.5f) })
+            }) { voice.bubble(episode.thread, note, expandedByDefault = true) }
+            host.close()
+        }
+    }
+
+    @Test
     fun pausedPlaybackRejectsRetainedVoiceControlsAndResumesWithoutAutoPlay() {
         episode.playing().use { time ->
             episode.unlock(time)

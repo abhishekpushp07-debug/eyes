@@ -23,7 +23,39 @@ internal fun View.reportBubbleEdges(
     val owners = buildList { collectShownOwners(this) }
     for ((index, owner) in owners.withIndex()) {
         owner.reportEdges(index, resources.configuration.fontScale, observation, title::word) {
-            System.out.appendLine(it)
+            System.out.appendLine(it.compactEdge())
+        }
+    }
+}
+
+private const val EDGE_ADDRESS = "root scale observation reply proof node placed"
+private val routeFields =
+    "routeEdge $EDGE_ADDRESS tap hold singleLabel route available replyShort photoShort canReply".split(' ')
+private val accessFields = "accessEdge $EDGE_ADDRESS photo photoOption text".split(' ')
+private val textFields =
+    accessFields +
+        "selection owner registered short header token visible replyBound labelBound option optionReply".split(' ')
+private val edgeNumber = Regex("-?[0-9]+(?:[.][0-9]+)?")
+
+// Keep labelled callbacks for tests. Only stdout needs the positional format in gate_metrics.py.
+internal fun String.compactEdge(): String {
+    val fields =
+        when {
+            startsWith("routeEdge=") -> routeFields
+            !startsWith("accessEdge=") -> return this
+            " text=1 " in this -> textFields
+            endsWith(" text=0") || endsWith(" text=-1") -> accessFields
+            else -> throw IllegalArgumentException("Unknown access shape")
+        }
+    val tokens = split(' ')
+    require(tokens.size == fields.size)
+    return buildString {
+        append(fields.first()).append(":1")
+        for ((index, field) in fields.withIndex()) {
+            val token = tokens[index]
+            val value = token.substringAfter('=', "")
+            require(token.substringBefore('=') == field && edgeNumber.matches(value))
+            append(' ').append(value)
         }
     }
 }
