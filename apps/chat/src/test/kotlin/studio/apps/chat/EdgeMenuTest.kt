@@ -97,7 +97,8 @@ internal class EdgeMenuTest : EdgePlacementFixture() {
     @Test
     fun menuRestoresAnExpandedTranscriptInsideALargerVoiceRow() =
         checkPlacement(74f, scale = 2f, voice = true) { label, source ->
-            fun toggle() = mediaNodes().single { it.config.getOrNull(SemanticsProperties.StateDescription) == "Expanded" }
+            fun toggle() =
+                mediaNodes().single { it.config.getOrNull(SemanticsProperties.StateDescription) == "Expanded" }
 
             val scroll = checkNotNull(timelineNode().config[SemanticsActions.ScrollBy].action)
             val history = timelineNode().boundsInRoot
@@ -109,7 +110,6 @@ internal class EdgeMenuTest : EdgePlacementFixture() {
             settleChat(36)
             assertEquals(20f, toggle().boundsInRoot.height)
             assertTrue(source.boundsInRoot().height > 48f)
-
             val reveal = openMenu(label)
             assertTrue(reveal())
             settleChat(36)
@@ -152,7 +152,6 @@ internal class EdgeMenuTest : EdgePlacementFixture() {
             val reveal = openMenu(label)
             val old = photoActions()
             assertEquals(before, source.boundsInRoot())
-
             shift.value = IntOffset(0, -history.top.toInt() - 22)
             layoutChat()
             assertEquals(-22f, timelineNode().boundsInRoot.top)
@@ -290,7 +289,8 @@ internal class EdgeMenuTest : EdgePlacementFixture() {
     }
 
     private fun ComposeView.menuAction(label: String): (() -> Boolean)? {
-        fun SemanticsNode.hasText(text: String) = config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == text }
+        fun SemanticsNode.hasText(text: String) =
+            config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == text }
 
         val popup = popupNodes(this)
         assertTrue(popup.any { it.hasText(Lexicons.defaults.text(LexKeys.CHAT_SEARCH_THREAD)) })
