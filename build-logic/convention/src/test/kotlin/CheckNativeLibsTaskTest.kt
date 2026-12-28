@@ -93,6 +93,24 @@ class CheckNativeLibsTaskTest {
     }
 
     @Test
+    fun requiresLoadFileBytesToFitInMemoryOnBothArmAbis() {
+        for ((wide, abi) in listOf(true to "arm64-v8a", false to "armeabi-v7a")) {
+            val binary = elf(wide, 16384)
+            val bytes = binary.readBytes()
+            val header = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+            val memorySize = if (wide) 64 + 40 else 52 + 20
+            header.putInt(if (wide) 64 + 32 else 52 + 16, bytes.size)
+            header.putInt(memorySize, bytes.size + 1)
+            checkNativeElf(bytes, abi)
+            header.putInt(memorySize, bytes.size - 1)
+            binary.writeBytes(bytes)
+            val failure = assertThrows(IllegalArgumentException::class.java) { checkNativeElf(bytes, abi) }
+            assertEquals("ELF LOAD file size exceeds memory size", failure.message)
+            assertThrows(IllegalArgumentException::class.java) { checkNativeElf(binary, abi) }
+        }
+    }
+
+    @Test
     fun acceptsSixteenKilobytesOnBothArmAbis() {
         checkNativeElf(elf(true, 16384), "arm64-v8a")
         checkNativeElf(elf(false, 16384), "armeabi-v7a")

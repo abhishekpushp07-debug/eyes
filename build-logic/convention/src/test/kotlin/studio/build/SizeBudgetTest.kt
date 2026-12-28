@@ -207,6 +207,31 @@ class SizeBudgetTest {
     }
 
     @Test
+    fun suppliedProfileMustMatchItsOwnDex() {
+        // ART 010 with a rule for each DEX. The first CRC32 exceeds Int.MAX_VALUE.
+        val profile =
+            HexFormat.of().parseHex(
+                "70726f0030313000024100000033000000789ce3606064008153c73a6682e8a4c4e254bd" +
+                    "c4826c51a8f8e345fd19c8e28ac93989c5c5a9c5467a29a915200900e7d01007",
+            )
+        val baseline = directory.newFile()
+        fun writeBundle(secondaryByte: Byte) {
+            ZipOutputStream(baseline.outputStream()).use { zip ->
+                zip.putNextEntry(ZipEntry("base/dex/classes.dex"))
+                zip.write(ByteArray(100))
+                zip.putNextEntry(ZipEntry("base/dex/classes2.dex"))
+                zip.write(ByteArray(800).apply { this[0] = secondaryByte })
+                zip.putNextEntry(ZipEntry("BUNDLE-METADATA/com.android.tools.build.profiles/baseline.prof"))
+                zip.write(profile)
+            }
+        }
+        writeBundle(0)
+        checkBaselineProfile(baseline, baseline.bundleHash())
+        writeBundle(1)
+        assertThrows(IllegalArgumentException::class.java) { checkBaselineProfile(baseline, baseline.bundleHash()) }
+    }
+
+    @Test
     fun releaseRowsAndProfileInventoryAreMandatory() {
         val bundle = release(60_000)
         assertThrows(IllegalArgumentException::class.java) { packagedProfile(bundle) }

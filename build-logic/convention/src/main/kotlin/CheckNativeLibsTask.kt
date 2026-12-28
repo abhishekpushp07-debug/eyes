@@ -140,6 +140,8 @@ private const val VADDR_32 = 8
 private const val VADDR_64 = 16
 private const val FILE_SIZE_32 = 16
 private const val FILE_SIZE_64 = 32
+private const val MEMORY_SIZE_32 = 20
+private const val MEMORY_SIZE_64 = 40
 private const val ALIGN_32 = 28
 private const val ALIGN_64 = 48
 private const val SINGLE_BIT = 1
@@ -226,6 +228,8 @@ private fun checkLoad(
     require(fileSize == NO_BYTES || (fileSize > NO_BYTES && offset in NO_BYTES..(length - fileSize))) {
         "invalid ELF LOAD file range"
     }
+    val memorySize = if (wide) entry.getLong(MEMORY_SIZE_64) else entry.unsignedInt(MEMORY_SIZE_32)
+    require(fileSize <= memorySize) { "ELF LOAD file size exceeds memory size" }
     require(align >= PAGE_BYTES && align.countOneBits() == SINGLE_BIT) {
         "LOAD alignment $align must be a power of two of at least $PAGE_BYTES bytes"
     }

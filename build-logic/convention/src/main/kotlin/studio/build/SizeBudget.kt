@@ -249,12 +249,15 @@ internal fun packagedProfile(bundle: File): Long =
         require(entries.distinctBy { it.name }.size == entries.size) { "Duplicate baseline profile" }
         for (entry in entries) {
             require(entry.size > PROFILE_HEADER) { "Missing ART profile records" }
-            archive.getInputStream(entry).buffered().use(::checkProfile)
+            archive.getInputStream(entry).buffered().use { checkProfile(it, archive) }
         }
         entries.sumOf { it.size }
     }
 
-private fun checkProfile(input: InputStream) {
+private fun checkProfile(
+    input: InputStream,
+    archive: ZipFile,
+) {
     val header = "pro\u0000010\u0000".encodeToByteArray()
     input.mark(header.size + Byte.SIZE_BYTES)
     require(input.readNBytes(header.size).contentEquals(header)) { "Invalid profile header" }
@@ -264,6 +267,10 @@ private fun checkProfile(input: InputStream) {
     val profile = requireNotNull(ArtProfile(input)) { "Invalid baseline profile" }
     val records = profile.profileData.values
     require(records.size == dexCount) { "Incomplete ART profile" }
+    for (dex in profile.profileData.keys) {
+        val name = if (dex.dexIndex == 0) "classes.dex" else "classes${dex.dexIndex + 1}.dex"
+        require(archive.getEntry("base/dex/$name")?.crc == dex.dexChecksum) { "ART profile differs from $name" }
+    }
     require(records.any { it.typeIndexes.isNotEmpty() || it.classIndexes.isNotEmpty() || it.methods.isNotEmpty() }) {
         "Missing packaged baseline rules"
     }
