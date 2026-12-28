@@ -1,5 +1,12 @@
 package studio.services.core
 
+import kotlinx.coroutines.runBlocking
+import studio.services.core.delivery.DeliveryOwner.Journal
+import studio.services.core.delivery.DeliveryState
+import studio.services.core.delivery.DeliveryFailure
+import studio.services.core.delivery.UnitId
+import studio.services.core.fake.FakeDelivery
+import studio.services.core.fake.FakeDelivery.Event
 import org.junit.Test
 import studio.services.core.delivery.DeliveryOwner
 import studio.services.core.delivery.DeliveryOwner.Client
@@ -69,7 +76,7 @@ class PrefetchPolicyTest {
         check(PrefetchPolicy.decide(error.copy(trigger = Trigger.Retry)) == Decision.Fetch(second, true))
     }
 
-    @Test fun interruptedRescan() {
+    @Test fun interruptedRescan() = runBlocking {
         for (cold in listOf(false, true)) for (stop in listOf(false, true)) {
             val host = DeliveryOwner("service") { 1 }
             val old = client()
@@ -107,7 +114,7 @@ class PrefetchPolicyTest {
         }
     }
 
-    @Test fun queuedConsentAndVersionAreRechecked() {
+    @Test fun queuedConsentAndVersionAreRechecked() = runBlocking {
         val host = DeliveryOwner("service") { 1 }
         val client = client()
         check(host.commit(client, checkNotNull(host.prepare(client))))
@@ -132,7 +139,7 @@ class PrefetchPolicyTest {
         check(host.phase == Phase.Withdrawing)
     }
 
-    @Test fun staleProducerAndService() {
+    @Test fun staleProducerAndService() = runBlocking {
         var generation = 1L
         val host = DeliveryOwner("service") { generation }
         val client = client()
@@ -146,5 +153,125 @@ class PrefetchPolicyTest {
         val op = checkNotNull(host.reserve(client, active))
         generation++
         check(!host.start(client, op) && !host.withdraw(client, op) && host.operation === op)
+    }
+
+    private fun FileKey.id() = UnitId(title, name, version, chapter)
+
+    private fun DeliveryOwner.install(): Client = client().also { check(commit(it, checkNotNull(prepare(it)))) }
+
+    @Test fun installedFilesAdvanceOnlyAfterRescan() = runBlocking {
+        val files = listOf(second, second.copy(name = "b"), second.copy(name = "c"))
+        val script = FakeDelivery((files + third).associate { it.id() to 8L })
+        val host = DeliveryOwner(Journal("service", script) { 1 })
+        val client = host.install()
+        val ordered = catalogue + (2 to files.map { Asset(it, Status.Missing) })
+        check(host.select(request.copy(catalogue = ordered)) != null)
+        for (file in files) {
+            val demand = checkNotNull(host.wake)
+            check(demand.file == file && demand.current && !host.ready())
+            check(host.reserve(client, demand) == null && host.approve(demand))
+            val op = checkNotNull(host.reserve(client, demand))
+            check(host.start(client, op))
+            val attempt = checkNotNull(script.active)
+            check(attempt.unit == file.id() && attempt.allowMetered)
+            check(!host.advance(client, op, Event.Verified))
+            check(host.advance(client, op, Event.Progress(8)))
+            check(!host.confirm(client, op, Phase.Rescanned) && !host.ready())
+            check(host.advance(client, op, Event.Verified))
+            check(!host.consume(client, op) && !host.ready() && host.wake === demand)
+            check(host.confirm(client, op, Phase.Rescanned) && host.consume(client, op))
+            check(!host.advance(client, op, Event.Progress(8)) && !host.consume(client, op))
+            check(script.state(file.id()).value == DeliveryState.Installed)
+        }
+        check(host.wake == null && host.ready())
+        check(script.state(third.id()).value == DeliveryState.NotInstalled(8))
+    }
+
+    @Test fun coldReplacementCanOnlyDrainAnExactOperation() = runBlocking {
+        for (boundary in Phase.entries) {
+            val script = FakeDelivery(mapOf(second.id() to 8L))
+            val journal = Journal("service", script) { 1 }
+            val old = DeliveryOwner(journal)
+            val live = old.install()
+            val demand = checkNotNull(old.select(request))
+            check(old.approve(demand))
+            val op = checkNotNull(old.reserve(live, demand))
+            if (boundary != Phase.Reserved) {
+                check(old.start(live, op) && old.advance(live, op, Event.Progress(8)))
+                when (boundary) {
+                    Phase.Verified -> check(old.advance(live, op, Event.Verified))
+                    Phase.Started -> Unit
+                    else -> check(old.withdraw(live, op))
+                }
+            }
+            val drain = listOf(Phase.Stopped, Phase.Discarded, Phase.Rescanned)
+            for (step in drain.take(drain.indexOf(boundary) + 1)) check(old.confirm(live, op, step))
+            check(old.phase == boundary)
+            val lost = client()
+            val ticket = old.prepare(lost)
+            val host = DeliveryOwner(journal)
+            check(host.operation === op && host.wake == null && host.select(request) == null)
+            check(host.prepare(live) == null && !old.advance(live, op, Event.Verified))
+            if (ticket != null) check(!old.commit(lost, ticket) && host.prepare(lost) == null)
+            val recovery = host.install()
+            check(!host.start(recovery, op) && !host.advance(recovery, op, Event.Progress(8)))
+            for (step in drain) {
+                if (host.phase == Phase.Rescanned || step.ordinal <= checkNotNull(host.phase).ordinal) continue
+                if (host.phase == Phase.Verified && step != Phase.Rescanned) continue
+                check(!old.confirm(live, op, step) && !host.confirm(client(), op, step))
+                check(!host.confirm(recovery, DeliveryOwner.Operation(op.file), step))
+                check(host.confirm(recovery, op, step))
+            }
+            check(host.consume(recovery, op) && !host.consume(recovery, op))
+            check(script.active == null && host.prepare(recovery) == null)
+            if (boundary == Phase.Verified) {
+                check(script.state(second.id()).value == DeliveryState.Installed && !host.ready())
+            } else {
+                val fresh = host.install()
+                val next = checkNotNull(host.select(request.copy(epoch = 2)))
+                check(host.reserve(fresh, next) == null && !host.approve(demand) && host.approve(next))
+                check(host.start(fresh, checkNotNull(host.reserve(fresh, next))))
+            }
+        }
+    }
+
+    @Test fun integrityDrainRequiresExplicitRetryAndCurrentGeneration() = runBlocking {
+        val script = FakeDelivery(mapOf(second.id() to 8L))
+        var generation = 1L
+        val journal = Journal("service", script) { generation }
+        val host = DeliveryOwner(journal)
+        val c = host.install()
+        val facts = request.copy(network = Network.Unmetered)
+        check(host.select(facts.copy(trigger = Trigger.Entered, epoch = 0)) == null)
+        val op = checkNotNull(host.reserve(c, checkNotNull(host.select(facts))))
+        check(host.start(c, op) && host.advance(c, op, Event.Progress(3)))
+        check(host.advance(c, op, Event.Fail(DeliveryFailure.Integrity)))
+        check(!host.advance(c, op, Event.Progress(8)) && script.draining)
+        for (step in listOf(Phase.Stopped, Phase.Discarded, Phase.Rescanned)) check(host.confirm(c, op, step))
+        check(host.consume(c, op))
+        check(host.reserve(c, checkNotNull(host.select(facts.copy(epoch = 2)))) == null)
+        val retry = facts.copy(trigger = Trigger.Retry, epoch = 3,
+            catalogue = mapOf(2 to listOf(Asset(second, Status.IntegrityFailure))))
+        val active = checkNotNull(host.reserve(c, checkNotNull(host.select(retry))))
+        check(host.start(c, active) && !host.advance(c, op, Event.Progress(8)))
+        generation++
+        check(!host.advance(c, active, Event.Progress(8)) && !host.coldReplace())
+        check(runCatching { DeliveryOwner(journal) }.exceptionOrNull() is IllegalStateException)
+        check(script.state(second.id()).value == DeliveryState.Pending)
+    }
+
+    @Test fun foreignAndMalformedVersionsNeverReserve() {
+        val script = FakeDelivery(mapOf(second.id() to 8L))
+        val host = DeliveryOwner(Journal("service", script) { 1 })
+        val c = host.install()
+        for ((i, version) in listOf("2", "").withIndex()) {
+            val facts = request.copy(epoch = i.toLong(), network = Network.Unmetered,
+                catalogue = mapOf(2 to listOf(Asset(second.copy(version = version), Status.Missing))))
+            val wake = host.select(facts)
+            check(wake == null || host.reserve(c, wake) == null)
+            check(host.operation == null && script.active == null)
+        }
+        val valid = request.copy(epoch = 2, network = Network.Unmetered)
+        check(host.reserve(c, checkNotNull(host.select(valid))) != null)
     }
 }

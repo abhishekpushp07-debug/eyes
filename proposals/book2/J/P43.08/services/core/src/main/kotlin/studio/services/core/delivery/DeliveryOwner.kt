@@ -1,5 +1,7 @@
 package studio.services.core.delivery
 
+import studio.services.core.fake.FakeDelivery
+import studio.services.core.fake.FakeDelivery.Event
 import studio.services.core.delivery.PrefetchPolicy.Decision.Fetch
 import studio.services.core.delivery.PrefetchPolicy.Facts
 import studio.services.core.delivery.PrefetchPolicy.FileKey
@@ -8,36 +10,60 @@ import studio.services.core.delivery.PrefetchPolicy.Trigger
 import studio.services.core.delivery.PrefetchPolicy.Status
 
 /** JVM model. All calls run on one app-wide writer. Only trusted setup may prepare, abandon or restart. */
-class DeliveryOwner(private val site: String, private val generation: () -> Long) {
+class DeliveryOwner internal constructor(private val journal: Journal) {
+    constructor(site: String, generation: () -> Long) : this(Journal(site, null, generation))
+
+    /** Kept by the service fixture, separately from any one client or app owner. */
+    internal class Journal(val site: String, val script: FakeDelivery?, val generation: () -> Long) {
+        val pinned = generation()
+        var owner: DeliveryOwner? = null
+        var operation: Operation? = null
+        var attempt: FakeDelivery.Attempt? = null
+        var phase: Phase? = null
+        var epoch = Long.MIN_VALUE
+        val retired = java.util.Collections.newSetFromMap(java.util.WeakHashMap<Client, Boolean>())
+    }
+
+    private val script = journal.script
+    private val port: PackDelivery? = script
+    private val retired = journal.retired
+    private fun live() = journal.owner === this && journal.generation() == journal.pinned
+    private fun FileKey.id() = UnitId(title, name, version, chapter)
+
     class Client(val site: String, val generation: Long)
     class Wake internal constructor(val file: FileKey, val current: Boolean)
     class Ticket internal constructor(internal val client: Client, internal val cleanup: Operation?)
     class Operation internal constructor(val file: FileKey)
-    enum class Phase { Reserved, Started, Withdrawing, Stopped, Discarded, Rescanned }
+    enum class Phase { Reserved, Started, Verified, Withdrawing, Stopped, Discarded, Rescanned }
 
-    private val pinned = generation()
     private var selected: Client? = null
-    private val retired = java.util.Collections.newSetFromMap(java.util.WeakHashMap<Client, Boolean>())
     private var proposal: Ticket? = null
     private var cleanupOnly = false
     private var consent: Wake? = null
     private var snapshot: Facts? = null
-    private var epoch = Long.MIN_VALUE
     private var issued: Wake? = null
     var wake: Wake? = null
         private set
-    var operation: Operation? = null
-        private set
-    var phase: Phase? = null
-        private set
+    var operation: Operation?
+        get() = journal.operation
+        private set(value) { journal.operation = value }
+    var phase: Phase?
+        get() = journal.phase
+        private set(value) { journal.phase = value }
 
-    private fun valid(c: Client) = c.site == site && c.generation == pinned && generation() == pinned
+    init {
+        check(journal.generation() == journal.pinned)
+        journal.owner?.let { check(it.coldReplace()) }
+        journal.owner = this
+    }
+
+    private fun valid(c: Client) = live() && c.site == journal.site && c.generation == journal.pinned
     private fun owns(c: Client, op: Operation) = c === selected && op === operation && valid(c)
 
     // A rotated client gets only the exact outstanding receipt. Live work needs a second setup.
     fun prepare(c: Client): Ticket? {
         if (!valid(c) || c === selected || c in retired || proposal != null) return null
-        if (operation != null && phase != Phase.Rescanned) return null
+        if (selected != null && operation != null && phase != Phase.Rescanned) return null
         return Ticket(c, operation).also { proposal = it }
     }
 
@@ -52,15 +78,16 @@ class DeliveryOwner(private val site: String, private val generation: () -> Long
     }
 
     fun abandon(ticket: Ticket): Boolean {
-        if (proposal !== ticket) return false
+        if (!live() || proposal !== ticket) return false
+        retired.add(ticket.client)
         proposal = null
         return true
     }
 
     /** Trusted producer publishes each selection with an increasing epoch, including equal reissues. */
     fun select(facts: Facts): Wake? {
-        if (facts.epoch <= epoch) return null
-        epoch = facts.epoch
+        if (!live() || facts.epoch <= journal.epoch) return null
+        journal.epoch = facts.epoch
         val view = facts.copy(
             catalogue = facts.catalogue.mapValues { it.value.toList() },
             completed = facts.completed.toSet(),
@@ -86,7 +113,7 @@ class DeliveryOwner(private val site: String, private val generation: () -> Long
     }
 
     fun approve(request: Wake): Boolean {
-        if (request !== wake || operation != null || selected == null || cleanupOnly || proposal != null) return false
+        if (!live() || request !== wake || operation != null || selected == null || cleanupOnly || proposal != null) return false
         val view = snapshot ?: return false
         if (view.network != Network.Metered || PrefetchPolicy.decide(view, once = request.file) !is Fetch) return false
         consent = request
@@ -94,7 +121,7 @@ class DeliveryOwner(private val site: String, private val generation: () -> Long
     }
 
     fun stop(request: Wake): Boolean {
-        if (request !== wake) return false
+        if (!live() || request !== wake) return false
         consent = null
         wake = null
         if (request === issued) withdrawActive()
@@ -102,6 +129,7 @@ class DeliveryOwner(private val site: String, private val generation: () -> Long
     }
 
     fun conditions(network: Network, meteredSetting: Boolean, noRoom: Set<FileKey>) {
+        if (!live()) return
         val view = snapshot ?: return
         snapshot = view.copy(network = network, allowMetered = meteredSetting,
             catalogue = view.catalogue.mapValues { (_, files) -> files.map { it.copy(fits = it.key !in noRoom) } })
@@ -121,21 +149,48 @@ class DeliveryOwner(private val site: String, private val generation: () -> Long
     fun reserve(c: Client, request: Wake): Operation? {
         if (selected !== c || cleanupOnly || proposal != null || !valid(c) || operation != null) return null
         if (!permitted(request)) return null
+        val state = try {
+            port?.state(request.file.id())?.value
+        } catch (_: NoSuchElementException) {
+            return null
+        }
+        if (state != null && state !is DeliveryState.NotInstalled && state !is DeliveryState.Failed) return null
+        if (state == DeliveryState.Failed(DeliveryFailure.Integrity) && snapshot?.trigger != Trigger.Retry) return null
         issued = request
         phase = Phase.Reserved
         return Operation(request.file).also { operation = it }
     }
 
-    fun start(c: Client, op: Operation): Boolean {
+    suspend fun start(c: Client, op: Operation): Boolean {
         if (!owns(c, op) || phase != Phase.Reserved || !permitted(issued)) return false
+        if (port != null) {
+            val view = checkNotNull(snapshot)
+            port.fetch(op.file.id(), view.allowMetered || consent === issued)
+            journal.attempt = checkNotNull(script?.active)
+        }
         phase = Phase.Started
         return true
     }
 
     fun acceptsByte(c: Client, op: Operation) = owns(c, op) && phase == Phase.Started && permitted(issued)
 
+    internal fun advance(c: Client, op: Operation, event: Event): Boolean {
+        if (!acceptsByte(c, op)) return false
+        val attempt = journal.attempt ?: return false
+        if (script?.advance(attempt, event) != true) return false
+        when (event) {
+            Event.Verified -> phase = Phase.Verified
+            is Event.Fail -> withdrawActive()
+            else -> Unit
+        }
+        return true
+    }
+
     private fun withdrawActive() {
-        if (phase == Phase.Reserved || phase == Phase.Started) phase = Phase.Withdrawing
+        if (phase != Phase.Reserved && phase != Phase.Started) return
+        phase = Phase.Withdrawing
+        consent = null
+        journal.attempt?.let { port?.cancel(it.unit) }
     }
 
     fun withdraw(c: Client, op: Operation): Boolean {
@@ -145,23 +200,50 @@ class DeliveryOwner(private val site: String, private val generation: () -> Long
         return true
     }
 
-    /** Each step represents the corresponding transport acknowledgement. */
+    /** Observe exact stop and discard receipts, then re-read the versioned file through the port. */
     fun confirm(c: Client, op: Operation, next: Phase): Boolean {
-        if (!owns(c, op) || cleanupOnly) return false
-        val expected = when (phase) {
-            Phase.Withdrawing -> Phase.Stopped
-            Phase.Stopped -> Phase.Discarded
-            Phase.Discarded -> Phase.Rescanned
-            else -> return false
+        if (!owns(c, op)) return false
+        val attempt = journal.attempt
+        val accepted = when (phase) {
+            Phase.Withdrawing -> next == Phase.Stopped &&
+                (attempt == null || script?.advance(attempt, Event.Stopped) == true)
+            Phase.Stopped -> next == Phase.Discarded &&
+                (attempt == null || script?.advance(attempt, Event.Discard(attempt)) == true)
+            Phase.Verified, Phase.Discarded -> {
+                if (next != Phase.Rescanned || script?.active != null) return false
+                val state = port?.state(op.file.id())?.value
+                if (phase == Phase.Verified) state == DeliveryState.Installed
+                else state == null || state is DeliveryState.NotInstalled || state is DeliveryState.Failed
+            }
+            else -> false
         }
-        if (next != expected) return false
+        if (!accepted) return false
         phase = next
         return true
     }
 
+    fun ready() = live() && snapshot?.let(PrefetchPolicy::ready) == true
+
+    private fun afterInstall(view: Facts, file: FileKey): Wake? {
+        val files = view.catalogue.getValue(file.chapter).map {
+            if (it.key == file) it.copy(status = Status.Verified) else it
+        }
+        val updated = view.copy(
+            trigger = if (view.trigger == Trigger.Retry) Trigger.CurrentRequested else view.trigger,
+            catalogue = view.catalogue + (file.chapter to files),
+        )
+        snapshot = updated
+        val next = PrefetchPolicy.decide(updated.copy(network = Network.Unmetered)) as? Fetch
+        return next?.takeIf { it.file.chapter == file.chapter }?.let { Wake(it.file, it.current) }
+    }
+
     fun consume(c: Client, op: Operation): Boolean {
         if (!owns(c, op) || proposal != null || phase != Phase.Rescanned) return false
-        if (issued === wake) wake = null
+        if (issued != null && issued === wake) {
+            wake = if (port?.state(op.file.id())?.value == DeliveryState.Installed)
+                afterInstall(checkNotNull(snapshot), op.file) else null
+        }
+        journal.attempt = null
         consent = null
         issued = null
         operation = null
@@ -174,9 +256,11 @@ class DeliveryOwner(private val site: String, private val generation: () -> Long
         return true
     }
 
-    /** Simulated cold replacement at the rescan boundary. The external operation survives, local rights do not. */
+    /** Cold replacement retains only the external operation and its cleanup obligations. */
     fun coldReplace(): Boolean {
-        if (operation != null && phase != Phase.Rescanned) return false
+        if (!live() || port == null && operation != null && phase != Phase.Rescanned) return false
+        withdrawActive()
+        proposal?.let { retired.add(it.client) }
         selected?.let { retired.add(it) }
         selected = null
         proposal = null

@@ -26,7 +26,9 @@ object PrefetchPolicy {
     }
 
     private fun Facts.files(n: Int) = catalogue[n]?.takeIf { list ->
-        list.isNotEmpty() && list.all { it.key.title == title && it.key.chapter == n }
+        title.isNotBlank() && list.isNotEmpty() && list.distinctBy { it.key.name }.size == list.size && list.all {
+            it.key.title == title && it.key.chapter == n && it.key.name.isNotBlank() && it.key.version.isNotBlank()
+        }
     }
 
     private fun Facts.unlocked() = chapter > 0 && (chapter == 1 || (title to chapter - 1) in completed)
@@ -42,7 +44,7 @@ object PrefetchPolicy {
         }
         val current = when (trigger) {
             Trigger.CurrentRequested, Trigger.Retry -> true
-            Trigger.Entered -> !ready(this)
+            Trigger.Entered -> if (ready(this)) false else return Decision.Idle
             Trigger.Finished, Trigger.ForegroundBetweenChapters -> false
         }
         if (active?.current == true) {
