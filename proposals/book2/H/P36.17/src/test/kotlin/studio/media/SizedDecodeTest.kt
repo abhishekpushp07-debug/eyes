@@ -1,0 +1,253 @@
+package studio.media
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import studio.media.image.SizedDecode
+import studio.media.image.SizedDecode.Picture
+import studio.media.image.SizedDecode.Request
+import studio.media.image.SizedDecode.Size
+import studio.media.image.SizedDecode.Tile
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
+import java.util.concurrent.TimeUnit
+import kotlin.math.abs
+
+internal class SizedDecodeTest {
+    private val full = Size(2048, 2048)
+    private val photo = Picture("photo", full)
+    private val bubble = Size(192, 128)
+
+    @Test
+    fun physicalSlotBoundsPreserveAspectAndAvoidUpscaling() {
+        val cache = SizedDecode<Request>(1_000_000, true) { request, _ -> request }
+        val cases =
+            mapOf(
+                full to Size(128, 128),
+                Size(2048, 512) to Size(192, 48),
+                Size(512, 2048) to Size(32, 128),
+                Size(17, 13) to Size(17, 13),
+                Size(1, Int.MAX_VALUE) to Size(1, 128),
+                Size(Int.MAX_VALUE, 1) to Size(192, 1),
+            )
+        for ((source, expected) in cases) {
+            val output = checkNotNull(cache.slot(Picture("picture", source), bubble)).output
+            assertEquals(expected, output)
+            assertTrue(output.width <= bubble.width && output.height <= bubble.height)
+        }
+    }
+
+    @Test
+    fun zoomBoundaryUsesScreenThenOnlyOneFullResolutionSourceRegion() {
+        val calls = mutableListOf<Request>()
+        val cache = SizedDecode<Request>(8_000_000, true) { request, _ -> request.also(calls::add) }
+        val screen = Size(1080, 1920)
+        val tile = Tile(1831, 1557, Size(217, 491))
+        val scaled = checkNotNull(cache.viewer(photo, screen, 2.0, tile))
+        assertEquals(Size(1080, 1080), scaled.output)
+        assertNull(scaled.tile)
+        val detail = checkNotNull(cache.viewer(photo, screen, 3.0, tile))
+        assertEquals(tile, detail.tile)
+        assertEquals(tile.size, detail.output)
+        assertSame(detail, cache.viewer(photo, screen, Math.nextUp(2.0), tile))
+        assertEquals(1, calls.count { it.tile != null })
+        assertThrows(IllegalArgumentException::class.java) { cache.viewer(photo, screen, 3.0) }
+        assertThrows(IllegalArgumentException::class.java) {
+            cache.viewer(photo, screen, 3.0, tile.copy(left = Int.MAX_VALUE))
+        }
+        for (bad in listOf(Double.NaN, Double.POSITIVE_INFINITY, 0.0, -1.0)) {
+            assertThrows(IllegalArgumentException::class.java) { cache.viewer(photo, screen, bad, tile) }
+        }
+        assertEquals(2, calls.size)
+    }
+
+    @Test
+    fun shaderAndPlatformPolicySelectDistinctCompatibleImages() {
+        for (allowed in listOf(true, false)) {
+            var calls = 0
+            val cache = SizedDecode<Request>(1_000_000, allowed) { request, _ ->
+                calls++
+                request
+            }
+            cache.duringTyping(photo, bubble)
+            assertEquals(allowed, checkNotNull(cache.slot(photo, bubble)).hardware)
+            assertFalse(checkNotNull(cache.slot(photo, bubble, shader = true)).hardware)
+            assertEquals(if (allowed) 2 else 1, calls)
+        }
+    }
+
+    @Test
+    fun twelvePicturesScrollOutAndBackWithOnePrefetchAndFourPaddedImages() {
+        val pictures = List(12) { Picture(it.toString(), full) }
+        val starts = IntArray(12)
+        val padded = 128 * 128 * 4 + 64
+        val limit = 4L * padded + 1
+        val cache = SizedDecode<ByteArray>(limit, true) { request, grow ->
+            assertEquals(Size(128, 128), request.output)
+            val id = request.picture.id.toInt()
+            starts[id]++
+            assertTrue(grow(64))
+            ByteArray(padded) { id.toByte() }
+        }
+        val windows = (0..9).map { it to 1 } + (8 downTo 0).map { it to -1 }
+        for ((first, step) in windows) {
+            val distances =
+                pictures.indices.associate { index ->
+                    index.toString() to abs(index - index.coerceIn(first, first + 2))
+                }
+            cache.viewport(distances)
+            for (index in first..first + 2) {
+                val pixels = checkNotNull(cache.slot(pictures[index], bubble))
+                assertEquals(index, pixels.first().toInt())
+            }
+            val next = if (step > 0) first + 3 else first - 1
+            if (next in pictures.indices) cache.duringTyping(pictures[next], bubble)
+            assertTrue(cache.accountedBytes in 1 until limit)
+        }
+        assertEquals(List(8) { 2 } + List(4) { 1 }, starts.toList())
+        assertEquals(4L * padded, cache.peakBytes)
+    }
+
+    @Test
+    fun impossibleAdmissionProtectsVisibleImagesAndAvoidsPartialEvictions() {
+        var calls = 0
+        val cache = SizedDecode<Request>(512, false) { request, _ ->
+            calls++
+            request
+        }
+        val near = Picture("near", full)
+        val first = cache.slot(photo, Size(8, 8))
+        val second = cache.slot(near, Size(8, 8))
+        cache.viewport(mapOf(photo.id to 0, near.id to 1))
+        assertNull(cache.slot(Picture("third", full), Size(9, 9)))
+        assertSame(first, cache.slot(photo, Size(8, 8)))
+        assertSame(second, cache.slot(near, Size(8, 8)))
+        assertEquals(2, calls)
+    }
+
+    @Test
+    fun anOldHeadroomQuoteAllowsTheKnownOverrun() {
+        val limit = 122_880
+        val pinned = ByteArray(16_384)
+        val initial = ByteArray(36_864)
+        val first = ByteArray(1_024)
+        val staleRoom = limit - pinned.size - initial.size - first.size
+        val peer = ByteArray(65_536)
+        val late = 47_360 - initial.size - first.size
+        assertTrue(late <= staleRoom)
+        val second = ByteArray(late)
+        val observed = listOf(pinned, initial, first, peer, second).sumOf { it.size }
+        assertEquals(129_280, observed)
+        assertEquals(6_400, observed - limit)
+    }
+
+    @Test
+    fun competingReservationBetweenChunksAllowsExactFitAndBlocksAllThreeOverruns() {
+        for (target in listOf(40_960, 40_961, 43_264, 47_360)) {
+            compete(target)
+        }
+    }
+
+    private fun compete(target: Int) {
+        val worker = Executors.newSingleThreadExecutor()
+        val reserved = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val peer = Picture("peer", full)
+        val anchor = Picture("anchor", full)
+        var allocated = 0
+        lateinit var pending: Future<ByteArray?>
+        lateinit var cache: SizedDecode<ByteArray>
+        cache = SizedDecode(122_880, true) { request, grow ->
+            when (request.picture) {
+                anchor -> ByteArray(16_384)
+                peer -> {
+                    reserved.countDown()
+                    check(release.await(15, TimeUnit.SECONDS))
+                    ByteArray(65_536)
+                }
+                else -> {
+                    allocated = 36_864
+                    assertTrue(grow(1_024))
+                    allocated += 1_024
+                    pending = worker.submit<ByteArray?> { cache.slot(peer, Size(128, 128)) }
+                    check(reserved.await(15, TimeUnit.SECONDS))
+                    assertEquals(119_808L, cache.accountedBytes)
+                    assertNull(cache.slot(peer, Size(128, 128)))
+                    if (grow((target - allocated).toLong())) {
+                        allocated = target
+                        ByteArray(allocated)
+                    } else {
+                        null
+                    }
+                }
+            }
+        }
+        try {
+            cache.viewport(mapOf(anchor.id to 0, photo.id to 0, peer.id to 0))
+            assertNotNull(cache.slot(anchor, Size(64, 64)))
+            val result = cache.slot(photo, Size(96, 96))
+            val fits = target == 40_960
+            assertEquals(fits, result != null)
+            assertEquals(if (fits) target else 37_888, allocated)
+            assertEquals(if (fits) 122_880L else 119_808L, cache.peakBytes)
+            assertEquals(if (fits) 122_880L else 81_920L, cache.accountedBytes)
+            release.countDown()
+            val completed = pending.get(15, TimeUnit.SECONDS)
+            assertNotNull(completed)
+            assertSame(completed, cache.slot(peer, Size(128, 128)))
+            assertEquals(if (fits) 122_880L else 81_920L, cache.accountedBytes)
+        } finally {
+            release.countDown()
+            worker.shutdownNow()
+        }
+    }
+
+    @Test
+    fun failedGrowthCannotPublishOrStealAReplacementReservation() {
+        var starts = 0
+        lateinit var old: (Long) -> Boolean
+        val cache = SizedDecode<Request>(70_000, true) { request, grow ->
+            starts++
+            if (starts == 1) {
+                old = grow
+                assertTrue(grow(10))
+                assertFalse(grow(Long.MAX_VALUE))
+                assertFalse(grow(1))
+            } else {
+                assertFalse(old(1))
+            }
+            request
+        }
+        assertNull(cache.slot(photo, bubble))
+        assertEquals(0L, cache.accountedBytes)
+        assertNotNull(cache.slot(photo, bubble))
+        assertFalse(old(1))
+        assertEquals(65_536L, cache.accountedBytes)
+        assertEquals(2, starts)
+    }
+
+    @Test
+    fun exceptionRollsBackAndOverflowIsRejectedBeforeDispatch() {
+        var calls = 0
+        val cache = SizedDecode<Request>(Long.MAX_VALUE, true) { request, grow ->
+            calls++
+            if (calls == 1) {
+                assertTrue(grow(100))
+                throw IllegalStateException("interrupted")
+            }
+            request
+        }
+        val huge = Size(Int.MAX_VALUE, Int.MAX_VALUE)
+        assertNull(cache.slot(Picture("huge", huge), huge))
+        assertThrows(IllegalStateException::class.java) { cache.slot(photo, bubble) }
+        assertEquals(0L, cache.accountedBytes)
+        assertNotNull(cache.slot(photo, bubble))
+        assertEquals(2, calls)
+    }
+}
