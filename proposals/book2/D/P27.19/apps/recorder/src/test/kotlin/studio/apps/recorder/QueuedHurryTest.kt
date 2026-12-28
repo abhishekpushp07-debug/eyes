@@ -5,7 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import studio.apps.recorder.play.RecordingPlayback
 import studio.apps.recorder.play.RecordingPlayback.Caption
-import studio.apps.recorder.play.RecordingPlayback.Occurrence
+import studio.apps.recorder.play.RecordingPlayback.Selection
+import studio.apps.recorder.play.RecordingPlayback.Track
 
 class QueuedHurryTest {
     @Test fun earlierControlCannotCutTheNextLine() {
@@ -19,7 +20,8 @@ class QueuedHurryTest {
             override fun fadeOut(durationMs: Long) { events += "fade" }
         }
         val lines = listOf(Caption(0, "A"), Caption(100, "B"))
-        val live = RecordingPlayback(lines, 200, Occurrence(voice)) { events += it.text }
+        val track = Track(lines, 200)
+        val live = RecordingPlayback(track, Selection().select(track, voice)) { events += it.text }
         val idle = live.hurryAction()
         live.beginLine(0)
         val old = live.hurryAction()
@@ -54,7 +56,8 @@ class QueuedHurryTest {
             }
             override fun release() { events += "release" }
         }
-        live = RecordingPlayback(listOf(Caption(0, "A")), 100, Occurrence(clip)) { events += it.text }
+        val track = Track(listOf(Caption(0, "A")), 100)
+        live = RecordingPlayback(track, Selection().select(track, clip)) { events += it.text }
         live.beginLine(0)
         live.hurry()
         live.close()

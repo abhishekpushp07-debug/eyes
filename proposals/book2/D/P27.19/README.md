@@ -2,9 +2,11 @@
 
 JVM proposal for 5318a2b. P27.16, P27.18, P19.08, P23.01, P25.25, P26.01 and Book 1 GO remain prerequisites.
 
-The host supplies validated lines in reveal order from one selected recording. It checks the chosen asset and grants one Occurrence per authorized voice clip outside both restorable copies. The clip plays on the voice bus to an exclusive bound. Use the finished player as the RecordingView player, or pass a reveal callback for live playback. Sample advanceBy from the frame clock. Visibility and focus loss pause playback. Resume explicitly. Queue hurryAction() for a particular live line. Call close() on disposal.
+The serialized host freezes validated captions in a fresh Track per recording. Keep one Selection outside both restorable copies. Call select(track, clip) with a fresh, independently authorized voice handle. The session retains handle identities and rejects reuse even during release. The host must never alias a resource behind different handles. Only the exact track can claim the current grant once. Replacing or withdrawing it closes the prior player or releases an unused handle before return. Never regenerate grants from either copy. A muted player ignores the grant, so the host still owns it. Close silent players and views separately. The host must match the view and asset to that track.
 
-Ownership transfers after validation only for enabled sound. A muted player leaves the grant with the host. A consumed grant cannot authorize another instance. Without a grant the cursor runs silently. The host serializes director actions. Completion guards nested finish and disposal from the clip. The clip and authority here are in memory. No claim of persistent recovery, authentication, real bus arbitration, rendering, audio output or release of a performed stop. The 40 ms fade is provisional.
+Use the finished player as the RecordingView player or supply a director reveal callback for live lines. Queue hurryAction() for a particular line. Sample advanceBy on the frame clock, resume explicitly after focus or visibility loss and close on disposal. The clip stops at the exclusive end. The 40 ms fade is provisional.
+
+Synthetic JVM checks include two stale copies, equal-track replacement and withdrawal during synchronous clip callbacks. Host and nonthrowing clip handles are trusted in memory. Durable recovery, real output, bus arbitration, rendering and performed stops remain open.
 
 Run from the archive root with a JDK and existing Kotlin and JUnit jars in LIB. P27.16 fixtures stand in for row and ID types during this standalone check only.
 

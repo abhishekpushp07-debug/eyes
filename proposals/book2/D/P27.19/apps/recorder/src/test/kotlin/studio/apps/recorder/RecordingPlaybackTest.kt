@@ -13,7 +13,8 @@ import studio.kernel.ContactId
 import studio.kernel.ThreadId
 import studio.apps.recorder.play.RecordingPlayback
 import studio.apps.recorder.play.RecordingPlayback.Caption
-import studio.apps.recorder.play.RecordingPlayback.Occurrence
+import studio.apps.recorder.play.RecordingPlayback.Selection
+import studio.apps.recorder.play.RecordingPlayback.Track
 
 class RecordingPlaybackTest {
     private val lines = listOf(Caption(200, "A"), Caption(5000, "B"), Caption(7000, "C"))
@@ -32,8 +33,9 @@ class RecordingPlaybackTest {
         override fun release() { events += "release" }
         override fun fadeOut(durationMs: Long) { events += "fade $durationMs" }
     }
-    private val finished = RecordingPlayback(lines, 8000, Occurrence(clip))
-    private fun live(soundOn: Boolean = true) = RecordingPlayback(lines, 8000, Occurrence(clip), soundOn) {
+    private val track = Track(lines, 8000)
+    private val finished by lazy { RecordingPlayback(track, Selection().select(track, clip)) }
+    private fun live(soundOn: Boolean = true) = RecordingPlayback(track, Selection().select(track, clip), soundOn) {
         events += "reveal ${it.text}"
     }
 
@@ -123,7 +125,7 @@ class RecordingPlaybackTest {
     }
 
     @Test fun mutedClockAndDirectorNeverTouchAudio() {
-        val silent = RecordingPlayback(lines, 8000, Occurrence(clip), false)
+        val silent = RecordingPlayback(track, Selection().select(track, clip), false)
         silent.play()
         silent.advanceBy(5200)
         assertEquals(lines[1], silent.highlighted)
@@ -139,7 +141,8 @@ class RecordingPlaybackTest {
     @Test fun malformedOrUnwrittenSoundCannotStart() {
         for (captions in listOf(emptyList(), lines.reversed(), lines + lines.last(),
             lines + Caption(8000, "D"), lines + Caption(7200, " "))) {
-            assertFailsWith<IllegalArgumentException> { RecordingPlayback(captions, 8000, Occurrence(clip)) }
+            val invalid = Track(captions, 8000)
+            assertFailsWith<IllegalArgumentException> { RecordingPlayback(invalid, Selection().select(invalid, clip)) }
         }
         assertFailsWith<IllegalArgumentException> { live().beginLine(1) }
         assertEquals(emptyList(), events)
@@ -167,15 +170,15 @@ class RecordingPlaybackTest {
     }
 
     @Test fun oldCopiesCannotReclaimOrReleaseAfterDisposal() {
-        val authority = Occurrence(clip)
+        val authority = Selection().select(track, clip)
         val snapshots = List(2) { lines.toList() }
-        val owner = RecordingPlayback(lines, 8000, authority) { error("stale reveal") }
+        val owner = RecordingPlayback(track, authority) { error("stale reveal") }
         owner.beginLine(0)
         val queued = owner.hurryAction()
         owner.close()
         queued()
         for (copy in snapshots) {
-            assertFailsWith<IllegalStateException> { RecordingPlayback(copy, 8000, authority) }
+            assertFailsWith<IllegalStateException> { RecordingPlayback(Track(copy, 8000), authority) }
             owner.close()
             owner.finishLine(0)
             owner.play()
@@ -184,34 +187,133 @@ class RecordingPlaybackTest {
     }
 
     @Test fun muteDoesNotClaimTheVoiceOrPauseOnAudioFocusLoss() {
-        val authority = Occurrence(clip)
-        val silent = RecordingPlayback(lines, 8000, authority, false)
+        val authority = Selection().select(track, clip)
+        val silent = RecordingPlayback(track, authority, false)
         silent.play()
         silent.focus(false)
         silent.advanceBy(5200)
         assertEquals(lines[1], silent.highlighted)
         silent.close()
         assertEquals(emptyList(), events)
-        RecordingPlayback(lines, 8000, authority).close()
+        RecordingPlayback(track, authority).close()
         assertEquals(listOf("release"), events)
     }
 
     @Test fun mutedPlaybackAcceptsTheSameCoincidentAndEmptyTicksAsTheSilentCursor() {
-        val authority = Occurrence(clip)
+        val authority = Selection().select(track, clip)
         val coincident = listOf(Caption(50, "X"), Caption(50, "Y"))
-        val muted = RecordingPlayback(coincident, 50, authority, soundOn = false)
+        val muted = RecordingPlayback(Track(coincident, 50), authority, soundOn = false)
         muted.play()
         muted.advanceBy(50)
         assertEquals(coincident.last(), muted.highlighted)
         assertFalse(muted.playing)
         muted.close()
-        val empty = RecordingPlayback(emptyList(), 0, authority, soundOn = false)
+        val empty = RecordingPlayback(Track(emptyList(), 0), authority, soundOn = false)
         empty.play()
         assertFalse(empty.playing)
         empty.close()
         assertEquals(emptyList(), events)
-        assertFailsWith<IllegalArgumentException> { RecordingPlayback(coincident, 50, authority) }
-        RecordingPlayback(lines, 8000, authority).close()
+        assertFailsWith<IllegalArgumentException> { RecordingPlayback(Track(coincident, 50), authority) }
+        RecordingPlayback(track, authority).close()
         assertEquals(listOf("release"), events)
+    }
+
+    @Test fun matchingRowsDoNotGrantAccessToAnotherRecordingOrSurviveWithdrawal() {
+        val host = Selection()
+        val grant = host.select(track, clip)
+        val copies = List(2) { Track(lines.toList(), 8000) }
+        for (copy in copies) assertFailsWith<IllegalStateException> { RecordingPlayback(copy, grant) }
+        val owner = RecordingPlayback(track, grant)
+        owner.play()
+        host.withdraw()
+        host.withdraw()
+        repeat(2) { assertFailsWith<IllegalStateException> { RecordingPlayback(track, grant) } }
+        owner.play()
+        owner.seek(50)
+        owner.close()
+        assertEquals(listOf("play 0..<8000", "pause", "release"), events)
+    }
+
+    @Test fun supersededUnusedGrantCannotClaimEvenTheSameTrack() {
+        val host = Selection()
+        val first = host.select(track, clip)
+        val other = object : RecordingPlayback.VoiceClip by clip {
+            override fun release() { events += "other release" }
+        }
+        val next = host.select(track, other)
+        repeat(2) { assertFailsWith<IllegalStateException> { RecordingPlayback(track, first) } }
+        val current = RecordingPlayback(track, next)
+        current.close()
+        host.withdraw()
+        assertEquals(listOf("release", "other release"), events)
+    }
+
+    @Test fun replacingInsidePositionReadRetiresQueuedHurryAndSeekBeforeUse() {
+        for (live in listOf(false, true)) {
+            events.clear()
+            val host = Selection()
+            lateinit var queued: () -> Unit
+            val other = object : RecordingPlayback.VoiceClip by clip {
+                override fun release() { events += "other release" }
+            }
+            val old = object : RecordingPlayback.VoiceClip by clip {
+                override val positionMs: Long
+                    get() {
+                        host.select(track, other)
+                        queued()
+                        return 500L
+                    }
+            }
+            val grant = host.select(track, old)
+            val player = if (live) RecordingPlayback(track, grant) { error("stale reveal") }
+                else RecordingPlayback(track, grant)
+            if (live) player.beginLine(0) else player.play()
+            queued = player.hurryAction()
+            if (live) player.hurry() else player.seek(8000)
+            queued()
+            player.close()
+            host.withdraw()
+            assertFalse(player.playing)
+            val start = if (live) "play 200..<5000" else "play 0..<8000"
+            assertEquals(listOf(start, "pause", "release", "other release"), events)
+        }
+    }
+
+    @Test fun withdrawalDuringReleaseCannotResurrectThePendingReplacement() {
+        val host = Selection()
+        val old = object : RecordingPlayback.VoiceClip by clip {
+            override fun release() {
+                events += "old release"
+                host.withdraw()
+            }
+        }
+        val player = RecordingPlayback(track, host.select(track, old))
+        val revoked = host.select(track, clip)
+        assertFailsWith<IllegalStateException> { RecordingPlayback(track, revoked) }
+        host.withdraw()
+        player.close()
+        assertEquals(listOf("old release", "release"), events)
+    }
+
+    @Test fun selectingTheSameHandleTwiceCannotDisposeOrReviveItEvenDuringRelease() {
+        val host = Selection()
+        val otherTrack = Track(lines, 8000)
+        val handle = object : RecordingPlayback.VoiceClip by clip {
+            override fun release() {
+                events += "old release"
+                assertFailsWith<IllegalStateException> { host.select(otherTrack, this) }
+            }
+        }
+        val first = host.select(track, handle)
+        assertFailsWith<IllegalStateException> { host.select(track, handle) }
+        val owner = RecordingPlayback(track, first)
+        assertFailsWith<IllegalStateException> { host.select(otherTrack, handle) }
+        owner.play()
+        val next = host.select(otherTrack, clip)
+        assertFailsWith<IllegalStateException> { host.select(track, handle) }
+        RecordingPlayback(otherTrack, next).close()
+        host.withdraw()
+        assertFailsWith<IllegalStateException> { host.select(track, clip) }
+        assertEquals(listOf("play 0..<8000", "pause", "old release", "release"), events)
     }
 }

@@ -1,14 +1,15 @@
 package studio.apps.recorder.play
 
+import java.util.IdentityHashMap
+
 /**
  * One recording, one resolved path. A reveal callback selects live mode.
  * Only the director starts and completes live lines. Playback time never
  * publishes a row or gives access to a future line.
  */
 internal class RecordingPlayback(
-    captions: List<Caption>,
-    durationMs: Long,
-    clip: Occurrence? = null,
+    track: Track,
+    clip: Selection.Occurrence? = null,
     soundOn: Boolean = true,
     private val reveal: ((Caption) -> Unit)? = null,
 ) : Playback {
@@ -25,7 +26,13 @@ internal class RecordingPlayback(
         fun release()
     }
 
-    private val lines = captions.toList()
+    /** A host-created identity. Even equal recordings can have different media. */
+    class Track(captions: List<Caption>, val durationMs: Long) {
+        val lines = buildList { addAll(captions) }
+    }
+
+    private val lines = track.lines
+    private val durationMs = track.durationMs
     private val cursor = Scrubber(durationMs, lines.map { it.markMs })
     private var closed = false
     private var visible = true
@@ -43,18 +50,42 @@ internal class RecordingPlayback(
         }
     }
 
-    // Only the ordered host can grant a fresh occurrence, outside both playback snapshots.
-    class Occurrence(private val clip: VoiceClip) {
-        private var claimed = false
+    /** One serialized host retains the selection outside both restorable copies. */
+    class Selection {
+        private val issued = IdentityHashMap<VoiceClip, Unit>()
+        private var current: Occurrence? = null
+        private var retire: (() -> Unit)? = null
 
-        fun claim(): VoiceClip {
-            check(!claimed)
-            claimed = true
-            return clip
+        fun select(track: Track, clip: VoiceClip): Occurrence {
+            check(issued.put(clip, Unit) == null)
+            val next = Occurrence(track, clip)
+            val previous = retire
+            current = next
+            retire = clip::release
+            previous?.invoke()
+            return next
+        }
+
+        fun withdraw() {
+            val previous = retire
+            current = null
+            retire = null
+            previous?.invoke()
+        }
+
+        inner class Occurrence(private val track: Track, private val clip: VoiceClip) {
+            private var claimed = false
+
+            fun claim(request: Track, owner: RecordingPlayback): VoiceClip {
+                check(current === this && request === track && !claimed)
+                claimed = true
+                retire = owner::close
+                return clip
+            }
         }
     }
 
-    private val voice = if (soundOn) clip?.claim() else null
+    private val voice = if (soundOn) clip?.claim(track, this) else null
     override val lengthMs get() = cursor.lengthMs
     override val ticksMs: List<Long>
         get() {
@@ -78,16 +109,20 @@ internal class RecordingPlayback(
     override fun advanceBy(elapsedMs: Long) {
         require(elapsedMs >= 0)
         if (!playing) return
-        if (voice != null) cursor.seek(voice.positionMs.coerceIn(start, end))
-        else cursor.advanceBy(minOf(elapsedMs, end - positionMs))
+        if (voice != null) {
+            val sample = voice.positionMs
+            if (closed) return
+            cursor.seek(sample.coerceIn(start, end))
+        } else cursor.advanceBy(minOf(elapsedMs, end - positionMs))
         if (positionMs == end) cursor.pause()
     }
 
     override fun pause() {
         if (!playing) return
         advanceBy(0)
-        if (playing) voice?.pause()
+        if (!playing) return
         cursor.pause()
+        voice?.pause()
     }
 
     fun focus(hasFocus: Boolean) {
@@ -108,6 +143,7 @@ internal class RecordingPlayback(
         check(reveal == null)
         val target = offsetMs.coerceIn(0L, end)
         if (target == end) pause()
+        if (closed) return
         cursor.seek(target)
         voice?.seek(target)
     }
@@ -116,10 +152,11 @@ internal class RecordingPlayback(
         if (closed) return
         closed = true
         active = null
+        val wasPlaying = playing
+        cursor.close()
         try {
-            pause()
+            if (wasPlaying) voice?.pause()
         } finally {
-            cursor.close()
             voice?.release()
         }
     }
