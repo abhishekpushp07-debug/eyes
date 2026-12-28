@@ -92,6 +92,9 @@ internal class PressBounds(
         override fun create(): Node = Node(press)
 
         override fun update(node: Node) {
+            // A same-size replacement can precede the next placement. Retire the old owner immediately.
+            node.onUnplaced()
+            node.press.coordinates = null
             node.press = press
         }
 

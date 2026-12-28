@@ -448,6 +448,7 @@ jobs:
                           print(f"draft_diagnostic={reason}")
                   positions = re.findall(
                       r"^e: [^\n]*/((?:ActionEdgeTest|BubbleEdges|CachedOwnerChecks|CachedReplyTest|"
+                      r"PressBounds|HeaderPlacementTest|ForwardEdgeTest|EdgePlacementFixture|"
                       r"HeaderChecks|HeaderHistory|HeaderPressTest|DelayedFooterTest|EarlierAccess|EdgeViewport|FollowLatest|"
                       r"RouteEdges|NoticePhotoRecipientTest|ReplyBubble|"
                       r"RowMenu|ComposeBubble|ComposeSelection|PhotoRoute|QuoteGestures|Selection|TextRoute)"
@@ -595,6 +596,8 @@ jobs:
               --tests studio.apps.chat.SessionVoiceTest \
               --tests studio.apps.chat.ForwardPressTest \
               --tests studio.apps.chat.MediaLayoutTest \
+              --tests studio.apps.chat.HeaderPlacementTest \
+              --tests studio.apps.chat.ForwardEdgeTest \
               --tests studio.apps.chat.EdgePlacementTest \
               --tests studio.apps.chat.EdgeMenuTest \
               --tests studio.apps.chat.RowMenuEntryTest \
@@ -1062,6 +1065,11 @@ jobs:
                   "revealBelowHiddenRows",
                   "revealAboveHiddenRows",
               })
+              check("HeaderPlacementTest", {
+                  "sameSizeReplacementAtLargeText",
+                  "sameSizeReplacementAtDoubleText",
+              })
+              check("ForwardEdgeTest", {"summaryRevealDependsOnForwardedMetadata"})
               check("EdgePlacementTest", {
                   "revealStopsAtTheOppositeEdgeWhenThePhotoIsTallerThanTheVisibleHistory",
                   "tapRevealsTheClippedPhotoAtTheNewOrigin",

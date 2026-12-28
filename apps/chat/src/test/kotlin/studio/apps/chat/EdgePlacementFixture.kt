@@ -25,6 +25,7 @@ import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
+import studio.script.model.ir.SayMeta
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
@@ -49,6 +50,7 @@ internal abstract class EdgePlacementFixture(
             fixture.words.text(it)
         }
     protected var reduceMotion = true
+    protected var neighborForwarded = false
     protected val shift = mutableStateOf(IntOffset.Zero)
     private val photo = 15
 
@@ -70,7 +72,7 @@ internal abstract class EdgePlacementFixture(
                             it == photo && neighbor != null -> neighbor
                             else -> Body.Text("Note $it")
                         }
-                    add(Op.Say(peer, body))
+                    add(Op.Say(peer, body, meta = SayMeta(forwarded = neighborForwarded && it == photo)))
                 }
                 add(Op.Say(me, Body.Text("Ready")))
                 add(Op.Lock("Finished", true))
