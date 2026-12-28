@@ -8,3 +8,7 @@ A reference identifies a profile by object identity. The platform adapter must s
 handle for the same profile in a session. It keeps the actual platform identifier private.
 The fake simulates button presses and external platform changes on one serialized driver.
 No adapter, persistence, UI, upload permission or Gradle integration is implied.
+
+The fake rotates an in-memory session marker synchronously on a profile transition. This lets
+P44.04 detect a departure and return even if observers see only the final state. A display name
+change leaves the same session active. The identity port and opaque handle are unchanged.

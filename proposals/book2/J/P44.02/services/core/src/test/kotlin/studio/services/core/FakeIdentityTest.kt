@@ -67,4 +67,19 @@ class FakeIdentityTest {
         assertFalse(type.declaredClasses.any { it.simpleName.contains("serializer", ignoreCase = true) })
         assertFalse(runCatching { Class.forName(type.name + "\$\$serializer") }.isSuccess)
     }
+
+    @Test
+    fun returningToTheSameProfileDoesNotRestoreAPreviousSession() {
+        val phone = FakeIdentity(signedIn)
+        val first = phone.session
+        phone.publish(signedIn.copy(displayName = "New"))
+        assertSame(first, phone.session)
+        for (state in listOf(SignedOut, Unavailable, SignedIn(PlayerRef(), signedIn.displayName))) {
+            val before = phone.session
+            phone.publish(state)
+            phone.publish(signedIn)
+            assertSame(signedIn, phone.state.value)
+            assertNotEquals(before, phone.session)
+        }
+    }
 }
