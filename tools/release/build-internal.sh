@@ -44,7 +44,8 @@ if [[ -n ${STUDIO_REVIEW_MEDIA:-} ]]; then
     release+=("-Pstudio.internalReviewMedia=$media" "-Pstudio.applicationId=studio.eyes.review")
     echo "Internal review media selected. Do not distribute publicly." >&2
 fi
-./gradlew "${release[@]}" :script:cli:installDist :app:assembleRelease :app:bundleRelease :app:sizeBudget :app:releaseAudit :sim:finalCampaign
+./gradlew "${release[@]}" :script:cli:installDist :app:assembleRelease :app:bundleRelease \
+    :app:nativeReport :app:sizeReport :app:sizeBudget :app:releaseAudit :sim:finalCampaign
 base=app/build/outputs
 bundle=$base/bundle/release/app-release.aab
 mapping=$base/mapping/release/mapping.txt
@@ -96,10 +97,14 @@ def inspect(archive, prefix):
     with zipfile.ZipFile(archive) as z:
         for entry in z.infolist():
             name = entry.filename
+            if entry.orig_filename != name:
+                sys.exit("Invalid pack entry")
             if not name.endswith('.pack'):
                 continue
             key = name.removeprefix(prefix)
-            if not name.startswith(prefix + 'assets/titles/') or key in packs:
+            parts = key.split('/')
+            if (not name.startswith(prefix + 'assets/titles/') or key in packs or len(parts) < 4 or
+                    '\\' in key or parts[-1] == '.pack' or any(p in ('', '.', '..') for p in parts)):
                 sys.exit("Invalid pack entry")
             with z.open(entry) as stream:
                 packs[key] = hashlib.file_digest(stream, 'sha256').hexdigest()

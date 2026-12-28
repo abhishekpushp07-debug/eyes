@@ -10,7 +10,7 @@ from zipfile import ZipFile
 
 class InternalExport(unittest.TestCase):
     def trial(self, reject='', *, change='', wrong_root='', mismatch=False, payload=b'synthetic', drift='',
-              baseline=False):
+              baseline=False, pack_path='s1/e02.pack', invalid_pack=False):
         with tempfile.TemporaryDirectory() as temp:
             base = Path(temp)
             root, out = base / 'checkout', base / 'delivery'
@@ -68,15 +68,15 @@ if test "$ext" = "$REJECT"; then exit 34; fi
                 return json.dumps(dict(title='sample', version=1, engineApi=1, files=entries),
                                   sort_keys=True, separators=(',', ':'))
 
-            compiled = {'title.pack': b'root', 's1/e01.pack': b'first', 's1/e02.pack': payload, 'catalog.days': bytes(8)}
+            compiled = {'title.pack': b'root', 's1/e01.pack': b'first', pack_path: payload, 'catalog.days': bytes(8)}
             put('build/releaseTitles/sample/index.json', index(compiled))
             packaged = compiled.copy()
             if drift in ('root-only', 'subset'):
-                del packaged['s1/e02.pack']
+                del packaged[pack_path]
             if drift == 'root-only':
                 del packaged['s1/e01.pack']
             if drift == 'wrong-hash':
-                packaged['s1/e02.pack'] = b'synThetic'
+                packaged[pack_path] = b'synThetic'
             compiler = root / 'build/releaseTitles/sample/index.json'
             if drift == 'redirect':
                 compiler.symlink_to(compiler.rename(root / 'other-index.json'))
@@ -92,7 +92,7 @@ if test "$ext" = "$REJECT"; then exit 34; fi
                     prefix = '' if prefix else 'base/'
                 files = packaged.copy()
                 if mismatch and path.suffix == '.apk':
-                    files['s1/e02.pack'] = b'different'
+                    files[pack_path] = b'different'
                 with ZipFile(path, 'w') as archive:
                     folder = prefix + 'assets/titles/'
                     archive.writestr(folder + 'catalog', b'sample\n')
@@ -115,7 +115,8 @@ if test "$ext" = "$REJECT"; then exit 34; fi
                 release, = (i for i, args in enumerate(calls) if ':sim:finalCampaign' in args)
                 self.assertTrue(any('gate' in args for args in calls[:release]))
                 required = {'-Pstudio.titles=sample', ':script:cli:installDist', ':app:assembleRelease',
-                            ':app:bundleRelease', ':app:sizeBudget', ':app:releaseAudit'}
+                            ':app:bundleRelease', ':app:sizeBudget', ':app:releaseAudit',
+                            ':app:nativeReport', ':app:sizeReport'}
                 self.assertLessEqual(required, set(calls[release]))
                 self.assertEqual([(i, arg) for i, args in enumerate(calls) for arg in args
                                   if arg.startswith('-Pstudio.baselineBundle')],
@@ -137,8 +138,9 @@ if test "$ext" = "$REJECT"; then exit 34; fi
                     self.assertFalse(any(base.glob('.studio-internal.*')))
                     return
                 self.assertIn('Release packs differ from compiler output', trial.stderr)
-            elif change or wrong_root or mismatch:
-                error = ('Artifact changed' if change else 'Invalid pack entry' if wrong_root else 'No matching pack set')
+            elif change or wrong_root or invalid_pack or mismatch:
+                error = ('Artifact changed' if change else 'No matching pack set' if mismatch else 'Invalid pack entry')
+                self.assertFalse(out.exists(), 'Delivered invalid artifacts')
                 self.assertEqual(trial.returncode, 1, trial.stderr)
                 self.assertIn(error, trial.stderr)
             else:
@@ -199,6 +201,13 @@ if test "$ext" = "$REJECT"; then exit 34; fi
         for extension in ('.aab', '.apk'):
             with self.subTest(extension=extension):
                 self.trial(wrong_root=extension)
+
+    def test_matching_archives_and_index_require_canonical_pack_paths(self):
+        nested = 'season/s1/e02.pack'
+        self.assertIn('assets/titles/sample/' + nested, self.trial(pack_path=nested))
+        for path in ('s1/../e02.pack', 's1/./e02.pack', 's1//e02.pack', '/e02.pack', r's1\e02.pack'):
+            with self.subTest(path=path):
+                self.trial(pack_path=path, invalid_pack=True)
 
     def test_mismatched_pack_bytes_prevent_delivery(self):
         self.trial(mismatch=True)
