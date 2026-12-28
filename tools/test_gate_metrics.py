@@ -4,6 +4,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from xml.etree.ElementTree import ParseError
 
 SCRIPT = Path(__file__).with_name("gate_metrics.py").resolve()
 PACK = "script/compiler", "studio.script.compiler.PackBudgetTest", "everyEpisodeFitsBothBudgets"
@@ -44,6 +45,18 @@ class GreenReportTest(unittest.TestCase):
         other.write_text('<testsuite name="foreign.FillStateTest" tests="1" skipped="1"/>')
         with self.assertRaises(ValueError):
             self.read(self.path, self.suite, {"first", "second"})
+
+    def test_report_at_one_mib_over_limit_and_truncated(self):
+        expected = {"first", "second"}
+        exact = self.xml.encode().ljust(1024 * 1024)
+        self.path.write_bytes(exact)
+        self.read(self.path, self.suite, expected)
+        self.path.write_bytes(exact + b" ")
+        with self.assertRaises(ValueError):
+            self.read(self.path, self.suite, expected)
+        self.path.write_text(self.xml[:-1])
+        with self.assertRaises(ParseError):
+            self.read(self.path, self.suite, expected)
 
     def test_rejects_replacements_and_malformed_reports(self):
         for before, after in (
@@ -437,6 +450,8 @@ class JourneyMetricsTest(unittest.TestCase):
              "singleLabel=0 route=0 available=-1 replyShort=-1 photoShort=-1 canReply=1")
     access = ("accessEdge=12 root=0 scale=1.3 observation=104 reply=1 proof=0 node=12 placed=0 "
               "photo=0 photoOption=-1 text=0")
+    compact_route = "routeEdge:1 12 0 1.3 104 1 0 12 0 0 0 0 0 -1 -1 -1 1"
+    compact_access = "accessEdge:1 12 0 1.3 104 1 0 12 0 0 -1 0"
 
     def summaries(self, rows, total=1):
         lines = rows + [
@@ -609,6 +624,56 @@ class JourneyMetricsTest(unittest.TestCase):
                               ("route=0", "route=1"), ("node=12", "node=012"), ("reply=1", "reply=-2")):
             with self.subTest(after=after), self.assertRaises(ValueError):
                 self.summaries(rows + [source.replace(before, after)])
+
+    def test_compact_families_preserve_selected_rows_and_child_bindings(self):
+        action = self.action.replace("custom=-1", "custom=12")
+        target = [self.target, self.context.replace("custom=0", "custom=1"), self.window, action]
+        child = (self.route.split("node=")[0] + "node=19 placed=1 tap=1 hold=0 singleLabel=1 route=1 "
+                 "available=0 replyShort=1 photoShort=0 canReply=0")
+        binding = (child.split(" tap=")[0].replace("routeEdge=", "bindingEdge=") +
+                   " registered=1 header=1 current=1 photoExposed=0 replyExposed=1")
+        compact_child = "routeEdge:1 12 0 1.3 104 1 0 19 1 1 0 1 1 0 1 0 0"
+        text = (self.access[:-1] + "1 selection=1 owner=0 registered=1 short=1 header=1 token=1 visible=1 "
+                "replyBound=1 labelBound=1 option=1 optionReply=0")
+        compact_text = self.compact_access[:-1] + "1 1 0 1 1 1 1 1 1 1 1 0"
+        sibling = [s.replace("=12 ", "=18 ") for s in (self.route, self.access)]
+        for access, encoded in ((self.access, self.compact_access), (text, compact_text)):
+            expected = self.summaries(target + [self.route, access, child, binding])
+            actual = self.summaries(target + sibling + [encoded, self.compact_route, compact_child, binding])
+            self.assertEqual(expected, actual)
+            self.assertIn(access, actual)
+        for rows in ([self.compact_route, self.compact_access, compact_child],
+                     [self.compact_route, self.compact_access, child, binding],
+                     [self.route, self.access, compact_child, binding]):
+            with self.subTest(rows=rows), self.assertRaises(ValueError):
+                self.summaries(target + rows)
+
+    def test_compact_last_scale_rejects_corruption_before_any_output(self):
+        metrics = runpy.run_path(str(SCRIPT))["journey_metrics"]
+        clean = [f"scale={s} screens=118 nodes=2293 contrastPairs=148 issues=0 targets=0"
+                 for s in ("1.0", "2.0", "1.3")]
+        start = clean[:2] + [self.action.replace("custom=-1", "custom=12")]
+        route, access = self.compact_route, self.compact_access
+        self.assertEqual(6, len(list(metrics(start + [route, access, clean[-1]], failed_methods=set()))))
+        for rows in ([], [route], [access], [route, access, route], [route, access, access],
+                     [route, self.access], [self.route, access], [route, access + " 0"],
+                     [route, access[:-1] + "1"], [route, access[:-1] + "0 1 0 1 1 1 1 1 1 1 1 0"],
+                     [route, access.replace("1.3", "2.0")], [route, access.replace("104", "105")],
+                     [route, access.replace(" 12 0 0 -1", " 13 0 0 -1")],
+                     [route, access.replace(" 1 0 12", " 0 1 12")], [route, access.replace(" 12 0 0 -1", " 12 1 0 -1")],
+                     [route, access.replace("0 -1 0", "1 0 0")], [route[:-2], access], [route + " 0", access],
+                     [route.replace("104", "0104"), access], [route.replace("12 ", "12345678901 "), access]):
+            with self.subTest(rows=rows), self.assertRaises(ValueError):
+                next(metrics(start + rows + [clean[-1]], failed_methods=set()))
+        for line in (route, access):
+            for replacement in (":0 ", ":2 ", ":01 ", ":1  ", ":1\t", ":1 " + CANARY):
+                bad = line.replace(":1 ", replacement)
+                rows = [bad if row == line else row for row in (route, access)]
+                with self.subTest(row=line, change=replacement), self.assertRaises(ValueError):
+                    next(metrics(start + rows + [clean[-1]], failed_methods=set()))
+        for ending in ([], [clean[-1], access], [route.replace(":1", ":2"), clean[-1]]):
+            with self.assertRaises(ValueError):
+                next(metrics(start + [route, access] + ending, failed_methods=set()))
 
     def test_access_matches_every_raw_source_before_filtering(self):
         metrics = runpy.run_path(str(SCRIPT))["journey_metrics"]

@@ -370,6 +370,15 @@ def journey_metrics(lines, *, failed_methods):
         r"(?:text=(?:-1|0)|text=1 selection=([01]) owner=(-1|[01]) registered=([01]) short=([01]) header=([01]) "
         r"token=(-1|[01]) visible=(-1|[01]) replyBound=([01]) labelBound=([01]) "
         r"(?:option=0 optionReply=-1|option=1 optionReply=[01]))")
+    address = "root scale observation reply proof node placed "
+    presence = "accessEdge " + address + "photo photoOption text"
+    compact_fields = {
+        ("routeEdge:1", 16): ("routeEdge " + address +
+                            "tap hold singleLabel route available replyShort photoShort canReply").split(),
+        ("accessEdge:1", 11): presence.split(),
+        ("accessEdge:1", 22): (presence + " selection owner registered short header token visible "
+                               "replyBound labelBound option optionReply").split(),
+    }
     bindings, access = {}, {}
     summaries = []
     routes, route_nodes = {}, {}
@@ -385,6 +394,13 @@ def journey_metrics(lines, *, failed_methods):
     pending = None
     overlaps = 0
     for line in lines:
+        # Expand a bounded positional record, then apply the same checks as the labelled form.
+        compact = line.startswith(("routeEdge:", "accessEdge:"))
+        if compact:
+            version, *values = line.split(" ", 23)
+            names = compact_fields.get((version, len(values)))
+            require(names and all(0 < len(value) <= 10 for value in values))
+            line = " ".join(f"{name}={value}" for name, value in zip(names, values, strict=True))
         if line.startswith(("target=", "targetContext=", "targetWindow=")):
             fields = [field.split("=", 1) for field in line.split()]
             data = dict(fields)
@@ -455,8 +471,8 @@ def journey_metrics(lines, *, failed_methods):
             key = (*frame, "control" + node)
             require(scale in scales and key not in route_nodes)
             route_nodes[key] = placed == "1"
-            family, nodes = routes.setdefault((*frame, source), (labels, {}))
-            require(family == labels)
+            family, nodes, encoded = routes.setdefault((*frame, source), (labels, {}, compact))
+            require(family == labels and encoded == compact)
             nodes[node] = line
         elif line.lstrip().startswith("bindingEdge"):
             binding = binding_pattern.fullmatch(line)
@@ -477,7 +493,7 @@ def journey_metrics(lines, *, failed_methods):
                 if " option=1 " in line:
                     guards = selection, registered, short, header, token, visible, reply, label
                     require(all(flag == "1" for flag in guards))
-            access[source] = line
+            access[source] = line, compact
         elif line.startswith("overlap="):
             overlaps += 1
         elif line.startswith("scale="):
@@ -495,7 +511,7 @@ def journey_metrics(lines, *, failed_methods):
             require(min(nodes, pairs) > 0 and all(0 < n <= screens for n in observations))
             # Children inherit label counts. Only the raw source reports access, even in healthy families.
             samples = {}
-            for (scale, step, _, source), (labels, members) in routes.items():
+            for (scale, step, _, source), (labels, members, encoded) in routes.items():
                 require(scale == m[1] and step <= screens and source in members)
                 for node, row in members.items():
                     owner = row.split(" tap=", 1)[0].removeprefix("routeEdge=")
@@ -507,8 +523,8 @@ def journey_metrics(lines, *, failed_methods):
                         samples[row] = [sample]
                     if node == source and any(labels):
                         require(owner in access)
-                        record = access.pop(owner)
-                        require(photo == (" photo=1 " in record))
+                        record, compact = access.pop(owner)
+                        require(encoded == compact and photo == (" photo=1 " in record))
                         if " photoOption=1 " in record:
                             require(" available=1 " in row and (" replyShort=1 " in row or " photoShort=1 " in row))
                         samples.setdefault(row, []).append(record)
@@ -545,7 +561,7 @@ def journey_metrics(lines, *, failed_methods):
                 raw_reply = raw_proof = 0
                 if local:
                     needed.add(source)
-                    (raw_reply, raw_proof), _ = routes[source]
+                    raw_reply, raw_proof = routes[source][0]
                 # Merging can add actions, never replace the raw owner's Reply or proof.
                 require(raw_reply <= reply and raw_proof <= proof)
                 require(0 <= local - raw_reply - raw_proof <= sampled[key] - reply - proof)
