@@ -548,16 +548,26 @@ class JourneyMetricsTest(unittest.TestCase):
                    .replace("clip.dp=0,0,48,4", "clip.dp=0,0,0,0"))
         edge = ("bubbleEdge=8 root=0 scale=1.3 observation=104 merged=-1 raw=21 scroll=-1 localCustom=1 "
                 "reply=1 proof=0 rowPx=0.0,48.0 depth=-1 cutPx=-1,-1")
+        route = ("routeEdge=8 root=0 scale=1.3 observation=104 reply=1 proof=0 node=8 placed=1 tap=1 hold=1 "
+                 "singleLabel=1 route=1 available=1 replyShort=1 photoShort=1 canReply=0")
+        binding = (route.split(" tap=")[0].replace("routeEdge=", "bindingEdge=") +
+                   " registered=1 header=1 current=1 photoExposed=1 replyExposed=1")
         lines = []
         for scale in ("1.0", "1.3", "2.0"):
             for frame in ("1", "11", "118"):
-                lines.extend(s.replace("1.3", scale).replace("104", frame) for s in (target, context, edge))
+                rows = (target, context, edge, self.route, route, binding)
+                lines.extend(s.replace("1.3", scale).replace("104", frame) for s in rows)
             lines.append(f"scale={scale} screens=118 nodes=2293 contrastPairs=148 issues=3 targets=3")
-        self.assertEqual(9, sum(s.startswith("bubbleEdge=") for s in metrics(lines, failed_methods=methods)))
+        result = list(metrics(lines, failed_methods=methods))
+        for kind in ("bubbleEdge=", "routeEdge=", "bindingEdge="):
+            self.assertEqual(9, sum(s.startswith(kind) for s in result))
+        self.assertFalse(any(s.startswith("routeEdge=12 ") for s in result))
         for i, line in enumerate(lines):
-            if line.startswith("bubbleEdge="):
+            if line.startswith(("bubbleEdge=", "routeEdge=8 ", "bindingEdge=")):
                 with self.subTest(drop=i), self.assertRaises(ValueError):
                     list(metrics(lines[:i] + lines[i + 1:], failed_methods=methods))
+        with self.assertRaises(ValueError):
+            list(metrics(lines[:4] + lines[6:], failed_methods=methods))
         for frame in ("0", "119"):
             bad = edge.replace("104", frame).replace("1.3", "1.0")
             with self.subTest(frame=frame), self.assertRaises(ValueError):

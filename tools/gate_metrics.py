@@ -247,7 +247,7 @@ def journey_metrics(lines, *, failed_methods):
     scales = {"1.0": "episodeOnePicturesAndLabels", "1.3": "largeText", "2.0": "doubleText"}
     edge_pattern = re.compile(
         r"bubbleEdge=(-?[0-9]+) root=(0) scale=(1[.]0|1[.]3|2[.]0) observation=([1-9][0-9]{0,2}) "
-        r"merged=-?[0-9]+ raw=-?[0-9]+ scroll=-?[0-9]+ localCustom=[0-9]+ reply=[0-9]+ proof=[0-9]+ "
+        r"merged=-?[0-9]+ raw=-?[0-9]+ scroll=-?[0-9]+ localCustom=(?:0|[1-9][0-9]*) reply=[0-9]+ proof=[0-9]+ "
         rf"rowPx=-?{NUMBER},-?{NUMBER} depth=-?[0-9]+ cutPx=-?{NUMBER},-?{NUMBER}")
     index = r"(?:0|[1-9][0-9]{0,9})"
     owner = rf"(?:-2|{index})"
@@ -419,6 +419,9 @@ def journey_metrics(lines, *, failed_methods):
             require(not bindings)
             needed = {(*key[:3], source) for key in expected_actions
                       for source in action_edges[key][2][2:] if source not in ("-1", "-2")}
+            # BubbleEdges emits no actionEdge for a complete first-root bubble. Merged-only owners remain unknown.
+            needed.update((*key[:3], key[3].removeprefix("control")) for key in matched
+                          if " localCustom=0 " not in edges[key])
             require(needed <= routes.keys())
             for key in sorted(needed):
                 for row in routes[key][1].values():
