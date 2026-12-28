@@ -221,6 +221,9 @@ class LedgerAuditTest(unittest.TestCase):
         self.rows[0].update(status="blocked", checks="ok")
         note.write_text("Owner acknowledgement: false", encoding="utf-8")
         self.assertEqual(2, len(self.errors()))
+        for reply in ("unverified", " UNVERIFIED "):
+            note.write_text(f"Owner acknowledgement: {reply}", encoding="utf-8")
+            self.assertIn("P01.01 unresolved or unacknowledged blocker", self.errors())
         note.write_text("Owner acknowledgement: accepted risk", encoding="utf-8")
         self.assertEqual(["P01.01 lacks measured JVM evidence"], self.errors())
 
@@ -330,6 +333,8 @@ class LedgerAuditTest(unittest.TestCase):
         errors, _, reasons = audit(self.root, self.rows, self.index, self.commits)
         self.assertEqual([("P01.01", "smaller component")], reasons)
         self.assertIn("P01.02 missing deviation reason", errors)
+        self.rows[1]["notes"] = "Alternative: UNVERIFIED"
+        self.assertIn("P01.02 missing deviation reason", self.errors())
 
     def test_resolution_requires_a_local_same_line_marker_and_valid_input_paths(self):
         commit = next(iter(self.commits))

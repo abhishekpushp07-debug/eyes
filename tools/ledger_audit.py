@@ -24,7 +24,8 @@ ARTIFACT = re.compile(
 )
 POCKET = re.compile(r"\bP\d{2}\.\d{2}\b")
 
-PLACEHOLDERS = {"", "-", "—", "0", "pending", "pending-device", "false", "no", "none", "n/a", "tbd", "unknown"}
+PLACEHOLDERS = {"", "-", "—", "0", "pending", "pending-device", "false", "no", "none", "n/a", "tbd", "unknown",
+                "unverified"}
 DEVIATION = re.compile(r"(?i)\b(?:deviation|alternative|different approach)[ \t]*:[ \t]*([^\r\n|;]*)")
 
 
@@ -214,7 +215,7 @@ def audit(root, rows, index, commits):
         if has_device:
             devices = re.findall(r"(?i)(?:^|[;|])\s*device\s*=([^;|]*)", row["checks"])
             recorded = devices and all(
-                name.strip().casefold() not in PLACEHOLDERS | {"ok", "unverified"} for name in devices
+                name.strip().casefold() not in PLACEHOLDERS | {"ok"} for name in devices
             )
             if status == "done" and not recorded:
                 errors.append(f"{key} device not named")
