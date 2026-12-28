@@ -10,7 +10,7 @@ from zipfile import ZipFile
 
 class InternalExport(unittest.TestCase):
     def trial(self, reject='', *, change='', wrong_root='', mismatch=False, payload=b'synthetic', drift='',
-              baseline=False, pack_path='s1/e02.pack', invalid_pack=False):
+              baseline=False, pack_path='s1/e02.pack', invalid_pack=False, measurement=''):
         with tempfile.TemporaryDirectory() as temp:
             base = Path(temp)
             root, out = base / 'checkout', base / 'delivery'
@@ -59,7 +59,7 @@ if test "$ext" = "$REJECT"; then exit 34; fi
             tools = ['gradle', 'agp', 'kotlin', 'buildTools', 'bundletool']
             put('gradle/libs.versions.toml', '[versions]\n' + ''.join(k + '="1"\n' for k in tools))
             builds = 'app/build/outputs/'
-            put(builds + 'mapping/release/mapping.txt', 'sample')
+            mapping = put(builds + 'mapping/release/mapping.txt', 'sample')
             apk = dict(outputFile='test.apk', filters=[], versionName='testtag', versionCode=42)
             put(builds + 'apk/release/output-metadata.json', json.dumps(dict(variantName='release', elements=[apk])))
             def index(files):
@@ -85,8 +85,13 @@ if test "$ext" = "$REJECT"; then exit 34; fi
                 compiler.write_text(index(compiled).replace(field, '"path":"s1/e90.pack",' + field))
             if drift == 'missing':
                 compiler.unlink()
-            for name, prefix in [('bundle/release/app-release.aab', 'base/'), ('apk/release/test.apk', '')]:
-                path = root / builds / name
+            def digest(path):
+                return hashlib.sha256(path.read_bytes()).hexdigest()
+
+            bundle = root / builds / 'bundle/release/app-release.aab'
+            package = root / builds / 'apk/release/test.apk'
+
+            def write_archive(path, prefix, library):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 if path.suffix == wrong_root:
                     prefix = '' if prefix else 'base/'
@@ -94,12 +99,40 @@ if test "$ext" = "$REJECT"; then exit 34; fi
                 if mismatch and path.suffix == '.apk':
                     files[pack_path] = b'different'
                 with ZipFile(path, 'w') as archive:
+                    archive.writestr(prefix + 'lib/arm64-v8a/libsample.so', library)
                     folder = prefix + 'assets/titles/'
                     archive.writestr(folder + 'catalog', b'sample\n')
                     # The two archives can agree even when both carry a stale index and payloads.
                     archive.writestr(folder + 'sample/index.json', index(files))
                     for relative, data in files.items():
                         archive.writestr(folder + 'sample/' + relative, data)
+
+            write_archive(bundle, 'base/', b'old')
+            measured = digest(bundle)
+            stale = '0' * 64
+            header = stale if measurement == 'header' else measured
+            rows = f'bundle sha256={header}\n'
+            if measurement == 'duplicate-header':
+                rows += f'bundle sha256={stale}\n'
+            rows += ('arm64-v8a download bytes before=101 after=100 delta=-1\n'
+                     'armeabi-v7a download bytes before=90 after=92 delta=2\n')
+            native = put('build/reports/native.txt', rows)
+            budget = json.dumps(dict(bundleSha256=stale if measurement == 'budget' else measured,
+                                     nativeSha256=digest(native), baseBytes=100, stackBytes=-1, largestEpisodeBytes=10,
+                                     episodeCount=1, baselineRules=1, profileBytes=33, codeBytes=1, resourcesBytes=0,
+                                     nativeBytes=40, studio_assetsBytes=29, title_packsBytes=10))
+            if measurement == 'duplicate':
+                budget = '{"bundleSha256":"' + stale + '",' + budget[1:]
+            put('build/reports/size-budget.json', budget)
+            if measurement == 'native':
+                native.write_text(rows + '\n')
+            # A later audit can match the staged files even though the measured library has changed.
+            if measurement == 'library':
+                write_archive(bundle, 'base/', b'new')
+            write_archive(package, '', b'new' if measurement == 'library' else b'old')
+            audit = dict(manifestFindings=0, shrinkerFindings=0, apkFindings=0, bundleSha256=digest(bundle),
+                         apkSha256=digest(package), mappingSha256=digest(mapping))
+            put('build/reports/release-audit.json', json.dumps(audit))
             env = dict(PATH=f'{root}:/usr/bin:/bin', STUDIO_TITLES='sample', REJECT=reject, CHANGE=change)
             if baseline:
                 previous = base / 'previous release.aab'
@@ -129,6 +162,15 @@ if test "$ext" = "$REJECT"; then exit 34; fi
                     self.assertFalse(any(base.glob('.studio-internal.*')))
                     self.assertFalse(out.exists())
                     return
+            if measurement:
+                self.assertFalse(out.exists(), 'Delivered archives with stale or ambiguous measurements')
+                self.assertEqual(trial.returncode, 1, trial.stderr)
+                self.assertIn('Size measurements do not match staged bundle', trial.stderr)
+                self.assertNotIn('Traceback', trial.stderr)
+                for marker in ('scan', 'slice'):
+                    self.assertFalse((root / marker).exists(), marker)
+                self.assertFalse(any(base.glob('.studio-internal.*')))
+                return
             if drift:
                 self.assertFalse(out.exists(), 'Delivered archives disagree with compiler output')
                 self.assertEqual(trial.returncode, 1, trial.stderr)
@@ -183,6 +225,14 @@ if test "$ext" = "$REJECT"; then exit 34; fi
         for drift in ('root-only', 'subset', 'wrong-hash'):
             with self.subTest(drift=drift):
                 self.trial(drift=drift)
+
+    def test_library_changed_after_measurement_with_matching_audit_prevents_delivery(self):
+        self.trial(measurement='library')
+
+    def test_measurements_must_identify_staged_bundle_and_native_report(self):
+        for measurement in ('header', 'duplicate-header', 'budget', 'native', 'duplicate'):
+            with self.subTest(measurement=measurement):
+                self.trial(measurement=measurement)
 
     def test_changed_outputs_after_scanning_prevent_delivery(self):
         for name in ('bundle/release/app-release.aab', 'apk/release/test.apk', 'mapping/release/mapping.txt'):

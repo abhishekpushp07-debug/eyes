@@ -70,14 +70,42 @@ stage=$scratch/delivery
 mkdir "$stage"
 artifacts=("$bundle" "$apk" "$mapping")
 expected=$(python3 - "$stage" "${artifacts[@]}" <<'PY'
-import hashlib, shutil, sys
+import hashlib, json, shutil, sys
 from pathlib import Path
 
-for source in map(Path, sys.argv[2:]):
+def unique_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError
+    return fields
+
+def report(name):
+    path = Path('build/reports') / name
+    if not path.is_file() or path.resolve(strict=True) != path.absolute():
+        raise ValueError
+    return path.read_bytes()
+
+# A rebuild can replace native libraries without changing any compiled pack.
+error = 'Size measurements do not match staged bundle'
+try:
+    budget = json.loads(report('size-budget.json'), object_pairs_hook=unique_fields)
+    native = report('native.txt')
+    if hashlib.sha256(native).hexdigest() != budget['nativeSha256']:
+        raise ValueError
+    measured = budget['bundleSha256']
+    if sum(line.startswith(b'bundle sha256=') for line in native.splitlines()) != 1:
+        raise ValueError
+except (KeyError, TypeError, ValueError, OSError, RuntimeError):
+    sys.exit(error)
+
+for i, source in enumerate(map(Path, sys.argv[2:])):
     copy = Path(sys.argv[1])/source.name
     shutil.copyfile(source, copy)
     with copy.open('rb') as stream:
-        print(hashlib.file_digest(stream, 'sha256').hexdigest())
+        digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+    if i == 0 and (digest != measured or not native.startswith(f'bundle sha256={digest}\n'.encode())):
+        sys.exit(error)
+    print(digest)
 PY
 )
 scan=script/cli/build/install/studioc/bin/studioc
