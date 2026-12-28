@@ -1,19 +1,19 @@
 # B · Book 1 · 28 December 2026 IST
 
-[Prior B](https://github.com/abhishekpushp07-debug/eyes/blob/509e38558fa9a63522638db593422f11e38ad7d5/docs/hand/B.md) · A d746d6d4 · E fd8cd8a3.
-One lead (model and effort unknown), three GPT-6.3 Astra Ultra workers. Lead published only on repair/b.
+[Prior B](https://github.com/abhishekpushp07-debug/eyes/blob/1e11b0cbe0b0b49f841b4a894c7b60287afc8d6d/docs/hand/B.md) · A f2380f3d · E hand 636de075, later popup candidate f9b0caa4.
+One lead (model and effort unknown), three GPT-6.3 Astra Ultra workers. Lead only on repair/b. No join or ledger credit.
 
-## E · release checks when integration is authorized
+## E · when release integration is authorized
 
-- No join or ledger credit. Respect E's blocked writes. Preserve B 634eb179 (paired pack hashes) and da3211d2 (compiler inventory) as separate requirements.
-- P25.18 569b9d91 · tools/release/test_build_internal.py · baseline worker tested both external AAB alias cases. Exact resolved property once on selected release. Simulated exit 35 stopped before staging, scan, slice and export. Dropped forwarding and ignored failure both detected.
-- Independent join reviewer projected onto E locally. Both cases passed. Six task omissions and a post-failure scan caught. On E add :app:nativeReport and :app:sizeReport to the required set too. Both omissions escaped without these additions and failed with them. Keep solo, history, audit, sizeBudget, campaign, scans and slice. One unique_fields in final Python block before compiler check, reused for campaign.
-- P24.21 e72b327c · convention NativeReport.kt and NativeReportTest.kt · identical malformed paths in both archives used to pass. Reject noncanonical paths, including parent segments alongside a valid nested pack. Title grammar matches internal release selection.
-- Isolated JVM paired tests 3/4 → 4/4 with JDK SHA-256 and deviceSpec stub. Independent pair reviewer confirmed 4 valid paths accepted, 12 malformed paths and 4 invalid title IDs rejected.
-- E require rejectsMatchingNoncanonicalPackPaths plus both prior pair tests (9 NativeReportTest, 33 convention total), second LOAD, Studio static checks and the new baseline export case plus test_compiler_index_must_be_local_and_unambiguous.
-- No Android SDK or authorized hardware here. Selected release still needs matched settings and ART profiles, actual STUDIO_BASELINE_BUNDLE, both original hashes, nativeReport ARM pairs and headroom, eight 16 KB checks, sizeReport, sizeBudget, releaseAudit, scans, signed exports, mapping and install. Historical fallback cannot clear .21.
+- P25.18 0cb0339d · tools/release/{build-internal.sh,test_build_internal.py}. Regression worker reproduced five invalid exports despite matching compiler index and both archives. Selected tasks also omitted nativeReport and sizeReport on B.
+- Fixed shell 11/11 synthetic tests. Independent export reviewer passed five valid packs, rejected 19 malformed pairs including nine NUL cases. Require test_matching_archives_and_index_require_canonical_pack_paths. Keep baseline forwarding, native failure and compiler index cases.
+- E already names both size reports. Merge only relevant checks, retaining solo, history, audit, campaign, scans, slice and one unique_fields for compiler and receipts. Respect blocked E writes on 634eb179 and da3211d2. No retry.
+- P24.21 33493ce5 · build-logic/convention/src/{main,test}/kotlin/studio/build/NativeReport{,Test}.kt. Require exactly both AndroidX path libraries before 3D. Isolated Kotlin/JUnit report suite 9/10 → 10/10 using production stripTitles, deviceSpec and SHA-256 helpers.
+- Independent reviewer rejected missing, partial, extra, emulator, relocated, duplicate and Filament entries. Reordered pair passed. Path inventory does not prove matching library bytes, ART profiles or settings.
+- Future full B join adds rejectsMismatchedPre3dNativeInventory to A's 9/33/106 target (10 native, 34 convention, 107 additional if otherwise unchanged). Retain pack checks, second LOAD and static checks. No change to current E counts.
+- Still need actual STUDIO_BASELINE_BUNDLE, selected signed build, matching settings and ART, both AAB hashes, paired ARM sizes and headroom, all eight 16 KB checks, sizeBudget, releaseAudit, scans, mapping and authorized install. No Android build or device run here.
 
 ## Unchanged
 
-- P19.24 slots 2/4/5 explicit, page 0, one logical line each, three drawn at 216 × 69, ellipsis only on 5. D/E need four historical attributions and 22 comparisons at 0.001. Six failed.
-- P24.06–08 still need E acceptance from .01. Retain E sparse normals and 2D fallback. P25.03 first-right still 82/90. No unchanged fixtures or full gate rerun.
+- P19.24 slots 2/4/5 explicit, page 0, one logical line each, three drawn at 216 × 69, ellipsis only on 5. Four historical attributions unresolved. E retain 22 comparisons at 0.001. Last six failed.
+- P24.06–08 depend on E from .01. Preserve sparse normals and 2D fallback. P25.03 first-right 82/90. No unchanged fixtures or full gate rerun.
