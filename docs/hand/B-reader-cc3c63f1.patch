@@ -1,0 +1,26 @@
+diff --git a/tools/gate_metrics.py b/tools/gate_metrics.py
+index 8bd384f3092d1430edb24ab859ca29baa6728415..35138daa5c3b72518b7571f87ffe05cb57d5de59 100644
+--- a/tools/gate_metrics.py
++++ b/tools/gate_metrics.py
+@@ -654,6 +654,8 @@ def journey_metrics(lines, *, failed_methods, header_edges=False, header_version
+                             require(row and (owners[0] != node or " tap=1 " in row)
+                                     and (owners[1] != node or " hold=1 " in row))
+                             break
++                    else:
++                        require(key not in route_nodes)
+                 for source in owners[2:]:
+                     if source in ("-1", "-2"):
+                         continue
+diff --git a/tools/test_gate_metrics.py b/tools/test_gate_metrics.py
+index 8288341fc6e46ef2b6335a7f94a4fdd9cc2b10b8..b784ccecd79f029948f2dcdc022d552f0435621d 100644
+--- a/tools/test_gate_metrics.py
++++ b/tools/test_gate_metrics.py
+@@ -1133,6 +1133,8 @@ class JourneyMetricsTest(unittest.TestCase):
+         child = self.route.split("node=")[0] + "node=8 placed=1 tap=1 hold=0 singleLabel=0 route=0 " + (
+             "available=-1 replyShort=-1 photoShort=-1 canReply=1")
+         self.assertIn(child, self.summaries(rows + [child]))
++        with self.assertRaises(ValueError):
++            self.summaries([self.target, self.context, self.window, self.action, self.route, self.access, child])
+         for bad in ([], [child.replace("Edge=12", "Edge=18")], [child.replace("tap=1 hold=0", "tap=0 hold=1")],
+                     [child, child.replace("node=8", "node=19").replace("tap=1", "tap=0")]):
+             with self.subTest(bad=bad), self.assertRaises(ValueError):
