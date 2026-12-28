@@ -10,7 +10,8 @@ from zipfile import ZipFile
 
 class InternalExport(unittest.TestCase):
     def trial(self, reject='', *, change='', wrong_root='', mismatch=False, payload=b'synthetic', drift='',
-              baseline=False, pack_path='s1/e02.pack', invalid_pack=False, measurement='', audit_error='', native_drift=''):
+              baseline=False, pack_path='s1/e02.pack', invalid_pack=False, measurement='', audit_error='', native_drift='',
+              asset_drift=''):
         with tempfile.TemporaryDirectory() as temp:
             base = Path(temp)
             root, out = base / 'checkout', base / 'delivery'
@@ -69,7 +70,8 @@ if test "$ext" = "$REJECT"; then exit 34; fi
                 return json.dumps(dict(title='sample', version=1, engineApi=1, files=entries),
                                   sort_keys=True, separators=(',', ':'))
 
-            compiled = {'title.pack': b'root', 's1/e01.pack': b'first', pack_path: payload, 'catalog.days': bytes(8)}
+            compiled = {'title.pack': b'root', 's1/e01.pack': b'first', pack_path: payload, 'catalog.days': bytes(8),
+                        'still.webp': b'fallback'}
             put('build/releaseTitles/sample/index.json', index(compiled))
             packaged = compiled.copy()
             if drift in ('root-only', 'subset'):
@@ -109,10 +111,18 @@ if test "$ext" = "$REJECT"; then exit 34; fi
                     if path.suffix == wrong_root:
                         prefix = '' if prefix else 'base/'
                     folder = prefix + 'assets/titles/'
-                    archive.writestr(folder + 'catalog', b'sample\n')
+                    delta = asset_drift if path == package else ''
+                    archive.writestr(folder + 'catalog', b'other' if delta == 'catalog' else b'sample\n')
+                    if delta == 'extra':
+                        archive.writestr(folder + 'sample/extra.webp', b'extra')
                     # The two archives can agree even when both carry a stale index and payloads.
                     archive.writestr(folder + 'sample/index.json', index(files))
                     for relative, data in files.items():
+                        if relative == 'still.webp':
+                            if delta == 'missing':
+                                continue
+                            if delta == 'changed':
+                                data = b'FALLBACK'
                         archive.writestr(folder + 'sample/' + relative, data)
 
             write_archive(bundle, 'base/', b'old')
@@ -199,7 +209,12 @@ if test "$ext" = "$REJECT"; then exit 34; fi
                     self.assertFalse((root / marker).exists(), marker)
                 self.assertFalse(any(base.glob('.studio-internal.*')))
                 return
-            if native_drift:
+            if asset_drift:
+                self.assertFalse(out.exists(), 'Exported APK with different title assets')
+                self.assertEqual(trial.returncode, 1, trial.stderr)
+                self.assertIn('Title assets differ', trial.stderr)
+                self.assertFalse(any(base.glob('.studio-internal.*')))
+            elif native_drift:
                 self.assertFalse(out.exists(), 'Exported APK with different native code')
                 self.assertEqual(trial.returncode, 1, trial.stderr)
                 self.assertIn('Native libraries differ', trial.stderr)
@@ -307,6 +322,11 @@ if test "$ext" = "$REJECT"; then exit 34; fi
         for path in ('s1/../e02.pack', 's1/./e02.pack', 's1//e02.pack', '/e02.pack', r's1\e02.pack'):
             with self.subTest(path=path):
                 self.trial(pack_path=path, invalid_pack=True)
+
+    def test_apk_must_ship_the_measured_title_assets(self):
+        for delta in ('missing', 'changed', 'extra', 'catalog'):
+            with self.subTest(delta=delta):
+                self.trial(asset_drift=delta)
 
     def test_apk_must_ship_the_measured_bundle_libraries(self):
         for drift in ('arm64-v8a', 'armeabi-v7a', 'missing', 'extra'):

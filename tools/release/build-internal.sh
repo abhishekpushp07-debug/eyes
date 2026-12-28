@@ -147,6 +147,7 @@ out, stage = Path(out), Path(stage)
 def inspect(archive, prefix):
     packs = {}
     libraries = {}
+    assets = {}
     with zipfile.ZipFile(archive) as z:
         for entry in z.infolist():
             name = entry.filename
@@ -159,6 +160,12 @@ def inspect(archive, prefix):
                 with z.open(entry) as stream:
                     libraries[key] = hashlib.file_digest(stream, 'sha256').hexdigest()
             if not name.endswith('.pack'):
+                if name.startswith(prefix + 'assets/titles/') and not entry.is_dir():
+                    key = name.removeprefix(prefix)
+                    if key in assets:
+                        sys.exit("Duplicate title asset")
+                    with z.open(entry) as stream:
+                        assets[key] = hashlib.file_digest(stream, 'sha256').hexdigest()
                 continue
             key = name.removeprefix(prefix)
             parts = key.split('/')
@@ -167,7 +174,7 @@ def inspect(archive, prefix):
                 sys.exit("Invalid pack entry")
             with z.open(entry) as stream:
                 packs[key] = hashlib.file_digest(stream, 'sha256').hexdigest()
-    return packs, libraries
+    return packs, libraries, assets
 
 copies = [stage/Path(path).name for path in artifacts]
 if set(stage.iterdir()) != set(copies):
@@ -178,12 +185,14 @@ for source, copy, digest in zip(artifacts, copies, expected.split(), strict=True
             if hashlib.file_digest(stream, 'sha256').hexdigest() != digest:
                 sys.exit("Artifact changed before delivery")
 bundle, apk, _ = copies
-hashes, measured_libraries = inspect(bundle, 'base/')
-apk_hashes, apk_libraries = inspect(apk, '')
+hashes, measured_libraries, measured_assets = inspect(bundle, 'base/')
+apk_hashes, apk_libraries, apk_assets = inspect(apk, '')
 if not measured_libraries or measured_libraries != apk_libraries:
     sys.exit("Native libraries differ from measured bundle")
 if not hashes or hashes != apk_hashes:
     sys.exit("No matching pack set")
+if measured_assets != apk_assets:
+    sys.exit("Title assets differ from measured bundle")
 selected = set(os.environ['STUDIO_TITLES'].split(','))
 if {key.split('/')[2] for key in hashes} != selected:
     sys.exit("Unexpected release selection")
