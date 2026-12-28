@@ -10,7 +10,7 @@ from zipfile import ZipFile
 
 class InternalExport(unittest.TestCase):
     def trial(self, reject='', *, change='', wrong_root='', mismatch=False, payload=b'synthetic', drift='',
-              baseline=False, pack_path='s1/e02.pack', invalid_pack=False, measurement=''):
+              baseline=False, pack_path='s1/e02.pack', invalid_pack=False, measurement='', audit_error=''):
         with tempfile.TemporaryDirectory() as temp:
             base = Path(temp)
             root, out = base / 'checkout', base / 'delivery'
@@ -44,6 +44,7 @@ case "$*" in
     esac ;;
   *:sim:finalCampaign*)
     touch campaign
+    if test "$MEASUREMENT" = changed-baseline; then printf x >> "$STUDIO_BASELINE_BUNDLE"; fi
     if test "$REJECT" = native; then exit 35; fi ;;
   *gate*) touch gate ;;
   *) exit 99 ;;
@@ -111,9 +112,22 @@ if test "$ext" = "$REJECT"; then exit 34; fi
             measured = digest(bundle)
             stale = '0' * 64
             header = stale if measurement == 'header' else measured
-            rows = f'bundle sha256={header}\n'
+            if baseline:
+                previous = base / 'previous release.aab'
+                with ZipFile(previous, 'w') as archive:
+                    archive.writestr('base/lib/arm64-v8a/libsample.so', b'old')
+                alias = base / 'baseline alias.aab'
+                alias.symlink_to(previous)
+            paired = f'baseline measured sha256={digest(previous)}' if baseline else 'baseline historical phase=23'
+            if measurement == 'historical':
+                paired = 'baseline historical phase=23'
+            if measurement == 'wrong-baseline':
+                paired = 'baseline measured sha256=' + stale
+            rows = f'bundle sha256={header}\n{paired}\n'
             if measurement == 'duplicate-header':
                 rows += f'bundle sha256={stale}\n'
+            if measurement == 'duplicate-baseline':
+                rows += 'baseline historical phase=23\n'
             rows += ('arm64-v8a download bytes before=101 after=100 delta=-1\n'
                      'armeabi-v7a download bytes before=90 after=92 delta=2\n')
             native = put('build/reports/native.txt', rows)
@@ -132,14 +146,19 @@ if test "$ext" = "$REJECT"; then exit 34; fi
             write_archive(package, '', b'new' if measurement == 'library' else b'old')
             audit = dict(manifestFindings=0, shrinkerFindings=0, apkFindings=0, bundleSha256=digest(bundle),
                          apkSha256=digest(package), mappingSha256=digest(mapping))
-            put('build/reports/release-audit.json', json.dumps(audit))
-            env = dict(PATH=f'{root}:/usr/bin:/bin', STUDIO_TITLES='sample', REJECT=reject, CHANGE=change)
+            if audit_error in ('mapping', 'apk', 'bundle'):
+                audit[audit_error + 'Sha256'] = stale
+            if audit_error in ('manifestFindings', 'shrinkerFindings', 'apkFindings'):
+                audit[audit_error] = 1
+            if audit_error == 'boolean':
+                audit['manifestFindings'] = False
+            summary = json.dumps(audit)
+            if audit_error == 'duplicate':
+                summary = '{"apkFindings":1,' + summary[1:]
+            put('build/reports/release-audit.json', summary)
+            env = dict(PATH=f'{root}:/usr/bin:/bin', STUDIO_TITLES='sample', REJECT=reject, CHANGE=change,
+                       MEASUREMENT=measurement)
             if baseline:
-                previous = base / 'previous release.aab'
-                with ZipFile(previous, 'w') as archive:
-                    archive.writestr('base/lib/arm64-v8a/libsample.so', b'old')
-                alias = base / 'baseline alias.aab'
-                alias.symlink_to(previous)
                 env['STUDIO_BASELINE_BUNDLE'] = str(alias)
                 put('mktemp', '#!/bin/sh\ntouch staging\nexec /usr/bin/mktemp "$@"\n')
             trial = subprocess.run(['bash', script, out], env=env, cwd=root, capture_output=True, text=True)
@@ -162,10 +181,12 @@ if test "$ext" = "$REJECT"; then exit 34; fi
                     self.assertFalse(any(base.glob('.studio-internal.*')))
                     self.assertFalse(out.exists())
                     return
-            if measurement:
-                self.assertFalse(out.exists(), 'Delivered archives with stale or ambiguous measurements')
+            if measurement or audit_error:
+                self.assertFalse(out.exists(), 'Delivered archives without matching release evidence')
                 self.assertEqual(trial.returncode, 1, trial.stderr)
-                self.assertIn('Size measurements do not match staged bundle', trial.stderr)
+                error = ('Release audit does not match staged artifacts' if audit_error else
+                         'Size measurements do not match staged bundle')
+                self.assertIn(error, trial.stderr)
                 self.assertNotIn('Traceback', trial.stderr)
                 for marker in ('scan', 'slice'):
                     self.assertFalse((root / marker).exists(), marker)
@@ -233,6 +254,17 @@ if test "$ext" = "$REJECT"; then exit 34; fi
         for measurement in ('header', 'duplicate-header', 'budget', 'native', 'duplicate'):
             with self.subTest(measurement=measurement):
                 self.trial(measurement=measurement)
+
+    def test_selected_baseline_must_match_native_measurements(self):
+        for measurement in ('historical', 'wrong-baseline', 'duplicate-baseline', 'changed-baseline'):
+            with self.subTest(measurement=measurement):
+                self.trial(baseline=True, measurement=measurement)
+
+    def test_staged_artifacts_must_match_clean_audit_with_valid_measurements(self):
+        for error in ('mapping', 'apk', 'bundle', 'manifestFindings', 'shrinkerFindings', 'apkFindings',
+                      'boolean', 'duplicate'):
+            with self.subTest(error=error):
+                self.trial(baseline=True, audit_error=error)
 
     def test_changed_outputs_after_scanning_prevent_delivery(self):
         for name in ('bundle/release/app-release.aab', 'apk/release/test.apk', 'mapping/release/mapping.txt'):

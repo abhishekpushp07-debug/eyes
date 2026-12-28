@@ -21,10 +21,13 @@ clean() {
 clean
 props=("-Pstudio.versionName=$version" "-Pstudio.versionCode=$count")
 baseline=()
+baseline_hash=
 if [[ -v STUDIO_BASELINE_BUNDLE ]]; then
     [[ "$STUDIO_BASELINE_BUNDLE" == /* ]] || exit 2
     before=$(realpath -e "$STUDIO_BASELINE_BUNDLE")
     [[ -f "$before" && -s "$before" && "$before" != "$(pwd -P)/"* ]] || exit 2
+    baseline_hash=$(sha256sum < "$before")
+    baseline_hash=${baseline_hash%% *}
     baseline=("-Pstudio.baselineBundle=$before")
 fi
 case "${STUDIO_KEYSTORE:+1}${STUDIO_KEYSTORE_PASSWORD:+1}${STUDIO_KEY_ALIAS:+1}${STUDIO_KEY_PASSWORD:+1}" in
@@ -69,8 +72,8 @@ trap 'rm -rf -- "$scratch"' EXIT
 stage=$scratch/delivery
 mkdir "$stage"
 artifacts=("$bundle" "$apk" "$mapping")
-expected=$(python3 - "$stage" "${artifacts[@]}" <<'PY'
-import hashlib, json, shutil, sys
+expected=$(python3 - "$stage" "$baseline_hash" "${artifacts[@]}" <<'PY'
+import hashlib, json, os, shutil, sys
 from pathlib import Path
 
 def unique_fields(pairs):
@@ -93,17 +96,37 @@ try:
     if hashlib.sha256(native).hexdigest() != budget['nativeSha256']:
         raise ValueError
     measured = budget['bundleSha256']
-    if sum(line.startswith(b'bundle sha256=') for line in native.splitlines()) != 1:
+    lines = native.splitlines()
+    if sum(line.startswith(b'bundle sha256=') for line in lines) != 1:
         raise ValueError
+    if sys.argv[2]:
+        with open(os.environ['STUDIO_BASELINE_BUNDLE'], 'rb') as stream:
+            if hashlib.file_digest(stream, 'sha256').hexdigest() != sys.argv[2]:
+                raise ValueError
+        paired = f'baseline measured sha256={sys.argv[2]}'.encode()
+        if lines[1:2] != [paired] or sum(line.startswith(b'baseline ') for line in lines) != 1:
+            raise ValueError
 except (KeyError, TypeError, ValueError, OSError, RuntimeError):
     sys.exit(error)
 
-for i, source in enumerate(map(Path, sys.argv[2:])):
+audit_error = 'Release audit does not match staged artifacts'
+try:
+    audit = json.loads(report('release-audit.json'), object_pairs_hook=unique_fields)
+    for key in ('manifestFindings', 'shrinkerFindings', 'apkFindings'):
+        if type(audit[key]) is not int or audit[key] != 0:
+            raise ValueError
+except (KeyError, TypeError, ValueError, OSError, RuntimeError):
+    sys.exit(audit_error)
+
+keys = ('bundleSha256', 'apkSha256', 'mappingSha256')
+for source, key in zip(map(Path, sys.argv[3:]), keys, strict=True):
     copy = Path(sys.argv[1])/source.name
     shutil.copyfile(source, copy)
     with copy.open('rb') as stream:
         digest = hashlib.file_digest(stream, 'sha256').hexdigest()
-    if i == 0 and (digest != measured or not native.startswith(f'bundle sha256={digest}\n'.encode())):
+    if digest != audit.get(key):
+        sys.exit(audit_error)
+    if key == 'bundleSha256' and (digest != measured or not native.startswith(f'bundle sha256={digest}\n'.encode())):
         sys.exit(error)
     print(digest)
 PY
