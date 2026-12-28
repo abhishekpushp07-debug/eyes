@@ -1,0 +1,39 @@
+diff --git a/tools/gate_metrics.py b/tools/gate_metrics.py
+index 9c9a33cfe1865142ac2f13b99920baf87787fcdb..c9e25da41348ef82f0872b1c60763f720acc878e 100644
+--- a/tools/gate_metrics.py
++++ b/tools/gate_metrics.py
+@@ -659,6 +659,10 @@ def journey_metrics(lines, *, failed_methods, header_edges=False, header_version
+                         family = routes[(*key[:3], member)][1]
+                     if (*key[:3], "control" + member) in route_nodes:
+                         require(family and member in family)
++                    # A witnessed tap or hold under a custom source must have its own matching raw row.
++                    flags = gestures.get((*key[:3], member))
++                    if family and flags:
++                        require(member in family and all(flag in family[member] for flag in flags))
+                 if family and node in owners[:2]:
+                     row = family.get(node)
+                     require(row and (owners[0] != node or " tap=1 " in row)
+diff --git a/tools/test_gate_metrics.py b/tools/test_gate_metrics.py
+index 2e44125ab7c88e024d34e917a5361f1146c31f59..9516f023dc18789cdb78a34ee2d3b7b399b693e0 100644
+--- a/tools/test_gate_metrics.py
++++ b/tools/test_gate_metrics.py
+@@ -1194,6 +1194,19 @@ class JourneyMetricsTest(unittest.TestCase):
+             with self.subTest(gesture=gesture), self.assertRaises(ValueError):
+                 self.summaries(rows + [witness], header_version=2)
+ 
++    def test_witnessed_gesture_under_custom_source_requires_its_own_action(self):
++        action = self.action.replace("tap=8", "tap=9").replace("37,21", "12,18,21")
++        witness = self.action.replace("Edge=8", "Edge=10").replace("37,21 tap=8", "9,8,12,18,21 tap=-2")
++        child = "routeEdge:1 12 0 1.3 104 1 0 9 1 1 0 0 0 -1 -1 -1 1"
++        rows = [self.target, self.context, self.window, self.compact_route, self.compact_access]
++        rows += [s.replace(" 12 ", " 18 ") for s in (self.compact_route, self.compact_access)]
++        for pair in ([action, witness], [witness, action]):
++            output = self.summaries(rows + pair + [child], header_version=2)
++            self.assertTrue(any(s.startswith("routeEdge=12 ") and " node=9 " in s for s in output))
++            for bad in ([], [child.replace("9 1 1 0", "9 1 0 1")]):
++                with self.subTest(pair=pair, bad=bad), self.assertRaises(ValueError):
++                    self.summaries(rows + pair + bad, header_version=2)
++
+     def test_ambiguous_gesture_does_not_relax_raw_route_ancestry(self):
+         action = self.action.replace("tap=8", "tap=-2")
+         child = "routeEdge:1 12 0 1.3 104 1 0 8 1 1 0 0 0 -1 -1 -1 1"

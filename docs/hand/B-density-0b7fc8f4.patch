@@ -1,0 +1,186 @@
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeSelection.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeSelection.kt
+index 16682a11b2ab093a3333d62160940d787e8f3f9a..2835f7917cd87776962c061b3401d1324b515641 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeSelection.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeSelection.kt
+@@ -29,6 +29,7 @@ import studio.apps.chat.gesture.expandedTouchBounds
+ import studio.apps.chat.messageBounds
+ import studio.apps.chat.proof.LocalMessageProof
+ import studio.apps.chat.rememberControlAction
++import kotlin.math.ceil
+ 
+ private const val TINT = 0.2f
+ private const val SPACE = 12
+@@ -79,7 +80,8 @@ internal fun Modifier.selectMessage(
+                     measured.selectable(press, longPressLabel, hold, tap)
+                 }
+             if (route.reserved > NO_TEXT_GAP) {
+-                owner.sizeIn(minWidth = TARGET.dp, minHeight = TARGET.dp).wrapContentSize()
++                val side = with(LocalDensity.current) { ceil(TARGET.dp.toPx()).toDp() }
++                owner.sizeIn(minWidth = side, minHeight = side).wrapContentSize()
+             } else {
+                 owner
+             }
+@@ -89,7 +91,8 @@ internal fun Modifier.selectMessage(
+ 
+ @Composable
+ private fun Modifier.measureTextRoute(route: TextRoute): Modifier {
+-    val minimum = with(LocalDensity.current) { TARGET.dp.roundToPx().toFloat() }
++    // Reserve whole pixels so a fractional 48 dp target still fits at either list edge.
++    val minimum = with(LocalDensity.current) { ceil(TARGET.dp.toPx()) }
+     val target = Size(minimum, minimum)
+     val access = LocalEarlierAccess.current
+     val reserved = route.reserved
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/EdgeViewport.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/EdgeViewport.kt
+index dc460f8223b9198f210fc6393dba9e35d447e50e..51c8af91f158fa2ff8dc83aa780c8668fbe5d0d1 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/EdgeViewport.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/EdgeViewport.kt
+@@ -60,6 +60,7 @@ import studio.ui.kit.Studio
+ import studio.ui.kit.components.Icon
+ import studio.ui.kit.icons.Icons
+ import studio.ui.phone.plugin.LocalEvidenceAnchors
++import kotlin.math.ceil
+ 
+ private fun LazyListState.restingLayout() = if (isScrollInProgress) null else layoutInfo
+ 
+@@ -106,7 +107,7 @@ internal class EdgeViewport {
+         // Keep observing resume even when returning before the list subscribes to layout.
+         val sender = LocalFlight.current?.takeUnless { it.paused.value }?.sender ?: return
+         if (!sender.canRevealHistory()) return
+-        val px = with(LocalDensity.current) { Studio.dimens.minTouchTarget.roundToPx() }
++        val px = with(LocalDensity.current) { ceil(Studio.dimens.minTouchTarget.toPx()).toInt() }
+         val access = LocalEarlierAccess.current ?: return
+         val edges =
+             remember(list, rows, thread, anchors, px, access) {
+@@ -186,7 +187,7 @@ internal class EdgeViewport {
+         val modifier =
+             Modifier
+                 .absoluteOffset { button.offset }
+-                .size(Studio.dimens.minTouchTarget)
++                .size(with(LocalDensity.current) { button.bounds.width.toDp() })
+                 .background(Studio.colors.surface3, CircleShape)
+                 .semantics {
+                     role = Role.Button
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/DelayedFooterTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/DelayedFooterTest.kt
+index 9f3cdc242a6beea5cc15f85652b7b81e0f42f8ac..015380f815a55ac919d835e90e0f3238a3f0200b 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/DelayedFooterTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/DelayedFooterTest.kt
+@@ -15,7 +15,9 @@ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.rememberCoroutineScope
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.platform.ComposeView
++import androidx.compose.ui.platform.LocalDensity
+ import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.unit.Density
+ import androidx.compose.ui.unit.dp
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+@@ -25,10 +27,12 @@ import studio.apps.chat.timeline.EdgeButtons
+ import studio.apps.chat.timeline.FollowLatest
+ import studio.apps.chat.timeline.HistoryReveal
+ import studio.apps.chat.timeline.LocalEarlierAccess
++import studio.apps.chat.timeline.LocalTextRoute
+ import studio.apps.chat.timeline.RowKind
+ import studio.apps.chat.timeline.Selection
+ import studio.apps.chat.timeline.TextRoute
+ import studio.apps.chat.timeline.Timeline
++import studio.apps.chat.timeline.selectMessage
+ import studio.apps.chat.timeline.visibleInRoot
+ import studio.engine.world.Item
+ import studio.kernel.ContactId
+@@ -38,6 +42,7 @@ import studio.ui.kit.StudioTheme
+ import studio.ui.phone.plugin.EvidenceAnchors
+ import studio.ui.phone.plugin.LocalEvidenceAnchors
+ import studio.ui.phone.plugin.evidenceSource
++import kotlin.math.ceil
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ import kotlin.test.assertFalse
+@@ -75,6 +80,37 @@ internal class DelayedFooterTest {
+         checkFooter(0, 167)
+         checkFooter(46, 167)
+         checkFooter(48, 157)
++        checkFractionalTarget()
++    }
++
++    private fun checkFractionalTarget() {
++        val fixture = Fixture(0, 1.3f)
++        withConversation(content = {
++            CompositionLocalProvider(LocalDensity provides Density(1.3f)) { fixture.mount() }
++        }) { view ->
++            view.settleChat(6)
++            val frame = checkNotNull(fixture.follow.edges.viewport).visibleInRoot()
++
++            fun owner() = view.chatNodes().single { SemanticsActions.OnLongClick in it.config }
++            val short = owner()
++            assertEquals(52f, short.boundsInWindow.height)
++            assertEquals(5f, short.boundsInRoot.top - frame.top)
++            assertTrue(short.touchBoundsInRoot.intersect(frame).height < 62.4f)
++            val corner =
++                view.chatNodes().single {
++                    SemanticsActions.OnClick in it.config && SemanticsActions.OnLongClick !in it.config
++                }
++            assertEquals(63f, corner.boundsInWindow.width)
++            assertEquals(63f, corner.boundsInWindow.height)
++            assertEquals(63f, corner.touchBoundsInRoot.intersect(frame).height)
++            val press = checkNotNull(corner.config[SemanticsActions.OnClick].action)
++            assertTrue(press())
++            assertFalse(press())
++            view.settleChat(6)
++            assertEquals(116, fixture.list.firstVisibleItemScrollOffset)
++            assertEquals(63f, owner().boundsInWindow.height)
++            assertEquals(63f, owner().touchBoundsInRoot.intersect(frame).height)
++        }
+     }
+ 
+     private fun checkFooter(
+@@ -118,6 +154,7 @@ internal class DelayedFooterTest {
+ 
+     private class Fixture(
+         height: Int,
++        private val density: Float = 1f,
+     ) {
+         private val thread = ThreadId("test")
+         private val anchors = EvidenceAnchors()
+@@ -133,7 +170,7 @@ internal class DelayedFooterTest {
+         lateinit var view: ComposeView
+         private val messages = (2..4).map { Item.Bubble(it, null, ContactId("peer"), Body.Text("Note")) }
+         private val rows = Timeline<Item?>(messages, { checkNotNull(it).seq.toLong() }, { RowKind.BUBBLE })
+-        private val edges = EdgeButtons(list, rows, 48, access, access::source)
++        private val edges = EdgeButtons(list, rows, ceil(48 * density).toInt(), access, access::source)
+ 
+         fun replaceHeader(height: Int) {
+             header.intValue = height
+@@ -145,7 +182,7 @@ internal class DelayedFooterTest {
+         @Composable
+         fun mount() {
+             val scope = rememberCoroutineScope()
+-            follow = remember { FollowLatest(list, scope, 1f, true, FollowLatest.Opening(rows, null, null)) }
++            follow = remember { FollowLatest(list, scope, density, true, FollowLatest.Opening(rows, null, null)) }
+             access.current = follow
+             StudioTheme(reduceMotion = true) {
+                 CompositionLocalProvider(LocalEvidenceAnchors provides anchors, LocalEarlierAccess provides access) {
+@@ -173,8 +210,23 @@ internal class DelayedFooterTest {
+             val viewport = follow.edges
+             Box(Modifier.size(320.dp, 200.dp).then(viewport.modifier)) {
+                 LazyColumn(Modifier.size(320.dp, 200.dp), state = list, reverseLayout = true) {
+-                    item(key = 4L) { Spacer(Modifier.size(110.dp, 289.dp).evidenceSource(thread, 4)) }
++                    item(key = 4L) {
++                        val height = if (density == 1f) 289.dp else 241.dp
++                        Spacer(Modifier.size(110.dp, height).evidenceSource(thread, 4))
++                    }
+                     item(key = 3L) {
++                        if (density != 1f) {
++                            CompositionLocalProvider(LocalTextRoute provides route) {
++                                val selection = remember { Selection({}) }
++                                val owner = Modifier.evidenceSource(thread, 3).selectMessage(3L, selection, "Select")
++                                Column {
++                                    // Keep this message in the upper slot even at a five-pixel inset.
++                                    Spacer(Modifier.size(6.dp))
++                                    Spacer(owner.size(110.dp, 40.dp))
++                                }
++                            }
++                            return@item
++                        }
+                         val press = remember { PressBounds(token) }
+                         route.bindSelection(press, { true }, { true }) { pick }
+                         route.bindLabel("Note")

@@ -1,0 +1,122 @@
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/EarlierAccess.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/EarlierAccess.kt
+index 99833f100a7011fc7b4fa9a5c6acff05c60ace82..a4a589139bfb15839c035b8c03132bded8313ad4 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/EarlierAccess.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/EarlierAccess.kt
+@@ -151,8 +151,8 @@ internal class HistoryRequest(
+     private val recovery = slice.child as? TextRecovery ?: text?.recovery()
+     val active = { current() && (recovery == null || recovery == access.photos.textRows[slice.seq]?.recovery()) }
+ 
+-    // The reverse list pins the bottom of a row. Include its new padding only at the upper edge.
+-    private val upper = slice.distance > ZERO || slice.child is TextRecovery
++    // The reverse list pins the bottom. A whole compact row already accounts for its padding and inset.
++    private val upper = slice.distance > ZERO && slice.child !is TextRecovery
+     val slice = if (recovery != null && upper) slice.copy(distance = slice.distance + recovery.gap) else slice
+ 
+     fun show(footer: Int = ZERO) {
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/EdgeButtons.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/EdgeButtons.kt
+index 0621034e813d28a035c19f0a109ab65f7266d490..62b63ef70f0077ac90edd8218fa00e550d87a782 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/EdgeButtons.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/EdgeButtons.kt
+@@ -47,13 +47,15 @@ internal class EdgeButtons(
+     private fun compact(
+         item: Item.Bubble,
+         crop: Rect,
+-        top: Float,
++        viewport: Rect,
++        top: Boolean,
+     ): EarlierSlice? {
+         if (item.body !is Body.Text) return null
+         val recovery = access.photos.textRows[item.seq]?.recovery(crop) ?: return null
+-        val inset = crop.top - top
++        val inset = if (top) crop.top - viewport.top else viewport.bottom - crop.bottom
+         if (inset < ZERO || inset * BOTH >= recovery.gap) return null
+-        return EarlierSlice(list, item.seq, -inset.toInt(), recovery)
++        val distance = if (top) recovery.gap - inset.toInt() else inset.toInt()
++        return EarlierSlice(list, item.seq, distance, recovery)
+     }
+ 
+     private fun reveal(
+@@ -68,8 +70,8 @@ internal class EdgeButtons(
+         val y = source.positionInRoot().y
+         val cut = if (top) crop.top > y else crop.bottom < y + source.size.height
+         if (!cut) {
+-            // A whole compact line can lose More while the top of its touch target is still clipped.
+-            return if (top) compact(item, crop, frame.visibleInRoot().top) else null
++            // A whole compact line can lose More while either edge of its touch target is still clipped.
++            return compact(item, crop, frame.visibleInRoot(), top)
+         }
+         val child = access.clippedTranscript(source, crop, top, available)
+         if (child == null && !item.needsReveal(crop.height, target.toFloat(), source.size.height, available)) {
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/HeaderPressTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/HeaderPressTest.kt
+index 11280e79ec0614c1f97cb120a1547b31bb11751c..8b5bb32ae32cc97b45fb1e59b2ece4e9abfd8fb1 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/HeaderPressTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/HeaderPressTest.kt
+@@ -130,25 +130,64 @@ internal class HeaderPressTest : EdgePlacementFixture() {
+                 assertFalse(obsolete() || reply() || hold())
+             }
+             settleChat(36)
+-            recover(body, label, frame)
++            recover(body, frame, reply) { corners(label) }
+         }
++        shift.value = IntOffset.Zero
++        checkPlacement(21f, Body.Text(body)) { label, _ -> recoverLower(body, label) }
+     }
+ 
+-    private fun ComposeView.recover(
++    private fun ComposeView.recoverLower(
+         body: String,
+         label: String,
++    ) {
++        val full = align(body, 21f, 48)
++        val scroll = checkNotNull(timelineNode().config[SemanticsActions.ScrollBy].action)
++        val history = timelineNode().boundsInRoot
++        assertTrue(scroll(0f, history.bottom - messageNode(body).boundsInRoot.bottom - 5f))
++        settleChat(36)
++        val whole = messageNode(body)
++        val root = Rect(0f, 0f, width.toFloat(), height.toFloat())
++        assertEquals(5f, history.bottom - whole.boundsInRoot.bottom)
++        assertEquals(48f, whole.touchBoundsInRoot.height)
++        assertEquals(48f, whole.touchBoundsInRoot.intersect(history.intersect(root)).height)
++        assertNoQuote()
++        val original = whole.config[SemanticsActions.CustomActions].single().action
++        assertTrue(scroll(0f, 5f))
++        settleChat(36)
++        assertFalse(original())
++        assertFalse(SemanticsActions.CustomActions in messageNode(body).config)
++        shift.value = IntOffset(0, full - 2)
++        settleChat(36)
++        assertEquals(46f, more().boundsInWindow.height)
++        val frame = timelineNode().boundsInRoot.intersect(root)
++        val direct = messageNode(body)
++        assertEquals(38f, direct.boundsInWindow.height)
++        assertEquals(43f, direct.touchBoundsInRoot.intersect(frame).height)
++        val reply = direct.config[SemanticsActions.CustomActions].single().action
++        recover(body, frame, reply) {
++            chatNodes().filter {
++                it.layoutInfo.isPlaced && it.chatLabel() == label && it.boundsInRoot.bottom == frame.bottom
++            }
++        }
++    }
++
++    private fun ComposeView.recover(
++        body: String,
+         frame: Rect,
++        retired: () -> Boolean,
++        offers: () -> List<SemanticsNode>,
+     ) {
+-        val corner = corner(label)
++        val corner = offers().single()
+         corner.assertTarget()
+         val reveal = corner.click()
+         assertTrue(reveal())
+         assertFalse(reveal())
+         settleChat(36)
+-        assertTrue(corners(label).isEmpty())
++        assertTrue(offers().isEmpty())
+         val fresh = messageNode(body)
+         fresh.assertTarget()
+         assertEquals(48f, fresh.touchBoundsInRoot.intersect(frame).height)
++        assertFalse(retired())
+         assertNoQuote()
+         assertTrue(fresh.config[SemanticsActions.CustomActions].single().action())
+         settleChat(36)

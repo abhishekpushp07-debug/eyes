@@ -1,0 +1,99 @@
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/PressBounds.kt b/apps/chat/src/main/kotlin/studio/apps/chat/PressBounds.kt
+index 3a74d4bb4e740253f4125ca9dc6475de2045ab20..68a61c0ea91e47a0693bec90843aceac9d7edc93 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/PressBounds.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/PressBounds.kt
+@@ -18,6 +18,7 @@ import androidx.compose.ui.node.ModifierNodeElement
+ import androidx.compose.ui.node.SemanticsModifierNode
+ import androidx.compose.ui.node.UnplacedAwareModifierNode
+ import androidx.compose.ui.node.invalidateSemantics
++import androidx.compose.ui.node.requireLayoutCoordinates
+ import androidx.compose.ui.semantics.SemanticsPropertyReceiver
+ import studio.apps.chat.timeline.visibleInRoot
+ 
+@@ -113,6 +114,8 @@ internal class PressBounds(
+ 
+             // A moving clip can hide a child without unplacing its row or moving the finger.
+             override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
++                // A same-size replacement can reach global positioning without placing this coordinator again.
++                if (press.coordinates == null) onPlaced(requireLayoutCoordinates())
+                 val exposure = press.exposure
+                 if (press.initial == null && exposure == null) return
+                 // A partially exposed row may leave the finger and return before UP or timeout.
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/HeaderPlacementTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/HeaderPlacementTest.kt
+index cd28221b293b6b6f838b7c5b4bdee4b1d7a4355c..f7ea9aafef526ed2173a12b8eb1095106cbac2d9 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/HeaderPlacementTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/HeaderPlacementTest.kt
+@@ -15,6 +15,7 @@ import androidx.compose.ui.layout.Layout
+ import androidx.compose.ui.layout.LayoutCoordinates
+ import androidx.compose.ui.layout.onGloballyPositioned
+ import androidx.compose.ui.layout.onPlaced
++import androidx.compose.ui.node.ModifierNodeElement
+ import androidx.compose.ui.platform.ComposeView
+ import androidx.compose.ui.semantics.SemanticsActions
+ import androidx.compose.ui.unit.IntOffset
+@@ -46,9 +47,28 @@ private const val MESSAGE = 2
+ private const val ROW_LABEL = "row"
+ private const val REPLY_LABEL = "reply"
+ 
++// Deliver a modifier update after local placement, immediately before the node's own global callback.
++private data class LatePlacement<N : Modifier.Node>(
++    val element: ModifierNodeElement<N>,
++    private val schedule: (() -> Unit) -> Unit,
++) : ModifierNodeElement<N>() {
++    override fun create() = element.create()
++
++    override fun update(node: N) = schedule { element.update(node) }
++}
++
+ @RunWith(RobolectricTestRunner::class)
+ @Config(sdk = [Config.NEWEST_SDK], qualifiers = "w412dp-h915dp-mdpi")
+ internal class HeaderPlacementTest {
++    private val originalPress = PressBounds(mutableStateOf(null))
++    private val swap = mutableStateOf(originalPress)
++    private var pending: (() -> Unit)? = null
++    private val schedule: (() -> Unit) -> Unit = { pending = it }
++    private val late =
++        Modifier.size(TARGET.dp).onGloballyPositioned {
++            pending?.invoke()
++            pending = null
++        }
+     private val routes = PhotoRoutes(ThreadId("test")) { true }
+     private val placed = mutableStateOf<PressBounds?>(null)
+     private val first = PressBounds(mutableStateOf(null))
+@@ -79,6 +99,7 @@ internal class HeaderPlacementTest {
+     ) {
+         withConversation(ChatViewport(scale = scale), content = {
+             Box {
++                Spacer(late.then(delayed()))
+                 val owner = header.value
+                 Layout(content = { Spacer(routes.more(button, owner)) }) { children, constraints ->
+                     val child = children.single().measure(constraints)
+@@ -110,7 +131,28 @@ internal class HeaderPlacementTest {
+             assertFalse(original())
+             view.replace()
+             view.reenter()
++            view.lateSwap()
++        }
++    }
++
++    private fun delayed() =
++        swap.value.modifier.foldIn<Modifier>(Modifier) { chain, element ->
++            if (chain === Modifier && element is ModifierNodeElement<*>) {
++                LatePlacement(element, schedule)
++            } else {
++                chain.then(element)
++            }
+         }
++
++    private fun ComposeView.lateSwap() {
++        assertNotNull(originalPress.token)
++        val replacement = PressBounds(mutableStateOf(null))
++        swap.value = replacement
++        settleChat()
++        assertNull(originalPress.token)
++        assertFalse(originalPress.visible())
++        assertNotNull(replacement.exposed)
++        assertTrue(replacement.visible())
+     }
+ 
+     private fun ComposeView.replace() {
