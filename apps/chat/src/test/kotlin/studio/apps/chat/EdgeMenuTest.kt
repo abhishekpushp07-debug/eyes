@@ -156,10 +156,45 @@ internal class EdgeMenuTest : EdgePlacementFixture() {
             assertTrue(chatNodes().any { it.chatLabel() == Lexicons.defaults.text(LexKeys.LIVE_QUOTE_DISMISS) })
         }
 
-    private fun ComposeView.photoActions(): List<() -> Boolean> =
+    @Test
+    fun moreKeepsFullTargetsDuringEntry() {
+        reduceMotion = false
+        checkMenuEntry()
+    }
+
+    @Test
+    fun moreKeepsFullTargetsWithReducedMotion() = checkMenuEntry()
+
+    private fun checkMenuEntry() =
+        checkPlacement { label, source ->
+            val more = chatNodes().single { it.chatLabel() == Lexicons.defaults.text(LexKeys.CHAT_MORE) }
+            TimelineFinger(this, more.boundsInRoot.center).lift()
+            repeat(16) {
+                val items = popupNodes(this).filter { SemanticsProperties.Text in it.config }
+                val fresh = photoActions(items)
+                for (item in items) {
+                    val window = item.boundsInWindow
+                    val hit = item.touchBoundsInRoot
+                    assertTrue(window.width >= 48f && window.height >= 48f)
+                    assertTrue(hit.width >= 48f && hit.height >= 48f)
+                }
+                if (items.first().computeEffectiveAlpha() == 1f) {
+                    assertEquals(22f, source.boundsInRoot().height)
+                    val reveal = assertNotNull(menuAction(label))
+                    assertTrue(fresh.first()())
+                    assertFalse(reveal())
+                    assertTrue(fresh.none { it() })
+                    return@checkPlacement
+                }
+                settleChat(1)
+            }
+            error("More did not finish entering")
+        }
+
+    private fun ComposeView.photoActions(items: List<SemanticsNode> = popupNodes(this)): List<() -> Boolean> =
         photoMenuLabels.map { label ->
             val button =
-                popupNodes(this).single {
+                items.single {
                     it.config
                         .getOrNull(SemanticsProperties.Text)
                         ?.firstOrNull()

@@ -48,6 +48,7 @@ internal abstract class EdgePlacementFixture(
         listOf(LexKeys.LIVE_REPLY_ACTION, LexKeys.CHAT_PHOTO, LexKeys.DECISION_SHOW_OPTIONS).map {
             fixture.words.text(it)
         }
+    protected var reduceMotion = true
     protected val shift = mutableStateOf(IntOffset.Zero)
     private val photo = 15
 
@@ -130,7 +131,7 @@ internal abstract class EdgePlacementFixture(
                 .host
         val route = AppRoute(app, fixture.thread)
         withConversation(ChatViewport(412, 915, scale), {
-            StudioTheme(reduceMotion = true) {
+            StudioTheme(reduceMotion = reduceMotion) {
                 CompositionLocalProvider(
                     LocalEvidenceAnchors provides anchors,
                     LocalStudioLexicon provides graph.host.lex,
