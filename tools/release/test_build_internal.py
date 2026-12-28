@@ -72,6 +72,14 @@ if test "$ext" = "$REJECT"; then exit 34; fi
                 del packaged['s1/e01.pack']
             if drift == 'wrong-hash':
                 packaged['s1/e02.pack'] = b'synThetic'
+            compiler = root / 'build/releaseTitles/sample/index.json'
+            if drift == 'redirect':
+                compiler.symlink_to(compiler.rename(root / 'other-index.json'))
+            if drift == 'duplicate':
+                field = '"path":"s1/e01.pack"'
+                compiler.write_text(index(compiled).replace(field, '"path":"s1/e90.pack",' + field))
+            if drift == 'missing':
+                compiler.unlink()
             for name, prefix in [('bundle/release/app-release.aab', 'base/'), ('apk/release/test.apk', '')]:
                 path = root / builds / name
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -92,6 +100,11 @@ if test "$ext" = "$REJECT"; then exit 34; fi
             if drift:
                 self.assertFalse(out.exists(), 'Delivered archives disagree with compiler output')
                 self.assertEqual(trial.returncode, 1, trial.stderr)
+                if drift in ('redirect', 'duplicate', 'missing'):
+                    self.assertIn('Invalid compiler index', trial.stderr)
+                    self.assertNotIn('Traceback', trial.stderr)
+                    self.assertFalse(any(base.glob('.studio-internal.*')))
+                    return
                 self.assertIn('Release packs differ from compiler output', trial.stderr)
             elif change or wrong_root or mismatch:
                 error = ('Artifact changed' if change else 'Invalid pack entry' if wrong_root else 'No matching pack set')
@@ -137,6 +150,11 @@ if test "$ext" = "$REJECT"; then exit 34; fi
         for name in ('bundle/release/app-release.aab', 'apk/release/test.apk', 'mapping/release/mapping.txt'):
             with self.subTest(name=name):
                 self.trial(change=name)
+
+    def test_compiler_index_must_be_local_and_unambiguous(self):
+        for drift in ('redirect', 'duplicate', 'missing'):
+            with self.subTest(drift=drift):
+                self.trial(drift=drift)
 
     def test_staged_copy_changed_after_scanning_prevents_delivery(self):
         self.trial(change='staged')
