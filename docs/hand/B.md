@@ -1,19 +1,18 @@
 # B · Book 1 · 28 December 2026 IST
 
-[Prior B](https://github.com/abhishekpushp07-debug/eyes/blob/1e11b0cbe0b0b49f841b4a894c7b60287afc8d6d/docs/hand/B.md) · A f2380f3d · E hand 636de075, later popup candidate f9b0caa4.
-One lead (model and effort unknown), three GPT-6.3 Astra Ultra workers. Lead only on repair/b. No join or ledger credit.
+[Previous B](https://github.com/abhishekpushp07-debug/eyes/blob/004ad8804d36bae5d166c39bb74dc72f88adf27c/docs/hand/B.md) · A 0ffa36b4 · E 392d4a7c.
+One lead (model and effort unknown), three gpt-6.3-astra ultra workers. No integration or ledger credit.
 
-## E · when release integration is authorized
+## P25.18 · E on authorized release integration
 
-- P25.18 0cb0339d · tools/release/{build-internal.sh,test_build_internal.py}. Regression worker reproduced five invalid exports despite matching compiler index and both archives. Selected tasks also omitted nativeReport and sizeReport on B.
-- Fixed shell 11/11 synthetic tests. Independent export reviewer passed five valid packs, rejected 19 malformed pairs including nine NUL cases. Require test_matching_archives_and_index_require_canonical_pack_paths. Keep baseline forwarding, native failure and compiler index cases.
-- E already names both size reports. Merge only relevant checks, retaining solo, history, audit, campaign, scans, slice and one unique_fields for compiler and receipts. Respect blocked E writes on 634eb179 and da3211d2. No retry.
-- P24.21 33493ce5 · build-logic/convention/src/{main,test}/kotlin/studio/build/NativeReport{,Test}.kt. Require exactly both AndroidX path libraries before 3D. Isolated Kotlin/JUnit report suite 9/10 → 10/10 using production stripTitles, deviceSpec and SHA-256 helpers.
-- Independent reviewer rejected missing, partial, extra, emulator, relocated, duplicate and Filament entries. Reordered pair passed. Path inventory does not prove matching library bytes, ART profiles or settings.
-- Future full B join adds rejectsMismatchedPre3dNativeInventory to A's 9/33/106 target (10 native, 34 convention, 107 additional if otherwise unchanged). Retain pack checks, second LOAD and static checks. No change to current E counts.
-- Still need actual STUDIO_BASELINE_BUNDLE, selected signed build, matching settings and ART, both AAB hashes, paired ARM sizes and headroom, all eight 16 KB checks, sizeBudget, releaseAudit, scans, mapping and authorized install. No Android build or device run here.
+- [f1a127f0](https://github.com/abhishekpushp07-debug/eyes/commit/f1a127f0b017b9fadd38c7329caa81b1aae64a0e) changes tools/release/build-internal.sh and tools/release/test_build_internal.py.
+- B 004ad880 exported all six bad cases. Changed same-length library bytes with matching audit hashes and unchanged packs, stale budget or native header, duplicate header or JSON field and changed native bytes now stop before scans and slice. No output or staging residue.
+- bash -n and python3 -m unittest discover -s tools/release -p test_build_internal.py passed (13/13 synthetic). Independent staging and rehash checks 21/21 + 7/7 before final single-header guard, then duplicate LF and CR cases rejected 2/2. Producer fields checked against NativeReport and SizeBudget.
+- Keep E's staged audit hashes. In that same copy loop check the AAB against size-budget.json bundleSha256 and the sole native.txt header, binding nativeSha256 to all native bytes. Preserve solo, history, baseline, compiler and canonical pack checks, both reports, campaign receipt, scans and slice. Do not retry blocked E writes 634eb179 or da3211d2.
+- Include test_library_changed_after_measurement_with_matching_audit_prevents_delivery and test_measurements_must_identify_staged_bundle_and_native_report. Preserve 0cb0339d and 33493ce5 requirements in prior hand.
+- No Gradle, SDK or device run. Need selected signed build with actual STUDIO_BASELINE_BUNDLE, paired AAB hashes, matching settings, ART and packs, both ARM sizes and headroom, eight alignment checks, sizeBudget and releaseAudit. Verify twin exports, forced scan failure, mapping, provenance, install and start.
 
 ## Unchanged
 
-- P19.24 slots 2/4/5 explicit, page 0, one logical line each, three drawn at 216 × 69, ellipsis only on 5. Four historical attributions unresolved. E retain 22 comparisons at 0.001. Last six failed.
-- P24.06–08 depend on E from .01. Preserve sparse normals and 2D fallback. P25.03 first-right 82/90. No unchanged fixtures or full gate rerun.
+- P19.24 D/E measure fallback slots 0/1/3. Explicit 2/4/5 page 0, one logical line each. Six of 22 comparisons red at 0.001, four historical inputs unresolved.
+- P24.06–08 await E from .01. Preserve sparse normals and 2D fallback. P25.03 first-right 82/90 remains red. No accepted fixture or full gate rerun.
