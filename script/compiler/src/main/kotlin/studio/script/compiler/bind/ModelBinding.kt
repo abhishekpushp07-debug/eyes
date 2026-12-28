@@ -155,41 +155,51 @@ internal class ModelFiles(
         val path = root.resolve("assets/img/e$episode/$id.webp")
         if (path !in files || Files.size(path) > MAX_STILL) return false
         val bytes = Files.newInputStream(path).use { it.readNBytes(MAX_STILL) }
-        if (!bytes.hasWebpFrame()) return false
-        AssetHeaders.inspect("image", bytes)
-        return true
+        return bytes.hasWebpFrame()
     }
 }
 
 @Suppress("MagicNumber") // RIFF offsets, even-byte padding and WebP frame signatures.
 private fun ByteArray.hasWebpFrame(): Boolean {
     val data = ByteBuffer.wrap(this).order(ByteOrder.LITTLE_ENDIAN)
-    if (size < 12 || data.getInt(4) != size - 8) return false
     var offset = 12
     var frames = 0
-    var valid = true
+    var valid = size >= 12 && data.getInt(4) == size - 8
     while (valid && size - offset >= 8) {
         val length = data.getInt(offset + 4)
         val payload = offset + 8
         if (length !in 0..(size - payload)) return false
-        when (String(this, offset, 4, Charsets.US_ASCII)) {
+        when (val chunk = String(this, offset, 4, Charsets.US_ASCII)) {
             "VP8X" -> {
                 valid = offset == 12 && length == 10
             }
 
-            "VP8 " -> {
+            "VP8 ", "VP8L" -> {
                 frames++
-                valid = length > 10 && (data.getInt(payload + 3) and 0xffffff) == 0x2a019d
-            }
-
-            "VP8L" -> {
-                frames++
-                valid = length > 5 && this[payload].toInt() == 0x2f
+                valid = data.matchesFrame(payload, length, chunk == "VP8L")
             }
         }
         offset = payload + length + length % 2
     }
     return valid && frames == 1 && offset == size
+}
+
+@Suppress("MagicNumber") // VP8 and VP8L pack their 14-bit dimensions differently.
+private fun ByteBuffer.matchesFrame(
+    payload: Int,
+    length: Int,
+    lossless: Boolean,
+): Boolean {
+    if (lossless) {
+        if (length <= 5 || get(payload).toInt() != 0x2f) return false
+        val bits = getInt(payload + 1)
+        val canvas = AssetHeaders.inspect("image", array())
+        return canvas.width == (bits and 0x3fff) + 1 && canvas.height == ((bits ushr 14) and 0x3fff) + 1
+    }
+    if (length <= 10 || getInt(payload + 3) and 0xffffff != 0x2a019d) return false
+    val canvas = AssetHeaders.inspect("image", array())
+    return canvas.width == getShort(payload + 6).toInt() and 0x3fff &&
+        canvas.height == getShort(payload + 8).toInt() and 0x3fff
 }
 
 internal fun ModelIssue.diagnostic(inspection: Inspection): String {
