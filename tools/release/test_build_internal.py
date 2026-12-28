@@ -72,7 +72,7 @@ if test "$ext" = "$REJECT"; then exit 34; fi
 
             compiled = {'title.pack': b'root', 's1/e01.pack': b'first', pack_path: payload, 'catalog.days': bytes(8),
                         'still.webp': b'fallback'}
-            if drift in ('stale-still', 'stale-index', 'stale-bytes'):
+            if drift.startswith('stale-'):
                 compiled.update({f's1/e{i:02}.pack': bytes([i]) for i in range(3, 7)})
             put('build/releaseTitles/sample/index.json', index(compiled))
             packaged = compiled.copy()
@@ -116,6 +116,8 @@ if test "$ext" = "$REJECT"; then exit 34; fi
                         prefix = '' if prefix else 'base/'
                     folder = prefix + 'assets/titles/'
                     delta = asset_drift if path == package else ''
+                    if drift in ('stale-extra', 'stale-catalog'):
+                        delta = drift.removeprefix('stale-')
                     archive.writestr(folder + 'catalog', b'other' if delta == 'catalog' else b'sample\n')
                     if delta == 'extra':
                         archive.writestr(folder + 'sample/extra.webp', b'extra')
@@ -339,6 +341,11 @@ if test "$ext" = "$REJECT"; then exit 34; fi
 
     def test_matching_exports_must_ship_the_indexed_still(self):
         for drift in ('stale-still', 'stale-index', 'stale-bytes'):
+            with self.subTest(drift=drift):
+                self.trial(drift=drift)
+
+    def test_matching_exports_must_only_contain_selected_title_assets(self):
+        for drift in ('stale-extra', 'stale-catalog'):
             with self.subTest(drift=drift):
                 self.trial(drift=drift)
 

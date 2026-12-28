@@ -204,7 +204,9 @@ def unique_fields(pairs):
     return fields
 
 compiled = {}
-indexed_assets = {}
+# StudioTitleAssets adds one sorted catalog to the compiler directories.
+catalog = ''.join(f'{title}\n' for title in sorted(selected)).encode()
+indexed_assets = {'assets/titles/catalog': hashlib.sha256(catalog).hexdigest()}
 for title in sorted(selected):
     path = Path('build/releaseTitles') / title / 'index.json'
     try:
@@ -228,7 +230,7 @@ for title in sorted(selected):
         sys.exit("Invalid compiler index")
 if hashes != compiled:
     sys.exit("Release packs differ from compiler output")
-if any(measured_assets.get(key) != digest for key, digest in indexed_assets.items()):
+if measured_assets != indexed_assets:
     sys.exit("Title assets differ from compiler output")
 versions = tomllib.loads(Path('gradle/libs.versions.toml').read_text())['versions']
 info = dict(reviewMedia=(review=="1"), commit=commit, versionName=version, versionCode=int(count), signing=signing,
