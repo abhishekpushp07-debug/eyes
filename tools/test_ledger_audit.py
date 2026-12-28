@@ -260,10 +260,16 @@ class LedgerAuditTest(unittest.TestCase):
 
     def test_every_supplied_device_must_be_named(self):
         self.index[0]["checks"].append({"kind": "DEV"})
-        for value in ("ok", "unverified", "Example | device=pending-device", "Example; DEVICE = ", " | device=Example"):
+        for value in (
+            "ok", "unverified", "Example | device=pending-device", "Example; DEVICE = ", " | device=Example",
+            "**OK**.", "__unknown__.", "**TBD** — waiting", "**N/A**: absent", "` **OK** `", "~~pending-device~~",
+            "**OK**", "`pending-device`", "__UNVERIFIED__", "Example | device=**pending-device** — waiting",
+        ):
             self.rows[0]["checks"] = "tests=2; device=" + value
             with self.subTest(value=value):
                 self.assertIn("P01.01 device not named", self.errors())
+        self.rows[0]["checks"] = "tests=2; device=OK Phone | device=Unknown Galaxy"
+        self.assertEqual([], self.errors())
         self.rows[0]["checks"] = "tests=2; device=Example A | device=Example B"
         self.assertEqual([], self.errors())
 

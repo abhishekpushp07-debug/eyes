@@ -145,6 +145,12 @@ def placeholder(value):
     return label in PLACEHOLDERS or status is not None
 
 
+def named_device(value):
+    # A formatted status with a trailing explanation still supplies no handset name.
+    name = re.split(r":|\s+[–—-]\s+", value, maxsplit=1)[0].strip(" \t\r\n`*_~.!?")
+    return name.casefold() != "ok" and not placeholder(name)
+
+
 def resolved(note, commits):
     reply = re.search(r"(?im)^Owner acknowledgement:[ \t]*(.+)$", note)
     if reply and not placeholder(reply[1]):
@@ -221,9 +227,7 @@ def audit(root, rows, index, commits):
         has_device = workflow or installation or any(device_check(c) for c in checks)
         if has_device:
             devices = re.findall(r"(?i)(?:^|[;|])\s*device\s*=([^;|]*)", row["checks"])
-            recorded = devices and all(
-                name.strip().casefold() not in PLACEHOLDERS | {"ok"} for name in devices
-            )
+            recorded = devices and all(map(named_device, devices))
             if status == "done" and not recorded:
                 errors.append(f"{key} device not named")
             elif status != "done":
