@@ -57,11 +57,45 @@ internal class DeadlineProfile(
 
 internal enum class DeadlinePause { APP, SETTINGS, CALL }
 
-/** One serial owner. The expiry sink sets the story clock, commits Timeout and clears this occurrence atomically. */
-internal class DeadlineTimer(
+/** An occurrence identifies one visit, including repeated visits to the same interaction. */
+internal data class DeadlineSave(val occurrence: Long, val revision: Long, val wait: DeadlineState?)
+
+/** Atomically compare the full expected save, replace it and apply any clock and VM input. */
+internal interface DeadlineStore {
+    val current: DeadlineSave
+    fun commit(expected: DeadlineSave, next: DeadlineSave, at: StoryInstant?, input: Input?): Boolean
+}
+
+internal class DeadlineTimer private constructor(
     initial: DeadlineState,
-    private val expire: (StoryInstant?, Input.Timeout) -> Boolean,
+    private val owns: () -> Boolean,
+    private val write: (DeadlineState?, StoryInstant?, Input?) -> Boolean,
 ) {
+    /** Unsaved timer for hosts that handle ordinary choices separately. */
+    constructor(initial: DeadlineState, expire: (StoryInstant?, Input.Timeout) -> Boolean) :
+        this(initial, { true }, { _, at, input ->
+            input == null || (input is Input.Timeout && expire(at, input))
+        })
+
+    companion object {
+        /** Claim a fresh revision before publishing, even if no active time has passed. */
+        fun restore(occurrence: Long, store: DeadlineStore): DeadlineTimer? {
+            var owned = store.current
+            val initial = owned.wait ?: return null
+            if (owned.occurrence != occurrence) return null
+            fun write(wait: DeadlineState?, at: StoryInstant?, input: Input?): Boolean {
+                val next = owned.copy(revision = Math.incrementExact(owned.revision), wait = wait)
+                if (!store.commit(owned, next, at, input)) return false
+                owned = next
+                return true
+            }
+            if (!write(initial, null, null)) return null
+            return DeadlineTimer(initial, { store.current == owned }) { wait, at, input ->
+                wait == owned.wait || write(wait, at, input)
+            }
+        }
+    }
+
     var snapshot: DeadlineState? = initial
         private set
     var run: Any? = null
@@ -70,33 +104,67 @@ internal class DeadlineTimer(
     private var committing = false
 
     /** Sample all reasons together. A new or restored timer starts suspended. */
-    fun lifecycle(nowMs: Long, blockers: Set<DeadlinePause>): Deadline? = sample(nowMs, blockers.isEmpty())
+    fun lifecycle(nowMs: Long, blockers: Set<DeadlinePause>): Deadline? {
+        val active = run != null
+        val running = blockers.isEmpty()
+        if (!sample(nowMs, running) || active == running) return null
+        run = if (running) Any() else null
+        val saved = checkNotNull(snapshot)
+        return Deadline(saved.interaction, saved.totalMs, saved.remainingMs)
+    }
 
     fun tick(nowMs: Long, capturedRun: Any?) {
         if (capturedRun != null && capturedRun === run) sample(nowMs, true)
     }
 
-    private fun sample(nowMs: Long, running: Boolean): Deadline? {
-        val old = snapshot ?: return null
+    fun letTimePass(nowMs: Long, capturedRun: Any?): Boolean {
+        if (capturedRun == null || capturedRun !== run) return false
+        sample(nowMs, true, pass = true)
+        return snapshot == null
+    }
+
+    /** On the boundary expiry wins. Only the VM can accept an option. */
+    fun choose(nowMs: Long, capturedRun: Any?, option: Int): Boolean {
+        if (option < 0 || capturedRun == null || capturedRun !== run || !sample(nowMs, true)) return false
+        return finish(null, Input.Choose(checkNotNull(snapshot).interaction, option))
+    }
+
+    /** True only while the caller still owns a positive budget. */
+    private fun sample(nowMs: Long, running: Boolean, pass: Boolean = false): Boolean {
+        val old = snapshot ?: return false
         val last = lastMs
-        if (committing || (last != null && nowMs < last)) return null
+        if (committing || (last != null && nowMs < last)) return false
+        if (!owns()) {
+            run = null
+            return false
+        }
         val active = run != null
         val elapsed = if (active) nowMs - checkNotNull(last) else 0L
-        val left = if (elapsed < 0 || elapsed >= old.remainingMs) 0 else old.remainingMs - elapsed
+        val left = if (pass || elapsed < 0 || elapsed >= old.remainingMs) 0 else old.remainingMs - elapsed
         lastMs = nowMs
-        snapshot = old.copy(remainingMs = left)
-        if (left == 0L && (active || running)) {
-            run = null
-            committing = true
-            try {
-                if (expire(old.closesAt, Input.Timeout(old.interaction))) snapshot = null
-            } finally {
-                committing = false
-            }
-            return null
+        val next = old.copy(remainingMs = left)
+        snapshot = next
+        if (!running || left == 0L) run = null
+        // Save zero before dispatch. A refused timeout can be retried after process death.
+        if (!commit(next, null, null)) return !running && left > 0L && owns()
+        if (left > 0L) return true
+        if (running) finish(old.closesAt, Input.Timeout(old.interaction))
+        return false
+    }
+
+    private fun finish(at: StoryInstant?, input: Input): Boolean {
+        if (!commit(null, at, input)) return false
+        snapshot = null
+        run = null
+        return true
+    }
+
+    private fun commit(wait: DeadlineState?, at: StoryInstant?, input: Input?): Boolean {
+        committing = true
+        try {
+            return write(wait, at, input)
+        } finally {
+            committing = false
         }
-        if (active == running) return null
-        run = if (running) Any() else null
-        return Deadline(old.interaction, old.totalMs, left)
     }
 }

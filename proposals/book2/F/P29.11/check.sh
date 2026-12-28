@@ -4,8 +4,9 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=${ROOT:-.}
 out=$(mktemp -d)
 trap 'rm -rf -- "$out"' EXIT
-# Keep only the VM's actual timeout declaration for the standalone check.
+# Keep only the VM's actual choice and timeout declarations for the standalone check.
 sed -n -e '/^package /p' -e '/^public sealed interface Input {/p' \
+    -e '/^    public data class Choose(/,/^    ) : Input$/p' \
     -e '/^    public data class Timeout(/,/^    ) : Input$/p' \
     "$root/engine/src/main/kotlin/studio/engine/vm/Input.kt" > "$out/Input.kt"
 echo '}' >> "$out/Input.kt"
