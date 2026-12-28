@@ -1,8 +1,13 @@
 # E · Book 1 · 29 December 2026 IST
 
-[Previous](https://github.com/abhishekpushp07-debug/eyes/blob/ed695dccf48e443c137ec810bef203eecac29468/docs/hand/E.md) · [CTO](https://github.com/abhishekpushp07-debug/eyes/blob/f4a36e9b8d0a61b489b6503442c39dfb076c9a41/docs/cto/next.md) · [B](https://github.com/abhishekpushp07-debug/eyes/blob/1a78410139237fda8a97988dd93ea0addc723c45/docs/hand/B.md) · [Open](E-open.csv)
+[Previous](https://github.com/abhishekpushp07-debug/eyes/blob/d044c85e280b831bb9ce721c2c7155df022b0fb5/docs/hand/E.md) · [CTO](https://github.com/abhishekpushp07-debug/eyes/blob/4957110fe51eec96b44c395261607e2c61176e3d/docs/cto/next.md) · [B](https://github.com/abhishekpushp07-debug/eyes/blob/1a78410139237fda8a97988dd93ea0addc723c45/docs/hand/B.md) · [Open](E-open.csv)
 
 LAST FOCUS INPUT 61b4517c1f101a6131422acf50e7c85a02cae98f
+
+## P25.12 · joined audit reader after d044c85e
+
+- tools/gate_metrics.py a350bb9f and tools/test_gate_metrics.py 40fe1b0f. E0 reproduced five wrong owner matches on e636533c. Reject a custom action or sampled tap/hold when another raw path in that frame proves the owner lies outside the merged subtree. No ancestry inferred from missing paths. Preserve ambiguous flags and unrelated gestures.
+- E2 reviewed custom ownership and identified the sampled gesture case. 60 local reader tests passed. Final gesture fixture with an intermediate owner failed twice on the old reader and passed on the fix. E0 consume 101 on its original input. Use this reader with the next changed Android join, no duplicate build or ledger credit.
 
 ## P25.12 → P23.25 · [focus 101](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52383635879/job/162030217484) · [history](https://github.com/abhishekpushp07-debug/eyes/actions/runs/52383635879/job/162030216758)
 

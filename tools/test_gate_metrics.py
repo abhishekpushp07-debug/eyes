@@ -1157,6 +1157,30 @@ class JourneyMetricsTest(unittest.TestCase):
         for other in (self.action.replace("104", "105"), self.action.replace("root=0", "root=1")):
             self.summaries(rows + [reply, tap, other], header_version=2)
 
+    def test_merged_action_cannot_borrow_a_known_sibling_or_ancestor(self):
+        action = self.action.replace("tap=8", "tap=-2").replace("custom=-1", "custom=12")
+        witness = self.action.replace("Edge=8", "Edge=9").replace("tap=8", "tap=-2")
+        sibling = witness.replace("37,21", "12,37,21")
+        descendant = witness.replace("37,21", "12,8,37,21")
+        context = self.context.replace("custom=0", "custom=1")
+        rows = [self.target, context, self.window, self.compact_route, self.compact_access]
+        for evidence in ([action, descendant], [descendant, action], [action, sibling.replace("104", "105")]):
+            output = self.summaries(rows + evidence, header_version=2)
+            self.assertIn(self.route, output)
+        for evidence in ([action, sibling], [sibling, action], [action.replace("37,21", "12,37,21")]):
+            with self.subTest(evidence=evidence), self.assertRaises(ValueError):
+                self.summaries(rows + evidence, header_version=2)
+
+    def test_matched_tap_and_hold_cannot_borrow_a_known_sibling(self):
+        witness = self.action.replace("Edge=8", "Edge=9").replace("37,21 tap=8", "12,37,21 tap=9")
+        for gesture in ("tap", "hold"):
+            context = self.context.replace("hold=false", "hold=true")
+            action = self.action.replace("hold=-1", "hold=8").replace(gesture + "=8", gesture + "=12")
+            rows = [self.target, context, self.window, action]
+            self.summaries(rows + [witness.replace("37,21", "8,37,21")], header_version=2)
+            with self.subTest(gesture=gesture), self.assertRaises(ValueError):
+                self.summaries(rows + [witness], header_version=2)
+
     def test_ambiguous_gesture_does_not_relax_raw_route_ancestry(self):
         action = self.action.replace("tap=8", "tap=-2")
         child = "routeEdge:1 12 0 1.3 104 1 0 8 1 1 0 0 0 -1 -1 -1 1"

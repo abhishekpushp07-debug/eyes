@@ -669,6 +669,16 @@ def journey_metrics(lines, *, failed_methods, header_edges=False, header_version
                     require(family in routes)
                     if key in expected_actions:
                         needed.add(family)
+            # Custom actions and sampled gestures must come from this node or its descendants.
+            # Another action may supply the owner's complete path later in this frame.
+            for key, (_, _, owners, _) in action_edges.items():
+                node = key[3].removeprefix("control")
+                for owner in set(owners if key in expected_actions else owners[2:]):
+                    if (*key[:3], owner) not in parents:
+                        continue
+                    while owner != node and owner != "-1":
+                        owner = parents[(*key[:3], owner)]
+                    require(owner == node)
             # Gestures can identify a raw descendant, never the rest of its custom owner's subtree.
             for key in sorted(routes):
                 for node, row in routes[key][1].items():
