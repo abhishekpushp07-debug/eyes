@@ -1,0 +1,36 @@
+TAREEKH   /   Complete Edition   /   Release checks
+
+What the player can reach
+3,003 seeded simulations reached all 11,899 event rows, all 1,214 answer
+options and 13 final cards across nine endings. The ending conditions also
+ran against 1,024 input combinations. Some combinations are artificial.
+This tests individual choices and scenes. The sequences of choices are far
+more numerous, so coverage does not guarantee every possible playthrough.
+A separate 600-run sample reached every answer and missed seven event rows
+in the last chapter. All seven were reached in the longer test.
+
+Continuity
+1,152 simulated Chapter 3 exports were tested with both the standalone
+fourth chapter and the complete edition. 600 standalone Chapter 4 saves
+were checked when moving into Chapter 5. Standalone exports carry the
+choices those editions recorded. Earlier choices absent from a standalone
+save take the reading route as documented in README.md.
+The writer checked 68 final sequences, comparing 1,088 draft entries
+with their earlier versions, and checking delivery and removal.
+
+Offline player
+Chromium ran through all fifteen chapters at widths of 320, 390 and 1,024
+CSS pixels with no reported page errors or horizontal page overflow.
+Checks covered saving, reloading, restoring an export, bookmarking a page,
+switching to the reading route and back, revisiting a decision and resetting.
+These are browser simulations. Physical devices and every file manager
+have not been tested. Extract the Play archive before opening the HTML.
+
+Reading editions
+The single-route book has 642 pages and 15 chapter bookmarks.
+The editorial guide has 20 pages and 20 bookmarks. Both underwent page
+and text-boundary checks. The guide includes spoilers.
+
+Rechecking
+From an extracted archive, check SHA256SUMS before rebuilding.
+See README.md for the build and browser test commands.

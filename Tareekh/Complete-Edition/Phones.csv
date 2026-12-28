@@ -1,0 +1,115 @@
+﻿Chapter,ID,Clock,Perspective,Player aim
+1,0,06:00,Mysa,See oldart.js
+1,151,12:00,Abhishek,See oldart.js
+1,243,18:30,Vikrant,See oldart.js
+1,345,21:15,Mysa,See oldart.js
+1,474,22:29,Vikrant,See oldart.js
+2,0,06:35,Vikrant,See oldart.js
+2,183,08:40,Mysa,See oldart.js
+2,171a,09:21,Vikrant,See oldart.js
+2,182a,10:30,Mysa,See oldart.js
+2,290,12:06,Vikrant,See oldart.js
+2,373,13:40,Abhishek,See oldart.js
+2,468,14:02,Mysa,See oldart.js
+3,0,07:00,Mysa,See oldart.js
+3,79,07:30,Abhishek,See oldart.js
+3,435,20:30,Mysa,See oldart.js
+4,0,00:02,Mysa,Mysa ka phone tumhaare paas hai. Kunal ko dhoondho. Usse aaj raat yahaan aane ki wajah poochhni hai.
+4,354,20:50,Vikrant,"Ab tum Inspector Kadam ho. Kunal stage par jaane waala hai. Dekho us tak kaun, aur kya, pahunch sakta hai."
+4,434p,21:05,Mysa,Mysa ka phone. Kadam ki raseed aa gayi hai. Aage bhejogi toh us par tumhaara bhi naam jaayega.
+4,434v,21:05,Vikrant,Kadam ke paas waapas. Tumhaare saamne Kunal hai. Sahay ka jawaab aaya?
+4,579,22:30,Abhishek,"Ab tum Abhishek ho. Mysa tumhaare saath hai. Dekho, use lene nikalne se pehle Mini ne kya bheja tha."
+4,689,22:46,Vikrant,Ab Kadam ki jeep mein ho. Aage waali gaadi ruk gayi hai. Ghar se bhi message aaya hai.
+4,724,23:40,Mysa,Dadar. Mysa ghar aa gayi hai. Phone par aaj ke kuch jawaab baaki hain.
+5,0,07:20,Mysa,"Mysa ka phone. Hira aur Sister Lata, dono ko tumse baat karni hai. Pehle kisko jawaab dogi?"
+5,369a,14:14,Vikrant,"Ab tum Inspector Kadam ho. Mysa ne Maa ki tasveer bheji hai. Usi jagah jaa ke dekho, aisa frame kahaan se milega?"
+5,369o,14:23,Mysa,"Juhu mein Mysa ke paas waapas. Maa ka pata chal gaya hai. Ab jiski baat beech mein kaati thi, uski sun lo."
+5,475a,19:30,Vikrant,Kadam ki report baaki hai. Seedhiyon par hi do minute milenge.
+5,475g,19:33,Mysa,"Mysa ka phone. Police ko jo diya, usmein se group mein kitna bhejogi?"
+5,544,22:00,Abhishek,Ab tum Abhishek ho. Mysa ka message padh liya tha. Tumne use abhi tak jawaab nahi diya.
+5,583,22:20,Mysa,Dadar mein Mysa ke paas waapas. Maa se Papa ki ek baat poochhni hai.
+6,0,07:31,Abhishek,Abhishek ka phone. Mysa ne do number bheje hain. Taxi aa gayi hai. Kisko pehle milaoge?
+6,295,10:57,Mysa,10.57 par Mysa ke paas aao. Abhishek ka phone ab tak kyun baja rahi ho? Subah ki chat dekho.
+6,360,11:00,Abhishek,Abhishek ke haath mein phone aa gaya hai. Sabse pehle Mysa ki aawaaz sun lo.
+6,526,18:30,Mysa,Ab tum Mysa ho. Seema ki baari aane waali hai. Woh bheed mein tumhein dhoondh rahi hai.
+6,677a,18:54,Vikrant,"Inspector Kadam ki mez par Sahay ke kaagaz aa gaye hain. Khud gino, itne waqt mein kitna padh sakte ho?"
+6,677w,19:05,Mysa,Hall mein Mysa ke paas waapas. Tum dono ki ek baat beech mein reh gayi thi.
+7,0,00:01,Mysa,Dadar mein Mysa ka phone. Ek bhi jawaab dekhe bina in tasveeron mein se kya maaloom kar sakti ho?
+7,121,20:42,Abhishek,"Ab tum Abhishek ho. Fort mein poora din kaise guzra, Mysa ke message se shuru karo."
+7,144,21:00,Mysa,Mysa ghar pahunch gayi hai. Phone mein khuli tasveer ko ek baar aur dekh lo.
+7,169,01:26,Vikrant,"Ab Inspector Kadam ke saath ho. Matunga mein kiski baat kahaan tak sunaayi deti hai, dhyaan rakhna."
+7,547,06:40,Abhishek,Abhishek ke paas waapas. Bandstand pe subah ke is waqt tum dono yahaan kya kar rahe ho?
+7,575,10:00,Mysa,Mysa ka phone. Kadam ne raat ko kya bataaya tha? Hall mein jaane se pehle padh lo.
+8,0,00:02,Mysa,Mysa ka phone. Mrs Raizada kiske badle jaana chaahti hain? Calendar dekho.
+8,281,17:20,Abhishek,"Ab tum Abhishek ho. Baadh ke peechhe se jo dekh paa rahe ho, us par kitna bharosa hai?"
+8,359,17:41,Vikrant,Ab Inspector Kadam ho. Tasveer apne paas rakho. Chhote phatak se nazar mat hataana.
+8,490,19:32,Mysa,Mysa Unit 9 mein hai. Datta ka jawaab khud suno.
+8,639,23:15,Abhishek,Andheri mein Abhishek ke paas waapas. Purane number par kitna kuchh hai jo Mysa tak kabhi nahi pahuncha.
+8,649,23:40,Mysa,Mysa ke paas ab do phone hain. Sawaal kis par aaya?
+9,0,04:25,Mysa,Mysa ka phone. Revaa tak jaana hai. Baaki logon ko kya dikhne dogi?
+9,164,10:30,Abhishek,Andheri mein Abhishek ho. Mini ke do second ka faisla karne se pehle mail ki aakhri line padho.
+9,289,18:00,Mysa,Mysa ke saath Colaba aao. Saamne baithne se pehle Seema ka message dekh lo.
+9,409,19:00,Vikrant,Ab Inspector Kadam ho. Darwaaze do hain. Apne aadmiyon ki jagah pakki kar lo.
+9,508,21:30,Abhishek,Abhishek ke paas waapas. Kadam ne tasveer bheji hai. Mini ki screen ke bagal mein rakh ke dekho.
+9,593,22:10,Mysa,Mysa ghar aa gayi hai. Kadam ki call suno. Apni pehli baat phir se yaad karni padegi.
+9,660,23:41,Abhishek,"Abhishek ka phone. Colaba mein jo jawaab nahi de paaye, woh yahaan likh sakte ho."
+9,669a,23:42,Mysa,Dadar mein Mysa ki taraf laut aao.
+10,0,06:30,Vikrant,Inspector Kadam ka phone. Revaa kise bulaana chaahti hai?
+10,103,10:00,Mysa,Mysa ke paas waapas. Ratan ki baat ko Revaa ke kaagaz se milaao.
+10,191,21:25,Abhishek,Mahim mein Abhishek ho. Dopehar se kiska jawaab baaki hai?
+10,215,22:30,Mysa,Dadar. Ab Mysa ka phone hai.
+10,232,07:00,Vikrant,Chaar March ki subah. Kadam ko shaam ke liye kamra taiyaar karna hai.
+10,302,11:00,Mysa,Ab Mysa ho. Dono ghadiyaan saamne rakh lo.
+10,419,18:33,Vikrant,Kadam ka phone. Neeche se upar kaun jaayega?
+10,455,18:40,Abhishek,Abhishek ho. Saat bajne mein bees minute hain.
+10,548,19:00,Vikrant,Kadam. Shinde ka phone uthaao.
+10,658,19:45,Mysa,Ab Mysa ka phone dekho.
+10,720,23:38,Vikrant,Unit 9. Kadam ki file padho.
+10,723d,23:40,Mysa,Mysa ka teesra lifaafa.
+10,719d,23:41,Vikrant,Kadam ki baari.
+11,0,05:30,Mysa,Mysa ka phone. Sameer ko kya bata sakti ho?
+11,261,13:30,Vikrant,"Ab Kadam ho. DCP ko bhejne se pehle subah se jo aaya tha, phir se dekho."
+11,514,22:10,Abhishek,Abhishek ka phone waapas mila hai. Ghar pe khabar kar do.
+11,582,22:40,Mysa,Mysa ke paas laut aao. Raat ki baat Maa se shuru karo.
+12,0,00:10,Mysa,Mysa ka phone. Kulkarni tumhein dekh rahi hain. Unse kya kahogi?
+12,272,16:14,Vikrant,"Ab Kadam ho. Darwaaze tak jaane se pehle dekh lo, kya kya baahar reh gaya."
+12,294,16:19,Mysa,Mysa ke paas waapas. Seedhi pe do log hain.
+12,350,16:30,Abhishek,Abhishek ko apna phone mil gaya hai. Seedhi chadhne se pehle ki baat dekho.
+12,393,16:35,Mysa,Mysa. Darwaaze ke is taraf.
+12,398a,17:12,Vikrant,Inspector Kadam ki mez par do lifaafe hain. Dono ki ghadi alag padho.
+12,398d,17:28,Mysa,Mysa ka phone. Kazi ka message pehle padho.
+12,464,23:10,Ira,"Ira ne tumhein apna phone diya hai. Mysa, pehle uski baat suno."
+12,540,23:17,Mysa,Ab Mysa ke apne phone mein tasveer dekho.
+13,0,06:40,Abhishek,Abhishek ka phone. Us subah ki tasveerein phir se dekho.
+13,80,09:15,Vikrant,"Ab Inspector Kadam ho. Ek baar padh lo, Abhishek ne kya kaata aur kya rehne diya."
+13,157,18:10,Mysa,Mysa ka phone. Din bhar mein kaun kya chhod gaya hai?
+13,262,00:00,Mysa,"Aadhi raat. Mysa, line pe Ira bhi hai. Kaun aur sun sakta hai?"
+13,531,00:42,Abhishek,Abhishek ka phone. Gali mein Kadam tumhaare saath hain.
+13,560,07:10,Vikrant,Kadam ka phone. Sai ko pehle jawaab do.
+13,587,13:49,Abhishek,Abhishek. Aaj Dadar mein akele kha rahe ho. Kal ka kya?
+13,606,16:05,Mysa,Mysa. Subah se aaye hue message kholo.
+14,0,06:10,Vikrant,Kadam ka phone. Pehle Sai se baat karni hai.
+14,108,10:00,Abhishek,"Abhishek. Fort mein ho. Shaam ko Mysa jahaan khadi hogi, woh jagah dekh lo."
+14,196,10:36,Mysa,"Mysa ka phone. Philo ko subah se jo jo mila, ek baar usse sun lo."
+14,399,13:55,Abhishek,Abhishek. Do bajne mein paanch minute hain. Aaj kitne log khaayenge?
+14,433,14:04,Mysa,Mysa. Ab uski baat ka jawaab tumhein dena hai.
+15,0,19:50,Vikrant,Kadam ka phone. Mysa ko andar le jaana hai. Camera kis taraf hai?
+15,120,20:15,Abhishek,Abhishek. Camera ke peechhe tum ho. Parde pe kya jaayega?
+15,190,20:40,Mysa,"Mysa. Apne naam ke neeche jo likha hai, ek baar khud padh lo."
+15,295,20:57,Mysa,
+15,297,20:57,Abhishek,
+15,299,20:57,Vikrant,
+15,312,20:58,Abhishek,
+15,341,20:59,Mysa,
+15,455,21:01,Vikrant,"Kadam ka phone. Pehle dekho, saamne raasta kitna khula hai."
+15,556a,22:13,Mysa,Mysa ke phone mein. Ye sawaal raat nau se pehle ka hai.
+15,564,07:26,Abhishek,Abhishek ka phone. Agli subah Dadar mein ho.
+15,677e,08:20,Mysa,Mysa ke phone pe Ira ki chat kholo.
+15,677f,13:52,Abhishek,Abhishek. Do bajne mein aath minute hain.
+15,781,14:03,Mysa,Dadar. Ab Mysa ka phone dekho.
+15,781c,14:03,Mysa,Dadar. Ab Mysa ka phone dekho.
+15,781b,14:03,Mysa,Dadar. Ab Mysa ka phone dekho.
+15,781a,14:03,Mysa,Dadar. Ab Mysa ka phone dekho.
+15,832,15:00,Vikrant,Kadam ka phone. Ab Worli mein ho.
+15,928,09:07,Vikrant,Kadam. Aaj Holi hai.
+15,948,09:08,Abhishek,Abhishek. Akhbaar ke andar tumhaara phone hai.

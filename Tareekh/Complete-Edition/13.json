@@ -1,0 +1,6652 @@
+{
+ "n": 13,
+ "title": "Rahi",
+ "date": "7 – 8 Mar 2028",
+ "ev": [
+  {
+   "k": "phone",
+   "t": "Abhishek",
+   "time": "06:40",
+   "i": "0"
+  },
+  {
+   "k": "beat",
+   "t": "Mangalvaar · 7 March · Dadar\nPhoto ki dukaan ka aadha hissa abhi sone ke kaam aa raha hai. Aadmi ne apne bete ka haath kaagaz ki peti pe se hataaya. Ghutnon pe aage aake Abhishek se phir poochha, “Ek hi?”",
+   "i": "1"
+  },
+  {
+   "k": "to",
+   "t": "Mini",
+   "i": "2"
+  },
+  {
+   "k": "msg",
+   "t": "sir woh pehle apne liye bhi ek nikaal leta hai",
+   "who": "Mini",
+   "time": "06:40",
+   "i": "3"
+  },
+  {
+   "k": "msg",
+   "t": "Apne saamne ho raha hai.",
+   "who": "ME",
+   "time": "06:40",
+   "i": "4"
+  },
+  {
+   "k": "msg",
+   "t": "aur aap apne liye",
+   "who": "Mini",
+   "time": "06:40",
+   "i": "5"
+  },
+  {
+   "k": "msg",
+   "t": "Ek apne liye bhi bol diya hai.",
+   "who": "ME",
+   "time": "06:40",
+   "i": "6"
+  },
+  {
+   "k": "beat",
+   "t": "Phone ki kaali screen mein apni shakal dekh ke Abhishek ne pehle collar seedha kiya. Phir usi se ungli ka nishaan ponchh diya. Ek hi kaam ke liye pehle bhi is dukaan pe aaya tha. Tab kinaara kaata tha.",
+   "i": "7"
+  },
+  {
+   "k": "to",
+   "t": "Gallery",
+   "i": "8"
+  },
+  {
+   "k": "beat",
+   "t": "1 March 2016 · Usi subah ki aakhri chaar",
+   "i": "9"
+  },
+  {
+   "k": "beat",
+   "t": "Dadar · 09.15, 09.16, 09.17. Pehle khidki ke paas chhutte ki baat. Phir do ticket. Phir ek ticket muda aur baayin aasteen mein chala gaya.\nUnke neeche 09.20. Niji. Khuli nahi. Kinaare se sirf bus ki seedhi aur joote ke peechhe chhuta panni ka sira dikh raha hai.",
+   "m": [
+    "P0311"
+   ],
+   "i": "10"
+  },
+  {
+   "k": "q",
+   "t": "Kis pal ki poori tasveer nikaaloon?",
+   "o": [
+    {
+     "a": "09.20 waali.",
+     "r": "\"Ye waali kar rahe ho toh neeche ka bhi loge?\"",
+     "f": [],
+     "p": [],
+     "x": false
+    },
+    {
+     "a": "09.17, aasteen ke andar.",
+     "r": "Tab tak woh leke khadi hai. Gayi kahaan.",
+     "f": [],
+     "p": [],
+     "x": true
+    },
+    {
+     "a": "09.16, jab dono ticket haath mein the.",
+     "r": "Do ticket hain. Uska kaunsa hai, ye bhi nahi dikhta.",
+     "f": [],
+     "p": [],
+     "x": true
+    }
+   ],
+   "h": [
+    "Dono haath mein ticket tha kab? Haath chhoota kab?",
+    "Ghadi pe jo abhi tak aage nahi dekha tha. Us din nau satrah tak khidki pe hi the."
+   ],
+   "mode": "",
+   "retry": true,
+   "ref": [
+    "P0311"
+   ],
+   "i": "11"
+  },
+  {
+   "k": "beat",
+   "t": "Kone mein taara pehle se laga hua tha. Us din bhi baaki teenon se alag ki thi.",
+   "g": "LATEFRAME",
+   "i": "12"
+  },
+  {
+   "k": "msg",
+   "t": "09.20 · Nashik ki bus",
+   "who": "ME",
+   "time": "06:41",
+   "m": [
+    "P1301"
+   ],
+   "i": "13"
+  },
+  {
+   "k": "beat",
+   "t": "Printer ke munh se ladki ki peeth pehle nikli. Ek pair pehli seedhi pe hai. Doosri aedi hawa mein. Bus pe Nashik. Aasteen mein wahi muda kona. Uske baad sheeshe ka kaala ghera. Usmein safed shirt ka sirf kandha.\nAakhri mein Abhishek ki kalaai nikli. Ghadi ka patta usne tape laga ke joda tha. Usi haath mein camera.",
+   "i": "14"
+  },
+  {
+   "k": "beat",
+   "t": "06.44 · Aadmi ne kaatne ki patti neeche ki. Dhaar aur camera ke beech Abhishek ko ungli rakhni padi.",
+   "i": "15"
+  },
+  {
+   "k": "beat",
+   "t": "Abhishek: \"Usko rehne do.\"",
+   "i": "16"
+  },
+  {
+   "k": "beat",
+   "t": "Dukaan waala: \"Paper bada lena padega poora karoge toh.\"",
+   "i": "17"
+  },
+  {
+   "k": "beat",
+   "t": "Abhishek: \"Kitna?\"",
+   "i": "18"
+  },
+  {
+   "k": "beat",
+   "t": "Dukaan waala: \"Aapko kya bataana. Aapke toh roz ka hai.\"",
+   "i": "19"
+  },
+  {
+   "k": "to",
+   "t": "Insp. Kadam",
+   "i": "20"
+  },
+  {
+   "k": "msg",
+   "t": "Aap maang rahe the na. Mil jaayega.",
+   "who": "ME",
+   "time": "06:49",
+   "g": "ASKSHOT",
+   "i": "21"
+  },
+  {
+   "k": "msg",
+   "t": "06.49. Aaj.",
+   "who": "Vikrant",
+   "time": "06:49",
+   "g": "ASKSHOT",
+   "i": "22"
+  },
+  {
+   "k": "msg",
+   "t": "Report ka aakhri panna galat hai. Uske pehle ek cheez aur hai.",
+   "who": "ME",
+   "time": "06:49",
+   "g": "-ASKSHOT",
+   "i": "23"
+  },
+  {
+   "k": "msg",
+   "t": "06.49. Aaj.",
+   "who": "Vikrant",
+   "time": "06:49",
+   "g": "-ASKSHOT",
+   "i": "24"
+  },
+  {
+   "k": "msg",
+   "t": "Thoda waqt hai?",
+   "who": "ME",
+   "time": "06:50",
+   "i": "25"
+  },
+  {
+   "k": "msg",
+   "t": "06.50. Ho.",
+   "who": "Vikrant",
+   "time": "06:50",
+   "i": "26"
+  },
+  {
+   "k": "msg",
+   "t": "Saath chalenge?",
+   "who": "ME",
+   "time": "06:50",
+   "i": "27"
+  },
+  {
+   "i": "27a",
+   "k": "msg",
+   "t": "06.50. Raat ko akele the.",
+   "time": "06:50",
+   "who": "Vikrant"
+  },
+  {
+   "i": "27b",
+   "k": "msg",
+   "t": "Ye poochh rahe ho ya bata rahe ho?",
+   "time": "06:50",
+   "who": "ME"
+  },
+  {
+   "i": "27c",
+   "k": "msg",
+   "t": "06.51. Poochh raha hoon.",
+   "time": "06:51",
+   "who": "Vikrant"
+  },
+  {
+   "i": "27d",
+   "k": "msg",
+   "t": "Raat bhar Mummy ko sote hue dekha.",
+   "time": "06:51",
+   "who": "ME"
+  },
+  {
+   "i": "27e",
+   "k": "msg",
+   "t": "Unhone aapko bhi bola akele mat rehna?",
+   "time": "06:51",
+   "who": "ME"
+  },
+  {
+   "i": "27f",
+   "k": "msg",
+   "t": "06.51. Ho.",
+   "time": "06:51",
+   "who": "Vikrant"
+  },
+  {
+   "i": "27g",
+   "k": "beat",
+   "t": "Abhishek ne phone band kiya. Pehli local ke pehle Mummy ki ek aankh khuli thi. Ussi se dekh ke boli thin, “So jaa beta. Teri taraf se main dekh loongi.”"
+  },
+  {
+   "k": "beat",
+   "t": "07.32 · Beema daftar\nShutter ko neeche se ek eent ka sahaara tha. Vikrant ka joota aur Abhishek ki chappal ek saath eent rokne gaye.",
+   "i": "28"
+  },
+  {
+   "i": "28a",
+   "k": "beat",
+   "t": "Abhishek · “Akhbaar daalenge toh zyaada din chalega.”\nInspector ne hanste hanste use andar jaane ka ishaara kiya. Abhishek hila nahi."
+  },
+  {
+   "k": "beat",
+   "t": "Vikrant: \"Main hoon idhar. Kar lo.\"",
+   "i": "29"
+  },
+  {
+   "k": "beat",
+   "t": "Abhishek: \"Idhar nahi. Padh lo.\"",
+   "i": "30"
+  },
+  {
+   "k": "to",
+   "t": "Files",
+   "i": "31"
+  },
+  {
+   "k": "paper",
+   "t": "P1351",
+   "i": "32"
+  },
+  {
+   "k": "paper",
+   "t": "P1352",
+   "i": "33"
+  },
+  {
+   "k": "to",
+   "t": "Insp. Kadam",
+   "i": "34"
+  },
+  {
+   "k": "msg",
+   "t": "07.33. File ek hi hai. Ismein do baar likhoon.",
+   "who": "Vikrant",
+   "time": "07:33",
+   "i": "35"
+  },
+  {
+   "k": "msg",
+   "who": "ME",
+   "time": "07:33",
+   "t": "Haan. Pehle jo dekha. Phir jo nahi likha.",
+   "i": "35a"
+  },
+  {
+   "k": "beat",
+   "t": "Andar do pankhe ghoomne lage. Abhishek ne kaagaz liya. Inspector ne aage kiya hua apna pen jhat se waapas le liya. “Apne se likho.”",
+   "i": "37"
+  },
+  {
+   "k": "beat",
+   "t": "Abhishek ne likha, “Maine use jaane diya.”",
+   "i": "38"
+  },
+  {
+   "k": "beat",
+   "t": "Abhishek: \"Aise likh raha hoon jaise bus meri thi.\"",
+   "i": "39"
+  },
+  {
+   "k": "beat",
+   "t": "~~Maine use jaane diya.~~",
+   "i": "40"
+  },
+  {
+   "k": "q",
+   "t": "Kaata hua upar hai. Neeche kya likhoon?",
+   "o": [
+    {
+     "a": "“Mujhe laga woh bach jaayegi.”",
+     "r": "Vikrant: \"Ye beeme waalon ko nahi likhte. Ye kisi aur ko bolte hain.\"",
+     "f": [],
+     "p": [],
+     "x": true
+    },
+    {
+     "a": "“Woh gayi. Maine dekha.”",
+     "r": "Vikrant ne apna pen waapas jeb mein laga liya.",
+     "f": [],
+     "p": [],
+     "x": false
+    },
+    {
+     "a": "“Maine dekha. Kisi se nahi kaha.”",
+     "r": "Vikrant: \"Doosra aadha meri file mein jaayega. Tumhaari mein pehla likho.\"",
+     "f": [],
+     "p": [],
+     "x": true
+    }
+   ],
+   "h": [
+    "Jo aankh ne kiya utna. Jo dil ne socha woh nahi.",
+    "Pichhli baar chaar lafz the. Is baar bhi chaar."
+   ],
+   "mode": "",
+   "retry": true,
+   "ref": [
+    "P1351",
+    "P1352"
+   ],
+   "i": "41"
+  },
+  {
+   "k": "to",
+   "t": "Beema · Accounts",
+   "i": "43"
+  },
+  {
+   "k": "msg",
+   "t": "Abhishek sir. Aap ek baar baat kar lo.",
+   "who": "Accounts",
+   "time": "08:20",
+   "i": "44"
+  },
+  {
+   "k": "msg",
+   "t": "Ho gayi.",
+   "who": "ME",
+   "time": "08:20",
+   "i": "45"
+  },
+  {
+   "k": "msg",
+   "t": "Sir aage ka jo kaam hai na woh bhi waapas maanga hai. Dono card idhar dena. Customer waala aur peechhe se aane ka.",
+   "who": "Accounts",
+   "time": "08:20",
+   "i": "46"
+  },
+  {
+   "k": "msg",
+   "t": "Wahin chhod doon?",
+   "who": "ME",
+   "time": "08:21",
+   "i": "47"
+  },
+  {
+   "k": "msg",
+   "t": "Haan. Sir main waali khidki pe aa ke mujhe de do. Woh aapse baat nahi karenge.",
+   "who": "Accounts",
+   "time": "08:21",
+   "i": "48"
+  },
+  {
+   "k": "msg",
+   "t": "Neela waala?",
+   "who": "ME",
+   "time": "08:21",
+   "i": "49"
+  },
+  {
+   "k": "msg",
+   "t": "Woh aapka bus ka pass hai.",
+   "who": "Accounts",
+   "time": "08:21",
+   "i": "50"
+  },
+  {
+   "k": "msg",
+   "t": "Achha hai. Ek kaam abhi bhi bacha hai.",
+   "who": "ME",
+   "time": "08:21",
+   "i": "51"
+  },
+  {
+   "k": "to",
+   "t": "Mini",
+   "i": "52"
+  },
+  {
+   "k": "msg",
+   "t": "kiya",
+   "who": "Mini",
+   "time": "08:36",
+   "i": "53"
+  },
+  {
+   "k": "msg",
+   "t": "Haan.",
+   "who": "ME",
+   "time": "08:36",
+   "i": "54"
+  },
+  {
+   "k": "msg",
+   "t": "kitni gayi",
+   "who": "Mini",
+   "time": "08:36",
+   "i": "55"
+  },
+  {
+   "k": "msg",
+   "t": "Beeme waali mahine ki aati thi na.",
+   "who": "ME",
+   "time": "08:36",
+   "i": "56"
+  },
+  {
+   "k": "msg",
+   "t": "saari?",
+   "who": "Mini",
+   "time": "08:36",
+   "i": "57"
+  },
+  {
+   "k": "msg",
+   "t": "Koi shaadi karne ka iraada hai?",
+   "who": "ME",
+   "time": "08:36",
+   "i": "58"
+  },
+  {
+   "k": "msg",
+   "t": "sir aapne meri umar dekhi hai",
+   "who": "Mini",
+   "time": "08:36",
+   "i": "59"
+  },
+  {
+   "k": "msg",
+   "t": "Mujhe toh shaadi shoot karni thi.",
+   "who": "ME",
+   "time": "08:36",
+   "i": "60"
+  },
+  {
+   "k": "msg",
+   "t": "pata hai sir",
+   "who": "Mini",
+   "time": "08:37",
+   "i": "61"
+  },
+  {
+   "k": "msg",
+   "t": "main aapko abhi se na bol rahi hoon",
+   "who": "Mini",
+   "time": "08:37",
+   "i": "62"
+  },
+  {
+   "i": "62a",
+   "k": "msg",
+   "t": "sir agle ravivaar ek reception hai aapki baat karoon",
+   "time": "08:37",
+   "who": "Mini"
+  },
+  {
+   "i": "62b",
+   "k": "msg",
+   "t": "Tere paas aaya hai toh tu kar.",
+   "time": "08:37",
+   "who": "ME"
+  },
+  {
+   "i": "62c",
+   "k": "msg",
+   "t": "sir main toh karungi",
+   "time": "08:37",
+   "who": "Mini"
+  },
+  {
+   "i": "62d",
+   "k": "msg",
+   "t": "Do camera?",
+   "time": "08:37",
+   "who": "ME"
+  },
+  {
+   "i": "62e",
+   "k": "msg",
+   "t": "nahi sir ek hi maanga hai",
+   "time": "08:38",
+   "who": "Mini"
+  },
+  {
+   "i": "62f",
+   "k": "msg",
+   "t": "aap assistant karna chaahoge",
+   "time": "08:38",
+   "who": "Mini"
+  },
+  {
+   "i": "62g",
+   "k": "msg",
+   "t": "Teri pehli shaadi mein bhi main hi tha.",
+   "time": "08:38",
+   "who": "ME"
+  },
+  {
+   "i": "62h",
+   "k": "msg",
+   "t": "tab aap bina paise liye sabse peechhe khade the",
+   "time": "08:38",
+   "who": "Mini"
+  },
+  {
+   "i": "62i",
+   "k": "msg",
+   "t": "Pata tha?",
+   "time": "08:38",
+   "who": "ME"
+  },
+  {
+   "i": "62j",
+   "k": "msg",
+   "t": "sir kaunsi shaadi mein saare sheeshe ek hi taraf hote hain",
+   "time": "08:38",
+   "who": "Mini"
+  },
+  {
+   "k": "to",
+   "t": "Notes",
+   "i": "63"
+  },
+  {
+   "k": "beat",
+   "t": "Abhishek ka niyam 13 · \"Apna naam aakhri mein daaliye. Itni der tak koi baitha rehta hai toh usko poora naam padhna hai aapka. Chhupaana nahi hai.\"",
+   "i": "64",
+   "m": [
+    "P1354"
+   ]
+  },
+  {
+   "k": "beat",
+   "t": "08:51 · Inspector teen baar horn dene ke baad bhi jaa nahi raha tha. Abhishek jaake baitha toh usne poochha \"Kahaan?\"",
+   "i": "66"
+  },
+  {
+   "k": "q",
+   "t": "",
+   "mode": "act",
+   "retry": false,
+   "ref": [],
+   "h": [],
+   "o": [
+    {
+     "a": "“Aapke saath.”",
+     "r": "",
+     "f": [],
+     "p": [],
+     "x": false
+    }
+   ],
+   "i": "67"
+  },
+  {
+   "k": "beat",
+   "t": "Vikrant: \"Abhi tumhaara kaam nahi hai udhar.\"",
+   "i": "68"
+  },
+  {
+   "k": "beat",
+   "t": "Abhishek: \"Pata hai.\"",
+   "i": "69"
+  },
+  {
+   "k": "beat",
+   "t": "Vikrant: \"Naukri gayi.\"",
+   "i": "70"
+  },
+  {
+   "k": "beat",
+   "t": "Abhishek · “Tabhi toh poochh raha hoon. Aapki nazar mein koi hai shaadi laayak?”",
+   "i": "71"
+  },
+  {
+   "k": "beat",
+   "t": "Vikrant: \"Ho.\"",
+   "i": "72"
+  },
+  {
+   "k": "beat",
+   "t": "Abhishek ko zara si der lagi bag mein se apna card nikaalne mein. Utni der mein Vikrant ne khidki utaar ke paas mein saje hue do ghodon ke beech se ek aadmi bula liya.",
+   "i": "73"
+  },
+  {
+   "k": "beat",
+   "t": "Vikrant: \"Inko apna bata. Ghodi ke saath photo bhi karwa lete hain.\"",
+   "i": "74"
+  },
+  {
+   "k": "beat",
+   "t": "Ghode waala Abhishek se pehle hans diya.",
+   "i": "75"
+  },
+  {
+   "k": "to",
+   "t": "Vakeel sahiba",
+   "i": "76"
+  },
+  {
+   "k": "beat",
+   "t": "08:58 · You are typing…",
+   "i": "77"
+  },
+  {
+   "k": "beat",
+   "t": "Draft, saved at 08.58 · \"Report mein photo laga di hai. Is baar kinaare tak chhaapi hai.\"",
+   "i": "78"
+  },
+  {
+   "k": "beat",
+   "t": "Drafts (15)",
+   "i": "79"
+  },
+  {
+   "k": "phone",
+   "t": "Vikrant",
+   "time": "09:15",
+   "i": "80"
+  },
+  {
+   "k": "beat",
+   "t": "Santacruz · Beech ki seat se Abhishek ne dono lifaafe uthaaye. Dono pe ek hi baat likhi thi. Phir bhi ek ko dhoop mein karke dekha. “Aapka yahi. Ye dekho, idhar mere haath ka paseena lag gaya tha.”",
+   "i": "81",
+   "m": [
+    "P1353",
+    "P1355"
+   ]
+  },
+  {
+   "k": "to",
+   "t": "Notes",
+   "i": "82"
+  },
+  {
+   "k": "beat",
+   "t": "06.00 · Reminder · Ratan Bhatia · Aaj.",
+   "i": "83"
+  },
+  {
+   "k": "to",
+   "t": "DCP",
+   "i": "86"
+  },
+  {
+   "k": "msg",
+   "t": "Aaye?",
+   "who": "DCP",
+   "time": "09:16",
+   "i": "87"
+  },
+  {
+   "k": "msg",
+   "t": "09.16. Aadhe.",
+   "who": "ME",
+   "time": "09:16",
+   "i": "88"
+  },
+  {
+   "k": "msg",
+   "t": "Aadhe kya hota hai.",
+   "who": "DCP",
+   "time": "09:16",
+   "i": "89"
+  },
+  {
+   "k": "msg",
+   "t": "09.16. Uska mil gaya. Meri diary aani hai.",
+   "who": "ME",
+   "time": "09:16",
+   "i": "90"
+  },
+  {
+   "k": "msg",
+   "t": "Apne paas waali ya uske paas waali.",
+   "who": "DCP",
+   "time": "09:16",
+   "i": "91"
+  },
+  {
+   "k": "msg",
+   "t": "09.16. Dono.",
+   "who": "ME",
+   "time": "09:16",
+   "i": "92"
+  },
+  {
+   "k": "beat",
+   "t": "09.30 · Unit 9\nGawde ka haath oopar gaya. Phir yaad aaya topi pehen ke nahi aayi hain. Haath waapas aaya.",
+   "i": "93"
+  },
+  {
+   "k": "beat",
+   "t": "Gawde: \"Saheb.\"",
+   "i": "94"
+  },
+  {
+   "k": "beat",
+   "t": "Vikrant: \"Idhar de.\"",
+   "i": "95"
+  },
+  {
+   "k": "beat",
+   "t": "Gawde: \"Ye aapko nahi de sakti saheb.\"",
+   "i": "96"
+  },
+  {
+   "k": "beat",
+   "t": "Usne DCP ki taraf badha di.",
+   "i": "97"
+  },
+  {
+   "k": "beat",
+   "t": "DCP: \"Tum bolo. Woh jo likhenge uske neeche main bhi likhoonga ki mere saamne diya.\"",
+   "i": "98"
+  },
+  {
+   "k": "beat",
+   "t": "Gawde: \"Usne mere se pehle din ek kaam bola tha. Aap ek minute baithoge?\"",
+   "i": "99"
+  },
+  {
+   "k": "q",
+   "t": "",
+   "mode": "act",
+   "retry": false,
+   "ref": [],
+   "h": [],
+   "o": [
+    {
+     "a": "Baith jaao",
+     "r": "",
+     "f": [],
+     "p": [],
+     "x": false
+    }
+   ],
+   "i": "99a"
+  },
+  {
+   "k": "beat",
+   "t": "Tum baith gaye. Usne deewaar ki taraf munh karke aankhein band kar lin.",
+   "i": "100"
+  },
+  {
+   "k": "beat",
+   "t": "Gawde: \"Aapko nahi bola. Usne mujhe bola tha.\"",
+   "i": "101"
+  },
+  {
+   "k": "beat",
+   "t": "DCP: \"Kis din?\"",
+   "i": "102"
+  },
+  {
+   "k": "beat",
+   "t": "Gawde: \"Karjat mein. Raat ko. Aage gaadi leke gaye the saheb log. Usko main yahaan bithaayi thi. Meri hi umar ki thi. Usko laga main sunungi toh mujhe hi bolti rahi.\"",
+   "i": "103"
+  },
+  {
+   "k": "beat",
+   "t": "Vikrant: \"Kitne saal ki.\"",
+   "i": "104"
+  },
+  {
+   "k": "beat",
+   "t": "Gawde: \"Unnees. Nayi nayi vardi pehen ke apna naam bhi main sabko bataati thi.\"",
+   "i": "105"
+  },
+  {
+   "k": "beat",
+   "t": "DCP: \"Tu boli kya thi?\"",
+   "i": "106"
+  },
+  {
+   "k": "beat",
+   "t": "Gawde: \"Joote pe keechad hai. Baahar utaar. Main andar se chai laati hoon.\"",
+   "i": "107"
+  },
+  {
+   "k": "beat",
+   "t": "Gawde: \"Laayi. Phir usne bola main jaaoongi kahaan ye likho. Maine bola saheb aane do.\"",
+   "i": "108"
+  },
+  {
+   "k": "beat",
+   "t": "Vikrant: \"Likh nahi paayi?\"",
+   "i": "109"
+  },
+  {
+   "k": "beat",
+   "t": "Gawde: \"Saheb haath mein pen tha. Maine likha nahi.\"",
+   "i": "110"
+  },
+  {
+   "k": "beat",
+   "t": "DCP ne apni kalam rakh di. \"Abhi likhwaiye. Poora.\"",
+   "i": "111"
+  },
+  {
+   "k": "to",
+   "t": "Files",
+   "i": "112"
+  },
+  {
+   "k": "paper",
+   "t": "P1356",
+   "i": "113"
+  },
+  {
+   "k": "to",
+   "t": "Munshi",
+   "i": "115"
+  },
+  {
+   "k": "msg",
+   "t": "Matlab saheb, jisko chai di thi usko shaadi mein hi pehchaan liya hoga.",
+   "who": "Munshi",
+   "time": "10:02",
+   "i": "116"
+  },
+  {
+   "k": "beat",
+   "t": "Vikrant · “Kaagaz ke hisaab se teis ko. Police ki gaadi mein.”",
+   "i": "117a"
+  },
+  {
+   "i": "117b",
+   "k": "beat",
+   "t": "Munshi · “Wahi na saheb? Gali ke mod tak uske saamne ek aadmi ulta chal raha tha, camera leke.”",
+   "g": "LANE"
+  },
+  {
+   "i": "117c",
+   "k": "beat",
+   "t": "Munshi · “Ghar ke neeche bheji thi us din. Sab khidkiyon se gaadi mein dekh rahe the.”",
+   "g": "-LANE"
+  },
+  {
+   "i": "117d",
+   "k": "beat",
+   "t": "Vikrant · “Toh likho ki shaadi waali raat tumko pakka maaloom hai.”\nMunshi · “Nahi, maine kidhar bola pakka.”\nVikrant · “Phir?”"
+  },
+  {
+   "k": "beat",
+   "t": "Vikrant · “Jitni film hai, utna likho. Baaees ko bees chauvan se chhappan. Gawde khambhe se hati nahi.”",
+   "i": "118"
+  },
+  {
+   "k": "beat",
+   "t": "Munshi: \"Tab tak. Baaki?\"",
+   "i": "119"
+  },
+  {
+   "k": "beat",
+   "t": "Vikrant · “Baaki Deshmukh ka kehna hai. Kal Dadar mein jo likh ke diya tha usne.”",
+   "i": "120",
+   "m": [
+    "P1357"
+   ]
+  },
+  {
+   "k": "beat",
+   "t": "Munshi: \"Lab poochh rahi hai saheb. Kalam 18.59 pe baahar band. Glass uske baad bhara. Zehar andar gaya kaise?\"",
+   "i": "120a"
+  },
+  {
+   "k": "q",
+   "t": "More ki parchi phir padho. Deshmukh ke saath andar kya gaya tha jiski jaanch nahi hui?",
+   "o": [
+    {
+     "a": "Gale ka pass.",
+     "r": "Munshi · “Pass baais se band hai saheb. Gawde ki sahi ke neeche.”",
+     "f": [],
+     "p": [],
+     "x": true
+    },
+    {
+     "a": "Neeche se mangwaaya hua glass.",
+     "r": "Munshi · “Us pe kuch nahi mila. Panne pe saaf likha hai.”",
+     "f": [],
+     "p": [],
+     "x": true
+    },
+    {
+     "a": "Baayein haath ki syaahi.",
+     "r": "Munshi ne panna phir padha. “Haath khaali. Baayein haath pe syaahi.” Phir apna naakhoon dekha. Syaahi uske neeche tak thi. “Ye toh roz hoti hai saheb.”",
+     "f": [],
+     "p": [],
+     "x": false,
+     "ff": [
+      "SHARP13a"
+     ]
+    }
+   ],
+   "h": [
+    "Jama cheezon ko ek ek karke kaato.",
+    "Jo usne jama kar liya uske alaawa usne kya likha?"
+   ],
+   "mode": "",
+   "retry": true,
+   "ref": [
+    "P1162",
+    "P1270B",
+    "P1070"
+   ],
+   "i": "120b"
+  },
+  {
+   "k": "beat",
+   "t": "Vikrant: \"Kalam baahar rakhi. Ungli andar aane di.\"",
+   "i": "120c"
+  },
+  {
+   "k": "beat",
+   "t": "DCP ne kal waala panna palta. “Aapne likha tha, jeb. Haath nahi.”",
+   "i": "120d"
+  },
+  {
+   "k": "beat",
+   "t": "Vikrant: \"Ab haath bhi likhiye.\"",
+   "i": "120e"
+  },
+  {
+   "k": "beat",
+   "t": "Vikrant: \"Upar More ka naam daalna. Usne dekha tha.\"",
+   "i": "120f",
+   "g": "SHARP13a"
+  },
+  {
+   "k": "beat",
+   "t": "Munshi · “Sipahi ka naam aapki report mein upar, saheb? Pehli baar.”",
+   "i": "120g",
+   "g": "SHARP13a"
+  },
+  {
+   "k": "beat",
+   "t": "10.06 · Gawde ki laayi diary ke aakhri pannon mein shaadi ka menu daba tha. Kheer. Basundi. Ek kona doosre pe chipka hua tha. Kholte hi ghee ki mehek aayi.",
+   "i": "121",
+   "m": [
+    "P1358"
+   ]
+  },
+  {
+   "k": "beat",
+   "t": "Gawde · “Company ka number, saheb. Aap bole the jo suna likho.”",
+   "i": "122"
+  },
+  {
+   "k": "to",
+   "t": "Notes",
+   "i": "123"
+  },
+  {
+   "k": "paper",
+   "t": "P1359",
+   "i": "125"
+  },
+  {
+   "k": "to",
+   "t": "DCP",
+   "i": "127"
+  },
+  {
+   "k": "msg",
+   "t": "Ek ka maang raha tha do aa gaye. Tumne kaunsa nahi diya.",
+   "who": "DCP",
+   "time": "10:11",
+   "i": "128",
+   "m": [
+    "P1360"
+   ]
+  },
+  {
+   "k": "msg",
+   "who": "ME",
+   "time": "10:11",
+   "t": "10.11. Sahay ke teen lafz. Bhatia ne aage bheje the.",
+   "i": "129"
+  },
+  {
+   "k": "beat",
+   "t": "DCP ne dono ko saath rakha.",
+   "i": "129a"
+  },
+  {
+   "k": "beat",
+   "t": "10.12 · DCP ne menu ab bhi peechhe ki taraf se pakda tha. Vikrant ko usmein ghee ka daag dikh raha tha. Dono taraf se ek jaisi teen lakeerein.",
+   "i": "130"
+  },
+  {
+   "k": "beat",
+   "t": "DCP: \"Andar daal dene se pehle apni baat apne se likhni hai?\"",
+   "i": "131"
+  },
+  {
+   "k": "q",
+   "t": "Unki aankh ab neeche chalne waali hai. Itni der mein?",
+   "o": [
+    {
+     "a": "Chhoote hue teen lafz apni taraf se bhej doon.",
+     "r": "Phone pe aaj ka waqt aa gaya.",
+     "f": [
+      "HAND13"
+     ],
+     "p": [],
+     "x": false
+    },
+    {
+     "a": "Khada rahoon. Padhne doon.",
+     "r": "DCP · “Mera kya hoga. Tumhaara bhi yahi sawaal hai kya?”",
+     "f": [],
+     "p": [],
+     "x": false
+    }
+   ],
+   "h": [
+    "Jo bola woh unke paas hai. Kiska haath pehle rukega?",
+    "Ek mein apna kaagaz unke neeche rakho. Doosre mein unhi ko dekh ke padhne do."
+   ],
+   "mode": "",
+   "retry": false,
+   "ref": [],
+   "i": "132"
+  },
+  {
+   "k": "to",
+   "t": "DCP",
+   "g": "HAND13",
+   "i": "133"
+  },
+  {
+   "k": "msg",
+   "t": "10.12. Mera kya hoga.",
+   "who": "ME",
+   "time": "10:12",
+   "g": "HAND13",
+   "i": "134"
+  },
+  {
+   "k": "msg",
+   "t": "Sahay ka. Unka naam alag kiya.",
+   "who": "ME",
+   "time": "10:12",
+   "g": "HAND13",
+   "i": "135"
+  },
+  {
+   "k": "msg",
+   "t": "Maine bina kisi ke kehne ke kiya.",
+   "who": "ME",
+   "time": "10:12",
+   "g": "HAND13",
+   "i": "136"
+  },
+  {
+   "k": "msg",
+   "t": "Dekha. Tumhein hatwaane ke liye bhi itna hi likhna hai mujhe.",
+   "who": "DCP",
+   "time": "10:13",
+   "g": "HAND13",
+   "i": "137"
+  },
+  {
+   "k": "beat",
+   "t": "DCP: \"Ladki ne aapko kaagaz de diya tha. Aapne padh ke sunaaya bhi. Us din awaaz ghati thi kya?\"",
+   "g": "-HAND13",
+   "i": "138"
+  },
+  {
+   "k": "beat",
+   "t": "Vikrant: \"Nahi.\"",
+   "g": "-HAND13",
+   "i": "139"
+  },
+  {
+   "k": "beat",
+   "t": "DCP: \"Abhi hogi. Baitho.\"",
+   "g": "-HAND13",
+   "i": "140"
+  },
+  {
+   "k": "to",
+   "t": "DCP",
+   "i": "140a",
+   "g": "-HAND13"
+  },
+  {
+   "k": "msg",
+   "who": "DCP",
+   "time": "10:14",
+   "t": "Raat ko teen naam aaye. Teenon jagah aadmi baith gaya. Tumhein nahi bataaoonga.",
+   "i": "140b"
+  },
+  {
+   "k": "msg",
+   "who": "ME",
+   "time": "10:14",
+   "t": "10.14. Ho.",
+   "i": "140c"
+  },
+  {
+   "k": "msg",
+   "who": "DCP",
+   "time": "10:14",
+   "t": "Deshmukh ke ghar se bottle mili. Dhakkan pe kaali lakeer. Neeche J4.",
+   "i": "140d",
+   "m": [
+    "P203",
+    "P918"
+   ]
+  },
+  {
+   "k": "msg",
+   "who": "ME",
+   "time": "10:14",
+   "t": "10.14. Baarah.",
+   "i": "140e"
+  },
+  {
+   "k": "to",
+   "t": "Notes",
+   "i": "141"
+  },
+  {
+   "k": "beat",
+   "t": "10:14 · Report · 7 March · chauthi line\n“Gawde ko maine sahi likhne ko bola tha.”",
+   "i": "141a"
+  },
+  {
+   "k": "q",
+   "t": "",
+   "mode": "act",
+   "retry": false,
+   "ref": [],
+   "h": [],
+   "o": [
+    {
+     "a": "Kaat do",
+     "r": "",
+     "f": [],
+     "p": [],
+     "x": false
+    }
+   ],
+   "i": "141b"
+  },
+  {
+   "k": "paper",
+   "t": "P1361",
+   "i": "142"
+  },
+  {
+   "k": "q",
+   "t": "",
+   "mode": "act",
+   "retry": false,
+   "ref": [],
+   "h": [],
+   "o": [
+    {
+     "a": "Reminder band karo",
+     "r": "",
+     "f": [],
+     "p": [],
+     "x": false
+    }
+   ],
+   "i": "143"
+  },
+  {
+   "k": "beat",
+   "t": "10:15 · Reminder · Har subah · band.",
+   "i": "143a"
+  },
+  {
+   "k": "to",
+   "t": "Sai",
+   "i": "144"
+  },
+  {
+   "k": "msg",
+   "t": "BABA AAJ GARMI KA DIN HAI SCHOOL NE KAHA GHAR MEIN HI KHELNE KA",
+   "who": "Sai",
+   "time": "10:16",
+   "i": "145"
+  },
+  {
+   "k": "msg",
+   "t": "Ho. Paani rakh.",
+   "who": "ME",
+   "time": "10:16",
+   "i": "146"
+  },
+  {
+   "k": "msg",
+   "t": "MERE LIYE NAHI BOL RAHI HOON",
+   "who": "Sai",
+   "time": "10:16",
+   "i": "147"
+  },
+  {
+   "k": "msg",
+   "t": "Main chhaon mein hoon.",
+   "who": "ME",
+   "time": "10:16",
+   "i": "148"
+  },
+  {
+   "k": "beat",
+   "t": "10.20 · Kal tak jiski mez pe darwaaze ki chaabi khud rakh ke jaata tha, aaj usi se Vikrant ne poochha, “Baahar jaaoon?”",
+   "i": "149"
+  },
+  {
+   "k": "beat",
+   "t": "12.35 · Apna kaam doosre ko samjhaate samjhaate dopahar ho gayi. Doosre ne kursi ke peechhe se apna dabba nikaal liya. Vikrant tab chup hua.",
+   "i": "150"
+  },
+  {
+   "i": "150a",
+   "k": "beat",
+   "t": "“Ye pehle hi yahin tha kya?”\nDoosra aadmi bola, “Haan saheb. Ek baje khaate hain waise.”"
+  },
+  {
+   "k": "beat",
+   "t": "13.57 · Seedhi pe abhi tak jagah thi. Abhishek do kaagaz ke dabbe leke aaya. Apne se ek seedhi neeche rumaal bichhaaya. Uspe Inspector ka dabba rakha.",
+   "i": "151"
+  },
+  {
+   "k": "beat",
+   "t": "Vikrant: \"Tumko nahi chahiye?\"",
+   "i": "152"
+  },
+  {
+   "k": "beat",
+   "t": "Abhishek: \"Mere waale ki photo lena baaki hai.\"",
+   "i": "153"
+  },
+  {
+   "k": "beat",
+   "t": "Vikrant: \"Abhi bhi?\"",
+   "i": "154"
+  },
+  {
+   "k": "beat",
+   "t": "Abhishek: \"Kal kaun lega ye bhi bata do. Woh bhi kar doonga.\"",
+   "i": "155"
+  },
+  {
+   "k": "beat",
+   "t": "Dhakkan pe andar ki taraf ek parchi chipak gayi thi. Subah waali chai ki dukaan ka naam. Neeche do bhurji aur paav. Chai ek bhi nahi likhi thi. Pi dono ne thi.",
+   "i": "156"
+  },
+  {
+   "k": "phone",
+   "t": "Mysa",
+   "time": "18:10",
+   "i": "157"
+  },
+  {
+   "k": "beat",
+   "t": "Fort · Gate ke peechhe Philo ne Mysa ke liye kabhi chhatri, kabhi akhbaar rakha hai. Aaj kisi ne laal kaagaz ki lambi si gaddi tika di thi. Beech mein se ek thaila nikaalne gayi toh neeche ki das baarah pattiyaan seedhiyon pe bichh gayin.",
+   "i": "158"
+  },
+  {
+   "k": "away",
+   "t": "Pichhli baatein  /  06:00 – 18:10",
+   "i": "159"
+  },
+  {
+   "k": "to",
+   "t": "Philo (diary)",
+   "i": "160"
+  },
+  {
+   "k": "msg",
+   "t": "Madam, kamre ki chaabi aapke paas hai. Daftar khaali karte mein jo neeche gira tha woh ek thaile mein daal diya hai. Studio ka lautaaya hua card bhi. Diary mein aaj umar ki jagah saal daale hain. — P",
+   "who": "Philo",
+   "time": "06:12",
+   "i": "161"
+  },
+  {
+   "k": "to",
+   "t": "Abhishek (bill mat dena)",
+   "i": "162"
+  },
+  {
+   "k": "msg",
+   "t": "[photo]",
+   "who": "Abhishek",
+   "time": "14:00",
+   "m": [
+    "P1302"
+   ],
+   "i": "163"
+  },
+  {
+   "k": "msg",
+   "t": "Saadhe chaar. Aadha star saamne waale ko de diya. Bhookh lagi thi use.",
+   "who": "Abhishek",
+   "time": "14:00",
+   "i": "164"
+  },
+  {
+   "k": "msg",
+   "t": "Tumne khaaya, Vakeel sahiba?",
+   "who": "Abhishek",
+   "time": "14:00",
+   "i": "165"
+  },
+  {
+   "k": "beat",
+   "t": "14.01 · Subah se Dadar ka darwaaza pehli baar itna khola ki khaali bartan baahar rakh sake. Andar se taala phir chadha diya.",
+   "i": "166"
+  },
+  {
+   "k": "to",
+   "t": "Zarine (partner)",
+   "i": "167"
+  },
+  {
+   "k": "msg",
+   "t": "The police have the call. My office. Before six.",
+   "who": "Zarine",
+   "time": "15:40",
+   "i": "168"
+  },
+  {
+   "k": "msg",
+   "t": "Paanch minute.",
+   "who": "ME",
+   "time": "17:44",
+   "i": "169"
+  },
+  {
+   "k": "msg",
+   "t": "Your five.",
+   "who": "Zarine",
+   "time": "18:02",
+   "i": "170"
+  },
+  {
+   "k": "to",
+   "t": "Zarine (partner)",
+   "i": "171"
+  },
+  {
+   "k": "msg",
+   "t": "Neeche hoon.",
+   "who": "ME",
+   "time": "18:10",
+   "i": "172"
+  },
+  {
+   "k": "msg",
+   "t": "I can see you.",
+   "who": "Zarine",
+   "time": "18:10",
+   "i": "173"
+  },
+  {
+   "k": "msg",
+   "t": "Aur unko?",
+   "who": "ME",
+   "time": "18:10",
+   "i": "174"
+  },
+  {
+   "k": "msg",
+   "t": "No one's come.",
+   "who": "Zarine",
+   "time": "18:10",
+   "i": "175"
+  },
+  {
+   "k": "msg",
+   "t": "Aaj koi aayega bhi nahi. Sab phone pe honge.",
+   "who": "ME",
+   "time": "18:10",
+   "i": "176"
+  },
+  {
+   "k": "msg",
+   "t": "In your room?",
+   "who": "Zarine",
+   "time": "18:10",
+   "i": "177"
+  },
+  {
+   "k": "msg",
+   "t": "Kursi gayi thi. Kamra aaj tak mera hai.",
+   "who": "ME",
+   "time": "18:10",
+   "i": "178"
+  },
+  {
+   "k": "msg",
+   "t": "With your name still on it.",
+   "who": "Zarine",
+   "time": "18:11",
+   "i": "179"
+  },
+  {
+   "k": "msg",
+   "t": "Sambhaal ke utaarna. Neeche pehle waala hai.",
+   "who": "ME",
+   "time": "18:11",
+   "i": "180"
+  },
+  {
+   "k": "beat",
+   "t": "18.16 · Hari batti ke neeche Mysa ne apna naam ek haath se thaama. Doosre mein pechkas tha.",
+   "i": "181"
+  },
+  {
+   "k": "q",
+   "t": "",
+   "mode": "act",
+   "retry": false,
+   "ref": [],
+   "h": [],
+   "o": [
+    {
+     "a": "Aakhri pench kholo",
+     "r": "",
+     "f": [],
+     "p": [],
+     "x": false
+    }
+   ],
+   "i": "181a"
+  },
+  {
+   "k": "beat",
+   "t": "Aakhri pench nikalte hi oopar waali patti aage jhuki. Neeche peetal pe Papa ka naam utna hi seedha tha. Ek baar dhool mein ungli rakhne ka mann hua. Rakh deti toh unka pehla akshar dhul jaata.",
+   "i": "181b"
+  },
+  {
+   "k": "q",
+   "t": "Patti kis taraf se pakdoon?",
+   "o": [
+    {
+     "a": "Ulat ke dekhoon.",
+     "r": "Do pench. Beech mein ek naam ki jagah. Saaf.",
+     "f": [],
+     "p": [],
+     "x": false
+    },
+    {
+     "a": "“Zarine, zara idhar se thaamo.”",
+     "r": "Tum donon ke haath ka antar. Itni badi patti thi.",
+     "f": [],
+     "p": [],
+     "x": false
+    }
+   ],
+   "h": [
+    "Abhi upar ka naam utaara hai.",
+    "Jis taraf tumhaara naam nahi hai, woh kisi aur ki ho sakti hai."
+   ],
+   "mode": "",
+   "retry": false,
+   "ref": [],
+   "i": "182"
+  },
+  {
+   "k": "beat",
+   "t": "Zarine: \"Did you know he's got a daughter?\"",
+   "i": "183"
+  },
+  {
+   "k": "beat",
+   "t": "Mysa: \"Kiski?\"",
+   "i": "184"
+  },
+  {
+   "k": "beat",
+   "t": "Zarine: \"The man who takes things down when I tell him to. He wanted the nameplate. Kept asking can I keep it please.\"",
+   "i": "185"
+  },
+  {
+   "k": "beat",
+   "t": "Mysa: \"Kya karega?\"",
+   "i": "186"
+  },
+  {
+   "k": "beat",
+   "t": "Zarine: \"The child wants to put it on her door.\"",
+   "i": "187"
+  },
+  {
+   "k": "beat",
+   "t": "Usne kursi ki peeth se thaila utha ke tumhaare saamne rakha. \"I said I'd ask.\"",
+   "i": "188"
+  },
+  {
+   "k": "beat",
+   "t": "Mysa: \"Usko naam khud likhne do. Uska apna naam. Peechhe peetal khaali hai. Le jaaye.\"",
+   "i": "189"
+  },
+  {
+   "k": "beat",
+   "t": "Mysa ne apni patti saaf karke baahar jaate aadmi ko de di. Peechhe ke peetal pe dono penchon ke beech ungli se naap ke gaya woh. Lamba naam hoga ladki ka.",
+   "i": "190"
+  },
+  {
+   "i": "190a",
+   "t": "Parde ke peechhe abhi bhi koi type kar raha tha. Har chhe saat akshar pe ungli uthti thi. Ek khatka. Phir aage. Mysa ne subah ka thaila khaali kiya. Puraane bill. Ration ka card. Aur ek kone se laal kaagaz nikla, gehre neele stamp se thukraaya hua.",
+   "k": "beat"
+  },
+  {
+   "i": "190b",
+   "t": "P13C",
+   "k": "paper"
+  },
+  {
+   "k": "beat",
+   "t": "Mysa · “Police ko jo phone waala hissa diya hai. Usmein pehli awaaz kiski thi?”",
+   "i": "191"
+  },
+  {
+   "k": "beat",
+   "t": "Zarine: \"It was my voice.\"",
+   "i": "192"
+  },
+  {
+   "k": "beat",
+   "t": "Mysa · “Kaunsi? Woh jo bolti thi usko chhupaaye rakho? Ya woh jisne use bachaane ke liye phone kiya tha?”",
+   "i": "193"
+  },
+  {
+   "k": "beat",
+   "t": "Baat khatm hone se pehle Zarine ka haath apne gale tak gaya. Moti utar nahi rahe the. Gardan jhuka ke Mysa ke saamne ki. Itni chhoti si jagah pe itne saal baad bhi uski ungli sahi jagah jaake padi.",
+   "i": "194"
+  },
+  {
+   "k": "beat",
+   "t": "Zarine: \"Same one.\"",
+   "i": "195"
+  },
+  {
+   "k": "to",
+   "t": "Zarine (partner)",
+   "i": "196"
+  },
+  {
+   "k": "msg",
+   "t": "Put the time next to it. Play the entire thing in there. I have given them the original.",
+   "who": "Zarine",
+   "time": "18:24",
+   "i": "197"
+  },
+  {
+   "k": "paper",
+   "t": "P1362",
+   "i": "198"
+  },
+  {
+   "k": "paper",
+   "t": "P1363",
+   "i": "199"
+  },
+  {
+   "k": "msg",
+   "t": "If I had known your answer would you have wanted it on record?",
+   "who": "Zarine",
+   "time": "18:25",
+   "i": "200"
+  },
+  {
+   "k": "q",
+   "t": "",
+   "mode": "act",
+   "retry": false,
+   "ref": [],
+   "h": [],
+   "o": [
+    {
+     "a": "Chat kholo · Daksh R. (client)",
+     "r": "",
+     "f": [],
+     "p": [],
+     "x": false
+    }
+   ],
+   "i": "200a"
+  },
+  {
+   "k": "to",
+   "t": "Daksh R. (client)",
+   "i": "201"
+  },
+  {
+   "k": "beat",
+   "t": "22 February · 21.17 · Mere jawaab ke neeche uska aakhri jawaab",
+   "i": "202"
+  },
+  {
+   "k": "msg",
+   "t": "Theek kar do, Daksh. Jo hoga, dekha jayega.",
+   "g": "BLESSED",
+   "i": "203",
+   "who": "ME",
+   "time": "22 Feb · 21:17"
+  },
+  {
+   "k": "msg",
+   "t": "\"Barah saal se main isi message ka intezaar kar raha tha, Mysa-ji.\"",
+   "g": "BLESSED",
+   "m": [
+    "A0108"
+   ],
+   "i": "204",
+   "who": "Daksh",
+   "time": "22 Feb · 21:19"
+  },
+  {
+   "k": "msg",
+   "t": "Daksh, yeh mat karna.",
+   "g": "FORBADE",
+   "i": "205",
+   "who": "ME",
+   "time": "22 Feb · 21:17"
+  },
+  {
+   "k": "msg",
+   "t": "\"Is baar aapki nahi sununga, Mysa-ji. Ek baar apni sun loon.\"",
+   "g": "FORBADE",
+   "i": "206",
+   "m": [
+    "A0109"
+   ],
+   "who": "Daksh",
+   "time": "22 Feb · 21:19"
+  },
+  {
+   "i": "205a",
+   "t": "Kal subah baat karenge.",
+   "k": "msg",
+   "g": "-BLESSED-FORBADE",
+   "time": "22 Feb · 21:17",
+   "who": "ME"
+  },
+  {
+   "i": "206a",
+   "t": "\"Kal subah. Pakka. Dabba le kar aaunga.\"",
+   "k": "msg",
+   "g": "-BLESSED-FORBADE",
+   "time": "22 Feb · 21:19",
+   "who": "Daksh",
+   "m": [
+    "A0110"
+   ]
+  },
+  {
+   "i": "206b",
+   "t": "Abhishek (bill mat dena)",
+   "k": "to"
+  },
+  {
+   "k": "beat",
+   "t": "21.20 · “Jo bhi ho, aaj raat akeli ghar mat jaana. Gate 2 par hoon. Chai thandi ho rahi hai.”\nMera · “Noted.”",
+   "i": "207"
+  },
+  {
+   "k": "to",
+   "t": "Zarine (partner)",
+   "i": "208"
+  },
+  {
+   "k": "msg",
+   "t": "Meri bhi daalo.",
+   "who": "ME",
+   "time": "18:26",
+   "i": "209"
+  },
+  {
+   "k": "msg",
+   "t": "There's a place for yours. You made it.",
+   "who": "Zarine",
+   "time": "18:26",
+   "i": "210"
+  },
+  {
+   "k": "msg",
+   "t": "Ikkais athaarah waala mera bhi de diya maine. Apne paas jitna tha, saara.",
+   "who": "ME",
+   "time": "18:26",
+   "i": "211"
+  },
+  {
+   "k": "msg",
+   "t": "I didn’t tell you where to start tonight.",
+   "who": "Zarine",
+   "time": "18:26",
+   "i": "212"
+  },
+  {
+   "k": "msg",
+   "t": "I told you where to stop. I was wrong.",
+   "who": "Zarine",
+   "time": "18:27",
+   "i": "213"
+  },
+  {
+   "k": "beat",
+   "t": "Zarine waapas andar aayi. Uske moti Mysa ke haath mein hi reh gaye the.",
+   "i": "214"
+  },
+  {
+   "i": "214b",
+   "k": "beat",
+   "t": "Mysa · “Us raat tumne kaha tha, jahaan log dekh sakein waheen rehna.”"
+  },
+  {
+   "i": "214c",
+   "k": "beat",
+   "t": "Zarine · “And you were so cross with me.”"
+  },
+  {
+   "i": "214d",
+   "k": "beat",
+   "t": "Mysa · “Tum toh dekh rahi thin na?”"
+  },
+  {
+   "i": "214e",
+   "k": "beat",
+   "t": "Zarine · “I’d got in the car. I couldn’t see a thing.”"
+  },
+  {
+   "i": "214f",
+   "k": "beat",
+   "t": "Usne dono sire Mysa se liye. Ek chhoot ke kursi ki peeth pe jaa laga."
+  },
+  {
+   "k": "beat",
+   "t": "Mysa: \"Kab se pata tha?\"",
+   "i": "215"
+  },
+  {
+   "k": "beat",
+   "t": "Zarine: \"Just what you knew. If I took it in, they'd ask us how long we'd known. What would you have said?\"",
+   "i": "216"
+  },
+  {
+   "k": "q",
+   "t": "Maine pehli baar sunne ke kitni der baad tumhein phone kiya tha?",
+   "o": [
+    {
+     "a": "“Bees chaalis se ikkis athaarah. Adtees minute.”",
+     "r": "Zarine · “You can still count.”",
+     "f": [],
+     "p": [
+      "P1363"
+     ],
+     "x": false
+    },
+    {
+     "a": "“Bees chaalis se ikkis iktees. Ikyaavan minute.”",
+     "r": "Zarine · “That was my call. Not yours.”",
+     "f": [],
+     "p": [
+      "P1362"
+     ],
+     "x": true
+    },
+    {
+     "a": "“Ikkis solah se ikkis athaarah. Do minute.”",
+     "r": "Zarine · “Second hearing. Not the first.”",
+     "f": [],
+     "p": [
+      "P1363"
+     ],
+     "x": true
+    }
+   ],
+   "h": [
+    "Aaya kab aur suna kab?",
+    "Apne phone pe Zarine ka waqt lagaao. Unke phone pe Bhave ka nahi."
+   ],
+   "mode": "",
+   "retry": true,
+   "ref": [
+    "P1362",
+    "P1363"
+   ],
+   "i": "217"
+  },
+  {
+   "k": "beat",
+   "t": "18.28 · Baal baandhne ke liye Zarine ne saamne rakhe pin mein se ek kaala uthaaya. Aaine mein dekhte hue Mysa se poochha.",
+   "i": "218"
+  },
+  {
+   "k": "beat",
+   "t": "Zarine: \"Who do you want in here with you?\"",
+   "i": "219"
+  },
+  {
+   "k": "beat",
+   "t": "Mysa: \"Main boloon tab tum.\"",
+   "i": "220"
+  },
+  {
+   "i": "220a",
+   "k": "beat",
+   "t": "Mysa · “Aur suno. Subah jiska phone aaya tha us ladke ko kehna kal aaye.”"
+  },
+  {
+   "i": "220b",
+   "k": "beat",
+   "t": "Zarine · “He wants you.”"
+  },
+  {
+   "i": "220c",
+   "k": "beat",
+   "t": "Mysa · “Pata hai. Isliye keh rahi hoon. Jo date mili hai uspe main nahi khadi ho sakti.”"
+  },
+  {
+   "i": "220d",
+   "k": "beat",
+   "t": "Zarine · “He’s asked us to give him the money back.”"
+  },
+  {
+   "i": "220e",
+   "k": "beat",
+   "t": "Uski file mein sunwaai ki ek hi tareekh hai. Saath mein pin laga ke rakhi thin teen alag alag raseedein. Har ek pe hazaar ka bhi chhutta lautaaya tha Philo ne. Mysa ne diary mein teenon rakam jod lin."
+  },
+  {
+   "i": "220f",
+   "k": "q",
+   "t": "",
+   "o": [
+    {
+     "a": "“Mere hisse ka abhi use de do.”",
+     "r": "",
+     "f": [],
+     "x": false,
+     "p": []
+    }
+   ],
+   "mode": "act",
+   "retry": false,
+   "h": []
+  },
+  {
+   "k": "beat",
+   "t": "19.08 · Darwaaza band hote hi phone baj gaya.",
+   "i": "221"
+  },
+  {
+   "k": "to",
+   "t": "Ira D. (junior)",
+   "i": "222"
+  },
+  {
+   "k": "msg",
+   "t": "Ma'am",
+   "who": "Ira",
+   "time": "19:08",
+   "i": "223"
+  },
+  {
+   "k": "msg",
+   "t": "Aapko andaza hai abhi aapke saamne kya aayega?",
+   "who": "Ira",
+   "time": "19:08",
+   "i": "224"
+  },
+  {
+   "k": "msg",
+   "t": "Tumhaare upar ek ilzaam. Tumko adalat ne naam likh ke bhej diya.",
+   "who": "ME",
+   "time": "19:08",
+   "i": "225"
+  },
+  {
+   "k": "msg",
+   "t": "Pehle kya likha hai woh dekhna. Main phone pe rahoongi.",
+   "who": "Ira",
+   "time": "19:08",
+   "i": "226"
+  },
+  {
+   "k": "msg",
+   "t": "Aaj kiski taraf se bolna hai ye toh batao.",
+   "who": "ME",
+   "time": "19:08",
+   "i": "227"
+  },
+  {
+   "k": "msg",
+   "t": "Ma'am",
+   "who": "Ira",
+   "time": "19:08",
+   "i": "228"
+  },
+  {
+   "k": "msg",
+   "t": "Mere liye hi. Ek baar.",
+   "who": "Ira",
+   "time": "19:08",
+   "i": "229"
+  },
+  {
+   "k": "to",
+   "t": "GROUP · Court Room 6",
+   "i": "230"
+  },
+  {
+   "k": "msg",
+   "t": "Arzi khuli. Sirf vakil aur jo sunenge unke paas. Darj.",
+   "who": "~Khata",
+   "time": "19:10",
+   "i": "231"
+  },
+  {
+   "k": "paper",
+   "t": "P1364",
+   "i": "232"
+  },
+  {
+   "k": "paper",
+   "t": "P1365",
+   "i": "233"
+  },
+  {
+   "k": "msg",
+   "t": "Iska jawaab dene waala pehle se tay tha?",
+   "who": "ME",
+   "time": "19:11",
+   "i": "234"
+  },
+  {
+   "k": "msg",
+   "t": "Jisko poochha gaya uski maang hai. Patra alag hai. Darj.",
+   "who": "~Khata",
+   "time": "19:11",
+   "i": "235"
+  },
+  {
+   "k": "to",
+   "t": "Ira D. (junior)",
+   "i": "236"
+  },
+  {
+   "k": "msg",
+   "t": "Tumne khud bola tha?",
+   "who": "ME",
+   "time": "19:11",
+   "i": "237"
+  },
+  {
+   "k": "msg",
+   "t": "Ji.",
+   "who": "Ira",
+   "time": "19:11",
+   "i": "238"
+  },
+  {
+   "k": "msg",
+   "t": "Main apni marzi se bolungi, pehle hi bata rahi hoon. Mujhe kamaal karne mat bolna.",
+   "who": "ME",
+   "time": "19:11",
+   "i": "239"
+  },
+  {
+   "k": "msg",
+   "t": "Ma'am",
+   "who": "Ira",
+   "time": "19:11",
+   "i": "240"
+  },
+  {
+   "k": "msg",
+   "t": "Pichhli baar bhi aapne kamaal kiya tha.",
+   "who": "Ira",
+   "time": "19:11",
+   "i": "241"
+  },
+  {
+   "k": "beat",
+   "t": "Mysa ne pad pe likha, “Usne jhooth nahi bola.” Kaatne ke pehle neeche apne dastakhat kar ke dekhe.",
+   "i": "242"
+  },
+  {
+   "k": "beat",
+   "t": "20.12 · Khaali mez pe usne pad ki agli chaudah chitthiyaan phaad ke phela di thin. Baahar Court ke khambhe pe se ek ladka neeche utar aaya. Doosra abhi upar hai. “Kal ka kaam aaj hi karne ka kya?”\n“Kal sab auratein aayengi tab unke saamne chadhega tu?”",
+   "i": "243"
+  },
+  {
+   "k": "beat",
+   "t": "20.42 · Khidki se dekha toh abhi ka laal kaagaz phool ban gaya tha. Neeche safed pe likha tha · Mahila Diwas · 8 March. Ek patti ulti chipki toh ladka phir chadha.",
+   "i": "244"
+  },
+  {
+   "k": "beat",
+   "t": "21.00 · Reminder · “Tablet”\nGoli nikaalte hi Mysa ne khaali kursi ki taraf glass saraka diya. Phir khud uth ke paani le aayi.",
+   "i": "245"
+  },
+  {
+   "k": "to",
+   "t": "Maa",
+   "i": "246"
+  },
+  {
+   "k": "msg",
+   "t": "[voice note, 0.08]",
+   "who": "Maa",
+   "time": "22:30",
+   "m": [
+    "A1301"
+   ],
+   "i": "247"
+  },
+  {
+   "k": "msg",
+   "t": "\"Jab ghar aaye toh rasoi ki batti dekh lena. Jalaati hoon toh baahar waali bujh jaati hai.\"",
+   "who": "Maa",
+   "time": "22:30",
+   "i": "248"
+  },
+  {
+   "k": "to",
+   "t": "Papa",
+   "i": "249"
+  },
+  {
+   "k": "q",
+   "t": "Aaj kya maangoon?",
+   "o": [
+    {
+     "a": "\"Papa, meri jagah aap hote toh usne aapko chuna hota?\"",
+     "r": "",
+     "f": [],
+     "p": [],
+     "x": false
+    },
+    {
+     "a": "\"Ek sawaal kisi ne aapko bhi lautaya hai?\"",
+     "r": "",
+     "f": [],
+     "p": [],
+     "x": false
+    },
+    {
+     "a": "\"Aapko main bol doon toh meri taraf se bol doge?\"",
+     "r": "",
+     "f": [],
+     "p": [],
+     "x": false
+    }
+   ],
+   "h": [
+    "Jiska haq tha apni vakeel chunne ka usne kisko chuna?",
+    "Tumse kiska naam nahi bola jaata tha?"
+   ],
+   "mode": "",
+   "retry": false,
+   "ref": [],
+   "i": "250"
+  },
+  {
+   "k": "beat",
+   "t": "Papa · do sleti tick. Mysa ne phone ko zara der aur seedha rakha. Abhi bhi sleti.",
+   "i": "251"
+  },
+  {
+   "k": "to",
+   "t": "GROUP · Court Room 6",
+   "i": "252"
+  },
+  {
+   "k": "msg",
+   "t": "Arzi alag. Pehle naam aur aaj ke naam ki tasdeek pe kaun tha. Unka kaagaz lagaayein.",
+   "who": "~Khata",
+   "time": "23:40",
+   "i": "253"
+  },
+  {
+   "k": "q",
+   "t": "Kya bhejoon?",
+   "o": [
+    {
+     "a": "Ira ka kaagaz.",
+     "r": "Arzi toh unke paas pehle se thi.",
+     "f": [],
+     "p": [
+      "P1364"
+     ],
+     "x": true
+    },
+    {
+     "a": "Rege sahab ka kaagaz. Pata dhak ke.",
+     "r": "Pata band hai. Waqt khula.",
+     "f": [
+      "DATE13"
+     ],
+     "p": [
+      "P1365"
+     ],
+     "x": false
+    },
+    {
+     "a": "Kuch nahi. Rege sahab se poochha nahi hai.",
+     "r": "Dono kaagaz bag mein rahe.",
+     "f": [],
+     "p": [],
+     "x": false
+    }
+   ],
+   "h": [
+    "Pehchaan pe dastakhat kiske hain?",
+    "Unhone haan kis baat ki di? Kya nahi bhejne ko kaha?"
+   ],
+   "mode": "",
+   "retry": false,
+   "ref": [
+    "P1364",
+    "P1365"
+   ],
+   "i": "254"
+  },
+  {
+   "k": "memo",
+   "t": "Puraane naam ka khaana band.",
+   "i": "255"
+  },
+  {
+   "k": "msg",
+   "t": "6 March 2017. Darj.",
+   "who": "~Khata",
+   "time": "23:40",
+   "g": "DATE13",
+   "i": "256"
+  },
+  {
+   "k": "paper",
+   "t": "P1366",
+   "g": "DATE13",
+   "i": "257"
+  },
+  {
+   "k": "msg",
+   "t": "Arzi ka namoona. Darj.",
+   "who": "~Khata",
+   "time": "23:40",
+   "g": "-DATE13",
+   "i": "258"
+  },
+  {
+   "k": "paper",
+   "t": "P1367",
+   "g": "-DATE13",
+   "i": "259"
+  },
+  {
+   "k": "beat",
+   "t": "23.47 · Fort\nBaahar ki saari khidkiyaan ek ek karke bujh gayin. Pehli manzil pe sirf hari batti bachi thi. Parde ke peechhe se machine ka khatka ab bhi aa raha tha.",
+   "i": "260"
+  },
+  {
+   "k": "beat",
+   "t": "Mysa ne khidki band kar li. Palla dabaane gayi toh nazar ek baar phir neeche chali gayi. Kaagaz ke phool ke neeche koi joote dikhe. Itni door se kaise pata chalega kiske hain.",
+   "i": "261"
+  },
+  {
+   "i": "261ab",
+   "k": "beat",
+   "t": "Palla phir kholte hi do alag pairon ne do alag taraf kadam liye. Mysa ne phone ka speaker kaan se laga ke dekha. Idhar se abhi kuch bhi nahi aa raha tha."
+  },
+  {
+   "i": "261a",
+   "t": "P13D",
+   "k": "paper"
+  },
+  {
+   "k": "beat",
+   "t": "Neeche alag pen se · “Ira Deshmukh · pahunchne ki entry abhi nahi.”",
+   "i": "261aa",
+   "g": "LEFT12"
+  },
+  {
+   "k": "cliff",
+   "t": "23.51 · Madhyaantar\nRaat baarah baje. Court Room 6.",
+   "i": "261b"
+  },
+  {
+   "k": "phone",
+   "t": "Mysa",
+   "time": "00:00",
+   "i": "262"
+  },
+  {
+   "k": "beat",
+   "t": "Budhvaar · 8 March · Mahila Diwas\nFort mein laal kaagaz ke saare phool khul gaye the. Ek bilkul Mysa ki khidki ke neeche peeth ki taraf se chipka diya tha kisi ne. Uska safed kaagaz raat mein bhi dikh raha tha.",
+   "i": "263"
+  },
+  {
+   "k": "beat",
+   "t": "00:00 · Incoming voice call · Court Room 6",
+   "i": "264"
+  },
+  {
+   "k": "q",
+   "t": "",
+   "mode": "act",
+   "retry": false,
+   "ref": [],
+   "h": [],
+   "o": [
+    {
+     "a": "Uthao",
+     "r": "",
+     "f": [],
+     "p": [],
+     "x": false
+    }
+   ],
+   "i": "264a"
+  },
+  {
+   "k": "to",
+   "t": "CALL · Court Room 6",
+   "i": "265"
+  },
+  {
+   "k": "msg",
+   "t": "Mysa Sahay. Ira ki taraf se.",
+   "who": "ME",
+   "time": "00:00",
+   "i": "266"
+  },
+  {
+   "k": "msg",
+   "t": "Main bhi hoon.",
+   "who": "Ira",
+   "time": "00:00",
+   "i": "267"
+  },
+  {
+   "k": "msg",
+   "t": "Kaun kaun sun raha hai?",
+   "who": "ME",
+   "time": "00:00",
+   "i": "268"
+  },
+  {
+   "k": "beat",
+   "t": "Mysa · Ira · ••001, likhne waali\nDo baahar hain. Andar lein?",
+   "i": "269"
+  },
+  {
+   "k": "msg",
+   "t": "Abhi nahi.",
+   "who": "ME",
+   "time": "00:00",
+   "i": "270"
+  },
+  {
+   "k": "msg",
+   "t": "Ma'am naam likhwaane mein meri madad karengi?",
+   "who": "Ira",
+   "time": "00:00",
+   "i": "271"
+  },
+  {
+   "k": "msg",
+   "t": "Boloon?",
+   "who": "ME",
+   "time": "00:00",
+   "i": "272"
+  },
+  {
+   "k": "msg",
+   "t": "Ji. Yahaan jitne hain unke liye. Isi kaagaz pe. Aap bolna.",
+   "who": "Ira",
+   "time": "00:00",
+   "i": "273"
+  },
+  {
+   "k": "beat",
+   "t": "Mysa ne us ghar ki film se pehle ek sookhe patte ki awaaz yaad ki. Uske baad Aai ne kya kaha tha, usmein se bas utna liya jitna Ira ne abhi likhwaaya hai.",
+   "i": "274"
+  },
+  {
+   "k": "beat",
+   "t": "Mysa ne apna haath khol diya. “Godavari.”",
+   "i": "275"
+  },
+  {
+   "k": "beat",
+   "t": "Type karne ki awaaz aayi. Ghar pe yahi naam leke dekh chuki thi. Ira palti thi. Doosri baar Sameer ne apni bachchi se kaha tha ki mausi aayi.",
+   "i": "276"
+  },
+  {
+   "k": "msg",
+   "t": "Ek baar dekh loon?",
+   "who": "Ira",
+   "time": "00:01",
+   "i": "277"
+  },
+  {
+   "k": "paper",
+   "t": "P1368",
+   "i": "278"
+  },
+  {
+   "i": "278a",
+   "t": "Dono naam theek hain. Meri taraf se haan. Band hi rakhna.",
+   "k": "msg",
+   "time": "00:01",
+   "who": "Ira"
+  },
+  {
+   "i": "278b",
+   "t": "Khatka ruk gaya. Jahaan se abhi tak type karne ki aawaaz aa rahi thi, wahin se kisi ne pehli baar poochha, “Khata, padh liya?”",
+   "k": "beat"
+  },
+  {
+   "i": "278c",
+   "t": "Haan, baba. Kitni baar padhoon?",
+   "k": "msg",
+   "time": "00:01",
+   "who": "Ira"
+  },
+  {
+   "i": "278d",
+   "t": "Ira ne jawaab diya tha. “Ek minute,” Mysa ne kaha. “Ghar pe Khata tu hai?”\n“Haan, ma’am.”\n“Aur group pe?”",
+   "k": "beat"
+  },
+  {
+   "i": "278e",
+   "t": "P13B",
+   "k": "paper"
+  },
+  {
+   "i": "278f",
+   "t": "Chaabiyon pe jiski ungliyaan hain, usko kis naam se bulaaoon?",
+   "k": "q",
+   "o": [
+    {
+     "a": "Hira?",
+     "r": "Hira ne jo parchi likh ke di thi, uske peechhe toh apna poora naam likha tha.",
+     "f": [],
+     "p": [],
+     "x": true
+    },
+    {
+     "a": "Mugdha Kamble?",
+     "r": "Mysa ko apna pehla sawaal yaad aa gaya.",
+     "f": [
+      "MK13"
+     ],
+     "p": [],
+     "x": false
+    },
+    {
+     "a": "Philo?",
+     "r": "Thaila Philo ne rakha tha. Usmein kaam kaun rakh ke gaya?",
+     "f": [],
+     "p": [],
+     "x": true
+    }
+   ],
+   "h": [
+    "Pehle ghar mein suni hui awaaz. Phir chaar March ki kaati hui line.",
+    "Lauta hua card dekhna. Kisne do akshar chhode? Uski likhaai mein Karjat ke baad kya hai?"
+   ],
+   "retry": false,
+   "mode": "",
+   "ref": [
+    "P13B",
+    "V1201",
+    "P13C",
+    "P2MK",
+    "P01"
+   ]
+  },
+  {
+   "i": "278g",
+   "t": "Meri awaaz pehchaanti ho?",
+   "k": "msg",
+   "g": "-MK13",
+   "time": "00:01",
+   "who": "ME"
+  },
+  {
+   "i": "278h",
+   "t": "Chhutti ke din aapke liye peechhe waali kursi roki thi na. Aap ek baar “ji” bolo toh bhi pehchaan loongi.",
+   "k": "msg",
+   "g": "-MK13",
+   "time": "00:01",
+   "who": "••001"
+  },
+  {
+   "i": "278i",
+   "t": "Mugdha?",
+   "k": "msg",
+   "time": "00:01",
+   "who": "ME"
+  },
+  {
+   "i": "278j",
+   "t": "Ji, ma’am.",
+   "k": "msg",
+   "time": "00:01",
+   "who": "••001"
+  },
+  {
+   "k": "msg",
+   "who": "ME",
+   "time": "00:01",
+   "t": "Jo copy lene aati thi.",
+   "i": "278j6"
+  },
+  {
+   "k": "msg",
+   "who": "Ira",
+   "time": "00:01",
+   "t": "Haan. Wahi.",
+   "i": "278j7"
+  },
+  {
+   "k": "beat",
+   "t": "Ek saans bhar kuch darj nahi hua.",
+   "i": "278j8"
+  },
+  {
+   "k": "beat",
+   "t": "Chautha lifaafa khaali tha. Khaali hi band raha.",
+   "i": "278j0",
+   "g": "CHHUTKI12_0"
+  },
+  {
+   "k": "beat",
+   "t": "Chautha lifaafa Mysa ne khola nahi. Zaroorat nahi thi.",
+   "i": "278j1",
+   "g": "CHHUTKI12_MK"
+  },
+  {
+   "k": "beat",
+   "t": "Chauthe lifaafe mein doosra naam tha. Mini. Jo dabba leke Unit 9 ke farsh pe baithi thi.",
+   "i": "278j2",
+   "g": "CHHUTKI12_MN"
+  },
+  {
+   "k": "beat",
+   "t": "Chauthe lifaafe mein doosra naam tha. Pooja. Jisse Worli ki bheed ka poochha gaya tha.",
+   "i": "278j3",
+   "g": "CHHUTKI12_PJ"
+  },
+  {
+   "k": "beat",
+   "t": "Chauthe lifaafe mein doosra naam tha. Anaya. Jiski film ke sheeshe mein Ira dikhi thi.",
+   "i": "278j4",
+   "g": "CHHUTKI12_AN"
+  },
+  {
+   "k": "beat",
+   "t": "“↳” baees February se soochi ki chhathi line pe tha. Caption ke proof pe. Kal shaam laal card pe.",
+   "i": "278j5",
+   "g": "-CHHUTKI12_MK"
+  },
+  {
+   "i": "278k",
+   "t": "Teesre card ke paise chhode the tumne. Ghar kyun nahi chhoda?",
+   "k": "msg",
+   "g": "MK13",
+   "time": "00:01",
+   "who": "ME"
+  },
+  {
+   "i": "278l",
+   "t": "Jahaan jaana tha didi ko, wahi kaat doon?",
+   "k": "msg",
+   "g": "MK13",
+   "time": "00:01",
+   "who": "••001"
+  },
+  {
+   "i": "278m",
+   "t": "Ira. Un dono ko loon? Panna band hai.",
+   "k": "msg",
+   "time": "00:01",
+   "who": "ME"
+  },
+  {
+   "k": "msg",
+   "t": "Ji. Ab unko lo.",
+   "who": "Ira",
+   "time": "00:01",
+   "i": "279"
+  },
+  {
+   "k": "q",
+   "t": "Do log baahar ruke hain. Naam nahi dikhte. Andar lene se pehle pad pe likh loon. Kaun?",
+   "o": [
+    {
+     "a": "Rege sahab. Aur Nandini Bhave.",
+     "r": "Pad pe do naam. Unke upar · Court Room 6.",
+     "f": [
+      "KAUN13"
+     ],
+     "p": [],
+     "x": false
+    },
+    {
+     "a": "Zarine. Aur Hira.",
+     "r": "Pad pe do naam. Pehli darwaaze ke baahar baithi hai.",
+     "f": [],
+     "p": [],
+     "x": true
+    },
+    {
+     "a": "Ratan Bhatia. Aur uska vakeel.",
+     "r": "Pad pe do naam. Ek ki tareekh kal hai.",
+     "f": [],
+     "p": [],
+     "x": true
+    },
+    {
+     "a": "Nahi likhti. Sun ke jaanungi.",
+     "r": "Pad khaali.",
+     "f": [],
+     "p": [],
+     "x": false
+    }
+   ],
+   "h": [
+    "Pehle kaun Ira ki pehchaan ki tasdeek kar sakta tha?",
+    "Us raat kiski haazri thi, kaun kahaan laga tha, Gawde kisko bataati thin?"
+   ],
+   "mode": "",
+   "retry": false,
+   "ref": [
+    "P13D",
+    "P1365",
+    "P1356"
+   ],
+   "i": "279a"
+  },
+  {
+   "k": "q",
+   "t": "",
+   "mode": "act",
+   "retry": false,
+   "ref": [],
+   "h": [],
+   "o": [
+    {
+     "a": "Dono ko andar lo",
+     "r": "",
+     "f": [],
+     "p": [],
+     "x": false
+    }
+   ],
+   "i": "279b"
+  },
+  {
+   "k": "beat",
+   "t": "Do baar andar aane ki ghanti baji. Pehle aadmi ne saans chhodi toh Mysa bhi uth ke khadi ho gayi. Doosri taraf kisi ne akhbaar ki teh kholi.",
+   "i": "280"
+  },
+  {
+   "k": "msg",
+   "t": "Miss Sahay. Aapke maathe pe itni shikan kyon hai?",
+   "who": "Judge",
+   "time": "00:01",
+   "i": "281"
+  },
+  {
+   "k": "msg",
+   "t": "Dikh raha hai aapko?",
+   "who": "ME",
+   "time": "00:01",
+   "i": "282"
+  },
+  {
+   "k": "msg",
+   "t": "Hamesha yehi hua karta tha jubaan kholne se pehle.",
+   "who": "Judge",
+   "time": "00:01",
+   "i": "283"
+  },
+  {
+   "k": "msg",
+   "t": "Judge Sahab.",
+   "who": "ME",
+   "time": "00:01",
+   "i": "284"
+  },
+  {
+   "k": "beat",
+   "t": "Pad pe pehla naam yahi tha. Sahi ka nishaan nahi lagaaya.",
+   "i": "284a",
+   "g": "KAUN13"
+  },
+  {
+   "k": "beat",
+   "t": "Screen pe sabse upar likha tha · Court Room 6. Itne din naam mein hi tha.",
+   "i": "284b",
+   "g": "-KAUN13"
+  },
+  {
+   "k": "beat",
+   "t": "Kursi ke neeche laal kaagaz phata toh yaad aaya ki us taraf se Mysa bhi kisi ko dikh nahi rahi hogi. Tab jaake baithi.",
+   "i": "285"
+  },
+  {
+   "k": "msg",
+   "t": "Kahaan se bol rahe hain aap?",
+   "who": "ME",
+   "time": "00:02",
+   "i": "286"
+  },
+  {
+   "k": "msg",
+   "t": "Apni kursi se nahi. Unhone mujhse meri kursi nahi li thi Miss Sahay. Kaam le liya tha.",
+   "who": "Judge",
+   "time": "00:02",
+   "i": "287"
+  },
+  {
+   "k": "msg",
+   "t": "Phir yeh kiska kaam hai?",
+   "who": "ME",
+   "time": "00:02",
+   "i": "288"
+  },
+  {
+   "k": "msg",
+   "t": "Ek aurat ne kaha mera naam likhiye. Uske pehle ka bhi sawaal tha. Mujhe sunna hai.",
+   "who": "Judge",
+   "time": "00:02",
+   "i": "289"
+  },
+  {
+   "k": "msg",
+   "t": "Kaun sawaal poochhega ye bhi bola tha maine.",
+   "who": "Ira",
+   "time": "00:02",
+   "i": "290"
+  },
+  {
+   "k": "msg",
+   "t": "Nandini Bhave. Meri haazri lagaana.",
+   "who": "Bhave",
+   "time": "00:03",
+   "i": "291"
+  },
+  {
+   "k": "msg",
+   "t": "Aap donon ka bayan police ne le liya?",
+   "who": "ME",
+   "time": "00:03",
+   "i": "292"
+  },
+  {
+   "k": "msg",
+   "t": "Aapka liya?",
+   "who": "Bhave",
+   "time": "00:03",
+   "i": "293"
+  },
+  {
+   "k": "msg",
+   "t": "Liya. Aur doongi. Kahaan se baat ho rahi hai ye bhi.",
+   "who": "ME",
+   "time": "00:03",
+   "i": "294"
+  },
+  {
+   "k": "msg",
+   "t": "Hamaara bhi unhein maaloom hai. Shuru karoon?",
+   "who": "Bhave",
+   "time": "00:03",
+   "i": "295"
+  },
+  {
+   "k": "q",
+   "t": "Usne mujhse poochha. Haan kaun bole?",
+   "o": [
+    {
+     "a": "“Ira se poochhiye.”",
+     "r": "Ira · “Kijiye.”",
+     "f": [],
+     "p": [],
+     "x": false
+    },
+    {
+     "a": "“Kijiye.”",
+     "r": "Ira · “Theek hai, Ma’am. Aapne bol diya.”",
+     "f": [],
+     "p": [],
+     "x": false
+    }
+   ],
+   "h": [
+    "Kiske khilaaf padha jaana hai?",
+    "Do March ko tumne kiski taraf se jawaab diya tha? Usse poochh ke?"
+   ],
+   "mode": "",
+   "retry": false,
+   "ref": [],
+   "i": "295a"
+  },
+  {
+   "k": "beat",
+   "t": "Uske aage waala kona faad ke Mysa ne seedha kiya. Ek taraf “Mahila Diwas” ka aadha chhapa tha. Palta toh saaf jagah mili.",
+   "i": "296"
+  },
+  {
+   "k": "msg",
+   "t": "Ikkais February ko Daksh Raizada ne inko bataaya tha ki ek March ko woh mere paas aayega. Main uske khilaaf ladi thi. Likh ke dega ki usne kya kiya.",
+   "who": "Bhave",
+   "time": "00:04",
+   "i": "297"
+  },
+  {
+   "k": "msg",
+   "t": "Mujhe pata hota toh main bais ki tareekh rok leti.",
+   "who": "Bhave",
+   "time": "00:04",
+   "i": "298"
+  },
+  {
+   "k": "msg",
+   "t": "Maine nahi roki. Kyunki ye baat Ira ne kisi ko nahi bataayi.",
+   "who": "Bhave",
+   "time": "00:04",
+   "i": "299"
+  },
+  {
+   "k": "msg",
+   "t": "Aapne haan ki thi?",
+   "who": "Ira",
+   "time": "00:04",
+   "i": "300"
+  },
+  {
+   "k": "msg",
+   "t": "Bais ki? Ki thi.",
+   "who": "Bhave",
+   "time": "00:04",
+   "i": "301"
+  },
+  {
+   "k": "msg",
+   "t": "Uski baat likh do.",
+   "who": "Ira",
+   "time": "00:04",
+   "i": "302"
+  },
+  {
+   "k": "msg",
+   "t": "Aap apna jawaab dengi.",
+   "who": "Judge",
+   "time": "00:04",
+   "i": "303"
+  },
+  {
+   "k": "msg",
+   "t": "Inko apna jawaab dene ke liye bulaaya hai ya apna kaam karwaane?",
+   "who": "ME",
+   "time": "00:05",
+   "i": "304"
+  },
+  {
+   "k": "msg",
+   "t": "Donon ke liye ek hi jagah hai. Khud bharwaayi hai.",
+   "who": "Judge",
+   "time": "00:05",
+   "i": "305"
+  },
+  {
+   "k": "paper",
+   "t": "P1369",
+   "i": "306"
+  },
+  {
+   "k": "q",
+   "t": "",
+   "mode": "act",
+   "retry": false,
+   "ref": [
+    "P1369"
+   ],
+   "h": [],
+   "o": [
+    {
+     "a": "“Gaayega” pe ungli rakho",
+     "r": "",
+     "f": [],
+     "p": [],
+     "x": false
+    }
+   ],
+   "i": "307"
+  },
+  {
+   "k": "msg",
+   "who": "ME",
+   "time": "00:05",
+   "t": "“Aaj hi gaayega.” Gaana Kunal Sethi ka tha. Daksh ko sirf honth hilaane the. Waapsi thi hi nahi.",
+   "i": "307b",
+   "m": [
+    "P13R"
+   ]
+  },
+  {
+   "k": "beat",
+   "t": "Akhbaar ka panna palatte palatte ruk gaya.",
+   "i": "307c"
+  },
+  {
+   "k": "msg",
+   "t": "Aapka teesra niyam padhiye. Kisi ko bachaane ke liye jhooth. Chhupaana kab se jhooth hua?",
+   "who": "ME",
+   "time": "00:05",
+   "i": "308"
+  },
+  {
+   "k": "msg",
+   "t": "Jab uski jagah aap jawaab dein tab. Jaise aapne diya tha. Aapne inka naam bachaaya tha.",
+   "who": "Bhave",
+   "time": "00:05",
+   "i": "309"
+  },
+  {
+   "k": "msg",
+   "t": "Inhone kiska bachaaya? Poori baat nahi bataayi toh aapne uski tareekh aur paas kar di.",
+   "who": "ME",
+   "time": "00:05",
+   "i": "310"
+  },
+  {
+   "k": "beat",
+   "t": "Kisi ne panne pe naakhoon se ek chhoti si lakeer kheench di.",
+   "i": "311"
+  },
+  {
+   "k": "msg",
+   "t": "Aap log uske liye pehle hi taiyaar baithe the?",
+   "who": "ME",
+   "time": "00:05",
+   "i": "312"
+  },
+  {
+   "k": "msg",
+   "t": "Saamaan pehle se rakha tha. Aaj hi karna hai woh subah tay hua.",
+   "who": "Judge",
+   "time": "00:05",
+   "i": "313"
+  },
+  {
+   "k": "beat",
+   "t": "Neeche chhabbees February ka panna tha.",
+   "i": "313a",
+   "g": "DOCTOR"
+  },
+  {
+   "k": "paper",
+   "t": "P13W",
+   "g": "DOCTOR",
+   "i": "313c"
+  },
+  {
+   "k": "q",
+   "g": "DOCTOR",
+   "t": "Chauthi haan tak maine us jagah kis ka naam bheja tha?",
+   "mode": "",
+   "retry": true,
+   "ref": [
+    "P13W"
+   ],
+   "o": [
+    {
+     "a": "“Doctor ka.”",
+     "r": "Judge · “Kitne baje, Miss Sahay?”",
+     "f": [],
+     "p": [],
+     "x": true
+    },
+    {
+     "a": "“Lata ka.”",
+     "r": "Judge · “Woh saat paintees pe kat chuka tha.”",
+     "f": [],
+     "p": [],
+     "x": true
+    },
+    {
+     "a": "“Kisi ka nahi. Maine tab tak likha hi nahi tha.”",
+     "r": "Us minute Lata mujhse ek mauka maang rahi thi.",
+     "f": [],
+     "p": [],
+     "x": false
+    }
+   ],
+   "h": [
+    "Kaagaz pe chaaron ghadiyaan kiski hain?",
+    "Unke faisle ka aakhri second dekho. Meri baat kis minute mein gayi thi?"
+   ],
+   "i": "313b"
+  },
+  {
+   "k": "msg",
+   "t": "Woh jaanti thi. Chup rahi.",
+   "who": "Bhave",
+   "time": "00:05",
+   "i": "314"
+  },
+  {
+   "k": "q",
+   "t": "Unke do ilzaam hain. Ek mein sawaal baaki hai.",
+   "o": [
+    {
+     "a": "“Jaanti thi?”",
+     "r": "Bhave · “Khud keh chuki hain ki jaanti thin.”",
+     "f": [],
+     "p": [],
+     "x": false
+    },
+    {
+     "a": "“Aur uske baad kya kiya usne?”",
+     "r": "Bhave · “Chup rahi.”",
+     "f": [],
+     "p": [],
+     "x": false
+    }
+   ],
+   "h": [
+    "Do baatein bolin. Ek baat pehle hi Ira ne maan li.",
+    "Khabar thi. Uske baad kya kiya?"
+   ],
+   "mode": "",
+   "retry": false,
+   "ref": [],
+   "i": "315"
+  },
+  {
+   "k": "beat",
+   "t": "________ jaanti thi. Chup rahi.",
+   "i": "316"
+  },
+  {
+   "k": "beat",
+   "t": "Mysa ne dono baatein jod ke likhin. Aage do ungli jitni jagah chhod di.",
+   "i": "317"
+  },
+  {
+   "k": "q",
+   "t": "“Jaanti thi. Chup rahi.” Kis se poochhoon, aap bhi?",
+   "o": [
+    {
+     "a": "Nandini Bhave.",
+     "r": "Unka naam likha. Baaki line jaisi thi waisi rahi.",
+     "f": [],
+     "p": [],
+     "x": false
+    },
+    {
+     "a": "Mysa Sahay.",
+     "r": "Apna naam kaata nahi. Neeche jagah chhod di. Pehle us taraf se jawaab aaye.",
+     "f": [],
+     "p": [],
+     "x": true
+    },
+    {
+     "a": "Zarine Engineer.",
+     "r": "21.31 · Usne phone kiya tha. Munh khola tha.",
+     "f": [],
+     "p": [],
+     "x": true
+    }
+   ],
+   "h": [
+    "Ilzaam kisne lagaaya?",
+    "Ikkis iktees pe us tak khabar gayi. Aage kya hua?"
+   ],
+   "mode": "",
+   "retry": true,
+   "ref": [
+    "P1362"
+   ],
+   "i": "318"
+  },
+  {
+   "k": "msg",
+   "t": "Aapka naam daal doon toh vaakya mein aur kuch badlega?",
+   "who": "ME",
+   "time": "00:06",
+   "i": "319"
+  },
+  {
+   "k": "beat",
+   "t": "Bhave ko paani peete hue kitni baar dekha tha Mysa ne. Paani aata tha toh zara si der ke liye dono taraf ke vakeel kaagaz palatne lagte the. Koi dhyaan na de ki inke paas jawaab nahi hai.",
+   "i": "320"
+  },
+  {
+   "k": "beat",
+   "t": "Aaj bhi panna palta. Paani Mysa ne piya.",
+   "i": "321"
+  },
+  {
+   "k": "msg",
+   "t": "Engineer ko bhi bulaaya hai?",
+   "who": "Judge",
+   "time": "00:06",
+   "i": "322"
+  },
+  {
+   "k": "msg",
+   "t": "Kaise pata?",
+   "who": "ME",
+   "time": "00:06",
+   "i": "323"
+  },
+  {
+   "k": "msg",
+   "t": "Unka waqt likh ke mangaaya hai isne. Isi liye toh main sun raha hoon.",
+   "who": "Judge",
+   "time": "00:06",
+   "i": "324"
+  },
+  {
+   "k": "msg",
+   "t": "Pehle inko bolne dijiye. Ira. Bataaya tha ki tum aaogi ya ki woh aayega?",
+   "who": "ME",
+   "time": "00:07",
+   "i": "325"
+  },
+  {
+   "k": "msg",
+   "t": "Ki woh bolega. Itna.",
+   "who": "Ira",
+   "time": "00:07",
+   "i": "326"
+  },
+  {
+   "k": "msg",
+   "t": "Kiske saamne?",
+   "who": "ME",
+   "time": "00:07",
+   "i": "327"
+  },
+  {
+   "k": "msg",
+   "t": "Woh nahi bataaya.",
+   "who": "Ira",
+   "time": "00:07",
+   "i": "328"
+  },
+  {
+   "k": "msg",
+   "t": "Aur aapne poochha tha, Judge sahab? Kiske saamne?",
+   "who": "ME",
+   "time": "00:07",
+   "i": "329"
+  },
+  {
+   "k": "msg",
+   "t": "Nahi.",
+   "who": "Judge",
+   "time": "00:07",
+   "i": "330"
+  },
+  {
+   "k": "beat",
+   "t": "Us laal kaagaz pe naakhoon chala ke Mysa ne apne liye alag khaana banaaya.",
+   "i": "331"
+  },
+  {
+   "k": "msg",
+   "t": "Kyun?",
+   "who": "ME",
+   "time": "00:07",
+   "i": "332"
+  },
+  {
+   "k": "msg",
+   "t": "Aapne uski film dekhi?",
+   "who": "Ira",
+   "time": "00:07",
+   "i": "333"
+  },
+  {
+   "k": "msg",
+   "t": "Dekhi.",
+   "who": "ME",
+   "time": "00:07",
+   "i": "334"
+  },
+  {
+   "k": "msg",
+   "t": "Mujhe ek baat dikhaana.",
+   "who": "Ira",
+   "time": "00:07",
+   "i": "335"
+  },
+  {
+   "k": "beat",
+   "t": "00.08 · Mysa ne sirf doosra take khola. Awaaz dono ne apne apne kaan mein li. Baaki teenon tak kuch nahi jaayega.",
+   "i": "336"
+  },
+  {
+   "k": "beat",
+   "t": "Doosri baar · “Sorry, sir. Is baar seedha camera mein.”\n“Us raat usne mujhe roka tha. Main nahi ruka. Adalat mein maine jhooth bola.”",
+   "m": [
+    "V0503"
+   ],
+   "i": "339"
+  },
+  {
+   "k": "q",
+   "t": "Is baar usne Daksh se kya badalwaaya?",
+   "o": [
+    {
+     "a": "Nazar saamne karwaayi.",
+     "r": "Usne camera mein dekha. Idhar.",
+     "f": [],
+     "p": [],
+     "x": false
+    },
+    {
+     "a": "Neeche likhe shabd padhwaaye.",
+     "r": "Kaagaz pe ek bhi lafz dikh raha hai?",
+     "f": [],
+     "p": [],
+     "x": true
+    },
+    {
+     "a": "Kuch nahi. Usne khud dekha.",
+     "r": "“Is baar seedha.” Ye Daksh ki awaaz nahi thi.",
+     "f": [],
+     "p": [],
+     "x": true
+    }
+   ],
+   "h": [
+    "Pehli awaaz kiski hai? Woh kya karne ko bol rahi hai?",
+    "Sheeshe mein ek haath kuch chipka ke hata. Kis cheez ke paas?"
+   ],
+   "mode": "",
+   "retry": true,
+   "ref": [
+    "V0503"
+   ],
+   "i": "340"
+  },
+  {
+   "k": "msg",
+   "t": "Ab tum mujhe batao.",
+   "who": "ME",
+   "time": "00:09",
+   "i": "341"
+  },
+  {
+   "k": "msg",
+   "t": "Poore Bombay ko dikhaata toh main bol sakti thi ye dekho apni nayi picture bech raha hai.",
+   "who": "Ira",
+   "time": "00:09",
+   "i": "342"
+  },
+  {
+   "k": "msg",
+   "t": "Akele mein aake pair pakad leta toh?",
+   "who": "Ira",
+   "time": "00:09",
+   "i": "343"
+  },
+  {
+   "k": "msg",
+   "t": "Tumko uske saamne jaane ki zaroorat nahi thi.",
+   "who": "ME",
+   "time": "00:09",
+   "i": "344"
+  },
+  {
+   "k": "msg",
+   "t": "Akele mein bolta toh mera dil karta usko maaf kar doon.",
+   "who": "Ira",
+   "time": "00:09",
+   "i": "345"
+  },
+  {
+   "k": "msg",
+   "t": "Nahi karna tha.",
+   "who": "Ira",
+   "time": "00:09",
+   "i": "346"
+  },
+  {
+   "i": "346a",
+   "t": "Mysa ne apne phone pe dekha. Chhoti si khidki mein ab bhi us aadmi ki nazar seedhi usi pe thi. Use band kiya. Ira ne kaha ab sabko sunne do.",
+   "k": "beat"
+  },
+  {
+   "k": "msg",
+   "t": "Hall mein woh maafi maangta toh ek ladka seeti bajaata. Phir doosra. Mujhe laga phir hero banega. Bais ko sabke saamne pehli baar dikhega toh usi raat pehla naam uska.",
+   "who": "Bhave",
+   "time": "00:10",
+   "i": "347"
+  },
+  {
+   "i": "347a",
+   "t": "Aapne apne daftar ki diary khol ke dekhi, pehli ko kiska waqt liya hai?",
+   "k": "msg",
+   "time": "00:10",
+   "who": "ME"
+  },
+  {
+   "i": "347b",
+   "t": "Nahi dekhi.",
+   "k": "msg",
+   "time": "00:10",
+   "who": "Bhave"
+  },
+  {
+   "i": "347c",
+   "t": "Kyun?",
+   "k": "msg",
+   "time": "00:10",
+   "who": "ME"
+  },
+  {
+   "i": "347d",
+   "t": "Dekhti toh mere bhi haath se ye tareekh jaa sakti thi.",
+   "k": "msg",
+   "time": "00:10",
+   "who": "Bhave"
+  },
+  {
+   "k": "msg",
+   "t": "Maine kaha baad mein kitne logon ko samjhaoge ki jhooth bol raha hai. Abhi rok do.",
+   "who": "Judge",
+   "time": "00:10",
+   "i": "348"
+  },
+  {
+   "k": "msg",
+   "t": "Aapne pehle kyun nahi roka?",
+   "who": "ME",
+   "time": "00:10",
+   "i": "349"
+  },
+  {
+   "k": "msg",
+   "t": "Pehle mujhe laga tha aap apne aap ruk jaayengi.",
+   "who": "Judge",
+   "time": "00:10",
+   "i": "350"
+  },
+  {
+   "k": "q",
+   "t": "",
+   "mode": "act",
+   "retry": false,
+   "ref": [],
+   "h": [],
+   "o": [
+    {
+     "a": "Apna naam likho",
+     "r": "",
+     "f": [],
+     "p": [],
+     "x": false
+    }
+   ],
+   "i": "350a"
+  },
+  {
+   "k": "beat",
+   "t": "Mysa ne khaane mein apna naam likha. Aakhri akshar neeche modna pada. Uski poonchh baahar nikal ke unki taraf chali gayi.",
+   "i": "351"
+  },
+  {
+   "k": "msg",
+   "t": "Bais ko aapko aakhri baar kab pata chala ki Daksh bolne waala hai?",
+   "who": "ME",
+   "time": "00:11",
+   "i": "352"
+  },
+  {
+   "k": "msg",
+   "t": "Aakhri baar ka matlab?",
+   "who": "Bhave",
+   "time": "00:11",
+   "i": "353"
+  },
+  {
+   "k": "msg",
+   "t": "Pehle toh khaali ye pata tha ki bolega. Kiske saamne, ye kab pata chala?",
+   "who": "ME",
+   "time": "00:11",
+   "i": "354"
+  },
+  {
+   "k": "msg",
+   "t": "Police waale ne kaha aapne kisi se ye baat kahi thi. Abhi keh rahi thin na aap apna bayaan dengi. Dijiye.",
+   "who": "Bhave",
+   "time": "00:11",
+   "i": "355"
+  },
+  {
+   "k": "msg",
+   "t": "Mere paas aapka hai.",
+   "who": "ME",
+   "time": "00:11",
+   "i": "356"
+  },
+  {
+   "k": "beat",
+   "t": "Akhbaar khulne ki awaaz phir aayi. Abki uske saath do halki khankhaar bhi. Rege sahab abhi wahin the.",
+   "i": "357"
+  },
+  {
+   "k": "paper",
+   "t": "P1370",
+   "i": "358"
+  },
+  {
+   "k": "msg",
+   "t": "Ma’am. Pehli tareekh ki baat kar rahi thin na aap. Jab unka phone laga tab tak Daksh kahaan tha?",
+   "who": "Ira",
+   "time": "00:12",
+   "i": "359"
+  },
+  {
+   "k": "msg",
+   "t": "Nau baje bais minute. Dhakkan khola maine. Usne aadhi pee li.",
+   "who": "ME",
+   "time": "00:12",
+   "g": "WENT",
+   "i": "360"
+  },
+  {
+   "k": "msg",
+   "t": "Nau baje bais minute. Phone kaan pe tha. Dekha toh dhakkan khula tha. Aadhi pee li.",
+   "who": "ME",
+   "time": "00:12",
+   "g": "-WENT",
+   "i": "361"
+  },
+  {
+   "k": "msg",
+   "t": "Ab jo sunenge tab tak woh pee chuka tha.",
+   "who": "ME",
+   "time": "00:12",
+   "i": "362"
+  },
+  {
+   "k": "q",
+   "t": "Zarine se Bhave ko call lagne se khabar tak kitna waqt tha?",
+   "o": [
+    {
+     "a": "\"Nau athaarah se nau iktees. Terah minute.\"",
+     "r": "Itna waqt Zarine ka tha.",
+     "f": [],
+     "p": [
+      "P1363"
+     ],
+     "x": true
+    },
+    {
+     "a": "Nau iktees se nau iktaalees. Das minute.",
+     "r": "Rege ne akhbaar rakh diya.",
+     "f": [],
+     "p": [
+      "P1362",
+      "P1370"
+     ],
+     "x": false,
+     "ff": [
+      "SHARP13b"
+     ]
+    },
+    {
+     "a": "\"Nau bais se nau iktaalees. Unnees minute.\"",
+     "r": "Bais pe paani piya. Tab tak Zarine ne Bhave ko phone nahi kiya tha.",
+     "f": [],
+     "p": [
+      "P1370"
+     ],
+     "x": true
+    }
+   ],
+   "h": [
+    "Jis waqt woh gire woh likha hai kya?",
+    "Bhave ki ghadi pe shuru karo. Doosri taraf khabar kisne di thi?"
+   ],
+   "mode": "",
+   "retry": true,
+   "ref": [
+    "P1370",
+    "P1362",
+    "P1363"
+   ],
+   "i": "363"
+  },
+  {
+   "k": "msg",
+   "who": "Judge",
+   "time": "00:12",
+   "t": "Jirah mein bhi aap waqt ek hi baar bolti thin.",
+   "i": "363a",
+   "g": "SHARP13b"
+  },
+  {
+   "k": "msg",
+   "t": "Ismein meri partner ki awaaz bhi hai. Unse maine poochh liya hai. Aapki?",
+   "who": "ME",
+   "time": "00:13",
+   "i": "364"
+  },
+  {
+   "k": "msg",
+   "t": "Agar meri hai toh poori sunne do.",
+   "who": "Bhave",
+   "time": "00:13",
+   "i": "365"
+  },
+  {
+   "k": "msg",
+   "t": "Main aapko lagaati toh aap uthaati?",
+   "who": "ME",
+   "time": "00:13",
+   "i": "366"
+  },
+  {
+   "k": "msg",
+   "t": "Aapka kyon nahi uthaati? Mere paas aapka number hai.",
+   "who": "Bhave",
+   "time": "00:13",
+   "i": "367"
+  },
+  {
+   "k": "msg",
+   "t": "Aap mere ko bhi laga sakti thin.",
+   "who": "ME",
+   "time": "00:13",
+   "i": "368"
+  },
+  {
+   "k": "beat",
+   "t": "00.13 · Zarine · Kamre se gaadi tak",
+   "i": "369"
+  },
+  {
+   "k": "beat",
+   "t": "Tick. \"Nandini, it's Daksh. He's coming to you on the first. He'll put it in writing. Please, call it off. You'll kill him.\"",
+   "m": [
+    "A1302"
+   ],
+   "i": "370"
+  },
+  {
+   "k": "beat",
+   "t": "Khatak. Neeche se do baar tick aur. Mysa ne ungli rakh ke rok diya. Abhi daayin taraf ka hissa baaki hai.",
+   "i": "371"
+  },
+  {
+   "k": "msg",
+   "t": "Aage chalaayengi toh Engineer ka naam bhi jaanch mein aayega. Baat aapke daftar se nikli. Poochhenge aapse bhi.",
+   "who": "Judge",
+   "time": "00:13",
+   "i": "372"
+  },
+  {
+   "k": "msg",
+   "t": "Aur band kar doon toh?",
+   "who": "ME",
+   "time": "00:13",
+   "i": "373"
+  },
+  {
+   "k": "msg",
+   "t": "Toh sirf apna mukadma ladiye.",
+   "who": "Judge",
+   "time": "00:13",
+   "i": "374"
+  },
+  {
+   "k": "q",
+   "t": "Yahaan se aage jaaoon?",
+   "o": [
+    {
+     "a": "Chalne do. Mujhe bhi jawaab dena hai.",
+     "r": "Doosri tick ke baad se awaaz phir aayi.",
+     "f": [
+      "FILE"
+     ],
+     "p": [],
+     "x": false
+    },
+    {
+     "a": "Yahin tak. Abhi sirf Zarine ki awaaz hai.",
+     "r": "Mysa ne baaki ka hissa band kar diya.",
+     "f": [],
+     "p": [],
+     "x": false
+    }
+   ],
+   "h": [
+    "Police ko Zarine ne kitna diya hai? Tumhein kitna chalaane diya hai?",
+    "Baat ke kis hisse ke bina doosri taraf ki awaaz yahaan darj nahi hogi?"
+   ],
+   "mode": "",
+   "retry": false,
+   "ref": [],
+   "i": "375"
+  },
+  {
+   "k": "beat",
+   "t": "\"Nandini? Are you listening?\"",
+   "g": "FILE",
+   "i": "376"
+  },
+  {
+   "k": "beat",
+   "t": "Ek baar aur tick.",
+   "g": "FILE",
+   "i": "377"
+  },
+  {
+   "k": "beat",
+   "t": "\"Haan. Likh ke dega?\"",
+   "g": "FILE",
+   "i": "378"
+  },
+  {
+   "k": "beat",
+   "t": "Do baar ek halki si khanak. Is baar record mein nahi thi. Mysa ne phone kaan se sataaya.",
+   "g": "FILE",
+   "i": "379"
+  },
+  {
+   "k": "msg",
+   "t": "Main hoon.",
+   "who": "Bhave",
+   "time": "00:14",
+   "g": "FILE",
+   "i": "380"
+  },
+  {
+   "k": "msg",
+   "t": "Nau iktees pe phone. Nau iktaalees pe mujhe khabar. Beech mein aapne kise bulaaya?",
+   "who": "ME",
+   "time": "00:14",
+   "g": "FILE",
+   "i": "381"
+  },
+  {
+   "k": "msg",
+   "t": "Kisi ko nahi.",
+   "who": "Bhave",
+   "time": "00:14",
+   "g": "FILE",
+   "i": "382"
+  },
+  {
+   "k": "msg",
+   "t": "Dus minute the.",
+   "who": "ME",
+   "time": "00:14",
+   "g": "FILE",
+   "i": "383"
+  },
+  {
+   "k": "msg",
+   "t": "Woh toh pee chuka tha.",
+   "who": "Bhave",
+   "time": "00:14",
+   "g": "FILE",
+   "i": "384"
+  },
+  {
+   "k": "msg",
+   "t": "Aapko ye kab pata chala?",
+   "who": "ME",
+   "time": "00:14",
+   "g": "FILE",
+   "i": "385"
+  },
+  {
+   "k": "beat",
+   "t": "Kaanch ki ek aur khanak.",
+   "g": "FILE",
+   "i": "386"
+  },
+  {
+   "k": "msg",
+   "t": "Abhi.",
+   "who": "Bhave",
+   "time": "00:14",
+   "g": "FILE",
+   "i": "387"
+  },
+  {
+   "k": "msg",
+   "t": "Aapne bataaya.",
+   "who": "Bhave",
+   "time": "00:14",
+   "g": "FILE",
+   "i": "388"
+  },
+  {
+   "k": "msg",
+   "t": "Pehli ko phir mukar jaata toh?",
+   "who": "Bhave",
+   "time": "00:14",
+   "g": "FILE",
+   "i": "389"
+  },
+  {
+   "k": "msg",
+   "t": "Ho sakta tha.",
+   "who": "ME",
+   "time": "00:14",
+   "g": "FILE",
+   "i": "390"
+  },
+  {
+   "k": "msg",
+   "t": "Phir?",
+   "who": "Bhave",
+   "time": "00:14",
+   "g": "FILE",
+   "i": "391"
+  },
+  {
+   "k": "msg",
+   "t": "Ira aapko ikkais ko bataati toh?",
+   "who": "ME",
+   "time": "00:14",
+   "g": "FILE",
+   "i": "392"
+  },
+  {
+   "k": "msg",
+   "t": "Main rok leti. Bola toh.",
+   "who": "Bhave",
+   "time": "00:14",
+   "g": "FILE",
+   "i": "393"
+  },
+  {
+   "k": "msg",
+   "t": "Uska vaada kab tak achha tha?",
+   "who": "ME",
+   "time": "00:14",
+   "g": "FILE",
+   "i": "394"
+  },
+  {
+   "k": "beat",
+   "t": "Udhar phir kaanch ki halki si awaaz aayi.",
+   "g": "FILE",
+   "i": "395"
+  },
+  {
+   "k": "msg",
+   "t": "Ikkis ki raat tak?",
+   "who": "ME",
+   "time": "00:14",
+   "g": "FILE",
+   "i": "396"
+  },
+  {
+   "k": "msg",
+   "t": "Mujhe laga agar woh likh ke dega toh main kahaan jaaoongi apni diary leke.",
+   "who": "Bhave",
+   "time": "00:14",
+   "g": "FILE",
+   "i": "397"
+  },
+  {
+   "k": "msg",
+   "t": "Jis din usne saamne jhooth bola tha us din subah se jawaab mere paas likha tha.",
+   "who": "Bhave",
+   "time": "00:14",
+   "g": "FILE",
+   "i": "398"
+  },
+  {
+   "k": "msg",
+   "t": "Main hi poochhne waali thi.",
+   "who": "Bhave",
+   "time": "00:14",
+   "g": "FILE",
+   "i": "399"
+  },
+  {
+   "k": "beat",
+   "t": "Khat. Bhave ne ghoont bhara toh samajh mein aaya. Abhi tak unke daant se lagta raha tha kaanch ka gilaas.",
+   "g": "FILE",
+   "i": "400"
+  },
+  {
+   "k": "msg",
+   "t": "Meri diary kholo. Pehle mera naam daalo. Nandini Bhave. Poora.",
+   "who": "Bhave",
+   "time": "00:15",
+   "g": "FILE",
+   "i": "401"
+  },
+  {
+   "k": "paper",
+   "t": "P1371",
+   "g": "FILE",
+   "i": "402"
+  },
+  {
+   "k": "msg",
+   "t": "Iski doosri copy?",
+   "who": "ME",
+   "time": "00:15",
+   "g": "FILE",
+   "i": "403"
+  },
+  {
+   "k": "msg",
+   "t": "Mere daftar se bhijwa rahi hoon. Abhi.",
+   "who": "Bhave",
+   "time": "00:15",
+   "g": "FILE",
+   "i": "404"
+  },
+  {
+   "k": "msg",
+   "t": "Bas?",
+   "who": "Bhave",
+   "time": "00:14",
+   "g": "-FILE",
+   "i": "405"
+  },
+  {
+   "k": "msg",
+   "t": "Aap chaahengi toh phir se laga doon.",
+   "who": "ME",
+   "time": "00:14",
+   "g": "-FILE",
+   "i": "406"
+  },
+  {
+   "k": "msg",
+   "t": "Aapne rok diya. Apne se.",
+   "who": "Bhave",
+   "time": "00:14",
+   "g": "-FILE",
+   "i": "407"
+  },
+  {
+   "k": "msg",
+   "t": "Ek baar bata dijiye. Rakh diya tha aapne phone?",
+   "who": "ME",
+   "time": "00:14",
+   "g": "-FILE",
+   "i": "408"
+  },
+  {
+   "k": "beat",
+   "t": "Thodi der mein kagaz ke ek palatne ki aawaaz.",
+   "g": "-FILE",
+   "i": "409"
+  },
+  {
+   "k": "msg",
+   "t": "Doosri taraf se kuch sune bina unke naam pe nahi laga sakta main.",
+   "who": "Judge",
+   "time": "00:15",
+   "g": "-FILE",
+   "i": "410"
+  },
+  {
+   "k": "msg",
+   "t": "Main poora sunna chaahti thi.",
+   "who": "Ira",
+   "time": "00:15",
+   "g": "-FILE",
+   "i": "411"
+  },
+  {
+   "k": "msg",
+   "t": "Police ke paas hai. Tum apni taraf se maang sakti ho.",
+   "who": "ME",
+   "time": "00:15",
+   "g": "-FILE",
+   "i": "412"
+  },
+  {
+   "k": "paper",
+   "t": "P1372",
+   "g": "-FILE",
+   "i": "413"
+  },
+  {
+   "k": "msg",
+   "t": "Ma'am. Jo aap poochh rahi thin na. Do aur naam. Unka bhi poochhiye.",
+   "who": "Ira",
+   "time": "00:16",
+   "i": "414"
+  },
+  {
+   "k": "msg",
+   "t": "Vikrant Kadam aur Abhishek?",
+   "who": "ME",
+   "time": "00:16",
+   "i": "415"
+  },
+  {
+   "k": "msg",
+   "t": "Unko khud bolna tha. Kisi se maang ke nahi.",
+   "who": "Ira",
+   "time": "00:16",
+   "i": "416"
+  },
+  {
+   "k": "msg",
+   "t": "Tumse kisi ne kuch kaha?",
+   "who": "ME",
+   "time": "00:16",
+   "i": "417"
+  },
+  {
+   "k": "msg",
+   "t": "Neeche se donon ne apna apna bheja. Abhi aap baat kar rahi thin tab. Aapko sunaaoon?",
+   "who": "Ira",
+   "time": "00:16",
+   "i": "418"
+  },
+  {
+   "k": "msg",
+   "t": "Unki haan hai?",
+   "who": "ME",
+   "time": "00:16",
+   "i": "419"
+  },
+  {
+   "k": "msg",
+   "t": "Haan. Dono ne pehli line mein likha hai.",
+   "who": "Ira",
+   "time": "00:16",
+   "i": "420"
+  },
+  {
+   "k": "paper",
+   "t": "P1383",
+   "i": "421"
+  },
+  {
+   "k": "msg",
+   "t": "Ek mahine se soch rahi thi inki baari aayegi toh main kya boloongi.",
+   "who": "Ira",
+   "time": "00:16",
+   "i": "422"
+  },
+  {
+   "k": "msg",
+   "t": "Ab?",
+   "who": "ME",
+   "time": "00:16",
+   "i": "423"
+  },
+  {
+   "k": "msg",
+   "t": "Donon ke aage se sawaal hata diye. Ab aap hain.",
+   "who": "Ira",
+   "time": "00:16",
+   "i": "424"
+  },
+  {
+   "k": "msg",
+   "t": "Aapki taraf kaun bolega ab?",
+   "who": "Judge",
+   "time": "00:16",
+   "i": "425"
+  },
+  {
+   "k": "msg",
+   "t": "Abhi tak jo boli woh bhi meri taraf se tha.",
+   "who": "ME",
+   "time": "00:16",
+   "i": "426"
+  },
+  {
+   "k": "msg",
+   "t": "Ira ke liye kisi se kuch kehti thin aap. Mujhe yaad hai. Jab usse pehli baar sawaal kiya tha.",
+   "who": "Judge",
+   "time": "00:16",
+   "i": "427"
+  },
+  {
+   "k": "msg",
+   "t": "Aapne yaad rakha hai?",
+   "who": "ME",
+   "time": "00:16",
+   "i": "428"
+  },
+  {
+   "k": "msg",
+   "t": "Bhoolne ke liye bahut kiya maine. Usi mein ek ye kar baitha.",
+   "who": "Judge",
+   "time": "00:16",
+   "i": "429"
+  },
+  {
+   "k": "msg",
+   "t": "Ma'am. Apni marzi se.",
+   "who": "Ira",
+   "time": "00:17",
+   "i": "430"
+  },
+  {
+   "k": "beat",
+   "t": "Ghar pe Ira ne jhola utaar ke apni god mein rakha tha. “Toh kal bolna.”",
+   "g": "STAY12",
+   "i": "431"
+  },
+  {
+   "k": "beat",
+   "t": "Kulkarni ko jis haath se rukne ko kaha tha, use Mysa ne kaagaz se utha ke dekh liya. “Khud jaayegi boli.” Kiske munh se nikla tha?",
+   "g": "LEFT12",
+   "i": "432"
+  },
+  {
+   "k": "beat",
+   "t": "Neeche mez ke kaanch pe paani jam gaya tha. Mysa ne kaagaz uthaaya toh syaahi us taraf bhi aa gayi. Ulte likhe hue mein bhi apna naam padh liya.",
+   "i": "433"
+  },
+  {
+   "k": "q",
+   "t": "Kaise boloon?",
+   "o": [
+    {
+     "a": "Uski chuppi ka bachaav karoon.",
+     "r": "Mysa: “Chup rehna jhooth bolna nahi hai.” · Ira: \"Ji.\"",
+     "f": [],
+     "p": [],
+     "x": false
+    },
+    {
+     "a": "Apne dono jhooth uske saamne maan loon.",
+     "r": "“Maine bhi.”\nMysa ruki. Ira hamesha ki tarah baat poori kar degi.\nUdhar se koi nahi bola.",
+     "f": [
+      "HUM13"
+     ],
+     "p": [],
+     "x": false
+    }
+   ],
+   "h": [
+    "Usne ek baat nahi bataayi. Uski taraf se kaun do baar apni baat keh gaya?",
+    "Uske hisse ka jawaab dogi toh kaam poora hoga. Apna bhi diya toh tumhein apne donon jawaab ab likh ke dene padenge."
+   ],
+   "mode": "",
+   "retry": false,
+   "ref": [],
+   "i": "434"
+  },
+  {
+   "k": "msg",
+   "t": "Chup bhi rahi hoon. Maine jhooth bhi bola hai. Isne nahi.",
+   "who": "ME",
+   "time": "00:18",
+   "g": "HUM13",
+   "i": "435"
+  },
+  {
+   "k": "msg",
+   "t": "Pehli baar Revaa ko sikhaaya. Doosri baar mein gawaah ki zaroorat bhi nahi padi.",
+   "who": "ME",
+   "time": "00:18",
+   "g": "HUM13",
+   "i": "436"
+  },
+  {
+   "k": "msg",
+   "t": "Maine kaha maine poochha tha. Maine Ira se poochha hi nahi tha.",
+   "who": "ME",
+   "time": "00:18",
+   "g": "HUM13",
+   "i": "437"
+  },
+  {
+   "k": "msg",
+   "t": "Likho.",
+   "who": "Ira",
+   "time": "00:18",
+   "g": "HUM13",
+   "i": "438"
+  },
+  {
+   "k": "msg",
+   "t": "Tumhein bol rahi hoon.",
+   "who": "ME",
+   "time": "00:18",
+   "g": "HUM13",
+   "i": "439"
+  },
+  {
+   "k": "msg",
+   "t": "Main bhi aapko bol rahi hoon.",
+   "who": "Ira",
+   "time": "00:18",
+   "g": "HUM13",
+   "i": "440"
+  },
+  {
+   "k": "beat",
+   "t": "Kursi ki peeth pe ek naya kaagaz daba ke likha. Pehle ko bhejne ke liye uthaya toh doosre pe bhi haath chhaap gaya tha. Dastakhat phir bhi alag kiye.",
+   "g": "HUM13",
+   "i": "441"
+  },
+  {
+   "k": "paper",
+   "t": "P1373",
+   "g": "HUM13",
+   "i": "442"
+  },
+  {
+   "k": "msg",
+   "t": "Donon pe apna naam bhi likh diya. Tumse pooch ke nahi bhejoongi.",
+   "who": "ME",
+   "time": "00:19",
+   "g": "HUM13",
+   "i": "443"
+  },
+  {
+   "k": "msg",
+   "t": "Bhej ke mere saath baith sakti hain ek minute?",
+   "who": "Ira",
+   "time": "00:19",
+   "g": "HUM13",
+   "i": "444"
+  },
+  {
+   "k": "msg",
+   "t": "Aapne poochha nahi, judge sahab. Ye aapka jawaab likh loon?",
+   "who": "ME",
+   "time": "00:18",
+   "g": "-HUM13",
+   "i": "445"
+  },
+  {
+   "k": "msg",
+   "t": "Likh lijiye.",
+   "who": "Judge",
+   "time": "00:18",
+   "g": "-HUM13",
+   "i": "446"
+  },
+  {
+   "k": "msg",
+   "t": "Toh jawaab mein jhooth kya tha?",
+   "who": "ME",
+   "time": "00:18",
+   "g": "-HUM13",
+   "i": "447"
+  },
+  {
+   "k": "msg",
+   "t": "“Tumhein jhooth bolna bhi nahi aata.” Ek baar bola tha na.",
+   "who": "Ira",
+   "time": "00:18",
+   "g": "-HUM13",
+   "i": "448"
+  },
+  {
+   "k": "msg",
+   "t": "Kisne?",
+   "who": "ME",
+   "time": "00:18",
+   "g": "-HUM13",
+   "i": "449"
+  },
+  {
+   "k": "msg",
+   "t": "Aapne. Usi din.",
+   "who": "Ira",
+   "time": "00:18",
+   "g": "-HUM13",
+   "i": "450"
+  },
+  {
+   "k": "msg",
+   "t": "Us din ki baat wahaan karenge jahaan pehli baar likhi gayi thi.",
+   "who": "ME",
+   "time": "00:19",
+   "g": "-HUM13",
+   "i": "451"
+  },
+  {
+   "k": "msg",
+   "t": "Theek hai Ma'am. Idhar ho gaya apna.",
+   "who": "Ira",
+   "time": "00:19",
+   "g": "-HUM13",
+   "i": "452"
+  },
+  {
+   "k": "msg",
+   "t": "Ira ke khilaaf aap logon ne apne mein se jhooth bolne ka jo ek ilzaam rakha tha woh saabit nahi hua. Sirf woh ilzaam kaato.",
+   "who": "Judge",
+   "time": "00:20",
+   "i": "453"
+  },
+  {
+   "k": "msg",
+   "t": "Aap logon ne?",
+   "who": "ME",
+   "time": "00:20",
+   "i": "454"
+  },
+  {
+   "k": "msg",
+   "t": "Humne.",
+   "who": "Judge",
+   "time": "00:20",
+   "i": "455"
+  },
+  {
+   "k": "beat",
+   "t": "Akhbaar ki dono tehein ek doosre pe baith gayin. Udhar se kaagaz sarakne ki awaaz aayi. Rege ne phir apna gala saaf kiya.",
+   "i": "456"
+  },
+  {
+   "k": "msg",
+   "who": "ME",
+   "time": "00:20",
+   "t": "Nau ko kya rakha hai?",
+   "i": "456a"
+  },
+  {
+   "k": "msg",
+   "who": "Judge",
+   "time": "00:20",
+   "t": "Jo Kale ke paas tha, police ke paas hai.",
+   "i": "456b"
+  },
+  {
+   "k": "msg",
+   "who": "ME",
+   "time": "00:20",
+   "t": "Sab?",
+   "i": "456c"
+  },
+  {
+   "k": "beat",
+   "t": "Kisi ne haan nahi kaha. Khatka ruka raha.",
+   "i": "456d"
+  },
+  {
+   "k": "msg",
+   "who": "••001",
+   "time": "00:20",
+   "t": "Ye bhi likhoon?",
+   "i": "456e"
+  },
+  {
+   "k": "msg",
+   "t": "Nahi. Jo kaha hai wahi likhna.",
+   "who": "Judge",
+   "time": "00:20",
+   "i": "457"
+  },
+  {
+   "k": "beat",
+   "t": "Voice call ended · Court Room 6 · 20 min 42 sec",
+   "i": "458"
+  },
+  {
+   "k": "to",
+   "t": "GROUP · Court Room 6",
+   "i": "459"
+  },
+  {
+   "k": "msg",
+   "t": "Saat. Sirf jhooth ka ilzaam kata. Darj.",
+   "who": "~Khata",
+   "time": "00:21",
+   "i": "460"
+  },
+  {
+   "k": "msg",
+   "t": "Jaanein gayi hain unka?",
+   "who": "ME",
+   "time": "00:21",
+   "i": "461"
+  },
+  {
+   "k": "msg",
+   "t": "Is kamre mein faisla nahi hua. Darj.",
+   "who": "~Khata",
+   "time": "00:21",
+   "i": "462"
+  },
+  {
+   "k": "to",
+   "t": "Zarine (partner)",
+   "i": "463"
+  },
+  {
+   "k": "msg",
+   "t": "I heard your chair.",
+   "who": "Zarine",
+   "time": "00:22",
+   "i": "464"
+  },
+  {
+   "k": "msg",
+   "who": "Zarine",
+   "time": "00:22",
+   "t": "An appointment. That's all I asked her to call off.",
+   "i": "464a"
+  },
+  {
+   "i": "464b",
+   "k": "msg",
+   "t": "“You’ll kill him.” Ye bhi tumne kaha.",
+   "time": "00:22",
+   "who": "ME"
+  },
+  {
+   "i": "464c",
+   "k": "msg",
+   "t": "I know. I keep hoping she’ll tell me what she thought I meant.",
+   "time": "00:22",
+   "who": "Zarine"
+  },
+  {
+   "k": "msg",
+   "t": "Ab andar aa jaao.",
+   "who": "ME",
+   "time": "00:22",
+   "i": "465"
+  },
+  {
+   "k": "beat",
+   "t": "Zarine wahin darwaaze ke baahar laal phoolon ke beech zameen pe baithi thi. Kaali chai ka cup dono haathon mein. Mysa ne ek ghutna teka. Zarine ne cup dene ke liye haath badhaaya.",
+   "i": "466"
+  },
+  {
+   "k": "beat",
+   "t": "Mysa: \"Tumhein sabse pehle. Lo.\"",
+   "g": "HUM13",
+   "i": "467"
+  },
+  {
+   "k": "beat",
+   "t": "Zarine: \"It'll come to me first anyway. What do you want me to do with it?\"",
+   "g": "HUM13",
+   "i": "468"
+  },
+  {
+   "k": "beat",
+   "t": "Mysa: \"Jo mere saath kamra nahi baantte unko bhej do.\"",
+   "g": "HUM13",
+   "i": "469"
+  },
+  {
+   "k": "beat",
+   "t": "Usne apni chai rakhi aur ek pair aage kiya. Mysa ne sahaara dene ke liye haath badhaaya.",
+   "g": "HUM13",
+   "i": "470"
+  },
+  {
+   "k": "beat",
+   "t": "Zarine: \"One thing at a time, please.\"",
+   "g": "HUM13",
+   "i": "471"
+  },
+  {
+   "k": "to",
+   "t": "Zarine (partner)",
+   "g": "HUM13",
+   "i": "472"
+  },
+  {
+   "k": "msg",
+   "t": "Both pages received. Enquiry opened. I have asked someone outside the firm to hear it. Another copy to the Bar.",
+   "who": "Zarine",
+   "time": "00:23",
+   "g": "HUM13",
+   "i": "473"
+  },
+  {
+   "k": "to",
+   "t": "Kadam, Unit 9 (teen line)",
+   "g": "HUM13",
+   "i": "474"
+  },
+  {
+   "k": "msg",
+   "t": "Mera doosra bayaan. Do March ka de chuki hoon. Ab donon ek jagah. Dekh lijiye.",
+   "who": "ME",
+   "time": "00:24",
+   "g": "HUM13",
+   "i": "475"
+  },
+  {
+   "k": "msg",
+   "t": "00.24. Duty officer ko diya.",
+   "who": "Vikrant",
+   "time": "00:24",
+   "g": "HUM13",
+   "i": "476"
+  },
+  {
+   "k": "to",
+   "t": "Ira D. (junior)",
+   "g": "HUM13",
+   "i": "477"
+  },
+  {
+   "k": "beat",
+   "t": "Zarine dono kaagaz neeche le gayi. Mysa ne uske peechhe darwaaza band kiya.",
+   "g": "HUM13",
+   "i": "478"
+  },
+  {
+   "k": "beat",
+   "t": "00:25 · Incoming voice call · Ira D. (junior)",
+   "g": "HUM13",
+   "i": "479"
+  },
+  {
+   "k": "q",
+   "t": "",
+   "mode": "act",
+   "retry": false,
+   "ref": [],
+   "h": [],
+   "o": [
+    {
+     "a": "Uthao",
+     "r": "",
+     "f": [],
+     "p": [],
+     "x": false
+    }
+   ],
+   "i": "479a",
+   "g": "HUM13"
+  },
+  {
+   "k": "to",
+   "t": "CALL · Ira D. (junior)",
+   "g": "HUM13",
+   "i": "480"
+  },
+  {
+   "k": "msg",
+   "t": "Akele hain?",
+   "who": "Ira",
+   "time": "00:25",
+   "g": "HUM13",
+   "i": "481"
+  },
+  {
+   "k": "msg",
+   "t": "Haan.",
+   "who": "ME",
+   "time": "00:25",
+   "g": "HUM13",
+   "i": "482"
+  },
+  {
+   "k": "msg",
+   "t": "Likh ke diya?",
+   "who": "Ira",
+   "time": "00:25",
+   "g": "HUM13",
+   "i": "483"
+  },
+  {
+   "k": "msg",
+   "t": "Haan.",
+   "who": "ME",
+   "time": "00:25",
+   "g": "HUM13",
+   "i": "484"
+  },
+  {
+   "k": "msg",
+   "t": "Aapki kursi chali jaayegi?",
+   "who": "Ira",
+   "time": "00:25",
+   "g": "HUM13",
+   "i": "485"
+  },
+  {
+   "k": "msg",
+   "t": "Abhi tak jagah pe hai. Baithoon?",
+   "who": "ME",
+   "time": "00:25",
+   "g": "HUM13",
+   "i": "486"
+  },
+  {
+   "k": "msg",
+   "t": "Ji.",
+   "who": "Ira",
+   "time": "00:25",
+   "g": "HUM13",
+   "i": "487"
+  },
+  {
+   "k": "beat",
+   "t": "Mysa ne pehle apni kursi aage ki. Phir uth ke doosri kheench ke laayi. Dono mein itni jagah chhodi ki apni baayin kohni aage peechhe karne mein Ira ko takleef na ho.\nUdhar ek train aake khadi hui. Kisi ne station ka naam liya. Doosri baar bolte tak Ira ne khud poochh liya.",
+   "g": "HUM13",
+   "i": "488"
+  },
+  {
+   "k": "msg",
+   "t": "Parson aap mere paas aa ke baithi thin. Yaad hai usse pehle kab aayi thin?",
+   "who": "Ira",
+   "time": "00:26",
+   "g": "HUM13+MATAR12",
+   "i": "489"
+  },
+  {
+   "i": "489b",
+   "k": "msg",
+   "t": "Parson aapne mujhe baitha rehne diya tha. Aap bhi ek baar mere paas aa ke baithi thin, yaad hai kab?",
+   "time": "00:26",
+   "who": "Ira",
+   "g": "HUM13-MATAR12"
+  },
+  {
+   "k": "msg",
+   "t": "Nahi.",
+   "who": "ME",
+   "time": "00:26",
+   "g": "HUM13",
+   "i": "490"
+  },
+  {
+   "k": "msg",
+   "t": "Meri pehli tankhwaah ke din. Aapne poochha mere paas baith sakti hain kya.",
+   "who": "Ira",
+   "time": "00:26",
+   "g": "HUM13",
+   "i": "491"
+  },
+  {
+   "k": "msg",
+   "t": "Tumne kya kaha tha?",
+   "who": "ME",
+   "time": "00:26",
+   "g": "HUM13",
+   "i": "492"
+  },
+  {
+   "k": "msg",
+   "t": "Main khadi ho gayi thi.",
+   "who": "Ira",
+   "time": "00:26",
+   "g": "HUM13",
+   "i": "493"
+  },
+  {
+   "k": "msg",
+   "t": "Mere saath bhi wahi hua.",
+   "who": "ME",
+   "time": "00:26",
+   "g": "HUM13",
+   "i": "494"
+  },
+  {
+   "k": "msg",
+   "t": "Ab main unke paas ja rahi hoon. Tumko jo bataaya wohi bolne.",
+   "who": "Ira",
+   "time": "00:27",
+   "g": "HUM13",
+   "i": "495"
+  },
+  {
+   "k": "q",
+   "t": "",
+   "mode": "act",
+   "retry": false,
+   "ref": [],
+   "h": [],
+   "o": [
+    {
+     "a": "“Ji.”",
+     "r": "",
+     "f": [],
+     "p": [],
+     "x": false
+    }
+   ],
+   "i": "496",
+   "g": "HUM13"
+  },
+  {
+   "k": "beat",
+   "t": "Dono chup ho gayin.",
+   "g": "HUM13",
+   "i": "497"
+  },
+  {
+   "k": "msg",
+   "t": "Kal sabke saamne tumhaara pehla naam bol sakti hoon?",
+   "who": "ME",
+   "time": "00:27",
+   "g": "HUM13",
+   "i": "498"
+  },
+  {
+   "k": "msg",
+   "t": "Parson subah aapne poora sawaal poochha tha. Pehli baar laga ki jawaab mein jo bol doongi, sun lengi.",
+   "who": "Ira",
+   "time": "00:27",
+   "g": "HUM13+WHOLE",
+   "i": "499"
+  },
+  {
+   "k": "msg",
+   "t": "Bol sakti hain. Main likh doongi. Agar maine likh ke nahi diya toh mat bolna.",
+   "who": "Ira",
+   "time": "00:27",
+   "g": "HUM13+WHOLE",
+   "i": "500"
+  },
+  {
+   "k": "msg",
+   "t": "Lene aaoongi.",
+   "who": "ME",
+   "time": "00:27",
+   "g": "HUM13+WHOLE",
+   "i": "501"
+  },
+  {
+   "k": "msg",
+   "t": "Nahi. Parson subah aapne keh diya, tumhe pata hota toh mujhe bata deti. Mujhe aaj bhi lagta hai, sawaal poora kartin toh main kitna aur bol jaati.",
+   "who": "Ira",
+   "time": "00:27",
+   "g": "HUM13-WHOLE",
+   "i": "502"
+  },
+  {
+   "k": "msg",
+   "t": "Theek.",
+   "who": "ME",
+   "time": "00:27",
+   "g": "HUM13-WHOLE",
+   "i": "503"
+  },
+  {
+   "k": "msg",
+   "t": "Rakhoon?",
+   "who": "Ira",
+   "time": "00:28",
+   "g": "HUM13",
+   "i": "504"
+  },
+  {
+   "k": "msg",
+   "t": "Jab tum chaaho.",
+   "who": "ME",
+   "time": "00:28",
+   "g": "HUM13",
+   "i": "505"
+  },
+  {
+   "k": "beat",
+   "t": "Voice call ended · Ira D. (junior) · 3 min 14 sec",
+   "g": "HUM13",
+   "i": "506"
+  },
+  {
+   "k": "beat",
+   "t": "Phone rakh ke bhi Mysa zara si aage ko ho gayi. Kursi ki peeth khaali. Abhi andar aayegi toh uth ke jagah de degi use.",
+   "g": "HUM13",
+   "i": "507"
+  },
+  {
+   "k": "beat",
+   "t": "Zarine: \"All done?\"",
+   "g": "-HUM13",
+   "i": "508"
+  },
+  {
+   "k": "beat",
+   "t": "Mysa: \"Usne jo bola tha woh kar diya.\"",
+   "g": "-HUM13",
+   "i": "509"
+  },
+  {
+   "k": "beat",
+   "t": "Zarine: \"You should have told her to look for a better lawyer.\"",
+   "g": "-HUM13",
+   "i": "510"
+  },
+  {
+   "k": "beat",
+   "t": "Mysa: \"Mujhse achhi?\"",
+   "g": "-HUM13",
+   "i": "511"
+  },
+  {
+   "k": "beat",
+   "t": "Zarine ne dupatte ke sire se chai ka gola ponchha. Ab Mysa ko dikha. Papa ki puraani tashtari. Kinaara wahi toota hua.",
+   "g": "-HUM13",
+   "i": "512"
+  },
+  {
+   "k": "beat",
+   "t": "Zarine: \"She'd have said that.\"",
+   "g": "-HUM13",
+   "i": "513"
+  },
+  {
+   "k": "beat",
+   "t": "00:27 · Ira D. (junior) · Missed voice call · 00.25",
+   "i": "513a",
+   "g": "-HUM13"
+  },
+  {
+   "k": "q",
+   "t": "",
+   "mode": "act",
+   "retry": false,
+   "ref": [],
+   "h": [],
+   "o": [
+    {
+     "a": "Waapas milaao · Ira D. (junior)",
+     "r": "",
+     "f": [],
+     "p": [],
+     "x": false
+    }
+   ],
+   "i": "513b",
+   "g": "-HUM13"
+  },
+  {
+   "k": "beat",
+   "t": "00:27 · Phone band.",
+   "i": "513c",
+   "g": "-HUM13"
+  },
+  {
+   "k": "to",
+   "t": "Kadam, Unit 9 (teen line)",
+   "i": "514"
+  },
+  {
+   "k": "msg",
+   "t": "Phone pe jo hua woh main Duty ko bataati hoon. Kaun bola kaise pata chala woh bhi.",
+   "who": "ME",
+   "time": "00:29",
+   "i": "515"
+  },
+  {
+   "k": "msg",
+   "t": "00.29. Aapke daftar ke neeche hoon.",
+   "who": "Vikrant",
+   "time": "00:29",
+   "i": "516"
+  },
+  {
+   "k": "msg",
+   "t": "Kisko dekhne aaye?",
+   "who": "ME",
+   "time": "00:29",
+   "i": "517"
+  },
+  {
+   "k": "msg",
+   "t": "Main bhi dekhne aaya tha. Likhne waali ko.",
+   "who": "Vikrant",
+   "time": "00:29",
+   "i": "518"
+  },
+  {
+   "k": "msg",
+   "t": "Idhar din raat khatka sunaayi deta hai. Abhi bhi kaam kar rahe hain peechhe?",
+   "who": "ME",
+   "time": "00:29",
+   "i": "519"
+  },
+  {
+   "k": "msg",
+   "t": "00.30. Peechhe paanch daftar ka kaam hota hai. Aaj raat woh Unit 9 mein thi.",
+   "who": "Vikrant",
+   "time": "00:30",
+   "i": "520"
+  },
+  {
+   "k": "msg",
+   "t": "Jinhone bola unko alag rakhna chahiye na?",
+   "who": "ME",
+   "time": "00:31",
+   "i": "521"
+  },
+  {
+   "k": "msg",
+   "t": "00.31. Alag. Sunne waale dono ke saamne apna apna aadmi tha. Likhne waali ko Sawle ne dekha.",
+   "who": "Vikrant",
+   "time": "00:31",
+   "i": "522"
+  },
+  {
+   "k": "msg",
+   "t": "Aapne suni?",
+   "who": "ME",
+   "time": "00:31",
+   "i": "523"
+  },
+  {
+   "k": "msg",
+   "t": "Nahi.",
+   "who": "Vikrant",
+   "time": "00:31",
+   "i": "524"
+  },
+  {
+   "k": "msg",
+   "t": "Phir kya kar rahe the itni der se?",
+   "who": "ME",
+   "time": "00:31",
+   "i": "525"
+  },
+  {
+   "k": "msg",
+   "t": "00.32. Pehli baar mujhe bhi kaha ki baahar baithiye. Fort mein baitha hoon.",
+   "who": "Vikrant",
+   "time": "00:32",
+   "i": "526"
+  },
+  {
+   "i": "526r",
+   "k": "beat",
+   "t": "00.34 · Unit 9 se raseed aayi."
+  },
+  {
+   "i": "526a",
+   "t": "P13H",
+   "k": "paper"
+  },
+  {
+   "k": "beat",
+   "t": "Mysa ne waqt padha. Phir Datta ka jawaab yaad aaya. “Ban chuka hai.”",
+   "i": "526b"
+  },
+  {
+   "k": "beat",
+   "t": "00.35 · Duty waale ki parchi dekh ke Mysa ne coat pehna. Ungliyaan dhakne tak aasteen neeche kheench li. Jis aadmi ke liye ye kiya tha usne upar dekha bhi nahi.",
+   "i": "527"
+  },
+  {
+   "k": "beat",
+   "t": "00.36 · Seedhi ke neeche dono khade the. Mysa ka joota aakhri seedhi pe bajaa. Dono ne ek saath sir uthaaya.",
+   "i": "528"
+  },
+  {
+   "k": "q",
+   "t": "",
+   "mode": "act",
+   "retry": false,
+   "ref": [],
+   "h": [],
+   "o": [
+    {
+     "a": "“Oye. Maine khaaya. Tumne?”",
+     "r": "",
+     "f": [],
+     "p": [],
+     "x": false
+    }
+   ],
+   "i": "529"
+  },
+  {
+   "k": "beat",
+   "t": "Donon ne haan bola.",
+   "i": "530"
+  },
+  {
+   "k": "phone",
+   "t": "Abhishek",
+   "time": "00:42",
+   "i": "531"
+  },
+  {
+   "k": "beat",
+   "t": "Fort ki gali · Inspector ne Abhishek ko ek haath se kheench ke apne peechhe kar liya. Oopar se lohe ki seedhi sarakti hui aa rahi thi. Ek phool lagaana reh gaya tha.",
+   "i": "532"
+  },
+  {
+   "k": "to",
+   "t": "Ira ji",
+   "i": "533"
+  },
+  {
+   "k": "beat",
+   "t": "7 March · 14.00 · Bhurji aur paav. Ira ji ki taraf se ek bhi star nahi aaya.",
+   "m": [
+    "P1302"
+   ],
+   "i": "534"
+  },
+  {
+   "k": "to",
+   "t": "Insp. Kadam",
+   "i": "535"
+  },
+  {
+   "k": "msg",
+   "t": "00.42. Ye bolke thaame ho na ki sab de diya.",
+   "who": "Vikrant",
+   "time": "00:42",
+   "i": "536"
+  },
+  {
+   "k": "msg",
+   "t": "Haan.",
+   "who": "ME",
+   "time": "00:42",
+   "i": "537"
+  },
+  {
+   "k": "msg",
+   "t": "Ek mera bhi le lo.",
+   "who": "Vikrant",
+   "time": "00:42",
+   "i": "538"
+  },
+  {
+   "k": "paper",
+   "t": "P1374",
+   "i": "539"
+  },
+  {
+   "k": "paper",
+   "t": "P1375",
+   "i": "540"
+  },
+  {
+   "k": "beat",
+   "t": "00.46 · Saamne waali dukaan ke kaanch mein Inspector ki jeep ka ujala. Aage se taxi hati toh batti seedhi aankh pe lagi. Abhishek ne wahin haath rakh diya.",
+   "i": "541"
+  },
+  {
+   "k": "beat",
+   "t": "Abhishek: \"Us raat band kar di thi na tumne. Woh neend mein ek baar hilli bhi nahi.\"",
+   "g": "LIGHTSOFF",
+   "i": "542"
+  },
+  {
+   "k": "beat",
+   "t": "Vikrant: \"Tum bhi wahaan baithe the.\"",
+   "g": "LIGHTSOFF",
+   "i": "543"
+  },
+  {
+   "k": "beat",
+   "t": "Abhishek · “Jab tumhaara round poora karaaya tha usne, aankh pe haath aise rakha tha. Dekha?”",
+   "g": "-LIGHTSOFF",
+   "i": "544"
+  },
+  {
+   "k": "beat",
+   "t": "Vikrant: \"Poora nahi hua tha. Peechhe hi tha.\"",
+   "g": "-LIGHTSOFF",
+   "i": "545"
+  },
+  {
+   "k": "to",
+   "t": "Insp. Kadam",
+   "i": "546"
+  },
+  {
+   "k": "msg",
+   "t": "00.49. Batao kya nahi likha.",
+   "who": "Vikrant",
+   "time": "00:49",
+   "i": "547"
+  },
+  {
+   "k": "q",
+   "t": "Kaunsi baat ka kaaran tumne nahi likha?",
+   "o": [
+    {
+     "a": "\"Naya kaam?\"",
+     "r": "Vikrant: \"Na.\"",
+     "f": [],
+     "p": [
+      "P1375"
+     ],
+     "x": true
+    },
+    {
+     "a": "\"Dadar ka pehra tumhaara tha?\"",
+     "r": "Vikrant: \"22 February se.\"",
+     "f": [],
+     "p": [
+      "P1374"
+     ],
+     "x": false
+    },
+    {
+     "a": "\"Tambe khaali kyun tha?\"",
+     "r": "Vikrant: \"Reserve. Kaaran likha hai.\"",
+     "f": [],
+     "p": [
+      "P1374"
+     ],
+     "x": true
+    }
+   ],
+   "h": [
+    "Ek pe kaam mila. Doosre pe kaam gaya. Kiski likhaai dekhna chahte ho?",
+    "Duty ke aage ki jagah dekho. Kiske liye khaali chhod di thi?"
+   ],
+   "mode": "",
+   "retry": true,
+   "ref": [
+    "P1374",
+    "P1375"
+   ],
+   "i": "548"
+  },
+  {
+   "k": "beat",
+   "t": "00:50 · Abhishek: \"Use pata hai?\"",
+   "i": "549"
+  },
+  {
+   "k": "beat",
+   "t": "Vikrant: \"Nahi.\"",
+   "i": "550"
+  },
+  {
+   "k": "beat",
+   "t": "Abhishek: \"More ko toh jaanti hai.\"",
+   "i": "551"
+  },
+  {
+   "k": "beat",
+   "t": "Vikrant: \"Us din se hai ye nahi.\"",
+   "i": "552"
+  },
+  {
+   "k": "beat",
+   "t": "Abhishek: \"…Tu bhi?\"",
+   "i": "553"
+  },
+  {
+   "k": "beat",
+   "t": "Vikrant: \"Review nahi.\"",
+   "i": "554"
+  },
+  {
+   "k": "beat",
+   "t": "Abhishek: \"Review nahi. Paanch star.\"",
+   "i": "555"
+  },
+  {
+   "k": "beat",
+   "t": "Upar se ladke ne ek pair hawa mein karke dekha ki kahaan tak aa gaya hoon. Neeche se Abhishek ne seedhi thaam li. Doosre dande pe Inspector ki mutthi baith gayi.",
+   "i": "556"
+  },
+  {
+   "k": "beat",
+   "t": "Ladka: \"Jaao na sahab main utar jaaoonga.\"",
+   "i": "557"
+  },
+  {
+   "k": "beat",
+   "t": "Vikrant: \"Ho.\"",
+   "i": "558"
+  },
+  {
+   "k": "beat",
+   "t": "Ladka utar gaya. Seedhi ab bhi dono ke haath mein hai.",
+   "i": "559"
+  },
+  {
+   "k": "cliff",
+   "t": "00.52 · Madhyaantar\nAath March. Subah.",
+   "i": "559a"
+  },
+  {
+   "k": "phone",
+   "t": "Vikrant",
+   "time": "07:10",
+   "i": "560"
+  },
+  {
+   "k": "beat",
+   "t": "Unit 9 · Kursi nayi hai. Raat ki chai ka daag puraana. Aaj kisi ne usi cup mein paani bhar ke do laal phool laga diye.",
+   "i": "561"
+  },
+  {
+   "k": "to",
+   "t": "Sai",
+   "i": "562"
+  },
+  {
+   "k": "msg",
+   "t": "BABA LADKIYON KE DIN PE AAPNE KYA DIYA??",
+   "who": "Sai",
+   "time": "07:10",
+   "i": "563"
+  },
+  {
+   "k": "msg",
+   "t": "07.10. Class ki chhutti hai?",
+   "who": "ME",
+   "time": "07:10",
+   "i": "564"
+  },
+  {
+   "k": "msg",
+   "t": "SCHOOL NE DIYA",
+   "who": "Sai",
+   "time": "07:10",
+   "i": "565"
+  },
+  {
+   "k": "msg",
+   "t": "AAPNE KYA DIYA??",
+   "who": "Sai",
+   "time": "07:10",
+   "i": "566"
+  },
+  {
+   "k": "msg",
+   "t": "Kal tumhaara naach.",
+   "who": "ME",
+   "time": "07:11",
+   "i": "567"
+  },
+  {
+   "k": "msg",
+   "t": "WOH MAIN DE RAHI HOON",
+   "who": "Sai",
+   "time": "07:11",
+   "i": "568"
+  },
+  {
+   "k": "msg",
+   "t": "Poora dekhoonga.",
+   "who": "ME",
+   "time": "07:11",
+   "i": "569"
+  },
+  {
+   "k": "msg",
+   "t": "OKAY",
+   "who": "Sai",
+   "time": "07:11",
+   "i": "570"
+  },
+  {
+   "k": "to",
+   "t": "DCP",
+   "i": "571"
+  },
+  {
+   "k": "msg",
+   "t": "Subah waali report. Aaj bhi neeche mera naam.",
+   "who": "DCP",
+   "time": "07:12",
+   "i": "572"
+  },
+  {
+   "k": "paper",
+   "t": "P1376",
+   "g": "STAY12+HUM13",
+   "i": "573"
+  },
+  {
+   "k": "paper",
+   "t": "P1377",
+   "g": "LEFT12+HUM13",
+   "i": "574"
+  },
+  {
+   "k": "paper",
+   "t": "P1378",
+   "g": "STAY12-HUM13",
+   "i": "575"
+  },
+  {
+   "k": "paper",
+   "t": "P1379",
+   "g": "LEFT12-HUM13",
+   "i": "576"
+  },
+  {
+   "k": "msg",
+   "t": "07.12. Ho.",
+   "who": "ME",
+   "time": "07:12",
+   "i": "577"
+  },
+  {
+   "k": "msg",
+   "t": "Kisi ke bayaan se kisi aur ka naam nahi katega.",
+   "who": "DCP",
+   "time": "07:12",
+   "i": "578"
+  },
+  {
+   "k": "msg",
+   "t": "Ho.",
+   "who": "ME",
+   "time": "07:13",
+   "i": "579"
+  },
+  {
+   "k": "msg",
+   "who": "DCP",
+   "time": "07:13",
+   "t": "Mez do waali ka bayaan bhi lagao. Dono hisse.",
+   "i": "644g",
+   "m": [
+    "P13A"
+   ]
+  },
+  {
+   "k": "paper",
+   "t": "P13L",
+   "i": "644i"
+  },
+  {
+   "i": "644h",
+   "t": "P13K",
+   "k": "paper"
+  },
+  {
+   "k": "msg",
+   "who": "ME",
+   "time": "07:13",
+   "t": "07.13. Afsar usko bacha rahi thi?",
+   "i": "644j"
+  },
+  {
+   "k": "msg",
+   "who": "DCP",
+   "time": "07:13",
+   "t": "Dekha nahi usne jawaab kya diya?",
+   "i": "644ja"
+  },
+  {
+   "k": "to",
+   "t": "Notes",
+   "i": "580"
+  },
+  {
+   "k": "beat",
+   "t": "07:13 · Report · 8 March",
+   "i": "581"
+  },
+  {
+   "k": "beat",
+   "t": "1. Ira ka aaj ka panna diya.",
+   "i": "582"
+  },
+  {
+   "k": "beat",
+   "t": "2. Jaanein do gayin. Jaanch khuli hai.",
+   "i": "583"
+  },
+  {
+   "k": "beat",
+   "t": "3. Meri baat alag.",
+   "i": "584"
+  },
+  {
+   "k": "beat",
+   "t": "4. “Aapne meri taraf se kal jawaab diya uske liye.”",
+   "i": "584a"
+  },
+  {
+   "k": "q",
+   "t": "",
+   "mode": "act",
+   "retry": false,
+   "ref": [],
+   "h": [],
+   "o": [
+    {
+     "a": "Kaat do",
+     "r": "",
+     "f": [],
+     "p": [],
+     "x": false
+    }
+   ],
+   "i": "584b"
+  },
+  {
+   "k": "beat",
+   "t": "~~4. Aapne meri taraf se kal jawaab diya uske liye.~~",
+   "i": "585"
+  },
+  {
+   "k": "beat",
+   "t": "07.14 · Vikrant ne phool uthaaye. Cup dhone ke liye ulta kiya toh poori raat ke baad pehli baar neeche ka naam padha. Sai ki moti waali sketch pen. BABA. Aakhri B ka nichla gol daba reh gaya tha.",
+   "i": "586"
+  },
+  {
+   "k": "to",
+   "t": "Adv. Sahay",
+   "i": "578a"
+  },
+  {
+   "k": "msg",
+   "who": "ME",
+   "time": "07:14",
+   "t": "07.14. Daftar. Ghar. Room 6. Teeno phir dekhe. Kuch nahi mila.",
+   "i": "578b"
+  },
+  {
+   "k": "msg",
+   "who": "Mysa",
+   "time": "07:14",
+   "t": "Kuch nahi mila ya kuch nahi hai?",
+   "i": "578c"
+  },
+  {
+   "k": "msg",
+   "who": "ME",
+   "time": "07:15",
+   "t": "07.15. Pehla.",
+   "i": "578d"
+  },
+  {
+   "k": "phone",
+   "t": "Abhishek",
+   "time": "13:49",
+   "i": "587"
+  },
+  {
+   "k": "beat",
+   "t": "Dadar · Abhishek ke kehne pe counter waale ne poori thaali ek haath se utha li. Bola, “Aadhi bolna tha toh us waqt bolna tha na?”\n“Kab?”\n“Jab aapne aadhi khaayi nahi thi.”",
+   "i": "588"
+  },
+  {
+   "k": "to",
+   "t": "Vakeel sahiba",
+   "i": "589"
+  },
+  {
+   "k": "beat",
+   "t": "Paapad thaali ke baahar rakh diya tha. Uske do kiye. Dono ke aur do kiye. Idhar mez pe chaar logon ki jagah thi. Abhishek ne chaaron jagah rakh ke dekhe.",
+   "i": "590"
+  },
+  {
+   "k": "beat",
+   "t": "13:59 · You are typing…",
+   "i": "591"
+  },
+  {
+   "k": "beat",
+   "t": "Draft, saved at 13.59 · \"Kal do baje tum kahan khaogi?\"",
+   "i": "592"
+  },
+  {
+   "k": "q",
+   "t": "",
+   "mode": "act",
+   "retry": false,
+   "ref": [],
+   "h": [],
+   "o": [
+    {
+     "a": "Drafts mein rehne do",
+     "r": "",
+     "f": [],
+     "p": [],
+     "x": false
+    }
+   ],
+   "i": "592a"
+  },
+  {
+   "k": "beat",
+   "t": "Drafts (16)",
+   "i": "593"
+  },
+  {
+   "k": "beat",
+   "t": "Itni si baat ko bhejne mein kal ke do baj jaayenge. Abhishek ne chaaron hisse utha ke ek doosre pe rakhe. Ek photo leke bhej diya.",
+   "i": "594"
+  },
+  {
+   "k": "msg",
+   "t": "[photo]",
+   "who": "ME",
+   "time": "14:00",
+   "m": [
+    "P1303"
+   ],
+   "i": "595"
+  },
+  {
+   "k": "msg",
+   "t": "Chaar star. Ek jeb mein daala toh choora ho gaya.",
+   "who": "ME",
+   "time": "14:00",
+   "i": "596"
+  },
+  {
+   "k": "msg",
+   "t": "Tumne khaaya, Vakeel sahiba?",
+   "who": "ME",
+   "time": "14:00",
+   "i": "597"
+  },
+  {
+   "k": "to",
+   "t": "Ira ji",
+   "i": "598"
+  },
+  {
+   "k": "msg",
+   "t": "[forwarded] [photo]",
+   "who": "ME",
+   "time": "14:00",
+   "m": [
+    "P1303"
+   ],
+   "i": "599"
+  },
+  {
+   "k": "beat",
+   "t": "14.01 · Thaali pakdaate waqt Abhishek ne keh diya kal ka pakka nahi hai. Aadmi ne paani daal ke mej saaf ki. “Waise bhi aap kahaan roz aate ho.”",
+   "i": "600"
+  },
+  {
+   "k": "beat",
+   "t": "Abhishek: \"Haan lekin kal jo nahi aaya na toh phir aaunga.\"",
+   "i": "601"
+  },
+  {
+   "k": "to",
+   "t": "Vakeel sahiba",
+   "i": "602"
+  },
+  {
+   "k": "msg",
+   "t": "Kuch cheezein sirf maangne se milti hain.",
+   "who": "ME",
+   "time": "14:02",
+   "i": "603"
+  },
+  {
+   "k": "msg",
+   "t": "Ye aakhri niyam hai. Abhi kamaaya nahi. Aadhi thali maang ke kaam chala raha hoon.",
+   "who": "ME",
+   "time": "14:02",
+   "i": "604"
+  },
+  {
+   "k": "beat",
+   "t": "Notes mein aakhri niyam ke neeche jagah ab bhi khaali thi. Kal ke “Tumne khaaya?” ka jawaab gali mein mila tha. Chat mein dono din ke sawaal the. Jawaab ek bhi nahi.",
+   "i": "605"
+  },
+  {
+   "k": "phone",
+   "t": "Mysa",
+   "time": "16:05",
+   "i": "606"
+  },
+  {
+   "k": "beat",
+   "t": "Fort · Laal phoolon ke neeche aakhri toli khadi hai photo khinchwaane ke liye. Itne kaale coat ek saath. Ladka keh raha tha, “Sirf ek ki aankh band hai. Ek aur le lene do.”",
+   "i": "607"
+  },
+  {
+   "k": "away",
+   "t": "Pichhli baatein  /  06:00 – 16:05",
+   "i": "608"
+  },
+  {
+   "k": "to",
+   "t": "Philo (diary)",
+   "i": "609"
+  },
+  {
+   "k": "msg",
+   "t": "Madam aapke naam ka ek aur phool aaya. Aap nahi thin toh maine apne baalon mein laga liya. Kal ki jagah waali chit bhi aayi hai. — P",
+   "who": "Philo",
+   "time": "06:15",
+   "i": "610"
+  },
+  {
+   "k": "msg",
+   "who": "Philo",
+   "time": "06:16",
+   "t": "Madam, Papa ki batti theek ho gayi hai, kal Bar waale le aayenge. — P",
+   "i": "610b"
+  },
+  {
+   "k": "to",
+   "t": "Abhishek (bill mat dena)",
+   "i": "611"
+  },
+  {
+   "k": "msg",
+   "t": "Abhi nahi.",
+   "who": "ME",
+   "time": "16:06",
+   "i": "617"
+  },
+  {
+   "k": "msg",
+   "t": "Jaana kahaan hai?",
+   "who": "Abhishek",
+   "time": "16:06",
+   "i": "618"
+  },
+  {
+   "k": "msg",
+   "t": "Bade gate pe.",
+   "who": "ME",
+   "time": "16:06",
+   "i": "619"
+  },
+  {
+   "k": "msg",
+   "t": "Udhar chhoti thali milti hai.",
+   "who": "Abhishek",
+   "time": "16:06",
+   "i": "620"
+  },
+  {
+   "i": "620a",
+   "k": "msg",
+   "t": "Kazi ne mera naam liya toh tumne kya bola tha?",
+   "time": "16:06",
+   "who": "ME",
+   "g": "POOCHH12"
+  },
+  {
+   "i": "620b",
+   "k": "msg",
+   "t": "Kazi ne ek baat nahi bataayi. Jab unhone kaha ki Zarine ko maine bola tha, tumne kya kaha?",
+   "time": "16:06",
+   "who": "ME",
+   "g": "-POOCHH12"
+  },
+  {
+   "i": "620c",
+   "k": "msg",
+   "t": "Kazi ji ko tumne poochha?",
+   "time": "16:07",
+   "who": "Abhishek"
+  },
+  {
+   "i": "620d",
+   "k": "msg",
+   "t": "Haan. Keh rahi thin tumse poochhna padega.",
+   "time": "16:07",
+   "who": "ME"
+  },
+  {
+   "i": "620e",
+   "k": "msg",
+   "t": "Maine poochha usne mere liye bola ya uski firm ne.",
+   "time": "16:07",
+   "who": "Abhishek"
+  },
+  {
+   "i": "620f",
+   "k": "msg",
+   "t": "Kya farq padta hai?",
+   "time": "16:07",
+   "who": "ME"
+  },
+  {
+   "i": "620g",
+   "k": "msg",
+   "t": "Pehle tum batao.",
+   "time": "16:07",
+   "who": "Abhishek"
+  },
+  {
+   "i": "620h",
+   "k": "msg",
+   "t": "Maine.",
+   "time": "16:07",
+   "who": "ME"
+  },
+  {
+   "i": "620i",
+   "k": "msg",
+   "t": "Phir maine unse poochha usne mujhe kya bulaaya.",
+   "time": "16:08",
+   "who": "Abhishek"
+  },
+  {
+   "i": "620j",
+   "k": "msg",
+   "t": "Kya matlab?",
+   "time": "16:08",
+   "who": "ME"
+  },
+  {
+   "i": "620k",
+   "k": "msg",
+   "t": "Ek dost hai mera. Pehchaan ka hai. Ghar ka aadmi hai. Kuch toh bola hoga na.",
+   "time": "16:08",
+   "who": "Abhishek"
+  },
+  {
+   "i": "620l",
+   "k": "msg",
+   "t": "Mujhe laga shaayad kisi aur se bolte waqt bata diya hoga.",
+   "time": "16:08",
+   "who": "Abhishek"
+  },
+  {
+   "i": "620m",
+   "k": "beat",
+   "t": "Toli hati toh ladka camera leke seedha Mysa ke paas aaya. “Madam, zara idhar dekh lena.” Usne photo dikhaayi. Sabse kone mein ek aankh band thi. Mysa ki."
+  },
+  {
+   "i": "620n",
+   "k": "msg",
+   "t": "Toh unse kya pata chala?",
+   "time": "16:09",
+   "who": "ME"
+  },
+  {
+   "i": "620o",
+   "k": "msg",
+   "t": "Itna ki tumne Zarine ji se kaha tha. Kya kaha ye toh unko bhi nahi pata.",
+   "time": "16:09",
+   "who": "Abhishek"
+  },
+  {
+   "i": "620p",
+   "k": "q",
+   "t": "",
+   "o": [
+    {
+     "a": "“Uski taraf se kaun khada hai?”",
+     "r": "",
+     "f": [],
+     "x": false,
+     "p": []
+    }
+   ],
+   "mode": "act",
+   "retry": false,
+   "h": []
+  },
+  {
+   "i": "620q",
+   "k": "msg",
+   "t": "Maine unse bas yahi poochha tha.",
+   "time": "16:09",
+   "who": "ME"
+  },
+  {
+   "i": "620r",
+   "k": "msg",
+   "t": "Achha.",
+   "time": "16:10",
+   "who": "Abhishek"
+  },
+  {
+   "i": "620s",
+   "k": "msg",
+   "t": "Kya achha? Tumhaara naam tak nahi liya.",
+   "time": "16:10",
+   "who": "ME"
+  },
+  {
+   "i": "620t",
+   "k": "msg",
+   "t": "Meri bhi ek taraf thi.",
+   "time": "16:10",
+   "who": "Abhishek"
+  },
+  {
+   "i": "620u",
+   "k": "msg",
+   "t": "Andar se toh dikh nahi rahi thi yaar.",
+   "time": "16:10",
+   "who": "Abhishek"
+  },
+  {
+   "k": "beat",
+   "t": "16.11 · Hira ne kuch nahi kaha. Zarine ka haath pakad ke bade gate ke daayin taraf le gayi. Mysa unke peechhe peechhe. Ek ke baad ek machine pe andhera utarta ja raha tha. Sirf pehli waali ka dhakkan oopar tha.",
+   "i": "621"
+  },
+  {
+   "k": "beat",
+   "t": "Hira: \"Aapne aaj tak kisi ka nahi khola. Apna bhi nahi.\"",
+   "i": "622"
+  },
+  {
+   "k": "beat",
+   "t": "Zarine: \"I did yesterday.\"",
+   "i": "623"
+  },
+  {
+   "k": "beat",
+   "t": "Hira: \"Toh main kholoon toh aap saath mein likhogi ki meri majboori thi?\"",
+   "i": "624"
+  },
+  {
+   "k": "beat",
+   "t": "Zarine: \"I was going to ask you.\"",
+   "i": "625"
+  },
+  {
+   "k": "q",
+   "t": "",
+   "mode": "act",
+   "retry": false,
+   "ref": [],
+   "h": [],
+   "o": [
+    {
+     "a": "Dhakkan pe haath rakho",
+     "r": "",
+     "f": [],
+     "p": [],
+     "x": false
+    }
+   ],
+   "i": "625a"
+  },
+  {
+   "k": "beat",
+   "t": "Jagah unnees Mysa ko pehle se pata thi. Hira ne apna haath uske haath ke upar rakh diya.",
+   "g": "PITCH6",
+   "i": "626"
+  },
+  {
+   "k": "beat",
+   "t": "Hira ne dhakkan tumhaare haath mein diya aur bola uthaao mat. Neeche likha tha jagah unnees.",
+   "g": "-PITCH6",
+   "i": "627"
+  },
+  {
+   "k": "beat",
+   "t": "Hira: \"Saheb bhi poochh rahe the pehle din se. Idhar kisi ko number lautaate hain toh uska naam nahi bolte. Jisko aadmi chhod gaya uske paas khud ka kuch toh rehne do.\"",
+   "i": "628"
+  },
+  {
+   "k": "beat",
+   "t": "Mysa: \"Mera naam bhi nahi bola tha?\"",
+   "i": "629"
+  },
+  {
+   "k": "beat",
+   "t": "Hira: \"Aapka kaam leke kaun aaya tha woh aapko ab tak nahi pata hai na?\"",
+   "i": "630"
+  },
+  {
+   "k": "beat",
+   "t": "Hira ne pehli copy police waali ko di. Mysa ko asal panna pakdaaya. Jis jagah se saalon tak naam dekhne ko uthaaya hoga, wahaan se kaagaz angoothe ke naap ka kat gaya tha.",
+   "i": "631"
+  },
+  {
+   "k": "paper",
+   "t": "P1380",
+   "i": "632"
+  },
+  {
+   "k": "to",
+   "t": "Zarine (partner)",
+   "i": "634"
+  },
+  {
+   "k": "msg",
+   "t": "Read both. Check the receipt too. Tell me why I have to stay.",
+   "who": "Zarine",
+   "time": "16:13",
+   "i": "635",
+   "m": [
+    "P1381",
+    "P13S"
+   ]
+  },
+  {
+   "k": "q",
+   "t": "Pehle kis ke kaam ka number tha?",
+   "o": [
+    {
+     "a": "Ashok Sawant ka.",
+     "r": "Zarine: \"I'll be here when she opens.\"",
+     "f": [],
+     "p": [
+      "P1380",
+      "P1381"
+     ],
+     "x": false
+    },
+    {
+     "a": "Hira ka. Copy nikaalne waala.",
+     "r": "Zarine: \"It went back.\"",
+     "f": [],
+     "p": [
+      "P1380"
+     ],
+     "x": true
+    },
+    {
+     "a": "Mugdha ka. Kal raat usi ne jama kiya.",
+     "r": "Zarine · “She’s had it since the twenty-first.”",
+     "f": [],
+     "p": [
+      "P13S"
+     ],
+     "x": true
+    }
+   ],
+   "h": [
+    "Pehle machine ki jagah dekho. Phir number.",
+    "Jab jagah ka naam badla tab kaam waale phone ka kya hua?"
+   ],
+   "mode": "",
+   "retry": true,
+   "ref": [
+    "P1380",
+    "P1381",
+    "P13S"
+   ],
+   "i": "636"
+  },
+  {
+   "k": "beat",
+   "t": "16.16 · Sipahi ne raseed pe haath rakha tha. Hira ne Mysa ko bataaya, “Maine inko naam de diya hai. Ye kal sign karaa dengi toh aapko bhi.”",
+   "i": "637"
+  },
+  {
+   "k": "beat",
+   "t": "Mysa: “Kal sign kiske?”",
+   "i": "638"
+  },
+  {
+   "k": "beat",
+   "t": "Hira: “Jiska naam hai.”",
+   "i": "639"
+  },
+  {
+   "k": "beat",
+   "t": "Mysa ne pen band kar diya. Sipahi jab tak khaali jagah mein woh naam likhti rahi tab tak Hira saamne khade reh ke apne pallu se hawa karti rahi.",
+   "i": "640"
+  },
+  {
+   "k": "beat",
+   "t": "Hira phir machine ke paas baith gayi. Chaar auratein theen. Ek boli do copy chahiye. Ghar pe ek hi jaayegi.",
+   "i": "641"
+  },
+  {
+   "k": "beat",
+   "t": "Mysa · “Doosri ka kya karogi?”",
+   "i": "642"
+  },
+  {
+   "k": "beat",
+   "t": "Hira: \"Jis din ye akeli aayengi us din inko doongi.\"",
+   "i": "643"
+  },
+  {
+   "k": "beat",
+   "t": "Usi aurat ne do ungliyon se do sikke baahar nikaale. Hira ne ek liya aur doosri copy pe dhakkan gira diya.",
+   "i": "644"
+  },
+  {
+   "i": "644a",
+   "t": "16.38 · Usi gate ke andar ek mez ke dono taraf phir baithna pada. Saamne waali Unit 9 ki afsar ne Mysa se poochha, “Ismein aapka naam hai. Aapki sahi kahaan hai?”",
+   "k": "beat"
+  },
+  {
+   "i": "644b",
+   "t": "Mysa · “Kis baat pe?”",
+   "k": "beat"
+  },
+  {
+   "k": "beat",
+   "t": "Afsar · “Ki aapko do tukde mile hain. Ladki ka baaki ka bayaan mere paas hai.”",
+   "i": "644ba"
+  },
+  {
+   "i": "644c",
+   "t": "Mysa ne sahi ki. Afsar ne pehla hissa rakha.",
+   "k": "beat"
+  },
+  {
+   "k": "beat",
+   "t": "Mysa · “Didi ne naam khula rakhne ki haan di?”",
+   "i": "644ca"
+  },
+  {
+   "k": "beat",
+   "t": "Afsar · “Aapke liye. Ye lijiye.”",
+   "i": "644cb",
+   "m": [
+    "P13L"
+   ]
+  },
+  {
+   "i": "644e",
+   "t": "Mysa ki nazar phir “rukne” pe gayi. Ghar pe chhoti se kaha tha ki mujhe rukna nahi hai. Karjat mein Daksh ne kya kiya uska bayaan Ira ne apne haath se diya tha. Dono ko alag rakha.",
+   "k": "beat"
+  },
+  {
+   "i": "644f",
+   "t": "Ghar se aaye us phone ke teen minute. Apne kaun se sawaal uske bayaan ke saath lagaaoon?",
+   "k": "q",
+   "o": [
+    {
+     "a": "Sataasi se baanve. Ghar. Teen minute. Bill.",
+     "r": "Baanve pe Mysa ka apna sawaal hai. “Kya bill mein likha hai ki kisne kya kaha?”",
+     "f": [],
+     "p": [],
+     "x": false
+    },
+    {
+     "a": "Ek sau pandrah ke baad ke. Uske jawaab bhi saath hain.",
+     "r": "Pencil ka sawaal alag. Poori kitaab mein ek bhi jawaab nahi hai.",
+     "f": [],
+     "p": [],
+     "x": true
+    },
+    {
+     "a": "Kahin nahi. Wahaan tak maine poochha hi nahi tha.",
+     "r": "Poochha tha. Ek ke baad ek, chhe sawaal.",
+     "f": [],
+     "p": [],
+     "x": true
+    }
+   ],
+   "h": [
+    "Ghar do baar aata hai. Ek baar jaana tha. Doosri baar phone aaya tha.",
+    "Panne pachchees se sattaais. Kya bill se bol sakti thi aur kya nahi?"
+   ],
+   "retry": true,
+   "mode": "",
+   "ref": [
+    "P709",
+    "P13L",
+    "P13C"
+   ]
+  },
+  {
+   "k": "beat",
+   "t": "Afsar ne teen panne aur diye. “Jitna dikha sakte hain utna.”",
+   "i": "644fa",
+   "m": [
+    "P13K",
+    "P13A",
+    "P13O"
+   ]
+  },
+  {
+   "k": "beat",
+   "t": "Aakhri panne pe ladki ki likhaai · “Teer mera hai. Badi Di bhi mera. Baaki aap mila lo.”",
+   "i": "644k"
+  },
+  {
+   "k": "beat",
+   "t": "Afsar · “Soochi kisi aur ke haath ki hai. Uske naam ki jagah khaali.”",
+   "i": "644l"
+  },
+  {
+   "i": "644m",
+   "t": "Mysa · “Ladki ko bata dena.”",
+   "k": "beat"
+  },
+  {
+   "k": "beat",
+   "t": "Afsar · “Kya?”",
+   "i": "644ma"
+  },
+  {
+   "k": "beat",
+   "t": "Mysa · “Teesre card ka paisa maang ke rakha hai ya chhod diya? Chhoda nahi ho toh main nikalwaa sakti hoon.”",
+   "i": "644mb"
+  },
+  {
+   "k": "beat",
+   "t": "18.20 · Fort. Daftar ki seedhi ke paas khaali thaila rakha tha. Mysa ne upar jaate jaate poochha, “Beti ko pasand aayi?”",
+   "i": "645"
+  },
+  {
+   "k": "beat",
+   "t": "“Abhi chhoti hai.” Uska angutha phone ka taala dhoondhne gaya tha. Pehle hi hansi aa gayi. Khud sunaane laga.",
+   "i": "646"
+  },
+  {
+   "k": "beat",
+   "t": "\"Main naam likh raha tha, usne kaha Papa poora mera naam likhna. Apna waala us din lagaana jis din aap vakeel banoge.\"",
+   "i": "647"
+  },
+  {
+   "i": "647a",
+   "t": "Usne thaila jhaad ke jeb mein rakh liya. Safed patthar pe do kaale pench pade the. Mysa ne ek utha liya. Doosra kisi ek daraar mein andar tak ghus gaya tha.",
+   "k": "beat"
+  },
+  {
+   "i": "647b",
+   "t": "20.56 · Dadar\nMaa ne poochha, “Purse mein ye pench kis liye laayi hai?”\n“Papa ki patti ka hai.”\n“Teri nahi?”\nMysa ne chai ki chhanni unke haath se le li. “Haan. Meri.”\nMaa ne purse ki sabse chhoti jeb ki chain kholi. “Jab waapas lagaayegi tab tak yahin rakh de.”",
+   "k": "beat"
+  },
+  {
+   "k": "beat",
+   "t": "21:00 · Reminder · \"Tablet\"",
+   "i": "648"
+  },
+  {
+   "k": "to",
+   "t": "Maa",
+   "i": "649"
+  },
+  {
+   "k": "msg",
+   "t": "[voice note, 0.07]",
+   "who": "Maa",
+   "time": "22:30",
+   "m": [
+    "A1303"
+   ],
+   "i": "650"
+  },
+  {
+   "k": "msg",
+   "t": "\"Beta woh kal do baje aayega? Usse poochh ke mat bolna. Tujhse poochh rahi hoon.\"",
+   "who": "Maa",
+   "time": "22:30",
+   "i": "651"
+  },
+  {
+   "k": "to",
+   "t": "Papa",
+   "i": "652"
+  },
+  {
+   "k": "q",
+   "t": "Papa ko aaj?",
+   "o": [
+    {
+     "a": "\"Do baje ke baad bhi rukne ko bol doon usko?\"",
+     "r": "",
+     "f": [],
+     "p": [],
+     "x": false
+    },
+    {
+     "a": "\"Kal ke liye aapka coat le loon?\"",
+     "r": "",
+     "f": [],
+     "p": [],
+     "x": false
+    },
+    {
+     "a": "\"Mujhse galti ho toh saamne se kaise dekh lete the aap?\"",
+     "r": "",
+     "f": [],
+     "p": [],
+     "x": false
+    }
+   ],
+   "h": [
+    "Maa ne tumse poochha hai. Ab tum kisse poochhogi?",
+    "Unhone jawaab nahi diya toh kal bhi faisla tumhein hi karna hai."
+   ],
+   "mode": "",
+   "retry": false,
+   "ref": [],
+   "i": "653"
+  },
+  {
+   "k": "beat",
+   "t": "Papa · do sleti tick. Mysa ne kaanch se boond ponchhi. Ungli gol photo mein unki aankh tak pahunchi toh Papa ki shakal pehle dhuli, phir saaf ho gayi.",
+   "i": "654"
+  },
+  {
+   "k": "to",
+   "t": "GROUP · Court Room 6",
+   "i": "655"
+  },
+  {
+   "i": "655a",
+   "t": "Dadar · 23.35 · Unit 9 se pehli parchi aayi. “Mez do. Sawle ki nazar mein ••001 waapas diya. Sirf ruke hue jawaab.”",
+   "k": "beat"
+  },
+  {
+   "i": "655b",
+   "t": "Mysa ne apna bheja hua nikaalne se pehle peeli patti kholi. Teis February · raat.",
+   "k": "beat"
+  },
+  {
+   "k": "msg",
+   "t": "2. Gunaah police ko likh ke do. Raseed ya begunaahi ka saboot mile toh wahi baat kategi.",
+   "i": "656",
+   "time": "23 Feb · 23:36",
+   "who": "~Khata"
+  },
+  {
+   "k": "beat",
+   "t": "4 March · 18.30 · Bayaan Narmada Salunke. Mool jama. Naam kata.",
+   "i": "657",
+   "m": [
+    "P1068"
+   ]
+  },
+  {
+   "k": "beat",
+   "t": "4 March · 19.47 · “Jaanch waale ko de diya.”",
+   "i": "658",
+   "m": [
+    "P13M"
+   ]
+  },
+  {
+   "k": "beat",
+   "t": "8 March · 00.24 · “Duty officer ko diya.” Donon panne.",
+   "g": "HUM13",
+   "i": "659"
+  },
+  {
+   "k": "q",
+   "t": "Do March ke jawaab pe lakeer kis dam pe kheenchwaaoon?",
+   "o": [
+    {
+     "a": "\"Chaar March. Shaam saat saintalees. Maine apne naam se likh ke diya.\"",
+     "r": "Tumne sirf raseed bheji.",
+     "f": [],
+     "p": [
+      "P13M"
+     ],
+     "x": false
+    },
+    {
+     "a": "“Ira ka ek ilzaam kata. Mera bhi kaato.”",
+     "r": "Raseed pe abhi bhi mera angutha hai. Hataaya toh mera naam nikla. Ira ka nahi.",
+     "f": [],
+     "p": [],
+     "x": true
+    },
+    {
+     "a": "\"Chaar March. Saadhe chhe. Revaa ka bayaan maine jama kiya.\"",
+     "r": "Us raseed pe Mysa sirf bhejne waali hai. Baat Revaa ki thi.",
+     "f": [],
+     "p": [],
+     "x": true
+    }
+   ],
+   "h": [
+    "Do raseedein hain. Unmein apna naam dhoondho.",
+    "Har baar dastakhat kisne kiye? Bhejne waale ke ya bayaan dene waale ke?"
+   ],
+   "mode": "",
+   "retry": true,
+   "ref": [
+    "P1068",
+    "P13M"
+   ],
+   "i": "660"
+  },
+  {
+   "k": "msg",
+   "t": "Do March ka jhooth. Maan liya. Police ko diya. Kata. Darj.",
+   "who": "~Khata",
+   "time": "23:36",
+   "i": "661"
+  },
+  {
+   "k": "msg",
+   "t": "Aur saat January waala? Dono ki ek raseed hai.",
+   "who": "ME",
+   "time": "23:36",
+   "g": "HUM13",
+   "i": "662"
+  },
+  {
+   "k": "msg",
+   "t": "Gawaah ko sikhaaya. Maan liya. Kata. Darj.",
+   "who": "~Khata",
+   "time": "23:36",
+   "g": "HUM13",
+   "i": "663"
+  },
+  {
+   "k": "msg",
+   "t": "Gawaah ko jo sikhaaya uska bayaan nahi aaya. Darj.",
+   "who": "~Khata",
+   "time": "23:36",
+   "g": "-HUM13",
+   "i": "664"
+  },
+  {
+   "k": "msg",
+   "t": "Chhe pe mera naam pehle din se hai. Uspe bhi boliye.",
+   "who": "ME",
+   "time": "23:37",
+   "i": "665"
+  },
+  {
+   "k": "msg",
+   "t": "24 February 2016. Ratan Bhatia ne bataana chaaha. Aapne roka. Darj.",
+   "who": "~Khata",
+   "time": "23:37",
+   "i": "666"
+  },
+  {
+   "k": "msg",
+   "t": "Unhone kitne mein manaaya ye nahi suna maine.",
+   "who": "ME",
+   "time": "23:37",
+   "i": "667"
+  },
+  {
+   "k": "msg",
+   "t": "Jahaan unko roka tab tak kya suna tha. Uske baad kaam kiska kiya. Darj.",
+   "who": "~Khata",
+   "time": "23:38",
+   "i": "668"
+  },
+  {
+   "k": "msg",
+   "t": "Ek hi baat pe mera naam bhi hai aur paanch pe unka bhi. Kal jawaab pehle kaun dega?",
+   "who": "ME",
+   "time": "23:38",
+   "i": "669"
+  },
+  {
+   "k": "msg",
+   "t": "Paanch ke khilaaf kisne kya diya, chhe ke bayaan ke baad gina jaayega. Darj.",
+   "who": "~Khata",
+   "time": "23:38",
+   "i": "670"
+  },
+  {
+   "k": "msg",
+   "t": "Mahim mein jiski jaan gayi, uski patni ka naam likhein.",
+   "who": "~Khata",
+   "time": "23:40",
+   "i": "671"
+  },
+  {
+   "k": "beat",
+   "t": "Wahi sawaal. Teis February ko bhi aise hi poochha tha. Mysa ne ungli rakhi toh is baar neeche jagah nahi khuli.",
+   "i": "672"
+  },
+  {
+   "k": "memo",
+   "t": "Mahim · patni ka naam [baaki]",
+   "i": "673"
+  },
+  {
+   "k": "msg",
+   "t": "Jawaab saamne liya jaayega. Darj.",
+   "who": "~Khata",
+   "time": "23:40",
+   "i": "674"
+  },
+  {
+   "k": "beat",
+   "t": "23.41 · Unit 9 ki doosri parchi. Phone phir jama.",
+   "i": "674a",
+   "m": [
+    "P13J"
+   ]
+  },
+  {
+   "i": "674b",
+   "t": "Mysa ne apni khidki se dekha. Dadar ki aakhri bus ke peechhe sirf ek ladka bhaaga. Driver ne ek baar darwaaza khol ke dekha bhi tha. Phir chal diya. Ladke ka daudna uske kuch der baad band hua.",
+   "k": "beat"
+  },
+  {
+   "k": "q",
+   "t": "Nau se pehle aakhri baar mujhe kaun rokega?",
+   "o": [
+    {
+     "a": "Adalat.",
+     "r": "Rakh liya.",
+     "f": [
+      "COURT13"
+     ],
+     "p": [],
+     "x": false
+    },
+    {
+     "a": "Ghar.",
+     "r": "Rakh liya.",
+     "f": [
+      "HOME13"
+     ],
+     "p": [],
+     "x": false
+    },
+    {
+     "a": "Main.",
+     "r": "Rakh liya.",
+     "f": [
+      "SELF13"
+     ],
+     "p": [],
+     "x": false
+    },
+    {
+     "a": "Khula chhod doon.",
+     "r": "Rakh liya.",
+     "f": [
+      "OPEN13"
+     ],
+     "p": [],
+     "x": false
+    }
+   ],
+   "h": [
+    "Kal nau bajne se theek pehle aakhri baar kaun tumhein rokega?",
+    "Jawaab rakh lo. Kisi ko jaayega nahi."
+   ],
+   "mode": "",
+   "retry": false,
+   "ref": [],
+   "i": "675"
+  },
+  {
+   "k": "paper",
+   "t": "P1382",
+   "i": "676"
+  },
+  {
+   "k": "cliff",
+   "t": "23:41 · Bar Association · Court Room 6 ki vidaai · 9 March · Raat 9 baje · Mysa Sahay.",
+   "i": "677"
+  }
+ ],
+ "p": {
+  "P1351": {
+   "n": 13,
+   "t": "Jitna diya tha",
+   "body": "1 March 2016. Subah 06.40 · Bandra.\nChappal aur phone ke alaawa kuch nahi. Aage dekhne ki zaroorat nahi.\nNo anomaly. No claim.\nSafar subah 09.20 tak ka."
+  },
+  "P1352": {
+   "n": 13,
+   "t": "Aakhri photo",
+   "body": "Dadar 09.20. Nashik ki bus. Chadhte hue apni aankh se dekha.\nSaath mein 09.15, 16, 17 bhi de raha hoon. Chaaron pehle mere paas the.\nJama karne waala · Abhishek."
+  },
+  "P1353": {
+   "n": 13,
+   "t": "Doosri baar",
+   "body": "~~Maine use jaane diya.~~\nWoh gayi. Maine dekha.\n1 March 2016 ki report mein maine ye jaan ke nahi likha. Mera naam waapas jodiye.\n7 March 2028. Abhishek. Ek prati beema daftar. Ek Unit 9."
+  },
+  "P1354": {
+   "n": 13,
+   "t": "Niyam",
+   "body": "Niyam\n\n1. Continuity. Jo cheez pichhle shot mein thi aur is shot mein nahi hai, wahi kahani hai.\n2. Retake. Do baar hua hai toh pehli baar kisne dekha?\n3. Crop. Jo kaata hai woh baad mein dikhega. Pehle yeh dekho, lete waqt jagah kitni chhodi thi.\n4. Cue. Awaaz band hone pe mat kaatna. Dekhna, doosra aadmi ab kya karta hai.\n5. Second take. Pehli baar poori baat bol di ho toh doosri baar dekhna kisko hai?\n6. Sync. Honth se nahi samajh aata toh haath dekho. Taali bajte hi awaaz aani chahiye.\n7. Producer. Pehle din taali bajaane kisko bulaaya tha? Wahi bataayega kiski film thi.\n8. Do call sheet. Ek pe darwaaza. Doosri pe kaun bheetar hai. Dono milaana. Jo aadmi doosri ke bina aa gaya usko kisne bulaaya?\n9. Do camera. Dono ko ek hi cheez dekhte pakda toh ek ke paise kaat do. Kone mein kisne dekha phir?\n10. Flare. Tum hataoge toh saamne waala dikhega. Pehle yaad rakhna apne haath se kya hataaya tha.\n11. Item number. Nazrein beech mein kheenchne mein bahut paisa lagta hai. Kinaare dekhne ke liye ek pasli bhar jagah chhodo.\n12. Focus. Jitni doori pe tumne haath rakh diya, utni doori pe dikhte raho. Peechhe hatne se uski shakal pe kya guzri koi dekh nahi paayega.\n13. Credits. Apna naam aakhri mein daaliye. Itni der tak koi baitha rehta hai toh usko poora naam padhna hai aapka. Chhupaana nahi hai.\n14.\n15."
+  },
+  "P1355": {
+   "n": 13,
+   "t": "Mere liye",
+   "body": "~~Maine use jaane diya.~~\nWoh gayi. Maine dekha.\n1 March 2016 ki report mein maine ye jaan ke nahi likha. Mera naam waapas jodiye.\n7 March 2028. Abhishek. Ek prati beema daftar. Ek Unit 9."
+  },
+  "P1356": {
+   "n": 13,
+   "t": "Doosri mulaaqaat",
+   "body": "Karjat mein uska kehna maine likha nahi. Agle din afsar ne likha. Us din se uske jaise koi bhi aata toh pehle ek cup banwa ke laati thi.\nGhar se ek chhoti ladki ka bhi phone tha. Maine bade ko dene bola.\n23 February, Ira ko police ki gaadi mein bithaaya tab usne mujhe meri puraani awaaz mein bola, “Baahar utaar. Main andar se chai laati hoon.” Maine pehchaan liya.\nBhave ko main pehle se bataati thi ki kisko kahaan lagaaya hai. Unke saath rehke puraana sudhaarne ko milega laga tha. Naam aur samay maine hi diye.\nS. Gawde."
+  },
+  "P1357": {
+   "n": 13,
+   "t": "Apna hissa",
+   "body": "6 March · Dadar · 17.10 · Bayaan se\nShaadi waali raat Gawde ne woh bottle nahi chhui. Revaa ke kamre mein woh aayi nahi. Dono baatein mere saamne ki hain.\nIra Deshmukh."
+  },
+  "P1358": {
+   "n": 13,
+   "t": "Sahay · cross",
+   "body": "6 May 2024 · “Jo aapne nahi likha, woh hua nahi?”"
+  },
+  "P1359": {
+   "n": 13,
+   "t": "Usi ka peechhe ka panna",
+   "body": "23 Feb · Juhu · 06.36 se 06.38\nBhatia Pictures · Ratan Bhatia · speaker par\n\nSandesh: “Mera kya hoga.”\nKahaan se: “Court Room 6 se. Group hai.”\n“Sahay ka. Usne Daksh ko kuch likha tha. Bheja nahi.”\n“Poore group mein aaya. Aapko maine bheja.”\n“Meri solah ki file khuli toh Sahay se poochhiyega, kitne mein baat hui thi.”\n\nPadh kar sunaaya. Mool prati saath rakhi.\nSahi · S. Gawde / V. Kadam"
+  },
+  "P1360": {
+   "n": 13,
+   "t": "Raseed",
+   "body": "2 March. Unit 9. DCP ko bheja.\nM. Sahay · teenon filein, rider, lawn ka panna.\nR. Bhatia · forward mila.\nAsal shabd saath nahi gaye."
+  },
+  "P1361": {
+   "n": 13,
+   "t": "Report · 7 March",
+   "body": "10.14. Diary darj.\nBhatia. Asal shabd mile. Padhne waala main.\nAaj se meri bhi jaanch.\n~~Gawde ko maine sahi likhne ko bola tha.~~"
+  },
+  "P1362": {
+   "n": 13,
+   "t": "Awaaz",
+   "body": "22 Feb · Sahay & Engineer. 21.31. Z. Engineer se N. Bhave. Juhu se pehli awaaz us gaadi se hai jismein Zarine baithi thin.\n7 March. Aadesh pe poori awaaz de di. Unit 9. Sunwaai mein mere hisse ki haan hai. Z. Engineer."
+  },
+  "P1363": {
+   "n": 13,
+   "t": "Mera phone",
+   "body": "20.39 · Daksh ka 44 second ka aaya. 20.40 pe suna.\n21.16 · Phir suna.\n21.17 · Jawaab diya.\n21.18 · Maine Zarine ko milaaya. 31 second.\n21.41 · Ira se girne ki khabar."
+  },
+  "P1364": {
+   "n": 13,
+   "t": "Meri baat mein pehle",
+   "body": "4 March · Raat 11.08\nMaine jo nahi bola uska bhi sawaal hai. Muqadme mein mujhse poochha jaaye. Jo ruki jagah hai wahaan mera naam likho.\nIlzaam padhne waali vakeel khud bole. Mera jawaab Mysa Sahay dengi.\nIra Deshmukh.\nApne haath se."
+  },
+  "P1365": {
+   "n": 13,
+   "t": "Unke saath",
+   "body": "Maine pehle aur ab ke naam waali ko apne saamne pehchaana hai. Naye naam ki soochna pe gawahi di.\nV. S. Rege · Tasdeek ki prati do. Pata nahi dena hai.\nSirf pehchaan ke liye."
+  },
+  "P1366": {
+   "n": 13,
+   "t": "Kis din",
+   "body": "Naya naam. 6 March 2017. Tasdeek V. S. Rege."
+  },
+  "P1367": {
+   "n": 13,
+   "t": "Khaali",
+   "body": "Pehle ka naam ____\nAb ka naam ____\nSaamne kisne dekha ____\nTareekh ____"
+  },
+  "P1368": {
+   "n": 13,
+   "t": "Naam",
+   "body": "8 March · Band kamra. Kehne pe ek hi baar likha.\nGodavari · ab Ira Deshmukh.\nIra ko padhne bheja."
+  },
+  "P1369": {
+   "n": 13,
+   "t": "Khud ki baari",
+   "body": "21 Feb · Ira se Rege ko · Woh bolne waala hai.\n\n21 Feb · Saamaan Datta ke liye. Hukm aaye tab tak rakhna.\n22 Feb · 05.51 · Shaadi mein aaj hi phir se sabke saamne gaayega. Agli tareekh mat do. Chaar haan. Naam aur sahi dhake hain.\n\nJagah khaali rahegi. Apne mein se kisi pe baat aayi toh pehle uski sunna.\n4 March raat · Meri bhi suni jaaye. Mere baare mein woh bolein. Ira."
+  },
+  "P1370": {
+   "n": 13,
+   "t": "Lawn ke baad",
+   "body": "22 February · Juhu\n21.22 · Aadhi pee chuka tha.\n21.31 · Z. Engineer se N. Bhave ko call lagi.\n21.41 · Ira se khabar mili, “Daksh sir gir gaye.”\nGirne ka waqt alag se nahi likha.\nDoctor ne kisi waqt pe ye nahi bola hai ki tab bulaate toh bacha lete."
+  },
+  "P1371": {
+   "n": 13,
+   "t": "Usi ke neeche",
+   "body": "Shikaayat ke saath · meri diary ki prati\nWoh jaanti thi. Chup rahi.\nNandini Bhave.\n14 January 2016 · Kaunsa jawaab aayega · subah likha. Dopahar ko wahi suna. Aage nahi poochha.\n2024 mein usi diary se lagaaya hua hukm. De dena poori prati.\nMaine haan ki · N. Bhave. V. S. Rege. D. Kale. Chautha naam dhaka hua hai."
+  },
+  "P1372": {
+   "n": 13,
+   "t": "Aaj ka hissa",
+   "body": "Bulaaya tha. Aage se suna ki nahi yahaan darj nahi.\nZ. Engineer ke paas se poora gaya. Unit 9."
+  },
+  "P1383": {
+   "n": 13,
+   "t": "Neeche se",
+   "body": "Yahaan padh sakti hain.\nV. Kadam · Mere paas nau din the. Main ruk gaya.\nAbhishek · Woh gayi. Maine dekha."
+  },
+  "P1373": {
+   "n": 13,
+   "t": "Meri likhaai",
+   "body": "7 January 2016 · Maine doosri gawaah ko jhootha jawaab sikhaaya. 14 ko usne wahi kaha. Main wahaan nahi thi.\nMysa Sahay.\n2 March 2028 · Maine likha, “Maine poochha. Usne bola nahi chhua.” Maine poochha hi nahi tha. Chaar ko ye jhooth maan liya tha.\nMysa Sahay."
+  },
+  "P1374": {
+   "n": 13,
+   "t": "22 February",
+   "body": "Duty sheet · 22 February\n\nPC Shinde: Juhu, stage. Kaaran: soochi ka pehla naam.\nPC Gawde: Juhu, artist ka khana-paani. Kaaran: wahi.\nPC Tambe: Juhu, khaali. Kaaran: reserve.\nPC More: Dadar, Sahay ke ghar ke neeche, subah se. Kaaran:"
+  },
+  "P1375": {
+   "n": 13,
+   "t": "Kisko kya mila",
+   "body": "Pichhli naukri band. Aage kaam dene se mana. Kaaran · 2016 mein poori tasveer nahi di."
+  },
+  "P1376": {
+   "n": 13,
+   "t": "Report · 8 March",
+   "body": "Gaadi ke saath aayi thi. Baat karke gayi. Aaj 00.52 ko apne se waapas. Donon mauton ki zimmedaari li. Hirasat mein. Baat ki jaanch jaari.\nTeen sawaal poochhe · kis cheez se, kahaan se, andar kaise. Teeno ka jawaab diya. Cheez ka naam band lifaafe mein. Yahaan nahi likha. Koi padhega."
+  },
+  "P1377": {
+   "n": 13,
+   "t": "Report · 8 March",
+   "body": "Saath nahi aayi. 00.52 ko khud haazir. Donon mauton ki zimmedaari li. Hirasat mein. Baat ki jaanch jaari.\nTeen sawaal poochhe · kis cheez se, kahaan se, andar kaise. Teeno ka jawaab diya. Cheez ka naam band lifaafe mein. Yahaan nahi likha. Koi padhega."
+  },
+  "P1378": {
+   "n": 13,
+   "t": "Report · 8 March",
+   "body": "Gaadi mein aayi. Phir se bulaane ki notice haath mein di. Aaj bhi baat hui. Pehra hai. Donon mauton ki jaanch jaari.\nAndar kaise gaya, pata hai. Cheez ka naam lab ke band lifaafe mein. Kahaan se, baaki."
+  },
+  "P1379": {
+   "n": 13,
+   "t": "Report · 8 March",
+   "body": "Gaadi ne nahi liya. Jis jagah aane ko kaha tha wahaan nahi aayi. Aadhi raat ki baat ke baad se phone band. Talaash jaari. Donon mauton ki jaanch jaari.\nAndar kaise gaya, pata hai. Cheez ka naam lab ke band lifaafe mein. Kahaan se, baaki."
+  },
+  "P1380": {
+   "n": 13,
+   "t": "Pehle maalik ka khaata",
+   "body": "Jagah 19 · Bade gate ke daayin taraf.\nPehle ka naam · Ashok Sawant. Kaam lene ka phone · ••001.\nAb · Hira. Jagah li. Tabhi kaam ka phone waapas kar diya.\nWaapas kisko gaya uska bayaan kal saath mein doongi. Hira."
+  },
+  "P1381": {
+   "n": 13,
+   "t": "Mere phone pe",
+   "body": "Court Room 6 · ~Khata · ••001\nPehle se kaam ke liye rakha hua. Kisi ka naam save nahi.\nHira ke panne se saare das ank padhe. Ek bhi alag nahi."
+  },
+  "P1382": {
+   "n": 13,
+   "t": "Roznama",
+   "body": "5. Ratan Bhatia · 9 March.\n6. Mysa Sahay · 9 March. 24 February 2016 · Bhatia ki baat. Jawaab baaki.\n~~Saath · 2 March 2028 · jhooth se bachaana.~~ Police ko diya.\nSaat. Sirf jhooth ka ilzaam kata. Darj."
+  },
+  "P13C": {
+   "n": 13,
+   "body": "21 Feb · Bhatia Pictures\nTeen jeet · Karjat ↳ · MK · 3/3 · payment held.\n\nKaam ki copy pe pencil · “Q115–118. Pehle jawaab mein ghar tha. Ghar kyun kaata?”\nStudio · “Sirf faisla rakho.”\n\nSawaal 116 · Pehle jawaab mein ghar likha hai aur ab aapne sirf jaana kaha?",
+   "t": "Teesra card · lautaaya hua"
+  },
+  "P13D": {
+   "n": 13,
+   "body": "7 March · 23.51 · Unit 9 · Haazri\nLikhne ki mez 2 · ••001 · likhne waali andar. Pehchaan aur sahi duty ki mool prati pe.\nBaahar · Duty afsar Sawle. Darwaaze ka kaanch khula. Phone aur mez nazar mein rahenge.\nDo sunne waale apni apni jagah pe. Abhi dono ko rok ke rakha hai.\nKaaran · chautha naam aur nau ka intezaam abhi tak nahi mila. Mez do se sirf ruke hue jawaab jaayenge.",
+   "t": "Raat ki haazri · bheji hui prati"
+  },
+  "P13B": {
+   "n": 13,
+   "body": "4 March · 18.30 · Mysa ke phone se\n••001 · “Badi Di ke khilaaf koi taameel na ho. Darj.”\n18.30 · Badla hua · “Unke khilaaf koi taameel na ho. Darj.”",
+   "t": "Chaar March · dono tasveerein"
+  },
+  "P13R": {
+   "n": 13,
+   "body": "Bhatia Pictures · Nayi chhaap ki khabar\nChaudah Tareekh · Natraj Talkies 2013 · Daksh Raizada, with Revaa · Kunal Sethi, playback. Nayi chhaap · Bhatia Pictures 2028.\n\n22 Feb · Juhu · Stage ki parchi\n21.30 · Artist set · 25 min\nTareekh Pe Aana · Chaudah Tareekh · original playback, Kunal Sethi. No encore.\nHotel sound desk · Playback on host cue, independent of stage lighting.\n\n22 Feb · 05.51 · Chauthi haan.\n05.58 · Daksh Raizada ko group mein liya.",
+   "t": "Aaj hi gaayega · usi ka kaam"
+  },
+  "P13W": {
+   "n": 13,
+   "body": "26 Feb · Ek hi maamla · Prati pe naam aur sahi band\n19.35 · Chhe phone aur raseed ke baad Lata ka naam kata.\n\nSahay ne doosra naam diya toh usi ki untees.\nHaan · 19.35.46 · 19.36.02 · 19.36.15 · 19.36.52\n\n19.37 · M. Sahay · “Haan. Dr Hemant Wadhwa ne do baje ka galat waqt diya hai.”\n19.38 · ••001 · “3. Dr Hemant Wadhwa — 29 February. Darj.”",
+   "t": "Teesri jagah · doosra naam"
+  },
+  "P13H": {
+   "n": 13,
+   "body": "Unit 9 · 8 March · 00.34 · Mugdha Kamble ne ••001 khud saunpa.\n“Ikkais February se abhi, aath March raat baarah baj ke chauntees minute tak mere kaam ke liye mere paas tha.”\nMugdha Kamble · Sahi li.\nJama kiya · Sawle, duty afsar.",
+   "t": "Jama · ••001"
+  },
+  "P13S": {
+   "n": 13,
+   "body": "21 Feb · MK ko diya · lene waali Mugdha Kamble. Dene waali ki sahi police ke paas.\nKaam ka phone · ••001.\n\nMilaan · Hira ka puraana panna, ye parchi, M. Sahay ka group aur kal raat jama phone. Saare das ank ek.\nDekha · Unit 9. Doosri sahi ke bina naam dikhaane ki ijazat nahi.",
+   "t": "Dene waali · police ki prati"
+  },
+  "P13L": {
+   "n": 13,
+   "body": "9 August 2013. Chaudah ki thi. Ghar se maine lagaaya tha. Teen minute. Didi ne rukne se mana kiya. “Mujhe ghar jaana hai.” Main wahaan nahi thi.\n\nUs waqt baat Godavari didi se hui thi. Police waala phone baad mein kiya. Gawde madam bolin bade ko do.\n\nMugdha Kamble · Sahi li. Itna hissa M. Sahay ko de sakte hain.",
+   "t": "Pehla phone · bayaan ka hissa"
+  },
+  "P13A": {
+   "n": 13,
+   "body": "21 February 2028 · Kaam · MK\n\nChaar haan ke baad hi tareekh. Taameel bhi un chaar ke hukm se. Haazri, likhaai aur bhejne ka kaam alag. Chaaron ki sahi is prati mein band hai.\n\nRege · Ghar se madad maangne waali ladki ko tab suna nahi tha. Isko main jaanta hoon.\nSahay ke yahaan July 2021 se band kaagaz ka kaam. Studio ko kya bheja aur jaanch mein kya jama hua, dono ko mila sakegi. Shabd ek jaise hon tab bhi raseed dekhna.\n\nMK ki shart manzoor. Doosre ka jawaab bhi jaayega.",
+   "t": "Kaam ki parchi · jitna dikha sakte hain"
+  },
+  "P13K": {
+   "n": 13,
+   "body": "“2021 mein Hira tai ko maine didi ke case ki copy ke liye bola tha. Jisne jo poochha hai woh bhi chahiye. Tab tak ghar mein faisla hi tha.”\n\n“July ikkis se inka kaam karti thi. Is baar kaha, unka jawaab bhi likhungi. Nahi toh aap bhejo.”\n\n“Ikkais February ko phone liya tab dono puraani taameel padh li thin?”\n“Haan. Jaanti thi jaan jaa sakti hai.”\n\n“Mugdha, ye bhi likh doon ki aapko naam pata nahi the?”\n“Kaise nahi pata? Main hi toh bhejti thi.”\n\nMugdha Kamble · Dastakhat ke upar ka hissa. Dene ki haan hai.",
+   "t": "Doosra hissa · apne naam se"
+  },
+  "P13O": {
+   "n": 13,
+   "body": "22 Feb · Chauthi haan ke baad mili soochi · Doosre haath ki likhaai. Naam ki jagah neeche ka kinaara khaali.\n1 Daksh Raizada · 22 Feb\n2 Kunal Sethi · 25 Feb\n3 Lata Pawar · 29 Feb\n4 Narmada Salunke · 4 March\n5 Ratan Bhatia · 9 March\n6 Bachav paksh · 9 March\n\nBheja · 22 Feb · ••001\n6. Bachav paksh — 9 March. ↳\n\nBadla · 4 March · ••001\nBadi Di ke khilaaf koi taameel na ho. Darj.\nUnke khilaaf koi taameel na ho. Darj.\n\n“Teer mera hai. Badi Di bhi mera. Baaki aap mila lo.”\nMugdha Kamble · M. Sahay ko dene ki manzoori.",
+   "t": "Mez do · aaya aur gaya"
+  },
+  "P13J": {
+   "n": 13,
+   "body": "Unit 9 · 8 March · Mez do · 23.35 se\n••001 · Mugdha Kamble ne saamne bheje\n23.36 · Do March aur saat January · 2\n23.37 · Bhatia · 1\n23.38 · Kiska kaam, kiski baari · 2\n23.40 · Mahim aur jawaab saamne · 2\n\nAakhri sandesh · “Jawaab saamne liya jaayega. Darj.”\nMaine dekha · Sawle · Sahi.\n23.41 · Phone phir jama. Mahim ka ek jawaab baaki.",
+   "t": "Saat sandesh · afsar ki bheji hui prati"
+  },
+  "P13M": {
+   "n": 13,
+   "body": "4 March 2028 · M. Sahay se V. Kadam ko\n19.47 · Maine nahi poochha tha. Jhooth bola tha. Ira ko kaam pe rakhne ka faisla mera tha. Ispe mere dastakhat hain.\n19.47 · Vikrant · “19.47. Jaanch waale ko de diya.”",
+   "t": "Unit 9 · 4 March"
+  }
+ },
+ "media": {
+  "A0108": {
+   "title": "Daksh",
+   "description": "Bheed ki awaaz. Kisi ne mic do baar bajaaya.",
+   "words": "Barah saal se main isi message ka intezaar kar raha tha, Mysa-ji.",
+   "kind": "audio"
+  },
+  "A1301": {
+   "title": "Maa",
+   "description": "Peechhe cooker ki seeti. Switch ki tick. Baahar ki aawaaz ekdum saaf.",
+   "words": "Jab ghar aaye toh rasoi ki batti dekh lena. Jalaati hoon toh baahar waali bujh jaati hai.",
+   "kind": "audio"
+  },
+  "A1302": {
+   "title": "Zarine",
+   "description": "Zarine ka sawaal. Khatak ke neeche indicator ki do aur tick. Baarah tak aage se koi bola nahi.",
+   "words": "Nandini, it's Daksh. He's coming to you on the first. He'll put it in writing. Please, call it off. You'll kill him.",
+   "kind": "audio"
+  },
+  "A1303": {
+   "title": "Maa",
+   "description": "Katori ke andar chammach ghoom ke ruk gaya hai.",
+   "words": "Beta woh kal do baje aayega? Usse poochh ke mat bolna. Tujhse poochh rahi hoon.",
+   "kind": "audio"
+  },
+  "P0311": {
+   "title": "Dadar • 09.15",
+   "description": "Dadar ki ticket khidki pe ek aadmi ko chhutte kam pad gaye. Uske peechhe khadi ladki ne haath aage badhaaya.",
+   "words": "Dadar. A 09.15. B 09.16. C 09.17. “Khulle dijiye”.",
+   "kind": "photo",
+   "detail": "A. Ek aadmi khidki pe mutthi kholta hai. Ticket waala uske paise wapas kar deta hai. Uske peechhe ek ladki nayi chappal mein hai. B. Ladki ke haath mein do ticket ek saath hain, ek ki pichhli taraf halka kaala hai. Aadmi bagal mein paise gin raha hai. C. Kaale nishaan waala ticket aadmi ke haath mein hai. Ladki doosre ki tah bana ke baayin aasteen ke andar rakh rahi hai."
+  },
+  "P1301": {
+   "title": "Nashik • 09.20",
+   "description": "Nashik waali bus ka khula darwaaza. Pichhli tasveer ki jooti, aasteen mein ticket. Pehla pair seedhi pe, doosra hawa mein. Neeche kaanch mein camera pakde aadmi ki aadhi kameez.",
+   "words": "Nashik · 01.03.2016 · 09.20",
+   "kind": "photo",
+   "detail": "Baayin taraf gaadi ki khidki pe Nashik likha hai. Saamne ladki ki peeth. Ek pair bus ki pehli seedhi pe hai, doosra zameen se bilkul oopar. Jooti ke peechhe nayi panni kaat ke zara si reh gayi hai. Mod ke rakhe ticket ka kona aasteen ke baahar. Saamne waale bus ke sheeshe ke kaale ghere mein ek ladke ki aadhi shirt aur camera. Patle haath mein wahi puraani ghadi."
+  },
+  "P1302": {
+   "title": "Bhurji paav",
+   "description": "Do kaagaz ke dabbe. Paav ek ek. Bhurji ki ek chammach doosre mein.",
+   "words": "",
+   "kind": "photo",
+   "detail": "Do kaagaz ke dabbe, ek ka dhakkan doosre ke neeche lagaaya hai. Anda bhurji aur paav. Paav poora hai. Do ek jaise hisse karke usne apni taraf ke mein se bhi ek chammach saamne de di hai."
+  },
+  "P1303": {
+   "title": "Chaar tukde",
+   "description": "Chaar tukde ek doosre pe. Thali mein ek aadmi ka khaana. Lifaafe mein kuch nahi.",
+   "words": "",
+   "kind": "photo",
+   "detail": "Ek chhoti thali. Paapad ke chaar hisse karke ek ke upar ek rakhe hain. Andar se kaala mirch nikla. Ek puraana akhbaar ka lifaafa paas mein khula hai."
+  },
+  "V0502": {
+   "title": "Pehla take",
+   "description": "Safed kurte ki silvat. Daayin taraf dekh rahe hain. Chhote sheeshe mein ek kaala gola.",
+   "words": "Us raat usne mujhe roka tha. Main nahi ruka. Adalat mein maine jhooth bola. Ek aur.",
+   "kind": "video",
+   "detail": "21 February · Camera A\n00 s · 18.11.06 · Ek aasteen ab bhi kohni ke upar hai. Nazar daayin taraf. Peechhe chhote sheeshe mein lens ka kaala gola.\n07 s · 18.11.13 · “Us raat usne mujhe roka tha.” Saans li.\n09 s · 18.11.15 · “Main nahi ruka.” Honth phir hile.\n16 s · 18.11.22 · “Adalat mein maine jhooth bola.” Honth band. Nazar udhar hi hai.\n18 s · 18.11.24 · “Ek aur.” Honth ab bhi band hain.\n20 s · 18.11.26 · Khatm."
+  },
+  "V0503": {
+   "title": "Doosra take",
+   "description": "Awaaz use seedha dekhne ko kehti hai. Sheeshe mein lens ke paas chhota chauk hai. Woh aankh aage rakh kar wahi baat poori kehta hai.",
+   "words": "Sorry, sir. Is baar seedha camera mein. Us raat usne mujhe roka tha. Main nahi ruka. Adalat mein maine jhooth bola.",
+   "kind": "video",
+   "detail": "21 February · Camera A\n00 s · 18.12.08 · “Sorry, sir. Is baar seedha camera mein.”\nSheeshe mein ek haath lens ke paas kuch safed chipka ke hat gaya. Daksh ne aankhein zara si ghumaayin.\n“Us raat usne mujhe roka tha. Main nahi ruka. Adalat mein maine jhooth bola.”\n20 s · 18.12.28 · Khatm."
+  },
+  "A0109": {
+   "title": "Daksh",
+   "description": "Bheed ki awaaz. Kisi ne mic do baar bajaaya.",
+   "words": "Is baar aapki nahi sununga, Mysa-ji. Ek baar apni sun loon.",
+   "kind": "audio"
+  },
+  "A0110": {
+   "title": "Daksh",
+   "description": "Bheed ki awaaz. Kisi ne mic do baar bajaaya.",
+   "words": "Kal subah. Pakka. Dabba le kar aaunga.",
+   "kind": "audio"
+  }
+ },
+ "roads": [
+  {
+   "t": "Agar apne dono jhooth unke saamne maan liye hote?",
+   "q": "434",
+   "skip": [
+    1
+   ]
+  },
+  {
+   "t": "Agar sirf uski chuppi ka bachaav kiya hota?",
+   "q": "434",
+   "skip": [
+    0
+   ]
+  },
+  {
+   "t": "Agar awaaz aage chalne di hoti?",
+   "q": "375",
+   "skip": [
+    0
+   ]
+  },
+  {
+   "t": "Agar awaaz wahin rok di hoti?",
+   "q": "375",
+   "skip": [
+    1
+   ]
+  }
+ ],
+ "lead": "Ira ko aaj raat apni baat kehne ka waqt mila hai. Abhishek ek baarah saal puraani tasveer chhapwaane aaya hai. Dukaandaar ko bas itna bataana tha ki kahaan se kaate.",
+ "aim": {
+  "0": "Abhishek ka phone. Us subah ki tasveerein phir se dekho.",
+  "80": "Ab Inspector Kadam ho. Ek baar padh lo, Abhishek ne kya kaata aur kya rehne diya.",
+  "157": "Mysa ka phone. Din bhar mein kaun kya chhod gaya hai?",
+  "262": "Aadhi raat. Mysa, line pe Ira bhi hai. Kaun aur sun sakta hai?",
+  "531": "Abhishek ka phone. Gali mein Kadam tumhaare saath hain.",
+  "560": "Kadam ka phone. Sai ko pehle jawaab do.",
+  "587": "Abhishek. Aaj Dadar mein akele kha rahe ho. Kal ka kya?",
+  "606": "Mysa. Subah se aaye hue message kholo."
+ }
+}

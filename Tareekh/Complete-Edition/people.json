@@ -1,0 +1,1874 @@
+{
+ "log": [
+  {
+   "id": "daksh",
+   "grp": 1,
+   "n": "Daksh Raizada",
+   "l": [
+    {
+     "c": 1,
+     "i": "14",
+     "t": "Mysa ka client. Film star. Aaj raat Juhu mein show hai."
+    },
+    {
+     "c": 1,
+     "i": "109a",
+     "t": "Mysa ka muwakkil. 2016 ke mukadme mein bari."
+    },
+    {
+     "c": 1,
+     "i": "109a",
+     "t": "List mein pehla naam: 22 February.",
+     "add": 1
+    },
+    {
+     "c": 1,
+     "i": "473",
+     "t": "Hero. 2016 ke mukadme mein Mysa ne bachaaya."
+    },
+    {
+     "c": 1,
+     "i": "473",
+     "t": "22 February, 22.12 · Cooper.",
+     "add": 1
+    },
+    {
+     "c": 5,
+     "i": "295",
+     "t": "Hero. 2016 ke mukadme mein Mysa ne bachaaya. 22 February, 22.12 · Cooper."
+    },
+    {
+     "c": 5,
+     "i": "295",
+     "t": "Maa ke liye film chhodi: “Main nahi ruka. Adalat mein maine jhooth bola.”",
+     "add": 1
+    }
+   ]
+  },
+  {
+   "id": "kunal",
+   "grp": 1,
+   "n": "Kunal Sethi",
+   "l": [
+    {
+     "c": 1,
+     "i": "15",
+     "t": "List mein doosra naam: 25 February."
+    },
+    {
+     "c": 1,
+     "i": "105",
+     "t": "Gaane waala. 2012 ke mukadme mein Mysa ne bachaaya."
+    },
+    {
+     "c": 1,
+     "i": "105",
+     "t": "List mein doosra naam: 25 February.",
+     "add": 1
+    },
+    {
+     "c": 2,
+     "i": "567",
+     "t": "Gaane waala. 2012 ke Mahim waale mukadme mein Mysa ne bachaaya."
+    },
+    {
+     "c": 2,
+     "i": "567",
+     "t": "List mein doosra naam: 25 February, 21.15.",
+     "add": 1
+    },
+    {
+     "c": 4,
+     "i": "236",
+     "t": "Gaane waala. Mahim, 3 June 2011: gaadi yahi chala raha tha, Ashok Sawant ki maut hui."
+    },
+    {
+     "c": 4,
+     "i": "236",
+     "t": "List mein doosra naam: 25 February, 21.15.",
+     "add": 1
+    },
+    {
+     "c": 4,
+     "i": "468",
+     "t": "Gaane waala. Mahim, 3 June 2011: gaadi yahi chala raha tha, Ashok Sawant ki maut hui.",
+     "g": "LIKHA"
+    },
+    {
+     "c": 4,
+     "i": "468",
+     "t": "25 February: sach likh ke police ko diya. 21.10, naam kata.",
+     "g": "LIKHA",
+     "add": 1
+    },
+    {
+     "c": 4,
+     "i": "608",
+     "t": "Gaane waala. Mahim, 3 June 2011: gaadi yahi chala raha tha, Ashok Sawant ki maut hui.",
+     "g": "-LIKHA+CUE4+EMPTY4"
+    },
+    {
+     "c": 4,
+     "i": "608",
+     "t": "25 February: 21.15 nikal gaya. Zinda. Bayaan baaki.",
+     "g": "-LIKHA+CUE4+EMPTY4",
+     "add": 1
+    },
+    {
+     "c": 4,
+     "i": "568",
+     "t": "Gaane waala. Mahim, 3 June 2011: gaadi yahi chala raha tha, Ashok Sawant ki maut hui.",
+     "g": "-LIKHA-CUE4"
+    },
+    {
+     "c": 4,
+     "i": "568",
+     "t": "25 February, 21.38 · hospital.",
+     "g": "-LIKHA-CUE4",
+     "add": 1
+    },
+    {
+     "c": 4,
+     "i": "565a",
+     "t": "Gaane waala. Mahim, 3 June 2011: gaadi yahi chala raha tha, Ashok Sawant ki maut hui.",
+     "g": "-LIKHA+CUE4-EMPTY4"
+    },
+    {
+     "c": 4,
+     "i": "565a",
+     "t": "25 February, 21.38 · hospital.",
+     "g": "-LIKHA+CUE4-EMPTY4",
+     "add": 1
+    }
+   ]
+  },
+  {
+   "id": "lata",
+   "grp": 1,
+   "n": "Lata Pawar",
+   "l": [
+    {
+     "c": 1,
+     "i": "15",
+     "t": "List mein teesra naam: 29 February."
+    },
+    {
+     "c": 1,
+     "i": "105",
+     "t": "2014 ke mukadme mein Mysa ne bachaaya."
+    },
+    {
+     "c": 1,
+     "i": "105",
+     "t": "List mein teesra naam: 29 February.",
+     "add": 1
+    },
+    {
+     "c": 2,
+     "i": "567",
+     "t": "Nurse. 2014 ke mukadme mein Mysa ne bachaaya."
+    },
+    {
+     "c": 2,
+     "i": "567",
+     "t": "List mein teesra naam: 29 February.",
+     "add": 1
+    },
+    {
+     "c": 5,
+     "i": "506a",
+     "t": "Nurse, Matunga. 2014 ki raat doctor ko chhe phone kiye the."
+    },
+    {
+     "c": 5,
+     "i": "506a",
+     "t": "26 February, 19.35: begunaah. Naam kata.",
+     "add": 1
+    }
+   ]
+  },
+  {
+   "id": "revaa",
+   "grp": 1,
+   "n": "Narmada Salunke",
+   "l": [
+    {
+     "c": 1,
+     "i": "15",
+     "t": "List mein chautha naam: 4 March."
+    },
+    {
+     "c": 1,
+     "i": "64",
+     "n": "Revaa",
+     "t": "Passport pe naam Narmada Salunke. List mein chautha naam: 4 March."
+    },
+    {
+     "c": 2,
+     "i": "540",
+     "t": "Narmada Salunke. 2016 ke mukadme mein bachaav ki gawaah."
+    },
+    {
+     "c": 2,
+     "i": "540",
+     "t": "List mein chautha naam: 4 March.",
+     "add": 1
+    },
+    {
+     "c": 9,
+     "i": "161",
+     "t": "Narmada Salunke. 2016 mein bachaav ki gawaah: “Woh apni marzi se ruki thi.”"
+    },
+    {
+     "c": 9,
+     "i": "161",
+     "t": "Shanivaar, 4 March, shaam saat baje sabko bataane waali hai.",
+     "add": 1
+    },
+    {
+     "c": 10,
+     "i": "404a2",
+     "t": "Narmada Salunke. 2016 ki gawaahi jhooth thi, khud likh ke diya."
+    },
+    {
+     "c": 10,
+     "i": "404a2",
+     "t": "4 March, 18.30: naam kata.",
+     "add": 1
+    },
+    {
+     "c": 10,
+     "i": "659",
+     "t": "Narmada Salunke. 2016 ki gawaahi jhooth thi, khud likh ke diya. 4 March, 18.30, naam kata."
+    },
+    {
+     "c": 10,
+     "i": "659",
+     "t": "4 March, 19.43 · aspataal se maut ki khabar.",
+     "add": 1
+    }
+   ]
+  },
+  {
+   "id": "ratan",
+   "grp": 1,
+   "n": "Ratan Bhatia",
+   "l": [
+    {
+     "c": 1,
+     "i": "15",
+     "t": "List mein paanchvaan naam: 9 March."
+    },
+    {
+     "c": 1,
+     "i": "125",
+     "t": "Yash ke pita."
+    },
+    {
+     "c": 1,
+     "i": "125",
+     "t": "List mein paanchvaan naam: 9 March.",
+     "add": 1
+    },
+    {
+     "c": 2,
+     "i": "540",
+     "t": "Yash ke pita. 2016 ki fees Bhatia Pictures ne di."
+    },
+    {
+     "c": 2,
+     "i": "540",
+     "t": "List mein paanchvaan naam: 9 March.",
+     "add": 1
+    },
+    {
+     "c": 10,
+     "i": "404a2",
+     "t": "Bhatia Pictures. Yash ka baap. List mein paanchvaan naam: 9 March."
+    },
+    {
+     "c": 10,
+     "i": "404a2",
+     "t": "2016 mein Revaa ko teen film di, taaki uski behen ilzaam waapas le.",
+     "add": 1
+    }
+   ]
+  },
+  {
+   "id": "rohit",
+   "grp": 1,
+   "n": "Rohit Sanghvi",
+   "l": [
+    {
+     "c": 1,
+     "i": "125",
+     "t": "2016 ke mukadme mein Daksh ke saath. 29 February 2024, 23.52."
+    }
+   ]
+  },
+  {
+   "id": "yash",
+   "grp": 1,
+   "n": "Yash Bhatia",
+   "l": [
+    {
+     "c": 1,
+     "i": "125",
+     "t": "Ratan ka beta. 2016 ke mukadme mein Daksh ke saath. 9 August 2026, 13.10."
+    },
+    {
+     "c": 1,
+     "i": "143",
+     "t": "Do din pehle Mysa ko likha tha. Jawaab nahi gaya.",
+     "add": 1
+    }
+   ]
+  },
+  {
+   "id": "khata",
+   "grp": 1,
+   "n": "~Khata",
+   "l": [
+    {
+     "c": 1,
+     "i": "15",
+     "t": "Number ••001. Group Court Room 6 isi se chalta hai."
+    },
+    {
+     "c": 2,
+     "i": "621",
+     "t": "23 February ko teen niyam lagaaye.",
+     "add": 1
+    },
+    {
+     "c": 8,
+     "i": "602",
+     "t": "Number ••001. Group Court Room 6 isi se chalta hai."
+    },
+    {
+     "c": 8,
+     "i": "602",
+     "t": "Peechhe chaar log hain. Datta Kale unmein se ek.",
+     "add": 1
+    },
+    {
+     "c": 13,
+     "i": "279b",
+     "t": "Number ••001. Group Court Room 6 isi se chalta hai. Type Mugdha karti thi."
+    },
+    {
+     "c": 13,
+     "i": "279b",
+     "t": "Peechhe chaar log hain. Datta Kale unmein se ek.",
+     "add": 1
+    },
+    {
+     "c": 13,
+     "i": "515",
+     "t": "Number ••001. Group Court Room 6 isi se chalta hai. Type Mugdha karti thi."
+    },
+    {
+     "c": 13,
+     "i": "515",
+     "t": "Chaar mein se teen: Datta Kale, V. S. Rege, Nandini Bhave. Chautha naam baaki.",
+     "add": 1
+    },
+    {
+     "c": 14,
+     "i": "273a",
+     "t": "Number ••001. Naam Philomena ne likhe. 21 February se Mugdha ne bheje."
+    },
+    {
+     "c": 14,
+     "i": "273a",
+     "t": "Chaaron: Datta Kale, V. S. Rege, Nandini Bhave, Philomena.",
+     "add": 1
+    }
+   ]
+  },
+  {
+   "id": "mysa",
+   "grp": 2,
+   "n": "Mysa Sahay",
+   "l": [
+    {
+     "c": 1,
+     "i": "1",
+     "t": "Bachaav ki vakeel. Ghar Dadar."
+    },
+    {
+     "c": 1,
+     "i": "125",
+     "t": "Bachaav ki vakeel. Ghar Dadar, daftar Fort."
+    },
+    {
+     "c": 1,
+     "i": "125",
+     "t": "List mein chhatha naam: 9 March.",
+     "add": 1
+    },
+    {
+     "c": 10,
+     "i": "706a",
+     "t": "Bachaav ki vakeel. Ghar Dadar. 4 March ki raat se daftar uske haath mein nahi."
+    },
+    {
+     "c": 10,
+     "i": "706a",
+     "t": "List mein chhatha naam: 9 March.",
+     "add": 1
+    },
+    {
+     "c": 15,
+     "i": "496",
+     "t": "Bachaav ki vakeel. Ghar Dadar.",
+     "g": "PRAISE15-REPLY15-DIYA-SCREW"
+    },
+    {
+     "c": 15,
+     "i": "496",
+     "t": "9 March, 21.46 · aspataal.",
+     "g": "PRAISE15-REPLY15-DIYA-SCREW",
+     "add": 1
+    }
+   ]
+  },
+  {
+   "id": "maa",
+   "grp": 2,
+   "n": "Maa",
+   "l": [
+    {
+     "c": 1,
+     "i": "39",
+     "t": "Mysa ki maa. Voice note bhejti hain."
+    },
+    {
+     "c": 2,
+     "i": "611",
+     "t": "Mysa ki maa. Dadar mein saath rehti hain."
+    },
+    {
+     "c": 2,
+     "i": "611",
+     "t": "Papa ke phone ka plan ek saal aur badha.",
+     "add": 1
+    }
+   ]
+  },
+  {
+   "id": "papa",
+   "grp": 2,
+   "n": "Papa",
+   "l": [
+    {
+     "c": 1,
+     "i": "39",
+     "t": "23 February ko barsi. Terah saal se har raat Mysa inko ek line likhti hai."
+    },
+    {
+     "c": 12,
+     "i": "457",
+     "t": "23 February ko barsi. Terah saal se har raat Mysa inko ek line likhti hai."
+    },
+    {
+     "c": 12,
+     "i": "457",
+     "t": "6 March, 22.38: line ke do tick pehli baar neele hue.",
+     "add": 1
+    },
+    {
+     "c": 14,
+     "i": "546",
+     "t": "23 February 2015. Terah saal se har raat Mysa inko ek line likhti hai."
+    },
+    {
+     "c": 14,
+     "i": "546",
+     "t": "Diary mein likha: jis din Mysa kisi gawah ka naam poochhegi, us din court aayenge.",
+     "add": 1
+    }
+   ]
+  },
+  {
+   "id": "ira",
+   "grp": 2,
+   "n": "Ira",
+   "l": [
+    {
+     "c": 1,
+     "i": "110",
+     "t": "Mysa ki junior vakeel."
+    },
+    {
+     "c": 2,
+     "i": "270",
+     "n": "Ira Deshmukh",
+     "t": "Mysa ki junior vakeel."
+    },
+    {
+     "c": 11,
+     "i": "172",
+     "t": "Mysa ki junior vakeel."
+    },
+    {
+     "c": 11,
+     "i": "172",
+     "t": "Arzi 7 inki: 6 March, sirf jawaab.",
+     "add": 1
+    },
+    {
+     "c": 12,
+     "i": "45",
+     "t": "Mysa ki junior vakeel. Arzi 7: 6 March, sirf jawaab."
+    },
+    {
+     "c": 12,
+     "i": "45",
+     "t": "••417 inhi ka number nikla.",
+     "add": 1
+    },
+    {
+     "c": 12,
+     "i": "233h",
+     "n": "Ira Deshmukh · Godavari",
+     "t": "Mysa ki junior vakeel. Revaa ki chhoti behen. 2016 ki pehli gawaah."
+    },
+    {
+     "c": 12,
+     "i": "233h",
+     "t": "••417 inhi ka number nikla.",
+     "add": 1
+    },
+    {
+     "c": 12,
+     "i": "583",
+     "t": "Mysa ki junior vakeel. Revaa ki chhoti behen. 2016 ki pehli gawaah."
+    },
+    {
+     "c": 12,
+     "i": "583",
+     "t": "6 March ki raat Mysa se kaha, Daksh aur Revaa: “Dono baar maine kiya.”",
+     "add": 1
+    },
+    {
+     "c": 13,
+     "i": "585",
+     "t": "Mysa ki junior vakeel. Revaa ki chhoti behen. 2016 ki pehli gawaah."
+    },
+    {
+     "c": 13,
+     "i": "585",
+     "t": "“Dono baar maine kiya.” 8 March, 00.52, khud police ke paas aayi. Hirasat mein.",
+     "g": "HUM13",
+     "add": 1
+    },
+    {
+     "c": 13,
+     "i": "585",
+     "t": "“Dono baar maine kiya.” Police ne phir bulaane ki notice di. Pehra hai.",
+     "g": "-HUM13+STAY12",
+     "add": 1
+    },
+    {
+     "c": 13,
+     "i": "585",
+     "t": "“Dono baar maine kiya.” 8 March se phone band. Police dhoondh rahi hai.",
+     "g": "-HUM13+LEFT12",
+     "add": 1
+    }
+   ]
+  },
+  {
+   "id": "philo",
+   "grp": 2,
+   "n": "Philo",
+   "l": [
+    {
+     "c": 1,
+     "i": "32",
+     "t": "Mysa ke daftar mein. Diary rakhti hain."
+    },
+    {
+     "c": 3,
+     "i": "59",
+     "n": "Philomena",
+     "t": "Mysa ke daftar mein. Diary rakhti hain."
+    },
+    {
+     "c": 14,
+     "i": "273a",
+     "n": "Philomena · Anjali",
+     "t": "Solah saal se Mysa ke daftar mein. Ashok Sawant ki patni."
+    },
+    {
+     "c": 14,
+     "i": "273a",
+     "t": "List ke naam inhone likhe. 21 February se Mugdha ne bheje.",
+     "add": 1
+    }
+   ]
+  },
+  {
+   "id": "zarine",
+   "grp": 2,
+   "n": "Zarine",
+   "l": [
+    {
+     "c": 1,
+     "i": "429",
+     "t": "Mysa ki partner, Fort ke daftar mein."
+    },
+    {
+     "c": 3,
+     "i": "59",
+     "n": "Zarine Engineer",
+     "t": "Mysa ki partner, Fort ke daftar mein."
+    },
+    {
+     "c": 8,
+     "i": "602",
+     "t": "Mysa ki partner, Fort ke daftar mein."
+    },
+    {
+     "c": 8,
+     "i": "602",
+     "t": "22 February, 21.31: Nandini Bhave ko phone inhone kiya.",
+     "add": 1
+    },
+    {
+     "c": 13,
+     "i": "414",
+     "t": "Mysa ki partner, Fort ke daftar mein."
+    },
+    {
+     "c": 13,
+     "i": "414",
+     "t": "22 February, 21.31: Nandini Bhave ko bataaya ki Daksh likh ke dene aa raha hai.",
+     "add": 1
+    }
+   ]
+  },
+  {
+   "id": "mugdha",
+   "grp": 2,
+   "n": "Mugdha",
+   "l": [
+    {
+     "c": 1,
+     "i": "310",
+     "t": "Captions ka kaam."
+    },
+    {
+     "c": 2,
+     "i": "101",
+     "n": "Mugdha Kamble",
+     "t": "Mysa ke yahaan captions ka kaam."
+    },
+    {
+     "c": 13,
+     "i": "279b",
+     "t": "Mysa ke yahaan captions ka kaam."
+    },
+    {
+     "c": 13,
+     "i": "279b",
+     "t": "••001 pe type yahi karti thi.",
+     "add": 1
+    },
+    {
+     "c": 13,
+     "i": "585",
+     "t": "Ira ki chhoti behen. Mysa ke yahaan captions ka kaam."
+    },
+    {
+     "c": 13,
+     "i": "585",
+     "t": "21 February se 8 March tak ••001 inke paas tha.",
+     "add": 1
+    }
+   ]
+  },
+  {
+   "id": "abhishek",
+   "grp": 3,
+   "n": "Abhishek",
+   "l": [
+    {
+     "c": 1,
+     "i": "50",
+     "t": "Shaadi ki filmein edit karta hai. Mysa ke liye chhaanbeen bhi karta hai."
+    },
+    {
+     "c": 1,
+     "i": "276b",
+     "t": "Detective, Mysa ke liye. Andheri mein shaadi ki film kaatne ka kaam bhi."
+    },
+    {
+     "c": 3,
+     "i": "401",
+     "t": "Detective, Mysa ke liye. Andheri mein shaadi ki film kaatne ka kaam bhi."
+    },
+    {
+     "c": 3,
+     "i": "401",
+     "t": "1 March 2016: ek laapata ladki pe beeme ki report likhi thi, chaar shabd.",
+     "add": 1
+    },
+    {
+     "c": 11,
+     "i": "0",
+     "t": "Detective, Mysa ke liye. 4 March, 22.14 · giraftaar."
+    },
+    {
+     "c": 11,
+     "i": "0",
+     "t": "1 March 2016: ek laapata ladki pe beeme ki report likhi thi, chaar shabd.",
+     "add": 1
+    },
+    {
+     "c": 11,
+     "i": "498",
+     "t": "Detective, Mysa ke liye. 4 March, 22.14, giraftaar. 5 March, 21.58, chhoota.",
+     "g": "EARLY11"
+    },
+    {
+     "c": 11,
+     "i": "552",
+     "t": "Detective, Mysa ke liye. 4 March, 22.14, giraftaar. 5 March, 22.10, chhoota.",
+     "g": "-EARLY11"
+    },
+    {
+     "c": 11,
+     "i": "552",
+     "t": "1 March 2016: ek laapata ladki pe beeme ki report likhi thi, chaar shabd.",
+     "add": 1
+    },
+    {
+     "c": 12,
+     "i": "348",
+     "t": "Detective, Mysa ke liye. Andheri mein shaadi ki film kaatne ka kaam bhi."
+    },
+    {
+     "c": 12,
+     "i": "348",
+     "t": "1 March 2016 ki report: “No anomaly. No claim.” Ladki ko jaate dekha tha.",
+     "add": 1
+    },
+    {
+     "c": 13,
+     "i": "100",
+     "t": "Detective, Mysa ke liye. 7 March ko naukri gayi."
+    },
+    {
+     "c": 13,
+     "i": "100",
+     "t": "1 March 2016 ki report: “No anomaly. No claim.” Ladki ko bus pe chadhte dekha tha.",
+     "add": 1
+    }
+   ]
+  },
+  {
+   "id": "mini",
+   "grp": 3,
+   "n": "Mini",
+   "l": [
+    {
+     "c": 1,
+     "i": "167",
+     "t": "Abhishek ke saath edit suite mein. Film kaatne ka kaam."
+    }
+   ]
+  },
+  {
+   "id": "mummy",
+   "grp": 3,
+   "n": "Mummy",
+   "l": [
+    {
+     "c": 1,
+     "i": "167",
+     "t": "Abhishek ki maa."
+    },
+    {
+     "c": 6,
+     "i": "406a",
+     "t": "Abhishek ki maa."
+    },
+    {
+     "c": 6,
+     "i": "406a",
+     "t": "27 February ko aankh ka operation hua, Vile Parle.",
+     "add": 1
+    }
+   ]
+  },
+  {
+   "id": "vikrant",
+   "grp": 4,
+   "n": "Vikrant Kadam",
+   "l": [
+    {
+     "i": "50",
+     "c": 1,
+     "t": "Unit 9 ke inspector. Mysa se court mein pehle bhi saamna hua hai."
+    },
+    {
+     "c": 1,
+     "i": "276b",
+     "t": "Inspector, Unit 9. Report teen line ki."
+    },
+    {
+     "c": 12,
+     "i": "271",
+     "t": "Inspector, Unit 9. Report teen line ki."
+    },
+    {
+     "c": 12,
+     "i": "271",
+     "t": "2016 mein laapata ladki ki talaash inke paas thi. Nau din, phir band.",
+     "add": 1
+    },
+    {
+     "c": 14,
+     "i": "39a",
+     "t": "Inspector, Unit 9. 9 March se chhutti pe."
+    },
+    {
+     "c": 14,
+     "i": "39a",
+     "t": "2016 mein laapata ladki ki talaash inke paas thi. Nau din, phir band.",
+     "add": 1
+    }
+   ]
+  },
+  {
+   "id": "sai",
+   "grp": 4,
+   "n": "Sai",
+   "l": [
+    {
+     "c": 1,
+     "i": "310",
+     "t": "Vikrant ki beti. Message bade aksharon mein likhti hai."
+    }
+   ]
+  },
+  {
+   "id": "munshi",
+   "grp": 4,
+   "n": "Munshi",
+   "l": [
+    {
+     "c": 1,
+     "i": "276b",
+     "t": "Unit 9. Duty sheet aur kaagaz inke paas."
+    }
+   ]
+  },
+  {
+   "id": "shinde",
+   "grp": 4,
+   "n": "PC Shinde",
+   "l": [
+    {
+     "c": 1,
+     "i": "276b",
+     "t": "Unit 9. 22 February ko Juhu mein stage pe."
+    }
+   ]
+  },
+  {
+   "id": "gawde",
+   "grp": 4,
+   "n": "PC Gawde",
+   "l": [
+    {
+     "c": 1,
+     "i": "276b",
+     "t": "Unit 9. 22 February ko Juhu mein tent pe."
+    },
+    {
+     "c": 8,
+     "i": "453",
+     "t": "Unit 9. Sai ki Sunita Maushi."
+    },
+    {
+     "c": 8,
+     "i": "453",
+     "t": "1 March, 17.15: Datta ko chhota gate inhone bataaya. Duty se hataayi gayin.",
+     "add": 1
+    },
+    {
+     "c": 13,
+     "i": "120c",
+     "t": "Unit 9. 1 March ko Datta ko chhota gate bataaya, duty se hataayi gayin."
+    },
+    {
+     "c": 13,
+     "i": "120c",
+     "t": "Karjat, 2013: ladki ka kehna suna tha, likha nahi.",
+     "add": 1
+    },
+    {
+     "c": 14,
+     "i": "39a",
+     "t": "Unit 9. 1 March ko Datta ko chhota gate bataaya. 9 March se nilambit."
+    },
+    {
+     "c": 14,
+     "i": "39a",
+     "t": "Karjat, 2013: ladki ka kehna suna tha, likha nahi.",
+     "add": 1
+    }
+   ]
+  },
+  {
+   "id": "tambe",
+   "grp": 4,
+   "n": "PC Tambe",
+   "l": [
+    {
+     "c": 1,
+     "i": "276b",
+     "t": "Unit 9 mein reserve sipahi. Kal raat unki posting tumhaare faisle se badli thi."
+    },
+    {
+     "c": 10,
+     "i": "717",
+     "t": "Unit 9. 4 March ko Worli mein Revaa ka glass inhone bhara."
+    }
+   ]
+  },
+  {
+   "id": "more",
+   "grp": 4,
+   "n": "PC More",
+   "l": [
+    {
+     "c": 1,
+     "i": "276b",
+     "t": "Unit 9. 22 February se Mysa ke ghar ke neeche, Dadar."
+    }
+   ]
+  },
+  {
+   "id": "rege",
+   "grp": 5,
+   "n": "V. S. Rege",
+   "l": [
+    {
+     "c": 1,
+     "i": "105",
+     "t": "Court Room 6 ke judge. Mysa ke teenon mukadme inhi ke saamne."
+    },
+    {
+     "c": 11,
+     "i": "181",
+     "t": "Court Room 6 ke judge. Mysa ke teenon mukadme inhi ke saamne."
+    },
+    {
+     "c": 11,
+     "i": "181",
+     "t": "Ira ki sifaarish pe inki sahi hai.",
+     "add": 1
+    },
+    {
+     "c": 13,
+     "i": "515",
+     "t": "Court Room 6 ke judge. Mysa ke teenon mukadme inhi ke saamne."
+    },
+    {
+     "c": 13,
+     "i": "515",
+     "t": "Group Court Room 6 ke chaar mein se ek. Ira ki sifaarish pe bhi inki sahi.",
+     "add": 1
+    }
+   ]
+  },
+  {
+   "id": "judge",
+   "grp": 5,
+   "n": "Judge Sahab (forward)",
+   "l": [
+    {
+     "c": 1,
+     "i": "15",
+     "t": "Roz subah chhe baje ek phool bhejte hain."
+    },
+    {
+     "c": 11,
+     "i": "213",
+     "t": "V. S. Rege hi hain. Roz subah chhe baje ek phool bhejte hain."
+    },
+    {
+     "c": 12,
+     "i": "45",
+     "t": "V. S. Rege hi hain. 6 March se subah ka phool nahi aaya."
+    }
+   ]
+  },
+  {
+   "id": "bhave",
+   "grp": 5,
+   "n": "N. Bhave",
+   "l": [
+    {
+     "c": 1,
+     "i": "105",
+     "t": "Sarkari vakeel. Teenon mukadme mein Mysa ke saamne."
+    },
+    {
+     "c": 1,
+     "i": "372d",
+     "n": "Nandini Bhave",
+     "t": "Sarkari vakeel. Teenon mukadme mein Mysa ke saamne."
+    },
+    {
+     "c": 1,
+     "i": "372d",
+     "t": "Daksh 1 March ko inhi ke paas sab likh ke dene waala tha.",
+     "add": 1
+    },
+    {
+     "c": 8,
+     "i": "602",
+     "t": "Sarkari vakeel. Daksh 1 March ko inhi ke paas sab likh ke dene waala tha."
+    },
+    {
+     "c": 8,
+     "i": "602",
+     "t": "22 February, 21.31: Zarine ka phone inke paas aaya.",
+     "add": 1
+    },
+    {
+     "c": 13,
+     "i": "515",
+     "t": "Sarkari vakeel. Daksh 1 March ko inhi ke paas sab likh ke dene waala tha."
+    },
+    {
+     "c": 13,
+     "i": "515",
+     "t": "Group Court Room 6 ke chaar mein se ek.",
+     "add": 1
+    }
+   ]
+  },
+  {
+   "id": "gawaah",
+   "grp": 5,
+   "n": "2016 · Gawaah number ek",
+   "l": [
+    {
+     "c": 1,
+     "i": "105",
+     "t": "Sarkar ki taraf se. File mein naam pe kaali patti."
+    },
+    {
+     "c": 7,
+     "i": "174",
+     "t": "File mein naam pe kaali patti."
+    },
+    {
+     "c": 7,
+     "i": "174",
+     "t": "December 2015: Mysa ne 131 sawaal poochhe, naam ek baar bhi nahi liya.",
+     "add": 1
+    },
+    {
+     "c": 10,
+     "i": "393",
+     "t": "Revaa ki behen. Karjat, 2013: ghar jaana chahti thi, Revaa ne gaadi khaali bhej di."
+    },
+    {
+     "c": 10,
+     "i": "393",
+     "t": "December 2015: Mysa ne 131 sawaal poochhe, naam ek baar bhi nahi liya.",
+     "add": 1
+    },
+    {
+     "c": 12,
+     "i": "233h",
+     "t": "Ira Deshmukh hi hai. Pehle Godavari."
+    }
+   ]
+  },
+  {
+   "id": "raizada",
+   "grp": 6,
+   "n": "Mrs Raizada",
+   "l": [
+    {
+     "c": 1,
+     "i": "310",
+     "t": "Daksh ki maa."
+    },
+    {
+     "c": 5,
+     "i": "306",
+     "t": "Daksh ki maa, Juhu. Uski aakhri film inhi ke liye thi."
+    }
+   ]
+  },
+  {
+   "id": "datta",
+   "grp": 6,
+   "n": "Datta",
+   "l": [
+    {
+     "c": 1,
+     "i": "318",
+     "t": "Juhu mein batti ka kaam.",
+     "g": "RIG"
+    },
+    {
+     "c": 2,
+     "i": "77",
+     "n": "Datta Kale",
+     "t": "Juhu mein batti ka kaam. 23 February se police dhoondh rahi hai."
+    },
+    {
+     "c": 3,
+     "i": "209",
+     "t": "Kale Light & Truss. Juhu, Lower Parel, Matunga, teenon jagah iska kaam."
+    },
+    {
+     "c": 3,
+     "i": "209",
+     "t": "23 February se police dhoondh rahi hai.",
+     "add": 1
+    },
+    {
+     "c": 7,
+     "i": "397",
+     "t": "Kale Light & Truss. Bistar 4 waale bachche ke papa."
+    },
+    {
+     "c": 7,
+     "i": "397",
+     "t": "23 February se police dhoondh rahi hai.",
+     "add": 1
+    },
+    {
+     "c": 8,
+     "i": "494",
+     "t": "Kale Light & Truss. Bistar 4 waale bachche ke papa. 1 March se hirasat mein."
+    },
+    {
+     "c": 8,
+     "i": "602",
+     "t": "Group Court Room 6 ke chaar mein se ek. Baaki teen ke naam nahi diye.",
+     "add": 1
+    },
+    {
+     "c": 13,
+     "i": "515",
+     "t": "Kale Light & Truss. Bistar 4 waale bachche ke papa. 1 March se hirasat mein."
+    },
+    {
+     "c": 13,
+     "i": "515",
+     "t": "Group Court Room 6 ke chaar mein se ek.",
+     "add": 1
+    },
+    {
+     "c": 14,
+     "i": "83",
+     "t": "Bistar 4 waale bachche ke papa. 1 March se hirasat mein. Chaar mein se ek.",
+     "g": "DIYA"
+    },
+    {
+     "c": 14,
+     "i": "83",
+     "t": "9 March ko khud bataaya ki Mysa ke Papa waale lamp mein usne kaam kiya tha.",
+     "g": "DIYA",
+     "add": 1
+    }
+   ]
+  },
+  {
+   "id": "beti",
+   "grp": 6,
+   "l": [
+    {
+     "c": 2,
+     "i": "540",
+     "t": "Chhoti hai. Phone haath se le leti hai."
+    },
+    {
+     "c": 9,
+     "i": "77",
+     "t": "Sameer aur Revaa ki. Chalna abhi seekha hai."
+    },
+    {
+     "c": 12,
+     "i": "233h",
+     "n": "Revaa ki beti · Godavari",
+     "t": "Sameer aur Revaa ki. Naam wahi jo Ira ka pehle tha."
+    }
+   ],
+   "n": "Revaa ki beti"
+  },
+  {
+   "id": "anaya",
+   "grp": 6,
+   "l": [
+    {
+     "c": 2,
+     "i": "112",
+     "t": "Daksh ki assistant."
+    }
+   ],
+   "n": "Anaya"
+  },
+  {
+   "id": "raju",
+   "grp": 6,
+   "l": [
+    {
+     "c": 2,
+     "i": "172a",
+     "t": "Juhu ke tent mein khaana paani laata tha."
+    },
+    {
+     "c": 3,
+     "i": "220",
+     "t": "Juhu ke tent mein khaana paani laata tha."
+    },
+    {
+     "c": 3,
+     "i": "220",
+     "t": "Kehna hai ki Datta ne ek bottle rakhne ko kaha tha. Paanch sau mile.",
+     "add": 1
+    },
+    {
+     "c": 9,
+     "i": "518",
+     "t": "Juhu ke tent mein khaana paani laata tha."
+    },
+    {
+     "c": 9,
+     "i": "518",
+     "t": "Paanch sau leke peti mein ek bottle rakhi. Jaanch mein saada paani nikla.",
+     "add": 1
+    }
+   ],
+   "n": "Raju"
+  },
+  {
+   "id": "hira",
+   "grp": 6,
+   "n": "Hira",
+   "l": [
+    {
+     "c": 2,
+     "i": "68",
+     "t": "Typing ki dukaan ke padosi ne Hira ka number diya."
+    },
+    {
+     "c": 3,
+     "i": "59",
+     "t": "Copy ka kaam. Mysa ke daftar ka puraana kaagaz inhi ke paas aata hai."
+    },
+    {
+     "c": 5,
+     "i": "33",
+     "t": "Copy ka kaam. Mysa ke daftar ka puraana kaagaz inhi ke paas aata hai."
+    },
+    {
+     "c": 5,
+     "i": "33",
+     "t": "Kunal ke show mein Ashok Sawant ki khaali seat ka ticket yahi leti hain.",
+     "add": 1
+    },
+    {
+     "c": 13,
+     "i": "637",
+     "t": "Copy ka kaam, adalat ke bade gate pe. Jagah pehle Ashok Sawant ki thi."
+    },
+    {
+     "c": 13,
+     "i": "637",
+     "t": "Ashok ke kaam ka phone ••001 inhone lautaaya tha. Kisko, 9 March ko bataayengi.",
+     "add": 1
+    },
+    {
+     "c": 14,
+     "i": "234",
+     "t": "Copy ka kaam, adalat ke bade gate pe. Jagah pehle Ashok Sawant ki thi."
+    },
+    {
+     "c": 14,
+     "i": "234",
+     "t": "Ashok ke kaam ka phone ••001 inhone uski patni ko lautaaya tha.",
+     "add": 1
+    }
+   ]
+  },
+  {
+   "id": "ashok",
+   "grp": 6,
+   "n": "Ashok Sawant",
+   "l": [
+    {
+     "c": 3,
+     "i": "581",
+     "t": "3 June 2011, 21.15 · Mahim."
+    },
+    {
+     "c": 3,
+     "i": "586",
+     "t": "Adaalat ke gate par type karte the.",
+     "g": "CAR3",
+     "add": 1
+    },
+    {
+     "c": 4,
+     "i": "0",
+     "t": "Adalat ke gate pe type karte the.",
+     "g": "CAR3",
+     "add": 1
+    },
+    {
+     "c": 5,
+     "i": "63",
+     "t": "Adalat ke bade gate pe type karte the. 3 June 2011, 21.15 · Mahim."
+    },
+    {
+     "c": 5,
+     "i": "63",
+     "t": "Kunal ke show mein inki seat har baar khaali rehti hai.",
+     "add": 1
+    },
+    {
+     "c": 13,
+     "i": "637",
+     "t": "Adalat ke bade gate pe type karte the. 3 June 2011, 21.15 · Mahim."
+    },
+    {
+     "c": 13,
+     "i": "637",
+     "t": "••001 pehle inke kaam ka phone tha.",
+     "add": 1
+    }
+   ]
+  },
+  {
+   "id": "patni",
+   "grp": 6,
+   "n": "Mahim waale ki patni",
+   "l": [
+    {
+     "c": 3,
+     "i": "0",
+     "t": "~Khata ne naam poochha. Mysa ko yaad nahi aaya."
+    },
+    {
+     "c": 4,
+     "i": "103",
+     "n": "Ashok ki patni",
+     "t": "2012 mein teen laakh bina khole lautaaye. Mysa ne unki baat adalat mein sunne nahi di."
+    },
+    {
+     "c": 4,
+     "i": "103",
+     "t": "~Khata ne naam poochha. Mysa ko yaad nahi aaya.",
+     "add": 1
+    },
+    {
+     "c": 6,
+     "i": "714",
+     "n": "Ashok ki patni · Anjali",
+     "t": "2012 mein teen laakh bina khole lautaaye. Mysa ne unki baat adalat mein sunne nahi di."
+    },
+    {
+     "c": 6,
+     "i": "714",
+     "t": "Ab kya naam likhti hain, Hira ne nahi bataaya.",
+     "add": 1
+    },
+    {
+     "c": 14,
+     "i": "263",
+     "t": "Philomena hi hain, Mysa ke daftar waali."
+    }
+   ]
+  },
+  {
+   "id": "dcp",
+   "grp": 4,
+   "n": "DCP",
+   "l": [
+    {
+     "c": 8,
+     "i": "402",
+     "t": "Vikrant ke upar ke afsar."
+    },
+    {
+     "c": 10,
+     "i": "659",
+     "t": "Vikrant ke upar ke afsar."
+    },
+    {
+     "c": 10,
+     "i": "659",
+     "t": "Revaa ki maut ki jaanch inke paas.",
+     "add": 1
+    }
+   ]
+  },
+  {
+   "id": "kulkarni",
+   "grp": 4,
+   "n": "Kulkarni",
+   "l": [
+    {
+     "c": 11,
+     "i": "605",
+     "t": "Unit 9. 5 March se Mysa ke ghar mein pehra."
+    }
+   ]
+  },
+  {
+   "id": "sawle",
+   "grp": 4,
+   "n": "Sawle",
+   "l": [
+    {
+     "c": 7,
+     "i": "212",
+     "t": "Unit 9. Matunga mein gaadi ke saath."
+    },
+    {
+     "c": 13,
+     "i": "530",
+     "t": "Unit 9. 8 March ki raat ••001 waali mez inki nazar mein thi."
+    }
+   ]
+  },
+  {
+   "id": "kazi",
+   "grp": 5,
+   "n": "Kazi",
+   "l": [
+    {
+     "c": 11,
+     "i": "110",
+     "t": "5 March se Abhishek ki vakeel."
+    }
+   ]
+  },
+  {
+   "id": "wadhwa",
+   "grp": 6,
+   "n": "Dr Hemant Wadhwa",
+   "l": [
+    {
+     "c": 5,
+     "i": "126",
+     "t": "Matunga ke nursing home ke doctor. 2014 ki raat inke ghar chhe phone gaye, kisi ne nahi uthaaya."
+    },
+    {
+     "c": 5,
+     "i": "564",
+     "t": "Matunga ke nursing home ke doctor. List mein Lata ki jagah inka naam aaya.",
+     "g": "DOCTOR"
+    },
+    {
+     "c": 5,
+     "i": "564",
+     "t": "Tareekh wahi: 29 February.",
+     "g": "DOCTOR",
+     "add": 1
+    },
+    {
+     "c": 7,
+     "i": "546",
+     "t": "Matunga ke nursing home ke doctor. List mein Lata ki jagah inka naam aaya.",
+     "g": "DOCTOR-STORE7"
+    },
+    {
+     "c": 7,
+     "i": "546",
+     "t": "29 February, 02.04 · Matunga.",
+     "g": "DOCTOR-STORE7",
+     "add": 1
+    },
+    {
+     "c": 7,
+     "i": "615",
+     "t": "Matunga ke nursing home ke doctor. List mein Lata ki jagah inka naam aaya.",
+     "g": "DOCTOR+STORE7"
+    },
+    {
+     "c": 7,
+     "i": "615",
+     "t": "29 February ko bach gaye. Sabke saamne maana, do baje wahaan nahi the.",
+     "g": "DOCTOR+STORE7",
+     "add": 1
+    }
+   ]
+  },
+  {
+   "id": "sunanda",
+   "grp": 6,
+   "n": "Sunanda",
+   "l": [
+    {
+     "c": 6,
+     "i": "0",
+     "t": "Bistar 4 waale bachche ki maa."
+    },
+    {
+     "c": 7,
+     "i": "397",
+     "t": "Bistar 4 waale bachche ki maa. Datta Kale ki patni, do saal se alag."
+    },
+    {
+     "c": 7,
+     "i": "459",
+     "t": "Bachche ka naam: Ganesh.",
+     "add": 1
+    }
+   ]
+  },
+  {
+   "id": "seema",
+   "grp": 6,
+   "n": "Seema",
+   "l": [
+    {
+     "c": 4,
+     "i": "387",
+     "t": "Kunal ke show mein aayi thi. Nashe ke bina ek saal."
+    },
+    {
+     "c": 6,
+     "i": "587",
+     "t": "Kunal ke show mein aayi thi. Nashe ke bina ek saal. Naachti hai."
+    }
+   ]
+  },
+  {
+   "id": "sameer",
+   "grp": 6,
+   "n": "Sameer",
+   "l": [
+    {
+     "c": 9,
+     "i": "77",
+     "t": "Revaa ke pati."
+    }
+   ]
+  },
+  {
+   "id": "pooja",
+   "grp": 6,
+   "n": "Pooja",
+   "l": [
+    {
+     "c": 9,
+     "i": "161",
+     "t": "Revaa ka kaam aur uska phone inke haath mein."
+    }
+   ]
+  }
+ ],
+ "ab": [
+  {
+   "c": 1,
+   "d": "22 February",
+   "l": [
+    {
+     "t": "Group Court Room 6 mein chhe naam aaye, har naam ke aage ek tareekh. Chhatha Mysa ka."
+    },
+    {
+     "t": "Daksh 1 March ko sarkari vakeel Nandini Bhave ko sab likh ke dene waala tha."
+    },
+    {
+     "t": "Mysa ne ye likh ke mitaaya tha. Group mein yahi aaya.\n“Daksh, tum yeh nahi karoge. Tumhe andaza hai mera kya hoga”"
+    },
+    {
+     "t": "Daksh Raizada Juhu mein stage tak nahi pahuncha. 22.12 · Cooper."
+    }
+   ]
+  },
+  {
+   "c": 2,
+   "d": "23 February",
+   "l": [
+    {
+     "t": "Juhu mein tent ki khidki se 18.03.40 pe paani ki ek bottle gayi. Parchi pe lene waale ka naam nahi."
+    },
+    {
+     "t": "Niyam 1: tareekh nahi badlegi. 2: gunaah police ko likh ke do, ya begunaahi ka saboot. Wahi baat kategi."
+    },
+    {
+     "t": "Niyam 3: mulzim ko bachaane ke liye jhooth bologe toh tumhaara naam bhi likha jaayega."
+    },
+    {
+     "t": "Mahim mein jiski jaan gayi, uski patni ka naam poochha gaya. Mysa ko yaad nahi aaya."
+    }
+   ]
+  },
+  {
+   "c": 3,
+   "d": "24 February",
+   "l": [
+    {
+     "t": "Mysa ke phone mein sign in se pehle hi Philo ka jawaab padha hua tha."
+    },
+    {
+     "t": "Juhu, Lower Parel aur Matunga ke kaam par Kale ka naam hai. Raju ka kehna hai, usse ek bottle rakhne ko kaha gaya tha."
+    },
+    {
+     "t": "Kunal ne apni jagah bheji. Mahim, pul pe pehli safed lakeer."
+    }
+   ]
+  },
+  {
+   "c": 4,
+   "d": "25 February",
+   "l": [
+    {
+     "t": "Kunal ne Mahim ka sach likh ke police ko diya. 21.10, naam kata.",
+     "g": "LIKHA"
+    },
+    {
+     "t": "Kunal ne likh ke nahi diya. Dono cheezein mez se hat gayin. 21.15 nikal gaya, woh theek hai.",
+     "g": "-LIKHA+CUE4+EMPTY4"
+    },
+    {
+     "t": "Kunal ne likh ke nahi diya. 21.15 pe stage ka switch dabaaya. 21.38 · hospital.",
+     "g": "-LIKHA-CUE4"
+    },
+    {
+     "t": "Kunal ne likh ke nahi diya. 21.15 pe stage pe tohfa khola. 21.38 · hospital.",
+     "g": "-LIKHA+CUE4-EMPTY4"
+    },
+    {
+     "t": "2012 mein Ashok ki patni ne teen laakh bina khole lautaaye the. Mysa ne unki baat sunne nahi di thi."
+    },
+    {
+     "t": "Kunal ke har show mein ek seat A. Sawant ke naam khaali. Ticket har baar Hira Mhatre leti hain."
+    }
+   ]
+  },
+  {
+   "c": 5,
+   "d": "26 February",
+   "l": [
+    {
+     "t": "2014 ki raat Lata ne doctor ko chhe phone kiye the. Mysa ne tab chhupaaya, ab police ko likh ke diya."
+    },
+    {
+     "t": "Lata begunaah, naam kata. Mysa ne uski jagah Dr Hemant Wadhwa ka naam diya: 29 February.",
+     "g": "DOCTOR"
+    },
+    {
+     "t": "Lata begunaah, naam kata. Mysa ne uski jagah koi doosra naam nahi diya.",
+     "g": "-DOCTOR"
+    },
+    {
+     "t": "Daksh maa ke liye film chhod gaya tha: “Main nahi ruka. Adalat mein maine jhooth bola.”"
+    },
+    {
+     "t": "Mandir mein kisi ne Maa ki peeth ki photo li. Mysa ko ek anjaan number se aayi."
+    }
+   ]
+  },
+  {
+   "c": 6,
+   "d": "27 February",
+   "l": [
+    {
+     "t": "Hira ne bataaya, Ashok ki shaadi mein chaawal pe naam likha gaya tha: Anjali. Ab ka naam nahi bataaya."
+    },
+    {
+     "t": "18.43.37 pe Mysa ka message padha gaya. Phone baahar patti pe pada tha, kisi ne chhua nahi."
+    },
+    {
+     "t": "23.59: ••417 se jirah ke teen panne aaye. “Teeno aapke hain. Naam maine kaat diya hai.”"
+    }
+   ]
+  },
+  {
+   "c": 7,
+   "d": "28–29 February",
+   "l": [
+    {
+     "t": "Mysa ki chat July 2021 se daftar ke copy waale computer pe bhi khulti thi. 28 ko band kiya."
+    },
+    {
+     "t": "December 2015 ki jirah: Mysa ke 131 sawaal. Gawaah ka naam ek baar bhi nahi liya."
+    },
+    {
+     "t": "Matunga mein Datta mila aur nikal gaya. Bistar 4 ka bachcha usi ka tha. Lata theek hai."
+    },
+    {
+     "t": "Dr Hemant Wadhwa: 29 February, 02.04 · Matunga.",
+     "g": "DOCTOR-STORE7"
+    },
+    {
+     "t": "Dr Wadhwa bach gaye. Subah sabke saamne maana, us raat do baje wahaan nahi the.",
+     "g": "DOCTOR+STORE7"
+    }
+   ]
+  },
+  {
+   "c": 8,
+   "d": "1 March",
+   "l": [
+    {
+     "t": "Datta chhote phatak pe pakda gaya. Gawde ne 17.15 pe phone karke usko wahi phatak bataaya tha."
+    },
+    {
+     "t": "17.39 pe Datta ko ek sandesa bhi gaya tha. Bhejne waale ka naam khaali hai."
+    },
+    {
+     "t": "Tareekh tay karne waale chaar log hain. Datta ek. Paanchvi kursi Mysa ke liye rakhi hai."
+    },
+    {
+     "t": "9 March ka intezaam pehle se bana hua hai. Uske baad pandrah tareekhein aur hain."
+    }
+   ]
+  },
+  {
+   "c": 9,
+   "d": "2 March",
+   "l": [
+    {
+     "t": "Revaa flight pe nahi gayi. 4 March, shaam saat baje sabko bataayegi ki 2016 mein kya kaha tha."
+    },
+    {
+     "t": "Daksh ne jo bottle lawn pe pi, woh uski peti ki nahi thi. Baahar se aayi thi."
+    },
+    {
+     "t": "Peti ki do photo, 20.54 aur 20.56: beech mein chaar bhara, baarah khaali."
+    },
+    {
+     "t": "Mysa ne Inspector ko likh ke diya, “Maine poochha. Usne bola nahi chhua.” Poochha nahi tha."
+    }
+   ]
+  },
+  {
+   "c": 10,
+   "d": "3–4 March",
+   "l": [
+    {
+     "t": "Revaa ne police ko likh ke diya ki 2016 mein jhooth bola tha. 4 March, 18.30, naam kata."
+    },
+    {
+     "t": "19.00, Live: “Maine jhooth bola.” Paani piya, gir gayi. 19.43, aspataal se maut ki khabar."
+    },
+    {
+     "t": "Mysa ne 2 March ka jhooth likh ke waapas liya. Daftar uske haath se gaya."
+    },
+    {
+     "t": "22.14 · Abhishek giraftaar. Live mein batti usne pakdi thi."
+    }
+   ]
+  },
+  {
+   "c": 11,
+   "d": "5 March",
+   "l": [
+    {
+     "t": "Almaari ke sheeshe mein Abhishek ke dono haath batti pe dikhe. 21.58, chhoota.",
+     "g": "EARLY11"
+    },
+    {
+     "t": "Almaari ke sheeshe mein Abhishek ke dono haath batti pe dikhe. 22.10, chhoota.",
+     "g": "-EARLY11"
+    },
+    {
+     "t": "Arzi 7: Ira Deshmukh, 6 March. Sirf jawaab. Daksh kisko sab dene waala tha, use pata tha."
+    },
+    {
+     "t": "Ira ki sifaarish pe V. S. Rege ki sahi thi. Subah ke phool waale Judge Sahab wahi hain."
+    },
+    {
+     "t": "Revaa ke band phone pe ••417 ka message: “Do minute mein main tumhe paani dungi. Is baar dekhna.”"
+    }
+   ]
+  },
+  {
+   "c": 12,
+   "d": "6 March",
+   "l": [
+    {
+     "t": "Ira hi Godavari hai, Revaa ki chhoti behen aur 2016 ki pehli gawaah. ••417 bhi uska number."
+    },
+    {
+     "t": "Abhishek ki 2016 ki report: “No anomaly. No claim.” Usne ladki ko jaate dekha tha."
+    },
+    {
+     "t": "Raat ko Ira ne Mysa se kaha: “Daksh ko maine maara.” Phir Revaa ka: “Unko bhi maine maara.”"
+    },
+    {
+     "t": "Bayaan dene ke liye Ira 23.35 pe Unit 9 ki gaadi mein baithi.",
+     "g": "STAY12"
+    },
+    {
+     "t": "Ira jhola utha ke akeli nikal gayi. Mysa ne Unit 9 ko bola, khud jaayegi.",
+     "g": "LEFT12"
+    }
+   ]
+  },
+  {
+   "c": 13,
+   "d": "7–8 March",
+   "l": [
+    {
+     "t": "Aadhi raat ki sunwaai mein ••001 pe Mugdha Kamble type kar rahi thi. Ira ki chhoti behen."
+    },
+    {
+     "t": "Haan bolne waale chaar mein se do wahaan the: V. S. Rege aur Nandini Bhave. Chautha naam baaki."
+    },
+    {
+     "t": "Mysa ne dono jhooth likh ke diye: 2016 mein Revaa ko sikhaaya hua, aur 2 March ka.",
+     "g": "HUM13"
+    },
+    {
+     "t": "Revaa ko 2016 mein jo sikhaaya, uska bayaan Mysa ne nahi diya.",
+     "g": "-HUM13"
+    },
+    {
+     "t": "Ira 00.52 pe khud police ke paas aayi. Dono mauton ki zimmedaari li. Hirasat mein.",
+     "g": "HUM13"
+    },
+    {
+     "t": "Ira ko police ne phir bulaane ki notice di. Pehra hai.",
+     "g": "-HUM13+STAY12"
+    },
+    {
+     "t": "Ira police ke paas nahi pahunchi. Aadhi raat ke baad se phone band, talaash jaari.",
+     "g": "-HUM13+LEFT12"
+    }
+   ]
+  },
+  {
+   "c": 14,
+   "d": "9 March",
+   "l": [
+    {
+     "t": "Philomena hi Anjali hain, Ashok ki patni. List ke naam unhone likhe, Mugdha ne 21 February se bheje."
+    },
+    {
+     "t": "Papa ke lamp mein Datta ne kaam kiya tha. Subah usne khud bataaya. 09.04 pe hataaya gaya.",
+     "g": "DIYA"
+    },
+    {
+     "t": "Papa ke lamp ka pench Abhishek ne dekha. Khola toh Lower Parel waale jaisa nikla. 10.18 tak hataaya gaya.",
+     "g": "SCREW-MIC14-RUG14"
+    },
+    {
+     "t": "Nau baje ke teen raaste: Philomena ki baat sunna, chaaron pe shikaayat, ya “Haazir” aur paanchvi kursi."
+    },
+    {
+     "t": "Papa ki diary mein likha mila: jis din Mysa kisi gawah ka naam poochhegi, us din court aayenge."
+    }
+   ]
+  }
+ ]
+}
