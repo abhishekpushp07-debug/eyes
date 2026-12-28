@@ -21,12 +21,15 @@ class NativeReportTest {
     private fun bundle(vararg abis: String): File =
         archive(abis.map { "base/lib/$it/libsample.so" } + listOf("base/assets/rigs/desk.ktx", "base/dex/classes.dex"))
 
-    private fun archive(paths: List<String>): File {
+    private fun archive(
+        paths: List<String>,
+        content: ByteArray = ByteArray(ENTRY_BYTES),
+    ): File {
         val file = temporary.newFile()
         ZipOutputStream(file.outputStream()).use { archive ->
             for (path in paths) {
                 archive.putNextEntry(ZipEntry(path))
-                archive.write(ByteArray(ENTRY_BYTES))
+                archive.write(content)
                 archive.closeEntry()
             }
         }
@@ -51,6 +54,25 @@ class NativeReportTest {
         assertThrows(IllegalArgumentException::class.java) { NativeReport.read(bundle, sizes, bundle) }
         val missing = archive(listOf("base/resources.pb"))
         assertThrows(IllegalArgumentException::class.java) { NativeReport.read(bundle, sizes, missing) }
+    }
+
+    @Test
+    fun rejectsChangedPackBytesAtTheSamePathAndLength() {
+        val pack = "base/assets/titles/sample/1.pack"
+        val release = archive(releaseNativePaths().map { "base/lib/$it" } + pack)
+        val changed = archive(listOf(pack), ByteArray(ENTRY_BYTES) { Byte.MAX_VALUE })
+        assertThrows(IllegalArgumentException::class.java) { NativeReport.read(release, sizes, changed) }
+    }
+
+    @Test
+    fun rejectsEmptyOrMisplacedPackSelections() {
+        val libraries = releaseNativePaths().map { "base/lib/$it" }
+        val missing = archive(listOf("base/resources.pb"))
+        assertThrows(IllegalArgumentException::class.java) { NativeReport.read(archive(libraries), sizes, missing) }
+        val pack = "base/assets/titles/sample/1.pack"
+        val release = archive(libraries + pack)
+        val extra = archive(listOf(pack, "feature/assets/titles/sample/2.pack"))
+        assertThrows(IllegalArgumentException::class.java) { NativeReport.read(release, sizes, extra) }
     }
 
     @Test

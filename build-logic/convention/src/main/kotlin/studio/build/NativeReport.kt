@@ -67,12 +67,17 @@ private fun InputStream.sha256Hex(): String = HexFormat.of().formatHex(use(::sha
 
 private fun File.bundleHash(): String = inputStream().sha256Hex()
 
-private fun ZipFile.selectedPacks(): Set<String> =
-    entries()
-        .asSequence()
-        .map { it.name }
-        .filter { it.startsWith("base/assets/titles/") && it.endsWith(".pack") }
-        .toSet()
+private fun ZipFile.selectedPacks(): Map<String, String> {
+    val packs = mutableMapOf<String, String>()
+    for (entry in entries()) {
+        val name = entry.name
+        if (!name.endsWith(".pack")) continue
+        require(name.startsWith("base/assets/titles/")) { "Unexpected pack path" }
+        require(packs.put(name, getInputStream(entry).sha256Hex()) == null) { "Duplicate pack path" }
+    }
+    require(packs.isNotEmpty()) { "Missing release packs" }
+    return packs
+}
 
 private fun File.checkBaselineFor(bundle: File) {
     val before =
@@ -80,7 +85,7 @@ private fun File.checkBaselineFor(bundle: File) {
             it.requirePre3d()
             it.selectedPacks()
         }
-    require(before == ZipFile(bundle).use { it.selectedPacks() }) { "Different baseline pack selection" }
+    require(before == ZipFile(bundle).use { it.selectedPacks() }) { "Different baseline pack selection or contents" }
 }
 
 internal class NativeReport private constructor(

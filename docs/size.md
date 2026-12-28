@@ -75,9 +75,11 @@ To compare two existing bundles with `:app:nativeReport`, also pass
 
 For Phase 24 require `baseline measured sha256=` and `bundle sha256=` matching the
 two original AABs. Check that both builds used the same selected packs and build
-settings. The report compares pack paths before removing titles and records the
-device spec used for each pair. It does not prove identical pack contents or build
-settings. ARM32 headroom is a comparison against the ARM64 limits only.
+settings. For paired inputs the report checks every original pack path and the
+SHA-256 of its uncompressed bytes. It rejects empty inventories, duplicate paths
+and packs outside `base/assets/titles/`. ZIP order and compression may differ.
+Check ART profiles and build settings separately. The report records both device
+specs. ARM32 headroom is a comparison against the ARM64 limits only.
 For an internal export, set `STUDIO_BASELINE_BUNDLE` to the absolute path of the
 matched pre-3D AAB outside the checkout. Keep the two bundle hashes and the
 native report together. A `baseline historical phase=23` row cannot clear Phase 24.
