@@ -18,6 +18,8 @@ class NativeReportTest {
 
     private val sizes = ReleaseAbi.entries.associateWith { MeasuredDownload(BEFORE_AT_LIMIT, AFTER_AT_LIMIT) }
 
+    private val before = ReleaseAbi.entries.map { "base/lib/${it.id}/libandroidx.graphics.path.so" }
+
     private fun bundle(vararg abis: String): File =
         archive(abis.map { "base/lib/$it/libsample.so" } + listOf("base/assets/rigs/desk.ktx", "base/dex/classes.dex"))
 
@@ -40,8 +42,8 @@ class NativeReportTest {
     fun bindsBothArmMeasurementsToTheSelectedBaseline() {
         val pack = "base/assets/titles/sample/1.pack"
         val bundle = archive(releaseNativePaths().map { "base/lib/$it" } + pack)
-        val previous = archive(listOf(pack))
-        val other = archive(listOf(pack, "base/resources.pb"))
+        val previous = archive(before + pack)
+        val other = archive(before + pack + "base/resources.pb")
         val historical = NativeReport.read(bundle, sizes).render()
         val paired = NativeReport.read(bundle, sizes, previous).render()
         val digest = HexFormat.of().formatHex(previous.inputStream().use(::sha256))
@@ -52,7 +54,7 @@ class NativeReportTest {
         assertThrows(IllegalArgumentException::class.java) { verifiedNativeReport(bundle, historical, previous) }
         assertThrows(IllegalArgumentException::class.java) { verifiedNativeReport(bundle, paired, other) }
         assertThrows(IllegalArgumentException::class.java) { NativeReport.read(bundle, sizes, bundle) }
-        val missing = archive(listOf("base/resources.pb"))
+        val missing = archive(before + "base/resources.pb")
         assertThrows(IllegalArgumentException::class.java) { NativeReport.read(bundle, sizes, missing) }
     }
 
@@ -60,18 +62,18 @@ class NativeReportTest {
     fun rejectsChangedPackBytesAtTheSamePathAndLength() {
         val pack = "base/assets/titles/sample/1.pack"
         val release = archive(releaseNativePaths().map { "base/lib/$it" } + pack)
-        val changed = archive(listOf(pack), ByteArray(ENTRY_BYTES) { Byte.MAX_VALUE })
+        val changed = archive(before + pack, ByteArray(ENTRY_BYTES) { Byte.MAX_VALUE })
         assertThrows(IllegalArgumentException::class.java) { NativeReport.read(release, sizes, changed) }
     }
 
     @Test
     fun rejectsEmptyOrMisplacedPackSelections() {
         val libraries = releaseNativePaths().map { "base/lib/$it" }
-        val missing = archive(listOf("base/resources.pb"))
+        val missing = archive(before + "base/resources.pb")
         assertThrows(IllegalArgumentException::class.java) { NativeReport.read(archive(libraries), sizes, missing) }
         val pack = "base/assets/titles/sample/1.pack"
         val release = archive(libraries + pack)
-        val extra = archive(listOf(pack, "feature/assets/titles/sample/2.pack"))
+        val extra = archive(before + pack + "feature/assets/titles/sample/2.pack")
         assertThrows(IllegalArgumentException::class.java) { NativeReport.read(release, sizes, extra) }
     }
 
@@ -80,7 +82,7 @@ class NativeReportTest {
         val libraries = releaseNativePaths().map { "base/lib/$it" }
         val root = "base/assets/titles/"
         val valid = root + "sample/s1/e01.pack"
-        val previous = archive(listOf(valid))
+        val previous = archive(before + valid)
         assertEquals(sizes, NativeReport.read(archive(libraries + valid), sizes, previous).downloads)
         val invalid =
             listOf(
@@ -95,15 +97,27 @@ class NativeReportTest {
             val packs = listOf(valid, root + path)
             val failure =
                 assertThrows(path, IllegalArgumentException::class.java) {
-                    NativeReport.read(archive(libraries + packs), sizes, archive(packs))
+                    NativeReport.read(archive(libraries + packs), sizes, archive(before + packs))
                 }
             assertEquals("Unexpected pack path", failure.message)
         }
     }
 
     @Test
+    fun rejectsMismatchedPre3dNativeInventory() {
+        val pack = "base/assets/titles/sample/1.pack"
+        val release = archive(releaseNativePaths().map { "base/lib/$it" } + pack)
+        val extra = "base/lib/arm64-v8a/libother.so"
+        val emulator = "base/lib/x86_64/libandroidx.graphics.path.so"
+        for (paths in listOf(emptyList(), before.take(1), before.takeLast(1), before + extra, before + emulator)) {
+            val previous = archive(paths + pack)
+            assertThrows(IllegalArgumentException::class.java) { prepareNativeBaseline(previous, temporary.newFile()) }
+            assertThrows(IllegalArgumentException::class.java) { NativeReport.read(release, sizes, previous) }
+        }
+    }
+
+    @Test
     fun rejectsRendererLibrariesInThePre3dDownloadBaseline() {
-        val before = ReleaseAbi.entries.map { "base/lib/${it.id}/libandroidx.graphics.path.so" }
         val output = temporary.newFile()
         prepareNativeBaseline(archive(before), output)
         for (library in listOf("libfilament-jni.so", "libfilament-utils-jni.so", "libgltfio-jni.so")) {

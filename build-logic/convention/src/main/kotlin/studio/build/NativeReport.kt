@@ -28,10 +28,11 @@ internal enum class ReleaseAbi(
 }
 
 private val filamentLibraries = setOf("libfilament-jni.so", "libfilament-utils-jni.so", "libgltfio-jni.so")
+private const val PATH_LIBRARY = "libandroidx.graphics.path.so"
 
 /** Require the same ARM libraries before stripping and in the packaged base module. */
 internal fun releaseNativePaths(): Set<String> {
-    val names = filamentLibraries + "libandroidx.graphics.path.so"
+    val names = filamentLibraries + PATH_LIBRARY
     return ReleaseAbi.entries.flatMap { abi -> names.map { "${abi.id}/$it" } }.toSet()
 }
 
@@ -44,11 +45,13 @@ internal fun prepareNativeBaseline(
 }
 
 private fun ZipFile.requirePre3d() {
+    val missing = ReleaseAbi.entries.mapTo(mutableSetOf()) { "base/lib/${it.id}/$PATH_LIBRARY" }
     for (entry in entries()) {
-        require(entry.name.substringAfterLast('/') !in filamentLibraries) {
-            "studio.baselineBundle must be a pre-3D build, found ${entry.name}"
+        if (entry.name.endsWith(".so")) {
+            require(missing.remove(entry.name)) { "Unexpected pre-3D library: ${entry.name}" }
         }
     }
+    require(missing.isEmpty()) { "Missing pre-3D libraries: $missing" }
 }
 
 /** Both measurements must use the same bundletool device configuration and title inputs. */
