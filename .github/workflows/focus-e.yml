@@ -558,6 +558,7 @@ jobs:
               --tests studio.apps.chat.PhotoCompositionTest \
               --tests studio.apps.chat.QuotePreviewTest \
               --tests studio.apps.chat.InstalledPhotoRouteTest \
+              --tests studio.apps.chat.ProofMenuTest \
               --tests studio.apps.chat.PictureQuoteTest \
               --tests studio.apps.chat.PhotoRouteTest \
               --tests studio.apps.chat.WaitingHistoryTest \
@@ -1052,6 +1053,7 @@ jobs:
                   "eitherAlbumSignalExcludesTheRoute",
                   "missingFirstPageBindingCannotRelocateReply",
               })
+              check("ProofMenuTest", {"clippedProofKeepsAttachAndSelectionOnTheSameMessage"})
               check("PictureQuoteTest", {"quoteGesturesRouteOnlyMountedSinglePictures"})
               check("PhotoRouteTest", {
                   "clippedActionsMoveToMoreAndOnlyFreshOnesReturn",

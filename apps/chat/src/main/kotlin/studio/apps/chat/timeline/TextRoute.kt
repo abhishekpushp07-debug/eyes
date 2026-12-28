@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import studio.apps.chat.PressBounds
 import studio.apps.chat.rememberControlAction
+import studio.script.model.LexKeys
 
 internal val LocalTextRoute = staticCompositionLocalOf<TextRoute?> { null }
 
@@ -26,6 +27,7 @@ internal data class TextOption(
     val description: String,
 ) {
     val selected = actions.selected().key != null
+    val actionKey get() = route.actionKey
     val canReply get() = respond != null
     val reply = { route.option() == this && respond?.invoke() == true }
     val select = { route.option() == this && actions.select() }
@@ -36,6 +38,7 @@ internal data class TextOption(
 internal class TextRoute(
     private val routes: PhotoRoutes,
     val seq: Int,
+    val actionKey: String = LexKeys.LIVE_REPLY_ACTION,
     private val canReply: () -> Boolean,
 ) {
     private var cut by mutableStateOf<Any?>(null)

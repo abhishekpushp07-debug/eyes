@@ -117,13 +117,27 @@ private class Binding(
             "photoExposed=$photo replyExposed=$reply"
 }
 
-internal fun SemanticsNode.checkLockedRoute() {
+// A source wrapper can sit between the image and its Reply owner. Never search neighbouring messages.
+internal fun SemanticsNode.messageReply(
+    label: String,
+    exposed: LayoutCoordinates? = null,
+) =
+    generateSequence(parent) { it.parent }
+        .takeWhile { it.positionInRoot == positionInRoot && SemanticsProperties.VerticalScrollAxisRange !in it.config }
+        .flatMap { owner ->
+            val actions = owner.config.getOrNull(SemanticsActions.CustomActions).orEmpty()
+            actions.filter { it.label == label }.map { owner to it.action }
+        }.single().also { (owner, _) ->
+            check(owner.layoutInfo.isPlaced && owner.visibleAtCheckpoint())
+            if (exposed != null) owner.checkPress(exposed)
+        }
+
+internal fun SemanticsNode.lockedReply(label: String): () -> Boolean {
     val key = checkNotNull(RouteLocals.route)
     val route = checkNotNull(locals()[key])
-    val owner = generateSequence(parent) { it.parent }.first { SemanticsActions.CustomActions in it.config }
+    val (owner, callback) = messageReply(label, route.exposed("getParent"))
     check(owner.locals()[key] === route)
-    owner.checkPress(route.read("getParent"))
-    checkPress(route.read("getPhoto"))
+    checkPress(route.exposed("getPhoto"))
     val binding = route.binding()
     with(binding) {
         check(registered && header && current == true && photo == YES && reply == YES) { flags() }
@@ -132,12 +146,16 @@ internal fun SemanticsNode.checkLockedRoute() {
     val option = checkNotNull(route.read("option"))
     check(option.flag("getCanReply") == NO)
     check(option.read("getDescription") == config[SemanticsProperties.ContentDescription].single())
+    return callback
+}
+
+private fun Any.exposed(getter: String): LayoutCoordinates {
+    val press = checkNotNull(checkNotNull(read(getter)).read("getPress"))
+    return press.read("getExposed") as LayoutCoordinates
 }
 
 // Equal bounds and labels cannot distinguish two overlapping messages. Stay inside this layout's modifiers.
-private fun SemanticsNode.checkPress(binding: Any?) {
-    val press = checkNotNull(checkNotNull(binding).read("getPress"))
-    val exposed = press.read("getExposed") as LayoutCoordinates
+private fun SemanticsNode.checkPress(exposed: LayoutCoordinates) {
     val coordinates = layoutInfo.coordinates
     check(
         generateSequence(coordinates) { it.parentCoordinates }

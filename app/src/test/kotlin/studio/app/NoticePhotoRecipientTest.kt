@@ -92,7 +92,7 @@ internal class NoticePhotoRecipientTest {
         listOf(row, opened).forEach { it.checkTarget() }
         check(SemanticsActions.OnClick in opened.config && SemanticsActions.OnLongClick in opened.config)
         System.out.appendLine("notice=$PHOTO_NOTICE visible=${strip.height} touch=$touch revealed=$height")
-        checkPendingReply(opened)
+        checkPendingReply(opened.messageReply(words(LexKeys.LIVE_REPLY_ACTION)).second)
         val fresh = nodes().single { it.id == opened.id && it.parent?.id == row.id }
         fresh.checkTarget()
         val key = if (hold) SemanticsActions.OnLongClick else SemanticsActions.OnClick
@@ -138,11 +138,10 @@ internal class NoticePhotoRecipientTest {
         val row = checkNotNull(photo.parent)
         val description = photo.config[SemanticsProperties.ContentDescription].single().also { check(it.isNotBlank()) }
         check(SemanticsActions.OnClick !in photo.config && SemanticsActions.OnLongClick !in photo.config)
-        photo.checkLockedRoute()
-        val pendingReply = checkPendingReply(photo)
+        val reply = words(LexKeys.LIVE_REPLY_ACTION)
+        val pendingReply = checkPendingReply(photo.lockedReply(reply))
         val popup = openMore(hold, FIRST_OPEN, description) { checkPending(before) }
         val items = popup.sliceNodes()
-        val reply = words(LexKeys.LIVE_REPLY_ACTION)
         items.item(reply, description).checkLocked()
         val key = noticeKey(hold)
         val stale = items.item(words(key), description).directClick()
@@ -164,8 +163,7 @@ internal class NoticePhotoRecipientTest {
         val same = nodes().single { it.clippedPhoto() }
         check(same.id == photo.id && same.parent?.id == row.id)
         check(same.config[SemanticsProperties.ContentDescription].single() == description)
-        same.checkLockedRoute()
-        val locked = same.messageReply(reply).action
+        val locked = same.lockedReply(reply)
         check(!locked())
         val reopened = openMore(hold, REOPEN, description) { checkPending(before) }
         checkDismissed()
@@ -224,19 +222,18 @@ internal class NoticePhotoRecipientTest {
         }
     }
 
-    private fun SlicePlayer.checkPendingReply(photo: SemanticsNode): () -> Boolean {
+    private fun SlicePlayer.checkPendingReply(reply: () -> Boolean): () -> Boolean {
         val before = state
         // The pending notice owns the next input. A Boolean alone cannot prove that a quote appeared.
-        val reply = photo.messageReply(words(LexKeys.LIVE_REPLY_ACTION))
-        val accepted = reply.action()
+        val accepted = reply()
         check(!accepted)
         repeat(SETTLE_FRAMES) { frame ->
             frames.step()
-            if (frame == RETRY_FRAME) check(!reply.action())
+            if (frame == RETRY_FRAME) check(!reply())
             checkPending(before)
         }
         System.out.appendLine("noticeReply accepted=$accepted dismissVisible=false")
-        return reply.action
+        return reply
     }
 
     private fun SlicePlayer.checkPending(before: SessionState) {
@@ -279,13 +276,3 @@ private fun SemanticsNode.clippedPhoto() =
             it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.reverseScrolling == true &&
                 it.boundsInWindow.top == boundsInWindow.top
         }
-
-// A source wrapper can sit between the image and its Reply owner. Never search neighbouring messages.
-private fun SemanticsNode.messageReply(label: String) =
-    generateSequence(parent) { it.parent }
-        .takeWhile { it.positionInRoot == positionInRoot && SemanticsProperties.VerticalScrollAxisRange !in it.config }
-        .flatMap { owner ->
-            val actions = owner.config.getOrNull(SemanticsActions.CustomActions).orEmpty()
-            if (actions.any { it.label == label }) check(owner.layoutInfo.isPlaced && owner.visibleAtCheckpoint())
-            actions
-        }.single { it.label == label }

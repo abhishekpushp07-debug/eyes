@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -18,6 +20,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -55,6 +58,43 @@ internal class ActionEdgeTest {
                         onLongClick { error("invoked") }
                     },
                 )
+            }
+        }
+        checkReplyOwner(moved = false)
+        checkReplyOwner(moved = true)
+    }
+
+    private fun checkReplyOwner(moved: Boolean) {
+        val other = CustomAccessibilityAction("other") { error("invoked") }
+        val reply = CustomAccessibilityAction(LexKeys.LIVE_REPLY_ACTION) { false }
+        lateinit var bound: LayoutCoordinates
+
+        fun verify(tree: SemanticsOwner) {
+            val photo = tree.getAllSemanticsNodes(true).single { SemanticsActions.OnClick in it.config }
+            check(photo.messageReply(reply.label).second === reply.action)
+            if (moved) {
+                assertThrows(IllegalStateException::class.java) { photo.messageReply(reply.label, bound) }
+            } else {
+                check(!photo.messageReply(reply.label, bound).second())
+            }
+        }
+
+        val box = Modifier.size(SIDE)
+        checkTree(::verify) {
+            Box(
+                box.semantics(mergeDescendants = true) {
+                    if (moved) customActions = listOf(reply)
+                },
+            ) {
+                Box(
+                    box.onGloballyPositioned { bound = it }.semantics(mergeDescendants = true) {
+                        customActions = if (moved) listOf(other) else listOf(other, reply)
+                    },
+                ) {
+                    Box(box.semantics(mergeDescendants = true) {}) {
+                        Box(box.semantics(mergeDescendants = true) { onClick { error("invoked") } })
+                    }
+                }
             }
         }
     }
