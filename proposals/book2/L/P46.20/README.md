@@ -1,0 +1,22 @@
+# P46.20 · Forget what I sent
+
+Run in Bash from the archive root with KC pointing to the existing Kotlin distribution.
+
+```sh
+set -e
+p=proposals/book2/L
+mkdir -p build/l3
+"$KC/bin/kotlinc" "$p"/P46.04/fixtures "$p"/P46.0{2,4,5,6}/services/core/src/main \
+  "$p"/P46.20/services/core/src -d build/l3/20.jar
+java -cp "build/l3/20.jar:$KC/lib/kotlin-stdlib.jar" studio.services.core.ForgetRequestTest
+```
+
+An explicit request sets the app-wide pending flag and clears both waiting queues even offline.
+All producers and senders must pause while pending. Retry at a natural opportunity on the same
+writer. The fake deletion port takes only unexpired references, even after consent withdrawal.
+Success clears waiting bodies again and retires only acknowledged references. With no references
+there is no remote call. Aggregates remain. A damaged snapshot can lose deletion references.
+
+This uses synthetic data and in-memory settings across recreation. Integration needs durable settings,
+recovery before admitting work, the deletion gate, an idempotent collector and the crash sender.
+P46.06 is a draft. P46.09, P46.15, all checks and holds remain open. No network. Unverified.

@@ -1,0 +1,93 @@
+package studio.services.core
+
+import studio.services.core.consent.AppConsentStore
+import studio.services.core.consent.ConsentSettings
+import studio.services.core.consent.Purpose
+import studio.services.core.consent.Purpose.Diagnostics
+import studio.services.core.consent.Purpose.Usage
+import studio.services.core.telemetry.BatchId
+import studio.services.core.telemetry.BatchQueue
+import studio.services.core.telemetry.ForgetRequest
+import studio.services.core.telemetry.ForgetSettings
+import studio.services.core.telemetry.QueueFile
+
+object ForgetRequestTest {
+    @JvmStatic
+    fun main(args: Array<String>) {
+        var day = 1
+        var online = false
+        var ack = true
+        val settings = object : ForgetSettings { override var deletionPending = false }
+        val file = object : QueueFile {
+            var data = byteArrayOf()
+            override fun read() = data.copyOf()
+            override fun replace(bytes: ByteArray) { data = bytes.copyOf() }
+            override fun reportCorruptSnapshot() = error("corrupt fixture")
+        }
+        val queue = BatchQueue(file) { day }
+        val consent = AppConsentStore(ConsentSettings(), { 1 }, { day }, queue::clear)
+        val calls = mutableListOf<Set<BatchId>>()
+        var duringReply: () -> Unit = {}
+        fun open() = ForgetRequest(queue, settings, { online }) { ids ->
+            check(settings.deletionPending)
+            calls += ids
+            duringReply()
+            ack
+        }
+        fun id(n: Int) = BatchId(0, n.toLong())
+        fun add(purpose: Purpose, n: Int, sent: Boolean = false) {
+            check(queue.append(purpose, id(n), byteArrayOf(n.toByte())))
+            if (sent) check(queue.sent(id(n)))
+        }
+
+        consent.grant(Usage, true)
+        consent.grant(Diagnostics, true)
+        add(Usage, 1, sent = true)
+        add(Diagnostics, 2, sent = true)
+        add(Usage, 3)
+        add(Diagnostics, 4)
+        open().trigger()
+        check(!settings.deletionPending && queue.pending(Usage) == listOf(id(3)))
+        open().request()
+        check(open().pending && calls.isEmpty())
+        check(Purpose.entries.all { queue.pending(it).isEmpty() })
+        consent.decline(Usage)
+        consent.decline(Diagnostics)
+        val resumed = open()
+        resumed.trigger()
+        check(resumed.pending && calls.isEmpty())
+        online = true
+        duringReply = resumed::trigger
+        resumed.trigger()
+        open().trigger()
+        check(calls == listOf(setOf(id(1), id(2))))
+        check(!resumed.pending && file.data.isEmpty())
+
+        consent.grant(Usage, true)
+        add(Usage, 5, sent = true)
+        consent.decline(Usage)
+        ack = false
+        duringReply = {}
+        resumed.request()
+        check(resumed.pending && queue.remembered() == listOf(id(5)))
+        ack = true
+        duringReply = {
+            // Simulate a late completion and a stray append while the fake reply is outstanding.
+            add(Diagnostics, 6, sent = true)
+            add(Usage, 7)
+        }
+        resumed.trigger()
+        check(calls.drop(1) == listOf(setOf(id(5)), setOf(id(5))))
+        check(!resumed.pending && queue.remembered() == listOf(id(6)) && queue.pending(Usage).isEmpty())
+        online = false
+        resumed.request()
+        check(resumed.pending)
+        day += 30
+        online = true
+        resumed.trigger()
+        check(!resumed.pending && calls.size == 3 && file.data.isEmpty())
+        resumed.request()
+        check(!resumed.pending && calls.size == 3)
+        println("ForgetRequestTest PASS exact ids, offline, withdrawal, recreation, retry, late reply, expiry")
+    }
+}
