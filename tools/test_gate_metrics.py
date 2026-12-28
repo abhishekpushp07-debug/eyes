@@ -1140,6 +1140,23 @@ class JourneyMetricsTest(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 self.summaries(rows + bad)
 
+    def test_nested_gesture_and_reply_share_one_raw_parent_chain_per_frame(self):
+        reply = self.action.replace("Edge=8", "Edge=12").replace("raw=37,21 tap=8", "raw=21 tap=-1")
+        reply = reply.replace("custom=-1", "custom=12")
+        tap = self.action.replace("raw=37,21", "raw=37,12,21")
+        child = "routeEdge:1 12 0 1.3 104 1 0 8 1 1 0 0 0 -1 -1 -1 1"
+        rows = [self.target, self.context, self.window, self.compact_route, self.compact_access, child]
+        for pair in ([reply, tap], [tap, reply]):
+            output = self.summaries(rows + pair, header_version=2)
+            self.assertTrue(any(line.startswith("routeEdge=12 ") and " node=8 " in line for line in output))
+        for path in ("37,12", "37,12,22", "37,12,21,22", "37,8,12,21", "37,37,12,21"):
+            bad = tap.replace("37,12,21", path)
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                self.summaries(rows + [reply, bad], header_version=2)
+        # The same ID may move between observations or belong to an independent root.
+        for other in (self.action.replace("104", "105"), self.action.replace("root=0", "root=1")):
+            self.summaries(rows + [reply, tap, other], header_version=2)
+
     def test_ambiguous_gesture_does_not_relax_raw_route_ancestry(self):
         action = self.action.replace("tap=8", "tap=-2")
         child = "routeEdge:1 12 0 1.3 104 1 0 8 1 1 0 0 0 -1 -1 -1 1"

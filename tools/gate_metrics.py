@@ -7,6 +7,7 @@ import sys
 from contextlib import ExitStack
 from decimal import Decimal
 from hashlib import sha256
+from itertools import pairwise
 from xml.etree import ElementTree
 
 MAX_BYTES = 1024 * 1024
@@ -643,11 +644,16 @@ def journey_metrics(lines, *, failed_methods, header_edges=False, header_version
                                  f"absent={absent} unresolved={unresolved} resolved={resolved}")
                 for key in expected_actions:
                     summaries.append(action_edges[key][0])
+            parents = {}
             for key, (_, _, owners, ancestors) in action_edges.items():
                 # reportChildren stops at nested custom actions. Only a direct callback proves its own gesture.
                 node = key[3].removeprefix("control")
+                # Each action reports the complete raw path in the same semantics tree.
+                path = (node,) if ancestors == "-1" else (node, *ancestors.split(","))
+                for child, parent in pairwise((*path, "-1")):
+                    require(parents.setdefault((*key[:3], child), parent) == parent)
                 if node in owners[:2] or key in route_nodes:
-                    for parent in (node, *ancestors.split(",")):
+                    for parent in path:
                         family = (*key[:3], parent)
                         if family in routes:
                             row = routes[family][1].get(node)
