@@ -10,5 +10,6 @@ jvm=(java -Xmx256m -XX:ActiveProcessorCount=2 -XX:+UseSerialGC -XX:TieredStopAtL
 src=services/core/src
 kernel=${KERNEL:?Point KERNEL at kernel/src/main/kotlin/studio/kernel}
 "${jvm[@]}" -cp "$lib/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect \
-    -Werror -classpath "$cp" -d "$work/classes" "$src/main/kotlin" "$src/test/kotlin" "$kernel"/{Ids,Outcome,Problem,SourceRef}.kt
+    -Werror -classpath "$cp" -d "$work/classes" "$src/main/kotlin" "$src/test/kotlin" \
+    "../P44.02/$src/main/kotlin" "$kernel"/{Ids,Outcome,Problem,SourceRef}.kt
 "${jvm[@]}" -cp "$work/classes:$cp" org.junit.runner.JUnitCore studio.services.core.FakeCloudTest

@@ -5,8 +5,34 @@ from this directory. Use absolute paths. The check uses the four original kernel
 revision `5318a2bce38e7d2a08aaed51390d89613e977155`, JDK 21, Kotlin compiler embeddable
 and stdlib 2.5.0, Kotlin reflect 1.6.10, annotations 13.0, coroutines core JVM 1.11.0,
 JUnit 4.13.2 and Hamcrest Core 1.3.
+This check compiles the adjacent P44.02 main sources and the P44.04 proposal together.
+Each store belongs to one opaque player handle. Each phone uses a single client per profile
+on one serialized dispatcher. Reuse that client. A second client on the same phone would fork
+its consent state. A real adapter needs one authoritative setting across client recreation.
+Either answer is held locally by title for that client's lifetime.
+Sign-out and return preserve the answer but invalidate outstanding edits and calls. Renaming
+a profile has no effect. A previous answer cannot overwrite a later one.
 
-A store stands for one profile. Scripts and byte counts belong to each simulated phone. A single
-test dispatcher interleaves operations. A per-title revision survives deletion so a suspended write or
-delete cannot undo a newer edit to that title. No durable revision history, identity binding, consent enforcement or save verification is
-provided. This port is independent of the save codec and has no live adapter.
+An upload checks the active profile and affirmative answer before taking a byte snapshot,
+counting an attempt or consuming a script step. At dispatch the session and consent revision
+must still match. A delayed call can count as attempted and still be refused. A declined
+six-episode simulation probes the gate at episode end and background, with zero attempts.
+The test measures this fake's transport boundary. It does not exercise an app scheduler.
+
+All operations recheck the profile after any delay. Reads remain possible on a fresh phone
+and explicit deletion remains possible after sync is off. A per-title revision survives deletion.
+The caller still owes restore and deletion confirmation. Persistence, live platform cancellation,
+the outbound build check and device proofs remain open.
+
+## Save format and verification dependencies
+
+At the cited revision, P35.07's engine/session/SeasonFlow.kt was absent. SaveFile (408685d6)
+has no lineage fields. Migrator (29ba082c) exists. Keep P44.03 and P44.05 open for the season
+handover and a real version migration. The current engine's SaveCodec (c63f1537) needs Kotlin
+serialization. UpdatePolicy (5a3baaef) uses immutable collections and internal replay. The local
+JVM kit lacks those dependencies. A local load may restart on replay failure, so an open session
+alone cannot prove a downloaded journal reached its claimed state.
+
+Use a prepared engine build and a read-only replay result for P44.06, or leave downloads
+untrusted and defer restore. None of these tests decodes or installs a save. The twenty
+damaged-save fixtures, quarantine, cancellation and local-file preservation remain unverified.

@@ -15,7 +15,7 @@ public sealed interface CloudResult<out T> {
     public data class Success<T>(val value: T) : CloudResult<T>
 
     public enum class Failure : CloudResult<Nothing> {
-        Offline, NotSignedIn, Quota, Conflict, Missing,
+        Offline, NotSignedIn, ConsentRequired, Quota, Conflict, Missing,
     }
 }
 

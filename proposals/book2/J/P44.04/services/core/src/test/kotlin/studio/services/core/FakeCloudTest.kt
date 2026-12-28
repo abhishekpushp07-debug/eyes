@@ -11,17 +11,31 @@ import studio.services.core.cloud.CloudMeta
 import studio.services.core.cloud.CloudResult.Failure
 import studio.services.core.cloud.CloudResult.Success
 import studio.services.core.fake.FakeCloud
+import studio.services.core.fake.FakeIdentity
+import studio.services.core.identity.IdentityState.SignedIn
+import studio.services.core.identity.IdentityState.SignedOut
+import studio.services.core.identity.IdentityState.Unavailable
+import studio.services.core.identity.PlayerRef
 
 class FakeCloudTest {
-    private val store = FakeCloud.Store()
-    private val a = FakeCloud(store)
-    private val b = FakeCloud(store)
     private val title = TitleId("sample")
+    private val other = TitleId("other")
+    private val signed = SignedIn(PlayerRef(), "Sample")
+    private val second = SignedIn(PlayerRef(), signed.displayName)
+    private val identity = FakeIdentity(signed)
+    private val store = FakeCloud.Store(signed.player)
+    private val a = FakeCloud(store, identity)
+    private val b = FakeCloud(store, FakeIdentity(signed))
     private val meta = CloudMeta(2, 0.25f, 120, 3500, "a", 3)
     private val bytes = byteArrayOf(1, 2, 3)
 
+    private fun FakeCloud.allow(target: TitleId = title) {
+        check(checkNotNull(editConsent(target))(true))
+    }
+
     @Test
     fun twoPhonesReadDetachedCopiesAndPeekOnlyReadsMetadata() = runBlocking {
+        a.allow()
         check(a.upload(title, bytes, meta) == Success(Unit))
         bytes[0] = 0
         check(b.peek(title) == Success(meta))
@@ -30,7 +44,7 @@ class FakeCloudTest {
         check(copy.contentEquals(byteArrayOf(1, 2, 3)) && b.downloadedBytes == 3L)
         copy[0] = 0
         check((a.download(title) as Success).value[0] == 1.toByte())
-        check(FakeCloud().peek(title) == Success(null))
+        check(FakeCloud(FakeCloud.Store(signed.player), identity).peek(title) == Success(null))
         check(a.peek(TitleId("other")) == Success(null))
         check(b.delete(title) == Success(Unit))
         check(a.peek(title) == Success(null))
@@ -39,6 +53,8 @@ class FakeCloudTest {
 
     @Test
     fun eachScriptedFailureLeavesDataUntouched() = runBlocking {
+        a.allow()
+        b.allow()
         check(a.upload(title, bytes, meta) == Success(Unit))
         for (failure in Failure.entries) {
             repeat(4) { b.enqueue { failure } }
@@ -53,6 +69,8 @@ class FakeCloudTest {
 
     @Test
     fun delayedWriteAndDeleteCannotReplaceAnInterveningSave() = runBlocking {
+        a.allow()
+        b.allow()
         for (delete in listOf(false, true)) {
             val resume = CompletableDeferred<Unit>()
             a.enqueue {
@@ -72,6 +90,9 @@ class FakeCloudTest {
 
     @Test
     fun aDeleteBlocksAnOlderFirstUploadOnlyForThatTitle() = runBlocking {
+        a.allow()
+        b.allow()
+        b.allow(other)
         for (target in listOf(title, TitleId("other"))) {
             val resume = CompletableDeferred<Unit>()
             a.enqueue {
@@ -96,6 +117,7 @@ class FakeCloudTest {
 
     @Test
     fun cancellationAndCallerMutationDuringDelay() = runBlocking {
+        a.allow()
         for (cancel in listOf(true, false)) {
             val resume = CompletableDeferred<Unit>()
             a.enqueue {
@@ -115,5 +137,112 @@ class FakeCloudTest {
                 check((b.download(title) as Success).value.contentEquals(bytes))
             }
         }
+    }
+
+    @Test
+    fun aDeclinedSeasonNeverEntersTheTransport() = runBlocking {
+        var calls = 0
+        a.enqueue {
+            calls++
+            Failure.Offline
+        }
+        check(a.consent(title) == null)
+        check(a.upload(title, bytes, meta) == Failure.ConsentRequired)
+        check(checkNotNull(a.editConsent(title))(false))
+        for (episode in 1..6) {
+            repeat(2) {
+                check(a.upload(title, bytes, meta.copy(episode = episode)) == Failure.ConsentRequired)
+            }
+            identity.publish(SignedOut)
+            identity.publish(signed)
+            check(a.consent(title) == false)
+        }
+        check(calls == 0 && a.uploadAttempts == 0)
+        check(b.peek(title) == Success(null))
+        a.allow()
+        check(a.uploadAttempts == 0)
+        check(a.upload(title, bytes, meta) == Failure.Offline)
+        check(calls == 1 && a.uploadAttempts == 1)
+        check(a.upload(title, bytes, meta) == Success(Unit))
+    }
+
+    @Test
+    fun consentIsLocalToOnePhoneProfileAndTitle() = runBlocking {
+        val alternate = FakeCloud(FakeCloud.Store(second.player), identity)
+        a.allow()
+        check(a.upload(title, bytes, meta) == Success(Unit))
+        check(a.upload(other, bytes, meta) == Failure.ConsentRequired)
+        check(b.upload(title, bytes, meta) == Failure.ConsentRequired)
+        check(alternate.editConsent(title) == null)
+        for (state in listOf(Unavailable, SignedOut, second)) {
+            identity.publish(state)
+            check(a.consent(title) == null && a.editConsent(title) == null)
+            check(a.upload(title, bytes, meta) == Failure.NotSignedIn)
+            check(a.peek(title) == Failure.NotSignedIn)
+            check(a.download(title) == Failure.NotSignedIn)
+            check(a.delete(title) == Failure.NotSignedIn)
+        }
+        check(alternate.peek(title) == Success(null))
+        check(alternate.upload(title, bytes, meta) == Failure.ConsentRequired)
+        alternate.allow()
+        check(alternate.upload(title, bytes, meta.copy(episode = 3)) == Success(Unit))
+        check(a.downloadedBytes == 0L && a.uploadAttempts == 1)
+        identity.publish(signed)
+        check(checkNotNull(a.editConsent(title))(false))
+        check(b.peek(title) == Success(meta))
+        check(a.delete(title) == Success(Unit))
+        check(b.peek(title) == Success(null))
+        identity.publish(second)
+        check(alternate.peek(title) == Success(meta.copy(episode = 3)))
+    }
+
+    @Test
+    fun staleAnswersAndDelayedUploadsCannotReuseAGrant() = runBlocking {
+        val stale = checkNotNull(a.editConsent(title))
+        identity.publish(second)
+        identity.publish(signed)
+        check(!stale(true) && a.consent(title) == null)
+        val first = checkNotNull(a.editConsent(title))
+        val old = checkNotNull(a.editConsent(title))
+        check(first(true) && !first(false) && !old(false))
+        for (restore in listOf(false, true)) {
+            a.allow()
+            a.enqueue {
+                check(checkNotNull(a.editConsent(title))(false))
+                if (restore) a.allow()
+                null
+            }
+            check(a.upload(title, bytes, meta) == Failure.ConsentRequired)
+            check(b.peek(title) == Success(null))
+        }
+        a.enqueue {
+            a.allow(other)
+            identity.publish(signed.copy(displayName = "Renamed"))
+            null
+        }
+        check(a.upload(title, bytes, meta) == Success(Unit))
+    }
+
+    @Test
+    fun profileRoundTripInvalidatesAllSuspendedOperations() = runBlocking {
+        b.allow()
+        check(b.upload(title, bytes, meta) == Success(Unit))
+        a.allow()
+        for (away in listOf(second, SignedOut, Unavailable)) {
+            repeat(4) {
+                a.enqueue {
+                    identity.publish(away)
+                    identity.publish(signed)
+                    null
+                }
+            }
+            check(a.peek(title) == Failure.NotSignedIn)
+            check(a.download(title) == Failure.NotSignedIn)
+            check(a.upload(title, byteArrayOf(4, 5, 6), meta) == Failure.NotSignedIn)
+            check(a.delete(title) == Failure.NotSignedIn)
+            check(a.downloadedBytes == 0L)
+            check((b.download(title) as Success).value.contentEquals(bytes))
+        }
+        check(a.upload(title, bytes, meta) == Success(Unit))
     }
 }
