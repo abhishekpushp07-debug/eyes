@@ -15,7 +15,7 @@ internal class TextPress(
     val press: PressBounds,
     val select: () -> Boolean,
     val clear: () -> Boolean,
-    val selected: () -> Selection.Pick?,
+    val selected: () -> Selection.Pick,
 )
 
 internal data class TextOption(
@@ -25,7 +25,7 @@ internal data class TextOption(
     private val tokens: List<Any>,
     val description: String,
 ) {
-    val selected = actions.selected() != null
+    val selected = actions.selected().key != null
     val canReply get() = respond != null
     val reply = { route.option() == this && respond?.invoke() == true }
     val select = { route.option() == this && actions.select() }
@@ -70,7 +70,7 @@ internal class TextRoute(
         press: PressBounds,
         select: () -> Boolean,
         clear: () -> Boolean,
-        selected: () -> Selection.Pick?,
+        selected: () -> Selection.Pick,
     ) {
         DisposableEffect(this, press, select, clear, selected) {
             val binding = TextPress(press, select, clear, selected)
@@ -93,7 +93,7 @@ internal class TextRoute(
         val header = routes.token() ?: return null
         val row = press.press.token ?: return null
         if (routes.textRows[seq] !== this || !press.press.visible()) return null
-        val tokens = listOfNotNull(edge, header, row, action, press.selected())
+        val tokens = listOf(edge, header, row, action, press.selected())
         return TextOption(this, press, action.takeIf { canReply() }, tokens, description)
     }
 

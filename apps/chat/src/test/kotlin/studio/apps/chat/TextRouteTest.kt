@@ -145,6 +145,8 @@ internal class TextRouteTest : ReplyFixture() {
         assertFalse(clear())
         checkReplacement(routes)
         assertTrue(routes.textOptions(thread).single().clear())
+        assertFalse(option.reply())
+        assertFalse(option.select())
         assertTrue(routes.textOptions(thread).single().reply())
         shift(list, -delta)
         settleChat(3)
