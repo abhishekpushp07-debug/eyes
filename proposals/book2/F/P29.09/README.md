@@ -1,0 +1,9 @@
+# Bound receipts
+
+From the checkout root, set LIB to the absolute directory of Kotlin 2.5.0 embeddable compiler and runtime, kotlin-test, kotlin-test-junit, JUnit 4.13.2 and Hamcrest Core 1.3. Use JDK 21 and run `bash proposals/book2/F/P29.09/check.sh`. The script extracts the actual chat Receipt constants without their Android icon getter. A host-only test passes synthetic P29.08 validator results to chat. It adds no compiler dependency to the app.
+
+Use one serial owner for each resolved, revealed outgoing line. Use a stable occurrence key across restarts and history, distinct across branches, episodes and threads. Leave unbound lines to DirectorReceipts. A sent binding stays single forever, including in history. A delayed delivery starts sent. A delayed read starts delivered at send time. Supply the story instant of the transition separately from active milliseconds. A receipt cannot predate the send. Sample immediately at reveal for zero delay.
+
+Checkpoint `saved` after sampling before suspension. Reopen against the exact binding at a fresh active clock origin. Invalid checkpoints return null and require recovery. Commit synchronously before using Change. On a definite rejection retry the sample, and on uncertain persistence discard the owner and reload authoritative state. Only visible live chat may animate or request the receipt haptic. Feed Change to the existing tick fade or reset directly for reduced motion. Draw grey or read-colour checks at the given dp offsets and add the read-colour dot at the supplied dp centre. Use info() for the open panel.
+
+The JVM tests include an in-memory binary round trip and draw-command assertions. Android screen and haptic wiring, golden comparisons for the three states and undelivered panel, durable saves, pack transport and chapter comparisons remain open.
