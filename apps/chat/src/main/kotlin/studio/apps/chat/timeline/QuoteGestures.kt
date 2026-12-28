@@ -63,7 +63,13 @@ internal class QuoteGestures(
             } else {
                 null
             }
-        CompositionLocalProvider(LocalPhotoRoute provides route) {
+        val text =
+            if (photos != null && selectableText && item.body is Body.Text) {
+                remember(photos, swipe, item, canQuote) { TextRoute(photos, item.seq, canQuote) }
+            } else {
+                null
+            }
+        CompositionLocalProvider(LocalPhotoRoute provides route, LocalTextRoute provides text) {
             swipe.showWithLexicon(LocalMediaWords.current, item.body is Body.Text, { Icon(Icons.Reply, null) }, content)
         }
     }

@@ -26,6 +26,7 @@ internal class PhotoRoutes(
     private val thread: ThreadId,
     private val active: () -> Boolean,
 ) {
+    val textRows = mutableStateMapOf<Int, TextRoute>()
     val rows = mutableStateMapOf<Int, PhotoRoute>()
     private var header by mutableStateOf<PressBounds?>(null)
     private var interval = Any()
@@ -55,8 +56,10 @@ internal class PhotoRoutes(
         return interval to issued
     }
 
-    fun options(thread: ThreadId): List<PhotoOption> =
-        if (thread == this.thread) rows.values.mapNotNull { it.option() } else emptyList()
+    fun textOptions(thread: ThreadId): List<TextOption> =
+        if (thread == this.thread) textRows.values.mapNotNull { it.option() } else emptyList()
+
+    fun options(thread: ThreadId): List<PhotoOption> = if (thread == this.thread) rows.values.mapNotNull { it.option() } else emptyList()
 }
 
 internal data class PhotoOption(

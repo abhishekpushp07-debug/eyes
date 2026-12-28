@@ -92,6 +92,7 @@ internal fun conversationBubble(
     modifier: Modifier = Modifier,
     tint: () -> Float = { CLEAR },
 ) {
+    LocalTextRoute.current?.takeIf { it.seq.toLong() == prepared.input.key }?.bindLabel(style.description)
     style.onComposed?.let { SideEffect(it) }
     val size = prepared.layout.size
     val density = LocalDensity.current

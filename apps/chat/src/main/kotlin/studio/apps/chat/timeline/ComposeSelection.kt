@@ -10,8 +10,11 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
@@ -47,7 +50,8 @@ internal fun Modifier.selectMessage(
     longPressLabel: String,
 ): Modifier =
     key(key, selection) {
-        val press = remember { PressBounds() }
+        val route = LocalTextRoute.current?.takeIf { it.seq.toLong() == key }
+        val press = remember(route) { PressBounds(if (route != null) mutableStateOf(null) else null) }
         val select =
             rememberControlAction {
                 selection.longPress(key)
@@ -55,19 +59,44 @@ internal fun Modifier.selectMessage(
             }
         val clear = rememberControlAction { selection.clear() }
         // A forwarded label may remain visible after the selectable text has left the viewport.
-        messageBounds()
-            .then(LocalMessageProof.current)
-            .semantics {
-                onLongClick(label = longPressLabel, action = select)
-                onClick(action = clear)
-            }.then(press.modifier)
-            .combinedClickable(
-                onLongClickLabel = longPressLabel,
-                onLongClick = { if (!press.accepts() || !select()) return@combinedClickable },
-                hapticFeedbackEnabled = false,
-                onClick = { if (!press.accepts() || !clear()) return@combinedClickable },
-            )
+        val source = messageBounds().then(LocalMessageProof.current)
+        if (route == null) {
+            source.selectable(press, longPressLabel, select, clear)
+        } else {
+            route.bindSelection(press, select, clear) { selection.key != null }
+            val minimum = with(LocalDensity.current) { TARGET.dp.roundToPx() }
+            val measured =
+                source.onGloballyPositioned {
+                    val area = it.visibleInRoot()
+                    route.short = !area.isEmpty && (area.width < minimum || area.height < minimum)
+                }
+            val direct = route.direct()
+            if (direct == null) {
+                measured.then(press.modifier).semantics(mergeDescendants = true) {}
+            } else {
+                val hold = rememberControlAction { direct() && select() }
+                val tap = rememberControlAction { direct() && clear() }
+                measured.selectable(press, longPressLabel, hold, tap)
+            }
+        }
     }
+
+private fun Modifier.selectable(
+    press: PressBounds,
+    longPressLabel: String,
+    select: () -> Boolean,
+    clear: () -> Boolean,
+): Modifier =
+    semantics {
+        onLongClick(label = longPressLabel, action = select)
+        onClick(action = clear)
+    }.then(press.modifier)
+        .combinedClickable(
+            onLongClickLabel = longPressLabel,
+            onLongClick = { if (!press.accepts() || !select()) return@combinedClickable },
+            hapticFeedbackEnabled = false,
+            onClick = { if (!press.accepts() || !clear()) return@combinedClickable },
+        )
 
 @Composable
 internal fun selectionActions(

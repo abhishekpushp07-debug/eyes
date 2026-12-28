@@ -217,6 +217,14 @@ private fun messageOptions(
 ) {
     val access = LocalEarlierAccess.current ?: return
     val lex = Studio.lexicon
+    for (option in access.photos.textOptions(thread)) {
+        key(option) {
+            val text = remember { option }
+            session.menuOption(lex.text(LexKeys.LIVE_REPLY_ACTION), text.description, style, text.reply, text.canReply)
+            session.menuOption(lex.text(LexKeys.DECISION_SHOW_OPTIONS), text.description, style, text.select)
+            if (text.selected) session.menuOption(lex.text(LexKeys.CHAT_BACK), text.description, style, text.clear)
+        }
+    }
     // A hold or narrow viewport can prevent a reveal while the photo is still actionable.
     for (option in access.photos.options(thread)) {
         key(option) {

@@ -15,6 +15,8 @@ import studio.apps.chat.media.directPhotoAction
 import studio.apps.chat.media.photoBounds
 import studio.apps.chat.rememberControlAction
 import studio.apps.chat.timeline.LocalPhotoRoute
+import studio.apps.chat.timeline.LocalTextRoute
+import studio.apps.chat.timeline.TextRoute
 
 /** A text bubble owns its own message description, click, long press and accessible reply. */
 internal val LocalMessageReply = staticCompositionLocalOf<Modifier> { Modifier }
@@ -27,17 +29,17 @@ internal fun SwipeTarget.replyBubble(
     content: @Composable () -> Unit,
 ) {
     val route = LocalPhotoRoute.current?.takeUnless { text }
+    val message = LocalTextRoute.current?.takeIf { text }
     val allowed = replyPermission(route?.canReply ?: reply.canReply)
     val target: SwipeTarget
     val action: Modifier
-    if (route != null) {
+    if (message != null) {
+        val direct = bindTextReply(message, allowed)
+        action = if (direct == null) Modifier else Modifier.replyAction(label, direct, reply.onReply)
+        target = remember(this, direct) { copy(reply = reply.guarded(direct)) }
+    } else if (route != null) {
         val press = remember(route) { PressBounds(mutableStateOf(null)) }
-        val respond =
-            rememberControlAction {
-                if (!allowed()) return@rememberControlAction false
-                reply.onReply()
-                true
-            }
+        val respond = response(allowed)
         route.bindReply(press, respond)
         val direct = press.directPhotoAction(route) { replyShort && canReply() }
         action =
@@ -71,3 +73,21 @@ private fun replyPermission(canReply: () -> Boolean): () -> Boolean {
     val issued = canReply()
     return rememberControlAction { issued && canReply() }
 }
+
+@Composable
+private fun SwipeTarget.bindTextReply(
+    message: TextRoute,
+    allowed: () -> Boolean,
+): (() -> Boolean)? {
+    message.bindReply(response(allowed))
+    val direct = message.direct() ?: return null
+    return rememberControlAction { allowed() && direct() }
+}
+
+@Composable
+private fun SwipeTarget.response(allowed: () -> Boolean): () -> Boolean =
+    rememberControlAction {
+        if (!allowed()) return@rememberControlAction false
+        reply.onReply()
+        true
+    }
