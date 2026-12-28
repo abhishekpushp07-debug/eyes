@@ -1,0 +1,163 @@
+diff --git a/app/src/test/kotlin/studio/app/CachedOwnerChecks.kt b/app/src/test/kotlin/studio/app/CachedOwnerChecks.kt
+index 57dac765844fd127e359e419e45e2757a1bab50d..0ed830c32c432374ece03d9a4257c7668acbc806 100644
+--- a/app/src/test/kotlin/studio/app/CachedOwnerChecks.kt
++++ b/app/src/test/kotlin/studio/app/CachedOwnerChecks.kt
+@@ -12,7 +12,9 @@ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.layout.Layout
+ import androidx.compose.ui.semantics.CustomAccessibilityAction
+ import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsNode
+ import androidx.compose.ui.semantics.SemanticsOwner
++import androidx.compose.ui.semantics.clearAndSetSemantics
+ import androidx.compose.ui.semantics.customActions
+ import androidx.compose.ui.semantics.getAllSemanticsNodes
+ import androidx.compose.ui.semantics.semantics
+@@ -30,7 +32,9 @@ internal fun checkCachedOwner(mount: ((SemanticsOwner) -> Unit, @Composable () -
+     val bindReply = type.declaredMethods.single { it.name == "bindReply" }
+     val photo = type.declaredMethods.single { it.name == "bindPhoto" }
+     val local = Class.forName("$timeline.PhotoRouteKt").getMethod("getLocalPhotoRoute").invoke(null)
+-    val provided = local.javaClass.getMethod("provides", Any::class.java).invoke(local, route) as ProvidedValue<*>
++    val provide = local.javaClass.getMethod("provides", Any::class.java)
++    val provided = provide.invoke(local, route) as ProvidedValue<*>
++    val outside = provide.invoke(local, null) as ProvidedValue<*>
+     val bounds = Class.forName("studio.apps.chat.PressBounds").constructors.single { it.parameterCount == ONE }
+ 
+     fun press() = bounds.newInstance(mutableStateOf<Any?>(null))
+@@ -38,7 +42,8 @@ internal fun checkCachedOwner(mount: ((SemanticsOwner) -> Unit, @Composable () -
+     val reply = CustomAccessibilityAction("reply") { false }
+     val other = CustomAccessibilityAction("other") { error("invoked") }
+     val target = Modifier.size(SIDE.dp)
+-    for (moved in listOf(false, true)) {
++    for (source in CachedSource.entries) {
++        val moved = source == CachedSource.CHILD
+         val bound = press()
+         val image = press()
+ 
+@@ -51,7 +56,7 @@ internal fun checkCachedOwner(mount: ((SemanticsOwner) -> Unit, @Composable () -
+ 
+             fun retained() = raw.cachedReply(reply.label, merged)
+ 
+-            if (moved) {
++            if (moved || source.cleared) {
+                 assertThrows(IllegalStateException::class.java) { retained() }
+             } else {
+                 check(retained().stale.single() === reply.action)
+@@ -63,24 +68,71 @@ internal fun checkCachedOwner(mount: ((SemanticsOwner) -> Unit, @Composable () -
+             CompositionLocalProvider(provided) {
+                 bindReply.invoke(route, bound, reply.action, currentComposer, ZERO)
+                 photo.invoke(route, image, reply.action, reply.action, reply.action, null, currentComposer, ZERO, ZERO)
+-                Layout(content = {
++                source.row(target, outside, other, reply) {
++                    val press = bound.read("getModifier") as Modifier
+                     Box(
+-                        target.then(bound.read("getModifier") as Modifier).semantics(mergeDescendants = true) {
++                        target.then(press).semantics(mergeDescendants = !source.ancestor) {
+                             customActions = if (moved) listOf(other) else listOf(other, reply)
+                         },
+                     ) {
+                         Box(target.semantics { if (moved) customActions = listOf(reply) })
+                         Box(target.then(image.read("getModifier") as Modifier))
+                     }
+-                }) { children, constraints ->
+-                    val child = children.single().measure(constraints)
+-                    layout(child.width, child.height) {}
+                 }
+             }
+         }
+     }
+ }
+ 
++// An identical callback can merge from a sibling while the bound branch is cleared.
++internal fun SemanticsNode.mergesInto(owner: SemanticsNode): Boolean {
++    var node = this
++    while (node.layoutInfo !== owner.layoutInfo) {
++        if (node.config.isMergingSemanticsOfDescendants) return false
++        node = node.parent ?: return false
++        if (node.config.isClearingSemantics) return false
++    }
++    return true
++}
++
++private enum class CachedSource {
++    BOUND,
++    CHILD,
++    ANCESTOR,
++    SIBLING,
++    CLEARED,
++    ;
++
++    val ancestor get() = this == ANCESTOR || this == CLEARED
++    val cleared get() = this == SIBLING || this == CLEARED
++}
++
++// When the bound branch is cleared, an unrelated child contributes the very same Reply callback.
++@Composable
++private fun CachedSource.row(
++    target: Modifier,
++    outside: ProvidedValue<*>,
++    other: CustomAccessibilityAction,
++    reply: CustomAccessibilityAction,
++    content: @Composable () -> Unit,
++) {
++    Layout(content = {
++        Box(target.semantics(mergeDescendants = ancestor) {}) {
++            Box(if (cleared) target.clearAndSetSemantics {} else target.semantics {}) { content() }
++            if (cleared) {
++                Box(target.semantics(mergeDescendants = !ancestor) { customActions = listOf(other) }) {
++                    CompositionLocalProvider(outside) {
++                        Box(target.semantics { customActions = listOf(reply) })
++                    }
++                }
++            }
++        }
++    }) { children, constraints ->
++        val child = children.single().measure(constraints)
++        layout(child.width, child.height) {}
++    }
++}
++
+ private fun Class<*>.create(vararg args: Any): Any {
+     val constructor = declaredConstructors.single { !it.isSynthetic }
+     constructor.isAccessible = true
+diff --git a/app/src/test/kotlin/studio/app/RouteEdges.kt b/app/src/test/kotlin/studio/app/RouteEdges.kt
+index ce10b6e7df12d4774d66fccffe82c6bb02140ebc..97d2f834429f74de46b30d88463b4cfe94e9ca2f 100644
+--- a/app/src/test/kotlin/studio/app/RouteEdges.kt
++++ b/app/src/test/kotlin/studio/app/RouteEdges.kt
+@@ -238,7 +238,7 @@ internal fun List<SemanticsNode>.cachedReply(
+     val owner = nodes.single { retained in it.config.getOrNull(SemanticsActions.CustomActions).orEmpty() }
+     val modifier = source.press("getParent").read("getModifier") as Modifier
+     check(modifier.all { element -> owner.layoutInfo.getModifierInfo().any { it.modifier === element } })
+-    merged.checkMergedReply(label, retained.action, source, placed = false)
++    merged.checkMergedReply(owner, label, retained.action, source, placed = false)
+     val stale =
+         nodes.flatMap { node ->
+             val config = node.config
+@@ -262,22 +262,21 @@ internal fun SemanticsNode.returnedReply(
+     check(layoutInfo.isPlaced && route.flag("available") == YES)
+     check(ownsPress(route.exposed("getParent")))
+     checkTarget()
+-    merged.checkMergedReply(label, reply.action, route, placed = true)
++    merged.checkMergedReply(this, label, reply.action, route, placed = true)
+     return reply.action
+ }
+ 
+ private fun List<SemanticsNode>.checkMergedReply(
++    raw: SemanticsNode,
+     label: String,
+     action: () -> Boolean,
+     route: Any,
+     placed: Boolean,
+ ) {
+-    val owner =
+-        single { node ->
+-            val actions = node.config.getOrNull(SemanticsActions.CustomActions).orEmpty()
+-            actions.any { it.action === action }
+-        }
+-    val actions = owner.config[SemanticsActions.CustomActions]
++    val custom = SemanticsActions.CustomActions
++    val owner = single { it.config.getOrNull(custom)?.any { it.action === action } == true }
++    check(raw.mergesInto(owner))
++    val actions = owner.config[custom]
+     check(actions.single { it.label == label }.action === action)
+     check(actions.single { it.action === action }.label == label)
+     check(owner.locals()[checkNotNull(RouteLocals.route)] === route && owner.layoutInfo.isPlaced == placed)

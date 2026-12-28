@@ -1,0 +1,274 @@
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/EarlierAccess.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/EarlierAccess.kt
+index addd2f5..99833f1 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/EarlierAccess.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/EarlierAccess.kt
+@@ -102,11 +102,13 @@ internal fun bindEarlierAccess(follow: FollowLatest) {
+     }
+ }
+ 
++internal sealed interface RevealCut
++
+ internal data class TranscriptCut(
+     val press: PressBounds,
+     val token: Any,
+     val distance: Int,
+-)
++) : RevealCut
+ 
+ private fun PressBounds.cut(
+     crop: Rect,
+@@ -128,13 +130,13 @@ internal data class EarlierSlice(
+     val list: LazyListState,
+     val seq: Int,
+     val distance: Int,
+-    val child: TranscriptCut? = null,
++    val child: RevealCut? = null,
+     private val position: Pair<Int, Int> = list.firstVisibleItemIndex to list.firstVisibleItemScrollOffset,
+ ) {
+     val index get() = position.first
+     val offset get() = position.second
+ 
+-    fun current(): Boolean = child == null || child.press.token === child.token
++    fun current(): Boolean = child !is TranscriptCut || child.press.token === child.token
+ 
+     // Reverse layout. Move only the missing part of the message or its clipped control.
+     fun show(footer: Int = ZERO) = list.requestScrollToItem(index, offset + distance + footer)
+@@ -146,12 +148,12 @@ internal class HistoryRequest(
+     current: () -> Boolean,
+ ) {
+     private val text = access.photos.textRows[slice.seq]
+-    private val recovery = text?.recovery()
++    private val recovery = slice.child as? TextRecovery ?: text?.recovery()
+     val active = { current() && (recovery == null || recovery == access.photos.textRows[slice.seq]?.recovery()) }
+ 
+     // The reverse list pins the bottom of a row. Include its new padding only at the upper edge.
+-    val slice =
+-        if (recovery != null && slice.distance > ZERO) slice.copy(distance = slice.distance + recovery.gap) else slice
++    private val upper = slice.distance > ZERO || slice.child is TextRecovery
++    val slice = if (recovery != null && upper) slice.copy(distance = slice.distance + recovery.gap) else slice
+ 
+     fun show(footer: Int = ZERO) {
+         if (recovery != null && recovery.gap > NO_TEXT_GAP) text?.reserve(recovery.gap)
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/EdgeButtons.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/EdgeButtons.kt
+index 7b3abf0..0621034 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/EdgeButtons.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/EdgeButtons.kt
+@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.IntRect
+ import androidx.compose.ui.unit.LayoutDirection
+ import studio.apps.chat.gesture.expandedTouchBounds
+ import studio.engine.world.Item
++import studio.script.model.ir.Body
+ 
+ private const val ZERO = 0
+ private const val BOTH = 2
+@@ -43,15 +44,39 @@ internal class EdgeButtons(
+         return item?.takeIf { it.seq >= ZERO && it.seq.toLong() == row.key && !it.meta.forwarded }
+     }
+ 
+-    private fun clipped(
++    private fun compact(
++        item: Item.Bubble,
++        crop: Rect,
++        top: Float,
++    ): EarlierSlice? {
++        if (item.body !is Body.Text) return null
++        val recovery = access.photos.textRows[item.seq]?.recovery(crop) ?: return null
++        val inset = crop.top - top
++        if (inset < ZERO || inset * BOTH >= recovery.gap) return null
++        return EarlierSlice(list, item.seq, -inset.toInt(), recovery)
++    }
++
++    private fun reveal(
++        item: Item.Bubble,
+         source: LayoutCoordinates,
++        frame: LayoutCoordinates,
+         top: Boolean,
+-    ): Rect? {
++        available: Int,
++    ): EarlierSlice? {
+         val crop = source.visibleInRoot()
+         if (crop.isEmpty) return null
+         val y = source.positionInRoot().y
+         val cut = if (top) crop.top > y else crop.bottom < y + source.size.height
+-        return crop.takeIf { cut }
++        if (!cut) {
++            // A whole compact line can lose More while the top of its touch target is still clipped.
++            return if (top) compact(item, crop, frame.visibleInRoot().top) else null
++        }
++        val child = access.clippedTranscript(source, crop, top, available)
++        if (child == null && !item.needsReveal(crop.height, target.toFloat(), source.size.height, available)) {
++            return null
++        }
++        val step = child?.distance ?: source.revealDistance(crop, available, top)
++        return EarlierSlice(list, item.seq, step, child)
+     }
+ 
+     fun current(
+@@ -68,17 +93,12 @@ internal class EdgeButtons(
+         val slot = info.edgeSlot(area, top) ?: return null
+         val item = bubble(slot) ?: return null
+         val source = sourceFor(item.seq) ?: return null
+-        val crop = clipped(source, top) ?: return null
+-        val child = access.clippedTranscript(source, crop, top, area.height)
+-        if (child == null && !item.needsReveal(crop.height, target.toFloat(), source.size.height, area.height)) {
+-            return null
+-        }
++        val reveal = reveal(item, source, frame, top, area.height) ?: return null
++        val crop = source.visibleInRoot()
+         val offset = area.cornerOffset(crop.center.x < frame.visibleInRoot().center.x, top)
+         val corner = frame.localToRoot(Offset(offset.x.toFloat(), offset.y.toFloat()))
+         val button = Rect(corner, Size(target.toFloat(), target.toFloat()))
+         if (!clear(info, button, offset.y)) return null
+-        val step = child?.distance ?: source.revealDistance(crop, area.height, top)
+-        val reveal = EarlierSlice(list, item.seq, step, child)
+         return EdgeButton(item, offset, top, button, reveal)
+     }
+ 
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/EdgeViewport.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/EdgeViewport.kt
+index e4f4370..dc460f8 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/EdgeViewport.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/EdgeViewport.kt
+@@ -145,7 +145,7 @@ internal class EdgeViewport {
+         var buttons by remember(edges, placement) { mutableStateOf(edges.buttons(layout, frame)) }
+         // An unavailable voice can replace a toggle without changing the row size.
+         val tokens = edges.access.transcripts.map { it.token }
+-        LaunchedEffect(edges, layout, placement, swipes?.active, tokens) {
++        LaunchedEffect(edges, layout, placement, swipes?.active, tokens, edges.access.photos.interval) {
+             withFrameNanos { }
+             buttons = edges.buttons(layout, frame).filterNot { swipes?.crosses(it.bounds) == true }
+         }
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/TextRoute.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/TextRoute.kt
+index 2c01fe0..272004f 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/TextRoute.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/TextRoute.kt
+@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.setValue
+ import androidx.compose.runtime.staticCompositionLocalOf
++import androidx.compose.ui.geometry.Rect
+ import studio.apps.chat.PressBounds
+ import studio.apps.chat.rememberControlAction
+ import studio.script.model.LexKeys
+@@ -39,7 +40,7 @@ internal const val NO_TEXT_GAP = 0
+ internal data class TextRecovery(
+     val gap: Int,
+     private val tokens: List<Any>,
+-)
++) : RevealCut
+ 
+ // A receipt merges the child's Reply into the selectable parent. Route both from that parent's cut.
+ internal class TextRoute(
+@@ -68,11 +69,12 @@ internal class TextRoute(
+     }
+ 
+     // A delayed footer measurement must not recover a reused row or a superseded direct action.
+-    fun recovery(): TextRecovery? {
++    fun recovery(whole: Rect? = null): TextRecovery? {
+         if (gap <= NO_TEXT_GAP) return null
+         val press = selection?.press ?: return null
+         val row = press.token ?: return null
+         val crop = press.exposed?.visibleInRoot() ?: return null
++        if (whole != null && (!cut.whole || crop != whole)) return null
+         // The upper corner can still request a reveal when More supplies the full target.
+         val header = routes.token()
+         val padding = if (header == null) gap else NO_TEXT_GAP
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/HeaderPressTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/HeaderPressTest.kt
+index e65a139..11280e7 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/HeaderPressTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/HeaderPressTest.kt
+@@ -83,6 +83,78 @@ internal class HeaderPressTest : EdgePlacementFixture() {
+         reveal(1.3f, 21f, "Short note", 46)
+     }
+ 
++    private fun ComposeView.align(
++        body: String,
++        cut: Float,
++        header: Int,
++    ): Int {
++        val top = timelineNode().boundsInRoot.top
++        val scroll = checkNotNull(timelineNode().config[SemanticsActions.ScrollBy].action)
++        assertTrue(scroll(0f, top + cut - messageNode(body).boundsInRoot.bottom))
++        settleChat(36)
++        val full = -more().boundsInRoot.top.toInt()
++        shift.value = IntOffset(0, if (header == 0) -top.toInt() else full + header - 48)
++        settleChat(36)
++        if (header == 0) assertTrue(more().boundsInWindow.isEmpty)
++        assertEquals(header.toFloat(), more().boundsInWindow.height)
++        return full
++    }
++
++    @Test
++    fun compactTextCanRecoverWhenMoreClipsAfterReveal() {
++        val body = "Short note"
++        checkPlacement(21f, Body.Text(body)) { label, _ ->
++            val full = align(body, 21f, 48)
++            more().assertTarget()
++            assertEquals(21f, messageNode(body).boundsInWindow.height)
++            assertTrue(corner(label).click()())
++            settleChat(36)
++            assertEquals(38f, messageNode(body).boundsInWindow.height)
++            assertFalse(SemanticsActions.CustomActions in messageNode(body).config)
++            assertTrue(corners(label).isEmpty())
++            shift.value = IntOffset(0, full - 2)
++            settleChat(36)
++            assertEquals(46f, more().boundsInWindow.height)
++            val direct = messageNode(body)
++            assertEquals(38f, direct.boundsInWindow.height)
++            val root = Rect(0f, 0f, width.toFloat(), height.toFloat())
++            val frame = timelineNode().boundsInRoot.intersect(root)
++            assertEquals(43f, direct.touchBoundsInRoot.intersect(frame).height)
++            val reply = direct.config[SemanticsActions.CustomActions].single().action
++            val hold = checkNotNull(direct.config[SemanticsActions.OnLongClick].action)
++            val obsolete = corner(label).click()
++            for (offset in listOf(full, full - 2)) {
++                shift.value = IntOffset(0, offset)
++                Snapshot.sendApplyNotifications()
++                captureChat().recycle()
++                assertFalse(obsolete() || reply() || hold())
++            }
++            settleChat(36)
++            recover(body, label, frame)
++        }
++    }
++
++    private fun ComposeView.recover(
++        body: String,
++        label: String,
++        frame: Rect,
++    ) {
++        val corner = corner(label)
++        corner.assertTarget()
++        val reveal = corner.click()
++        assertTrue(reveal())
++        assertFalse(reveal())
++        settleChat(36)
++        assertTrue(corners(label).isEmpty())
++        val fresh = messageNode(body)
++        fresh.assertTarget()
++        assertEquals(48f, fresh.touchBoundsInRoot.intersect(frame).height)
++        assertNoQuote()
++        assertTrue(fresh.config[SemanticsActions.CustomActions].single().action())
++        settleChat(36)
++        assertQuote(body)
++    }
++
+     private fun ComposeView.recut(
+         body: String,
+         fullHeader: Int,
+@@ -120,15 +192,7 @@ internal class HeaderPressTest : EdgePlacementFixture() {
+     ) {
+         shift.value = IntOffset.Zero
+         checkPlacement(cut, Body.Text(body), scale) { label, _ ->
+-            val top = timelineNode().boundsInRoot.top
+-            val scroll = checkNotNull(timelineNode().config[SemanticsActions.ScrollBy].action)
+-            assertTrue(scroll(0f, top + cut - messageNode(body).boundsInRoot.bottom))
+-            settleChat(36)
+-            val full = -more().boundsInRoot.top.toInt()
+-            shift.value = IntOffset(0, if (header == 0) -top.toInt() else full + header - 48)
+-            settleChat(36)
+-            if (header == 0) assertTrue(more().boundsInWindow.isEmpty)
+-            assertEquals(header.toFloat(), more().boundsInWindow.height)
++            val full = align(body, cut, header)
+             val node = messageNode(body)
+             assertEquals(cut, node.boundsInWindow.height)
+             val original = clippedReply(photoMenuLabels.first(), timelineNode().boundsInRoot.top)
