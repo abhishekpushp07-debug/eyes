@@ -1157,6 +1157,19 @@ class JourneyMetricsTest(unittest.TestCase):
         for other in (self.action.replace("104", "105"), self.action.replace("root=0", "root=1")):
             self.summaries(rows + [reply, tap, other], header_version=2)
 
+    def test_intermediate_route_child_stays_with_nearest_custom_ancestor(self):
+        child = "routeEdge:1 12 0 1.3 104 1 0 19 1 0 0 1 0 -1 -1 -1 1"
+        rows = [self.target, self.context, self.window, self.compact_route, self.compact_access]
+        rows += [s.replace(" 12 ", " 18 ") for s in (self.compact_route, self.compact_access)]
+        witness = self.action.replace("37,21 tap=8", "19,12,18,21 tap=-2")
+        self.summaries(rows + [child, witness], header_version=2)
+        for path in ("19,18,12,21", "19,18,21", "19,21"):
+            other = witness.replace("19,12,18,21", path)
+            self.summaries(rows + [self.action, child, other.replace("104", "105")], header_version=2)
+            for pair in ([child, other], [other, child]):
+                with self.subTest(path=path, pair=pair), self.assertRaises(ValueError):
+                    self.summaries(rows + pair, header_version=2)
+
     def test_merged_action_cannot_borrow_a_known_sibling_or_ancestor(self):
         action = self.action.replace("tap=8", "tap=-2").replace("custom=-1", "custom=12")
         witness = self.action.replace("Edge=8", "Edge=9").replace("tap=8", "tap=-2")

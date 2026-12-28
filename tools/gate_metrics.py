@@ -652,16 +652,17 @@ def journey_metrics(lines, *, failed_methods, header_edges=False, header_version
                 path = (node,) if ancestors == "-1" else (node, *ancestors.split(","))
                 for child, parent in pairwise((*path, "-1")):
                     require(parents.setdefault((*key[:3], child), parent) == parent)
-                if node in owners[:2] or key in route_nodes:
-                    for parent in path:
-                        family = (*key[:3], parent)
-                        if family in routes:
-                            row = routes[family][1].get(node)
-                            require(row and (owners[0] != node or " tap=1 " in row)
-                                    and (owners[1] != node or " hold=1 " in row))
-                            break
-                    else:
-                        require(key not in route_nodes)
+                # Walk from the root so intermediate children also keep their nearest custom source.
+                family = None
+                for member in reversed(path):
+                    if (*key[:3], member) in routes:
+                        family = routes[(*key[:3], member)][1]
+                    if (*key[:3], "control" + member) in route_nodes:
+                        require(family and member in family)
+                if family and node in owners[:2]:
+                    row = family.get(node)
+                    require(row and (owners[0] != node or " tap=1 " in row)
+                            and (owners[1] != node or " hold=1 " in row))
                 for source in owners[2:]:
                     if source in ("-1", "-2"):
                         continue
