@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
@@ -53,7 +54,6 @@ private const val EDGE = 0
 private const val MENU_TIER = 2
 private const val HIDDEN = 0f
 private const val SHOWN = 1f
-private const val SCALE_IN = 0.06f
 
 internal enum class RowOption { INFO, SEARCH }
 
@@ -153,14 +153,15 @@ private fun rowMenuSurface(
     val panel =
         Modifier
             .padding(size.space8)
-            .graphicsLayer {
-                alpha = progress.value
-                scaleX = SHOWN - SCALE_IN * (SHOWN - progress.value)
-                scaleY = scaleX
-            }.shadow(size.space4, shape)
+            .graphicsLayer { alpha = progress.value }
+            .shadow(size.space4, shape)
     Surface(tier = MENU_TIER, modifier = panel, shape = shape) {
         Column(
-            Modifier.width(IntrinsicSize.Max).verticalScroll(rememberScrollState()).padding(vertical = size.space4),
+            Modifier
+                .widthIn(min = size.minTouchTarget)
+                .width(IntrinsicSize.Max)
+                .verticalScroll(rememberScrollState())
+                .padding(vertical = size.space4),
         ) {
             if (attach != null) {
                 val use = rememberControlAction { session.choose(attach) }
