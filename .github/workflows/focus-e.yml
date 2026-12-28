@@ -389,6 +389,19 @@ jobs:
               hit = re.search(r"Could not (?:GET|HEAD) '(https://repo\.maven\.apache\.org/maven2/org/robolectric/"
                               r"([a-zA-Z0-9_-]+)/([a-zA-Z0-9_.+-]+)/[a-zA-Z0-9_.+-]+)'[^\n]*status code (\d{3})", text)
               if not hit:
+                  # Emit only fixed failure categories and positions in the joined Kotlin sources.
+                  for reason in ("Compilation error", "Unresolved reference", "Argument type mismatch",
+                                 "Cannot access", "No value passed", "Conflicting overloads", "Could not resolve",
+                                 "status code 429", "Read timed out", "OutOfMemoryError", "daemon disappeared",
+                                 "No space left", "No tests found", "warnings found"):
+                      if reason in text:
+                          print(f"draft_diagnostic={reason}")
+                  positions = re.findall(
+                      r"^e: [^\n]*/((?:ActionEdgeTest|BubbleEdges|RouteEdges|NoticePhotoRecipientTest|ReplyBubble|"
+                      r"RowMenu|ComposeBubble|ComposeSelection|PhotoRoute|QuoteGestures|Selection|TextRoute)"
+                      r"\.kt:[0-9]{1,5}:[0-9]{1,5})\b", text, re.M)
+                  for position in sorted(set(positions))[:20]:
+                      print(f"draft_source={position}")
                   raise SystemExit("stage=gradle draft_reports=0 unclassified_failure=1")
               url, module, version, status = hit.groups()
               print(f"stage=gradle module=org.robolectric:{module}:{version} http={status}", flush=True)
