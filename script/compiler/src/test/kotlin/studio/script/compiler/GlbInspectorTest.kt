@@ -68,6 +68,18 @@ internal class GlbInspectorTest {
     }
 
     @Test
+    fun everyMeshMustContainPrimitives() {
+        fun read(mesh: String) = GlbInspector.inspect(modelBytes(layout = ModelLayout(mesh = "1", secondMesh = mesh)))
+
+        val model = read("""{"primitives":[{"attributes":{"POSITION":0}}]}""") as Inspection.Model
+        assertEquals(TRIANGLES.toLong() + VERTICES / CORNERS, model.mesh.triangles)
+        assertEquals(VERTICES.toLong() + VERTICES, model.mesh.vertices)
+        for (empty in listOf("{}", """{"primitives":[]}""")) {
+            assertTrue(empty, read(empty) is Inspection.Invalid)
+        }
+    }
+
+    @Test
     fun rejectsAQuotedMeshIndexEvenWhenTheMeshExists() {
         val bytes = modelBytes(layout = ModelLayout(mesh = "\"0\""))
         assertTrue(GlbInspector.inspect(bytes) is Inspection.Invalid)
@@ -203,6 +215,7 @@ internal data class ModelLayout(
     val mesh: String = "0",
     val imageBytes: Int = IMAGE_HEADER,
     val fallbackImage: String? = null,
+    val secondMesh: String? = null,
 )
 
 internal fun modelBytes(
@@ -219,6 +232,7 @@ internal fun modelBytes(
     val declared = extensions.optional?.let { ""","$it"""" }.orEmpty()
     val selected = if (extensions.selected) """$declared:{"source":0}""" else ""
     val fallback = layout.fallbackImage?.let { ",$it" }.orEmpty()
+    val secondMesh = layout.secondMesh?.let { ",$it" }.orEmpty()
     val source = extensions.source?.let { """"source":$it,""" }.orEmpty()
     val metadata =
         """
@@ -232,7 +246,7 @@ internal fun modelBytes(
          "materials":[{}],"nodes":[{"name":"box","mesh":${layout.mesh}},{"name":"front"},{"name":"back"}],
          "images":[{"bufferView":2,"mimeType":"image/ktx2"}$fallback],
          "textures":[{$source"extensions":{"KHR_texture_basisu":{"source":0}$selected}}],
-         "meshes":[{"primitives":[{"indices":${layout.indices},"attributes":{$attributes},"material":0}]}],
+         "meshes":[{"primitives":[{"indices":${layout.indices},"attributes":{$attributes},"material":0}]}$secondMesh],
          "extensionsUsed":["$extension"$declared],"extensionsRequired":["$extension"],
          "animations":[{}],"skins":[{}]}
         """.trimIndent().encodeToByteArray()

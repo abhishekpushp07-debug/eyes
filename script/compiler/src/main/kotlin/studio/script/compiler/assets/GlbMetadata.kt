@@ -31,7 +31,9 @@ internal class GlbMetadata(
         val materials = root.items("materials").size
         val meshes = root.items("meshes")
         for (mesh in meshes) {
-            for (primitive in mesh.jsonObject.items("primitives")) {
+            val primitives = mesh.jsonObject.items("primitives")
+            require(primitives.isNotEmpty())
+            for (primitive in primitives) {
                 countPrimitive(primitive.jsonObject, materials)
             }
         }
