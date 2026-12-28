@@ -1,0 +1,497 @@
+{
+ "log": [
+  {
+   "id": "daksh",
+   "grp": 1,
+   "n": "Daksh Raizada",
+   "l": [
+    {
+     "c": 1,
+     "i": "14",
+     "t": "Mysa ka client. Film star. Aaj raat Juhu mein show hai."
+    },
+    {
+     "c": 1,
+     "i": "109a",
+     "t": "Mysa ka muwakkil. 2016 ke mukadme mein bari."
+    },
+    {
+     "c": 1,
+     "i": "109a",
+     "t": "List mein pehla naam: 22 February.",
+     "add": 1
+    },
+    {
+     "c": 1,
+     "i": "473",
+     "t": "Hero. 2016 ke mukadme mein Mysa ne bachaaya."
+    },
+    {
+     "c": 1,
+     "i": "473",
+     "t": "22 February, 22.12 · Cooper.",
+     "add": 1
+    }
+   ]
+  },
+  {
+   "id": "kunal",
+   "grp": 1,
+   "n": "Kunal Sethi",
+   "l": [
+    {
+     "c": 1,
+     "i": "15",
+     "t": "List mein doosra naam: 25 February."
+    },
+    {
+     "c": 1,
+     "i": "105",
+     "t": "Gaane waala. 2012 ke mukadme mein Mysa ne bachaaya."
+    },
+    {
+     "c": 1,
+     "i": "105",
+     "t": "List mein doosra naam: 25 February.",
+     "add": 1
+    }
+   ]
+  },
+  {
+   "id": "lata",
+   "grp": 1,
+   "n": "Lata Pawar",
+   "l": [
+    {
+     "c": 1,
+     "i": "15",
+     "t": "List mein teesra naam: 29 February."
+    },
+    {
+     "c": 1,
+     "i": "105",
+     "t": "2014 ke mukadme mein Mysa ne bachaaya."
+    },
+    {
+     "c": 1,
+     "i": "105",
+     "t": "List mein teesra naam: 29 February.",
+     "add": 1
+    }
+   ]
+  },
+  {
+   "id": "revaa",
+   "grp": 1,
+   "n": "Narmada Salunke",
+   "l": [
+    {
+     "c": 1,
+     "i": "15",
+     "t": "List mein chautha naam: 4 March."
+    },
+    {
+     "c": 1,
+     "i": "64",
+     "n": "Revaa",
+     "t": "Passport pe naam Narmada Salunke. List mein chautha naam: 4 March."
+    }
+   ]
+  },
+  {
+   "id": "ratan",
+   "grp": 1,
+   "n": "Ratan Bhatia",
+   "l": [
+    {
+     "c": 1,
+     "i": "15",
+     "t": "List mein paanchvaan naam: 9 March."
+    },
+    {
+     "c": 1,
+     "i": "125",
+     "t": "Yash ke pita."
+    },
+    {
+     "c": 1,
+     "i": "125",
+     "t": "List mein paanchvaan naam: 9 March.",
+     "add": 1
+    }
+   ]
+  },
+  {
+   "id": "rohit",
+   "grp": 1,
+   "n": "Rohit Sanghvi",
+   "l": [
+    {
+     "c": 1,
+     "i": "125",
+     "t": "2016 ke mukadme mein Daksh ke saath. 29 February 2024, 23.52."
+    }
+   ]
+  },
+  {
+   "id": "yash",
+   "grp": 1,
+   "n": "Yash Bhatia",
+   "l": [
+    {
+     "c": 1,
+     "i": "125",
+     "t": "Ratan ka beta. 2016 ke mukadme mein Daksh ke saath. 9 August 2026, 13.10."
+    },
+    {
+     "c": 1,
+     "i": "143",
+     "t": "Do din pehle Mysa ko likha tha. Jawaab nahi gaya.",
+     "add": 1
+    }
+   ]
+  },
+  {
+   "id": "khata",
+   "grp": 1,
+   "n": "~Khata",
+   "l": [
+    {
+     "c": 1,
+     "i": "15",
+     "t": "Number ••001. Group Court Room 6 isi se chalta hai."
+    }
+   ]
+  },
+  {
+   "id": "mysa",
+   "grp": 2,
+   "n": "Mysa Sahay",
+   "l": [
+    {
+     "c": 1,
+     "i": "1",
+     "t": "Bachaav ki vakeel. Ghar Dadar."
+    },
+    {
+     "c": 1,
+     "i": "125",
+     "t": "Bachaav ki vakeel. Ghar Dadar, daftar Fort."
+    },
+    {
+     "c": 1,
+     "i": "125",
+     "t": "List mein chhatha naam: 9 March.",
+     "add": 1
+    }
+   ]
+  },
+  {
+   "id": "maa",
+   "grp": 2,
+   "n": "Maa",
+   "l": [
+    {
+     "c": 1,
+     "i": "39",
+     "t": "Mysa ki maa. Voice note bhejti hain."
+    }
+   ]
+  },
+  {
+   "id": "papa",
+   "grp": 2,
+   "n": "Papa",
+   "l": [
+    {
+     "c": 1,
+     "i": "39",
+     "t": "23 February ko barsi. Terah saal se har raat Mysa inko ek line likhti hai."
+    }
+   ]
+  },
+  {
+   "id": "ira",
+   "grp": 2,
+   "n": "Ira",
+   "l": [
+    {
+     "c": 1,
+     "i": "110",
+     "t": "Mysa ki junior vakeel."
+    }
+   ]
+  },
+  {
+   "id": "philo",
+   "grp": 2,
+   "n": "Philo",
+   "l": [
+    {
+     "c": 1,
+     "i": "32",
+     "t": "Mysa ke daftar mein. Diary rakhti hain."
+    }
+   ]
+  },
+  {
+   "id": "zarine",
+   "grp": 2,
+   "n": "Zarine",
+   "l": [
+    {
+     "c": 1,
+     "i": "429",
+     "t": "Mysa ki partner, Fort ke daftar mein."
+    }
+   ]
+  },
+  {
+   "id": "mugdha",
+   "grp": 2,
+   "n": "Mugdha",
+   "l": [
+    {
+     "c": 1,
+     "i": "310",
+     "t": "Captions ka kaam."
+    }
+   ]
+  },
+  {
+   "id": "abhishek",
+   "grp": 3,
+   "n": "Abhishek",
+   "l": [
+    {
+     "c": 1,
+     "i": "50",
+     "t": "Shaadi ki filmein edit karta hai. Mysa ke liye chhaanbeen bhi karta hai."
+    },
+    {
+     "c": 1,
+     "i": "276b",
+     "t": "Detective, Mysa ke liye. Andheri mein shaadi ki film kaatne ka kaam bhi."
+    }
+   ]
+  },
+  {
+   "id": "mini",
+   "grp": 3,
+   "n": "Mini",
+   "l": [
+    {
+     "c": 1,
+     "i": "167",
+     "t": "Abhishek ke saath edit suite mein. Film kaatne ka kaam."
+    }
+   ]
+  },
+  {
+   "id": "mummy",
+   "grp": 3,
+   "n": "Mummy",
+   "l": [
+    {
+     "c": 1,
+     "i": "167",
+     "t": "Abhishek ki maa."
+    }
+   ]
+  },
+  {
+   "id": "vikrant",
+   "grp": 4,
+   "n": "Vikrant Kadam",
+   "l": [
+    {
+     "i": "50",
+     "c": 1,
+     "t": "Unit 9 ke inspector. Mysa se court mein pehle bhi saamna hua hai."
+    },
+    {
+     "c": 1,
+     "i": "276b",
+     "t": "Inspector, Unit 9. Report teen line ki."
+    }
+   ]
+  },
+  {
+   "id": "sai",
+   "grp": 4,
+   "n": "Sai",
+   "l": [
+    {
+     "c": 1,
+     "i": "310",
+     "t": "Vikrant ki beti. Message bade aksharon mein likhti hai."
+    }
+   ]
+  },
+  {
+   "id": "munshi",
+   "grp": 4,
+   "n": "Munshi",
+   "l": [
+    {
+     "c": 1,
+     "i": "276b",
+     "t": "Unit 9. Duty sheet aur kaagaz inke paas."
+    }
+   ]
+  },
+  {
+   "id": "shinde",
+   "grp": 4,
+   "n": "PC Shinde",
+   "l": [
+    {
+     "c": 1,
+     "i": "276b",
+     "t": "Unit 9. 22 February ko Juhu mein stage pe."
+    }
+   ]
+  },
+  {
+   "id": "gawde",
+   "grp": 4,
+   "n": "PC Gawde",
+   "l": [
+    {
+     "c": 1,
+     "i": "276b",
+     "t": "Unit 9. 22 February ko Juhu mein tent pe."
+    }
+   ]
+  },
+  {
+   "id": "tambe",
+   "grp": 4,
+   "n": "PC Tambe",
+   "l": [
+    {
+     "c": 1,
+     "i": "276b",
+     "t": "Unit 9. 22 February ko Juhu mein Gate 2 pe."
+    }
+   ]
+  },
+  {
+   "id": "more",
+   "grp": 4,
+   "n": "PC More",
+   "l": [
+    {
+     "c": 1,
+     "i": "276b",
+     "t": "Unit 9. 22 February se Mysa ke ghar ke neeche, Dadar."
+    }
+   ]
+  },
+  {
+   "id": "rege",
+   "grp": 5,
+   "n": "V. S. Rege",
+   "l": [
+    {
+     "c": 1,
+     "i": "105",
+     "t": "Court Room 6 ke judge. Mysa ke teenon mukadme inhi ke saamne."
+    }
+   ]
+  },
+  {
+   "id": "judge",
+   "grp": 5,
+   "n": "Judge Sahab (forward)",
+   "l": [
+    {
+     "c": 1,
+     "i": "15",
+     "t": "Roz subah chhe baje ek phool bhejte hain."
+    }
+   ]
+  },
+  {
+   "id": "bhave",
+   "grp": 5,
+   "n": "N. Bhave",
+   "l": [
+    {
+     "c": 1,
+     "i": "105",
+     "t": "Sarkari vakeel. Teenon mukadme mein Mysa ke saamne."
+    },
+    {
+     "c": 1,
+     "i": "372d",
+     "n": "Nandini Bhave",
+     "t": "Sarkari vakeel. Teenon mukadme mein Mysa ke saamne."
+    },
+    {
+     "c": 1,
+     "i": "372d",
+     "t": "Daksh 1 March ko inhi ke paas sab likh ke dene waala tha.",
+     "add": 1
+    }
+   ]
+  },
+  {
+   "id": "gawaah",
+   "grp": 5,
+   "n": "2016 · Gawaah number ek",
+   "l": [
+    {
+     "c": 1,
+     "i": "105",
+     "t": "Sarkar ki taraf se. File mein naam pe kaali patti."
+    }
+   ]
+  },
+  {
+   "id": "raizada",
+   "grp": 6,
+   "n": "Mrs Raizada",
+   "l": [
+    {
+     "c": 1,
+     "i": "310",
+     "t": "Daksh ki maa."
+    }
+   ]
+  },
+  {
+   "id": "datta",
+   "grp": 6,
+   "n": "Datta",
+   "l": [
+    {
+     "c": 1,
+     "i": "318",
+     "t": "Juhu mein batti ka kaam.",
+     "g": "RIG"
+    }
+   ]
+  }
+ ],
+ "ab": [
+  {
+   "c": 1,
+   "d": "22 February",
+   "l": [
+    {
+     "t": "Group Court Room 6 mein chhe naam aaye, har naam ke aage ek tareekh. Chhatha Mysa ka."
+    },
+    {
+     "t": "Daksh 1 March ko sarkari vakeel Nandini Bhave ko sab likh ke dene waala tha."
+    },
+    {
+     "t": "Mysa ne usko likha, “Tumhe andaza hai mera kya hoga”, aur mita diya. Group mein wahi line aayi."
+    },
+    {
+     "t": "Daksh Raizada Juhu mein stage tak nahi pahuncha. 22.12 · Cooper."
+    }
+   ]
+  }
+ ]
+}

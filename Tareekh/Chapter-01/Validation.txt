@@ -1,0 +1,37 @@
+TAREEKH   /   01     •     PRIVATE BUILD
+Automated checks and editorial review
+
+Opening film
+75.000 seconds, 720 × 1280, 24 fps, 1,800 frames. H.264 video and AAC audio.
+Nine timed sections. Full FFmpeg decode without errors. Playback and skip checked.
+The on-screen text carries the context and instructions without narration.
+
+Story and route checks
+The saved reading path is generated from the same player used for the interactive HTML.
+The printed story follows one path. Icons in dialogue can appear as short text cues.
+The guide is 20 pages including its first substantive page.
+Suspense review covered what is knowable before a tap, disclosure order, the distinction
+between observation and deduction, and correspondence between early and late wording.
+Continuity review covered the photo sequence, the two remembered evenings, perspective
+changes, the handoff between phone owners, and branch-specific observations.
+Editorial decision: retain the cold open, put the disagreement after evidence of trust,
+and keep the last section free of an explanatory reconciliation.
+
+Node 24.24.0 / 600 deterministic routes, including a match to the selected reader path.
+593 of 593 event IDs visited. 81 of 81 options tested. 5,090 invalid-answer retries.
+34–36 prompts per run, including single actions. Every test route reached the ending.
+Assertions cover source identity, known people and evidence IDs, several mutually
+exclusive outcomes, delayed transcript access and exact draft correspondence.
+The tester does not enumerate every possible combination or measure player emotion.
+
+Headless Chromium / local HTML
+360 × 844 and 430 × 844, two complete browser paths. Rewind to the first choice
+cleared late evidence in both. Neither run exceeded its viewport width.
+375 × 844, marked a paper, reloaded, resumed, entered the reader and returned to play.
+390 × 844, checked video playback, skip, group exit, people list, reload and auto-read.
+No physical handset, native Android build or human audience study was used.
+The next playtest targets in the guide are proposed measures, not measured results.
+
+Recheck after changes
+Run python3 build.py followed by node verify.cjs. Recheck the mobile layout, captions
+and save state separately. Do not use old player saves to certify a changed script.

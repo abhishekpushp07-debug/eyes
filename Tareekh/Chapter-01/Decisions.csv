@@ -1,0 +1,132 @@
+﻿Event,Phone,Prompt,Mode,Choice,Text,Response,Flags,Retry on this option,Evidence,Optional look
+14,Mysa,Anjaan number ne mujhe naam se bulaaya hai. Group mein ab tak sab chup hain. Main kya karoon?,choice,1,Bina jawaab diye list ka screenshot le loon.,Mysa ne poori list ek tasveer mein le li. Upar ghadi bhi aa gayi. 06.01.,,False,,False
+14,Mysa,Anjaan number ne mujhe naam se bulaaya hai. Group mein ab tak sab chup hain. Main kya karoon?,choice,2,“Galat number.” likh ke dekhoon.,"~Khata · “Number sahi hai, Ms. Sahay. Kursi bhi.”
+Mysa ne list ka screenshot le liya.",GALAT,False,,False
+14,Mysa,Anjaan number ne mujhe naam se bulaaya hai. Group mein ab tak sab chup hain. Main kya karoon?,choice,3,Group chhod doon.,"06.01 · You left
+06.01 · ~Khata added you
+~Khata · “Kursi khaali nahi hui, Ms. Sahay. Darj.”
+Mysa ne upar jaa ke list ka screenshot le liya.",UTHI,False,,False
+37,Mysa,IT waalon ko jawaab chahiye ki notice mil gaya. Kya bhejoon?,choice,1,“Notice mil gaya.”,"Keyboard khula. Space bar pe chhote aksharon mein likha tha, Khata.",,False,,False
+37,Mysa,IT waalon ko jawaab chahiye ki notice mil gaya. Kya bhejoon?,choice,2,Philo ko mail karoon ki mujhe is par aitraaz hai.,"07.15 · Aitraaz darj hua.
+Philo · “Mail file kar diya, madam. IT se baat karti hoon. — P”
+Draft abhi bhi save ho rahe hain. Space bar pe likha hai, Khata.",MAIL1,False,,False
+50,Mysa,Dono ko subah waali list bhejni hai. Pehle kisko bhejoon?,choice,1,Abhishek ko. Woh number ka pata laga sakta hai.,Mysa ko uski chat dhoondhni nahi padi. Sabse upar thi.,ABHI1,False,,False
+50,Mysa,Dono ko subah waali list bhejni hai. Pehle kisko bhejoon?,choice,2,Inspector Kadam ko. Aaj ki tareekh unhein dikhaani hai.,Mysa ne Unit 9 waale Kadam ki chat kholi. Unke pichhle message mein bhi sirf teen line thin.,,False,,False
+71,Mysa,Daftar ke is naye keyboard ka kya karoon?,choice,1,Philo se poochhoon ki ye kisne lagwaaya.,"Philo · “Zarine madam ke CA ne, madam. Ledgerline waalon ka hai. Sabke ghanton ka hisaab isi se banta hai.”
+“Naam pe mat jaaiye. Fort ki har doosri dukaan mein ek khata hota hai. — P”",,False,,False
+71,Mysa,Daftar ke is naye keyboard ka kya karoon?,choice,2,Hata doon.,"Khata hata diya gaya.
+07.49 · Ledgerline · Office profile
+Khata phir laga diya gaya hai. Draft save ho rahe hain.",REMOVED1,False,,False
+71,Mysa,Daftar ke is naye keyboard ka kya karoon?,choice,3,Filhaal rehne doon.,Mysa ne chat band kar di. “Khaaya?” ka jawaab bhi reh gaya.,,False,,False
+94,Mysa,Teenon faislon ke aakhri panne khule hain. Faisle se pehle kaun si baat teenon mein ek jaisi hai?,choice,1,"Court ka kamra, judge aur dono taraf ke vakeel.","Kamra 6. Judge V. S. Rege. Sarkar ki taraf se N. Bhave. Aaropiyon ki taraf se Mysa Sahay.
+2012, 2014, 2016. Teenon baar uske client bari hue the.",,False,P02,False
+94,Mysa,Teenon faislon ke aakhri panne khule hain. Faisle se pehle kaun si baat teenon mein ek jaisi hai?,choice,2,Wahi log baar baar katghare mein aaye.,"Pehle Sethi, phir Pawar. Aakhri baar teen aur naam hain. Koi dobaara nahi aaya.",,True,P02,False
+94,Mysa,Teenon faislon ke aakhri panne khule hain. Faisle se pehle kaun si baat teenon mein ek jaisi hai?,choice,3,Teenon case ka faisla ek hi saal hua.,Pehle do faislon ke beech do saal hain. Phir do saal aur.,,True,P02,False
+104,Mysa,Group se do naam hate. Akhbaar mein do mauton ki khabar hai. Inke sahaare main kya yakeen se likh sakti hoon?,choice,1,Ghadi ka waqt dono baar milta hai. Maut ka din pakka karna baaki hai.,"Mysa ne dono waqt saath likhe.
+Sanghvi · 23.52 / 23.52
+Bhatia · 13.10 / 13.10
+Maut ki tareekh ki jagah pen ki nok se bas ek ek bindi lagaayi.",,False,P03 P04,False
+104,Mysa,Group se do naam hate. Akhbaar mein do mauton ki khabar hai. Inke sahaare main kya yakeen se likh sakti hoon?,choice,2,Maut ke agle din dono ko group se hataaya.,1 March aur 10 August ko akhbaar chhape the. Khabar mein maut ki ghadi hai. Din kahaan likha hai?,,True,P03 P04,False
+104,Mysa,Group se do naam hate. Akhbaar mein do mauton ki khabar hai. Inke sahaare main kya yakeen se likh sakti hoon?,choice,3,Group aaj bana hai. Puraani tareekhein baad mein likhi hain.,“Created 14 Mar 2020” group banne ki tareekh hai. Aaj subah 05.58 pe ek naya naam juda tha.,,True,P03 P04,False
+104,Mysa,Group se do naam hate. Akhbaar mein do mauton ki khabar hai. Inke sahaare main kya yakeen se likh sakti hoon?,choice,4,Dono ne khud hi group chhod diya tha.,Revaa nikli toh “left” likha aaya tha. In dono ke aage “removed” hai.,,True,P03 P04,False
+109,Mysa,Kadam ko abhi bhi lagta hai koi paise ainthna chahta hai. Kya bhejoon ki woh puraane haadson ka record nikaalein?,choice,1,Teenon case ke faislon ke aakhri panne.,"Vikrant · “Ye faisle toh koi bhi padh sakta hai, Ms. Sahay. Isse mera andaaza nahi badla.”",,True,P03 P04,False
+109,Mysa,Kadam ko abhi bhi lagta hai koi paise ainthna chahta hai. Kya bhejoon ki woh puraane haadson ka record nikaalein?,choice,2,Court Room 6 ki Group info.,Vikrant · “Do naam hataaye hain. Hua kya tha inke saath?”,,True,P03 P04,False
+109,Mysa,Kadam ko abhi bhi lagta hai koi paise ainthna chahta hai. Kya bhejoon ki woh puraane haadson ka record nikaalein?,choice,3,Akhbaar ki dono cuttings.,Vikrant · “Haadson ki khabar padh li. Inka group se kya lena dena hai?”,,True,P03 P04,False
+109,Mysa,Kadam ko abhi bhi lagta hai koi paise ainthna chahta hai. Kya bhejoon ki woh puraane haadson ka record nikaalein?,choice,4,Group info aur akhbaar ki dono cuttings saath bhejoon.,"Vikrant · “Thamba. Record nikalwaata hoon.”
+Chaar minute baad jawaab aaya.
+Vikrant · “08.40. Sanghvi ki maut 29 February 2024 ko 23.52 par darj hui. Bhatia ki 9 August 2026 ko 13.10 par.”
+“Dono baar usi minute group se naam hataaya gaya.”
+“Dono file haadsa likh ke band ki thin. Phir khulwa raha hoon. Do sipahi Juhu bheje hain.”
+Ek aur line aayi.
+“Ye hamaari kami hai.”",,False,P03 P04,False
+123,Mysa,Ratan Bhatia ka beta Yash. Uski puraani chat abhi bhi phone pe thi.,act,1,Yash ki puraani chat kholo,Aakhri message uski taraf se aaya tha.,,False,,False
+128,Mysa,Yash ne likha tha ki Papa ko mat bataana. Mysa ne us din Yash ko bhi jawaab nahi diya tha. Ab Ratan se kya kahein?,choice,1,“Yash ne August 2026 mein aapse kisi ajeeb message ka zikr kiya tha?”,Ratan · “Nahi beta. Yash mujhse kuch nahi chhupata tha.”,ASKED,False,,False
+128,Mysa,Yash ne likha tha ki Papa ko mat bataana. Mysa ne us din Yash ko bhi jawaab nahi diya tha. Ab Ratan se kya kahein?,choice,2,Unhein seedha Yash ka message dikha doon.,"Ratan · “Usne tumhe likha tha. Aur tumne jawaab nahi diya.”
+“‘Papa ko mat batana.’ Theek hai. Tumne nahi bataaya.”",,False,,False
+129,Mysa,"“Mujhse kuch nahi chhupata tha.”
+Ab unhein dikhaana padega.",act,1,Yash ka aakhri message bhejo,"Poora ek minute. Jitni baar typing dikhta hai, Mysa ki ungli phone par chali jaati hai.
+Ratan · “‘Papa ko mat batana, hansenge.’”
+“Bataaya tha usne, beta. Saat ki raat. Khaane pe.”
+“Main hansa tha.”
+“Maine kaha launch pe dhyaan de.”",,False,P05,False
+141,Mysa,Mysa ne uska pehla jawaab phir padha. “Akela.” Ab kya likhoon?,choice,1,Show rehne do. Abhi ghar chale jaao.,"Daksh · “Ghar pe Mummy hain. Meri shakal dekhi toh seedha doctor ko phone karengi.”
+“Show karke seedha ghar. Ek minute, rukiye.”
+“Cab book kar li, paune das ki. Driver se baat ho gayi hai. Show khatam hone tak rukega.”",HOME,False,,False
+141,Mysa,Mysa ne uska pehla jawaab phir padha. “Akela.” Ab kya likhoon?,choice,2,Logon ke beech raho. Sirf seal-band bottle se paani peena. Kisi ke haath ka kuch mat lena.,"Daksh · “Seal-band hi peeta hoon, Mysa-ji. Apni alag peti aati hai. DR ONLY. Aapne hi toh rider mein likhwaaya tha.”",,False,,False
+145,Mysa,Sandwich ke kaagaz pe chutney ka hara tikona phail raha hai. Court nikalne se pehle khaa loon?,choice,1,Abhi khaa leti hoon.,"Jitna Ira rakh gayi thi, Mysa ne kha liya. Usi kaagaz pe bail ke order ka number likh liya.",ATE,False,,False
+145,Mysa,Sandwich ke kaagaz pe chutney ka hara tikona phail raha hai. Court nikalne se pehle khaa loon?,choice,2,Baad mein.,Mysa ne sandwich ke neeche se file kheench li. Ab file pe bhi ek hara tikona hai.,,False,,False
+164tap,Abhishek,,act,1,Vakeel sahiba ka bill kholo,,,False,,False
+163c,Abhishek,"Pehle do logon ko jo mila tha, woh Daksh ko nahi mila. Kya?",choice,1,Apni tareekh aane se pehle teen din ki mohlat.,"Rohit ko 26 February ko joda. 29 ko hataaya. Yash ko 6 August ko joda. 9 ko hataaya.
+Daksh aaj subah 05.58 pe juda hai. Uske paas ek poora din bhi nahi hai.",,False,P03,False
+163c,Abhishek,"Pehle do logon ko jo mila tha, woh Daksh ko nahi mila. Kya?",choice,2,"Jodne ka waqt. Pehle do ke saath minute bhi likha hai, Daksh ke saath nahi.",Daksh ke aage 05.58 likha hai. Pehle do ke aage jo ghadi hai woh kis kaam ki hai?,,True,P03,False
+163c,Abhishek,"Pehle do logon ko jo mila tha, woh Daksh ko nahi mila. Kya?",choice,3,Alag group ka bulaava. Unki list kisi aur group mein thi.,Teenon naam ek hi group ki jaankaari mein hain. Bas ek ka hissa alag hai.,,True,P03,False
+182,Abhishek,Vakeel sahiba ko thaali ki photo ke saath kya likhoon?,choice,1,"Bhindi, daal, do roti. Aaj bhindi ko chaar star.",,,False,,False
+182,Abhishek,Vakeel sahiba ko thaali ki photo ke saath kya likhoon?,choice,2,"Crew ki thaali. Daal mein paani zyaada, pyaar kam. Dhaai star.",,,False,,False
+182,Abhishek,Vakeel sahiba ko thaali ki photo ke saath kya likhoon?,choice,3,Aaj dono rotiyaan gol nikli hain. Ye khabar hai.,,,False,,False
+205,Abhishek,Daksh ke paani ki peti kahaan jaake ruki? Bunty se usi camera ki tasveer nikalwaao.,choice,1,Suite 214 mein.,Kamre ke andar koi camera nahi hai. Lekin lift ka camera toh chal raha tha. Usmein koi peti nahi aayi.,,True,W0101 P09 P08,False
+205,Abhishek,Daksh ke paani ki peti kahaan jaake ruki? Bunty se usi camera ki tasveer nikalwaao.,choice,2,Saamaan waale tent ki mez pe. Cam 4.,Ladke ne kaale tape waali peti mez pe rakhi. Andar baarah bottle thin. Paas khadi mahila constable ki nazar peti pe thi.,,False,W0101 P09 P08,False
+205,Abhishek,Daksh ke paani ki peti kahaan jaake ruki? Bunty se usi camera ki tasveer nikalwaao.,choice,3,"Stage ke peechhe, left wing mein.","Gate pe dono ladke saath the. Stage ke peechhe jo safed peti khuli, usmein roshni ki ladiyaan thin.",,True,W0101 P09 P08,False
+213,Abhishek,"Teenon show mein Daksh ne kaun sa kaam khud kiya? Dekho, kya rider mein bhi yahi shart hai?",choice,1,Entry ke liye har baar safed kurta chuna.,Jaipur waale mein kaala pehna hai. Uske haath dekho.,,True,V0101 V0102 V0103 P08,False
+213,Abhishek,"Teenon show mein Daksh ne kaun sa kaam khud kiya? Dekho, kya rider mein bhi yahi shart hai?",choice,2,Pehla gaana har baar ek hi rakha.,Dubai mein tabla hai. Baaki dono mein seeti. Gaana shuru hone se zara pehle dekho.,,True,V0101 V0102 V0103 P08,False
+213,Abhishek,"Teenon show mein Daksh ne kaun sa kaam khud kiya? Dekho, kya rider mein bhi yahi shart hai?",choice,3,Pehli batti khud jalaayi. Har baar light ke board ka pehla fader uthaaya.,"Dubai, Jaipur, Pune. Andhere mein uska haath aaya. Console pe pehla fader utha toh uska chehra dikha. Rider ki chhathi shart bhi yahi hai.
+Pune ki film mein toh usne kaha bhi tha, “Batti main khud jalata hoon.”",,False,V0101 V0102 V0103 P08,False
+226btap,Abhishek,,act,1,“Thodi der rukoge?” · Puraani chat mein dhoondho,"31 December · “Darr lag raha hai. Thodi der rukoge?”
+Neeche Abhishek ka apna jawaab tha.
+“Kitni der?”",,False,,False
+235d,Abhishek,Badi screen pe kis jagah nazar rakhoon?,choice,1,Cam 5 pe stage ka baayaan hissa. Wahin console hai.,"Bunty · “done sir. console full screen”
+Ab chaar star waali jagah saamne hai. Tent kone mein maachis ki dibbi jitna dikhta hai.",BADA5,False,P09 P08,False
+235d,Abhishek,Badi screen pe kis jagah nazar rakhoon?,choice,2,Cam 4 pe tent ki mez. Paani aur peda.,"Bunty · “sir wahaan toh bas paani aur mithai hai 🌼 theek hai”
+Ab do star waali jagah saamne hai. Console kone mein maachis ki dibbi jitna dikhta hai.",BADA4,False,P09 P08,False
+255btap,Vikrant,,act,1,"“Achha, ek ek karke bataaiye. Kya dekha aapne?”",,,False,,False
+276,Vikrant,More subah se Mysa Sahay ke ghar ke neeche hain. Duty sheet mein unke naam ke aage kya likhoon?,choice,1,Kaaran ki jagah khaali rehne do.,Munshi · “Ji saheb.”,,False,P13,False
+276,Vikrant,More subah se Mysa Sahay ke ghar ke neeche hain. Duty sheet mein unke naam ke aage kya likhoon?,choice,2,"Pehle likh ke dekho, phir mita do.","18.41 · Draft deleted · “Soochi ka chhatha naam.”
+Munshi · “Saheb?”",,False,P13,True
+299,Vikrant,Gate 2 se sirf Tambe ko hata sakta hoon. Kis jagah pehra bithaaoon?,dispatch,1,Jahaan pehle seedhi rakhi thi.,"Tambe lohe ke dhaanche ke neeche pahunch gaya. Upar baitha ladka neeche aane ke liye seedhi waapas maang raha hai.
+Ab Gate 2 pe koi reserve mein nahi hai.",,False,P10 P16,False
+299,Vikrant,Gate 2 se sirf Tambe ko hata sakta hoon. Kis jagah pehra bithaaoon?,dispatch,2,Neeche latakti ladi ke paas.,"Tambe ladi ke neeche khada ho gaya. Uski topi pe gende ki ek patti giri.
+Ab Gate 2 pe koi reserve mein nahi hai.",,False,P10 P16,False
+299,Vikrant,Gate 2 se sirf Tambe ko hata sakta hoon. Kis jagah pehra bithaaoon?,dispatch,3,"Console ke bagal mein, side panel ke paas.","Teen penchon mein seedhi lakeer. Chauthe mein chaukona gaddha. Pench badla hai. Andar ka haal nahi maaloom.
+Tambe console pe pahunch gaya. Ab Gate 2 pe koi reserve mein nahi hai.",RIG,False,P10 P16,False
+299,Vikrant,Gate 2 se sirf Tambe ko hata sakta hoon. Kis jagah pehra bithaaoon?,dispatch,4,Tray le jaate ladke ke peechhe.,"Tambe ladke ke peechhe tent tak gaya. Wahaan mez pe Gawde pehle se khadi hain.
+Ab Gate 2 pe koi reserve mein nahi hai.",,False,P10 P16,False
+305,Vikrant,Datta ka kehna hai ki console band hi rehta hai. Jawaab mein kya bhejoon?,choice,1,19.30 ki paani ki peti waali photo.,Datta · “paani mera kaam nahi hai saheb 🙏”,,True,P10 P16 P15,False
+305,Vikrant,Datta ka kehna hai ki console band hi rehta hai. Jawaab mein kya bhejoon?,choice,2,Stage ki dono photo. 16.05 aur 19.31.,Datta · “ek screw dheela tha saheb. chhe baje maine kas diya. bas 🙏”,,False,P10 P16 P15,False
+305,Vikrant,Datta ka kehna hai ki console band hi rehta hai. Jawaab mein kya bhejoon?,choice,3,Sirf 19.31 ki stage waali photo.,Datta · “yahi pench hai saheb. shuru se aisa hi hai 🙏”,,True,P10 P16 P15,False
+316,Vikrant,Sai ne phir khaane ka poochha hai. Usi waqt do naachti jodiyon ke beech Vikrant ko Mysa Sahay dikh gayi. Pehle kidhar dekhoon?,choice,1,Sai ko jawaab doon.,"Vikrant ne Sai ko “Ho.” likha. Jab tak sir uthaaya, Mysa phone kaan se hata rahi thi. Chehra woh nahi tha jo paanch minute pehle tha.
+Sai · “JHOOTH. DABBA DIKHAO.”",,False,,False
+316,Vikrant,Sai ne phir khaane ka poochha hai. Usi waqt do naachti jodiyon ke beech Vikrant ko Mysa Sahay dikh gayi. Pehle kidhar dekhoon?,choice,2,Mysa ki taraf dekhoon.,"Poore bees second woh sunti rahi. Kuch boli nahi. Phir jis haath se pallu thaame khadi thi, woh haath neeche gir gaya.
+Sai ko baad mein jawaab gaya. “Ho.”",FACE,False,,False
+318a,Vikrant,,act,1,Kaat do,,,False,,False
+371a,Mysa,"20.40 · Juhu, lawn",act,1,44 second ka voice note kholo · transcript,,,False,,False
+372c,Mysa,,act,1,Mita do,“hoga” ke baad ki patli lakeer jalti bujhti rahi. Mysa ne poori line chuni. Mita di.,,False,,False
+386,Mysa,Daksh ki maa ko kya jawaab doon?,choice,1,"So jaaiye, Aunty.",Mrs Raizada · “Jeeti raho. Usse kehna dabba khaali waapas laaye.”,SOJA,False,,False
+386,Mysa,Daksh ki maa ko kya jawaab doon?,choice,2,Main aapko phone karti hoon.,Mrs Raizada · “Theek hai. Main jaag rahi hoon.”,,False,,False
+389,Mysa,Daksh 1 March ko sarkari vakeel ko sab likh ke dena chahta hai. Ab use kya bhejoon?,choice,1,"Theek kar do, Daksh. Jo hoga, dekha jayega.",21.17 · Do neele tick.,BLESSED,False,,False
+389,Mysa,Daksh 1 March ko sarkari vakeel ko sab likh ke dena chahta hai. Ab use kya bhejoon?,choice,2,Kal subah baat karenge.,21.17 · Do neele tick.,,False,,False
+389,Mysa,Daksh 1 March ko sarkari vakeel ko sab likh ke dena chahta hai. Ab use kya bhejoon?,choice,3,"Daksh, yeh mat karna.",21.17 · Do neele tick.,FORBADE,False,,False
+390,Mysa,,act,1,Zarine ko phone milaao,,,False,,False
+416,Mysa,Daksh ne mic waala haath utha ke Mysa ko apne paas bulaaya. Kya karoon?,choice,1,Lawn paar karke khud uske paas jaaoon.,Mysa ne pallu lapeta aur lawn paar kiya.,WENT,False,,False
+416,Mysa,Daksh ne mic waala haath utha ke Mysa ko apne paas bulaaya. Kya karoon?,choice,2,Yahin se Inspector ko phone karoon.,Mysa ne wahin se Kadam ka number milaaya.,,False,,False
+417a,Mysa,,act,1,Dhakkan ghumaao,,,False,,False
+426a,Mysa,,act,1,"“Inspector, bottle rukvaaiye.”",Phone ke us paar Kadam ki awaaz door hui. “Shinde. Bottle.”,,False,,False
+445,Mysa,Kadam ko aaj shaam ke khaane ka saboot chahiye. Kaun si copy bhejoon?,choice,1,11.20 ki vanity van waali photo.,Vikrant · “Dabba dikh raha hai. Ye das ghante pehle ki hai. Shaam ki bhejiye.”,,True,P19 P20 P0103,False
+445,Mysa,Kadam ko aaj shaam ke khaane ka saboot chahiye. Kaun si copy bhejoon?,choice,2,Pede ki dono tasveerein. 20.54 aur 20.56 ki.,"Vikrant · “Pede ki tray seal karwa di hai. Lawn waali bottle bhi.”
+“Mez pe das bottle hain. Lawn waali mila ke gyarah. Ginti poori hai.”",,False,P19 P20 P0103,False
+445,Mysa,Kadam ko aaj shaam ke khaane ka saboot chahiye. Kaun si copy bhejoon?,choice,3,Ira ka message. 19.05 pe suite mein kya hua tha.,Vikrant · “Chauthi bottle ki baat Gawde ne saadhe saat baje likh li thi. Uske baad usne sabke saamne kya khaaya?”,,True,P19 P20 P0103,False
+447a,Mysa,Dono tasveerein do minute ke faasle pe li gayi hain. Meri nazar kahaan rukti hai?,choice,1,Aadhe pede pe.,Doosri tasveer mein Mysa der tak aadha peda dekhti rahi.,NISHAAN_PEDA,False,P19 P20,False
+447a,Mysa,Dono tasveerein do minute ke faasle pe li gayi hain. Meri nazar kahaan rukti hai?,choice,2,Paani ki peti pe.,Mysa ne pehli tasveer mein peti dekhi. Phir doosri mein. Phir waapas pehli mein.,NISHAAN_PETI,False,P19 P20,False
+447a,Mysa,Dono tasveerein do minute ke faasle pe li gayi hain. Meri nazar kahaan rukti hai?,choice,3,Kinaare khade mehmaan pe.,Mysa ki nazar uske uthe hue phone pe ruki. Ye do minute uske phone mein bhi hain.,NISHAAN_MEHMAAN,False,P19 P20,False
+447a,Mysa,Dono tasveerein do minute ke faasle pe li gayi hain. Meri nazar kahaan rukti hai?,choice,4,Kahin nahi.,Mysa ne photo chhoti kar di. Ab shakkar ke daane nahi dikhte.,,False,P19 P20,False
+455,Mysa,,act,1,Mrs Raizada ko phone milaao,,,False,,False
+472,Mysa,"Kal ki line ab bhi saamne hai.
+“Aaj bhi jeet gayi. Aap hote toh poochhte, kisse.”
+
+Aaj Papa ko kya likhoon?",choice,1,Aaj haar gayi.,,,False,,False
+472,Mysa,"Kal ki line ab bhi saamne hai.
+“Aaj bhi jeet gayi. Aap hote toh poochhte, kisse.”
+
+Aaj Papa ko kya likhoon?",choice,2,Aaj ek aadmi mara. Uski vakeel main thi.,,,False,,False
+472,Mysa,"Kal ki line ab bhi saamne hai.
+“Aaj bhi jeet gayi. Aap hote toh poochhte, kisse.”
+
+Aaj Papa ko kya likhoon?",choice,3,Aaj kisi ne woh padh liya jo maine bheja nahi tha.,,,False,,False
