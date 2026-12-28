@@ -1,0 +1,271 @@
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeSelection.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeSelection.kt
+index 851f674dd4eb6e17677996454356870c260c6338..16682a11b2ab093a3333d62160940d787e8f3f9a 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeSelection.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeSelection.kt
+@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.sizeIn
++import androidx.compose.foundation.layout.wrapContentSize
+ import androidx.compose.foundation.text.BasicText
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.Stable
+@@ -69,12 +70,18 @@ internal fun Modifier.selectMessage(
+             route.bindSelection(press, select, clear) { selection.pick }
+             val measured = source.measureTextRoute(route)
+             val direct = route.direct()
+-            if (direct == null) {
+-                measured.then(press.modifier).semantics(mergeDescendants = true) {}
++            val owner =
++                if (direct == null) {
++                    measured.then(press.modifier).semantics(mergeDescendants = true) {}
++                } else {
++                    val hold = rememberControlAction { direct() && select() }
++                    val tap = rememberControlAction { direct() && clear() }
++                    measured.selectable(press, longPressLabel, hold, tap)
++                }
++            if (route.reserved > NO_TEXT_GAP) {
++                owner.sizeIn(minWidth = TARGET.dp, minHeight = TARGET.dp).wrapContentSize()
+             } else {
+-                val hold = rememberControlAction { direct() && select() }
+-                val tap = rememberControlAction { direct() && clear() }
+-                measured.selectable(press, longPressLabel, hold, tap)
++                owner
+             }
+         }
+     }
+@@ -85,6 +92,7 @@ private fun Modifier.measureTextRoute(route: TextRoute): Modifier {
+     val minimum = with(LocalDensity.current) { TARGET.dp.roundToPx().toFloat() }
+     val target = Size(minimum, minimum)
+     val access = LocalEarlierAccess.current
++    val reserved = route.reserved
+     return onGloballyPositioned {
+         val viewport =
+             access
+@@ -93,8 +101,15 @@ private fun Modifier.measureTextRoute(route: TextRoute): Modifier {
+                 ?.viewport
+                 ?.takeIf { frame -> frame.isAttached }
+                 ?: it.findRootCoordinates()
+-        val area = it.expandedTouchBounds(target).intersect(viewport.visibleInRoot())
+-        route.short = !it.visibleInRoot().isEmpty && (area.width < minimum || area.height < minimum)
++        val frame = viewport.visibleInRoot()
++        val area = it.expandedTouchBounds(target).intersect(frame)
++        val visible = it.visibleInRoot()
++        val short = !visible.isEmpty && minOf(area.width, area.height) < minimum
++        val room = minOf(frame.width, frame.height) >= minimum
++        val gap = if (room) (minimum.toInt() - it.size.height).coerceAtLeast(NO_TEXT_GAP) else NO_TEXT_GAP
++        route.measure(short, visible.height == it.size.height.toFloat(), gap)
++        val inside = area.top > frame.top && area.bottom + reserved <= frame.bottom
++        if (reserved > NO_TEXT_GAP && (short || area.isEmpty || inside)) route.reserve(NO_TEXT_GAP)
+     }
+ }
+ 
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/EarlierAccess.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/EarlierAccess.kt
+index 20fe0a811a2259dc30666daa25709931293fa5e7..f333c3d10d7196e2e81f243548c6cb1d204431c6 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/EarlierAccess.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/EarlierAccess.kt
+@@ -141,11 +141,20 @@ internal data class EarlierSlice(
+ }
+ 
+ internal class HistoryRequest(
+-    val slice: EarlierSlice,
++    slice: EarlierSlice,
+     private val access: EarlierAccess,
+-    val active: () -> Boolean,
++    current: () -> Boolean,
+ ) {
++    private val text = access.photos.textRows[slice.seq]
++    private val recovery = text?.recovery()
++    val active = { current() && (recovery == null || recovery == access.photos.textRows[slice.seq]?.recovery()) }
++
++    // The reverse list pins the bottom of a row. Include its new padding only at the upper edge.
++    val slice =
++        if (recovery != null && slice.distance > ZERO) slice.copy(distance = slice.distance + recovery.gap) else slice
++
+     fun show(footer: Int = ZERO) {
++        if (recovery != null) text?.reserve(recovery.gap)
+         access.beforeReveal = slice.list to slice.list.layoutInfo
+         slice.show(footer)
+     }
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/TextRoute.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/TextRoute.kt
+index ab7c5bfe749faa0d9202d530834e53684fb57944..750b89f67c019bdb587574ac6477c8fcd159c71f 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/TextRoute.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/TextRoute.kt
+@@ -34,6 +34,13 @@ internal data class TextOption(
+     val clear = { selected && route.option() == this && actions.clear() }
+ }
+ 
++internal const val NO_TEXT_GAP = 0
++
++internal data class TextRecovery(
++    val gap: Int,
++    private val tokens: List<Any>,
++)
++
+ // A receipt merges the child's Reply into the selectable parent. Route both from that parent's cut.
+ internal class TextRoute(
+     private val routes: PhotoRoutes,
+@@ -44,6 +51,7 @@ internal class TextRoute(
+     // Two placements can cross the target and return before the old actions leave composition.
+     private class Cut(
+         val short: Boolean,
++        val whole: Boolean = false,
+     )
+ 
+     private var cut by mutableStateOf(Cut(false))
+@@ -51,11 +59,37 @@ internal class TextRoute(
+     private var reply by mutableStateOf<(() -> Boolean)?>(null)
+     private var label by mutableStateOf<String?>(null)
+ 
++    private var reservation by mutableStateOf<Pair<Any, Int>?>(null)
++    private var gap = NO_TEXT_GAP
++    val reserved get() = reservation?.takeIf { it.first === selection?.press?.token }?.second ?: NO_TEXT_GAP
++
++    fun reserve(height: Int) {
++        reservation = if (height > NO_TEXT_GAP) selection?.press?.token?.let { it to height } else null
++    }
++
++    // A delayed footer measurement must not recover a reused row or a superseded direct action.
++    fun recovery(): TextRecovery? {
++        if (gap <= NO_TEXT_GAP || routes.token() != null) return null
++        val press = selection?.press ?: return null
++        val row = press.token ?: return null
++        val crop = press.exposed?.visibleInRoot() ?: return null
++        return TextRecovery(gap, listOf(this, row, cut, routes.interval, crop))
++    }
++
+     var short: Boolean
+         get() = cut.short
+-        set(value) {
+-            if (value != short) cut = Cut(value)
+-        }
++        set(value) = measure(value, false, NO_TEXT_GAP)
++
++    // A compact line can be fully painted while part of its touch target is still outside the list.
++    fun measure(
++        clipped: Boolean,
++        whole: Boolean,
++        missing: Int,
++    ) {
++        gap = if (clipped) missing else NO_TEXT_GAP
++        val compact = gap > NO_TEXT_GAP && whole
++        if (cut.short != clipped || cut.whole != compact) cut = Cut(clipped, compact)
++    }
+ 
+     @Composable
+     fun bindReply(action: () -> Boolean) {
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/HeaderPressTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/HeaderPressTest.kt
+index 55a5d2abbf5c965c8c9317a5b36679b03e253530..e65a1394f2473a232f94f7deca42f73d3b3b1266 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/HeaderPressTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/HeaderPressTest.kt
+@@ -1,9 +1,12 @@
+ package studio.apps.chat
+ 
+ import androidx.compose.runtime.snapshots.Snapshot
++import androidx.compose.ui.geometry.Rect
+ import androidx.compose.ui.platform.ComposeView
+ import androidx.compose.ui.semantics.SemanticsActions
+ import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
+ import androidx.compose.ui.unit.IntOffset
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+@@ -74,25 +77,64 @@ internal class HeaderPressTest : EdgePlacementFixture() {
+         reveal(2f, 14f)
+     }
+ 
++    @Test
++    fun compactTextGetsAFullTargetBeforeMoreCanTakeOver() {
++        reveal(1.3f, 21f, "Short note")
++        reveal(1.3f, 21f, "Short note", 46)
++    }
++
++    private fun ComposeView.recut(
++        body: String,
++        fullHeader: Int,
++        reply: () -> Boolean,
++    ) {
++        val scroll = checkNotNull(timelineNode().config[SemanticsActions.ScrollBy].action)
++        assertTrue(scroll(0f, timelineNode().boundsInRoot.top + 21f - messageNode(body).boundsInRoot.bottom))
++        settleChat(36)
++        assertFalse(reply())
++        val direct = messageNode(body)
++        assertEquals(21f, direct.boundsInWindow.height)
++        assertEquals(38, direct.size.height)
++        val clipped = direct.config[SemanticsActions.CustomActions].single().action
++        shift.value = IntOffset(0, fullHeader)
++        settleChat(36)
++        assertFalse(clipped())
++        assertFalse(SemanticsActions.CustomActions in messageNode(body).config)
++        more().assertTarget()
++        assertTrue(more().click()())
++        layoutChat()
++        val button =
++            popupNodes(this).single { node ->
++                val text = node.config.getOrNull(SemanticsProperties.Text).orEmpty()
++                text.any { it.text.startsWith(photoMenuLabels.first()) } && text.any { body in it.text }
++            }
++        button.assertTarget()
++        assertTrue(button.click()())
++    }
++
+     private fun reveal(
+         scale: Float,
+         cut: Float,
++        body: String = "A longer note with a unique ending so its reply can be identified",
++        header: Int = 0,
+     ) {
+         shift.value = IntOffset.Zero
+-        val body = "A longer note with a unique ending so its reply can be identified"
+         checkPlacement(cut, Body.Text(body), scale) { label, _ ->
+             val top = timelineNode().boundsInRoot.top
+             val scroll = checkNotNull(timelineNode().config[SemanticsActions.ScrollBy].action)
+             assertTrue(scroll(0f, top + cut - messageNode(body).boundsInRoot.bottom))
+             settleChat(36)
+-            shift.value = IntOffset(0, -top.toInt())
++            val full = -more().boundsInRoot.top.toInt()
++            shift.value = IntOffset(0, if (header == 0) -top.toInt() else full + header - 48)
+             settleChat(36)
+-            assertTrue(more().boundsInWindow.isEmpty)
++            if (header == 0) assertTrue(more().boundsInWindow.isEmpty)
++            assertEquals(header.toFloat(), more().boundsInWindow.height)
+             val node = messageNode(body)
+             assertEquals(cut, node.boundsInWindow.height)
+             val original = clippedReply(photoMenuLabels.first(), timelineNode().boundsInRoot.top)
+             assertEquals(node.id, original.id)
+             val retained = original.config[SemanticsActions.CustomActions].single().action
++            val hold = checkNotNull(original.config[SemanticsActions.OnLongClick].action)
+             val edge = corner(label)
+             edge.assertTarget()
+             assertFalse(edge.touchBoundsInRoot.overlaps(original.touchBoundsInRoot))
+@@ -101,15 +143,24 @@ internal class HeaderPressTest : EdgePlacementFixture() {
+             settleChat(36)
+             val fresh = messageNode(body)
+             assertFalse(retained())
++            assertFalse(hold())
+             assertEquals(node.id, fresh.id)
+             fresh.assertTarget()
++            val root = Rect(0f, 0f, width.toFloat(), height.toFloat())
++            val hit = fresh.touchBoundsInRoot.intersect(root).intersect(timelineNode().boundsInRoot)
++            assertTrue(hit.width >= 48f && hit.height >= 48f)
+             assertNoQuote()
+-            assertTrue(fresh.config[SemanticsActions.CustomActions].single().action())
++            val reply = fresh.config[SemanticsActions.CustomActions].single().action
++            if (header == 0) assertTrue(reply()) else recut(body, full, reply)
+             settleChat(36)
+-            val quote = timelineText(body)
+-            assertTrue(SemanticsActions.OnClick in quote.config)
+-            val dismiss = chatNodes().single { it.chatLabel() == words.text(LexKeys.LIVE_QUOTE_DISMISS) }
+-            assertTrue(dismiss.boundsInRoot.center.y in quote.boundsInRoot.top..quote.boundsInRoot.bottom)
++            assertQuote(body)
+         }
+     }
++
++    private fun ComposeView.assertQuote(body: String) {
++        val quote = timelineText(body)
++        assertTrue(SemanticsActions.OnClick in quote.config)
++        val dismiss = chatNodes().single { it.chatLabel() == words.text(LexKeys.LIVE_QUOTE_DISMISS) }
++        assertTrue(dismiss.boundsInRoot.center.y in quote.boundsInRoot.top..quote.boundsInRoot.bottom)
++    }
+ }
