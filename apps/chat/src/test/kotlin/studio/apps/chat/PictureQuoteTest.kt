@@ -50,7 +50,7 @@ internal class PictureQuoteTest {
     private val actions = PhotoActions({ hits += "open" }, { hits += "hold" }, description = "Photo")
     private var body by mutableStateOf(Body.Media("photo"))
     private var mounted by mutableStateOf(false)
-    private var height by mutableIntStateOf(22)
+    private var visibleHeightPx by mutableIntStateOf(22)
 
     @Test
     fun quoteGesturesRouteOnlyMountedSinglePictures() {
@@ -77,12 +77,12 @@ internal class PictureQuoteTest {
         checkDirect(false)
         val cut = access.photos.options(thread).single()
         assertTrue(cut.reply() && cut.open() && cut.select())
-        height = 48
+        visibleHeightPx = 48
         settleChat()
         assertTrue(access.photos.options(thread).isEmpty())
         assertTrue(!cut.reply() && !cut.open() && !cut.select())
         checkDirect(true)
-        height = 22
+        visibleHeightPx = 22
     }
 
     private fun ComposeView.checkDirect(expected: Boolean) {
@@ -101,7 +101,7 @@ internal class PictureQuoteTest {
             Box(Modifier.fillMaxSize().clipToBounds()) {
                 Box(access.photos.more(Modifier.offset(x = 280.dp).size(48.dp), more))
                 withMessageActions({ true }) {
-                    Box(Modifier.offset { IntOffset(0, height - 53) }.messageBounds()) {
+                    Box(Modifier.offset { IntOffset(0, visibleHeightPx - 53) }.messageBounds()) {
                         gestures.bubble(Item.Bubble(7, null, ContactId("sender"), body), false) {
                             val single = body.count <= 1 && body.assets.size <= 1
                             assertEquals(single, LocalPhotoRoute.current != null)

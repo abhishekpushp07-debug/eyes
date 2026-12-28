@@ -356,9 +356,23 @@ jobs:
           exit "$status"
       - name: Recreate a partial page before looking up the next word
         id: draft
+        env:
+          COMPILE_CHAT: ${{ contains(github.event.head_commit.message, '[focus-e]') }}
         if: "!cancelled() && contains(github.event.head_commit.message, '[draft-e]')"
         shell: bash
         run: |
+          if [[ "$COMPILE_CHAT" == true ]]; then
+            status=0
+            ./gradlew --max-workers=2 --console=plain -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64 \
+              :apps:chat:compileDebugUnitTestKotlin >"$RUNNER_TEMP/chat-compile" 2>&1 || status=$?
+            echo "chat_compile_exit=$status"
+            if (( status != 0 )); then
+              sed -nE 's/^([ew]): .*\/([A-Za-z0-9_]+\.kt:[0-9]+:[0-9]+) ([^[:alnum:]]?[Vv]al[^[:alnum:]]? cannot be reassigned|Unresolved reference|Argument type mismatch|Cannot access|No value passed|Conflicting overloads|Assignment type mismatch|Cannot infer type).*/\1 \2 \3/p' \
+                "$RUNNER_TEMP/chat-compile" | sort -u | head -20 || true
+              grep -Eo '[A-Za-z0-9_]+\.kt:[0-9]+:[0-9]+' "$RUNNER_TEMP/chat-compile" | sort -u | head -20 || true
+              exit "$status"
+            fi
+          fi
           # Warm the shared Gradle and SDK caches with the required app tests. Never retry a method failure.
           python3 -BI - <<'PY'
           import math, os, re, subprocess, time
