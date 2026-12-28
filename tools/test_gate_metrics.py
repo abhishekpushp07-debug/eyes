@@ -1,3 +1,4 @@
+import os
 import re
 import runpy
 import subprocess
@@ -543,22 +544,34 @@ class NoticeMetricsTest(unittest.TestCase):
                             f'<system-out>{CANARY}\n{outputs.get(name, "")}</system-out></testsuite>')
         app = reports["A11yAuditTest"]
         xml = app.read_text()
-        header = "headerEdge:1 12 0 2.0 55 1 0 -1 -1 -1 0 -1 -1 -1\n"
+        header = "headerEdge:2 12 0 2.0 55 1 0 -1 -1 -1 0 -1 -1 -1 0 -1 -1\n"
         sample = ("routeEdge:1 12 0 2.0 55 1 0 12 1 0 0 0 0 -1 -1 -1 1\n" + header +
                   "accessEdge:1 12 0 2.0 55 1 0 12 1 0 -1 1 0 -1 0 0 0 -1 -1 0 0 0 -1\n")
         paired = xml.replace("scale=2.0", sample + "scale=2.0").ljust(1024 * 1024)
         for case, data in (("control", xml), ("truncated", xml[:-1]),
                            ("exact", paired), ("oversize", paired + " "), ("stripped", paired.replace(header, "")),
+                           ("legacy", paired.replace(header, "headerEdge:1 12 0 2.0 55 1 0 -1 -1 -1 0 -1 -1 -1\n")),
                            ("duplicate", xml.replace("</system-out>", "</system-out><system-out/>")),
-                           ("partial", xml.replace("2.0 screens=118", "2.0 screens=117"))):
+                           ("partial", xml.replace("2.0 screens=118", "2.0 screens=117")), ("stray", xml)):
             with self.subTest(case=case):
                 app.write_text(data)
+                if case == "stray":
+                    (root / "focus-start").touch()
+                    suite = "studio.apps.chat.UnselectedTest"
+                    extra = reports["MediaShotsTest"].with_name(f"TEST-{suite}.xml")
+                    extra.write_text(f'<testsuite name="{suite}" tests="1" skipped="0" errors="0" failures="0">'
+                                     f'<testcase classname="{suite}" name="other"/></testsuite>')
+                    os.utime(extra, (1, 1))
                 result = subprocess.run([sys.executable, "-BI", "-", ".", "0", "1"], cwd=root,
                                         env={"MATRIX_ONLY": "false", "TMPDIR": str(root)},
                                         input=reader, text=True, capture_output=True)
                 self.assertEqual(result.returncode, 1)
                 self.assertNotIn(CANARY, result.stdout)
                 self.assertEqual(result.stdout.count("ScrollingDateShotsTest."), 2)
+                if case == "stray":
+                    self.assertIn("unexpected_reports_apps/chat=1", result.stdout)
+                    self.assertNotIn("media_observed=", result.stdout)
+                    continue
                 self.assertIn("media_observed=22 media_assertions=1", result.stdout)
                 if case in ("control", "exact"):
                     self.assertEqual(result.stdout.count("_failed=1\n"), 4)
@@ -589,15 +602,16 @@ class JourneyMetricsTest(unittest.TestCase):
     compact_text = compact_access[:-1] + "1 1 1 1 1 0 1 1 1 1 0 -1"
     compact_available = compact_access[:-1] + "1 1 1 1 1 1 1 1 1 1 0 -1"
     compact_header = "headerEdge:1 12 0 1.3 104 0 1 1 1 1 1 -1 -1 -1"
+    header_v2 = compact_header.replace(":1 ", ":2 ") + " 1 1 1"
 
-    def summaries(self, rows, total=1, *, header_edges=False):
+    def summaries(self, rows, total=1, **options):
         lines = rows + [
             f"scale={scale} screens=118 nodes=2293 contrastPairs=148 issues={2 if scale == '1.3' else 0} "
             f"targets={total if scale == '1.3' else 0}"
             for scale in ("1.3", "1.0", "2.0")
         ]
         metrics = runpy.run_path(str(SCRIPT))["journey_metrics"]
-        return list(metrics(lines, failed_methods={"largeText"}, header_edges=header_edges))
+        return list(metrics(lines, failed_methods={"largeText"}, **options))
 
     def test_all_three_journeys_require_exact_coverage_and_cannot_hide_issues(self):
         metrics = runpy.run_path(str(SCRIPT))["journey_metrics"]
@@ -869,6 +883,59 @@ class JourneyMetricsTest(unittest.TestCase):
         self.summaries(target + [route, access])
         with self.assertRaises(ValueError):
             self.summaries(target + [route, header, access])
+
+    def test_v2_header_preserves_coordinate_evidence_and_prior_changes(self):
+        target = [self.target, self.context.replace("custom=0", "custom=1"), self.window,
+                  self.action.replace("custom=-1", "custom=12")]
+        prior = [s.replace("104", "103") for s in (self.compact_route, self.compact_available)]
+        for state, evidence in (
+            ("0 -1 -1 -1 0", "0 -1 -1"),
+            ("1 -1 -1 0 1", "0 -1 -1"),
+            ("1 -1 -1 0 1", "1 0 1"),
+            ("1 -1 -1 0 1", "1 1 0"),
+            ("1 -1 -1 0 1", "1 1 2"),
+            ("1 0 -1 0 1", "1 1 1"),
+            ("1 1 0 1 0", "1 1 1"),
+            ("1 1 1 1 1", "1 1 1"),
+        ):
+            header = f"headerEdge:2 12 0 1.3 104 0 {state} 1 0 1 {evidence}"
+            rows = [self.compact_route, header, self.compact_text]
+            result = self.summaries(target + prior + rows, header_version=2)
+            present, connected, count = evidence.split()
+            detail = result[result.index(self.route) + 1]
+            suffix = f"coordinatesPresent={present} isAttached={connected} rawMatchCount={count}"
+            self.assertTrue(detail.endswith("mountChanged=1 tokenChanged=0 intervalChanged=1 " + suffix))
+            with self.assertRaises(ValueError):
+                self.summaries(target + [s.replace("103", "102") for s in prior] + rows, header_version=2)
+
+    def test_v2_validates_every_scale_before_emitting_any_rows(self):
+        metrics = runpy.run_path(str(SCRIPT))["journey_metrics"]
+        route, header, access = self.compact_route, self.header_v2, self.compact_text
+        summary = "scale=1.3 screens=118 nodes=2293 contrastPairs=148 issues=0 targets=0"
+        start = [row.replace("1.3", scale) for scale in ("1.0", "2.0") for row in (route, header, access, summary)]
+        sibling, other, text = (s.replace(" 12 ", " 18 ") for s in (route, header, access))
+        valid = start + [route, header, access, sibling, other, text, summary]
+        self.assertEqual(6, len(list(metrics(valid, failed_methods=set(), header_version=2))))
+        for options in ({}, {"header_version": 1}, {"header_version": 3}, {"header_version": True},
+                        {"header_edges": True, "header_version": 2}):
+            with self.subTest(options=options), self.assertRaises(ValueError):
+                next(metrics(valid, failed_methods=set(), **options))
+        for rows in ([route, access], [route, header, header, access], [route, header, self.compact_available],
+                     [route, header, self.compact_access], [route, other, access, sibling, header, text],
+                     [route, header.replace("104 0", "104 1"), access], [route, header.replace("1.3", "2.0"), access],
+                     [route, self.compact_header, access], [route, header[:-2], access], [route, header + " 1", access],
+                     [route, header.replace("-1 -1 -1", "-1 0 -1"), access], [route, access, header]):
+            with self.subTest(rows=rows), self.assertRaises(ValueError):
+                next(metrics(start + rows + [summary], failed_methods=set(), header_version=2))
+        unknown = "1 -1 -1 0 1 -1 -1 -1 "
+        tails = [unknown + value for value in ("0 0 -1", "0 -1 0", "1 -1 0", "1 1 -1", "1 1 01", "1 1 1",
+                                                "1 2 1", "2 1 1", "1 1 " + CANARY)]
+        tails += ["1 1 1 1 1 -1 -1 -1 " + value for value in ("0 -1 -1", "1 0 1", "1 1 0", "1 1 2")]
+        tails += ["0 -1 -1 -1 0 -1 -1 -1 1 1 0", "1 0 1 1 1 -1 -1 -1 1 1 1", "1 1 -1 1 1 -1 -1 -1 1 1 1"]
+        for tail in tails:
+            bad = "headerEdge:2 12 0 1.3 104 0 " + tail
+            with self.subTest(tail=tail), self.assertRaises(ValueError):
+                next(metrics(start + [route, bad, access, summary], failed_methods=set(), header_version=2))
 
     def test_last_scale_requires_header_only_for_its_exact_raw_text_source(self):
         metrics = runpy.run_path(str(SCRIPT))["journey_metrics"]

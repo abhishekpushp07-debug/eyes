@@ -76,7 +76,7 @@ private class EdgeFrame(
         raw: Collection<SemanticsNode>,
     ): String? {
         val state = headers.sample(routes, source, observation, raw) ?: return null
-        return "headerEdge:1 ${source.id} $index $scale $observation $state"
+        return "headerEdge:2 ${source.id} $index $scale $observation $state"
     }
 }
 

@@ -14,6 +14,23 @@ internal class HeaderHistory {
             if (prior == null) return "$ABSENT $ABSENT $ABSENT"
             return "${bit(prior.press !== press)} ${bit(prior.token !== token)} ${bit(prior.interval !== interval)}"
         }
+
+        fun fields(
+            coordinates: LayoutCoordinates?,
+            raw: Collection<SemanticsNode>,
+            measured: Boolean,
+            prior: Sample?,
+        ): String {
+            val attached = coordinates?.isAttached
+            val matches = coordinates?.let { frame -> raw.filter { it.ownsPress(frame) } }
+            val owner = if (attached == true) matches?.singleOrNull() else null
+            val placed = owner?.layoutInfo?.isPlaced
+            val full = if (owner != null && placed == true) bit(owner.shortSide() == null) else ABSENT
+            val pressToken = if (press == null) ABSENT else bit(token != null)
+            val evidence = "${bit(coordinates != null)} ${attached?.let(::bit) ?: ABSENT} ${matches?.size ?: ABSENT}"
+            return "${bit(press != null)} ${placed?.let(::bit) ?: ABSENT} $full $pressToken ${bit(measured)} " +
+                "${changes(prior)} $evidence"
+        }
     }
 
     private var last = ABSENT
@@ -38,15 +55,9 @@ internal class HeaderHistory {
                 Sample(press, press?.read("getToken"), checkNotNull(routes.read("getInterval")))
             }
         if (routes.read("token") != null) return null
-        val changes = now.changes(previous[key])
         val coordinates = now.press?.member("coordinates") as LayoutCoordinates?
-        val owner = coordinates?.let { frame -> raw.singleOrNull { it.ownsPress(frame) } }
-        val placed = owner?.layoutInfo?.isPlaced
-        val full = if (owner != null && placed == true) bit(owner.shortSide() == null) else ABSENT
-        val token = if (now.press == null) ABSENT else bit(now.token != null)
         val measured = now.press != null && routes.read("getHeader") === now.press
-        return "${bit(source.layoutInfo.isPlaced)} ${bit(now.press != null)} ${placed?.let(::bit) ?: ABSENT} " +
-            "$full $token ${bit(measured)} $changes"
+        return "${bit(source.layoutInfo.isPlaced)} ${now.fields(coordinates, raw, measured, previous[key])}"
     }
 
     private fun Any.member(name: String) = javaClass.getDeclaredField(name).apply { isAccessible = true }.get(this)

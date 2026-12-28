@@ -154,7 +154,7 @@ internal class HistoryRequest(
         if (recovery != null && slice.distance > ZERO) slice.copy(distance = slice.distance + recovery.gap) else slice
 
     fun show(footer: Int = ZERO) {
-        if (recovery != null) text?.reserve(recovery.gap)
+        if (recovery != null && recovery.gap > NO_TEXT_GAP) text?.reserve(recovery.gap)
         access.beforeReveal = slice.list to slice.list.layoutInfo
         slice.show(footer)
     }

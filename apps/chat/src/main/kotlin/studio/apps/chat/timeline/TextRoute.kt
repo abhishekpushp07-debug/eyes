@@ -69,11 +69,14 @@ internal class TextRoute(
 
     // A delayed footer measurement must not recover a reused row or a superseded direct action.
     fun recovery(): TextRecovery? {
-        if (gap <= NO_TEXT_GAP || routes.token() != null) return null
+        if (gap <= NO_TEXT_GAP) return null
         val press = selection?.press ?: return null
         val row = press.token ?: return null
         val crop = press.exposed?.visibleInRoot() ?: return null
-        return TextRecovery(gap, listOf(this, row, cut, routes.interval, crop))
+        // The upper corner can still request a reveal when More supplies the full target.
+        val header = routes.token()
+        val padding = if (header == null) gap else NO_TEXT_GAP
+        return TextRecovery(padding, listOfNotNull(this, row, cut, routes.interval, crop, header))
     }
 
     var short: Boolean

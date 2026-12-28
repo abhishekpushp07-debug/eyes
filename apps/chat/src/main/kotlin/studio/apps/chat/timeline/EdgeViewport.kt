@@ -120,7 +120,7 @@ internal class EdgeViewport {
     }
 
     @Composable
-    private fun controls(
+    internal fun controls(
         buttons: List<EdgeButton>,
         swipes: SwipeRows?,
         current: (EdgeButton) -> Boolean,

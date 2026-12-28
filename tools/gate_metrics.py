@@ -351,8 +351,13 @@ def rect_size(rect):
     return parts[2:]
 
 
-def journey_metrics(lines, *, failed_methods, header_edges=False):
+def journey_metrics(lines, *, failed_methods, header_edges=False, header_version=None):
     """Join placement, context, host window, sampled ancestry and action owners within each journey."""
+    # The original switch selects historical v1 only. Never infer a version from surviving rows.
+    require(type(header_edges) is bool)
+    if header_edges:
+        require(header_version is None)
+        header_version = 1
     scales = {"1.0": "episodeOnePicturesAndLabels", "1.3": "largeText", "2.0": "doubleText"}
     edge_pattern = re.compile(
         r"bubbleEdge=(-?[0-9]+) root=(0) scale=(1[.]0|1[.]3|2[.]0) observation=([1-9][0-9]{0,2}) "
@@ -381,13 +386,17 @@ def journey_metrics(lines, *, failed_methods, header_edges=False):
     compact_fields = {
         ("routeEdge:1", 16): ("routeEdge " + address +
                             "tap hold singleLabel route available replyShort photoShort canReply").split(),
-        ("headerEdge:1", 13): ("headerEdge root scale observation sourcePlaced attached headerPlaced "
-                               "fullWindowAndTouch pressToken measuredHeader mountChanged tokenChanged "
-                               "intervalChanged").split(),
         ("accessEdge:1", 11): presence.split(),
         ("accessEdge:1", 22): (presence + " selection owner registered short header token visible "
                                "replyBound labelBound option optionReply").split(),
     }
+    if header_version is not None:
+        require(type(header_version) is int and header_version in (1, 2))
+        fields = ("headerEdge root scale observation sourcePlaced attached headerPlaced "
+                  "fullWindowAndTouch pressToken measuredHeader mountChanged tokenChanged intervalChanged").split()
+        if header_version == 2:
+            fields.extend(("coordinatesPresent", "isAttached", "rawMatchCount"))
+        compact_fields[f"headerEdge:{header_version}", len(fields)] = fields
     bindings, access = {}, {}
     pending_header = None
     text_steps = set()
@@ -480,7 +489,7 @@ def journey_metrics(lines, *, failed_methods, header_edges=False):
             action_edges[key] = line, flags, owners, ancestors
         elif line.lstrip().startswith("routeEdge"):
             route = route_pattern.fullmatch(line)
-            require(route and (compact or not header_edges))
+            require(route and (compact or header_version is None))
             source, root, scale, observation, reply, proof, node, placed = route.groups()
             labels = int(reply), int(proof)
             frame = scale, int(observation), root
@@ -499,9 +508,16 @@ def journey_metrics(lines, *, failed_methods, header_edges=False):
             available = all(flag == "1" for flag in (registered, header, current, photo, reply))
             bindings[owner] = line, available
         elif line.lstrip().startswith("headerEdge"):
-            require(header_edges and compact)
-            source, root, scale, step, local, attached, placed, full, token, measured, *changes = values
+            require(compact)
+            source, root, scale, step, local, attached, placed, full, token, measured, *changes = values[:13]
             bits = ("0", "1")
+            if header_version == 2:
+                present, connected, count = values[13:]
+                if present == "0":
+                    require(connected == count == "-1")
+                else:
+                    require(present == attached == "1" and connected in bits and re.fullmatch(index, count))
+                require((placed in bits) == (connected == count == "1"))
             if attached == "0":
                 require(placed == full == token == "-1" and measured == "0")
             else:
@@ -524,7 +540,7 @@ def journey_metrics(lines, *, failed_methods, header_edges=False):
                     guards = selection, registered, short, header, token, visible, reply, label
                     require(all(flag == "1" for flag in guards))
             detail = None
-            if header_edges:
+            if header_version is not None:
                 require(compact)
                 if header is not None:
                     text_steps.add((values[2], int(values[3])))

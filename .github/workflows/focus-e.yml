@@ -447,7 +447,9 @@ jobs:
                           reasons.add(reason)
                           print(f"draft_diagnostic={reason}")
                   positions = re.findall(
-                      r"^e: [^\n]*/((?:ActionEdgeTest|BubbleEdges|CachedOwnerChecks|CachedReplyTest|RouteEdges|NoticePhotoRecipientTest|ReplyBubble|"
+                      r"^e: [^\n]*/((?:ActionEdgeTest|BubbleEdges|CachedOwnerChecks|CachedReplyTest|"
+                      r"HeaderChecks|HeaderHistory|HeaderPressTest|DelayedFooterTest|EarlierAccess|EdgeViewport|FollowLatest|"
+                      r"RouteEdges|NoticePhotoRecipientTest|ReplyBubble|"
                       r"RowMenu|ComposeBubble|ComposeSelection|PhotoRoute|QuoteGestures|Selection|TextRoute)"
                       r"\.kt:[0-9]{1,5}:[0-9]{1,5})\b", text, re.M)
                   for position in sorted(set(positions))[:20]:
@@ -599,6 +601,7 @@ jobs:
               --tests studio.apps.chat.TextRouteTest --tests studio.apps.chat.TextMenuTest \
               --tests studio.apps.chat.ClippedReplyTest \
               --tests studio.apps.chat.EarlierAccessTest.sameSlotReplacementRequiresAFreshReveal \
+              --tests studio.apps.chat.DelayedFooterTest \
               --tests studio.apps.chat.EdgeNeighborTest \
               --tests studio.apps.chat.HiddenEdgeTest \
               --tests studio.apps.chat.MessagePlacementTest \
@@ -952,6 +955,7 @@ jobs:
 
           # Collect every selected suite before rejecting an incomplete report set.
           invalid = []
+          selected = {}
 
           def check(name, expected):
               try:
@@ -974,6 +978,7 @@ jobs:
                                  "PageEntryTest": ("apps/ledger", "studio.apps.ledger.")}.get(
                                      name, ("apps/chat", "studio.apps.chat."))
               suite = package + name
+              selected.setdefault(module, set()).add(f"TEST-{suite}.xml")
               root = helpers["selected_suite"](f"{module}/build/test-results/testDebugUnitTest/TEST-{suite}.xml", suite)
               require(root.get("errors") == root.get("skipped") == "0")
               cases = root.findall("testcase")
@@ -1044,6 +1049,10 @@ jobs:
                   "cardStackUsesTheSameTextInBothPalettes",
               })
               check("EarlierAccessTest", {"sameSlotReplacementRequiresAFreshReveal"})
+              check("DelayedFooterTest", {
+                  "upperCornerRetiresReplacedTextBeforeFooterMeasurement",
+                  "upperCornerAppliesOnlyOneFooterAndOnlyMissingPadding",
+              })
               check("EdgeNeighborTest", {
                   "expandedHitCrossesTheCornerWhileThePaintStaysClear",
                   "halfAPixelOfOverlapStillRetiresTheCorner",
@@ -1217,6 +1226,17 @@ jobs:
                                       "titleTokenMovesToTheEndAndBothTapAndDropKeepItReusable",
                                       "noProjectedPageTypeReturnsAnswersOrScores"})
           shots, media = check("MediaShotsTest", {"render"})
+          if os.environ["MATRIX_ONLY"] != "true":
+              # FillState and optional ReleaseAudit share these folders and are checked separately.
+              selected["apps/ledger"].add("TEST-studio.apps.ledger.FillStateTest.xml")
+              if os.environ.get("RELEASE_CHECKS") == "true":
+                  selected["app"].add("TEST-studio.app.ReleaseAuditTest.xml")
+              for module, names in selected.items():
+                  reports = os.listdir(Path(module, "build/test-results/testDebugUnitTest"))
+                  extra = sum(p.startswith("TEST-") and p.endswith(".xml") and p not in names for p in reports)
+                  if extra:
+                      print(f"unexpected_reports_{module}={extra}")
+                      invalid.append(module)
           if invalid:
               require(os.environ["MATRIX_ONLY"] != "true" and invalid == ["A11yAuditTest"])
           print(f"media_cases={len(shots.findall('testcase'))} media_failures={len(shots.findall('.//failure'))}")
@@ -1319,7 +1339,7 @@ jobs:
               require(output in app and not len(output))
               failed_methods = {method_name(case) for case in app.findall("testcase") if len(case)}
               lines = (output.text or "").splitlines()
-              journey = list(helpers["journey_metrics"](lines, failed_methods=failed_methods, header_edges=True))
+              journey = list(helpers["journey_metrics"](lines, failed_methods=failed_methods, header_version=2))
           except ValueError:
               print("diagnostics_only=1 journey_observed=0 paired_observed=0")
               raise
