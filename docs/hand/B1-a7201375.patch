@@ -1,0 +1,145 @@
+diff --git a/app/src/test/kotlin/studio/app/ActionEdgeTest.kt b/app/src/test/kotlin/studio/app/ActionEdgeTest.kt
+index bdc0df6cf8947665337ec377f71e07a1dbccd2ab..9731e8f4429ecd72bb9ddb4d1d441d56c369d6a8 100644
+--- a/app/src/test/kotlin/studio/app/ActionEdgeTest.kt
++++ b/app/src/test/kotlin/studio/app/ActionEdgeTest.kt
+@@ -91,8 +91,8 @@ internal class ActionEdgeTest {
+                     "photo=0 photoOption=-1 text=1 selection=0 owner=-1 registered=0 short=0 header=0 " +
+                     "token=-1 visible=-1 replyBound=0 labelBound=0 option=0 optionReply=-1",
+             )
+-            val header = records.single { it.startsWith("headerEdge:1 ") }
+-            check(header == "headerEdge:1 ${source.id} 0 1.3 55 1 0 -1 -1 -1 0 -1 -1 -1")
++            val header = records.single { it.startsWith("headerEdge:") }
++            check(header == "headerEdge:2 ${source.id} 0 1.3 55 1 0 -1 -1 -1 0 -1 -1 -1 0 -1 -1")
+             val address = "${source.id} 0 1.3 55 1 0 ${source.id} 1"
+             check(edge.compactEdge() == "accessEdge:1 $address 0 -1 1 0 -1 0 0 0 -1 -1 0 0 0 -1")
+         }
+diff --git a/app/src/test/kotlin/studio/app/BubbleEdges.kt b/app/src/test/kotlin/studio/app/BubbleEdges.kt
+index f98d1dfe5889491af69569fa987b19899875c5d8..48a6e065f974de77e5b2ca3a5205bcc5b8bb408e 100644
+--- a/app/src/test/kotlin/studio/app/BubbleEdges.kt
++++ b/app/src/test/kotlin/studio/app/BubbleEdges.kt
+@@ -76,7 +76,7 @@ private class EdgeFrame(
+         raw: Collection<SemanticsNode>,
+     ): String? {
+         val state = headers.sample(routes, source, observation, raw) ?: return null
+-        return "headerEdge:1 ${source.id} $index $scale $observation $state"
++        return "headerEdge:2 ${source.id} $index $scale $observation $state"
+     }
+ }
+ 
+diff --git a/app/src/test/kotlin/studio/app/HeaderChecks.kt b/app/src/test/kotlin/studio/app/HeaderChecks.kt
+index 261fe585961c2c1cc99bac9300260fb71447c219..b40434e245d4c432adffb2a03c077e68168b32d0 100644
+--- a/app/src/test/kotlin/studio/app/HeaderChecks.kt
++++ b/app/src/test/kotlin/studio/app/HeaderChecks.kt
+@@ -7,7 +7,10 @@ import androidx.compose.runtime.InternalComposeApi
+ import androidx.compose.runtime.currentComposer
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.layout.Layout
++import androidx.compose.ui.layout.LayoutCoordinates
+ import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsNode
+ import androidx.compose.ui.semantics.SemanticsOwner
+ import androidx.compose.ui.semantics.getAllSemanticsNodes
+ import androidx.compose.ui.semantics.onClick
+@@ -29,14 +32,17 @@ internal fun checkHeaderHistory(mount: ((SemanticsOwner) -> Unit, @Composable ()
+ 
+     fun verify(tree: SemanticsOwner) {
+         val raw = tree.getAllSemanticsNodes(false)
+-        val node = raw.first { SemanticsActions.OnClick in it.config }
+-        check(history.sample(rows, node, ONE, raw) == "1 1 1 1 1 1 -1 -1 -1")
+-        check(history.sample(other, node, ONE, raw) == "1 1 1 0 1 0 -1 -1 -1")
++        val node = raw.first { SemanticsActions.OnClick in it.config && it.layoutInfo.isPlaced }
++        val cached = raw.single { SemanticsActions.OnClick in it.config && !it.layoutInfo.isPlaced }
++        checkHeaderOwners(node, cached)
++        check(history.sample(rows, node, ONE, raw) == "1 1 1 1 1 1 -1 -1 -1 1 1 1")
++        check(history.sample(rows, cached, ONE, raw) == "0 1 1 1 1 1 -1 -1 -1 1 1 1")
++        check(history.sample(other, node, ONE, raw) == "1 1 1 0 1 0 -1 -1 -1 1 1 1")
+         active = true
+         check(history.sample(rows, node, TWO, raw) == null)
+         active = false
+-        check(history.sample(rows, node, THREE, raw) == "1 1 1 1 1 1 0 0 0")
+-        check(history.sample(other, node, THREE, raw) == "1 1 1 0 1 0 -1 -1 -1")
++        check(history.sample(rows, node, THREE, raw) == "1 1 1 1 1 1 0 0 0 1 1 1")
++        check(history.sample(other, node, THREE, raw) == "1 1 1 0 1 0 -1 -1 -1 1 1 1")
+     }
+ 
+     mount(::verify) {
+@@ -45,9 +51,33 @@ internal fun checkHeaderHistory(mount: ((SemanticsOwner) -> Unit, @Composable ()
+             val target = Modifier.size(FULL.dp, height.dp).semantics { onClick { error("invoked") } }
+             Box(more.invoke(route, target, press, currentComposer, ZERO) as Modifier)
+         }
++        Layout(content = {
++            Box(Modifier.size(FULL.dp).semantics { onClick { error("invoked") } })
++        }) { children, constraints ->
++            val child = children.single().measure(constraints)
++            layout(child.width, child.height) {}
++        }
+     }
+ }
+ 
++private fun checkHeaderOwners(
++    node: SemanticsNode,
++    cached: SemanticsNode,
++) {
++    val frame = node.layoutInfo.coordinates
++    val detached =
++        object : LayoutCoordinates by frame {
++            override val isAttached = false
++        }
++    val sample = HeaderHistory.Sample(Any(), null, Any())
++    val unknown = "1 -1 -1 0 1 0 0 0"
++    check(sample.fields(null, listOf(node), true, sample) == "$unknown 0 -1 -1")
++    check(sample.fields(detached, listOf(node), true, sample) == "$unknown 1 0 0")
++    check(sample.fields(frame, emptyList(), true, sample) == "$unknown 1 1 0")
++    check(sample.fields(frame, listOf(node, node), true, sample) == "$unknown 1 1 2")
++    check(sample.fields(cached.layoutInfo.coordinates, listOf(cached), true, sample) == "1 0 -1 0 1 0 0 0 1 1 1")
++}
++
+ private fun checkReplacements() {
+     val press = Any()
+     val token = Any()
+diff --git a/app/src/test/kotlin/studio/app/HeaderHistory.kt b/app/src/test/kotlin/studio/app/HeaderHistory.kt
+index f1f5b5223292cbb3b33f32ce99220f0fae28def9..4640199e4605210a114ac9dfd724389349c223cf 100644
+--- a/app/src/test/kotlin/studio/app/HeaderHistory.kt
++++ b/app/src/test/kotlin/studio/app/HeaderHistory.kt
+@@ -14,6 +14,23 @@ internal class HeaderHistory {
+             if (prior == null) return "$ABSENT $ABSENT $ABSENT"
+             return "${bit(prior.press !== press)} ${bit(prior.token !== token)} ${bit(prior.interval !== interval)}"
+         }
++
++        fun fields(
++            coordinates: LayoutCoordinates?,
++            raw: Collection<SemanticsNode>,
++            measured: Boolean,
++            prior: Sample?,
++        ): String {
++            val attached = coordinates?.isAttached
++            val matches = coordinates?.let { frame -> raw.filter { it.ownsPress(frame) } }
++            val owner = if (attached == true) matches?.singleOrNull() else null
++            val placed = owner?.layoutInfo?.isPlaced
++            val full = if (owner != null && placed == true) bit(owner.shortSide() == null) else ABSENT
++            val pressToken = if (press == null) ABSENT else bit(token != null)
++            val evidence = "${bit(coordinates != null)} ${attached?.let(::bit) ?: ABSENT} ${matches?.size ?: ABSENT}"
++            return "${bit(press != null)} ${placed?.let(::bit) ?: ABSENT} $full $pressToken ${bit(measured)} " +
++                "${changes(prior)} $evidence"
++        }
+     }
+ 
+     private var last = ABSENT
+@@ -38,15 +55,9 @@ internal class HeaderHistory {
+                 Sample(press, press?.read("getToken"), checkNotNull(routes.read("getInterval")))
+             }
+         if (routes.read("token") != null) return null
+-        val changes = now.changes(previous[key])
+         val coordinates = now.press?.member("coordinates") as LayoutCoordinates?
+-        val owner = coordinates?.let { frame -> raw.singleOrNull { it.ownsPress(frame) } }
+-        val placed = owner?.layoutInfo?.isPlaced
+-        val full = if (owner != null && placed == true) bit(owner.shortSide() == null) else ABSENT
+-        val token = if (now.press == null) ABSENT else bit(now.token != null)
+         val measured = now.press != null && routes.read("getHeader") === now.press
+-        return "${bit(source.layoutInfo.isPlaced)} ${bit(now.press != null)} ${placed?.let(::bit) ?: ABSENT} " +
+-            "$full $token ${bit(measured)} $changes"
++        return "${bit(source.layoutInfo.isPlaced)} ${now.fields(coordinates, raw, measured, previous[key])}"
+     }
+ 
+     private fun Any.member(name: String) = javaClass.getDeclaredField(name).apply { isAccessible = true }.get(this)
