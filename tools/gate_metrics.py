@@ -646,7 +646,7 @@ def journey_metrics(lines, *, failed_methods, header_edges=False, header_version
             for key, (_, _, owners, ancestors) in action_edges.items():
                 # reportChildren stops at nested custom actions. Only a direct callback proves its own gesture.
                 node = key[3].removeprefix("control")
-                if node in owners[:2]:
+                if node in owners[:2] or key in route_nodes:
                     for parent in (node, *ancestors.split(",")):
                         family = (*key[:3], parent)
                         if family in routes:
@@ -654,6 +654,8 @@ def journey_metrics(lines, *, failed_methods, header_edges=False, header_version
                             require(row and (owners[0] != node or " tap=1 " in row)
                                     and (owners[1] != node or " hold=1 " in row))
                             break
+                    else:
+                        require(key not in route_nodes)
                 for source in owners[2:]:
                     if source in ("-1", "-2"):
                         continue

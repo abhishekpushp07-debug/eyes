@@ -1133,10 +1133,24 @@ class JourneyMetricsTest(unittest.TestCase):
         child = self.route.split("node=")[0] + "node=8 placed=1 tap=1 hold=0 singleLabel=0 route=0 " + (
             "available=-1 replyShort=-1 photoShort=-1 canReply=1")
         self.assertIn(child, self.summaries(rows + [child]))
+        with self.assertRaises(ValueError):
+            self.summaries([self.target, self.context, self.window, self.action, self.route, self.access, child])
         for bad in ([], [child.replace("Edge=12", "Edge=18")], [child.replace("tap=1 hold=0", "tap=0 hold=1")],
                     [child, child.replace("node=8", "node=19").replace("tap=1", "tap=0")]):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 self.summaries(rows + bad)
+
+    def test_ambiguous_gesture_does_not_relax_raw_route_ancestry(self):
+        action = self.action.replace("tap=8", "tap=-2")
+        child = "routeEdge:1 12 0 1.3 104 1 0 8 1 1 0 0 0 -1 -1 -1 1"
+        rows = [self.target, self.context, self.window, self.compact_route, self.compact_access, child]
+        rows += [s.replace(" 12 ", " 18 ") for s in (self.compact_route, self.compact_access)]
+        valid = action.replace("37,21", "37,12,18,21")
+        output = self.summaries(rows + [valid], header_version=2)
+        self.assertFalse(any(line.startswith("routeEdge=") for line in output))
+        for bad in (action, action.replace("37,21", "37,18,12,21")):
+            with self.subTest(action=bad), self.assertRaises(ValueError):
+                self.summaries(rows + [bad], header_version=2)
 
     def test_ambiguous_callbacks_preserve_the_independently_resolved_hold(self):
         context = self.context.replace("hold=false custom=0", "hold=true custom=2")
