@@ -37,6 +37,7 @@ internal fun SemanticsOwner.reportEdges(
 ) {
     val key = "root=$index scale=$scale observation=$observation"
     val raw = getAllSemanticsNodes(false).associateBy { it.id }
+    for (source in raw.values) source.reportRoute(key, word, report)
     for (node in getAllSemanticsNodes(true)) {
         val actions = node.config.getOrNull(SemanticsActions.CustomActions).orEmpty()
         if (node.boundsInRoot.isEmpty) continue

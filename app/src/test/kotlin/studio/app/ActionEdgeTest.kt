@@ -23,6 +23,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.script.model.LexKeys
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], application = Application::class, qualifiers = "w412dp-h915dp-mdpi")
@@ -42,6 +43,36 @@ internal class ActionEdgeTest {
                 },
             )
         }
+        checkTree(::checkNested) {
+            Box(
+                Modifier.size(SIDE).semantics {
+                    customActions = listOf(CustomAccessibilityAction(LexKeys.LIVE_REPLY_ACTION) { error("invoked") })
+                },
+            ) {
+                Box(
+                    Modifier.size(SIDE).semantics(mergeDescendants = true) {
+                        onClick { error("invoked") }
+                        onLongClick { error("invoked") }
+                    },
+                )
+            }
+        }
+    }
+
+    private fun checkNested(tree: SemanticsOwner) {
+        val raw = tree.getAllSemanticsNodes(false)
+        val source = raw.single { SemanticsActions.CustomActions in it.config }
+        val child = raw.single { SemanticsActions.OnClick in it.config }
+        check(child.parent?.id == source.id)
+        val records = mutableListOf<String>()
+        tree.reportEdges(FIRST, SCALE, STEP, { it }, records::add)
+        val routes = records.filter { it.startsWith("routeEdge=${source.id} $KEY reply=1 proof=0 ") }
+        check(routes.size == PAIR)
+        check(routes.single { " node=${source.id} " in it }.contains("tap=0 hold=0"))
+        val nested = routes.single { " node=${child.id} " in it }
+        check("tap=1 hold=1 singleLabel=0 route=0" in nested)
+        check("available=-1 replyShort=-1 photoShort=-1" in nested)
+        check(nested.endsWith("canReply=0") || nested.endsWith("canReply=-1"))
     }
 
     @Test
@@ -93,13 +124,14 @@ internal class ActionEdgeTest {
         val child = merged.single { SemanticsActions.OnClick in it.config }
         check(source.parent?.id == parent.id && parent.id != source.id)
         val records = mutableListOf<String>()
-        tree.reportEdges(FIRST, SCALE, STEP, { error("unexpected lookup") }, records::add)
+        tree.reportEdges(FIRST, SCALE, STEP, { it }, records::add)
         val custom = records.single { it.startsWith("actionEdge=${parent.id} $KEY ") }
         val gestures = records.single { it.startsWith("actionEdge=${child.id} $KEY ") }
         check(custom.endsWith("tap=-1 hold=-1 custom=${source.id}"))
         check(gestures.startsWith("actionEdge=${child.id} $KEY merged=${parent.id} raw=${parent.id}"))
         check(gestures.endsWith("tap=${child.id} hold=${child.id} custom=-1"))
-        check("private label" !in custom)
+        check(records.none { "private label" in it })
+        check(records.single { it.startsWith("routeEdge=") }.contains(" node=${source.id} "))
     }
 
     private fun checkSharedCallbacks(tree: SemanticsOwner) {
@@ -116,13 +148,14 @@ internal class ActionEdgeTest {
         check(parent.config[SemanticsActions.CustomActions] == listOf(a, b))
         val records = mutableListOf<String>()
         // A secondary root reports all three action kinds outside the sampled bubbles.
-        tree.reportEdges(SECOND, SCALE, STEP, { error("unexpected lookup") }, records::add)
-        val edge = records.single()
+        tree.reportEdges(SECOND, SCALE, STEP, { it }, records::add)
+        val edge = records.single { it.startsWith("actionEdge=") }
         check(edge.startsWith("actionEdge=${parent.id} root=$SECOND scale=$SCALE observation=$STEP "))
         check(edge.endsWith("tap=-2 hold=${second.id} custom=-2,-2"))
     }
 
     private companion object {
+        const val PAIR = 2
         const val FIRST = 0
         const val SECOND = 1
         const val SIZE = 128
