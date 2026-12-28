@@ -517,6 +517,32 @@ class JourneyMetricsTest(unittest.TestCase):
             with self.subTest(after=after), self.assertRaises(ValueError):
                 self.summaries(rows + [source.replace(before, after)])
 
+    def test_gestures_sample_only_the_exact_raw_descendant(self):
+        child = (self.route.split("node=")[0] + "node=19 placed=1 tap=1 hold=1 singleLabel=1 route=1 "
+                 "available=0 replyShort=1 photoShort=0 canReply=0")
+        binding = (child.split(" tap=")[0].replace("routeEdge=", "bindingEdge=") +
+                   " registered=1 header=1 current=1 photoExposed=0 replyExposed=1")
+        sibling = self.route.replace("node=12", "node=20").replace("tap=0", "tap=1")
+        routes = [self.route, sibling, child, binding]
+        tap = self.action.replace("tap=8", "tap=19")
+        both = self.context.replace("hold=false", "hold=true")
+
+        def selected(action, context=self.context, samples=routes):
+            rows = self.summaries([self.target, context, self.window, action, *samples])
+            return [s for s in rows if s.startswith(("routeEdge=", "bindingEdge="))]
+
+        for action, context in ((tap, self.context), (self.action.replace("hold=-1", "hold=19"), both),
+                                (tap.replace("hold=-1", "hold=19"), both)):
+            with self.subTest(action=action):
+                self.assertEqual([child, binding], selected(action, context))
+        self.assertEqual([], selected(tap, samples=[]))
+        self.assertEqual([], selected(tap.replace("tap=19", "tap=-2")))
+        self.assertEqual([sibling], selected(tap.replace("tap=19", "tap=20")))
+        for old, new in (("root=0", "root=1"), ("observation=104", "observation=105"), ("tap=1", "tap=0")):
+            self.assertEqual([], selected(tap, samples=[s.replace(old, new) for s in routes]))
+        self.assertEqual(routes, selected(tap.replace("custom=-1", "custom=12"),
+                                          self.context.replace("custom=0", "custom=1")))
+
     def test_ambiguous_callbacks_preserve_the_independently_resolved_hold(self):
         context = self.context.replace("hold=false custom=0", "hold=true custom=2")
         action = self.action.split(" tap=")[0] + " tap=-2 hold=19 custom=-2,-2"

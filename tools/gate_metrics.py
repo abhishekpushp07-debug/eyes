@@ -392,10 +392,14 @@ def journey_metrics(lines, *, failed_methods):
             require(sampled == matched)
             # Healthy candidates need valid, distinct keys too. Only join failed targets.
             require(all(key[0] == m[1] and key[1] <= screens for key in action_edges))
+            gestures = {}
             absent = unresolved = resolved = 0
             for key, flags in expected_actions.items():
                 require(key in action_edges and action_edges[key][1] == flags)
                 owners = action_edges[key][2]
+                for flag, node in zip((" tap=1 ", " hold=1 "), owners):
+                    if node not in ("-1", "-2"):
+                        gestures.setdefault((*key[:3], node), set()).add(flag)
                 absent += owners.count("-1")
                 unresolved += owners.count("-2")
                 resolved += sum(owner not in ("-1", "-2") for owner in owners)
@@ -423,8 +427,13 @@ def journey_metrics(lines, *, failed_methods):
             needed.update((*key[:3], key[3].removeprefix("control")) for key in matched
                           if " localCustom=0 " not in edges[key])
             require(needed <= routes.keys())
-            for key in sorted(needed):
-                for row in routes[key][1].values():
+            # Gestures can identify a raw descendant, never the rest of its custom owner's subtree.
+            for key in sorted(routes):
+                for node, row in routes[key][1].items():
+                    if key not in needed:
+                        flags = gestures.get((*key[:3], node), ())
+                        if node == key[3] or not any(flag in row for flag in flags):
+                            continue
                     yield row
                     if row in samples:
                         yield samples[row]
