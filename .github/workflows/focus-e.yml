@@ -404,11 +404,13 @@ jobs:
                               r"([a-zA-Z0-9_-]+)/([a-zA-Z0-9_.+-]+)/[a-zA-Z0-9_.+-]+)'[^\n]*status code (\d{3})", text)
               if not hit:
                   # Emit only fixed failure categories and positions in the joined Kotlin sources.
+                  reasons = set()
                   for reason in ("Compilation error", "Unresolved reference", "Argument type mismatch",
                                  "Cannot access", "No value passed", "Conflicting overloads", "Could not resolve",
                                  "status code 429", "Read timed out", "OutOfMemoryError", "daemon disappeared",
                                  "No space left", "No tests found", "warnings found"):
                       if reason in text:
+                          reasons.add(reason)
                           print(f"draft_diagnostic={reason}")
                   positions = re.findall(
                       r"^e: [^\n]*/((?:ActionEdgeTest|BubbleEdges|RouteEdges|NoticePhotoRecipientTest|ReplyBubble|"
@@ -416,6 +418,17 @@ jobs:
                       r"\.kt:[0-9]{1,5}:[0-9]{1,5})\b", text, re.M)
                   for position in sorted(set(positions))[:20]:
                       print(f"draft_source={position}")
+                  # Other dependencies may also be rate limited. Let Gradle retry, never probe an unknown URL.
+                  limited = re.search(r"Could not (?:GET|HEAD|resolve)\b[^\n]*status code 429\b", text)
+                  started = re.search(r"tests? completed|There were failing tests|Gradle Test Executor|"
+                                      r"Test worker| > .+ FAILED|Execution failed for task '(?!:app:testDebugUnitTest')", text)
+                  if (attempt < 2 and limited and not started and not positions
+                          and reasons == {"Could not resolve", "status code 429"}
+                          and set(re.findall(r"status code (\d{3})", text)) == {"429"}):
+                      delay = 30 * (2 ** attempt)
+                      print(f"stage=gradle dependency_http=429 retry_seconds={delay}", flush=True)
+                      time.sleep(delay)
+                      continue
                   raise SystemExit("stage=gradle draft_reports=0 unclassified_failure=1")
               url, module, version, status = hit.groups()
               print(f"stage=gradle module=org.robolectric:{module}:{version} http={status}", flush=True)
@@ -510,11 +523,11 @@ jobs:
           run journeys --tests studio.app.SeasonUiSmokeTest --tests studio.app.SeasonBranchesTest
           python3 -BI tools/season_routes.py 2>"$RUNNER_TEMP/routes-errors"
       - name: Check selected tests and ledger evidence privately
-        if: ${{ !cancelled() && (!contains(github.event.head_commit.message, '[draft-e]') || steps.draft.outputs.resolved == 'true') && (contains(github.event.head_commit.message, '[focus-e]') || contains(github.event.head_commit.message, '[media-e]')) }}
+        if: ${{ !cancelled() && (!contains(github.event.head_commit.message, '[draft-e]') || steps.draft.outputs.resolved == 'true') && (contains(github.event.head_commit.message, '[focus-e]') || contains(github.event.head_commit.message, '[media-e]') || (steps.draft.outputs.resolved == 'true' && contains(github.event.head_commit.message, '[resume-e]'))) }}
         env:
           INPUT_SUITE: ${{ contains(github.event.head_commit.message, '[inputs-e]') }}
-          RELEASE_CHECKS: ${{ contains(github.event.head_commit.message, '[release-e]') }}
-          MATRIX_ONLY: ${{ !contains(github.event.head_commit.message, '[focus-e]') }}
+          RELEASE_CHECKS: ${{ contains(github.event.head_commit.message, '[release-e]') || contains(github.event.head_commit.message, '[resume-e]') }}
+          MATRIX_ONLY: ${{ !contains(github.event.head_commit.message, '[focus-e]') && !contains(github.event.head_commit.message, '[resume-e]') }}
         shell: bash
         run: |
           gradle=(./gradlew --max-workers=2 --console=plain -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64)
