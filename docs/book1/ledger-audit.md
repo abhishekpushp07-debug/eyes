@@ -385,3 +385,32 @@ with a separate pristine checkout for tree checks. Require 625 supported done ro
 and zero findings. Only E may fast-forward that unchanged candidate from the same
 live parent. Recheck the published revision from a fresh clone. Owner GO remains
 required for closure or a tag.
+
+## P25.24 · Open findings at 6be77c6f
+
+A cross-check of [E-open.csv](../hand/E-open.csv) against the ledger, phase requirements
+and listed blocker notes accounts for **62 findings on 48 IDs** before the final pair.
+Each ID appears once below. The columns count separate findings on the same row.
+
+| Pockets | IDs | Acceptance | Open note | Missing BUILD |
+| --- | ---: | ---: | ---: | ---: |
+| P23.25, P24.01–P24.22, P24.25 | 24 | 24 | 0 | 0 |
+| P25.01–P25.03, P25.05, P25.12, P25.14, P25.16, P25.22, P25.23 | 9 | 9 | 0 | 0 |
+| P25.04, P25.06, P25.08–P25.10, P25.13, P25.15, P25.17, P25.18, P25.20, P25.21 | 11 | 11 | 11 | 0 |
+| P25.11 | 1 | 1 | 1 | 1 |
+| P25.19 (pending-device) | 1 | 0 | 1 | 0 |
+| P03.25 (done) | 1 | 0 | 0 | 2 |
+| P17.06 (done) | 1 | 0 | 0 | 1 |
+| **Subtotal** | **48** | **45** | **13** | **4** |
+
+P03.25 still lacks the original gate and 75-row ledgerCheck exits at a689b476.
+P17.06 needs the selected release size report showing zero font files. P25.11 needs
+the real release bundle scan. The comparison supplies none of these BUILD results.
+
+| Final row | Findings | Direct parents by ledger status |
+| --- | --- | --- |
+| P25.24 | 2 · acceptance and open note | P25.19 pending-device, P01.18 done |
+| P25.25 | 3 · acceptance, BUILD#1 and open note | P25.04, P25.05, P25.11, P25.14, P25.22, P25.23 and P25.24 waiting, P25.07 pending-device |
+
+Both final rows remain waiting. All **67 findings on 50 IDs** remain open under the
+[conditional publication decision](https://github.com/abhishekpushp07-debug/eyes/blob/a6755259/docs/cto/next.md).
