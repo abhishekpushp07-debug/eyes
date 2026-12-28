@@ -1,0 +1,87 @@
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeSelection.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeSelection.kt
+index 4119aa3b740089990e636dd1c182a242475f5233..f9da4b972ab65f6904ad9b03aff44151fb3be7ac 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeSelection.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeSelection.kt
+@@ -51,10 +51,10 @@ internal fun Modifier.selectMessage(
+     key: Long,
+     selection: Selection,
+     longPressLabel: String,
+-): Modifier =
+-    key(key, selection) {
+-        val route = LocalTextRoute.current?.takeIf { it.seq.toLong() == key }
+-        val press = remember(route) { PressBounds(if (route != null) mutableStateOf(null) else null) }
++): Modifier {
++    val route = LocalTextRoute.current?.takeIf { it.seq.toLong() == key }
++    return key(key, selection, route) {
++        val press = remember { PressBounds(if (route != null) mutableStateOf(null) else null) }
+         val select =
+             rememberControlAction {
+                 selection.longPress(key)
+@@ -92,6 +92,7 @@ internal fun Modifier.selectMessage(
+             }
+         }
+     }
++}
+ 
+ private fun Modifier.selectable(
+     press: PressBounds,
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/TextRouteTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/TextRouteTest.kt
+index 7868211e71f9ae46380e89b0cb50f1f9214dd1a1..34a2ee6c770436daf9a2728452e25a87b060f5bd 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/TextRouteTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/TextRouteTest.kt
+@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.lazy.LazyColumn
+ import androidx.compose.foundation.lazy.LazyListState
+ import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.MutableState
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.ui.Modifier
+@@ -88,7 +89,7 @@ internal class TextRouteTest : ReplyFixture() {
+     fun onlyAReachableHeaderCanTakeLockedTextActions() {
+         val header = mutableStateOf(48)
+         val routes = PhotoRoutes(thread) { true }
+-        val route = TextRoute(routes, 2) { false }
++        val route = mutableStateOf<TextRoute?>(null)
+         val list = LazyListState(1, 0)
+         withConversation(content = {
+             Column {
+@@ -98,13 +99,14 @@ internal class TextRouteTest : ReplyFixture() {
+                     item { Spacer(Modifier.size(100.dp)) }
+                     item { Spacer(Modifier.size(193.dp)) }
+                     item {
+-                        CompositionLocalProvider(LocalTextRoute provides route) {
++                        CompositionLocalProvider(LocalTextRoute provides route.value) {
+                             message(100, outgoing = true, canReply = { false })
+                         }
+                     }
+                 }
+             }
+         }) { view ->
++            view.attachLockedRoute(routes, route)
+             val original = routes.textOptions(thread).single()
+             assertFalse(original.canReply || original.reply())
+             header.value = 47
+@@ -122,6 +124,22 @@ internal class TextRouteTest : ReplyFixture() {
+         }
+     }
+ 
++    private fun ComposeView.attachLockedRoute(
++        routes: PhotoRoutes,
++        route: MutableState<TextRoute?>,
++    ) {
++        val initial = recipient(47, true, true)
++        val staleHold = checkNotNull(initial.config[SemanticsActions.OnLongClick].action)
++        val staleTap = checkNotNull(initial.config[SemanticsActions.OnClick].action)
++        route.value = TextRoute(routes, 2) { false }
++        checkHeader(48)
++        assertFalse(staleHold())
++        assertTrue(routes.textOptions(thread).single().select())
++        assertFalse(staleTap())
++        assertEquals(2L, selection.key)
++        assertTrue(routes.textOptions(thread).single().clear())
++    }
++
+     private fun ComposeView.checkHeader(size: Int) {
+         settleChat()
+         val more = mediaNodes(true).single { it.boundsInRoot.width == size.toFloat() }
