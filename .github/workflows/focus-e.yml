@@ -868,6 +868,7 @@ jobs:
           import re
           import os
           import runpy
+          import stat
           import sys
           from pathlib import Path
           from xml.etree import ElementTree
@@ -896,20 +897,33 @@ jobs:
           def diagnostic(stage, path):
               if stage == "app":
                   try:
-                      size = Path(path).lstat().st_size
+                      info = Path(path).lstat()
                   except OSError:
-                      size = -1
-                  print(f"stage=app xml_bytes={size}")
+                      info = None
+                  print(f"stage=app xml_bytes={info.st_size if info else -1}")
               try:
+                  reason = "exact_read"
                   data = helpers["read_report"](path)
+                  reason = "safety"
                   require("\0" not in data and "<!DOCTYPE" not in data and "<!ENTITY" not in data)
+                  reason = "parse"
                   suite = ElementTree.fromstring(data)
                   cases = suite.findall("testcase")
                   failures = suite.findall(".//failure")
                   print(f"stage={stage} cases={len(cases)} failed_cases={sum(bool(c.findall('failure')) for c in cases)} "
                         f"assertions={len(failures)} errors={len(suite.findall('.//error'))} skipped={len(suite.findall('.//skipped'))}")
-              except (OSError, ValueError, RuntimeError, ElementTree.ParseError):
+              except (OSError, ValueError, RuntimeError, ElementTree.ParseError) as error:
                   print(f"stage={stage} readable=0")
+                  if stage == "app":
+                      if info is not None and not stat.S_ISREG(info.st_mode):
+                          reason = "nonregular"
+                      elif info is None or isinstance(error, OSError):
+                          reason = "path"
+                      elif not 0 < info.st_size <= helpers["MAX_BYTES"]:
+                          reason = "size"
+                      elif isinstance(error, UnicodeDecodeError):
+                          reason = "utf8"
+                      print(f"stage=app xml_reason={reason}")
 
           chat = "apps/chat/build/test-results/testDebugUnitTest/TEST-studio.apps.chat."
           if os.environ["MATRIX_ONLY"] != "true":
@@ -1198,19 +1212,21 @@ jobs:
           output, = shots.iter("system-out")
           require(output in shots and not len(output))
           for line in (output.text or "").splitlines():
+              if not re.match(r"\s*(?:frame\s*=|slot\s*=|brief\s+slot\b|conflicting\s+canvas\b)", line):
+                  continue
               if line.startswith("slot="):
                   match = re.fullmatch(r"slot=([0-9]+) page=([0-9]+) kind=(?:photo|screenshot|scan|video[.]loop)", line)
                   require(match)
                   slots.append((int(match[1]), int(match[2])))
                   print(line)
-              if line.startswith("conflicting canvas "):
+              elif line.startswith("conflicting canvas "):
                   conflict = re.fullmatch(r"conflicting canvas slot=([0-5]) dark=(true|false)", line)
                   require(conflict)
                   key = (int(conflict[1]), conflict[2])
                   require(key not in conflicts and key not in briefs)
                   conflicts.add(key)
                   print(line)
-              if line.startswith("brief slot="):
+              elif line.startswith("brief slot="):
                   brief = re.fullmatch(
                       r"brief slot=([0-5]) dark=(true|false) left=(-?[0-9]+) top=(-?[0-9]+) width=([1-9][0-9]*) height=([1-9][0-9]*) "
                       r"lines=([1-7]) visible=([0-9]+-[0-9]+(?:,[0-9]+-[0-9]+){0,6}) ellipsis=(true|false)", line)
@@ -1224,9 +1240,11 @@ jobs:
                   require(all(a[1] <= b[0] for a, b in zip(ranges, ranges[1:])))
                   briefs[key] = (left, top, width, height, tuple(ranges), brief[9] == "true")
                   print(line)
-              match = re.fullmatch(r"frame=(media-(?:passage-[0-9]+-(?:true|false)|note-(?:true|false)|album|document|voice) width=(?:360|412) dark=(?:true|false)) failed=(true|false)", line)
-              if match:
-                  require(match[1] not in frames)
+              else:
+                  match = re.fullmatch(
+                      r"frame=(media-(?:passage-[0-9]+-(?:true|false)|note-(?:true|false)|album|document|voice) "
+                      r"width=(?:360|412) dark=(?:true|false)) failed=(true|false)", line)
+                  require(match and match[1] not in frames)
                   frames[match[1]] = match[2] == "true"
                   if frames[match[1]]:
                       print(line)
