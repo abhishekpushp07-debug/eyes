@@ -585,6 +585,7 @@ jobs:
               --tests studio.apps.chat.ChatListPressTest \
               --tests studio.apps.chat.TranscriptPressTest \
               --tests studio.apps.chat.SessionVoiceTest \
+              --tests studio.apps.chat.ForwardPressTest \
               --tests studio.apps.chat.MediaLayoutTest \
               --tests studio.apps.chat.EdgePlacementTest \
               --tests studio.apps.chat.EdgeMenuTest \
@@ -1029,6 +1030,7 @@ jobs:
                   "failedNoteKeepsTranscriptOpenAcrossRemountsWithOneSafeDiagnostic",
                   "placeholdersExpandTheirTranscriptWithoutTouchingThePlayer",
               })
+              check("ForwardPressTest", {"visibleLabelCannotKeepTheForwardedCardActive"})
               check("MediaLayoutTest", {
                   "projectedTabsContainSevenImagesTwoFilesAndNoUnrevealedItem",
                   "phoneSmallRetainsBadgeAndTranscriptAtLargeFontScale",
