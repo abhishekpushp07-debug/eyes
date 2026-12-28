@@ -1,0 +1,7 @@
+TAREEKH  /  04  /  SAWA NAU
+The shipped standalone HTML was rebuilt twice with the same SHA-256.
+Chapter 04 has 884 ordered event rows, 38 prompts and 77 options across all branches. There are 31 paper records and 11 media entries.
+TRIALS=500 node verify.cjs exercised the entire inherited 01 to 04 state. All 3,104 events and 347 options were visited. There were 12,678 retry selections. No missing event, choice or character bridge. Selected replays produced matching flags.
+Offline Chromium at 320, 360 and 980 CSS pixels by 790. At each width 8 plays combined 4 outcome classes with 2 photo decisions. 268 prompt interactions per width. No detected root horizontal scroll or uncaught page errors. Checked recap, zoom, evidence removal or retention, generated Chapter 3 handoff, Chapter 4 save decoding, rewind, reading mode and reset.
+Story PDF 42 pages. Guide 20 pages. Checked text for missing replacement characters and rendered samples.
+These are automated coverage and layout checks. They do not establish all possible path combinations, human comprehension, physical device compatibility or a suspense score.
