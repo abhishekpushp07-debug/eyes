@@ -40,7 +40,7 @@ private fun SlicePlayer.awaitMenu(
     checkPending: () -> Unit,
 ): View {
     val original = checkNotNull(popup())
-    var completed = false
+    val failures = mutableSetOf<String>()
     for (frame in FIRST..ENTRY_LIMIT) {
         if (frame > FIRST) {
             settle(ONE_FRAME)
@@ -53,33 +53,49 @@ private fun SlicePlayer.awaitMenu(
         // Probe the panel transform on Search. Neither clipping nor the option size affects this vector.
         val coordinates = marker.layoutInfo.coordinates
         val scale = coordinates.localToRoot(PROBE) - coordinates.localToRoot(Offset.Zero)
-        val ready = scale == PROBE
+        val panel = items.single { SemanticsProperties.VerticalScrollAxisRange in it.config }
+        val ready = scale == PROBE && panel.computeEffectiveAlpha() == FULL_ALPHA
         val terminal = ready && frame >= CHECKPOINT
-        if (frame == FIRST || frame == CHECKPOINT || ready != completed) {
-            val viewport = items.single { SemanticsProperties.VerticalScrollAxisRange in it.config }.boundsInWindow
-            val options = traceOptions(items, description, "$path frame=$frame span=$scale viewport=$viewport")
-            if (terminal) options.forEach(SemanticsNode::checkSize)
+        val sample = "$path frame=$frame ready=$ready span=$scale viewport=${panel.boundsInWindow}"
+        val options = traceOptions(items, description, sample, failures)
+        if (terminal) {
+            options.forEach(SemanticsNode::checkSize)
+            check(failures.isEmpty()) { "$path entry failures=$failures" }
+            return current
         }
-        if (terminal) return current
-        completed = ready
     }
     error("$path entry did not finish")
 }
+
+private fun SemanticsNode.enabledOption() =
+    SemanticsProperties.Disabled !in config && config.getOrNull(SemanticsActions.OnClick)?.action != null
 
 private fun SlicePlayer.traceOptions(
     items: List<SemanticsNode>,
     description: String,
     path: String,
+    failures: MutableSet<String>,
 ): List<SemanticsNode> =
     OPTIONS.map { key ->
         val detail = if (key == LexKeys.CHAT_EARLIER_MESSAGE) words(LexKeys.MEDIA_SHOW_IN_CHAT) else description
         val node = items.option(words(key), detail)
-        val enabled =
-            SemanticsProperties.Disabled !in node.config && node.config.getOrNull(SemanticsActions.OnClick)?.action != null
         System.out.appendLine(
-            "$path key=$key id=${node.id} enabled=$enabled layout=${node.size} " +
+            "$path key=$key id=${node.id} enabled=${node.enabledOption()} layout=${node.size} " +
                 "window=${node.boundsInWindow} touch=${node.touchBoundsInRoot} first=${node.shortSide()}",
         )
+        val disabled = SemanticsProperties.Disabled in node.config
+        val click = SemanticsActions.OnClick in node.config
+        val visible = node.visibleAtCheckpoint()
+        System.out.appendLine(
+            "visibility $path key=$key id=${node.id} placed=${node.layoutInfo.isPlaced} " +
+                "rootEmpty=${node.boundsInRoot.isEmpty} windowEmpty=${node.boundsInWindow.isEmpty} " +
+                "alpha=${node.computeEffectiveAlpha()} visible=$visible disabled=$disabled click=$click",
+        )
+        if (key == LexKeys.LIVE_REPLY_ACTION && (!disabled || click)) failures.add("unlockedReply")
+        if (node.enabledOption()) {
+            if (!visible) failures.add("hidden:$key")
+            node.shortSide()?.let { failures.add("$it:$key") }
+        }
         node
     }
 
@@ -99,6 +115,7 @@ private fun List<SemanticsNode>.option(
 private const val FIRST = 0
 private const val CHECKPOINT = 5
 private const val ENTRY_LIMIT = 24
+private const val FULL_ALPHA = 1f
 private const val SPAN = 1024f
 private val PROBE = Offset(SPAN, SPAN)
 private const val ONE_FRAME = 1
