@@ -126,8 +126,8 @@ internal fun clockBar(
 ) {
     Box(Modifier.fillMaxWidth().heightIn(min = barHeight(lines = NEXT))) {
         val clock = desk.clock ?: return@Box
-        val began = Studio.lexicon.text(P62Words.BEGAN, "time" to clock.begins.format())
-        answerKey(began, desk.wrong(clock.answer)) { answer(clock.answer) }
+        val label = Studio.lexicon.text(P62Words.ANSWER, "place" to clock.begins.format())
+        answerKey(label, desk.wrong(clock.answer)) { answer(clock.answer) }
     }
 }
 

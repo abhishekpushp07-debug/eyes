@@ -125,6 +125,15 @@ internal class BenchDesk(
         clock = clock.pressed(hour, reel.placeMs)
     }
 
+    /** The reader's way along the strip: like a finger that knows where the next sound begins. */
+    fun next(): Boolean {
+        val to = bench.nextHeard(reel.placeMs, hands.mix()) ?: return false
+        reel.hold()
+        reel.move(to)
+        reel.rest()
+        return true
+    }
+
     /** Play, or stop. Whoever stops a round wants the pin. */
     fun press() {
         when {

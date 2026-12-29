@@ -21,7 +21,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -121,7 +123,7 @@ internal fun benchScreen(
             words = { if (reasons.shown) sounding(desk, reasons, side.padding(vertical = Studio.dimens.space8)) },
             map = {
                 Column(side) {
-                    if (reasons.lost(desk.mute)) whyMute()
+                    whySilent(reasons.why(desk.run == BenchRun.BROKEN, desk.mute))
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                         playKey(desk)
                         Column(Modifier.weight(WHOLE)) {
@@ -144,7 +146,9 @@ private fun tape(
     desk: BenchDesk,
     scene: StripScene,
 ) {
-    strip(scene, desk.reel, { desk.hands }, Modifier.fillMaxSize()) { desk.mark }
+    val next = Studio.lexicon.text(P62Words.NEXT_SOUND)
+    val reader = Modifier.semantics { customActions = listOf(CustomAccessibilityAction(next, desk::next)) }
+    strip(scene, desk.reel, { desk.hands }, Modifier.fillMaxSize().then(reader)) { desk.mark }
     laidHour(desk.clock, desk.reel, desk.bench.lengthMs, Modifier.fillMaxSize().padding(top = figuresHigh()))
 }
 
@@ -194,15 +198,20 @@ private fun sounding(
     writtenSound(desk.bench, page, aloud, modifier, desk.said)
 }
 
-/** The strip runs and the ear gets nothing. Without this line a listener would think that there is nothing to hear. */
+/** The ear gets nothing. Without this line a listener would think that there is nothing to hear. */
 @Composable
-internal fun whyMute(modifier: Modifier = Modifier) =
+internal fun whySilent(
+    why: String?,
+    modifier: Modifier = Modifier,
+) {
+    if (why == null) return
     Text(
-        Studio.lexicon.text(P62Words.MUTED),
+        Studio.lexicon.text(why),
         modifier.semantics { liveRegion = LiveRegionMode.Polite },
         Studio.type.label,
         Studio.colors.onSurfaceHigh,
     )
+}
 
 @Composable
 private fun playKey(desk: BenchDesk) {

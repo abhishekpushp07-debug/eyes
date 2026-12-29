@@ -161,8 +161,19 @@ internal data class WordReasons(
     /** Not a sound reaches this player: the voices are off, the phone is mute, or the recording is [broken], for good or for now. */
     val unheard: Boolean get() = titleSilent || broken || phone.silent
 
-    /** Whoever turned the sound off knows where it is. Everybody else has to be told when the bench is [mute]. */
-    fun lost(mute: Boolean): Boolean = mute && !titleSilent && !phone.silent
+    /**
+     * The word that says why nothing sounds. Files that are [gone] took the play key with them, so everybody is told. Of a bench
+     * that is [mute] for now nobody hears who turned the sound off: they know where it is.
+     */
+    fun why(
+        gone: Boolean,
+        mute: Boolean,
+    ): String? =
+        when {
+            gone -> P62Words.GONE
+            mute && !titleSilent && !phone.silent -> P62Words.MUTED
+            else -> null
+        }
 }
 
 /** What the settings of the phone tell about its owner. */

@@ -1,11 +1,15 @@
 package studio.surfaces.bench
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.media.AudioManager
 import android.os.SystemClock
 import android.view.MotionEvent
 import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.WindowRecomposerFactory
@@ -57,6 +61,16 @@ internal class FingerScreen(
     fun pause(ms: Long) {
         frames.advance(ms)
         (view.getChildAt(FIRST) as RootForTest).measureAndLayoutForTest()
+    }
+
+    /** How bright the glass is there. */
+    fun light(
+        x: Float,
+        y: Float,
+    ): Float {
+        val glass = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(glass))
+        return Color(glass.getPixel(x.toInt(), y.toInt())).luminance()
     }
 
     private fun touch(

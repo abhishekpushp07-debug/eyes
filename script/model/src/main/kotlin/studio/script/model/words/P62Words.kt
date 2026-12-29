@@ -23,6 +23,7 @@ public object P62Words {
     public const val SOMETHING: String = "sound.written.something"
     public const val NOTHING: String = "sound.written.nothing"
     public const val MUTED: String = "sound.muted"
+    public const val GONE: String = "sound.gone"
     public const val SAID: String = "sound.written.said"
     public const val SAID_FROM: String = "sound.written.said.from"
     public const val HOURS: String = "sound.hour.lay"
@@ -47,6 +48,7 @@ public object P62Words {
     public const val FROM_RIGHT: String = "sound.turn.from.right"
     public const val NEXT_SOUND: String = "sound.next"
     public const val TRIED: String = "sound.tried"
+    public const val MISS: String = "tool.miss.bench"
 
     internal val words =
         PhaseWords(
@@ -80,6 +82,12 @@ public object P62Words {
                     "आवाज़ नहीं: हेडफ़ोन निकला है, या कॉल चल रही है",
                     "No sound: headphones are out, or a call is on",
                 ),
+            GONE to
+                Line(
+                    "Recording yahan chal nahi sakti. Usmein jo hai, woh likha hai.",
+                    "रिकॉर्डिंग यहाँ चल नहीं सकती। उसमें जो है, वह लिखा है।",
+                    "The recording cannot be played here. The words tell what is in it.",
+                ),
             SAID to Line("{layer}: {text}", "{layer}: {text}", "{layer}: {text}"),
             SAID_FROM to Line("{layer}, {side}: {text}", "{layer}, {side}: {text}", "{layer}, {side}: {text}"),
             HOURS to Line("Jahan yeh sunai de, wahan rakho", "जहाँ यह सुनाई दे, वहाँ रखो", "Lay it where you hear it"),
@@ -109,6 +117,8 @@ public object P62Words {
             FROM_RIGHT to Line("Daayein se", "दाएँ से", "From the right"),
             NEXT_SOUND to Line("Agli awaaz", "अगली आवाज़", "Next sound"),
             TRIED to Line("Pehle hi aazmaya", "पहले ही आज़माया", "Already tried"),
+            // A place, a side, an hour or a recording: true for all four, and for whoever hears nothing.
+            MISS to Line("Yeh nahi hai. Kuch aur aazmao.", "यह नहीं है। कुछ और आज़माओ।", "Not this one. Try another."),
         )
 
     public fun of(layer: LayerKind): String =

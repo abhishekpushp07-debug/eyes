@@ -68,7 +68,7 @@ internal class BenchPluginTest {
             phone.ask(plugin, Target.Time(StoryClock(971), StoryClock(971))) {
                 progress(PLACE, 9.5f)
                 press("The big bell, every day, 16:12")
-                key("Began 16:11")
+                key("This is it: 16:11")
             }
             spokenScreen({ benchWords { plugin.Surface(phone.request(plugin), Sent()) } }) {
                 press("Una, 3 Mar, 17:05")

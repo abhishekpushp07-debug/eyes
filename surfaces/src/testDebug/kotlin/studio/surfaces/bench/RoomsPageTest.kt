@@ -174,6 +174,7 @@ internal class RoomsPageTest {
             assertEquals(0, said(hum))
             turns.broken.value = true
             assertEquals(1 to 0, said(hum) to said(key))
+            assertEquals(1, said(Words.of("en").text(P62Words.GONE)))
         }
     }
 

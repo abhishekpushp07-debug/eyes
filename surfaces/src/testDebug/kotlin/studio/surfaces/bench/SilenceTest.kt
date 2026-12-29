@@ -4,11 +4,20 @@ import android.media.AudioManager
 import android.provider.Settings
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.CaptioningManager
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import studio.engine.bench.Bench
+import studio.script.model.Words
+import studio.script.model.story.SoundTable
+import studio.script.model.words.P62Words
+import studio.surfaces.label
+import studio.surfaces.spokenScreen
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -41,6 +50,53 @@ internal class SilenceTest {
             volume(5)
             pause(50)
             assertEquals(WordReasons(), now)
+        }
+    }
+
+    /** Without volume the running words are all there is, so the reader says each new one at once. */
+    @Test
+    fun aMutePhoneSaysNewWordsWhileTheRecordingRuns() {
+        for (level in listOf(0, 5)) {
+            volume(level)
+            val audio = QuietAudio(BenchFixture.TONE)
+            val desk = BenchDesk(BenchFixture.bench, BenchFixture.TONE)
+            val asked = SoundTable(emptyList(), emptyList())
+            spokenScreen({
+                benchWords { askedBench(desk, BenchFixture.phone({ _, _ -> audio }), Bench.Form.MOMENT, asked) {} }
+            }) {
+                nodes()
+                audio.run.value = BenchRun.RUNS
+                val live = nodes().count { it.config.getOrNull(SemanticsProperties.LiveRegion) != null }
+                assertEquals(if (level == 0) 1 else 0, live, "volume $level")
+            }
+        }
+    }
+
+    /** Files that are gone are told to everybody. A plug that was pulled is no news to who turned the sound off. */
+    @Test
+    fun whoeverWaitsForASoundIsToldWhyNoneComes() {
+        val words = Words.of("en")
+        for (level in listOf(5, 0)) {
+            volume(level)
+            val audio = QuietAudio(BenchFixture.TONE)
+            val desk = BenchDesk(BenchFixture.bench, BenchFixture.TONE)
+            val asked = SoundTable(emptyList(), emptyList())
+            spokenScreen({
+                benchWords { askedBench(desk, BenchFixture.phone({ _, _ -> audio }), Bench.Form.MOMENT, asked) {} }
+            }) {
+                fun told() =
+                    nodes()
+                        .filter { it.config.getOrNull(SemanticsProperties.LiveRegion) == LiveRegionMode.Polite }
+                        .map { it.label }
+                        .filter { line -> listOf(P62Words.MUTED, P62Words.GONE).any { words.text(it) == line } }
+                assertEquals(emptyList(), told())
+                audio.mute.value = true
+                assertEquals(listOf(words.text(P62Words.MUTED)).filter { level > 0 }, told(), "volume $level")
+                audio.mute.value = false
+                assertEquals(emptyList(), told())
+                audio.run.value = BenchRun.BROKEN
+                assertEquals(listOf(words.text(P62Words.GONE)), told(), "volume $level")
+            }
         }
     }
 

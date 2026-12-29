@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.SemanticsProperties.LiveRegion
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,6 +29,7 @@ import studio.surfaces.label
 import studio.surfaces.spokenScreen
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** The whole bench, moved by its own keys. One recording lies on it, and two hours are known. */
 @Suppress("MagicNumber")
@@ -85,16 +87,16 @@ internal class BenchScreenTest {
     }
 
     @Test
-    fun theKeySaysWhenItBeganOnceAnHourIsLaidAndMovesNoFader() =
+    fun theKeyAnswersWithTheHourOnceASlipIsLaidAndMovesNoFader() =
         screen(Bench.Form.CLOCK) {
             val high = top("Voice")
-            assertEquals(0, nodes().count { "Began" in it.label })
+            assertEquals(0, nodes().count { "This is it" in it.label })
             press("Factory siren, on the notice, 16:20")
             advance(MEANT)
             assertEquals(SoundClock(siren, BenchFixture.TONE), desk.clock)
             assertEquals(high, top("Voice"))
             assertEquals(1, count("Began 16:19, ended 16:20"))
-            pick("Began 16:19")
+            pick("This is it: 16:19")
             assertEquals(listOf<Target>(SoundClock(siren, BenchFixture.TONE).answer), said)
         }
 
@@ -158,7 +160,9 @@ internal class BenchScreenTest {
         desk.set(Hands(voice = 0f))
         screen(Bench.Form.MOMENT, asked = true, enlarged = true) {
             val strip = nodes().single { it.description == "Place in the recording" }
-            assertEquals(88, strip.size.height)
+            // A phone lets large lines grow less than the desk does, so the line is asked and not counted.
+            val line = with(Density(1f, 2f)) { 20.sp.roundToPx() }
+            assertEquals(line + line + 8, strip.size.height)
         }
     }
 

@@ -129,6 +129,8 @@ internal class MarkTest {
         assertFalse(desk.reel.hold())
         audio.play()
         assertTrue(desk.reel.hold())
+        desk.reel.move(5_000L)
+        assertEquals("under 5000", audio.told.last(), "the ear hears what the finger passes")
         desk.reel.rest()
         assertEquals("off", audio.told.last())
         desk.press()
