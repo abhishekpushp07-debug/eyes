@@ -1,4 +1,6 @@
 import java.nio.file.Files
+import org.junit.Assume.assumeTrue
+import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -21,6 +23,14 @@ class DiscoveryTest {
         @Test fun item() = check(n > 0)
     }
 
+    class Assumed {
+        @Test fun item() = assumeTrue(false)
+    }
+
+    class Ignored {
+        @Ignore @Test fun item() { error("ignored") }
+    }
+
     private fun discover(root: Description) =
         discoveredCases(root, Description::getChildren, Description::getClassName, Description::getMethodName)
 
@@ -32,48 +42,57 @@ class DiscoveryTest {
     }
 
     @Test fun filteredRunCannotShrinkTheOriginalParameterizedInventory() {
-        for (filtered in listOf(false, true)) {
-            val request = Request.aClass(Cases::class.java)
-            val root = request.runner.description
-            val cases = discover(root)
-            check(cases.map { it.second } == listOf("item[case-1]", "item[case-2]"))
-            val task = Any()
-            val key = TestEvents.Requirement("sample", ":a", Cases::class.java.name)
-            val events = TestEvents(
-                ProducerSwitch(), temp.root.toPath(), listOf(task to cases), { ":a:test" },
-                Description::getClassName, Description::getMethodName, listOf(key to listOf(task)),
+        verify(Cases::class.java, filtered = false, credit = true)
+        verify(Cases::class.java, filtered = true, credit = false)
+    }
+
+    @Test fun ignoredCaseCannotEarnCredit() = verify(Ignored::class.java, false, false)
+
+    @Test fun assumptionCannotEarnCreditEvenWithPassingXml() = verify(Assumed::class.java, false, false)
+
+    private fun verify(type: Class<*>, filtered: Boolean, credit: Boolean) {
+        val request = Request.aClass(type)
+        val root = request.runner.description
+        val cases = discover(root)
+        if (type == Cases::class.java) check(cases.map { it.second } == listOf("item[case-1]", "item[case-2]"))
+        val task = Any()
+        val key = TestEvents.Requirement("sample", ":a", type.name)
+        val events = TestEvents(
+            ProducerSwitch(), temp.root.toPath(), listOf(task to cases), { ":a:test" },
+            Description::getClassName, Description::getMethodName, listOf(key to listOf(task)),
+        )
+        events.use {
+            val output = checkNotNull(events.start(task))
+            val xml = mutableListOf<String>()
+            val junit = JUnitCore()
+            junit.addListener(JUnitProducer(task, events))
+            junit.addListener(object : RunListener() {
+                override fun testFinished(test: Description) {
+                    xml.add("""<testcase classname="${test.className}" name="${test.methodName}"/>""")
+                }
+            })
+            val run = if (filtered) request.filterWith(root.children.first().children.single()) else request
+            val result = junit.run(run)
+            check(result.wasSuccessful())
+            check(result.ignoreCount == if (type == Ignored::class.java) 1 else 0)
+            check(result.assumptionFailureCount == if (type == Assumed::class.java) 1 else 0)
+            check(result.runCount + result.ignoreCount == if (filtered) 1 else cases.size)
+            Files.writeString(
+                output.resolve("TEST-sample.xml"),
+                """<testsuite tests="${xml.size}" skipped="0" failures="0" errors="0">
+                   ${xml.joinToString("")}</testsuite>""",
             )
-            events.use {
-                val output = checkNotNull(events.start(task))
-                val xml = mutableListOf<String>()
-                val junit = JUnitCore()
-                junit.addListener(object : RunListener() {
-                    override fun testStarted(test: Description) = check(events.before(task, test))
-                    override fun testFinished(test: Description) {
-                        check(events.after(task, test, true))
-                        xml.add("""<testcase classname="${test.className}" name="${test.methodName}"/>""")
-                    }
-                })
-                val run = if (filtered) request.filterWith(root.children.first().children.single()) else request
-                val result = junit.run(run)
-                check(result.wasSuccessful() && result.runCount == if (filtered) 1 else 2)
-                Files.writeString(
-                    output.resolve("TEST-sample.xml"),
-                    """<testsuite tests="${xml.size}" skipped="0" failures="0" errors="0">
-                       ${xml.joinToString("")}</testsuite>""",
-                )
-                check(events.finish(task, ProducerSwitch.Outcome.FRESH) == !filtered)
-                val definition = LedgerEligibility.Definition(
-                    key.pocket, setOf("JVM"), module = key.module, tests = listOf(key.test),
-                    producers = mapOf(key.test to setOf(":a:test")),
-                )
-                val row = LedgerEligibility.Row(key.pocket, "done")
-                var credited = false
-                check(events.complete(result.wasSuccessful(), {
-                    ProducerSwitch.Inputs(listOf(listOf(definition)), listOf(row))
-                }) { credited = true } == !filtered)
-                check(credited == !filtered)
-            }
+            check(events.finish(task, ProducerSwitch.Outcome.FRESH) == credit)
+            val definition = LedgerEligibility.Definition(
+                key.pocket, setOf("JVM"), module = key.module, tests = listOf(key.test),
+                producers = mapOf(key.test to setOf(":a:test")),
+            )
+            val row = LedgerEligibility.Row(key.pocket, "done")
+            var credited = false
+            check(events.complete(result.wasSuccessful(), {
+                ProducerSwitch.Inputs(listOf(listOf(definition)), listOf(row))
+            }) { credited = true } == credit)
+            check(credited == credit)
         }
     }
 }

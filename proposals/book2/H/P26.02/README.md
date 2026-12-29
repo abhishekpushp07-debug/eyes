@@ -138,8 +138,9 @@ The input must be the full static tree for that task. An already filtered discov
 cannot prove coverage. Dynamic tests require a different source of truth.
 Keep distinct leaves even when their labels match so registration can reject duplicates.
 
-Run DiscoveryTest with the command above. Both JUnit runs succeed, but only the
-two-case run earns credit. The one-case run agrees with its own synthetic XML
-and still fails inventory reconciliation. The fixture uses real JUnit callbacks
-for passing cases only. Production listeners must track failures, assumptions
-and skips separately. Gradle task discovery and its actual XML writer remain open.
+Run DiscoveryTest with the command above. Attach the test-source JUnitProducer
+before running the request. It retires the invocation on failure, assumption or
+ignore even when JUnit reports overall success. Only the full two-case request
+earns credit. The filtered subset and assumption both have matching synthetic
+XML for finished callbacks. Neither can earn credit. Gradle task discovery,
+listener registration and the actual XML writer remain open.
