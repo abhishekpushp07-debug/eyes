@@ -140,6 +140,106 @@ class RecordingPlaybackTest {
         assertEquals(listOf("reveal A"), events)
     }
 
+    @Test fun mutedViewSettlesSeekAndHideBetweenFramesWithoutCountingHiddenTime() {
+        val rows = lines.map {
+            Entry(RecordingRow(it.markMs, ContactId("a"), it.text, false), MessageTarget(ThreadId("r"), it.text))
+        }
+        var now = 100L
+        val player = RecordingPlayback(Track.finished(rows, 8000), clockMs = { now })
+        val view = RecordingView(rows, 8000, { null }, { error("unexpected request") }, player)
+        assertFalse(view.scrubber.hasSound)
+        view.scrubber.play()
+        now += 400
+        view.tap(1)
+        now += 200
+        view.scrubber.frame()
+        assertEquals(5200L, player.positionMs)
+        assertEquals(rows[1], view.highlighted)
+        now += 50
+        player.visible(false)
+        now += 90_000
+        player.play()
+        player.frame()
+        player.visible(true)
+        assertFalse(player.playing)
+        assertEquals(5250L, player.positionMs)
+        player.play()
+        now += 1750
+        player.frame()
+        assertEquals(rows[2], view.highlighted)
+        view.close()
+        now += 100
+        player.frame()
+        assertEquals(7000L, player.positionMs)
+    }
+
+    @Test fun mutedClockRejectsMixedDeltasAndIgnoresClockRollback() {
+        var now = 20L
+        val player = RecordingPlayback(track, clockMs = { now })
+        player.play()
+        now = 40
+        player.frame()
+        assertFailsWith<IllegalStateException> { player.advanceBy(5) }
+        now = 30
+        player.frame()
+        now = 45
+        player.frame()
+        player.frame()
+        assertEquals(25L, player.positionMs)
+        now = Long.MAX_VALUE
+        player.seekLine(0)
+        assertFalse(player.playing)
+        assertEquals(200L, player.positionMs)
+    }
+
+    @Test fun mutedLateFrameAndPauseStopAtTheNextMarkWithoutRevealingIt() {
+        var now = 100L
+        val live = RecordingPlayback(track, clockMs = { now }) { events += it.text }
+        live.beginLine(0)
+        val stale = live.hurryAction()
+        now += 12_000
+        live.frame()
+        live.play()
+        assertFalse(live.playing)
+        assertEquals(5000L, live.positionMs)
+        assertNull(live.highlighted)
+        assertEquals(emptyList<String>(), events)
+        live.finishLine(0)
+        live.beginLine(1)
+        stale()
+        now += 4000
+        live.visible(false)
+        assertEquals(7000L, live.positionMs)
+        assertEquals(listOf("A"), events)
+        live.finishLine(1)
+        live.visible(true)
+        live.beginLine(2)
+        now += 150
+        live.hurry()
+        live.finishLine(2)
+        assertEquals(7150L, live.positionMs)
+        assertEquals(listOf("A", "B", "C"), events)
+    }
+
+    @Test fun mutedLiveTiedMarksNeedTheirOwnDirectorCompletion() {
+        var now = 0L
+        val short = Track(listOf(Caption(0, "A"), Caption(0, "B")), 100)
+        val live = RecordingPlayback(short, clockMs = { now }) { events += it.text }
+        live.beginLine(0)
+        now += 200
+        live.frame()
+        assertFalse(live.playing)
+        assertEquals(0L, live.positionMs)
+        live.finishLine(0)
+        live.beginLine(1)
+        now += 50
+        live.frame()
+        assertEquals(50L, live.positionMs)
+        live.close()
+        live.finishLine(1)
+        assertEquals(listOf("A"), events)
+    }
+
     @Test fun malformedOrUnwrittenSoundCannotStart() {
         for (captions in listOf(emptyList(), lines.reversed(), lines + lines.last(),
             lines + Caption(8000, "D"), lines + Caption(7200, " "))) {

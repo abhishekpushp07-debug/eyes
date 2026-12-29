@@ -10,17 +10,22 @@ Return false for unknown or pending silence. A failed pause, confirmation or rel
 retirement propagates and blocks further selection. Never retry an ambiguous operation.
 A distinct unused replacement is retired separately. On mute, withdraw before switching to the silent clock. Constructing a muted player alone ignores the grant and leaves it with the host. Dispose silent players separately.
 
-For live playback supply a director reveal callback and queue hurryAction() for the current line. Sample advanceBy on the frame clock. The clip stops at the exclusive end. The 40 ms fade is provisional. Synthetic checks assume trusted synchronous controls. Deliver visibility changes from the screen owner outside clip callbacks. Never recursively hide the screen or pause from a position getter. Repeated loss of the same focus state is safe. Real output, bus arbitration, recovery, rendering and performed stops remain open.
+For live playback supply a director reveal callback and queue hurryAction() for the current line. Call frame() on display frames for clip or clock playback. The clip stops at the exclusive end. The 40 ms fade is provisional. Synthetic checks assume trusted synchronous controls. Deliver visibility changes from the screen owner outside clip callbacks. Never recursively hide the screen or pause from a position getter. Repeated loss of the same focus state is safe. Real output, bus arbitration, recovery, rendering and performed stops remain open.
 
-Run from the archive root with a JDK and existing Kotlin and JUnit jars in LIB. P27.16 fixtures stand in for row and ID types during this standalone check only.
+For timed muted playback use `RecordingPlayback(track, clockMs = clock)` with an optional trailing
+live reveal callback. Supply a synchronous non-reentrant monotonic millisecond clock on the same
+writer as the view. Pass the player alone to the view. The P27.16 note about manually supplying
+muted deltas still applies to the original constructor. The clock constructor accepts no grant or
+manual elapsed deltas. Use `visible(false)` on departure and resume explicitly after returning.
+A delayed frame or pause stops at the next live mark. Only the director can reveal the row or
+begin the next line. The muted clock never takes audio focus.
+
+Run from the archive root with JDK 21 and LIB pointing to the existing Kotlin and JUnit jars.
+This compiles P27.05 against the P27.16 kernel ID double, then compiles recorder code separately
+against those engine classes. The duplicate row fixture is excluded. All inputs are synthetic.
+Title and Android behavior, device output, CAST-01, LOG_ROW, the 2D fallback and chapter holds
+remain open or unchanged.
 
 ```bash
-set -eu
-src=proposals/book2/D
-out=$(mktemp -d)
-cp=$(printf '%s:' "${LIB:?}"/*.jar)
-java -Xmx512m -XX:TieredStopAtLevel=1 -cp "$cp" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
-  -no-stdlib -no-reflect -cp "${cp%:}" -d "$out" "$src"/P27.{16,19}
-java -cp "$out:$cp" org.junit.runner.JUnitCore studio.apps.recorder.RecordingViewTest \
-  studio.apps.recorder.RecordingPlaybackTest studio.apps.recorder.QueuedHurryTest
+bash proposals/book2/D/P27.05/check.sh
 ```

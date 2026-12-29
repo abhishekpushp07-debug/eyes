@@ -7,12 +7,24 @@ import java.util.IdentityHashMap
  * Only the director starts and completes live lines. Playback time never
  * publishes a row or gives access to a future line.
  */
-internal class RecordingPlayback(
+internal class RecordingPlayback private constructor(
     private val track: Track,
-    clip: Selection.Occurrence? = null,
-    soundOn: Boolean = true,
-    private val reveal: ((Caption) -> Unit)? = null,
+    clip: Selection.Occurrence?,
+    soundOn: Boolean,
+    private val reveal: ((Caption) -> Unit)?,
+    private val clockMs: (() -> Long)?,
 ) : Playback {
+    constructor(
+        track: Track,
+        clip: Selection.Occurrence? = null,
+        soundOn: Boolean = true,
+        reveal: ((Caption) -> Unit)? = null,
+    ) : this(track, clip, soundOn, reveal, null)
+
+    /** Muted playback accepts a clock instead of a media grant or host deltas. */
+    constructor(track: Track, clockMs: () -> Long, reveal: ((Caption) -> Unit)? = null) :
+        this(track, null, false, reveal, clockMs)
+
     data class Caption(val markMs: Long, val text: String)
 
     /** Bound to one asset on the voice bus. Play stops at the exclusive end.
@@ -45,7 +57,7 @@ internal class RecordingPlayback(
 
     private val lines = track.lines
     private val durationMs = track.durationMs
-    private val cursor = Scrubber(durationMs, lines.map { it.markMs })
+    private val cursor = Scrubber(durationMs, lines.map { it.markMs }, clockMs)
     override var isClosed = false
         private set
     private var attached = false
@@ -167,6 +179,7 @@ internal class RecordingPlayback(
 
     override fun advanceBy(elapsedMs: Long) {
         require(elapsedMs >= 0)
+        check(clockMs == null)
         if (!playing) return
         if (voice != null) {
             val sample = voice.positionMs
@@ -176,7 +189,22 @@ internal class RecordingPlayback(
         if (positionMs == end) cursor.pause()
     }
 
+    override fun frame() {
+        if (clockMs == null) advanceBy(0) else sampleClock(stop = false)
+    }
+
+    private fun sampleClock(stop: Boolean) {
+        if (!playing) return
+        if (stop) cursor.pause() else cursor.frame()
+        // A delayed frame can span several lines. The director owns the next one.
+        if (positionMs >= end && end < lengthMs) {
+            cursor.pause()
+            cursor.seek(end)
+        }
+    }
+
     override fun pause() {
+        if (clockMs != null) return sampleClock(stop = true)
         if (!playing) return
         advanceBy(0)
         if (!playing) return
@@ -245,7 +273,7 @@ internal class RecordingPlayback(
     private fun complete(index: Int, hurried: Boolean) {
         // Consume the line before sampling. The clip can call back synchronously.
         active = null
-        advanceBy(0)
+        if (clockMs != null) pause() else advanceBy(0)
         if (isClosed) return
         val cut = playing
         cursor.pause()
