@@ -82,7 +82,7 @@ internal class WrittenSoundTest {
             val places = listOf(0L, 9_500L, 83_400L).map(words::spokenPlace)
             for (line in said + places) assertFalse('<' in line || '{' in line, "$language: $line")
         }
-        assertEquals("1 minutes 23.4 seconds", Words.of("en").spokenPlace(83_400L))
+        assertEquals("Minute 1, second 23.4", Words.of("en").spokenPlace(83_400L))
     }
 
     @Test

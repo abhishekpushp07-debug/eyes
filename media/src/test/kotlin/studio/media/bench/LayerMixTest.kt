@@ -115,11 +115,11 @@ class LayerMixTest {
             val at = (frame * 5 + piece % 5) * 2
             input.putShort(at, 20_000)
             mix.aim(IntArray(5) { 60 + (piece + it) % 41 }, piece % 81 - 40)
-            mix.mix(input.rewind(), output.clear())
+            mix.mix(input.apply { rewind() }, output.apply { clear() })
             if ((0 until 480).first { output.getInt(it * 4) != 0 } == frame && output.position() == 480 * 4) clicks++
             // The dull side rings for a moment: a quiet piece before the next click.
             input.putShort(at, 0)
-            mix.mix(input.rewind(), output.clear())
+            mix.mix(input.apply { rewind() }, output.apply { clear() })
         }
         assertEquals(600 * 50, clicks)
     }

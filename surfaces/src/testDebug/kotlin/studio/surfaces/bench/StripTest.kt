@@ -62,6 +62,28 @@ internal class StripTest {
     }
 
     @Test
+    fun thePicturesOfThreeLayersStayUnderSixMegabytesAndCoverWhatIsSeen() {
+        val row = 2_000 * 128
+        for (rows in 1..15) {
+            val tape = Tape.strip(1f, rows * 40_000L)
+            val fold = Fold(tape.lastRow)
+            val whole = rows * row / (fold.shrink * fold.shrink)
+            assertTrue(whole <= row, "$rows rows")
+            for (at in 0 until rows) {
+                val held = 3 * (whole + fold.near(at).count() * row)
+                assertTrue(held + 4 * row <= 6_000_000, "$rows rows, line on $at: $held and one more while it is read")
+            }
+            if (rows == 1) continue
+            for (place in 0L..tape.lengthMs step 5_000L) {
+                val middle = tape.px(place)
+                val seen = tape.rowAt(middle - 600)..tape.rowAt(middle + 600)
+                assertTrue(fold.near(tape.rowAt(middle)).toSet().containsAll(seen.toSet()), "$place of $rows rows")
+            }
+        }
+        assertEquals(listOf(1, 2, 2, 4, 4), listOf(1, 2, 4, 5, 15).map { Fold(it - 1).shrink })
+    }
+
+    @Test
     fun theMapHoldsTheWholeRecording() {
         val map = Tape.map(984f, 63_210L)
         assertEquals(0f, map.px(0L))

@@ -22,17 +22,22 @@ public object P62Words {
     public const val NOTHING: String = "sound.written.nothing"
     public const val SAID: String = "sound.written.said"
     public const val SAID_FROM: String = "sound.written.said.from"
+    public const val HOURS: String = "sound.hour.lay"
+    public const val HOUR: String = "sound.hour"
+    public const val BEGAN: String = "sound.hour.began"
+    public const val SPAN: String = "sound.hour.span"
 
     internal val words =
         PhaseWords(
             "sound.",
             PLACE to Line("Recording mein kahan", "रिकॉर्डिंग में कहाँ", "Place in the recording"),
-            PLACE_SECONDS to Line("{seconds} second", "{seconds} सेकंड", "{seconds} seconds"),
+            // A place and not a length: so one, many and 23.4 need no form of their own.
+            PLACE_SECONDS to Line("Second {seconds}", "सेकंड {seconds}", "Second {seconds}"),
             PLACE_MINUTES to
                 Line(
-                    "{minutes} minute {seconds} second",
-                    "{minutes} मिनट {seconds} सेकंड",
-                    "{minutes} minutes {seconds} seconds",
+                    "Minute {minutes}, second {seconds}",
+                    "मिनट {minutes}, सेकंड {seconds}",
+                    "Minute {minutes}, second {seconds}",
                 ),
             VOICE to Line("Awaaz", "आवाज़", "Voice"),
             ROOM to Line("Kamra", "कमरा", "Room"),
@@ -48,6 +53,15 @@ public object P62Words {
             NOTHING to Line("Yahan kuch sunai nahi deta", "यहाँ कुछ सुनाई नहीं देता", "Nothing to hear here"),
             SAID to Line("{layer}: {text}", "{layer}: {text}", "{layer}: {text}"),
             SAID_FROM to Line("{layer}, {side}: {text}", "{layer}, {side}: {text}", "{layer}, {side}: {text}"),
+            HOURS to Line("Jahan yeh sunai de, wahan rakho", "जहाँ यह सुनाई दे, वहाँ रखो", "Lay it where you hear it"),
+            HOUR to Line("{text}, {time}", "{text}, {time}", "{text}, {time}"),
+            BEGAN to Line("Shuru hui {time}", "शुरू हुई {time}", "Began {time}"),
+            SPAN to
+                Line(
+                    "Shuru hui {from}, khatam hui {to}",
+                    "शुरू हुई {from}, ख़त्म हुई {to}",
+                    "Began {from}, ended {to}",
+                ),
         )
 
     public fun of(layer: LayerKind): String =

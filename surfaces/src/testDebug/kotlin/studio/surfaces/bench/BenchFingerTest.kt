@@ -9,12 +9,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.toPersistentList
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.script.model.story.LayerKind
+import studio.script.model.story.SoundBench
 import studio.ui.kit.components.LocalHapticPlayer
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -81,6 +83,36 @@ internal class BenchFingerTest {
             up(500f, 224f)
             assertEquals(listOf(36_000L, 36_000L), listOf(reel.placeMs, heard.last()))
         }
+
+    @Test
+    fun thePicturesAreReadSmallFirstAndThenAroundTheLine() {
+        val asked = mutableListOf<Triple<String, IntRange, Int>>()
+        val pictures =
+            BenchPictures { picture, rows, shrink ->
+                asked += Triple(picture.value, rows, shrink)
+                ImageBitmap(2_000 / shrink, rows.count() * 128 / shrink)
+            }
+        val long = with(BenchFixture.bench) { SoundBench(note, file, 600_000L, layers, marks) }
+        val names = long.layers.map { it.picture.value }
+        val place = Reel(125_000L)
+        lateinit var inks: List<LayerInk>
+        fingerScreen({ inks = rememberInks(long, place, pictures) }) {
+            pause(100)
+            assertEquals(names.map { Triple(it, 0..14, 4) }, asked.take(3))
+            assertEquals(listOf(3, 2, 4).flatMap { row -> names.map { Triple(it, row..row, 1) } }, asked.drop(3))
+            asked.clear()
+            place.move(600_000L)
+            pause(100)
+            assertEquals(listOf(14, 13).flatMap { row -> names.map { Triple(it, row..row, 1) } }, asked)
+            for (ink in inks) {
+                assertEquals(
+                    listOf(13, 14),
+                    (0..14).filter { ink.sharp(it) != null },
+                    "the rest is given back",
+                )
+            }
+        }
+    }
 
     @Test
     fun aFaderGoesWithTheThumbAndTicksOnceAtSilence() =

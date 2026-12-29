@@ -95,7 +95,7 @@ internal fun writtenSound(
 }
 
 /** Words stand up when something uncovers them. What can be heard as the bench opens is no discovery and stands already. */
-private class Opening {
+internal class Opening {
     var over = false
 }
 
