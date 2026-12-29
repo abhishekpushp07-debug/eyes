@@ -47,15 +47,15 @@ public class SpokenLinePlayer internal constructor(
         override val floatValue: Float
             get() {
                 val line = active ?: return last
-                if (!line.started || line.drained) return last
-                // The clip can synchronously deliver a newer frame during this read.
+                if (!line.started || line.cutting || line.drained) return last
+                // The clip can synchronously cut this line or deliver a newer frame during this read.
                 val revision = line.sampleRevision
                 val position = try {
                     clips.positionMs.coerceIn(line.from.toLong(), line.until.toLong())
                 } catch (_: Exception) {
                     return last
                 }
-                if (line === active && !line.drained && revision == line.sampleRevision) {
+                if (line === active && !line.cutting && !line.drained && revision == line.sampleRevision) {
                     last = (position - line.from).toFloat() / (line.until - line.from)
                     line.sampleRevision++
                 }

@@ -211,6 +211,49 @@ class SpokenLinePlayerTest {
         clips.drain(true)
     }
 
+    @Test fun cutDuringSampleFreezesTheCaptionAndHoldsTheGrantUntilDrain() {
+        val note = VoiceOwner(VoiceOwner.Kind.NOTE)
+        start(2, owner = note)
+        val stale = checkNotNull(clips.listener)
+        clips.positionMs = 225
+        assertEquals(0.25f, player.fraction.floatValue, 0f)
+        clips.positionMs = 275
+        clips.onPosition = { player.cut(note) }
+        assertEquals(0.25f, player.fraction.floatValue, 0f)
+        clips.onPosition = { throw AssertionError("unexpected sample during fade") }
+        clips.positionMs = 290
+        assertEquals(0.25f, player.fraction.floatValue, 0f)
+        assertEquals(1, clips.cuts)
+        assertEquals(30, clips.cutMs)
+        assertTrue(results.isEmpty())
+        assertSame(note, path.current.value)
+        clips.drain(false)
+        assertEquals(0f, player.fraction.floatValue, 0f)
+        assertNull(path.current.value)
+        val replacement = VoiceOwner(VoiceOwner.Kind.NOTE)
+        assertTrue(path.acquire(replacement))
+        stale(false)
+        assertSame(replacement, path.current.value)
+        assertEquals(listOf(SpokenResult.Cut), results)
+    }
+
+    @Test fun failedInlineCutKeepsSamplingAndRetryLeavesTheCallGrantAlone() {
+        val call = VoiceOwner(VoiceOwner.Kind.CALL)
+        assertTrue(path.acquire(call))
+        start(2, owner = call)
+        clips.failCut = true
+        clips.onPosition = { player.cut(call) }
+        clips.positionMs = 225
+        assertEquals(0.25f, player.fraction.floatValue, 0f)
+        clips.failCut = false
+        clips.positionMs = 275
+        assertEquals(0.25f, player.fraction.floatValue, 0f)
+        assertEquals(2, clips.cuts)
+        clips.drain(false)
+        assertEquals(listOf(SpokenResult.Cut), results)
+        assertSame(call, path.current.value)
+    }
+
     @Test fun uncertainStartAndFailedCutNeverStandInForSilence() {
         clips.failAfterQueue = true
         clips.failCut = true

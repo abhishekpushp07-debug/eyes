@@ -11,6 +11,11 @@ span, a 275 ms read during a pending 225 ms read leaves the caption at 75% even 
 the next read fails. If the nested read itself fails, the pending 225 ms
 sample still advances the caption to 25%.
 
+A cut during the 275 ms read freezes the previous 25% through the fade. Draws skip the
+transport until drain. An interrupted drain resets the fraction and releases the player's
+grant once. A borrowed call grant stays with the call. If the cut throws, sampling can
+continue until a retry succeeds.
+
 The isolated LineClips port models the missing range and drain operations. Open silently, seek before
 output, fade over the final 30 ms or shorter remaining span, and preserve the open asset after drain.
 A false play result means no samples were queued. Arm the per-play callback before any uncertain
