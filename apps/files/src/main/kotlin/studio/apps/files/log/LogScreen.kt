@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,10 +13,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -33,13 +34,12 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.launch
 import studio.apps.files.evidenceButton
 import studio.apps.files.readerColumn
-import studio.apps.files.record.RecordHours
-import studio.apps.files.record.RecordLine
 import studio.apps.files.record.recordScreen
 import studio.apps.files.withRowChoice
 import studio.kernel.AssetId
@@ -106,10 +106,8 @@ internal fun logScreen(
     face: LogFace,
     answers: LogAnswers = LogAnswers(),
 ) {
-    val match = remember(rows) { rows.indexOfFirst { it.matched }.coerceAtLeast(NONE) }
+    val page = remember(rows, face.kind) { RegisterPage(rows, face.kind) }
     val choice = remember(file, rows, face.initialRow) { RegisterChoice(logView(rows, face.initialRow)) }
-    val gapLabel = Studio.lexicon.text(LexKeys.FILES_GAP)
-    val list = rememberLazyListState(match)
     val displayed = choice.selection
     val first = displayed.first
     readerColumn(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
@@ -119,48 +117,52 @@ internal fun logScreen(
             val target = gap?.let { Target.Time(it.first, it.second) } ?: LogRowTarget(file, first)
             selectionBar(target, rows[first.dec()], gap, submit) { choice.selection === displayed }
         }
-        if (face.kind != null) drawnRegister(rows, face.kind, choice, list)
-        registerViewport(face.headers.size) {
-            logLine(face.headers, Modifier.background(Studio.colors.surface2))
-            LazyColumn(state = list) {
-                itemsIndexed(rows) { index, row ->
-                    val number = index.inc()
-                    val selected = choice.selection
-                    val chosen = number == selected.first || number == selected.second
-                    val label = gapLabel.takeIf { number < rows.size }
-                    registerRow(row, chosen, row.matched && selected.first == null, label) { choice.row(number, it) }
+        registerViewport(face.headers.size) { still -> registerList(page, face.headers, choice, still) }
+    }
+}
+
+/** A finger on the drawing goes to the row under it, and the row says it in words. */
+@Composable
+private fun registerList(
+    page: RegisterPage,
+    headers: ImmutableList<String>,
+    choice: RegisterChoice,
+    still: Modifier,
+) {
+    val list = rememberLazyListState(page.start)
+    val scope = rememberCoroutineScope()
+    val gapLabel = Studio.lexicon.text(LexKeys.FILES_GAP)
+    val selected = choice.selection
+    val hours = page.hours
+    LazyColumn(state = list) {
+        if (hours != null) {
+            item {
+                Box(still) {
+                    recordScreen(hours, listOfNotNull(selected.first, selected.second)) { number ->
+                        choice.place(number)
+                        scope.launch { page.show(number, list) }
+                    }
                 }
             }
+        }
+        stickyHeader(RegisterPage.HEADINGS) { logLine(headers, Modifier.background(Studio.colors.surface2)) }
+        itemsIndexed(page.rows) { index, row ->
+            val number = index.inc()
+            val chosen = number == selected.first || number == selected.second
+            val label = gapLabel.takeIf { number < page.rows.size }
+            registerRow(row, chosen, row.matched && selected.first == null, label) { choice.row(number, it) }
         }
     }
 }
 
-/** The drawing is a way to the row: the list goes to the row under the finger, and the row says it in words. */
-@Composable
-private fun drawnRegister(
-    rows: ImmutableList<LogEntry>,
-    kind: RecordKind,
-    choice: RegisterChoice,
-    list: LazyListState,
-) {
-    val hours = remember(rows, kind) { RecordHours(RecordLine.of(rows), kind.form) }
-    if (hours.line.points.isEmpty()) return
-    val scope = rememberCoroutineScope()
-    val chosen = choice.selection.run { listOfNotNull(first, second) }
-    recordScreen(hours, chosen) { number ->
-        choice.place(number)
-        scope.launch { list.scrollToItem(number.dec()) }
-    }
-}
-
-/** Column headings and rows pan together. The selected answer stays above the viewport. */
+/** Column headings and rows pan together. What has no columns stands still in the window meanwhile. */
 @Composable
 private fun registerViewport(
     columns: Int,
-    table: @Composable () -> Unit,
+    table: @Composable (still: Modifier) -> Unit,
 ) {
     if (columns <= BASE_COLUMNS) {
-        table()
+        table(Modifier)
         return
     }
     val mono = Studio.type.mono.fontSize
@@ -168,13 +170,11 @@ private fun registerViewport(
     // The entry column has two shares. Each share also accounts for a gutter or outside inset.
     val minimum = (cell + Studio.dimens.space12) * columns.inc()
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val strip =
-            if (minimum > maxWidth) {
-                Modifier.horizontalScroll(rememberScrollState()).width(minimum)
-            } else {
-                Modifier
-            }
-        Column(strip) { table() }
+        val pan = rememberScrollState()
+        val wide = minimum > maxWidth
+        val strip = if (wide) Modifier.horizontalScroll(pan).width(minimum) else Modifier
+        val still = if (wide) Modifier.offset { IntOffset(pan.value, NONE) }.width(maxWidth) else Modifier
+        Column(strip) { table(still) }
     }
 }
 
