@@ -63,7 +63,7 @@ internal fun nightBook(
     answers: LogAnswers = LogAnswers(),
 ) {
     // Where a line and a space are both answers one finger cannot tell them apart on a ruled page.
-    if (answers.gap != null && answers.row != null) return logScreen(file, rows, headers, answers = answers)
+    if (answers.gap != null && answers.row != null) return logScreen(file, rows, LogFace(headers), answers)
     val marks = remember(file, rows) { BookMarks(rows) }
     val pages = remember(rows) { rows.pages() }
     val lexicon = Studio.lexicon
