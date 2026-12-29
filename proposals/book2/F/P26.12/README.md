@@ -25,3 +25,15 @@ A duplicate option, missing field or invalid thread ID fails the whole plan.
 The Bash harness needs patch. It applies BindingFile.patch to a temporary file,
 exercises the original registry and validation functions using small test-only
 JSON containers, and bypasses TOML I/O. Keep check/ out of module sources.
+
+For bindings that also use reading forms, apply the reading registry patch first
+and this patch second. Pass the successful readEpisode list to deliveryRoutes.
+Supply effective membership separately for each matched choice. Consume the map
+only on success and look up only a chosen option's source. A skip has no lookup.
+A duplicate source anywhere in those choices fails the whole batch.
+
+Run `bash proposals/book2/F/P26.12/check-combined.sh` with the P26.06 environment,
+GNU sed and both proposal directories. The harness uses temporary compiler sources
+and synthetic season inputs. The test reverses two tables with the same prompt,
+routes different options and checks the exact spaces and separator inside speech.
+The original check.sh still tests the standalone delivery planner.

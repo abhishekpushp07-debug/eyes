@@ -13,5 +13,5 @@ sed -e '/^import kotlinx.serialization/d' -e '/^import studio.script.compiler.re
     -e 's/private fun validate(/internal fun validate(/' "$out/patched" > "$out/BindingFile.kt"
 java -cp "$cp" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Werror -no-stdlib -no-reflect -jvm-target 17 \
     -classpath "$cp" -d "$out" kernel/src/main/kotlin/studio/kernel/{Ids,Outcome,Problem,SourceRef,Split,FlagExpr,StoryTime}.kt "$compiler/ast/Ast.kt" "$out"/*.kt "$here/check" \
-    "$here/script/compiler/src" "${BIRTH:-$here/../P29.06}/src/main/kotlin/studio/engine/query/ThreadBirth.kt"
+    "$here/script/compiler/src/test" "$here/script/compiler/src/main/kotlin/studio/script/compiler/bind/DeliverBinding.kt" "${BIRTH:-$here/../P29.06}/src/main/kotlin/studio/engine/query/ThreadBirth.kt"
 java -cp "$out:$cp" org.junit.runner.JUnitCore studio.script.compiler.DeliverBindingTest studio.script.compiler.bind.DeliveryTableTest
