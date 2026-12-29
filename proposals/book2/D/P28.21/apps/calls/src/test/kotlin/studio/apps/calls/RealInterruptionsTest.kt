@@ -1,0 +1,167 @@
+package studio.apps.calls
+
+import kotlin.test.*
+import studio.apps.calls.screen.*
+import studio.engine.query.Kind
+import studio.engine.session.CallFact.*
+import studio.engine.session.CallSelector
+import studio.engine.session.CallState.*
+
+internal class RealInterruptionsTest {
+    private val open = Open("r", "a", 4, Kind.Incoming, staged = true)
+    private val director = CallSelector().apply { accept(open) }
+    private val audio = mutableListOf<RealInterruptions.Save?>()
+    private val inputs = mutableListOf<Input>()
+    private val host = RealInterruptions(director, audio::add) { _, action -> inputs.add(action) }
+    private val choice = Offer.Choice("0", null, "1")
+
+    @Test fun waitingBudgetFreezesAcrossLossAndExactlyOneDeadlineWins() {
+        val grant = assertNotNull(host.authorize(open, choice))
+        val old = assertNotNull(host.request(grant, host.save!!))
+        old.gain()
+        old.advance(4300)
+        old.loss()
+        val saved = host.save!!.copy()
+        assertEquals(Ringing("a"), saved.state)
+        assertTrue(host.paused)
+        assertNull(audio.last())
+        old.advance(90000)
+        assertEquals(saved, host.save)
+        val resumed = assertNotNull(host.request(grant, saved))
+        resumed.gain()
+        resumed.gain()
+        old.loss()
+        old.gain()
+        resumed.advance(13699)
+        assertTrue(inputs.isEmpty())
+        assertEquals(2, audio.count { it != null })
+        resumed.advance(1, Control.Answer)
+        resumed.advance(500)
+        assertEquals(listOf<Input>(Input.Timeout), inputs)
+        assertTrue(host.paused)
+        assertNull(audio.last())
+        repeat(2) { assertNull(host.request(grant, saved.copy())) }
+    }
+
+    @Test fun noGrantNoReplayEvenWhenTwoScreensAndTheSelectorStillShowTheRing() {
+        val grant = assertNotNull(host.authorize(open, choice))
+        val saved = host.save!!
+        assertNull(host.request(null, saved))
+        assertNull(host.request(RealInterruptions.Grant(grant.ring), saved))
+        val request = assertNotNull(host.request(grant, saved))
+        assertNull(host.request(grant, saved))
+        request.gain()
+        request.advance(17999, Control.Answer)
+        repeat(2) {
+            assertNull(host.request(grant, saved.copy()))
+            assertNull(host.authorize(open, choice))
+            request.advance(0, Control.Message)
+        }
+        assertEquals(listOf<Input>(Input.Choose("0")), inputs)
+    }
+
+    @Test fun ambiguousSubmissionRetiresBeforeReentry() {
+        lateinit var writer: RealInterruptions
+        writer = RealInterruptions(director, audio::add) { _, action ->
+            inputs.add(action)
+            assertTrue(writer.paused)
+            assertNull(writer.authorize(open, choice))
+            error("acknowledgment unavailable")
+        }
+        val grant = assertNotNull(writer.authorize(open, choice))
+        val saved = writer.save!!
+        val focus = assertNotNull(writer.request(grant, saved))
+        focus.gain()
+        assertFailsWith<IllegalStateException> { focus.advance(1, Control.Message) }
+        focus.gain()
+        focus.advance(18000)
+        assertNull(writer.request(grant, saved))
+        assertEquals(listOf<Input>(Input.Choose("1")), inputs)
+    }
+
+    @Test fun connectedResumesOnTheRevealedLineWithoutAdvancingDuringLoss() {
+        director.accept(Answer(open.id))
+        director.accept(Position(open.id, 400, "p"))
+        val grant = assertNotNull(host.authorize(open, lineId = "L2"))
+        val old = assertNotNull(host.request(grant, host.save!!))
+        old.gain()
+        old.advance(90)
+        old.loss()
+        old.advance(7000)
+        val saved = host.save!!.copy()
+        assertNull(host.request(grant, saved.copy(lineId = "L1")))
+        val next = assertNotNull(host.request(grant, saved))
+        next.gain()
+        assertEquals("L2", audio.last()?.lineId)
+        assertEquals(Connected("a", 490, "p"), audio.last()?.state)
+        next.advance(10)
+        assertEquals(Connected("a", 500, "p"), director.call)
+        val previous = host.save!!
+        assertTrue(host.reveal(grant, previous, "L3", "q"))
+        assertTrue(host.paused)
+        assertNull(host.request(grant, previous))
+        val last = assertNotNull(host.request(grant, host.save!!))
+        last.gain()
+        next.gain()
+        next.advance(300)
+        assertFalse(host.reveal(grant, previous, "L4", "z"))
+        assertEquals("L3", audio.last()?.lineId)
+        assertEquals(Connected("a", 500, "q"), director.call)
+        director.accept(Finish(open.id, 1))
+        last.advance(1)
+        assertTrue(host.paused)
+        assertNull(audio.last())
+    }
+
+    @Test fun outgoingLossBeforeGainAndFailedGainNeverStartTheClock() {
+        val out = Open("d", "a", 4, Kind.Outgoing)
+        val selected = CallSelector().apply { accept(out) }
+        var available = false
+        val writer = RealInterruptions(selected, { available }) { _, _ -> fail() }
+        val grant = assertNotNull(writer.authorize(out))
+        val saved = writer.save!!
+        val cancelled = assertNotNull(writer.request(grant, saved))
+        cancelled.loss()
+        val rejected = assertNotNull(writer.request(grant, saved))
+        rejected.gain()
+        available = true
+        cancelled.gain()
+        rejected.gain()
+        rejected.advance(300)
+        assertEquals(saved, writer.save)
+        val focus = assertNotNull(writer.request(grant, saved))
+        focus.gain()
+        focus.advance(500)
+        focus.loss()
+        assertEquals(500L, writer.save?.activeMs)
+        assertNull(writer.request(grant, saved))
+        assertEquals(Dialing("a"), writer.save?.state)
+    }
+
+    @Test fun replacedOccurrenceCannotSoundOrChooseEvenForTheSameContact() {
+        val grant = assertNotNull(host.authorize(open, choice))
+        val pending = assertNotNull(host.request(grant, host.save!!))
+        director.accept(Resolve("r", Kind.Missed))
+        director.accept(open.copy(id = "other"))
+        pending.gain()
+        pending.advance(1, Control.Answer)
+        assertTrue(host.paused)
+        assertTrue(inputs.isEmpty())
+        assertTrue(audio.isEmpty())
+    }
+
+    @Test fun unconfirmedSilenceHoldsTheEntireSessionIncludingTheNextCall() {
+        val writer = RealInterruptions(director, { it != null }) { _, _ -> fail() }
+        val grant = assertNotNull(writer.authorize(open, choice))
+        val saved = writer.save!!
+        val focus = assertNotNull(writer.request(grant, saved))
+        focus.gain()
+        focus.loss()
+        assertNull(writer.request(grant, saved))
+        assertTrue(writer.paused)
+        director.accept(Resolve(open.id, Kind.Declined))
+        val next = open.copy(id = "next")
+        director.accept(next)
+        assertNull(writer.authorize(next, choice))
+    }
+}
