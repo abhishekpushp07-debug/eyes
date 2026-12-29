@@ -70,7 +70,7 @@ class MediaTagsTest {
             },
         )
         assertEquals(listOf(Media.VideoLoop("")), read("[video loop]").value.media)
-        for (wrong in listOf("[video, 1.75]", "[video, 1.5]", "[video, 84]", "[video]")) {
+        for (wrong in listOf("[video, 1.75]", "[video, 1.5]", "[video,1.24]", "[Videos, 1.24]", "[video]")) {
             val result = read(wrong)
             assertEquals(MediaMessage(wrong, emptyList()), result.value)
             assertEquals(ProblemCode.SEMANTIC_MEDIA_TAG_UNKNOWN, result.warnings.single().code)

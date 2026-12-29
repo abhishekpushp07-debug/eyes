@@ -41,6 +41,9 @@ row as `table.key`. A test fails when a key has no row.
 An `AssetId` says what it names with `@property:Shows("clip")` (or `image`, `place`, `bench`, `voice`, `model`; `Shows.PAPER` for an entry of
 `files.toml`). The file then counts as used, gets its placeholder while it is missing, and stops a release.
 
+A plain `String` says whether the player reads it: `@Words val name: String` for what stands on his screen, `@Words(false)` for a name
+of yours, a code or a note. One day the story speaks a second language, and whoever collects its texts finds them by this mark.
+
 A table is part of the hash that protects saved games. One that changes nothing but the picture is a `StoryTable(name, type, picture = true)`.
 
 ## What is checked for you, each fault at its own line

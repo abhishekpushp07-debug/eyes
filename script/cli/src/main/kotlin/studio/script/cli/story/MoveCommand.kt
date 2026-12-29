@@ -12,12 +12,13 @@ import kotlin.io.path.createDirectories
 import kotlin.io.path.isDirectory
 import kotlin.io.path.writeText
 
-/** `studioc story intake <folder> --into <id> [--replace e2,e3] [--dry-run]`. */
+/** `studioc story intake <folder> --into <id> [--replace e2,e3] [--dry-run | --play]`. */
 internal class MoveCommand private constructor(
     private val folder: String,
     private val id: String,
     private val replace: Set<Int>,
     private val dry: Boolean,
+    private val play: Boolean,
 ) {
     fun run(
         root: Path,
@@ -27,11 +28,15 @@ internal class MoveCommand private constructor(
             val titles = root.toAbsolutePath().normalize().resolve("titles")
             require(titles.isDirectory() && titles == titles.toRealPath())
             val moved = MoveIn(Move(root.draftFolder(folder), titles.resolve(id), replace, dry)).run()
-            val page = MovePage(moved, dry)
+            val tonight = PlayTonight(root, id)
+            val stuck = !dry && !moved.stopped && !tonight.reachesTheEnd()
+            val page = MovePage(moved, dry, stuck)
             output.appendLine(page.headline)
             if (!dry) report(root, titles.resolve(id), page, moved.stopped, output)
             if (dry) output.print(page.text().substringAfter('\n'))
-            if (moved.stopped) CONTENT_ERROR else SUCCESS
+            if (moved.stopped || stuck) return CONTENT_ERROR
+            if (play) output.appendLine("To play it, connect the phone and type: ${tonight.install}")
+            SUCCESS
         }.getOrElse {
             // The fault itself may hold a line of the story.
             output.appendLine(
@@ -58,8 +63,8 @@ internal class MoveCommand private constructor(
 
     companion object {
         const val INTO = "--into"
-        private const val ONE = "(?: --into (?<into>\\S+)| --replace (?<replace>e\\d+(?:,e\\d+)*)| (?<dry>--dry-run))"
-        private val option = Regex(ONE)
+        private const val PLACES = "--into (?<into>\\S+)|--replace (?<replace>e\\d+(?:,e\\d+)*)"
+        private val option = Regex(" (?:$PLACES|(?<dry>--dry-run)|(?<play>--play))")
         private val number = Regex("[0-9]+")
         private const val FOLDER = 1
 
@@ -70,10 +75,11 @@ internal class MoveCommand private constructor(
             val given = option.findAll(rest).toList()
 
             fun one(name: String): String? = given.mapNotNull { it.groups[name]?.value }.singleOrNull()
-            val (into, replace, dry) = listOf(one("into"), one("replace"), one("dry"))
+            val (into, replace, dry, play) = listOf("into", "replace", "dry", "play").map(::one)
             // Nothing beside the options, and none of them twice.
             if (option.replace(rest, "").isNotEmpty() ||
-                listOfNotNull(into, replace, dry).size != given.size
+                listOfNotNull(into, replace, dry, play).size != given.size ||
+                (dry != null && play != null)
             ) {
                 return null
             }
@@ -83,6 +89,7 @@ internal class MoveCommand private constructor(
                 into,
                 number.findAll(replace.orEmpty()).map { it.value.toInt() }.toSet(),
                 dry != null,
+                play != null,
             )
         }
     }

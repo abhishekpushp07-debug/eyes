@@ -40,6 +40,21 @@ internal class QuotedSpeechTest {
     }
 
     @Test
+    fun quotesThatAKeyboardHasBentAreQuotesToo() {
+        for ((open, close) in listOf("“" to "”", "„" to "“", "”" to "”")) {
+            val bent = STORY.replace(Regex("\"([^\"]+)\""), "$open$1$close")
+            val pack = compile("quotedSpeech = true", bent)
+            assertEquals(said(compile("quotedSpeech = true")), said(pack))
+            assertEquals(compile("quotedSpeech = true").ops, pack.ops)
+        }
+    }
+
+    private fun said(pack: EpisodePack) =
+        pack.interactions.map { question ->
+            question.present to question.options.map { it.say }
+        }
+
+    @Test
     fun quotesUnderAToolOrAProofAreNobodysSpeech() {
         val pack = compile("quotedSpeech = true\ntools = { CLOCK = \"clock\" }", SHOWN)
         assertEquals(listOf(Presentation.TOOL, Presentation.PROOF), pack.interactions.map { it.present })

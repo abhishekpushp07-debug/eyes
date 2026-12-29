@@ -64,6 +64,19 @@ internal class BeatsTest {
     }
 
     @Test
+    fun speechInBentQuotesIsSpeechAndNarrationKeepsItsLetters() {
+        val source = AstFixture.load("titles/_fixtures/mini").source
+        val context = Context.InThread(assertNotNull(source.cast.thread("Nell")).id)
+        val beats = Beats(source.manifest, source.cast)
+        val straight = """Nell: "One · two" She waits. · "Three" · A minute later: "Four" · It is late. Nell: "Five""""
+        val parts = beats.split(straight, context)
+        assertEquals(listOf("say", "narration", "say.cont", "say.led", "narration", "say"), parts.map { it.kind })
+        assertEquals(parts, beats.split(straight.replace(Regex("\"([^\"]+)\""), "“$1”"), context))
+        val sign = "The sign says “Closed · back soon” in red"
+        assertEquals(listOf(sign), beats.split(sign, context).map { it.text })
+    }
+
+    @Test
     fun directSpeechCanHaveANarrativeTail() {
         val source = AstFixture.load().source
         val context = Context.InThread(assertNotNull(source.cast.thread("Ratan Bhatia")).id)
