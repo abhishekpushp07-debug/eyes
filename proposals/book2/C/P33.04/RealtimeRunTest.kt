@@ -261,11 +261,48 @@ private fun replacementReceiptsAndManualProgress() {
     check(back.checkpoint().span == SpanState(120_000, 0, end))
 }
 
+private fun fractionalTiedMark() {
+    val cues = listOf(Cue(9, 70_000), Cue(2, 70_000))
+    for (left in 1L..5L) for (rate in listOf(Rate.Standard, Rate.DoubleTime, Rate.Extended)) {
+        val visit = run(cues = cues)
+        val first = visit.attach()
+        check(first.open(69_000, 4, 1_000, 2))
+        // Spend part of the last 12 sixths at each rate, leaving exactly 1..5 sixths.
+        val halves = left % 2
+        val thirds = (12 - left - halves * 3) / 2
+        val at = 69_998 + halves + thirds
+        check(first.change(69_998, Rate.DoubleTime) && first.change(69_998 + halves, Rate.Extended))
+        check(first.change(at, Rate.Untimed))
+        val slot = Slot()
+        check(visit.handoff(checkNotNull(first.pause(at)), slot))
+        val back = checkNotNull(RealtimeRun.resume(slot))
+        val host = back.attach(600_000)
+        check(host.change(600_000, rate))
+        val delay = (left + rate.units - 1) / rate.units
+        val prompt = Prompt(at - 69_000, 1_000, delay, false)
+        check(host.fuse(600_000, 4) == Fuse(prompt, left, 6_000))
+        check(host.play(600_000, delay + 1, delay))
+        check(host.tick(600_000 + delay - 1) && back.journal().isEmpty())
+        check(!host.choose(600_000 + delay, 4, 1))
+        val due = at + delay
+        val expected = listOf(Reveal(9, due, true, false), Reveal(2, due, false, false), Decision(4, due, null))
+        check(back.journal() == expected)
+        val receipt = back.decision()
+        check(host.consume(receipt) && !host.consume(receipt))
+        val used = Slot()
+        check(back.handoff(back.checkpoint(), used))
+        val last = checkNotNull(RealtimeRun.resume(used))
+        val fresh = last.attach()
+        check(!fresh.consume(receipt) && !fresh.consume(last.decision()))
+        check(!fresh.open(0, 4) && fresh.tick(Long.MAX_VALUE) && last.journal() == expected)
+    }
+}
+
 fun main() {
     val cases = listOf(::pauseHurryAndCuts, ::allowanceAndInheritedDeadline, ::editedHistoryWinsAcrossOwners,
         ::originalDeadlineSurvivesEditedClaim, ::fractionalRemainderAndLateWake, ::deliberateActionsAndTies, ::staleSelectionsAndReversedSamples,
         ::retainedPromptAndOption, ::clippedFuseAcrossRates, ::replaySyntheticWorld,
-        ::replaceBetweenRateEdits, ::replacementReceiptsAndManualProgress)
+        ::replaceBetweenRateEdits, ::replacementReceiptsAndManualProgress, ::fractionalTiedMark)
     for (test in cases) {
         test()
         println("PASS ${test.name}")
