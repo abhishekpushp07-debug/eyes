@@ -99,6 +99,7 @@ internal object Provenance {
     // Null means absent. Bad input yields an invalid record even in development.
     fun read(stage: Path, image: String): Map<String, String>? {
         val stem = asset.matchEntire(image)?.groupValues?.get(1) ?: return emptyMap()
+        if (stem.substringAfterLast('/') in keys) return emptyMap()
         val file = stage.resolve("provenance/$stem.asset.toml")
         val lines = try {
             Files.readAllLines(file)

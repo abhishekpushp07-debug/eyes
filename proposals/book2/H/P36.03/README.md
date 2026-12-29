@@ -10,7 +10,7 @@ object keys before accepting a pack. It does not inspect prose or raw bytes.
 Call AssetsLedger.writeFromIntake with the staging root and the measured manifest.
 Use the exact relative path emitted by P36.02, such as assets/img/e2/a-b_2.webp.
 Provenance.read accepts the flat quoted strings written by that tool. It rejects
-duplicate keys and unsupported syntax. Provenance.check validates calendar dates
+duplicate keys, unsupported syntax and reserved image IDs even without a sidecar. Provenance.check validates calendar dates
 when writing the ledger. Missing files return
 null. Other read or format errors give an invalid record. Use a private, stable
 stage with ordinary files and bounded credits. The caller must hash the actual

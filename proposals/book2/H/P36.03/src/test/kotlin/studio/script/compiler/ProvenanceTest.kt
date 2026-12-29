@@ -72,6 +72,22 @@ class ProvenanceTest {
         Files.writeString(file, text)
     }
 
+    @Test fun reservedImageIdsAreFatalEvenWithValidOrMissingSidecars() {
+        val root = temp.root.toPath()
+        for (id in fields.keys + setOf("tool", "model", "lock_sha256")) {
+            val image = path.replace("a-b_2", id)
+            val file = root.resolve("provenance/img/e2/$id.asset.toml")
+            Files.createDirectories(file.parent)
+            for (release in listOf(false, true)) {
+                if (release) Files.writeString(file, intake)
+                val parsed = Provenance.read(root, image)
+                check(Provenance.check(hash(1), parsed, release) ==
+                    Provenance.Finding(Issue.ASSET_PROVENANCE_INVALID, true)) { image }
+            }
+            check(Provenance.read(root, path.replace("a-b_2", "$id-alt")) == null)
+        }
+    }
+
     @Test fun stagedImageChecksMeasuredHashAndCredit() {
         val root = temp.root.toPath()
         val image = AssetsLedger.Image(path, "fixture", 1, 1, 1, hash(1), true, false, false)
