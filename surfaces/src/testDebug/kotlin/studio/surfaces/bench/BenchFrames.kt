@@ -42,6 +42,9 @@ internal val benchFrames: Map<String, @Composable () -> Unit> =
         "bench-miss" to { deskFrame { pinned().missed(Bench.moment(BenchFixture.bench.note, BenchFixture.CUT)) } },
         "bench-hours" to { deskFrame(Bench.Form.CLOCK) },
         "bench-began" to { deskFrame(Bench.Form.CLOCK) { lay(knownHours.first()) } },
+        "bench-turned-left" to { deskFrame(Bench.Form.SIDE) { set(Hands().turned(-100f)) } },
+        "bench-ahead" to { deskFrame(Bench.Form.SIDE) },
+        "bench-turned-right" to { deskFrame(Bench.Form.SIDE) { set(Hands().turned(100f)) } },
         "mark-round" to { roundFrame() },
         "words-switch" to {
             Row(Modifier.padding(Studio.dimens.space16), Arrangement.spacedBy(Studio.dimens.space16)) {
@@ -103,7 +106,11 @@ private fun BenchDesk.pinned(): BenchDesk {
 }
 
 private val questions =
-    mapOf(Bench.Form.MOMENT to "Where was a piece cut out?", Bench.Form.CLOCK to "When did the recording begin?")
+    mapOf(
+        Bench.Form.MOMENT to "Where was a piece cut out?",
+        Bench.Form.CLOCK to "When did the recording begin?",
+        Bench.Form.SIDE to "From which side does the caller speak?",
+    )
 
 /** With the bar of the phone above it, which takes its part of a small screen. */
 @Composable

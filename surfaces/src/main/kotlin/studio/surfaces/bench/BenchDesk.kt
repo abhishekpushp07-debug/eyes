@@ -72,6 +72,8 @@ internal class BenchDesk(
     var hands: Hands by mutableStateOf(Hands())
         private set
 
+    private var misses: Set<Target> by mutableStateOf(emptySet())
+
     /** An hour the player knows, laid on a sound of this recording. */
     var clock: SoundClock? by mutableStateOf(null)
         private set
@@ -139,10 +141,13 @@ internal class BenchDesk(
         audio?.play()
     }
 
-    /** Only the pin remembers where it was wrong. */
+    /** Only the answer itself remembers that it was wrong. */
     fun missed(answer: Target) {
         if (answer is Moment) mark = mark.missed()
+        misses += answer
     }
+
+    fun wrong(answer: Target): Boolean = answer in misses
 
     private fun endRound() {
         mark = mark.copy(round = false)

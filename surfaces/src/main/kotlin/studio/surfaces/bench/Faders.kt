@@ -96,7 +96,10 @@ private fun fader(
             }.spoken(kind, hands, set)
             // The pull lies inside and sees the finger first. Once it has it, no tap is left.
             .pointerInput(kind, hands, set) { detectTapGestures(onDoubleTap = { set(hands().toggled(kind)) }) }
-            .pointerInput(kind, hands, set) { pull(kind, hands, set) },
+            .pointerInput(kind, hands, set) {
+                var from = Hands.NONE
+                pulled({ hands().level(kind) }, { from = it }) { set(hands().moved(kind, it, from)) }
+            },
         contentAlignment = Alignment.CenterStart,
     ) {
         Text(
@@ -108,18 +111,20 @@ private fun fader(
     }
 }
 
-private suspend fun PointerInputScope.pull(
-    kind: LayerKind,
-    hands: () -> Hands,
-    set: (Hands) -> Unit,
+/** One pull between 0 and 100, from the level that [now] gives when it begins. */
+internal suspend fun PointerInputScope.pulled(
+    now: () -> Float,
+    begins: (Float) -> Unit = {},
+    to: (Float) -> Unit,
 ) = awaitEachGesture {
     val down = awaitFirstDown()
     val start =
         awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() } ?: return@awaitEachGesture
-    val from = hands().level(kind)
+    val from = now()
+    begins(from)
     val pull = FaderPull(from, start.position.x, size.width.toFloat(), LEAST_PULL.dp.toPx())
     horizontalDrag(start.id) { change ->
-        set(hands().moved(kind, pull.at(change.position.x), from))
+        to(pull.at(change.position.x))
         change.consume()
     }
 }

@@ -2,6 +2,8 @@ package studio.surfaces.bench
 
 import studio.engine.bench.Bench.Mix
 import studio.script.model.story.LayerKind
+import studio.script.model.story.SoundSide
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** What the player's hands have set on one recording. Only these hands change it: a wrong answer leaves all of it alone. */
@@ -9,6 +11,7 @@ internal data class Hands(
     val voice: Float = FULL,
     val room: Float = FULL,
     val behind: Float = FULL,
+    val turn: Int = FIRST,
     private val former: Map<LayerKind, Float> = emptyMap(),
 ) {
     fun level(kind: LayerKind): Float =
@@ -40,19 +43,69 @@ internal data class Hands(
 
     fun toggled(kind: LayerKind): Hands = moved(kind, if (level(kind) > NONE) NONE else former[kind] ?: FULL)
 
-    /** The same for the ear, with the head turned by [turn]. */
-    fun mix(turn: Int = FIRST): Mix = Mix(voice.roundToInt(), room.roundToInt(), behind.roundToInt(), turn)
+    /** The same for the ear. */
+    fun mix(): Mix = Mix(voice.roundToInt(), room.roundToInt(), behind.roundToInt(), turn)
 
-    /** How much of its own light a layer has. */
+    /** The head from -100, left, to 100, right. Ahead and all the way round are easy to find by hand. */
+    fun turned(to: Float): Hands {
+        val whole = FULL.toInt()
+        return copy(
+            turn =
+                when {
+                    abs(to) < STOP -> FIRST
+                    to < STOP - whole -> -whole
+                    to > whole - STOP -> whole
+                    else -> to.roundToInt()
+                },
+        )
+    }
+
+    /** The reader turns it by halves. */
+    fun stepTo(turn: Float): Float = (turn / HALFWAY).roundToInt().coerceIn(-TURNS, TURNS) * HALFWAY.toFloat()
+
+    /** Turned less than half it still listens to both. */
+    val looks: SoundSide
+        get() =
+            when {
+                turn <= -HALFWAY -> SoundSide.LEFT
+                turn >= HALFWAY -> SoundSide.RIGHT
+                else -> SoundSide.MIDDLE
+            }
+
+    /** What the turned head leaves of the nearest of these [sides], as in the rule of hearing. */
+    fun share(sides: List<SoundSide>): Float {
+        var most = if (sides.isEmpty()) FULL else NONE
+        for (index in sides.indices) {
+            val away =
+                when (sides[index]) {
+                    SoundSide.LEFT -> turn
+                    SoundSide.MIDDLE -> FIRST
+                    SoundSide.RIGHT -> -turn
+                }
+            most = maxOf(most, FULL - maxOf(away, FIRST))
+        }
+        return most / FULL
+    }
+
+    /** How much of its own light a layer has, and in a slice of the recording. */
     fun ink(kind: LayerKind): Float = level(kind) / FULL
 
+    fun ink(
+        kind: LayerKind,
+        slice: Slice,
+    ): Float = ink(kind) * share(slice.sides(kind))
+
     /**
-     * How thick the voice lies over a layer. It is the rule of hearing drawn: only the voice against that layer counts, and
-     * where the voice is half as high the ear is free and a fifth of the fog is left.
+     * How thick the voice lies over a layer. It is the rule of hearing drawn: only what is heard of the voice against what is
+     * heard of that layer counts, and where the voice is half as high the ear is free and a fifth of the fog is left.
      */
-    fun fog(over: LayerKind): Float {
-        if (voice.roundToInt() < HEARD) return NONE
-        val share = (voice / level(over)).coerceAtMost(WHOLE)
+    fun fog(
+        over: LayerKind,
+        slice: Slice? = null,
+    ): Float {
+        val loud = voice.roundToInt() * (slice?.cover?.let(::share) ?: WHOLE)
+        if (loud < HEARD || slice?.cover?.isEmpty() == true) return NONE
+        val share = (loud / (level(over) * (slice?.sides(over)?.let(::share) ?: WHOLE))).coerceAtMost(WHOLE)
         return COVER * share * share
     }
 
@@ -60,7 +113,8 @@ internal data class Hands(
     fun fogBeyond(
         under: LayerKind,
         front: LayerKind,
-    ): Float = WHOLE - (WHOLE - fog(under)) / (WHOLE - fog(front))
+        slice: Slice? = null,
+    ): Float = (WHOLE - (WHOLE - fog(under, slice)) / (WHOLE - fog(front, slice))).coerceAtLeast(NONE)
 
     /** The louder of what lies behind the voice stands in front of the other. */
     fun front(): LayerKind = if (behind > room) LayerKind.BEHIND else LayerKind.ROOM
@@ -69,8 +123,11 @@ internal data class Hands(
         const val FULL: Float = 100f
         const val NONE: Float = 0f
         const val STEPS: Int = 10
+        const val HALFWAY: Int = 50
+        private const val TURNS = 2
         private const val STEP = 10f
         private const val COVER = 0.84f
+        private const val STOP = 10f
 
         /** Below this nobody hears a layer. Nobody who asks to have it back means such a level. */
         private const val HEARD = 20f

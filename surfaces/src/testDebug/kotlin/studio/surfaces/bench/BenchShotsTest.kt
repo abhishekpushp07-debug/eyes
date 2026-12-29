@@ -3,7 +3,10 @@ package studio.surfaces.bench
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -30,11 +33,15 @@ internal class BenchShotsTest {
             "words-clear",
             "hours-laid",
             "bench-pin",
+            "bench-turned-left",
             "rooms-different",
         )) {
             capture(name, small.copy(dark = false))
             capture(name, ShotConfig.PhoneTall.copy(dark = true))
             capture(name, ShotConfig.PhoneTall.copy(dark = false))
+        }
+        for (name in listOf("bench-turned-right", "bench-pin", "bench-began", "rooms-different", "words-smudge")) {
+            capture("$name-twice", small, name, letters = TWICE)
         }
         for (name in listOf(
             "words-smudge",
@@ -43,6 +50,7 @@ internal class BenchShotsTest {
             "hours-laid",
             "bench-pin",
             "bench-began",
+            "bench-turned-left",
             "rooms-different",
         )) {
             capture(name, small.copy(fontScale = ShotConfig.ACCESSIBLE_FONT))
@@ -52,11 +60,17 @@ internal class BenchShotsTest {
     private fun capture(
         name: String,
         config: ShotConfig,
+        frame: String = name,
+        letters: Float = config.fontScale,
     ) = Shot.capture("bench-$name", config) {
-        benchWords {
-            StudioTheme(dark = config.dark) {
-                Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) { frames.getValue(name)() }
+        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, letters)) {
+            benchWords {
+                StudioTheme(dark = config.dark) {
+                    Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) { frames.getValue(frame)() }
+                }
             }
         }
     }
 }
+
+private const val TWICE = 2f
