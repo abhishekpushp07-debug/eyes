@@ -44,12 +44,14 @@ public class Composition private constructor(
     private val clauses = statement.clauses
     private val tokens = picked.map { Token(statement.clause(it), it.startsWith(STRUCK)) }
     private val onPage = tokens.map { it.clause }
+
+    /** A retired sentence still holds its place in the order, or a page signed before would read in another one. */
     private val slots =
         clauses.indices
-            .filter { !clauses[it].retired || it in onPage }
             .groupBy { index -> clauses[index].run { slot to id.takeIf { slot == null } } }
             .values
-            .toList()
+            .map { place -> place.filter { !clauses[it].retired || it in onPage } }
+            .filter { it.isNotEmpty() }
     private val standing = tokens.filterNot { it.struck }.map { it.clause }
     private val inPlace get() = slots.flatMap { slot -> tokens.filter { it.clause in slot } }
     private val ordered = if (statement.kind == Statement.Kind.REPLY) tokens else inPlace

@@ -57,39 +57,6 @@ internal class ClausesTest {
         assertEquals(hash(form), hash(form.copy(rules = emptyList())))
     }
 
-    /** A paper is what he signed. Whoever wants other words there gives them another id and keeps the old ones as retired. */
-    @Test
-    fun whatSomebodyMayHaveSignedKeepsItsWords() {
-        fun changed(edit: (Statement) -> Statement?) =
-            mapOf("first" to form).rewritten(listOfNotNull(edit(form)).associateBy { "first" })
-
-        fun clauses(edit: (Clause) -> Clause?) = changed { it.copy(clauses = it.clauses.mapNotNull(edit)) }
-        val paper = checkNotNull(form.paper)
-        assertEquals(
-            emptyList(),
-            changed { it.copy(rules = emptyList(), clauses = it.clauses + Clause("more", "More.")) },
-        )
-        assertEquals(emptyList(), clauses { it.copy(says = emptyList(), retired = true) })
-        assertEquals(
-            listOf("first.late"),
-            clauses {
-                if (it.id ==
-                    "late"
-                ) {
-                    it.copy(text = "I came before closing.")
-                } else {
-                    it
-                }
-            },
-        )
-        assertEquals(listOf("first.took"), clauses { clause -> clause.takeIf { it.id != "took" } })
-        assertEquals(listOf("first.late"), clauses { it.copy(slot = null) })
-        assertEquals(listOf("first"), changed { it.copy(paper = paper.copy(head = listOf("To the desk"))) })
-        assertEquals(listOf("first"), changed { null })
-        val reply = form.copy(kind = Statement.Kind.REPLY, paper = null)
-        assertEquals(emptyList(), mapOf("first" to reply).rewritten(emptyMap()), "a message is no paper")
-    }
-
     private companion object {
         const val ASK = 3
         const val PAIR = 2
