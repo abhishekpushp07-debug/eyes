@@ -24,6 +24,7 @@ internal class StackBoard(private val journal: PickerJournal) {
 
     val board = journal.board
     private var current: View? = null
+    private var mounted: () -> Boolean = { true }
 
     /** A delayed result can cross a reopen. It cannot acknowledge the child or issue another edit. */
     fun receipt(id: Identity, committed: Boolean): Boolean {
@@ -32,6 +33,7 @@ internal class StackBoard(private val journal: PickerJournal) {
     }
 
     inner class View {
+        val owner get() = journal
         private val reader = ReadingA11y(board)
         private val panels = mutableMapOf<String, Panel>()
         init {
@@ -43,6 +45,36 @@ internal class StackBoard(private val journal: PickerJournal) {
             count: (Int) -> String,
             submit: (Answer<String>) -> Boolean,
         ) = reader.gather(label, count, submit)
+
+        /** The frame can change inside a synchronous provider, without a new reader yet. */
+        fun gatherMounted(
+            live: () -> Boolean,
+            label: (String) -> String,
+            count: (Int) -> String,
+            submit: (Answer<String>) -> Boolean,
+        ): ReadingA11y.Reading? {
+            if (!live()) return null
+            val reading = gather(label, count, submit) ?: return null
+            if (!live()) {
+                dispose()
+                return null
+            }
+            mounted = live
+            val rows = reading.rows.map { row ->
+                ReadingA11y.Row(row.label) { if (live()) row.remove() else null }
+            }
+            val send = reading.send?.let { action -> { live() && action() } }
+            val find = reading.find?.let { action ->
+                {
+                    val request = if (live()) action() else null
+                    if (request != null && !live()) {
+                        board.cancel(request)
+                        null
+                    } else request
+                }
+            }
+            return ReadingA11y.Reading(rows, reading.countLabel, send, find)
+        }
 
         fun dispose() {
             if (current === this) current = null
@@ -57,7 +89,8 @@ internal class StackBoard(private val journal: PickerJournal) {
             acceptsPins: Boolean,
             acceptsFiles: Boolean,
         ) {
-            private fun live() = current === this@View && board.pending === request && journal.outstanding == null
+            private fun live() = current === this@View && board.pending === request &&
+                journal.outstanding == null && mounted()
 
             // A stale or pending request must not even resolve the pin's papers or replace a live slot.
             private val options = if (!live()) null else {

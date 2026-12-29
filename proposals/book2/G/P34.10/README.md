@@ -1,8 +1,9 @@
 # P34.10 · Stack pins
 
-Run `bash check.sh LIB` with JDK 21, Kotlin 2.5.0 compiler jars, JUnit 4.13.2 and Hamcrest Core 1.3.
-Uses sibling P26.08 and P31.17. Pass the P31.17 directory as argument two if stored separately.
-Targets JVM 17 with warnings as errors.
+Run `bash check.sh LIB BASE CORE` with Git, JDK 21, Kotlin 2.5.0 compiler jars, JUnit 4.13.2 and
+Hamcrest Core 1.3. BASE is the technical checkout at `5318a2bce38e7d2a08aaed51390d89613e977155`.
+CORE is kotlinx-serialization-core-jvm 1.10.0. Use sibling P26.05, P26.08 and P31.17.
+Pass the P31.17 directory as argument four if stored separately. Targets JVM 17 with warnings as errors.
 
 Use one visible PaperPin board per content revision and size. Render each source miniature once
 and fan them in binding order. Return Art with that fan and the same miniatures keyed by file.
@@ -57,8 +58,42 @@ before returning it for dispatch. The hosted path never creates a standalone Sta
 
 StackBoardTest closes and reopens twice for both outcomes of each edit. It checks stale handles,
 foreign ids, zero provider reads until rebuild and an unavailable directory during acknowledgement.
-The JVM experiment uses blocking file I/O and same-directory atomic replacement. Android process
-death, power loss, production transaction boundaries and durable final submission remain open.
+The JVM experiment uses blocking file I/O and same-directory atomic replacement.
+
+## Sending a stack selection
+
+For a Gather question restricted to pins and files, keep one SessionStack per question occurrence.
+Supply TitleSession, the interaction index, a lookup of the currently open PickerJournal for
+that occurrence and a UI executor that survives dismissal. Never reuse an attempt id or file.
+Pass the displayed SessionState to SessionStack.gather. Replace the provider and rebuild on each
+publication. Retire the view on departure. The actor receives the original frame and a single
+Input.Submit. Its target is the P26.05 SetOf of Target.Pin and Target.File, even for a partial
+answer. A permitted empty answer uses Nothing. Other key types require a different mapper.
+
+To reproduce a stale callback, capture a reading with one chip. Replace its session frame
+inside the provider while pressing Find. The old reading must return no request. Pressing
+Remove, Find or Send again on that reading performs no lookup or dispatch. Replacing the
+frame while confirming an already displayed paper must also leave the child writer idle.
+An unsuccessful rebuild during an open picker cannot transfer it to another frame.
+
+The journal reserves Send before calling TitleSession.playFrom. A true Send action indicates
+handoff. Only the actor callback can report whether the world changed. It addresses the current
+journal after a remount or reopen and checks the attempt, operation number, interaction and
+typed answer. It records the result before acknowledging. A refusal preserves all chips and
+requires a rebuild and fresh press. An acceptance retires the attempt.
+
+If delivery is lost, inspect SessionStack.pending without reading evidence. Call acknowledge
+to finish an already recorded result. Otherwise use receipt only with the authoritative
+outcome for that exact Send, then acknowledge. Never dispatch again or guess from a newer
+publication. During recovery a missing answer keeps the journal locked. Parent and Send
+acknowledgements cannot free a pending picker edit.
+
+The check verifies the source blobs for Input, SessionState and TitleSession. It compiles the
+Submit declaration without wire annotations, the decision gate and the playFrom forwarding
+method against a recording actor in fixture. The test uses real model targets and the P26.08
+file journal. Keep fixture out of production. A session callback does not prove durable storage.
+Full actor and VM integration, an atomic external receipt with the story save, process death
+and power loss remain open.
 
 A writer-provided fresh id and the selected paper's exact anchor create a line pin request.
 The existing writer owns uniqueness, persistence and settlement. An early acknowledgement never
