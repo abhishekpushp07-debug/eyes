@@ -7,7 +7,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import studio.surfaces.tool.LoupeState
 
-class LoupeTest {
+internal class LoupeTest {
     private val viewport = Size(320f, 480f)
     private val image = Rect(-40f, 20f, 360f, 420f)
     private val loupe = LoupeState(viewport, image, 2f, 40f, 8f)
@@ -22,6 +22,13 @@ class LoupeTest {
         assertEquals(Offset(90f, 140f), loupe.lift())
         assertFalse(loupe.visible)
         assertEquals(Offset.Unspecified, loupe.lift())
+    }
+
+    @Test fun selectedPointUsesSourceFractionsEvenWhenPannedOffScreen() {
+        loupe.press(Offset(60f, 220f))
+        assertEquals(Offset(0.25f, 0.5f), loupe.normalized(loupe.lift()))
+        assertEquals(Offset.Unspecified, loupe.normalized(loupe.lift()))
+        assertEquals(Offset.Unspecified, loupe.normalized(Offset(201f, 40f)))
     }
 
     @Test fun tapAndHoldAgreeWithoutShowingLensOnTap() {

@@ -1,24 +1,32 @@
-# Loupe gesture geometry
+# P32.01 · The loupe
 
-Run `bash check.sh LIB GEOMETRY` with JDK 21, Kotlin 2.5.0 compiler libraries, JUnit 4.13.2 and Hamcrest
-1.3 in LIB, and the path to the existing ui-geometry-android-1.13.1.jar in GEOMETRY. The runner compiles
-to JVM 17 with warnings treated as errors.
+Use OpenJDK 21 and a writable existing directory in OUT. Run from this folder.
 
-Use one state per fixed transform. Supply viewport size, the image rectangle after fit, pan and zoom,
-current viewport pixels per source pixel, requested lens radius and finger gap. Use viewport pixels for
-all dimensions. The image must intersect the viewport. Leave enough vertical space for the gap on either
-side of the midpoint. The radius shrinks on small viewports. Cancel before changing transforms.
+- `bash check.sh LIB GEOMETRY` compiles the independent state and runs LoupeTest. LIB contains the
+  Kotlin 2.5.0 compiler and runtime, JUnit 4.13.2 and Hamcrest 1.3. GEOMETRY is the existing
+  ui-geometry-android-1.13.1.jar.
+- `bash android/check.sh LIB HOST` compiles the same state with the Android adapter and mounts it
+  in a ComposeView. Use the prebuilt offline Android test classpath in HOST. Its lib directory
+  contains Compose Android 1.13.1, Activity 1.13.1, AndroidX resource IDs, Robolectric 4.18.1,
+  native graphics, Kotlin runtime, JUnit and their existing dependencies. Its kotlinc directory
+  holds kotlin-compose-compiler-plugin-embeddable-2.5.0.jar. Its plain and sdk directories contain
+  android-all-17-robolectric-16653203.jar and android-all-instrumented-17-robolectric-16653203-i7.jar,
+  respectively. No dependency resolution is needed.
 
-- Route a quick tap to tap. Call press once the host recognizes a hold, then drag and lift. Feed the last
-  pointer coordinate to drag before lifting. Cancel on interruption. Ignore Offset.Unspecified.
-- A press in a margin does nothing. A drag beyond the visible picture stops at its edge. Nonfinite
-  drags keep the last valid point. The lens sits above that point when it fits and below otherwise.
-- The cross is drawn at center in the viewport. Place the ring at the source pixel returned by lift or
-  tap. Both use the same inverse transform, independent of lens placement.
-- For either sampling path, clip to a circle at center with the actual radius. Draw the picture only at
-  lensScale with origin `center - focus * lensScale`, then draw the cross. Read moving coordinates in
-  the draw layer. The host must invalidate drawing on pointer updates.
+The state takes viewport pixels, a transformed image rectangle after fit, pan and zoom, viewport
+pixels per source pixel, a radius and positive finger gap. The image must intersect the viewport.
+The lens shrinks to leave the gap even at the flip. Press follows a recognized hold. Drag clamps
+to the visible picture. Lift and tap return source pixels. Ignore Offset.Unspecified.
 
-This tests pure state with Compose geometry. Sixty drags per zoom exercise coordinates only. Android
-gesture routing, drawing, shader and scaled fallback parity, recomposition counting, device performance,
-the two zoom screenshots and flipped screenshot remain open.
+Keep one LoupeLayer per fixed transform and source bitmap. Append its attach modifier in place of
+the image tap detector. Replace it on image or transform changes. Leave the divider first refusal
+of its handle and keep the screen reader on the existing region list. The callback receives a
+normalized image point for selection, e.g. CompareAnswer.select(ImagePoint(it.x, it.y)). Confirmation
+and hit testing stay separate. The layer uses a BitmapShader by default. Supply shader = false for
+the scaled Canvas path. Draw samples only the supplied picture. Keep overlays out of this bitmap.
+
+The Android sources are isolated alongside the portable state to preserve geometry-only consumers.
+LoupeShotsTest uses synthetic MotionEvents, native Canvas pixel assertions and a mounted recomposer.
+Studio SHOT goldens, production surface routing, hardware timing, memory and device proof remain open.
+Keep P22.03, P19.05, P26.02, P26.04 and both original checks. P25.25, owner GO and approved immutable
+P26.01 book2-start remain prerequisites for integration.
