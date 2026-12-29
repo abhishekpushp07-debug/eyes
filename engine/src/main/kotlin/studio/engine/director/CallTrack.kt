@@ -53,6 +53,9 @@ internal class CallTrack(
     /** The words of the call on the screen. */
     val script: CallScript? get() = call?.takeIf { state != CallState.Idle && book.hasWords(it) }
 
+    /** Where its film is. */
+    val piece: Int? get() = speech.piece?.takeIf { script != null }
+
     /** The person at the other end, while there is one, and the line to them. */
     private val other: ContactId? get() = state.live
     val line: Ctx? get() = other?.let { cast.lineTo(it, phone) }
@@ -129,17 +132,28 @@ internal class CallTrack(
         if (with == null || other != null) return
         phone = book.phoneOf(context)
         open(book.at(at ?: place, with), at)
-        state = CallState.Ringing(with, video = call?.video != null)
+        state = ringing(with, video = call?.video != null)
     }
 
+    private fun ringing(
+        with: ContactId,
+        video: Boolean,
+    ) = CallState.Ringing(with, video, call?.let(book::hasWords) == true || book.lasts(place, with))
+
     /** The clock starts now, and her first word comes a moment later. A phone without an answer in the script rings on. */
-    fun pickUp(from: Ctx?): Boolean {
-        val with = (state as? CallState.Ringing)?.from
-        if (with == null || (script == null && !book.lasts(place, with))) return false
-        cameFrom = from
+    fun pickUp(): Boolean {
+        val with = (state as? CallState.Ringing)?.takeIf { it.answers }?.from ?: return false
         state = CallState.Connected(with, ZERO_MS, null)
         speech.restart()
         return true
+    }
+
+    /** He comes on the line from another place, whoever has called whom. He may leave it, and come back from a third. */
+    fun comes(
+        from: Ctx?,
+        to: Ctx?,
+    ) {
+        if (book.onTheLine(to) != null && book.onTheLine(from) == null) cameFrom = from
     }
 
     /** He has let it go. The line that says so belongs to this call and not to a chat he has to open. */
@@ -206,8 +220,8 @@ internal class CallTrack(
         // Where nobody speaks or rings, a dial is a line in a chat, as it was before there were calls.
         if (with == null || !book.speaks || state is CallState.Connected) return hush()
         val video = event.fields["kind"] == "video"
-        state = if (event.kind == CALL_DIALING) CallState.Dialing(with, video) else CallState.Ringing(with, video)
         open(at?.let { book.after(it, with) }, at)
+        state = if (event.kind == CALL_DIALING) CallState.Dialing(with, video) else ringing(with, video)
     }
 
     private fun open(
@@ -218,7 +232,6 @@ internal class CallTrack(
         place = at ?: place
         saidMs = ZERO_MS
         rung = false
-        cameFrom = null
         refused = null
         speech.open(next)
     }

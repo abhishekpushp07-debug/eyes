@@ -88,6 +88,16 @@ internal class CallsPluginTest {
         }
 
     @Test
+    fun aCallOfWhichOnlyTheLengthIsToldIsTakenByHisHandToo() =
+        story.ringing(asks = false, words = false) { session ->
+            pass(A_WHILE_MS)
+            assertIs<CallState.Ringing>(session.state.value.call)
+            tap("Answer")
+            assertIs<CallState.Connected>(session.state.value.call)
+            until { session.state.value.call == CallState.Idle }
+        }
+
+    @Test
     fun aRingThatDoesNotWaitEndsByItselfOrWithoutAClockByHisHand() {
         story.ringing(asks = true, RINGS_SEC) { session ->
             assertTrue(shows(CLOCK))

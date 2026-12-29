@@ -166,6 +166,18 @@ private fun SlicePlayer.touch(
     activity.sendFinger(point, down, MotionEvent.ACTION_UP, stage)
 }
 
+/** One short press through the touch dispatcher of the window. */
+internal fun ComponentActivity.tapAt(
+    point: Offset,
+    stage: String,
+    held: () -> Unit,
+) {
+    val down = SystemClock.uptimeMillis()
+    sendFinger(point, down, MotionEvent.ACTION_DOWN, stage)
+    held()
+    sendFinger(point, down, MotionEvent.ACTION_UP, stage)
+}
+
 private fun ComponentActivity.sendFinger(
     point: Offset,
     down: Long,

@@ -103,6 +103,9 @@ public data class DirectorState(
     /** Where the words of [call] stand in the pack. Null when it has none. */
     @IntroducedAt("1.4")
     internal val callScript: CallScript? = null,
+    /** Where the piece of film stands that began last in this call. */
+    @IntroducedAt("1.4")
+    internal val callPiece: Int? = null,
 ) {
     public data class PeerStatus(
         public val online: Boolean,

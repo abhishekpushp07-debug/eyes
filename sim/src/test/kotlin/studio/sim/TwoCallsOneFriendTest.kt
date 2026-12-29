@@ -82,7 +82,8 @@ internal class TwoCallsOneFriendTest {
         StoredPhone(title.compile(RINGS, CAST)).use { phone ->
             val frames = phone.play(phone.open()) { it.status == SessionStatus.EPISODE_ENDED }
             val calls = frames.map { it.hand() to it.call }.distinct()
-            assertEquals(listOf(ASHA to CallState.Ringing(ravi)), calls.filter { (_, call) -> call != CallState.Idle })
+            val rang = CallState.Ringing(ravi, answers = false)
+            assertEquals(listOf(ASHA to rang), calls.filter { (_, call) -> call != CallState.Idle })
             assertEquals(emptyList(), frames.last { it.hand() == KAVYA }.callLog().calls)
             val missed =
                 frames

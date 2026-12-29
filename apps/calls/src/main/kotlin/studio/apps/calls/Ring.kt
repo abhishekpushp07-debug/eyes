@@ -6,8 +6,6 @@ import studio.engine.session.CallState
 import studio.engine.session.SessionState
 import studio.engine.session.call
 import studio.engine.session.callLine
-import studio.engine.session.callScript
-import studio.kernel.ThreadId
 import studio.script.model.CallRole
 import studio.script.model.Contact
 import studio.script.model.ContactKind
@@ -24,12 +22,11 @@ internal data class Caller(
     val photo: PhoneImage? = null,
 )
 
-/** A ringing phone as the story has told it so far. [line] is where the call will be heard. */
+/** A ringing phone as the story has told it so far. */
 internal data class Ring(
     val caller: Caller,
     val video: Boolean,
     val offer: RingOffer,
-    val line: ThreadId? = null,
     val time: CallTime = CallTime(),
 )
 
@@ -42,18 +39,18 @@ internal data class CallTime(
 internal fun SessionState.ring(title: TitlePack): Ring? {
     val ringing = call as? CallState.Ringing ?: return null
     val contact = title.cast.contacts.firstOrNull { it.id == ringing.from } ?: return null
-    return Ring(title.caller(contact), ringing.video, ringOffer(), callScript?.call?.thread, callTime())
+    return Ring(title.caller(contact), ringing.video, ringOffer(ringing.answers), callTime())
 }
 
 /**
- * Without a choice only one thing can happen to a ring that has words behind it: somebody picks up. Where the story asks
- * about it on an ordinary sheet, the sheet decides and not the hand.
+ * Without a choice only one thing can happen to a ring that somebody can take: he picks up. Where the story asks about it
+ * on an ordinary sheet, the sheet decides and not the hand.
  */
-private fun SessionState.ringOffer(): RingOffer {
+private fun SessionState.ringOffer(answers: Boolean): RingOffer {
     val acts = CallRole.entries.associateWith { role -> callOptions(role).map { RingAct(role, it) } }
     if (acts.values.all { it.isEmpty() }) {
         val asked = interaction?.context
-        val free = callScript != null && (asked == null || asked == callLine)
+        val free = answers && (asked == null || asked == callLine)
         return RingOffer(answer = RingAct(CallRole.Answer).takeIf { free })
     }
     return RingOffer(

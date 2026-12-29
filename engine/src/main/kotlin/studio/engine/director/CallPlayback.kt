@@ -20,7 +20,7 @@ private const val CLOSED_MS = 1_800L
 internal const val AFTER_CALL_MS = 200L
 
 private fun Playback.showCall() {
-    current = current.copy(call = calls.state, callScript = calls.script)
+    current = current.copy(call = calls.state, callScript = calls.script, callPiece = calls.piece)
 }
 
 /** What has to pass on the phone before this row may come. An episode without calls never notices. */
@@ -105,6 +105,7 @@ internal fun Playback.enqueueTurn(step: Step) {
         calls.rung = true
         calls.speech.reach(pc)
         calls.asksBehindTheRing = behind
+        showCall()
     }
 }
 
@@ -155,13 +156,14 @@ internal fun Playback.decide(step: Step) {
     calls.role = role
     if (role != CallRole.Answer) {
         calls.refuse()
-    } else if (calls.pickUp(current.focus)) {
+    } else if (calls.pickUp()) {
         openLine()
     }
     showCall()
 }
 
 private fun Playback.openLine() {
+    calls.comes(current.focus, calls.line)
     current = current.copy(focus = calls.line)
 }
 
@@ -185,8 +187,9 @@ internal fun Playback.answer(
     before: Ctx?,
     ctx: Ctx?,
 ) {
+    calls.comes(before, ctx)
     val decided = current.mode != DirectorMode.IDLE || calls.asksBehindTheRing
-    val taken = ctx != null && ctx == calls.line && decided && calls.pickUp(before)
+    val taken = ctx != null && ctx == calls.line && decided && calls.pickUp()
     if (!taken) return
     if (fixed) endFixed(paidMs = ZERO_MS)
     waitMs = calls.speech.pause(watching?.pc, rhythm)
@@ -242,7 +245,7 @@ private fun Playback.reach(
     item: Item,
 ) {
     val rings = calls.state is CallState.Ringing
-    if (current.focus == line) return answer(before = null, line)
+    if (current.focus == line) return answer(before = line, line)
     if (rings || !comesAnyway(item)) requireFocus(line, title.inputNotice(line))
 }
 

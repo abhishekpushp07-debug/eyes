@@ -10,6 +10,7 @@ import androidx.compose.runtime.currentCompositionLocalContext
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import studio.engine.director.DirectorMode
 import studio.engine.session.CallState
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
@@ -32,8 +33,8 @@ internal data class SmallCall(
 
 /**
  * Where the call is: in front of everything, or small. It follows the session and never the other way round, so a call
- * that is made small changes no answer. But nobody speaks to an empty room: whoever leaves an open line is away from
- * it for the story as well, and whoever comes back is on it again.
+ * that is made small changes no answer. But nobody speaks to an empty room: whoever leaves an open line is at the page
+ * underneath for the story as well, which says so itself, and whoever comes back is on the line again.
  */
 @Stable
 internal class CallPlace(
@@ -51,7 +52,6 @@ internal class CallPlace(
 
     /** For a page: how to call this person. The story decides whom, and a call that is small is come back to. */
     val calling: (ContactId) -> (() -> Unit)? = { who -> if (who == within) ::back else null }
-    private var before: Ctx? = null
     private var last = OnLine()
     private var alerts by mutableStateOf<Alerts?>(null)
 
@@ -59,13 +59,12 @@ internal class CallPlace(
     fun follow(frame: SessionState) {
         heard = frame.hasRoomForCalls
         val now = if (heard) OnLine(frame) else OnLine()
-        if (!now.there) before = frame.director.focus
         open = now.opens(last, open)
         last = now
         within = now.who
         small = now.small.takeIf { heard && !open }
         // The phone underneath reports its own page when it wakes up. He is still on the line.
-        if (open && !now.there && now.call is CallState.Connected && now.line != null) {
+        if (open && !now.there && frame.needsHim && now.line != null) {
             owner.intent(Intent.Focus(now.line))
         }
     }
@@ -74,11 +73,7 @@ internal class CallPlace(
     fun leave() {
         if (!open) return
         open = false
-        val frame = owner.state.value
-        small = OnLine(frame).small
-        if (frame.call is CallState.Connected && frame.director.focus == frame.callLine) {
-            owner.intent(Intent.Focus(before))
-        }
+        small = OnLine(owner.state.value).small
     }
 
     /** A tap on the chip never answers: a phone that rings is only looked at again. */
@@ -87,7 +82,7 @@ internal class CallPlace(
         val line = frame.callLine
         open = frame.call != CallState.Idle
         if (open) small = null
-        if (frame.call !is CallState.Ringing && frame.call !is CallState.Dialing && line != null) {
+        if (line != null && (frame.call == CallState.Idle || frame.needsHim)) {
             owner.intent(Intent.Focus(line))
         }
     }
@@ -161,6 +156,10 @@ private class OnLine(
             else -> open
         }
 }
+
+/** Somebody talks on the line, or picks up when he has called: whoever calls has the phone in his hand. */
+private val SessionState.needsHim: Boolean
+    get() = call is CallState.Connected || (call is CallState.Dialing && director.mode == DirectorMode.WAITING_FOCUS)
 
 private val SessionState.hasRoomForCalls: Boolean
     get() = status == SessionStatus.PLAYING && restoredRecap == null && director.ending == null

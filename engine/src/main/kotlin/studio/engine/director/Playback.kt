@@ -180,6 +180,7 @@ internal class Playback(
                 receipts = receipts.states,
                 call = calls.state,
                 callScript = calls.script,
+                callPiece = calls.piece,
                 scene = current.scene?.completeBeats(),
                 threadBeats = null,
             )
