@@ -12,7 +12,7 @@ The strict decimal ceiling is **109,999,999 added bytes**. Before allocating, th
 
 `open` receives only the approved total. The host must enforce that limit before each allocation or reject the open. Staging must be gone when it returns. Reconcile the measured increases in each pool against the retained bound, without netting off refunds elsewhere. The next admission uses measured usage. An invalid post-release quote, failed or partial open, stale release, missing measurement or budget breach retires the entire rig. `useStills()` handles loss or trim and keeps poses and picks available. `close()` ends the session. Viewer close must release partial allocations without throwing. Host calls are synchronous and must not reenter the session.
 
-Thirty-eight synthetic tests cover cameras, tiers, scale, picking, still selection, admission, reuse, swap, trim, partial failure, malformed peers and teardown. With 65,000,000 and 40,000,000 live bytes and 1,000,000 staging bytes for the second open, both views fit at 3,999,999 shared bytes. At 4,000,000 the second open never runs. A test also shrinks the shared pool by a byte while a slot exceeds its quote by a byte. Fake counters exercise policy only. Detecting a post-open breach cannot undo a transient peak.
+Forty-three synthetic tests cover cameras, tiers, scale, picking, still selection, admission, reuse, swap, trim, concurrent reservations, partial failure, malformed peers and teardown. With 65,000,000 and 40,000,000 live bytes and 1,000,000 staging bytes for the second open, both views fit at 3,999,999 shared bytes. At 4,000,000 the second open never runs. A test also shrinks the shared pool by a byte while a slot exceeds its quote by a byte. Fake counters exercise policy only. Detecting a post-open breach cannot undo a transient peak.
 
 If the viewer reports `OutOfMemoryError` during live refresh or admission, the pair retires the rig and
 keeps the nearest stills for the rest of the session. Tests inject this error while reading usage with
@@ -33,6 +33,25 @@ the slot already counts zero. In all four cases the rig closes once, the 12 shar
 the replacement never loads and the lower still answers at the linked pose. Loss of measurement
 after release stops the swap before a second quote. In the reverse swap, an eight-byte slot
 with four staging bytes fits at 109,999,987 shared bytes after release. One byte more blocks it.
+
+## Concurrent scratch space
+
+A worker could allocate and release scratch space during the second load, between counter reads.
+Use `withSharedBytes(bytes) { … }` on the same buffer viewer before any concurrent scratch allocation.
+It returns false without calling the block if the request cannot fit. The block runs outside the lock
+and must free its storage by the time it returns or throws. Only this entry point may run concurrently
+with the serialized session. The shared baseline callback must be safe on the worker thread and
+exclude reservations. Uncoordinated allocations remain outside this guarantee.
+
+The viewer charges each in-flight open's full peak and worker reservations in `Usage.reserved`.
+It transfers a successful open to the retained slot atomically. Close rejects new work and leaves
+outstanding workers charged until they finish. A worker still active after an open counts against
+available space without inflating the retained growth for that slot.
+
+To reproduce, run `ObjectPairTest` below. With 109,999,976 baseline bytes, one 8-byte live slot and
+8 retained plus 4 staging bytes for the other, a concurrent 3-byte request fits. A 4-byte request
+is denied. If the worker holds 4 first, the lower still stays visible until the next refresh after
+release. Failure during loading keeps the lower pick available.
 
 Book 1 compare binding, Android renderer and memory counters, device checks and the linked and Mid SHOT checks remain open. P37.13 supplies the temporary P37.02 ViewPose declaration. Omit that fixture with the shared API.
 

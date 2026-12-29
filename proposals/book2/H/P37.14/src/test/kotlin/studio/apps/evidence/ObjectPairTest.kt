@@ -1,5 +1,8 @@
 package studio.apps.evidence
 
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.junit.Assert.*
 import org.junit.Test
 import studio.apps.evidence.`object`.ObjectPair
@@ -412,6 +415,118 @@ internal class ObjectPairTest {
             assertEquals(failedRead, reads)
             assertNull(viewer.pixels(Side.Upper))
         }
+    }
+
+    @Test fun sharedWorkerCannotSpendTheSecondSlotsStagingBytes() {
+        lateinit var slots: BufferViewer
+        slots = BufferViewer({ 109_999_976L }, { _, _ -> Growth(8, 4) }) { side, _, _, _ ->
+            if (side == Side.Lower) {
+                // 23 free at entry, minus the first 8 and the second 8 + 4. Only 3 remain.
+                val worker = CompletableFuture.supplyAsync {
+                    assertFalse(slots.withSharedBytes(4) { fail() })
+                    slots.withSharedBytes(3) { assertEquals(0L, slots.measure()!!.free) }
+                }
+                assertTrue(worker.get(5, TimeUnit.SECONDS))
+            }
+            true
+        }
+        ObjectPair(upper.copy(liveBytes = 8), lower.copy(liveBytes = 8), Tier.Reference, slots).use { pair ->
+            assertEquals(listOf(true, true), pair.live())
+            assertEquals(Usage(109_999_976, 8, 8), slots.measure())
+            assertTrue(slots.withSharedBytes(7) { assertEquals(0L, slots.measure()!!.free) })
+            assertFalse(slots.withSharedBytes(8) { fail() })
+        }
+        assertEquals(Usage(109_999_976, 0, 0), slots.measure())
+    }
+
+    private fun borrowUntil(slots: BufferViewer, bytes: Long, release: CountDownLatch): CompletableFuture<Boolean> {
+        val acquired = CountDownLatch(1)
+        val worker = CompletableFuture.supplyAsync {
+            slots.withSharedBytes(bytes) {
+                acquired.countDown()
+                assertTrue(release.await(5, TimeUnit.SECONDS))
+            }
+        }
+        assertTrue(acquired.await(5, TimeUnit.SECONDS))
+        return worker
+    }
+
+    private fun whileWorkerHolds(slots: BufferViewer, bytes: Long, check: () -> Unit) {
+        val release = CountDownLatch(1)
+        val worker = borrowUntil(slots, bytes, release)
+        try {
+            check()
+        } finally {
+            release.countDown()
+            assertTrue(worker.get(5, TimeUnit.SECONDS))
+        }
+    }
+
+    @Test fun workerStartingDuringLoadIsNotAnOverrunOfTheRetainedQuote() {
+        val release = CountDownLatch(1)
+        lateinit var worker: CompletableFuture<Boolean>
+        lateinit var slots: BufferViewer
+        slots = BufferViewer({ 109_999_976L }, { _, _ -> Growth(8, 4) }) { side, _, _, _ ->
+            if (side == Side.Lower) worker = borrowUntil(slots, 3, release)
+            true
+        }
+        ObjectPair(upper.copy(liveBytes = 8), lower.copy(liveBytes = 8), Tier.Reference, slots).use { pair ->
+            try {
+                assertEquals(listOf(true, true), pair.live())
+                assertEquals(Usage(109_999_976, 8, 8, 3), slots.measure())
+            } finally {
+                release.countDown()
+            }
+            assertTrue(worker.get(5, TimeUnit.SECONDS))
+            assertEquals(Usage(109_999_976, 8, 8), slots.measure())
+        }
+    }
+
+    @Test fun blockedLowerSlotRecoversOnlyAfterSharedWorkFinishes() {
+        val loads = mutableListOf<Side>()
+        val slots = BufferViewer({ 109_999_976L }, { _, _ -> Growth(8, 4) }) { side, _, _, _ -> loads.add(side) }
+        ObjectPair(upper.copy(liveBytes = 8), lower.copy(liveBytes = 8), Tier.Reference, slots).use { pair ->
+            whileWorkerHolds(slots, 4) {
+                assertEquals(listOf(true, false), pair.live())
+                assertEquals("b1", pair.frames(400.0).last().still)
+                assertEquals(listOf(Side.Upper), loads)
+            }
+            assertEquals(listOf(true, true), pair.live())
+            assertEquals(listOf(Side.Upper, Side.Lower), loads)
+        }
+    }
+
+    @Test fun failedOpenRetiresBothSlotsWithoutRefundingAWorkersReservation() {
+        val slots = BufferViewer({ 109_999_976L }, { _, _ -> Growth(8, 4) }) { side, _, _, _ ->
+            if (side == Side.Lower) throw OutOfMemoryError("lower load")
+            true
+        }
+        ObjectPair(upper.copy(liveBytes = 8), lower.copy(liveBytes = 8), Tier.Reference, slots).use { pair ->
+            pair.orbit(Side.Upper, -30f, -10f)
+            whileWorkerHolds(slots, 3) {
+                assertEquals(listOf("a0", "b0"), pair.frames(400.0).map { it.still })
+                assertEquals(Usage(109_999_976, 0, 0, 3), slots.measure())
+                assertFalse(slots.withSharedBytes(1) { fail() })
+            }
+            assertEquals(Usage(109_999_976, 0, 0), slots.measure())
+            assertEquals(listOf(false, false), pair.live())
+            val answers = mutableListOf<Pair<String, String>>()
+            pair.pick(Side.Lower, 400.0, { it.still }) { asset, id -> answers.add(asset to id) }
+            assertEquals(listOf("b" to "b0"), answers)
+        }
+    }
+
+    @Test fun sharedReservationsRejectInvalidBoundsAndRefundOnFailure() {
+        val slots = BufferViewer({ 109_999_998L }, { _, _ -> null }) { _, _, _, _ -> false }
+        for (bytes in listOf(Long.MIN_VALUE, -1L, 0L, 2L, Long.MAX_VALUE)) {
+            assertFalse(slots.withSharedBytes(bytes) { fail() })
+        }
+        assertThrows(IllegalStateException::class.java) {
+            slots.withSharedBytes(1) { error("scratch failed") }
+        }
+        assertTrue(slots.withSharedBytes(1) { assertEquals(0L, slots.measure()!!.free) })
+        assertEquals(1L, slots.measure()!!.free)
+        slots.close()
     }
 
     @Test fun bufferViewerFailedMidSwapDropsBothBuffersAndKeepsTheAnswer() {

@@ -18,10 +18,10 @@ internal class ObjectPair(
     enum class Side { Upper, Lower }
 
     /** Added bytes only. Count both stills and the one rig in shared, exclusive allocations by side. */
-    data class Usage(val shared: Long, val upper: Long, val lower: Long) {
-        val free: Long get() = MAX_ADDED - shared - upper - lower
+    data class Usage(val shared: Long, val upper: Long, val lower: Long, val reserved: Long = 0) {
+        val free: Long get() = MAX_ADDED - shared - upper - lower - reserved
 
-        // A shrinking pool cannot offset an unquoted allocation elsewhere.
+        // Count retained growth only. Concurrent reservations already consume capacity.
         fun growthFrom(before: Usage): Long = maxOf(0L, shared - before.shared) +
             maxOf(0L, upper - before.upper) + maxOf(0L, lower - before.lower)
     }
@@ -50,10 +50,28 @@ internal class ObjectPair(
         private val slots = arrayOfNulls<ByteArray>(2)
         private var pending: Quote? = null
         private var closed = false
+        private var reserved = 0L
 
-        override fun measure(): Usage? {
-            val shared = sharedBytes()?.takeIf { it in 0L..MAX_ADDED } ?: return null
-            return Usage(shared, slots[0]?.size?.toLong() ?: 0L, slots[1]?.size?.toLong() ?: 0L)
+        @Synchronized override fun measure(): Usage? {
+            val shared = sharedBytes()?.takeIf { it in 0L..(MAX_ADDED - reserved) } ?: return null
+            return Usage(shared, slots[0]?.size?.toLong() ?: 0L, slots[1]?.size?.toLong() ?: 0L, reserved)
+        }
+
+        @Synchronized private fun reserve(bytes: Long): Boolean {
+            if (closed || bytes !in 1L..(measure()?.free ?: return false)) return false
+            reserved += bytes
+            return true
+        }
+
+        /** Concurrent scratch space. The action must release its bytes before returning or throwing. */
+        fun withSharedBytes(bytes: Long, action: () -> Unit): Boolean {
+            if (!reserve(bytes)) return false
+            try {
+                action()
+            } finally {
+                synchronized(this) { reserved -= bytes }
+            }
+            return true
         }
 
         override fun peakGrowth(side: Side, asset: String): Growth? {
@@ -70,14 +88,23 @@ internal class ObjectPair(
             pending = null
             if (quote.side != side || quote.asset != asset) return false
             val growth = quote.growth
-            if (!growth.fits(maxGrowthBytes) || !growth.fits(measure()?.free ?: return false)) return false
-            val retained = allocate(growth.retained) ?: return false
-            // The first array is still private, so check the full overlap again before staging.
-            if (!growth.fits(measure()?.free ?: return false)) return false
-            val staging = allocate(growth.staging) ?: return false
-            if (!load(side, asset, retained, staging)) return false
-            slots[side.ordinal] = retained
-            return true
+            val peak = growth.retained + growth.staging
+            if (!growth.fits(maxGrowthBytes) || !reserve(peak)) return false
+            var ready: ByteArray? = null
+            try {
+                val retained = allocate(growth.retained) ?: return false
+                if ((measure()?.free ?: return false) < 0) return false
+                val staging = allocate(growth.staging) ?: return false
+                if (!load(side, asset, retained, staging)) return false
+                ready = retained
+                return true
+            } finally {
+                // Transfer the peak to the committed slot without an uncharged interval.
+                synchronized(this) {
+                    reserved -= peak
+                    slots[side.ordinal] = ready
+                }
+            }
         }
 
         private fun allocate(bytes: Long): ByteArray? = try {
@@ -89,12 +116,12 @@ internal class ObjectPair(
         /** Borrow only during the synchronous draw. */
         fun pixels(side: Side): ByteArray? = slots[side.ordinal]
 
-        override fun release(side: Side) {
+        @Synchronized override fun release(side: Side) {
             pending = null
             slots[side.ordinal] = null
         }
 
-        override fun close() {
+        @Synchronized override fun close() {
             closed = true
             pending = null
             slots.fill(null)
@@ -178,7 +205,8 @@ internal class ObjectPair(
     private fun measured(): Usage? {
         val bytes = viewer.measure() ?: return null
         if (bytes.shared !in 0L..MAX_ADDED || bytes.upper !in 0L..(MAX_ADDED - bytes.shared) ||
-            bytes.lower !in 0L..(MAX_ADDED - bytes.shared - bytes.upper)) return null
+            bytes.lower !in 0L..(MAX_ADDED - bytes.shared - bytes.upper) ||
+            bytes.reserved !in 0L..(MAX_ADDED - bytes.shared - bytes.upper - bytes.lower)) return null
         if ((bytes.upper > 0) != live[0] || (bytes.lower > 0) != live[1]) return null
         return bytes
     }
@@ -193,7 +221,7 @@ internal class ObjectPair(
                     val side = Side.entries[i]
                     val item = items[i]
                     val estimate = item.liveBytes ?: continue
-                    val capacity = MAX_ADDED - usage.shared
+                    val capacity = MAX_ADDED - usage.shared - usage.reserved
                     if (estimate !in 1L..capacity) continue
                     var bound = viewer.peakGrowth(side, item.asset) ?: continue
                     if (!bound.fits(capacity)) continue
