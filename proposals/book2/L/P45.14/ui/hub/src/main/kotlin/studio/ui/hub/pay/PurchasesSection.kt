@@ -40,15 +40,32 @@ class PurchasesSection(
 
     private var names = named(catalogue)
     private var active: Restore? = null
-    private var displayedIds: Set<ProductId>? = null
+    private enum class Report { Found, Unreachable, Failed }
+    private var report: Report? = null
+    private var displayedIds = emptySet<ProductId>()
     private var retired = false
     // An idle session may be replaced without a callback before the next render.
-    var rows: List<OwnedPass> = emptyList()
-        get() = if (live()) field else emptyList()
-        private set
-    var status: String? = null
-        get() = if (live()) field else null
-        private set
+    private var passes = emptyList<OwnedPass>()
+    val rows: List<OwnedPass> get() = if (live()) passes else emptyList()
+    val status: String?
+        get() {
+            if (!live() || active != null) return null
+            val count = displayedIds.size
+            val named = passes.size
+            return when (report) {
+                null -> if (named < count) "Some pass names are unavailable." else null
+                Report.Unreachable -> "Could not reach the store. Try again later."
+                Report.Failed -> "Could not restore purchases. Try again later."
+                Report.Found -> when {
+                    count == 0 -> "No passes found on this store account."
+                    count == 1 && named == 0 -> "Found one pass. Name unavailable."
+                    count == 1 -> "Found one pass on this store account."
+                    named == 0 -> "Found $count passes. Names unavailable."
+                    named < count -> "Found $count passes. Some names are unavailable."
+                    else -> "Found $count passes on this store account."
+                }
+            }
+        }
     var historyError: String? = null
         get() = if (live()) field else null
         private set
@@ -67,9 +84,9 @@ class PurchasesSection(
     fun retire() {
         retired = true
         active = null
-        displayedIds = null
-        rows = emptyList()
-        status = null
+        displayedIds = emptySet()
+        passes = emptyList()
+        report = null
         historyError = null
     }
 
@@ -90,7 +107,6 @@ class PurchasesSection(
     fun replaceCatalogue(catalogue: Map<ProductId, OwnedPass>, snapshot: Entitlements) {
         if (!live()) return
         names = named(catalogue)
-        displayedIds = null
         display(snapshot, restored = false)
     }
 
@@ -103,26 +119,19 @@ class PurchasesSection(
         controls = Controls()
         active = null
         val ids = snapshot.purchased()
-        // A cached refresh must not erase the outcome of a failed or successful restore.
-        if (!restored && ids == displayedIds && status != null) return
-        displayedIds = ids
-        rows = names.filterKeys { it in ids }.values.toList()
-        val missing = rows.size != ids.size
-        status = when {
-            !restored && missing -> "Some pass names are unavailable."
-            !restored -> null
-            ids.isEmpty() -> "No passes found on this store account."
-            ids.size == 1 && missing -> "Found one pass. Name unavailable."
-            ids.size == 1 -> "Found one pass on this store account."
-            rows.isEmpty() -> "Found ${ids.size} passes. Names unavailable."
-            missing -> "Found ${ids.size} passes. Some names are unavailable."
-            else -> "Found ${ids.size} passes on this store account."
+        // Names can change independently of the verified purchases the report describes.
+        report = when {
+            restored -> Report.Found
+            ids != displayedIds -> null
+            else -> report
         }
+        displayedIds = ids
+        passes = names.filterKeys { it in ids }.values.toList()
     }
 
     fun pressRestore(): Restore? {
         if (!live() || active != null) return null
-        status = null
+        report = null
         return Restore().also { active = it }
     }
 
@@ -140,7 +149,7 @@ class PurchasesSection(
                     publish(result.value)
                 }
                 is StoreResult.Failure -> if (result.reason == StoreFailure.Unavailable) restored(request, null)
-                    else status = "Could not restore purchases. Try again later."
+                    else report = Report.Failed
             }
         } finally {
             if (active === request) active = null
@@ -152,7 +161,7 @@ class PurchasesSection(
         if (!live() || active !== request) return
         if (found == null) {
             active = null
-            status = "Could not reach the store. Try again later."
+            report = Report.Unreachable
             return
         }
         display(found, restored = true)

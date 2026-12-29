@@ -29,10 +29,12 @@ with identical IDs. Old controls cannot query or launch the store. A catalogue c
 rebuilds the summary because names may have changed. Direct section methods are for
 immediate calls only. Looking up fresh controls inside a queued callback loses its origin.
 
-To reproduce a lost restore line, restore a named pass, then publish a fresh verified
-snapshot with the same purchased IDs. Previously the line disappeared. Keep the count
-or failure message until the IDs change, a new restore starts or the visit ends. Compare IDs even when
-both lists of visible rows are empty. An already cancelled caller leaves the line intact.
+To reproduce a lost restore line, restore two passes before their names arrive, then
+replace the catalogue with one name and the same verified purchases. The line must still
+report both passes and flag the missing name. Restore results survive name changes, including
+when no purchases were found. Rebuild the message using the current names. Clear the result
+when the purchased IDs change, a new restore starts or the visit ends. Two different passes
+can have the same count and no visible names. An already cancelled caller leaves the line intact.
 
 Bind the order history and refunds tap to `controls.openOrderHistoryAndRefunds`.
 The host supplies a synchronous launcher for the store's fixed page. It takes no account,

@@ -58,6 +58,7 @@ object PurchasesSectionTest {
                 section.status == "Could not reach the store. Try again later.")
             val stale = restore()
             disk.remove(y, Removal.Refunded)
+            catalogueRefresh(mapOf(x to first, y to second), empty, single, both, disk.read())
             section.ownership(disk.read())
             section.restored(stale, both)
             check(section.rows == listOf(first) && section.status == null)
@@ -95,6 +96,42 @@ object PurchasesSectionTest {
         } finally {
             Files.deleteIfExists(file)
         }
+    }
+
+    private fun catalogueRefresh(
+        names: Map<ProductId, OwnedPass>,
+        empty: Entitlements,
+        single: Entitlements,
+        both: Entitlements,
+        swapped: Entitlements,
+    ) {
+        val section = PurchasesSection(emptyMap(), empty)
+        val partial = names.filterKeys { it in single.purchased() }
+        val visible = partial.values.toList()
+        section.restored(checkNotNull(section.pressRestore()), both)
+        check(section.status == "Found 2 passes. Names unavailable.")
+        section.replaceCatalogue(partial, both)
+        check(section.rows == visible && section.status == "Found 2 passes. Some names are unavailable.") {
+            "A catalogue refresh lost the verified restore count"
+        }
+        section.replaceCatalogue(names, both)
+        check(section.rows == names.values.toList() && section.status == "Found 2 passes on this store account.")
+        section.replaceCatalogue(emptyMap(), both)
+        check(section.rows.isEmpty() && section.status == "Found 2 passes. Names unavailable.")
+        section.replaceCatalogue(emptyMap(), single)
+        check(section.status == "Some pass names are unavailable.")
+        section.restored(checkNotNull(section.pressRestore()), swapped)
+        check(section.status == "Found one pass. Name unavailable.")
+        section.replaceCatalogue(emptyMap(), single)
+        check(section.status == "Some pass names are unavailable.") { "A different pass retained the old report" }
+        section.restored(checkNotNull(section.pressRestore()), null)
+        section.replaceCatalogue(names, single)
+        check(section.rows == visible && section.status == "Could not reach the store. Try again later.")
+        section.replaceCatalogue(names, empty)
+        check(section.rows.isEmpty() && section.status == null)
+        section.restored(checkNotNull(section.pressRestore()), empty)
+        section.replaceCatalogue(emptyMap(), empty)
+        check(section.status == "No passes found on this store account.")
     }
 
     private fun replacedControls(
