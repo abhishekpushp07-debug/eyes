@@ -142,3 +142,9 @@ Written by the crew, not by the player. The numbers are those of the hesitations
 12. The pin over his own words and "P01" belong to Book 1. Asked of S02.
 13. The pin is called "The shelf slip" and says "It says No 3864." The clock went back because a line after a branch takes the time from before it. The last line has
     its own minute now, and `PaperTitleTest` holds the clock on every road. The general case is with S01.
+
+## Book 1
+Two remarks that belong to Book 1. Nobody mends them now; the CTO collects them for the owner. **The pictures are still missing**: those of the walks are gone, so the next walk takes one of each.
+
+- The sheet of a question opens as soon as the question comes, also over a chat with lines that nobody has read yet. The player answers a question whose reason lies under the sheet.
+- The yellow pin of a found thing lies over the player's own words in the chat and covers them.
