@@ -179,6 +179,16 @@ internal class SocialReaderTest {
         assertEquals("Home by nine", deleted.kept.single().words)
     }
 
+    /** What lay there before the story is older than last night, though every episode brings it again. */
+    @Test
+    fun anEditWithoutARowChangesTheLastPostOfLastNight() {
+        val edit = SysEvent(Edit.EDITED, mapOf("who" to "Ann", Edit.WORDS to "Cuff"))
+        val ops = listOf(Op.Enter(OpContext.InThread(pond)), Op.Sys(edit, day(2, 8, 5)), Op.Lock("Day", true))
+        val feed = Social.feed(frame(played(pack(2, ops))), square, yesterday)
+        assertEquals("Cuff", feed.stories.single().words)
+        assertEquals(listOf("Home by ten", "Last winter"), feed.said())
+    }
+
     @Test
     fun withoutTheEpisodesBeforeItBeginsHere() {
         val feed = Social.feed(frame(played(morning)), square)
