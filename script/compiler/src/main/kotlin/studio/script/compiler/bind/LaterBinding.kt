@@ -68,15 +68,14 @@ private fun Later.read(
 ): Fault? {
     val goes = (message as? Op.Say)?.at ?: return null
     val moment = moment(set, goes)
-    val example = "Write \"14.10\", or with its day \"${goes.date}, 14.10\""
-    if (moment == null) return Fault("set", "\"$set\" is not a time. $example")
-    if (moment >=
-        goes
-    ) {
-        return Fault("set", "Line ${ref.line} goes at ${goes.typed()} and must be set before that. $DAYS")
-    }
-    into[ref] = moment
-    return null
+    val wrong =
+        when {
+            moment == null -> "\"$set\" is not a time. Write \"14.10\", or with its day \"${goes.date}, 14.10\""
+            moment >= goes -> "Line ${ref.line} goes at ${goes.typed()} and must be set before that. $DAYS"
+            else -> null
+        }
+    if (moment != null && wrong == null) into[ref] = moment
+    return wrong?.let { Fault("set", it) }
 }
 
 /** A clock alone is on the day the message goes, or in the evening before if it goes after midnight. */
@@ -85,11 +84,8 @@ private fun moment(
     goes: StoryInstant,
 ): StoryInstant? {
     val clock = StoryClock.parse(typed.substringAfter(',').trim()).getOrNull() ?: return null
-    if (',' in
-        typed
-    ) {
-        return StoryDate.parse(typed.substringBefore(',').trim()).getOrNull()?.let { StoryInstant(it, clock) }
-    }
+    val day = typed.substringBefore(',', "").trim()
+    if (day.isNotEmpty()) return StoryDate.parse(day).getOrNull()?.let { StoryInstant(it, clock) }
     val today = StoryInstant(goes.date, clock)
     val before = today + -DAY
     return if (today >= goes && goes - before <= HALF_A_DAY) before else today
