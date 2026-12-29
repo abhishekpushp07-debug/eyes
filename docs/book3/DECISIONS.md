@@ -35,3 +35,11 @@ Second round, 29 December, 05:55 UTC.
     `pending-check` becomes `built`. A crew with more than five `built` stops building and checks.
 17. **S01 and S02 publish in slices.** Twelve crews stand still at your seam. A slice that compiles and keeps the old tests green is pushed the
     minute it is green, even when the next slice is still open.
+
+Third round, 29 December, 06:05 UTC.
+
+18. **Torn and folded sheets (S07) are built flat**, with panels that turn in perspective, as S07 proposes. This replaces the second sentence of decision 6
+    in the contract: a sharp tear at every zoom, no model file for each paper, one road for a screen reader.
+19. **S14's `look.sh` is for everybody**: it type-checks and draws the real Compose sources without Google's site. A screen seen that way is still
+    `pending-build` until the real Android build has compiled it. S11 joins the tool early.
+20. **S06 mounts S09's search strip** (`find/` in `:apps:files`) over a paper. S09 writes the folder, S06 the one line that shows it.
