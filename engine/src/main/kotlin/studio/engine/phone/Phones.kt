@@ -1,5 +1,7 @@
 package studio.engine.phone
 
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.RevealedWorld
 import studio.engine.session.SessionState
 import studio.kernel.ContactId
@@ -24,11 +26,12 @@ public object Phones {
     )
 
     /** Every phone of the title in its own order. Empty for a title that is one phone. */
-    public fun all(title: TitlePack): List<Device> =
+    public fun all(title: TitlePack): PersistentList<Device> =
         PhonesTable.TABLE
             .of(title)
             ?.devices
             .orEmpty()
+            .toPersistentList()
 
     /** Null for a title that is one phone. */
     public fun inHand(frame: SessionState): Hand? = handAt(frame, frame.view.revealed)

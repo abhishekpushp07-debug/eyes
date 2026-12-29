@@ -12,7 +12,6 @@ import studio.engine.vm.Replayer
 import studio.engine.vm.StoryRows
 import studio.engine.vm.history
 import studio.engine.world.EpisodeKey
-import studio.engine.world.EpisodeResult
 import studio.engine.world.Item
 import studio.engine.world.SeasonState
 import studio.engine.world.World
@@ -157,21 +156,8 @@ internal fun SeasonState.replay(
     val result = results[key.episode.dec()]
     val start = World.start(title, pack, carryFor(key.episode), result.replay.seed)
     if (start.episode != key) return null
-    val world = result.journal(title, pack)?.let { Replayer.history(pack, start, it, story) }
+    val world = ReplayCodes(title, pack, result).journalOrNull()?.let { Replayer.history(pack, start, it, story) }
     return world?.takeIf { it.result?.attempts == result.attempts }
-}
-
-private fun EpisodeResult.journal(
-    title: TitlePack,
-    pack: EpisodePack,
-) = try {
-    ReplayCodes(title, pack, this).journal()
-} catch (_: IndexOutOfBoundsException) {
-    null
-} catch (_: NoSuchElementException) {
-    null
-} catch (_: IllegalArgumentException) {
-    null
 }
 
 /** Every finished episode stays in memory, so it keeps only what a row can still lead to. Its operations weigh most. */

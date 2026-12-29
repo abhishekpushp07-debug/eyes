@@ -196,7 +196,8 @@ private fun RootHost.installPhone(
     val feedback = SearchFeedback(owner)
     val models = viewerMedia(title, pack, owner, images, graph.packs)
     val details = ProofLinks(owner, links::openEvidence)
-    val tools = PlaybackTools(links, graph.dispatchers.default, feedback, images, models = models)
+    val media = PlaybackMedia(images, models, graph.packs)
+    val tools = PlaybackTools(links, graph.dispatchers.default, feedback, media)
     val plugins = PluginWiring.install(title, pack, owner, tools, details)
     val phoneTools =
         PhoneTools(graph.clock, links, feedback.choices) { PlaybackEvidenceDock(it, dock) { tools.recent } }

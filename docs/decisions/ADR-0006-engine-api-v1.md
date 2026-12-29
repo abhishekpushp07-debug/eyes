@@ -6,7 +6,7 @@ Accepted on 24 December 2026. The filename follows P11.24. ADR-0006 already cove
 
 Use the session, intents, visible rows, cues and storage ports for gameplay. Let simulation, the writer CLI and replay tests use full worlds and journals. Keep execution frames internal and keep unseen outcomes out of presentation types.
 
-The version 1 ceiling is 90 hand-written top-level public types. This inventory contains 90. `EngineApiTest` excludes nested and generated classes and the eight known Kotlin file facades from the ceiling. It compares all 276 JVM entries with this list and the [API guide](../engine-api.md). The engine's unfiltered binary dump remains the compatibility baseline.
+The version 1 ceiling was 90 hand-written top-level public types; [ADR-3051](ADR-3051-room-for-book-3.md) raises it to 120. This inventory contains 106. `EngineApiTest` excludes nested and generated classes and the eight known Kotlin file facades from the ceiling. It compares all 348 JVM entries with this list and the [API guide](../engine-api.md). The engine's unfiltered binary dump remains the compatibility baseline.
 
 The app and platform use only `studio.engine.world.EpisodeKey` in shipping Android sources. Chat and phone keep their existing named inputs, visible row and media types. Replay is restricted to tests in both modules. `checkPurity` freezes the current imports and fully qualified names in `studio.engine.vm` and `studio.engine.world` by module and source set. Debug replay and tests receive their own smaller lists. New Android modules start with no access to these packages.
 
@@ -16,13 +16,14 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 
 ## Public JVM inventory
 
-### director (44)
+### director (49)
 
 - `studio.engine.director.Ambient`
 - `studio.engine.director.Ambient$$serializer`
 - `studio.engine.director.Ambient$Companion`
 - `studio.engine.director.Composing`
 - `studio.engine.director.Cue`
+- `studio.engine.director.DeadlineState`
 - `studio.engine.director.Director`
 - `studio.engine.director.DirectorMode`
 - `studio.engine.director.DirectorSnapshot`
@@ -59,14 +60,61 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.director.SceneStarts$Companion`
 - `studio.engine.director.Silence`
 - `studio.engine.director.Sleeper`
+- `studio.engine.director.SpanState`
 - `studio.engine.director.Tension`
 - `studio.engine.director.Tension$$serializer`
 - `studio.engine.director.Tension$Companion`
+- `studio.engine.director.TimePolicy`
+- `studio.engine.director.TimePolicy$Companion`
 - `studio.engine.director.Typing`
 
-### query (35)
+### ending (2)
+
+- `studio.engine.ending.Afterwards`
+- `studio.engine.ending.AfterwardsKt`
+
+### find (5)
+
+- `studio.engine.find.Finds`
+- `studio.engine.find.Finds$Found`
+- `studio.engine.find.Finds$Paper`
+- `studio.engine.find.Finds$Place`
+- `studio.engine.find.Finds$Span`
+
+### paper (5)
+
+- `studio.engine.paper.WrittenPaper`
+- `studio.engine.paper.WrittenPaper$Kind`
+- `studio.engine.paper.WrittenPaper$Line`
+- `studio.engine.paper.WrittenPaper$Signature`
+- `studio.engine.paper.WrittenPapers`
+
+### phone (2)
+
+- `studio.engine.phone.Phones`
+- `studio.engine.phone.Phones$Hand`
+
+### query (55)
 
 - `studio.engine.query.AnchorView`
+- `studio.engine.query.CaseFile`
+- `studio.engine.query.CaseFile$Answer`
+- `studio.engine.query.CaseFile$Day`
+- `studio.engine.query.CaseFile$Envelope`
+- `studio.engine.query.CaseFile$Exhibit`
+- `studio.engine.query.CaseFile$Fact`
+- `studio.engine.query.CaseFile$Moment`
+- `studio.engine.query.CaseFile$MomentKind`
+- `studio.engine.query.CaseFile$Person`
+- `studio.engine.query.CaseFile$Question`
+- `studio.engine.query.Cases`
+- `studio.engine.query.Cases$Board`
+- `studio.engine.query.Cases$Paper`
+- `studio.engine.query.Cases$Sentence`
+- `studio.engine.query.Cases$Table`
+- `studio.engine.query.Cases$Weak`
+- `studio.engine.query.Cases$Weak$Foreign`
+- `studio.engine.query.Cases$Weak$Missing`
 - `studio.engine.query.ConversationRow`
 - `studio.engine.query.InteractionView`
 - `studio.engine.query.InteractionView$ArgumentView`
@@ -82,6 +130,8 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.query.Pins`
 - `studio.engine.query.ReplyLineKt`
 - `studio.engine.query.RevealedMessagesKt`
+- `studio.engine.query.RoadMap`
+- `studio.engine.query.RoadMap$Turn`
 - `studio.engine.query.Selectors`
 - `studio.engine.query.Selectors$ArgumentFile`
 - `studio.engine.query.Selectors$Conversation`
@@ -115,8 +165,15 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.save.SaveFile$$serializer`
 - `studio.engine.save.SaveFile$Companion`
 
-### session (59)
+### session (72)
 
+- `studio.engine.session.CallSelectorKt`
+- `studio.engine.session.CallState`
+- `studio.engine.session.CallState$Connected`
+- `studio.engine.session.CallState$Dialing`
+- `studio.engine.session.CallState$Ended`
+- `studio.engine.session.CallState$Idle`
+- `studio.engine.session.CallState$Ringing`
 - `studio.engine.session.CatalogItem`
 - `studio.engine.session.CatalogLoader`
 - `studio.engine.session.FileSpace`
@@ -164,6 +221,10 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.session.SessionState$PinArrival`
 - `studio.engine.session.SessionStatus`
 - `studio.engine.session.SessionStorage`
+- `studio.engine.session.StreamState`
+- `studio.engine.session.StreamState$Ended`
+- `studio.engine.session.StreamState$Live`
+- `studio.engine.session.StreamState$None`
 - `studio.engine.session.TitleSession`
 - `studio.engine.session.TitleSession$SavedLine`
 - `studio.engine.session.ViewState`
@@ -178,6 +239,32 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.session.ViewState$Player`
 - `studio.engine.session.ViewState$Player$$serializer`
 - `studio.engine.session.ViewState$Player$Companion`
+
+### sitting (9)
+
+- `studio.engine.sitting.ChainVerdict`
+- `studio.engine.sitting.ChainVerdict$Companion`
+- `studio.engine.sitting.ChainVerdict$SameVoice`
+- `studio.engine.sitting.ChainVerdict$Stands`
+- `studio.engine.sitting.ChainVerdict$TooFew`
+- `studio.engine.sitting.SittingView`
+- `studio.engine.sitting.SittingView$Custody`
+- `studio.engine.sitting.SittingView$Exhibit`
+- `studio.engine.sitting.SittingView$Move`
+
+### social (11)
+
+- `studio.engine.social.Social`
+- `studio.engine.social.Social$Change`
+- `studio.engine.social.Social$CommentView`
+- `studio.engine.social.Social$Entry`
+- `studio.engine.social.Social$Feed`
+- `studio.engine.social.Social$Line`
+- `studio.engine.social.Social$Note`
+- `studio.engine.social.Social$PostView`
+- `studio.engine.social.Social$StoryView`
+- `studio.engine.social.Social$Thing`
+- `studio.engine.social.Social$Thing$DefaultImpls`
 
 ### vm (75)
 
