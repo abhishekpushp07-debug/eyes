@@ -8,7 +8,11 @@ import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import studio.engine.bench.Bench.Mix
+import studio.script.model.ir.Moment
+import studio.script.model.ir.Target
 import studio.script.model.story.SoundBench
+import studio.script.model.story.SoundClock
+import studio.script.model.story.SoundHour
 
 /** What the sound of a bench is doing. A [BROKEN] one is silent for good; pictures and words go on under the finger. */
 public enum class BenchRun { RESTS, RUNS, BROKEN }
@@ -68,6 +72,10 @@ internal class BenchDesk(
     var hands: Hands by mutableStateOf(Hands())
         private set
 
+    /** An hour the player knows, laid on a sound of this recording. */
+    var clock: SoundClock? by mutableStateOf(null)
+        private set
+
     fun open(sounds: BenchSounds) {
         audio = sounds.open(bench, reel.placeMs).also { it.hear(hands.mix()) }
     }
@@ -93,6 +101,10 @@ internal class BenchDesk(
     fun set(next: Hands) {
         hands = next
         audio?.hear(next.mix())
+    }
+
+    fun lay(hour: SoundHour) {
+        clock = clock.pressed(hour, reel.placeMs)
     }
 
     /** Play, or stop. Whoever stops a round wants the pin. */
@@ -127,8 +139,9 @@ internal class BenchDesk(
         audio?.play()
     }
 
-    fun missed() {
-        mark = mark.missed()
+    /** Only the pin remembers where it was wrong. */
+    fun missed(answer: Target) {
+        if (answer is Moment) mark = mark.missed()
     }
 
     private fun endRound() {

@@ -16,7 +16,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.toPersistentList
+import studio.engine.bench.Bench
 import studio.script.model.story.LayerKind
+import studio.script.model.story.SoundTable
 import studio.ui.kit.Studio
 import studio.ui.phone.shell.questionFrame
 
@@ -37,7 +39,9 @@ internal val benchFrames: Map<String, @Composable () -> Unit> =
         "words-two-sides" to { twoSidesFrame() },
         "bench" to { deskFrame() },
         "bench-pin" to { deskFrame { pinned() } },
-        "bench-miss" to { deskFrame { pinned().missed() } },
+        "bench-miss" to { deskFrame { pinned().missed(Bench.moment(BenchFixture.bench.note, BenchFixture.CUT)) } },
+        "bench-hours" to { deskFrame(Bench.Form.CLOCK) },
+        "bench-began" to { deskFrame(Bench.Form.CLOCK) { lay(knownHours.first()) } },
         "mark-round" to { roundFrame() },
         "words-switch" to {
             Row(Modifier.padding(Studio.dimens.space16), Arrangement.spacedBy(Studio.dimens.space16)) {
@@ -98,16 +102,22 @@ private fun BenchDesk.pinned(): BenchDesk {
     return this
 }
 
-private const val QUESTION = "Where was a piece cut out?"
+private val questions =
+    mapOf(Bench.Form.MOMENT to "Where was a piece cut out?", Bench.Form.CLOCK to "When did the recording begin?")
 
 /** With the bar of the phone above it, which takes its part of a small screen. */
 @Composable
-private fun deskFrame(play: BenchDesk.() -> Unit = {}) {
+private fun deskFrame(
+    form: Bench.Form = Bench.Form.MOMENT,
+    play: BenchDesk.() -> Unit = {},
+) {
     val phone = remember { BenchFixture.phone() }
     val desk = remember { BenchDesk(BenchFixture.bench, BenchFixture.TONE).apply(play) }
-    questionFrame(QUESTION, "bench") {
-        benchScreen(desk, phone, BenchForm { markBar(desk, {}) })
-    }
+    val hours = if (form == Bench.Form.CLOCK) knownHours else emptyList()
+    questionFrame(
+        questions.getValue(form),
+        "bench",
+    ) { askedBench(desk, phone, form, SoundTable(emptyList(), hours)) {} }
 }
 
 /** The key that goes round is lit while it does. */
