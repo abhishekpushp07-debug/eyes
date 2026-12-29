@@ -15,6 +15,7 @@ import studio.ui.phone.speech.SpokenA11yHost.Signal
 import studio.ui.phone.speech.SpokenOutput
 import studio.ui.phone.speech.SpokenVoice
 import studio.ui.phone.speech.SpeechEvent
+import studio.ui.phone.speech.VoiceSink
 import studio.ui.phone.speech.VoiceTransport
 import studio.ui.phone.speech.VoiceTransport.Event as TransportEvent
 import studio.ui.phone.speech.SpokenA11y.Command
@@ -1334,5 +1335,100 @@ class VoiceTransportTest {
         repeat(2) { host.present(first.copy(occurrence = 3)) }
         events.getValue(3)(TransportEvent.CLOSED)
         assertEquals(listOf("play 3", "read A"), log)
+    }
+}
+
+class VoiceSinkTest {
+    private val sink = VoiceSink(1)
+    private val buffers = mutableListOf<() -> Unit>()
+    private val reads = mutableListOf<String>()
+    private lateinit var event: (TransportEvent) -> Unit
+    private val transport = VoiceTransport(
+        play = { _, emit ->
+            event = emit
+            sink.submit { buffers.add(it) }
+        },
+        cut = { _, fade ->
+            assertEquals(30, fade)
+            sink.submit { buffers.add(it) }
+        },
+        awaitDrain = sink::awaitDrain,
+    )
+    private val host = SpokenA11yHost(true, true, SpokenOutput({}, { token, _ ->
+        reads.add(token.text)
+        null
+    }, transport::speak))
+    private val line = Line(1, "A", voiced = true)
+
+    @Test fun emptyQueueBeforeMuteCannotHideAFadeAddedBeforeClose() {
+        host.present(line)
+        val old = buffers.single()
+        old()
+        host.output(true, false)
+        event(TransportEvent.CANCELLED)
+        event(TransportEvent.CLOSED)
+        old()
+        host.reconcile()
+        assertEquals(2, buffers.size)
+        assertTrue(reads.isEmpty())
+        repeat(2) { buffers.last()() }
+        assertEquals(listOf("A"), reads)
+    }
+
+    @Test fun outOfOrderAndDuplicateRetirementsCannotReleaseTheNextLineEarly() {
+        host.present(line)
+        assertTrue(sink.submit { buffers.add(it) })
+        event(TransportEvent.FINISHED)
+        event(TransportEvent.CLOSED)
+        host.present(line.copy(occurrence = 2, caption = "B", voiced = false))
+        assertEquals(2, buffers.size) // A late cut cannot enqueue after close.
+        repeat(2) { buffers.last()() }
+        assertTrue(reads.isEmpty())
+        repeat(2) { buffers.first()() }
+        assertEquals(listOf("B"), reads)
+    }
+
+    @Test fun rejectedAndInlineWritesNeedNoWaitButOnlyTheRightCloseCanAcknowledge() {
+        assertTrue(!sink.submit { false })
+        assertTrue(sink.submit { retire ->
+            retire()
+            true
+        })
+        var acknowledgements = 0
+        assertThrows(IllegalArgumentException::class.java) { sink.awaitDrain(2) { acknowledgements++ } }
+        assertEquals(0, acknowledgements)
+        repeat(2) { sink.awaitDrain(1) { acknowledgements++ } }
+        assertEquals(1, acknowledgements)
+    }
+
+    @Test fun lostWriteReplyKeepsTheBufferPendingUntilItsOwnRetirement() {
+        host.present(line)
+        assertThrows(IllegalStateException::class.java) {
+            sink.submit {
+                buffers.add(it)
+                error("lost write reply")
+            }
+        }
+        event(TransportEvent.CLOSED)
+        event(TransportEvent.FAILED)
+        buffers.first()()
+        host.reconcile()
+        assertTrue(reads.isEmpty())
+        buffers.last()()
+        assertEquals(listOf("A"), reads)
+    }
+
+    @Test fun lateRetirementFromThePreviousSinkCannotDrainTheNewOccurrence() {
+        val next = VoiceSink(2)
+        val drained = mutableListOf<Long>()
+        sink.submit { buffers.add(it) }
+        sink.awaitDrain(1) { drained.add(1) }
+        buffers.first()()
+        next.submit { buffers.add(it) }
+        next.awaitDrain(2) { drained.add(2) }
+        buffers.first()()
+        assertEquals(listOf(1L), drained)
+        buffers.last()()
+        assertEquals(listOf(1L, 2L), drained)
     }
 }

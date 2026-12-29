@@ -2,6 +2,20 @@
 
 ## Transport drain
 
+Create one `VoiceSink(occurrence)` for each recording. Bind `VoiceTransport(play, cut, sink::awaitDrain)::speak`.
+On the UI thread submit every buffer, including the final fade, with `sink.submit { retire -> write(buffer, retire) }`.
+The writer returns false only for a definite rejection. Keep the retirement callback if a write loses its reply.
+Deliver it on the same thread when that buffer's last sample has played or been permanently discarded.
+Queue acceptance, decoder completion and a request to flush provide no such guarantee.
+
+Send `CLOSED` after the last submission. This seals the sink against future writes. It acknowledges drain when
+each accepted buffer has retired, including buffers that finished before close. Each callback counts once.
+Start a fresh sink on replacement so old callbacks cannot release the next recording. A missing retirement
+keeps speech blocked. Physical sink acknowledgements still need a production adapter and device verification.
+
+Run `VoiceSinkTest.emptyQueueBeforeMuteCannotHideAFadeAddedBeforeClose`. Retire the first buffer, mute,
+submit the fade and close. Repeating the first callback leaves the reader silent until the fade retires.
+
 For a callback transport with separate producer and sink signals, bind `VoiceTransport(play, cut, awaitDrain)::speak`.
 Report `CLOSED` once no more samples can be queued for the occurrence, including any fade. This arms a listener
 on that occurrence's sink. Acknowledge only final silence, immediately if already drained. Preserve the outcome
@@ -63,5 +77,6 @@ java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Werror -no-stdlib 
     -classpath "$cp" -d "$out" src
 java -cp "$out:$cp" org.junit.runner.JUnitCore studio.ui.phone.SpokenA11yTest \
     studio.ui.phone.SpokenA11yHostTest studio.ui.phone.SpokenOutputTest studio.ui.phone.SpokenSurfaceTest \
-    studio.ui.phone.PoliteReaderTest studio.ui.phone.SpokenVoiceTest studio.ui.phone.VoiceTransportTest
+    studio.ui.phone.PoliteReaderTest studio.ui.phone.SpokenVoiceTest studio.ui.phone.VoiceTransportTest \
+    studio.ui.phone.VoiceSinkTest
 ```

@@ -428,6 +428,39 @@ private fun <T> listen(
     }
 }
 
+/** One occurrence on the UI thread. Retire a buffer only after its final sample plays or is discarded. */
+internal class VoiceSink(private val occurrence: Long) {
+    private var pending = 0
+    private var closed = false
+    private var waiting: (() -> Unit)? = null
+
+    fun submit(write: (retire: () -> Unit) -> Boolean): Boolean {
+        if (closed) return false
+        // A write can complete inline or lose its reply after queueing.
+        pending++
+        var retired = false
+        fun retire() {
+            if (retired) return
+            retired = true
+            if (--pending == 0) {
+                val silent = waiting
+                waiting = null
+                silent?.invoke()
+            }
+        }
+        val accepted = write(::retire)
+        if (!accepted) retire()
+        return accepted
+    }
+
+    fun awaitDrain(id: Long, silent: () -> Unit) {
+        require(id == occurrence)
+        if (closed) return
+        closed = true
+        if (pending == 0) silent() else waiting = silent
+    }
+}
+
 /** The producer closes after its last possible write. Only then can the sink attest to final silence. */
 internal class VoiceTransport(
     private val play: (Long, (Event) -> Unit) -> Boolean,
