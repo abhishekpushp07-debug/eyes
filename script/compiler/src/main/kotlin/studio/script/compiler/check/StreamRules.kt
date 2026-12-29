@@ -1,0 +1,88 @@
+package studio.script.compiler.check
+
+import studio.kernel.Problem
+import studio.kernel.ProblemCode
+import studio.script.model.StreamDef
+import studio.script.model.StreamTable
+import studio.script.model.ir.Op
+
+/** A broadcast opens with a notice of its own app, and whatever its block names must be seen before it is over. */
+internal object StreamRules : SeasonCheck {
+    override fun check(input: SeasonInput): List<Problem> {
+        val lines = SeasonLines(input)
+        return input.episodes.mapNotNull { it.tables.of(StreamTable.TABLE) }.flatMap { table ->
+            table.faults("stream", table.value.stream, ProblemCode.BIND_STREAM_CUE) { Broadcast(it, lines).fault() }
+        }
+    }
+}
+
+private class Broadcast(
+    private val stream: StreamDef,
+    private val lines: SeasonLines,
+) {
+    private val ops = lines.ops(stream.open)
+    private val open = stream.open.pc
+    private val opens = lines.number(stream.open)
+    private val cues =
+        stream.captions.map { "captions" to it } + stream.effects.map { "effects" to it.at } +
+            listOfNotNull(stream.end).map { "end" to it }
+
+    fun fault(): Fault? = opening() ?: outside() ?: late()
+
+    private fun opening(): Fault? {
+        val app = lines.apps.first { it.id == stream.app }
+        val text = lines.event(stream.open)
+        val caption = stream.captions.find { lines.op(it) !is Op.Narrate }
+        val notice = "${app.label} · "
+        return when {
+            app.kind != "stream" -> {
+                Fault("app", "'${app.id}' has kind = \"${app.kind}\". A broadcast needs kind = \"stream\"")
+            }
+
+            !text.startsWith(notice) && !text.substringAfter(" · ").startsWith(notice) -> {
+                Fault("open", "$opens is not a notice of ${app.label}, like * 21:04 · ${notice}Name is live")
+            }
+
+            caption != null -> {
+                Fault("captions", "${lines.number(caption)} does not tell what the picture shows. $ROOM")
+            }
+
+            else -> {
+                null
+            }
+        }
+    }
+
+    private fun outside(): Fault? {
+        val until = open..(stream.end?.pc ?: ops.size)
+        val (key, line) = cues.find { (_, line) -> line.pc !in until } ?: return null
+        val ends = stream.end?.let { " and ends on ${lines.number(it)}" }.orEmpty()
+        return Fault(key, "${lines.number(line)} is outside the broadcast, which opens on $opens$ends")
+    }
+
+    /** A scene in another place ends a broadcast, so what comes after it never shows. */
+    private fun late(): Fault? {
+        val scenes = ops.withIndex().mapNotNull { (pc, op) -> (op as? Op.Scene)?.let { pc to it.place } }
+        val before = scenes.filter { it.first < open }
+        val sure = before.findLast { passes(it.first, open) }
+        val here = before.filter { sure == null || it.first >= sure.first }.map { it.second }
+        for ((key, line) in cues) {
+            val left =
+                scenes.find { (pc, place) -> pc in open..line.pc && place !in here && passes(pc, line.pc) } ?: continue
+            val scene = lines.number(stream.open.copy(pc = left.first))
+            val says = "$scene goes to another place and ends the broadcast, so ${lines.number(line)} never shows"
+            return Fault(key, says)
+        }
+        return null
+    }
+
+    /** Whether everybody who gets to [later] has been at [pc]. */
+    private fun passes(
+        pc: Int,
+        later: Int,
+    ): Boolean = ops.withIndex().none { (at, op) -> op is Op.JumpUnless && pc in at..<op.to && later !in at..<op.to }
+
+    private companion object {
+        const val ROOM = "What people write in the room are messages and need no block"
+    }
+}
