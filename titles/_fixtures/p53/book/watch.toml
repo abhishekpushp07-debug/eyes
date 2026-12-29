@@ -1,0 +1,31 @@
+# Who reads along. Tove's account stands open on the laptop she left behind.
+[[watch]]
+id = "laptop"
+reader = "rask"
+through = "tove"
+way = "linked"
+over = ["chat"]
+from = "e1"
+given = "-CUT"
+past = true
+
+# Halt puts what it finds in Ona's texts on a card that three people can open.
+[[watch]]
+id = "card"
+reader = "rask"
+through = "ona"
+way = "granted"
+over = ["sms"]
+from = "e1 · Halt asks for your texts"
+given = "GRANTED"
+told = 'event("Halt wants permission")'
+name = "Halt"
+place = "reads your texts"
+
+# Papa's big letters. Nobody hostile, and the page of devices does not say so.
+[[device]]
+id = "tablet"
+name = "SM-T510"
+place = "Norrby"
+from = "e1"
+given = "-OUT"
