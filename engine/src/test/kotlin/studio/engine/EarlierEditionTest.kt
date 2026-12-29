@@ -1,12 +1,15 @@
 package studio.engine
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import studio.engine.director.DirectorSnapshot
+import studio.engine.save.AtomicStore
 import studio.engine.save.CurrentEpisode
 import studio.engine.save.SaveFile
 import studio.engine.session.CachedPacks
 import studio.engine.session.History
+import studio.engine.session.Intent
 import studio.engine.session.PackSource
 import studio.engine.session.Restored
 import studio.engine.session.SessionNotice
@@ -233,8 +236,32 @@ internal class EarlierEditionTest {
             assertEquals(NONE, fits.asked)
         }
 
+    @Test
+    fun theChatsOfThatDayAreThereInTheRunningStory() {
+        val file = finishedEpisode(title.manifest.id.value, SEED).after
+
+        fun yesterday(build: Build): Int =
+            SaveRig(AtomicStore(MemoryFileSpace()).apply { save(file) }, source = build).use { rig ->
+                val session = rig.open()
+                session.intent(Intent.StartEpisode(start.episode.episode.inc()))
+                rig.time.advance(A_WHILE_MS)
+                var count = NONE
+                rig.time.scope.launch {
+                    count = title.cast.threads.sumOf { chat -> session.history(chat.id).count { it.history } }
+                }
+                rig.time.advance(A_WHILE_MS)
+                rig.close(session)
+                count
+            }
+
+        val asPlayed = yesterday(Build(installed = old))
+        assertTrue(asPlayed > NONE)
+        assertEquals(asPlayed, yesterday(Build(installed = turned)))
+    }
+
     private companion object {
         const val NONE = 0
+        const val A_WHILE_MS = 1_000L
         const val PLACES = 6
         const val SEED = 0L
         const val OTHER = 2

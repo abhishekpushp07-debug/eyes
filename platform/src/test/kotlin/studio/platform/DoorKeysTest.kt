@@ -90,6 +90,17 @@ public class DoorKeysTest {
         assertNull(PhoneVault.open(key, "here"))
     }
 
+    /** The whole folder is what counts: whatever else lies in the app's storage goes into the backup of the phone. */
+    @Test
+    public fun theyLieWhereNoBackupLooks() {
+        val file = File(app.noBackupFilesDir, "doors/$title/${door.mark}")
+        checkNotNull(file.parentFile).mkdirs()
+        file.writeBytes(key)
+        val phone = DoorKeys(app)
+        assertNull(phone.key(title, door))
+        assertTrue(phone.lost(title), "it has looked there")
+    }
+
     @Test
     public fun oneInvitationOpensThisBuildAndTheNext(): Unit =
         runTest {

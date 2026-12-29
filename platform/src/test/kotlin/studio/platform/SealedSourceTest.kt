@@ -22,8 +22,10 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 public class SealedSourceTest {
@@ -71,6 +73,17 @@ public class SealedSourceTest {
                 assertNull(source.lock(id))
                 assertEquals(PracticeFolder.DOOR.takeIf { other !== signed }, source.door(id)?.number)
             }
+        }
+
+    /** His page bears the mark of his door. With another guest's mark it would be that guest's page. */
+    @Test
+    public fun amongManyGuestsHeHasHisOwnDoor(): Unit =
+        runTest {
+            folder.install(folder.sealed(folder.plain(NEWER), neighbour = true))
+            val source = source(folder.seal(key = null))
+            assertNotEquals(PracticeFolder.DOOR, assertNotNull(source.lock(id)).doors.first().number)
+            assertTrue(source.admit(id, folder.invitation))
+            assertEquals(PracticeFolder.DOOR, source.door(id)?.number)
         }
 
     @Test
