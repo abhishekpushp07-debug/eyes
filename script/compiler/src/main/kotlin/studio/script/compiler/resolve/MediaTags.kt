@@ -112,7 +112,7 @@ public object MediaTags {
         return Checked(MediaMessage(if (media.isEmpty()) caption else caption.trim(), media.toList()), warnings)
     }
 
-    /** A message shows a film as it comes out of `tools/video/intake.py`, which lets none in that is longer. */
+    /** A film comes out of `tools/video/intake.py`, which lets none in that is longer. A draft may promise one. */
     private fun tooLong(
         tag: String,
         media: Media,
@@ -121,7 +121,7 @@ public object MediaTags {
         val most = FilmKind.CLIP.seconds
         if (media !is Media.Video || media.seconds <= most) return null
         val told = "$tag runs ${media.seconds} seconds and may run $most. Cut the film, or send it in two messages"
-        return Problem(ProblemCode.BIND_CLIP_INVALID, Severity.ERROR, told, ref)
+        return Problem(ProblemCode.BIND_CLIP_INVALID, Severity.WARNING, told, ref)
     }
 
     private fun parse(tag: String): Media? =
