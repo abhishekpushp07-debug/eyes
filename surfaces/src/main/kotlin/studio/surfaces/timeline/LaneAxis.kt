@@ -1,0 +1,109 @@
+package studio.surfaces.timeline
+
+import kotlin.math.ceil
+
+/** The first and the last minute there is something to see, and the [height] in dp it is seen through. */
+internal data class NightReach(
+    val first: Double,
+    val last: Double,
+    val height: Double,
+) {
+    init {
+        require(last >= first && height > NOTHING && (last - first).isFinite())
+    }
+
+    /** A whole day at most, and never more than the night itself: nobody needs to look at empty hours. */
+    val widest: Double
+        get() {
+            val room = (height - FINGER * SIDES).coerceAtLeast(height / SIDES)
+            return maxOf(height / DAY, room / maxOf(last - first, SHORTEST_NIGHT)).coerceAtMost(CLOSEST)
+        }
+}
+
+/** Time falls: [top] is the minute at the upper edge and [scale] the dp one minute takes. */
+internal data class LaneAxis(
+    val reach: NightReach,
+    val top: Double,
+    val scale: Double,
+) {
+    val bottom: Double get() = top + reach.height / scale
+
+    fun y(minute: Double): Double = (minute - top) * scale
+
+    fun minute(y: Double): Double = top + y / scale
+
+    /** The minute that was under the fingers at [from] is under them at [to]. It may leave the ends until they lift. */
+    fun spread(
+        from: Double,
+        to: Double,
+        factor: Double,
+    ): LaneAxis {
+        if (!factor.isFinite() || factor <= NOTHING) return this
+        val next = (scale * factor).coerceIn(reach.widest, CLOSEST)
+        return copy(top = minute(from) - to / next, scale = next)
+    }
+
+    /** One step nearer or further, the same for two quick taps at [at] and for the buttons. */
+    fun step(
+        at: Double,
+        nearer: Boolean,
+    ): LaneAxis = spread(at, at, if (nearer) STEP else WHOLE / STEP).settled()
+
+    fun pan(shift: Double): LaneAxis = copy(top = top - shift / scale).settled()
+
+    /** Back inside the night, with room for a finger over the first thing and under the last one. */
+    fun settled(): LaneAxis {
+        val seen = reach.height / scale
+        val above = reach.first - FINGER / scale
+        val below = reach.last + FINGER / scale - seen
+        return copy(top = if (below > above) top.coerceIn(above, below) else (above + below) / SIDES)
+    }
+
+    /** Minutes between two marks of the rail, at least a [line] of the reader's text apart. */
+    fun tick(line: Double): Int {
+        val room = maxOf(line, NEAREST_TICKS)
+        return ticks.firstOrNull { it * scale >= room } ?: (ceil(room / (scale * DAY)) * DAY).toInt()
+    }
+
+    /** The finest marks arrive slowly while the fingers spread, so that no row of numbers jumps in. */
+    fun tickInk(line: Double): Double {
+        val room = maxOf(line, NEAREST_TICKS)
+        return ((tick(line) * scale - room) / (room * ARRIVES)).coerceIn(NOTHING, WHOLE)
+    }
+
+    companion object {
+        fun whole(reach: NightReach): LaneAxis = LaneAxis(reach, reach.first, reach.widest).settled()
+
+        /** The stretch from [from] to [to] with a quarter of the screen around it. */
+        fun near(
+            reach: NightReach,
+            from: Double,
+            to: Double,
+        ): LaneAxis {
+            val room = reach.height * SHARE / maxOf(to - from, SHORTEST_NIGHT)
+            val scale = room.coerceIn(reach.widest, CLOSEST)
+            return LaneAxis(reach, (from + to) / SIDES - reach.height / scale / SIDES, scale).settled()
+        }
+    }
+}
+
+/** The height of a finger in dp: room at both ends, and one minute at the closest look. */
+internal const val FINGER = 48.0
+
+private const val MINUTE = 1
+private const val FIVE = 5
+private const val QUARTER = 15
+private const val HOUR = 60
+private const val THREE_HOURS = 180
+private const val SIX_HOURS = 360
+private val ticks = intArrayOf(MINUTE, FIVE, QUARTER, HOUR, THREE_HOURS, SIX_HOURS)
+private const val CLOSEST = FINGER
+private const val DAY = 1_440.0
+private const val NEAREST_TICKS = 24.0
+private const val SHORTEST_NIGHT = 1.0
+private const val STEP = 2.5
+private const val SHARE = 0.75
+private const val ARRIVES = 0.5
+private const val SIDES = 2.0
+private const val WHOLE = 1.0
+private const val NOTHING = 0.0
