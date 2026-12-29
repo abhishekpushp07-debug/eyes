@@ -1,11 +1,13 @@
 package studio.script.model.story
 
+import kotlinx.serialization.Serializable
 import studio.kernel.PlaceId
 import studio.kernel.StoryInstant
 import studio.script.model.frozenList
 import studio.script.model.ir.Target
 
 /** One line of the timeline: a person, a phone, a car. A phone is not the hand that held it, so each has its own. */
+@Serializable
 @JvmInline
 public value class LaneId(
     public val value: String,
