@@ -34,6 +34,30 @@ internal class ConnectedReturn(
     private val host = RealInterruptions(selector, ::play) { _, _ -> } // A connected segment has no ringing actions.
     private data class Change(val before: Connected, val next: ConnectedSelection, val expected: Receipt)
     private var pending: Change? = null
+    private var listener: CallAudio.Listener? = null
+
+    // Keep the ordinary focus writer's clock and compare-and-replace. Fence its connected callbacks.
+    private val focusJournal = object : DeathJournal {
+        override fun confirmedStopped() = (journal as? DeathJournal)?.confirmedStopped()
+
+        override fun selected(): Receipt? {
+            val record = journal.selected() ?: return null
+            val owner = listener ?: return record
+            return record.takeIf { current() == original && audio.listening(original.call, owner) }
+        }
+
+        override fun replace(previous: Receipt, next: Receipt): Boolean {
+            if (next.status == Status.Active) {
+                val owner = listener
+                val restarting = owner == null && previous.status == Status.Active
+                if (restarting && confirmedStopped() != previous) return false
+                if (current() != original) return false
+                if (restarting && !audio.holdsVoice(original.call)) return false
+                if (owner != null && !audio.listening(original.call, owner)) return false
+            }
+            return journal.replace(previous, next)
+        }
+    }
 
     private fun ConnectedSelection.Line.valid() = id.isNotBlank() && caption.occurrence == key.open.id &&
         caption.words.isNotBlank() && voice?.isBlank() != true
@@ -46,7 +70,15 @@ internal class ConnectedReturn(
 
     fun recover(saved: Save, clock: () -> Long): Visit? {
         if (!matchesLine(saved) || current() != original) return null
-        return host.recover(key, saved, journal, clock)?.takeIf { current() == original }
+        return host.recover(key, saved, focusJournal, clock)?.takeIf { current() == original }
+    }
+
+    /** The supervisor must fence the writer and silence the exact Active revision independently. */
+    fun recoverAfterDeath(saved: Save, clock: () -> Long): Visit? {
+        if (!matchesLine(saved) || current() != original || !audio.holdsVoice(original.call)) return null
+        return host.recoverAfterDeath(key, saved, focusJournal, clock)?.takeIf {
+            current() == original && audio.holdsVoice(original.call)
+        }
     }
 
     private fun change(paused: Receipt, next: ConnectedSelection): Change? {
@@ -136,16 +168,25 @@ internal class ConnectedReturn(
     }
 
     private fun play(frame: Save?): Boolean {
-        if (frame == null) return audio.pause(original.call)
-        if (!selected(frame) || !audio.resumeConnected(original.call, original.bed, line?.voice)) return false
-        if (selected(frame) && audio.holdsVoice(original.call)) return true
-        audio.pause(original.call)
+        if (frame == null) {
+            val owner = listener ?: return false
+            listener = null
+            return audio.pause(original.call, owner)
+        }
+        if (!selected(frame)) return false
+        val owner = audio.listen(original.call, original.bed, line?.voice) ?: return false
+        if (selected(frame) && audio.listening(original.call, owner)) {
+            listener = owner
+            return true
+        }
+        audio.pause(original.call, owner)
         return false
     }
 
     fun screen(visit: Visit): ConnectedCall? {
         if (!visit.matches(host, key) || !selected(host.save ?: return null) ||
-            !visit.matches(host, key) || current() != original || !audio.holdsVoice(original.call)) return null
+            !visit.matches(host, key) || current() != original ||
+            !audio.listening(original.call, listener ?: return null)) return null
         return selector.connected(key.open, listOfNotNull(line?.caption))
     }
 }

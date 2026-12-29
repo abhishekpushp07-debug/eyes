@@ -114,3 +114,27 @@ Only one starts L3. Old callbacks cannot stop it. After 25 active ms it shows
 1:00 with 500 active ms. Other cases release the grant during a journal read,
 before reveal or while publishing a pending move. All output and authority in
 this drill are synthetic. No restart or device recovery is implied.
+
+## Replacing a connected writer during focus loss
+
+Use a separate P28.12 listener for each connected focus interval. Never
+route a delayed ring callback to the supervisor's unscoped pause on an
+answered call. Retire ring listeners before the connected segment. A stale
+connected callback may request silence only for its own listener.
+
+A normal paused frame still uses `recover`. If an active writer disappears,
+fence it and confirm silence independently. Keep the selected voice grant.
+Have the P28.21 DeathJournal certify that exact stopped Active receipt.
+Rebuild a fresh selector from director facts and call `recoverAfterDeath`
+with a matching frame. Recheck the certificate on gain. Neither an older
+revision nor the matching words, speaker and timer can certify silence.
+A lost binding during the last active write stops playback. Keep that
+committed revision held until its own stop is confirmed.
+
+Run `bash verify.sh`. Replace an incoming writer on L2 at 59,800 ms. Two
+copies request focus. One claims revision 2. Deliver the old callbacks
+and remove the binding while writing revision 3 at 59,975 ms. Only a
+certificate for revision 3 permits the next claim. After 90 seconds away
+and 25 more active ms the screen shows 1:00 with 500 active ms. The fake
+mix has one connect cue in total. Persistent storage, actual supervisor
+fencing, Android focus, sound and SHOT evidence remain open.

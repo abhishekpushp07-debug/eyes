@@ -14,7 +14,7 @@ import studio.engine.session.CallSelector
 import studio.engine.session.CallState.Connected
 import studio.media.call.*
 
-internal class ConnectedReturnTest private constructor(kind: Kind) : Journal {
+internal class ConnectedReturnTest private constructor(kind: Kind) : DeathJournal {
     constructor() : this(Kind.Outgoing)
 
     private val open = Open("q", "c", 41, kind)
@@ -42,6 +42,13 @@ internal class ConnectedReturnTest private constructor(kind: Kind) : Journal {
     private val third = Line("L3", caption.copy(speaker = "t"), "voice-3")
 
     private var read = {}
+    private var stopped: Receipt? = null
+    private var onStopCheck = {}
+    override fun confirmedStopped(): Receipt? {
+        onStopCheck()
+        return stopped
+    }
+
     override fun selected(): Receipt {
         read()
         return record
@@ -638,6 +645,188 @@ internal class ConnectedReturnTest private constructor(kind: Kind) : Journal {
             assertFalse(mixes.last().duckBed)
             assertEquals(listOfNotNull(row?.caption), next.screen(active)?.rows)
             active.loss()
+        }
+    }
+
+    @Test fun aDelayedIncomingGainCannotSpendTheNewBindingsIdenticalPausedRevision() {
+        ConnectedReturnTest(Kind.Incoming).run {
+            val old = writer().visit()
+            val changed = original.copy(line = line.copy(voice = "new-take"))
+            live = changed
+            val next = writer(changed)
+            val fresh = next.visit()
+            assertFalse(old.gain())
+            assertEquals(Receipt(key, initial), record)
+            assertTrue(mixes.isEmpty())
+            assertTrue(fresh.gain())
+            old.loss()
+            assertEquals("new-take", mixes.single().line)
+            assertEquals(listOf(caption), next.screen(fresh)?.rows)
+            assertEquals(Receipt(key, initial, 1, Status.Active), record)
+        }
+    }
+
+    @Test fun withdrawalOnTheLastIncomingGainReadStopsTheMixAndHoldsTheClaim() {
+        ConnectedReturnTest(Kind.Incoming).run {
+            val source = writer()
+            val visit = source.visit()
+            var reads = 0
+            read = { if (record.status == Status.Active && ++reads == 4) live = null }
+            assertFalse(visit.gain())
+            assertEquals(4, reads)
+            assertNull(source.screen(visit))
+            assertEquals(listOf("voice-2", null), mixes.map { it.line })
+            assertEquals(Receipt(key, initial, 1, Status.Active), record)
+            live = original
+            assertNull(writer().recover(initial.copy()) { now })
+        }
+    }
+
+    @Test fun withdrawalDuringAnIncomingActiveWriteCannotContinuePlayingOrChargeMoreTime() {
+        ConnectedReturnTest(Kind.Incoming).run {
+            val source = writer()
+            val visit = source.visit()
+            assertTrue(visit.gain())
+            now += 175
+            claimed = { live = null }
+            visit.sample()
+            assertEquals(CallMix(), mixes.last())
+            assertNull(source.screen(visit))
+            now += 90000
+            live = original
+            visit.loss()
+            assertFalse(visit.gain())
+            assertEquals(pause.copy(status = Status.Active), record)
+            assertNull(writer().recover(record.frame.copy()) { now })
+        }
+    }
+
+    private val firstActive = Receipt(key, initial, 1, Status.Active)
+
+    private fun stoppedIncoming(): Visit {
+        val old = writer().visit()
+        assertTrue(old.gain())
+        assertEquals(firstActive, record)
+        assertTrue(audio.pause(call))
+        stopped = firstActive
+        return old
+    }
+
+    private fun ConnectedReturn.restart() = assertNotNull(recoverAfterDeath(record.frame.copy()) { now })
+
+    @Test fun delayedIncomingLossAndGainCannotSilenceAnotherWriterOfTheSameLineAndTick() {
+        ConnectedReturnTest(Kind.Incoming).run {
+            val old = stoppedIncoming()
+            val voice = assertNotNull(path.current.value)
+            val next = writer()
+            val fresh = next.restart()
+            val competing = writer().restart()
+            now += 90000
+            assertTrue(fresh.gain())
+            assertFalse(competing.gain())
+            old.loss()
+            assertFalse(old.gain())
+            old.sample()
+            assertNull(next.screen(old))
+            assertEquals(firstActive.copy(revision = 2), record)
+            val start = CallMix(blip = "connect", voiceBed = "bed", line = "voice-2")
+            assertEquals(listOf(start, CallMix(), start.copy(blip = null)), mixes)
+            assertSame(voice, path.current.value)
+            now += 200
+            fresh.sample()
+            assertEquals(ConnectedCall("c", "1:00", "s", listOf(caption)), next.screen(fresh))
+            assertEquals(Receipt(key, Save(open, Connected("c", 60000, "s"), "L2", 500), 3, Status.Active), record)
+            assertEquals(0, moves)
+        }
+    }
+
+    @Test fun theReplacementLosingItsBindingDuringTheLastWriteNeedsItsOwnStoppedRevision() {
+        ConnectedReturnTest(Kind.Incoming).run {
+            val old = stoppedIncoming()
+            val next = writer()
+            val fresh = next.restart()
+            assertTrue(fresh.gain())
+            val grant = assertNotNull(path.current.value)
+            now += 175
+            claimed = { live = null }
+            fresh.sample()
+            claimed = {}
+            val final = pause.copy(revision = 3, status = Status.Active)
+            assertEquals(final, record)
+            assertNull(next.screen(fresh))
+            assertEquals(CallMix(), mixes.last())
+            now += 90000
+            live = original
+            assertNull(writer().recover(final.frame.copy()) { now })
+            for (bad in listOf(null, firstActive, final.copy(revision = 2), final.copy(status = Status.Paused),
+                final.copy(key = key.copy(occurrence = 8)), final.copy(frame = initial))) {
+                stopped = bad
+                assertNull(writer().recoverAfterDeath(final.frame.copy()) { now })
+            }
+            assertEquals(final, record)
+            stopped = final
+            val resumed = writer()
+            val active = resumed.restart()
+            assertTrue(active.gain())
+            old.loss()
+            fresh.loss()
+            assertFalse(old.gain())
+            assertFalse(fresh.gain())
+            assertEquals(final.copy(revision = 4), record)
+            assertSame(grant, path.current.value)
+            assertEquals(listOf("voice-2", null, "voice-2", null, "voice-2"), mixes.map { it.line })
+            assertEquals(1, mixes.count { it.blip == "connect" })
+            now += 25
+            active.sample()
+            assertEquals(ConnectedCall("c", "1:00", "s", listOf(caption)), resumed.screen(active))
+            assertEquals(500L, record.frame.activeMs)
+        }
+    }
+
+    @Test fun stoppedEvidenceAndDirectorAreCheckedAgainAtTheIncomingClaim() {
+        ConnectedReturnTest(Kind.Incoming).run {
+            val old = stoppedIncoming()
+            val losing = writer().restart()
+            stopped = null
+            assertFalse(losing.gain())
+            assertEquals(firstActive, record)
+            stopped = firstActive
+            val delayed = writer().restart()
+            onStopCheck = {
+                onStopCheck = {}
+                old.loss()
+                live = original.copy(line = line.copy(voice = "changed"))
+            }
+            assertFalse(delayed.gain())
+            assertEquals(firstActive, record)
+            assertEquals(listOf("voice-2", null), mixes.map { it.line })
+            live = original
+            assertTrue(writer().restart().gain())
+            assertEquals(firstActive.copy(revision = 2), record)
+        }
+    }
+
+    @Test fun aReservationLostDuringTheIncomingDirectorCheckCannotSpendTheStoppedRevision() {
+        ConnectedReturnTest(Kind.Incoming).run {
+            stoppedIncoming()
+            val grant = assertNotNull(path.current.value)
+            val other = VoiceOwner(VoiceOwner.Kind.RECORDING)
+            var withdraw = false
+            val next = ConnectedReturn(selector(), this, audio, original) {
+                if (withdraw) {
+                    withdraw = false
+                    path.release(grant)
+                    assertTrue(path.acquire(other))
+                }
+                live
+            }
+            val fresh = next.restart()
+            withdraw = true
+            assertFalse(fresh.gain())
+            assertSame(other, path.current.value)
+            assertEquals(firstActive, record)
+            assertEquals(listOf("voice-2", null), mixes.map { it.line })
+            assertNull(next.screen(fresh))
         }
     }
 }
