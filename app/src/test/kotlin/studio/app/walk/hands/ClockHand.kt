@@ -9,6 +9,7 @@ import studio.app.walk.find
 /** Presses the row with the time. */
 internal object ClockHand : Hand {
     override val answers = setOf("clock")
+    override val showsOptions = true
 
     override fun play(
         glass: Glass,

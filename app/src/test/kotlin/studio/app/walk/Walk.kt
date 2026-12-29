@@ -74,7 +74,7 @@ internal class Walk(
                 session,
             )
         glass.picture("e${plan.pack.header.episode}-${index.inc()}-${asked.way}")
-        hands.of(asked.way).play(glass, asked)
+        hands.play(glass, asked)
         var left = PATIENCE
         while (state.committedInputs <= index) {
             state.lastRejection?.let { throw Lost("Refused: ${it.message}") }

@@ -112,6 +112,9 @@ internal interface Hand {
     /** The kind of a tool, or one of [Ways]. */
     val answers: Set<String>
 
+    /** Its page holds the options themselves, so nobody needs the list under the bar. */
+    val showsOptions: Boolean get() = false
+
     fun play(
         glass: Glass,
         asked: Asked,

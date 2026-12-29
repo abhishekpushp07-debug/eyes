@@ -23,7 +23,15 @@ internal object OptionHand : Hand {
         val input =
             asked.input as? Input.Choose
                 ?: throw Lost("No hand yet for \"${asked.way}\" with ${asked.input::class.simpleName}")
-        val answer = asked.label(input.option)
+        choose(glass, asked, asked.label(input.option))
+    }
+
+    /** The answers stand in the question itself, or in the list under its bar. */
+    fun choose(
+        glass: Glass,
+        asked: Asked,
+        answer: String,
+    ) {
         val list = asked.words.text(LexKeys.DECISION_SHOW_OPTIONS)
         repeat(DOORS) {
             val next =

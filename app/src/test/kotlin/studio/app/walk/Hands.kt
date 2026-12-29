@@ -12,6 +12,11 @@ import studio.app.walk.hands.SearchHand
 import studio.app.walk.hands.SendHand
 import studio.app.walk.hands.UnlockHand
 import studio.app.walk.hands.WaitHand
+import studio.app.walk.hands.aside
+import studio.app.walk.hands.name
+import studio.app.walk.hands.targets
+import studio.engine.vm.Input
+import studio.script.model.ir.Target
 
 /** Every hand there is, one line for each. A crew that brings a tool brings its hand and adds its line. */
 internal class Hands(
@@ -29,6 +34,23 @@ internal class Hands(
 
     fun of(way: String): Hand =
         all.singleOrNull { way in it.answers } ?: throw Lost("Nobody has brought a hand for \"$way\"")
+
+    /**
+     * A question whose answers point at nothing in the phone is answered in the list under its bar, whatever tool it
+     * names. A story that nobody has bound yet asks all its questions so, and it must still come to its end.
+     */
+    fun play(
+        glass: Glass,
+        asked: Asked,
+    ) {
+        val hand = of(asked.way)
+        if (!hand.showsOptions && asked.input is Input.Submit && asked.targets.first() is Target.Pick) {
+            glass.aside(asked)
+            OptionHand.choose(glass, asked, asked.name)
+        } else {
+            hand.play(glass, asked)
+        }
+    }
 
     /** The same hands with [other] in the place of whoever answered that. */
     fun with(other: Hand): Hands = Hands(all.filter { hand -> hand.answers.none { it in other.answers } } + other)
