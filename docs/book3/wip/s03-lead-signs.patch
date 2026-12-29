@@ -1,0 +1,83 @@
+base b73b8a0bb1a683cb50268dc9bd5c66e4ec4ccb67
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/SignLabelShotsTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/SignLabelShotsTest.kt
+index 58c417eb0..1fc2fd86a 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/SignLabelShotsTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/SignLabelShotsTest.kt
+@@ -103,6 +103,26 @@ internal class SignLabelShotsTest {
+         assertEquals(announced, said.chatLabel())
+     }
+ 
++    /** Where nobody is ever online, nobody is online twice either. */
++    @Test
++    fun amongPlainTextMessagesTheWordNeverStands() {
++        fun heading(signed: Boolean): String {
++            var found = ""
++            withConversation(content = {
++                CompositionLocalProvider(LocalChatSkin provides Skin.forKind(ChatKind.MESSAGES)) {
++                    StudioTheme { header(away, signed) }
++                }
++            }) { view ->
++                val nodes = view.chatNodes()
++                assertTrue(nodes.none { it.config.getOrNull(SemanticsProperties.LiveRegion) == LiveRegionMode.Polite })
++                found = nodes.single { SemanticsProperties.Heading in it.config }.chatLabel().orEmpty()
++            }
++            return found
++        }
++        assertEquals(heading(signed = false), heading(signed = true))
++        assertTrue("online" !in heading(signed = true) && label.title in heading(signed = true))
++    }
++
+     @Test
+     fun theSecondWordIsNeverCutAndStaysClearOfTheNextIcon() {
+         for (scale in listOf(1f, 1.3f, 1.5f, 2f)) {
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/SignSessionTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/SignSessionTest.kt
+index 946760cca..937decc02 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/SignSessionTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/SignSessionTest.kt
+@@ -11,6 +11,7 @@ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.annotation.Config
+ import studio.apps.chat.ChannelFixture.Companion.TOVE
+ import studio.apps.chat.ChannelFixture.Companion.TOVE_CHAT
++import studio.apps.chat.live.ticksNow
+ import studio.apps.chat.thread.HeaderActions
+ import studio.apps.chat.thread.HeaderState
+ import studio.apps.chat.thread.HeaderWords
+@@ -18,6 +19,7 @@ import studio.apps.chat.thread.LocalSign
+ import studio.apps.chat.thread.shownSign
+ import studio.apps.chat.thread.threadHeader
+ import studio.engine.director.Pace
++import studio.engine.director.Receipt
+ import studio.engine.session.Intent
+ import studio.engine.vm.Input
+ import studio.kernel.AppId
+@@ -132,4 +134,30 @@ internal class SignSessionTest {
+         assertTrue(all.any { it.word } && all.none { it.word && it.ms > answer + SLACK_MS })
+         assertTrue(all.all { it.voice.isEmpty() })
+     }
++
++    /** What stands beside his message until she answers, somebody else having her account open until op [until]. */
++    private fun ticks(until: Int?): Set<Receipt> {
++        val pack = episode(until)
++        val found = mutableSetOf<Receipt>()
++        started(title, pack, Pace.NORMAL).use { time ->
++            val playback =
++                checkNotNull(RouteHost(InstalledChat(time.director, title, pack).host, AppId("chat")) {}.playback)
++            time.director.intent(Intent.Play(Input.Send))
++            repeat(600) {
++                time.advance(FRAME_MS)
++                val rows =
++                    time.director.state.value.view
++                        .items(OpContext.InThread(TOVE_CHAT))
++                if (rows.size == 2) playback.ticksNow(TOVE_CHAT).receipts[rows.last().seq]?.let(found::add)
++            }
++        }
++        return found
++    }
++
++    /** She has not even looked. With the window shut before he writes, his message waits for her as any other. */
++    @Test
++    fun theTickBesideHisMessageTurnsBeforeSheAnswers() {
++        assertEquals(setOf(Receipt.READ), ticks(until = null))
++        assertTrue(Receipt.READ !in ticks(until = 2))
++    }
+ }

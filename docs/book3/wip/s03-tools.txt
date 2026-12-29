@@ -1,0 +1,162 @@
+# Helpers of S03: `T` is your own folder for temporary files, with the worktrees in `T/wt/`. Cut the piece you need out of this file.
+
+# ==== t.sh
+#!/usr/bin/env bash
+# t.sh <gradle args>: runs the crew's build quietly and prints only what matters. One at a time for the crew.
+cd "$(git rev-parse --show-toplevel)" || exit 1
+o=$(mktemp); if ls tools/book3/g.sh >/dev/null 2>&1 && grep -q STUDIO_PURE settings.gradle.kts; then
+  # One pure build beside the one Android build: two of them and the machine runs out of memory (10:33, killed by the kernel).
+  exec 8>/tmp/s03-slot-0.lock; flock 8
+  STUDIO_PURE=1 WORKERS=2 BOOK3_LOCK=/tmp/s03-g-0.lock timeout 900 bash tools/book3/g.sh --continue "$@" > $o 2>&1
+else timeout 590 bash tools/book3/p.sh --continue "$@" > $o 2>&1; fi
+L=$(grep -o 'build/book3-logs[^ ]*log' $o | tail -1)
+grep -hE "^e:|Error:|FAILED|^exit|forbidden title|^/.*\[[A-Z][A-Za-z]+\]$|not found" $L $o | grep -v "debt\|ReportGenerator" | sort -u | cut -c1-300 | head -25
+
+# ==== a.sh
+#!/usr/bin/env bash
+# a.sh <gradle args>: the real Android build, one at a time for the crew. Prints only what matters.
+cd "$(git rev-parse --show-toplevel)" || exit 1
+grep -qs '^sdk.dir=' local.properties || echo 'sdk.dir=/opt/android-sdk' >> local.properties
+o=$(mktemp); BOOK3_LOCK=/tmp/s03-android.lock bash tools/book3/g.sh --continue "$@" > $o 2>&1
+L=$(grep -o 'build/book3-logs[^ ]*log' $o | tail -1)
+grep -hE "^e:|Error:|FAILED|^exit|went wrong" $L $o | sort -u | cut -c1-300 | head -25
+
+# ==== pure.sh
+#!/usr/bin/env bash
+# pure.sh <gradle args>: t.sh detached from the lead's tree; result in t-lead.out
+S=$(dirname "$(readlink -f "$0")"); cd /home/user/eyes; : > $S/t-lead.out
+nohup bash -c "$S/t.sh $(printf '%q ' "$@") >> $S/t-lead.out 2>&1; echo \"done \$(date -u +%H:%M)\" >> $S/t-lead.out" > /dev/null 2>&1 &
+
+# ==== pwait.sh
+#!/usr/bin/env bash
+S=$(dirname "$(readlink -f "$0")"); for i in $(seq 1 35); do grep -q "^done" $S/t-lead.out && break; sleep 3; done; cut -c1-260 $S/t-lead.out | tail -${1:-12}
+
+# ==== sync.sh
+#!/usr/bin/env bash
+# sync.sh: puts the lead's tree, uncommitted files included, into wt/android2
+S=$(dirname "$(readlink -f "$0")"); B=$S/wt/android2; cd /home/user/eyes
+git -C $B checkout -q --detach "$(git rev-parse HEAD)" -f && git -C $B clean -fdq -e local.properties -e build
+{ git diff --name-only --diff-filter=d HEAD; git ls-files -o --exclude-standard; } | while read -r f; do mkdir -p "$B/$(dirname "$f")"; cp "$f" "$B/$f"; done
+git diff --name-only --diff-filter=D HEAD | while read -r f; do rm -f "$B/$f"; done
+
+# ==== land.sh
+#!/usr/bin/env bash
+# land.sh [pocket ...]   brings this worktree's commits to book3/s03 on GitHub, one worker at a time, and marks the pockets as built
+cd "$(git rev-parse --show-toplevel)" || exit 1
+[ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "commit first"; git status --short | head; exit 1; }
+exec 9>/tmp/s03-land.lock; flock 9
+for i in 1 2 3; do
+  git fetch -q origin book3/s03 || continue
+  git merge -q --no-edit -m "Merge book3/s03" FETCH_HEAD || { echo "CONFLICT: resolve, commit, run again"; git status --short | grep -E '^(UU|AA|DU|UD)'; exit 1; }
+  git push -q origin HEAD:refs/heads/book3/s03 && break
+done
+c=$(git rev-parse --short=9 HEAD)
+[ "$(git ls-remote origin refs/heads/book3/s03 | cut -c1-9)" = "$c" ] || { echo "NOT PUSHED"; exit 1; }
+for p in "$@"; do git log --grep="^$p:" --format='%h %s' -1 > "$(dirname "$(readlink -f "$0")")/board/$p.built"; done
+echo "landed $c"
+
+# ==== fails.sh
+#!/usr/bin/env bash
+# fails.sh <root> <pattern>: names and first lines of what failed
+python3 - "$@" <<'P'
+import sys,xml.etree.ElementTree as E,glob
+for x in glob.glob(sys.argv[1]+'/**/build/test-results/*/*'+sys.argv[2]+'*.xml',recursive=True):
+    r=E.parse(x).getroot(); print(r.get('name'),r.get('tests'),r.get('failures'),r.get('errors'),r.get('time'))
+    for c in r.iter('testcase'):
+        for f in c.iter('failure'): print('  ',c.get('name'),'::','\n     '.join(f.text.splitlines()[:9])[:900])
+P
+
+# ==== lint.sh
+#!/usr/bin/env bash
+# Formats and checks only the Kotlin files this branch changed, Android ones too, in seconds and without Gradle's lock.
+# The full `detekt ktlintCheck` still decides; this is the quick look while you write.   tools/book3/lint.sh [files]
+cd "$(git rev-parse --show-toplevel)" || exit 1
+jar() { find ~/.gradle/caches/modules-2 -name "$1" 2>/dev/null | head -1; }
+detekt=$(jar 'detekt-cli-*-all.jar'); ktlint=$(jar 'ktlint-cli-*-all.jar'); rules=$(ls -t tools/book3/pure/logic/build/libs/*.jar build-logic/*/build/libs/*.jar 2>/dev/null | head -1)
+[ -n "$detekt" ] && [ -n "$ktlint" ] && [ -n "$rules" ] || { echo "run once: tools/book3/p.sh detekt ktlintCheck"; exit 1; }
+files=("$@")
+if [ $# = 0 ]; then
+  mapfile -t files < <({ git diff --name-only --diff-filter=d "$(git merge-base HEAD origin/book3/joined)"; git ls-files -o --exclude-standard; } | grep -E '\.kt$' | grep -vE '^(tools|build-logic)/' | sort -u)
+fi
+[ ${#files[@]} = 0 ] && { echo "no Kotlin file changed"; exit 0; }
+export JAVA_TOOL_OPTIONS= _JAVA_OPTIONS=
+classes=$(find . -path '*/build/classes/kotlin/main' -type d | paste -sd:); libs=$(find ~/.gradle/caches/modules-2 -name '*.jar' | grep -E 'kotlinx|junit|tomlj|kotlin-test' | paste -sd:)
+java -Xmx1g -cp "$ktlint" com.pinterest.ktlint.Main -F --editorconfig=.editorconfig "${files[@]}" 2>&1 | grep -E '\.kt:[0-9]+' ; a=${PIPESTATUS[0]}
+java -Xmx1g -cp "$detekt" io.gitlab.arturbosch.detekt.cli.Main --input "$(IFS=,; echo "${files[*]}")" --config config/detekt/detekt.yml \
+  --jvm-target 17 --plugins "$rules" --classpath "$detekt:$classes:$libs" 2>&1 | grep -E '^/.*\.kt:[0-9]+|^Exception' | sed "s#$PWD/##"; b=${PIPESTATUS[0]}
+echo "lint: ${#files[@]} files · ktlint $a · detekt $b"; [ "$a$b" = 00 ]
+
+# ==== sheet.py
+import sys,glob
+from PIL import Image
+out,*pats=sys.argv[1:]
+fs=[f for p in pats for f in sorted(glob.glob(p))]
+ims=[Image.open(f).convert('RGB') for f in fs]
+h=max(i.height for i in ims); w=sum(i.width+12 for i in ims)
+s=Image.new('RGB',(w,h),(120,120,120)); x=0
+for i in ims: s.paste(i,(x,0)); x+=i.width+12
+s.save(out); print(len(fs),s.size)
+
+# ==== m-dev.sh
+#!/usr/bin/env bash
+# m-dev.sh <n>: one round of breaks in wt/android2, each in another place, each for another test
+S=$(dirname "$(readlink -f "$0")"); cd $S/wt/android2; git checkout -q -- apps ui
+C=apps/chat/src/main/kotlin/studio/apps/chat; P=ui/phone/src/main/kotlin/studio/ui/phone/shell/AskedPermission.kt
+python3 - "$1" <<'P'
+import sys
+C='apps/chat/src/main/kotlin/studio/apps/chat/'; P='ui/phone/src/main/kotlin/studio/ui/phone/shell/AskedPermission.kt'
+R={'1':[(C+'info/DevicesScreen.kt','if (sure) answering(way.answer) {} else asked = way.answer','answering(way.answer) {}'),
+ (C+'info/DevicesState.kt','devices.sortedBy { it.app }','devices.sortedBy { !it.app }'),
+ (C+'watch/WatcherScreen.kt','if (sight != Sight.READ) {','if (sight == Sight.READ) {'),
+ (C+'watch/WatchedRows.kt','contrast -> Sight.LINED','contrast -> Sight.DIMMED'),
+ (P,'choose(index)','choose(0)')],
+'2':[(C+'info/DevicesState.kt','!it.tried && it.index !in shuts','!it.tried'),
+ (C+'info/DevicesEntry.kt','if (playback == null || !names(host))','if (playback == null)'),
+ (C+'watch/WatcherEntry.kt','{ if (!open()) return@clickable }','{ }'),
+ (C+'PageOver.kt','PageBackHandler(close)','PageBackHandler({})'),
+ (P,'fields?.get("perms")','fields?.get("app")')],
+'3':[(C+'PageOver.kt','PageBackHandler(close)','PageBackHandler({})'),
+ (C+'info/DevicesScreen.kt','remember(answering) { mutableStateOf<Int?>(null) }','remember(Unit) { mutableStateOf<Int?>(null) }'),
+ (C+'info/DevicesState.kt','(if (app) P53Words.NOT_ALLOWED else P53Words.LOGGED_OUT).takeIf { !open }','(P53Words.LOGGED_OUT).takeIf { !open }'),
+ (C+'watch/WatcherScreen.kt','Modifier.clearAndSetSemantics { contentDescription = label }','Modifier'),
+ (P,'.fillMaxWidth().weight(SHARE)','.fillMaxWidth()'),
+ (C+'info/DevicesScreen.kt','rest >= letter.toPx() * NAME_EM','rest >= NONE * letter.toPx() * NAME_EM')]}
+for f,a,b in R[sys.argv[1]]:
+    t=open(f).read(); assert t.count(a)==1,(f,a,t.count(a)); open(f,'w').write(t.replace(a,b))
+P
+git diff --stat | tail -1
+
+# ==== m-17.sh
+#!/usr/bin/env bash
+# m-17.sh: P53.17 and P53.18, two rounds of breaks in wt/android2 after chk2; result in m-17.out
+S=$(dirname "$(readlink -f "$0")"); : > $S/m-17.out; until grep -q "^done" $S/chk2.out; do sleep 5; done; cd $S/wt/android2
+run() { $S/a.sh :apps:chat:testDebugUnitTest --tests '*SignLabel*' --tests '*WatchReceipts*' --tests '*ReceiptsUi*' --tests '*OpenedBadge*' 2>&1 | grep "FAILED\|^exit\|^e:" | sort -u >> $S/m-17.out; }
+brk() { python3 - "$1" <<'P'
+import sys
+C='apps/chat/src/main/kotlin/studio/apps/chat/'
+R={'1':[(C+'thread/SignLabel.kt','?.let { Watch.stays(frame, thread, it) } == true','?.let { Watch.stays(frame, thread, it) } == null'),
+ (C+'live/WatchReceipts.kt','if (receipt != Receipt.READ && shown(seq) == Receipt.READ)','if (receipt == Receipt.READ && shown(seq) == Receipt.READ)'),
+ (C+'list/OpenedBadge.kt','if (opened) accent else onAccent','if (!opened) accent else onAccent')],
+'2':[(C+'thread/SignLabel.kt','LocalSign.current?.word == true && skin.online && ','LocalSign.current?.word == true && '),
+ (C+'thread/SignLabel.kt','if (said) text else ""','if (said) "" else ""'),
+ (C+'live/WatchReceipts.kt','if (!owns(frame)) return state','if (owns(frame)) return state')]}
+for f,a,b in R[sys.argv[1]]:
+    t=open(f).read(); assert t.count(a)==1,(f,a,t.count(a)); open(f,'w').write(t.replace(a,b))
+P
+}
+for n in 1 2; do git checkout -q -- apps; echo "round $n" >> $S/m-17.out; brk $n >> $S/m-17.out 2>&1; run; done
+git checkout -q -- apps; echo "done $(date -u +%H:%M)" >> $S/m-17.out
+
+# ==== m-20.sh
+#!/usr/bin/env bash
+# m-20.sh: the one break of P53.17 that SignLabelTest did not see, against SignSessionTest; after m-19; result in m-20.out
+S=$(dirname "$(readlink -f "$0")"); : > $S/m-20.out; until grep -q "^done" $S/m-19.out; do sleep 5; done; cd $S/wt/android2; git checkout -q -- .
+python3 - <<'P'
+C='apps/chat/src/main/kotlin/studio/apps/chat/'
+for f,a,b in [(C+'thread/SignLabel.kt','?.let { Watch.stays(frame, thread, it) } == true','?.let { Watch.stays(frame, thread, it) } == null'),
+ (C+'thread/SignLabel.kt','LocalSign.current?.word == true && skin.online && ','LocalSign.current?.word == true && '),
+ (C+'live/WatchReceipts.kt','if (!owns(frame)) return state','if (owns(frame)) return state')]:
+    t=open(f).read(); assert t.count(a)==1,(f,a); open(f,'w').write(t.replace(a,b))
+P
+$S/a.sh :apps:chat:testDebugUnitTest --tests '*Sign*' --tests '*Receipt*' --tests '*Header*' --tests '*Skin*' --tests '*Live*' :app:testDebugUnitTest --tests '*P53Channel*' --tests '*P53Audit*' 2>&1 | grep "FAILED\|^exit\|^e:" | sort -u >> $S/m-20.out
+git checkout -q -- .; echo "done $(date -u +%H:%M)" >> $S/m-20.out
