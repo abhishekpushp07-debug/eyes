@@ -103,7 +103,7 @@ class TraceTest {
         assertNames(basalt, picture(BuildMark.of(basalt.door.mark)))
         assertNames(quartz, picture(BuildMark.of(quartz.door.mark)))
         assertNobody("No mark of this book", picture(BuildMark.of("0000-0000")))
-        assertNobody("No mark of this book", picture(null))
+        assertNobody("a picture of a black page names nobody", picture(null))
         val damaged = picture(null).let { Files.write(it, Files.readAllBytes(it).copyOf(HEAD)) }
         assertNobody("damaged", damaged)
     }

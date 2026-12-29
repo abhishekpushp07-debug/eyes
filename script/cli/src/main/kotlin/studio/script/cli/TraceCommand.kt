@@ -112,7 +112,7 @@ private fun picture(
     val points = image.getRGB(START, START, image.width, image.height, null, START, image.width)
     val seen =
         ScreenMark.find(ScreenPicture(image.width, image.height, points), known)
-            ?: return Trail.Cold("No mark of this book can be read in the picture. That does not clear anybody")
+            ?: return Trail.Cold(NO_MARK)
     val sure = "%.1f".format(Locale.ROOT, seen.sure)
     return Trail.Sign(
         seen.mark.shown,
@@ -131,6 +131,8 @@ private fun written(text: String): Trail {
 internal const val NOT_WHOSE_HAND = "It says whose invitation this is, not whose hand it was in."
 private const val ONE_DOOR =
     "The build has this one door only, so it was made for one person. Its signature was not looked at."
+private const val NO_MARK =
+    "No mark of this book can be read in the picture. That does not clear anybody: a picture of a black page names nobody"
 private const val DAMAGED = "The picture is damaged"
 private const val IN_CLEAR = "The mark stands there in clear, so whoever knew it could have written it."
 private const val WHOLE_CODE = "The code is whole. Nobody comes upon one by chance."
