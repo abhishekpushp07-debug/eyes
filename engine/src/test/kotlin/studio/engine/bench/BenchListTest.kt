@@ -19,6 +19,7 @@ import studio.engine.vm.Input
 import studio.kernel.AssetId
 import studio.kernel.FlagExpr
 import studio.kernel.FlagId
+import studio.kernel.Rng
 import studio.kernel.StoryClock
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.InteractionDef
@@ -32,7 +33,6 @@ import studio.script.model.ir.Target
 import studio.script.model.story.SoundClock
 import studio.script.model.story.SoundSide
 import studio.script.model.story.SoundTable
-import kotlin.random.Random
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -167,8 +167,11 @@ class BenchListTest {
     @Test
     fun aRobotNeverStandsStill() {
         repeat(200) { seed ->
-            val chance = Random(seed)
-            play(side = chance.nextBoolean()) {
+            var chance = Rng(seed.toLong())
+
+            fun draw(bound: Int): Int = chance.nextInt(bound).also { chance = it.second }.first
+
+            play(side = draw(2) == 0) {
                 var misses = 0
                 var steps = 0
                 while (director.state.value.status == SessionStatus.PLAYING) {
@@ -176,9 +179,9 @@ class BenchListTest {
                     val case = cases[index - 1]
                     val open = rows(misses).filterNot { it.tried }
                     assertFalse(open.any { it.label == "Never" })
-                    if (open.isNotEmpty() && chance.nextBoolean()) {
-                        pick(open.random(chance).label)
-                    } else if (say(if (chance.nextInt(4) == 0) case.said else case.missed) == false) {
+                    if (open.isNotEmpty() && draw(2) == 0) {
+                        pick(open[draw(open.size)].label)
+                    } else if (say(if (draw(4) == 0) case.said else case.missed) == false) {
                         misses++
                     }
                     if (director.state.value.interaction
