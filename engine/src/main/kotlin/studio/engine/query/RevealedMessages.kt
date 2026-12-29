@@ -8,6 +8,9 @@ import studio.engine.director.DirectorState
 import studio.engine.director.Notice
 import studio.engine.director.NoticeKind
 import studio.engine.director.RevealedWorld
+import studio.engine.edit.held
+import studio.engine.edit.readable
+import studio.engine.edit.reads
 import studio.engine.search.GroupLabelIndex
 import studio.engine.search.allowedSearchOptions
 import studio.engine.search.submitSearchOption
@@ -174,7 +177,7 @@ private fun TitleSession.validMessage(
     val target = input.target as? Target.Message ?: return !input.saved && shows(frame, input.target, input.seq)
     val seq = input.seq ?: return false
     if (input.saved && !frame.holdsRow(input, target.thread, seq)) return false
-    return shows(frame, target, seq)
+    return showsRow(frame, target.thread, seq, input.saved)
 }
 
 /** A message inside a phrase, a panel or a set is no more visible than alone. Its row is the one the machine will read. */
@@ -200,14 +203,17 @@ private fun TitleSession.shows(
     }
 }
 
+/** An open message with the words it has now. What he [kept] stands with the words of then, also when it came down since. */
 private fun TitleSession.showsRow(
     frame: SessionState,
     thread: ThreadId,
     seq: Int,
+    kept: Boolean = false,
 ): Boolean {
-    val rows = frame.view.items(OpContext.InThread(thread))
-    val row = rows.getOrNull(rows.binarySearchBy(seq) { it.seq }) as? Item.Bubble ?: return false
-    return seq >= FIRST_ARGUMENT_ROW || archiveFragment(frame, thread, row) != null
+    val context = OpContext.InThread(thread)
+    val row = (if (kept) frame.held(thread, seq) else frame.view.readable(context, seq)) ?: return false
+    if (!kept && !frame.view.reads(context, seq)) return false
+    return row.seq >= FIRST_ARGUMENT_ROW || archiveFragment(frame, thread, row) != null
 }
 
 private fun SessionState.holdsRow(

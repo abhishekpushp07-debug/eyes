@@ -7,6 +7,8 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.director.DirectorMode
+import studio.engine.edit.readable
+import studio.engine.edit.worded
 import studio.engine.files.RevealedFiles
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
@@ -106,7 +108,7 @@ private fun SessionState.evidence(
         addAll(pinSources(pack))
         for (thread in view.raw.cast.threads) {
             if (thread.kind == ThreadKind.ARCHIVE) continue
-            val rows = view.items(OpContext.InThread(thread.id))
+            val rows = view.worded(OpContext.InThread(thread.id))
             val ordinary = files?.ordinarySeed(thread) == true
             if (rows.none { ordinary || it.seq >= FIRST_ARGUMENT_ROW }) continue
             val name = sourceLabel(thread.id) ?: continue
@@ -153,10 +155,9 @@ internal fun TitleSession.visibleArgumentMessage(
 ): Target.Message? {
     val prompt = frame.interaction ?: return null
     if (state.value !== frame || !prompt.roams || !frame.acceptsArgument(prompt)) return null
-    val rows = frame.view.items(OpContext.InThread(thread))
-    val row = rows.getOrNull(rows.binarySearchBy(seq) { it.seq }) as? Item.Bubble ?: return null
+    val row = frame.view.readable(OpContext.InThread(thread), seq) ?: return null
     val fragment =
-        if (seq < FIRST_ARGUMENT_ROW) {
+        if (row.seq < FIRST_ARGUMENT_ROW) {
             archiveFragment(frame, thread, row)
         } else {
             row.visibleFragment().takeUnless {

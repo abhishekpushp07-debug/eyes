@@ -4,7 +4,9 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.RevealedWorld
+import studio.engine.edit.asRead
 import studio.engine.edit.lastWords
+import studio.engine.edit.readable
 import studio.engine.query.InteractionView
 import studio.engine.vm.Input
 import studio.engine.world.Ctx
@@ -79,7 +81,8 @@ internal class RevealedSearch private constructor(
         val ctx = location.context as? OpContext.InThread ?: return null
         val original = rows[ctx]?.item(location.seq) as? Item.Bubble ?: return null
         if (view.items(ctx).item(location.seq) !== original || !acceptsMessages(interaction)) return null
-        return Input.Submit(interaction.index, ctx.id, original.seq)
+        if (view.readable(ctx, original.seq) == null) return null
+        return view.asRead(Input.Submit(interaction.index, ctx.id, original.seq))
     }
 
     private fun extendsRows(available: Map<Ctx, List<Item>>): Boolean =

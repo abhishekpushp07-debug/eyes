@@ -1,6 +1,7 @@
 package studio.engine.query
 
 import kotlinx.collections.immutable.toPersistentList
+import studio.engine.edit.worded
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
@@ -137,7 +138,7 @@ internal class OpenCase private constructor(
     /** The rows of a conversation in the words that stand on the screen. */
     private fun readable(thread: ThreadId): Sequence<Pair<Item.Bubble, String>> =
         frame.view
-            .items(OpContext.InThread(thread))
+            .worded(OpContext.InThread(thread))
             .asSequence()
             .filterIsInstance<Item.Bubble>()
             .mapNotNull { row -> owner.visibleArgumentMessage(frame, thread, row.seq)?.let { row to it.fragment } }

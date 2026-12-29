@@ -1,0 +1,53 @@
+package studio.engine.edit
+
+import studio.engine.director.RevealedWorld
+import studio.engine.session.SessionState
+import studio.engine.vm.Input
+import studio.engine.vm.searchableText
+import studio.engine.world.Item
+import studio.engine.world.PlayerPin
+import studio.kernel.ThreadId
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.Target
+import studio.script.model.ir.parts
+import studio.script.model.story.Edit
+
+/** The words that this line says in a chat: those of a message, or those it gave an earlier one. Null for every other line. */
+internal fun Item.said(): String? =
+    when (this) {
+        is Item.Bubble -> searchableText()
+        is Item.Pill -> event.fields[Edit.WORDS]?.takeIf { event.kind == Edit.EDITED && it.isNotBlank() }
+        else -> null
+    }
+
+/** Message [seq] as it reads now, or the message that line [seq] changed. Null when it was taken down or is not known here. */
+internal fun RevealedWorld.readable(
+    context: OpContext.InThread,
+    seq: Int,
+): Item.Bubble? {
+    val message = messageBehind(context, seq) ?: return null
+    val rows = worded(context)
+    return rows.getOrNull(rows.binarySearchBy(message) { it.seq }) as? Item.Bubble
+}
+
+/** Whether line [seq] gave its message the words that stand on the screen now. */
+internal fun RevealedWorld.reads(
+    context: OpContext.InThread,
+    seq: Int,
+): Boolean = readable(context, seq)?.let { sources(context, it.seq).last() } == seq
+
+/** What the player holds of this line, in the words of then. Null for a line that says nothing. */
+internal fun SessionState.held(
+    thread: ThreadId,
+    seq: Int,
+): Item.Bubble? = kept(PlayerPin(thread, seq, episode.episode)) as? Item.Bubble
+
+/** Who touches a message means what it says now, so his answer names the line that gave it these words. A kept line names itself. */
+internal fun RevealedWorld.asRead(input: Input.Submit): Input.Submit {
+    val seq = input.seq.takeUnless { input.saved } ?: return input
+    val thread = input.target.thread() ?: return input
+    return input.copy(seq = sources(OpContext.InThread(thread), seq).last())
+}
+
+private fun Target.thread(): ThreadId? =
+    (this as? Target.Message)?.thread ?: parts().firstNotNullOfOrNull { it.thread() }

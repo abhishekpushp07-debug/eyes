@@ -7,6 +7,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.serialization.json.JsonObject
+import studio.engine.edit.asRead
 import studio.engine.phone.looks
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
@@ -274,12 +275,13 @@ public fun TitleSession.submitAnswer(
 /** Keep the mounted surface's delivery receipt while handling unnamed visible targets locally. */
 public fun TitleSession.routeAnswer(
     frame: SessionState,
-    input: Input.Submit,
+    answer: Input.Submit,
     miss: (SessionState) -> Unit,
     send: (Input.Submit) -> Unit,
 ): Boolean {
     val targets = activeTargets(frame) ?: return false
     val question = frame.interaction ?: return false
+    val input = frame.view.asRead(answer)
     if (question.index != input.interaction || !permitsAnswer(frame, input, targets)) return false
     val pack = frame.view.pack ?: return false
     val target = input.target
