@@ -11,7 +11,7 @@ trusted, existing parent directory and a single generation of validated inputs. 
 directory and generation stable through validation and creation. BindSuggest.run takes the
 two arguments after the verb. Resolve returns null on missing or stale inputs. Only approve
 the exact rendered text if the same episode passes compile with it. Return 2 on usage, 1
-on rejection or IO failure, and 0 only on successful creation.
+on rejection or IO failure, and 0 after successful creation and cleanup.
 
 - Provide source-ordered parsed sites with positive lines. A prompt quote must already be
   identified as a challenge. Use the exact approved instrument map. For options supply the
@@ -22,11 +22,14 @@ on rejection or IO failure, and 0 only on successful creation.
   accompany every site. Keep the draft local. No guessed instruction takes effect. Input
   controls and line breaks cannot introduce active keys. The real binder owns active blocks,
   art schemas, stubs and anchors. Confirm P06.08 level-zero preservation before enabling them.
-- CREATE_NEW for the fixed episode filename refuses an existing entry even if it appears
-  during validation. A failed write can leave a partial new file. Stop and inspect locally
-  before retrying. No replacement or deletion is attempted.
+- In the trusted directory, write and close a unique temporary sibling before creating
+  a hard link at the fixed episode filename. An existing entry wins, even during validation.
+  Unsupported providers fail closed. Keep the staging entry private and stable through
+  cleanup. Only that temporary name is removed, never the target. After a cleanup failure
+  or interruption inspect both names locally. A complete draft may already exist and a
+  temporary file can remain. No crash durability or recovery guarantee.
 
-Eight isolated JVM tests use synthetic tags, rows, a validation double and temporary files.
+Ten isolated JVM tests include a late encoding failure, retry and unsupported link provider.
 P49.02 enrollment and cache, the actual parser and binder, P40.02 closed skills, binding
 coverage, mini compilation, CLI registration, Gradle and release checks remain open.
 Keep CAST-01, LOG_ROW, 2D stills, level 0, P25.25, owner GO, immutable approved P26.01, P26.25,

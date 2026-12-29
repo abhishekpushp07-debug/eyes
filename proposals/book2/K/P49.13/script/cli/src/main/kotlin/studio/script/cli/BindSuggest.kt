@@ -3,7 +3,7 @@ package studio.script.cli
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.StandardOpenOption.CREATE_NEW
+import java.nio.file.StandardOpenOption.WRITE
 import studio.script.compiler.assist.BindDraft
 
 /** Only the enrolled host may choose the existing local episode directory and validate the draft. */
@@ -20,8 +20,17 @@ internal class BindSuggest(
             val input = resolve(args.first(), episode) ?: return 1
             val draft = BindDraft.render(BindDraft.suggest(input.sites, input.instruments))
             if (!compiles(input, draft)) return 1
-            Files.writeString(input.directory.resolve("e$episode.bind.toml"), draft, CREATE_NEW)
+            val staged = Files.createTempFile(input.directory, ".bind-", ".tmp")
+            try {
+                Files.newBufferedWriter(staged, WRITE).use { it.write(draft) }
+                // Publish the closed file in one no-replace operation. Never unlink the target.
+                Files.createLink(input.directory.resolve("e$episode.bind.toml"), staged)
+            } finally {
+                Files.deleteIfExists(staged)
+            }
             0
+        } catch (_: UnsupportedOperationException) {
+            1
         } catch (_: IOException) {
             1
         } catch (_: IllegalArgumentException) {
