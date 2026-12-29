@@ -15,5 +15,5 @@ internal class WalkSettingsTest : WalkCase() {
             },
         )
 
-    private fun evening(held: HeldPhone) = WalkStage(frames, held).use { it.play(listOf(it.season().first())) }
+    private fun evening(held: HeldPhone) = stage(held) { it.play(listOf(it.season().first())) }
 }

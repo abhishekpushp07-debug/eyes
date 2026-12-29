@@ -58,14 +58,15 @@ internal class NamedWalkApp : WalkApp(WalkOrder.given?.title ?: MINI_ID)
 /** Opens the app on that title and gives a [Walk] everything it needs. */
 internal class WalkStage(
     private val frames: ActivityFrames,
-    private val held: HeldPhone = HeldPhone("in the hand"),
+    private val held: HeldPhone,
+    camera: WalkCamera,
 ) : AutoCloseable {
     private val app = (RuntimeEnvironment.getApplication() as WalkApp).also { it.language = held.language }
     val title: WalkTitle = WalkTitle(app.title)
     private val installed get() = title.pack
     val words: Lexicon = titleLexicon(installed.lexicon, Words.of(held.language ?: installed.manifest.locale))
     val player: SlicePlayer = SlicePlayer(frames)
-    val finger: RobolectricGlass = RobolectricGlass(frames, player, ::leap, WalkCamera()::take)
+    val finger: RobolectricGlass = RobolectricGlass(frames, player, ::leap, camera::take)
     val glass: Glass = if (held.spoken) SpokenGlass(finger, word("lock.unlock", "Unlock")) else finger
 
     private var ready = false

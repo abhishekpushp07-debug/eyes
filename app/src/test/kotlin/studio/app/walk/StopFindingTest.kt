@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
@@ -44,15 +45,18 @@ internal class StopFindingTest : WalkCase() {
                     "nameless" to { button(null, ROOM) },
                     "small" to { button("Here", TINY) },
                     "covered" to {
-                        button("Here", ROOM)
-                        button("There", ROOM)
+                        BasicText("Under", style = INK)
+                        BasicText("Over it", style = INK)
                     },
                     "cut" to { BasicText(LONG, Modifier.width(ROOM), INK, maxLines = 1, softWrap = false) },
                     "foreign" to { BasicText(left, Modifier, INK) },
                 )
             for ((name, screen) in screens) {
                 it.player.activity.setContent {
-                    Box(Modifier.fillMaxSize().background(Color.Black)) { screen() }
+                    Box(Modifier.fillMaxSize().background(Color.Black)) {
+                        screen()
+                        BasicText("A line at the foot", Modifier.align(Alignment.BottomStart), INK)
+                    }
                 }
                 it.player.settle()
                 finding.look(name)

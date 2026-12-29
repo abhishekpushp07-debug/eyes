@@ -9,5 +9,5 @@ internal class SpokenRoadTest : WalkCase() {
 
     /** Nobody touches the glass here: everything is done by its name, as a screen reader does it. */
     @Test fun `the same by names alone`() =
-        WalkStage(frames, HeldPhone("spoken", spoken = true)).use { it.play(it.season(Road.WrongFirst)) }
+        stage(HeldPhone("by names", spoken = true)) { it.play(it.season(Road.WrongFirst)) }
 }

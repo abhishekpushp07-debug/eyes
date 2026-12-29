@@ -6,6 +6,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.app.ActivityFrames
 import studio.app.SliceAudio
+import java.io.File
 
 /** A test that walks through the real screens. It names a title of its own with `@Config(application = ...)`. */
 @RunWith(RobolectricTestRunner::class)
@@ -18,5 +19,9 @@ import studio.app.SliceAudio
 internal abstract class WalkCase {
     @get:Rule val frames = ActivityFrames()
 
-    protected fun stage(play: (WalkStage) -> Unit) = WalkStage(frames).use(play)
+    /** Pictures of this test lie in a folder of its own. */
+    protected fun stage(
+        held: HeldPhone = HeldPhone("in the hand"),
+        play: (WalkStage) -> Unit,
+    ) = WalkStage(frames, held, WalkCamera(File("build/walk/${javaClass.simpleName}/${held.name}"))).use(play)
 }

@@ -8,7 +8,7 @@ import java.io.File
 
 /** Pictures of a walk, for whoever reads a red one. Only where it was lost, or at every answer with `STUDIO_WALK=all`. */
 internal class WalkCamera(
-    private val folder: File = File("build/walk"),
+    private val folder: File,
     private val all: Boolean = System.getenv("STUDIO_WALK") == "all",
 ) {
     fun take(
