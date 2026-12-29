@@ -60,7 +60,7 @@ internal class PhoneScriptTest {
                 .title,
         )
         val said = pack.ops.filterIsInstance<Op.Say>().map { it.from.value }
-        assertEquals(listOf("kit", "self", "nana", "ash", "self", "self", "nana", "kit"), said)
+        assertEquals(listOf("kit", "self", "ash", "self", "self", "nana", "kit", "nana"), said)
     }
 
     @Test
@@ -128,7 +128,10 @@ internal class PhoneScriptTest {
             owner = "kit"
             skin = "KEYPAD"
             """
-        val script = PhoneRig.HOUR.replace("# PHONE: Ash, from 09:05", "# PHONE: Nana, from 09:05")
+        val script =
+            PhoneRig.HOUR
+                .replace("# PHONE: Ash, from 09:05", "# PHONE: Nana, from 09:05")
+                .replace("Nana: Rain", "Kit: Rain")
         val (title, pack) = rig.played(script, phones)
         val (red, blue) = assertNotNull(PhonesTable.TABLE.of(title)).devices
         assertEquals("Net" to 64, red.profile?.run { carrier to battery })

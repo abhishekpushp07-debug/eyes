@@ -1,14 +1,13 @@
 package studio.script.compiler.check
 
 import studio.kernel.Problem
-import studio.kernel.ProblemCode
 import studio.script.compiler.ast.Item
 import studio.script.compiler.sem.EventGrammar
 import studio.script.compiler.sem.EventKinds
 import studio.script.compiler.sem.StoryNote
 import studio.script.compiler.sem.noteProblem
 
-/** What came while a phone lay away: nobody lives through it, and it lies between two turns of that phone. */
+/** What came while a phone lay away: nobody lives through it. */
 internal object AwayCheck {
     /** What only somebody with the phone in the hand can live through. */
     private val live =
@@ -26,7 +25,7 @@ internal object AwayCheck {
                 .map { it.note }
         return lived.map {
             noteProblem("Nobody sees or answers this while the phone lies away. Move it below '# AWAY END'.", it.ref)
-        } + blocks.mapNotNull { place(scene, it) ?: early(input, scene, it) }
+        } + blocks.mapNotNull { place(scene, it) }
     }
 
     private fun needsHim(
@@ -52,21 +51,5 @@ internal object AwayCheck {
             "Put the AWAY block right under its '# PHONE:' note, above every line of this phone.",
             block.ref,
         )
-    }
-
-    /** The chat would run backwards: what stands in the block is older than what the player has read here. */
-    private fun early(
-        input: SeasonInput,
-        scene: PhoneScene,
-        block: StoryNote.Away,
-    ): Problem? {
-        val turn = scene.turn(block.ref) ?: return null
-        val last =
-            scene.items.lastOrNull { it.ref.line < turn.note.ref.line && scene.turn(it.ref)?.device == turn.device }
-        val times = input.tree.resolved.times
-        val down = last?.let { times[it.ref] } ?: return null
-        if (times.getValue(block.ref) >= down) return null
-        val message = "This phone was in the hand until ${down.clock}. Nothing could come meanwhile before that."
-        return fault(ProblemCode.STORY_PHONE_CLOCK, message, block.ref)
     }
 }

@@ -19,12 +19,15 @@ internal object PhoneCheck : SeasonCheck {
         val phones = input.source.phones ?: return emptyList()
         val lowered = input.episodes.associateBy { it.pack.header.episode }
         val chats = PhoneChats(input, phones)
-        return input.tree.episodes.flatMap { episode ->
-            val scene = PhoneScene(phones, episode)
-            val pack = lowered.getValue(episode.number)
-            strangers(input, scene) + beginning(scene) + nothing(scene) + AwayCheck.check(input, scene) +
-                chats.check(scene) + PhoneOwner.check(input, scene, pack) + PhoneReach.check(scene, pack)
-        }
+        val minutes = PhoneMinutes(input)
+        return PhoneFile.check(input) +
+            input.tree.episodes.flatMap { episode ->
+                val scene = PhoneScene(phones, episode)
+                val pack = lowered.getValue(episode.number)
+                strangers(input, scene) + beginning(scene) + nothing(scene) + AwayCheck.check(input, scene) +
+                    minutes.check(scene, pack) +
+                    chats.check(scene) + PhoneOwner.check(input, scene, pack) + PhoneReach.check(scene, pack)
+            }
     }
 
     /** With a file of phones, everybody named in a note has one there or is a guest on one. */
