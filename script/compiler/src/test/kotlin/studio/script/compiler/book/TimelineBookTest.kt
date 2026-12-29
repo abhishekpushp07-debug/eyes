@@ -271,14 +271,15 @@ internal class TimelineBookTest {
                 "name = \"The book cart\"" to
                     "name = \"The book cart\"\n[[lane]]\nname = \"Kit\"\nid = \"kit\"" to "taken already",
                 "fast = 7" to "fast = 7\nslow = 7" to "fast = 7 or slow = 7",
-                "fast = 7" to "fast = 0" to "1 or more",
+                "fast = 7" to "fast = 0" to "1 to 2880",
                 "log = \"register\"" to "log = \"note\"" to "It has register",
                 "learned = 'message(nell, 21:20, \"The gate clock\")'" to
                     "learned = 'message(nell, 21:20, \"The gate bell\")'" to "Copy its first words",
                 "learned = 'message(nell, 21:20, \"The gate clock\")'" to
                     "learned = 'message(old-desk, \"The cart\")'" to "no minute",
                 "from = \"West Library\"\nto = \"Yard\"" to "from = \"yard\"\nto = \"Yard\"" to "one place already",
-                "minutes = 12" to "minutes = -1" to "0 or more",
+                "minutes = 12" to "minutes = -1" to "0 to 2880",
+                "minutes = 12" to "minutes = 2881" to "0 to 2880",
                 "minutes = 12" to
                     "minutes = 12\n[[road]]\nminutes = 3\nto = \"West Library\"\nfrom = \"Yard\"" to
                     "Keep one of the two",

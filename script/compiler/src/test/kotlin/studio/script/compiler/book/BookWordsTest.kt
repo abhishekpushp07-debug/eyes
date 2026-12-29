@@ -35,7 +35,7 @@ internal class BookWordsTest {
                 Triple(CLOCK + CLUE + "clock = \"nobody\"", "clock = \"nobody\"", "Write one of gate"),
                 Triple(CLUE + "clock = \"gate\"", "clock = \"gate\"", "This book has no [[clock]]"),
                 Triple("$CLOCK$DESK\nclock = \"gate\"", "clock = \"gate\"", "the player's own phone"),
-                Triple(CLOCK.replace("fast = 7", "fast = 1000000"), "fast = 1000000", "more than two days"),
+                Triple(CLOCK.replace("fast = 7", "fast = 1000000"), "fast = 1000000", "1 to 2880"),
                 Triple(CLUE.replace("2028", "2082"), "[[fact]]", "28 Feb 2082, and the player finds it on 28 Feb 2028"),
                 Triple(CLUE.replace("28 Feb", "25 Feb"), "[[fact]]", "25 Feb 2028, and nothing else"),
                 Triple(CLUE + "lasts = 99999", "lasts = 99999", "more than a month"),

@@ -119,7 +119,7 @@ internal class BookNames(
         return page.top.rows("road", ROAD_KEYS).mapNotNull { row ->
             val from = row.text(FROM, "Place")
             val to = row.text(TO, "Other place")
-            val minutes = row.minutes("minutes", NONE)
+            val minutes = row.minutes("minutes", NONE, TWO_DAYS)
             // A road that is wrong still names its two ends, so that one slip is told once.
             for (end in listOfNotNull(from, to)) names.putIfAbsent(PlaceId(Slug.of(end)), end)
             if (from == null || to == null || minutes == null) return@mapNotNull null
@@ -147,6 +147,9 @@ internal class BookNames(
 
     private companion object {
         const val NONE = 0
+
+        /** The line shows one night at a time, and two nights lie further apart than this. */
+        const val TWO_DAYS = 2_880
         const val FROM = "from"
         const val TO = "to"
         val ROAD_KEYS = setOf(FROM, TO, "minutes")

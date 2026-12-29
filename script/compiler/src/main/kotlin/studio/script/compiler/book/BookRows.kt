@@ -88,9 +88,11 @@ internal class BookRow(
     fun minutes(
         key: String,
         least: Int,
+        most: Int = Int.MAX_VALUE,
     ): Int? {
         val number = (data[key] as? JsonPrimitive)?.takeUnless { it.isString }?.intOrNull
-        return number?.takeIf { it >= least } ?: say(key, "Write whole minutes, $least or more: $key = $EXAMPLE")
+        val bounds = if (most == Int.MAX_VALUE) "$least or more" else "$least to $most"
+        return number?.takeIf { it in least..most } ?: say(key, "Write whole minutes, $bounds: $key = $EXAMPLE")
     }
 
     fun rows(

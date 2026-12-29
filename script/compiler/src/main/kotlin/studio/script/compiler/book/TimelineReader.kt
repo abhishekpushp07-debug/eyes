@@ -54,12 +54,7 @@ internal class TimelineReader(
             return row.say(if (SLOW in row) SLOW else "id", "Write how many minutes it is wrong: fast = 7 or slow = 7")
         }
         val key = if (FAST in row) FAST else SLOW
-        val minutes = row.minutes(key, LEAST) ?: return null
-        if (minutes >
-            TWO_DAYS
-        ) {
-            return row.say(key, "A clock that is wrong by more than two days helps nobody. Write the minutes")
-        }
+        val minutes = row.minutes(key, LEAST, TWO_DAYS) ?: return null
         return if (key == FAST) -minutes else minutes
     }
 

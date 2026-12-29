@@ -487,7 +487,7 @@ learned = 'message(contact, 21:20, "The gate clock")'
 [[road]]                        # the same both ways; 0 joins two names of one spot
 from = "West Library"
 to = "Yard"
-minutes = 12
+minutes = 12                    # two days at most: 2880
 
 [[fact]]
 source = "row(register, 2)"     # or message(...), pin(P01), line(note, 3)
