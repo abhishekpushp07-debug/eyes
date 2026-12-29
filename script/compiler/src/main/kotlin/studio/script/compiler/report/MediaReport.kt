@@ -3,6 +3,7 @@ package studio.script.compiler.report
 import studio.kernel.Outcome
 import studio.kernel.SourceRef
 import studio.script.compiler.CompileOptions
+import studio.script.compiler.bind.SecondWord
 import studio.script.compiler.bind.SecondYes
 import studio.script.compiler.bind.ask
 import studio.script.compiler.emit.Emitter
@@ -61,7 +62,13 @@ public class MediaReport internal constructor(
                 MediaGate(weights).faults(packs) + packs.flatMap { yes.apply(it).problemsOrEmpty() }.map { it.message }
             val unasked =
                 episodes.flatMap { (pack, _, open) ->
-                    open.filterNot { yes.wasAsked(pack, it.item) }.map { pack.ask(it.item).toToml() }
+                    val again = yes.askedAgain(pack)
+                    val first =
+                        open.map { it.item }.filterNot { item ->
+                            yes.wasAsked(pack, item) ||
+                                again.any { it.item == item }
+                        }
+                    (again + first.map(pack::ask)).map(SecondWord::toToml)
                 }
             return MediaReport(faults, MediaPage(weights).html(episodes, faults), unasked.joinToString("\n"))
         }

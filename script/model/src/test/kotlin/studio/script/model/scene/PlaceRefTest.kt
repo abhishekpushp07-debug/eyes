@@ -78,6 +78,8 @@ internal class PlaceRefTest {
         val things = RoomThings(listOf(lamp.copy(label = " ")), listOf(sill.copy(label = "")))
         val mute = PlaceRef(room.id, "", room.floors, listOf(stand.copy(label = "")), things).faults()
         assertEquals(listOf("room", "lamp", "sill", "by-door").map { "$it: it needs a label" }, mute)
+        val typed = PlaceRef(room.id, room.label, room.floors, listOf(stand.copy(id = "b, x)")), room.things).faults()
+        assertEquals("'b, x)': a name has letters, digits, - and _", typed.single())
         val again = stand.copy(id = "window", pictures = StandPictures(shown))
         val shared = PlaceRef(room.id, room.label, room.floors, listOf(stand, again), room.things).faults()
         assertEquals("'room-door': a name stands for exactly one thing", shared.single())

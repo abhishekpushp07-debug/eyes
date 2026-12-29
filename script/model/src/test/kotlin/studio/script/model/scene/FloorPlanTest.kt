@@ -73,13 +73,13 @@ internal class FloorPlanTest {
     }
 
     @Test
-    fun whoLooksAlongAWallMeetsItUnlessBothStandInOneOpening() {
-        val behind = PlanPoint(400, 20) to PlanPoint(400, 380)
-        assertFalse(twoRooms.sees(behind.first, behind.second), "through the length of the wall")
-        assertFalse(twoRooms.sees(PlanPoint(400, 260), PlanPoint(400, 120), setOf("door")), "from opening to opening")
-        assertTrue(twoRooms.sees(PlanPoint(400, 260), PlanPoint(400, 300)), "inside the hatch")
-        val short = FloorPlan("g", PlanFrame(400, 400), listOf(PlanWall("w", PlanPoint(100, 0), PlanPoint(100, 200))))
-        assertTrue(short.sees(PlanPoint(100, 210), PlanPoint(100, 390)), "in line with it and beyond")
+    fun aWallBlocksAlongItsLengthOnlyWhenItStandsBetween() {
+        val short = PlanWall("w", PlanPoint(100, 50), PlanPoint(100, 200))
+        val plan = FloorPlan("g", PlanFrame(400, 400), listOf(short))
+        assertFalse(plan.sees(PlanPoint(100, 10), PlanPoint(100, 390)), "through its length")
+        assertFalse(plan.sees(PlanPoint(100, 390), PlanPoint(100, 10)), "and back")
+        assertTrue(plan.sees(PlanPoint(100, 210), PlanPoint(100, 390)), "in line with it and beyond")
+        assertTrue(twoRooms.sees(PlanPoint(100, 0), PlanPoint(300, 0)), "a camera and a thing on one outer wall")
     }
 
     @Test

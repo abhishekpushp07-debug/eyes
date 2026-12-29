@@ -136,10 +136,14 @@ Every road of the fixture through the real screens in each tier equals its engin
 
 ## P69.13 [S] :sim: Fair play with rooms and films
 
-Files: `sim/src/main/kotlin/studio/sim/FairMedia.kt`, its test
+Files: `script/compiler/.../report/MediaNeed.kt`, `MediaWords.kt`, `sim/src/main/kotlin/studio/sim/FairMedia.kt`, their tests
 
-What an answer needs was shown before the question was asked, stays reachable afterwards, and is not only a sound, a colour or a movement.
-- [SIM] three unfair fixtures are named
+What an answer needs was in hand before the question closed, on every road, and it can be told apart in words. The compiler knows what a question
+needs (a pin, or the message that shows it) and refuses two things under one label and a film that says nothing in words. The robot
+looks whether every road leads past the message. Both speak through the gate of P69.03 and `SimStudio.through`.
+
+Open until S02's `Moment` and phones in turn are joined: a right moment that no line of the film tells, and a film that lies on another phone.
+- [SIM] a road round the message, a thing nobody shows and an earlier episode; [JVM] two labels alike, a film without words
 
 ## P69.14 [S] :sim: Carried on over twelve episodes
 

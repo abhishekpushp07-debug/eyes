@@ -51,15 +51,18 @@ public class SimStudio(
         closed: Set<String> = emptySet(),
     ): List<String>? =
         play(request)?.run {
-            result.unfinished(episodes, closed.filterTo(mutableSetOf()) { it.substringBefore(':') !in later })
+            result.unfinished(episodes, closed.filterTo(mutableSetOf()) { it.substringBefore(':') !in later }) +
+                FairMedia(inputs.title, episodes).unfair(request.runs, request.seed)
         }
 
     private class Played(
-        val id: String,
+        val inputs: CompiledInputs,
         val episodes: List<LoweredEpisode>,
-        val later: List<String>,
         val result: PlaytestResult,
-    )
+    ) {
+        val id: String get() = inputs.title.manifest.id.value
+        val later: List<String> get() = inputs.episodes.drop(episodes.size).map { it.address }
+    }
 
     private fun play(request: SimRequest): Played? {
         val inputs = input(request.title) ?: return null
@@ -76,12 +79,7 @@ public class SimStudio(
                 LoweredEpisode(pack, written.sources)
             }
         val playtest = Playtest(inputs.title, selected, EndingRules.from(rules.endings), rules.season)
-        return Played(
-            id,
-            selected,
-            inputs.episodes.drop(end).map { it.address },
-            playtest.run(request.runs, request.seed),
-        )
+        return Played(inputs, selected, playtest.run(request.runs, request.seed))
     }
 
     public fun step(

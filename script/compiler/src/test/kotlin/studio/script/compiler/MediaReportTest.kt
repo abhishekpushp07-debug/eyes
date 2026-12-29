@@ -15,6 +15,7 @@ import studio.script.compiler.report.secondLook
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
+import studio.script.model.ir.Target
 import studio.testkit.Fixtures
 import java.nio.file.Files
 import java.nio.file.Path
@@ -89,6 +90,12 @@ internal class MediaReportTest {
         assertContains(report.faults.single(), "s1.e3.b3 has a yes for a story that has changed since. Ask again.")
         assertContains(report.page, report.faults.single())
         assertContains(report.questions, pack.storyMark())
+        val bound = pack.ask("s1.e3.q1")
+        val before = listOf(listOf(Target.Pick(0)), listOf(Target.Pick(1)))
+        val old = bound.copy(story = "older", earlier = before, said = Said.YES, why = "Seen")
+        val again = bound.copy(earlier = before).toToml()
+        assertContains(report(SecondYes(listOf(old))).questions, again)
+        assertFalse("s1.e3.q1" in report(SecondYes(listOf(old, bound.copy(earlier = before)))).questions)
     }
 
     @Test

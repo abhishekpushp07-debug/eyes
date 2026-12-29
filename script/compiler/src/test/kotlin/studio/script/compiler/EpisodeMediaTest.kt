@@ -23,7 +23,7 @@ internal class EpisodeMediaTest {
         val room = rows.getValue("room")
         assertEquals(setOf("room", "room-round"), room.rich)
         assertEquals(setOf("room-door"), room.plain.files)
-        assertEquals(setOf("lamp", "crate", "by-door"), room.plain.names)
+        assertEquals(setOf("lamp", "crate", "by-door"), room.plain.names.keys)
         assertEquals(listOf(0), room.questions)
         assertEquals(listOf(2), rows.getValue("box").questions)
         assertEquals(setOf("box-front", "box-back"), rows.getValue("box").plain.files)

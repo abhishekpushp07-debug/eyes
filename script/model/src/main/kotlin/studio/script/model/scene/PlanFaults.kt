@@ -4,6 +4,9 @@ private const val POINT = 1
 private const val FACE = 3
 private const val NOTHING = 0
 
+/** What can be written into a binding, such as `hotspot(room, by-door)`. */
+private val written = Regex("[A-Za-z0-9_-]+")
+
 /** Reads as a list for the person who drew the plan, never as an exception for the player. */
 internal class PlanFaults(
     private val plan: FloorPlan,
@@ -83,5 +86,13 @@ internal fun Map<String, String>.withoutLabel(): List<String> =
 internal fun List<String>.repeatedNames(): List<String> =
     groupingBy { it }
         .eachCount()
-        .filter { (name, count) -> name.isBlank() || count > POINT }
-        .map { (name, _) -> "'$name': a name stands for exactly one thing" }
+        .filter { (name, count) -> !name.matches(written) || count > POINT }
+        .map { (name, count) ->
+            if (count >
+                POINT
+            ) {
+                "'$name': a name stands for exactly one thing"
+            } else {
+                "'$name': a name has letters, digits, - and _"
+            }
+        }

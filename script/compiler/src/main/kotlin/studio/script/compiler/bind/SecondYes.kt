@@ -122,6 +122,16 @@ internal class SecondYes(
         return Outcome.Ok(pack.asking(questions))
     }
 
+    /**
+     * A yes of an earlier story, asked once more for this one. It takes the earlier answers along, because the question may
+     * be bound to the new ones already.
+     */
+    fun askedAgain(pack: EpisodePack): List<SecondWord> =
+        last(pack).filter { it.said == Said.YES && it.story != pack.storyMark() }.map { old ->
+            val now = pack.ask(old.item)
+            if (old.earlier.size == now.earlier.size) now.copy(earlier = old.earlier) else now
+        }
+
     private fun last(pack: EpisodePack) = words.filter { it.isAbout(pack) }.associateBy { it.item }.values
 
     private fun SecondWord.fault(pack: EpisodePack): String? {

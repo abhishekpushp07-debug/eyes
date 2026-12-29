@@ -14,7 +14,7 @@ private const val PAIR = 2
 private const val LOOP = "video.loop"
 private const val HOURS = 24
 private const val MINUTES = 60
-private const val MONTHS = 12
+private val day = Regex("""(0?[1-9]|[12]\d|3[01])\.(0[1-9]|1[0-2])""")
 private const val MIDNIGHTS = 1
 private val clock = Regex("""^\W*(?:\S+\s+){0,2}?(\d{1,2})([:.])(\d{2})\b(?!\.\d).*""")
 
@@ -81,7 +81,7 @@ private fun List<String>.isLog(): Boolean {
     val back = times.map { (hour, minute) -> hour * MINUTES + minute }.zipWithNext().count { (one, next) -> next < one }
     return times.size >= LOG_ROWS && back <= MIDNIGHTS &&
         times.all { (hour, minute) -> hour < HOURS && minute < MINUTES } &&
-        rows.any { (_, _, sign, minute) -> sign == ":" || minute.toInt() > MONTHS }
+        rows.any { (_, hour, sign, minute) -> sign == ":" || !day.matches("$hour.$minute") }
 }
 
 private fun EpisodePack.asked(known: Set<String>): List<Proposal> =

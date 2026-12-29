@@ -6,9 +6,18 @@ import studio.script.compiler.assets.kilobytes
 import studio.script.compiler.report.MediaGate
 import studio.script.compiler.report.MediaWeights
 import studio.script.model.ir.AssetRef
+import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Target
+import studio.script.model.scene.PlaceRef
+import studio.script.model.scene.RoomThings
+import studio.script.model.story.FilmThing
 import studio.script.model.story.FilmWords
+import studio.script.model.story.HeardLine
 import studio.script.model.story.MomentMark
+import studio.script.model.story.ThingPlace
 import studio.testkit.Fixtures
 import java.nio.file.Files
 import kotlin.test.Test
@@ -21,6 +30,17 @@ internal class MediaGateTest {
         change: Map<String, Int> = emptyMap(),
         pack: EpisodePack = MediaSample.pack(),
     ): List<String> = MediaGate(MediaWeights(MediaSample.files(change))).faults(listOf(pack))
+
+    /** The same episode with other options in one question. */
+    private fun EpisodePack.asking(
+        question: Int,
+        option: (OptionDef) -> OptionDef,
+    ): EpisodePack {
+        val old = interactions[question]
+        val next = with(old) { InteractionDef(present, tool, resolve, prompt, anchor, options.map(option)) }
+        val questions = interactions.map { if (it == old) next else it }
+        return EpisodePack(header, ops, questions, direction = direction)
+    }
 
     @Test
     fun theSampleIsAllowed() = assertEquals(emptyList(), faults())
@@ -82,6 +102,39 @@ internal class MediaGateTest {
         val pack = MediaSample.pack(MediaSample.room("lamp", "crate"), touched = "by-door")
         assertEquals(emptyList(), faults(pack = pack))
         assertContains(faults(pack = MediaSample.pack(touched = "cellar")).single(), "option 1 of question 1 cannot")
+    }
+
+    @Test
+    fun whatOnlyAnEyeCanTellApartIsNotFair() {
+        val twins =
+            MediaSample.room().run {
+                PlaceRef(id, label, floors, stands, RoomThings(things.spots.map { it.copy(label = "A cup") }))
+            }
+        assertEquals(emptyList(), faults(pack = MediaSample.pack(twins)), "both are right")
+        val wrong =
+            OptionDef("crate", result = ChoiceResult.WRONG, targets = listOf(Target.Hotspot(AssetId("room"), "crate")))
+        val one = MediaSample.pack(twins).asking(0) { if (it.label == "crate") wrong else it }
+        assertContains(faults(pack = one).single(), "question 1 is answered with lamp, and crate has the same label")
+    }
+
+    @Test
+    fun aFilmThatIsAskedAboutMustSayInWordsWhatHappens() {
+        val call = Target.Hotspot(AssetId("call"), "door")
+        val door = FilmThing("door", "The door", listOf(ThingPlace(0, listOf(0.1, 0.1, 0.2, 0.2))))
+        val told = FilmWords(heard = listOf(HeardLine(1, 9, "A latch falls.")))
+
+        fun asked(words: FilmWords): List<String> {
+            val film = MediaSample.film("call").copy(words = words, things = listOf(door))
+            return faults(
+                pack =
+                    MediaSample
+                        .pack(
+                            films = listOf(film, MediaSample.film("cart")),
+                        ).asking(1) { _ -> OptionDef("door", targets = listOf(call)) },
+            )
+        }
+        assertEquals(emptyList(), asked(told))
+        assertContains(asked(FilmWords()).single(), "film call is asked about and says nothing in words")
     }
 
     @Test

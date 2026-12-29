@@ -36,7 +36,7 @@ internal class MediaGate(
         pack: EpisodePack,
         rows: List<MediaRow>,
     ): List<String> =
-        pack.torn() + rows.flatMap { things(it) + plainest(it, pack) } + pack.posters() +
+        pack.torn() + rows.flatMap { things(it) + plainest(it, pack) + it.unspoken(pack) } + pack.posters() +
             pack.filmIds().flatMap { over("film $it", setOf(it), MediaLimit.FILM, "Shorten it.", weights::large) } +
             shares(pack, rows) + pack.placeholders()
 
@@ -118,7 +118,7 @@ private fun EpisodePack.torn(): List<String> {
     return unread + known.faults() + walls.getOrNull()?.faults(known).orEmpty()
 }
 
-private fun EpisodePack.films(): FilmTable = FilmTable.read(tables[FilmTable.NAME]).getOrNull() ?: FilmTable()
+internal fun EpisodePack.films(): FilmTable = FilmTable.read(tables[FilmTable.NAME]).getOrNull() ?: FilmTable()
 
 internal fun EpisodePack.filmIds(): Set<String> = films().films.mapTo(mutableSetOf()) { it.id.value }
 

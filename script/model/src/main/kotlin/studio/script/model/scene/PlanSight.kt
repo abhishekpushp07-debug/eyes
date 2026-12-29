@@ -58,14 +58,15 @@ private fun PlanWall.met(
     return (at..at).takeIf { sight > START && sight < END && along in START..END }
 }
 
+/** Along its length a wall blocks only when it stands between the two. What hangs on it is on one side of it. */
 private fun PlanWall.lengthwise(
     eye: PlanPoint,
     seen: PlanPoint,
 ): ClosedFloatingPointRange<Double>? {
-    val length = from.distanceTo(to).toDouble()
-    if (length == START || cross(from, to, from, eye) != PARALLEL) return null
-    val ends = listOf(eye, seen).map { along(it) / length }
-    return (ends.min().coerceAtLeast(START)..ends.max().coerceAtMost(length)).takeIf { it.start < it.endInclusive }
+    val length = along(to)
+    if (cross(from, to, from, eye) != PARALLEL) return null
+    val ends = listOf(along(eye), along(seen))
+    return (START..Double.MAX_VALUE).takeIf { length > PARALLEL && ends.min() < PARALLEL && ends.max() > length }
 }
 
 /** How far [point] lies along the wall, times the length of the wall. */
