@@ -36,3 +36,26 @@ A queued hurry belongs to one live play interval. Discard it on pause, loss of f
 or hiding the screen. After explicit resume bind a fresh action even on the same line.
 An action captured after focus loss, hiding or explicit pause is inert. A natural end mark
 leaves the active line with the director. Direct hurry remains a synchronous director input.
+
+## Replacing a finished voice screen
+
+Use one serialized Selection for the voice bus. For each authorized take retain a unique
+Track.finished and one selection.Finished(occurrence, track, openQuestion, submit) outside
+both screen copies. The host verifies the asset and assigns a never-reused occurrence ID.
+Keep the same question opening across replacements. A local cursor supplies no authority.
+
+1. Call selection.select(track, freshClip) and pass that grant to finished.replace(grant).
+   A grant from another selection or for a different track cannot bind, even for equal rows.
+2. Before leaving, call finished.save(view). It samples the clip once and closes the view.
+   The existing silence and release checks apply. A failed retirement publishes no checkpoint
+   and blocks further grants. Keep the previous independent checkpoint for reconciliation.
+3. After fresh authorization use selection.select with a new, unaliased handle for that track.
+   Call finished.replace(newGrant, copy) to compare a copy or omit the copy to use the independent
+   checkpoint. A mismatch leaves the grant unused. The accepted clip seeks while paused.
+   Route focus through selection.focus and require explicit play. Hiding time never advances a clip.
+4. Call finished.withdraw() to revoke that screen owner. Call selection.withdraw() to retire any
+   outstanding grant before leaving the bus. Never withdraw a successor for an old screen.
+
+The JVM cases use synthetic clips only. They cover a 5200 ms restore, exact tapped message,
+two stale copies, foreign grants, unconfirmed silence, failed seek and replacement during seek.
+The P27.16 verify.sh command also runs these cases without a device.

@@ -125,11 +125,34 @@ internal class RecordingPlayback private constructor(
             previous?.invoke()
         }
 
+        /** Retain one host-approved finished track and its checkpoint outside screen copies. */
+        inner class Finished(
+            occurrence: String,
+            private val track: Track,
+            openQuestion: () -> RecordingView.Question?,
+            submit: (RecordingView.Request) -> Unit,
+        ) {
+            private val screens = RecordingView.Selection(
+                occurrence, requireNotNull(track.rows), track.durationMs, openQuestion, submit,
+            )
+
+            fun replace(grant: Occurrence, copy: RecordingView.Selection.Saved? = null): RecordingView? {
+                if (current !== grant || !grant.availableFor(track)) return null
+                return screens.replacePlayback(copy) { RecordingPlayback(track, grant) }
+            }
+
+            fun save(view: RecordingView) = screens.save(view)
+
+            fun withdraw() = screens.withdraw()
+        }
+
         inner class Occurrence(private val track: Track, private val clip: VoiceClip) {
             private var claimed = false
 
+            fun availableFor(request: Track) = current === this && request === track && !claimed
+
             fun claim(request: Track, owner: RecordingPlayback): VoiceClip {
-                check(current === this && request === track && !claimed && owner.claiming === this)
+                check(availableFor(request) && owner.claiming === this)
                 owner.claiming = null
                 claimed = true
                 player = owner

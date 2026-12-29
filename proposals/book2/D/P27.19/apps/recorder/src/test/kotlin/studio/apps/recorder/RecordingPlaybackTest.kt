@@ -4,7 +4,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import studio.apps.recorder.play.RecordingView
 import studio.apps.recorder.play.RecordingView.Entry
 import studio.apps.recorder.play.RecordingView.MessageTarget
@@ -679,5 +681,111 @@ class RecordingPlaybackTest {
         player.close()
         audio.withdraw()
         assertEquals(listOf("fade 40", "reveal A", "release"), events.drop(5))
+    }
+
+    private val rows = lines.mapIndexed { i, line ->
+        Entry(RecordingRow(line.markMs, ContactId("a"), line.text, false), MessageTarget(ThreadId("t"), "row-$i"))
+    }
+    private val take = Track.finished(rows, 8000)
+
+    @Test fun replacementSamplesTheClipAndRequiresAFreshFocusedGrantForTheExactTake() {
+        val question = RecordingView.Question("q")
+        val requests = mutableListOf<RecordingView.Request>()
+        val screens = audio.Finished("take", take, { question }, requests::add)
+        val original = object : RecordingPlayback.VoiceClip by clip {
+            override fun confirmSilence(): Boolean {
+                events += "silent"
+                return true
+            }
+        }
+        val start = audio.select(take, original)
+        val first = assertNotNull(screens.replace(start))
+        first.scrubber.play()
+        clip.positionMs = 5200
+        assertNull(screens.replace(start))
+        val menu = assertNotNull(first.longPress(0))
+        val saved = assertNotNull(screens.save(first))
+        assertEquals(5200L, saved.positionMs)
+        assertEquals(listOf("seek 0", "play 0..<8000", "pause", "silent", "release"), events)
+        assertFailsWith<IllegalStateException> { audio.select(take, original) }
+        val copies = List(2) { saved.copy() }
+        val foreign = Selection()
+        assertNull(screens.replace(foreign.select(take, clip), saved))
+        foreign.withdraw()
+        val wrong = audio.select(Track.finished(rows, 8000), object : RecordingPlayback.VoiceClip by clip {})
+        assertNull(screens.replace(wrong, saved))
+        audio.focus(false)
+        val next = audio.select(take, object : RecordingPlayback.VoiceClip by clip {})
+        events.clear()
+        for (copy in copies) {
+            assertNull(screens.replace(start, copy))
+            assertNull(screens.replace(next, copy.copy(positionMs = 200)))
+            assertNull(screens.replace(next, copy.copy(occurrence = "other")))
+        }
+        assertTrue(events.isEmpty())
+        val restored = assertNotNull(screens.replace(next, saved))
+        assertNull(restored.audioNote)
+        assertEquals(rows[1], restored.highlighted)
+        assertFalse(restored.scrubber.playing)
+        restored.scrubber.play()
+        audio.focus(true)
+        assertEquals(listOf("seek 5200"), events)
+        restored.scrubber.play()
+        restored.tap(2)
+        menu.choose(RecordingView.Action.ANSWER)
+        assertNotNull(restored.longPress(2)).choose(RecordingView.Action.ANSWER)
+        val recent = assertNotNull(screens.save(restored))
+        assertEquals(rows[2].target, recent.selected)
+        assertEquals(listOf("seek 5200", "play 5200..<8000", "seek 7000", "pause", "release"), events)
+        val last = audio.select(take, object : RecordingPlayback.VoiceClip by clip {})
+        copies.forEach { assertNull(screens.replace(last, it)) }
+        val final = assertNotNull(screens.replace(last, recent))
+        assertEquals(rows[2], final.selected)
+        assertEquals(listOf(RecordingView.Action.SAVE), assertNotNull(final.longPress(2)).actions)
+        assertEquals(1, requests.size)
+        screens.withdraw()
+        audio.withdraw()
+        assertEquals(listOf("seek 7000", "release"), events.takeLast(2))
+    }
+
+    @Test fun unconfirmedStopBlocksBothCopiesAndAnyFurtherVoiceGrant() {
+        val screens = audio.Finished("take", take, { null }, {})
+        val unsafe = object : RecordingPlayback.VoiceClip by clip {
+            override fun confirmSilence() = false
+        }
+        val grant = audio.select(take, unsafe)
+        val view = assertNotNull(screens.replace(grant))
+        view.scrubber.play()
+        assertFailsWith<IllegalStateException> { screens.save(view) }
+        repeat(2) {
+            assertNull(screens.replace(grant))
+            assertFailsWith<IllegalStateException> { audio.select(take, clip) }
+            view.close()
+            screens.withdraw()
+            audio.withdraw()
+        }
+        assertEquals(listOf("seek 0", "play 0..<8000", "pause"), events)
+    }
+
+    @Test fun interruptedRestoreCannotPublishTheScreenOrReleaseItsSuccessor() {
+        for (fail in listOf(false, true)) {
+            events.clear()
+            val screens = audio.Finished("take", take, { null }, {})
+            val handle = object : RecordingPlayback.VoiceClip by clip {
+                override fun seek(toMs: Long) {
+                    if (fail) error("seek failed")
+                    audio.select(take, object : RecordingPlayback.VoiceClip by clip {
+                        override fun release() { events += "next release" }
+                    })
+                }
+            }
+            val grant = audio.select(take, handle)
+            if (fail) assertFailsWith<IllegalStateException> { screens.replace(grant) }
+            else assertNull(screens.replace(grant))
+            screens.withdraw()
+            assertEquals(listOf("release"), events)
+            audio.withdraw()
+            if (!fail) assertEquals(listOf("release", "next release"), events)
+        }
     }
 }
