@@ -44,6 +44,7 @@ internal class PanelCall(
 private val commands: Map<String, (PanelCall) -> Int> =
     mapOf(
         "seal" to ::sealCommand,
+        "seal-check" to ::sealCheckCommand,
     )
 
 /** Null when the command is not one of the panel's. */

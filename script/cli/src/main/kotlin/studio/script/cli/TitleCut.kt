@@ -189,7 +189,7 @@ internal class TitleCut(
     }
 }
 
-private fun TitlePack.json() = Json.encodeToJsonElement(TitlePack.serializer(), this).jsonObject
+internal fun TitlePack.json() = Json.encodeToJsonElement(TitlePack.serializer(), this).jsonObject
 
 private fun FileDirectory.json() = Json.encodeToJsonElement(FileDirectory.serializer(), this)
 
