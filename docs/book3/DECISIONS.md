@@ -315,3 +315,7 @@ Twenty-fourth round, 30 December, 02:15 IST (29 December, 20:45 UTC). First roun
     killed just before and just after the answer, and each time finds the same facts and one receipt.
 110. **The contract of a moment in a picture is settled once**, before that scene is built: event, revision of the medium, viewpoint, unit and origin of time, whether the ends of an interval belong to it, space of the picture, turn, allowed action,
     when it is shown, caption, what replaces it, saved decision, receipt. S04 writes it as a section of `CONTRACT.md` from what the code does today, reads Book 2's side (P36, P38, P48) without touching it, and puts each difference into `BOOK2.md`.
+111. Kept for S03: does the audit count a control that Compose reports with an empty rectangle? Decided only when the small test has shown whether TalkBack finds such a row (39 of the 48 findings of `A11yAuditTest`). S03 took back its own
+    sentence that all 39 are real faults, and did not land the mend; that was right. The test stays a named red one until then.
+112. **The next join may carry two named red tests**: `A11yAuditTest` (3, never green, also not in Book 1) and `BenchShotsTest` (1, its pictures come with S08's next hash). Everything else must be green, guards too. Reason: `book3/joined` as it
+    lies dies when it is opened, and fourteen crews wait on it. They are not hidden and not switched off; with both green the join counts as green.
