@@ -22,12 +22,9 @@ import studio.ui.phone.plugin.SurfaceRequest
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class CompareFormsTest {
-    /** "hand" is answered on the card until P59.14 draws it. Then this line goes. */
-    private val waiting = setOf("hand")
-
     @Test
     fun theTableDrawsEveryFormOfTheScriptAndNoOther() =
-        assertEquals(setOf("overlay", "pick") + PaperTable.FORMS - waiting, compareForms.keys)
+        assertEquals(setOf("overlay", "pick") + PaperTable.FORMS, compareForms.keys)
 
     @Test
     fun aFormThatNobodyDrawsIsAnsweredOnTheCard() =
