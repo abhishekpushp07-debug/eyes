@@ -159,6 +159,10 @@ public class ViewState(
         @IntroducedAt("1.4")
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         val ordering: Ordering? = null,
+        /** The names after the last episode run once. Killed in the dark, they come again. */
+        @IntroducedAt("1.4")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val creditsSeen: Boolean = false,
     ) {
         // The codec reads any exception here as a damaged file, so the backup can take over.
         init {
