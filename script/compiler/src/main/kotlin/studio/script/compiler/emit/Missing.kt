@@ -1,7 +1,5 @@
 package studio.script.compiler.emit
 
-import java.nio.file.Files
-import java.nio.file.Path
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
@@ -13,6 +11,8 @@ import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
+import java.nio.file.Files
+import java.nio.file.Path
 
 /** What the record beside a file, `<name>.asset.toml`, says of it. */
 public data class AssetRecord(
@@ -51,7 +51,7 @@ internal fun List<Need>.stops(
     round: RoundRelease = RoundRelease(),
     files: List<AssetFile> = emptyList(),
 ): List<Problem> =
-    filter { it.id !in round.later }.flatMap { need ->
+    filter { it.episode <= round.through }.flatMap { need ->
         val seen = files.any { it.kind == need.kind && it.matches(need.id) && it.id to it.sha256 in round.yes }
         val passed = if (seen) setOf(Lack.LIMIT, Lack.STAND_IN) else setOf(Lack.LIMIT)
         (need.lacks - passed).map { lack ->

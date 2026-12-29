@@ -5,8 +5,8 @@ package studio.script.compiler
  * other rule of a release holds for it as well.
  */
 public data class RoundRelease(
-    /** What only an episode after the round shows. It is cut out of the build, so it may still be open. */
-    val later: Set<String> = emptySet(),
+    /** The last episode of the build. What only a later one shows is cut out of it and may still be missing. */
+    val through: Int = Int.MAX_VALUE,
     /** Each stand-in he said yes to, with the SHA-256 of the file he looked at. */
     val yes: Set<Pair<String, String>> = emptySet(),
 )

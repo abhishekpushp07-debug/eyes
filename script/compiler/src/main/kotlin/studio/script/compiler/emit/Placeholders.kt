@@ -31,8 +31,8 @@ public object Placeholders {
         season: CheckedSeason,
         assets: AssetManifest,
         release: Boolean = false,
-        /** What only a left-out episode shows, so a release does not need its file. */
-        later: Set<String> = emptySet(),
+        /** The last episode of the build: a release can do without the files of a later one. */
+        through: Int = Int.MAX_VALUE,
     ): Outcome<List<EpisodePack>> {
         val problems = mutableListOf<Problem>()
         val packs =
@@ -40,7 +40,7 @@ public object Placeholders {
                 val header = lowered.pack.header
                 require(header.title == source.manifest.id)
                 val episode = season.tree.episodes.first { it.number == header.episode }
-                val needed = { asset: String -> release && asset !in later }
+                val needed = release && header.episode <= through
                 val resolver = MediaRefs(lowered, Anchors(season.tree, episode), assets, needed, problems)
                 val info = InfoPages.forEpisode(source.cast, season.tree, episode)
                 problems.addAll(info.problemsOrEmpty())
@@ -62,8 +62,7 @@ private class MediaRefs(
     val lowered: LoweredEpisode,
     val anchors: Anchors,
     val assets: AssetManifest,
-    /** Whether this build cannot do without a file. */
-    val needed: (String) -> Boolean,
+    val release: Boolean,
     val problems: MutableList<Problem>,
 ) {
     private val episode = anchors.episode
@@ -137,7 +136,7 @@ private class MediaRefs(
         val asset = find(id, kind, ref)
         val aspect = aspect(ref, asset)
         val brief =
-            if (kind == "image" && asset == null && !needed(id)) {
+            if (!release && kind == "image" && asset == null) {
                 cardUnder(pc, ref)?.description?.takeIf(String::isNotBlank) ?: publicLabel(pc, ref)
             } else {
                 null
@@ -165,7 +164,7 @@ private class MediaRefs(
         ref: SourceRef,
     ): AssetFile? {
         val asset = assets.files.firstOrNull { it.kind == kind && it.matches(id) }
-        if (asset == null && needed(id)) {
+        if (release && asset == null) {
             val message = "Episode ${episode.number} requires $kind $id"
             problems.add(Problem(ProblemCode.ASSET_MISSING, Severity.ERROR, message, ref))
         }
