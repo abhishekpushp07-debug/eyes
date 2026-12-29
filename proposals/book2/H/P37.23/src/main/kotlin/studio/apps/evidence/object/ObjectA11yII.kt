@@ -5,7 +5,7 @@ internal class ObjectA11yII(
     first: Item,
     second: Item? = null,
     private val pair: PairLabels? = null,
-    private val light: LightLabels? = null,
+    light: LightLabels? = null,
     private val send: (Request) -> Unit,
     private val announce: (String) -> Unit,
 ) {
@@ -50,7 +50,15 @@ internal class ObjectA11yII(
     private val items = listOfNotNull(first, second).map {
         it.copy(parts = it.parts.toList(), states = it.states.toList())
     }
-    private val directions = light?.run { listOf(left, right, above, low) }.orEmpty()
+    private val directions = light?.run {
+        listOf(
+            left.trim() to Request.SetLight(Direction.Left),
+            right.trim() to Request.SetLight(Direction.Right),
+            above.trim() to Request.SetLight(Direction.Above),
+            low.trim() to Request.SetLight(Direction.Low),
+        )
+    }.orEmpty()
+    private val validLights = directions.map { it.first }.distinctLabels()
     private var token: Any? = null
     private val previous = arrayOfNulls<String>(items.size)
 
@@ -69,7 +77,7 @@ internal class ObjectA11yII(
         token = null
         val rows = listOfNotNull(first, second)
         if (items.size != rows.size || (items.size == 2) != (pair != null) || (pair != null) != (linked != null) ||
-            !items.map { it.asset }.distinctLabels() || !directions.distinctLabels() ||
+            !items.map { it.asset }.distinctLabels() || !validLights ||
             items.indices.any { !items[it].accepts(rows[it]) } ||
             (pair != null && (!listOf(pair.upper, pair.lower).distinctLabels() || pair.link.isBlank()))
         ) {
@@ -110,7 +118,7 @@ internal class ObjectA11yII(
 
     private fun publish(groups: List<Group>, linked: Boolean?, action: (String, Request) -> Action): Screen? {
         val current = token
-        val lights = directions.mapIndexed { i, label -> action(label, Request.SetLight(Direction.entries[i])) }
+        val lights = directions.map { (label, request) -> action(label, request) }
         val link = pair?.let { Choice(action(it.link, Request.Link(linked != true)), linked == true) }
         groups.forEachIndexed { index, group ->
             val label = group.states.firstOrNull { it.selected }?.action?.label

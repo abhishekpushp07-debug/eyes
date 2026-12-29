@@ -46,7 +46,8 @@ class ObjectA11yIITest {
         assertTrue(plain.objects.single().parts.all { it.readEntry == null })
         assertEquals(listOf("From left", "From right", "From above", "Low"), plain.lights.map { it.label })
         plain.lights.forEach { assertTrue(it.activate()) }
-        assertEquals(Direction.entries.map { Request.SetLight(it) }, requests)
+        val order = listOf(Direction.Left, Direction.Right, Direction.Above, Direction.Low)
+        assertEquals(order.map { Request.SetLight(it) }, requests)
         val entries = mutableMapOf("p4" to "0 7")
         val bow = ui.show(Shown(entries = entries))!!.objects.single().parts.single { it.action.label == "Bow" }
         entries["p4"] = "different"
@@ -54,6 +55,75 @@ class ObjectA11yIITest {
         assertEquals(listOf("0 7"), speech)
         assertTrue(bow.action.activate())
         assertEquals(Request.Pick("b", "p4"), requests.last())
+    }
+
+    @Test fun heldLightRejectsNamesThatDifferOnlyByOuterWhitespace() {
+        val ambiguous = light.copy(right = " From left\t")
+        assertNull(session(key, held = ambiguous).show(Shown()))
+        val valid = session(key, held = light.copy(low = " Low ")).show(Shown())!!
+        assertTrue(valid.lights.single { it.label == "Low" }.activate())
+        assertEquals(listOf(Request.SetLight(Direction.Low)), requests)
+        assertTrue(speech.isEmpty())
+    }
+
+    @Test fun heldLightMovesBothUnlinkedObjectsAndSurvivesFallbackWithoutStaleActions() {
+        // Preset angles belong to the fake host. The controls send only directions.
+        val poses = mapOf(
+            Direction.Left to ViewPose(0f, 0f, 1f, null, 270f, 40f),
+            Direction.Right to ViewPose(0f, 0f, 1f, null, 90f, 40f),
+            Direction.Above to ViewPose(0f, 0f, 1f, null, 0f, 80f),
+            Direction.Low to ViewPose(0f, 0f, 1f, null, 90f, 5f),
+        )
+        fun item(id: String) = ObjectPair.Item(
+            id, 1.0, poses.getValue(Direction.Above),
+            poses.map { (side, pose) -> ObjectPair.Still("$id-$side", pose) }, 1L,
+        )
+        val viewer = ObjectPair.BufferViewer({ 0L }, { _, _ -> ObjectPair.Growth(1, 0) }) { _, _, _, _ -> true }
+        ObjectPair(item("b"), item("c"), ObjectPair.Tier.Reference, viewer).use { pair ->
+            val ui = ObjectA11yII(key, key.copy(asset = "c"), labels, light, send = { request ->
+                when (request) {
+                    is Request.Link -> pair.linked = request.enabled
+                    is Request.SetLight -> {
+                        requests.add(request)
+                        val pose = poses.getValue(request.direction)
+                        pair.light(pose.lightAzimuth, pose.lightElevation)
+                    }
+                    else -> error("Unexpected action")
+                }
+            }, announce = speech::add)
+            fun bind() = ui.show(Shown(), Shown(), pair.linked)!!
+            fun checkFrames(direction: Direction, live: Boolean) {
+                val frames = pair.frames(100.0)
+                assertEquals(listOf("b", "c"), frames.map { it.asset })
+                for (frame in frames) {
+                    assertEquals(poses.getValue(direction), frame.pose)
+                    assertEquals(live, frame.live)
+                    assertEquals(if (live) null else "${frame.asset}-$direction", frame.still)
+                }
+            }
+            assertTrue(bind().linkSwitch!!.action.activate())
+            assertFalse(pair.linked)
+            val live = bind()
+            checkFrames(Direction.Above, true)
+            assertTrue(live.lights.single { it.label == "From right" }.activate())
+            checkFrames(Direction.Right, true)
+            pair.useStills()
+            val stills = bind()
+            live.lights.forEach { assertFalse(it.activate()) }
+            checkFrames(Direction.Right, false)
+            assertTrue(stills.lights.single { it.label == "Low" }.activate())
+            checkFrames(Direction.Low, false)
+            assertTrue(bind().lights.single { it.label == "From left" }.activate())
+            checkFrames(Direction.Left, false)
+            val last = bind()
+            assertTrue(last.lights.single { it.label == "From above" }.activate())
+            checkFrames(Direction.Above, false)
+            ui.close()
+            last.lights.forEach { assertFalse(it.activate()) }
+            val order = listOf(Direction.Right, Direction.Low, Direction.Left, Direction.Above)
+            assertEquals(order.map { Request.SetLight(it) }, requests)
+            assertTrue(speech.isEmpty())
+        }
     }
 
     @Test fun pairKeepsIdenticalHotspotNamesSeparateAndLinkIsASwitch() {
