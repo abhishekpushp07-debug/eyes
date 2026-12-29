@@ -151,8 +151,13 @@ internal class EpisodeMetrics(
         val words: ReadingRange?,
         val carries: CarrySummary,
         val notes: WriterNotes,
+        val audience: Audience,
+    )
+
+    /** How many came to each ending of a rule, and whom they suspected that night. */
+    data class Audience(
         val endingCounts: List<List<Int>>,
-        val suspects: String? = null,
+        val suspects: String?,
     )
 
     fun record(trace: RunTrace<World, Input>) {
@@ -178,8 +183,7 @@ internal class EpisodeMetrics(
             lengths.takeIf { it.isNotEmpty() }?.let(PathLength::summarize),
             carries,
             writer.notes(seen, checks, season),
-            choices.map { it.counts(seen.flags) },
-            beliefs.line(),
+            Audience(choices.map { it.counts(seen.flags) }, beliefs.line()),
         )
     }
 }

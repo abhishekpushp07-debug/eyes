@@ -195,7 +195,7 @@ internal object SimReport {
                         "$sides/${coverage.branches.size * TWO} branch sides, $options/${coverage.options.size} options",
                 )
                 appendLine("- **Distinct outcomes carried forward** ${episode.carries.distinct}")
-                episode.suspects?.let { appendLine("- **Whom they suspect** $it") }
+                episode.audience.suspects?.let { appendLine("- **Whom they suspect** $it") }
                 val notes = episode.notes
                 section("First choices above 80% among random players", notes.choices)
                 section("Proofs most routes could not win", notes.proofs)

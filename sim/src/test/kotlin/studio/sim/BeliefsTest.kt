@@ -49,7 +49,13 @@ internal class BeliefsTest {
 
     @Test
     fun aHundredRobotsGiveTheWriterOneLineAnEveningAndNoneOfThemIsInIt() {
-        val episodes = packs.map { LoweredEpisode(it, OpSourceMap(it.ops.map { SourceRef("night.txt", FIRST, FIRST) })) }
+        val episodes =
+            packs.map {
+                LoweredEpisode(
+                    it,
+                    OpSourceMap(it.ops.map { SourceRef("night.txt", FIRST, FIRST) }),
+                )
+            }
         val page =
             SimReport.markdown(
                 Playtest(title, episodes, emptyList()).run(ROBOTS, SEED),
