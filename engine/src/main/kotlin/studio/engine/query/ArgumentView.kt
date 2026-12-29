@@ -22,7 +22,9 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
+import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
+import studio.script.model.ir.parts
 
 public typealias ArgumentView = InteractionView.ArgumentView
 
@@ -73,12 +75,12 @@ private fun EpisodePack.slotCounts(index: Int): Set<Int> =
     interactions[index]
         .options
         .flatMap { option ->
-            option.targets.mapNotNull { target ->
-                val item = (target as? Target.Against)?.target ?: target
-                when (item) {
-                    is Target.Pick -> null
-                    is Target.Sequence -> item.items.size
-                    else -> SINGLE
+            option.targets.flatMap { target ->
+                when (val item = (target as? Target.Against)?.target ?: target) {
+                    is Target.Pick -> emptyList()
+                    is Target.Sequence -> listOf(item.items.size)
+                    is SetOf -> (item.enough..item.items.size).toList()
+                    else -> listOf(SINGLE)
                 }
             }
         }.toSet()
@@ -192,13 +194,17 @@ private fun TitleSession.containsSources(
     items: List<Target>,
 ): Boolean {
     val sources = board.evidence.mapTo(mutableSetOf()) { it.first }
-    if (items.all(sources::contains)) return state.value === frame
+    if (items.all { it.liesIn(sources) }) return state.value === frame
     for (file in argumentFiles(frame)) {
         sources.add(Target.File(file.file.id))
         file.passages.mapTo(sources) { it.first }
     }
-    return state.value === frame && items.all { it in sources }
+    return state.value === frame && items.all { it.liesIn(sources) }
 }
+
+/** A phrase or a panel is as visible as the thing it belongs to. */
+private fun Target.liesIn(sources: Set<Target>): Boolean =
+    this in sources || parts().let { inside -> inside.isNotEmpty() && inside.all { it.liesIn(sources) } }
 
 private fun ArgumentView.submittedItems(answer: Target): List<Target>? {
     val claims = fields["claim"] as? JsonArray
@@ -210,6 +216,9 @@ private fun ArgumentView.submittedItems(answer: Target): List<Target>? {
             if (claims.none { (it as? JsonObject)?.get("id") == JsonPrimitive(choice.claim.value) }) return null
             choice.target
         }
-    if (target !is Target.Sequence) return listOf(target)
-    return target.items.takeUnless { target.openTail || it.size <= SINGLE }
+    return when (target) {
+        is SetOf -> target.items.toList()
+        is Target.Sequence -> target.items.takeUnless { target.openTail || it.size <= SINGLE }
+        else -> listOf(target)
+    }
 }
