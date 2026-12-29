@@ -1,7 +1,9 @@
 package studio.script.compiler.bind
 
 import studio.kernel.AppId
+import studio.kernel.PinId
 import studio.kernel.SourceRef
+import studio.script.compiler.resolve.PinRecord
 import studio.script.model.ir.Target
 import studio.script.model.nearestKey
 
@@ -57,6 +59,9 @@ internal class TargetScope(
     val file: BindingFile,
     val apps: Set<AppId>,
 ) {
+    /** The papers a player can hold here. */
+    val pins: Map<PinId, PinRecord> = anchors.tree.pins.upTo(anchors.episode.number)
+
     fun target(
         raw: String,
         ref: SourceRef,
@@ -69,6 +74,12 @@ internal class TargetScope(
 
     /** What to say about [raw] when it names nothing: the right form, or the nearest word that has one. */
     fun advice(raw: String): String {
+        val later = (anchors.tree.pins.pins - pins.keys).entries.find { (id) -> "pin(${id.value})" in raw }
+        if (later !=
+            null
+        ) {
+            return "${later.key.value} is first found in episode ${later.value.episode}, nobody can show it here"
+        }
         val word = raw.substringBefore('(').trim()
         val head = TargetHeads.all[word]
         if (head != null) return "Unknown or malformed target $raw. Such an answer looks like ${head.example}"

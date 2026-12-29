@@ -67,8 +67,7 @@ internal object PhoneTargets {
         return if (known) Target.Hotspot(AssetId(asset), region) else null
     }
 
-    fun pin(call: TargetCall): Target? =
-        PinId(call.arg).takeIf { it in call.scope.anchors.tree.pins.pins }?.let(Target::Pin)
+    fun pin(call: TargetCall): Target? = PinId(call.arg).takeIf { it in call.scope.pins }?.let(Target::Pin)
 
     fun info(call: TargetCall): Target? = infoTarget(call.scope.file, call.arg)
 
