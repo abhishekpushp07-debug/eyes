@@ -102,6 +102,27 @@ internal class WallTableTest {
     }
 
     @Test
+    fun anOpeningFilmIsShortAndHasWords() {
+        fun faults(change: FilmDef.() -> FilmDef) = FilmTable(listOf(film.change()), film.id).faults()
+        assertEquals(emptyList(), faults { this })
+        assertEquals(emptyList(), faults { copy(size = size.copy(frames = 3_000)) })
+        assertEquals(
+            "the opening film runs longer than two minutes",
+            faults {
+                copy(size = size.copy(frames = 3_001))
+            }.single(),
+        )
+        assertEquals(
+            "the opening film has no words for somebody who cannot see it",
+            faults { copy(words = words.copy(seen = emptyList())) }.single(),
+        )
+        assertEquals(
+            "the opening film 'none' is not among the films",
+            FilmTable(listOf(film), AssetId("none")).faults().single(),
+        )
+    }
+
+    @Test
     fun everyFaultOfAWallIsNamed() {
         fun faults(vararg feeds: WallFeed) = wall.copy(feeds = feeds.toList()).faults(films)
         assertEquals("a wall has two to six cameras", faults(gate).single())

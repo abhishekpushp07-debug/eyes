@@ -1,0 +1,54 @@
+# Test films. A frame beside a way in is the first with him in the picture, beside a way out the first without him.
+
+[yard-door]
+scene = "yard"
+frames = 105
+dark = { window-left = 90 }
+actors = [{ who = "hat", path = [[6, "left"], [75, "door"]] }]
+
+[yard-edge]
+scene = "yard"
+frames = 75
+actors = [{ who = "bag", path = [[4, "door"], [62, "right"]] }]
+
+[gate-van]  # The same van in the same ten seconds: its middle passes both cameras at frame 33.
+scene = "gate"
+frames = 90
+actors = [
+  { who = "van", path = [[24, "street-left"], [43, "street-right"]] },
+  { who = "bag", path = [[0, [11, 7]], [80, "street-left"]] },
+]
+
+[street-van]
+scene = "street"
+frames = 90
+actors = [{ who = "van", path = [[20, "road-right"], [47, "road-left"]] }]
+
+[corridor-corner]
+scene = "corridor"
+frames = 75
+actors = [{ who = "hat", path = [[0, "near"], [60, "left"]] }]
+
+[stairs-up]
+scene = "stairs"
+frames = 90
+dark = { window = 45 }
+actors = [{ who = "bag", path = [[3, "left"], [22, "foot"], [58, "top"], [80, "door"]] }]
+
+[store-one]  # Two takes of one shot: in the second the red case is gone.
+scene = "store"
+frames = 60
+actors = [{ who = "hat", path = [[0, "shelf"], [12, "shelf"], [56, "door"]] }]
+
+[store-two]
+like = "store-one"
+missing = ["case"]
+
+[street-count]
+scene = "street"
+frames = 150
+actors = [
+  { who = "hat", path = [[0, "middle"], [66, "right"]] },
+  { who = "bag", path = [[10, "right"], [140, "left"]] },
+  { who = "van", path = [[90, "road-left"], [118, "road-right"]] },
+]
