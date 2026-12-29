@@ -376,10 +376,10 @@ Done when:
 Depends on: P52.14
 
 Files:
-- `ui/phone/src/main/kotlin/studio/ui/phone/phone/HandOver.kt`
-- `ui/phone/src/main/kotlin/studio/ui/phone/phone/HandOverMotion.kt`
+- `ui/phone/src/main/kotlin/studio/ui/phone/phone/`
 - `ui/phone/src/test/kotlin/studio/ui/phone/HandOverTest.kt`
-- `ui/phone/src/test/kotlin/studio/ui/phone/HandOverLiveTest.kt`
+- `ui/phone/src/test/kotlin/studio/ui/phone/HandOverStoryTest.kt`
+- `ui/phone/src/test/kotlin/studio/ui/phone/HandOverShotsTest.kt`
 
 The heart of the phase. The old phone sleeps: screen dark, one short click. It is lowered. 0.6 seconds with the hour alone in the dark; when the clock goes
 back, the figures run back. The other phone comes up with the colour of its own case, its lock screen, its clock and the stack of what came. To unlock it is to
@@ -388,10 +388,12 @@ change in one sitting on it is half as long. Back, home and the recents gesture 
 
 Contract:
 ```kotlin
-@Composable internal fun HandOver(from: PhoneLook, to: PhoneLook, hour: StoryInstant, meanwhile: Meanwhile, onTaken: () -> Unit)
+@Composable internal fun HandOver(play: HandOverPlay, clock: TextStyle, phone: @Composable () -> Unit)
 ```
+[phone] is the real page of the new phone. It waits dark and out of reach and is then raised, so there is one lock screen and to unlock it is to take it.
 Done when:
 - [SHOT] six frames, tall and 360 dp, dark and light, font 1.0 and 1.5; the clock going back; reduced motion
+- [JVM] no frame shows the new lock screen, or its hour, before the picture has come to it
 - [JVM] the state machine: a rotation, a press of back or a killed process at each of its five moments ends on the right phone
 - [DEV] five people say whose phone it is and what hour, after every change
 
