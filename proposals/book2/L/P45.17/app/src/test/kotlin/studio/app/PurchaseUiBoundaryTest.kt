@@ -44,17 +44,6 @@ class PurchaseUiBoundaryTest {
     private val sessions = RestorePurchases.Sessions()
     private var ownershipQueries = 0
     private var ownershipFailure: StoreFailure? = null
-    private val countedStore = object : Store by store {
-        override suspend fun owned(): StoreResult<List<BuyState.Purchased>> {
-            ownershipQueries++
-            return ownershipFailure?.let(::Failure) ?: store.owned()
-        }
-
-        override suspend fun acknowledge(token: String): StoreResult<Unit> {
-            acknowledgements++
-            return store.acknowledge(token)
-        }
-    }
 
     private inner class Host(dir: Path) {
         private val progress = dir.resolve("completed")
@@ -73,14 +62,39 @@ class PurchaseUiBoundaryTest {
         private lateinit var session: RestorePurchases
         val sheet = OfferSheet(words, coverage, coverage.keys, emptyMap())
         private val binding = sessions.replace()
+        private val bound = store.forSession(binding::current)
+        private val countedStore = object : Store by bound {
+            override suspend fun owned(): StoreResult<List<BuyState.Purchased>> {
+                ownershipQueries++
+                return ownershipFailure?.let(::Failure) ?: bound.owned()
+            }
+
+            override suspend fun acknowledge(token: String): StoreResult<Unit> {
+                acknowledgements++
+                return bound.acknowledge(token)
+            }
+        }
         private val pending = dir.resolve("pending")
         val line = BuyProgress(pass, "waiting", restoredPending =
             if (Files.exists(pending)) ProductId(Files.readString(pending)) else null) { it.name }
+        private val restored = line.row.takeIf { it.action == Action.None }
+        private val payment = restored?.let { store.pendingAttempt(pass) }
         lateinit var callback: suspend (BuyState) -> StoreResult<Entitlements>
             private set
 
+        // Synthetic authority only. Revoke the exact pending payment on the same writer as the marker.
+        fun cancelRestored(): Boolean {
+            if (restored == null || !binding.current() || line.row !== restored || !waiting()) return false
+            if (payment == null || store.pendingAttempt(pass) !== payment) return false
+            store.revoke(pass)
+            Files.delete(pending)
+            line.cancelPending(pass, restored)
+            return true
+        }
+
         fun pressPassRow(): OfferSheet.Offer? {
-            if (!binding.current() || current != null || line.row.action !in setOf(Action.Offer, Action.Retry)) return null
+            if (!binding.current() || current != null) return null
+            if (line.row.action !in setOf(Action.Offer, Action.Retry)) return null
             return sheet.pressPassRow(OfferSheet.Surface.TitlePage, 2, pass)
         }
 
@@ -138,7 +152,7 @@ class PurchaseUiBoundaryTest {
             store.revoke(pass)
             // This host omits the P45.10 removal plan. A separate complete query drives P45.11.
             check(refresh() == Failure(StoreFailure.Rejected))
-            check(store.owned() == Value(emptyList<BuyState.Purchased>()))
+            check(bound.owned() == Value(emptyList<BuyState.Purchased>()))
             val decision = RevokePolicy.decide(disk.read(), Value(emptySet()), current, Removal.Refunded, refunds)
             check(decision.removals == mapOf(pass to Removal.Refunded))
             for ((id, reason) in decision.removals) check(disk.remove(id, reason) == reason)
@@ -186,11 +200,11 @@ class PurchaseUiBoundaryTest {
             check(current == null && row() == NeedsPass(pass) && line.row.action == Action.Offer)
             val request = checkNotNull(pressPassRow())
             check(request.price == null && !request.buyEnabled && line.pressBuy(sheet) == null)
-            sheet.details(request, store.details(listOf(request.product)))
+            sheet.details(request, bound.details(listOf(request.product)))
             return checkNotNull(sheet.visible)
         }
 
-        suspend fun buy(outcome: BuyState): StoreResult<Entitlements> {
+        suspend fun buy(outcome: BuyState, onLaunch: () -> Unit = {}): StoreResult<Entitlements> {
             val shown = offer()
             check(shown.available == listOf(2) && shown.price == details.formattedPrice && shown.buyEnabled)
             val attempt = checkNotNull(line.pressBuy(sheet))
@@ -210,7 +224,10 @@ class PurchaseUiBoundaryTest {
             store.outcomes += outcome
             presses++
             var result: StoreResult<Entitlements>? = null
-            store.buy(attempt.product).collect { result = deliver(it) }
+            bound.buy(attempt.product).collect {
+                result = deliver(it)
+                if (it == BuyState.Launching) onLaunch()
+            }
             return checkNotNull(result)
         }
 
@@ -364,6 +381,69 @@ class PurchaseUiBoundaryTest {
             check(reopened.waiting() && reopened.line.row == BuyProgress.Row(Action.None, "waiting"))
             check(reopened.pressPassRow() == null && presses == 1)
         }
+    }
+
+    @Test fun restoredCancellationSurvivesOfflineRecreation() = runBlocking {
+        check(first().buy(BuyState.Pending) is Value)
+        ownershipFailure = StoreFailure.Unavailable
+        val restored = Host(files.root.toPath())
+        restored.start()
+        check(restored.waiting() && restored.pressPassRow() == null)
+        val before = ownershipQueries
+        check(restored.cancelRestored() && !restored.cancelRestored())
+        check(ownershipQueries == before && store.pendingAttempt(pass) == null)
+        check(!restored.waiting() && restored.line.row == BuyProgress.Row(Action.Offer))
+        val reopened = Host(files.root.toPath())
+        reopened.start()
+        check(!reopened.waiting() && reopened.offer().buyEnabled && presses == 1)
+        check(reopened.history().contentEquals(byteArrayOf(1)))
+        reopened.locked()
+    }
+
+    @Test fun replacingHostDuringLaunchLeavesTheScriptUntouched() = runBlocking {
+        val old = first()
+        lateinit var returned: Host
+        check(old.buy(paid) { returned = Host(files.root.toPath()) } == Failure(StoreFailure.Rejected))
+        check(store.outcomes.single() == paid && store.owned() == Value(emptyList<BuyState.Purchased>()))
+        check(old.pressPassRow() == null && old.callback(BuyState.Cancelled) == Failure(StoreFailure.Rejected))
+        returned.start()
+        returned.locked()
+        check(!returned.waiting() && returned.offer().buyEnabled && presses == 1)
+    }
+
+    @Test fun delayedRestoredCancellationCannotCrossReplacementOrASecondPress() = runBlocking {
+        check(first().buy(BuyState.Pending) is Value)
+        val previous = Host(files.root.toPath())
+        previous.start()
+        val late = previous::cancelRestored
+        val current = Host(files.root.toPath())
+        current.start()
+        check(previous.line.row == current.line.row && previous.line.row !== current.line.row)
+        check(!late() && current.waiting() && current.pressPassRow() == null)
+        val cancel = current::cancelRestored
+        check(cancel())
+        check(current.buy(BuyState.Pending) is Value)
+        val second = checkNotNull(store.pendingAttempt(pass))
+        val before = ownershipQueries
+        check(!late() && !cancel() && ownershipQueries == before)
+        check(current.waiting() && current.line.row == BuyProgress.Row(Action.None, "waiting"))
+        current.locked()
+        check(store.settle(second, paid))
+        check(current.refresh() is Value && current.row() == EpisodeAccess.Ready)
+        check(!current.waiting() && presses == 2 && current.fetches == 1 && acknowledgements == 1)
+    }
+
+    @Test fun settlementBeforeRefreshInvalidatesRestoredCancellation() = runBlocking {
+        check(first().buy(BuyState.Pending) is Value)
+        val restored = Host(files.root.toPath())
+        restored.start()
+        val cancel = restored::cancelRestored
+        store.settle(paid)
+        check(!cancel() && restored.waiting() && restored.pressPassRow() == null)
+        restored.locked()
+        check(restored.refresh() is Value && !cancel() && !restored.waiting())
+        check(restored.line.row == BuyProgress.Row(Action.Delivery) && restored.row() == EpisodeAccess.Ready)
+        check(presses == 1 && restored.fetches == 1 && acknowledgements == 1)
     }
 
     @Test fun cancelledReturnsToOffer() = runBlocking {
