@@ -4,6 +4,7 @@ import android.content.Context
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -12,10 +13,14 @@ import kotlinx.serialization.json.put
 import studio.app.MINI_ID
 import studio.kernel.AppDispatchers
 import studio.kernel.Hash
+import studio.kernel.TitleId
 import studio.platform.AssetPackSource
 import studio.platform.seal.DoorKeys
 import studio.platform.seal.TitleSeal
 import studio.script.model.CanonicalJson
+import studio.script.model.CatalogEntry
+import studio.script.model.TitleManifest
+import studio.script.model.pack.TitlePack
 import studio.script.model.seal.BuildMark
 import studio.script.model.seal.DoorPlace
 import studio.script.model.seal.Invitation
@@ -80,6 +85,28 @@ internal class SealedMini(
         return AssetPackSource(app, dispatchers, release = false, seal = TitleSeal({ trusted }, DoorKeys(app)))
     }
 
+    /** A second title of the same studio in the same build, signed and open to everybody. */
+    fun beside(id: TitleId) {
+        val old = checkNotNull(TitlePack.decode(bytesOf("title.pack")).getOrNull())
+        val manifest = with(old.manifest) { TitleManifest(id, name, version, engineApi, seasons = seasons) }
+        val pack = old.copy(manifest = manifest, catalog = CatalogEntry.from(manifest)).encode()
+        val files = paths.associateWith(::bytesOf) + ("title.pack" to pack)
+        val rows =
+            files.map { (path, bytes) ->
+                buildJsonObject {
+                    put("path", path)
+                    put("size", bytes.size)
+                    put("sha256", Hash.sha256(bytes).hex)
+                }
+            }
+        val text = index + mapOf("title" to JsonPrimitive(id.value), "files" to JsonArray(rows))
+        val list = CanonicalJson.encode(JsonObject.serializer(), JsonObject(text))
+        val statement = SealStatement(id, ONE, Hash.sha256(list).hex, days, emptyList()).encode()
+        val signature = PackSignature.sign(statement, signer).encode()
+        val all = files + mapOf("index.json" to list, "seal.json" to statement, "seal.sig" to signature)
+        for ((path, bytes) in all) write(path, bytes, id)
+    }
+
     private fun sealed(
         path: String,
         bytes: ByteArray,
@@ -91,7 +118,8 @@ internal class SealedMini(
     private fun write(
         path: String,
         bytes: ByteArray,
-    ) = File(app.filesDir, "titles/mini/$path").apply { parentFile?.mkdirs() }.writeBytes(bytes)
+        id: TitleId = MINI_ID,
+    ) = File(app.filesDir, "titles/$id/$path").apply { parentFile?.mkdirs() }.writeBytes(bytes)
 
     private companion object {
         const val ONE = 1

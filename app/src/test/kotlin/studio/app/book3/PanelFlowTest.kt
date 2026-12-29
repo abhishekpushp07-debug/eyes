@@ -19,6 +19,7 @@ import studio.engine.session.Intent
 import studio.engine.session.TitleSession
 import studio.engine.world.EpisodeKey
 import studio.kernel.SeasonId
+import studio.kernel.TitleId
 import studio.panel.AfterAnswer
 import studio.panel.AfterQuestion
 import studio.panel.LostWhy
@@ -160,6 +161,30 @@ internal class PanelFlowTest {
         assertFalse(AfterQuestion.NEXT_TONIGHT in desk.open(line))
         assertTrue(AfterQuestion.HARDEST in desk.open(line))
     }
+
+    @Test
+    fun aTitleWithoutDoorsBesideOneWithADoorIsLeftAlone() =
+        runTest {
+            val other = TitleId("another")
+            val mini = SealedMini(app, PanelReply.write(emptyList()))
+            val packs = mini.install(TestDispatchers(testScheduler).dispatchers)
+            mini.beside(other)
+            assertTrue(packs.titles().containsAll(listOf(other, MINI_ID)), "${packs.titles()}")
+            assertNotNull(packs.title(other).getOrNull(), "${packs.title(other)}")
+            val host = host(packs)
+            comesIn(host, packs, mini.invitation)
+            assertEquals(setOf(MINI_ID), host.invitedTo.value)
+            host.openPage(other)
+            host.atDesk(other) { it.fell() }
+            assertNull(host.ask(other)?.join()?.let { host.steps.now.value })
+            assertNull(host.page.value)
+            assertTrue(host.replies(other).isEmpty())
+            assertFalse(host.save(other) { true })
+            assertEquals(listOf(MINI_ID.value), folder.list()?.toList())
+            assertTrue(host.leave(MINI_ID))
+            assertNotNull(packs.title(other).getOrNull(), "the other one is still open")
+            assertNotNull(packs.lock(MINI_ID))
+        }
 
     @Test
     fun aBuildWithoutDoorsHasNoDeskAndNoFile() =
