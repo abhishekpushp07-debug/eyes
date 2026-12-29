@@ -76,6 +76,34 @@ internal class SpokenListTest : AnswerHands() {
             assertEquals(0, given.size)
         }
 
+    /** With large letters only a few lines have room. The one that is heard now is among them. */
+    @Test
+    fun theLineWhereTheFilmStandsIsAlwaysInSight() =
+        asks(Ask.MOMENT, font = 2f) {
+            press(LIST)
+            val seen = { row("Guard: Go.").run { boundsInRoot.height to size.height.toFloat() } }
+            assertEquals(0f, seen().first)
+            page.go(190)
+            turn(30)
+            assertEquals("all of it", seen().second, seen().first)
+        }
+
+    @Test
+    fun atTheBeginningItIsReadFromTheTopUntilTheFilmRuns() {
+        val long = "The yard lies still, and nobody has shut the gate behind the last car that drove out of it this evening."
+        val seen = MomentMark(0, 200, long)
+        film = film.copy(words = FilmWords(listOf(seen)))
+        asks(Ask.MOMENT, font = 2f) {
+            press(LIST)
+            turn(30)
+            val whole = { words: String -> nodes().last { words in it.said }.run { boundsInRoot.height >= size.height } }
+            assertEquals(true to false, whole("A film of 10 seconds") to whole("lies still"))
+            page.toggle()
+            turn(30)
+            assertEquals(false to true, whole("A film of 10 seconds") to whole("lies still"))
+        }
+    }
+
     @Test
     fun aThingIsChosenInTheLastLineInWhichItIsSeen() {
         val seen = listOf(MomentMark(10, 60, "The yard lies still"), MomentMark(40, 60, "A cat runs"))

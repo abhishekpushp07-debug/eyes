@@ -17,7 +17,9 @@ CUTS = [
  ("silent while it runs", "k", "if (here && !runs)", "if (here && (!runs || {on}))"),
  ("where the picture stands is said", "k", "if (here && ", "if (here && {off} && "),
  ("where a touch goes is said", "k", "            onClick(goes, null)\n", ""),
- ("a chosen line is seen", "k", "BringIntoViewRequester() }", "BringIntoViewRequester() }"),
+ ("a chosen line is seen", "k", "        sight.bringIntoView()\n", ""),
+ ("from the top at the beginning", "k", "(!runs && place.at() == BEGIN)", "(!runs && place.at() == BEGIN && {off})"),
+ ("in sight when it runs", "k", "LaunchedEffect(here, runs)", "LaunchedEffect(here, if ({on}) 0 else runs)"),
  ("a choice says that it is chosen", "k", "semantics { selected = chosen }", "semantics { selected = chosen && {off} }"),
  ("seconds are rounded up", "k", "-(-state.film.size.frames).floorDiv(state.film.size.fps)", "(state.film.size.frames.floorDiv(state.film.size.fps) + (if ({on}) 1 else 0))"),
  ("things only when one is asked", "k", "Ask.THING in answer.asks)", "(Ask.THING in answer.asks || {on}))"),
@@ -36,6 +38,7 @@ CUTS = [
  ("not a frame too late", "k", "if (late && own", "if ((late || {on}) && own"),
  ("holes are in the list", "w", "val holes = lanes.holes.map", "val holes = lanes.holes.filter { {off} }.map"),
  ("in order of time", "w", ".sortedBy { it.from }", ".sortedBy { if ({on}) 0L else it.from }"),
+ ("a hole is heard at once", "w", "for (hole in state.lanes.holes) Text", "for (hole in state.lanes.holes) if ({off}) Text"),
  ("a hole is marked", "w", "{ state.mark(line.hole) }", "{ if ({off}) state.mark(line.hole) }"),
  ("ways where he stands", "w", "if (index == now) WaysOn(state)", "if (index == (if ({on}) 0 else now)) WaysOn(state)"),
  ("a hole is no place to stand", "w", "it.hole == null && it.from <= state.place", "(it.hole == null || {on}) && it.from <= state.place"),
@@ -44,6 +47,7 @@ CUTS = [
  ("no other camera while a way is open", "w", "if (state.walk.now is Way.Out) return", "if (state.walk.now is Way.Out && {off}) return"),
  ("the camera in front is told", "w", "val chosen = feed == state.front", "val chosen = feed == state.front && {off}"),
  ("a second is a second", "w", "seconds * SECOND_MS", "seconds * SECOND_MS * (if ({on}) 2 else 1)"),
+ ("what is stopped stands", "v", "if (state.playing) state.tick", "if (state.playing || {on}) state.tick"),
  ("as it is", "w", "{ state.slide.asItIs(feed) }", "{ if ({off}) state.slide.asItIs(feed) }"),
  ("a line ends where its film is cut", "w", "minOf(part.until, opens", "minOf(if ({on}) Long.MAX_VALUE else part.until, opens"),
  ("a film without words has a line", "w", "if (time == null || part.lines.isEmpty())", "if (time == null || (part.lines.isEmpty() && {off}))"),
@@ -58,4 +62,3 @@ CUTS = [
  ("a set start is told", "a", "from?.let(size::time)", "from?.takeIf { {off} }?.let(size::time)"),
  ("a set end is told", "a", "to?.let(size::time)", "to?.takeIf { {off} }?.let(size::time)"),
 ]
-CUTS = [c for c in CUTS if c[0] != "a chosen line is seen"]

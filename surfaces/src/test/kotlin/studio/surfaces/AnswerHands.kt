@@ -46,11 +46,12 @@ internal abstract class AnswerHands {
         places: FilmPlaces = FilmPlaces(),
         question: Int = 0,
         saved: SaveableStateRegistry = SaveableStateRegistry(null) { true },
+        font: Float = 1f,
         play: FilmPhone.() -> Unit,
     ) {
         given.clear()
         val playback = FakeVideoEngine(SystemClock::uptimeMillis, 0).open(Yard.clip, ClipRole.MAIN)
-        filmPhone(content = {
+        filmPhone(font, content = {
             CompositionLocalProvider(LocalSaveableStateRegistry provides saved) {
                 val state = rememberFilmPage(playback, film, places)
                 val asked = remember(state) { FilmAnswer(state, persistentSetOf(*asks), question) }.also { answer = it }

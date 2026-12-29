@@ -128,6 +128,21 @@ internal class StretchEndsTest : AnswerHands() {
         }
     }
 
+    @Test
+    fun anEndInFrontOfTheStartBeginsAnew() =
+        asks(Ask.STRETCH) {
+            mark(60, 120)
+            turn(200)
+            page.go(30)
+            press(THERE)
+            assertEquals(FilmMarks(0, null, 30), answer.marks)
+            assertNull("half a part is no answer", find(GIVE))
+            assertFalse(page.playing)
+            page.go(10)
+            press(HERE)
+            assertEquals(FilmMarks(0, 10, 30), answer.marks)
+        }
+
     /** What lies under his thumb must not move away because a button came. */
     @Test
     fun nothingMovesWhenAnAnswerIsReady() =

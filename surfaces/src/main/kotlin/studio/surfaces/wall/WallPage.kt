@@ -86,7 +86,8 @@ private fun Ticks(state: WallState) {
         var last = withFrameMillis { it }
         while (true) {
             withFrameMillis { now ->
-                state.tick(now - last)
+                // Stopped since the last picture: it stands where he put it, and this loop ends after the frame.
+                if (state.playing) state.tick(now - last)
                 last = now
             }
         }

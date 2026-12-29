@@ -148,8 +148,9 @@ internal fun SpokenRow(
 ) {
     val sight = remember { BringIntoViewRequester() }
     val here = place.here
-    LaunchedEffect(here) {
-        if (!here) return@LaunchedEffect
+    LaunchedEffect(here, runs) {
+        // At the very beginning what stands above the lines is read first.
+        if (!here || (!runs && place.at() == BEGIN)) return@LaunchedEffect
         withFrameNanos {} // Before its first frame it has no place yet.
         sight.bringIntoView()
     }
@@ -279,6 +280,7 @@ private fun FilmPageState.leading(
 }
 
 private const val SOON = -1f
+private const val BEGIN = 0L
 private const val ALONE = 1
 private const val SIGN = 24
 private const val STROKE = 2

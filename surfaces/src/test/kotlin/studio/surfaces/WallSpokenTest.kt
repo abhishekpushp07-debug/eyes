@@ -46,8 +46,10 @@ internal class WallSpokenTest {
     /** The lines of the list from top to bottom. */
     private fun WallHands.lines() = nodes().filter { it.clickable && " – " in it.said }.map { it.said }
 
+    /** The first line with these words, else the last button: what stands in the picture comes before the list. */
     private fun WallHands.read(words: String) {
-        nodes().last { it.clickable && words in it.said }.activate()
+        val all = nodes().filter { it.clickable && words in it.said }
+        (all.firstOrNull { " – " in it.said } ?: all.last()).activate()
         pass(FRAME)
     }
 
@@ -99,9 +101,10 @@ internal class WallSpokenTest {
             repeat(2) { read("0 min 01 s back") }
             read("0 min 01 s forward")
             assertEquals(241 * SECOND, state.clock.shift(gate))
-            assertTrue(nodes().any { it.said == "This camera's time, 4 min 01 s back" })
+            assertTrue(nodes().any { it.said == "This camera's time, 4 min 01 s back, $HOLE" }, "he hears it at once")
             read("As it is")
             assertEquals(0, state.clock.shift(gate))
+            assertTrue(nodes().any { it.said == "This camera's time, As it is" })
             assertFalse(nodes().any { HOLE in it.said })
             repeat(4) { read("1 min 00 s back") }
             assertTrue(lines().last().endsWith("Not recorded at this time"))

@@ -1,7 +1,6 @@
 package studio.surfaces
 
 import androidx.compose.runtime.saveable.SaveableStateRegistry
-import androidx.compose.ui.semantics.SemanticsActions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -24,7 +23,7 @@ import studio.surfaces.film.FilmPlaces
 @Suppress("MagicNumber") // Places on a small phone and frames of a made-up film.
 internal class FilmAnswerTest : AnswerHands() {
     private fun FilmPhone.read(label: String) {
-        checkNotNull(nodes().first { it.said == label }.config[SemanticsActions.OnClick].action)()
+        nodes().first { it.said == label }.activate()
         turn()
     }
 

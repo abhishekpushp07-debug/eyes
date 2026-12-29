@@ -30,6 +30,7 @@ import studio.script.compiler.emit.Emitter
 import studio.script.compiler.read.ManifestReader
 import studio.script.model.Words
 import studio.script.model.ir.ChoiceResult
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
 import studio.script.model.pack.PackExpectation
 import studio.script.model.pack.PackReader
@@ -74,7 +75,9 @@ internal class FilmSpokenTest {
         played { session ->
             fun asks(words: String) = assertTrue(words in checkNotNull(session.state.value.interaction).prompt)
             asks("When has the man with the hat left?")
-            assertEquals(listOf("A film of 10 seconds", "0:00.00"), heard().drop(1).take(2).map { it.take(20).trim() })
+            val (question, film, line) = heard()
+            assertTrue(question.startsWith("When has the man") && film.startsWith("A film of 10 seconds, Tap"))
+            assertTrue(line.startsWith("0:00.00 – 0:04.06, A man in a pale coat"), line)
             stand("black hat", atEnd = true)
             give("This moment")
             asks("For how long is the van there?")
@@ -117,6 +120,7 @@ internal class FilmSpokenTest {
                     lateinit var picture: Bitmap
                     listens()
                     played(question, LARGEST, language) {
+                        turn(30)
                         nodes(merged = false).forEach { it.whole(language) }
                         picture = draw()
                     }
@@ -128,13 +132,15 @@ internal class FilmSpokenTest {
 
     private fun SemanticsNode.whole(language: String) {
         val laid = mutableListOf<TextLayoutResult>()
-        config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(laid)
+        if (config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(laid) != true) return
         for (text in laid) {
             val words = text.layoutInput.text.text
-            assertFalse(text.hasVisualOverflow, "$language: $words")
-            for (line in 1 until text.lineCount) {
+            assertFalse(text.didOverflowHeight, "$language: $words")
+            for (line in 0 until text.lineCount) {
+                val wide = text.getLineRight(line) - text.getLineLeft(line)
+                assertTrue(!text.isLineEllipsized(line) && wide <= text.size.width + 1, "$language: $words")
                 val at = text.getLineStart(line)
-                assertTrue(words[at - 1].isWhitespace(), "$language: a word is broken in $words")
+                assertTrue(at == 0 || words[at - 1].isWhitespace(), "$language: a word is broken in $words")
             }
         }
     }
@@ -152,7 +158,7 @@ internal class FilmSpokenTest {
 
     /** Pressed by a screen reader or a switch: no finger is on the glass. */
     private fun FilmPhone.read(name: String) {
-        checkNotNull(line(name).config[SemanticsActions.OnClick].action)()
+        line(name).activate()
         turn(3)
     }
 
@@ -208,7 +214,8 @@ internal class FilmSpokenTest {
             val answer = { target: Target ->
                 send(Intent.Play(Input.Submit(checkNotNull(session.state.value.interaction).index, target)))
             }
-            listOf(Intent.SetPace(Pace.INSTANT), Intent.Unlock()).forEach(send)
+            val chat = OpContext.InThread(title.cast.threads.single().id)
+            listOf(Intent.SetPace(Pace.INSTANT), Intent.Unlock(), Intent.Focus(chat)).forEach(send)
             for (question in pack.interactions.take(from)) {
                 answer(
                     question.options

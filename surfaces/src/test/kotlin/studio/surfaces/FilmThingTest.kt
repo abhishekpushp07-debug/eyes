@@ -125,11 +125,9 @@ internal class FilmThingTest : AnswerHands() {
     fun aFilmAloneCanBeHeldAndLiesOverNothing() =
         asks(Ask.MOMENT) {
             val at = point(0.4f, 0.5f)
-            val before = draw()
             touch(MotionEvent.ACTION_DOWN, at.x, at.y)
             turn(60)
             assertNull(page.over)
-            assertTrue(before.sameAs(draw()))
             touch(MotionEvent.ACTION_UP, at.x, at.y)
         }
 

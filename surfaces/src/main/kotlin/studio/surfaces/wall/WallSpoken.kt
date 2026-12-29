@@ -34,7 +34,8 @@ import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
 
 /**
- * The camera in front as a list: what is seen by time, the ways out where the picture stands, and its clock. The times are those of the line, so that two cameras can be compared once a clock is set.
+ * The camera in front as a list: what is seen by time, the ways out where the picture stands, and its clock. The times
+ * are those of the line, so that two cameras can be compared once a clock is set.
  */
 @Composable
 internal fun WallSpoken(
@@ -114,6 +115,8 @@ private fun ClockSteps(
         Column(said) {
             Text(words.text(P54Words.CLOCK), style = Studio.type.label)
             SetBy(state, feed)
+            // On the lanes everybody sees a hole the moment it is there, so it is heard at once.
+            for (hole in state.lanes.holes) Text(state.wall.unseen(words, hole.minutes()), style = Studio.type.meta)
         }
         FlowRow {
             for (seconds in listOf(MINUTE, -MINUTE, SECOND, -SECOND)) {
