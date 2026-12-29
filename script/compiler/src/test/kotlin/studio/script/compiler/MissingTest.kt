@@ -184,7 +184,7 @@ internal class MissingTest {
         folder.resolve("yard.asset.toml").writeText("licence = \"CC0\"\nstand_in = true\n")
         folder.resolve("gate.asset.toml").writeText("licence = \n")
         val records = Missing.records(dir)
-        assertEquals(AssetRecord("CC0", standIn = true), records(file("assets/clip/e1/yard.mp4", "clip")))
+        assertEquals(AssetRecord("CC0", standIn = true), records(file("assets/clip/e1/yard.large.mp4", "clip")))
         assertNull(records(file("assets/clip/e1/gate.large.mp4", "clip")), "a broken record is no record")
         assertNull(records(file("assets/img/e1/roof.strip.webp", "image")))
     }
