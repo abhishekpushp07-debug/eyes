@@ -209,9 +209,14 @@ An episode begins from every carry that the ones before can really leave: who kn
 - [SIM] all distinct carries of the fixture season walked in the engine; the two farthest apart through the screens
 
 ## P66.20 [STORY] Episode 7: needs closed, bound, staged, every road walked
+- [SIM] every road that the cover names ends at its ending, on the glass as in the engine
 ## P66.21 [STORY] Episode 8: the same
+- [SIM] the same
 ## P66.22 [STORY] Episode 9: the same, and the three on a real phone behind the same `Glass` (`DEV`)
+- [SIM] the same
+- [DEV] one road of each on a phone
 ## P66.23 [STORY] 10,000 seasons through Episode 9, fair play, cold readers, thirty testers
+- [SIM] 10,000 seeds end; nobody who read everything needed an answer that was not shown
 
 ## P66.24 [U] The walk of the walk
 
@@ -221,4 +226,6 @@ Somebody who built none of it takes a fixture episode, breaks it in five ways th
 ## P66.25 [S] The gate and the report
 
 Files: `docs/book3/phase-66-report.md`
+
+Done when:
 - [DOC] measured numbers, what waits for the story, what waits for a phone
