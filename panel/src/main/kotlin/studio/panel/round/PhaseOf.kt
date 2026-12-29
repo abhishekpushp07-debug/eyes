@@ -1,5 +1,7 @@
 package studio.panel.round
 
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import studio.panel.LostWhy
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
@@ -7,15 +9,26 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.Presentation
 
 /** What has to change: the words, what was built round them, or the reader cannot tell yet. */
-public enum class Hands { WRITER, BUILDER, BOTH }
+@Serializable
+public enum class Hands {
+    @SerialName("writer")
+    WRITER,
+
+    @SerialName("builder")
+    BUILDER,
+
+    @SerialName("both")
+    BOTH,
+}
 
 /** The number of the [phase] in the plan of the studio, and whose [by] it is. A proposal: who reads the remark decides. */
+@Serializable
 public data class PhaseOf(
     val phase: Int,
     val by: Hands,
 ) {
     /** What the phase is about, in the words of somebody who does not know the plan. */
-    public val name: String get() = Part.entries.first { it.phase == phase }.shown
+    public val name: String get() = Part.entries.find { it.phase == phase }?.shown ?: "Phase $phase of the plan"
 
     public companion object {
         /**
