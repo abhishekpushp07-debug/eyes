@@ -57,7 +57,8 @@ public object Vm {
         input: Input,
     ): Outcome<Step> {
         if (world.status != Status.RUNNING) return invalid("Episode is no longer running")
-        return applyRecorded(pack, world, input)
+        if (input is Input.Timeout && !pack.runsOut(input.interaction)) return invalid(NO_CLOCK)
+        return applyRecorded(pack, world, input.sent())
     }
 
     /** Only the session and its journal can add a bookmark while the ending is still playing. */
@@ -70,6 +71,8 @@ public object Vm {
         return execution.runRecorded(input) ?: Outcome.Ok(execution.snapshot())
     }
 }
+
+internal const val NO_CLOCK = "Interaction has no deadline"
 
 private fun invalid(reason: String): Outcome.Err =
     Outcome.Err(listOf(Problem(ProblemCode.ENGINE_INPUT_INVALID, Severity.ERROR, reason)))
