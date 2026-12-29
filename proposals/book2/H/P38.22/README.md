@@ -8,7 +8,9 @@ Pass eligible sound descriptions in order and a complete caption with any speake
 
 Use `PoliteReader(post, cancel, probe)::read` as the reader callback. Keep each listener bound to its exact request, even for repeated text. Return false from `post` only if nothing was queued. Deliver all events on the UI thread. `POSTED` and `STARTED` never release playback. A terminal result (`FINISHED`, `CANCELLED` or `FAILED`) and `DRAINED` may arrive in either order. Report `DRAINED` only when this request has no pending or audible output and cannot restart. A momentary idle queue is insufficient. Failure before drain requests cancellation. Keep the listener until drain, including after a skip or surface change. An optional nonblocking `probe` can recover missed events for that same token.
 
-Bind each accepted start to its own `SpokenOutput.Request`. For a suspending player, call `request.start(ui, report) { ... }` with a UI coroutine context and the exact marks, index and owner captured by that line. Map a definite rejection such as `SpokenResult.Shown` to `NOT_STARTED`, completed speech to `FINISHED` and confirmed cancellation to `CANCELLED`. A skipped queued start cannot open the player. Once playback starts, failures and audio focus loss require a cut and confirmed silence. A rejected reader request leaves the visual text available.
+For a callback player use `SpokenVoice(play, cut, probe)::speak`. Keep the listener and probe bound to the original occurrence. Return false from `play` only for definite rejection before any audio is queued, such as a held voice path. For accepted requests, report a terminal result and a separate `DRAINED` after all output, including any fade, is silent. The same rules apply to the polite reader. Audio focus loss requests a cut. Neither focus loss nor the return from `cut` counts as the terminal result. Exploring the screen leaves audio focus alone.
+
+Bind each accepted start to its own `SpokenOutput.Request`. For a suspending player, call `request.start(ui, report) { ... }` with a UI coroutine context and the exact marks, index and owner captured by that line. Map a definite rejection such as `SpokenResult.Shown` to `NOT_STARTED`, completed and drained speech to `FINISHED` and confirmed silent cancellation to `CANCELLED`. A skipped queued start cannot open the player. Once playback starts, failures and audio focus loss require a cut and confirmed silence. A rejected reader request leaves the visual text available.
 
 The old output owns cancellation and status until silent, including across surface changes. Stop only that request, with a requested 30 ms voice fade or 0 ms reader cancellation. Acknowledge when no queued speech or fade remains. Call `host.reconcile()` after a missed callback. A nonblocking request status may return an independent signal or `null` when uncertain. A timeout cannot establish silence.
 
@@ -25,5 +27,5 @@ java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Werror -no-stdlib 
     -classpath "$cp" -d "$out" src
 java -cp "$out:$cp" org.junit.runner.JUnitCore studio.ui.phone.SpokenA11yTest \
     studio.ui.phone.SpokenA11yHostTest studio.ui.phone.SpokenOutputTest studio.ui.phone.SpokenSurfaceTest \
-    studio.ui.phone.PoliteReaderTest
+    studio.ui.phone.PoliteReaderTest studio.ui.phone.SpokenVoiceTest
 ```

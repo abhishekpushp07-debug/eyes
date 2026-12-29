@@ -321,37 +321,55 @@ internal class SpokenOutput(
     }
 }
 
-/** One UI-thread listener per polite utterance. Only a terminal result plus a drained output proves silence. */
+internal enum class SpeechEvent { POSTED, STARTED, FINISHED, CANCELLED, FAILED, DRAINED, AUDIO_FOCUS_LOST }
+
 internal class PoliteReader(
     private val post: (SpokenA11y.ReadPolitely, (Event) -> Unit) -> Boolean,
     private val cancel: (SpokenA11y.ReadPolitely) -> Unit,
     private val probe: (SpokenA11y.ReadPolitely) -> Set<Event> = { emptySet() },
 ) {
-    enum class Event { POSTED, STARTED, FINISHED, CANCELLED, FAILED, DRAINED }
+    typealias Event = SpeechEvent
 
-    fun read(token: SpokenA11y.ReadPolitely, report: (Signal) -> Unit): SpokenOutput.Request? {
-        // Keep evidence local to the request, even for identical descriptions on the same line.
-        val seen = mutableSetOf<Event>()
-        fun status(): Signal? = when {
-            Event.DRAINED in seen -> when {
-                Event.CANCELLED in seen || Event.FAILED in seen -> Signal.CANCELLED
-                Event.FINISHED in seen -> Signal.FINISHED
-                else -> null
-            }
-            Event.FAILED in seen -> Signal.FAILED
-            else -> null
-        }
+    fun read(token: SpokenA11y.ReadPolitely, report: (Signal) -> Unit) =
+        listen(token, report, post, probe) { request, _ -> cancel(request) }
+}
 
-        val accepted = post(token) { event ->
-            if (seen.add(event)) status()?.let(report)
-        }
-        if (!accepted) return null
-        return SpokenOutput.Request(status = {
-            seen.addAll(probe(token))
-            status()
-        }) { _, _ ->
-            // The same listener confirms cancellation and drain. Returning from cancel proves neither.
-            cancel(token)
-        }
+/** The player owns the occurrence until its terminal callback and the end of the fade. */
+internal class SpokenVoice(
+    private val play: (Long, (SpeechEvent) -> Unit) -> Boolean,
+    private val cut: (occurrence: Long, fadeMs: Int) -> Unit,
+    private val probe: (Long) -> Set<SpeechEvent> = { emptySet() },
+) {
+    fun speak(occurrence: Long, report: (Signal) -> Unit) = listen(occurrence, report, play, probe, cut)
+}
+
+// Even identical descriptions on the same line are separate requests.
+private fun <T> listen(
+    token: T,
+    report: (Signal) -> Unit,
+    start: (T, (SpeechEvent) -> Unit) -> Boolean,
+    probe: (T) -> Set<SpeechEvent>,
+    stop: (T, Int) -> Unit,
+): SpokenOutput.Request? {
+    val seen = mutableSetOf<SpeechEvent>()
+    fun status(): Signal? = when {
+        SpeechEvent.DRAINED in seen && (SpeechEvent.CANCELLED in seen || SpeechEvent.FAILED in seen) ->
+            Signal.CANCELLED
+        SpeechEvent.DRAINED in seen && SpeechEvent.FINISHED in seen -> Signal.FINISHED
+        SpeechEvent.FAILED in seen -> Signal.FAILED
+        SpeechEvent.AUDIO_FOCUS_LOST in seen -> Signal.AUDIO_FOCUS_LOST
+        else -> null
+    }
+
+    val accepted = start(token) { event ->
+        if (seen.add(event)) status()?.let(report)
+    }
+    if (!accepted) return null
+    return SpokenOutput.Request(status = {
+        seen.addAll(probe(token))
+        status()
+    }) { fade, _ ->
+        // Returning from stop proves neither a terminal result nor drain.
+        stop(token, fade)
     }
 }

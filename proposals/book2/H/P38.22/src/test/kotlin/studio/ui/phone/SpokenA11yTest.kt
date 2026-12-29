@@ -12,6 +12,7 @@ import studio.ui.phone.speech.SpokenA11y
 import studio.ui.phone.speech.SpokenA11yHost
 import studio.ui.phone.speech.SpokenA11yHost.Signal
 import studio.ui.phone.speech.SpokenOutput
+import studio.ui.phone.speech.SpokenVoice
 import studio.ui.phone.speech.SpokenA11y.Command
 import studio.ui.phone.speech.SpokenA11y.Display
 import studio.ui.phone.speech.SpokenA11y.Line
@@ -853,5 +854,100 @@ class PoliteReaderTest {
         host.skip(2)
         assertEquals(listOf("rec [tone]", "rec A • one", "rec play 2", "fade 30"), log.drop(4))
         assertTrue(cancelled.isEmpty())
+    }
+}
+
+class SpokenVoiceTest {
+    private val line = Line(1, "caption", voiced = true)
+    private val log = mutableListOf<String>()
+    private val voices = mutableMapOf<Long, (Event) -> Unit>()
+    private val readers = mutableListOf<(Event) -> Unit>()
+    private val evidence = mutableMapOf<Long, Set<Event>>()
+    private var available = true
+    private val voice = SpokenVoice(
+        play = { id, receive ->
+            if (available) {
+                voices[id] = receive
+                log.add("play $id")
+                receive(Event.STARTED)
+            }
+            available
+        },
+        cut = { id, fade -> log.add("cut $id $fade") },
+        probe = { evidence[it].orEmpty() },
+    )
+    private val reader = PoliteReader(
+        post = { token, receive ->
+            log.add("read ${token.text}")
+            readers.add(receive)
+            true
+        },
+        cancel = { log.add("cancel ${it.text}") },
+    )
+    private fun surface() = SpokenOutput({}, reader::read, voice::speak)
+    private val host = SpokenA11yHost(true, true, surface())
+
+    @Test fun naturalEndWaitsForDrainBeforeTheNextDescriptionAndIgnoresTheOldListener() {
+        host.present(line)
+        val old = voices.getValue(1)
+        old(Event.FINISHED)
+        host.present(line.copy(occurrence = 2, sounds = listOf("tone")), surface())
+        repeat(2) { host.reconcile() }
+        assertEquals(listOf("play 1", "cut 1 30"), log)
+        old(Event.DRAINED)
+        readers.single()(Event.DRAINED)
+        old(Event.CANCELLED)
+        assertEquals(listOf("read tone"), log.drop(2))
+        readers.single()(Event.FINISHED)
+        old(Event.FAILED)
+        assertEquals(listOf("play 2"), log.drop(3))
+    }
+
+    @Test fun muteWaitsForCancellationEvenAfterDrainAndRecoversTheMissedResultOnce() {
+        host.present(line)
+        repeat(2) { host.output(true, false) }
+        voices.getValue(1)(Event.DRAINED)
+        host.reconcile()
+        assertEquals(listOf("play 1", "cut 1 30"), log)
+        evidence[1] = setOf(Event.CANCELLED)
+        repeat(2) { host.reconcile() }
+        voices.getValue(1)(Event.CANCELLED)
+        assertEquals(listOf("read caption"), log.drop(2))
+    }
+
+    @Test fun focusLossRequestsOneFadeButCannotStandInForATerminalResult() {
+        host.present(line)
+        val receive = voices.getValue(1)
+        receive(Event.AUDIO_FOCUS_LOST)
+        receive(Event.DRAINED)
+        repeat(2) { host.reconcile() }
+        assertEquals(listOf("play 1", "cut 1 30"), log)
+        receive(Event.FAILED)
+        assertEquals(listOf("read caption"), log.drop(2))
+    }
+
+    @Test fun skipDuringFailureDropsTheFallbackAndWaitsForTheExactVoiceToDrain() {
+        host.present(line)
+        val receive = voices.getValue(1)
+        repeat(2) { receive(Event.FAILED) }
+        host.skip(1)
+        host.present(line.copy(occurrence = 2))
+        evidence[2] = setOf(Event.FINISHED, Event.DRAINED)
+        host.reconcile()
+        assertEquals(listOf("play 1", "cut 1 30"), log)
+        evidence[1] = setOf(Event.DRAINED)
+        host.reconcile()
+        assertEquals(listOf("play 2"), log.drop(2))
+    }
+
+    @Test fun heldVoicePathNeedsNoDrainButTheReaderStillFinishesBeforePlayback() {
+        available = false
+        repeat(2) { host.present(line) }
+        readers.single()(Event.FINISHED)
+        available = true
+        host.present(line.copy(occurrence = 2))
+        assertEquals(listOf("read caption", "cancel caption"), log)
+        readers.single()(Event.DRAINED)
+        assertEquals(listOf("play 2"), log.drop(2))
     }
 }
