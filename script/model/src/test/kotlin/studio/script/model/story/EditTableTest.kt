@@ -33,12 +33,11 @@ class EditTableTest {
     private fun only(vararg edits: Edit) = EditTable(edits.toList()).problems(ops).single().message
 
     @Test
-    fun theRowsComeBackEqualAndAnEpisodeWithoutThemHasNone() {
+    fun theRowsComeBackEqualAndDamagedOnesAreAbsent() {
         val table = EditTable(listOf(Edit(2, 1), Edit(3, 1), Edit(6, 5)))
-        assertEquals(table, EditTable.read(table.encode()).getOrNull())
+        assertEquals(table, EditTable.TABLE.decode(EditTable.TABLE.encode(table)))
         assertTrue(table.problems(ops).isEmpty())
-        assertEquals(EditTable(), EditTable.read(null).getOrNull())
-        assertNull(EditTable.read(JsonObject(mapOf("edits" to JsonPrimitive(1)))).getOrNull())
+        assertNull(EditTable.TABLE.decode(JsonObject(mapOf("edits" to JsonPrimitive(1)))))
     }
 
     @Test

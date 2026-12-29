@@ -1,10 +1,6 @@
 package studio.script.model.story
 
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
@@ -34,8 +30,6 @@ public data class EditTable(
     @Serializable(with = FrozenListSerializer::class)
     val edits: List<Edit> = emptyList(),
 ) {
-    public fun encode(): JsonObject = Json.encodeToJsonElement(serializer(), this) as JsonObject
-
     /** Everything a compiler or a pack reader must refuse. [ops] is the episode the rows point into. */
     public fun problems(ops: List<Op>): List<Problem> {
         val contexts = ops.runningFold<Op, OpContext?>(null) { before, op -> (op as? Op.Enter)?.context ?: before }
@@ -61,18 +55,10 @@ public data class EditTable(
     }
 
     public companion object {
-        public const val NAME: String = "edits"
+        public val TABLE: StoryTable<EditTable> = StoryTable("edits", serializer())
         private const val FIRST = 0
         private const val ONCE = 1
 
-        /** An episode without the table has an empty one. */
-        public fun read(table: JsonObject?): Outcome<EditTable> =
-            try {
-                Outcome.Ok(table?.let { Json.decodeFromJsonElement(serializer(), it) } ?: EditTable())
-            } catch (failure: SerializationException) {
-                Outcome.Err(listOf(refuse("The edits table cannot be read: ${failure.message}")))
-            }
-
-        private fun refuse(text: String) = Problem(ProblemCode.BIND_INVALID, Severity.ERROR, text)
+        private fun refuse(text: String) = Problem(ProblemCode.BIND_EDIT_LINE, Severity.ERROR, text)
     }
 }
