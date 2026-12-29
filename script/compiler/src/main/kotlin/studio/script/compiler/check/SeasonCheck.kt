@@ -108,6 +108,7 @@ internal class SeasonRules(
                 // 64
                 // 65
                 // 67
+                SeasonCheck { TwoPlacesCheck(it).check() },
                 // 68
                 // 70
                 // 71

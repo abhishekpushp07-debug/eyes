@@ -6,6 +6,7 @@ import studio.script.compiler.CheckedSeason
 import studio.script.compiler.bind.FileDeclarations
 import studio.script.compiler.bind.fileDeclarations
 import studio.script.compiler.bindSeason
+import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.checkSeason
 import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.read.TitleSource
@@ -45,6 +46,8 @@ internal class SmallTitle(
     val season: CheckedSeason by lazy { checkSeason(source, source.manifest.seasons.single()) }
     val directory: FileDeclarations? = source.fileDeclarations().getOrNull()
 
+    fun input(season: CheckedSeason = this.season) = input(source, season)
+
     fun episode(number: Int): FileOrigin = FileOrigin(tree.season.id, number)
 
     fun read(book: String): Outcome<TimelineBook> {
@@ -78,3 +81,9 @@ internal fun SmallTitle.refused(book: String): Pair<String, String> {
     val problems = read(book).problemsOrEmpty()
     return assertNotNull(problems.singleOrNull(), "$problems").at(book)
 }
+
+/** A checked season as the rules of the phases see it. */
+internal fun input(
+    source: TitleSource,
+    season: CheckedSeason,
+) = SeasonInput(source, season.tree, season.episodes)
