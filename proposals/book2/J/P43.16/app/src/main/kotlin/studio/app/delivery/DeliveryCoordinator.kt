@@ -42,6 +42,7 @@ internal class Request(
 )
 
 internal class File(val id: UnitId, val bytes: Long, val storage: DeliveredPacks)
+internal class Discard(val attempt: Attempt, val generation: Long, val at: Long)
 internal class Attempt(val client: Any, val id: UnitId, current: Boolean, val retry: Boolean, val once: Boolean) {
     var current = current
         private set
@@ -103,7 +104,11 @@ internal interface DeliveryWriter : PackDelivery {
     fun requestStop(attempt: Attempt): Boolean
     val receipts: DispatchReceipts
     fun generation(id: UnitId): Long?
-    fun reject(id: UnitId, generation: Long)
+    /** Retain exact transport terminals across shells until the same installation rescans removed. */
+    val discards: List<Discard>
+    fun recordDiscard(event: Discard): Boolean
+    /** Match the original installation receipt before accepting a marker or discarding corrupt bytes. */
+    fun recordVerification(id: UnitId, generation: Long, valid: Boolean): Boolean
     fun promote(attempt: Attempt)
 }
 
@@ -131,18 +136,26 @@ internal class DeliveryCoordinator(
         val id = file.id
         if (port.state(id).value != DeliveryState.Installed) return false
         val generation = port.generation(id) ?: return false
-        if (file.storage.installed(generation) != null) return true
         var failure: DeliveryFailure? = null
-        val ok = file.storage.install(generation) { path, hash ->
+        val ok = file.storage.installed(generation) != null || file.storage.install(generation) { path, hash ->
             failure = verifyUnit(path, hash, supported, inspect)
             failure == null
         }
-        if (!ok && failure == DeliveryFailure.Integrity) port.reject(id, generation)
-        return ok
+        if (!ok && failure != DeliveryFailure.Integrity) return false
+        return port.recordVerification(id, generation, ok) && ok
     }
 
     suspend fun reconcile(r: Request): EpisodeAccess? {
         if (!current(r) || r.epoch <= 0) return null
+        // Drain retired versions too. A press predating disposal cannot authorize the replacement.
+        for (event in port.discards) {
+            val id = event.attempt.id
+            if (event.generation <= 0 || port.generation(id) != event.generation) continue
+            val sameChapter = id.title == r.selected.title && id.version == r.selected.version &&
+                id.chapter == r.selected.chapter
+            if (sameChapter || id == r.once) port.receipts.consume(r.epoch)
+            port.recordDiscard(event)
+        }
         val active = port.active
         val receipt = port.reserved
         if (active !== receipt || port.stopping || active != null && active.client !== client) {
@@ -162,7 +175,8 @@ internal class DeliveryCoordinator(
             return EpisodeAccess.Unavailable(AccessBlock.InvalidManifest)
         }
 
-        val verified = (source + target).distinctBy { it.id }.filter(::checked).map { it.id }.toSet()
+        val verified = if (r.appTooOld) emptySet() else
+            (source + target).distinctBy { it.id }.filter(::checked).map { it.id }.toSet()
         val states = target.associate { it.id to port.state(it.id).value }
         val network = when (connectivity.link.value) {
             Link.None -> Network.Offline
@@ -199,7 +213,8 @@ internal class DeliveryCoordinator(
         when {
             active != null && (!eligible || obsolete || decision is CancelPartial) -> stop(active)
             active != null && decision is Promote -> port.promote(active)
-            eligible && active == null && decision is Fetch && port.receipts.consume(r.epoch) -> {
+            eligible && active == null && decision is Fetch && port.receipts.consume(r.epoch) &&
+                (r.trigger != Trigger.Retry || decision.file == id.key()) -> {
                 val next = target.single { it.id.key() == decision.file }
                 val state = states.getValue(next.id)
                 if (state is DeliveryState.NotInstalled || state is DeliveryState.Failed) {
