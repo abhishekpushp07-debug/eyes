@@ -8,7 +8,7 @@ detekt=$(jar 'detekt-cli-*-all.jar'); ktlint=$(jar 'ktlint-cli-*-all.jar'); rule
 [ "$1" = --fix ] && shift   # it always repairs the layout
 files=("$@")
 if [ $# = 0 ]; then
-  mapfile -t files < <({ git diff --name-only --diff-filter=d "$(git merge-base HEAD origin/book3/joined)"; git ls-files -o --exclude-standard; } | grep -E '\.kt$' | grep -vE '^(tools|build-logic)/' | sort -u)
+  mapfile -t files < <({ git diff --name-only --diff-filter=d "$(git merge-base HEAD "${LINT_BASE:-origin/book3/joined}")"; git ls-files -o --exclude-standard; } | grep -E '\.kt$' | grep -vE '^(tools|build-logic)/' | sort -u)
 fi
 [ ${#files[@]} = 0 ] && { echo "no Kotlin file changed"; exit 0; }
 export JAVA_TOOL_OPTIONS= _JAVA_OPTIONS=

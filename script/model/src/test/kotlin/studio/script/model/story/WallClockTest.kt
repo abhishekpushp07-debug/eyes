@@ -2,6 +2,7 @@ package studio.script.model.story
 
 import studio.kernel.AssetId
 import studio.kernel.StoryInstant
+import studio.script.model.ir.SpanTarget
 import studio.script.model.ir.Target
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -105,13 +106,10 @@ internal class WallClockTest {
         val b = a.copy(id = "b", camera = a.camera.copy(fastMs = 4 * MINUTE))
         val clock = WallClock(wall(listOf(a, b)), films)
         assertEquals(emptyList(), WallLanes(clock).holes)
-        assertEquals(
-            8L..12L,
-            WallLanes(clock.right())
-                .holes
-                .single()
-                .minutes(),
-        )
+        val hole = WallLanes(clock.right()).holes.single()
+        assertEquals(8L..12L, hole.minutes())
+        val starts = clock.wall.span.starts
+        assertEquals(SpanTarget(starts + 8, starts + 12, "north"), clock.wall.gap(hole))
     }
 
     @Test
