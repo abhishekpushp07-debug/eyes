@@ -33,7 +33,7 @@ internal class Sent(
 
 /** Everything kept in one frame, or with [all] everything that could be: a thing that is not revealed is in neither. */
 internal class KeptThings(
-    session: TitleSession,
+    private val session: TitleSession,
     private val frame: SessionState,
     private val pack: EpisodePack,
     private val all: Boolean,
@@ -123,11 +123,13 @@ internal class KeptThings(
     private fun row(source: LogRowTarget): Kept? =
         passage(source.file, source)?.let { Kept(source, it.text.substringAfter(BEHIND_TIME), it.from) }
 
+    /** The rows of an old chat lie in the thread before he has the file that opens it. */
     private fun bubbles(thread: ThreadId) =
         frame.view
             .items(OpContext.InThread(thread))
             .asSequence()
             .filterIsInstance<Item.Bubble>()
+            .filter { it.seq >= FIRST_ARGUMENT_ROW || session.archiveFragment(frame, thread, it) != null }
 }
 
 /** The book writes a message out in full. One that only repeats its words is another message. */
