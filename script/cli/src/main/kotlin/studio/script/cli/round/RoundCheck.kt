@@ -103,8 +103,9 @@ internal class RoundCheck(
     private fun standIn(row: StandInRow): RoundFinding {
         val what = row.standIn.run { "${place(episode)}: $kind $asset" }
         val digest = row.standIn.digest ?: return RoundFinding(Clears.US, "$what has no file, so nobody can look at it")
-        val why = if (row.word == OwnersWord.NOTHING) "is a stand-in" else "was changed since the yes to it"
-        return RoundFinding(Clears.OWNER, "$what $why. A yes to it in ${Round.FILE} names the digest $digest")
+        val why = if (row.word == OwnersWord.NOTHING) "is a stand-in" else "was exchanged since the yes to it"
+        val where = if (row.standIn.real) "${Round.FILE} under \"accepted\"" else Round.FILE
+        return RoundFinding(Clears.OWNER, "$what $why. A yes to it in $where names the digest $digest")
     }
 
     private fun place(episode: Int) = if (episode == TITLE) "The title itself" else "Episode $episode"

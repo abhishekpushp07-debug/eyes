@@ -30,8 +30,8 @@ internal fun ReleasedTitle.met(
     }
 }
 
-/** What of a title is not the real one yet, for the owner to say yes to. */
+/** What the owner may be asked about: what is not the real one yet, and the real ones, marked as such. */
 internal fun List<Pair<Need, StandIn>>.standIns(): List<StandIn> =
-    filter { (need) -> Lack.FILE in need.lacks || Lack.STAND_IN in need.lacks }.map { it.second }
+    map { (need, thing) -> thing.copy(real = Lack.FILE !in need.lacks && Lack.STAND_IN !in need.lacks) }
 
 private const val TITLE = 0
