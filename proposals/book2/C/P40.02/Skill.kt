@@ -25,7 +25,7 @@ fun Skill.Companion.of(interaction: Interaction): List<Skill> {
             Stage.Stream -> Skill.Stream
         }
     }
-    for (form in interaction.forms) {
+    for (form in interaction.forms + interaction.memberForms) {
         when (form) {
             Form.Written, Form.Nothing -> null
             Form.Message, Form.Event, Form.DocumentLine, Form.LogRow -> Skill.Search

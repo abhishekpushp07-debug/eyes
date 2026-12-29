@@ -32,5 +32,24 @@ fun main() {
     check(Skill.of(combined) == expected)
     check(Skill.of(reversed) == expected)
     check(Skill.of(Interaction(Kind.Proof, setOf(Form.Hotspot), setOf(Stage.Loupe))).first() == Skill.Loupe)
-    println("P40.02 PASS 9 kinds, 16 forms, 6 stages, 17 skills, 3 composite checks")
+    data class Node(override val form: Form, override val parts: List<Node> = emptyList()) : Interaction.Target
+    val phrase = Node(Form.Phrase, listOf(Node(Form.LogRow)))
+    val details = Node(Form.Details, listOf(Node(Form.Pin)))
+    val group = Node(Form.SetOf, listOf(phrase, details, phrase))
+    val options = listOf(group, Node(Form.Nothing))
+    val nested = Interaction(Kind.Action, options, setOf(Stage.Deadline))
+    check(nested.forms == setOf(Form.SetOf, Form.Nothing))
+    check(nested.memberForms == setOf(Form.Phrase, Form.LogRow, Form.Details, Form.Pin))
+    check(Skill.of(nested) == listOf(
+        Skill.Gather, Skill.MarkWords, Skill.Details, Skill.Search, Skill.Proof, Skill.Deadline
+    ))
+    check(nested == Interaction(Kind.Action, options.reversed(), nested.staging))
+    val pair = Node(Form.Pair, listOf(Node(Form.Time), Node(Form.Pin)))
+    val sequence = Node(Form.Sequence, listOf(Node(Form.File), Node(Form.Pin)))
+    val joint = Interaction(Kind.Cross, listOf(pair, sequence), setOf(Stage.Case))
+    check(Skill.of(joint) == listOf(Skill.Case, Skill.Cross, Skill.Compare, Skill.Clock, Skill.Proof))
+    var deep = phrase
+    repeat(64) { deep = Node(Form.Pair, listOf(deep, deep)) }
+    check(Skill.of(Interaction(Kind.Action, listOf(deep))) == listOf(Skill.MarkWords, Skill.Compare, Skill.Search))
+    println("P40.02 PASS 9 kinds, 16 forms, 6 stages, 17 skills, 3 flat and 6 nested checks")
 }
