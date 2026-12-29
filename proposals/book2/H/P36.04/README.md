@@ -5,7 +5,7 @@ RRGGBBAA pixels in row order at the intake size (1 to 2048 pixels per side).
 Transparent pixels are composited over black in sRGB. This matte and the packing
 order are draft choices to confirm with intake and the media reader.
 
-Store the bytes directly alongside the existing indexed dimensions. The first
+Store the bytes alongside the indexed dimensions. The first
 27 bytes are RGB triples for a 3 by 3 orthonormal cosine basis, horizontal
 frequency first within each row. Divide each weighted sum by pixel count.
 The first triple is unsigned. The remaining coefficients are signed, rounded
@@ -28,6 +28,14 @@ src=proposals/book2/H/P36.04/src
 out=$(mktemp -d)
 trap 'rm -rf -- "$out"' EXIT
 cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
-java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 -classpath "$cp" -d "$out" "$src"
-java -cp "$out:$cp" org.junit.runner.JUnitCore studio.script.compiler.assets.MicroPreviewTest
+java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 -classpath "$cp" -d "$out" "$src" proposals/book2/H/P36.03/src/main/kotlin
+java -cp "$out:$cp" org.junit.runner.JUnitCore studio.script.compiler.assets.MicroPreviewTest studio.script.compiler.assets.PreviewIndexTest
 ```
+
+PreviewIndex encodes the image column in parent index order using the same
+verified manifest rows as the provenance report. Each row has two big-endian
+16-bit dimensions followed by 28 preview bytes. The parent supplies the image
+count and ordinal, so the column takes exactly 32 bytes per image. No pixel
+array is built on lookup. Reuse the parent index integrity and version checks
+before reading. A missing entry returns null for fallback. This measurement
+excludes outer pack framing. Pack wiring and end-to-end decode timing remain open.

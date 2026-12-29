@@ -1,0 +1,39 @@
+package studio.script.compiler.assets
+
+import java.nio.ByteBuffer
+import studio.script.compiler.report.AssetsLedger.Image
+
+/** Fixed-width image column. The parent asset index owns paths, order and block integrity. */
+internal object PreviewIndex {
+    private const val RECORD = 32
+
+    data class Entry(val width: Int, val height: Int, val preview: ByteArray)
+
+    // Compile from the same verified images as the provenance report, in parent index order.
+    fun encode(images: List<Image>, readPixels: (Image) -> IntArray): ByteArray {
+        val rows = images.toList()
+        require(rows.size <= Int.MAX_VALUE / RECORD)
+        val paths = mutableSetOf<String>()
+        for (image in rows) {
+            require(image.path.isNotBlank() && paths.add(image.path))
+            require(image.width in 1..2048 && image.height in 1..2048)
+        }
+        val out = ByteBuffer.allocate(rows.size * RECORD)
+        for (image in rows) {
+            out.putShort(image.width.toShort())
+            out.putShort(image.height.toShort())
+            out.put(MicroPreview.encode(readPixels(image), image.width, image.height))
+        }
+        return out.array()
+    }
+
+    // The count comes from the parent. Only the requested preview is copied.
+    fun read(bytes: ByteArray, count: Int, ordinal: Int): Entry? {
+        if (count.toLong() * RECORD != bytes.size.toLong() || ordinal !in 0 until count) return null
+        val row = ByteBuffer.wrap(bytes, ordinal * RECORD, RECORD)
+        val width = row.short.toInt()
+        val height = row.short.toInt()
+        if (width !in 1..2048 || height !in 1..2048) return null
+        return Entry(width, height, ByteArray(row.remaining()).also { row.get(it) })
+    }
+}

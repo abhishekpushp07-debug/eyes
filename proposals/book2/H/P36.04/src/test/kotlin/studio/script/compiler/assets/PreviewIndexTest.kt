@@ -1,0 +1,48 @@
+package studio.script.compiler.assets
+
+import org.junit.Test
+import studio.script.compiler.report.AssetsLedger.Image
+
+class PreviewIndexTest {
+    private val first = Image("z", "slot", 9L, 1, 2, "0".repeat(64), true, false, false)
+    private val second = first.copy(path = "a", width = 2, height = 1)
+    private val rows = listOf(first, second)
+
+    @Test fun exactGrowthAndRandomAccessInManifestOrder() {
+        for (size in listOf(0, 1, 2, 500)) {
+            val images = List(size) { first.copy(path = "asset-$it") }
+            check(PreviewIndex.encode(images) { intArrayOf(-1, -1) }.size == 32 * size)
+        }
+        val bytes = PreviewIndex.encode(rows) { image -> IntArray(2) { if (image == first) -1 else 255 } }
+        val b = checkNotNull(PreviewIndex.read(bytes, 2, 1))
+        check(b.width == 2 && b.height == 1 && MicroPreview.luminance(b.preview) == 0f)
+        val a = checkNotNull(PreviewIndex.read(bytes, 2, 0))
+        check(a.width == 1 && a.height == 2 && MicroPreview.luminance(a.preview) == 1f)
+        a.preview.fill(0)
+        check(MicroPreview.luminance(checkNotNull(PreviewIndex.read(bytes, 2, 0)).preview) == 1f)
+    }
+
+    @Test fun noBuildMetadataInImageColumn() {
+        val changed = rows.map { it.copy(usage = "private", sha256 = "a".repeat(64), regions = true) }
+        fun emit(input: List<Image>) = PreviewIndex.encode(input) { intArrayOf(255, -1) }
+        check(emit(rows).contentEquals(emit(changed)))
+    }
+
+    @Test fun rejectBadFramingWithoutReadingPastBlock() {
+        val bytes = PreviewIndex.encode(rows) { intArrayOf(-1, -1) }
+        for (count in listOf(-1, 0, 1, Int.MAX_VALUE, 134217730)) check(PreviewIndex.read(bytes, count, 0) == null)
+        for (slot in listOf(-1, 2, Int.MAX_VALUE)) check(PreviewIndex.read(bytes, 2, slot) == null)
+        for (size in listOf(63, 65)) check(PreviewIndex.read(bytes.copyOf(size), 2, 0) == null)
+        bytes[32] = 9
+        check(PreviewIndex.read(bytes, 2, 1) == null)
+        check(PreviewIndex.read(bytes, 2, 0) != null)
+    }
+
+    @Test fun rejectAmbiguousRowsBeforeDecoding() {
+        for (bad in listOf(first, second.copy(width = 0), second.copy(height = 2049))) {
+            val error = runCatching { PreviewIndex.encode(listOf(first, bad)) { error("early read") } }
+            check(error.exceptionOrNull() is IllegalArgumentException)
+        }
+        check(runCatching { PreviewIndex.encode(rows) { intArrayOf(255) } }.exceptionOrNull() is IllegalArgumentException)
+    }
+}
