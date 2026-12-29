@@ -13,8 +13,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -22,7 +24,7 @@ import studio.ui.kit.Studio
 import studio.ui.kit.components.Text
 import studio.ui.kit.tokens.Dimens
 
-private const val WIDEST = "00.00"
+private const val WIDEST = "00:00"
 private const val MARGIN_DP = 58
 private const val SINGLE = 1
 private const val TOP = 0f
@@ -61,16 +63,21 @@ internal fun rememberRail(): Rail {
     }
 }
 
+/** It is [broken] where time passes and nothing is there. */
 @Composable
-internal fun Modifier.railLine(rail: Rail): Modifier {
+internal fun Modifier.railLine(
+    rail: Rail,
+    broken: Boolean = false,
+): Modifier {
     val ink = Studio.colors.outline
     return drawBehind {
         val x = rail.line.toPx()
-        drawLine(ink, Offset(x, TOP), Offset(x, size.height), Dimens.outline.toPx())
+        val dash = if (broken) Dimens.space4.toPx().let { PathEffect.dashPathEffect(floatArrayOf(it, it)) } else null
+        drawLine(ink, Offset(x, TOP), Offset(x, size.height), Dimens.outline.toPx(), pathEffect = dash)
     }
 }
 
-/** The minute and the first line of the words share one baseline, whatever script the words are in. */
+/** The minute and the first line of the words share one baseline, whatever script the words are in, and are read out as one. */
 @Composable
 internal fun RailRow(
     rail: Rail,
@@ -80,7 +87,7 @@ internal fun RailRow(
     content: @Composable () -> Unit,
 ) {
     val size = Studio.dimens
-    Row(modifier.fillMaxWidth().padding(end = size.space16)) {
+    Row(modifier.fillMaxWidth().padding(end = size.space16).semantics(mergeDescendants = true) {}) {
         if (rail.beside) {
             val stamp = Modifier.alignByBaseline().padding(start = size.space16).knot(knot, rail.minute + size.space8)
             Minute(minute, stamp.width(rail.minute))

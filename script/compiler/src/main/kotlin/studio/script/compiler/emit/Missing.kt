@@ -5,6 +5,7 @@ import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.CheckedSeason
+import studio.script.compiler.bind.assets
 import studio.script.compiler.read.TomlSource
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
@@ -62,10 +63,20 @@ public class Missing(
         packs: List<EpisodePack>,
     ): List<Need> {
         val places = seasons.flatMap { it.episodes }.associate { it.pack.header.episode to it.sources.refs }
+        val written =
+            seasons.flatMap { it.tree.episodes }.associate { episode ->
+                val story =
+                    episode.bindings.overrides.file
+                        ?.story
+                episode.number to story?.assets().orEmpty().associate { (it.id to it.kind) to it.ref }
+            }
         val met =
             packs.sortedBy { it.header.episode }.flatMap { pack ->
                 val refs = places.getValue(pack.header.episode)
-                pack.header.assetRefs.map { asset -> pack.need(asset, asset.op?.let(refs::getOrNull)) }
+                val tables = written[pack.header.episode].orEmpty()
+                pack.header.assetRefs.map { asset ->
+                    pack.need(asset, asset.op?.let(refs::getOrNull) ?: tables[asset.id to asset.kind])
+                }
             }
         return title(met) + met.distinctBy { it.kind to it.id }
     }

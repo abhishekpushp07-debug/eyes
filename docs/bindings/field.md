@@ -59,6 +59,8 @@ An end is **clean**, **costly** or **lost**. Every end that some order reaches n
 order for each end you forgot. When the time of the question runs out, the option with `onTimeout = true` is taken, else that of `order()`. A walk
 has no empty order, so a walk with a `deadline` needs `onTimeout = true`.
 
+The options are the ends, so a list of them would tell him everything. `optionDelayMs` and `optionPolicy = "always"` are refused at a field question.
+
 ## The keys
 
 | Block | Key | What it means |
@@ -117,3 +119,15 @@ has no empty order, so a walk with a `deadline` needs `onTimeout = true`.
 
 `open` is seen when somebody goes through a door where nobody stands. `gone` is the unit that comes too late and finds it open. A unit speaks for
 itself in `left`, `reached`, `gone`, `held` and `hurt`; of several at one door it is the first in your list. All other steps need a `sign`.
+
+## The names on a plan
+
+The screen finds its places on a plan by these names. A place without a mark is missing in the drawing, never in the list below it: the scene
+can be played without any plan.
+
+| On the plan | Its name |
+|---|---|
+| a corner of a walk | a mark `shop` |
+| where a way out of it ends | a mark `shop.left`. Keep it well away from the corner, for a finger needs 48 dp. |
+| a door of a raid | the opening `gate` in a wall |
+| where a unit waits | a mark `one`. Without marks the units stand in a row at the lower edge. |

@@ -207,6 +207,7 @@ internal class SeasonCampaignTest {
     fun aStuckSeasonIsWrittenDownWithASeedThatReplaysIt() {
         val played = spoiled.play(SEASONS)
         val report = Json.parseToJsonElement(played.report(FIXTURE, HASH, ENGINE)).jsonObject
+        assertEquals(listOf(HASH, ENGINE), listOf(report.text("hash"), report.text("engine")))
         val written = report.getValue("faults").jsonArray.map { it.jsonObject }
         val failures = played.campaign.report.failures
         assertTrue(failures.size in FIRST until SEASONS, "one road is stuck and the others are not")

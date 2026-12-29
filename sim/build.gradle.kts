@@ -1,3 +1,5 @@
+import studio.build.writesSeasonReport
+
 plugins {
     id("studio.kotlin.jvm")
 }
@@ -30,6 +32,9 @@ tasks.withType<Test>().configureEach {
                     "_fixtures/mini/*.toml",
                     "_fixtures/mini/seasons/s*/e*.story",
                     "_fixtures/mini/seasons/s*/e*.bind.toml",
+                    "_fixtures/three/*.toml",
+                    "_fixtures/three/book/*.toml",
+                    "_fixtures/three/seasons/s*/e*",
                     "_fixtures/*/book/endings.json",
                 )
                 exclude("**/builders/**")
@@ -53,8 +58,23 @@ tasks.register<Test>("seasonCampaign") {
     include(seasonCampaignClass)
     systemProperty("studio.title", providers.gradleProperty("studio.title").getOrElse("p75"))
     systemProperty("studio.seasons", providers.gradleProperty("studio.seasons").getOrElse("10000"))
-    outputs.file(rootProject.layout.buildDirectory.file("reports/season/campaign.json"))
+    val engine =
+        providers.exec {
+            workingDir(rootDir)
+            commandLine("python3", "tools/book3/season_reports.py", "--engine")
+        }
+    systemProperty(
+        "studio.engine",
+        engine.standardOutput.asText
+            .get()
+            .trim(),
+    )
+    val report = rootProject.layout.buildDirectory.file("reports/season/campaign.json")
+    outputs.file(report)
     outputs.upToDateWhen { false }
+    // A run that dies must not leave the report of an older one behind.
+    doFirst { report.get().asFile.delete() }
+    writesSeasonReport()
 }
 
 tasks.register<Test>("finalCampaign") {
