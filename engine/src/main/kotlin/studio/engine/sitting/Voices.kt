@@ -28,6 +28,7 @@ import studio.script.model.ir.RegionAt
 import studio.script.model.ir.Stretch
 import studio.script.model.ir.Target
 import studio.script.model.ir.parts
+import studio.script.model.story.RoomSpeeches
 import studio.script.model.story.Sitting
 
 /**

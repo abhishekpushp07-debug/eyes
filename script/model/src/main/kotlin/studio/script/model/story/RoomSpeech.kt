@@ -1,14 +1,14 @@
-package studio.engine.sitting
+package studio.script.model.story
 
 import studio.kernel.ContactId
 import studio.script.model.Cast
 import studio.script.model.ContactKind
 
 /** Words spoken aloud in a room, as a clerk takes them down. [called] is the name the script used, perhaps not the person's own. */
-internal class RoomSpeech(
-    val who: ContactId,
-    val called: String,
-    val words: String,
+public class RoomSpeech(
+    public val who: ContactId,
+    public val called: String,
+    public val words: String,
 )
 
 /**
@@ -19,7 +19,7 @@ internal class RoomSpeech(
  * - a word (`The sign says "open"`) or a colon (`A stranger: "..."`) makes it no speech, and after a colon nobody goes on:
  *   the next words are not put into a wrong mouth.
  */
-internal class RoomSpeeches(
+public class RoomSpeeches(
     cast: Cast,
 ) {
     /** Of two people with one name the first is meant, as everywhere else in the script. */
@@ -43,17 +43,23 @@ internal class RoomSpeeches(
     private var last: String? = null
 
     /** Whatever comes now has nothing to do with what was said before. */
-    fun startAnew() {
+    public fun startAnew() {
         last = null
     }
 
-    fun hear(beat: String): List<RoomSpeech> {
+    /** [lost] takes each quotation that stands where somebody could be speaking, and nobody known does. */
+    public fun hear(
+        beat: String,
+        lost: (String) -> Unit = {},
+    ): List<RoomSpeech> {
         val text = beat.trim()
         val said = mutableListOf<RoomSpeech>()
         for (match in quotation.findAll(text)) {
             val (name, straight, curled) = match.destructured
             val words = (straight + curled).trim()
-            val called = speaker(name, text.take(match.range.first).trimEnd())
+            val before = text.take(match.range.first).trimEnd()
+            val called = speaker(name, before)
+            if (called == null && (before.endsWith(':') || before.mayGoOn())) lost(match.value)
             if (called == null || words.isEmpty()) continue
             val line = said.lastOrNull()?.takeIf { name.isEmpty() && it.called == called }
             if (line == null) {
@@ -75,8 +81,10 @@ internal class RoomSpeeches(
         } else if (before.endsWith(':')) {
             last = null
         }
-        return last.takeIf { name.isNotEmpty() || before.isEmpty() || before.last() in BREAKS }
+        return last.takeIf { name.isNotEmpty() || before.mayGoOn() }
     }
+
+    private fun String.mayGoOn() = isEmpty() || last() in BREAKS
 
     private companion object {
         /** How the script calls the player. */

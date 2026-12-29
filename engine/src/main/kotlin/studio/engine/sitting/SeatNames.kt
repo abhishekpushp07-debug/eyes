@@ -8,6 +8,7 @@ import studio.script.model.Cast
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.script.model.story.RoomSpeeches
 import studio.script.model.story.Sitting
 
 /**
