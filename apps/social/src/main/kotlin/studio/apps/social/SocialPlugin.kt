@@ -3,6 +3,8 @@ package studio.apps.social
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
+import androidx.compose.ui.graphics.vector.ImageVector
+import studio.apps.social.live.StreamDesk
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.social.Social
@@ -20,16 +22,41 @@ public fun socialApp(
     title: TitlePack?,
     session: TitleSession? = null,
     video: VideoEngine? = null,
-): AppPlugin = SocialPlugin(title, session, video)
+): AppPlugin =
+    PagesPlugin(
+        "social",
+        title,
+        session?.let {
+            Playing(it, video)
+        },
+        Icons.Image,
+    ) { route, host, playing -> SocialDesk(route, host, playing) }
 
-private class SocialPlugin(
+/** The apps of a title in which somebody goes live. */
+public fun streamApp(
     title: TitlePack?,
-    private val session: TitleSession?,
-    private val video: VideoEngine?,
+    session: TitleSession? = null,
+): AppPlugin =
+    PagesPlugin(
+        "stream",
+        title,
+        session?.let {
+            Playing(it, null)
+        },
+        Icons.Video,
+    ) { route, host, playing -> StreamDesk(route, host, playing) }
+
+private typealias DeskSlot = @Composable (AppRoute, SessionPhoneHost<*, *, *>, Playing) -> Unit
+
+/** Apps whose pages are conversations of the story, drawn by a desk of their own. */
+private class PagesPlugin(
+    override val kind: String,
+    title: TitlePack?,
+    private val playing: Playing?,
+    override val defaultIcon: ImageVector,
+    private val desk: DeskSlot,
 ) : AppPlugin {
-    override val kind = "social"
-    override val labelKey = "app.social"
-    override val defaultIcon get() = Icons.Image
+    override val labelKey = "app.$kind"
     private val apps =
         title
             ?.manifest
@@ -46,10 +73,10 @@ private class SocialPlugin(
         route: AppRoute,
         host: AppPluginHost,
     ) {
-        if (session == null || route.app !in apps) return
-        if (host !is SessionPhoneHost<*, *, *> || !host.attachedTo(session)) return
+        if (playing == null || route.app !in apps) return
+        if (host !is SessionPhoneHost<*, *, *> || !host.attachedTo(playing.session)) return
         CompositionLocalProvider(LocalStudioLexicon provides host.lex) {
-            key(route.app, session) { SocialDesk(route, host, session, video) }
+            key(route.app, playing) { desk(route, host, playing) }
         }
     }
 }

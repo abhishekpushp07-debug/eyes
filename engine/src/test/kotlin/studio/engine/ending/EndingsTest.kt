@@ -11,6 +11,7 @@ import studio.script.model.story.EndingTable.Ending
 import studio.script.model.story.EndingTable.Row
 import studio.script.model.story.EndingTable.Settled
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 internal class EndingsTest {
@@ -57,7 +58,7 @@ internal class EndingsTest {
                 assertEquals(road.byHand(), byChoice.reached(road)?.id?.value)
                 road.byHand()
             }
-        assertEquals(setOf("back", "told"), seen.toSet() - "hushed", "random roads reach both sides of the first reply")
+        assertEquals(setOf("back", "hushed", "told"), seen.toSet())
     }
 
     @Test
@@ -66,6 +67,27 @@ internal class EndingsTest {
             for (episode in road.results.indices) {
                 assertNull(byFlag.reached(SeasonState(road.results.take(episode).toPersistentList())))
             }
+        }
+    }
+
+    /** What he does in the epilogue may set new facts, but his ending was over before it began. */
+    @Test
+    fun nothingAfterTheEndChangesTheEnding() {
+        val short = EndingTable(season.episodes.last.dec(), byFlag.endings)
+        val turned = FlagId("QUIET")
+        for (road in roads) {
+            val before = assertNotNull(short.reached(road))
+            val last = road.results.last()
+            val flags =
+                if (turned in
+                    last.carry.flags
+                ) {
+                    last.carry.flags.removing(turned)
+                } else {
+                    last.carry.flags.adding(turned)
+                }
+            val changed = last.copy(carry = last.carry.copy(flags = flags))
+            assertEquals(before, short.reached(SeasonState(road.results.replacingAt(road.results.lastIndex, changed))))
         }
     }
 

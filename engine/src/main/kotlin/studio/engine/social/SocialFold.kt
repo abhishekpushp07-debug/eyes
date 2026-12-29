@@ -1,5 +1,6 @@
 package studio.engine.social
 
+import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.edit.Wording
@@ -109,7 +110,7 @@ internal fun FeedSource.feed(): Social.Feed {
     return Social.Feed(
         minute = minute,
         entries = (posts + notes).sortedWith(newest).toPersistentList(),
-        stories = stories.filter { it.life().leavesARing(minute) }.sortedWith(burning).toPersistentList(),
+        stories = stories.filter { it.leavesARing(minute) }.sortedWith(burning).toPersistentList(),
         kept = kept.sortedByDescending { it.line.at }.toPersistentList(),
         changed =
             lines
@@ -120,24 +121,17 @@ internal fun FeedSource.feed(): Social.Feed {
     )
 }
 
-/** The lines the feed took away by itself: a story that ended and was not kept, and what stood under it and was not kept either. */
-internal fun FeedSource.gone(): Set<PlayerPin> {
-    val over = HashSet<String>()
-    val gone = HashSet<PlayerPin>()
-    for (line in lines) {
-        val shown = shown(line, line.item as? Item.Bubble ?: continue)
-        val row = row(line)
-        val ended = row is Story && row.over(shown, minute)
-        if (ended) over.add(row.id)
-        if (ended || (row is Comment && row.on in over && shown.keep !in kept)) gone.add(line.place)
-    }
-    return gone
-}
+/** Everything that still says something, comments too. What the player kept in other words is a thing of its own. */
+internal fun Social.Feed.things(): List<Thing> =
+    (kept + entries.filterIsInstance<PostView>() + stories)
+        .flatMap { it.comments + it }
+        .filter { it.line.body != null }
 
-private fun Story.over(
-    line: Line,
-    now: StoryInstant?,
-): Boolean = !line.kept && StoryLife(line.at, minutes).left(now) == GONE
+/** The lines whose words of now stand nowhere in the feed, as those of a story that ended. */
+internal fun FeedSource.gone(): Set<PlayerPin> {
+    val there = feed().things().mapTo(HashSet()) { it.line.keep }
+    return lines.filter { it.item is Item.Bubble && it.wordings().last().first !in there }.mapTo(HashSet()) { it.place }
+}
 
 internal fun FeedSource.shown(
     line: FeedLine,
@@ -179,29 +173,41 @@ private class Host(
     val held: List<Line>,
 ) {
     val comments = ArrayList<CommentView>()
+    private val gone = line.change?.takeIf { it.gone }
 
+    /** What was taken down has no number, no clip and no voice left. What he kept of it stands as in its last minute. */
     fun post(
         now: StoryInstant?,
         line: Line = this.line,
     ): PostView {
-        val likes = (row as? Post)?.likes?.countedAt(now)
-        return PostView(row?.id ?: line.name(), line, likes, row as? Reel, comments.toPersistentList())
+        val id = row?.id ?: line.name()
+        if (line.body == null) return PostView(id, line, null, null, persistentListOf())
+        val likes = (row as? Post)?.likes?.countedAt(last(now))
+        return PostView(id, line, likes, row as? Reel, said(now))
     }
 
     /** What has ended and was not kept has no words, no watchers and no comments left to show by mistake. */
     fun story(
         now: StoryInstant?,
-        line: Line = this.line,
+        line: Line = held.lastOrNull()?.takeIf { gone != null } ?: this.line,
     ): StoryView? {
         val row = row as? Story ?: return null
-        val life = StoryLife(line.at, row.minutes)
+        val life = StoryLife(line.at, row.minutes, gone)
         val left = life.left(now)
-        if (row.over(line, now)) {
+        if (line.body == null || (left == GONE && !line.kept)) {
             val empty = line.copy(body = null)
             return StoryView(row.id, empty, life.endsAt, left, row.minutes, persistentListOf(), persistentListOf())
         }
-        val seen = row.watchers.filter { now != null && it.at <= now }.toPersistentList()
-        return StoryView(row.id, line, life.endsAt, left, row.minutes, seen, comments.toPersistentList())
+        val until = last(now)
+        val seen = row.watchers.filter { until != null && it.at <= until }.toPersistentList()
+        return StoryView(row.id, line, life.endsAt, left, row.minutes, seen, said(now))
+    }
+
+    private fun last(now: StoryInstant?): StoryInstant? = gone?.at ?: now
+
+    private fun said(now: StoryInstant?): PersistentList<CommentView> {
+        val until = last(now).takeIf { gone != null } ?: return comments.toPersistentList()
+        return comments.filter { one -> one.line.at.let { it == null || it <= until } }.toPersistentList()
     }
 }
 
@@ -210,7 +216,9 @@ private fun Line.name() = "line-${place.episode}-${place.seq}"
 
 private const val GONE = 0
 
-private fun StoryView.life() = StoryLife(line.at, life)
+/** The empty ring stands for one story day, so that he who comes to look learns what happened. */
+private fun StoryView.leavesARing(now: StoryInstant?): Boolean =
+    now == null || endsAt == null || now - endsAt < Story.ONE_DAY
 
 private val newest =
     compareByDescending<Entry> { it.at }.thenByDescending { it.place.episode }.thenByDescending { it.place.seq }

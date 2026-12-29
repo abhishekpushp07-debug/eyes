@@ -32,7 +32,9 @@ import studio.script.model.ir.PackHeader
 import studio.script.model.ir.SeedEntry
 import studio.script.model.ir.SeedHistory
 import studio.script.model.ir.SysEvent
+import studio.script.model.pack.StructureHash
 import studio.script.model.pack.TitlePack
+import studio.script.model.story.Account
 import studio.script.model.story.Comment
 import studio.script.model.story.Edit
 import studio.script.model.story.EditTable
@@ -134,6 +136,14 @@ internal class SocialReaderTest {
                 .single()
                 .line.kept,
         )
+    }
+
+    /** A mended letter or another number may not begin the evening of a player again. */
+    @Test
+    fun whatOnlyStandsOnTheScreenIsNoPartOfTheShapeOfAnEpisode() {
+        fun shape(about: String) =
+            StructureHash.of(pack(1, evening.ops, SocialTable(account = listOf(Account(ann, about)))))
+        assertEquals(shape("Late trians"), shape("Late trains"))
     }
 
     /** What stands in the feed is the post of last night with the words of this morning, and no line about a change. */

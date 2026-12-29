@@ -1,8 +1,10 @@
 package studio.engine.social
 
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.collections.immutable.toPersistentSet
 import studio.engine.director.RevealedWorld
 import studio.engine.query.eventText
 import studio.engine.query.unreadCount
@@ -23,6 +25,7 @@ import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
 import studio.script.model.ir.Moment
 import studio.script.model.story.FilmDef
+import studio.script.model.story.FilmTable
 import studio.script.model.story.Reel
 import studio.script.model.story.Watcher
 
@@ -61,11 +64,11 @@ public object Social {
         app: AppId,
     ): Intent? = frame.attendTo(app)
 
-    /** The search in [feed]. */
+    /** The search in [feed]. Build it once for a feed, away from the screen. */
     public fun search(
         frame: SessionState,
         feed: Feed,
-    ): SocialSearch = SocialSearch(feed, frame.view.raw.cast)
+    ): Search = SocialSearch(feed, frame.view.raw.cast)
 
     /** The words of a system line, as a chat has them. Null for one that says nothing. */
     public fun words(
@@ -73,34 +76,38 @@ public object Social {
         note: Item,
     ): String? = frame.view.raw.run { cast.eventText(note, lexicon) }
 
-    /** What one touch on "keep" plays for this line: take it, or give it back. Null when it cannot be done now. */
+    /** What one touch on "keep" plays for this line: take it, or give it back. Null when it cannot be done now, or nothing is left to take. */
     public fun keep(
         frame: SessionState,
         line: Line,
-    ): Input? = frame.touchKeep(line.keep)
+    ): Input? = frame.touchKeep(line.keep).takeIf { line.body != null || it is Input.DropPin }
 
-    /** The same touch for one picture of the clip that [line] brought. */
+    /** The same touch for one [picture] of the clip of [post]. The clip is that of the post, whoever asks. */
     public fun keep(
         frame: SessionState,
-        line: Line,
-        moment: Moment,
-    ): Input? = frame.touchKeep(line.place.copy(part = moment))
+        post: PostView,
+        picture: Int,
+    ): Input? = post.reel?.let { frame.touchKeep(post.line.place.copy(part = Moment(it.clip, picture))) }
 
     /** The pictures the player kept out of the clip of [line], by the number of their frame. */
     public fun frames(
         frame: SessionState,
         line: Line,
-    ): Set<Int> =
+    ): PersistentSet<Int> =
         frame.view.raw.inventory.playerPins
             .filter { it.copy(part = null) == line.place }
             .mapNotNullTo(sortedSetOf()) { (it.part as? Moment)?.frame }
+            .toPersistentSet()
 
     /** The clip of a reel with its frames and its words. Null when no episode has brought it. */
     public fun film(
         frame: SessionState,
         past: Past,
         reel: Reel,
-    ): FilmDef? = (listOf(frame.view) + past.episodes).firstNotNullOfOrNull { it.pack?.let(FILMS::of)?.get(reel.clip) }
+    ): FilmDef? =
+        (listOf(frame.view) + past.episodes).firstNotNullOfOrNull {
+            it.pack?.let(FilmTable.TABLE::of)?.get(reel.clip)
+        }
 
     /** The broadcast that runs on [app], or has just ended. */
     public fun room(
@@ -157,6 +164,11 @@ public object Social {
         val gone: Boolean,
     )
 
+    public interface Search {
+        /** The best first, then the newest. [Feed.at] leads from a comment to what it stands under. */
+        public fun find(text: String): PersistentList<Thing>
+    }
+
     /** Something with a place of its own, which the player can keep. */
     public sealed interface Thing {
         public val id: String
@@ -200,6 +212,9 @@ public object Social {
         override val comments: PersistentList<CommentView>,
     ) : Thing {
         public val up: Boolean get() = left > GONE
+
+        /** Somebody took it down before its time was over. */
+        public val takenDown: Boolean get() = line.change?.run { gone && at == endsAt } == true
     }
 
     /**

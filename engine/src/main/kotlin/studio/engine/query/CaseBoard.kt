@@ -13,6 +13,7 @@ import studio.engine.vm.choiceDirection
 import studio.engine.world.Item
 import studio.script.model.ThreadKind
 import studio.script.model.ir.ClaimId
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
@@ -71,8 +72,9 @@ public object Cases {
         exhibits: PersistentList<CaseFile.Exhibit> = persistentListOf(),
     ): Board? {
         val question = frame.openCase() ?: return null
+        val sentences = frame.view.pack?.sentences(question.index) ?: persistentListOf()
         val papers = frame.papers(exhibits).toPersistentList()
-        return Board(frame.listener(question), question.prompt, frame.sentences(question.index), papers)
+        return Board(frame.listener(question), question.prompt.withoutKeyword(), sentences, papers)
     }
 
     /** What lay on the table when the listener last refused it, also after the app was closed. */
@@ -158,8 +160,16 @@ private fun SessionState.listener(question: InteractionView): String {
     return (last as? Item.Bubble)?.let { cast.shownName(it.from) } ?: thread?.title.orEmpty()
 }
 
-internal fun SessionState.sentences(index: Int): PersistentList<Cases.Sentence> =
-    (view.pack?.choiceDirection(index)?.get("claim") as? JsonArray)
+/** The word before the question says to the script which tool it opens. It is no part of the question. */
+internal fun String.withoutKeyword(): String {
+    val keyword = substringBefore(KEYWORD_END, "")
+    return if (keyword.isNotBlank() && keyword == keyword.uppercase()) substringAfter(KEYWORD_END) else this
+}
+
+private const val KEYWORD_END = " · "
+
+internal fun EpisodePack.sentences(index: Int): PersistentList<Cases.Sentence> =
+    (choiceDirection(index)?.get("claim") as? JsonArray)
         .orEmpty()
         .mapNotNull { entry ->
             val claim = entry as? JsonObject ?: return@mapNotNull null

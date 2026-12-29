@@ -14,8 +14,11 @@ import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.engine.world.PlayerPin
 import studio.kernel.AssetId
+import studio.kernel.ContactId
 import studio.kernel.StoryInstant
 import studio.script.model.Cast
+import studio.script.model.Contact
+import studio.script.model.ContactKind
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
 import studio.script.model.story.Comment
@@ -65,13 +68,13 @@ internal class SocialSearchTest {
         upTo: Int,
         minute: StoryInstant = day(1, 20, 45),
         vararg kept: Int,
-    ): SocialSearch {
+    ): Social.Search {
         val pins = kept.mapTo(mutableSetOf()) { PlayerPin(pond, it, 1) }
         val seen = lines.take(upTo).worded(edits, cast)
         return SocialSearch(FeedSource(seen, listOf(table), minute, pins).feed(), cast)
     }
 
-    private fun SocialSearch.said(text: String) = find(text).map { it.words }
+    private fun Social.Search.said(text: String) = find(text).map { it.words }
 
     @Test
     fun theSameWordBeforeAndAfterAnEditADeletionAndAnEnd() {
@@ -105,7 +108,17 @@ internal class SocialSearchTest {
         assertEquals(listOf("Which gate?", "Take the gate"), all.said("bo"))
         assertEquals(listOf("No comment"), all.said("no"), "found by two of its texts, shown once")
         assertEquals(emptyList(), all.find(" "))
-        assertEquals(emptyList(), SocialSearch(source(lines, null).feed(), Cast(emptyList())).find("bo"))
+    }
+
+    @Test
+    fun theDigitsOfAMaskedNumberLeadNowhere() {
+        val number = Contact(ContactId("someone"), "555 0100", kind = ContactKind.UNKNOWN_NUMBER)
+        val feed = source(listOf(line(1, day(1, 20), "I was there", number.id)), null).feed()
+        for (known in listOf(Cast(listOf(number)), Cast(emptyList()))) {
+            val search = SocialSearch(feed, known)
+            for (typed in listOf("555 0100", "555", "0100", "someone")) assertEquals(emptyList(), search.find(typed))
+            assertEquals(listOf("I was there"), search.said("there"))
+        }
     }
 
     /** Two evenings each: edits, deletions, stories that end, comments and keeping, also over the night. */
@@ -141,7 +154,7 @@ internal class SocialSearchTest {
                 }
             }
             met[2] += winter.said.count { it.now.second == null }
-            met[3] += winter.said.count(winter::gone)
+            met[3] += winter.said.count { it.now.second != null } - winter.standing.size
         }
         assertTrue(met.all { it > 40 }, met.toList().toString())
     }

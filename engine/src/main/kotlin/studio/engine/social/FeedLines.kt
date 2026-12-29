@@ -9,10 +9,8 @@ import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.ir.OpContext
 import studio.script.model.story.EditTable
-import studio.script.model.story.FilmTable
 import studio.script.model.story.SocialTable
 import studio.script.model.story.StoryLine
-import studio.script.model.story.StoryTable
 
 /** Reads the pages of [app] out of the episodes that were played and out of the running one, up to its last revealed line. */
 internal fun SessionState.feedSource(
@@ -44,14 +42,8 @@ internal fun SessionState.feedSource(
 
 /** What the feeds of all apps took away by themselves. The phone's own search must not find it either. */
 internal fun SessionState.goneLines(past: Social.Past): Set<PlayerPin> {
-    val stories =
-        (past.episodes + view).any {
-            !it.pack
-                ?.let(SocialTable.TABLE::of)
-                ?.story
-                .isNullOrEmpty()
-        }
-    if (!stories) return emptySet()
+    val tables = (past.episodes + view).mapNotNull { it.pack?.let(SocialTable.TABLE::of) }
+    if (tables.all { it.rows.isEmpty() }) return emptySet()
     val apps =
         view.raw.cast.threads
             .filter { it.kind == ThreadKind.APP }
@@ -80,6 +72,3 @@ private fun List<FeedLine>.seedsFirst() = sortedBy { if (it.place.seq < FIRST_LI
 
 internal const val FIRST_LIVE = 1
 private const val BEFORE = 0
-
-/** Read once for each pack, like every table. The films are S04's, and so is their type. */
-internal val FILMS = StoryTable(FilmTable.NAME, FilmTable.serializer())

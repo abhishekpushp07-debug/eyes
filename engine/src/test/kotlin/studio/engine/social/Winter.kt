@@ -29,8 +29,10 @@ internal class Winter(
     seed: Long,
 ) {
     /** One message, what it hangs on, and every line that gave it words or took them away. */
+    @Suppress("LongParameterList")
     class Said(
         val pin: PlayerPin,
+        val at: StoryInstant,
         val endsAt: StoryInstant?,
         val on: Said?,
         val id: String,
@@ -38,6 +40,10 @@ internal class Winter(
     ) {
         val wordings = mutableListOf<Pair<PlayerPin, String?>>(pin to words)
         val now: Pair<PlayerPin, String?> get() = wordings.last()
+        var downAt: StoryInstant? = null
+
+        /** Minutes since its time was over. Null while it is not, and for what has no end. */
+        fun over(now: StoryInstant): Long? = endsAt?.let { now - it }?.takeIf { it >= 0 }
     }
 
     private var rng = Rng(seed)
@@ -58,14 +64,18 @@ internal class Winter(
     /** What he has so far. */
     var kept = emptySet<PlayerPin>()
 
-    /** A story that ended and was not kept takes along what stood under it, unless that was kept as it reads now. */
-    fun gone(one: Said): Boolean {
-        val story = one.on ?: one
-        val over = story.endsAt != null && story.endsAt <= now && story.wordings.none { it.first in kept }
-        return over && (one.on == null || one.now.first !in kept)
+    /** Whether [one] still stands somewhere in the words of now. A comment goes with what it stands under. */
+    private fun stands(one: Said): Boolean {
+        val host = one.on ?: one
+        if (one.now.second == null || one.now.first in kept) return one.now.second != null
+        val down = host.downAt
+        val over = host.over(now)
+        if (down == null && over == null) return true
+        val inTime = if (down != null) one.at <= down else one.on != null || (over ?: 0) < Story.ONE_DAY
+        return inTime && host.wordings.any { it.first in kept }
     }
 
-    val standing: List<Said> get() = said.filter { it.now.second != null && !gone(it) }
+    val standing: List<Said> get() = said.filter(::stands)
 
     private fun draw(bound: Int): Int {
         val (value, next) = rng.nextInt(bound)
@@ -117,7 +127,7 @@ internal class Winter(
             endsAt: StoryInstant? = null,
             on: Said? = null,
         ): Said {
-            val one = Said(pin, endsAt, on, "r${pin.episode}-${pin.seq}", words())
+            val one = Said(pin, now, endsAt, on, "r${pin.episode}-${pin.seq}", words())
             said += one
             ops += say(one.now.second.orEmpty(), now, if (on == null) ann else bo)
             return one
@@ -146,6 +156,7 @@ internal class Winter(
         ) {
             val pin = place(one.pin.thread)
             one.wordings += pin to words
+            if (words == null) one.downAt = now
             edits += Edit(lines.getValue(pin), lines.getValue(one.pin))
             val event = if (words == null) SysEvent(Edit.DELETED) else SysEvent(Edit.EDITED, mapOf(Edit.WORDS to words))
             ops += Op.Sys(event, now)

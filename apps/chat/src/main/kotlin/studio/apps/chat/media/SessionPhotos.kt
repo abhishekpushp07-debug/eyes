@@ -25,6 +25,7 @@ import studio.apps.chat.SessionImages
 import studio.apps.chat.live.Receipts
 import studio.apps.chat.live.messageTime
 import studio.apps.chat.timeline.LocalPhotoLabel
+import studio.apps.chat.timeline.mark
 import studio.engine.director.DirectorMode
 import studio.engine.query.mediaOrigin
 import studio.engine.query.selectors
@@ -197,6 +198,7 @@ internal class SessionPhotos(
             outgoing = item.from == player,
             caption = (item.body as? Body.Media)?.caption,
             forwarded = item.meta.forwarded,
+            mark = item.mark,
         )
 
     @Composable

@@ -27,7 +27,6 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.dp
 import studio.apps.chat.gesture.LocalMessageReply
-import studio.ui.kit.icons.Icons
 
 private const val PATHS = 64
 private const val CLEAR = 0f
@@ -98,7 +97,8 @@ internal fun conversationBubble(
     val density = LocalDensity.current
     val width = with(density) { size.width.toDp() }
     val height = with(density) { size.height.toDp() }
-    val clock = if (prepared.layout.clock != null) rememberVectorPainter(Icons.Clock) else null
+    val mark = prepared.input.mark?.takeIf { prepared.layout.clock != null }
+    val clock = mark?.let { rememberVectorPainter(it.glyph) }
     Spacer(
         modifier
             .size(width, height)

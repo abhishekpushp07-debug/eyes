@@ -32,7 +32,6 @@ import studio.engine.world.PlayerPin
 import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.media.video.api.VideoEngine
-import studio.script.model.ir.Moment
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.SessionPhoneHost
 
@@ -80,7 +79,7 @@ internal class Desk(
     /** Without the sheet of its stills no hand could go through it, so then it is a poster with its words. */
     fun reel(view: Social.PostView): ReelFace {
         val film = view.reel?.let { Social.film(frame, past, it) }?.takeIf { art(it.stills.strip.sheet) != null }
-        val room = film?.let { Social.keep(frame, view.line, Moment(it.id, it.size.frames)) } != null
+        val room = film?.let { Social.keep(frame, view, it.size.frames) } != null
         val kept = Social.frames(frame, view.line).toPersistentSet()
         return ReelFace(faces.post(view, feed.minute?.date), film, room, kept)
     }
@@ -89,8 +88,7 @@ internal class Desk(
         view: Social.PostView,
         at: Int,
     ) {
-        val clip = view.reel?.clip ?: return
-        Social.keep(frame, view.line, Moment(clip, at))?.let { host.intent(Intent.Play(it)) }
+        Social.keep(frame, view, at)?.let { host.intent(Intent.Play(it)) }
     }
 
     fun keep(line: Social.Line?) {
@@ -127,11 +125,7 @@ private fun FeedAt(
     way: Way,
     returned: () -> Unit,
 ) {
-    val name =
-        desk.host.title.manifest.apps
-            .first { it.id == desk.route.app }
-            .label
-    val face = remember(desk) { desk.faces.feed(name, desk.feed) }
+    val face = remember(desk) { desk.faces.feed(desk.host.appName(desk.route.app), desk.feed) }
     val acts =
         remember(desk, way) {
             FeedActs(
@@ -195,7 +189,7 @@ private fun ReelAt(
             keep = { id, frame -> views.find { it.id == id }?.let { desk.keep(it, frame) } },
             leave = leave,
         )
-    ReelScreen(reels, ReelPlace(here.id, here.frame), acts, desk.show.video, desk.show.picture)
+    ReelScreen(reels, ReelPlace(here.id, here.frame), acts, desk.show)
 }
 
 @Composable

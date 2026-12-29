@@ -473,6 +473,7 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field BIND_BENCH_INVALID Lstudio/kernel/ProblemCode;
 	public static final field BIND_CALL_INVALID Lstudio/kernel/ProblemCode;
 	public static final field BIND_CASE_INVALID Lstudio/kernel/ProblemCode;
+	public static final field BIND_CHANNEL_INVALID Lstudio/kernel/ProblemCode;
 	public static final field BIND_CLAIM_NOT_IN_SCRIPT Lstudio/kernel/ProblemCode;
 	public static final field BIND_CLAUSE_INVALID Lstudio/kernel/ProblemCode;
 	public static final field BIND_CLIP_INVALID Lstudio/kernel/ProblemCode;
@@ -619,6 +620,7 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field STORY_FACT_BEFORE_KNOWN Lstudio/kernel/ProblemCode;
 	public static final field STORY_FLAG_UNREAD Lstudio/kernel/ProblemCode;
 	public static final field STORY_HELD_TWICE Lstudio/kernel/ProblemCode;
+	public static final field STORY_LEAK_UNFAIR Lstudio/kernel/ProblemCode;
 	public static final field STORY_NAME_CLASH Lstudio/kernel/ProblemCode;
 	public static final field STORY_NEED_OPEN Lstudio/kernel/ProblemCode;
 	public static final field STORY_NEED_PLANNED Lstudio/kernel/ProblemCode;

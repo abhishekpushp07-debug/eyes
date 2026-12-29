@@ -1,5 +1,6 @@
 package studio.script.compiler.check
 
+import studio.kernel.AppId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
@@ -40,12 +41,16 @@ internal class SeasonLines(
     input: SeasonInput,
 ) {
     val apps: List<AppDef> = input.source.manifest.apps
+    val feeds: Map<AppId, AppDef> = apps.filter { it.kind == "social" }.associateBy { it.id }
     private val episodes = input.episodes.associateBy { it.pack.header.episode }
     private val written =
         input.tree.episodes
             .flatMap { it.ast?.items.orEmpty() }
             .associateBy { it.ref }
     private val resolved = input.tree.resolved
+    private val season = input.tree.season.id
+
+    fun line(place: Fact.Passed): StoryLine = StoryLine(season, place.episode, place.op)
 
     fun ops(line: StoryLine): List<Op> = episodes.getValue(line.episode).pack.ops
 
@@ -59,6 +64,18 @@ internal class SeasonLines(
         }
 
     fun event(line: StoryLine): String = (written[ref(line)] as? Item.Event)?.text.orEmpty()
+
+    /** What a player reads here, as the writer wrote it. Entering a place is a step of its own and says nothing. */
+    fun words(line: StoryLine): List<String> =
+        when (val item = written[ref(line)].takeUnless { op(line) is Op.Enter }) {
+            is Item.Message -> listOf(item.text)
+            is Item.Event -> listOf(item.text)
+            is Item.Notif -> listOf(item.text)
+            is Item.Choice -> item.options.map { it.label } + item.prompt
+            else -> emptyList()
+        }
+
+    fun inFeed(line: StoryLine): Boolean = op(line) is Op.Say && thread(line)?.host in feeds
 
     fun thread(line: StoryLine): ThreadDef? =
         (resolved.contexts[ref(line)] as? Context.InThread)?.let { resolved.threads.threads[it.id] }
@@ -89,6 +106,18 @@ internal class SeasonLines(
 
 internal infix fun StoryLine.isBefore(other: StoryLine): Boolean =
     if (episode == other.episode) pc < other.pc else episode < other.episode
+
+/** The minute an operation brings. An old message with a date for a label does not move the story. */
+internal val Op.clock: StoryInstant?
+    get() =
+        when (this) {
+            is Op.Say -> at.takeUnless { meta.dated }
+            is Op.Sys -> at
+            is Op.Narrate -> at
+            is Op.Scene -> at
+            is Op.Lock -> at
+            else -> null
+        }
 
 /** The way the writer types it, so that he can copy it back. */
 internal fun StoryInstant.typed(): String = "$date, $clock"

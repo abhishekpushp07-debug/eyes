@@ -8,9 +8,13 @@ import studio.kernel.StoryClock
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
 import studio.script.compiler.bind.Anchors
+import studio.script.compiler.bind.Laters
+import studio.script.compiler.bind.SealPill
+import studio.script.compiler.bind.SealPills
 import studio.script.compiler.bind.SeedBinding
 import studio.script.compiler.bind.StoryNames
 import studio.script.compiler.bind.forwardedCount
+import studio.script.compiler.bind.setForLater
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.Context
 import studio.script.compiler.resolve.SeasonEpisode
@@ -74,6 +78,7 @@ private class LoweringRun(
     private val choiceContexts = ChoiceContext.resolve(ast, contexts) + overrides.routes(season)
     private val beats = Beats(source.manifest, source.cast, grammar, episodes = season.episodes.mapNotNull { it.ast })
     private val choices = LoweringChoice(source, season.flags, overrides, beats, problems)
+    private val seals = SealPills.of(source, season, episode)
     private var entered: OpContext? = null
     private val branches = Branches()
     private var beforeBranch: OpContext? = null
@@ -113,12 +118,16 @@ private class LoweringRun(
                 pages.toList(),
                 firstAuthoredTime = firstAuthoredTime,
             ).direct(overrides, refs, player)
-        return tables(timeline.ops).flatMap { tables ->
-            val full = timeline.copy(direction = timeline.direction + tables.pictures)
+        return tables(timeline.ops).flatMap { tables -> timeline.pack(tables) }
+    }
+
+    /** What the tables say of a line itself goes into the line: here the minute at which a message was set. */
+    private fun PackTimeline.pack(tables: StoryData): Outcome<LoweredEpisode> =
+        ops.setForLater(tables.of(Laters), refs, overrides.stage).flatMap { said ->
+            val full = copy(ops = said, direction = direction + tables.pictures)
             val pack = makePack(source.manifest, season.season.id, ast, full, season.pins, narration.places.toMap())
             Outcome.Ok(LoweredEpisode(pack, OpSourceMap(refs.toList()), tables), problems)
         }
-    }
 
     private fun tables(played: List<Op>): Outcome<StoryData> {
         val file = overrides.file ?: return Outcome.Ok(StoryData())
@@ -222,8 +231,12 @@ private class LoweringRun(
             append(Op.Enter(next), item.ref)
             entered = next
         }
+        append(seals.before(item.ref))
         emitted.forEach { append(it, item.ref) }
+        append(seals.behind(item.ref))
     }
+
+    private fun append(pills: List<SealPill>) = pills.forEach { append(it.op, it.ref) }
 
     private fun append(
         op: Op,

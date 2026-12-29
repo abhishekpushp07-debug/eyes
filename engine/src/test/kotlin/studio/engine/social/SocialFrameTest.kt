@@ -81,7 +81,10 @@ internal class SocialFrameTest {
         said: Op,
         table: SocialTable,
     ) = pack(episode, listOf(Op.Enter(OpContext.InThread(pond)), said, Op.Lock("Night", true)), table)
-        .let { if (episode == 1) it.withTables(it.tables + (FilmTable.NAME to films.encode())) else it }
+        .let { pack ->
+            val film = FilmTable.TABLE.name to FilmTable.TABLE.encode(films)
+            if (episode == 1) pack.withTables(pack.tables + film) else pack
+        }
 
     private fun played(
         pack: EpisodePack,
@@ -105,14 +108,14 @@ internal class SocialFrameTest {
     @Test
     fun oneTouchKeepsThePictureAndOneGivesItBack() {
         val before = frame(played(evening))
-        assertEquals(Input.SavePin(pond, 1, watch), Social.keep(before, before.visit().line, watch))
+        assertEquals(Input.SavePin(pond, 1, watch), Social.keep(before, before.visit(), 42))
         assertEquals(emptySet(), Social.frames(before, before.visit().line))
         val after = frame(played(evening, PlayerPin(pond, 1, 1, watch)))
         assertEquals(setOf(42), Social.frames(after, after.visit().line))
-        assertEquals(Input.DropPin(pond, 1, watch), Social.keep(after, after.visit().line, watch))
+        assertEquals(Input.DropPin(pond, 1, watch), Social.keep(after, after.visit(), 42))
         assertEquals(
             Input.SavePin(pond, 1, watch.copy(frame = 43)),
-            Social.keep(after, after.visit().line, watch.copy(frame = 43)),
+            Social.keep(after, after.visit(), 43),
         )
     }
 
@@ -133,7 +136,7 @@ internal class SocialFrameTest {
         assertEquals(films.films.single(), Social.film(now, past, reel))
         assertNull(Social.film(now, Social.Past.None, reel))
         assertNull(Social.film(now, past, reel.copy(clip = AssetId("other"))))
-        assertEquals(Input.SavePin(pond, 1, watch, episode = 1), Social.keep(now, now.visit(past).line, watch))
+        assertEquals(Input.SavePin(pond, 1, watch, episode = 1), Social.keep(now, now.visit(past), 42))
     }
 
     /** The session takes nothing from him then, so no button may promise it. */
@@ -159,5 +162,6 @@ internal class SocialFrameTest {
             }
         assertNull(Social.keep(now, now.visit(past).line), "last night is full")
         assertEquals(Input.SavePin(pond, 1), Social.keep(now, today.line))
+        assertNull(Social.keep(now, today, 3), "a post that does not move has no pictures")
     }
 }

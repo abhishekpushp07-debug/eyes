@@ -1,0 +1,134 @@
+package studio.engine.phone
+
+import studio.engine.MemoryFileSpace
+import studio.engine.SamplePacks
+import studio.engine.SaveRig
+import studio.engine.director.DirectorMode
+import studio.engine.director.Pace
+import studio.engine.perform
+import studio.engine.query.lockView
+import studio.engine.query.recordedToolMisses
+import studio.engine.save.AtomicStore
+import studio.engine.session.Intent
+import studio.engine.session.TitleSession
+import studio.engine.vm.Input
+import studio.engine.world.Item
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.Target
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** The whole road in a running session: what a finger does, what the save keeps, what the story hears. */
+@Suppress("MagicNumber") // Story minutes written where they are read.
+internal class ExamSessionTest {
+    private val sample = ExamSample
+
+    private fun TitleSession.look(target: Target) = intent(Intent.Look(state.value.playback, target))
+
+    private fun TitleSession.exam() = examination(state.value, sample.title)
+
+    @Test
+    fun aFirstLookTakesItsMinutesAndASecondOneNone() {
+        sample.open(sample.episode()).use { time ->
+            val session = time.director
+            val playback = session.state.value.playback
+            for (thing in listOf(sample.chat, sample.chat, sample.foreign, sample.paper)) {
+                time.perform(Intent.Look(playback, thing))
+            }
+            time.perform(Intent.Look(playback.dec(), sample.sheet))
+            val exam = assertNotNull(session.exam())
+            assertEquals(listOf(sample.chat to 540, sample.paper to 543), exam.looks.map { it.target to minute(it) })
+            assertEquals(35, exam.left)
+            assertTrue(session.journal.inputs.none { it is Input.Timeout })
+        }
+    }
+
+    @Test
+    fun aWrongTryOutlivesTheAppAndTheRightCodeIsNotHeld() {
+        val episode = sample.episode(lock = sample.lock())
+        SaveRig(
+            AtomicStore(MemoryFileSpace()),
+            sample.title.manifest.id,
+            SamplePacks {
+                _,
+                _,
+                ->
+                sample.title to episode
+            },
+        ).use { rig ->
+            val first = rig.atTheLock()
+            for (code in listOf("0000", "0000", "0001", ExamSample.RIGHT)) first.look(Target.Text(code))
+            rig.time.advance(0)
+            val before = assertNotNull(first.lockView(first.state.value))
+            assertEquals(listOf("0000", "0001"), before.tried.toList())
+            rig.close(first)
+            val second = rig.atTheLock()
+            assertEquals(before, second.lockView(second.state.value))
+            assertEquals(
+                2,
+                second.state.value
+                    .recordedToolMisses()
+                    .values
+                    .single(),
+            )
+            assertEquals(8, second.exam()?.spent)
+        }
+    }
+
+    @Test
+    fun nothingThatTheOwnerCouldNoticeIsTaken() {
+        sample.open(sample.episode()).use { time ->
+            val session = time.director
+            val frame = session.state.value
+            val chat = OpContext.InThread(sample.chat.id)
+            val last = frame.view.items(chat).last { it is Item.Bubble }
+            time.perform(Intent.Focus(chat))
+            time.perform(Intent.Read(chat.id, last.seq, frame.playback))
+            assertNull(session.state.value.readThrough[chat.id])
+        }
+    }
+
+    @Test
+    fun theStoryHearsOfTheTimeOnlyWhenItIsOver() {
+        sample.open(sample.episode(sample.exam(minutes = 3))).use { time ->
+            val session = time.director
+            val answers = mutableListOf<Boolean>()
+            val end = Input.Timeout(assertNotNull(session.state.value.interaction).index)
+
+            fun finish() {
+                session.playFrom(session.state.value, end) { taken, _ -> answers += taken }
+                time.advanceUntilIdle()
+            }
+            finish()
+            time.perform(Intent.Look(session.state.value.playback, sample.chat))
+            assertTrue(assertNotNull(session.exam()).over)
+            finish()
+            assertEquals(listOf(false, true), answers)
+            assertEquals(1, session.journal.inputs.count { it is Input.Timeout })
+        }
+    }
+
+    private fun SaveRig.atTheLock(): TitleSession =
+        open().also { session ->
+            session.intent(Intent.SetPace(Pace.INSTANT))
+            session.intent(Intent.Unlock())
+            time.advance(A_WHILE)
+            var screen = session.state.value.director
+            while (screen.locked || screen.mode == DirectorMode.WAITING_FOCUS) {
+                val next = screen.notices.lastOrNull()
+                // The other phone lies there locked and without a notice, until it is taken up.
+                session.intent(if (screen.locked || next == null) Intent.Unlock(next) else Intent.Focus(next.context))
+                time.advance(A_WHILE)
+                screen = session.state.value.director
+            }
+        }
+
+    private fun minute(entry: Examination.Seen) = (entry.at.epochMinute - sample.at(0).epochMinute).toInt()
+
+    private companion object {
+        const val A_WHILE = 60_000L
+    }
+}

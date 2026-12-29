@@ -13,22 +13,20 @@ import studio.engine.social.Social.Feed
 import studio.engine.social.Social.PostView
 import studio.engine.social.Social.Thing
 import studio.engine.world.PlayerPin
+import studio.kernel.ContactId
 import studio.script.model.Cast
+import studio.script.model.ContactKind
 
 /**
  * Finds posts, stories and comments of one feed by what they say, by who wrote them and by the words of a reel. What the player
- * kept is found by the words he took. What says nothing any more is not in here at all. Build it once for a feed, away from the screen.
+ * kept is found by the words he took. What says nothing any more is not in here at all.
  */
-public class SocialSearch internal constructor(
+internal class SocialSearch(
     feed: Feed,
     cast: Cast,
-) {
+) : Social.Search {
     // One wording of a line is one thing, wherever it stands.
-    private val things: Map<PlayerPin, Thing> =
-        (feed.kept + feed.entries.filterIsInstance<PostView>() + feed.stories)
-            .flatMap { it.comments + it }
-            .filter { it.line.body != null }
-            .associateBy { it.line.keep }
+    private val things: Map<PlayerPin, Thing> = feed.things().associateBy { it.line.keep }
 
     private val index =
         SearchIndex.rebuild(
@@ -40,8 +38,7 @@ public class SocialSearch internal constructor(
             },
         )
 
-    /** The best first, then the newest. [Feed.at] leads from a comment to what it stands under. */
-    public fun find(text: String): PersistentList<Thing> =
+    override fun find(text: String): PersistentList<Thing> =
         index
             .query(Query(text))
             .map { it.entry.location.context }
@@ -50,9 +47,13 @@ public class SocialSearch internal constructor(
             .toPersistentList()
 }
 
+/** Whoever is only a masked number here is not found by its digits. */
+private fun Cast.name(who: ContactId): String? =
+    contacts.find { it.id == who }?.takeIf { it.kind != ContactKind.UNKNOWN_NUMBER }?.name
+
 private fun Thing.texts(cast: Cast): List<Pair<SearchField, String>> =
     listOfNotNull(
         line.body?.let { SearchField.CAPTION to it.shownText() },
-        cast.contacts.find { it.id == line.from }?.let { SearchField.WRITER to it.name },
+        cast.name(line.from)?.let { SearchField.WRITER to it },
         (this as? PostView)?.reel?.let { SearchField.TRANSCRIPT to it.words },
     )

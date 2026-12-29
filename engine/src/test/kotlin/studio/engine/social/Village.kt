@@ -80,6 +80,9 @@ internal fun pack(
     edits: EditTable = EditTable(),
 ) = EpisodePack(PackHeader(manifest.id, SeasonId("winter"), episode, "", StoryDate(2030, 3, episode), ""), ops)
     .withTables(
-        mapOf(SocialTable.TABLE.name to SocialTable.TABLE.encode(social)),
-        mapOf(EditTable.TABLE.name to EditTable.TABLE.encode(edits)),
+        emptyMap(),
+        mapOf(
+            SocialTable.TABLE.name to SocialTable.TABLE.encode(social),
+            EditTable.TABLE.name to EditTable.TABLE.encode(edits),
+        ),
     )

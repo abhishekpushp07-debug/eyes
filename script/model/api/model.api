@@ -4157,11 +4157,17 @@ public final class studio/script/model/ir/Target$Message$Companion {
 public final class studio/script/model/ir/Target$Pick : studio/script/model/ir/Target {
 	public static final field Companion Lstudio/script/model/ir/Target$Pick$Companion;
 	public fun <init> (I)V
+	public fun <init> (ILjava/lang/Integer;)V
+	public synthetic fun <init> (ILjava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/Integer;
 	public final fun copy (I)Lstudio/script/model/ir/Target$Pick;
+	public final fun copy (ILjava/lang/Integer;)Lstudio/script/model/ir/Target$Pick;
 	public static synthetic fun copy$default (Lstudio/script/model/ir/Target$Pick;IILjava/lang/Object;)Lstudio/script/model/ir/Target$Pick;
+	public static synthetic fun copy$default (Lstudio/script/model/ir/Target$Pick;ILjava/lang/Integer;ILjava/lang/Object;)Lstudio/script/model/ir/Target$Pick;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getIndex ()I
+	public final fun getOption ()Ljava/lang/Integer;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -5157,6 +5163,10 @@ public final class studio/script/model/scene/TapePoint$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class studio/script/model/seal/BrokenSeal : java/io/IOException {
+	public fun <init> ()V
+}
+
 public final class studio/script/model/seal/BuildMark {
 	public static final field Companion Lstudio/script/model/seal/BuildMark$Companion;
 	public static final field LENGTH I
@@ -5317,6 +5327,7 @@ public final class studio/script/model/seal/SealStatement {
 	public static final field SIGNATURE_FILE Ljava/lang/String;
 	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/util/List;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun admit (Lstudio/script/model/seal/Invitation;)[B
 	public final fun component1-XXinGRI ()Ljava/lang/String;
 	public final fun component2 ()I
 	public final fun component3 ()Ljava/lang/String;
@@ -5362,9 +5373,9 @@ public final class studio/script/model/seal/SealVerdict$Locked : studio/script/m
 }
 
 public final class studio/script/model/seal/SealVerdict$Open : studio/script/model/seal/SealVerdict {
-	public fun <init> (Lstudio/script/model/seal/SealStatement;Lkotlin/jvm/functions/Function1;)V
 	public final fun getRead ()Lkotlin/jvm/functions/Function1;
 	public final fun getStatement ()Lstudio/script/model/seal/SealStatement;
+	public final fun stream (Ljava/lang/String;Ljava/io/InputStream;J)Ljava/io/InputStream;
 }
 
 public final class studio/script/model/seal/SealVerdict$Refused : studio/script/model/seal/SealVerdict {
@@ -5394,9 +5405,10 @@ public final class studio/script/model/seal/SealedPack {
 
 public final class studio/script/model/seal/SealedPack$Companion {
 	public final fun isSealed ([B)Z
-	public final fun overhead (Ljava/lang/String;)I
 	public final fun read ([B)Lstudio/script/model/seal/SealedPack;
 	public final fun seal-EcCrXXA ([BLjava/lang/String;[B[BLjava/lang/String;Ljava/lang/String;)[B
+	public final fun sealedSize (JLjava/lang/String;)J
+	public final fun stream-Ml4iWHI (Ljava/io/InputStream;JLjava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ljava/io/InputStream;
 }
 
 public final class studio/script/model/seal/TrustedKeys {
@@ -5524,6 +5536,36 @@ public final synthetic class studio/script/model/story/CaseTable$Seal$$serialize
 }
 
 public final class studio/script/model/story/CaseTable$Seal$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/ChannelWords {
+	public static final field Companion Lstudio/script/model/story/ChannelWords$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/Map;
+	public final fun copy (Ljava/util/Map;)Lstudio/script/model/story/ChannelWords;
+	public static synthetic fun copy$default (Lstudio/script/model/story/ChannelWords;Ljava/util/Map;ILjava/lang/Object;)Lstudio/script/model/story/ChannelWords;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getWords ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/ChannelWords$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/ChannelWords$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/ChannelWords;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/ChannelWords;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/ChannelWords$Companion {
+	public final fun getTABLE ()Lstudio/script/model/story/StoryTable;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
@@ -5779,13 +5821,16 @@ public final class studio/script/model/story/Credits$Section$Companion {
 
 public final class studio/script/model/story/DarkSpan {
 	public static final field Companion Lstudio/script/model/story/DarkSpan$Companion;
-	public fun <init> (JJ)V
+	public fun <init> (JJLjava/lang/String;)V
+	public synthetic fun <init> (JJLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()J
 	public final fun component2 ()J
-	public final fun copy (JJ)Lstudio/script/model/story/DarkSpan;
-	public static synthetic fun copy$default (Lstudio/script/model/story/DarkSpan;JJILjava/lang/Object;)Lstudio/script/model/story/DarkSpan;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (JJLjava/lang/String;)Lstudio/script/model/story/DarkSpan;
+	public static synthetic fun copy$default (Lstudio/script/model/story/DarkSpan;JJLjava/lang/String;ILjava/lang/Object;)Lstudio/script/model/story/DarkSpan;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getFromMs ()J
+	public final fun getText ()Ljava/lang/String;
 	public final fun getUntilMs ()J
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -5823,17 +5868,19 @@ public final class studio/script/model/story/Degree$Companion {
 
 public final class studio/script/model/story/Device {
 	public static final field Companion Lstudio/script/model/story/Device$Companion;
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lstudio/script/model/story/PhoneSkin;Lstudio/script/model/PhoneProfile;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lstudio/script/model/story/PhoneSkin;Lstudio/script/model/PhoneProfile;Ljava/util/Map;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lstudio/script/model/story/PhoneSkin;Lstudio/script/model/PhoneProfile;Ljava/util/Map;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lstudio/script/model/story/PhoneSkin;Lstudio/script/model/PhoneProfile;Ljava/util/Map;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-_BVdA7A ()Ljava/lang/String;
 	public final fun component2-0Cjv_1o ()Ljava/lang/String;
 	public final fun component3 ()Ljava/util/List;
 	public final fun component4 ()Lstudio/script/model/story/PhoneSkin;
 	public final fun component5 ()Lstudio/script/model/PhoneProfile;
 	public final fun component6 ()Ljava/util/Map;
-	public final fun copy-18j2dtI (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lstudio/script/model/story/PhoneSkin;Lstudio/script/model/PhoneProfile;Ljava/util/Map;)Lstudio/script/model/story/Device;
-	public static synthetic fun copy-18j2dtI$default (Lstudio/script/model/story/Device;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lstudio/script/model/story/PhoneSkin;Lstudio/script/model/PhoneProfile;Ljava/util/Map;ILjava/lang/Object;)Lstudio/script/model/story/Device;
+	public final fun component7 ()Ljava/util/List;
+	public final fun copy-7TUvZwA (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lstudio/script/model/story/PhoneSkin;Lstudio/script/model/PhoneProfile;Ljava/util/Map;Ljava/util/List;)Lstudio/script/model/story/Device;
+	public static synthetic fun copy-7TUvZwA$default (Lstudio/script/model/story/Device;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lstudio/script/model/story/PhoneSkin;Lstudio/script/model/PhoneProfile;Ljava/util/Map;Ljava/util/List;ILjava/lang/Object;)Lstudio/script/model/story/Device;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getGuests ()Ljava/util/List;
 	public final fun getId-_BVdA7A ()Ljava/lang/String;
 	public final fun getNames ()Ljava/util/Map;
 	public final fun getOwner-0Cjv_1o ()Ljava/lang/String;
@@ -5856,6 +5903,66 @@ public final synthetic class studio/script/model/story/Device$$serializer : kotl
 }
 
 public final class studio/script/model/story/Device$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/DeviceName {
+	public static final field Companion Lstudio/script/model/story/DeviceName$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lstudio/script/model/story/DeviceName;
+	public static synthetic fun copy$default (Lstudio/script/model/story/DeviceName;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/story/DeviceName;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getName ()Ljava/lang/String;
+	public final fun getPlace ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/DeviceName$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/DeviceName$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/DeviceName;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/DeviceName;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/DeviceName$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/DeviceNames {
+	public static final field Companion Lstudio/script/model/story/DeviceNames$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/Map;
+	public final fun copy (Ljava/util/Map;)Lstudio/script/model/story/DeviceNames;
+	public static synthetic fun copy$default (Lstudio/script/model/story/DeviceNames;Ljava/util/Map;ILjava/lang/Object;)Lstudio/script/model/story/DeviceNames;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDevice ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/DeviceNames$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/DeviceNames$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/DeviceNames;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/DeviceNames;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/DeviceNames$Companion {
+	public final fun getTABLE ()Lstudio/script/model/story/StoryTable;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
@@ -6078,6 +6185,72 @@ public final class studio/script/model/story/EndingTable$Turn$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class studio/script/model/story/Exam {
+	public static final field Companion Lstudio/script/model/story/Exam$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Integer;Lstudio/script/model/story/LookCost;Ljava/lang/String;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Integer;Lstudio/script/model/story/LookCost;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-_BVdA7A ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/Integer;
+	public final fun component3 ()Lstudio/script/model/story/LookCost;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5-CyinQ2g ()Ljava/lang/String;
+	public final fun component6 ()Z
+	public final fun copy-Ua0U4bw (Ljava/lang/String;Ljava/lang/Integer;Lstudio/script/model/story/LookCost;Ljava/lang/String;Ljava/lang/String;Z)Lstudio/script/model/story/Exam;
+	public static synthetic fun copy-Ua0U4bw$default (Lstudio/script/model/story/Exam;Ljava/lang/String;Ljava/lang/Integer;Lstudio/script/model/story/LookCost;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Lstudio/script/model/story/Exam;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCost ()Lstudio/script/model/story/LookCost;
+	public final fun getCustodian-CyinQ2g ()Ljava/lang/String;
+	public final fun getMinutes ()Ljava/lang/Integer;
+	public final fun getNote ()Ljava/lang/String;
+	public final fun getPhone-_BVdA7A ()Ljava/lang/String;
+	public final fun getPreviews ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/Exam$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/Exam$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/Exam;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/Exam;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/Exam$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/ExamTable {
+	public static final field Companion Lstudio/script/model/story/ExamTable$Companion;
+	public fun <init> (Ljava/util/Collection;)V
+	public final fun component1 ()Ljava/util/List;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun faults ()Ljava/util/List;
+	public final fun getExams ()Ljava/util/List;
+	public fun hashCode ()I
+	public final fun of-HjI2Lzc (Ljava/lang/String;)Lstudio/script/model/story/Exam;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/ExamTable$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/ExamTable$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/ExamTable;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/ExamTable;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/ExamTable$Companion {
+	public final fun getTABLE ()Lstudio/script/model/story/StoryTable;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class studio/script/model/story/Excerpt {
 	public static final field Companion Lstudio/script/model/story/Excerpt$Companion;
 	public synthetic fun <init> (Ljava/lang/String;ILjava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -6139,6 +6312,42 @@ public final synthetic class studio/script/model/story/Excerpts$$serializer : ko
 
 public final class studio/script/model/story/Excerpts$Companion {
 	public final fun getTABLE ()Lstudio/script/model/story/StoryTable;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/Fact {
+	public static final field Companion Lstudio/script/model/story/Fact$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-pv9EutA ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Z
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/List;
+	public final fun copy-NbowVZA (Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;Ljava/util/List;)Lstudio/script/model/story/Fact;
+	public static synthetic fun copy-NbowVZA$default (Lstudio/script/model/story/Fact;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;Ljava/util/List;ILjava/lang/Object;)Lstudio/script/model/story/Fact;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActs ()Ljava/util/List;
+	public final fun getId-pv9EutA ()Ljava/lang/String;
+	public final fun getLie ()Z
+	public final fun getTold ()Ljava/util/List;
+	public final fun getWords ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/Fact$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/Fact$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/Fact;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/Fact;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/Fact$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
@@ -6243,8 +6452,14 @@ public abstract interface class studio/script/model/story/FeedPicture {
 }
 
 public final class studio/script/model/story/FeedPicture$Dark : studio/script/model/story/FeedPicture {
-	public static final field INSTANCE Lstudio/script/model/story/FeedPicture$Dark;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstudio/script/model/story/FeedPicture$Dark;
+	public static synthetic fun copy$default (Lstudio/script/model/story/FeedPicture$Dark;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/story/FeedPicture$Dark;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getText ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -6507,6 +6722,63 @@ public final class studio/script/model/story/FieldBrief$Watch$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class studio/script/model/story/FieldRun {
+	public fun <init> (Lstudio/script/model/story/Degree;Ljava/util/List;)V
+	public final fun component1 ()Lstudio/script/model/story/Degree;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Lstudio/script/model/story/Degree;Ljava/util/List;)Lstudio/script/model/story/FieldRun;
+	public static synthetic fun copy$default (Lstudio/script/model/story/FieldRun;Lstudio/script/model/story/Degree;Ljava/util/List;ILjava/lang/Object;)Lstudio/script/model/story/FieldRun;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDegree ()Lstudio/script/model/story/Degree;
+	public final fun getSteps ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/script/model/story/FieldRun$Event : java/lang/Enum {
+	public static final field GONE Lstudio/script/model/story/FieldRun$Event;
+	public static final field HELD Lstudio/script/model/story/FieldRun$Event;
+	public static final field HURT Lstudio/script/model/story/FieldRun$Event;
+	public static final field KEPT Lstudio/script/model/story/FieldRun$Event;
+	public static final field LEFT Lstudio/script/model/story/FieldRun$Event;
+	public static final field LOOKED Lstudio/script/model/story/FieldRun$Event;
+	public static final field LOST Lstudio/script/model/story/FieldRun$Event;
+	public static final field NOTICED Lstudio/script/model/story/FieldRun$Event;
+	public static final field OPEN Lstudio/script/model/story/FieldRun$Event;
+	public static final field REACHED Lstudio/script/model/story/FieldRun$Event;
+	public static final field SEEN Lstudio/script/model/story/FieldRun$Event;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getOfWho ()Z
+	public static fun valueOf (Ljava/lang/String;)Lstudio/script/model/story/FieldRun$Event;
+	public static fun values ()[Lstudio/script/model/story/FieldRun$Event;
+}
+
+public final class studio/script/model/story/FieldRun$Step {
+	public fun <init> (ILstudio/script/model/story/FieldRun$Event;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (ILstudio/script/model/story/FieldRun$Event;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()Lstudio/script/model/story/FieldRun$Event;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (ILstudio/script/model/story/FieldRun$Event;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lstudio/script/model/story/FieldRun$Step;
+	public static synthetic fun copy$default (Lstudio/script/model/story/FieldRun$Step;ILstudio/script/model/story/FieldRun$Event;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/story/FieldRun$Step;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAt ()Ljava/lang/String;
+	public final fun getEvent ()Lstudio/script/model/story/FieldRun$Event;
+	public final fun getMinute ()I
+	public final fun getName ()Ljava/lang/String;
+	public final fun getUnit ()Ljava/lang/String;
+	public final fun getWho ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/script/model/story/FieldRunKt {
+	public static final fun calls (Lstudio/script/model/story/FieldScene;Ljava/util/List;)Ljava/util/List;
+	public static final fun play (Lstudio/script/model/story/FieldScene;Lstudio/script/model/story/Order;)Lstudio/script/model/story/FieldRun;
+}
+
 public final class studio/script/model/story/FieldScene {
 	public static final field Companion Lstudio/script/model/story/FieldScene$Companion;
 	public fun <init> (Lstudio/script/model/story/FieldBrief;Lstudio/script/model/story/FieldTruth;Ljava/util/List;)V
@@ -6541,7 +6813,6 @@ public final class studio/script/model/story/FieldScene$Companion {
 
 public final class studio/script/model/story/FieldTable {
 	public static final field Companion Lstudio/script/model/story/FieldTable$Companion;
-	public static final field NAME Ljava/lang/String;
 	public fun <init> (Ljava/util/Map;)V
 	public final fun component1 ()Ljava/util/Map;
 	public final fun copy (Ljava/util/Map;)Lstudio/script/model/story/FieldTable;
@@ -6564,6 +6835,7 @@ public final synthetic class studio/script/model/story/FieldTable$$serializer : 
 }
 
 public final class studio/script/model/story/FieldTable$Companion {
+	public final fun getTABLE ()Lstudio/script/model/story/StoryTable;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
@@ -6897,7 +7169,6 @@ public final class studio/script/model/story/FilmStrip$Companion {
 
 public final class studio/script/model/story/FilmTable {
 	public static final field Companion Lstudio/script/model/story/FilmTable$Companion;
-	public static final field NAME Ljava/lang/String;
 	public fun <init> ()V
 	public synthetic fun <init> (Ljava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Ljava/util/List;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -6905,7 +7176,6 @@ public final class studio/script/model/story/FilmTable {
 	public final fun component2-hN8KyHQ ()Ljava/lang/String;
 	public final fun copy-YsQ6K8w (Ljava/util/List;Ljava/lang/String;)Lstudio/script/model/story/FilmTable;
 	public static synthetic fun copy-YsQ6K8w$default (Lstudio/script/model/story/FilmTable;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/story/FilmTable;
-	public final fun encode ()Lkotlinx/serialization/json/JsonObject;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun faults ()Ljava/util/List;
 	public final fun get-jc14Wd0 (Ljava/lang/String;)Lstudio/script/model/story/FilmDef;
@@ -6927,7 +7197,7 @@ public final synthetic class studio/script/model/story/FilmTable$$serializer : k
 }
 
 public final class studio/script/model/story/FilmTable$Companion {
-	public final fun read (Lkotlinx/serialization/json/JsonObject;)Lstudio/kernel/Outcome;
+	public final fun getTABLE ()Lstudio/script/model/story/StoryTable;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
@@ -7065,6 +7335,93 @@ public final class studio/script/model/story/HeardLine$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class studio/script/model/story/Held {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;JLstudio/kernel/StoryInstant;Lstudio/kernel/FlagExpr;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;JLstudio/kernel/StoryInstant;Lstudio/kernel/FlagExpr;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2-0Cjv_1o ()Ljava/lang/String;
+	public final fun component3-6yvWkdA ()J
+	public final fun component4-zJeHqNA ()Lstudio/kernel/StoryInstant;
+	public final fun component5 ()Lstudio/kernel/FlagExpr;
+	public final fun copy-oSCSCno (Ljava/lang/String;Ljava/lang/String;JLstudio/kernel/StoryInstant;Lstudio/kernel/FlagExpr;)Lstudio/script/model/story/Held;
+	public static synthetic fun copy-oSCSCno$default (Lstudio/script/model/story/Held;Ljava/lang/String;Ljava/lang/String;JLstudio/kernel/StoryInstant;Lstudio/kernel/FlagExpr;ILjava/lang/Object;)Lstudio/script/model/story/Held;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBy-0Cjv_1o ()Ljava/lang/String;
+	public final fun getFrom-6yvWkdA ()J
+	public final fun getGiven ()Lstudio/kernel/FlagExpr;
+	public final fun getThing ()Ljava/lang/String;
+	public final fun getUntil-zJeHqNA ()Lstudio/kernel/StoryInstant;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/script/model/story/Hold {
+	public static final field Companion Lstudio/script/model/story/Hold$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLstudio/kernel/StoryInstant;Lstudio/kernel/FlagExpr;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLstudio/kernel/StoryInstant;Lstudio/kernel/FlagExpr;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3-0Cjv_1o ()Ljava/lang/String;
+	public final fun component4-6yvWkdA ()J
+	public final fun component5-zJeHqNA ()Lstudio/kernel/StoryInstant;
+	public final fun component6 ()Lstudio/kernel/FlagExpr;
+	public final fun copy-zmYXbOc (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLstudio/kernel/StoryInstant;Lstudio/kernel/FlagExpr;)Lstudio/script/model/story/Hold;
+	public static synthetic fun copy-zmYXbOc$default (Lstudio/script/model/story/Hold;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLstudio/kernel/StoryInstant;Lstudio/kernel/FlagExpr;ILjava/lang/Object;)Lstudio/script/model/story/Hold;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBy-0Cjv_1o ()Ljava/lang/String;
+	public final fun getFrom-6yvWkdA ()J
+	public final fun getGiven ()Lstudio/kernel/FlagExpr;
+	public final fun getPlace ()Ljava/lang/String;
+	public final fun getThing ()Ljava/lang/String;
+	public final fun getUntil-zJeHqNA ()Lstudio/kernel/StoryInstant;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/Hold$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/Hold$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/Hold;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/Hold;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/Hold$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/Label {
+	public static final field Companion Lstudio/script/model/story/Label$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-3KfDQzU ()Ljava/lang/String;
+	public final fun component2-otUj3t8 ()Ljava/lang/String;
+	public final fun copy-OfCaO9M (Ljava/lang/String;Ljava/lang/String;)Lstudio/script/model/story/Label;
+	public static synthetic fun copy-OfCaO9M$default (Lstudio/script/model/story/Label;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/story/Label;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFile-otUj3t8 ()Ljava/lang/String;
+	public final fun getPin-3KfDQzU ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/Label$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/Label$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/Label;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/Label;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/Label$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class studio/script/model/story/LampSpot {
 	public static final field Companion Lstudio/script/model/story/LampSpot$Companion;
 	public fun <init> (DD)V
@@ -7170,6 +7527,332 @@ public final class studio/script/model/story/LayerKind : java/lang/Enum {
 }
 
 public final class studio/script/model/story/LayerKind$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/Leak {
+	public static final field Companion Lstudio/script/model/story/Leak$Companion;
+	public synthetic fun <init> (Lstudio/script/model/story/StoryLine;Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstudio/script/model/story/StoryLine;
+	public final fun component2-pv9EutA ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy-Psw3SUQ (Lstudio/script/model/story/StoryLine;Ljava/lang/String;Ljava/util/List;)Lstudio/script/model/story/Leak;
+	public static synthetic fun copy-Psw3SUQ$default (Lstudio/script/model/story/Leak;Lstudio/script/model/story/StoryLine;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Lstudio/script/model/story/Leak;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAt ()Lstudio/script/model/story/StoryLine;
+	public final fun getCame ()Ljava/util/List;
+	public final fun getFact-pv9EutA ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/Leak$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/Leak$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/Leak;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/Leak;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/Leak$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/LeakRow {
+	public static final field Companion Lstudio/script/model/story/LeakRow$Companion;
+	public synthetic fun <init> (ILjava/lang/String;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2-pv9EutA ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy-Psw3SUQ (ILjava/lang/String;Ljava/util/List;)Lstudio/script/model/story/LeakRow;
+	public static synthetic fun copy-Psw3SUQ$default (Lstudio/script/model/story/LeakRow;ILjava/lang/String;Ljava/util/List;ILjava/lang/Object;)Lstudio/script/model/story/LeakRow;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAt ()I
+	public final fun getCame ()Ljava/util/List;
+	public final fun getFact-pv9EutA ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/LeakRow$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/LeakRow$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/LeakRow;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/LeakRow;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/LeakRow$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/LedgerBook {
+	public static final field Companion Lstudio/script/model/story/LedgerBook$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)Lstudio/script/model/story/LedgerBook;
+	public static synthetic fun copy$default (Lstudio/script/model/story/LedgerBook;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lstudio/script/model/story/LedgerBook;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActs ()Ljava/util/List;
+	public final fun getFact ()Ljava/util/List;
+	public final fun getHeld ()Ljava/util/List;
+	public final fun getLeak ()Ljava/util/List;
+	public final fun getPaper ()Ljava/util/List;
+	public final fun getTold ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/LedgerBook$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/LedgerBook$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/LedgerBook;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/LedgerBook;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/LedgerBook$Companion {
+	public final fun getTABLE ()Lstudio/script/model/story/StoryTable;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/LedgerKt {
+	public static final fun gaps (Ljava/util/List;Ljava/lang/String;Ljava/util/Set;)Ljava/util/List;
+	public static synthetic fun gaps$default (Ljava/util/List;Ljava/lang/String;Ljava/util/Set;ILjava/lang/Object;)Ljava/util/List;
+}
+
+public final class studio/script/model/story/LedgerTable {
+	public static final field Companion Lstudio/script/model/story/LedgerTable$Companion;
+	public static final field NAME Ljava/lang/String;
+	public fun <init> (Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;)V
+	public synthetic fun <init> (Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLabels ()Ljava/util/List;
+	public final fun getLeaks ()Ljava/util/List;
+	public final fun getTold ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/LedgerTable$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/LedgerTable$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/LedgerTable;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/LedgerTable;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/LedgerTable$Companion {
+	public final fun getTABLE ()Lstudio/script/model/story/StoryTable;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/LockDef {
+	public static final field Companion Lstudio/script/model/story/LockDef$Companion;
+	public fun <init> (Ljava/lang/String;Lstudio/script/model/story/LockPad;ILstudio/script/model/story/LockDef$Door;Lstudio/script/model/story/StoryLine;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Lstudio/script/model/story/LockPad;ILstudio/script/model/story/LockDef$Door;Lstudio/script/model/story/StoryLine;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lstudio/script/model/story/LockPad;
+	public final fun component3 ()I
+	public final fun component4 ()Lstudio/script/model/story/LockDef$Door;
+	public final fun component5 ()Lstudio/script/model/story/StoryLine;
+	public final fun component6 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Lstudio/script/model/story/LockPad;ILstudio/script/model/story/LockDef$Door;Lstudio/script/model/story/StoryLine;Ljava/util/List;)Lstudio/script/model/story/LockDef;
+	public static synthetic fun copy$default (Lstudio/script/model/story/LockDef;Ljava/lang/String;Lstudio/script/model/story/LockPad;ILstudio/script/model/story/LockDef$Door;Lstudio/script/model/story/StoryLine;Ljava/util/List;ILjava/lang/Object;)Lstudio/script/model/story/LockDef;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAsk ()I
+	public final fun getAt ()Lstudio/script/model/story/StoryLine;
+	public final fun getBefore ()Lstudio/script/model/story/LockDef$Door;
+	public final fun getClues ()Ljava/util/List;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getMinutes ()I
+	public final fun getPad ()Lstudio/script/model/story/LockPad;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/LockDef$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/LockDef$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/LockDef;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/LockDef;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/LockDef$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class studio/script/model/story/LockDef$Door {
+	public static final field Companion Lstudio/script/model/story/LockDef$Door$Companion;
+}
+
+public final class studio/script/model/story/LockDef$Door$Album : studio/script/model/story/LockDef$Door {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstudio/script/model/story/LockDef$Door$Album;
+	public static synthetic fun copy$default (Lstudio/script/model/story/LockDef$Door$Album;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/story/LockDef$Door$Album;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/script/model/story/LockDef$Door$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/LockDef$Door$Folder : studio/script/model/story/LockDef$Door {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstudio/script/model/story/LockDef$Door$Folder;
+	public static synthetic fun copy$default (Lstudio/script/model/story/LockDef$Door$Folder;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/story/LockDef$Door$Folder;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/script/model/story/LockDef$Door$Phone : studio/script/model/story/LockDef$Door {
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-_BVdA7A ()Ljava/lang/String;
+	public final fun copy-HjI2Lzc (Ljava/lang/String;)Lstudio/script/model/story/LockDef$Door$Phone;
+	public static synthetic fun copy-HjI2Lzc$default (Lstudio/script/model/story/LockDef$Door$Phone;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/story/LockDef$Door$Phone;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId-_BVdA7A ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/script/model/story/LockPad {
+	public static final field Companion Lstudio/script/model/story/LockPad$Companion;
+	public static final field SHORTEST I
+	public fun <init> (Lstudio/script/model/story/LockPad$Kind;ILjava/util/Collection;)V
+	public final fun component1 ()Lstudio/script/model/story/LockPad$Kind;
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/util/List;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKind ()Lstudio/script/model/story/LockPad$Kind;
+	public final fun getLength ()I
+	public final fun getMarks ()Ljava/util/List;
+	public fun hashCode ()I
+	public final fun takes (Ljava/lang/String;)Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/LockPad$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/LockPad$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/LockPad;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/LockPad;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/LockPad$Companion {
+	public final fun between (II)Ljava/lang/Integer;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/LockPad$Kind : java/lang/Enum {
+	public static final field Companion Lstudio/script/model/story/LockPad$Kind$Companion;
+	public static final field DIGITS Lstudio/script/model/story/LockPad$Kind;
+	public static final field PATTERN Lstudio/script/model/story/LockPad$Kind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getKeys ()Lkotlin/ranges/IntRange;
+	public static fun valueOf (Ljava/lang/String;)Lstudio/script/model/story/LockPad$Kind;
+	public static fun values ()[Lstudio/script/model/story/LockPad$Kind;
+}
+
+public final class studio/script/model/story/LockPad$Kind$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/LockTable {
+	public static final field Companion Lstudio/script/model/story/LockTable$Companion;
+	public fun <init> (Ljava/util/Collection;)V
+	public final fun at (I)Lstudio/script/model/story/LockDef;
+	public final fun component1 ()Ljava/util/List;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun faults ()Ljava/util/List;
+	public final fun getLocks ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/LockTable$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/LockTable$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/LockTable;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/LockTable;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/LockTable$Companion {
+	public final fun getTABLE ()Lstudio/script/model/story/StoryTable;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/LookCost {
+	public static final field Companion Lstudio/script/model/story/LookCost$Companion;
+	public fun <init> ()V
+	public fun <init> (III)V
+	public synthetic fun <init> (IIIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun copy (III)Lstudio/script/model/story/LookCost;
+	public static synthetic fun copy$default (Lstudio/script/model/story/LookCost;IIIILjava/lang/Object;)Lstudio/script/model/story/LookCost;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChat ()I
+	public final fun getPaper ()I
+	public final fun getPicture ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/LookCost$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/LookCost$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/LookCost;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/LookCost;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/LookCost$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
@@ -7299,6 +7982,92 @@ public final class studio/script/model/story/Order$Move {
 	public final fun getWhat ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/script/model/story/OwnDevice {
+	public static final field Companion Lstudio/script/model/story/OwnDevice$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/story/StoryLine;Lstudio/script/model/story/StoryLine;Lstudio/kernel/FlagExpr;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/story/StoryLine;Lstudio/script/model/story/StoryLine;Lstudio/kernel/FlagExpr;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Lstudio/script/model/story/StoryLine;
+	public final fun component5 ()Lstudio/script/model/story/StoryLine;
+	public final fun component6 ()Lstudio/kernel/FlagExpr;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/story/StoryLine;Lstudio/script/model/story/StoryLine;Lstudio/kernel/FlagExpr;)Lstudio/script/model/story/OwnDevice;
+	public static synthetic fun copy$default (Lstudio/script/model/story/OwnDevice;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/story/StoryLine;Lstudio/script/model/story/StoryLine;Lstudio/kernel/FlagExpr;ILjava/lang/Object;)Lstudio/script/model/story/OwnDevice;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFrom ()Lstudio/script/model/story/StoryLine;
+	public final fun getGiven ()Lstudio/kernel/FlagExpr;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getPlace ()Ljava/lang/String;
+	public final fun getUntil ()Lstudio/script/model/story/StoryLine;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/OwnDevice$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/OwnDevice$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/OwnDevice;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/OwnDevice;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/OwnDevice$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/Paper {
+	public static final field Companion Lstudio/script/model/story/Paper$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/util/List;Ljava/util/List;Lstudio/kernel/FlagExpr;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/util/List;Ljava/util/List;Lstudio/kernel/FlagExpr;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-otUj3t8 ()Ljava/lang/String;
+	public final fun component10 ()Lstudio/kernel/FlagExpr;
+	public final fun component11-A851HCA ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4-CyinQ2g ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/Integer;
+	public final fun component6 ()Ljava/lang/Integer;
+	public final fun component7 ()Ljava/lang/Integer;
+	public final fun component8 ()Ljava/util/List;
+	public final fun component9 ()Ljava/util/List;
+	public final fun copy-5VcLYHs (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/util/List;Ljava/util/List;Lstudio/kernel/FlagExpr;Ljava/lang/String;)Lstudio/script/model/story/Paper;
+	public static synthetic fun copy-5VcLYHs$default (Lstudio/script/model/story/Paper;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/util/List;Ljava/util/List;Lstudio/kernel/FlagExpr;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/story/Paper;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAgainst ()Ljava/util/List;
+	public final fun getBy-CyinQ2g ()Ljava/lang/String;
+	public final fun getCovers ()Ljava/lang/Integer;
+	public final fun getFile-otUj3t8 ()Ljava/lang/String;
+	public final fun getForged ()Ljava/util/List;
+	public final fun getGiven ()Lstudio/kernel/FlagExpr;
+	public final fun getPin-A851HCA ()Ljava/lang/String;
+	public final fun getPlace ()Ljava/lang/String;
+	public final fun getThing ()Ljava/lang/String;
+	public final fun getUntil ()Ljava/lang/Integer;
+	public final fun getWho ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/Paper$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/Paper$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/Paper;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/Paper;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/Paper$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
 public final class studio/script/model/story/PaperBar {
@@ -7831,6 +8600,222 @@ public final class studio/script/model/story/PhonesTable$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class studio/script/model/story/Photo {
+	public static final field Companion Lstudio/script/model/story/Photo$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/story/Photo$Kind;Ljava/lang/String;Lstudio/script/model/story/StoryLine;Lstudio/kernel/StoryInstant;Lstudio/kernel/StoryInstant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/story/Photo$Kind;Ljava/lang/String;Lstudio/script/model/story/StoryLine;Lstudio/kernel/StoryInstant;Lstudio/kernel/StoryInstant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-otUj3t8 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/lang/String;
+	public final fun component11 ()Ljava/lang/Boolean;
+	public final fun component2-_BVdA7A ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Lstudio/script/model/story/Photo$Kind;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Lstudio/script/model/story/StoryLine;
+	public final fun component7-zJeHqNA ()Lstudio/kernel/StoryInstant;
+	public final fun component8-zJeHqNA ()Lstudio/kernel/StoryInstant;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy-WsvU4z4 (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/story/Photo$Kind;Ljava/lang/String;Lstudio/script/model/story/StoryLine;Lstudio/kernel/StoryInstant;Lstudio/kernel/StoryInstant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)Lstudio/script/model/story/Photo;
+	public static synthetic fun copy-WsvU4z4$default (Lstudio/script/model/story/Photo;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/story/Photo$Kind;Ljava/lang/String;Lstudio/script/model/story/StoryLine;Lstudio/kernel/StoryInstant;Lstudio/kernel/StoryInstant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILjava/lang/Object;)Lstudio/script/model/story/Photo;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAfter ()Ljava/lang/Integer;
+	public final fun getAlbum ()Ljava/lang/String;
+	public final fun getAsset-otUj3t8 ()Ljava/lang/String;
+	public final fun getAt ()Lstudio/script/model/story/StoryLine;
+	public final fun getBurst ()Ljava/lang/String;
+	public final fun getDeleted-zJeHqNA ()Lstudio/kernel/StoryInstant;
+	public final fun getDevice ()Ljava/lang/String;
+	public final fun getEdited ()Ljava/lang/Boolean;
+	public final fun getKind ()Lstudio/script/model/story/Photo$Kind;
+	public final fun getMade-zJeHqNA ()Lstudio/kernel/StoryInstant;
+	public final fun getPhone-_BVdA7A ()Ljava/lang/String;
+	public final fun getPlace ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/Photo$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/Photo$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/Photo;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/Photo;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/Photo$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/Photo$Kind : java/lang/Enum {
+	public static final field CLIP Lstudio/script/model/story/Photo$Kind;
+	public static final field Companion Lstudio/script/model/story/Photo$Kind$Companion;
+	public static final field PHOTO Lstudio/script/model/story/Photo$Kind;
+	public static final field SCREENSHOT Lstudio/script/model/story/Photo$Kind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstudio/script/model/story/Photo$Kind;
+	public static fun values ()[Lstudio/script/model/story/Photo$Kind;
+}
+
+public final class studio/script/model/story/Photo$Kind$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/PhotoTable {
+	public static final field Companion Lstudio/script/model/story/PhotoTable$Companion;
+	public fun <init> (Ljava/util/Collection;Ljava/util/Collection;I)V
+	public synthetic fun <init> (Ljava/util/Collection;Ljava/util/Collection;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()I
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun faults ()Ljava/util/List;
+	public final fun getAlbums ()Ljava/util/List;
+	public final fun getFacts ()Ljava/util/Map;
+	public final fun getKeepDays ()I
+	public final fun getPhotos ()Ljava/util/List;
+	public fun hashCode ()I
+	public final fun shelf-P7a5Hls (Lstudio/script/model/story/Photo;Lstudio/kernel/StoryInstant;)Lstudio/script/model/story/PhotoTable$Shelf;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/PhotoTable$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/PhotoTable$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/PhotoTable;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/PhotoTable;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/PhotoTable$Album {
+	public static final field Companion Lstudio/script/model/story/PhotoTable$Album$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3-_BVdA7A ()Ljava/lang/String;
+	public final fun copy-jqEOcXg (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lstudio/script/model/story/PhotoTable$Album;
+	public static synthetic fun copy-jqEOcXg$default (Lstudio/script/model/story/PhotoTable$Album;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/story/PhotoTable$Album;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getPhone-_BVdA7A ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/PhotoTable$Album$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/PhotoTable$Album$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/PhotoTable$Album;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/PhotoTable$Album;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/PhotoTable$Album$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/PhotoTable$Companion {
+	public final fun getONLY_PHONE-_BVdA7A ()Ljava/lang/String;
+	public final fun getTABLE ()Lstudio/script/model/story/StoryTable;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class studio/script/model/story/PhotoTable$Shelf {
+}
+
+public final class studio/script/model/story/PhotoTable$Shelf$Album : studio/script/model/story/PhotoTable$Shelf {
+	public static final field INSTANCE Lstudio/script/model/story/PhotoTable$Shelf$Album;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/script/model/story/PhotoTable$Shelf$Bin : studio/script/model/story/PhotoTable$Shelf {
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Lstudio/script/model/story/PhotoTable$Shelf$Bin;
+	public static synthetic fun copy$default (Lstudio/script/model/story/PhotoTable$Shelf$Bin;IILjava/lang/Object;)Lstudio/script/model/story/PhotoTable$Shelf$Bin;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDaysLeft ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/script/model/story/PhotoTable$Shelf$Gone : studio/script/model/story/PhotoTable$Shelf {
+	public static final field INSTANCE Lstudio/script/model/story/PhotoTable$Shelf$Gone;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/script/model/story/PictureFacts {
+	public static final field Companion Lstudio/script/model/story/PictureFacts$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (Lstudio/kernel/StoryInstant;Lstudio/kernel/StoryInstant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lstudio/kernel/StoryInstant;Lstudio/kernel/StoryInstant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-zJeHqNA ()Lstudio/kernel/StoryInstant;
+	public final fun component2-zJeHqNA ()Lstudio/kernel/StoryInstant;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/Boolean;
+	public final fun copy-EU6W2z0 (Lstudio/kernel/StoryInstant;Lstudio/kernel/StoryInstant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)Lstudio/script/model/story/PictureFacts;
+	public static synthetic fun copy-EU6W2z0$default (Lstudio/script/model/story/PictureFacts;Lstudio/kernel/StoryInstant;Lstudio/kernel/StoryInstant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILjava/lang/Object;)Lstudio/script/model/story/PictureFacts;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDevice ()Ljava/lang/String;
+	public final fun getEdited ()Ljava/lang/Boolean;
+	public final fun getMade-zJeHqNA ()Lstudio/kernel/StoryInstant;
+	public final fun getPlace ()Ljava/lang/String;
+	public final fun getSent-zJeHqNA ()Lstudio/kernel/StoryInstant;
+	public fun hashCode ()I
+	public final fun records (Lstudio/script/model/story/PictureFacts$Field;)Z
+	public fun toString ()Ljava/lang/String;
+	public final fun valid ()Z
+}
+
+public final synthetic class studio/script/model/story/PictureFacts$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/PictureFacts$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/PictureFacts;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/PictureFacts;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/PictureFacts$Companion {
+	public final fun of-XOqwyO4 (Lstudio/script/model/ir/PictureDetails;J)Lstudio/script/model/story/PictureFacts;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/PictureFacts$Field : java/lang/Enum {
+	public static final field Companion Lstudio/script/model/story/PictureFacts$Field$Companion;
+	public static final field DEVICE Lstudio/script/model/story/PictureFacts$Field;
+	public static final field EDITED Lstudio/script/model/story/PictureFacts$Field;
+	public static final field MADE Lstudio/script/model/story/PictureFacts$Field;
+	public static final field PLACE Lstudio/script/model/story/PictureFacts$Field;
+	public static final field SENT Lstudio/script/model/story/PictureFacts$Field;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getWire ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lstudio/script/model/story/PictureFacts$Field;
+	public static fun values ()[Lstudio/script/model/story/PictureFacts$Field;
+}
+
+public final class studio/script/model/story/PictureFacts$Field$Companion {
+	public final fun of (Ljava/lang/String;)Lstudio/script/model/story/PictureFacts$Field;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class studio/script/model/story/Post : studio/script/model/story/SocialRow {
 	public static final field Companion Lstudio/script/model/story/Post$Companion;
 	public fun <init> (Ljava/lang/String;Lstudio/script/model/story/StoryLine;Ljava/util/List;)V
@@ -7897,6 +8882,56 @@ public final class studio/script/model/story/RadioCall$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class studio/script/model/story/ReadsAlong {
+	public static final field Companion Lstudio/script/model/story/ReadsAlong$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/story/WatchWay;Ljava/util/List;Lstudio/script/model/story/StoryLine;Lstudio/script/model/story/StoryLine;Lstudio/kernel/FlagExpr;ZLstudio/script/model/story/StoryLine;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/story/WatchWay;Ljava/util/List;Lstudio/script/model/story/StoryLine;Lstudio/script/model/story/StoryLine;Lstudio/kernel/FlagExpr;ZLstudio/script/model/story/StoryLine;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Lstudio/script/model/story/StoryLine;
+	public final fun component11 ()Ljava/lang/String;
+	public final fun component12 ()Ljava/lang/String;
+	public final fun component2-0Cjv_1o ()Ljava/lang/String;
+	public final fun component3-0Cjv_1o ()Ljava/lang/String;
+	public final fun component4 ()Lstudio/script/model/story/WatchWay;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Lstudio/script/model/story/StoryLine;
+	public final fun component7 ()Lstudio/script/model/story/StoryLine;
+	public final fun component8 ()Lstudio/kernel/FlagExpr;
+	public final fun component9 ()Z
+	public final fun copy-WrCTPb0 (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/story/WatchWay;Ljava/util/List;Lstudio/script/model/story/StoryLine;Lstudio/script/model/story/StoryLine;Lstudio/kernel/FlagExpr;ZLstudio/script/model/story/StoryLine;Ljava/lang/String;Ljava/lang/String;)Lstudio/script/model/story/ReadsAlong;
+	public static synthetic fun copy-WrCTPb0$default (Lstudio/script/model/story/ReadsAlong;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/story/WatchWay;Ljava/util/List;Lstudio/script/model/story/StoryLine;Lstudio/script/model/story/StoryLine;Lstudio/kernel/FlagExpr;ZLstudio/script/model/story/StoryLine;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/story/ReadsAlong;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFrom ()Lstudio/script/model/story/StoryLine;
+	public final fun getGiven ()Lstudio/kernel/FlagExpr;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getOver ()Ljava/util/List;
+	public final fun getPast ()Z
+	public final fun getPlace ()Ljava/lang/String;
+	public final fun getReader-0Cjv_1o ()Ljava/lang/String;
+	public final fun getThrough-0Cjv_1o ()Ljava/lang/String;
+	public final fun getTold ()Lstudio/script/model/story/StoryLine;
+	public final fun getUntil ()Lstudio/script/model/story/StoryLine;
+	public final fun getWay ()Lstudio/script/model/story/WatchWay;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/ReadsAlong$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/ReadsAlong$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/ReadsAlong;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/ReadsAlong;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/ReadsAlong$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class studio/script/model/story/Reel : studio/script/model/story/SocialRow {
 	public static final field Companion Lstudio/script/model/story/Reel$Companion;
 	public synthetic fun <init> (Ljava/lang/String;Lstudio/script/model/story/StoryLine;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -7932,6 +8967,130 @@ public final class studio/script/model/story/Reel$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class studio/script/model/story/Repeats {
+	public static final field Companion Lstudio/script/model/story/Repeats$Companion;
+	public fun <init> (Lstudio/script/model/story/StoryLine;Lstudio/script/model/story/StoryLine;)V
+	public synthetic fun <init> (Lstudio/script/model/story/StoryLine;Lstudio/script/model/story/StoryLine;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstudio/script/model/story/StoryLine;
+	public final fun component2 ()Lstudio/script/model/story/StoryLine;
+	public final fun copy (Lstudio/script/model/story/StoryLine;Lstudio/script/model/story/StoryLine;)Lstudio/script/model/story/Repeats;
+	public static synthetic fun copy$default (Lstudio/script/model/story/Repeats;Lstudio/script/model/story/StoryLine;Lstudio/script/model/story/StoryLine;ILjava/lang/Object;)Lstudio/script/model/story/Repeats;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAt ()Lstudio/script/model/story/StoryLine;
+	public final fun getOf ()Lstudio/script/model/story/StoryLine;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/Repeats$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/Repeats$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/Repeats;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/Repeats;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/Repeats$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/RowFault {
+	public fun <init> (Ljava/lang/String;ILjava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;ILjava/lang/String;)Lstudio/script/model/story/RowFault;
+	public static synthetic fun copy$default (Lstudio/script/model/story/RowFault;Ljava/lang/String;ILjava/lang/String;ILjava/lang/Object;)Lstudio/script/model/story/RowFault;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRow ()I
+	public final fun getTable ()Ljava/lang/String;
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/script/model/story/SealBook {
+	public static final field Companion Lstudio/script/model/story/SealBook$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Lstudio/script/model/story/SealBook;
+	public static synthetic fun copy$default (Lstudio/script/model/story/SealBook;Ljava/util/List;ILjava/lang/Object;)Lstudio/script/model/story/SealBook;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSeal ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/SealBook$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/SealBook$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/SealBook;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/SealBook;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/SealBook$Companion {
+	public final fun getTABLE ()Lstudio/script/model/story/StoryTable;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/SealBook$Row {
+	public static final field Companion Lstudio/script/model/story/SealBook$Row$Companion;
+	public fun <init> (Ljava/lang/String;Lstudio/script/model/story/StoryLine;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lstudio/script/model/story/StoryLine;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Lstudio/script/model/story/StoryLine;Ljava/util/List;)Lstudio/script/model/story/SealBook$Row;
+	public static synthetic fun copy$default (Lstudio/script/model/story/SealBook$Row;Ljava/lang/String;Lstudio/script/model/story/StoryLine;Ljava/util/List;ILjava/lang/Object;)Lstudio/script/model/story/SealBook$Row;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAt ()Lstudio/script/model/story/StoryLine;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getOpens ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/SealBook$Row$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/SealBook$Row$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/SealBook$Row;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/SealBook$Row;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/SealBook$Row$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/SharedWords {
+	public fun <init> (Lkotlin/ranges/IntRange;Lkotlin/ranges/IntRange;)V
+	public final fun component1 ()Lkotlin/ranges/IntRange;
+	public final fun component2 ()Lkotlin/ranges/IntRange;
+	public final fun copy (Lkotlin/ranges/IntRange;Lkotlin/ranges/IntRange;)Lstudio/script/model/story/SharedWords;
+	public static synthetic fun copy$default (Lstudio/script/model/story/SharedWords;Lkotlin/ranges/IntRange;Lkotlin/ranges/IntRange;ILjava/lang/Object;)Lstudio/script/model/story/SharedWords;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHere ()Lkotlin/ranges/IntRange;
+	public final fun getThere ()Lkotlin/ranges/IntRange;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/script/model/story/SharedWordsKt {
+	public static final fun sharedWords (Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;
+	public static final fun wordsOf (Ljava/lang/String;)Ljava/util/List;
+}
+
 public abstract interface annotation class studio/script/model/story/Shows : java/lang/annotation/Annotation {
 	public static final field Companion Lstudio/script/model/story/Shows$Companion;
 	public static final field PAPER Ljava/lang/String;
@@ -7949,30 +9108,30 @@ public final synthetic class studio/script/model/story/Shows$Impl : studio/scrip
 
 public final class studio/script/model/story/Sitting {
 	public static final field Companion Lstudio/script/model/story/Sitting$Companion;
-	public fun <init> (Ljava/lang/String;Lstudio/script/model/story/Sitting$Kind;IILjava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Lstudio/script/model/story/Sitting$Custody;Ljava/util/Map;)V
-	public synthetic fun <init> (Ljava/lang/String;Lstudio/script/model/story/Sitting$Kind;IILjava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Lstudio/script/model/story/Sitting$Custody;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Lstudio/script/model/story/Sitting$Kind;Lstudio/script/model/story/StoryLine;Lstudio/script/model/story/StoryLine;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Lstudio/script/model/story/Sitting$Custody;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Lstudio/script/model/story/Sitting$Kind;Lstudio/script/model/story/StoryLine;Lstudio/script/model/story/StoryLine;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Lstudio/script/model/story/Sitting$Custody;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component10 ()Ljava/util/Map;
 	public final fun component2 ()Lstudio/script/model/story/Sitting$Kind;
-	public final fun component3 ()I
-	public final fun component4 ()I
+	public final fun component3 ()Lstudio/script/model/story/StoryLine;
+	public final fun component4 ()Lstudio/script/model/story/StoryLine;
 	public final fun component5 ()Ljava/util/List;
 	public final fun component6 ()Ljava/util/List;
 	public final fun component7 ()Ljava/util/List;
 	public final fun component8 ()Ljava/util/List;
 	public final fun component9 ()Lstudio/script/model/story/Sitting$Custody;
-	public final fun copy (Ljava/lang/String;Lstudio/script/model/story/Sitting$Kind;IILjava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Lstudio/script/model/story/Sitting$Custody;Ljava/util/Map;)Lstudio/script/model/story/Sitting;
-	public static synthetic fun copy$default (Lstudio/script/model/story/Sitting;Ljava/lang/String;Lstudio/script/model/story/Sitting$Kind;IILjava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Lstudio/script/model/story/Sitting$Custody;Ljava/util/Map;ILjava/lang/Object;)Lstudio/script/model/story/Sitting;
+	public final fun copy (Ljava/lang/String;Lstudio/script/model/story/Sitting$Kind;Lstudio/script/model/story/StoryLine;Lstudio/script/model/story/StoryLine;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Lstudio/script/model/story/Sitting$Custody;Ljava/util/Map;)Lstudio/script/model/story/Sitting;
+	public static synthetic fun copy$default (Lstudio/script/model/story/Sitting;Ljava/lang/String;Lstudio/script/model/story/Sitting$Kind;Lstudio/script/model/story/StoryLine;Lstudio/script/model/story/StoryLine;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Lstudio/script/model/story/Sitting$Custody;Ljava/util/Map;ILjava/lang/Object;)Lstudio/script/model/story/Sitting;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCustody ()Lstudio/script/model/story/Sitting$Custody;
 	public final fun getDegrees ()Ljava/util/List;
 	public final fun getFloors ()Ljava/util/List;
-	public final fun getFrom ()I
+	public final fun getFrom ()Lstudio/script/model/story/StoryLine;
 	public final fun getKind ()Lstudio/script/model/story/Sitting$Kind;
 	public final fun getMoves ()Ljava/util/List;
 	public final fun getName ()Ljava/lang/String;
 	public final fun getSeats ()Ljava/util/List;
-	public final fun getUntil ()I
+	public final fun getUntil ()Lstudio/script/model/story/StoryLine;
 	public final fun getVoices ()Ljava/util/Map;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -7991,16 +9150,16 @@ public final synthetic class studio/script/model/story/Sitting$$serializer : kot
 
 public final class studio/script/model/story/Sitting$Answer {
 	public static final field Companion Lstudio/script/model/story/Sitting$Answer$Companion;
-	public synthetic fun <init> (ILjava/lang/String;Lstudio/script/model/ir/Target;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()I
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/ir/Target;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
 	public final fun component2-0Cjv_1o ()Ljava/lang/String;
 	public final fun component3 ()Lstudio/script/model/ir/Target;
-	public final fun copy-YoSIHI0 (ILjava/lang/String;Lstudio/script/model/ir/Target;)Lstudio/script/model/story/Sitting$Answer;
-	public static synthetic fun copy-YoSIHI0$default (Lstudio/script/model/story/Sitting$Answer;ILjava/lang/String;Lstudio/script/model/ir/Target;ILjava/lang/Object;)Lstudio/script/model/story/Sitting$Answer;
+	public final fun copy-YoSIHI0 (Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/ir/Target;)Lstudio/script/model/story/Sitting$Answer;
+	public static synthetic fun copy-YoSIHI0$default (Lstudio/script/model/story/Sitting$Answer;Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/ir/Target;ILjava/lang/Object;)Lstudio/script/model/story/Sitting$Answer;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBy-0Cjv_1o ()Ljava/lang/String;
 	public final fun getItem ()Lstudio/script/model/ir/Target;
-	public final fun getOption ()I
+	public final fun getOption ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -8089,13 +9248,13 @@ public final class studio/script/model/story/Sitting$Degree$Companion {
 
 public final class studio/script/model/story/Sitting$Floor {
 	public static final field Companion Lstudio/script/model/story/Sitting$Floor$Companion;
-	public synthetic fun <init> (ILjava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()I
+	public synthetic fun <init> (Lstudio/script/model/story/StoryLine;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstudio/script/model/story/StoryLine;
 	public final fun component2-0Cjv_1o ()Ljava/lang/String;
-	public final fun copy-ZQUe3gI (ILjava/lang/String;)Lstudio/script/model/story/Sitting$Floor;
-	public static synthetic fun copy-ZQUe3gI$default (Lstudio/script/model/story/Sitting$Floor;ILjava/lang/String;ILjava/lang/Object;)Lstudio/script/model/story/Sitting$Floor;
+	public final fun copy-ZQUe3gI (Lstudio/script/model/story/StoryLine;Ljava/lang/String;)Lstudio/script/model/story/Sitting$Floor;
+	public static synthetic fun copy-ZQUe3gI$default (Lstudio/script/model/story/Sitting$Floor;Lstudio/script/model/story/StoryLine;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/story/Sitting$Floor;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getFrom ()I
+	public final fun getFrom ()Lstudio/script/model/story/StoryLine;
 	public final fun getWho-0Cjv_1o ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -8131,18 +9290,18 @@ public final class studio/script/model/story/Sitting$Kind$Companion {
 
 public final class studio/script/model/story/Sitting$Move {
 	public static final field Companion Lstudio/script/model/story/Sitting$Move$Companion;
-	public fun <init> (ILstudio/script/model/story/Sitting$MoveKind;ILjava/util/List;Ljava/util/List;)V
-	public synthetic fun <init> (ILstudio/script/model/story/Sitting$MoveKind;ILjava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()I
+	public fun <init> (Lstudio/script/model/story/StoryLine;Lstudio/script/model/story/Sitting$MoveKind;ILjava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Lstudio/script/model/story/StoryLine;Lstudio/script/model/story/Sitting$MoveKind;ILjava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstudio/script/model/story/StoryLine;
 	public final fun component2 ()Lstudio/script/model/story/Sitting$MoveKind;
 	public final fun component3 ()I
 	public final fun component4 ()Ljava/util/List;
 	public final fun component5 ()Ljava/util/List;
-	public final fun copy (ILstudio/script/model/story/Sitting$MoveKind;ILjava/util/List;Ljava/util/List;)Lstudio/script/model/story/Sitting$Move;
-	public static synthetic fun copy$default (Lstudio/script/model/story/Sitting$Move;ILstudio/script/model/story/Sitting$MoveKind;ILjava/util/List;Ljava/util/List;ILjava/lang/Object;)Lstudio/script/model/story/Sitting$Move;
+	public final fun copy (Lstudio/script/model/story/StoryLine;Lstudio/script/model/story/Sitting$MoveKind;ILjava/util/List;Ljava/util/List;)Lstudio/script/model/story/Sitting$Move;
+	public static synthetic fun copy$default (Lstudio/script/model/story/Sitting$Move;Lstudio/script/model/story/StoryLine;Lstudio/script/model/story/Sitting$MoveKind;ILjava/util/List;Ljava/util/List;ILjava/lang/Object;)Lstudio/script/model/story/Sitting$Move;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAnswers ()Ljava/util/List;
-	public final fun getAsk ()I
+	public final fun getAt ()Lstudio/script/model/story/StoryLine;
 	public final fun getKind ()Lstudio/script/model/story/Sitting$MoveKind;
 	public final fun getStrikes ()Ljava/util/List;
 	public final fun getVoices ()I
@@ -8183,18 +9342,16 @@ public final class studio/script/model/story/Sitting$MoveKind$Companion {
 
 public final class studio/script/model/story/Sitting$Seat {
 	public static final field Companion Lstudio/script/model/story/Sitting$Seat$Companion;
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/story/Sitting$Side;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/story/Sitting$Side;Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/story/Sitting$Side;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/story/Sitting$Side;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-0Cjv_1o ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Lstudio/script/model/story/Sitting$Side;
 	public final fun component4 ()Ljava/lang/String;
-	public final fun component5 ()Ljava/util/List;
-	public final fun copy-MRFFnEE (Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/story/Sitting$Side;Ljava/lang/String;Ljava/util/List;)Lstudio/script/model/story/Sitting$Seat;
-	public static synthetic fun copy-MRFFnEE$default (Lstudio/script/model/story/Sitting$Seat;Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/story/Sitting$Side;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Lstudio/script/model/story/Sitting$Seat;
+	public final fun copy-PDmSK10 (Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/story/Sitting$Side;Ljava/lang/String;)Lstudio/script/model/story/Sitting$Seat;
+	public static synthetic fun copy-PDmSK10$default (Lstudio/script/model/story/Sitting$Seat;Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/story/Sitting$Side;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/story/Sitting$Seat;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getMark ()Ljava/lang/String;
-	public final fun getNames ()Ljava/util/List;
 	public final fun getRole ()Ljava/lang/String;
 	public final fun getSide ()Lstudio/script/model/story/Sitting$Side;
 	public final fun getWho-0Cjv_1o ()Ljava/lang/String;
@@ -8235,6 +9392,11 @@ public final class studio/script/model/story/Sitting$Side$Companion {
 public final class studio/script/model/story/Sittings {
 	public static final field INSTANCE Lstudio/script/model/story/Sittings;
 	public final fun getTABLE ()Lstudio/script/model/story/StoryTable;
+}
+
+public final class studio/script/model/story/SittingsKt {
+	public static final fun option (Lstudio/script/model/ir/InteractionDef;Ljava/lang/String;)Ljava/lang/Integer;
+	public static final fun question (Lstudio/script/model/ir/EpisodePack;Lstudio/script/model/story/Sitting$Move;)Ljava/lang/Integer;
 }
 
 public abstract interface class studio/script/model/story/SocialRow {
@@ -8485,6 +9647,11 @@ public final class studio/script/model/story/SoundTable$Companion {
 	public final fun getTABLE ()Lstudio/script/model/story/StoryTable;
 	public final fun of (Lstudio/script/model/ir/EpisodePack;)Lstudio/script/model/story/SoundTable;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/Spelling {
+	public static final field INSTANCE Lstudio/script/model/story/Spelling;
+	public final fun tokens (Ljava/lang/String;)Ljava/util/List;
 }
 
 public final class studio/script/model/story/SpokenFilmKt {
@@ -8803,6 +9970,7 @@ public final class studio/script/model/story/Threads$Companion {
 public final class studio/script/model/story/Threads$Promise {
 	public static final field Companion Lstudio/script/model/story/Threads$Promise$Companion;
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/Collection;Ljava/util/Collection;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/Collection;Ljava/util/Collection;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/util/List;
@@ -8989,6 +10157,50 @@ public final class studio/script/model/story/TimelineTable$Lane$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class studio/script/model/story/Told {
+	public static final field Companion Lstudio/script/model/story/Told$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Integer;Lstudio/kernel/FlagExpr;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Integer;Lstudio/kernel/FlagExpr;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-pv9EutA ()Ljava/lang/String;
+	public final fun component2-0Cjv_1o ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()I
+	public final fun component5 ()Ljava/lang/Integer;
+	public final fun component6 ()Lstudio/kernel/FlagExpr;
+	public final fun component7-CyinQ2g ()Ljava/lang/String;
+	public final fun component8-E32vjms ()Ljava/lang/String;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy-wsSkuF0 (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Integer;Lstudio/kernel/FlagExpr;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lstudio/script/model/story/Told;
+	public static synthetic fun copy-wsSkuF0$default (Lstudio/script/model/story/Told;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Integer;Lstudio/kernel/FlagExpr;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/story/Told;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAt ()I
+	public final fun getBy-CyinQ2g ()Ljava/lang/String;
+	public final fun getFact-pv9EutA ()Ljava/lang/String;
+	public final fun getGiven ()Lstudio/kernel/FlagExpr;
+	public final fun getOn-E32vjms ()Ljava/lang/String;
+	public final fun getOption ()Ljava/lang/Integer;
+	public final fun getTo-0Cjv_1o ()Ljava/lang/String;
+	public final fun getWatch ()Ljava/lang/String;
+	public final fun getWording ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/Told$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/Told$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/Told;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/Told;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/Told$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class studio/script/model/story/TornEdge {
 	public static final field CLOSED D
 	public static final field Companion Lstudio/script/model/story/TornEdge$Companion;
@@ -9111,6 +10323,21 @@ public final class studio/script/model/story/TypeHabits$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class studio/script/model/story/Unheld {
+	public synthetic fun <init> (Ljava/lang/String;JJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2-6yvWkdA ()J
+	public final fun component3-6yvWkdA ()J
+	public final fun copy-m-4DV7E (Ljava/lang/String;JJ)Lstudio/script/model/story/Unheld;
+	public static synthetic fun copy-m-4DV7E$default (Lstudio/script/model/story/Unheld;Ljava/lang/String;JJILjava/lang/Object;)Lstudio/script/model/story/Unheld;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFrom-6yvWkdA ()J
+	public final fun getThing ()Ljava/lang/String;
+	public final fun getUntil-6yvWkdA ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class studio/script/model/story/VideoCall {
 	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-otUj3t8 ()Ljava/lang/String;
@@ -9142,6 +10369,7 @@ public final class studio/script/model/story/VideoCall$Piece {
 
 public final class studio/script/model/story/WallClock {
 	public fun <init> (Lstudio/script/model/story/WallSpec;Lstudio/script/model/story/FilmTable;)V
+	public final fun getFilms ()Ljava/util/Map;
 	public final fun getPlaces ()Lkotlin/ranges/LongRange;
 	public final fun getWall ()Lstudio/script/model/story/WallSpec;
 	public final fun picture (Lstudio/script/model/story/WallFeed;J)Lstudio/script/model/story/FeedPicture;
@@ -9197,6 +10425,7 @@ public final class studio/script/model/story/WallLanes {
 }
 
 public final class studio/script/model/story/WallLanesKt {
+	public static final fun gap (Lstudio/script/model/story/WallSpec;Lstudio/script/model/story/LanePart;)Lstudio/script/model/ir/Target;
 	public static final fun minutes (Lstudio/script/model/story/LanePart;)Lkotlin/ranges/LongRange;
 }
 
@@ -9269,14 +10498,12 @@ public final class studio/script/model/story/WallSpec$Companion {
 
 public final class studio/script/model/story/WallTable {
 	public static final field Companion Lstudio/script/model/story/WallTable$Companion;
-	public static final field NAME Ljava/lang/String;
 	public fun <init> ()V
 	public fun <init> (Ljava/util/List;)V
 	public synthetic fun <init> (Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/List;
 	public final fun copy (Ljava/util/List;)Lstudio/script/model/story/WallTable;
 	public static synthetic fun copy$default (Lstudio/script/model/story/WallTable;Ljava/util/List;ILjava/lang/Object;)Lstudio/script/model/story/WallTable;
-	public final fun encode ()Lkotlinx/serialization/json/JsonObject;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun faults (Lstudio/script/model/story/FilmTable;)Ljava/util/List;
 	public final fun get (Ljava/lang/String;)Lstudio/script/model/story/WallSpec;
@@ -9297,7 +10524,7 @@ public final synthetic class studio/script/model/story/WallTable$$serializer : k
 }
 
 public final class studio/script/model/story/WallTable$Companion {
-	public final fun read (Lkotlinx/serialization/json/JsonObject;)Lstudio/kernel/Outcome;
+	public final fun getTABLE ()Lstudio/script/model/story/StoryTable;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
@@ -9312,6 +10539,131 @@ public final class studio/script/model/story/WallTrail {
 
 public final class studio/script/model/story/WallTrailKt {
 	public static final fun camera (Lstudio/script/model/story/WallSpec;Lstudio/script/model/story/WallFeed;)Lstudio/script/model/ir/Target;
+}
+
+public final class studio/script/model/story/WatchBook {
+	public static final field Companion Lstudio/script/model/story/WatchBook$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;Ljava/util/List;)Lstudio/script/model/story/WatchBook;
+	public static synthetic fun copy$default (Lstudio/script/model/story/WatchBook;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lstudio/script/model/story/WatchBook;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDevice ()Ljava/util/List;
+	public final fun getQuote ()Ljava/util/List;
+	public final fun getWatch ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/WatchBook$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/WatchBook$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/WatchBook;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/WatchBook;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/WatchBook$Companion {
+	public final fun getTABLE ()Lstudio/script/model/story/StoryTable;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/WatchKt {
+	public static final field BEFORE_EPISODE I
+}
+
+public final class studio/script/model/story/WatchRule {
+	public static final field Companion Lstudio/script/model/story/WatchRule$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Collection;Lstudio/script/model/story/WatchWay;ILjava/lang/Integer;Lstudio/kernel/FlagExpr;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Collection;Lstudio/script/model/story/WatchWay;ILjava/lang/Integer;Lstudio/kernel/FlagExpr;ZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2-0Cjv_1o ()Ljava/lang/String;
+	public final fun component3-0Cjv_1o ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/Set;
+	public final fun component5 ()Lstudio/script/model/story/WatchWay;
+	public final fun component6 ()I
+	public final fun component7 ()Ljava/lang/Integer;
+	public final fun component8 ()Lstudio/kernel/FlagExpr;
+	public final fun component9 ()Z
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFrom ()I
+	public final fun getGiven ()Lstudio/kernel/FlagExpr;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getPast ()Z
+	public final fun getReader-0Cjv_1o ()Ljava/lang/String;
+	public final fun getThreads ()Ljava/util/Set;
+	public final fun getThrough-0Cjv_1o ()Ljava/lang/String;
+	public final fun getUntil ()Ljava/lang/Integer;
+	public final fun getWay ()Lstudio/script/model/story/WatchWay;
+	public fun hashCode ()I
+	public final fun openAt-rUdxDF4 (Ljava/lang/String;ILjava/util/Set;)Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/WatchRule$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/WatchRule$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/WatchRule;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/WatchRule;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/WatchRule$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/WatchTable {
+	public static final field Companion Lstudio/script/model/story/WatchTable$Companion;
+	public static final field NAME Ljava/lang/String;
+	public fun <init> (Ljava/util/Collection;)V
+	public synthetic fun <init> (Ljava/util/Collection;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRules ()Ljava/util/List;
+	public fun hashCode ()I
+	public final fun readersOf-rUdxDF4 (Ljava/lang/String;ILjava/util/Set;)Ljava/util/Set;
+	public static synthetic fun readersOf-rUdxDF4$default (Lstudio/script/model/story/WatchTable;Ljava/lang/String;ILjava/util/Set;ILjava/lang/Object;)Ljava/util/Set;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/WatchTable$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/WatchTable$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/WatchTable;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/WatchTable;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/WatchTable$Companion {
+	public final fun getTABLE ()Lstudio/script/model/story/StoryTable;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/WatchWay : java/lang/Enum {
+	public static final field Companion Lstudio/script/model/story/WatchWay$Companion;
+	public static final field GRANTED Lstudio/script/model/story/WatchWay;
+	public static final field IN_HAND Lstudio/script/model/story/WatchWay;
+	public static final field LINKED Lstudio/script/model/story/WatchWay;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstudio/script/model/story/WatchWay;
+	public static fun values ()[Lstudio/script/model/story/WatchWay;
+}
+
+public final class studio/script/model/story/WatchWay$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
 public final class studio/script/model/story/Watcher {
@@ -9371,6 +10723,40 @@ public final synthetic class studio/script/model/story/Way$$serializer : kotlinx
 }
 
 public final class studio/script/model/story/Way$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/Witness {
+	public static final field Companion Lstudio/script/model/story/Witness$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Lstudio/script/model/story/StoryLine;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Lstudio/script/model/story/StoryLine;Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-pv9EutA ()Ljava/lang/String;
+	public final fun component2 ()Lstudio/script/model/story/StoryLine;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy-9yD7duo (Ljava/lang/String;Lstudio/script/model/story/StoryLine;Ljava/lang/String;Ljava/util/List;)Lstudio/script/model/story/Witness;
+	public static synthetic fun copy-9yD7duo$default (Lstudio/script/model/story/Witness;Ljava/lang/String;Lstudio/script/model/story/StoryLine;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Lstudio/script/model/story/Witness;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAt ()Lstudio/script/model/story/StoryLine;
+	public final fun getFact-pv9EutA ()Ljava/lang/String;
+	public final fun getOption ()Ljava/lang/String;
+	public final fun getWho ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/Witness$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/Witness$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/Witness;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/Witness;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/Witness$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 

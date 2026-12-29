@@ -10,10 +10,11 @@ import kotlin.io.path.createTempDirectory
 import kotlin.io.path.writeText
 import kotlin.test.assertNotNull
 
-/** One evening: the script below its headline, and what stands in its binding file. */
+/** One evening: the script below its headline, what stands in its binding file, and its [day] in March if it is not the next one. */
 internal class Evening(
     val script: String,
     val rows: String = "",
+    val day: Int? = null,
 )
 
 /** A small invented title with a feed, an app for broadcasts and a chat, read from its files like a real one. */
@@ -57,7 +58,8 @@ internal class FeedTitle(
         root.resolve("cast.toml").writeText(CAST)
         evenings.forEachIndexed { index, evening ->
             val number = index.inc()
-            val head = "= EP $number | Part $number | ${index + FIRST_DAY} Mar 2031 | An invented evening."
+            val day = evening.day ?: (index + FIRST_DAY)
+            val head = "= EP $number | Part $number | $day Mar 2031 | An invented evening."
             val script = evening.script.trimIndent().trim()
             folder
                 .resolve(
@@ -124,7 +126,7 @@ name = "Bruno"
 [[threads]]
 id = "page"
 written = "Noticeboard · Ines"
-title = "Ines"
+title = "Late trains"
 kind = "APP"
 host = "board"
 members = ["orla", "ines", "bruno"]
