@@ -1,0 +1,58 @@
+base 532d413d0ab4552d3dc2308c5baa601a44adae1d (P64.09: The silence on the line, said without a title's word)
+diff --git a/engine/src/test/kotlin/studio/engine/CallLogEdgesTest.kt b/engine/src/test/kotlin/studio/engine/CallLogEdgesTest.kt
+index 220b91cad..4a95ec3af 100644
+--- a/engine/src/test/kotlin/studio/engine/CallLogEdgesTest.kt
++++ b/engine/src/test/kotlin/studio/engine/CallLogEdgesTest.kt
+@@ -168,4 +168,17 @@ internal class CallLogEdgesTest {
+         )
+         assertEquals(listOf("Zebra", "Giraffe"), view.words())
+     }
++
++    /** Both calls are with the same person, on the same line. The other one is over when it is over. */
++    @Test
++    fun ofTwoCallsWithOnePersonOnlyTheKeptOneKeepsItsWords() {
++        val words = listOf("Zebra", "Giraffe")
++        val calls = words.map { listOf(event("incoming"), onTheLine, ravi.says(it), ended()) }
++        for ((index, word) in words.withIndex()) {
++            val kept = mapOf("call.${index * 4 + 1}" to JsonObject(mapOf("kept" to JsonPrimitive(true))))
++            val view = view(calls.flatten() + Op.Ask(0), listOf(option("Bye.", "gone")), kept)
++            assertEquals(words.map { it == word }, view.calls().map { it.kept != null })
++            assertEquals(listOf(word), view.words())
++        }
++    }
+ }
+diff --git a/sim/src/test/kotlin/studio/sim/WaitPolicyTest.kt b/sim/src/test/kotlin/studio/sim/WaitPolicyTest.kt
+index 6d895fd4e..8fdc0e6e7 100644
+--- a/sim/src/test/kotlin/studio/sim/WaitPolicyTest.kt
++++ b/sim/src/test/kotlin/studio/sim/WaitPolicyTest.kt
+@@ -57,6 +57,22 @@ internal class WaitPolicyTest {
+         assertEquals(mapOf(DOOR_LINE to NEVER, NOTE_LINE to NEVER), timeouts.mapKeys { it.key.line })
+     }
+ 
++    /** Nothing said is an answer too, and the writer reads that somebody has given it. */
++    @Test
++    fun silenceCountsAsTheOptionThatItBrings() {
++        val silent = Policy<Input> { moves, _, _ -> moves.firstOrNull { it.kind == MoveKind.WAIT } ?: moves.first() }
++        val pack = night.episodes.first()
++        val metrics = EpisodeMetrics(title.lowered().single())
++        metrics.record(VmRun(pack).play(World.start(night.title, pack), silent, Rng(SEED)))
++        val given = metrics.finish(CarryMatrix().summary(ONE)).coverage.options
++        val gone =
++            pack.interactions
++                .first()
++                .options
++                .indexOfFirst { it.label == "Say nothing." }
++        assertEquals(setOf(OptionKey(FIRST, gone)), given.filterValues { it > NEVER }.keys)
++    }
++
+     private fun ends(
+         data: CompiledInputs,
+         policy: TimePolicy,
+@@ -95,6 +111,7 @@ internal class WaitPolicyTest {
+         const val RUNS = 200
+         const val SEED = 7L
+         const val ONE = 1
++        const val FIRST = 0
+         const val NEVER = 0
+         const val DOOR_LINE = 6
+         const val NOTE_LINE = 10
