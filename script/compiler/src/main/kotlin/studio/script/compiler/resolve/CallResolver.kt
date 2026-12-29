@@ -4,7 +4,9 @@ import studio.kernel.ContactId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
+import studio.kernel.Slug
 import studio.kernel.SourceRef
+import studio.kernel.ThreadId
 import studio.script.compiler.ast.Item
 import studio.script.compiler.sem.EventGrammar
 import studio.script.compiler.sem.EventKinds
@@ -12,10 +14,28 @@ import studio.script.model.Cast
 import studio.script.model.ContactKind
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
+import studio.script.model.ThreadNames
 import studio.script.model.TitleManifest
+import studio.script.model.Vocab
 
 /** The person at the other end of a line. The player cannot ring himself. */
 internal fun Cast.caller(name: String): ContactId? = resolve(name)?.takeIf { it.kind != ContactKind.ME }?.id
+
+/**
+ * Where a heading leads when the cast does not declare it word by word. A call goes to the line of the person, whatever
+ * letters and whichever of the names stand there: of a Hindi name no letter is left in an id.
+ */
+internal fun Cast.idOf(
+    written: String,
+    vocab: Vocab,
+): ThreadId {
+    thread(written)?.let { return it.id }
+    val name = ThreadNames.classify(written, vocab).value
+    if (name.kind != ThreadKind.CALL) return ThreadId(Slug.of(written))
+    val other = caller(name.title) ?: return ThreadId("call-" + Slug.of(name.title))
+    val line = threads.firstOrNull { it.kind == ThreadKind.CALL && it.members.singleOrNull() == other }
+    return line?.id ?: ThreadId("call-${other.value}")
+}
 
 /** What the title declares, and every call that the script opened by itself. */
 internal fun Cast.withCalls(tree: SeasonTree): Cast {

@@ -4,7 +4,6 @@ import studio.kernel.AppId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
-import studio.kernel.Slug
 import studio.kernel.SourceRef
 import studio.kernel.ThreadId
 import studio.script.compiler.ast.EpisodeAst
@@ -51,7 +50,6 @@ private class ThreadCollector(
     private val threads = mutableMapOf<ThreadId, ThreadDef>()
     private val first = mutableMapOf<ThreadId, Appearance>()
     private val problems = mutableListOf<Problem>()
-    private val slugs = mutableMapOf<String, String>()
     private val declared = cast.threads.associateBy { it.id }
 
     fun table(): ThreadTable = ThreadTable(threads.toMap(), first.toMap(), problems.toList())
@@ -60,11 +58,10 @@ private class ThreadCollector(
         written: String,
         at: Appearance,
     ) {
-        val slug = Slug.of(written)
         val known = cast.thread(written)
-        val id = known?.id ?: ThreadId(slug)
-        val previous = slugs.putIfAbsent(slug, written) ?: (declared[id] ?: threads[id])?.written
-        if (previous != null && previous != written) {
+        val id = known?.id ?: cast.idOf(written, manifest.vocab)
+        val previous = declared[id] ?: threads[id]
+        if (previous != null && previous.written != written && !previous.isLineOf(written)) {
             problems.add(
                 Problem(
                     ProblemCode.SEMANTIC_THREAD_COLLISION,
@@ -76,10 +73,14 @@ private class ThreadCollector(
             return
         }
         if (id in first) return
-        val thread = known ?: create(written, id, at.ref)
+        val thread = known ?: previous ?: create(written, id, at.ref)
         threads[id] = thread
         first[id] = at
     }
+
+    /** Two names of one person ring the same line. Any other two headings are two conversations. */
+    private fun ThreadDef.isLineOf(written: String): Boolean =
+        kind == ThreadKind.CALL && ThreadNames.classify(written, manifest.vocab).value.kind == ThreadKind.CALL
 
     private fun create(
         written: String,
