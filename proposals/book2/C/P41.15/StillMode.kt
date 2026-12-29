@@ -1,7 +1,7 @@
 package studio.ui.phone.motion
 
 /** Resolve before scheduling a frame. Only Original permits the original geometry or easing. */
-internal object StillMode {
+object StillMode {
     enum class Token {
         BubbleIn, SendFly, AppOpen, AppClose, SheetUp, BannerIn, PillIn, PinDrop, ScreenSleep, Press,
         PreparedEntry, TypingDots, LevelMeter, Parallax, Tilt, IdleTurn, MessageScroll, Grain, Glitch, Shake
@@ -26,6 +26,12 @@ internal object StillMode {
             internal val stream: Stream, internal val generation: Any, internal val initial: Plan
         )
 
+        /** Delivered by the opening owner even when no view is mounted. */
+        fun veto() {
+            if (!still) moving = Any()
+            still = true
+        }
+
         fun replace(readReduced: () -> Boolean): Host {
             val host = Host(readReduced)
             current = host
@@ -34,17 +40,19 @@ internal object StillMode {
         }
 
         inner class Host internal constructor(private val readReduced: () -> Boolean) {
+            private var reading = false
+
             fun detach() {
                 if (current === this) current = null
             }
 
             /** Also call on preference changes while paused. Retire all prior movement in one step. */
             fun reduced(): Boolean? {
+                if (reading || current !== this) return null
+                reading = true
+                val value = try { readReduced() } finally { reading = false }
                 if (current !== this) return null
-                val value = readReduced()
-                if (current !== this) return null
-                if (value && !still) moving = Any()
-                still = value
+                if (value) veto() else still = false
                 return value
             }
 
