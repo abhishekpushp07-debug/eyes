@@ -122,6 +122,23 @@ internal class StretchAttackTest {
     }
 
     @Test
+    fun noPaceMovesARowWithoutATimeBehindAHold() {
+        val hold = Op.Hold(HOLD_S)
+        val stage = mapOf("stage.$HOLD_AT" to JsonObject(mapOf("hold" to JsonPrimitive(HOLD_S))))
+        val rows = listOf(line("One", "21:05"), hold, line("Two"), line("Three", "21:20"))
+        val moments =
+            listOf(Pace.NORMAL, Pace.FAST).map { pace ->
+                ClockedLoop(ClockStory.evening(rows, stretch("21:20", TWENTY_S), stage = stage)).use { v ->
+                    v.to(TICK)
+                    v.now { setPace(pace) }
+                    v.to(AWAY)
+                    v.shownAt(SECOND_ROW.inc())
+                }
+            }
+        assertEquals(moments.first(), moments.last())
+    }
+
+    @Test
     fun aHintInTheLastSecondGivesNoTime() {
         val story = evening(line("Now?", "21:10"), ask)
         opened(story).use { v ->

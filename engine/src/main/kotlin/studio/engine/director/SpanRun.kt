@@ -80,7 +80,7 @@ internal fun Playback.passMoment(event: Emit.ItemAdded) {
 }
 
 /** Neither pace nor hurry moves anything in real time. */
-private val Playback.rhythm: Pace get() = if (clocks.keepsTime) Pace.NORMAL else current.pace
+internal val Playback.rhythm: Pace get() = if (clocks.keepsTime) Pace.NORMAL else current.pace
 
 internal fun Playback.enqueueDelay(
     ctx: Ctx,

@@ -47,7 +47,7 @@ internal fun Playback.enqueueLock(
 }
 
 internal fun Playback.fixedWait(durationMs: Long) {
-    progress.hold = pacing.scale(durationMs, current.pace)
+    progress.hold = pacing.scale(durationMs, rhythm)
     waitMs = (progress.hold - progress.offset).coerceAtLeast(ZERO_MS)
     progress.offset = ZERO_MS
     fixed = waitMs > ZERO_MS
