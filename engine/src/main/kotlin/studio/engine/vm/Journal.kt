@@ -25,7 +25,7 @@ public data class Journal(
     ): Journal = if (before === after.world) this else append(input.asReference(before, after.world))
 }
 
-/** A successful selection is the option it chose, regardless of the words in the original target. */
+/** A successful selection is the option it chose or the thing it handed in, never the words of the original target. */
 private fun Input.asReference(
     before: World,
     after: World,
@@ -40,7 +40,7 @@ private fun Input.asReference(
     for ((index, attempt) in after.pending.attempts) {
         val old = before.pending.attempt(index)
         val added = attempt.tried.firstOrNull { it !in old.tried }
-        if (added != null) return Input.Choose(index, added)
+        if (added != null) return attempt.answer?.let { Input.Submit(index, it) } ?: Input.Choose(index, added)
     }
     return this
 }

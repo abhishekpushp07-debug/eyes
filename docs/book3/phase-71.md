@@ -98,9 +98,12 @@ The first line of the option's outcome is the player's bubble with the writer's 
 single spaces, with the closing sign of the example if it had one. Chat, search, quotation and history then know the right words without knowing why.
 Only the first line, only in its own outcome, only for a reply.
 
+A page pushed back twice for one reason meets the writer's next answer to it, and the last one again when he has no more: the officer may say something
+else the second time and give up the third.
+
 Done when:
 - [JVM] ComposedReplyTest: the bubble holds his words in his order, live, after a cold start and in a finished episode; the same option chosen from
-  the list keeps the writer's text; the second line of the outcome is untouched
+  the list keeps the writer's text; the second line of the outcome is untouched; three pages with one fault get his first, his second and again his second answer
 
 ## P71.04 [U] :engine: Signed
 

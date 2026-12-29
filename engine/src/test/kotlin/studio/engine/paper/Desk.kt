@@ -1,0 +1,75 @@
+package studio.engine.paper
+
+import studio.engine.EngineFixture
+import studio.engine.sample
+import studio.kernel.AssetId
+import studio.script.model.ContactKind
+import studio.script.model.ir.Body
+import studio.script.model.ir.ChoiceResult
+import studio.script.model.ir.ClauseTarget
+import studio.script.model.ir.ClauseTerms
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.script.model.story.Clause
+import studio.script.model.story.ClauseRule
+import studio.script.model.story.Clauses
+import studio.script.model.story.Statement
+
+/** An officer, a form and one question: a page without the deed is pushed back. */
+internal object Desk {
+    private const val ASK = 0
+    private val cast = sample().first.cast
+    private val officer = cast.contacts.first { it.kind != ContactKind.ME }.id
+    private val room = OpContext.InThread(cast.threads.first().id)
+
+    val form =
+        Statement(
+            ask = ASK,
+            kind = Statement.Kind.STATEMENT,
+            clauses =
+                listOf(
+                    Clause("tuesday", "On Tuesday I had the key.", slot = "day", says = listOf("day")),
+                    Clause("monday", "On Monday I had the key.", slot = "day", says = listOf("day")),
+                    Clause("opened", "I opened the box.", says = listOf("deed")),
+                    Clause("knew", "I knew it was empty."),
+                ),
+            rules = listOf(ClauseRule.Needs("day", "Which day was it?")),
+            paper = Statement.Paper(AssetId("form"), "Statement", officer),
+            pen = true,
+        )
+
+    private fun says(words: String) = Op.Say(officer, Body.Text(words))
+
+    private fun page(
+        vararg picked: String,
+        terms: ClauseTerms = ClauseTerms(),
+    ) = listOf(ClauseTarget(picked.toList(), terms))
+
+    private val answers =
+        listOf(
+            OptionDef(
+                "With the deed",
+                targets = page("tuesday", "opened", terms = ClauseTerms(needs = listOf(listOf("opened")))),
+                outcome = listOf(says("Thank you.")),
+            ),
+            OptionDef(
+                "Without it",
+                result = ChoiceResult.WRONG,
+                targets = page("tuesday"),
+                outcome = listOf(says("And what did you do?")),
+            ),
+        )
+
+    fun episode(statement: Statement = form): EngineFixture {
+        val (title, pack) = sample()
+        val ask = InteractionDef(Presentation.TOOL, "statement", Resolution.RETRY, "Write it down.", null, answers)
+        val ops = listOf(Op.Enter(room), says("Sit down."), Op.Ask(ASK), says("You may go."), Op.Lock("End", true))
+        val tables = mapOf(Clauses.TABLE.name to Clauses.TABLE.encode(mapOf("first" to statement)))
+        return title to EpisodePack(pack.header, ops, listOf(ask), tables = tables)
+    }
+}
