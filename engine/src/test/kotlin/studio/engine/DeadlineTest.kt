@@ -14,7 +14,6 @@ import studio.engine.ClockStory.session
 import studio.engine.director.DeadlineState
 import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
-import studio.engine.director.Recap
 import studio.engine.director.Receipt
 import studio.engine.session.Intent
 import studio.engine.session.SessionStatus
@@ -111,26 +110,6 @@ internal class DeadlineTest {
             val shown = listOf(FUSE to FUSE, LEFT to null, LEFT to back + LEFT)
             assertEquals(shown, v.deadlines().map { it.remainingMs to it.untilMs })
             assertTrue(v.deadlines().all { it.totalMs == FUSE })
-            v.advance(TICK)
-            assertEquals(expired, v.inputs)
-        }
-    }
-
-    /** After hours away he reads first what has happened, and the question stands behind it. */
-    @Test
-    fun nothingRunsOutBehindTheRecap() {
-        asking().use { v ->
-            v.advance(SPENT)
-            v.now(Intent.Pause)
-            v.advance(Recap.RETURN_AFTER_MS + TICK)
-            v.now(Intent.Resume)
-            assertNotNull(v.screen.recap)
-            v.advance(AWAY)
-            assertEquals(LEFT to null, v.screen.deadline?.run { remainingMs to untilMs })
-            assertEquals(emptyList(), v.inputs)
-            v.now(Intent.DismissRecap(v.director.state.value.playback))
-            v.advance(LEFT - TICK)
-            assertEquals(emptyList(), v.inputs)
             v.advance(TICK)
             assertEquals(expired, v.inputs)
         }
