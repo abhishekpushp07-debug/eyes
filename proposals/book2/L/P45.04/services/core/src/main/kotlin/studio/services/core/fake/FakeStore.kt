@@ -11,7 +11,9 @@ import studio.services.core.pay.StoreResult.Value
 class FakeStore(products: List<ProductDetails>) : Store {
     private val catalogue = products.associateBy { it.id }
     private val purchases = mutableMapOf<ProductId, Purchased>()
-    private val pending = mutableSetOf<ProductId>()
+    class PendingAttempt internal constructor()
+    private val pending = mutableMapOf<ProductId, PendingAttempt>()
+    private val revocations = mutableMapOf<ProductId, Any>()
     private val acknowledged = mutableSetOf<String>()
     val outcomes = ArrayDeque<BuyState>()
     val acknowledgements: Set<String> get() = acknowledged.toSet()
@@ -29,7 +31,12 @@ class FakeStore(products: List<ProductDetails>) : Store {
             emit(BuyState.Failed(reason))
             return@flow
         }
+        val before = revocations[id]
         emit(BuyState.Launching)
+        if (before !== revocations[id]) {
+            emit(BuyState.Failed(StoreFailure.Rejected))
+            return@flow
+        }
         val result = when (id) {
             !in catalogue -> BuyState.Failed(StoreFailure.ItemUnavailable)
             in purchases -> BuyState.Failed(StoreFailure.AlreadyOwned)
@@ -38,7 +45,7 @@ class FakeStore(products: List<ProductDetails>) : Store {
         }
         when (result) {
             BuyState.Launching -> error("script a terminal result")
-            BuyState.Pending -> pending += id
+            BuyState.Pending -> if (id !in pending) pending[id] = PendingAttempt()
             is Purchased -> {
                 require(result.product == id)
                 purchases[id] = result
@@ -48,14 +55,27 @@ class FakeStore(products: List<ProductDetails>) : Store {
         emit(result)
     }
 
-    fun settle(receipt: Purchased) {
-        require(pending.remove(receipt.product))
+    fun pendingAttempt(id: ProductId): PendingAttempt? = pending[id]
+
+    /** Capture the handle on Pending. Never look it up anew when delivering a delayed result. */
+    fun settle(attempt: PendingAttempt, receipt: Purchased): Boolean {
+        if (pending[receipt.product] !== attempt) return false
+        pending.remove(receipt.product)
         purchases[receipt.product] = receipt
+        return true
+    }
+
+    /** Existing single-attempt scripts only. Following revocation the product alone is ambiguous. */
+    fun settle(receipt: Purchased) {
+        require(receipt.product !in revocations)
+        require(settle(requireNotNull(pending[receipt.product]), receipt))
     }
 
     fun revoke(id: ProductId) {
+        if (id !in catalogue) return
+        revocations[id] = Any()
         pending.remove(id)
-        purchases.remove(id)
+        purchases.remove(id)?.let { acknowledged.remove(it.token) }
     }
 
     override suspend fun owned(): StoreResult<List<Purchased>> =

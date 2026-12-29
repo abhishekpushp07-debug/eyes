@@ -1,5 +1,6 @@
 package studio.services.core
 
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import studio.services.core.fake.FakeStore
@@ -38,6 +39,33 @@ object FakeStoreTest {
         check(fake.owned() == Value(emptyList<Purchased>()))
         check(fake.buy(id).toList() == listOf(Launching, paid))
         check(fake.owned() == Value(listOf(paid)))
-        println("FakeStoreTest 37 checks passed, 5 states and 6 failures on 4 calls")
+        check(fake.acknowledgements.isEmpty())
+        val store = FakeStore(listOf(details))
+        store.outcomes.addAll(listOf(Pending, Pending, Cancelled))
+        check(store.buy(id).toList() == listOf(Launching, Pending))
+        val first = checkNotNull(store.pendingAttempt(id))
+        store.revoke(id)
+        check(!store.settle(first, paid))
+        check(store.buy(id).toList() == listOf(Launching, Pending))
+        val second = checkNotNull(store.pendingAttempt(id))
+        check(second !== first)
+        check(runCatching { store.settle(paid) }.exceptionOrNull() is IllegalArgumentException) {
+            "An old, unbound result settled the replacement"
+        }
+        check(!store.settle(first, paid))
+        check(!store.settle(second, paid.copy(product = ProductId("other"))))
+        check(store.owned() == Value(emptyList<Purchased>()))
+        check(store.acknowledge(paid.token) == Failure(StoreFailure.NotOwned))
+        check(store.buy(id).toList() == listOf(Launching, Pending))
+        check(store.pendingAttempt(id) === second)
+        val current = paid.copy(token = "replacement")
+        check(store.settle(second, current))
+        check(!store.settle(second, paid) && store.pendingAttempt(id) == null)
+        check(store.owned() == Value(listOf(current)))
+        store.revoke(id)
+        val interrupted = store.buy(id).onEach { if (it == Launching) store.revoke(id) }
+        check(interrupted.toList() == listOf(Launching, Failed(StoreFailure.Rejected)))
+        check(store.buy(id).toList() == listOf(Launching, Cancelled))
+        println("FakeStoreTest passed, 5 states and 6 failures on 4 calls plus revoked and repeated attempts")
     }
 }
