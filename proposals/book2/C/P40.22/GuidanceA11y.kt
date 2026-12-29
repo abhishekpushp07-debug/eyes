@@ -1,7 +1,29 @@
 package studio.surfaces.guide
 
 import studio.engine.query.StuckFacts
+import studio.script.model.Skill
+import studio.ui.phone.guide.ReturningPlayer
 import studio.ui.phone.guide.ReturningPlayer.Prompt
+import studio.ui.phone.guide.SkillBook
+
+/** One serialized host. Replacing a profile retires every prompt before publishing the next selection. */
+internal class GuidanceProfiles {
+    private var current: Selection? = null
+
+    fun clear() {
+        current?.player?.storyReset()
+        current = null
+    }
+
+    fun select(player: ReturningPlayer, book: SkillBook): Selection {
+        clear()
+        return Selection(player, book).also { current = it }
+    }
+
+    inner class Selection(val player: ReturningPlayer, private val book: SkillBook) {
+        fun open(primary: Skill): Prompt? = if (current === this) player.open(book, primary) else null
+    }
+}
 
 /** Retain with one prompt. The reader's completion and frame use the same foreground director clock. */
 internal class GuidanceA11y(

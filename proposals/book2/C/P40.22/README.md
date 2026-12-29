@@ -1,5 +1,8 @@
 # P40.22 · Guidance for screen readers
 
+Isolated JVM draft. P40.05, P40.10, P40.13 and P22.23 remain prerequisites.
+Keep P25.25, owner GO, immutable P26.01 book2-start and P35.25 GO open.
+
 From here with Bash, Kotlin 2.x and JDK 17+, set STUDIO to the checkout at
 5318a2bce38e7d2a08aaed51390d89613e977155.
 
@@ -16,6 +19,21 @@ kotlinc "$k"/{kernel/{Lexicon,Log},logging/{Log,MissingKeyLog}}.kt \
   *.kt -d "$out/test.jar"
 kotlin -classpath "$out/test.jar" studio.surfaces.GuidanceA11yTestKt
 ```
+
+Retain one `GuidanceProfiles` on the serialized host across player changes.
+Only that writer calls `select(player, book)` for a committed selection,
+and `clear()` before a gap with no selection. Supply a matching P40.20
+player and title book. Every selection retires the previous player's
+prompts across title handles via the in-memory story reset. The book,
+imported knowledge and first-use history survive. A switch back to the
+same objects is a new selection. Keep the old selection during ordinary
+view restoration, settings and refused installs.
+
+Capture the returned selection in callbacks. Open each occurrence with
+`selection.open(Skill.of(interaction).first())` and stop on null. Never
+look up a newer selection inside a delayed callback or open on a raw player.
+The selection assumes the host already verified installation and owns
+the active identity. No P44.08 provider or actual profile host is wired.
 
 Create `GuidanceA11y(reader, policy, prompt, polite)` for the initial
 P40.20 presentation. Pass the same prompt to `ladder.buttons(prompt, ...)`.
@@ -60,5 +78,9 @@ the ladder's restore call. Keep the original prompt's first-use allowance.
 Route the revealed place button by app alone and label
 it with the app name. Close the ladder when leaving the prompt.
 
+The replacement regression uses synthetic LOG_ROW and Pin forms. Both
+input orders share one ladder and an in-memory receipt sink. A single
+explicit assisted answer records Search on the active book. Actual engine
+outcome recording and atomic selection during an install remain open.
 Only neutral JVM fixtures are provided. Real reader completion, platform semantics,
 focus observation, localized labels and the bound mini day remain open.
