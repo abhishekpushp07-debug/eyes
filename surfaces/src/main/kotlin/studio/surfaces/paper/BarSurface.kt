@@ -34,8 +34,6 @@ import studio.script.model.ir.Target
 import studio.script.model.story.PaperBar
 import studio.script.model.words.P59Words
 import studio.surfaces.answer.answerBar
-import studio.surfaces.compare.CompareKit
-import studio.surfaces.compare.CompareScene
 import studio.ui.kit.Studio
 
 /** Which bar is touched, on which copy, and which word lies over it. Only names are kept, so it survives a closed screen. */
@@ -82,25 +80,20 @@ internal fun Papers.Question.copies(): List<Papers.Sheet> = listOf(held) + other
 
 /** Black ink hides a word and gives away how long it is. Two copies of one paper show which bars came later. */
 @Composable
-internal fun CompareKit.barSurface(scene: CompareScene) {
-    val question = paperQuestion(scene)
-    if (question == null || question.held.bars.isEmpty()) {
-        fallback.Surface(scene.request, scene.host)
-        return
-    }
-    val choice = rememberSaveable(scene.key, saver = BarChoice.Saver) { BarChoice() }
+internal fun PaperDesk.barSurface() {
+    val choice = rememberSaveable(key, saver = BarChoice.Saver) { BarChoice() }
     val word = question.words.firstOrNull { it.first.value == choice.word }?.second
     val copies = question.copies()
     val lex = Studio.lexicon
     val body = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
-    paperTable(scene.request.interaction.prompt) {
+    paperTable {
         coveredPages(copies, choice, word)
         if (question.words.isNotEmpty()) wordTray(question.words, choice)
         val bar = copies.getOrNull(choice.copy)?.bars?.firstOrNull { it.id == choice.bar } ?: return@paperTable
         BasicText(bar.says(word, lex), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, body)
         val target = question.covered(choice) ?: return@paperTable
         answerBar(word ?: bar.says(null, lex), lex.text(P59Words.THIS_BAR), body) {
-            scene.submit(this@barSurface, target)
+            submit(target)
         }
     }
 }

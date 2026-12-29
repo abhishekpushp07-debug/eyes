@@ -31,14 +31,13 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import studio.engine.paper.Papers
+import studio.kernel.Lexicon
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.words.P59Words
 import studio.surfaces.answer.answerAction
-import studio.surfaces.compare.CompareKit
-import studio.surfaces.compare.CompareScene
 import studio.ui.kit.Studio
 import studio.ui.phone.plugin.ComparisonPaper
 
@@ -72,23 +71,28 @@ internal class DrawnPaper(
     }
 }
 
-/** Null for everything that is not a live question about papers the player has. The card then asks the question. */
-@Composable
-internal fun CompareKit.paperQuestion(scene: CompareScene): Papers.Question? =
-    remember(scene.state, scene.request) { Papers.question(session, scene.state, scene.request.interaction) }
-
-@Composable
-internal fun CompareKit.drawn(sheet: Papers.Sheet): DrawnPaper {
-    val words = Studio.lexicon
-    return remember(sheet, papers, words) { DrawnPaper(sheet, papers?.invoke(sheet.source, words)) }
+/** All that a paper form draws with. It knows no session, so its picture needs none. */
+@Suppress("LongParameterList") // Its one call names each of them.
+@Immutable
+internal class PaperDesk(
+    val prompt: String,
+    /** The question and its frame. What is remembered under another key belongs to another question. */
+    val key: String,
+    val question: Papers.Question,
+    val image: @Composable (String) -> ImageBitmap?,
+    private val page: (Papers.Sheet, Lexicon) -> ComparisonPaper?,
+    val submit: (Target) -> Unit,
+) {
+    @Composable
+    fun drawn(sheet: Papers.Sheet): DrawnPaper {
+        val words = Studio.lexicon
+        return remember(sheet, page, words) { DrawnPaper(sheet, page(sheet, words)) }
+    }
 }
 
 /** Every paper tool stands on the same table: the question above, the papers, and what can be done below. */
 @Composable
-internal fun paperTable(
-    prompt: String,
-    content: @Composable ColumnScope.() -> Unit,
-) {
+internal fun PaperDesk.paperTable(content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier.fillMaxSize().background(Studio.colors.surface0).padding(EDGE.dp),
         verticalArrangement = Arrangement.spacedBy(EDGE.dp),
@@ -127,12 +131,10 @@ internal fun paperTray(
 
 /** What the player says about the places he found. Too few of them cost nothing: the tool says so and nothing is sent. */
 @Composable
-internal fun verdict(
-    question: Papers.Question,
+internal fun PaperDesk.verdict(
     proof: List<Target.Hotspot>,
     same: String,
     apart: String,
-    submit: (Target) -> Unit,
 ) {
     val lex = Studio.lexicon
     val body = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)

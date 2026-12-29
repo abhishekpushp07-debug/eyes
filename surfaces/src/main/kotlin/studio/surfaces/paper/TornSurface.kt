@@ -35,29 +35,22 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
-import studio.engine.paper.Papers
 import studio.script.model.ir.Target
 import studio.script.model.story.TornEdge
 import studio.script.model.words.P59Words
 import studio.surfaces.answer.answerAction
 import studio.surfaces.answer.answerBar
-import studio.surfaces.compare.CompareKit
-import studio.surfaces.compare.CompareScene
 import studio.ui.kit.Studio
 import studio.ui.kit.components.LocalHapticPlayer
 
 /** One piece is held, the others lie in the tray. No word says whether a piece is right: the light between the edges does. */
 @Composable
-internal fun CompareKit.tornSurface(
-    scene: CompareScene,
-    question: Papers.Question,
-    mine: TornEdge,
-) {
+internal fun PaperDesk.tornSurface(mine: TornEdge) {
     val held = question.held
-    var chosen by rememberSaveable(scene.key) { mutableStateOf<String?>(null) }
+    var chosen by rememberSaveable(key) { mutableStateOf<String?>(null) }
     val pieces = question.others.map { drawn(it) }
     val loose = pieces.firstOrNull { it.sheet.file.value == chosen }
-    paperTable(scene.request.interaction.prompt) {
+    paperTable {
         if (loose == null) {
             Box(Modifier.weight(UNIT).fillMaxWidth(), Alignment.Center) {
                 drawn(held).cut(TornPiece(mine, held.size), HELD.dp, image)
@@ -71,7 +64,7 @@ internal fun CompareKit.tornSurface(
                             TornPiece(checkNotNull(loose.sheet.torn), loose.sheet.size),
                         )
                     }
-                pair(table, drawn(held), loose, image) { scene.submit(this@tornSurface, Target.File(loose.sheet.file)) }
+                pair(table, drawn(held), loose, image) { submit(Target.File(loose.sheet.file)) }
             }
         }
         paperTray(pieces, chosen, { chosen = it }) { paper ->

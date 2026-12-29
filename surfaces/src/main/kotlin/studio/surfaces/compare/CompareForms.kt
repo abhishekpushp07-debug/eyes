@@ -29,9 +29,8 @@ import studio.script.model.LexKeys
 import studio.script.model.ir.Target
 import studio.surfaces.answer.answerAction
 import studio.surfaces.answer.answerBar
-import studio.surfaces.paper.barSurface
-import studio.surfaces.paper.fitSurface
-import studio.surfaces.paper.machineSurface
+import studio.surfaces.paper.paperForm
+import studio.surfaces.paper.paperForms
 import studio.surfaces.withVisibleRows
 import studio.ui.kit.Studio
 import studio.ui.phone.plugin.PaperSource
@@ -65,15 +64,14 @@ internal class CompareScene(
     }
 }
 
+internal typealias CompareForm = @Composable CompareKit.(CompareScene) -> Unit
+
 /** Every form the tool can draw, by the word in its binding. A word that is not here is answered on the card. */
-internal val compareForms: Map<String, @Composable CompareKit.(CompareScene) -> Unit> =
-    mapOf(
+internal val compareForms: Map<String, CompareForm> =
+    mapOf<String, CompareForm>(
         "overlay" to { scene -> overlay(scene) },
         "pick" to { scene -> pickFile(scene) },
-        "fit" to { scene -> fitSurface(scene) },
-        "bars" to { scene -> barSurface(scene) },
-        "machine" to { scene -> machineSurface(scene) },
-    )
+    ) + paperForms.associateWith<String, CompareForm> { { scene -> paperForm(scene) } }
 
 @Composable
 private fun CompareKit.overlay(scene: CompareScene) {
