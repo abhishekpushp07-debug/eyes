@@ -15,19 +15,33 @@ import studio.ui.testkit.ShotConfig
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class OpenCallShotsTest {
+    /** A clock that runs is never the same in two pictures. */
+    private val spoken = CallSample.speaks.copy(time = CallSample.waits.time)
     private val calling = Talk(CallSample.ravi, Talk.Phase.Calling)
 
     @Test
     fun calling() = shot("call-open-calling", calling)
 
     @Test
-    fun herTurn() = shot("call-open-hers", CallSample.speaks)
+    fun herTurn() = shot("call-open-hers", spoken)
 
     @Test
     fun myTurn() = shot("call-open-mine", CallSample.waits)
 
     @Test
     fun aChoiceOverTheCall() = shot("call-open-choice", CallSample.asks)
+
+    @Test
+    fun aThingToShow() = shot("call-open-show", CallSample.wants.copy(fuse = CallSample.asks.fuse))
+
+    @Test
+    fun aThingInHisHand() {
+        val seen = CallSample.wants.copy(video = true)
+        shot("call-open-show-held", seen, play = {
+            turn(seen.turn)
+            things.pick(CallSample.key)
+        })
+    }
 
     @Test
     fun ended() = shot("call-open-ended", CallSample.ended)
@@ -43,10 +57,10 @@ internal class OpenCallShotsTest {
 
     /** What was said before, over the picture. */
     @Test
-    fun earlier() = shot("call-open-earlier", CallSample.speaks, play = { read(earlier = true) })
+    fun earlier() = shot("call-open-earlier", spoken, play = { read(earlier = true) })
 
     @Test
-    fun withoutAClock() = shot("call-open-untimed", CallSample.speaks.copy(untimed = true))
+    fun withoutAClock() = shot("call-open-untimed", spoken.copy(untimed = true))
 
     @Test
     fun largeWordsOnASmallPhone() {

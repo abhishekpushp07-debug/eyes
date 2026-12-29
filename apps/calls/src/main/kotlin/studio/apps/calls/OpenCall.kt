@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -63,7 +64,12 @@ internal fun openCall(
                 heading(talk, time, leave),
                 look.film,
                 picture = {
-                    if (look.film == null) callerPicture(talk.caller, look.images, if (calling) rings else waits)
+                    val place = if (talk.turn is Turn.Show) Modifier.camera(hand.things) else Modifier
+                    // On a film she is everywhere, so he can hold it up anywhere.
+                    if (look.film != null) Box(Modifier.fillMaxSize().then(place))
+                    if (look.film == null) {
+                        Box(place) { callerPicture(talk.caller, look.images, if (calling) rings else waits) }
+                    }
                     if (reads) earlierWords(talk.words, pull)
                 },
                 signs = { if (reads) earlierMark(pull) { hand.read(!face.earlier) } },
@@ -72,6 +78,7 @@ internal fun openCall(
                 myTurn(talk, hand, face)
                 callKeys(hand, face, live = talk.phase != Talk.Phase.Closed)
             }
+            if (talk.turn is Turn.Show) lifted(hand.things)
         }
     }
 }
@@ -110,8 +117,12 @@ private fun ColumnScope.myTurn(
     val space = Studio.dimens
     val pales = Modifier.graphicsLayer { alpha = if (face.given) SAID else FULL }
     val turn = talk.turn
+    if (talk.fuse != null && (turn is Turn.Show || turn is Turn.Choose)) ringDots(talk.fuse, P64Words.CLOCK_RUNS)
+    if (turn is Turn.Show) {
+        Box(pales) { things(turn.things, hand.things, camera = talk.video) }
+        return
+    }
     if (turn is Turn.Choose) {
-        if (talk.fuse != null) ringDots(talk.fuse, P64Words.CLOCK_RUNS)
         choices(turn, hand, pales.weight(FULL, fill = false))
         return
     }

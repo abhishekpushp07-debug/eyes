@@ -73,7 +73,7 @@ public class CallsPlugin(
         leave: () -> Unit,
     ) {
         val hand = remember(owner, host, talk.caller) { TalkHand(host::cue) { act, done -> act.play(host, done) } }
-        val time = remember(owner, talk.caller) { TalkClock() }
+        val time = remember(owner, talk.caller) { TalkClock(talk.time) }
         SideEffect { hand.turn(talk.turn) }
         LaunchedEffect(time, talk.time) { time.run(talk.time) }
         if (look != null) openCall(talk, hand, time, look, leave)
@@ -112,6 +112,7 @@ public class CallsPlugin(
                 TalkAct.GoOn -> return host.intent(Intent.Hurry)
                 TalkAct.Say -> Input.Send
                 is TalkAct.Choose -> Input.Choose(question, option)
+                is TalkAct.Show -> Input.Present(question, pin)
             }
         owner.playFrom(owner.state.value, input) { accepted, _ -> done(accepted) }
     }

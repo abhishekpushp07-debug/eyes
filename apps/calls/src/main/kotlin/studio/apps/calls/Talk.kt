@@ -5,6 +5,8 @@ import studio.engine.director.TimePolicy
 import studio.engine.query.OptionView
 import studio.engine.query.callOptions
 import studio.engine.query.callWords
+import studio.engine.query.heldThings
+import studio.engine.query.shownThings
 import studio.engine.session.CallState
 import studio.engine.session.SessionState
 import studio.engine.session.call
@@ -16,6 +18,7 @@ import studio.script.model.ContactKind
 import studio.script.model.ThreadKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.Presentation
 import studio.script.model.pack.TitlePack
 
 /** One line of a call. [name] is there when it is neither of the two who talk. */
@@ -41,6 +44,12 @@ internal sealed interface Turn {
         val question: Int,
         val options: List<OptionView>,
         val hangUp: OptionView? = null,
+    ) : Turn
+
+    /** The other end wants to see something that he has. */
+    data class Show(
+        val question: Int,
+        val things: List<Thing>,
     ) : Turn
 }
 
@@ -104,8 +113,15 @@ private fun SessionState.turn(
     val lines = title.cast.threads.filter { it.kind == ThreadKind.CALL && it.members.singleOrNull() == with }
     val ready = director.ready?.takeIf { say -> lines.any { say.context == OpContext.InThread(it.id) } }
     if (ready != null) return Turn.Say(director.revealed, ready.text)
-    val asked = interaction?.takeIf { it.tool == null && it.options.isNotEmpty() } ?: return null
+    val asked = interaction?.takeIf { it.tool == null } ?: return null
+    if (asked.present == Presentation.PROOF) return Turn.Show(asked.index, things())
+    if (asked.options.isEmpty()) return null
     return Turn.Choose(asked.index, asked.options, callOptions(CallRole.Decline).firstOrNull())
+}
+
+private fun SessionState.things(): List<Thing> {
+    val shown = shownThings()
+    return heldThings().map { (pin, name) -> Thing(pin, name, pin in shown) }
 }
 
 private fun SessionState.spoken(
