@@ -5,6 +5,7 @@ import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
+import studio.engine.edit.said
 import studio.engine.query.allowsInfo
 import studio.engine.world.Item
 import studio.engine.world.World
@@ -136,7 +137,7 @@ internal fun World.selection(
     }
     if (target !is Target.Message) return target.takeIf { seq == null }
     val message = message(target, seq) ?: return null
-    return Target.Message(target.thread, message.searchableText())
+    return message.said()?.let { Target.Message(target.thread, it) }
 }
 
 private fun World.selectionOf(target: SetOf): Target? {
@@ -162,9 +163,9 @@ public fun World.messageSequences(targets: List<Target.Message>): PersistentMap<
 }
 
 /** The player marks whole bubbles. Words that are a whole bubble mean this one, and not a longer one around them. */
-private fun World.candidates(target: Target.Message): List<Item.Bubble> {
+private fun World.candidates(target: Target.Message): List<Item> {
     val fitting = bubbles(target).toList()
-    return fitting.filter { it.searchableText() == target.fragment }.ifEmpty { fitting }
+    return fitting.filter { it.said() == target.fragment }.ifEmpty { fitting }
 }
 
 /** First matching delivery in a VM world. The simulator uses the same lookup as a tool submission. */
@@ -173,20 +174,20 @@ public fun World.firstMessageSequence(target: Target.Message): Int? = message(ta
 private fun World.message(
     target: Target.Message,
     seq: Int?,
-): Item.Bubble? {
+): Item? {
     if (seq == null) return candidates(target).firstOrNull()
-    return threads[target.thread]?.items?.firstOrNull { it.seq == seq } as? Item.Bubble
+    return threads[target.thread]?.items?.firstOrNull { it.seq == seq }
 }
 
-private fun World.bubbles(target: Target.Message): Sequence<Item.Bubble> {
+/** A line that gave a message new words counts with them. */
+private fun World.bubbles(target: Target.Message): Sequence<Item> {
     val key = Fold.normalize(target.fragment)
     if (key.isEmpty()) return emptySequence()
     return threads[target.thread]
         ?.items
         .orEmpty()
         .asSequence()
-        .filterIsInstance<Item.Bubble>()
-        .filter { key in Fold.normalize(it.searchableText()) }
+        .filter { row -> row.said()?.let { key in Fold.normalize(it) } == true }
 }
 
 private const val ONE_THING = 1
