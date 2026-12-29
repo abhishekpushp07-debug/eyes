@@ -49,6 +49,9 @@ public class DoorKeys internal constructor(
     /** True when he was in before and this phone can no longer read his key. That deserves a sentence of its own. */
     public fun lost(title: TitleId): Boolean = title in lost
 
+    /** True when somebody came in through a door of this title on this phone. It asks the disk and opens nothing. */
+    public fun known(title: TitleId): Boolean = File(folder, title.value).isDirectory
+
     /** Lets the player in now, whatever happens. True when the next start will know him too. */
     public fun keep(
         title: TitleId,
