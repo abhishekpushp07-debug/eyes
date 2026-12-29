@@ -11,12 +11,18 @@ internal class ObjectPinCard<S : Any>(
     interface Host {
         /** Cheap capability and settings check. Unknown, disabled and unavailable all return false. */
         val canTurn: Boolean
-        /** Shared lists also check the opening item in the current pack. Never start a viewer here. */
+        /** The default is for a single pin already checked by canTurn. Use SharedHost for lists. */
         fun itemAvailable(origin: Origin): Boolean = true
         fun detail(origin: Origin, view: () -> Unit)
         /** Called only on View. Return false after releasing a failed start. */
         fun tryViewer(origin: Origin): Boolean
         fun stills(origin: Origin)
+    }
+
+    interface SharedHost : Host {
+        /** Current pack's ready origins. Supply an empty set while unknown. Never start a viewer here. */
+        val availableOrigins: Set<Origin>
+        override fun itemAvailable(origin: Origin): Boolean = origin in availableOrigins
     }
 
     class Card<S : Any>(val slot: S, private val origin: Origin, private val host: Host) {

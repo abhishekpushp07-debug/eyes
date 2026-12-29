@@ -11,13 +11,15 @@ import studio.apps.evidence.card.ObjectPinCard.State
 import studio.media.image.PreviewFirst
 import studio.script.compiler.assets.MicroPreview
 
-internal class ObjectPinCardTest : ObjectPinCard.Host {
+internal class ObjectPinCardTest : ObjectPinCard.SharedHost {
     override var canTurn = true
-    private val unavailable = mutableSetOf<Origin>()
-    override fun itemAvailable(origin: Origin): Boolean {
-        check(canTurn) { "Disabled cards need no item lookup" }
-        return origin !in unavailable
-    }
+    private val first = Origin("p", "z", "z2")
+    private var ready = setOf(first, first.copy(pin = "q"))
+    override val availableOrigins: Set<Origin>
+        get() {
+            check(canTurn) { "Disabled cards need no item lookup" }
+            return ready
+        }
     private var viewerStarts = true
     private val details = mutableListOf<Origin>()
     private val viewers = mutableListOf<Origin>()
@@ -46,10 +48,10 @@ internal class ObjectPinCardTest : ObjectPinCard.Host {
         if (id == "missing") null else images.bind(id, 320, 160, preview)
     }, this)
     private val states = listOf(State("z", listOf("z2", "z1")), State("a", listOf("a1", "a2")))
-    private val first = Origin("p", "z", "z2")
 
     @Test
     fun fortyPinsUseOnlyTheirFirstBoundStillAndNeverStartAViewer() {
+        ready = (0 until 40).map { Origin("p$it", "z", "s$it") }.toSet()
         val list = List(40) { i ->
             cards.bind("p$i", listOf(State("z", listOf("s$i", "other")), states.last()))!!
         }
@@ -108,12 +110,12 @@ internal class ObjectPinCardTest : ObjectPinCard.Host {
 
     @Test
     fun sharedListChecksEachPinEvenWhenTheOpeningStillIsTheSame() {
-        unavailable += first
+        ready -= first
         val missing = cards.bind("p", states)!!
         val other = cards.bind("q", states)!!
         assertFalse(missing.showTurnGlyph)
         assertTrue(other.showTurnGlyph)
-        unavailable.clear()
+        ready += first
         missing.open()
         tapView()
         assertEquals(listOf(first), stills)
@@ -126,13 +128,45 @@ internal class ObjectPinCardTest : ObjectPinCard.Host {
         val card = cards.bind("p", states)!!
         val other = cards.bind("q", states)!!
         card.open()
-        unavailable += first
+        ready -= first
         assertFalse(card.showTurnGlyph)
         assertTrue(other.showTurnGlyph)
         tapView()
         assertEquals(listOf(first), details)
         assertEquals(listOf(first), stills)
         assertTrue(viewers.isEmpty())
+    }
+
+    @Test
+    fun samePinMustMatchTheOpeningStateAndStillIncludingTheDefaultState() {
+        val legacy = first.copy(state = null)
+        ready = setOf(legacy, first.copy(still = "z1"), first.copy(state = "a"))
+        val missing = cards.bind(first.pin, states)!!
+        val available = cards.bind(first.pin, listOf(State(null, listOf(first.still))))!!
+        assertFalse(missing.showTurnGlyph)
+        assertTrue(available.showTurnGlyph)
+        missing.open()
+        tapView()
+        available.open()
+        tapView()
+        assertEquals(listOf(first, legacy), details)
+        assertEquals(listOf(first), stills)
+        assertEquals(listOf(legacy), viewers)
+    }
+
+    @Test
+    fun emptyInventoryAtDetailKeepsThatOpeningInStillsEvenAfterRefresh() {
+        val card = cards.bind("p", states)!!
+        assertTrue(card.showTurnGlyph)
+        ready = emptySet()
+        card.open()
+        ready = setOf(first)
+        tapView()
+        assertEquals(listOf(first), stills)
+        assertTrue(viewers.isEmpty())
+        cards.bind("p", states)!!.open()
+        tapView()
+        assertEquals(listOf(first), viewers)
     }
 
     @Test
