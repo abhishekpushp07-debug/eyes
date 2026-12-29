@@ -6,12 +6,12 @@ import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.PinId
 import studio.kernel.PlaceId
+import studio.kernel.ProblemCode
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.ir.Body
-import studio.script.model.ir.FileOrigin
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Op
 import studio.script.model.ir.Target
@@ -60,10 +60,8 @@ internal class TimelineBookTest {
         val clues = facts.filter { it.source is Target.Pin } + more
         val known = clock.copy(told = null)
         assertEquals(TimelineTable(lanes.drop(ONE), clues, listOf(known), listOf(way), QUIET), second)
-        for (episode in title.season.episodes) {
-            val table = book.table(FileOrigin(episode.pack.header.season, episode.pack.header.episode))
-            assertEquals(table, TimelineTable.TABLE.of(book.bind(episode.pack)))
-        }
+        val packs = title.season.episodes.map { TimelineTable.TABLE.of(book.bind(it.pack)) }
+        assertEquals(listOf<TimelineTable?>(first, second), packs)
         assertEquals(minute("23:58"), book.truth(facts[ONE]).at)
     }
 
@@ -115,7 +113,7 @@ internal class TimelineBookTest {
             check(book != GOOD) { from }
             val problems = title.read(book).problemsOrEmpty()
             val (said, line) = assertNotNull(problems.singleOrNull(), "$to: $problems").at(book)
-            assertEquals(TimelineCodes.INVALID, problems.single().code)
+            assertEquals(ProblemCode.BIND_TIMELINE_INVALID, problems.single().code)
             assertEquals(TimelineBook.FILE, problems.single().ref?.file)
             assertContains(said, words)
             assertContains(line, to.lines().last())

@@ -2,6 +2,7 @@ package studio.script.compiler.book
 
 import studio.kernel.Outcome
 import studio.kernel.PlaceId
+import studio.kernel.ProblemCode
 import studio.kernel.SourceRef
 import studio.script.compiler.bind.FileDeclarations
 import studio.script.compiler.read.TitleSource
@@ -132,7 +133,7 @@ internal class TimelineBook(
             trees: List<SeasonTree>,
             directory: FileDeclarations?,
         ): Outcome<TimelineBook> {
-            val page = BookPage(toml, FILE, TimelineCodes.INVALID)
+            val page = BookPage(toml, FILE, ProblemCode.BIND_TIMELINE_INVALID)
             val book = TimelineReader(page, BookNames(page, source, trees), BookSources(trees, directory)).read()
             return if (page.problems.isEmpty()) {
                 Outcome.Ok(

@@ -5,6 +5,7 @@ import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import studio.kernel.AssetId
 import studio.kernel.PlaceId
+import studio.kernel.ProblemCode
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
@@ -94,7 +95,7 @@ internal class CallRecordBookTest {
                 ).map { (last, words) -> Triple(record(good + last), last, words) }
         for ((book, line, words) in wrong) {
             val problem = title.read(book).problemsOrEmpty().single()
-            assertEquals(TimelineCodes.INVALID, problem.code)
+            assertEquals(ProblemCode.BIND_TIMELINE_INVALID, problem.code)
             assertContains(problem.at(book).first, words)
             assertContains(problem.at(book).second, line)
         }
@@ -209,18 +210,18 @@ internal class CallRecordBookTest {
                 "\n$it,"
             } + "\n]\n"
 
-    private companion object {
-        const val MINUTE = ", length = \"1:00\""
-        const val MANY = 60
-        const val NEXT = 1
-        const val LATE = 3
-        const val STEP = 11L
-        const val FIFTH = 4
-        const val YEAR = 2028
-        const val MONTH = 2
-        const val DAY = 28
-        const val EVENING = 1080
-        const val SCRIPT = """
+    companion object {
+        private const val MINUTE = ", length = \"1:00\""
+        private const val MANY = 60
+        private const val NEXT = 1
+        private const val LATE = 3
+        private const val STEP = 11L
+        private const val FIFTH = 4
+        private const val YEAR = 2028
+        private const val MONTH = 2
+        private const val DAY = 28
+        private const val EVENING = 1080
+        private const val SCRIPT = """
             = EP 1 | A quiet evening | 28 Feb 2028 | A library closes while nobody counts the returns at all.
             * 20:00 · You are at West Library · the lamps go out
             ! 23:20 · Catalogue · Nothing is due.
