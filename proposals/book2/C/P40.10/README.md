@@ -26,20 +26,24 @@ eligibility invalidates old callbacks, including when eligibility later returns.
 
 For the visual controls of a bound prompt use `sheetFor(prompt, { prompt.presentation },
 facts, table, words, ui, send)`. Keep the ladder through settings and rebuild on
-return. The old request is inert even when the same prompt is active again.
-An accepted request that entered settings still advances exactly once. The
-host must retire destination controls with the view and recheck the occurrence
-at the writer. Guidance Off still allows explicit requests under title policy.
+return. Both visual taps and reader actions check the current accepted count
+and option eligibility before dispatch. Read `sheet.action` at activation
+without caching the destination. A stale control stays inert after an
+observed revocation. An accepted request that entered settings advances once.
+Recheck the occurrence at the writer. Off still allows explicit requests.
 
 For presenter replacement, pass the P40.20 prompt as the opaque prompt
 argument when constructing the original ladder. Call
-`restore(prompt, interaction, occurrence)` on the current ladder. Success
+`restore(prompt, interaction, occurrence)` on the current ladder. Supply
+the new effective rule as a fourth argument when the option policy changes.
+The default keeps the previous rule, including any interaction override. Success
 retires every old callback and transfers the original immutable steps and
 accepted ordinal to one new ladder. A mismatched identity, a changed number
 or a request still in flight leaves the owner unchanged. A bound ladder
 requires this occurrence's P40.07 hintSteps to agree with its accepted prefix.
 A mismatch hides the sheet and invalidates old requests. Recheck the current
-option policy on every render. No accepted step is sent again on restoration.
+option policy on every render. Revocation hides an accepted Options step.
+Reinstating it restores the destination without another receipt.
 
 Close the ladder when its prompt retires. Pass a fresh prompt on each new
 player, story reset or different occurrence. Equal local numbers never grant

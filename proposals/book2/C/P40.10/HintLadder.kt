@@ -20,7 +20,12 @@ internal sealed interface HintStep {
 
 internal enum class HintType { Written, Kind, Place, Options }
 internal data class HintTaken(val interaction: Int, val occurrence: Long, val ordinal: Int, val kind: HintType)
-internal data class HintPage(val current: HintStep?, val remaining: Int, val request: (() -> Unit)?)
+internal data class HintPage(
+    val current: HintStep?,
+    val remaining: Int,
+    val valid: () -> Boolean,
+    val request: (() -> Unit)?
+)
 
 /** Keep one ladder per open occurrence on the UI thread. Only a positive engine receipt advances it. */
 internal class HintLadder private constructor(
@@ -29,8 +34,7 @@ internal class HintLadder private constructor(
     private val steps: List<HintStep>,
     private val decision: Boolean,
     private val hasBoundTargets: Boolean,
-    private val title: ToolFallback,
-    private val override: ToolFallback?,
+    private val policy: ToolFallback,
     private val prompt: Any?,
     private var accepted: Int,
 ) {
@@ -53,7 +57,7 @@ internal class HintLadder private constructor(
             add(HintStep.Kind(shape.copy(place = null)))
             val place = shape.place
             if (place != null && place.name.isNotBlank() && place.appName.isNotBlank()) add(HintStep.Place(shape))
-        }, shape == null, hasBoundTargets, title, override, prompt, 0
+        }, shape == null, hasBoundTargets, override ?: title, prompt, 0
     )
 
     private var gate = RequestGate(1)
@@ -68,44 +72,63 @@ internal class HintLadder private constructor(
     fun acceptsPrompt(candidate: Any) = !closed && (prompt == null || candidate === prompt)
 
     /** Transfer the exact accepted prefix to one replacement presenter for this prompt. */
-    fun restore(prompt: Any, interaction: Int, occurrence: Long): HintLadder? {
+    fun restore(
+        prompt: Any, interaction: Int, occurrence: Long, policy: ToolFallback = this.policy
+    ): HintLadder? {
         if (closed || !gate.canRequest || prompt !== this.prompt) return null
         if (interaction != this.interaction || occurrence != this.occurrence) return null
         close()
-        return HintLadder(interaction, occurrence, steps, decision, hasBoundTargets, title, override, prompt, accepted)
+        return HintLadder(interaction, occurrence, steps, decision, hasBoundTargets, policy, prompt, accepted)
     }
 
-    fun page(facts: StuckFacts, send: (HintTaken) -> Boolean): HintPage? {
-        if (closed) return null
+    private fun refresh(facts: StuckFacts): Boolean {
+        if (closed) return false
         if (prompt != null && facts.hintSteps != accepted) {
             revision++
-            return null
+            return false
         }
         // Only an unbound tool needs the Level 0 bypass. Decisions obey their title policy.
-        val options = showOptions(decision || hasBoundTargets, facts.misses, facts.waitingMs, title, override)
+        val options = showOptions(decision || hasBoundTargets, facts.misses, facts.waitingMs, policy)
         if (offered != options) {
             offered = options
             revision++
         }
-        val size = steps.size + if (options) 1 else 0
+        return true
+    }
+
+    fun page(facts: StuckFacts, send: (HintTaken) -> Boolean) = page(facts, { facts }, send)
+
+    fun page(
+        facts: StuckFacts,
+        latest: () -> StuckFacts?,
+        send: (HintTaken) -> Boolean
+    ): HintPage? {
+        if (!refresh(facts)) return null
+        val size = steps.size + if (offered) 1 else 0
         if (size == 0 || accepted > size) return null
         val current = when (accepted) {
             0 -> null
             steps.size + 1 -> HintStep.Options
             else -> steps[accepted - 1]
         }
-        if (accepted == size) return HintPage(current, 0, null)
         val ticket = gate
         val issued = revision
+        fun live() = !closed && issued == revision && ticket === gate
+        fun valid(): Boolean {
+            if (!live()) return false
+            val now = latest() ?: return false
+            return live() && refresh(now) && live()
+        }
+        if (accepted == size) return HintPage(current, 0, ::valid, null)
         val type = when (steps.getOrNull(accepted) ?: HintStep.Options) {
             is HintStep.Written -> HintType.Written
             is HintStep.Kind -> HintType.Kind
             is HintStep.Place -> HintType.Place
             HintStep.Options -> HintType.Options
         }
-        return HintPage(current, size - accepted) {
-            if (!closed && issued == revision && ticket === gate) ticket.request {
-                if (send(HintTaken(interaction, occurrence, accepted, type))) {
+        return HintPage(current, size - accepted, ::valid) {
+            if (live()) ticket.request {
+                if (valid() && send(HintTaken(interaction, occurrence, accepted, type))) {
                     accepted++
                     gate = RequestGate(1)
                 } else {

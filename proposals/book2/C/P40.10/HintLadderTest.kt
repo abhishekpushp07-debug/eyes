@@ -92,6 +92,7 @@ private fun restoredSteps() {
 }
 
 fun main() {
+    changedPolicy()
     presentationChange()
     restoredSteps()
     val source = mutableListOf("  W0", "W1\n")
@@ -168,5 +169,43 @@ fun main() {
     late()
     next()
     check(retry.view() == null)
-    println("P40.10 PASS 5 ordered taps, 6 prefix restores, 1 receipt across settings, foreign/stale actions, fallback")
+    println("P40.10 PASS 5 ordered taps, 6 prefix restores, 1 receipt across settings, 4 policy changes, fallback")
+}
+
+private fun changedPolicy() {
+    val prompt = Any()
+    val events = mutableListOf<HintTaken>()
+    var facts = baseFacts.copy(misses = 2)
+    var ladder = HintLadder(8, 4, emptyList(), null, true, ToolFallback.Always, ToolFallback.Never, prompt)
+    fun show() = ladder.sheetFor(prompt, { prompt }, { facts }, GuidanceTable(3), HintWords(), labels, events::add)
+    fun change(policy: ToolFallback) {
+        ladder = checkNotNull(ladder.restore(prompt, 8, 4, policy))
+    }
+    check(show() == null)
+    change(ToolFallback.AfterMisses(2))
+    val stale = checkNotNull(show()?.request)
+    facts = facts.copy(misses = 1)
+    stale()
+    facts = facts.copy(misses = 2)
+    stale()
+    check(events.isEmpty())
+    val retired = checkNotNull(show()?.request)
+    change(ToolFallback.AfterDelay(5_000))
+    retired()
+    facts = facts.copy(waitingMs = 4_999)
+    check(show() == null)
+    facts = facts.copy(waitingMs = 5_000)
+    checkNotNull(show()?.request)()
+    facts = facts.copy(hintSteps = 1)
+    val accepted = checkNotNull(show())
+    check(accepted.action is HintAction.Options)
+    facts = facts.copy(waitingMs = 0)
+    check(accepted.action == null)
+    facts = facts.copy(waitingMs = 5_000)
+    check(accepted.action == null && show()?.action is HintAction.Options)
+    change(ToolFallback.Never)
+    check(show() == null)
+    change(ToolFallback.Always)
+    check(show()?.action is HintAction.Options && show()?.request == null)
+    check(events.single() == HintTaken(8, 4, 0, HintType.Options))
 }

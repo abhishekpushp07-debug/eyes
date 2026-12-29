@@ -18,11 +18,14 @@ internal data class HintSheet(
     val linkText: String,
     val title: String,
     val line: String?,
-    val action: HintAction?,
+    private val destination: HintAction?,
     val remaining: String,
     val next: String?,
     val request: (() -> Unit)?,
-)
+    private val valid: () -> Boolean,
+) {
+    val action get() = destination?.takeIf { valid() }
+}
 
 /** Bind a visual sheet to one presentation, including when settings returns to the same prompt. */
 internal fun HintLadder.sheetFor(
@@ -37,10 +40,9 @@ internal fun HintLadder.sheetFor(
     if (!acceptsPrompt(prompt)) return null
     val view = presentation() ?: return null
     fun current() = presentation() === view && acceptsPrompt(prompt)
-    val state = facts()
-    if (!current()) return null
-    // Check ownership before dispatch. A successful receipt still counts if send opens settings.
-    val shown = sheet(state, table, words, ui) { current() && send(it) }
+    fun latest() = if (current()) facts().takeIf { current() } else null
+    val state = latest() ?: return null
+    val shown = sheet(state, table, words, ui, send, ::latest)
     return shown.takeIf { current() }
 }
 
@@ -50,8 +52,9 @@ internal fun HintLadder.sheet(
     words: HintWords,
     ui: Lexicon,
     send: (HintTaken) -> Boolean,
+    latest: () -> StuckFacts? = { facts },
 ): HintSheet? {
-    val page = page(facts, send) ?: return null
+    val page = page(facts, latest, send) ?: return null
     var action: HintAction? = null
     val line = when (val step = page.current) {
         null -> null
@@ -76,5 +79,6 @@ internal fun HintLadder.sheet(
         ui.text(LexKeys.HINT_REMAINING, "count" to page.remaining.toString()),
         if (page.request == null) null else ui.text(LexKeys.HINT_NEXT),
         page.request,
+        page.valid,
     )
 }
