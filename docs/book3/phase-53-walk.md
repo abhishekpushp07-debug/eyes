@@ -85,7 +85,7 @@ What I believed stands where I noted it while playing. Where nothing stands, I h
     Mended:
 12. **Small. 18:12 and 23:05, the number in the list.** It counts my own turn as unread: "Papa, 1 unread" with an
     empty chat. Looks like Book 1. Not checked.
-    Mended:
+    Mended: his own turn is no message. A dot without a number stands there, spoken as "waiting for you"; Home still shows the way. P53.24.
 
 Never met on any road: the ring of a badge that somebody has opened (P53.18). Too small for a number: the sheet of
 ways shows no way out, only the back gesture works. "last seen 21.13" stands there at 21:12.

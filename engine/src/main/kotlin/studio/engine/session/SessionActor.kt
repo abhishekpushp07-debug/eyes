@@ -158,7 +158,10 @@ internal class SessionActor(
         val step = boot?.step ?: Vm.run(episode, world)
         for (index in indexes) index.begin(output.current.playback.inc(), step, boot)
         val season = episode.header.season
-        files.keep(openingCarry.inventory.pins.keys.mapTo(mutableSetOf()) { FileVisibility.Granted(it, season) })
+        files.keep(
+            openingCarry.inventory.pins.keys
+                .mapTo(mutableSetOf()) { FileVisibility.Granted(it, season) },
+        )
         world = step.world
         journal = boot?.file?.current?.journal ?: Journal()
         loop.beginStep(step, recap != null, boot?.attendedDraft(title))

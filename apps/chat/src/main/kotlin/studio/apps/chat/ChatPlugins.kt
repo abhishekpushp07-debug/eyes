@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import studio.apps.chat.composer.LocalInventory
 import studio.apps.chat.proof.LocalSubmittedProofs
-import studio.engine.query.unreadCount
+import studio.engine.query.badge
 import studio.engine.session.SessionState
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
@@ -64,7 +64,7 @@ private class Messenger(
             .filter { it.host in owners }
             .mapTo(hashSetOf()) { it.id }
 
-    override fun badge(state: SessionState): Int = threads.sumOf { state.unreadCount(it) }
+    override fun badge(state: SessionState): Int = state.badge(threads)
 
     @Composable
     override fun Screen(

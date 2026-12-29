@@ -3,6 +3,7 @@ package studio.apps.social
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
+import studio.engine.query.badge
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.social.Social
@@ -38,8 +39,10 @@ private class SocialPlugin(
             .filter { it.kind == kind }
             .map { it.id }
 
+    private val pages = title?.let { known -> apps.flatMap { Social.pages(known.cast, it) } }.orEmpty()
+
     /** One plugin stands for every app of the kind, so the number is theirs together. */
-    override fun badge(state: SessionState) = apps.sumOf { Social.unread(state, it) }
+    override fun badge(state: SessionState) = state.badge(pages)
 
     @Composable
     override fun Screen(

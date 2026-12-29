@@ -35,14 +35,8 @@ import java.lang.ref.WeakReference
 public fun RevealedWorld.incomingMessages(): PersistentMap<ThreadId, PersistentList<Int>> = incoming
 
 /** A notification can precede disclosure. Keep its badge out of incomingMessages and search. */
-public fun SessionState.unreadCount(thread: ThreadId): Int {
-    val waiting = director.waitingIn(thread)
-    val active =
-        waiting != null &&
-            view.raw.cast.threads
-                .any { it.id == thread && it.kind.acceptsNotices() }
-    return view.incomingMessages().unread(thread, readThrough[thread]?.toLong() ?: Long.MIN_VALUE, active)
-}
+public fun SessionState.unreadCount(thread: ThreadId): Int =
+    view.incomingMessages().unread(thread, readThrough[thread]?.toLong() ?: Long.MIN_VALUE, brings(thread) == true)
 
 internal fun ThreadKind.acceptsNotices(): Boolean = this != ThreadKind.APP && !silent()
 
@@ -129,13 +123,7 @@ private fun List<Item>.received(
     val rows = earlier.builder()
     for (position in start until size) {
         val item = this[position]
-        val sender =
-            when (item) {
-                is Item.Bubble -> item.from
-                is Item.Deleted -> item.from
-                else -> continue
-            }
-        if (sender != player) rows.add(item.seq)
+        if (item.receivedBy(player)) rows.add(item.seq)
     }
     return rows.build()
 }
