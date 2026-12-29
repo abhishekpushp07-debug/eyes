@@ -80,13 +80,13 @@ private fun PlaceRef.letters(): Map<String, String> =
         .toMap()
 
 /** A floor that is one room has the name of that room. */
-private fun FloorPlan.name(
+internal fun FloorPlan.name(
     index: Int,
     words: Lexicon,
 ): String = areas.singleOrNull()?.label?.ifBlank { null } ?: words.text(P68Words.LEVEL, "count" to "${index.inc()}")
 
 @Composable
-private fun Way(
+internal fun Way(
     name: String,
     chosen: Boolean,
     said: String = name,

@@ -1,5 +1,6 @@
 package studio.surfaces.place
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
@@ -35,8 +36,7 @@ internal fun Steady(
 
 /** What is too long scrolls. While there is more to come, the lower edge fades, so that nobody takes a line for the last. */
 @Composable
-internal fun scrolls(): Modifier {
-    val state = rememberScrollState()
+internal fun scrolls(state: ScrollState = rememberScrollState()): Modifier {
     val paper = Studio.colors.surface1
     val edge = Studio.dimens.space24
     return Modifier

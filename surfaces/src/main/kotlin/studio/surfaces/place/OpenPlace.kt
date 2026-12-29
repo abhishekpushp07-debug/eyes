@@ -20,7 +20,7 @@ import studio.kernel.PinId
 import studio.render.scene3d.api.PlaceSight
 import studio.script.model.ir.Target
 import studio.script.model.scene.PlaceRef
-import studio.script.model.scene.PlaceSpot
+import studio.script.model.scene.RoomPoint
 import studio.ui.kit.Studio
 import studio.ui.phone.plan.PlanLayout
 
@@ -74,7 +74,7 @@ internal class OpenPlace(
         val chosen =
             place.things.spots
                 .find { it.id == state.thing }
-                ?.takeIf { place.shows(it, state.at) }
+                ?.takeIf { place.shows(it.id, it.at, state.at) }
         return PlaceMarks(chosen?.let { place.point(it.at) }, tape.ends.map { place.point(it.at) }, number, tape.laid)
     }
 
@@ -108,13 +108,14 @@ internal class OpenPlace(
 }
 
 /** In the room it is what the pictures of the stand show. From outside a floor above the open one is away. */
-private fun PlaceRef.shows(
-    spot: PlaceSpot,
+internal fun PlaceRef.shows(
+    name: String,
+    point: RoomPoint,
     at: Whereabouts,
 ): Boolean {
-    if (at.showing != Showing.ROOM) return baseOf(spot.at.floor) <= baseOf(at.level)
+    if (at.showing != Showing.ROOM) return baseOf(point.floor) <= baseOf(at.level)
     val seen = stands.find { it.id == at.stand }?.pictures ?: return true
-    return listOfNotNull(seen.still, seen.round).any { picture -> picture.regions.any { it.id == spot.id } }
+    return listOfNotNull(seen.still, seen.round).any { picture -> picture.regions.any { it.id == name } }
 }
 
 private fun PlaceRef.baseOf(floor: String): Int = floors.find { it.id == floor }?.frame?.base ?: NONE

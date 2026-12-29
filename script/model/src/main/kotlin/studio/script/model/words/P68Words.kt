@@ -21,6 +21,18 @@ public object P68Words {
     public const val MODEL: String = "place.show.model"
     public const val PLAN: String = "place.show.plan"
     public const val LEVEL: String = "place.show.level"
+    public const val LIST: String = "place.list.open"
+    public const val HERE: String = "place.list.here"
+    public const val OUTSIDE: String = "place.list.outside"
+    public const val AHEAD: String = "place.side.ahead"
+    public const val RIGHT: String = "place.side.right"
+    public const val BEHIND: String = "place.side.behind"
+    public const val LEFT: String = "place.side.left"
+    public const val HIGH: String = "place.side.high"
+    public const val LOW: String = "place.side.low"
+    public const val NEAR: String = "place.side.near"
+    public const val TURN_LEFT: String = "place.turn.left"
+    public const val TURN_RIGHT: String = "place.turn.right"
 
     internal val words =
         PhaseWords(
@@ -59,5 +71,17 @@ public object P68Words {
             MODEL to Line("Model", "मॉडल", "Model"),
             PLAN to Line("Naksha", "नक्शा", "Plan"),
             LEVEL to Line("Manzil {count}", "मंज़िल {count}", "Floor {count}"),
+            LIST to Line("Suchi", "सूची", "List"),
+            HERE to Line("Tum yahan ho: {name}", "तुम यहाँ हो: {name}", "You are here: {name}"),
+            OUTSIDE to Line("{name}, bahar se", "{name}, बाहर से", "{name}, from outside"),
+            AHEAD to Line("saamne", "सामने", "ahead"),
+            RIGHT to Line("daayein", "दाएँ", "right"),
+            BEHIND to Line("peeche", "पीछे", "behind you"),
+            LEFT to Line("baayein", "बाएँ", "left"),
+            HIGH to Line("upar", "ऊपर", "high"),
+            LOW to Line("neeche", "नीचे", "low"),
+            NEAR to Line("paas", "पास", "near"),
+            TURN_LEFT to Line("Baayein ghoomo", "बाएँ घूमो", "Turn left"),
+            TURN_RIGHT to Line("Daayein ghoomo", "दाएँ घूमो", "Turn right"),
         )
 }
