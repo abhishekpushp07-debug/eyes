@@ -20,10 +20,12 @@ PHONES = ("floor", "middle", "reference")
 
 
 def is_day(text):
+    """A day that has been. One more is free: the phone may lie east of this computer."""
     try:
-        return datetime.date.fromisoformat(text).isoformat() == text
+        day = datetime.date.fromisoformat(text)
     except ValueError:
         return False
+    return day.isoformat() == text and day <= datetime.date.today() + datetime.timedelta(days=1)
 
 
 # A sentence fits into none of the fields, so what a person thought can never reach this public place.
@@ -33,13 +35,18 @@ FORMS = {
     "build": re.compile("[0-9a-f]{12}").fullmatch,
     "day": is_day,
     "phone": PHONES.__contains__,
-    "note": re.compile(r"\d{1,4}").fullmatch,
+    "note": re.compile("[0-9]{1,4}").fullmatch,
 }
 
 
 def ids(campaign):
     """The endings of the title, in the order of the robots' report."""
     return [name.removeprefix(RUNS) for name in campaign["numbers"] if name.startswith(RUNS)]
+
+
+def sheet_text():
+    """What is no UTF-8 fits into no field, so the line is named and not the file dropped. A sheet that is gone has no first line."""
+    return SHEET.read_text(encoding="utf-8", errors="replace") if SHEET.is_file() else ""
 
 
 def judge(sheet, known, title, build):
@@ -71,10 +78,9 @@ def main(argv):
         print(__doc__, file=sys.stderr)
         return 2
     title, build = reports.build_of(argv[0])
-    file = reports.FOLDER / "campaign.json"
-    campaign = reports.judge("campaign", file.read_text() if file.is_file() else None, title, build)
+    campaign = reports.judge("campaign", reports.text_of("campaign"), title, build)
     known = ids(campaign.report) if campaign.report else []
-    claim = judge(SHEET.read_text(encoding="utf-8"), known, title, build)
+    claim = judge(sheet_text(), known, title, build)
     print("\n  ".join((claim.word, *claim.reasons)))
     today = datetime.date.today().isoformat()
     if claim.word == reports.WAITING and known:

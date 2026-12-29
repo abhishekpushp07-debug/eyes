@@ -1,4 +1,11 @@
+import datetime
+import io
+import json
+import tempfile
 import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+from unittest.mock import patch
 
 import endings
 from season_reports import FAILED, PASSED, WAITING
@@ -11,7 +18,7 @@ def sheet(*lines):
     return "\n".join([",".join(endings.HEAD), *lines]) + "\n"
 
 
-def line(ending="home", title="p75", build=BUILD[:12], day="2027-01-14", phone="floor", note="1"):
+def line(ending="home", title="p75", build=BUILD[:12], day="2026-12-28", phone="floor", note="1"):
     return ",".join((title, ending, build, day, phone, note))
 
 
@@ -42,9 +49,17 @@ class EndingsTest(unittest.TestCase):
             self.assertNotIn("right", " ".join(claim.reasons))
 
     def test_a_day_that_does_not_exist_and_a_missing_head_fail(self):
-        for day in ("2027-02-30", "14.01.2027", "20270114"):
+        for day in ("2026-02-30", "14.01.2026", "20260114"):
             self.assertEqual(FAILED, self.judge(*map(line, KNOWN), line(day=day)).word)
         self.assertEqual(FAILED, endings.judge("", KNOWN, "p75", BUILD).word)
+
+    def test_nobody_has_reached_an_ending_on_a_day_to_come(self):
+        for ahead, word in ((0, PASSED), (1, PASSED), (2, FAILED)):
+            day = (datetime.date.today() + datetime.timedelta(days=ahead)).isoformat()
+            self.assertEqual(word, self.judge(*(line(ending, day=day) for ending in KNOWN)).word)
+
+    def test_an_unknown_id_of_another_title_is_none_of_our_business(self):
+        self.assertEqual(PASSED, self.judge(*map(line, KNOWN), line("gone", title="mini")).word)
 
     def test_no_known_ending_is_no_pass(self):
         for lines in ((), (line(),)):
@@ -52,9 +67,25 @@ class EndingsTest(unittest.TestCase):
         self.assertEqual(KNOWN, endings.ids({"numbers": {"seasons": 9, "ending:home": 4, "ending:away": 5, "ending:late": 0}}))
 
     def test_the_real_sheet_is_in_order(self):
-        titles = {row.split(",")[0] for row in endings.SHEET.read_text().splitlines()[1:]}
-        for title in titles or {"p75"}:
-            self.assertNotEqual(FAILED, endings.judge(endings.SHEET.read_text(), [row.split(",")[1] for row in endings.SHEET.read_text().splitlines()[1:]], title, BUILD).word)
+        self.assertNotEqual(FAILED, endings.judge(endings.sheet_text(), [], "p75", BUILD).word)
+
+    def test_the_command_ends_with_the_word_and_a_sheet_that_is_no_text_fails(self):
+        campaign = {"title": "p75", "hash": BUILD, "seen": 9, "faults": [], "numbers": {f"ending:{ending}": 3 for ending in KNOWN}}
+        with tempfile.TemporaryDirectory() as folder:
+            place, file = Path(folder), Path(folder) / "endings.csv"
+            whole, here = sheet(*map(line, KNOWN)).encode(), patch.multiple(endings.reports, FOLDER=place, build_of=lambda _: ("p75", BUILD))
+            with here, patch.object(endings, "SHEET", file), redirect_stdout(io.StringIO()) as said:
+                self.assertEqual(1, endings.main(["p75"]))
+                file.write_bytes(whole)
+                self.assertEqual(2, endings.main(["p75"]))
+                (place / "campaign.json").write_text(json.dumps(campaign))
+                self.assertEqual(0, endings.main(["p75"]))
+                file.write_bytes(sheet().encode())
+                self.assertEqual(2, endings.main(["p75"]))
+                file.write_bytes(whole + b"p75,home,\xff\n")
+                self.assertEqual(1, endings.main(["p75"]))
+        self.assertIn(f"\np75,late,{BUILD[:12]},{datetime.date.today()},floor,0\n", said.getvalue())
+        self.assertIn("endings.csv, line 5: build, day, phone, note", said.getvalue())
 
 
 if __name__ == "__main__":
