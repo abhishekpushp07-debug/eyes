@@ -69,13 +69,10 @@ internal fun PaperDesk.tornSurface(
             BasicText(Studio.lexicon.text(P59Words.START_TEAR), style = body)
         } else {
             key(loose.sheet.file) {
+                val pair = TornPiece(mine, held.size) to TornPiece(checkNotNull(loose.sheet.torn), loose.sheet.size)
                 val table =
-                    remember {
-                        TornTable(
-                            TornPiece(mine, held.size),
-                            TornPiece(checkNotNull(loose.sheet.torn), loose.sheet.size),
-                            opened.pose,
-                        )
+                    rememberSaveable(key, saver = TornTable.saver(pair.first, pair.second)) {
+                        TornTable(pair.first, pair.second, opened.pose)
                     }
                 pair(table, drawn(held), loose, image) { submit(Target.File(loose.sheet.file)) }
             }
@@ -104,24 +101,29 @@ private fun ColumnScope.pair(
 
     fun hands(move: suspend TornTable.() -> Unit) {
         val open = !table.closed
-        scope.launch {
-            table.move()
-            if (open && table.closed) haptics?.invoke(tick)
-        }
+        table.moves(
+            scope.launch {
+                table.move()
+                if (open && table.closed) haptics?.invoke(tick)
+            },
+        )
     }
-    BoxWithConstraints(Modifier.weight(UNIT).fillMaxWidth(), Alignment.TopCenter) {
+    val level = table.held.level
+    BoxWithConstraints(
+        Modifier.weight(UNIT).fillMaxWidth(),
+        if (level) Alignment.TopCenter else Alignment.CenterStart,
+    ) {
         val length = table.held.length(DpSize(maxWidth, maxHeight), table.loose)
         val px = with(LocalDensity.current) { length.toPx() }
-        val first = length * (if (table.held.first) ZERO else table.loose.line)
-        val second = length * (if (table.held.first) table.held.line - table.loose.line else ZERO)
-        held.cut(table.held, length, image, Modifier.along(table.held, first))
+        val start = if (level) START.dp else (maxWidth - length * table.whole) * MIDDLE
+        held.cut(table.held, length, image, Modifier.along(table.held, start + length * table.place(table.held)))
         val state = lex.text(table.word())
         loose.cut(
             table.loose,
             length,
             image,
             Modifier
-                .along(table.loose, second)
+                .along(table.loose, start + length * table.place(table.loose))
                 .tornPose(table, px)
                 .tornHands(table, px) { reach -> hands { release(reach, time) } }
                 .semantics { stateDescription = state },
@@ -172,7 +174,8 @@ private fun DrawnPaper.cut(
 }
 
 private const val UNIT = 1f
-private const val ZERO = 0f
+private const val START = 0
+private const val MIDDLE = 0.5f
 private const val SIDE = 0.86f
 private const val AIR = 0.12f
 private const val HELD = 260

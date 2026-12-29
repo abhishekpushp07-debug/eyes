@@ -10,6 +10,7 @@ import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.unit.em
 import studio.script.model.story.PaperBar
 import studio.script.model.story.TypeHabits
+import studio.script.model.story.WrittenLetters
 
 /**
  * What one certain machine does to a text. Its habits change how letters stand and never which letters stand there, so a line
@@ -59,14 +60,15 @@ public class MachineText(
     /** How this machine counts a paragraph, or null when it does not. */
     public fun count(paragraph: Int): String? = habits?.numbers?.replace(SAMPLE, "$paragraph")
 
-    private fun String.each(letter: String?): List<TextRange> =
-        if (letter ==
-            null
-        ) {
-            emptyList()
-        } else {
-            indices.filter { this[it] == letter.first() }.map { TextRange(it, it.inc()) }
-        }
+    /** The whole written letter carries the habit. A vowel sign that is left behind would stand alone on a dotted circle. */
+    private fun String.each(letter: String?): List<TextRange> {
+        if (letter == null) return emptyList()
+        var end = NONE
+        return WrittenLetters
+            .of(this)
+            .map { written -> TextRange(end, end + written.length).also { end = it.max } }
+            .filter { letter in substring(it.min, it.max) }
+    }
 
     public companion object {
         /** One letter of a typewriter in parts of its size. */

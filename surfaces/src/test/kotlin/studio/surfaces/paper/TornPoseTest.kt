@@ -5,6 +5,7 @@ import studio.script.model.story.TornEdge
 import kotlin.math.sin
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 @Suppress("MagicNumber") // Synthetic tears and poses.
@@ -49,6 +50,30 @@ internal class TornPoseTest {
             assertTrue(pose.away >= (touch?.rest ?: 0.0).toFloat() - 1e-6f)
         }
         assertTrue(half.lies(pose))
+    }
+
+    @Test
+    fun aPieceShovedToTheEndOrTurnedFarStillStopsAtTheOther() {
+        val deep = TornEdge(TornEdge.Side.TOP, List(33) { if (it % 8 < 4) 0.24 else -0.24 })
+        for ((loose, fit) in listOf(deep, TornEdge(TornEdge.Side.TOP, tear(4))).map { it to TornFit(held, it) }) {
+            for (slip in listOf(-0.9f, -0.52f, 0.52f, 0.9f)) {
+                for (lean in listOf(-60f, 0f, 60f)) {
+                    val pose = fit.moved(TornPose(slip, 0.2f, lean), away = -1f)
+                    val touch = assertNotNull(held.touch(loose, pose.slip.toDouble(), pose.lean.toDouble()), "$pose")
+                    assertEquals(touch.rest.toFloat(), pose.away, 1e-6f)
+                    assertTrue(fit.lies(pose) && fit.light(pose) != TornLight.NONE)
+                }
+            }
+        }
+        val sameSide = TornFit(held, held)
+        assertFalse(sameSide.lies(sameSide.moved(TornPose.DROPPED, away = -1f)))
+    }
+
+    @Test
+    fun aClosedSheetStaysClosedUntilItIsMoved() {
+        val nearly = TornFit(held, TornEdge(TornEdge.Side.TOP, tear(1).mapIndexed { at, it -> it - at % 2 * 0.004 }))
+        assertTrue(nearly.closed(nearly.moved(nearly.laid())))
+        assertFalse(nearly.closed(nearly.moved(nearly.laid(), away = 0.05f)))
     }
 
     @Test

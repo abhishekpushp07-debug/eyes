@@ -42,6 +42,22 @@ internal class MachineTextTest {
     }
 
     @Test
+    fun aVowelSignIsNeverPartedFromItsLetter() {
+        val hindi = "पिता की चाबी दफ़्तर में है। मीनू पीछे क्षमा माँगती है।"
+        val habits = TypeHabits(sinks = "प", worn = "क", afterStop = 2)
+
+        fun shown(trait: String) = MachineText(habits).places(trait, hindi).map { hindi.substring(it.min, it.max) }
+        assertEquals(listOf("पि", "पी"), shown(TypeHabits.SINKS))
+        assertEquals(listOf("की", "क्ष"), shown(TypeHabits.WORN))
+        assertEquals(listOf(" "), shown(TypeHabits.AFTER_STOP))
+
+        val page = TypedPaper(persistentListOf(hindi, "दूसरी लाइन यहाँ है।"), PaperSize(), habits)
+        assertEquals("पिता", page.cut(TypeHabits.SINKS))
+        assertEquals("है। मीनू", page.cut(TypeHabits.AFTER_STOP))
+        assertEquals("पिता की चाबी दफ़्तर में \nदूसरी लाइन यहाँ है।", page.cut(TypeHabits.LEADING))
+    }
+
+    @Test
     fun aPageWithoutHabitsIsDrawnAsItWas() {
         for (machine in listOf(MachineText(), MachineText(TypeHabits()))) {
             val printed = machine.print(line, Color.Black)

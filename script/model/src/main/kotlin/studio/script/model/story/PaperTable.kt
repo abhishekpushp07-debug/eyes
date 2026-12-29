@@ -195,15 +195,8 @@ public data class PaperSheet private constructor(
             layers?.valid() == false -> Part.LAYERS
             torn?.valid() == false -> Part.TORN
             folds?.valid() == false -> Part.FOLDS
-            else -> sameName()
+            else -> null
         }
-
-    /** A place on a sheet is named by one word. Two things under the same word would be one answer. */
-    private fun sameName(): Part? {
-        val dents = features.map(PaperFeature::id) + relief?.dents.orEmpty().map(PaperDent::id)
-        val layers = dents + layers?.layers.orEmpty().map(PaperLayer::id)
-        return Part.RELIEF.takeUnless { dents.distinctOnly() } ?: Part.LAYERS.takeUnless { layers.distinctOnly() }
-    }
 
     private fun soundFeatures(): Boolean {
         val ids = features.map(PaperFeature::id)

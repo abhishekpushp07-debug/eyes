@@ -10,6 +10,8 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -20,6 +22,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import kotlinx.coroutines.Job
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -32,11 +35,26 @@ internal class TornTable(
     opened: TornPose = TornPose.DROPPED,
 ) {
     private val fit = TornFit(held.edge, loose.edge)
+    private val first = if (held.first) held else loose
+    private val second = if (held.first) loose else held
+
+    /** Across the tear, in parts of its length: where the second piece begins when both are one sheet, and that sheet. */
+    private val joint = first.line - second.line
+    val whole = joint + second.depth
+    private var moving: Job? = null
     var pose by mutableStateOf(fit.moved(opened))
         private set
     val lies by derivedStateOf { fit.lies(pose) }
     val closed by derivedStateOf { fit.closed(pose) }
     val light by derivedStateOf { fit.light(pose) }
+
+    fun place(piece: TornPiece): Float = if (piece.first) START else joint
+
+    /** One movement at a time. A hand on the piece stops it where it is. */
+    fun moves(next: Job?) {
+        moving?.cancel()
+        moving = next
+    }
 
     suspend fun lay(milliseconds: Int) = settle(fit.laid(), milliseconds)
 
@@ -80,9 +98,19 @@ internal class TornTable(
         pose = goal
     }
 
-    private companion object {
-        const val START = 0f
-        const val FORWARD = 1f
+    companion object {
+        private const val START = 0f
+        private const val FORWARD = 1f
+
+        /** The piece lies where it lay when the game is opened again. */
+        fun saver(
+            held: TornPiece,
+            loose: TornPiece,
+        ): Saver<TornTable, Any> =
+            listSaver(
+                save = { table -> table.pose.let { listOf(it.slip, it.away, it.lean) } },
+                restore = { (slip, away, lean) -> TornTable(held, loose, TornPose(slip, away, lean)) },
+            )
     }
 }
 
@@ -110,6 +138,7 @@ internal fun Modifier.tornHands(
     pointerInput(table, length) {
         awaitEachGesture {
             awaitFirstDown(requireUnconsumed = false)
+            table.moves(null)
             do {
                 val event = awaitPointerEvent()
                 table.drag(event, length)

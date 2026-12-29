@@ -73,6 +73,17 @@ internal object PaperSample {
         )
     }
 
+    /** A small page torn from top to bottom. [mine] is the side on which the held piece is torn. */
+    fun upright(mine: TornEdge.Side = TornEdge.Side.RIGHT): Papers.Question {
+        val half = PaperSize(74, 148)
+        val short = letter.map { it.take(18) }
+        return Papers.Question(
+            "fit",
+            sheet("upper", "Upper half", short, half, torn = TornEdge(mine, teeth)),
+            listOf(sheet("near", "Half from the coat", short, half, torn = TornEdge(mine.opposite, teeth))),
+        )
+    }
+
     val folded: Papers.Question by lazy {
         Papers.Question(
             "fit",
