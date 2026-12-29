@@ -14,6 +14,19 @@ internal class WatchDraft(
         init { require(diagnostics.isNotEmpty()) }
     }
 
+    /** Bind one compiler input to its writer path for this build, even after another save. */
+    class CapturedSource(private val compilerFile: String, private val writerFile: String, text: String) {
+        private val lines = text.lines()
+
+        fun diagnostic(file: String, line: Int, column: Int?, problem: String, advice: String): Diagnostic? {
+            if (file != compilerFile || line !in 1..lines.size) return null
+            val source = lines[line - 1]
+            val caret = column ?: (source.indexOfFirst { !it.isWhitespace() }.takeIf { it >= 0 } ?: 0) + 1
+            if (caret !in 1..source.length + 1) return null
+            return Diagnostic(writerFile, line, caret, source, problem, advice)
+        }
+    }
+
     data class Diagnostic(
         val file: String, val line: Int, val column: Int,
         val sourceLine: String, val problem: String, val advice: String,

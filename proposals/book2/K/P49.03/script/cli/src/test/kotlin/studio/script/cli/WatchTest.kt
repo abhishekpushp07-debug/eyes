@@ -39,6 +39,34 @@ class WatchTest {
         }, output::add, { now * 1_000_000 })
     }
 
+    @Test fun movedBindingUsesTheCapturedRevisionAndWriterPath() {
+        run(1L to "ok")
+        val first = watch.lastGood
+        run(200L to "\r\n\t at = 9\r\n") {
+            val captured = CapturedSource("table", "new/table", source)
+            source = "later edit"
+            Failed(listOf(checkNotNull(captured.diagnostic("table", 2, null, "Unknown option", "Fix the label."))))
+        }
+        assertEquals("new/table:2:3: Unknown option\n\t at = 9\n\t ^\nFix the label.", output.last())
+        assertSame(first, watch.lastGood)
+        assertNull(watch.prepare())
+        run(400L to "fixed")
+        assertEquals(2L, watch.lastGood!!.number)
+    }
+
+    @Test fun mismatchedLocationsNeverBorrowAnotherExcerpt() {
+        val captured = CapturedSource("x", "dir/x", "abc\n")
+        fun at(file: String, line: Int, column: Int?) =
+            captured.diagnostic(file, line, column, "Bad value", "Change it.")
+        assertNull(at("dir/x", 1, 1))
+        assertNull(at("x", 0, 1))
+        assertNull(at("x", 3, null))
+        assertNull(at("x", 1, 0))
+        assertNull(at("x", 1, 5))
+        assertEquals(4, at("x", 1, 4)?.column)
+        assertEquals(1, at("x", 2, null)?.column)
+    }
+
     @Test fun idleBlocksOnceWithoutOutputOrCompile() {
         run()
         assertEquals(listOf<Long?>(null), waits)

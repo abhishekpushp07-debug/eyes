@@ -6,6 +6,13 @@ complete ordered result from the incremental compiler and a live independent gra
 before any producer reads. Call `saved()` for edits during a callback, including identical saves.
 If a save or withdrawal arrives while printing diagnostics, the remaining lines are suppressed. A failed compile retains the preceding in-memory generation.
 
+For each compile, pair each compiler input with the same captured text and writer path using
+`WatchDraft.CapturedSource`. Resolve the originating input before calling `diagnostic`, since
+different directories may share a basename. A missing column points to the first nonblank
+character or column one. Explicit columns use one-based Kotlin string indices. A null result
+means the reference is inconsistent. Report the failure without borrowing a different excerpt
+or treating the compile as successful. The caller supplies the advice.
+
 The authority must advance its epoch for every withdrawal and return, independently of pack
 contents and local events. Missing or conflicting evidence retires the observed epoch. A later
 save needs a newer grant. A simulated undispatched prepare stays pending across edits until a
