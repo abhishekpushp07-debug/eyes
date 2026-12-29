@@ -23,6 +23,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.files.doc.DocTemplates
 import studio.apps.files.doc.TypedPage
+import studio.apps.files.paper.LiftSample.HIDDEN
+import studio.apps.files.paper.LiftSample.LIT
+import studio.apps.files.paper.LiftSample.NUMBER
+import studio.apps.files.paper.LiftSample.layers
+import studio.apps.files.paper.LiftSample.relief
 import studio.kernel.AssetId
 import studio.kernel.SeasonId
 import studio.kernel.StoryDate
@@ -35,12 +40,6 @@ import studio.script.model.ir.FileDetails
 import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.PackHeader
 import studio.script.model.story.PAPERS
-import studio.script.model.story.PaperBox
-import studio.script.model.story.PaperDent
-import studio.script.model.story.PaperLayer
-import studio.script.model.story.PaperLayers
-import studio.script.model.story.PaperLight
-import studio.script.model.story.PaperRelief
 import studio.script.model.story.PaperSheet
 import studio.script.model.story.PaperTable
 import studio.ui.phone.plugin.ImageSlot
@@ -57,15 +56,6 @@ import kotlin.test.assertTrue
 @Config(sdk = [Config.NEWEST_SDK])
 internal class LiftRulesTest {
     private val frames = ViewFrames()
-    private val box = PaperBox(PART, PART, PART, PART)
-    private val layers =
-        PaperLayers(listOf(PaperLayer("line", PaperLayer.Kind.BACK, AssetId("back"), HIDDEN, box, PART_LIT, LIT)))
-    private val relief =
-        PaperRelief(
-            AssetId("map"),
-            PaperLight.entries.associateWith { AssetId("still") },
-            listOf(PaperDent("number", NUMBER, box)),
-        )
     private val rich = PaperSheet(relief = relief, layers = layers)
     private val date = StoryDate(YEAR, 1, 1)
     private val pack =
@@ -168,7 +158,10 @@ internal class LiftRulesTest {
     private fun reader(play: ReaderPlay.() -> Unit) =
         frames.read({
             back = LocalOnBackPressedDispatcherOwner.current as ComponentActivity
-            Liftable("pad", { PaperInHand("Pad") { Box(it) } }) { lift ->
+            Liftable(
+                "pad",
+                { PaperInHand("Pad") { Box(it) } },
+            ) { lift ->
                 Column {
                     LiftWord { lift(0) }
                     Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -183,11 +176,6 @@ internal class LiftRulesTest {
         assertTrue(scroll(0f, SCROLLED))
         // It rolls for a moment before it rests.
         repeat(ROLLS) { spoken() }
-    }
-
-    private fun ReaderPlay.light(strength: Int) {
-        val set = nodes().firstNotNullOf { it.config.getOrNull(SemanticsActions.SetProgress)?.action }
-        assertTrue(set(strength.toFloat()))
     }
 
     private object Blank : ImageSlot {
@@ -206,12 +194,7 @@ internal class LiftRulesTest {
     }
 
     private companion object {
-        const val HIDDEN = "Paid in March"
-        const val NUMBER = "No 3864"
         const val YEAR = 2030
-        const val PART = 0.2
-        const val PART_LIT = 20
-        const val LIT = 80
         const val ENTRIES = 60
         const val ROW = 40
         const val SCROLLED = 900f
