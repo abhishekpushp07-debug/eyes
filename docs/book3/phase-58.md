@@ -43,7 +43,9 @@ messages opens like a book, with its own search.
 
 ## P58.01 [S] :script:model: What a picture file says about itself (B)
 
-Files: `script/model/.../story/PictureFacts.kt`, its test. Published first; frozen.
+Files: `script/model/src/main/kotlin/studio/script/model/story/PictureFacts.kt`, `script/model/src/test/kotlin/studio/script/model/story/PictureFactsTest.kt`
+
+Published first; frozen.
 
 `made`, `sent`, `device`, `place`, `edited`, each unknown until said. `Field.wire` is the `field` of S02's `Detail` target. Older
 `PictureDetails` become facts with the day of the message; a "taken" clock later than "sent" is the evening before.
@@ -55,7 +57,7 @@ Done when:
 
 Depends on: P58.01, S02 tables and `PhoneId`
 
-Files: `script/model/.../story/PhotoTable.kt`, `PhotoTableTest.kt`
+Files: `script/model/src/main/kotlin/studio/script/model/story/PhotoTable.kt`, `script/model/src/test/kotlin/studio/script/model/story/PhotoTableTest.kt`
 
 Table `photos` of an episode pack. A photo names its asset, phone, album, kind, burst, the op whose reveal adds it, and when it was thrown
 away. Pure question: where is this photo at this story minute? Album, bin (with whole days left, 30 unless the table says otherwise), or
@@ -75,7 +77,7 @@ Done when:
 
 Depends on: P58.02
 
-Files: `engine/.../query/GalleryView.kt`, `GalleryViewTest.kt`
+Files: `engine/src/main/kotlin/studio/engine/query/GalleryView.kt`, `engine/src/main/kotlin/studio/engine/query/GalleryPictures.kt`, `engine/src/test/kotlin/studio/engine/query/GalleryViewTest.kt`
 
 One reader over a `SessionState`: the photos of one phone, newest made first, unknown "made" by arrival, plus every revealed picture of that phone's
 chats, once, with the facts of its table row or of its message. `sent` comes from the message, whatever the table says of `made`. Albums that
@@ -92,7 +94,7 @@ Done when:
 
 Depends on: P58.02, S01's `EpisodeTable`
 
-Files: `script/compiler/.../bind/story/PhotoBinding.kt`, `PhotoBindingTest.kt`, rows in `docs/bindings.md`
+Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/story/PhotoBinding.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/bind/story/PhotoBindingTest.kt`, `docs/bindings.md`
 
 `[[photo]] asset phone album kind burst at made place device edited deleted`, `[[album]] id name phone`. `made` is a date and a clock. `at` is an
 anchor like everywhere. Existing `[[art]] taken/sent/device` keeps working. Every message says which row, which key and what to write instead.
@@ -104,7 +106,7 @@ Done when:
 
 Depends on: S02 `PhoneId`
 
-Files: `engine/.../phone/LookLog.kt`, `LookLogTest.kt`
+Files: `engine/src/main/kotlin/studio/engine/phone/LookLog.kt`, `engine/src/main/kotlin/studio/engine/phone/PhoneContents.kt`, `engine/src/main/kotlin/studio/engine/phone/ExamDesk.kt`, `engine/src/test/kotlin/studio/engine/phone/LookLogTest.kt`
 
 Contract:
 ```kotlin
@@ -123,7 +125,7 @@ Done when:
 
 Depends on: S02 `PhoneId`, tables
 
-Files: `script/model/.../story/ExamTable.kt`, `LockDef.kt`, tests
+Files: `script/model/src/main/kotlin/studio/script/model/story/ExamTable.kt`, `script/model/src/main/kotlin/studio/script/model/story/LockDef.kt`, `script/model/src/test/kotlin/studio/script/model/story/ExamTableTest.kt`, `script/model/src/test/kotlin/studio/script/model/story/LockDefTest.kt`
 
 Table `exam`: phone, minutes (none = as long as the story stays there), costs, note, custodian. Table `lock`: id, kind `DIGITS` or `PATTERN`,
 length, marked keys, minutes for a wrong try, what it stands before (a phone, a folder of files, an album). **The answer is not in this table**: it
@@ -136,7 +138,7 @@ Done when:
 
 Depends on: P58.05, P58.06, S02 holder lookup and save v3
 
-Files: `engine/.../phone/Examination.kt`, `ExaminationTest.kt`
+Files: `engine/src/main/kotlin/studio/engine/phone/Examination.kt`, `engine/src/test/kotlin/studio/engine/phone/ExaminationTest.kt`
 
 A projection of the frame: which phone, since when, minutes given and spent, its clock now, note, looks, `locked` and `over`. Extended is three times the
 minutes, Untimed never ends. It begins and ends with S02's hand-over pill. Spending the last minute ends it: `over` is true, new things stay shut,
@@ -153,7 +155,7 @@ Done when:
 
 Depends on: P58.06, S01 registries
 
-Files: `script/compiler/.../bind/story/ExamBinding.kt`, `script/compiler/.../check/ExamCheck.kt`, tests
+Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/story/ExamBinding.kt`, `script/compiler/src/main/kotlin/studio/script/compiler/check/ExamCheck.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/bind/story/ExamBindingTest.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/check/ExamCheckTest.kt`
 
 Refused: an examination with minutes whose waiting question has no `onTimeout` option (the story would stop); a thing behind a lock that is
 visible before the lock's question; an answer that does not use every marked key; a purse that lets more than a fifth of the possible codes be tried; a
@@ -167,7 +169,7 @@ Done when:
 
 Depends on: P58.06, S02 `ToolKinds`, S01 `MoveSource`
 
-Files: `engine/.../query/LockView.kt`, `sim/.../ExamMoves.kt`, tests
+Files: `engine/src/main/kotlin/studio/engine/query/LockView.kt`, `engine/src/test/kotlin/studio/engine/query/LockViewTest.kt`, `sim/src/main/kotlin/studio/sim/ExamMoves.kt`, `sim/src/test/kotlin/studio/sim/ExamMovesTest.kt`
 
 Kind `unlock`. The player submits `Target.Text` with the digits; the journal keeps the option, never the code. `LockView` gives length, keys, marks,
 minutes a try costs, misses, never the answer. After three misses the options appear by their labels, which are reasons. The robot does not look at
@@ -179,11 +181,13 @@ Done when:
 
 ## P58.10 [U] :surfaces: The pad's own mind (A)
 
-Files: `surfaces/.../unlock/PadState.kt`, `PadStateTest.kt`. Pure: no Compose, compiled and tested here.
+Files: `surfaces/src/main/kotlin/studio/surfaces/unlock/PadState.kt`, `surfaces/src/main/kotlin/studio/surfaces/unlock/PatternPath.kt`, `surfaces/src/test/kotlin/studio/surfaces/unlock/PadStateTest.kt`, `surfaces/src/test/kotlin/studio/surfaces/unlock/PadAgreementTest.kt`
 
-Digits: enter, delete, sends itself at full length. Pattern: a three by three grid, a finger path that takes each dot once, picks up a dot it crosses
-between two others, ends when the finger lifts; at least four dots. One wrong try clears the pad and says why in words. No repeat of a code that already
-failed is charged: "that one was wrong already".
+Pure: no Compose, compiled and tested here.
+
+Digits: enter and delete. Pattern: a three by three grid, a finger path that takes each dot once and picks up a dot it crosses between two others; at least
+four dots. Nothing sends itself: a try costs minutes, so the player reads the glass, sees the price and decides. A slip (too few dots) and a code that was
+wrong already cost nothing and say so. The pad never tells how long a pattern is.
 
 Done when:
 - [JVM] PadStateTest: crossing from 1 to 3 takes 2; two fingers; lifting on nothing; a repeated wrong code costs nothing
@@ -192,7 +196,7 @@ Done when:
 
 Depends on: P58.09, P58.10
 
-Files: `surfaces/.../unlock/{UnlockPlugin,PadView,PatternView}.kt`, goldens
+Files: `surfaces/src/main/kotlin/studio/surfaces/unlock/UnlockPlugin.kt`, `surfaces/src/main/kotlin/studio/surfaces/unlock/PadView.kt`, `surfaces/src/test/kotlin/studio/surfaces/unlock/PadTouchTest.kt`, `surfaces/src/test/kotlin/studio/surfaces/unlock/PadShotsTest.kt`
 
 The glass of a stranger's phone: marks are the soft shine of fingers, more on one key than on another only if the writer says so. Digits and
 dots of 64 dp. No red screen: a wrong try moves the clock forward where the player sees it. Spoken: "one, with a mark". Pattern without a gesture: dots are
@@ -205,7 +209,7 @@ Done when:
 
 Depends on: P58.03, S11 module
 
-Files: `apps/photos/.../{PhotosPlugin,AlbumList,PhotoGrid}.kt`, tests
+Files: `apps/photos/src/main/kotlin/studio/apps/photos/PhotosPlugin.kt`, `apps/photos/src/main/kotlin/studio/apps/photos/PhotoGrid.kt`, `apps/photos/src/test/kotlin/studio/apps/photos/PhotoRowsTest.kt`, `apps/photos/src/test/kotlin/studio/apps/photos/PhotosShotsTest.kt`
 
 Kind `photos`. Opens on the newest pictures under day headings, albums behind one tap. Three columns at 360 dp, four from 600. A burst shows its count, a clip
 its length, a screenshot its shape. The picture the player leaves is the one he returns to. Own design: no look of a real gallery.
@@ -218,7 +222,7 @@ Done when:
 
 Depends on: P58.12
 
-Files: `apps/photos/.../view/{PictureView,BurstStrip}.kt`, tests
+Files: `apps/photos/src/main/kotlin/studio/apps/photos/view/PictureView.kt`, `apps/photos/src/main/kotlin/studio/apps/photos/view/BurstStrip.kt`, `apps/photos/src/test/kotlin/studio/apps/photos/view/PictureViewTest.kt`, `apps/photos/src/test/kotlin/studio/apps/photos/view/PictureShotsTest.kt`
 
 Opens out of its tile, zooms with S02's shared `ZoomState` to 6 times, turns to the next by swipe only at rest size. Marked regions answer a question when one
 asks and are otherwise silent: nothing glows to tell where to look. A burst has its frames below, one tap each.
@@ -231,7 +235,7 @@ Done when:
 
 Depends on: P58.01, S02 `Detail`
 
-Files: `ui/phone/.../media/PictureSheet.kt`, `PictureSheetState.kt`, tests
+Files: `ui/phone/src/main/kotlin/studio/ui/phone/media/PictureSheet.kt`, `ui/phone/src/main/kotlin/studio/ui/phone/media/PictureSheetState.kt`, `ui/phone/src/test/kotlin/studio/ui/phone/PictureSheetTapTest.kt`, `ui/phone/src/test/kotlin/studio/ui/phone/PictureSheetShotsTest.kt`
 
 Five lines, always five, in one order. Made and sent stand under each other, same digits, same size. "Not recorded" in the quiet colour. The message a picture
 came with is one tap away. While a question asks for a detail each recorded line is a button and submits `Detail(asset, field)`; with an open argument it can be
@@ -245,7 +249,7 @@ Done when:
 
 Depends on: P58.02, P58.12
 
-Files: `apps/photos/.../bin/DeletedAlbum.kt`, test
+Files: `apps/photos/src/main/kotlin/studio/apps/photos/bin/DeletedAlbum.kt`, `apps/photos/src/test/kotlin/studio/apps/photos/bin/DeletedAlbumTest.kt`
 
 Behind the albums, never pushed forward. Each picture with whole days left; "today" on the last. The player cannot restore or delete: it is a record. When the days are over it is gone, and
 the count with it.
@@ -257,7 +261,9 @@ Done when:
 
 Depends on: P58.12, S04 `VideoSlot`
 
-Files: `apps/photos/.../view/ClipPage.kt`, test. A clip has a poster, a length, captions and the same sheet. One decoder: leaving the page gives it back. Without video: poster and
+Files: `apps/photos/src/main/kotlin/studio/apps/photos/view/ClipPage.kt`, `apps/photos/src/test/kotlin/studio/apps/photos/view/ClipPageTest.kt`
+
+A clip has a poster, a length, captions and the same sheet. One decoder: leaving the page gives it back. Without video: poster and
 captions as text, and the same answers.
 
 Done when:
@@ -267,7 +273,7 @@ Done when:
 
 Depends on: P58.07, S02 hand-over in the shell
 
-Files: `ui/phone/.../examine/{ExaminedHost,ExamStrip,TimeOver}.kt`, tests
+Files: `ui/phone/src/main/kotlin/studio/ui/phone/examine/ExaminedHost.kt`, `ui/phone/src/main/kotlin/studio/ui/phone/examine/ExamStrip.kt`, `ui/phone/src/test/kotlin/studio/ui/phone/examine/ExaminedHostTest.kt`, `engine/src/test/kotlin/studio/engine/phone/ExamTouchTest.kt`
 
 A host that lets reading, routes and answers through and drops everything that would change the phone: no draft, no act, no read mark (the owner would see it).
 The first display of a thing sends one look. The strip is one line at the edge, tape over glass: whose phone, minutes left, tap for the custody page. When the time is over the page the player
@@ -281,7 +287,7 @@ Done when:
 
 Depends on: P58.11, P58.17
 
-Files: `ui/phone/.../examine/StrangerLock.kt`, test
+Files: `ui/phone/src/main/kotlin/studio/ui/phone/examine/StrangerLock.kt`, `ui/phone/src/test/kotlin/studio/ui/phone/examine/StrangerLockTest.kt`, `ui/phone/src/test/kotlin/studio/ui/phone/examine/StrangerLockShotsTest.kt`
 
 Before the pad: the owner's wallpaper and the notices that nobody has read. Their previews follow the owner's setting, and what they say is revealed story or nothing. One swipe brings
 the pad. This is the second of the crew: no music cue, no text of ours, four seconds without anything asking for a tap.
@@ -291,7 +297,7 @@ Done when:
 
 ## P58.19 [U] :apps:files: Records that place a person (C, screen D)
 
-Files: `script/model/.../story/RecordKind.kt`, `apps/files/.../record/{RecordScreen,RecordLine}.kt`, tests
+Files: `script/model/src/main/kotlin/studio/script/model/story/RecordKind.kt`, `apps/files/src/main/kotlin/studio/apps/files/record/RecordScreen.kt`, `apps/files/src/main/kotlin/studio/apps/files/record/RecordLine.kt`, `apps/files/src/test/kotlin/studio/apps/files/record/RecordLineTest.kt`
 
 A `[[log]]` may say what it is: battery, screen, notices, networks, cars, steps. The phone draws it the way a phone would: a line for the battery, bars for steps, joined blocks for
 networks and cars, each on the hours of that day, and the rows below. The drawing is a way to the row and never says more than the rows do. The answers are the existing `LogRowTarget` and
@@ -303,7 +309,7 @@ Done when:
 
 ## P58.20 [U] :apps:files: A year of messages opens at once (C)
 
-Files: `apps/files/.../archive/{ArchiveBook,ArchiveScreen}.kt`, tests
+Files: `apps/files/src/main/kotlin/studio/apps/files/archive/ArchiveBook.kt`, `apps/files/src/main/kotlin/studio/apps/files/archive/ArchiveScreen.kt`, `apps/files/src/test/kotlin/studio/apps/files/ArchiveBookTest.kt`, `apps/files/src/test/kotlin/studio/apps/files/ArchiveThreadShotsTest.kt`
 
 `EpisodeFiles.oldChat` builds the archive while drawing. Build it away from the main thread, once per file and playback, show the title and the date at once, the messages after. Opens at the last
 page read, or at the first unread like a book. A strip of months jumps.
@@ -314,7 +320,8 @@ Done when:
 
 ## P58.21 [U] :apps:files: Search inside the archive (C)
 
-Depends on: P58.20. Files: `apps/files/.../archive/{BookSearch,BookSearchBar}.kt`, tests
+Depends on: P58.20.
+Files: `apps/files/src/main/kotlin/studio/apps/files/archive/BookSearch.kt`, `apps/files/src/main/kotlin/studio/apps/files/archive/BookSearchBar.kt`, `apps/files/src/test/kotlin/studio/apps/files/BookSearchTest.kt`
 
 Hindi, Hinglish and English through `Fold`, results as you type, "7 found", next and previous, each jump lands with the line in the middle. Nothing found is said in one plain line: it can be the
 clue. S09's search inside a paper uses the same state; the number it states is this one.
@@ -324,7 +331,8 @@ Done when:
 
 ## P58.22 [S] :engine: The custody page (C)
 
-Depends on: P58.05, P58.07. Files: `engine/.../phone/CustodyPage.kt`, test
+Depends on: P58.05, P58.07.
+Files: `engine/src/main/kotlin/studio/engine/phone/CustodyPage.kt`, `engine/src/test/kotlin/studio/engine/phone/CustodyPageTest.kt`
 
 The looks as lines that a paper can quote: minute, thing by the name the player saw, "wrong try" at the lock without the digits. From every finished examination of the season, through the journal of
 that episode. S03's custody ledger reads this; it never names a thing that was not opened, not even by a count.
@@ -334,7 +342,7 @@ Done when:
 
 ## P58.23 [U] title `p58`: The small story that needs all of it (B)
 
-Files: `titles/_fixtures/p58/**`
+Files: `titles/_fixtures/p58/project.toml`, `script/compiler/src/test/kotlin/studio/script/compiler/bind/story/ExamStoryTest.kt`
 
 Dull names, two episodes. A picture "from just now" that was made two hours before. A phone in a bag: one message gives a day, the glass gives four marks. Behind the lock a chat list, a
 record of cars, a folder with a second lock. Time for about half of it. Episode two reads the custody page back to the player. An archive of 2,000 lines made by a script.
@@ -346,10 +354,14 @@ Done when:
 
 From a clean start through `p58` on the real screens, once with touch, once with the screen reader and font 1.5, once with time over. Every point with its picture. Faults go back to their pocket.
 
+Files: `app/src/test/kotlin/studio/app/walk/ExamWalkTest.kt`
+
 Done when:
 - [SHOT] the walk as one sheet of frames, looked at by the watcher; [DEV] the same on a phone
 
 ## P58.25 [S] Gate and report
+
+Files: `docs/book3/phase-58-report.md`
 
 Done when:
 - [BUILD] the tests, detekt, ktlint, purity, genericity and mount of every touched module, compared with the base

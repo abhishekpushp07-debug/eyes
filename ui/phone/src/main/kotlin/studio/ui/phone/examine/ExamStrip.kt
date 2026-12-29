@@ -13,6 +13,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,6 +58,7 @@ internal fun examStrip(
         modifier
             .fillMaxWidth()
             .background(Studio.colors.paper)
+            .ruled(Studio.colors.onPaper, TAPE_EDGE)
             .clickable(onClickLabel = words.text(P58Words.STRIP_OPEN), role = Role.Button, onClick = open)
             .heightIn(min = Studio.dimens.minTouchTarget)
             .padding(horizontal = Studio.dimens.space16, vertical = Studio.dimens.space8)
@@ -72,7 +76,9 @@ internal fun examStrip(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        time?.let { Text(it, Modifier.liveRegion(polite = true), Studio.type.mono, Studio.colors.onPaper) }
+        // Minutes are typed on the tape, a sentence is spoken.
+        val print = if (face.over) Studio.type.label else Studio.type.mono
+        time?.let { Text(it, Modifier.liveRegion(polite = true), print, Studio.colors.onPaper) }
     }
 }
 
@@ -98,28 +104,44 @@ internal fun custodyPage(
                 Text(words.text(P58Words.CUSTODY_NONE), Modifier.padding(bottom = inset), color = Studio.colors.onPaper)
             }
         }
-        itemsIndexed(rows, key = { index, _ -> index }, contentType = { _, _ -> "look" }) { _, row ->
-            Row(
-                Modifier.fillMaxWidth().padding(vertical = Studio.dimens.space8).semantics(mergeDescendants = true) {},
-                horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space16),
-            ) {
-                Text(
-                    row.time,
-                    Modifier.widthIn(min = TIME_DP.dp).alignByBaseline(),
-                    Studio.type.mono,
-                    Studio.colors.onPaper,
-                )
-                Text(
-                    row.text ?: words.text(P58Words.CUSTODY_TRY),
-                    Modifier.weight(FILL).alignByBaseline(),
-                    color = Studio.colors.onPaper,
-                )
-            }
-        }
+        itemsIndexed(rows, key = { index, _ -> index }, contentType = { _, _ -> "look" }) { _, row -> look(row) }
     }
 }
 
+@Composable
+private fun look(row: CustodyRow) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .ruled(Studio.colors.onPaper, PAGE_LINE)
+            .padding(vertical = Studio.dimens.space8)
+            .semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space16),
+    ) {
+        val ink = Studio.colors.onPaper
+        Text(row.time, Modifier.widthIn(min = TIME_DP.dp).alignByBaseline(), Studio.type.mono, ink)
+        val text = row.text ?: Studio.lexicon.text(P58Words.CUSTODY_TRY)
+        Text(text, Modifier.weight(FILL).alignByBaseline(), color = ink)
+    }
+}
+
+/** One drawn line under a row, as a register has it. */
+private fun Modifier.ruled(
+    ink: Color,
+    strength: Float,
+): Modifier =
+    drawBehind {
+        val line = LINE_DP.dp.toPx()
+        val foot = size.height - line / HALF
+        drawLine(ink.copy(alpha = strength), Offset(LEFT, foot), Offset(size.width, foot), line)
+    }
+
 private const val ONE = 1
 private const val FILL = 1f
-private const val NOTE_LINES = 1
+private const val NOTE_LINES = 2
 private const val TIME_DP = 48
+private const val LINE_DP = 1
+private const val LEFT = 0f
+private const val HALF = 2f
+private const val TAPE_EDGE = 0.6f
+private const val PAGE_LINE = 0.16f
