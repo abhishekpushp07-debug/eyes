@@ -9,6 +9,7 @@ import studio.script.compiler.ast.Item
 import studio.script.compiler.resolve.Context
 import studio.script.compiler.resolve.MediaTags
 import studio.script.compiler.resolve.NoteBinder
+import studio.script.compiler.sem.DayPhrase
 import studio.script.compiler.sem.DayWord
 import studio.script.compiler.sem.NoteReader
 import studio.script.compiler.sem.NoteWord
@@ -31,11 +32,11 @@ internal class StoryNotesTest {
         val forms =
             mapOf(
                 "PHONE: Asha, from 09:05, the same morning again" to
-                    StoryNote.Phone("Asha", clock("09:05"), AT, DayWord.AGAIN),
+                    StoryNote.Phone("Asha", clock("09:05"), AT, DayPhrase(DayWord.AGAIN, "morning")),
                 "PHONE: Asha, from 09:05, the next day, late" to
-                    StoryNote.Phone("Asha", clock("09:05"), AT, DayWord.NEXT),
+                    StoryNote.Phone("Asha", clock("09:05"), AT, DayPhrase(DayWord.NEXT, "day")),
                 "PHONE: Asha, from 23:55, later the same day" to
-                    StoryNote.Phone("Asha", clock("23:55"), AT, DayWord.LATER),
+                    StoryNote.Phone("Asha", clock("23:55"), AT, DayPhrase(DayWord.LATER, "day")),
                 "PHONE: Asha, from 09:05, against the wall" to StoryNote.Phone("Asha", clock("09:05"), AT),
                 "PHONE: Asha, 9.05" to StoryNote.Phone("Asha", clock("09:05"), AT),
                 "PHONE: Asha" to StoryNote.Phone("Asha", null, AT),

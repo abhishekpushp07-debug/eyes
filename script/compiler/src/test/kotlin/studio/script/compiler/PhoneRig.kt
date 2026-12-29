@@ -103,8 +103,6 @@ internal class PhoneRig : TemporaryFolder() {
             @ Kit
             09:01 Kit: Where?
             09:04 ME: At the gate.
-            @ GROUP · Crew
-            09:15 Nana: Rain.
             # PHONE: Kit, from 09:20
             # AWAY: 09:00 to 09:20
             @ Ash
@@ -117,6 +115,8 @@ internal class PhoneRig : TemporaryFolder() {
             # PHONE: Ash, from 09:05, the same morning again
             @ Kit
             09:06 Kit: Coming.
+            @ GROUP · Crew
+            09:15 Nana: Rain.
             ! 09:30 · Kit: Later
             """.trimIndent()
     }

@@ -19,7 +19,7 @@ internal class PhoneFaultsTest {
     fun theClockGoesBackOnlyWhereTheNoteSaysSo() {
         fun clock(note: String) =
             rig.errors(
-                "# PHONE: Ash, from 09:00\n@ Kit\n17:30 Kit: Look.\n# PHONE: Kit, $note\n@ Ash\n! 23:59 · Later",
+                "# PHONE: Ash, from 09:00\n@ Kit\n17:30 Kit: Look.\n# PHONE: Kit, $note\n@ Ash\n! Later",
             )
         assertEquals(emptyList(), clock("from 09:05, the same day again"))
         assertEquals(emptyList(), clock("from 09:05, the next day"))
@@ -35,7 +35,7 @@ internal class PhoneFaultsTest {
         fun day(note: String): String {
             val (_, pack) =
                 rig.played(
-                    "# PHONE: Ash, from 09:00\n@ Kit\n17:30 Kit: Look.\n# PHONE: Kit, $note\n@ Ash\n09:06 Ash: Yes.\n! 23:59 · Later",
+                    "# PHONE: Ash, from 09:00\n@ Kit\n17:30 Kit: Look.\n# PHONE: Kit, $note\n@ Ash\n09:06 Ash: Yes.\n! Later",
                 )
             return pack.ops
                 .filterIsInstance<Op.Say>()
@@ -55,7 +55,7 @@ internal class PhoneFaultsTest {
             block: String,
             line: String,
         ) = rig.errors(
-            "# PHONE: Ash, from 07:30\n# AWAY: $block\n@ Kit\n$line\n# AWAY END\n@ Kit\n07:31 Kit: Now.\n! 23:59 · Later",
+            "# PHONE: Ash, from 07:30\n# AWAY: $block\n@ Kit\n$line\n# AWAY END\n@ Kit\n07:31 Kit: Now.\n! Later",
         )
         assertEquals(emptyList(), away("06:00 to 07:30", "06:10 Kit: Look."))
         assertEquals(emptyList(), away("23:00 to 07:30", "23:10 Kit: Look.\n01:10 Kit: Still."))
@@ -82,11 +82,11 @@ internal class PhoneFaultsTest {
         val unsaid =
             rig
                 .errors(
-                    "@ Kit\n09:00 Kit: Look.\n# PHONE: Ash, from 09:10\n@ Kit\n! 23:59 · Later",
+                    "@ Kit\n09:00 Kit: Look.\n# PHONE: Ash, from 09:10\n@ Kit\n! Later",
                 ).single()
         assertEquals(ProblemCode.STORY_PHONE_UNSURE, unsaid.code)
         assertEquals(2, unsaid.ref?.line)
-        val alone = rig.errors("# PHONE: Kit, from 09:00\n@ Kit\n09:01 Kit: Look.\n! 23:59 · Later").single()
+        val alone = rig.errors("# PHONE: Kit, from 09:00\n@ Kit\n09:01 Kit: Look.\n! Later").single()
         assertEquals(ProblemCode.STORY_PHONE_UNSURE, alone.code)
         assertEquals(3, alone.ref?.line)
         val stranger = rig.errors(PhoneRig.HOUR, "[[phone]]\nid = \"ash\"\nowner = \"ash\"\n").first()

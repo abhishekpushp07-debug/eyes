@@ -17,7 +17,7 @@ internal class PhoneRulesTest {
     @get:Rule
     val rig = PhoneRig()
 
-    private val end = "! 23:59 · Later"
+    private val end = "! Later"
 
     @Test
     fun aRoadThatHandsThePhoneOnDoesNotGiveItBackFirst() {
@@ -133,7 +133,7 @@ internal class PhoneRulesTest {
         assertEquals(emptyList(), again("09:30 to 09:40"))
         val early = again("09:29 to 09:40").single()
         assertEquals(ProblemCode.STORY_PHONE_CLOCK to 11, early.code to early.ref?.line)
-        assertContains(early.message, "in the hand until 09:30")
+        assertContains(early.message, "has already shown 09:30")
         for (above in listOf("@ Nana\n", "@ Kit\n09:40 Kit: Hm.\n")) {
             assertContains(again("09:30 to 09:40", above).single().message, "right under its '# PHONE:' note")
         }

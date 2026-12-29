@@ -133,9 +133,17 @@ internal class PhoneClockTest {
     /** Nothing stands before the first note but the date in the first line of the episode. */
     @Test
     fun theFirstNoteTakesItsDateFromTheEpisode() {
-        for (words in listOf("", ", the same night again", ", the next day", ", later the same day")) {
-            val (_, pack) = rig.played("# PHONE: Ash, from 23:30$words\n@ Kit\n23:31 Kit: Look.\n$end")
-            assertEquals("1 Jan 2030, 23:31", pack.said().single(), words)
+        fun first(words: String) = "# PHONE: Ash, from 23:30$words\n@ Kit\n23:31 Kit: Look.\n$end"
+        assertEquals(
+            "1 Jan 2030, 23:31",
+            rig
+                .played(first(", in the hall"))
+                .second
+                .said()
+                .single(),
+        )
+        for (words in listOf("the same night again", "the next day", "later the same day")) {
+            assertClock(2, "Leave '$words' out", rig.errors(first(", $words")))
         }
     }
 

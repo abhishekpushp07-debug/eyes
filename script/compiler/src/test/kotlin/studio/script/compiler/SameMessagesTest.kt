@@ -97,7 +97,7 @@ internal class SameMessagesTest {
         for ((script, words) in listOf(
             PhoneRig.HOUR.replaceFirst(coming, mark + coming) to "Only this message is marked",
             good.replaceFirst(coming, "$coming\n$mark$coming") to "of this conversation has the same mark",
-            good.replace("${mark}09:06 Kit: Coming.\n! ", "09:06 Kit: Coming.\n${mark}09:06 ME: Coming.\n! ") to
+            good.replace("${mark}09:06 Kit: Coming.\n@ ", "09:06 Kit: Coming.\n${mark}09:06 ME: Coming.\n@ ") to
                 "from another person",
             good.replaceFirst(coming, "09:06 Kit: Coming!") to "differs from the other one",
             good.replaceFirst(coming, "09:07 Kit: Coming.") to "differs from the other one",
