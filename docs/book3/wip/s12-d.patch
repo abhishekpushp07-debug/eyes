@@ -1,0 +1,381 @@
+# base e456a724c (s12-d-local), not proved. Apply: git apply --3way
+diff --git a/engine/src/test/kotlin/studio/engine/night/NamelessLanesTest.kt b/engine/src/test/kotlin/studio/engine/night/NamelessLanesTest.kt
+index c94174aa..7ebc48e2 100644
+--- a/engine/src/test/kotlin/studio/engine/night/NamelessLanesTest.kt
++++ b/engine/src/test/kotlin/studio/engine/night/NamelessLanesTest.kt
+@@ -61,28 +61,54 @@ internal class NamelessLanesTest {
+             assertEquals("desk 20:50 Stop", night.lines())
+         }
+ 
+-    /** Two numbers in one group are two people. */
++    /** Two numbers are two people, in one group and in two chats. */
+     @Test
+-    fun twoNumbersInOneGroupHaveALaneEach() {
++    fun twoNumbersHaveALaneEach() {
+         val numbers = listOf("one", "two").map { Contact(ContactId(it), "+44 $it", kind = ContactKind.UNKNOWN_NUMBER) }
+-        val room = ThreadId("room")
+-        val members = nightCast.contacts.take(ONE).map { it.id } + numbers.map { it.id }
+-        val group = ThreadDef(room, "Room", ThreadKind.GROUP, "GROUP · Room", AppId("chat"), members)
++        val room = chat("room", ThreadKind.GROUP, numbers)
++        val alone = numbers.map { chat(it.id.value, ThreadKind.UNKNOWN_NUMBER, listOf(it)) }
+         val pack = nightPack()
+         val at = checkNotNull(pack.ops.firstNotNullOf { (it as? Op.Say)?.at })
+-        val said = numbers.map { Op.Say(it.id, Body.Text(it.name), at) }
+-        val ops = listOf(Op.Enter(OpContext.InThread(room))) + said + pack.ops
+-        val grown = with(pack) { EpisodePack(header, ops, interactions, pages, pins, places, assets, direction) }
+-        Night(grown, Cast(nightCast.contacts + numbers, nightCast.threads + group)).use { night ->
+-            night.focus(OpContext.InThread(room))
+-            numbers.forEach { night.play(Input.SavePin(room, night.seq(it.name, room))) }
+-            val board = night.board()
+-            assertEquals(listOf("••••", "••••"), board.lanes.map { it.name })
+-            assertEquals(board.lanes.map { it.id }, board.facts().map { it.lane })
+-            assertEquals(emptyList(), board.gaps())
++        for (chats in listOf(listOf(room, room), alone)) {
++            val rooms = chats.map { OpContext.InThread(it.id) }
++            val said = numbers.map { Op.Say(it.id, Body.Text(it.name), at) }
++            val ops = rooms.zip(said) { chat, words -> listOf(Op.Enter(chat), words) }.flatten() + pack.ops
++            val grown = with(pack) { EpisodePack(header, ops, interactions, pages, pins, places, assets, direction) }
++            Night(grown, Cast(nightCast.contacts + numbers, nightCast.threads + chats.distinct())).use { night ->
++                for ((who, chat) in numbers.zip(rooms)) {
++                    night.focus(chat)
++                    night.play(Input.SavePin(chat.id, night.seq(who.name, chat.id)))
++                }
++                val board = night.board()
++                assertEquals(listOf("••••", "••••"), board.lanes.map { it.name })
++                assertEquals(board.lanes.map { it.id }, board.facts().map { it.lane })
++                assertEquals(emptyList(), board.gaps())
++            }
+         }
+     }
+ 
++    /** The cast has a name for a number too. A paper on that person's line does not say it. */
++    @Test
++    fun whoIsANumberInThisPhoneIsOneOnTheLineToo() {
++        val people =
++            nightCast.contacts.map {
++                if (it.name == "Guard") Contact(it.id, it.name, kind = ContactKind.UNKNOWN_NUMBER) else it
++            }
++        Night(cast = Cast(people, nightCast.threads)).use { night ->
++            night.keepLine()
++            assertEquals(listOf("••••"), night.board().lanes.map { it.name })
++        }
++    }
++
++    private fun chat(
++        name: String,
++        kind: ThreadKind,
++        others: List<Contact>,
++    ): ThreadDef {
++        val members = nightCast.contacts.take(ONE) + others
++        return ThreadDef(ThreadId(name), name, kind, name, AppId("chat"), members.map { it.id })
++    }
++
+     private fun stated(
+         lane: String,
+         place: PlaceId?,
+diff --git a/engine/src/test/kotlin/studio/engine/night/TimelineQuestionTest.kt b/engine/src/test/kotlin/studio/engine/night/TimelineQuestionTest.kt
+index 4935432f..3c315047 100644
+--- a/engine/src/test/kotlin/studio/engine/night/TimelineQuestionTest.kt
++++ b/engine/src/test/kotlin/studio/engine/night/TimelineQuestionTest.kt
+@@ -80,11 +80,13 @@ internal class TimelineQuestionTest {
+ 
+     /** The list is the way of last resort. It asks for nothing to be kept, and it names nothing he cannot read. */
+     @Test
+-    fun theListOffersWhatHeCouldHaveKept() =
+-        asked { night ->
++    fun theListOffersWhatHeCouldHaveKept() {
++        val row = OptionDef("The call", targets = listOf(SetOf(setOf(GATE, RING))))
++        asked(nightPack(options = whenWasHeAway + row)) { night ->
+             val offered = night.session.localToolOptions(night.frame, MISSES, NO_TIME)
+-            assertEquals(listOf("Twelve minutes", "Those two"), offered.map { it.label })
++            assertEquals(listOf("Twelve minutes", "Those two", "The call"), offered.map { it.label })
+         }
++    }
+ 
+     /** The clocks that are named after he has marked the silence as the papers print it. */
+     private fun Night.hint(): List<String> {
+diff --git a/engine/src/test/kotlin/studio/engine/night/TimelineWordsTest.kt b/engine/src/test/kotlin/studio/engine/night/TimelineWordsTest.kt
+index bf012a13..c77ae3e1 100644
+--- a/engine/src/test/kotlin/studio/engine/night/TimelineWordsTest.kt
++++ b/engine/src/test/kotlin/studio/engine/night/TimelineWordsTest.kt
+@@ -30,6 +30,14 @@ internal class TimelineWordsTest {
+         }
+     }
+ 
++    @Test
++    fun allThatOnePersonSaysHangsOnOneThread() =
++        evening(nightTable) { night ->
++            night.goOn()
++            for (words in listOf(HOME, "runs fast")) night.keep(words)
++            assertEquals(listOf("Guard", "Neighbour"), night.board().lanes.map { it.name })
++        }
++
+     @Test
+     fun aClockIsNotToldByAPartOfTheSentence() {
+         val clocks = nightTable.clocks.map { it.copy(told = Target.Message(NEIGHBOUR, "clock runs fast")) }
+diff --git a/sim/src/test/kotlin/studio/sim/P67LineTest.kt b/sim/src/test/kotlin/studio/sim/P67LineTest.kt
+new file mode 100644
+index 00000000..2bfa119b
+--- /dev/null
++++ b/sim/src/test/kotlin/studio/sim/P67LineTest.kt
+@@ -0,0 +1,119 @@
++package studio.sim
++
++import kotlinx.collections.immutable.persistentListOf
++import kotlinx.coroutines.CoroutineDispatcher
++import kotlinx.coroutines.launch
++import org.junit.Test
++import studio.engine.director.Pace
++import studio.engine.query.Timelines
++import studio.engine.session.Intent
++import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
++import studio.engine.vm.Input
++import studio.engine.world.Item
++import studio.kernel.AppId
++import studio.kernel.AssetId
++import studio.kernel.Rng
++import studio.script.model.ir.LogRowTarget
++import studio.script.model.ir.OpContext
++import studio.script.model.story.LaneId
++import studio.script.model.story.TimelineRow
++import studio.testkit.Fixtures
++import studio.testkit.VirtualDirector
++import kotlin.coroutines.ContinuationInterceptor
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** The practice night in the hands of a player: he keeps what the evening gives him and lays his line from that alone. */
++internal class P67LineTest {
++    private val night by lazy {
++        checkNotNull(CompiledInputs.read(Fixtures.repoRoot().resolve("build/titles/p67")).getOrNull())
++    }
++    private val pack get() = night.episodes.single()
++
++    @Test
++    fun theNineteenMinutesLieOnTheLineOfWhatHeKeeps() =
++        atTheQuestion {
++            assertEquals("", silences(GATE))
++            keepPapers()
++            assertEquals("20:24-20:31 20:31-20:43", silences())
++            assertEquals("20:24-20:43", silences(GATE))
++            assertEquals(listOf(emptyList(), listOf("20:24-20:24")), listOf(clashes(), clashes(GATE)))
++            // Whatever else he takes with him, nobody speaks for Tarun in these minutes.
++            keepMessages()
++            assertEquals("20:24-20:43 20:47-21:09", silences(GATE).substringAfter("20:20-20:24 "))
++            assertEquals(listOf("20:24-20:24"), clashes(GATE))
++        }
++
++    private inner class Player(
++        private val time: VirtualDirector<TitleSession, SessionState>,
++    ) {
++        private val session = time.director
++        private val board get() = checkNotNull(Timelines.of(pack)).board(session, session.state.value)
++
++        fun silences(vararg clocks: String) =
++            board.gaps(clocks.toSet()).filter { it.lane == TARUN }.joinToString(" ") { it.span() }
++
++        fun clashes(vararg clocks: String) = board.clashes(clocks.toSet()).map { it.span() }
++
++        fun keepPapers() {
++            focus(OpContext.InApp(AppId("files")))
++            val rows = persistentListOf("loans", "gate").map { LogRowTarget(AssetId(it), FOURTH) }
++            for (row in rows) {
++                val job = time.scope.launch { assertTrue(session.setRowPin(session.state.value, row, true)) }
++                time.advance(NOW)
++                assertTrue(job.isCompleted && !job.isCancelled)
++            }
++        }
++
++        fun keepMessages() {
++            val view = session.state.value.view
++            for (chat in night.title.cast.threads) {
++                val said = view.items(OpContext.InThread(chat.id)).filterIsInstance<Item.Bubble>()
++                for (row in said) session.intent(Intent.Play(Input.SavePin(chat.id, row.seq)))
++            }
++            time.advance(NOW)
++        }
++
++        fun focus(place: OpContext) {
++            session.intent(Intent.Focus(place))
++            time.advance(NOW)
++        }
++    }
++
++    private fun atTheQuestion(test: Player.() -> Unit) {
++        val index = pack.interactions.indexOfFirst { it.prompt.startsWith("For how long") }
++        val time =
++            VirtualDirector<TitleSession, SessionState>(
++                { scope, clock ->
++                    val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
++                    TitleSession(scope, night.title, pack, clock, dispatcher = dispatcher)
++                },
++                { it.state },
++            )
++        time.use {
++            var asked = false
++            time.director.intent(Intent.SetPace(Pace.INSTANT))
++            val robot =
++                LiveSession(time.director, night.title, pack, time::advance) { input ->
++                    if ((input as? Input.Choose)?.interaction == index) {
++                        asked = true
++                        val here = checkNotNull(time.director.state.value.director.focus)
++                        Player(time).apply { test() }.focus(here)
++                    }
++                }
++            assertEquals(Stop.ENDED, robot.run(FirstRight(), Rng(FIRST)).stop)
++            assertTrue(asked)
++        }
++    }
++
++    private fun TimelineRow.span() = "${at.clock}-${until.clock}"
++
++    private companion object {
++        const val GATE = "gate"
++        const val FOURTH = 4
++        const val FIRST = 1L
++        const val NOW = 0L
++        val TARUN = LaneId("tarun")
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/timeline/TwoClocksTest.kt b/surfaces/src/test/kotlin/studio/surfaces/timeline/TwoClocksTest.kt
+new file mode 100644
+index 00000000..a619be8c
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/timeline/TwoClocksTest.kt
+@@ -0,0 +1,135 @@
++package studio.surfaces.timeline
++
++import android.os.SystemClock
++import android.view.MotionEvent
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.ui.Modifier
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertNull
++import kotlin.test.assertTrue
++
++/** A register that runs ahead and a book that runs behind, both in a hurry. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
++internal class TwoClocksTest {
++    private fun night() =
++        NightView(
++            night(
++                "tea 20:50 /mina",
++                "row 21:02 %register /mina",
++                "walk 21:40 %book /mina",
++                "last 22:30 /mina",
++                "cab 21:33 %book /otto",
++                "bed 23:58 %book /otto",
++                dials = listOf("register -7", "book 10"),
++            ),
++        )
++
++    /** The second clock is pressed long before the first one lies still. */
++    @Test
++    fun aClockThatIsPressedMeanwhileDoesNotTakeTheOtherBack() {
++        val view = night()
++        TouchedBoard(view).play {
++            press(MINUS, UPPER)
++            assertEquals("register", view.turns.turning?.dial)
++            press(PLUS, LOWER)
++            assertEquals("book", view.turns.turning?.dial)
++            pass(SETTLES)
++            assertEquals("20:50 20:55 21:50 22:30 21:43 00:08", view.times())
++            press(PLUS, UPPER)
++            pass(SETTLES)
++            assertEquals("20:50 21:02 21:50 22:30 21:43 00:08", view.times())
++        }
++    }
++
++    /** However soon the tool closes, the clock stands where he has put it. */
++    @Test
++    fun theToolMayCloseAtAnyMomentOfTheWay() {
++        for (frames in FEW..MANY step FEW) {
++            val view = night()
++            TouchedBoard(view).play {
++                press(PLUS, LOWER)
++                repeat(frames) { frame() }
++                open = false
++                pass(SETTLES)
++                assertNull(view.turns.turning)
++                assertEquals(setOf("book"), view.plan.turned, "$frames frames")
++            }
++        }
++    }
++
++    /** One end of the bracket hangs on the register and the other one on the book. */
++    @Test
++    fun aBracketBetweenTwoClocksGoesWithBoth() {
++        for (still in listOf(false, true)) {
++            val view = night()
++            TouchedBoard(view, still).play {
++                val lane = view.plan.lanes.first()
++                val quiet = lane.silences.single { it.after.note.dial == "register" }
++                view.marks.open(SilenceMark(lane.lane.id, quiet, quiet.after.to + FEW))
++                val ways = listOf(MINUS to UPPER, PLUS to LOWER, PLUS to UPPER, MINUS to LOWER)
++                val said =
++                    ways.joinToString(" ") { (x, y) ->
++                        press(x, y)
++                        pass(SETTLES)
++                        val mark = assertNotNull(view.marks.silence)
++                        assertEquals(mark.gap.minutes, mark.minutes)
++                        "${mark.minutes}"
++                    }
++                assertEquals("45 55 48 38", said)
++            }
++        }
++    }
++
++    /** However long he rests on a clock, it only shows where it says so. */
++    @Test
++    fun aRestingFingerTurnsNothing() {
++        val view = night()
++        TouchedBoard(view).play {
++            val down = SystemClock.uptimeMillis()
++            at(MotionEvent.ACTION_DOWN, MIDDLE, UPPER, down)
++            pass(A_WHILE)
++            at(MotionEvent.ACTION_UP, MIDDLE, UPPER, down)
++            pass(SETTLES)
++            assertTrue(view.plan.turned.isEmpty())
++            val told = assertNotNull(view.marks.holding.dial)
++            assertEquals("register", told.id)
++        }
++    }
++
++    @Test
++    fun whoDoesNotSeeTheClockTurnsItToo() {
++        val view = night()
++        Glass().show({ nightBoard(view, Modifier.fillMaxSize()) }) {
++            for ((does, turned) in listOf("Set it right" to setOf("register"), "Put it back" to emptySet())) {
++                assertTrue(action(if (turned.isEmpty()) "$FAST, now set right" else FAST, does)())
++                pass()
++                assertEquals(turned, view.plan.turned)
++            }
++        }
++    }
++
++    private fun NightView.times() =
++        plan.things.joinToString(" ") {
++            it.fact.at.clock
++                .format()
++        }
++
++    private companion object {
++        const val UPPER = 24f
++        const val LOWER = 72f
++        const val MIDDLE = 200f
++        const val MINUS = 24f
++        const val PLUS = 336f
++        const val FEW = 4
++        const val MANY = 24
++        const val A_WHILE = 900L
++        const val SETTLES = 400L
++        const val FAST = "Gate register, 7 minutes fast"
++    }
++}
