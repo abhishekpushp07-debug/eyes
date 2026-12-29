@@ -4,8 +4,8 @@ import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
+import studio.apps.files.archive.ArchiveBook
 import studio.apps.files.archive.ArchiveThread
-import studio.apps.files.archive.focusLine
 import studio.apps.files.doc.DocTemplates
 import studio.apps.files.doc.TypedPage
 import studio.apps.files.doc.highlighted
@@ -56,13 +56,13 @@ internal class FileRouteTest {
             val time = start + index * DAY
             SeedEntry((index - THREE).toLong(), thread, time, ContactId("clerk"), text)
         }
-    private val days = ArchiveThread(history) { it.at.date }.days
+    private val book = ArchiveBook(ArchiveThread(history) { it.at.date }.days)
     private val rows = listOf(LogEntry(start.clock, "Open"), LogEntry(StoryClock(NOON.inc()), "Arrival"))
     private val lookup =
         FileQueries(EmptyCoroutineContext) { file ->
             when (file) {
                 document -> pages.flatMap { page -> page.lines.map { it.text } }
-                archive -> days.flatMap { day -> day.messages.map { it.text } }
+                archive -> book.lines
                 log -> rows.map { it.time.format() + " " + it.text }
                 else -> error("unknown file")
             }
@@ -128,9 +128,9 @@ internal class FileRouteTest {
             val where = checkNotNull(chosen.getValue(document.id).documentLocation())
             assertEquals(THREE, where.line)
             assertEquals("arrival", where.search)
-            val focus = checkNotNull(days.focusLine(chosen.getValue(archive.id).line))
-            assertEquals(history[FIRST].seq, focus.seq)
-            assertEquals(THREE, focus.index)
+            val row = checkNotNull(chosen.getValue(archive.id).line?.let(book::row))
+            assertEquals(history[FIRST].seq, book.rows[row].key)
+            assertEquals(THREE, row)
             val marked = rows.withMatch(chosen.getValue(log.id).line)
             assertEquals(rows[FIRST].text, marked.single { it.matched }.text)
             assertTrue(rows.none { it.matched })

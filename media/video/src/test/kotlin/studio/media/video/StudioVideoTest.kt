@@ -193,6 +193,151 @@ internal class StudioVideoTest {
     }
 
     @Test
+    fun ofFiftySeeksInOneDragTheLastStandsOnItsFrame() {
+        val film = open("yard")
+        val deck = checkNotNull(decks.of(film)).apply { lazy = true }
+        for (move in 1..50) {
+            now += 8
+            film.seekTo(move * 4)
+            assertEquals(move * 4, film.frame())
+            if (move % 7 == 0) deck.answer()
+        }
+        deck.answer()
+        deck.answer()
+        assertEquals("seek yard 200", decks.story.last())
+        assertEquals(200, deck.shown)
+        assertEquals(PlaybackState.Paused(200), film.state.value)
+        val asked = decks.story.size
+        assertTrue(asked in 8..11, "$asked")
+        // The picture is right already: nothing more is asked for, and the film plays on from there.
+        film.seekTo(200)
+        assertEquals(asked, decks.story.size)
+        film.play()
+        now += 1_000
+        assertEquals(224, film.frame())
+    }
+
+    @Test
+    fun playInTheMiddleOfADragStartsWhereTheFingerWas() {
+        val film = open("yard")
+        val deck = checkNotNull(decks.of(film)).apply { lazy = true }
+        film.seekTo(10)
+        film.seekTo(120)
+        film.play()
+        now += 50
+        deck.answer()
+        now += 50
+        assertEquals(122, film.frame())
+        deck.answer()
+        now += 1_000
+        assertEquals(deck.shown, film.frame())
+        assertTrue(film.frame() in 144..147, "${film.frame()}")
+    }
+
+    @Test
+    fun aDecoderThatNeverAnswersIsGivenUpForStills() {
+        val film = open("yard").apply { play() }
+        checkNotNull(decks.of(film)).lazy = true
+        film.seekTo(48)
+        now += 1_500
+        assertEquals(84, film.frame())
+        assertTrue(film.live.value)
+        now += 1_000
+        assertEquals(108, film.frame())
+        assertFalse(film.live.value)
+        assertEquals(PlaybackState.Playing, film.state.value)
+        assertEquals(listOf("yard: NO_ANSWER"), log)
+    }
+
+    @Test
+    fun afterAFailureTheLighterSizeIsTried() {
+        val film = open("yard").apply { play() }
+        checkNotNull(decks.of(film)).events.lost("CODEC")
+        assertFalse("small" in decks.story)
+        film.play()
+        assertEquals(listOf("small", "load yard 0"), decks.story.takeLast(2))
+    }
+
+    @Test
+    fun beforeAndAfterEveryChangeNoMoreAreHeldThanIsSaid() {
+        ClipRole.entries.forEach { open(it.name.lowercase(), it) }
+        decks.said = { engine.decoders.value }
+        for (count in listOf(2, 0, 3, 1, 2, 0, 1)) {
+            engine.permit(count)
+            assertEquals(count, decks.live.size)
+            assertEquals(count, engine.decoders.value)
+        }
+    }
+
+    @Test
+    fun anotherFilmThanTheOneThatWaitsIsNotTakenForIt() {
+        val waits = open("gate", ClipRole.NEXT)
+        val main = open("yard")
+        assertEquals("yard", main.clip.assetId.value)
+        assertTrue(engine.at(ClipRole.NEXT) === waits && !waits.closed)
+        assertEquals("load yard 0", decks.story.last())
+        assertTrue(open("gate") === waits)
+        assertTrue(main.closed)
+        assertNull(engine.at(ClipRole.NEXT))
+    }
+
+    @Test
+    fun aDeckTooFarAheadIsBroughtBackToTheClock() {
+        for ((early, stands) in listOf(2 to 26, 3 to 24, 40 to 24)) {
+            val film = open("yard").apply { play() }
+            now += 1_000
+            checkNotNull(decks.of(film)).early = early
+            film.pause()
+            assertEquals(PlaybackState.Paused(stands), film.state.value)
+            assertEquals(stands, decks.of(film)?.shown)
+        }
+    }
+
+    @Test
+    fun aFilmThatLosesItsDecoderGoesOnFromWhatWasLastSeen() {
+        val slow = DriftDecks({ now }, Fault(pace = 0.5))
+        val engine = StudioVideo(1, VideoHost(slow, voice, { now }, log::add))
+        val film = engine.open(film("yard"))
+        slow.poll()
+        film.play()
+        now += 2_000
+        engine.permit(0)
+        assertEquals(24, film.frame())
+        now += 1_000
+        assertEquals(48, film.frame())
+    }
+
+    @Test
+    fun aFilmDuringACallIsSilentUntilPlayIsPressedAgain() {
+        voice.free = false
+        val film = open("yard").apply { play() }
+        val deck = checkNotNull(decks.of(film))
+        assertEquals(PlaybackState.Playing, film.state.value)
+        assertEquals(0f, deck.gain)
+        voice.free = true
+        now += 1_000
+        film.seekTo(100)
+        now += 1_000
+        assertEquals(124, film.frame())
+        assertEquals(0f, deck.gain)
+        film.pause()
+        film.play()
+        assertEquals(1f, deck.gain)
+    }
+
+    @Test
+    fun whoeverAsksForThePieceBeforeTheFrameHearsTheSame() {
+        for (permits in 0..1) {
+            engine.permit(permits)
+            val film = engine.sequence(film("yard"))
+            film.next(film("street"))
+            film.play()
+            now += 1_000_000
+            assertEquals("street", film.current.value.value, "$permits")
+        }
+    }
+
+    @Test
     fun onlyBadNumbersOrNoFileAreAFailure() {
         for (bad in listOf(film("a").copy(fps = 0), film("a").copy(hasSmall = false))) {
             assertIs<PlaybackState.Failed>(engine.open(bad).state.value)

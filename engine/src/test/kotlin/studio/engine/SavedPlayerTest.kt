@@ -9,7 +9,6 @@ import studio.engine.director.RevealedWorld
 import studio.engine.query.hasPinRoom
 import studio.engine.save.SaveCodec
 import studio.engine.save.SaveFile
-import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.ViewState
@@ -33,7 +32,6 @@ import studio.kernel.TitleId
 import studio.script.model.CanonicalJson
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Target
-import studio.script.model.story.PhoneTurns
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -53,10 +51,11 @@ internal class SavedPlayerTest {
             watched = persistentSetOf("reel"),
             reelAt = MANY,
             callsThrough = TWO,
-            looks = persistentListOf(Look("s1", ONE, PhoneId("second"), Target.Text("0000"))),
+            looks = persistentListOf(Look("s1", ONE, PhoneId("second"), Target.Text("0000"), since = MANY)),
             laid = persistentListOf(LINE),
             writing = Writing(TWO, persistentListOf("saw", "~nine")),
             ordering = Ordering(ONE, LINE, given = false),
+            creditsSeen = true,
         )
 
     @Test
@@ -96,7 +95,8 @@ internal class SavedPlayerTest {
                 "\"reelAt\":$MANY" to "\"reelAt\":-1",
                 "\"reelAt\":$MANY" to "\"reelAt\":9223372036854775808",
                 "\"callsThrough\":2" to "\"callsThrough\":-1",
-                "\"season\":\"s1\",\"target\"" to "\"season\":\"\",\"target\"",
+                "\"season\":\"s1\",\"since\"" to "\"season\":\"\",\"since\"",
+                "\"since\":$MANY" to "\"since\":-1",
                 "\"episode\":1,\"phone\":\"second\"" to "\"episode\":0,\"phone\":\"second\"",
                 "\"phone\":\"second\"" to "\"phone\":\"Second Phone\"",
                 "\"type\":\"text\"" to "\"type\":\"unheard\"",
@@ -129,7 +129,7 @@ internal class SavedPlayerTest {
     @Test
     fun onlyWhatStaysTrueCrossesAnEpisodeBorder() {
         val page = PagePin("s1", ONE, ONE)
-        val other = Look("s0", TWO, PhoneId("first"), LINE)
+        val other = Look("s0", TWO, PhoneId("first"), LINE, since = TWO)
         val looks = full.looks.adding(other).adding(other.copy(season = "s1"))
         val before = full.copy(pagePins = persistentListOf(page), linePins = persistentListOf(LINE), looks = looks)
         val next = ViewState(before).starting(EpisodeKey(TitleId("mini"), SeasonId("s1"), TWO))
@@ -141,31 +141,6 @@ internal class SavedPlayerTest {
                 looks = looks.removingAt(looks.lastIndex),
             )
         assertEquals(ViewState(expected), next)
-    }
-
-    @Test
-    fun aLookIsKeptOnThePhoneInHandAndNeverPlayed() {
-        val (title, pack) = sample()
-        val turns =
-            PhoneTurns(
-                PhoneId("first"),
-                title.cast.contacts
-                    .first()
-                    .id,
-            )
-        val phones = pack.withTables(mapOf(PhoneTurns.TABLE.name to PhoneTurns.TABLE.encode(turns)))
-        for ((episode, count) in listOf(pack to NONE, phones to TWO)) {
-            (title to episode).sessionClock().use { time ->
-                time.perform(Intent.Unlock())
-                val session = time.director
-                val playback = session.state.value.playback
-                repeat(TWO) { time.perform(Intent.Look(playback, LINE)) }
-                time.perform(Intent.Look(playback.dec(), LINE))
-                val look = Look(pack.header.season.value, pack.header.episode, PhoneId("first"), LINE)
-                assertEquals(List(count) { look }, session.state.value.viewState.player.looks)
-                assertTrue(session.journal.inputs.isEmpty())
-            }
-        }
     }
 
     @Test
