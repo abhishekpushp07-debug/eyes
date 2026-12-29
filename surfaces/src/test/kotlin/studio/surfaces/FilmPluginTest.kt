@@ -28,6 +28,7 @@ import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.SeasonId
 import studio.kernel.StoryDate
+import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.kernel.TitleId
 import studio.media.video.api.ClipPlayback
@@ -54,10 +55,14 @@ import studio.script.model.ir.OptionDef
 import studio.script.model.ir.PackHeader
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
+import studio.script.model.ir.SpanTarget
+import studio.script.model.ir.Stretch
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.FilmTable
 import studio.surfaces.film.FilmPlugin
+import studio.surfaces.film.KeptLook
+import studio.surfaces.film.kept
 import studio.testkit.VirtualDirector
 import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.SurfaceHost
@@ -193,6 +198,25 @@ internal class FilmPluginTest {
             open = false
             turn(3)
             assertEquals(listOf(null, null), listOf(ClipRole.MAIN, ClipRole.SECOND).map(engine::at))
+        }
+
+    @Test
+    fun whatWasKeptIsDrawnOnlyFromWhatHasCome() =
+        asked { session ->
+            val now = session.state.value
+            val yard = Yard.film.id
+            assertTrue(now.kept(Moment(yard, 239)) is KeptLook.Frame)
+            assertTrue(now.kept(Stretch(yard, 60, 239)) is KeptLook.Part)
+            val strange =
+                listOf(
+                    Moment(yard, 240),
+                    Stretch(yard, 60, 240),
+                    Moment(Yard.second.id, 5),
+                    Stretch(Yard.second.id, 5, 9),
+                    SpanTarget(StoryInstant(0), StoryInstant(5), "north"),
+                    SpanTarget(StoryInstant(0), StoryInstant(5)),
+                )
+            assertEquals(strange.map { null }, strange.map(now::kept))
         }
 
     @Test

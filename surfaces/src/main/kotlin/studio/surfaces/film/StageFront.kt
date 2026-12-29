@@ -64,9 +64,10 @@ internal class StageFront(
     }
 }
 
-private fun FilmDef.still(
+/** What stands for this frame while no decoder shows it. What is [standing] there already is not changed for a shake. */
+internal fun FilmDef.still(
     frame: Int,
-    standing: StageStill?,
+    standing: StageStill? = null,
 ): StageStill {
     val strip = stills.strip
     val begins = { cell: Int -> strip.frameOf(cell, size.frames) }
