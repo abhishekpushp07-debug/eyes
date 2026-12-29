@@ -8,7 +8,8 @@ import java.util.concurrent.RejectedExecutionException
  * One tier's decoded images. The budget covers retained values and outstanding reservations.
  * The host supplies physical pixel bounds and pins visible images with distance zero.
  * A decoder starts with four bytes per output pixel and must call grow before each extra
- * allocation. It releases partial work before returning null or throwing.
+ * allocation. It releases partial work before returning null or throwing. Bitmap decoders
+ * supply inspectRaster from the returned bitmap, independently of the requested options.
  */
 internal class SizedDecode<I : Any>(
     private val limit: Long,
@@ -16,6 +17,7 @@ internal class SizedDecode<I : Any>(
     private val allocationBytes: (I) -> Long,
     private val aggregateLimit: Long = limit,
     private val discard: (I) -> Unit = {},
+    private val inspectRaster: ((I) -> Raster)? = null,
     private val decode: (request: Request, grow: (Long) -> Boolean) -> I?,
 ) {
     init {
@@ -44,6 +46,8 @@ internal class SizedDecode<I : Any>(
         val source: Size,
     )
 
+    data class Raster(val width: Int, val height: Int, val hardware: Boolean)
+
     /** Half-open region in original source pixels, supplied by the viewport. */
     data class Tile(
         val left: Int,
@@ -57,6 +61,12 @@ internal class SizedDecode<I : Any>(
         val tile: Tile?,
         val hardware: Boolean,
     ) {
+        fun accepts(raster: Raster): Boolean {
+            if (raster.hardware && !hardware) return false
+            if (tile != null) return raster.width == tile.size.width && raster.height == tile.size.height
+            return raster.width in 1..output.width && raster.height in 1..output.height
+        }
+
         /** Smallest uniform integer stride whose ceil-rounded raster fits the reserved output. */
         val sampleStep: Int
             get() = if (tile != null) 1 else 1 + maxOf(
@@ -287,8 +297,13 @@ internal class SizedDecode<I : Any>(
             }
             try {
                 val actual = allocationBytes(image)
+                val raster = inspectRaster?.invoke(image)
                 synchronized(lock) {
                     if (!open || actual !in 1..charged) return null
+                    if (raster != null && !request.accepts(raster)) {
+                        unreadable = true
+                        return null
+                    }
                     open = false
                     retained[request] = Entry(image, actual, raw)
                     used -= charged - actual

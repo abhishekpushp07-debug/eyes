@@ -9,6 +9,12 @@ It rounds up the larger ratio so the decoded raster fits the reserved box even w
 dimensions do not divide evenly. Validate the source dimensions before allocating. For a tile,
 apply the source region first and use the full-resolution step of one.
 
+For bitmap decoders, supply `inspectRaster` with the returned width, height and hardware state.
+Only opaque values such as test byte arrays omit this check. A non-tile can be smaller after sampling.
+Tiles must match the requested dimensions exactly. A hardware bitmap is rejected when a shader
+or the platform requires software. These mismatches discard the result before refunding the
+reservation and report a broken image to active bindings. A later bind can retry.
+
 ## Reusable views
 
 Create a `Binding` per view with the decode executor, a serial host executor and a synchronous display
@@ -42,7 +48,7 @@ Reserve every extra chunk before allocation and release partial work on failure.
 the backing allocation and discard rejected results. A late overrun can be refused for retention, but
 its transient peak has already occurred.
 
-Twenty-seven tests use synthetic sources, JVM array lengths and controlled queues. They include
+Twenty-nine tests use synthetic sources, JVM array lengths and controlled queues. They include
 a twelve-picture scroll, the 122,880-byte exact fit and excesses of 1, 2,304 and 6,400 bytes. The host
 tests reject a 321-byte backing on a 320-byte reservation and refund 32 bytes for a 288-byte backing.
 They also share a tile while a second visible image stays pinned, reject a pan at capacity, then resume
@@ -59,6 +65,9 @@ Each read returns 1,488 bytes of its 45,000-byte reservation. The peak including
 A missing reader, truncated header and mismatched dimensions each report a broken image, release
 the reservation and allow the next bind to retry. The stride test covers a short axis that needs
 a larger step and a source with an Int.MAX_VALUE dimension.
+For an 8 × 8 request, 9 × 7 and 7 × 9 buffers each fit in 256 bytes but exceed one axis. Both
+are refused, along with a 7 × 7 result for an 8 × 8 tile. A hardware-state double exercises
+platform and shader refusals, the retained charge during discard and the software retry.
 
 Only the decoded pixel buffers count here. The fixture, compressed source and codec scratch space are
 outside this measurement. The JDK reader is test-only. Android bitmap allocationByteCount, hardware

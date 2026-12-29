@@ -11,6 +11,7 @@ import org.junit.Test
 import studio.media.image.PreviewFirst
 import studio.media.image.SizedDecode
 import studio.media.image.SizedDecode.Picture
+import studio.media.image.SizedDecode.Raster
 import studio.media.image.SizedDecode.Request
 import studio.media.image.SizedDecode.Size
 import studio.media.image.SizedDecode.Tile
@@ -154,6 +155,7 @@ internal class SizedDecodeTest {
     }
 
     private fun imageBytes(image: BufferedImage) = (image.raster.dataBuffer as DataBufferInt).data.size * 4L
+    private fun imageRaster(image: BufferedImage) = Raster(image.width, image.height, hardware = false)
 
     private fun readImage(bytes: ByteArray, request: Request): BufferedImage? =
         MemoryCacheImageInputStream(ByteArrayInputStream(bytes)).use { input ->
@@ -175,6 +177,63 @@ internal class SizedDecodeTest {
         }
 
     @Test
+    fun fittingBytesCannotHideAnOversizedAxisOrAResampledTile() {
+        val side = Size(8, 8)
+        val tile = Tile(2040, 2040, side)
+        val outputs = ArrayDeque(listOf(Size(9, 7), Size(7, 9), Size(7, 7), side))
+        var discarded = 0
+        var broken = 0
+        var displayed: BufferedImage? = null
+        val cache = SizedDecode<BufferedImage>(
+            256, false, ::imageBytes, discard = { discarded++ }, inspectRaster = ::imageRaster,
+        ) { _, _ ->
+            val size = outputs.removeFirst()
+            BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB)
+        }
+        val view = cache.Binding({ it.run() }, { it.run() }, onBroken = { broken++ }) { displayed = it }
+        cache.viewport(mapOf(photo.id to 0))
+        repeat(3) {
+            if (it < 2) view.bind(photo, side) else view.bindViewer(photo, side, 3.0, tile)
+            assertNull(displayed)
+            assertEquals(it + 1, discarded)
+            assertEquals(discarded, broken)
+            assertEquals(0L, cache.accountedBytes)
+        }
+        view.bindViewer(photo, side, 3.0, tile)
+        assertEquals(256L, imageBytes(checkNotNull(displayed)))
+        assertSame(displayed, cache.viewer(photo, side, 3.0, tile))
+        assertEquals(256L, cache.accountedBytes)
+    }
+
+    @Test
+    fun hardwareResultMustRespectThePlatformAndShaderEvenWhenBytesFit() {
+        for (allowed in listOf(false, true)) {
+            val side = Size(8, 8)
+            val hardware = Raster(8, 8, hardware = true)
+            val software = hardware.copy(hardware = false)
+            val outputs = ArrayDeque(listOf(hardware, software, hardware))
+            var discarded = 0
+            lateinit var cache: SizedDecode<Raster>
+            cache = SizedDecode(
+                256, allowed, { 256L }, inspectRaster = { it },
+                discard = {
+                    assertSame(hardware, it)
+                    assertEquals(256L, cache.accountedBytes)
+                    discarded++
+                },
+            ) { _, _ -> outputs.removeFirst() }
+            assertNull(cache.slot(photo, side, shader = allowed))
+            assertEquals(1, discarded)
+            assertEquals(0L, cache.accountedBytes)
+            assertSame(software, cache.slot(photo, side, shader = allowed))
+            assertSame(software, cache.slot(photo, side, shader = allowed))
+            if (allowed) assertSame(hardware, cache.slot(photo, side))
+            assertEquals(1, discarded)
+            assertEquals(256L, cache.accountedBytes)
+        }
+    }
+
+    @Test
     fun missingReaderTruncatedHeaderAndWrongSourceSizeReleaseTheReservationForRetry() {
         val side = Size(8, 8)
         val picture = Picture("small", side)
@@ -183,7 +242,7 @@ internal class SizedDecodeTest {
         val inputs = ArrayDeque(listOf(byteArrayOf(0), good.copyOf(8), wrong, good))
         var broken = 0
         var shown: BufferedImage? = null
-        val cache = SizedDecode<BufferedImage>(256, false, ::imageBytes) { request, _ ->
+        val cache = SizedDecode<BufferedImage>(256, false, ::imageBytes, inspectRaster = ::imageRaster) { request, _ ->
             readImage(inputs.removeFirst(), request)
         }
         val view = cache.Binding({ it.run() }, { it.run() }, onBroken = { broken++ }) { shown = it }
@@ -213,7 +272,9 @@ internal class SizedDecodeTest {
         }
         val starts = IntArray(12)
         val limit = 180_000L
-        val cache = SizedDecode<BufferedImage>(limit, false, ::imageBytes) { request, _ ->
+        val cache = SizedDecode<BufferedImage>(
+            limit, false, ::imageBytes, inspectRaster = ::imageRaster,
+        ) { request, _ ->
             val index = request.picture.id.toInt()
             starts[index]++
             assertEquals(Size(150, 75), request.output)
@@ -250,7 +311,9 @@ internal class SizedDecodeTest {
         val worker = Executors.newSingleThreadExecutor()
         val host = Executors.newSingleThreadExecutor()
         val requests = mutableListOf<Request>()
-        val cache = SizedDecode<BufferedImage>(65_536, false, ::imageBytes, aggregateLimit = 65_600) { request, _ ->
+        val cache = SizedDecode<BufferedImage>(
+            65_536, false, ::imageBytes, aggregateLimit = 65_600, inspectRaster = ::imageRaster,
+        ) { request, _ ->
             requests.add(request)
             readImage(png, request)
         }
