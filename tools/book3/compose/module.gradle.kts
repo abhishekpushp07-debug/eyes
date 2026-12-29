@@ -25,13 +25,17 @@ dependencies {
             "api"(libs.coroutines.test)
             "runtimeOnly"("org.jetbrains.skiko:skiko-awt-runtime-linux-x64:0.9.4.2")
         }
-        ":surfaces" -> "api"(project(":ui:phone"))
+        ":media:video" -> listOf(project(":script:model"), libs.coroutines.core).forEach { "api"(it) }
+        ":surfaces" -> listOf(project(":ui:phone"), project(":media:video")).forEach { "api"(it) }
     }
 }
 
 if (ui) {
     apply(plugin = "org.jetbrains.kotlin.plugin.compose")
-    dependencies { "api"(project(":stand")) }
+    dependencies {
+        "api"(project(":stand"))
+        "testImplementation"(libs.kotlin.test)
+    }
     // Files that need a phone: a file of the same path in instead/ takes its place, one named in without.txt has none.
     val instead = rootDir.resolve("instead/" + path.trim(':').replace(':', '/'))
     val names = { name: String -> rootDir.resolve(name).readLines().filter { it.startsWith("$path ") }.map { it.split(' ')[1] } }
@@ -47,6 +51,7 @@ if (ui) {
     val desk = rootDir.resolve("tests/" + path.trim(':').replace(':', '/'))
     kotlin.sourceSets.test {
         kotlin.srcDir(desk)
+        kotlin.srcDir("src/testDebug/kotlin")
         kotlin.include { it.isDirectory || it.file.startsWith(desk) || it.path in tests }
     }
     val fonts = rootProject.tasks.named("fonts")

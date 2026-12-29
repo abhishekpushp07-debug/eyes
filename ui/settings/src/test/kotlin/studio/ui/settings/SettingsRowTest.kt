@@ -1,6 +1,7 @@
 package studio.ui.settings
 
 import android.view.View.MeasureSpec
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewRootForTest
@@ -35,18 +36,50 @@ internal class SettingsRowTest {
                     }
                 }
             }
-            val shown =
-                view.controls().single { node ->
-                    node.config
-                        .getOrNull(SemanticsProperties.Text)
-                        .orEmpty()
-                        .any { it.text == "Sample row" } &&
-                        SemanticsActions.OnClick in node.config
-                }
-            val click = checkNotNull(shown.config.getOrNull(SemanticsActions.OnClick)?.action)
-            assertTrue(click())
+            assertTrue(view.tap("Sample row"))
             assertEquals(listOf("row"), tapped)
         }
+    }
+
+    /** Two phases frame the library, one inside the other, and each adds its own line. */
+    @Test
+    fun rowsFromTwoFramesStandTogetherAndEachAnswersItsOwnTap() {
+        val tapped = mutableListOf<String>()
+        frames.mount { view ->
+            view.setContent {
+                StudioTheme {
+                    AddedRow("Outer row", tapped::add) {
+                        AddedRow("Inner row", tapped::add) {
+                            SettingsScreen(HubSettings(), persistentListOf(), {}, {}, {})
+                        }
+                    }
+                }
+            }
+            for (name in listOf("Outer row", "Inner row")) assertTrue(view.tap(name))
+            assertEquals(listOf("Outer row", "Inner row"), tapped)
+        }
+    }
+
+    @Composable
+    private fun AddedRow(
+        name: String,
+        onTap: (String) -> Unit,
+        content: @Composable () -> Unit,
+    ) {
+        val row = SettingsRow(name, "Opens a page.", "Open") { onTap(name) }
+        CompositionLocalProvider(LocalSettingsRows provides LocalSettingsRows.current.adding(row), content)
+    }
+
+    private fun ComposeView.tap(name: String): Boolean {
+        val shown =
+            controls().single { node ->
+                node.config
+                    .getOrNull(SemanticsProperties.Text)
+                    .orEmpty()
+                    .any { it.text == name } &&
+                    SemanticsActions.OnClick in node.config
+            }
+        return checkNotNull(shown.config.getOrNull(SemanticsActions.OnClick)?.action)()
     }
 
     private fun ComposeView.controls() =

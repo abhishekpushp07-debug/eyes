@@ -16,7 +16,7 @@ internal fun readBooks(
     seasons: List<CheckedSeason>,
     tables: List<WriterTable<*>>,
 ): Outcome<StoryData> {
-    val data = StoryDataReader(StoryNames(title, seasons.map { it.tree }), TitleLines(seasons))
+    val data = StoryDataReader(StoryNames(title, seasons.map { it.tree }), TitleLines(seasons), ofTitle = true)
     for ((name, path) in title.book) {
         val file = "book/$name.toml"
         val table = tables.find { it.table.name == name }

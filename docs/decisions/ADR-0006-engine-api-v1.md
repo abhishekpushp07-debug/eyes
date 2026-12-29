@@ -6,7 +6,7 @@ Accepted on 24 December 2026. The filename follows P11.24. ADR-0006 already cove
 
 Use the session, intents, visible rows, cues and storage ports for gameplay. Let simulation, the writer CLI and replay tests use full worlds and journals. Keep execution frames internal and keep unseen outcomes out of presentation types.
 
-The version 1 ceiling was 90 hand-written top-level public types; [ADR-3051](ADR-3051-room-for-book-3.md) raises it to 120. This inventory contains 106. `EngineApiTest` excludes nested and generated classes and the eight known Kotlin file facades from the ceiling. It compares all 348 JVM entries with this list and the [API guide](../engine-api.md). The engine's unfiltered binary dump remains the compatibility baseline.
+The version 1 ceiling was 90 hand-written top-level public types; [ADR-3051](ADR-3051-room-for-book-3.md) raises it to 120. This inventory contains 114. `EngineApiTest` excludes nested and generated classes and the eight known Kotlin file facades from the ceiling. It compares all 377 JVM entries with this list and the [API guide](../engine-api.md). The engine's unfiltered binary dump remains the compatibility baseline.
 
 The app and platform use only `studio.engine.world.EpisodeKey` in shipping Android sources. Chat and phone keep their existing named inputs, visible row and media types. Replay is restricted to tests in both modules. `checkPurity` freezes the current imports and fully qualified names in `studio.engine.vm` and `studio.engine.world` by module and source set. Debug replay and tests receive their own smaller lists. New Android modules start with no access to these packages.
 
@@ -15,6 +15,12 @@ Files and evidence read revealed rows. The notebook also identifies the episode 
 Additive changes are free. A removal or a change of meaning requires the owner's approval and a higher `EngineApi.CURRENT`. Each title declares the API version it requires. Check compatibility on load and exercise affected consumers before accepting a change.
 
 ## Public JVM inventory
+
+### bench (3)
+
+- `studio.engine.bench.Clarity`
+- `studio.engine.bench.HearingKt`
+- `studio.engine.bench.Mix`
 
 ### director (49)
 
@@ -81,8 +87,16 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.find.Finds$Place`
 - `studio.engine.find.Finds$Span`
 
-### paper (5)
+### paper (13)
 
+- `studio.engine.paper.Composition`
+- `studio.engine.paper.Composition$Line`
+- `studio.engine.paper.Composition$Missing`
+- `studio.engine.paper.Composition$Place`
+- `studio.engine.paper.Composition$Sentence`
+- `studio.engine.paper.Signing`
+- `studio.engine.paper.StatementReader`
+- `studio.engine.paper.Writing`
 - `studio.engine.paper.WrittenPaper`
 - `studio.engine.paper.WrittenPaper$Kind`
 - `studio.engine.paper.WrittenPaper$Line`
@@ -152,7 +166,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.query.ThreadRow`
 - `studio.engine.query.Timeline`
 
-### save (10)
+### save (11)
 
 - `studio.engine.save.AtomicFile`
 - `studio.engine.save.AtomicStore`
@@ -164,8 +178,9 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.save.SaveFile`
 - `studio.engine.save.SaveFile$$serializer`
 - `studio.engine.save.SaveFile$Companion`
+- `studio.engine.save.SaveSlot`
 
-### session (72)
+### session (86)
 
 - `studio.engine.session.CallSelectorKt`
 - `studio.engine.session.CallState`
@@ -190,6 +205,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.session.Intent$Focus`
 - `studio.engine.session.Intent$Hurry`
 - `studio.engine.session.Intent$ImportSave`
+- `studio.engine.session.Intent$Look`
 - `studio.engine.session.Intent$Pause`
 - `studio.engine.session.Intent$Play`
 - `studio.engine.session.Intent$Read`
@@ -205,6 +221,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.session.Intent$Unlock`
 - `studio.engine.session.Intent$View`
 - `studio.engine.session.Intent$View$Companion`
+- `studio.engine.session.Intent$Watch`
 - `studio.engine.session.Loader`
 - `studio.engine.session.PackSource`
 - `studio.engine.session.PackSourceKt`
@@ -233,26 +250,39 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.session.ViewState$Draft`
 - `studio.engine.session.ViewState$Draft$$serializer`
 - `studio.engine.session.ViewState$Draft$Companion`
+- `studio.engine.session.ViewState$Look`
+- `studio.engine.session.ViewState$Look$$serializer`
+- `studio.engine.session.ViewState$Look$Companion`
+- `studio.engine.session.ViewState$Ordering`
+- `studio.engine.session.ViewState$Ordering$$serializer`
+- `studio.engine.session.ViewState$Ordering$Companion`
 - `studio.engine.session.ViewState$PagePin`
 - `studio.engine.session.ViewState$PagePin$$serializer`
 - `studio.engine.session.ViewState$PagePin$Companion`
+- `studio.engine.session.ViewState$PhoneView`
+- `studio.engine.session.ViewState$PhoneView$$serializer`
+- `studio.engine.session.ViewState$PhoneView$Companion`
 - `studio.engine.session.ViewState$Player`
 - `studio.engine.session.ViewState$Player$$serializer`
 - `studio.engine.session.ViewState$Player$Companion`
+- `studio.engine.session.ViewState$Writing`
+- `studio.engine.session.ViewState$Writing$$serializer`
+- `studio.engine.session.ViewState$Writing$Companion`
 
-### sitting (9)
+### sitting (10)
 
 - `studio.engine.sitting.ChainVerdict`
 - `studio.engine.sitting.ChainVerdict$Companion`
 - `studio.engine.sitting.ChainVerdict$SameVoice`
 - `studio.engine.sitting.ChainVerdict$Stands`
 - `studio.engine.sitting.ChainVerdict$TooFew`
+- `studio.engine.sitting.SittingReader`
 - `studio.engine.sitting.SittingView`
 - `studio.engine.sitting.SittingView$Custody`
 - `studio.engine.sitting.SittingView$Exhibit`
 - `studio.engine.sitting.SittingView$Move`
 
-### social (11)
+### social (13)
 
 - `studio.engine.social.Social`
 - `studio.engine.social.Social$Change`
@@ -261,6 +291,8 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.social.Social$Feed`
 - `studio.engine.social.Social$Line`
 - `studio.engine.social.Social$Note`
+- `studio.engine.social.Social$Past`
+- `studio.engine.social.Social$Past$Companion`
 - `studio.engine.social.Social$PostView`
 - `studio.engine.social.Social$StoryView`
 - `studio.engine.social.Social$Thing`
