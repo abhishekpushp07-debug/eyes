@@ -12,8 +12,8 @@ holds 250 ms and more behind the faders. That a drag would stutter is reasoned f
 ## Decision
 
 For this one player `MediaCodec` decodes the file once, from front to end, into a file of plain frames. `BenchTape` plays from
-any place in it, `LayerMix` makes two ears of the layers, and our own `AudioTrack` with 60 ms on the way brings them out. The
-decoder is the phone's own, there is no new dependency. Everything else keeps Media3.
+any place in it, `LayerMix` makes two ears of the layers, and our own `AudioTrack` with 80 to 120 ms on the way brings them
+out. The decoder is the phone's own, there is no new dependency. Everything else keeps Media3.
 
 - The layers are kept at 24 kHz. Up to 9 kHz nothing is lost and what folds back below 8 kHz is 55 dB down. White hiss loses
   0.8 dB(A), pink noise 0.2 (computed). The pictures end at 8 kHz.
@@ -39,8 +39,15 @@ decoder is the phone's own, there is no new dependency. Everything else keeps Me
   opens without sound. The pictures move under the finger and the words stand beside them, the written road, and every
   question can be answered there.
 - The quirks of decoders that Media3 knows are ours here. The file is therefore always the same: Opus, 48 kHz, packets of 20 ms.
-- From finger to ear: at most 20 ms until the next piece, 10 ms of ramp, 60 ms of track, and what the phone adds.
-- A small buffer runs dry sooner on a busy phone. One piece costs 0.05 ms of work on a desktop (JVM).
+- From finger to ear: at most 20 ms until the next piece, 80 to 120 ms of track, and what the phone adds. The ramp of 10 ms is
+  heard from its first sample on.
+- The track begins with what `getMinBufferSize` asks for, inside 80 to 120 ms, and gets 20 ms more each time it runs dry. 24 kHz
+  is no phone's own rate, so Android gives us no fast track but its ordinary mixer, which takes about 20 ms at a time and wants
+  two of them there. With 60 ms the thread had one such turn to spare. A track that runs dry puts a hole into the sweep, which
+  clicks at both edges. The place is not lost: ear and line stop together and go on together.
+- At 80 ms the way from finger to ear is 100 ms before the phone adds its own, at 120 ms it is 140. So a phone that needs the long
+  way misses the 120 ms of P62.13. A sweep without a hole goes before a sweep that answers 40 ms sooner.
+- One piece costs 0.05 ms of work on a desktop (JVM).
 - `LayerPcmTest`, `LayerMixTest`, `BenchTapeTest`, `BenchPlayerTest`, `PairTapeTest` and `BenchPairTest` hold everything except the
   calls into Android.
 
