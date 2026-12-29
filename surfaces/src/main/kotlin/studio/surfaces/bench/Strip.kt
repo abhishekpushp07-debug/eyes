@@ -38,6 +38,7 @@ import kotlinx.coroutines.launch
 import studio.kernel.Lexicon
 import studio.script.model.words.P62Words
 import studio.ui.kit.Studio
+import kotlin.math.abs
 import kotlin.math.roundToLong
 
 /**
@@ -55,6 +56,10 @@ internal class Reel(
 ) {
     var placeMs: Long by mutableLongStateOf(startMs)
         private set
+
+    /** The place as the reader says it. While the strip runs by itself it stays, or he would talk into what is to be heard. */
+    var toldMs: Long by mutableLongStateOf(startMs)
+        private set
     private var run: Job? = null
 
     /** A finger on the strip holds it still. True when it was moving, so that the finger has it at once. */
@@ -69,6 +74,7 @@ internal class Reel(
         val to = ms.coerceIn(within)
         if (to == placeMs) return
         placeMs = to
+        toldMs = to
         under(to)
     }
 
@@ -77,10 +83,16 @@ internal class Reel(
         placeMs = ms
     }
 
+    /** The player has stopped. */
+    fun stand() {
+        toldMs = placeMs
+    }
+
     /** A key has chosen a place: whatever still moved the strip is over. */
     fun jump(ms: Long) {
         run?.cancel()
         placeMs = ms
+        toldMs = ms
     }
 
     fun rest() = off()
@@ -225,7 +237,7 @@ private suspend fun PointerInputScope.point(
     reel.rest()
 }
 
-/** The reader hears the place while the strip runs or rests, and moves by one second at a time, or less if it has to [stop]. */
+/** The reader hears the place where the strip rests, and moves by one second at a time, or less if it has to [stop]. */
 @Composable
 internal fun Modifier.place(
     reel: Reel,
@@ -233,21 +245,25 @@ internal fun Modifier.place(
     words: Lexicon,
     stop: (here: Long, there: Long) -> Long,
 ): Modifier {
-    val tenths by remember(reel) { derivedStateOf { reel.placeMs / TENTH_MS } }
+    val told by remember(reel) { derivedStateOf { reel.toldMs / TENTH_MS * TENTH_MS } }
     return semantics {
         contentDescription = words.text(P62Words.PLACE)
-        stateDescription = words.spokenPlace(tenths * TENTH_MS)
+        stateDescription = words.spokenPlace(told)
         val seconds = lengthMs / SECOND_MS
         progressBarRangeInfo =
             ProgressBarRangeInfo(
-                (tenths * TENTH_MS).toFloat() / SECOND_MS,
+                told.toFloat() / SECOND_MS,
                 ORIGIN..lengthMs.toFloat() / SECOND_MS,
                 (seconds - NEXT).toInt().coerceAtLeast(FIRST),
             )
         setProgress { second ->
             if (!second.isFinite()) return@setProgress false
+            val asked = (second * SECOND_MS).roundToLong()
             reel.hold()
-            reel.move(stop(reel.placeMs, (second * SECOND_MS).roundToLong().coerceIn(START, lengthMs)))
+            // A swipe is counted from the place that was told. The strip may have run on since then.
+            val swipe = asked - told
+            val there = if (abs(swipe) <= SWIPE_MS) reel.placeMs + swipe else asked
+            reel.move(stop(reel.placeMs, there.coerceIn(START, lengthMs)))
             reel.rest()
             true
         }

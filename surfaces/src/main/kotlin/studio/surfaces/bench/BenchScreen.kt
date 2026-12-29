@@ -117,7 +117,7 @@ internal fun benchScreen(
             phone.titleSilent(),
             words,
         ).copy(broken = desk.run == BenchRun.BROKEN || desk.mute)
-    SideEffect { desk.byWords = reasons.unheard }
+    SideEffect { desk.byWords = reasons.byWords }
     val scene = rememberScene(desk.bench, desk.reel, phone.pictures)
     val side = Modifier.padding(horizontal = Studio.dimens.space16)
     val parts =

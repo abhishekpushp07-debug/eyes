@@ -229,6 +229,22 @@ internal class WrittenSoundTest {
         assertEquals(listOf(all, click), with(all, click, knock).ran(3_200L) { alone }.plain)
     }
 
+    /** His phone writes down what is said: then it is the words that he answers to, as long as he lets them stand there. */
+    @Test
+    fun captionsMakeAReaderOfHimAndAnAaAloneDoesNot() {
+        val captions = PhoneSays(captions = true)
+        assertEquals(
+            listOf(true, true, false, false, false),
+            listOf(
+                WordReasons(phone = PhoneSays(silent = true)),
+                WordReasons(phone = captions),
+                WordReasons(phone = captions, asked = false),
+                WordReasons(asked = true),
+                WordReasons(phone = PhoneSays(reader = true)),
+            ).map { it.byWords },
+        )
+    }
+
     private companion object {
         val languages = listOf("hi-Latn", "hi", "en")
     }

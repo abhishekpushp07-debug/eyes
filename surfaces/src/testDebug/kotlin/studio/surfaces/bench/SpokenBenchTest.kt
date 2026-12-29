@@ -3,6 +3,7 @@ package studio.surfaces.bench
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -15,6 +16,7 @@ import org.robolectric.annotation.Config
 import studio.engine.bench.Bench
 import studio.script.model.Words
 import studio.script.model.story.LayerKind
+import studio.script.model.story.SoundMark
 import studio.script.model.story.SoundTable
 import studio.script.model.words.P62Words
 import studio.surfaces.SpokenScreen
@@ -91,6 +93,36 @@ internal class SpokenBenchTest {
         assertTrue(high.last() - high.first() >= 16, "with something hidden there is one line more: $high")
     }
 
+    /** With large letters the last line may have no room, and it is usually the one that answers. */
+    @Test
+    fun wordsThatGoOnBeyondAnEdgeSaySoThere() {
+        for ((lines, all) in listOf(6 to false, 1 to true)) {
+            val rain = SoundMark("rain", 0L, 1_000L, List(lines) { "Rain" }.joinToString("\n"), 0)
+            val ink = Ink()
+            val scroll = ScrollState(0)
+            spokenScreen({
+                benchWords {
+                    Box {
+                        Box(Modifier.size(300.dp, 48.dp).then(ink.taken)) {
+                            writtenSound(BenchFixture.bench, Page(listOf(rain)), true, scroll = scroll)
+                        }
+                    }
+                }
+            }) {
+                fun signs(): List<Boolean> {
+                    ink.again()
+                    nodes()
+                    // The words stand on the left. In the middle there is nothing but the sign.
+                    val last = ink.high - 1
+                    return listOf(0..12, last - 12..last).map { ink.column(150, it) }
+                }
+                assertEquals(listOf(false, !all), signs(), "$lines lines")
+                scroll.dispatchRawDelta(4_000f)
+                assertEquals(listOf(!all, false), signs(), "$lines lines, at the end")
+            }
+        }
+    }
+
     @Test
     fun eachFaderSaysItsLevelAndFollowsTheReader() =
         bench {
@@ -115,6 +147,32 @@ internal class SpokenBenchTest {
             move(P62Words.PLACE, 15.9f)
             assertEquals(BenchFixture.CUT, desk.reel.placeMs)
             assertTrue(nodes().any { "The hum breaks off" in it.description })
+        }
+
+    /** Ten places a second over a sound that he wants to hear. He asks where he is by stopping, or by a swipe. */
+    @Test
+    fun whileTheStripRunsTheReaderDoesNotTalkOverIt() =
+        bench {
+            fun place() = named(P62Words.PLACE).state
+
+            fun runs(toMs: Long) {
+                audio.placeMs = toMs
+                nodes()
+                assertEquals(toMs, desk.reel.placeMs)
+            }
+            audio.run.value = BenchRun.RUNS
+            runs(16_200L)
+            assertEquals(words.spokenPlace(9_000L), place())
+            swipe(words.text(P62Words.PLACE), up = true)
+            assertEquals(
+                words.spokenPlace(17_200L),
+                place(),
+                "a second on from where it is, not from where he heard it last",
+            )
+            runs(18_700L)
+            assertEquals(words.spokenPlace(17_200L), place())
+            audio.run.value = BenchRun.RESTS
+            assertEquals(words.spokenPlace(18_700L), place())
         }
 
     @Test

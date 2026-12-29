@@ -11,7 +11,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties.LiveRegion
 import androidx.compose.ui.semantics.SemanticsProperties.Selected
 import androidx.compose.ui.semantics.SemanticsProperties.StateDescription
 import androidx.compose.ui.semantics.getOrNull
@@ -175,6 +177,28 @@ internal class TwoRoomsTest {
             reel.move(10_000L)
             assertEquals(listOf("A pump runs"), nodes().map { it.label }.filter { it in both })
             assertEquals(1, nodes().count { it.label == "Pick another recording" })
+        }
+    }
+
+    /** Somebody laughs at 9.5 s and the pump begins at 9.8. Here only the pump is told, so only it stops a swipe. */
+    @Test
+    fun aSwipeInARoomStopsWhereItsOwnWordsChangeAndSaysThemUnlessTheRoomIsHeard() {
+        val quiet = SoundMark("first", 0L, 9_800L, "Quiet", 2)
+        val loud = SoundMark("then", 9_800L, 20_000L, "A pump runs", 2)
+        val laugh = SoundMark("laugh", 9_500L, 9_700L, "Somebody laughs")
+        val bench = with(office.bench) { SoundBench(note, file, lengthMs, layers, listOf(quiet, loud, laugh)) }
+        for (heard in listOf(null, Heard.HERE)) {
+            lateinit var reel: Reel
+            spokenScreen({
+                val picture = office.side("One", 9_000L)
+                val here = remember { RoomSide("One", bench, picture.scene, picture.reel) }.also { reel = it.reel }
+                benchWords { twoRooms(here, null, { heard }, words = true, Modifier.fillMaxWidth().height(300.dp)) }
+            }) {
+                swipe("One", up = true)
+                assertEquals(9_800L, reel.placeMs)
+                val told = nodes().single { it.label == "A pump runs" }.config.getOrNull(LiveRegion)
+                assertEquals(LiveRegionMode.Polite.takeIf { heard == null }, told)
+            }
         }
     }
 

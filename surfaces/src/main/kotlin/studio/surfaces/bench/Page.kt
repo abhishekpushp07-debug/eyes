@@ -184,6 +184,9 @@ internal data class WordReasons(
     /** Not a sound reaches this player: the voices are off, the phone is mute, or the recording is [broken], for good or for now. */
     val unheard: Boolean get() = titleSilent || broken || phone.silent
 
+    /** What he answers to he has read: nothing else reaches him, or he has his phone write down what is said. */
+    val byWords: Boolean get() = unheard || (shown && phone.captions)
+
     /**
      * The word that says why nothing sounds. Files that are [gone] took the play key with them, so everybody is told. Of a bench
      * that is [mute] for now nobody hears who turned the sound off: they know where it is.

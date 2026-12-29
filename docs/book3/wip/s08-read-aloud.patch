@@ -1,0 +1,90 @@
+base: after the commits of s08-w3 and with ui/testkit/.../audit/ReadAloud.kt from S11. WAITS FOR THE JOIN. It has never run.
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt b/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt
+index d2f3a194..df1c8c26 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt
+@@ -26,6 +26,7 @@ import org.robolectric.Robolectric
+ import org.robolectric.Shadows.shadowOf
+ import studio.ui.kit.StudioTheme
+ import studio.ui.testkit.ShotConfig
++import studio.ui.testkit.audit.readAloud
+ import java.time.Duration
+ 
+ /** Re-fetch each semantics action from the latest composed frame. No pointer or model fallback. */
+@@ -94,6 +95,12 @@ internal class SpokenScreen(
+         return root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
+     }
+ 
++    /** What the phone's own reader finds, which may be less than there is. */
++    fun aloud(): List<String> {
++        nodes()
++        return screen.readAloud()
++    }
++
+     fun pick(label: String) {
+         val options = nodes().filter { it.clickable }
+         checkNotNull(options.singleOrNull { it.label == label }) {
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/ReadAloudTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/ReadAloudTest.kt
+new file mode 100644
+index 00000000..5d9d6298
+--- /dev/null
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/ReadAloudTest.kt
+@@ -0,0 +1,58 @@
++package studio.surfaces.bench
++
++import kotlinx.collections.immutable.toPersistentList
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.bench.Bench
++import studio.script.model.story.SoundTable
++import studio.surfaces.SpokenScreen
++import studio.surfaces.description
++import studio.surfaces.label
++import studio.surfaces.spokenScreen
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** Decision 85: what a finger can press must not silence what lies under it. Asked of the phone's own reader. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class ReadAloudTest {
++    @Test
++    fun theReaderFindsEverythingThatStandsOnTheBench() {
++        loudPhone()
++        for (form in listOf(Bench.Form.MOMENT, Bench.Form.SIDE, Bench.Form.CLOCK)) {
++            val desk = BenchDesk(BenchFixture.bench, BenchFixture.TONE)
++            spokenScreen({
++                benchWords { askedBench(desk, BenchFixture.phone(), form, SoundTable(emptyList(), knownHours)) {} }
++            }) {
++                everythingIsFound("$form as it opens")
++                desk.pin()
++                desk.lay(knownHours.first())
++                desk.set(desk.hands.turned(Hands.FULL))
++                everythingIsFound("$form with its answer")
++            }
++        }
++    }
++
++    @Test
++    fun theReaderFindsBothRooms() {
++        loudPhone()
++        val desks = listOf(office, officeAgain, garage).map { BenchDesk(it.bench) }
++        val rooms = RoomsDesk(desks.first())
++        spokenScreen({
++            benchWords { roomsPage(rooms, desks.drop(1).toPersistentList(), roomsPhone(), ::sentBy) {} }
++        }) {
++            everythingIsFound("one room")
++            rooms.choose(desks.last())
++            everythingIsFound("two rooms")
++        }
++    }
++
++    private fun SpokenScreen.everythingIsFound(seen: String) {
++        val there = nodes().filterNot { it.boundsInRoot.isEmpty }.map { it.description.ifEmpty { it.label } }
++        val spoken = there.filter(String::isNotEmpty)
++        assertTrue(spoken.size > 5, "$seen: $spoken")
++        assertEquals(spoken.sorted(), aloud().sorted(), seen)
++    }
++}

@@ -103,6 +103,27 @@ internal class SilenceTest {
         }
     }
 
+    /** The volume is up, but he reads. When he presses, the strip goes back to where the words began. */
+    @Test
+    fun whoReadsCaptionsStopsWhereTheWordsBeganAlthoughThePhoneIsLoud() {
+        volume(5)
+        shadowOf(phone.getSystemService(CaptioningManager::class.java)).setEnabled(true)
+        val audio = QuietAudio(START)
+        val desk = BenchDesk(BenchFixture.bench).apply { set(Hands(voice = Hands.NONE)) }
+        val asked = SoundTable(emptyList(), emptyList())
+        val phone = BenchFixture.phone({ _, _ -> audio }, wish = null)
+        spokenScreen({ benchWords { askedBench(desk, phone, Bench.Form.MOMENT, asked) {} } }) {
+            val words = Words.of("en")
+            press(words.text(P62Words.PLAY))
+            for (at in 7_000L..9_800L step 100) {
+                audio.placeMs = at
+                nodes()
+            }
+            press(words.text(P62Words.PAUSE))
+            assertTrue(desk.reel.placeMs in 8_000L..8_020L, "the tone is 26 signs long: ${desk.reel.placeMs}")
+        }
+    }
+
     /** A real phone writes the volume into its settings, and the bench listens there. */
     private fun volume(level: Int) {
         phone.getSystemService(AudioManager::class.java).setStreamVolume(AudioManager.STREAM_MUSIC, level, 0)
