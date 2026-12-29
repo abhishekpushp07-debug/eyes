@@ -1,0 +1,5 @@
+id,status,commit,date,checks,notes
+P64.01,built,325199bf0 80812f26d 0f7da9419,2026-12-29,"script:model 202 · engine 650 tests, 0 failed · detekt ktlint purity genericity","checked by W3: six bugs found and fixed with tests; the corrections of the lead wait for a second look"
+P64.07,built,df70b6074,2026-12-29,"script:compiler 342 tests; PackBudgetTest alone in silence 5 ms of 15","built by W2, checker W3"
+P64.19,built,578331eee,2026-12-29,"CallReelTest 4 · FilmTrackTest 6 · CallFilmTest 4 on S04's fake with look.sh","built by the lead, checker W1; the Android build has not compiled CallFilm: pending-build"
+P64.24,open,,2026-12-29,"robot 200 of 200 runs end, 37 of 37 instructions","first version of titles/_fixtures/p64; grows with each pocket"
