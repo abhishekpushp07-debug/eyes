@@ -49,6 +49,11 @@ public object Cases {
         val number: Int? = null,
     )
 
+    public data class Table(
+        val sentence: ClaimId?,
+        val papers: PersistentList<Target>,
+    )
+
     /** The one thing that the listener takes up. */
     public sealed interface Weak {
         /** Something is not held yet. What, and how much, is for the player to find. */
@@ -70,10 +75,16 @@ public object Cases {
         return Board(frame.listener(question), question.prompt, frame.sentences(question.index), papers)
     }
 
+    /** What lay on the table when the listener last refused it, also after the app was closed. */
+    public fun refused(
+        owner: TitleSession,
+        frame: SessionState,
+    ): Table? = OpenCase.of(owner, frame)?.refused()
+
     /**
      * Says the sentence with its papers under it. False means that this table cannot be said, and nothing has happened.
-     * [refused] is called when the listener is not satisfied, perhaps from the thread of the session. The table is
-     * the caller's own and stays as it lies.
+     * [refused] is called when the listener is not satisfied, perhaps from the thread of the session. Whoever lays the
+     * same table again hears the same, and it costs him nothing.
      */
     public fun lay(
         owner: TitleSession,
@@ -84,6 +95,10 @@ public object Cases {
     ): Boolean {
         val case = OpenCase.of(owner, frame) ?: return false
         val answer = case.answer(sentence, papers) ?: return false
+        if (case.isKnown(answer)) {
+            refused(case.weakPoint(sentence, papers))
+            return true
+        }
         val held = case.isHeld(answer)
         owner.playFrom(frame, Input.Submit(case.index, answer)) { accepted, _ ->
             if (accepted && !held) refused(case.weakPoint(sentence, papers))

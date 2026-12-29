@@ -1,13 +1,19 @@
 package studio.engine.query
 
+import kotlinx.collections.immutable.toPersistentList
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
-import studio.engine.vm.foreign
+import studio.engine.vm.Input
+import studio.engine.vm.declared
 import studio.engine.vm.matches
 import studio.engine.vm.matchesSource
 import studio.engine.vm.matchingOption
+import studio.engine.vm.messageRow
 import studio.engine.vm.papers
+import studio.engine.vm.refused
 import studio.engine.vm.selection
+import studio.engine.vm.settledBy
+import studio.engine.vm.table
 import studio.engine.world.Item
 import studio.kernel.AssetId
 import studio.kernel.Fold
@@ -58,9 +64,34 @@ internal class OpenCase private constructor(
         return answer(said?.claim, papers.toList()) != null
     }
 
-    /** One of the writer's options takes it and has not answered yet. */
-    fun isHeld(answer: Target): Boolean =
-        question.matchingOption(world.selection(answer) ?: answer).let { it != null && it !in attempt.tried }
+    fun isHeld(answer: Target): Boolean = option(answer) != null
+
+    /** The listener has refused this very table before. */
+    fun isKnown(answer: Target): Boolean {
+        if (option(answer) in attempt.tried) return true
+        val kept = world.refused(answer)
+        return submissions().any { it.target == kept }
+    }
+
+    /** The last table as he left it, with the words that its messages have on the screen now. */
+    fun refused(): Cases.Table? {
+        val last = submissions().lastOrNull()?.target ?: return null
+        val said = last as? Target.Against ?: question.settledBy(last)?.let(question::declared) as? Target.Against
+        val papers = last.table()?.items.orEmpty()
+        return Cases.Table(said?.claim, papers.mapNotNull(::onTable).toPersistentList())
+    }
+
+    private fun submissions(): List<Input.Submit> =
+        owner.journal.inputs
+            .filterIsInstance<Input.Submit>()
+            .filter { it.interaction == index }
+
+    private fun onTable(paper: Target): Target? {
+        val (thread, seq) = paper.messageRow() ?: return paper.takeIf(::shows)
+        return owner.visibleArgumentMessage(frame, thread, seq)
+    }
+
+    private fun option(answer: Target): Int? = question.matchingOption(heard(answer))
 
     /** One thing is said at a time, and in the words of the papers as he laid them. */
     fun weakPoint(
