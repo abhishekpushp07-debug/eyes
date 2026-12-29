@@ -16,6 +16,7 @@ import studio.engine.world.EpisodeResult
 import studio.engine.world.Item
 import studio.engine.world.SeasonState
 import studio.engine.world.World
+import studio.kernel.StoryDate
 import studio.kernel.ThreadId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
@@ -35,7 +36,7 @@ public data class HistoryItem(
 
 /** Only opened threads get row lists. Each completed episode is replayed once, on the first request. */
 internal class History(
-    private val title: TitlePack,
+    val title: TitlePack,
     private val load: suspend (EpisodeKey) -> EpisodePack?,
 ) {
     private val mutex = Mutex()
@@ -85,6 +86,9 @@ internal class History(
             episodes.take(key.episode.dec()).mapNotNull { it.end }.toPersistentList()
         }
 
+    /** When the season began, also when that evening tells another story now. Null when its pack is gone. */
+    suspend fun firstDay(): StoryDate? = mutex.withLock { episodes.firstOrNull()?.date }
+
     private suspend fun update(
         key: EpisodeKey,
         season: SeasonState,
@@ -98,7 +102,7 @@ internal class History(
             val number = index.inc()
             val episode = key.copy(episode = number)
             val pack = load(episode)
-            val transcript = pack?.let { replay(it, episode, season) } ?: EMPTY
+            val transcript = (pack?.let { replay(it, episode, season) } ?: EMPTY).copy(date = pack?.header?.date)
             episodes.add(transcript)
             priorCount += transcript.end?.revealed ?: NONE
         }
@@ -136,6 +140,7 @@ internal class History(
     private data class Transcript(
         val end: RevealedWorld?,
         val pages: List<NotebookPage> = emptyList(),
+        val date: StoryDate? = null,
     )
 
     private companion object {
