@@ -1,6 +1,9 @@
 package studio.ui.settings.panel
 
+import studio.panel.AfterAnswer
+import studio.panel.AfterQuestion
 import studio.panel.LostWhy
+import studio.script.model.words.P57AfterWords
 import studio.script.model.words.P57Words
 
 /** Which words belong to what was written down. */
@@ -24,5 +27,25 @@ internal object PanelKeys {
             CodeSays.Slip -> P57Words.CODE_SLIP
             CodeSays.NotThere -> P57Words.CODE_NONE
             CodeSays.OtherBuild -> P57Words.CODE_OTHER
+        }
+
+    fun of(question: AfterQuestion): String =
+        when (question) {
+            AfterQuestion.NEXT_TONIGHT -> P57AfterWords.AFTER_NEXT
+            AfterQuestion.HARDEST -> P57AfterWords.AFTER_HARDEST
+            AfterQuestion.REMEMBER -> P57AfterWords.AFTER_REMEMBER
+        }
+
+    fun of(answer: AfterAnswer): String =
+        when (answer) {
+            AfterAnswer.YES -> P57AfterWords.AFTER_YES
+            AfterAnswer.MAYBE -> P57AfterWords.AFTER_MAYBE
+            AfterAnswer.NO -> P57AfterWords.AFTER_NO
+            AfterAnswer.PEOPLE -> P57AfterWords.AFTER_PEOPLE
+            AfterAnswer.TASK -> P57AfterWords.AFTER_TASK
+            AfterAnswer.PACE -> P57AfterWords.AFTER_PACE
+            AfterAnswer.BELIEF -> P57AfterWords.AFTER_BELIEF
+            AfterAnswer.NOTHING -> P57AfterWords.AFTER_NOTHING
+            AfterAnswer.WROTE -> P57AfterWords.AFTER_WROTE
         }
 }
