@@ -1,0 +1,611 @@
+base dd2b9e61024df2fa411cb0099e82acddfd44835c
+commits P64.02 one place decides about the page after a long absence, P64.11 second spellings: written, tests not yet run
+
+diff --git a/docs/bindings.md b/docs/bindings.md
+index 1428f8c5..03bf3ff3 100644
+--- a/docs/bindings.md
++++ b/docs/bindings.md
+@@ -33,6 +33,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
+ | `choice` | `deadline` | positive integer in seconds, or a story time | no deadline | `10` or `"06:00"` |
+ | `choice` | `seconds` | positive integer in seconds | from the title's curve | `40` beside a deadline at a story time |
+ | `choice` | `ring` | positive integer in rings of three seconds | no deadline | `6` gives the player 18 seconds |
++| `choice` | `from` | contact who rings | absent | `"Wim"` on a choice with roles |
+ | `choice` | `option` | table array | empty | `[[choice.option]]` |
+ | `choice` | `thread` | string | current thread | `contact` |
+ | `choice` | `draft` | string | absent | `Follow-up draft` |
+@@ -52,7 +53,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
+ | `choice.option` | `onTimeout` | boolean | false | `true` on one option requires a deadline |
+ | `choice.option` | `targets` | target array | empty | `[pin(P01)]` |
+ | `choice.option` | `glyph` | action name | absent | `"opened"` on a silent option |
+-| `choice.option` | `call` | `answer`, `decline`, `message` or `ringout` | absent | `"answer"` |
++| `choice.option` | `call` | `answer`, `decline`, `message` or `ringout`; `role` is the same key | absent | `"answer"` |
+ | `pin` | `id` | pin ID | required | `P01` |
+ | `pin` | `grant` | enum | auto | `manual` |
+ | `pin` | `source` | target reference | absent | `info(contact)` |
+@@ -425,6 +426,9 @@ twice. `message` needs an option that is sent as text. `ring` counts rings of th
+ leave `deadline` and `onTimeout` out. When the phone falls silent the `ringout` option happens; without one the question closes and
+ the story goes on. Leave `ring` out and the phone rings until the player decides. `hand` waits on a `Calling` line until the player
+ calls. It needs a contact of the cast and an app of the kind `calls`.
++`role = "answer"` on an option is the same as `call = "answer"`, and beside it the choice may say `present = "call"` and
++`from = "Wim"`, who has to be the one who rings. Both spellings give the same pack, byte for byte. To answer and to hang up are no
++answers of the story: nothing is written into the journal for them.
+ Without a screen for calls the same choice is an ordinary sheet, and the story is the same.
+ 
+ ## A call that is filmed or kept
+diff --git a/engine/src/main/kotlin/studio/engine/director/Director.kt b/engine/src/main/kotlin/studio/engine/director/Director.kt
+index 35bad74a..b2a9de4b 100644
+--- a/engine/src/main/kotlin/studio/engine/director/Director.kt
++++ b/engine/src/main/kotlin/studio/engine/director/Director.kt
+@@ -54,8 +54,10 @@ public data class Gate(
+     val reason: String,
+ )
+ 
++/** [page]: he was away so long that a page tells him what has happened. The clocks stand behind it until he leaves it. */
+ public data class Recap(
+     val lastNotices: PersistentList<Notice>,
++    val page: Boolean = false,
+ ) {
+     public companion object {
+         public const val RETURN_AFTER_MS: Long = 21_600_000L
+diff --git a/engine/src/main/kotlin/studio/engine/director/PlaybackControls.kt b/engine/src/main/kotlin/studio/engine/director/PlaybackControls.kt
+index 655c69bf..a86a51c7 100644
+--- a/engine/src/main/kotlin/studio/engine/director/PlaybackControls.kt
++++ b/engine/src/main/kotlin/studio/engine/director/PlaybackControls.kt
+@@ -37,8 +37,9 @@ internal fun Playback.thaw() {
+         progress.hold = ZERO_MS
+     }
+     val away = clock.monotonicMs() - pause.at
+-    val recap = if (away > profile.ceilMs) Recap(current.notices) else null
+-    clocks.covered = away > Recap.RETURN_AFTER_MS
++    // A page that he has not left stays, however short he was away this time.
++    clocks.covered = clocks.covered || away > Recap.RETURN_AFTER_MS
++    val recap = if (clocks.covered || away > profile.ceilMs) Recap(current.notices, clocks.covered) else null
+     current =
+         current.copy(
+             mode = pause.mode,
+@@ -50,6 +51,12 @@ internal fun Playback.thaw() {
+     comeAnyway()
+ }
+ 
++/** The page and the clocks behind it go together. */
++internal fun Playback.leaveRecap() {
++    clocks.covered = false
++    current = current.copy(recap = null)
++}
++
+ internal fun Playback.changePace(pace: Pace) {
+     if (current.pace == pace) return
+     interrupt()
+diff --git a/engine/src/main/kotlin/studio/engine/director/RevealLoop.kt b/engine/src/main/kotlin/studio/engine/director/RevealLoop.kt
+index d159be49..168a29ee 100644
+--- a/engine/src/main/kotlin/studio/engine/director/RevealLoop.kt
++++ b/engine/src/main/kotlin/studio/engine/director/RevealLoop.kt
+@@ -70,7 +70,7 @@ public class RevealLoop(
+     /** Whoever goes on playing has left the recap, also where no page of it was shown. A line that sends itself plays nothing. */
+     override fun onStep(step: Step) {
+         mailbox.trySend {
+-            if (!composer.alone) clocks.covered = false
++            if (!composer.alone) leaveRecap()
+             composer.alone = false
+             enqueue(step)
+         }
+@@ -91,7 +91,7 @@ public class RevealLoop(
+     internal fun dismissRecap() {
+         mailbox.trySend {
+             waitingForRecap = false
+-            clocks.covered = false
++            leaveRecap()
+         }
+     }
+ 
+@@ -176,7 +176,7 @@ public class RevealLoop(
+ 
+     override fun hurry() {
+         mailbox.trySend {
+-            clocks.covered = false
++            leaveRecap()
+             skipOne()
+         }
+     }
+diff --git a/engine/src/main/kotlin/studio/engine/session/Restore.kt b/engine/src/main/kotlin/studio/engine/session/Restore.kt
+index bd5397d9..6d0864a7 100644
+--- a/engine/src/main/kotlin/studio/engine/session/Restore.kt
++++ b/engine/src/main/kotlin/studio/engine/session/Restore.kt
+@@ -266,7 +266,7 @@ internal fun Restored.recap(
+                     (it.kind == NoticeKind.BURST && it.seq in save.view.player.dismissedNotices)
+             }.take(RECAP_CANDIDATES)
+             .toList()
+-    return Recap(earlier.toPersistentList())
++    return Recap(earlier.toPersistentList(), page = true)
+ }
+ 
+ private fun SaveFile.returningAfterBreak(now: Long): Boolean =
+diff --git a/engine/src/test/kotlin/studio/engine/PauseResumeTest.kt b/engine/src/test/kotlin/studio/engine/PauseResumeTest.kt
+index dbe3b444..bdea1093 100644
+--- a/engine/src/test/kotlin/studio/engine/PauseResumeTest.kt
++++ b/engine/src/test/kotlin/studio/engine/PauseResumeTest.kt
+@@ -4,6 +4,7 @@ import kotlinx.serialization.json.buildJsonObject
+ import kotlinx.serialization.json.put
+ import studio.engine.director.DirectorMode
+ import studio.engine.director.DirectorState
++import studio.engine.director.Recap
+ import studio.engine.director.RevealLoop
+ import studio.engine.world.World
+ import studio.script.model.ContactKind
+@@ -68,12 +69,15 @@ internal class PauseResumeTest {
+     @Test
+     fun onlyAnAbsenceLongerThanTheCeilingShowsTheRecap() {
+         timingDirector(profile).use { time ->
+-            for (duration in listOf(TICK, profile.ceilMs, profile.ceilMs.inc())) {
++            val hours = Recap.RETURN_AFTER_MS
++            for (duration in listOf(TICK, profile.ceilMs, profile.ceilMs.inc(), hours, hours.inc())) {
+                 time.director.pause()
+                 time.advance(duration)
+                 time.director.resume()
+                 time.advance(NONE.toLong())
+-                assertEquals(duration > profile.ceilMs, time.director.state.value.recap != null)
++                val recap = time.director.state.value.recap
++                assertEquals(duration > profile.ceilMs, recap != null)
++                assertEquals(duration > hours, recap?.page == true)
+             }
+         }
+     }
+diff --git a/engine/src/test/kotlin/studio/engine/RecapClockTest.kt b/engine/src/test/kotlin/studio/engine/RecapClockTest.kt
+index 619a64d8..0bc35e6a 100644
+--- a/engine/src/test/kotlin/studio/engine/RecapClockTest.kt
++++ b/engine/src/test/kotlin/studio/engine/RecapClockTest.kt
+@@ -9,6 +9,7 @@ import studio.script.model.ir.Op
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ import kotlin.test.assertNotNull
++import kotlin.test.assertNull
+ 
+ /** He was away for hours, and a question with eight seconds still stands there. */
+ internal class RecapClockTest {
+@@ -32,6 +33,23 @@ internal class RecapClockTest {
+         }
+     }
+ 
++    /** A real call for a minute, while the page is open. It is still there, and so is his time. */
++    @Test
++    fun aMinuteAwayDoesNotTurnThePage() {
++        away().use { v ->
++            v.now(Intent.Resume, Intent.Pause)
++            v.advance(A_MINUTE.toLong())
++            v.now(Intent.Resume)
++            v.advance(WHILE_HE_READS)
++            assertEquals(true, v.screen.recap?.page)
++            assertEquals(emptyList(), v.inputs)
++            v.now(Intent.DismissRecap(v.director.state.value.playback))
++            assertNull(v.screen.recap)
++            v.advance(LEFT)
++            assertEquals(expired, v.inputs)
++        }
++    }
++
+     /** No phone has to show a page. The first thing he does is enough, and nothing stands still for ever. */
+     @Test
+     fun whoGoesOnPlayingHasLeftTheRecap() {
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingKeys.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingKeys.kt
+index 4dbc2cc3..338973ee 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingKeys.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingKeys.kt
+@@ -31,6 +31,7 @@ internal val bindingKeys: Map<String, Set<String>> =
+                 "deadline",
+                 "seconds",
+                 "ring",
++                "from",
+                 "option",
+                 "thread",
+                 "draft",
+@@ -45,7 +46,7 @@ internal val bindingKeys: Map<String, Set<String>> =
+                 "claim",
+             ),
+         "choice.claim" to setOf("id", "from"),
+-        "choice.option" to setOf("at", "say", "targets", "onTimeout", "glyph", "call"),
++        "choice.option" to setOf("at", "say", "targets", "onTimeout", "glyph", "call", "role"),
+         "call" to setOf("at", "still", "alt", "kept", "piece"),
+         "call.piece" to setOf("at", "clip", "loop"),
+         "model" to
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
+index ae3c326f..c8cd0aac 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
+@@ -19,11 +19,28 @@ import studio.script.model.ir.Presentation
+ private const val ROLE = "call"
+ private const val RING = "ring"
+ private const val HAND = "hand"
++private const val FROM = "from"
+ private const val CALLS_APP = "calls"
+ 
+ /** One ring and the silence after it. */
+ private const val CYCLE_SECONDS = 3
+ 
++/**
++ * `present = "call"` and `role` are second spellings of a choice on a ringing phone and of `call`. The pack holds one.
++ * A choice that only says `present = "call"` stays as it is and is refused: nobody knows what its options do.
++ */
++internal fun BindingBlock.inOneSpelling(): BindingBlock {
++    val options = children("option")
++    if (options.none { "role" in it.data }) return this
++    val same =
++        options.map { option ->
++            val role = option.data["role"] ?: return@map option.data
++            JsonObject(option.data - "role" + (ROLE to (option.data[ROLE] ?: role)))
++        }
++    val rest = if (get("present") == ROLE) data - "present" else data
++    return BindingBlock(JsonObject(rest + ("option" to JsonArray(same))), ref)
++}
++
+ /** A choice on a ringing phone. What rings is the deadline, and the pack holds one role for each option. */
+ internal fun InteractionBinding.onThePhone(problems: MutableList<Problem>): InteractionBinding {
+     val marks = block.children("option").filter { ROLE in it.data }
+@@ -87,18 +104,25 @@ internal fun LoweredEpisode.callProblems(
+     source: TitleSource,
+     data: Overrides,
+ ): List<Problem> =
+-    data.choices.values.mapNotNull { choiceProblem(it) } +
++    data.choices.values.mapNotNull { choiceProblem(source, it) } +
+         data.stage.values.mapNotNull { stage -> stage.block[HAND]?.let { handProblem(source, stage, it) } }
+ 
+-private fun LoweredEpisode.choiceProblem(choice: InteractionBinding): Problem? {
++private fun LoweredEpisode.choiceProblem(
++    source: TitleSource,
++    choice: InteractionBinding,
++): Problem? {
+     val roles = choice.block.strings(ROLE)
++    val from = choice.block[FROM]
+     val pc = pack.ops.indices.firstOrNull { pack.ops[it] is Op.Ask && sources.refs[it] == choice.item.ref }
++    if (roles.isEmpty() && from != null) return invalid(choice.block.ref, "Only a call comes 'from' somebody")
+     if (roles.isEmpty() || pc == null) return null
++    val callers = pack.ringsAt(pc).mapTo(mutableSetOf()) { source.cast.caller(it) }
+     val question = pack.interactions[(pack.ops[pc] as Op.Ask).interaction]
+     val message = question.options.getOrNull(roles.indexOf(CallRole.Message.written))
+     val issue =
+         when {
+-            !pack.ringsAt(pc) -> "No phone rings at this question. Put it right behind the 'Incoming' line"
++            callers.isEmpty() -> "No phone rings at this question. Put it right behind the 'Incoming' line"
++            from != null && callers.singleOrNull() != source.cast.caller(from) -> "Somebody else rings here, not $from"
+             question.present in things -> "A ringing phone is answered with a word. Ask for a thing on the line"
+             message != null && message.say == null -> "A message is sent as text. Add 'say = true' to its option"
+             else -> return null
+@@ -108,10 +132,19 @@ private fun LoweredEpisode.choiceProblem(choice: InteractionBinding): Problem? {
+ 
+ private val things = setOf(Presentation.PROOF, Presentation.TOOL, Presentation.ACTION)
+ 
+-/** On some road nothing stands between a ring and [pc]. Whatever is said or shown in between ends the ring. */
+-private fun EpisodePack.ringsAt(pc: Int): Boolean {
+-    val rings = ops.indices.filter { (ops[it] as? Op.Sys)?.event?.kind == EventKinds.CALL_INCOMING }
+-    val open = ArrayDeque(rings.map { it.inc() })
++/** Who rings when the story comes to [pc]. Whatever is said or shown in between ends a ring. */
++private fun EpisodePack.ringsAt(pc: Int): List<String> =
++    ops.withIndex().mapNotNull { (at, op) ->
++        val event = (op as? Op.Sys)?.event?.takeIf { it.kind == EventKinds.CALL_INCOMING }
++        event?.fields?.get("who")?.takeIf { leads(at.inc(), pc) }
++    }
++
++/** On some road nothing stands between the two. */
++private fun EpisodePack.leads(
++    from: Int,
++    pc: Int,
++): Boolean {
++    val open = ArrayDeque(listOf(from))
+     val seen = mutableSetOf<Int>()
+     while (open.isNotEmpty()) {
+         val at = open.removeFirst()
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/InteractionBinding.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/InteractionBinding.kt
+index 1a1d88f6..dec268f9 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/InteractionBinding.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/InteractionBinding.kt
+@@ -51,9 +51,10 @@ public data class InteractionBinding(
+ 
+         private fun decode(
+             anchors: Anchors,
+-            block: BindingBlock,
++            given: BindingBlock,
+             item: Item.Choice,
+         ): Outcome<InteractionBinding> {
++            val block = given.inOneSpelling()
+             val present = Presentation.entries.find { it.name.lowercase() == block["present"] }
+             val resolve = Resolution.entries.find { it.name.lowercase() == block["resolve"] }
+             if ((present == null && block["present"] != null) || (resolve == null && block["resolve"] != null) ||
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/lower/Direction.kt b/script/compiler/src/main/kotlin/studio/script/compiler/lower/Direction.kt
+index 425eeeab..f6729af8 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/lower/Direction.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/lower/Direction.kt
+@@ -72,7 +72,7 @@ private fun Op.Say.bindMessage(
+ }
+ 
+ private fun InteractionBinding.fields(): JsonObject {
+-    val values = block.data - setOf("at", "option", "until", "thread", "nth")
++    val values = block.data - setOf("at", "option", "until", "thread", "nth", "from")
+     val option = onTimeout ?: return JsonObject(values)
+     return JsonObject(values + ("onTimeout" to JsonPrimitive(option)))
+ }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/CallBindingTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/CallBindingTest.kt
+index 8e7d4960..748cc149 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/CallBindingTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/CallBindingTest.kt
+@@ -55,6 +55,17 @@ internal class CallBindingTest {
+         assertEquals(plain.pack.ops, bound.pack.ops)
+     }
+ 
++    /** The other half of the studio writes the same ring in its own words. The pack cannot tell who wrote it. */
++    @Test
++    fun theSecondSpellingGivesTheSameBytes() {
++        val ours = choice(ANSWER, DECLINE, MESSAGE, RING_OUT)
++        val theirs = ours.replace("call = ", "role = ").replace("ring = 6", "present = \"call\"\nfrom = \"Ravi\"\nring = 6")
++        assertEquals(compile(ours).pack, compile(theirs).also { assertEquals(emptyList(), it.errors) }.pack)
++        assertEquals(listOf(ProblemCode.BIND_INVALID), refused(theirs.replace("\"Ravi\"\nring", "\"Kavya\"\nring")))
++        assertEquals(listOf(ProblemCode.BIND_INVALID), refused("[[choice]]\nat = \"Ravi\"\npresent = \"call\"\n"))
++        assertEquals(listOf(ProblemCode.BIND_INVALID), refused("[[choice]]\nat = \"Ravi\"\nfrom = \"Ravi\"\n"))
++    }
++
+     @Test
+     fun aPhoneMayRingForAsLongAsThePlayerThinks() {
+         val bound = compile(choice(ANSWER, DECLINE, MESSAGE, "at = \"Bajne\"\ncall = \"ringout\"", rule = "ring = 1"))
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/lock/Recap.kt b/ui/phone/src/main/kotlin/studio/ui/phone/lock/Recap.kt
+index 1e51a9c1..cf0bbe20 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/lock/Recap.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/lock/Recap.kt
+@@ -5,7 +5,6 @@ import kotlinx.collections.immutable.PersistentList
+ import kotlinx.collections.immutable.toPersistentList
+ import studio.kernel.StoryInstant
+ import studio.ui.phone.notify.Arrival
+-import studio.engine.director.Recap as DirectorRecap
+ 
+ private const val HISTORY = 3
+ 
+@@ -21,13 +20,6 @@ internal data class Recap<C : Any>(
+ ) {
+     companion object {
+         /** The caller owns the previous route and resumes it unchanged after unlocking. */
+-        fun <C : Any> after(
+-            awayMs: Long,
+-            minute: StoryInstant?,
+-            seen: List<Arrival<C>>,
+-            outstanding: Arrival<C>?,
+-        ): Recap<C>? = if (awayMs > DirectorRecap.RETURN_AFTER_MS) returning(minute, seen, outstanding) else null
+-
+         fun <C : Any> returning(
+             minute: StoryInstant?,
+             seen: List<Arrival<C>>,
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/lock/SeenNotices.kt b/ui/phone/src/main/kotlin/studio/ui/phone/lock/SeenNotices.kt
+index 3d2d1036..7c27d6d6 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/lock/SeenNotices.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/lock/SeenNotices.kt
+@@ -2,6 +2,7 @@ package studio.ui.phone.lock
+ 
+ import studio.engine.director.DirectorState
+ import studio.engine.director.NoticeKind
++import studio.engine.director.Recap as DirectorRecap
+ import studio.engine.world.Item
+ import studio.kernel.StoryInstant
+ import studio.ui.phone.notify.Arrival
+@@ -25,19 +26,19 @@ internal data class SeenNotices(
+         return SeenNotices(remaining)
+     }
+ 
++    /** The rows of the [page] that the engine asks for, as he saw them. */
+     fun recap(
++        page: DirectorRecap,
+         state: DirectorState,
+         source: DirectorNotices,
+-        awayMs: Long,
+-        minute: StoryInstant,
++        minute: StoryInstant?,
+         prefix: NoticePrefix? = null,
+-    ): Recap<NoticeTarget>? {
+-        val recap = state.recap ?: return null
++    ): Recap<NoticeTarget> {
+         val waiting =
+-            recap.lastNotices
++            page.lastNotices
+                 .lastOrNull { it.kind != NoticeKind.BURST }
+                 ?.let { source.arrival(it, state.revealed, deleted = prefix?.item(it) as? Item.Deleted) }
+-        return Recap.after(awayMs, minute, recent, waiting)
++        return Recap.returning(minute, recent, waiting)
+     }
+ 
+     private companion object {
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/notify/PlaybackNotices.kt b/ui/phone/src/main/kotlin/studio/ui/phone/notify/PlaybackNotices.kt
+index 0af577a9..ebf81d62 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/notify/PlaybackNotices.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/notify/PlaybackNotices.kt
+@@ -2,6 +2,7 @@ package studio.ui.phone.notify
+ 
+ import studio.engine.director.DirectorMode
+ import studio.engine.director.Pace
++import studio.engine.director.Recap as DirectorRecap
+ import studio.engine.director.RevealedWorld
+ import studio.engine.session.SessionState
+ import studio.engine.session.SessionStatus
+@@ -29,7 +30,10 @@ internal class PlaybackNotices(
+     private var seen = SeenNotices()
+     private var recap: Recap<NoticeTarget>? = null
+     private var waitingForRestore = true
+-    private var pausedAt: Long? = null
++    private var paused = false
++
++    // The page the engine asked for last. The same one is not built again.
++    private var asked: DirectorRecap? = null
+     private var resumedAt = Long.MIN_VALUE
+     private var firstAt: Long? = null
+     var nextDeadline: Long? = null
+@@ -52,7 +56,7 @@ internal class PlaybackNotices(
+         restoreRecap(snapshot, selected, now)
+         if (input.resume >= resumedAt || state.ending != null) recap = null
+         val notices = afterGap(snapshot, selected, now)
+-        val active = input.window.foreground && pausedAt == null && recap == null
++        val active = input.window.foreground && !paused && recap == null
+         val window = input.window.copy(foreground = active)
+         val burst = bursts.advance(notices, window, now, ids)
+         center = center.advance(notices, now, window.copy(openingApp = window.openingApp || burst != null))
+@@ -131,6 +135,7 @@ internal class PlaybackNotices(
+             if (row.seq in notices.presentation.lockPreviews) notices.notices.first { it.seq == row.seq } else row
+         }
+ 
++    /** The engine alone says when there is a page and when it is over. Here it only gets its rows. */
+     private fun resume(
+         snapshot: SessionState,
+         now: Long,
+@@ -138,15 +143,18 @@ internal class PlaybackNotices(
+     ) {
+         val state = snapshot.director
+         if (state.mode == DirectorMode.PAUSED) {
+-            if (pausedAt == null) pausedAt = now
++            paused = true
+             return
+         }
+-        pausedAt?.let { paused ->
+-            pausedAt = null
+-            resumedAt = now
+-            seen = seen.dismissBursts(dismissed)
+-            recap = snapshot.storyClock?.let { seen.recap(state, source, now - paused, it, prefix) }
+-        }
++        if (paused) seen = seen.dismissBursts(dismissed)
++        paused = false
++        val page = state.recap?.takeIf { it.page }
++        if (page === asked) return
++        asked = page
++        // After a restore the page of the save is on the screen, and it stays until he leaves it.
++        if (snapshot.restoredRecap != null) return
++        resumedAt = now
++        recap = page?.let { seen.recap(it, state, source, snapshot.storyClock, prefix) }
+     }
+ 
+     /** Only a waiting input can open without a gap. Incoming items have already waited in the director. */
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/DirectorLockTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/DirectorLockTest.kt
+index 207d049f..47097d86 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/DirectorLockTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/DirectorLockTest.kt
+@@ -139,7 +139,8 @@ internal class DirectorLockTest {
+                 playback.time.advance(away)
+                 playback.director.resume()
+                 playback.advance()
+-                val recap = seen.recap(playback.state, playback.source, away, minute)
++                val page = playback.state.recap?.takeIf { it.page }
++                val recap = page?.let { seen.recap(it, playback.state, playback.source, minute) }
+                 if (away == hour) {
+                     assertNull(recap)
+                 } else {
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/NoticeRestoreTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/NoticeRestoreTest.kt
+index 9452fe5e..89a2803d 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/NoticeRestoreTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/NoticeRestoreTest.kt
+@@ -159,6 +159,31 @@ internal class NoticeRestoreTest {
+         }
+     }
+ 
++    /** A real call for a minute, while the page is open. Without the page nobody could leave it, and the story stood still. */
++    @Test
++    fun aMinuteAwayKeepsTheRestoredPageAndTheWayOutOfIt() {
++        val story = recapStory()
++        OpeningSlot(story.title, story.episode).use { slot ->
++            val time = slot.timer
++            saveBeforeRecap(slot)
++            time.setEpochMs(time.clock.epochMs() + SEVEN_HOURS)
++            val next = slot.open()
++            val restored = SessionNotices(next, story.title, time.clock, time.scope)
++            time.advance(NOW)
++            val page = assertNotNull(restored.state.value.recap)
++            next.intent(Intent.Pause)
++            time.advance(MINUTE)
++            next.intent(Intent.Resume)
++            time.advance(NOW)
++            assertEquals(page, restored.state.value.recap)
++            restored.leaveRecap(next.state.value.playback)
++            time.advance(NOW)
++            assertNull(restored.state.value.recap)
++            assertNull(next.state.value.restoredRecap)
++            slot.release(next)
++        }
++    }
++
+     @Test
+     fun reopeningAfterExactlySixHoursDoesNotCoverTheRestoredRoute() {
+         val story = recapStory()
+@@ -269,6 +294,7 @@ internal class NoticeRestoreTest {
+     private companion object {
+         const val START = 360L
+         const val NOW = 0L
++        const val MINUTE = 60_000L
+         const val TIMEOUT = 10_000L
+         const val TICK = 10L
+         const val START_EPOCH = 1_000_000L
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/RecapTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/RecapTest.kt
+index 9d5ff4f3..03bb7be1 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/RecapTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/RecapTest.kt
+@@ -6,8 +6,6 @@ import studio.ui.phone.notify.Arrival
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ import kotlin.test.assertFalse
+-import kotlin.test.assertNotNull
+-import kotlin.test.assertNull
+ import kotlin.test.assertTrue
+ 
+ // Numeric literals are scenario inputs and independently specified expected results.
+@@ -17,9 +15,8 @@ class RecapTest {
+     private val minute = StoryInstant(745L)
+ 
+     @Test
+-    fun onlyMoreThanSixHoursNeedsTheLock() {
+-        for (away in listOf(-1L, 3_600_000L, 21_600_000L)) assertNull(Recap.after(away, minute, seen, null))
+-        val recap = assertNotNull(Recap.after(25_200_000L, minute, seen, null))
++    fun withoutAnythingOutstandingItTellsTheLastThree() {
++        val recap = Recap.returning(minute, seen, null)
+         assertEquals(minute, recap.minute)
+         assertEquals(listOf(5L, 4L, 3L), recap.rows.map { it.row.seq })
+         assertTrue(recap.rows.all { it.earlier })
+@@ -27,7 +24,7 @@ class RecapTest {
+ 
+     @Test
+     fun outstandingRowAppearsOnceAboveThreeDistinctEarlierRows() {
+-        val recap = assertNotNull(Recap.after(21_600_001L, minute, seen + seen, seen.last()))
++        val recap = Recap.returning(minute, seen + seen, seen.last())
+         assertEquals(listOf(5L, 4L, 3L, 2L), recap.rows.map { it.row.seq })
+         assertFalse(recap.rows.first().earlier)
+         assertTrue(recap.rows.drop(1).all { it.earlier })
+@@ -36,7 +33,7 @@ class RecapTest {
+     @Test
+     fun theWaitingPlayerInputDoesNotTakeAnEarlierOrOutstandingSlot() {
+         val unsent = Arrival(6L, "thread", "You", "", yourTurn = true)
+-        val recap = assertNotNull(Recap.after(21_600_001L, minute, seen + unsent, unsent))
++        val recap = Recap.returning(minute, seen + unsent, unsent)
+         assertEquals(listOf(5L, 4L, 3L), recap.rows.map { it.row.seq })
+         assertTrue(recap.rows.all { it.earlier })
+     }
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/SessionNoticesTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/SessionNoticesTest.kt
+index d6d0657f..4c21f9ad 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/SessionNoticesTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/SessionNoticesTest.kt
+@@ -222,6 +222,28 @@ internal class SessionNoticesTest {
+             assertEquals(chat, session.state.value.director.focus)
+         }
+ 
++    /** The clocks of the engine stand behind the page, so it has to come where the story tells no time as well. */
++    @Test
++    fun aStoryWithoutAClockHasThePageToo() {
++        val timeless = NoticeProgram(ops.map { if (it is Op.Say) it.copy(at = null) else it }, follow = true)
++        session(timeless).use { time ->
++            val session = time.director
++            val notices = SessionNotices(session, timeless.title, time.clock, time.scope)
++            session.intent(Intent.Unlock())
++            time.advanceUntilIdle()
++            assertNull(session.state.value.storyClock)
++            session.intent(Intent.Pause)
++            time.advance(7 * 3_600_000L)
++            session.intent(Intent.Resume)
++            time.advanceUntilIdle()
++            assertNull(assertNotNull(notices.state.value.recap).minute)
++            notices.leaveRecap(notices.state.value.playback)
++            time.advance(0L)
++            assertNull(notices.state.value.recap)
++            assertNull(session.state.value.director.recap)
++        }
++    }
++
+     @Test
+     fun sixRequestsGroupByContextAndClearingTheNewestPreservesOtherGroups() {
+         val deliveries = listOf(chat, group, chat, sms, group, chat)
