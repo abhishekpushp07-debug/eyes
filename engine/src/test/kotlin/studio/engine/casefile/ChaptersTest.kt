@@ -207,6 +207,9 @@ internal class ChaptersTest {
             assertEquals(given[index].answer.at, place.at)
         }
         assertNull(all.reached(FourDays.flag("QUIET")))
+        // Of several flags the last one counts, and one that he does not have was never brought.
+        val both = listOf("WICK+SAID_T", "SAID_T+WICK", "SAID_T-QUIET").map { all.reached(FourDays.flag(it)) }
+        assertEquals(List(both.size) { all.reached(FourDays.flag("SAID_T")) }, both)
     }
 
     @Test
