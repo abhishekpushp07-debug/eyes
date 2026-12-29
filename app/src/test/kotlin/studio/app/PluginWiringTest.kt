@@ -41,6 +41,10 @@ import kotlin.test.assertTrue
 internal class PluginWiringTest {
     private val plugins = PluginWiring.build()
 
+    // Tools of Book 3 that a fixture title asks for already and no phase draws yet: the card asks instead. Whoever
+    // brings the tool in its PxxWiring takes the line out. case: S15, Phase 72.
+    private val waitingTools = setOf("case")
+
     @Test
     fun everyDeclaredKindHasARegistrationOrAnExplicitPendingEntry() {
         val installed = compiledTitles()
@@ -59,7 +63,7 @@ internal class PluginWiringTest {
         addTemplate(namedApps, namedTools)
         assertEquals(PluginWiring.pendingApps, namedApps - plugins.apps.keys.toSet())
         val added = installed.flatMap { phaseTools(it) }.toSet()
-        assertEquals(PluginWiring.pendingTools, namedTools - plugins.surfaces.keys.toSet() - added)
+        assertEquals(PluginWiring.pendingTools + waitingTools, namedTools - plugins.surfaces.keys.toSet() - added)
         assertTrue(plugins.surfaces.keys.containsAll(listOf("card", "dialog")))
         for (app in AppDef.defaults) assertNotNull(plugins.apps[app.kind])
     }
