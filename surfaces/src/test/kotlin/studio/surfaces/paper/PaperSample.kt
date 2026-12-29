@@ -84,16 +84,20 @@ internal object PaperSample {
         )
     }
 
-    val folded: Papers.Question by lazy {
+    val folded: Papers.Question by lazy { folded(PaperFolds(listOf(1.0 / 3, 2.0 / 3))) }
+
+    /** Folded over and over again: once from the top, once from the side. */
+    val crossed: Papers.Question by lazy { folded(PaperFolds(listOf(1.0 / 2), listOf(1.0 / 2))) }
+
+    fun folded(folds: PaperFolds): Papers.Question =
         Papers.Question(
             "fit",
-            sheet("letter", "Letter", letter, folds = PaperFolds(listOf(1.0 / 3, 2.0 / 3))),
+            sheet("letter", "Letter", letter, folds = folds),
             listOf(
                 sheet("small", "Small envelope", listOf("Night desk"), PaperSize(162, 114), envelope = true),
                 sheet("long", "Long envelope", listOf("Night desk"), PaperSize(220, 110), envelope = true),
             ),
         )
-    }
 
     val covered: Papers.Question by lazy {
         Papers.Question(
