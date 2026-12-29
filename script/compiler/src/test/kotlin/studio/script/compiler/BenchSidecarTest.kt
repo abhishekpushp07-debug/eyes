@@ -5,11 +5,13 @@ import org.junit.rules.TemporaryFolder
 import studio.kernel.AssetId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
+import studio.kernel.Severity
 import studio.script.compiler.BenchFixture.Companion.opus
 import studio.script.compiler.BenchFixture.Companion.put
 import studio.script.compiler.BenchFixture.Companion.webp
 import studio.script.compiler.emit.AssetManifest
 import studio.script.compiler.emit.BenchFiles
+import studio.script.compiler.emit.Emitter
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.fileSize
@@ -79,6 +81,21 @@ internal class BenchSidecarTest {
             }
         val size = root.resolve(layers.ref?.file.orEmpty()).fileSize()
         assertEquals("Unused asset, ${(size + 1023) / 1024} KB: no [[bench]] opens this recording", layers.message)
+    }
+
+    @Test
+    fun aReleaseIsRefusedForARecordingThatNobodyCanOpen() {
+        val source = SoundTitle(root).write(SoundTitle.SCRIPT, SoundTitle.BINDING, breaks = listOf(6_400))
+        val lost = root.relativize(BenchFixture(root, "lost").write().sound).toString()
+
+        fun told(release: Boolean) =
+            Emitter
+                .prepare(source, CompileOptions(release = release), AssetManifest.collect(source), root)
+                .compilation.problems
+                .filter { it.code == ProblemCode.ASSET_UNUSED && "/bench/" in it.ref?.file.orEmpty() }
+                .map { it.ref?.file to it.severity }
+        assertEquals(listOf<Pair<String?, Severity>>(lost to Severity.WARNING), told(release = false))
+        assertEquals(listOf<Pair<String?, Severity>>(lost to Severity.ERROR), told(release = true))
     }
 
     /** A recording may do without its room, but not when a question asks where it was made. */

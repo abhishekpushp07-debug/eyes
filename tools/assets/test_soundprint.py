@@ -263,6 +263,21 @@ class SoundprintTest(unittest.TestCase):
         voice = self.layers["porch"]["voice"]
         facts = self.export({"voice": np.concatenate([voice, 0 * voice], 1), "room": self.layers["porch"]["room"]})[0]
         self.assertEqual((0, 1), (facts["layers"][0]["left"], facts["layers"][0]["right"]))
+        self.assertEqual({"LEFT"}, {one["side"] for one in facts["layers"][0]["sides"]})
+
+    def test_from_which_side_somebody_speaks(self):
+        attic = self.layers["attic"]
+        def told(voice):
+            layers = self.export({**attic, "voice": voice})[0]["layers"]
+            self.assertEqual([[], []], [layer["sides"] for layer in layers[1:]], "one channel has no sides")
+            return [(one["side"], one["from"], one["to"]) for one in layers[0]["sides"]]
+        left, right = told(attic["voice"])
+        self.assertEqual((("LEFT", 500), ("RIGHT", 6600)), (left[:2], right[:2]))
+        for end, meant in ((left[2], 6100), (right[2], 13_000)):
+            self.assertAlmostEqual(meant, end, delta=300)
+        self.assertEqual([("RIGHT", *left[1:]), ("LEFT", *right[1:])], told(attic["voice"][:, ::-1]))
+        both = (attic["voice"].sum(1, keepdims=True) // 2).astype("<i2")
+        self.assertEqual([], told(np.concatenate([both, both], 1)), "in the middle there is no side")
 
     def test_the_command(self):
         soundscape.save(self.folder / "v.wav", self.layers["stair"]["voice"])

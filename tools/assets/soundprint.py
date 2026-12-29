@@ -15,8 +15,9 @@ yard-<layer>.webp an alpha mask, 1 column for 20 ms, rows of 2000 columns and 12
                   the top: 32 pixels of wave, 94 of pitch from 8 kHz down to 40 Hz on the scale of the ear, 2 empty
 yard-layers.bench.json
                   {"lengthMs", "channels", "sum", "note", "breaks",
-                   "layers": [{"kind", "left", "right", "picture", "sum"}]}
-                  SHA-256 sums, "note" is the note's; breaks are the ms at which the hum of the room does not run on
+                   "layers": [{"kind", "left", "right", "picture", "sum", "sides": [{"from", "to", "side"}]}]}
+                  SHA-256 sums, "note" is the note's; breaks are the ms at which the hum of the room does not run on;
+                  sides say from which ms to which one side of a layer is clearly the louder one
 """
 
 import argparse
@@ -67,6 +68,9 @@ CALM = 101  # steps, half a second: what lies over the hum for less than half of
 JUMP = .12  # 0 for a hum that runs on, 1 for a quarter turn, 2 for a half
 NEAR = .040  # seconds
 ALIKE = 4  # dB between the same line of one room in two recordings
+GRAIN = 100  # ms, how finely a side is told
+LOUDER, FAINT = 3, -40  # dB: one side over the other before it is told, and under the loudest moment when nothing is
+PAUSE = 1000  # ms that somebody may be silent and still stand where he stood
 
 
 class Refused(ValueError):
@@ -364,6 +368,27 @@ def claims(room, cuts, others):
     return tones, found
 
 
+def sides(sound):
+    """Where one side of a layer is clearly the louder: whoever writes the side of a voice by hand can swap the two."""
+    if sound.shape[1] < 2:
+        return []
+    size = RATE // 1000 * GRAIN
+    power = (sound[:len(sound) // size * size].astype(np.float32) ** 2).reshape(-1, size, 2).mean(1) + 1
+    lean = 10 * np.log10(power[:, 0] / power[:, 1])
+    louder = np.sign(lean) * (abs(lean) >= LOUDER) * (power.max(1) >= power.max() * 10 ** (FAINT / 10))
+    edges = np.flatnonzero(np.diff(louder, prepend=0, append=0)).tolist()
+    told = []
+    for first, last in zip(edges, edges[1:]):
+        if not louder[first]:
+            continue
+        side = "LEFT" if louder[first] > 0 else "RIGHT"
+        if told and told[-1]["side"] == side and first * GRAIN - told[-1]["to"] <= PAUSE:
+            told[-1]["to"] = last * GRAIN
+        else:
+            told.append({"from": first * GRAIN, "to": last * GRAIN, "side": side})
+    return told
+
+
 def road(out, made):
     """Where a file goes: where a title keeps its kind, or beside the bench outside of a title."""
     kind = "img" if made.suffix == ".webp" else "audio/voice" if made.stem == out.name else "audio/bench"
@@ -393,7 +418,7 @@ def export(paths, out, cuts=(), others=()):
                 image = Path(folder) / f"{out.name}-{layer}.webp"
                 paint(mask, image)
                 layers.append({"kind": layer.upper(), "left": left, "right": right, "picture": image.stem,
-                               "sum": digest(image)})
+                               "sum": digest(image), "sides": sides(heard[:, sorted({left, right})])})
         facts = {"lengthMs": len(heard) // (RATE // 1000), "channels": CHANNELS, "sum": digest(sound),
                  "note": digest(note), "breaks": [round(at * 1000) for at in found], "layers": layers}
         written = json.dumps(facts, separators=(",", ":")) + "\n"
@@ -426,6 +451,10 @@ def main():
     print(f"{args.out}: {facts['lengthMs'] / 1000:.3f} s")
     for layer, level in traces.items():
         print(f"  voice inside {layer}: {level:.0f} dB")
+    for layer in facts["layers"]:
+        if layer["sides"]:
+            told = (f"{one['side']} {one['from'] / 1000:.1f} to {one['to'] / 1000:.1f}" for one in layer["sides"])
+            print(f"  louder side of {layer['kind']}: " + ", ".join(told))
     print("  hum: " + (", ".join(f"{hz:.1f} Hz {level:.0f} dB" for hz, level in tones) or "none"))
     print("  breaks: " + (", ".join(f"{at:.3f}" for at in found) or "none"))
 

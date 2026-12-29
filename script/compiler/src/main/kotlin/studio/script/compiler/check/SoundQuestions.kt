@@ -36,6 +36,20 @@ internal class SoundQuestions(
             val asked = (op as? Op.Ask)?.let { pack.interactions[it.interaction] }
             if (asked?.tool == TOOL) check(pc, asked)
         }
+        for (recording in recordings.filterNot { it.note.value in used }) sound.hint(recording)
+    }
+
+    /** What a question is about, and what it offers as another recording. */
+    private val used: Set<String> by lazy {
+        val offered =
+            pack.interactions
+                .filter { it.tool == TOOL }
+                .flatMap { it.options }
+                .flatMap { it.targets }
+        val about =
+            sound.bindings.choices.values
+                .mapNotNull { it.block["reference"] }
+        (about + offered.filterIsInstance<Target.File>().map { it.id.value }).toSet()
     }
 
     private fun check(
