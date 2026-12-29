@@ -32,6 +32,7 @@ import studio.engine.query.selectors
 import studio.engine.session.PackSource
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.media.video.api.VideoEngine
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
@@ -61,6 +62,8 @@ internal class PlaybackMedia(
     val images: AppImages,
     val models: EvidenceModels?,
     val packs: PackSource,
+    /** The one player of this phone. Never open another. Null: show stills. */
+    val video: VideoEngine? = null,
 )
 
 internal class PlaybackTools(
@@ -93,7 +96,11 @@ internal object PluginWiring {
         val coach = at.title.manifest.phone.gestureCoach
         return Plugins(
             applications = apps(at) + phases.flatMap { it.apps(at) },
-            tools = (tools(at) + phases.flatMap { it.tools(at) }).map { it.coached(at.owner, coach) },
+            tools =
+                tools(at).map { it.coached(at.owner, coach) } +
+                    phases.flatMap { phase ->
+                        phase.tools(at).map { it.coached(at.owner, coach, phase.gestures[it.kind]) }
+                    },
         )
     }
 
