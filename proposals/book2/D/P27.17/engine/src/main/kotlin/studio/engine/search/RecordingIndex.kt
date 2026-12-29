@@ -29,6 +29,26 @@ internal class RecordingIndex {
     }
     data class Result(val hit: Hit<ThreadId>, val speech: Speech?)
 
+    class Opening(
+        val selector: RecorderSelector,
+        val owner: RecorderSelector.Take,
+        val confirmed: () -> Event?,
+    )
+
+    sealed class Event(val owner: RecorderSelector.Take, val ordinal: Int) {
+        class Row(
+            owner: RecorderSelector.Take,
+            ordinal: Int,
+            val seq: Long,
+            val at: StoryInstant,
+            val row: RecordingRow,
+            val messageId: String? = null,
+            val noticeFrom: ThreadId? = null,
+        ) : Event(owner, ordinal)
+
+        class Stop(owner: RecorderSelector.Take, ordinal: Int, val lengthMs: Long?) : Event(owner, ordinal)
+    }
+
     private var index = SearchIndex.empty<ThreadId>()
     private val lines = mutableMapOf<SearchEntry<ThreadId>, Speech>()
     private class Finished(val lengthMs: Long, val rows: List<RecordingDestination.Row>)
@@ -36,7 +56,7 @@ internal class RecordingIndex {
     private val finished = mutableMapOf<Take, Finished>()
     private val pending = mutableListOf<RecordingDestination.Row>()
     private var active: Take? = null
-    private var live: (() -> RecorderSelector?)? = null
+    private var live: (() -> Opening?)? = null
     private var previousOffset = 0L
     private var lastSeq = -1L
 
@@ -48,13 +68,14 @@ internal class RecordingIndex {
         return Take(thread, place).also { active = it }
     }
 
-    fun startLive(selected: () -> RecorderSelector?): Take? {
+    fun startLive(selected: () -> Opening?): Take? {
         if (active != null) return null
-        val owner = selected() ?: return null
-        val state = owner.recorder as? RecorderState.Live ?: return null
-        if (owner.recordingRows(state.thread).isNotEmpty()) return null
+        val opening = selected() ?: return null
+        val state = opening.selector.recorder as? RecorderState.Live ?: return null
+        if (opening.owner.thread != state.thread) return null
+        if (opening.selector.recordingRows(state.thread).isNotEmpty()) return null
         live = {
-            if (selected() === owner) owner else {
+            if (selected() === opening) opening else {
                 live = { null } // A retired opening cannot resume through an old screen.
                 null
             }
@@ -62,17 +83,43 @@ internal class RecordingIndex {
         return start(state.thread, state.place)
     }
 
-    // The ordinal counts all committed rows, including markers. Never accept words from a view.
-    fun committed(take: Take, ordinal: Int, seq: Long, at: StoryInstant, messageId: String? = null): Boolean {
-        if (take !== active || ordinal != pending.size) return false
-        val selector = live?.invoke() ?: return false
-        val state = selector.recorder as? RecorderState.Live ?: return false
-        if (state.thread != take.thread || state.place != take.place) return false
-        val rows = selector.recordingRows(take.thread)
-        if (rows.lastIndex != ordinal) return false
-        val row = rows[ordinal]
-        if (!row.isNotification && row.mine != (row.speaker == null)) return false
-        return append(take, seq, at, row, messageId)
+    // Publish one confirmed session event to both projections. A view cannot supply row metadata.
+    fun committed(take: Take): Boolean {
+        if (take !== active) return false
+        val selected = live ?: return false
+        val opening = selected() ?: return false
+        val event = opening.confirmed() ?: return false
+        if (selected() !== opening) return false
+        if (event.owner !== opening.owner || event.ordinal != pending.size) return false
+        val selector = opening.selector
+        if (selector.recordingRows(take.thread).size != pending.size) return false
+        if (event is Event.Row) {
+            val row = event.row
+            if (event.seq <= lastSeq || row.offsetMs < previousOffset) return false
+            if (row.isNotification != (event.noticeFrom != null)) return false
+            if (!row.isNotification && (row.text.isBlank() || row.mine != (row.speaker == null))) return false
+        }
+
+        // A callback can throw after selector mutation. Leave this opening retired on uncertainty.
+        live = { null }
+        val accepted = when (event) {
+            is Event.Stop -> selector.stop(event.owner)
+            is Event.Row -> if (event.noticeFrom == null) {
+                selector.reveal(event.owner, event.seq, event.row)
+            } else {
+                selector.notice(event.owner, event.seq, event.noticeFrom, event.row.offsetMs)
+            }
+        }
+        if (!accepted || selected() !== opening || opening.confirmed() !== event) return false
+        return when (event) {
+            is Event.Stop -> finish(event.lengthMs)
+            is Event.Row -> {
+                val row = selector.recordingRows(take.thread)[event.ordinal]
+                if (!append(take, event.seq, event.at, row, event.messageId)) return false
+                live = selected
+                true
+            }
+        }
     }
 
     fun reveal(
@@ -99,14 +146,11 @@ internal class RecordingIndex {
     }
 
     // A confirmed stop always ends recording, even if playback metadata is incomplete.
-    fun stop(take: Take, writtenLengthMs: Long? = null): Boolean {
-        if (take !== active) return false
-        live?.let { selected ->
-            val selector = selected() ?: return false
-            if (selector.recorder != RecorderState.Idle || selector.recordingRows(take.thread).size != pending.size) {
-                return false
-            }
-        }
+    fun stop(take: Take, writtenLengthMs: Long? = null): Boolean =
+        live == null && take === active && finish(writtenLengthMs)
+
+    private fun finish(writtenLengthMs: Long?): Boolean {
+        val take = active ?: return false
         live = null
         active = null
         if (writtenLengthMs != null && writtenLengthMs >= previousOffset) {
