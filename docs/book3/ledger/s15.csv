@@ -25,5 +25,5 @@ P73.02,built,92979ea16,2026-12-29,EndingsReaderTest 9/9 with 20 faults at their 
 P73.03,built,eeb73ef69,2026-12-29,EndingProofTest 7 and EndingsCommandTest 1 and BindingsReferenceTest; 0 failed,built by the lead; A checks
 P73.04,done,4b655c9fb,2026-12-29,EndingsTest 4/4 on 24 roads,confirmed by a second agent; its foundation P72.01 is done
 P73.05,done,9a04eaa94,2026-12-29,AfterwardsTest 3/3 and SecondRoadTest: five real saves with and without a table,confirmed by a second agent; its foundation P72.01 is done
-P73.06,built,13e3438dd,2026-12-29,400 robot seasons 0 faults 0 stuck,A proved four ends on eight roads by hand; clip and place come with S04 and S13; FourEndsTest comes with P73.02 and 03
+P73.06,built,4b3c672c0,2026-12-29,FourEndsTest 3 and EndingProofTest 7; 0 failed,audit S15/10 mended; A checks
 P73.19,done,c4741464f,2026-12-29,CutTest 6/6 on 201 seasons (once all six; every day what plays to the end on 36); SecondRoadTest opens every cut in a real session,confirmed by a second agent; its foundation P72.01 is done
