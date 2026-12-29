@@ -24,3 +24,10 @@ that instant completion. With a sent ID and no connection, the same retirement m
 hold while the deletion is pending. The tests exercise both paths. Producers must check
 the exact captured grant before admission and stay paused while deletion is pending.
 Bind ForgetRequest to the same app consent store. It now retires held work for every caller.
+
+To reproduce the preview race, request the example while the last-episode lookup
+withdraws and renews usage for the same batch ID. Only a fresh request may display
+the replacement. In the interrupted deletion case, fail the queue replacement once
+and decline diagnostics offline during lookup. The returned switches must already
+reflect that choice, the example must be hidden, and the reconnect must delete
+only the reserved ID. Neither case needs a second queue or a saved preview.

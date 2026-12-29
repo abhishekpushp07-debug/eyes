@@ -38,17 +38,23 @@ class PrivacySection(
     }
 
     fun view(showExample: Boolean = false): View {
-        val answer = age()
+        val initial = age()
+        val grant = if (showExample && initial == AgeAnswer.Adult && !forget.pending) {
+            consent.state(Usage) as? Granted
+        } else null
+        // Resolving the last episode may retire this grant or start deletion.
+        val id = if (grant != null) lastFinished() else null
+        val answer = if (grant != null) age() else initial
         if (answer == AgeAnswer.Under18) {
             return View(answer, emptyList(), "Sharing is off because you are under 18.", forget.pending, null)
         }
-        val usage = consent.state(Usage) is Granted
+        val usage = consent.state(Usage) as? Granted
         val switches = listOf(
-            Switch(Usage, usage, "Share episode progress and choices by number to improve play."),
+            Switch(Usage, usage != null, "Share episode progress and choices by number to improve play."),
             Switch(Diagnostics, consent.state(Diagnostics) is Granted, "Share technical crash details to help fix errors.")
         )
-        val preview = if (showExample && usage && answer == AgeAnswer.Adult && !forget.pending) {
-            lastFinished()?.let { id -> queue.body(Usage, id)?.let { fieldsForDisplay(id, it) } }
+        val preview = if (id != null && usage === grant && answer == AgeAnswer.Adult && !forget.pending) {
+            queue.body(Usage, id)?.let { fieldsForDisplay(id, it) }
         } else null
         return View(answer, switches, null, forget.pending, preview)
     }

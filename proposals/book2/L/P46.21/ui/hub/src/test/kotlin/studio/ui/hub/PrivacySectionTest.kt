@@ -15,8 +15,12 @@ import studio.ui.hub.privacy.PrivacySection
 class PrivacySectionTest {
     private val disk = object : QueueFile {
         var data = byteArrayOf()
+        var failWrite = false
         override fun read() = data.copyOf()
-        override fun replace(bytes: ByteArray) { data = bytes.copyOf() }
+        override fun replace(bytes: ByteArray) {
+            if (failWrite) throw java.io.IOException()
+            data = bytes.copyOf()
+        }
         override fun reportCorruptSnapshot() = error("corruption")
     }
     private val settings = JournaledForgetSettings({ false }, {})
@@ -131,6 +135,45 @@ class PrivacySectionTest {
         assertFalse(section.view().deletionPending)
         assertEquals(listOf(id), deleted)
         assertTrue(disk.data.isEmpty())
+    }
+
+    @Test fun interruptedDeletionDuringPreviewKeepsTheOfflineOptOut() {
+        prepare()
+        queue.reserveUsage(id)
+        val reader = PrivacySection(consent, queue, forget, { answer }, {
+            disk.failWrite = true
+            assertThrows(java.io.IOException::class.java) { section.deleteReports() }
+            disk.failWrite = false
+            section.setSharing(Diagnostics, false)
+            id
+        }) {}
+        val view = reader.view(true)
+        assertTrue(view.deletionPending)
+        assertNull(view.preview)
+        assertFalse(view.switches.single { it.purpose == Diagnostics }.enabled)
+        assertTrue(view.switches.single { it.purpose == Usage }.enabled)
+        assertFalse(queue.append(Usage, BatchId(0, 2), wire.encodeToByteArray()))
+        forget.trigger()
+        assertTrue(section.view(true).deletionPending)
+        assertTrue(deleted.isEmpty())
+        online = true
+        forget.trigger()
+        assertEquals(listOf(id), deleted)
+        assertTrue(disk.data.isEmpty())
+        assertEquals(ConsentState.Declined, consent.state(Diagnostics))
+        assertNull(section.view(true).preview)
+    }
+
+    @Test fun lookupCannotSubstituteAnotherGrantEvenForTheSameId() {
+        prepare()
+        val reader = PrivacySection(consent, queue, forget, { answer }, {
+            section.setSharing(Usage, false)
+            section.setSharing(Usage, true)
+            assertTrue(queue.append(Usage, id, wire.encodeToByteArray()))
+            id
+        }) {}
+        assertNull(reader.view(true).preview)
+        assertNotNull(section.view(true).preview)
     }
 
     @Test fun malformedAndMismatchedBodiesAreNeverDisplayed() {
