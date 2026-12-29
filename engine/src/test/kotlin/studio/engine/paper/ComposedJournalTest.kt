@@ -86,8 +86,8 @@ internal class ComposedJournalTest {
                 val live = RevealedWorld(played.first, played.first.seq, desk.second).words()
                 assertEquals(ONE, live.size, "$seed")
                 val (journal, season) = desk.saved(played)
-                assertEquals<List<Input>>(route, journal.inputs, "$seed")
-                assertEquals<List<Input>>(route, desk.kept(played).inputs, "$seed")
+                assertEquals<List<Input>>(route, journal.written(), "$seed")
+                assertEquals<List<Input>>(route, desk.kept(played).written(), "$seed")
                 val key = played.first.episode
                 val past = History(desk.first) { desk.second }.episodes(key.copy(episode = key.episode.inc()), season)
                 assertEquals(live, past.single().words(), "$seed")
@@ -115,6 +115,14 @@ internal class ComposedJournalTest {
             assertEquals(listOf(expected to false), paper.first)
         }
     }
+
+    /** The pages as they were handed in. What came of each one stands beside it in the journal. */
+    private fun Journal.written() =
+        inputs.map { input ->
+            input as Input.Submit
+            assertNotNull(input.option)
+            input.copy(option = null)
+        }
 
     private fun option(
         vararg example: String,

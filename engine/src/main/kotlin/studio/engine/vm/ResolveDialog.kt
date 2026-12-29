@@ -29,7 +29,7 @@ internal fun Execution.timeout(input: Input.Timeout): String? {
     return null
 }
 
-/** Time runs here, or an empty purse has its answer. */
+/** Time runs here, or the writer says what an empty purse leads to. */
 internal fun EpisodePack.endsInSilence(interaction: Int): Boolean =
     deadline(interaction) != null || timing(interaction, "onTimeout") != null
 
