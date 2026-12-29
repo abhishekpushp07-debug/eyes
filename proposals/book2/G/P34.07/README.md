@@ -16,3 +16,8 @@ A bare day alone cannot enable an absent month.
 
 The printed median covers 21 warm lookups on 5,000 synthetic entries. Original forms, generated
 serializers, projection wiring, full history, memory budget and season timing remain open.
+
+The public boundary is DateTokens.keys and DayKey. Construct DateTokens once from DateForms.
+Recognize one already visible field at a time. Keep the matching location in the caller.
+DateIndex and its posting types stay internal. The check also builds a separate Kotlin client
+without friend access to verify that a consumer can recognize dates across the module boundary.

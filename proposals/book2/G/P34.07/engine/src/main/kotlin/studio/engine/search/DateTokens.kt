@@ -4,10 +4,10 @@ import java.time.YearMonth
 import java.util.Locale
 import studio.script.model.DateForms
 
-internal data class DayKey(val day: Int, val month: Int?, val year: Int?)
+public data class DayKey(val day: Int, val month: Int?, val year: Int?)
 
 /** One compiled vocabulary per title. Preserve punctuation until recognition. */
-internal class DateTokens(forms: DateForms) {
+public class DateTokens(forms: DateForms) {
     private val months = buildMap {
         for ((name, number) in forms.months) {
             require(number in 1..12 && name.any(Char::isLetter))
@@ -36,7 +36,7 @@ internal class DateTokens(forms: DateForms) {
             """)(?!$boundary)""",
     )
 
-    fun keys(text: String): Set<DayKey> = buildSet {
+    public fun keys(text: String): Set<DayKey> = buildSet {
         for (match in pattern.findAll(text.lowercase(Locale.ROOT))) {
             val parts = match.groupValues
             val day = parts[1].toInt()

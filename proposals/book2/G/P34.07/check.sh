@@ -13,3 +13,7 @@ java -Xmx320m -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -cp "$lib/*" \
     -classpath "$cp" "$kernel"/{StoryTime,SourceRef,Problem,Outcome,Ids,Fold}.kt "$index" \
     script/model/src/main/kotlin engine/src/main/kotlin engine/src/test/kotlin -d "$out/tests.jar"
 java -cp "$out/tests.jar:$cp" org.junit.runner.JUnitCore studio.engine.DateTokensTest
+java -Xmx256m -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -cp "$lib/*" \
+    org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 -Werror \
+    -classpath "$out/tests.jar:$cp" -module-name client client -d "$out/client.jar"
+java -cp "$out/client.jar:$out/tests.jar:$cp" org.junit.runner.JUnitCore studio.searchclient.RevealedDateTest
