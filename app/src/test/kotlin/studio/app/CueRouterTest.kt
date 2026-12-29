@@ -37,7 +37,8 @@ internal class CueRouterTest {
             for (id in Sounds.all + events) {
                 val pair = requireNotNull(resolveCue(id, focused))
                 assertTrue(pair.sound in Sounds.all)
-                assertEquals(pair.sound == Sounds.receive, pair.haptic == null)
+                // A line in the open chat is read, and what rings at the other end is only heard. Nothing else goes unfelt.
+                assertEquals(pair.sound in listOf(Sounds.receive, Sounds.ringback), pair.haptic == null, id)
             }
             assertEquals(CuePair(Sounds.right, "confirm"), resolveCue("proof.confirm", focused))
             assertEquals(CuePair(Sounds.wrong, "reject"), resolveCue("proof.reject", focused))
