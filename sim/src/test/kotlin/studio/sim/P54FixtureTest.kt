@@ -25,7 +25,9 @@ import studio.script.compiler.emit.Emitter
 import studio.script.compiler.read.ManifestReader
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.Moment
+import studio.script.model.ir.RegionAt
 import studio.script.model.ir.SpanTarget
+import studio.script.model.ir.Stretch
 import studio.script.model.ir.Target
 import studio.script.model.story.FilmTable
 import studio.script.model.story.WallClock
@@ -46,6 +48,7 @@ internal class P54FixtureTest {
     @get:Rule
     val temp = TemporaryFolder()
 
+    private val yard = AssetId("yard")
     private val source by lazy {
         assertNotNull(ManifestReader.read(Fixtures.repoRoot().resolve("titles/_fixtures/p54")).getOrNull())
     }
@@ -119,6 +122,38 @@ internal class P54FixtureTest {
             apply(step.world, Input.Submit(question, options.first().targets.first()))
         }
     }
+
+    /** Somebody who is nearly right is asked again. The other option of a question lies too far off to show that. */
+    @Test
+    fun whatLiesBesideTheRightAnswerIsAMiss() {
+        walk { step, question ->
+            val right =
+                pack.interactions[question]
+                    .options
+                    .first()
+                    .targets
+                    .first()
+            for (near in right.beside()) {
+                val after = apply(step.world, Input.Submit(question, near)).world.pending.attempt(question)
+                assertEquals(emptySet<Int>() to 1, after.tried.toSet() to after.misses, "$near")
+            }
+            apply(step.world, Input.Submit(question, right))
+        }
+    }
+
+    /** One end a little too far, the same place in another film, half a way, a way too long and one as long as his. */
+    private fun Target.beside(): List<Target> =
+        when (this) {
+            is Moment -> listOf(copy(frame = frame - within - 1), copy(frame = frame + within + 1), copy(clip = yard))
+            is Stretch -> listOf(copy(from = from - within - 1), copy(to = to + within + 1), copy(clip = yard))
+            is RegionAt -> listOf(copy(clip = yard))
+            is SpanTarget -> listOf(copy(from = from + -1), copy(to = to + 1))
+            is Target.Sequence -> ways(items.dropLast(1), items + items.first(), items.reversed())
+            is Target.Against -> target.beside().map { copy(target = it) }
+            else -> error("no answer of this title: $this")
+        }
+
+    private fun ways(vararg ways: List<Target>) = ways.map { Target.Sequence(it) }
 
     @Test
     fun theHoleIsHiddenUntilTheClockIsRight() {

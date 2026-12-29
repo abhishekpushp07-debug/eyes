@@ -1,6 +1,7 @@
 """breaks.py <module> <breaks.py> <TestClass>...: puts every break into one copy of the tree, each behind a number, compiles once with Gradle and runs
 the tests once for every break in one warm machine. After every tenth comes an unbroken run, which must be green.
-Env: X = the tree to break (a worktree of its own, made if missing), FROM = the branch or commit, ONLY = "3,4" or "all" uses what is compiled there already.
+Env: TEST_IN = the module whose tests must fall, when it is another one than the broken one (engine broken, TEST_IN=sim).
+X = the tree to break (a worktree of its own, made if missing), FROM = the branch or commit, ONLY = "3,4" or "all" uses what is compiled there already.
 breaks.py: HOME (a package folder of the module), FILES {short: path under src/main/kotlin}, CUTS [(name, short, old, new)]; in `new` stand {on} and {off};
 an empty `new` leaves `old` out. TESTS {short: [classes]} is optional. Works for Android modules and for the pure ones."""
 import fcntl
@@ -22,8 +23,9 @@ if None in tests:
 space = {}
 exec(plan.read_text(), space)
 cuts, home = space["CUTS"], space.get("HOME") or space["PACKAGE"].replace(".", "/")
-android = 'id("studio.android' in (ROOT / module / "build.gradle.kts").read_text()
-task = ":" + module.replace("/", ":") + (":testDebugUnitTest" if android else ":test")
+judge = os.environ.get("TEST_IN", module)
+android = 'id("studio.android' in (ROOT / judge / "build.gradle.kts").read_text()
+task = ":" + judge.replace("/", ":") + (":testDebugUnitTest" if android else ":test")
 src, package = X / module / "src/main/kotlin", home.replace("/", ".")
 
 
@@ -71,7 +73,7 @@ def machine(todo, work, java):
         jobs = [(n, space.get("TESTS", {}).get(cuts[n][1], tests)) for n in now] + [(-1, tests)]
         jobs_file = Path(tempfile.mkstemp(dir=work)[1])
         jobs_file.write_text("\n".join("\t".join([str(n), *names]) for n, names in jobs))
-        run = subprocess.Popen([*java, "Warm", str(jobs_file)], cwd=X / module, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        run = subprocess.Popen([*java, "Warm", str(jobs_file)], cwd=X / judge, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         seen = []
         for line in run.stdout:
             if not line.startswith("@"):
