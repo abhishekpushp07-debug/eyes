@@ -22,7 +22,7 @@ internal class MessageTargetTest {
         09:03 Kit: [voice note, 0.10]
         09:03 Kit: "Nobody left."
         09:04 Kit: [2 photos] The gate
-        09:05 Kit: [forwarded: Notice] Read this.
+        09:05 Kit: [forwarded: Read this. Now.] Read this.
         ? Which one?
         - [ok] This => Kit: "Yes."
         ! 09:30 · Kit: Later
@@ -45,7 +45,7 @@ internal class MessageTargetTest {
         val wanted = listOf("मेरे पिता, ₹500!", "He left at nine.", "Nobody left.", "The gate", "Read this.")
         val told = pack.interactions.flatMap { it.options }.flatMap { it.targets }
         val bubbles = pack.ops.filterIsInstance<Op.Say>().map { it.body.words() }
-        assertEquals(wanted.map { words -> Target.Message(KIT, bubbles.single { words in it }) }, told)
+        assertEquals(wanted.map { words -> Target.Message(KIT, bubbles.last { words in it }) }, told)
     }
 
     private companion object {

@@ -72,7 +72,8 @@ internal class RecordMarks(
         return frame.answers(move.ask).map { answer ->
             val option = question.options[answer.option]
             // Without a number the option had a single thing.
-            val shown = (answer.given as? Target.Pick)?.let(question::declared) ?: option.targets.firstOrNull()
+            val named = (answer.given as? Target.Pick)?.let { frame.view.raw.declared(question, it, answer) }
+            val shown = named ?: option.targets.firstOrNull()
             Act(move, answer, option, shown.takeUnless { it is Target.Pick })
         }
     }

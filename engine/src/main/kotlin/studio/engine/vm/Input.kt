@@ -45,9 +45,18 @@ public sealed interface Input {
 
     @Serializable
     @SerialName("present")
+    @OptIn(ExperimentalSerializationApi::class, ExperimentalVersionOverloading::class)
     public data class Present(
         val interaction: Int,
         val pin: PinId,
+        /** The option it fell to, or [UNANSWERED]. Only a journal says it, and then [pin] is what it passed for. */
+        @IntroducedAt("1.1")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val option: Int? = null,
+        /** How much patience was left after it. Null when it cost none. */
+        @IntroducedAt("1.1")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val left: Int? = null,
     ) : Input {
         public constructor(interaction: Int, pin: PlayerPin) : this(interaction, pin.evidenceId)
     }

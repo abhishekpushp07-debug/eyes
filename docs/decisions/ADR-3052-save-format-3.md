@@ -5,16 +5,27 @@ Accepted by the CTO on 29 December 2026 (`docs/book3/DECISIONS.md`, 41, 52, 53, 
 ## Decision
 
 1. **A journal keeps what came of an input, never something to be judged again.** Of an answer that is the option, and the thing itself only
-   where the option cannot say it; of a page or a statement the sentences that were signed; of an order the option it led to. An
-   update may move a limit, a name or a word, and what was accepted stays accepted.
+   where the option cannot say it; of a page or a statement the sentences that were signed; of an order the option it led to; of a proof the pin it passed for,
+   the option, and how much patience was left. An update may move a limit, a name or a word, and what was accepted stays accepted. Only a journal
+   may name a result: `Vm.apply` refuses an input that brings its own.
 2. **Things are kept by name, never by their place in a list.** An evidence item, a file, a chat and a phone stand in the journal by their id. One that is gone is left out,
-   and nothing else moves into its place.
+   and nothing else moves into its place. A message is kept by its row, never by its words, also where it lies on a table, under a claim or
+   inside a phrase that he marked.
 3. **What the player did for himself lies in `view.player`**: the phone he laid down and where, looks, a half-written page, an order he is still laying,
    what he kept for himself. It is never in the world and never in the journal. Each field appears only once it is used.
+   What was left of a running clock lies in the snapshot of the director, in the form of Phase 64 (`DirectorSnapshot.Clocks`).
 4. **A finished episode may keep two more things.** `edition` is the structure of the build in which he played it. `facts` is what he last saw of people and chats
    (`members`, `presence`, `names`, `threads`, as in P35.03 of Book 2), for each phone on its own. Both are absent until somebody writes them.
 5. **Lineage, last writer and rehearsal are format 4.** Book 2 needs them for saves in the cloud (P44.03, P49.06). Nothing in this format is a guess at
    them. Whoever adds them: episodes that are replayed do not make a save the newer one.
+
+6. **A finished evening stays when an update renames or removes a flag** (decision 81). Its answers must be the same, and every flag of then that
+   some option still leaves behind. A flag that moved to another option takes the evening out: his answer would stand for something he never said.
+
+## What still holds words
+
+Three places hold words of the story in a save file: `PinState.source`, the line that a granted pin points at, as in Book 1; `PlayerPin.part`, the words
+that he marked himself; and the object of a look, `Intent.Look`. None of them is compared with the script when a save is read.
 
 ## Consequences
 

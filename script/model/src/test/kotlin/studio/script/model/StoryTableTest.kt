@@ -12,11 +12,13 @@ import studio.kernel.TitleId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Moment
+import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.PackHeader
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.SetOf
+import studio.script.model.ir.SysEvent
 import studio.script.model.ir.Target
 import studio.script.model.pack.PackCodec
 import studio.script.model.pack.StructureHash
@@ -53,6 +55,17 @@ internal class StoryTableTest {
         assertFalse("tables" in text)
         assertFalse("formatMinor" in text)
         assertNull(lamps.of(plain))
+    }
+
+    /** Every row is known by its number, so an update must not take one out or put one in unseen. New words change nothing. */
+    @Test
+    fun aPillThatLosesItsRowIsAnotherStructure() {
+        val pill = { words: String ->
+            val event = SysEvent("weather", mapOf("text" to words))
+            StructureHash.of(EpisodePack(header, listOf(Op.Sys(event))))
+        }
+        assertEquals(pill("Rain"), pill("Snow"))
+        assertNotEquals(pill("Rain"), pill(""))
     }
 
     @Test

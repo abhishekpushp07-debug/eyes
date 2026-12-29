@@ -5,21 +5,16 @@ import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Target
 import studio.script.model.ir.asItStands
 
-/** The thing that a number stands for. Null when the script no longer has it. */
-public fun InteractionDef.declared(number: Target.Pick): Target? {
-    val option = number.option ?: return options.flatMap { it.targets }.getOrNull(number.index)
-    return options.getOrNull(option)?.targets?.firstOrNull { it.code == number.index }
-}
+/** The thing that a number stands for, counted through all options. What a save calls it is known only to its world. */
+public fun InteractionDef.declared(number: Target.Pick): Target? =
+    options.flatMap { it.targets }.getOrNull(number.index).takeIf { number.option == null }
 
-/** Without an option the number counts through all of them, as journals of the first book do. */
+/** The option that holds the thing. */
 internal fun InteractionDef.optionOf(number: Target.Pick): Int? {
     if (number.option != null) return number.option
     val holders = options.flatMapIndexed { option, entry -> entry.targets.map { option } }
     return holders.getOrNull(number.index)
 }
-
-/** What a save calls a declared thing. Its place would move with an update that puts another one in front. */
-internal val Target.code: Int get() = address.hashCode()
 
 /** Matching is directional. A declaration can be less specific than the selected item, and it accepts itself. */
 internal fun Target.matches(submitted: Target): Boolean =

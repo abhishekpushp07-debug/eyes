@@ -61,16 +61,18 @@ private fun Execution.pickNumbered(
     val option = def.optionOf(number)
     if (thing == null || option == null) return "Target index is out of range"
     // What the writer asks of a paper is no part of the paper that was handed in.
-    return pick(Input.Choose(index, option), (thing as? ClauseTarget)?.copy(terms = null) ?: def.named(option, thing))
+    val given = (thing as? ClauseTarget)?.copy(terms = null) ?: world.named(def, option, thing)
+    return pick(Input.Choose(index, option), given)
 }
 
 /** Only where the option alone cannot say which of its things the player handed in. */
-private fun InteractionDef.named(
+private fun World.named(
+    question: InteractionDef,
     option: Int,
     thing: Target,
 ): Target.Pick? {
-    val several = tool in ToolKinds.argued && options[option].targets.size > ONE_THING
-    return Target.Pick(thing.code, option).takeIf { several }
+    val several = question.tool in ToolKinds.argued && question.options[option].targets.size > ONE_THING
+    return if (several) Target.Pick(code(thing), option) else null
 }
 
 private fun World.given(
@@ -78,11 +80,11 @@ private fun World.given(
     option: Int,
     selected: Target,
 ): Target? {
-    if (selected is ClauseTarget) return selected
+    if (selected is ClauseTarget) return selected.copy(terms = null)
     val thing = question.options[option].targets.first { it.matches(selected) }
     val table = selected.table()
-    if (table != null && thing.isDeclaration()) return laid(Target.Pick(thing.code, option), table)
-    return question.named(option, thing)
+    if (table != null && thing.isDeclaration()) return laid(Target.Pick(code(thing), option), table)
+    return named(question, option, thing)
 }
 
 /** What was handed in, as the writer declared it, or the paper the player composed, or the papers of a case. */
@@ -90,8 +92,8 @@ internal fun World.given(
     pack: EpisodePack,
     interaction: Int,
 ): Target? {
-    val answer = pending.attempt(interaction).answer as? Target.Pick ?: return pending.attempt(interaction).answer
-    return pack.interactions[interaction].declared(answer)
+    val answer = pending.attempt(interaction).answer
+    return if (answer is Target.Pick) declared(pack, interaction, answer) else answer
 }
 
 internal fun EpisodePack.choiceDirection(index: Int): JsonObject? {
@@ -146,7 +148,7 @@ internal fun World.selection(
     }
     if (target !is Target.Message) return target.takeIf { seq == null }
     val message = message(target, seq) ?: return null
-    return Target.Message(target.thread, message.searchableText())
+    return Target.Message(target.thread, message.searchableText(), message.seq)
 }
 
 private fun World.selectionOf(target: SetOf): Target? {

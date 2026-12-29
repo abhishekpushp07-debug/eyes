@@ -21,11 +21,12 @@ internal fun lowerMessage(
     return bodies(item, parsed).map { Op.Say(from, it, at, meta) }
 }
 
-/** The words of the bubble in which his own words stand, as the phone will show them. */
+/** The words of the bubble in which his own words stand, as the phone will show them. What he forwards may hold them too. */
 internal fun SeasonEpisode.words(item: Item.Message): String {
     val parsed = media[item.ref]
+    val own = parsed?.caption.orEmpty()
     val bubbles = bodies(item, parsed).map(Body::words)
-    return bubbles.first { parsed?.caption.orEmpty() in it }
+    return bubbles.lastOrNull { own.isNotEmpty() && it == own } ?: bubbles.first { own in it }
 }
 
 private fun bodies(

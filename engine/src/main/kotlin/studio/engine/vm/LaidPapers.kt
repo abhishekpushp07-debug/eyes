@@ -2,7 +2,8 @@ package studio.engine.vm
 
 import studio.engine.world.World
 import studio.kernel.ThreadId
-import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Details
+import studio.script.model.ir.Phrase
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 
@@ -24,15 +25,25 @@ internal fun World.laid(
 /** A refused table, so that he finds it again. The empty message keeps it refused, whatever its papers would do now. */
 internal fun World.refused(submitted: Target): Target {
     val table = submitted.table() ?: return submitted
-    if (table.items.none { it is Target.Message }) return submitted
-    val kept = SetOf(table.items.map(::reference).toSet() + UNMATCHED)
+    val papers = table.items.mapTo(linkedSetOf(), ::reference)
+    if (papers == table.items) return submitted
+    val kept = SetOf(papers + UNMATCHED)
     return (submitted as? Target.Against)?.copy(target = kept) ?: kept
 }
 
-private fun World.reference(paper: Target): Target {
-    val seq = (paper as? Target.Message)?.let(::firstMessageSequence) ?: return paper
-    return Target.Sequence(listOf(Target.Thread(paper.thread), Target.Pick(seq)))
-}
+/** Of a mark in a message only the message is kept. */
+private fun World.reference(paper: Target): Target =
+    when (paper) {
+        is Target.Message -> firstMessageSequence(paper)?.let { rowIn(paper.thread, it) } ?: paper
+        is Phrase -> reference(paper.of)
+        is Details -> reference(paper.of)
+        else -> paper
+    }
+
+internal fun rowIn(
+    thread: ThreadId,
+    seq: Int,
+): Target = Target.Sequence(listOf(Target.Thread(thread), Target.Pick(seq)))
 
 /** The conversation and the row of a message that was kept in this way. */
 internal fun Target.messageRow(): Pair<ThreadId, Int>? {
@@ -40,11 +51,3 @@ internal fun Target.messageRow(): Pair<ThreadId, Int>? {
     val thread = parts.firstOrNull() as? Target.Thread ?: return null
     return (parts.last() as? Target.Pick)?.let { thread.id to it.index }
 }
-
-/** The grounds that a kept table stood on, while the script still has them. */
-internal fun InteractionDef.settledBy(table: Target): Target.Pick? =
-    table
-        .table()
-        ?.items
-        ?.firstNotNullOfOrNull { it as? Target.Pick }
-        ?.takeIf { declared(it) != null }

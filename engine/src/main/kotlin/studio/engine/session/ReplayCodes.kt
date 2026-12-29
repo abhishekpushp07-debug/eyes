@@ -23,16 +23,12 @@ import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 
-/** Nonnegative values index the pack's ordered options. Negative tags introduce other input forms. */
+/** Negative tags introduce the forms. A value from zero up is an option of the first book, counted through all questions. */
 internal class ReplayCodes(
     private val title: TitlePack,
     private val pack: EpisodePack,
     private val result: EpisodeResult,
 ) {
-    private val choices =
-        pack.interactions.flatMapIndexed { question, def ->
-            def.options.indices.map { option -> Input.Choose(question, option) }
-        }
     private val pins =
         result.carry.inventory.pins.keys
             .sortedBy { it.value }
@@ -142,7 +138,7 @@ internal class ReplayCodes(
     private fun MutableList<Int>.write(input: Input) {
         when (input) {
             Input.Send -> add(SEND)
-            is Input.Choose -> add(choices.position(input))
+            is Input.Choose -> addAll(listOf(CHOSEN, input.interaction, input.option))
             is Input.Present -> present(input)
             is Input.PinIt -> addAll(listOf(PIN, pins.position(input.pin)))
             is Input.SavePin -> pin(input.part?.let { SAVE_PART } ?: SAVE, input.thread, input.seq, input.part)
@@ -182,9 +178,11 @@ internal class ReplayCodes(
     }
 
     private fun MutableList<Int>.present(input: Input.Present) {
+        input.option?.let { addAll(listOf(SHOWN, it, input.left ?: Input.UNANSWERED)) }
         val saved = playerEvidence(input.pin.value)
         if (saved == null) {
-            addAll(listOf(PROOF, input.interaction, pins.position(input.pin)))
+            val place = pins.indexOf(input.pin).takeIf { it in pins.indices }
+            addAll(listOf(PROOF, input.interaction, place ?: input.pin.value.code))
         } else {
             addAll(listOf(if (saved.part == null) BOOKMARK else BOOKMARK_PART, input.interaction))
             addAll(listOf(saved.thread.value.code, saved.seq))
@@ -207,7 +205,7 @@ internal class ReplayCodes(
         }
 
     fun journal(): Journal {
-        val reader = CodeReader(title, choices, pins, pack.header.episode, result.replay.codes)
+        val reader = CodeReader(title, pack, pins, result.replay.codes)
         return Journal(reader.inputs().toPersistentList())
     }
 
@@ -232,6 +230,8 @@ internal class ReplayCodes(
         const val ORDERED = -20
         const val SILENCE = -21
         const val SIGNED = -22
+        const val SHOWN = -23
+        const val CHOSEN = -24
 
         // Only among the papers of a case.
         const val FILE = -1
