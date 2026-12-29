@@ -97,14 +97,16 @@ internal class CaseA11y(private val reader: ForensicsA11y) {
         val transcript = question.showTranscript
         val shown = question.answer
         val playing = question.playing
-        val page = reader.Page(if (document) shown ?: question else question) {
+        // Playback belongs to the question. Confirmation belongs to the exact visible selection.
+        val page = reader.Page(question, if (document) shown else null) {
             question.answer === shown && question.showDocument == document && question.showTranscript == transcript
         }
         val lines = if (!document) null else Group(documentTitle, question.lines.mapIndexed { index, line ->
-            val choose = if (!question.canChoose) null else page.action(reader.words.selectRow) {
-                question.choose(index)
+            val selected = line == shown
+            val choose = if (!question.canChoose) null else page.action(reader.words.selectRow, edit = !selected) {
+                selected || question.choose(index)
             }
-            Radio(line.words, line == shown, choose)
+            Radio(line.words, selected, choose)
         })
         val control = if (!question.playVisible) null else page.action(if (playing) pause else play, edit = false) {
             question.playing == playing && question.playPause(request)

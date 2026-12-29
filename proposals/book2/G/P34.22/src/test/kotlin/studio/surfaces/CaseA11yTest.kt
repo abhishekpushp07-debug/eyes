@@ -153,6 +153,68 @@ class CaseA11yTest {
         assertEquals(listOf("Final", "Playing", "Paused"), speech)
     }
 
+    @Test fun choosingTheCheckedRadioKeepsTheSameLineAndItsLiveConfirmation() {
+        val question = HeardAgainstRead(lines, notes)
+        val host = case(true)
+        assertTrue(requireNotNull(host.read(question).document?.radios?.first()?.choose).perform())
+        val selected = requireNotNull(question.answer)
+        assertTrue(requireNotNull(host.read(question).answer).perform())
+        val armed = host.read(question)
+        assertTrue(requireNotNull(armed.document?.radios?.first()?.choose).perform())
+        assertSame(selected, question.answer)
+        assertFalse(requireNotNull(armed.answer).perform())
+        val fresh = requireNotNull(host.read(question).answer)
+        assertEquals("Confirm", fresh.label)
+        assertTrue(chosen.isEmpty())
+        assertTrue(fresh.perform())
+        assertEquals(listOf(1), chosen)
+    }
+
+    @Test fun changingLinesBeforeTheDelayedSampleDrawsRetiresConfirmationButKeepsPlayback() {
+        val question = HeardAgainstRead(lines, notes, listOf(0L, 10L))
+        val reader = ForensicsA11y(words, true, speech::add)
+        val host = CaseA11y(reader)
+        val requests = mutableListOf<Boolean>()
+        fun read() = host.hearing(
+            question, "Document", "Note", "Play", "Pause", requests::add, chosen::add,
+            playbackState = { if (it) "Playing" else "Paused" },
+        )
+        lateinit var page: CaseA11y.Hearing
+        fun mount() = reader.Mount(::read) { if (it != null) page = it }
+        val first = mount()
+        assertTrue(requireNotNull(page.document?.radios?.first()?.choose).perform())
+        assertTrue(requireNotNull(page.answer).perform())
+        assertTrue(requireNotNull(page.note.control).perform())
+        val pending = page
+        assertEquals("Confirm", pending.answer?.label)
+        assertEquals(listOf(true), requests)
+        assertTrue(pending.note.sample(true, 10L))
+        // Both lines say the same thing. Only their targets distinguish the two choices.
+        assertTrue(requireNotNull(pending.document?.radios?.last()?.choose).perform())
+        pending.note.redraw = { fail("retired note redrew") }
+        assertFalse(pending.note.sample(false, 0L))
+        assertFalse(requireNotNull(pending.answer).perform())
+        assertEquals(listOf(false, false, true), requireNotNull(page.document).radios.map { it.selected })
+        assertEquals(listOf(1), page.note.highlighted)
+        assertEquals("Send", page.answer?.label)
+        assertEquals(listOf("Final", "Playing"), speech)
+        assertTrue(requireNotNull(page.answer).perform())
+        val armed = page
+        val selected = requireNotNull(question.answer)
+        first.dismiss()
+        val next = mount()
+        assertFalse(armed.note.sample(false, 0L))
+        assertFalse(requireNotNull(armed.answer).perform())
+        assertSame(selected, question.answer)
+        assertEquals("Send", page.answer?.label)
+        assertTrue(requireNotNull(page.answer).perform())
+        assertTrue(chosen.isEmpty())
+        assertTrue(requireNotNull(page.answer).perform())
+        assertEquals(listOf(3), chosen)
+        assertEquals(listOf("Final", "Playing"), speech)
+        next.dismiss()
+    }
+
     @Test fun silentTranscriptStaysReadableAndStalePlaybackCannotToggleAudio() {
         val host = case(false)
         val silent = host.read(HeardAgainstRead(lines, notes, audio = false))

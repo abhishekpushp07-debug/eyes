@@ -54,7 +54,10 @@ leaves the current selection and any confirmation in place.
   formatter to announce play and pause transitions. The first reading after opening, restoring or
   interrupting a preview is silent, as are requests and subsequent ticks. Use a fresh live preview
   identity on restore even for the same note. Audio controls leave document confirmation intact.
-  Switching tabs cancels it.
+  Activating the checked radio again keeps the same line and its confirmation. Choosing another
+  line, even one with identical text, requires a new Send and Confirm. A player transition already
+  received before that edit is drawn and spoken once on the same preview. A later sample from
+  the retired page cannot alter playback. Switching tabs cancels confirmation.
   Mark playback separately from the document radio selection and leave document focus in place.
 - Use the live CaseBoard and names for revealed exhibits. Read numbered slots in order, then tray
   cards. Supply a localized order formatter for both commit and confirmation. Return hands the
