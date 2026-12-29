@@ -4,6 +4,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.view.Surface
 import kotlin.math.atan2
 import kotlin.math.exp
 import kotlin.math.hypot
@@ -93,9 +94,14 @@ internal class HeldPose(
     }
 }
 
-/** UI-thread bridge for the one sheet in the hand. Without the sensor the lamp stays overhead and the finger moves it. */
+/**
+ * UI-thread bridge for the one sheet in the hand. Without the sensor the lamp stays overhead and the finger moves it.
+ * [rotation] is `Display.getRotation` of the screen that shows the sheet. It is asked every time, because a screen that turns
+ * by half tells nobody.
+ */
 public class HeldTilt(
     private val manager: SensorManager,
+    private val rotation: () -> Int,
     private val changed: (x: Float, y: Float) -> Unit,
 ) : SensorEventListener {
     private val turn = FloatArray(TURN_SIZE)
@@ -108,7 +114,7 @@ public class HeldTilt(
         reduceMotion: Boolean,
     ) {
         pose.observe(lifted, resumed, reduceMotion)
-        changed(pose.x, pose.y)
+        tell()
     }
 
     private fun listen(active: Boolean): Boolean {
@@ -123,8 +129,17 @@ public class HeldTilt(
     override fun onSensorChanged(event: SensorEvent) {
         SensorManager.getRotationMatrixFromVector(turn, event.values)
         pose.sample(event.timestamp, turn)
-        changed(pose.x, pose.y)
+        tell()
     }
+
+    /** From the phone's own axes to those of the screen as it is read now. */
+    private fun tell() =
+        when (rotation()) {
+            Surface.ROTATION_90 -> changed(pose.y, -pose.x)
+            Surface.ROTATION_180 -> changed(-pose.x, -pose.y)
+            Surface.ROTATION_270 -> changed(-pose.y, pose.x)
+            else -> changed(pose.x, pose.y)
+        }
 
     override fun onAccuracyChanged(
         sensor: Sensor?,
