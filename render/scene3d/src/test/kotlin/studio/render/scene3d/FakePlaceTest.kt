@@ -41,6 +41,15 @@ internal class FakePlaceTest {
         }
 
     @Test
+    fun aPinchStepsInAndOutWithoutAnyFrame() {
+        val viewer = open()
+        viewer.zoom(0.5f)
+        assertTrue(viewer.view.value is PlaceView.Inside)
+        viewer.zoom(1.3f)
+        assertEquals(PlaceView.Outside, viewer.view.value)
+    }
+
+    @Test
     fun aFingerToTheLeftTurnsToWhatStandsAtTheRight() {
         val viewer = open()
         viewer.go(PlaceView.Inside("a"))

@@ -13,7 +13,7 @@ private const val MIP_DENOMINATOR = 3L
  * where the artist's checker reads them. An object that is held in the hand keeps its own, smaller limit.
  */
 internal object PlaceBudget {
-    const val BYTES = 3_000_000
+    val BYTES: Long = MediaLimit.PLACE.bytes
     const val TRIANGLES = 60_000L
     const val DRAWS = 40
     const val MATERIALS = 4
