@@ -186,6 +186,12 @@ internal class SoundTitle(
             tool = "bench"
             reference = "attic"
             form = "moment"
+            [[choice.option]]
+            at = "Near the end"
+            targets = ["heard(attic, 8.2)"]
+            [[choice.option]]
+            at = "At once"
+            targets = ["heard(attic, 0.5)"]
 
             [[choice]]
             at = "TAPE · From which"

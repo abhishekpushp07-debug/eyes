@@ -23,6 +23,7 @@ compiler shows the right one. Things go in without quotes, spoken words and date
 | a stretch of the story's time | `span("28 Feb 2028, 23.49", "29 Feb 2028, 00.10", anna)` | May cross midnight. The last word, a lane, may go. |
 | one frame of a clip or recording | `moment(clip, 310, 4)` | The last number may go: frames before and after that count too. |
 | a stretch of one | `stretch(clip, 310, 420, 4)` | The last number may go: how far off each end may be. |
+| a place in a recording | `heard(attic, 8.2, 0.5)` | In seconds. The last number may go: half a second beside it counts too. For the tool `bench`, see `bench.md`. |
 | a side of a recording | `side(attic, left)` | Where the voice comes from. For the tool `bench`, see `bench.md`. |
 | another recording | `recording(stair)` | Which of his recordings was made in the same place. |
 | a thing in a clip | `thing(clip, door, 310, 420)` | Tapped in any frame between the two. One number is one frame. |

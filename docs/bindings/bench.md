@@ -44,7 +44,7 @@ source = 'message(anna, "The ferry leaves")'
 | `hour` | `id` | The `id` of the mark on which it belongs, `"whistle"`, or any other name for an hour that belongs to none. Never shown. |
 | `hour` | `text` | The words on the slip that the player lays on a sound. |
 | `hour` | `clock` | The time of day it stands for, `"16.12"`. |
-| `hour` | `source` | Where he learns it, as an answer: `message(..)`, `pin(..)`, `line(..)`, `row(..)`, `info(..)`. The slip exists for him from then on. |
+| `hour` | `source` | Where he learns it, as an answer: `message(..)`, `hotspot(..)`, `pin(..)`, `file(..)`, `line(..)` or `row(..)`, no other. The slip exists for him from then on. |
 
 ## A question about a recording
 
@@ -57,17 +57,15 @@ reference = "attic"        # the recording he has in front of him
 form = "moment"
 [[choice.option]]
 at = "Near the end"
-targets = ["moment(attic, 8.2, within = 0.5)"]
+targets = ["heard(attic, 8.2)"]
 ```
 
 | Form | He | The right option has |
 | --- | --- | --- |
-| `moment` | puts his mark on a place in the recording | `moment(attic, 8.2, within = 0.5)` |
+| `moment` | puts his mark on a place in the recording | `heard(attic, 8.2)`, the second `soundscape.py` prints; `heard(attic, 8.2, 1.5)` lets him be 1.5 s off instead of 0.5 |
 | `side` | turns his head to one of two voices | `side(attic, left)` or `side(attic, right)` |
 | `clock` | lays an hour on a sound and reads when the recording began | `time(16.11, 16.11)`, that minute |
 | `rooms` | lays a second recording against this one | `recording(stair)`, which has a `[[bench]]` of its own |
-
-`moment(..)` is not known to the compiler yet, it comes with P51.06. Until then leave out the `[[choice]]` of such a question.
 
 Without a `[[choice]]` it stays an ordinary question with its options, and the story goes on without a bench.
 
@@ -78,11 +76,12 @@ One who hears nothing must find every answer by reading, and nobody may be hande
 - no message of the episode carries the note, or the player has not surely got it when the question comes;
 - a mark lies outside the recording, or in a layer or on a side that the recording does not have;
 - a mark holds the label of an option of its question;
-- a moment leaves less than half a second on each side;
+- a moment leaves less than half a second on each side, or an option names a place outside the recording;
+- a wrong moment reaches into the right one: he could hear the sound and be told that he missed it;
 - no mark begins at the moment, lies on the side or describes the rooms that are the answer, or that mark has no layer;
 - the hum of the room breaks and no mark begins within 0.1 s of it;
 - no hour laid on the mark with its `id` gives the minute that is the answer, or half a second off it is another minute;
-- the player has not surely seen the source of that hour when the question comes;
+- the player has not surely seen the source of that hour when the question comes, or the source of any hour is something the phone does not look for;
 - an option of its question has no target, because one such option lays the whole list open;
 - a layer has no mark, or only marks shorter than 0.02 s: its words could never become clear. Without a mark in `VOICE` nothing hides the rest.
 

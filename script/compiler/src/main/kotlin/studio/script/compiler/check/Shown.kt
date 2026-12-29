@@ -8,10 +8,8 @@ import studio.script.compiler.lower.LoweredEpisode
 import studio.script.model.ir.Body
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
-import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Op
-import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
 
 /** What the player has surely seen when he comes to an instruction, whichever road he took through the episode. */
@@ -39,7 +37,7 @@ internal class Shown(
 
     private fun Op.carries(asset: AssetId) = this is Op.Say && asset in (body as? Body.Media)?.assets.orEmpty()
 
-    /** [words] are what the writer typed for [source]. A kind that is missing here is never seen, not in the engine either. */
+    /** [words] are what the writer typed for [source]. */
     fun seen(
         source: Target,
         words: String,
@@ -68,12 +66,6 @@ internal class Shown(
 
             is LogRowTarget -> {
                 opened(source.file, before)
-            }
-
-            is InfoTarget -> {
-                surely(
-                    before,
-                ) { _, op -> op is Op.Enter && op.context == OpContext.InThread(source.thread) }
             }
 
             else -> {
@@ -149,5 +141,20 @@ internal class Shown(
         val script = input.tree.episodes.first { it.number == number }
         val line = Anchors(input.tree, script).at(anchor, refs.first()).getOrNull()?.ref
         return surely(before) { pc, _ -> refs[pc] == line }
+    }
+
+    companion object {
+        /** The phone looks for these kinds only, see `RevealedSound.kt` in the engine. An hour with any other never appears. */
+        fun looksFor(source: Target): Boolean = source::class in kinds
+
+        private val kinds =
+            setOf(
+                Target.Message::class,
+                Target.Hotspot::class,
+                Target.Pin::class,
+                Target.File::class,
+                Target.Line::class,
+                LogRowTarget::class,
+            )
     }
 }

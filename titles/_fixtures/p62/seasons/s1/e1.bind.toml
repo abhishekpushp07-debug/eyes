@@ -111,9 +111,31 @@ text = "The big bell, every day"
 clock = "16.12"
 source = 'message(una, 17:02, "The big bell")'
 
-# The first two questions wait for the head moment(..) of P51.06. Until then they are questions of words. Afterwards:
-#   first   reference = "porch", form = "moment", right moment(porch, 5.6, within = 0.5), wrong moment(porch, 14.5, within = 1.5)
-#   second  reference = "stair", form = "moment", right moment(stair, 6.4, within = 0.5), wrong moment(stair, 1.0, within = 1.0)
+[[choice]]
+at = "TAPE · A long rumble"
+present = "tool"
+tool = "bench"
+reference = "porch"
+form = "moment"
+[[choice.option]]
+at = "In the first"
+targets = ["heard(porch, 5.6)"]
+[[choice.option]]
+at = "In the last"
+targets = ["heard(porch, 14.5, 1.5)"]
+
+[[choice]]
+at = "TAPE · A piece"
+present = "tool"
+tool = "bench"
+reference = "stair"
+form = "moment"
+[[choice.option]]
+at = "Close to"
+targets = ["heard(stair, 6.4)"]
+[[choice.option]]
+at = "Right at"
+targets = ["heard(stair, 1.0, 1.0)"]
 
 [[choice]]
 at = "TAPE · From which side"
