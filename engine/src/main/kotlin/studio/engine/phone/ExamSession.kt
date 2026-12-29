@@ -5,9 +5,16 @@ import studio.engine.session.MAX_ENTRIES
 import studio.engine.session.SessionActor
 import studio.engine.session.SessionStatus
 import studio.engine.session.ViewState
+import studio.engine.vm.Input
 
 /** The examination on the actor's own thread, where it decides what a session takes and what it refuses. */
 internal fun SessionActor.examination(): Examination? = output.current.run { examination(title, looks) }
+
+/** On somebody else's phone nothing is taken that its owner could notice. */
+internal fun SessionActor.refuses(intent: Intent): Boolean =
+    examination() != null && intent.touches(output.current.interaction)
+
+internal fun SessionActor.refuses(input: Input): Boolean = refuses(Intent.Play(input))
 
 /** The view with one look more, or the same view when the save remembers nothing of it. */
 internal fun SessionActor.looked(intent: Intent.Look): ViewState {

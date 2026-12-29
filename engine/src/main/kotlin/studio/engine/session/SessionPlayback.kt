@@ -4,7 +4,7 @@ import kotlinx.coroutines.channels.Channel
 import studio.engine.director.DirectorState
 import studio.engine.phone.examination
 import studio.engine.phone.looked
-import studio.engine.phone.touches
+import studio.engine.phone.refuses
 import studio.engine.query.replyLine
 import studio.engine.vm.Input
 
@@ -45,7 +45,7 @@ internal fun SessionActor.playFrom(
     mailbox.queueControl(completed) {
         val screen = loop.state.value
         when {
-            !output.current.allows(expected, screen, input, files, examination()) -> {
+            refuses(input) || !output.current.allows(expected, screen, input, files, examination()) -> {
                 completed(false, null)
             }
 
@@ -90,7 +90,7 @@ internal suspend fun SessionActor.commitSend(): Boolean {
 }
 
 internal suspend fun SessionActor.handle(intent: Intent) {
-    if (examination() != null && intent.touches(output.current.interaction)) return
+    if (refuses(intent)) return
     when (intent) {
         is Intent.Look -> update(looked(intent))
         is Intent.Play -> play(intent.input)

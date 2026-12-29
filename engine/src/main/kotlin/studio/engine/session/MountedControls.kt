@@ -5,7 +5,6 @@ import studio.engine.director.DirectorState
 import studio.engine.files.SessionFileIndex
 import studio.engine.phone.Examination
 import studio.engine.phone.examTimeout
-import studio.engine.phone.touches
 import studio.engine.query.InteractionView
 import studio.engine.query.decisionInfo
 import studio.engine.query.proofChoices
@@ -99,7 +98,6 @@ internal fun SessionState.allows(
     exam: Examination? = null,
 ): Boolean {
     if (!matches(expected, screen)) return false
-    if (exam != null && input.touches(interaction)) return false
     if (input == Input.Send) {
         return screen.canFinish(expected.director)
     }

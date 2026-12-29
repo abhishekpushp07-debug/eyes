@@ -3,6 +3,7 @@ package studio.engine.query
 import studio.engine.director.RevealedWorld
 import studio.engine.phone.ExamSample
 import studio.engine.session.SessionState
+import studio.engine.vm.StoryRows
 import studio.kernel.AssetId
 import studio.kernel.PhoneId
 import studio.kernel.SeasonId
@@ -52,6 +53,17 @@ internal class GalleryViewTest {
         }
     }
 
+    /** The same world while its last rows are still on their way to the screen. */
+    private fun RevealedWorld.before(rows: Int): RevealedWorld {
+        val story = StoryRows.Builder()
+        val all = raw.threads.values.flatMap { it.items } + raw.timelines.values.flatten()
+        for (item in all.filter { it.seq > 0 }.sortedBy { it.seq }) {
+            val operation = pcOf(item.seq)?.also(story::play)
+            story.row(item, operation)
+        }
+        return RevealedWorld(raw, revealed - rows, pack, story.build())
+    }
+
     private fun List<GalleryView.Picture>.names() = map { it.cover.asset.value }
 
     @Test
@@ -71,8 +83,7 @@ internal class GalleryViewTest {
         assertEquals(listOf(GalleryView.Album("trip", "Trip", 1, view.pictures.last().cover)), view.albums)
         assertTrue("next" !in view.toString())
 
-        fun back(rows: Int) =
-            gallery(table) { it.copy(view = RevealedWorld(it.view.raw, it.view.revealed - rows, it.view.pack)) }
+        fun back(rows: Int) = gallery(table) { it.copy(view = it.view.before(rows)) }
         assertEquals(listOf("with-line", "here"), back(1).pictures.names())
         assertEquals(listOf("here"), back(2).pictures.names())
     }

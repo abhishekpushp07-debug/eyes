@@ -30,7 +30,7 @@ internal fun Intent.touches(waiting: InteractionView?): Boolean =
         }
     }
 
-internal fun Input.touches(waiting: InteractionView?): Boolean =
+private fun Input.touches(waiting: InteractionView?): Boolean =
     when (this) {
         Input.Send, is Input.Act -> {
             true
