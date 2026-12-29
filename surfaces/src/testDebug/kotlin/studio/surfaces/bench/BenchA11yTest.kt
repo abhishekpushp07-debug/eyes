@@ -21,6 +21,7 @@ internal class BenchA11yTest {
     /** Words and no key for them: who hears nothing must not have to find out that there are any. */
     @Test
     fun aPhoneThatCannotPlayTheRecordingSaysItInWords() {
+        loudPhone()
         val audio = QuietAudio(0L)
         val desk = BenchDesk(BenchFixture.bench, BenchFixture.TONE)
         bench(desk, { _, _ -> audio }, asked = false) {

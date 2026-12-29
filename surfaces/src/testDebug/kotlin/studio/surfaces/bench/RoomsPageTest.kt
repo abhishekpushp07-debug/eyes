@@ -9,7 +9,7 @@ import studio.kernel.AssetId
 import studio.script.model.Words
 import studio.script.model.ir.Target
 import studio.script.model.words.P62Words
-import studio.surfaces.description
+import studio.surfaces.label
 import studio.surfaces.spokenScreen
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -109,6 +109,7 @@ internal class RoomsPageTest {
     /** No key stands there that does nothing, and the words come by themselves. */
     @Test
     fun aPhoneThatCannotPlayThemGivesTheWordsAndTakesTheKeyAway() {
+        loudPhone()
         desk.choose(desks[2])
         val quiet = BenchPhone(phone.sounds, phone.rooms, phone.pictures, { false }) { BenchWords(false, false) {} }
         spokenScreen({
@@ -116,11 +117,11 @@ internal class RoomsPageTest {
         }) {
             val hum =
                 garage.bench.marks
-                    .first()
+                    .last()
                     .text
             val key = Words.of("en").text(P62Words.IN_TURN)
 
-            fun said(words: String) = nodes().count { words in it.description }
+            fun said(words: String) = nodes().count { words in it.label }
             assertEquals(0 to 1, said(hum) to said(key))
             opened
                 .last()

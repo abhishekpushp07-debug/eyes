@@ -1,6 +1,7 @@
 package studio.sim
 
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -18,6 +19,7 @@ import studio.engine.vm.Input
 import studio.kernel.AssetId
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.read.ManifestReader
+import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
 import studio.script.model.story.SoundClock
@@ -45,7 +47,10 @@ internal class BenchAnswersTest {
     }
 
     /** For each kind of question what a finger can say: the right thing, the wrong thing, and what no option knows. */
-    private fun TitleSession.says(form: Bench.Form): List<Target> {
+    private fun TitleSession.says(
+        form: Bench.Form,
+        question: Int,
+    ): List<Target> {
         val shown = assertNotNull(Bench.revealed(this, state.value))
         val bell = shown.hours.single()
         return when (form) {
@@ -67,12 +72,21 @@ internal class BenchAnswersTest {
             }
 
             Bench.Form.MOMENT -> {
-                error("The fixture has no such question yet")
+                // A finger lands a little beside what it means.
+                val seconds = mapOf(porch to listOf(6_000L, 14_000L, 2_000L), stair to listOf(6_000L, 1_500L, 10_000L))
+                val note = about(question)
+                seconds.getValue(note).map { Bench.moment(note, it) }
             }
         }
     }
 
     private val pack get() = title.episodes.single()
+
+    private fun about(question: Int): AssetId {
+        val pc = pack.ops.indexOfFirst { it is Op.Ask && it.interaction == question }
+        val named = assertNotNull(pack.direction["choice.$pc"]?.get("reference"))
+        return AssetId(named.jsonPrimitive.content)
+    }
 
     private fun options(question: Int) = pack.interactions[question].options.map { it.label }
 
@@ -136,7 +150,7 @@ internal class BenchAnswersTest {
         list: Boolean,
     ) {
         val frame = state.value
-        val (good, bad, unknown) = says(form)
+        val (good, bad, unknown) = says(form, question.index)
         if (!list) {
             assertTrue(route(frame, question, if (right) good else bad), "$form")
             return
@@ -167,8 +181,7 @@ internal class BenchAnswersTest {
     fun aRobotReachesTheEndByEveryAnswerAndByEveryList() {
         for (right in listOf(true, false)) {
             for (list in listOf(true, false)) {
-                val forms = setOf(Bench.Form.SIDE, Bench.Form.CLOCK, Bench.Form.ROOMS)
-                assertEquals(forms, play(right, list), "right=$right list=$list")
+                assertEquals(Bench.Form.entries.toSet(), play(right, list), "right=$right list=$list")
             }
         }
     }
