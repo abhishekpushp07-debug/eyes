@@ -72,12 +72,13 @@ public object Lexicons {
         overrides: Map<String, String>,
         source: (String) -> SourceRef? = { null },
     ): Checked<Lexicon> {
+        val known = english.keys + Words.keys
         val warnings =
-            (overrides.keys - english.keys).map { key ->
+            (overrides.keys - known).map { key ->
                 Problem(
                     ProblemCode.SEMANTIC_LEXICON_KEY_UNKNOWN,
                     Severity.WARNING,
-                    "Unknown lexicon key '$key'. Did you mean '${nearestKey(key, english.keys)}'?",
+                    "Unknown lexicon key '$key'. Did you mean '${nearestKey(key, known)}'?",
                     source(key),
                 )
             }
