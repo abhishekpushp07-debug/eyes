@@ -76,9 +76,9 @@ public object P62Words {
             NOTHING to Line("Yahan kuch sunai nahi deta", "यहाँ कुछ सुनाई नहीं देता", "Nothing to hear here"),
             MUTED to
                 Line(
-                    "Abhi awaaz band hai: headphone nikla hai, ya koi call chal rahi hai",
-                    "अभी आवाज़ बंद है: हेडफ़ोन निकला है, या कोई कॉल चल रही है",
-                    "No sound right now: the headphones are out, or there is a call",
+                    "Awaaz nahi: headphone nikla hai, ya call chal rahi hai",
+                    "आवाज़ नहीं: हेडफ़ोन निकला है, या कॉल चल रही है",
+                    "No sound: headphones are out, or a call is on",
                 ),
             SAID to Line("{layer}: {text}", "{layer}: {text}", "{layer}: {text}"),
             SAID_FROM to Line("{layer}, {side}: {text}", "{layer}, {side}: {text}", "{layer}, {side}: {text}"),
