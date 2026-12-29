@@ -198,7 +198,7 @@ internal class StoryReader(
     }
 }
 
-private fun instant(
+internal fun instant(
     text: String,
     ref: SourceRef,
 ): Outcome<StoryInstant> {
@@ -243,7 +243,7 @@ private fun JsonElement.packed(type: SerialDescriptor): JsonElement =
     }
 
 /** The path of a key as `TomlSource` numbers its lines. A file of the whole title starts with an empty one. */
-private fun String.key(name: String) = if (isEmpty()) name else "$this.$name"
+internal fun String.key(name: String) = if (isEmpty()) name else "$this.$name"
 
 /** What the writer should have typed. */
 @OptIn(ExperimentalSerializationApi::class)
