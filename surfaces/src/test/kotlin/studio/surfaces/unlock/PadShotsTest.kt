@@ -47,10 +47,10 @@ class PadShotsTest {
                                 2,
                                 3,
                                 4,
-                            ).refuse("1234").let { digits(4, 1, 2, 3, 4).copy(refused = it.refused).settled() }
+                            ).refuse("1234").let { digits(4, 1, 2, 3, 4).copy(refused = it.refused).decided() }
                     ),
                 "drawn" to (drawn to pattern(1, 4, 7, 8)),
-                "short" to (drawn to pattern(1, 4).settled()),
+                "short" to (drawn to pattern(1, 4).decided()),
             )
         val sizes = listOf(ShotConfig.PhoneSmall, ShotConfig.PhoneTall)
         val looks = sizes.flatMap { listOf(it, it.copy(dark = true), it.copy(fontScale = ShotConfig.ACCESSIBLE_FONT)) }

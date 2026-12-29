@@ -57,6 +57,7 @@ class PictureFactsTest {
         assertEquals(PictureFacts(at(1_438) + -1_440, at(1), "Rear camera"), old(1_438, 1, 1))
         assertEquals(PictureFacts(at(1_438) + -1_440, at(1_439) + -1_440, "Rear camera"), old(1_438, 1_439, 1))
         assertEquals(at(1_430) + -1_440, old(1_430, null, 5).made)
+        assertEquals(PictureFacts(at(650) + -1_440, at(640), "Rear camera"), old(650, 640, 661))
         assertNull(old(null, null, 5).made)
     }
 }

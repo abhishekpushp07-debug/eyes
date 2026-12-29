@@ -25,7 +25,7 @@ dependencies {
             "api"(libs.coroutines.test)
             "runtimeOnly"("org.jetbrains.skiko:skiko-awt-runtime-linux-x64:0.9.4.2")
         }
-        ":surfaces" -> "api"(project(":ui:phone"))
+        ":surfaces", ":apps:files", ":apps:photos" -> "api"(project(":ui:phone"))
     }
 }
 
@@ -42,7 +42,7 @@ if (ui) {
             !file.file.startsWith(instead) && (file.path in without || instead.resolve(file.path).isFile)
         }
     }
-    if (path != ":ui:testkit") dependencies { "testImplementation"(project(":ui:testkit")) }
+    if (path != ":ui:testkit") dependencies { listOf(project(":ui:testkit"), libs.kotlin.test).forEach { "testImplementation"(it) } }
     val tests = names("tests.txt")
     val desk = rootDir.resolve("tests/" + path.trim(':').replace(':', '/'))
     kotlin.sourceSets.test {

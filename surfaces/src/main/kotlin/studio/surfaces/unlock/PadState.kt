@@ -39,7 +39,7 @@ internal data class PadState(
 
     fun delete(): PadState = if (keys.isEmpty()) this else copy(keys = keys.removingAt(keys.lastIndex))
 
-    /** Null while there is nothing to decide. The pad keeps its keys until [cleared], so the player sees what was tried. */
+    /** Null while there is nothing to decide. */
     fun attempt(): PadTry? =
         when {
             keys.isEmpty() || (!pattern && !full) -> null
@@ -50,11 +50,14 @@ internal data class PadState(
 
     fun cleared(): PadState = copy(keys = persistentListOf(), slip = null)
 
-    /** The hand is empty again after a try that costs nothing. A code to send stays until the story has answered. */
-    fun settled(): PadState = attempt().takeIf { it !is PadTry.Send }?.let { cleared().copy(slip = it) } ?: this
+    /** What costs nothing empties the hand at once. A code to send stays on the glass until the story has answered. */
+    fun decided(): PadState = attempt().takeIf { it !is PadTry.Send }?.let { cleared().copy(slip = it) } ?: this
 
     /** The verdict names the code it is about: the player may have begun the next one already. */
     fun refuse(wrong: String): PadState = (if (code == wrong) cleared() else this).copy(refused = refused.adding(wrong))
+
+    /** What was tried here on an earlier day is known too. */
+    fun knowing(tried: Set<String>): PadState = copy(refused = refused.addingAll(tried))
 
     private fun between(next: Int): Int? {
         val last = keys.lastOrNull() ?: return null

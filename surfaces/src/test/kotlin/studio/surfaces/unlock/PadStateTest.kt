@@ -30,9 +30,9 @@ class PadStateTest {
         val again = listOf(1, 2, 3, 4).fold(after, PadState::press)
         assertEquals(PadTry.KnownWrong, again.attempt())
         assertEquals("1234", again.shown())
-        assertEquals(PadTry.KnownWrong, again.settled().slip)
-        assertEquals("", again.settled().shown())
-        assertNull(again.settled().press(1).slip)
+        assertEquals(PadTry.KnownWrong, again.decided().slip)
+        assertEquals("", again.decided().shown())
+        assertNull(again.decided().press(1).slip)
         assertEquals(PadTry.Send("1243"), listOf(1, 2, 4, 3).fold(again.cleared(), PadState::press).attempt())
     }
 
@@ -41,6 +41,23 @@ class PadStateTest {
         val next = digits(5, 6).refuse("1234")
         assertEquals("56", next.shown())
         assertEquals(setOf("1234"), next.refused.toSet())
+    }
+
+    @Test
+    fun `one mistake is paid once, however often the hand taps`() {
+        val after = digits(1, 2, 3, 4).decided().refuse("1234")
+        assertNull(after.attempt())
+        assertSame(after, after.decided())
+        assertEquals(PadTry.KnownWrong, listOf(1, 2, 3, 4).fold(after, PadState::press).attempt())
+        assertEquals(PadTry.KnownWrong, digits(1, 2, 3, 4).knowing(setOf("1234")).attempt())
+    }
+
+    @Test
+    fun `a verdict in the middle of a stroke is not forgotten`() {
+        val drawing = pattern(1, 3, 6).decided().cleared().press(5)
+        val after = drawing.refuse("1236").press(9)
+        assertEquals("59", after.shown())
+        assertEquals(setOf("1236"), after.refused.toSet())
     }
 
     @Test
@@ -73,9 +90,9 @@ class PadStateTest {
 
     @Test
     fun `only a try that costs nothing empties the pad by itself`() {
-        assertEquals("1234", digits(1, 2, 3, 4).settled().shown())
-        assertSame(PadTry.TooShort, pattern(1, 3).settled().slip)
+        assertEquals("1234", digits(1, 2, 3, 4).decided().shown())
+        assertSame(PadTry.TooShort, pattern(1, 3).decided().slip)
         val open = digits(1, 2)
-        assertSame(open, open.settled())
+        assertSame(open, open.decided())
     }
 }
