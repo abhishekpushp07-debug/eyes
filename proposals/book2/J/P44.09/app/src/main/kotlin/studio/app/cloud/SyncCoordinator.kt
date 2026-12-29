@@ -171,7 +171,7 @@ internal class SyncCoordinator(
                         when (slot) {
                             is EmptySlot -> slot.through?.let { journal.save(window, it, deletion = deletion) }
                                 ?: journal.intact()
-                            is ActiveSlot -> journal.save(window, slot.commit, deletion = deletion)
+                            is ActiveSlot -> journal.save(window, slot.through ?: slot.commit, deletion = deletion)
                         }
                     admitted
                 }
@@ -198,7 +198,9 @@ internal class SyncCoordinator(
             if (writing && (local == null || original === quiet || tooSoon(window.lastAttempt))) return null
 
             val slot = if (journal != null) journal.slot(original) ?: return null else null
-            val commit = (slot as? ActiveSlot)?.commit
+            val active = slot as? ActiveSlot
+            val commit = active?.commit
+            val through = active?.through
             fun current(): Boolean = current(original, slot) && consent(original)
 
             if (!current()) return null
@@ -220,7 +222,7 @@ internal class SyncCoordinator(
                 if (offer.absence == Absence.Deleted) {
                     deletion = Tombstone(offer.deletionId ?: return null, original.edition)
                     val known = if (commit == null) observed(original, deletion)
-                        else journal!!.observed(window, commit, deletion)
+                        else journal!!.observed(window, through ?: commit, deletion)
                     if (!known) return null
                 }
                 if (local.confirmed) return null

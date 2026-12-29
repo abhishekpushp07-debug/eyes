@@ -23,7 +23,12 @@ internal data class Tombstone(val id: UUID, val edition: String)
 internal sealed interface Publication
 /** The writer can separately attest the highest revision ever allocated, zero only before first use. */
 internal class EmptySlot(val selection: Selection, val through: Commit? = null) : Publication
-internal class ActiveSlot(val client: CloudOffers, val local: Local, val commit: Commit) : Publication
+internal class ActiveSlot(
+    val client: CloudOffers,
+    val local: Local,
+    val commit: Commit,
+    val through: Commit? = null,
+) : Publication
 
 /** One trusted private file per install and title. Open again only after the previous writer has stopped. */
 internal class ReceiptJournal(
@@ -57,11 +62,14 @@ internal class ReceiptJournal(
         if (local == null) {
             if (slot !is EmptySlot || slot.selection !== selection) return null
             val through = slot.through ?: return slot
-            return slot.takeIf { through.scope == selection.scope && through.revision >= 0 }
+            return slot.takeIf { through.scope == selection.scope && coversReceipts(through) }
         }
         if (slot !is ActiveSlot || slot.client !== selection.client || slot.local !== local) return null
         if (selection.scope != slot.commit.scope) return null
         if (local.scope != slot.commit.scope || local.revision != slot.commit.revision) return null
+        slot.through?.let {
+            if (it.scope != slot.commit.scope || it.revision < slot.commit.revision || !coversReceipts(it)) return null
+        }
         return slot.takeIf { it.commit.revision > 0 }
     }
 
@@ -81,6 +89,8 @@ internal class ReceiptJournal(
         save(window, commit, deletion = deletion)
         return false
     }
+
+    fun coversReceipts(through: Commit): Boolean = through.revision >= (floors[through.scope]?.revision ?: 0L)
 
     fun permits(commit: Commit): Boolean = commit.revision > (floors[commit.scope]?.revision ?: 0L)
 
@@ -201,5 +211,50 @@ internal class ReceiptJournal(
         if (!healthy || expected != null || !file.createNewFile()) return false
         expected = byteArrayOf()
         return save(SyncCoordinator.Window(title))
+    }
+}
+
+/** An authenticated slot writer snapshot. Retire it on any change, even if the aliases later match again. */
+internal class WriterHead(
+    private val selection: Selection,
+    private val title: TitleId,
+    private val player: studio.services.core.identity.PlayerRef,
+    private val client: CloudOffers,
+    val through: Commit,
+    private val current: () -> WriterHead?,
+) {
+    private val slot: Publication? = when (val local = selection.local) {
+        null -> EmptySlot(selection, through)
+        else -> local.revision?.takeIf { it in 1..through.revision }?.let {
+            ActiveSlot(selection.client, local, Commit(through.scope, it), through)
+        }
+    }
+
+    fun publication(selected: Selection): Publication? {
+        if (selected !== selection || current() !== this || through.scope != selected.scope) return null
+        if (selected.title != title || selected.player !== player || selected.client !== client) return null
+        if (through.revision < 0 || selected.edition.isBlank()) return null
+        selected.local?.let {
+            if (!it.valid || it.player !== player || it.title != title || it.edition != selected.edition) return null
+            if (it.scope != through.scope) return null
+        }
+        return slot
+    }
+
+    /** Atomically replace this exact authenticated head before returning a number to the slot writer. */
+    fun reserve(
+        selected: Selection,
+        window: SyncCoordinator.Window,
+        now: Long,
+        replace: (WriterHead, WriterHead) -> Boolean,
+    ): Commit? {
+        val journal = window.journal ?: return null
+        if (window.title != selected.title || window.busy || publication(selected) == null) return null
+        if (!journal.restore(window, now) || !journal.coversReceipts(through)) return null
+        if (through.revision == Long.MAX_VALUE || journal.slot(selected) !== slot) return null
+        val next = Commit(through.scope, through.revision + 1)
+        val replacement = WriterHead(selection, title, player, client, next, current)
+        if (!replace(this, replacement) || current() !== replacement) return null
+        return next.takeIf { journal.intact() && journal.slot(selected) === replacement.slot }
     }
 }

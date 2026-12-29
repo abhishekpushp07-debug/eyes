@@ -8,6 +8,7 @@ import studio.app.cloud.Publication
 import studio.app.cloud.SaveScope
 import studio.app.cloud.ReceiptJournal
 import studio.app.cloud.Commit
+import studio.app.cloud.WriterHead
 import studio.app.cloud.Tombstone
 
 import kotlinx.coroutines.CompletableDeferred
@@ -1235,5 +1236,151 @@ class SyncCoordinatorTest {
             assertArrayEquals(bytes, file.readBytes())
         }
         assertEquals(prior, reads)
+    }
+
+    @Test fun vacantWriterCannotResetARecordedRevisionAfterRestore() = runBlocking {
+        assertTrue(journal().initialize())
+        reopen(episode = 4).on(Moment.Background)
+        val before = file.readBytes()
+        for (revision in listOf(0L, 3L)) assertNull(emptyDeletion(Commit(scope, revision)))
+        assertEquals(1, reads)
+        assertArrayEquals(before, file.readBytes())
+        assertTrue(checkNotNull(emptyDeletion(Commit(scope, 4)))())
+    }
+
+    private var writer: WriterHead? = null
+    private fun head(
+        through: Long,
+        binding: SaveScope = scope,
+        client: CloudOffers = observed,
+        owner: PlayerRef = player,
+        game: TitleId = title,
+    ): WriterHead = WriterHead(active, game, owner, client, Commit(binding, through)) { writer }
+        .also { writer = it }
+
+    private fun writerHost(): SyncCoordinator {
+        window = SyncCoordinator.Window(title, ReceiptJournal(file, title) { writer?.publication(active) })
+        return coordinator(phone, cloud)
+    }
+
+    @Test fun restoreReservesAboveTheAuthenticatedHeadEvenAfterAnInterruptedWrite() {
+        assertTrue(journal().initialize())
+        active = select(local(2))
+        writerHost()
+        var durable = 11L
+        val original = head(durable)
+        assertNull(original.reserve(active, window, now) { _, _ -> false })
+        assertNull(original.reserve(select(active.local), window, now) { _, _ -> error("retired visit") })
+        val first = original.reserve(active, window, now) { expected, next ->
+            assertSame(writer, expected)
+            durable = next.through.revision
+            writer = next
+            true
+        }
+        assertEquals(12L, first?.revision)
+        assertNull(original.reserve(active, window, now) { _, _ -> error("already retired") })
+        writerHost()
+        val next = head(durable).reserve(active, window, now) { _, replacement -> writer = replacement; true }
+        assertEquals(13L, next?.revision)
+        assertEquals(scope, next?.scope)
+        assertEquals(0, reads)
+    }
+
+    @Test fun missingMismatchedOrExhaustedHistoryNeverAllocates() = runBlocking {
+        assertTrue(journal().initialize())
+        reopen(episode = 4).on(Moment.Background)
+        active = Selection(player, observed, outbound, title, "1", null, store, scope)
+        val host = writerHost()
+        assertNull(host.deletion())
+        for (candidate in listOf<() -> WriterHead>(
+            { head(-1) }, { head(0) }, { head(3) }, { head(Long.MAX_VALUE) },
+            { head(4, scope.copy(profile = UUID.randomUUID())) }, { head(4, scope.copy(client = UUID.randomUUID())) },
+            { head(4, client = cloud) }, { head(4, owner = PlayerRef()) }, { head(4, game = TitleId("other")) },
+        )) assertNull(candidate().reserve(active, window, now) { _, _ -> error("invalid authority") })
+        val first = head(4)
+        assertEquals(5L, first.reserve(active, window, now) { _, replacement -> writer = replacement; true }?.revision)
+        assertEquals(1, reads)
+    }
+
+    @Test fun restoredAliasMustRetainTheExactProviderAndCurrentGrantToSend() = runBlocking {
+        assertTrue(journal().initialize())
+        val host = writerHost()
+        host.on(Moment.Background)
+        head(1, client = cloud)
+        host.on(Moment.Background)
+        head(0)
+        host.on(Moment.Background)
+        head(1)
+        assertTrue(cloud.editConsent(title)!!(false))
+        host.on(Moment.Background)
+        assertEquals(0, reads)
+        assertTrue(cloud.editConsent(title)!!(true))
+        active = select(active.local)
+        host.on(Moment.Background)
+        assertEquals(0, reads)
+        head(1)
+        cloud.enqueue { null }
+        cloud.enqueue { head(1, scope.copy(client = UUID.randomUUID())); null }
+        host.on(Moment.Background)
+        assertEquals(0, outbound.count(CloudSave))
+        now += 60_000
+        head(1)
+        host.on(Moment.EpisodeEnd)
+        assertEquals(1, outbound.count(CloudSave))
+    }
+
+    @Test fun onlyTheAcknowledgedReplacementCanReturnAReservation() {
+        assertTrue(journal().initialize())
+        writerHost()
+        assertNull(head(1).reserve(active, window, now) { _, _ -> true })
+        assertNull(head(1).reserve(active, window, now) { _, _ ->
+            head(2, scope.copy(client = UUID.randomUUID()))
+            true
+        })
+        assertNull(head(1).reserve(active, window, now) { _, replacement ->
+            writer = replacement
+            false
+        })
+        val recovered = checkNotNull(writer)
+        assertEquals(3L, recovered.reserve(active, window, now) { _, replacement ->
+            writer = replacement
+            true
+        }?.revision)
+    }
+
+    @Test fun aMismatchedLocalCannotConsumeARevision() {
+        assertTrue(journal().initialize())
+        writerHost()
+        for (bad in listOf(
+            local(1, profile = PlayerRef()), local(1, owner = TitleId("other")), local(1, edition = "2"),
+            local(1, binding = null), local(2), Local(player, title, "1", local(1).meta, byteArrayOf(), 1, scope),
+        )) {
+            active = Selection(player, observed, outbound, title, "1", bad, store, scope)
+            val candidate = head(1)
+            assertNull(candidate.publication(active))
+            assertNull(candidate.reserve(active, window, now) { _, _ -> error("mismatched local") })
+        }
+    }
+
+    @Test fun deletingFromAnOlderRestoredSlotProtectsEveryAllocatedRevision() = runBlocking {
+        assertTrue(journal().initialize())
+        val peer = remote(4)
+        active = select(local(2))
+        val host = writerHost()
+        head(11)
+        assertTrue(checkNotNull(host.deletion())())
+        head(10)
+        host.on(Moment.Start)
+        assertEquals(1, reads)
+        active = select(local(11))
+        head(11)
+        host.on(Moment.Background)
+        assertNull((peer.peek(title) as Success).value)
+        assertEquals(0, cloud.uploadAttempts)
+        active = select(local(12))
+        head(12)
+        host.on(Moment.EpisodeEnd)
+        assertEquals(1, outbound.count(CloudSave))
+        assertArrayEquals(local(12).bytes(), (peer.download(title) as Success).value)
     }
 }

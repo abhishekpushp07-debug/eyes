@@ -194,6 +194,45 @@ consent prompt or supplies another install's choice. Missing writer proof
 or a peer deletion without a prior receipt still supplies no new floor.
 An unknown slot blocks the action.
 
+## Assigning a revision after restore
+
+Use WriterHead on the serialized slot writer. Construct it only after
+the local authority independently authenticates the title, signed-in player,
+exact provider client, private aliases and highest allocated revision. Read
+the verified slot or attested vacancy and the current selection from that
+same writer. Keep a stable object until any of these facts changes. Retire
+it before changing the client, alias binding, account, edition, consent,
+selection or slot, including a return to identical values. Use no head
+when the evidence is missing. A backed-up save, a reset, a receipt or a
+newly generated alias cannot establish first use. Only separately attested
+first use may supply zero.
+
+Pass the current head's publication for the current selection to the
+ReceiptJournal reader. No other publication can authorize reserve. A
+restored active slot can have an older revision. Its allocation history
+must cover both that revision and every recorded receipt for these aliases.
+An inconsistent history blocks lookup. The journal retains the higher
+allocation when recording explicit removal or first observing a peer
+deletion. Ordinary comparison and upload still use the active commit.
+Do not use the older direct publication fixture for restore.
+
+Call reserve before assigning a new local revision. The replacement
+callback must atomically compare the exact old head, durably record the
+new head's through value and publish that exact replacement on success.
+Serialize the operation with settings and slot changes. Never publish
+an uncommitted save. On uncertainty retire the writer, recover from
+the authenticated store and leave any consumed number unused. A failed
+comparison, lost acknowledgement, unrelated replacement, changed journal,
+stale head or exhausted counter yields no allocation. Reservation neither
+contacts the provider nor grants consent. A fresh eligible selection and
+live permission remain mandatory for a send. Local play must continue
+when sync metadata cannot be established.
+
+The tests model authenticated records and atomic replacement in memory.
+They exercise real receipt files on the JVM. They establish no credential,
+durable alias store, system backup recovery or protection against rollback
+of both records. The receipt format is unchanged.
+
 ## Open before activation
 
 Trusted alias and revision allocation, process lifecycle and file ownership,
