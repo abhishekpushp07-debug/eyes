@@ -143,3 +143,23 @@ internal fun ComposeView.shellText(): List<String> =
             .orEmpty()
             .map { it.text }
     }
+
+/**
+ * Every hour, date, charge and count of a picture as text. One pixel in a thousand may differ, so a picture alone does not
+ * prove a number.
+ */
+internal fun figures(content: @Composable () -> Unit): List<String> {
+    var found = emptyList<String>()
+    withShell(content) { found = it.figures() }
+    return found
+}
+
+internal fun ComposeView.figures(): List<String> =
+    shellNodes().flatMap { node ->
+        val count = node.config.getOrNull(SemanticsProperties.StateDescription)
+        node.config
+            .getOrNull(SemanticsProperties.Text)
+            .orEmpty()
+            .map { it.text }
+            .filter { it.any(Char::isDigit) } + listOfNotNull(count)
+    }

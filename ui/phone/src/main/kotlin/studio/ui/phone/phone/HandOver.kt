@@ -7,6 +7,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
@@ -36,6 +37,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.rememberLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import studio.kernel.StoryInstant
 import studio.ui.kit.layout.fromEdges
 import studio.ui.kit.layout.toEdges
 import studio.ui.phone.lock.LOCK_TOP
@@ -48,13 +50,17 @@ private const val WHOLE = 1f
 private const val NOTHING = 0f
 private const val NONE = 0
 
-/** Where a lock screen says its clock stands, so that the hour in the dark waits at the very place where it will be read. */
-internal val LocalClockPlace = staticCompositionLocalOf<ClockPlace?> { null }
+/** Where a lock screen says how it is unlocked and where its clock stands, so that the hour in the dark waits at that very place. */
+internal val LocalLockPlace = staticCompositionLocalOf<LockPlace?> { null }
 
 @Stable
-internal class ClockPlace {
+internal class LockPlace {
     private var page: LayoutCoordinates? = null
     var top by mutableStateOf<Float?>(null)
+        private set
+
+    /** The lock screen that stands there now. */
+    var lock by mutableStateOf<Lock?>(null)
         private set
 
     fun page(coordinates: LayoutCoordinates) {
@@ -64,6 +70,21 @@ internal class ClockPlace {
     fun clock(coordinates: LayoutCoordinates) {
         top = page?.takeIf { it.isAttached }?.localPositionOf(coordinates, Offset.Zero)?.y
     }
+
+    fun stands(lock: Lock) {
+        this.lock = lock
+    }
+
+    /** The next one may already stand there. */
+    fun leaves(lock: Lock) {
+        if (this.lock === lock) this.lock = null
+    }
+
+    @Immutable
+    class Lock(
+        val label: String,
+        val unlock: () -> Boolean,
+    )
 }
 
 /** The change on the screen, as long as the installation lives. A new process starts with the phone in hand. */
@@ -75,18 +96,30 @@ internal class HandOverPlay(
     val moving by derivedStateOf { state.moving }
     val old by derivedStateOf { state.from?.look ?: PhoneLook(Color.Black) }
     val frame by derivedStateOf { HandOverFrame(state.atMs) }
-    val place = ClockPlace()
+    val place = LockPlace()
+
+    /** What the last change says, from its first moment until the phone is unlocked. */
+    var line by mutableStateOf<String?>(null)
+        private set
     private var changes = NONE
 
     fun follow(
         turn: PhoneTurn,
         reduced: Boolean,
+        say: (before: StoryInstant?) -> String,
     ) {
         // Called while composing: the caller must not come again with every frame of the picture.
         val now = Snapshot.withoutReadObservation { state }
         val next = now.follow(turn, handOverMs(changes, reduced))
-        if (next.turn.row != now.turn.row) changes++
+        if (next.turn.row != now.turn.row) {
+            changes++
+            line = say(next.from?.hour)
+        }
         state = next
+    }
+
+    fun taken() {
+        line = null
     }
 
     suspend fun run() {
@@ -127,11 +160,13 @@ internal fun handOverPicture(
     // Below STARTED the waiting page takes no Back, starts nothing and counts nothing as read.
     val waiting = rememberLifecycleOwner(if (play.moving) Lifecycle.State.CREATED else Lifecycle.State.RESUMED)
     Box(Modifier.fillMaxSize().onPreviewKeyEvent { play.moving }) {
+        // Below the page: a place that covers it would hide it from a reader.
+        handOverVoice(play)
         if (play.moving) laidDown(play)
         raised(play, if (play.moving) Modifier.clearAndSetSemantics { } else Modifier) {
             CompositionLocalProvider(
                 LocalLifecycleOwner provides waiting,
-                LocalClockPlace provides play.place,
+                LocalLockPlace provides play.place,
             ) { phone() }
             if (play.moving) darkness { play.frame[HandOverPart.LIT] }
         }
@@ -192,21 +227,22 @@ private fun raised(
     }
 }
 
+/** The hour that is drawn now, or nothing for a phone without one. */
+internal val HandOverPlay.figures: String
+    get() =
+        state
+            .hour(frame[HandOverPart.TURNED])
+            ?.clock
+            ?.format()
+            .orEmpty()
+
 /** The figures alone in the dark. The other phone rises around them and they become its clock. */
 @Composable
 private fun hour(
     play: HandOverPlay,
     style: TextStyle,
 ) {
-    val text by remember(play) {
-        derivedStateOf {
-            play.state
-                .hour(play.frame[HandOverPart.TURNED])
-                ?.clock
-                ?.format()
-                .orEmpty()
-        }
-    }
+    val text by remember(play) { derivedStateOf { play.figures } }
     val page =
         Modifier.toEdges().fillMaxSize().graphicsLayer {
             alpha = play.frame[HandOverPart.HOUR]

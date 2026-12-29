@@ -34,6 +34,7 @@ import studio.kernel.PhoneId
 import studio.kernel.StoryInstant
 import studio.script.model.LockWidgetDef
 import studio.script.model.PhoneProfile
+import studio.script.model.Words
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
 import studio.script.model.ir.SysEvent
@@ -44,6 +45,7 @@ import studio.script.model.story.PhoneTurns
 import studio.script.model.story.PhonesTable
 import studio.script.model.story.StoryEvents
 import studio.testkit.VirtualDirector
+import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.kit.icons.Icons
@@ -128,6 +130,7 @@ internal class ThreePhones(
         phone: PhoneId?,
         title: TitlePack = this.title,
         button: (@Composable () -> Unit)? = null,
+        reduced: Boolean = false,
         check: (VirtualDirector<TitleSession, SessionState>, ComposeView) -> Unit,
     ) {
         val turns =
@@ -142,8 +145,16 @@ internal class ThreePhones(
             val tools = PhoneTools(time.clock, button = button)
             installation = PhoneInstallation(time.director, title, plugins, tools) { Handle }
             withShell({
-                CompositionLocalProvider(LocalPhoneSets provides { set(it) }) {
-                    StudioTheme(title.manifest.phone) { StoryPhone(installation, { null }, { heard += it }, {}) }
+                CompositionLocalProvider(
+                    LocalPhoneSets provides { set(it) },
+                    LocalStudioLexicon provides Words.of(null),
+                ) {
+                    StudioTheme(title.manifest.phone, reduceMotion = reduced) {
+                        StoryPhone(installation, { null }, {
+                            heard +=
+                                it
+                        }, {})
+                    }
                 }
             }) { view ->
                 view.resizeShell(WIDTH, HEIGHT)

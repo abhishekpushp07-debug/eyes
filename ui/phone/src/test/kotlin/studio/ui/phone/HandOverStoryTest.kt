@@ -89,7 +89,7 @@ internal class HandOverStoryTest {
             assertContains(view.shellText(), early.date.format())
             assertEquals(1, cues.count { it == "ui.lock" })
             assertTrue(time.director.state.value.director.locked)
-            view.press { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Unlock" }
+            view.press { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Unlock" && it.text() == NEW }
             time.advance(1)
             assertFalse(time.director.state.value.director.locked)
         }
@@ -212,10 +212,11 @@ internal class HandOverStoryTest {
     private fun ComposeView.locks() =
         shellNodes()
             .filter { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Unlock" }
-            .map { it.config[SemanticsProperties.Text].single().text }
+            .mapNotNull { it.text() }
 
-    /** The hour and the message that only the new phone has. */
-    private fun ComposeView.news() = shellNodes().filter { it.says(NEW) || it.says(WAITED) }.map { it.id }
+    /** The hour and the message that only the new phone shows. What a reader is told of it is no picture. */
+    private fun ComposeView.news() =
+        shellNodes().filter { node -> node.says(WAITED) || node.text().orEmpty().let { NEW in it } }.map { it.id }
 
     private fun ComposeView.press(which: (SemanticsNode) -> Boolean) {
         val click = shellNodes().single(which).config[SemanticsActions.OnClick]
