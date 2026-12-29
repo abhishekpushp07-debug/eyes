@@ -12,7 +12,7 @@ result stops replay before input two. The history callback is a fixed row probe 
 
 The timed edits run through app/src/debug ReloadOwner with no outstanding audio. Supply one
 serialized debug owner with the observer's changed callback, the same live selection callback
-and a loader for the accepted immutable snapshot. Selection must be synchronous and must never
+and a loader for the accepted immutable snapshot. Selection must be synchronous. Only setAttached may
 reenter the owner. Freeze the playback journal during a handoff.
 The owner commits the active session, history and notice together. These trials have no
 intervening player input. Use a new owner at a fresh session boundary after draining the old one.
@@ -71,3 +71,22 @@ attempt. Keep real F0 enrollment before reads and H3 independent authority and r
 Actual host, sink, transport and Gradle module adapters remain open.
 Preserve P49.03/.07/.08, P25.25, Book 1 GO, approved immutable P26.01, P42.25 GO, CAST-01,
 2D and level 0. No formal acceptance.
+
+When the final selection check detaches the surface, hold both row and history until
+reattachment and check the selection again. The second status probe can complete the
+outgoing request without authorizing a detached redraw.
+
+### Offline recording review
+
+Use Bash 5 and run `bash tools/dev/frame-window-test.sh` from this pocket.
+For a future authorized recording, manually identify two consecutive frames for each
+edit. The first still shows the previous state and the second shows the expected change.
+Align their timestamps with file close in one monotonic clock domain with known origin.
+Do not mix phone and host clocks or use unaligned timestamps. Prepare a private CSV
+with header `edit,save_ns,unchanged_ns,changed_ns` and rows word, insert, option in order.
+Use unsigned canonical decimal integers of at most 18 digits, relative to the same origin.
+Run `bash tools/dev/frame-window.sh path/to/measurements.csv`. The interval excludes its
+lower endpoint and includes its upper endpoint. A wording interval straddling two seconds
+is uncertain. The other edits have no timing threshold. Clock alignment, frame choice,
+pixel content and the edit outcomes require separate evidence. This calculator does
+not capture, verify or publish a device recording.

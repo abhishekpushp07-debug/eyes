@@ -99,7 +99,16 @@ internal class ReloadOwner<P : Any, W, I, H : Any>(
     private fun applyIfSilent() {
         if (!attached || probing || changing || output != null) return
         val (pin, next) = pending ?: return
-        pending = null
-        if (selected() === pin) redraw = next
+        // Selection may synchronously notify us that the surface has departed.
+        changing = true
+        try {
+            if (selected() !== pin) pending = null
+            else if (attached) {
+                pending = null
+                redraw = next
+            }
+        } finally {
+            changing = false
+        }
     }
 }

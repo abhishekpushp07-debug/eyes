@@ -312,14 +312,14 @@ class AuthoringLoopTest {
         assertSame(attempt, watch.pending)
     }
 
-    private fun debugOwner(): ReloadOwner<Snapshot, Int, Int, String> {
+    private fun debugOwner(selection: () -> Snapshot? = ::current): ReloadOwner<Snapshot, Int, Int, String> {
         val first = decode(original.encodeToByteArray())
         val initial = Active(first.edition, journal, assertNotNull(first.advance(1, 2)).frame)
         val observer = DevPacks(::current, { name ->
             val pin = assertNotNull(current())
             if (name == "generation") pin.generation.toString().encodeToByteArray() else pin.file(name)
         }, { _, _ -> true }, { _, _ -> error("Unexpected rejection") })
-        return ReloadOwner(initial, observer::changed, ::current) { decode(it.file(episode)) }
+        return ReloadOwner(initial, observer::changed, selection) { decode(it.file(episode)) }
     }
 
     @Test fun onlyTheCurrentOutputCanReleaseTheWaitingRowAndHistoryInEitherSignalOrder() {
@@ -504,6 +504,42 @@ class AuthoringLoopTest {
         assertEquals(2, probes)
         assertEquals(1, cuts)
         assertEquals("two", assertNotNull(owner.redraw).history)
+    }
+
+    @Test fun withdrawalAtFinalSelectionAfterSecondProbeDefersBothRowAndHistory() {
+        lateinit var owner: ReloadOwner<Snapshot, Int, Int, String>
+        var withdraw = false
+        owner = debugOwner {
+            if (withdraw) {
+                withdraw = false
+                owner.setAttached(false)
+            }
+            current()
+        }
+        var probes = 0
+        val report = owner.bindOutput({
+            if (++probes == 1) {
+                owner.setAttached(false)
+                owner.setAttached(true)
+                emptySet()
+            } else {
+                withdraw = true
+                setOf(DRAINED)
+            }
+        }) {}
+        assertNotNull(install(prepareCopy(original.replace("one", "two"))))
+        owner.changed("generation")
+        report(TERMINAL)
+        owner.setAttached(false)
+        owner.setAttached(true)
+        assertEquals(2, probes)
+        assertNull(owner.redraw)
+        owner.setAttached(true)
+        val shown = assertNotNull(owner.redraw)
+        assertEquals("two", shown.history)
+        owner.setAttached(true)
+        assertSame(shown, owner.redraw)
+        assertEquals(2, probes)
     }
 
     @Test fun threeSuccessiveSavesThroughTheFakeFolder() {
