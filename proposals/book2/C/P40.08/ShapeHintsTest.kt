@@ -32,5 +32,37 @@ fun main() {
     }
     check(group(4) == HintPlan(Skill.Gather, ShapeHint(HintKind.Group, 3, pin)))
     check(runCatching { group(4, 1) }.exceptionOrNull() is IllegalArgumentException)
-    println("P40.08 PASS 14 checks including 3-of-3 suppression, decisions, index bounds and primary stability")
+    val ids = mutableSetOf(1, 2, 3, 4)
+    val wide = Place(pin, ids)
+    val leaf = AnswerShape(Form.Pin, place = wide)
+    val pair = AnswerShape(Form.Pair, place = wide, parts = listOf(leaf, leaf))
+    val members = MutableList(3) { leaf }
+    val set = AnswerShape(Form.SetOf, place = wide, parts = members)
+    val sequence = AnswerShape(Form.Sequence, place = wide, parts = List(4) { leaf })
+    val foreign = leaf.copy(place = wide.copy(ref = PlaceRef(2, 9)))
+    val mixed = set.copy(parts = listOf(leaf, leaf, pair.copy(parts = listOf(leaf, foreign))))
+    val smaller = set.copy(parts = listOf(leaf, leaf, leaf.copy(place = Place(pin, setOf(1, 2, 3)))))
+    val full = set.copy(parts = listOf(pair, pair))
+    val spare = set.copy(parts = listOf(pair, leaf))
+    ids.clear()
+    members.clear()
+    val choices = listOf(pair, set, sequence, mixed, smaller, full, spare)
+    val dropped = HintPlan(Skill.Case, ShapeHint(HintKind.Group, 3), HintWarning.HINT_PLACE_TOO_NARROW)
+    val hints = listOf(
+        HintPlan(Skill.Case, ShapeHint(HintKind.Pair, place = pin)),
+        HintPlan(Skill.Case, ShapeHint(HintKind.Group, 3, pin)),
+        HintPlan(Skill.Case, ShapeHint(HintKind.Sequence), HintWarning.HINT_PLACE_TOO_NARROW),
+        dropped, dropped,
+        HintPlan(Skill.Case, ShapeHint(HintKind.Group, 2), HintWarning.HINT_PLACE_TOO_NARROW),
+        HintPlan(Skill.Case, ShapeHint(HintKind.Group, 2, pin))
+    )
+    for (i in choices.indices) {
+        check(shapeHints(Kind.Action, choices, i) == hints[i])
+        check(shapeHints(Kind.Action, choices.reversed(), choices.lastIndex - i) == hints[i])
+    }
+    check(shapeHints(Kind.Action, choices, null) == HintPlan(Skill.Case, null))
+    check(runCatching { set.copy(count = 2) }.exceptionOrNull() is IllegalArgumentException)
+    check(runCatching { pair.copy(parts = listOf(leaf)) }.exceptionOrNull() is IllegalArgumentException)
+    check(runCatching { leaf.copy(parts = listOf(pair)) }.exceptionOrNull() is IllegalArgumentException)
+    println("P40.08 PASS 14 flat checks, 14 ordered compound hints, decision, 3 malformed trees")
 }

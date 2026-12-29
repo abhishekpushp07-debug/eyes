@@ -18,5 +18,15 @@ For groups, the pool must also exceed the required count. Three choices for a gr
 three would reveal the whole answer. The caller must scope that pool to the same container
 and filter it by visibility and form. No answer text or member IDs appear in the result.
 
+Pass parts for expanded pairs, sets, phrases, details and sequences. All offered parts
+contribute skills, including deep members of distractors. Only the chosen outer form
+sets the hint kind. A set counts its direct members, including repeated projected
+kinds. The binder must verify that their underlying targets are distinct. Opaque sets
+still require a count. Expanded answers retain a place only if every descendant
+certifies the same viable candidate pool. Conflicting or missing evidence drops it.
+The pool must exceed the total constituent count. Two pairs use up four candidates
+even though the outer hint reports two members. Repeated forms count separately.
+Run the P40.03 command for the joint table, branching and right-index checks.
+
 Synthetic projection only. The bound compiler, candidate filtering, lexical rendering,
 serialization, writer diagnostics and gates remain unverified. No serializer dependency added.
