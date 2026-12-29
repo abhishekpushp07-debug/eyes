@@ -21,6 +21,7 @@ import studio.engine.query.localToolOptions
 import studio.engine.query.lockView
 import studio.engine.query.recordedToolMisses
 import studio.engine.session.Intent
+import studio.engine.session.SessionState
 import studio.engine.vm.Input
 import studio.kernel.ContactId
 import studio.kernel.PhoneId
@@ -47,6 +48,7 @@ import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfaceRequest
+import studio.ui.phone.shell.LocalAnswerMiss
 import studio.ui.testkit.ViewFrames
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -107,6 +109,7 @@ internal class UnlockPluginTest {
         run: Glass.() -> Unit,
     ) = ToolSession { pack(it, seized) }.use { tool ->
         val sent = mutableListOf<Target>()
+        val told = mutableListOf<SessionState>()
         val host =
             object : SurfaceHost<Target> {
                 override fun submit(target: Target) {
@@ -120,7 +123,10 @@ internal class UnlockPluginTest {
         frames.mount { view ->
             view.setContent {
                 StudioTheme(reduceMotion = true) {
-                    CompositionLocalProvider(LocalStudioLexicon provides words) {
+                    CompositionLocalProvider(
+                        LocalStudioLexicon provides words,
+                        LocalAnswerMiss provides { told += it },
+                    ) {
                         val frame by tool.session.state.collectAsState()
                         Box(Modifier.fillMaxSize()) {
                             frame.interaction?.let {
@@ -131,7 +137,7 @@ internal class UnlockPluginTest {
                 }
             }
             frames.advance(64)
-            Glass(view, tool, sent).run()
+            Glass(view, tool, sent, told).run()
         }
     }
 
@@ -139,6 +145,7 @@ internal class UnlockPluginTest {
         private val view: ComposeView,
         val tool: ToolSession,
         val sent: List<Target>,
+        val told: List<SessionState>,
     ) {
         private fun nodes() =
             (view.getChildAt(0) as RootForTest)
@@ -227,6 +234,7 @@ internal class UnlockPluginTest {
                 val visit = assertNotNull(tool.session.examination(tool.state, tool.title))
                 assertEquals(before + 1, tool.session.lockView(tool.state)?.misses)
                 assertEquals(16 - 4 * (before + 1), visit.left, "Four minutes for a try")
+                assertEquals(before + 1, told.size, "The shell says the line of the writer for it")
             }
             assertEquals(setOf("1407", "1111"), reasons().map { it.label }.toSet())
             assertEquals(emptyList(), sent, "None of them was a code that the story knows")

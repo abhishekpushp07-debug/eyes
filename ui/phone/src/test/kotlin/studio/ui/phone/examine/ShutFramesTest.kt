@@ -63,7 +63,6 @@ internal class ShutFramesTest {
     fun `the bar at the top belongs to the phone in the hand`() =
         frames {
             tell(Intent.Unlock())
-            val bar = { view.shellText().filter { it == "North" || it.endsWith("%") } }
             assertEquals(listOf("100%"), bar())
             play()
             view.touchGlass()
@@ -71,6 +70,18 @@ internal class ShutFramesTest {
             press(PAD)
             play()
             back() // The card of the next question.
+            play()
+            assertEquals(listOf("North", "41%"), bar())
+        }
+
+    /** No glass comes in between, so it is the same bar that has to say something else. */
+    @Test
+    fun `the bar changes with a phone that has no lock`() =
+        frames(locked = false) {
+            tell(Intent.Unlock())
+            assertEquals(listOf("100%"), bar())
+            play()
+            back() // The card of the first question.
             play()
             assertEquals(listOf("North", "41%"), bar())
         }
@@ -85,6 +96,8 @@ internal class ShutFramesTest {
         private val session = time.director
         private var words = emptyList<String>()
         private var last = Seen.NOTHING
+
+        fun bar() = view.shellText().filter { it == "North" || it.endsWith("%") }
 
         fun play() = repeat(BEATS) { watch { time.advance(BEAT_MS) } }
 
@@ -127,8 +140,11 @@ internal class ShutFramesTest {
         }
     }
 
-    private fun frames(run: Frames.() -> Unit) {
-        val sample = ShutSample()
+    private fun frames(
+        locked: Boolean = true,
+        run: Frames.() -> Unit,
+    ) {
+        val sample = ShutSample(locked = locked)
         val title = sample.title
         sample.session().use { time ->
             time.advanceUntilIdle()
