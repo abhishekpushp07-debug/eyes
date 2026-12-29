@@ -8,12 +8,7 @@ import studio.engine.vm.Block
 import studio.engine.vm.Step
 import studio.engine.world.World
 import studio.kernel.Rng
-import studio.kernel.Severity
-import studio.script.compiler.CompileOptions
-import studio.script.compiler.emit.Emitter
 import studio.script.compiler.lower.LoweredEpisode
-import studio.script.compiler.read.ManifestReader
-import studio.script.model.pack.PackCodec
 import studio.script.model.pack.TitlePack
 import studio.testkit.Fixtures
 import java.nio.file.Files
@@ -73,17 +68,8 @@ internal class PlainFormTest {
     }
 
     private fun compiled(bound: Boolean): Pair<TitlePack, LoweredEpisode> {
-        val root = title(bound)
-        val made = Emitter.prepare(assertNotNull(ManifestReader.read(root).getOrNull()), CompileOptions())
-        assertEquals(emptyList(), made.compilation.problems.filter { it.severity == Severity.ERROR })
-        val lowered =
-            made.seasons
-                .single()
-                .episodes
-                .single()
-        val pack = assertNotNull(PackCodec.V1.decode(made.files.getValue("s1/e01.pack")).getOrNull())
-        val title = assertNotNull(TitlePack.decode(made.files.getValue("title.pack")).getOrNull())
-        return title to LoweredEpisode(pack, lowered.sources)
+        val made = EmittedTitle(title(bound), temporary.newFolder().toPath())
+        return made.inputs.title to made.episodes.single()
     }
 
     /** A copy of `big` whose tools are taken in turn from the new ones. */

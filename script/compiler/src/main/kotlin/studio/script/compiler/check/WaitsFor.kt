@@ -101,7 +101,10 @@ internal class WaitsFor(
     ): String {
         val known = asked.map { it.placed.need.title }.distinct()
         val what = rows[row].what.plain()
-        if (known.any { it.plain() == what }) return "That line does not ask for it. Name another line, or leave out at"
+        if (known.any { it.plain() == what }) {
+            val whole = rows[row].at == null
+            return if (whole) "Every place has a row of its own. Take this one out" else ELSEWHERE
+        }
         val near = nearestKey(what, known)?.let { "Did you mean \"$it\"?" }
         return "The story asks for nothing of this name. ${near ?: "Copy the first column of the page of needs"}"
     }
@@ -126,4 +129,8 @@ internal class WaitsFor(
     ) = Problem(ProblemCode.STORY_NEED_OPEN, Severity.WARNING, message, ref)
 
     private fun String.plain() = replace("`", "").trim().lowercase()
+
+    private companion object {
+        const val ELSEWHERE = "That line does not ask for it. Name another line, or leave out at"
+    }
 }

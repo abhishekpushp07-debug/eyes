@@ -102,6 +102,9 @@ class WaitsForTest {
         assertEquals(listOf(none), told(row(way, "binding")))
         val here = "book/needs.toml:1: Its phase is here. Write its binding, or met = \"text\" if it stays plain text"
         assertEquals(listOf(here), told(row("a question on a card", "later")))
+        val spare = row("prompt RADAR", "later") + row("prompt RADAR", "text", "RADAR")
+        val out = "book/needs.toml:1: Every place has a row of its own. Take this one out"
+        assertEquals(listOf(out), told(spare))
         val quiet = row("a question on a card", "text") + row(way, "later")
         assertEquals(emptyList(), told(quiet))
     }
