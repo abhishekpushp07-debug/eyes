@@ -10,10 +10,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.isSupported
 import studio.panel.ScreenMark
 import studio.script.model.seal.BuildMark
 
@@ -35,10 +37,16 @@ internal fun MarkLayer(mark: BuildMark) {
             val cell = size.width / ScreenMark.SIDE
             shader.setLocalMatrix(Matrix().apply { setScale(cell, cell) })
             val brush = ShaderBrush(shader)
-            onDrawBehind { drawRect(brush) }
+            onDrawBehind { for (way in ways) drawRect(brush, blendMode = way) }
         },
     )
 }
+
+/**
+ * The first takes from what is dark, the second from what is light. Android 8 and 9 know only the second, so there a
+ * picture of a dark page names nobody.
+ */
+private val ways = listOf(BlendMode.ColorBurn, BlendMode.Modulate).filter { it.isSupported() }
 
 private fun tileOf(mark: BuildMark) =
     Bitmap
