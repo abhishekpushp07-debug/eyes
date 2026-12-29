@@ -2,6 +2,7 @@ package studio.app.book3
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -158,6 +159,25 @@ internal class PanelLeavingTest : PanelScreens() {
 
     @Test
     fun leavingFromTheLibraryGoesOnAfterOneFrame() = leavesWhile(1, from = ::inTheLibrary)
+
+    @Test
+    fun whatTheOldAppStillWritesIsGoneAsWell() =
+        evening {
+            asksToLeave()
+            activity.tap(inTitle.text(P57PageWords.LEAVE_GO))
+            owner.recreate()
+            val store = app.graph.store(MINI_ID)
+            val lastMinute = checkNotNull(store.load().getOrNull())
+            val writing = CompletableDeferred<Unit>()
+            app.graph.closingHost = writing
+            settles()
+            assertFalse(readsThatItIsGone, "not before the old app is done: $seen")
+            store.save(lastMinute)
+            writing.complete(Unit)
+            settles()
+            assertTrue(readsThatItIsGone, seen)
+            assertFalse(store.exists(), "the save is gone as well")
+        }
 
     @Test
     fun theLastScreenIsNotCoveredByTheDoor() =

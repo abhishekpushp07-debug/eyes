@@ -10,6 +10,7 @@ import studio.panel.round.RoundStory
 import studio.script.model.Words
 import studio.script.model.seal.Invitation
 import studio.script.model.words.P57PageWords
+import studio.script.model.words.P60LetterWords
 import java.nio.file.Files
 import java.time.LocalDate
 import java.util.Random
@@ -63,6 +64,26 @@ internal class RoundLettersTest {
                 assertTrue("\"${words.text(key)}\"" in text, "he looks for the words that stand in the app")
             }
         }
+    }
+
+    /** The words of a line up to its first place. */
+    private fun P60LetterWords.begins(language: PanelLanguage) = text(language.tag).substringBefore('{')
+
+    @Test
+    fun everybodyReadsHisOwnLanguage() {
+        val lines = listOf(RoundLetters(round, book).all() to P60LetterWords.UNTIL, second to P60LetterWords.LINK)
+        for ((letters, line) in lines) {
+            for (guest in book.guests) {
+                val text = letters.getValue(guest.door.number)
+                assertEquals(listOf(guest.language), PanelLanguage.entries.filter { line.begins(it) in text }, text)
+            }
+        }
+    }
+
+    @Test
+    fun withoutALinkNoLetterSaysWhereTheAppIs() {
+        val here = PanelLanguage.entries.map { P60LetterWords.LINK.begins(it) }
+        assertEquals(emptyList(), RoundLetters(round, book).all().values.filter { text -> here.any { it in text } })
     }
 
     @Test

@@ -2,6 +2,7 @@ package studio.script.model
 
 import studio.kernel.Graphemes
 import studio.script.model.words.P57Words
+import studio.script.model.words.P60LetterWords
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -14,12 +15,19 @@ internal class PanelWordsTest {
             listOf("$key hinglish" to line.hinglish, "$key hindi" to line.hindi, "$key english" to line.english)
         }
 
+    private val letters =
+        P60LetterWords.entries.flatMap { line ->
+            listOf("hi-Latn", "hi", "en").map { "$line $it" to line.text(it) }
+        }
+
     @Test
     fun everySentenceIsThereInThreeLanguages() {
         assertEquals(lines.map { it.first }.distinct(), lines.map { it.first })
         assertEquals(emptyList(), spoken.filter { (_, text) -> text.isBlank() || text != text.trim() })
         val latin = lines.filter { (_, line) -> line.hindi.replace(place, "").any { it in 'a'..'z' || it in 'A'..'Z' } }
         assertEquals(emptyList(), latin.map { it.first }, "Hindi is written in its own letters")
+        val mixed = lines.filter { (_, line) -> (line.hinglish + line.english).any { it in 'ऀ'..'ॿ' } }
+        assertEquals(emptyList(), mixed.map { it.first }, "and nothing else is")
     }
 
     @Test
@@ -47,7 +55,10 @@ internal class PanelWordsTest {
 
     private fun saying(words: Set<String>): List<Pair<String, String>> {
         assertTrue(words.isNotEmpty())
-        return spoken.filter { (_, text) -> text.lowercase().split(gap).any(words::contains) }
+        return (spoken + letters).filter { (_, text) ->
+            val said = text.lowercase().split(gap).joinToString(" ", " ", " ")
+            words.any { " $it " in said }
+        }
     }
 
     private companion object {
@@ -58,7 +69,31 @@ internal class PanelWordsTest {
             setOf("user", "users", "data", "consent", "submit", "tester", "testers", "test", "playtest", "feedback") +
                 setOf("यूज़र", "डेटा", "सहमति", "टेस्ट", "टेस्टर", "फ़ीडबैक")
         val PROMISES =
-            setOf("never", "nobody", "impossible", "secure", "safe", "always", "guarantee", "anonymous", "secret") +
-                setOf("kabhi", "hamesha", "surakshit", "gupt", "asambhav", "कभी", "हमेशा", "सुरक्षित", "गुप्त", "असंभव")
+            setOf(
+                "never",
+                "nobody",
+                "impossible",
+                "secure",
+                "safe",
+                "always",
+                "guarantee",
+                "anonymous",
+                "secret",
+                "no one",
+            ) +
+                setOf(
+                    "kabhi",
+                    "hamesha",
+                    "surakshit",
+                    "gupt",
+                    "asambhav",
+                    "koi nahi",
+                    "कोई नहीं",
+                    "कभी",
+                    "हमेशा",
+                    "सुरक्षित",
+                    "गुप्त",
+                    "असंभव",
+                )
     }
 }
