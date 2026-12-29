@@ -14,7 +14,7 @@ import studio.script.model.story.Statement
  * The first [dry] of them were written before the page was opened: with a pen they can only be struck.
  */
 public class Composition private constructor(
-    private val statement: Statement,
+    internal val statement: Statement,
     internal val picked: PersistentList<String>,
     private val dry: Int,
 ) {

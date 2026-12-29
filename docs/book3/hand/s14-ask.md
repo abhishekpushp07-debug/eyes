@@ -23,6 +23,13 @@ of kind `REPLY`, that one bubble carries the composed text instead, so chat, sea
 In `Execution.bubble`: `composed(op) ?: op.body`. `internal fun Execution.composed(op: Op.Say): Body.Text?` is ours
 (`engine/vm/ComposedReply.kt`, it reads `world.cursor.frame` and `answers`); you add the one call, or tell us to.
 
+## S02 · 2b. The same mistake twice
+
+`pick` refuses an option that was tried. A page can be pushed back twice for one reason, with other words on it: today the second signature does
+nothing at all. For a `ClauseTarget` the answer is the first fitting option that was not used yet, else the last fitting one again, so a writer can let
+the officer say something else the second time and give up the third. In `submit`: `val option = if (selected is ClauseTarget)
+def.composedOption(selected, tried) else ..`, and this road passes `pick`'s "already used". `composedOption` is ours (`engine/vm/ComposedReply.kt`).
+
 ## S02 · 3. Lines in your tables
 
 - `ToolKinds`: `"exhibit" to Kind(argued = true, counted = true, roaming = true, missLimit = MISSES)`, `"chain"` the same. `objection`, `plea`, `speech`
