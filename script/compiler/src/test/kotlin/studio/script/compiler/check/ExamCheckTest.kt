@@ -18,6 +18,18 @@ class ExamCheckTest {
         text: String,
     ) = assertEquals(Refusal(line, text), title.refusal())
 
+    /** The glass comes with the examination: without one the phone would stand open while a question asks for its code. */
+    @Test
+    fun `a locked phone is an examined phone`() {
+        val exam = good.bind.substringAfter("[[exam]]").substringBefore("[[lock]]")
+        val open = good.bind.replace("[[exam]]$exam", "").replace("onTimeout = true\n", "")
+        assertRefused(
+            good.copy(bind = open),
+            "[[lock]]",
+            "[[lock]] phone found stands open for want of an [[exam]], add one with phone = \"found\"",
+        )
+    }
+
     @Test
     fun `the phone must be known, and somebody must hand it to the player`() {
         fun phone(id: String) = good.bind("[[exam]]\nphone = \"found\"", "[[exam]]\nphone = \"$id\"")

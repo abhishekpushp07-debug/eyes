@@ -45,12 +45,15 @@ internal class PhoneContents(
     val pictures: List<ChatPicture> by lazy { frame.view.chatPictures(threads) }
 
     /** Photos of this phone with the row that brought each, without those whose days are over. */
-    fun photos(): List<Shelved> =
+    fun photos(): List<Shelved> = shelved().filter { it.shelf != Shelf.Gone }
+
+    /** The same with those whose days in the bin are over. */
+    fun shelved(): List<Shelved> =
         table?.photos.orEmpty().mapNotNull { photo ->
             if (photo.phone != phone) return@mapNotNull null
             val brought = photo.after?.let { frame.view.playedAt(it) ?: return@mapNotNull null }
             val shelf = table?.shelf(photo, frame.view.storyClock)
-            if (shelf == null || shelf == Shelf.Gone) null else Shelved(photo, shelf, brought)
+            shelf?.let { Shelved(photo, it, brought) }
         }
 
     private val minutes = mutableMapOf<Int, StoryInstant?>()

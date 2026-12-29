@@ -14,6 +14,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -29,6 +30,26 @@ import studio.ui.kit.components.Text
 
 public val LocalAnswerMiss: ProvidableCompositionLocal<(SessionState) -> Unit> = staticCompositionLocalOf { {} }
 
+/**
+ * A window of its own lies over the hint of the shell, so there the player sees nothing of a miss. This says the same
+ * line directly above [content]. The shell hears of the miss too, because it also counts them.
+ */
+@Composable
+public fun missesHere(
+    session: TitleSession,
+    content: @Composable () -> Unit,
+) {
+    val shell = LocalAnswerMiss.current
+    val here = remember(session) { AnswerMiss(session, null) }
+    val both = remember(shell, here) { { frame: SessionState -> shell(frame).also { here.report(frame) } } }
+    CompositionLocalProvider(LocalAnswerMiss provides both) {
+        Column {
+            here.hintLine()
+            content()
+        }
+    }
+}
+
 /** One visible hint per playback. A new miss restarts the timer, even if its line is identical. */
 @Stable
 internal class AnswerMiss(
@@ -43,7 +64,7 @@ internal class AnswerMiss(
         val line: String?,
     )
 
-    private fun report(frame: SessionState) {
+    internal fun report(frame: SessionState) {
         if (owner.state.value !== frame || frame.playback != playback || frame.decisionContext == null) return
         val prompt = frame.interaction ?: return
         choices?.missed(frame)
@@ -62,7 +83,7 @@ internal class AnswerMiss(
 
     /** Reserve space while the message is live so the player can still read the question. */
     @Composable
-    private fun hintLine() {
+    internal fun hintLine() {
         val hint = pending ?: return
         val frame by owner.state.collectAsState()
         val current =

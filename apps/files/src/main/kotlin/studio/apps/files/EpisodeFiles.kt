@@ -13,7 +13,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntSize
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.launch
@@ -32,10 +31,8 @@ import studio.apps.files.list.FileHit
 import studio.apps.files.list.FileQueries
 import studio.apps.files.list.FilesList
 import studio.apps.files.log.LogAnswers
-import studio.apps.files.log.LogFace
 import studio.apps.files.log.LogTable
-import studio.apps.files.log.logScreen
-import studio.apps.files.log.withMatch
+import studio.apps.files.log.register
 import studio.engine.query.fileAnswers
 import studio.engine.query.selectors
 import studio.engine.session.SessionState
@@ -176,19 +173,12 @@ private class EpisodeFiles(
             }
 
             is FileContent.Log -> {
-                val table = remember(content) { LogTable.of(pack, content) }
-                val rows = remember(table, hit.line) { table.rows.withMatch(hit.line) }
                 val answers =
                     LogAnswers(
                         row = answer.takeIf { kinds?.row == true },
                         gap = answer.takeIf { kinds?.gap == true },
                     )
-                val headers =
-                    persistentListOf(
-                        Studio.lexicon.text(LexKeys.SEARCH_TIME),
-                        Studio.lexicon.text(LexKeys.FILES_ENTRY),
-                    ).addingAll(table.columns)
-                logScreen(file.id, rows, LogFace(headers, table.kind), answers)
+                register(hit, pack, content, answers)
             }
 
             is FileContent.OldChat -> {
