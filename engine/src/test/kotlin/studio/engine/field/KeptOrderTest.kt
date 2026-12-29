@@ -185,6 +185,30 @@ class KeptOrderTest {
         }
     }
 
+    /** Without this the silence of the question would win over the order he is watching. */
+    @Test
+    fun `the time of a question stands still once the order is given`() {
+        val hurried =
+            fieldFixture(FieldSamples.raid, FieldSamples.raidOrders, *FieldSamples.silence(FieldSamples.QUESTION))
+        val order = FieldSamples.raidOrders[ONE]
+        val late = Intent.Play(Input.Timeout(FieldSamples.QUESTION))
+        hurried.rig().use { rig ->
+            val session = rig.playing(hurried)
+            rig.keep(session, order)
+            rig.tell(session, late)
+            assertNull(session.frame.interaction, "a plan that is not given does not stop it")
+        }
+        hurried.rig().use { rig ->
+            val session = rig.playing(hurried)
+            rig.keep(session, order, given = true)
+            rig.tell(session, late)
+            assertNotNull(Field.run(session.frame, order), "he still watches it")
+            rig.tell(session, Intent.Play(order.submitted()))
+            assertEquals(listOf<Input>(order.submitted()), session.journal.inputs.toList())
+            assertEquals(order.target(), session.world.given(hurried.second, FieldSamples.QUESTION))
+        }
+    }
+
     private companion object {
         const val ONE = 1
     }

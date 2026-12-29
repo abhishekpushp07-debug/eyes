@@ -14,6 +14,7 @@ import studio.engine.director.Recap
 import studio.engine.director.RevealLoop
 import studio.engine.director.RevealedWorld
 import studio.engine.director.Sleeper
+import studio.engine.field.stopsClock
 import studio.engine.files.SessionFileIndex
 import studio.engine.query.hasPinRoom
 import studio.engine.vm.Input
@@ -208,7 +209,7 @@ internal class SessionActor(
     }
 
     private suspend fun kept(input: Input): Input? {
-        if (input !is Input.SavePin) return input
+        if (input !is Input.SavePin) return input.takeUnless(output.current::stopsClock)
         val frame = output.current
         if (!frame.hasPinRoom(input.episode ?: frame.episode.episode)) {
             output.reject("Player pin limit reached")
