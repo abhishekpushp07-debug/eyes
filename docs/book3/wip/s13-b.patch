@@ -1,0 +1,1650 @@
+base 7a90cac8113d62b44e287c4dc753a50669b52e52
+diff --git a/engine/src/main/kotlin/studio/engine/place/Slip.kt b/engine/src/main/kotlin/studio/engine/place/Slip.kt
+new file mode 100644
+index 000000000..06c88ad2e
+--- /dev/null
++++ b/engine/src/main/kotlin/studio/engine/place/Slip.kt
+@@ -0,0 +1,44 @@
++package studio.engine.place
++
++import studio.engine.session.SessionState
++import studio.kernel.AssetId
++import studio.script.model.ir.FileDirectory
++import studio.script.model.scene.PlaceRef
++import studio.script.model.scene.SpotOpens
++
++/** What the player reads in the place when he touches a thing. With a [file] there is more to read elsewhere. */
++public data class Slip(
++    val title: String?,
++    val text: String?,
++    val file: AssetId? = null,
++)
++
++/** The words behind a thing, for this player and now. Null while there is nothing for him to read, see [Places.opens]. */
++public fun Places.slip(
++    state: SessionState,
++    place: PlaceRef,
++    spot: String,
++    files: FileDirectory? = null,
++): Slip? =
++    when (val link = opens(state, place, spot, files)) {
++        is SpotOpens.Note -> {
++            Slip(null, link.text)
++        }
++
++        is SpotOpens.Pin -> {
++            val pins =
++                state.view.pack
++                    ?.pins
++                    .orEmpty()
++            pins.find { it.id == link.id }?.let { Slip(it.title, it.description.ifBlank { null }) }
++        }
++
++        is SpotOpens.File -> {
++            val shown = files?.files.orEmpty()
++            shown.find { it.id == link.id }?.let { Slip(it.details.name, null, link.id) }
++        }
++
++        null -> {
++            null
++        }
++    }
+diff --git a/engine/src/test/kotlin/studio/engine/place/PlacesTest.kt b/engine/src/test/kotlin/studio/engine/place/PlacesTest.kt
+index f73f45281..a5ab07b9c 100644
+--- a/engine/src/test/kotlin/studio/engine/place/PlacesTest.kt
++++ b/engine/src/test/kotlin/studio/engine/place/PlacesTest.kt
+@@ -110,8 +110,11 @@ internal class PlacesTest {
+             assertNull(Places.opens(now, cell, "box"))
+             assertEquals(SpotOpens.Note("Empty"), Places.opens(now, cell, "sack"))
+             assertNull(Places.opens(now, cell, "nobody"))
++            assertNull(Places.slip(now, cell, "box"), "nothing is said of a pin he does not hold")
++            assertEquals(Slip(null, "Empty"), Places.slip(now, cell, "sack"))
+             answer(spot("sack"))
+             assertEquals(SpotOpens.Pin(PlaceSample.later), Places.opens(now, cell, "box"))
++            assertEquals(Slip("P07", "A thing to keep"), Places.slip(now, cell, "box"))
+         }
+ 
+     @Test
+@@ -124,6 +127,8 @@ internal class PlacesTest {
+             val file = FileDef(PlaceSample.list, details, FileContent.OldChat(ThreadId("x")), FileVisibility.Always)
+             val shown = FileDirectory(emptyList(), listOf(file))
+             assertEquals(SpotOpens.File(PlaceSample.list), Places.opens(now, cell, "book", shown))
++            assertEquals(Slip("List", null, PlaceSample.list), Places.slip(now, cell, "book", shown))
++            assertNull(Places.slip(now, cell, "book"))
+         }
+ 
+     @Test
+diff --git a/render/scene3d/src/main/kotlin/studio/render/scene3d/camera/PlacePictures.kt b/render/scene3d/src/main/kotlin/studio/render/scene3d/camera/PlacePictures.kt
+index 023d98b23..78dd904fa 100644
+--- a/render/scene3d/src/main/kotlin/studio/render/scene3d/camera/PlacePictures.kt
++++ b/render/scene3d/src/main/kotlin/studio/render/scene3d/camera/PlacePictures.kt
+@@ -37,7 +37,8 @@ public class PlacePictures(
+ 
+     private fun show() {
+         views.value = camera.view
+-        sights.value = camera.sight()
++        // A picture was taken from a stand. It stays as it is while the page goes on to something else.
++        if (camera.view is PlaceView.Inside) sights.value = camera.sight()
+     }
+ 
+     /** The size of the picture on the screen. */
+diff --git a/script/model/src/main/kotlin/studio/script/model/words/P68Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P68Words.kt
+index 7e18c230a..04ca982e7 100644
+--- a/script/model/src/main/kotlin/studio/script/model/words/P68Words.kt
++++ b/script/model/src/main/kotlin/studio/script/model/words/P68Words.kt
+@@ -14,6 +14,12 @@ public object P68Words {
+     public const val CARRY: String = "place.tape.carry"
+     public const val PUT_DOWN: String = "place.tape.put"
+     public const val NOTHING: String = "place.touch.nothing"
++    public const val MODEL: String = "place.show.model"
++    public const val PLAN: String = "place.show.plan"
++    public const val LEVEL: String = "place.show.level"
++    public const val MEASURE: String = "place.tape.out"
++    public const val PUT_AWAY: String = "place.tape.away"
++    public const val OPEN: String = "place.thing.open"
+ 
+     internal val words =
+         PhaseWords(
+@@ -45,5 +51,11 @@ public object P68Words {
+             CARRY to Line("Yahan rakho", "यहाँ रखो", "Lay it here"),
+             PUT_DOWN to Line("Utha lo", "उठा लो", "Take it off"),
+             NOTHING to Line("Khaali", "खाली", "Nothing"),
++            MODEL to Line("Model", "मॉडल", "Model"),
++            PLAN to Line("Naksha", "नक्शा", "Plan"),
++            LEVEL to Line("Manzil {count}", "मंज़िल {count}", "Floor {count}"),
++            MEASURE to Line("Naapo", "नापो", "Measure"),
++            PUT_AWAY to Line("Naapna band karo", "नापना बंद करो", "Stop measuring"),
++            OPEN to Line("Kholo", "खोलो", "Open"),
+         )
+ }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/OpenPlace.kt b/surfaces/src/main/kotlin/studio/surfaces/place/OpenPlace.kt
+new file mode 100644
+index 000000000..645ad9119
+--- /dev/null
++++ b/surfaces/src/main/kotlin/studio/surfaces/place/OpenPlace.kt
+@@ -0,0 +1,144 @@
++package studio.surfaces.place
++
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.Stable
++import androidx.compose.runtime.derivedStateOf
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableIntStateOf
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.saveable.Saver
++import androidx.compose.runtime.saveable.listSaver
++import androidx.compose.runtime.saveable.rememberSaveable
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.graphics.drawscope.DrawScope
++import studio.engine.place.Places
++import studio.engine.place.Places.Ask
++import studio.engine.place.kept
++import studio.kernel.Lexicon
++import studio.kernel.PinId
++import studio.render.scene3d.api.PlaceSight
++import studio.script.model.ir.Target
++import studio.script.model.scene.PlaceRef
++import studio.script.model.scene.PlaceSpot
++import studio.ui.kit.Studio
++import studio.ui.phone.plan.PlanLayout
++
++private const val NONE = 0
++
++/** One open place in the hand of a player: where he is, what he touched, his tape and what he kept. */
++@Stable
++internal class OpenPlace(
++    val place: PlaceRef,
++    /** Null when he only looks around. */
++    val ask: Ask?,
++    start: PlaceState,
++    kept: TapeShelf = TapeShelf(),
++) {
++    private val session = PlaceSession(place)
++
++    /** Who is asked for a length has the tape in his hand already. */
++    var state: PlaceState by mutableStateOf(if (ask == Ask.TAPE) session.measure(start, true) else start)
++    var shelf: TapeShelf by mutableStateOf(kept)
++
++    /** How often a finger found nothing. */
++    var misses: Int by mutableIntStateOf(NONE)
++        private set
++    val tape: Tape by derivedStateOf { place.tape(state.tape.orEmpty(), shelf.carried) }
++
++    /** From outside or over the plan he stands nowhere. */
++    val answer: Target? by derivedStateOf {
++        ask?.takeUnless { it == Ask.STAND && state.at.showing != Showing.ROOM }?.let { session.answer(state, it) }
++    }
++
++    fun measure(on: Boolean) {
++        state = session.measure(state, on)
++    }
++
++    fun touch(names: List<String>) {
++        val next = session.touch(state, names, ask)
++        if (next == null) misses++ else state = next
++    }
++
++    /** The ring is drawn only where the thing is seen. The tape leads also to an end behind a wall. */
++    fun marks(number: String): PlaceMarks {
++        val chosen =
++            place.things.spots
++                .find { it.id == state.thing }
++                ?.takeIf { place.shows(it, state.at) }
++        return PlaceMarks(chosen?.let { place.point(it.at) }, tape.ends.map { place.point(it.at) }, number, tape.laid)
++    }
++
++    companion object {
++        /** Names only. What a later version of the place no longer has is left out when it is read again. */
++        fun saver(
++            place: PlaceRef,
++            ask: Ask?,
++            means: PlaceMeans,
++        ): Saver<OpenPlace, Any> =
++            listSaver(
++                save = { open ->
++                    val names = open.shelf.names.map(PinId::value)
++                    listOf(ArrayList(open.session.save(open.state)), ArrayList(names), open.shelf.carried?.value)
++                },
++                restore = { (state, names, carried) ->
++                    val kept = names.texts().map(::PinId).filter { Places.kept(place, it) != null }
++                    val shelf = TapeShelf(kept, kept.find { it.value == carried })
++                    OpenPlace(place, ask, PlaceSession(place).restore(state.texts(), means), shelf)
++                },
++            )
++
++        private fun Any?.texts(): List<String> = (this as? List<*>).orEmpty().filterIsInstance<String>()
++    }
++}
++
++/** In the room it is what the pictures of the stand show. From outside a floor above the open one is away. */
++private fun PlaceRef.shows(
++    spot: PlaceSpot,
++    at: Whereabouts,
++): Boolean {
++    if (at.showing != Showing.ROOM) return baseOf(spot.at.floor) <= baseOf(at.level)
++    val seen = stands.find { it.id == at.stand }?.pictures ?: return true
++    return listOfNotNull(seen.still, seen.round).any { picture -> picture.regions.any { it.id == spot.id } }
++}
++
++private fun PlaceRef.baseOf(floor: String): Int = floors.find { it.id == floor }?.frame?.base ?: NONE
++
++@Composable
++internal fun rememberOpenPlace(
++    place: PlaceRef,
++    ask: Ask?,
++    means: PlaceMeans,
++): OpenPlace =
++    rememberSaveable(place.id.value, ask, saver = OpenPlace.saver(place, ask, means)) {
++        OpenPlace(place, ask, PlaceSession(place).open(means))
++    }
++
++@Composable
++internal fun rememberPlaceHand(open: OpenPlace): PlaceHand {
++    val words = Studio.lexicon
++    val pen = rememberMarkPen()
++    return remember(open, words, pen) { DrawnHand(open, words, pen) }
++}
++
++/** What the page draws on and touches with. */
++@Stable
++private class DrawnHand(
++    private val open: OpenPlace,
++    words: Lexicon,
++    private val pen: MarkPen,
++) : PlaceHand {
++    private val number by derivedStateOf { open.tape.number(words) }
++    private val marks by derivedStateOf { open.marks(number) }
++    override val state: PlaceState get() = open.state
++
++    override fun change(state: PlaceState) {
++        open.state = state
++    }
++
++    override fun touch(names: List<String>): Unit = open.touch(names)
++
++    override fun DrawScope.over(sight: PlaceSight): Unit = marks(marks, sight, pen)
++
++    override fun DrawScope.over(layout: PlanLayout): Unit = tape(open.tape, layout, number, pen)
++}
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PictureTouch.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PictureTouch.kt
+index b56020354..71401f42c 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/place/PictureTouch.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/place/PictureTouch.kt
+@@ -19,8 +19,8 @@ internal fun StandPicture.names(
+     at: PicturePoint,
+     close: List<String>,
+ ): List<String> {
+-    val shown = regions.map { it.id }.toSet()
+-    return (regions.filter { it.holds(at) }.map { it.id } + close.filter { it in shown }).distinct()
++    val (under, aside) = regions.partition { it.holds(at) }
++    return under.map { it.id } + close.filter { name -> aside.any { it.id == name } }
+ }
+ 
+ internal fun StandShot.names(
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceBar.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceBar.kt
+new file mode 100644
+index 000000000..6b62ebd58
+--- /dev/null
++++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceBar.kt
+@@ -0,0 +1,116 @@
++package studio.surfaces.place
++
++import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.wrapContentHeight
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.remember
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.unit.dp
++import studio.engine.place.Places.Ask
++import studio.engine.place.Slip
++import studio.kernel.AssetId
++import studio.script.model.LexKeys
++import studio.script.model.ir.Target
++import studio.script.model.words.P68Words
++import studio.ui.kit.Studio
++import studio.ui.kit.a11y.liveRegion
++import studio.ui.kit.components.PrimaryButton
++import studio.ui.kit.components.QuietButton
++import studio.ui.kit.components.Text
++
++private const val WHOLE = 1f
++private const val NO_HEIGHT = 0
++
++/** For what a place was opened. A question brings its words and takes an answer. */
++internal class PlaceDeeds(
++    /** What this player reads when he touches a thing. */
++    val slip: (spot: String) -> Slip?,
++    val prompt: String? = null,
++    val onFile: ((AssetId) -> Unit)? = null,
++    val onAnswer: ((Target) -> Unit)? = null,
++)
++
++/** Under the picture: the question, what he chose, the tape, and one button that gives the answer. */
++@Composable
++internal fun PlaceBar(
++    open: OpenPlace,
++    deeds: PlaceDeeds,
++) {
++    // The word floats over the edge of the picture. Nothing moves when it comes and goes.
++    NothingThere(open.misses, Modifier.fillMaxWidth().height(NO_HEIGHT.dp).wrapContentHeight(Alignment.Bottom, true))
++    Column(
++        Modifier.fillMaxWidth().background(Studio.colors.surface1).padding(vertical = Studio.dimens.space8),
++        verticalArrangement = Arrangement.spacedBy(Studio.dimens.space4),
++    ) {
++        deeds.prompt?.let { Text(it, side(), style = Studio.type.body) }
++        Chosen(open, deeds)
++        Measuring(open)
++        val answer = open.answer
++        if (deeds.onAnswer != null) {
++            PrimaryButton(
++                Studio.lexicon.text(LexKeys.DECISION_CONFIRM),
++                { answer?.let(deeds.onAnswer) },
++                side(),
++                enabled = answer != null,
++            )
++        }
++    }
++}
++
++@Composable
++private fun side(): Modifier = Modifier.fillMaxWidth().padding(horizontal = Studio.dimens.space16)
++
++/** The thing he touched and its slip, read without leaving the place. Who is asked for a stand reads where he stands. */
++@Composable
++private fun Chosen(
++    open: OpenPlace,
++    deeds: PlaceDeeds,
++) {
++    if (open.ask == Ask.STAND) {
++        val stand = open.place.stands.find { it.id == open.state.at.stand }
++        if (open.answer != null && stand != null) Text(stand.label, side().liveRegion(polite = true), Studio.type.label)
++        return
++    }
++    val thing =
++        open.place.things.spots
++            .find { it.id == open.state.thing } ?: return
++    val slip = remember(deeds, thing) { deeds.slip(thing.id) }
++    Row(side(), Arrangement.spacedBy(Studio.dimens.space8), Alignment.CenterVertically) {
++        Column(Modifier.weight(WHOLE).liveRegion(polite = true)) {
++            Text(thing.label, style = Studio.type.label)
++            slip?.title?.let { Text(it, style = Studio.type.body) }
++            slip?.text?.let { Text(it, style = Studio.type.bodySmall) }
++        }
++        val file = slip?.file
++        if (file != null && deeds.onFile != null) {
++            QuietButton(Studio.lexicon.text(P68Words.OPEN), { deeds.onFile(file) })
++        }
++    }
++}
++
++/** The tape is taken out and put away. Who is asked for a length keeps it in his hand. */
++@Composable
++private fun Measuring(open: OpenPlace) {
++    if (open.place.things.tape
++            .isEmpty()
++    ) {
++        return
++    }
++    val words = Studio.lexicon
++    val out = open.state.tape != null
++    if (out) {
++        TapeBar(open.tape, remember(open.shelf, words) { open.place.kept(open.shelf, words) }, open.shelf, {
++            open.shelf =
++                it
++        })
++    }
++    if (open.ask == Ask.TAPE) return
++    QuietButton(words.text(if (out) P68Words.PUT_AWAY else P68Words.MEASURE), { open.measure(!out) })
++}
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceMarks.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceMarks.kt
+index 850bdb1f1..9c364e1e6 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceMarks.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceMarks.kt
+@@ -41,6 +41,8 @@ internal data class PlaceMarks(
+     val chosen: ScenePoint? = null,
+     val tape: List<ScenePoint> = emptyList(),
+     val reading: String = "",
++    /** An old length on the same two points. */
++    val laid: Laid? = null,
+ )
+ 
+ /** Colours and widths of the marks. They are the same over the model, a round and a still. */
+@@ -75,6 +77,7 @@ internal fun DrawScope.marks(
+     marks.chosen?.let(sight::project)?.let { ring(on(it), pen) }
+     val ends = if (marks.tape.size == ENDS) sight.line(marks.tape.first(), marks.tape.last()) else null
+     ends?.let { (from, to) -> line(on(from), on(to), pen) }
++    marks.laid?.let { beam(it, marks.tape, sight, pen) }
+     marks.tape.mapNotNull(sight::project).forEach { dot(on(it), pen) }
+     ends?.let { (from, to) -> reading(marks.reading, on(from), on(to), pen) }
+ }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlacePage.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlacePage.kt
+new file mode 100644
+index 000000000..aa0b0c9da
+--- /dev/null
++++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlacePage.kt
+@@ -0,0 +1,104 @@
++package studio.surfaces.place
++
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.DisposableEffect
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.Stable
++import kotlinx.coroutines.flow.first
++import kotlinx.coroutines.withTimeoutOrNull
++import studio.kernel.AssetId
++import studio.render.scene3d.api.PlaceLook
++import studio.render.scene3d.api.PlaceMoves
++import studio.render.scene3d.api.PlaceScene
++import studio.render.scene3d.api.PlaceView
++import studio.render.scene3d.api.SceneViewer
++import studio.render.scene3d.api.ViewerState
++import studio.script.model.scene.PlaceRef
++
++private const val FIRST_FRAME_MS = 4_000L
++
++/** Every way through an open place, whether by a button, a pinch or a failure. All of them end in the hand. */
++@Stable
++internal class PlacePage(
++    val place: PlaceRef,
++    val media: PlaceMedia,
++    val hand: PlaceHand,
++) {
++    private val session = PlaceSession(place)
++    val scene: PlaceScene = place.scene()
++
++    /** What he is looking through now. */
++    var moves: PlaceMoves? = null
++
++    /** Where he looked in the room when the model failed. */
++    var look: PlaceLook? = null
++        private set
++
++    /** The stand on which he is already lets him look straight ahead again. */
++    fun go(stand: String): Unit = change(session.go(hand.state, stand))
++
++    fun show(showing: Showing): Unit = change(session.show(hand.state, showing))
++
++    /** From a room there is no level to see, so this leads out of it. */
++    fun level(id: String) {
++        val state = hand.state
++        val house = if (state.at.showing == Showing.ROOM) session.show(state, Showing.MODEL) else state
++        change(session.level(house, id))
++    }
++
++    /** A pinch has taken him in or out. */
++    fun stepped(view: PlaceView) {
++        val at = hand.state.at
++        when (view) {
++            is PlaceView.Inside -> if (view != at.view()) hand.change(session.go(hand.state, view.stand))
++            PlaceView.Outside -> if (at.showing == Showing.ROOM) show(Showing.MODEL)
++            is PlaceView.Above -> Unit
++        }
++    }
++
++    fun fall(from: PlaceLook? = null) {
++        look = from.takeIf { hand.state.at.showing == Showing.ROOM }
++        hand.change(session.fall(hand.state, media.means(place)))
++    }
++
++    private fun change(next: PlaceState) {
++        if (next == hand.state) moves?.reset() else hand.change(next)
++    }
++
++    /** The walls rise out of the drawing once in a sitting. After that he wants to get on. */
++    fun rises(): Boolean = hand.state.at.showing == Showing.MODEL && risen.add(place.id)
++
++    private companion object {
++        /** The places whose walls have risen since the app was started. */
++        val risen = mutableSetOf<AssetId>()
++    }
++}
++
++internal fun Whereabouts.view(): PlaceView =
++    when (showing) {
++        Showing.ROOM -> PlaceView.Inside(stand)
++        Showing.MODEL -> PlaceView.Outside
++        Showing.PLAN -> PlaceView.Above(level)
++    }
++
++/** The camera goes where the state is, and a step by hand becomes the state. While [held] it stays where it began. */
++@Composable
++internal fun Follow(
++    page: PlacePage,
++    moves: PlaceMoves,
++    held: Boolean = false,
++) {
++    val at = page.hand.state.at
++    // Before the next frame is drawn, so that a picture is never seen from where he was before.
++    DisposableEffect(moves, at, held) {
++        if (!held && moves.view.value != at.view()) moves.go(at.view())
++        onDispose {}
++    }
++    LaunchedEffect(page, moves) { moves.view.collect(page::stepped) }
++}
++
++/** Returns when it has failed, or when somebody has waited four seconds and seen nothing. */
++internal suspend fun SceneViewer.failing() {
++    val first = withTimeoutOrNull(FIRST_FRAME_MS) { state.first { it !is ViewerState.Loading } }
++    if (first == ViewerState.Showing) state.first { it is ViewerState.Failed }
++}
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlacePicture.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlacePicture.kt
+new file mode 100644
+index 000000000..52156015c
+--- /dev/null
++++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlacePicture.kt
+@@ -0,0 +1,226 @@
++package studio.surfaces.place
++
++import androidx.compose.animation.core.Animatable
++import androidx.compose.animation.core.tween
++import androidx.compose.foundation.Canvas
++import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.BoxScope
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.DisposableEffect
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.SideEffect
++import androidx.compose.runtime.collectAsState
++import androidx.compose.runtime.derivedStateOf
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.clipToBounds
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.graphicsLayer
++import androidx.lifecycle.Lifecycle
++import androidx.lifecycle.compose.LocalLifecycleOwner
++import androidx.lifecycle.repeatOnLifecycle
++import studio.render.scene3d.api.PLACE_BACKDROP
++import studio.render.scene3d.api.PlaceView
++import studio.render.scene3d.api.PlaceViewer
++import studio.render.scene3d.api.ViewerState
++import studio.render.scene3d.camera.PlacePictures
++import studio.render.scene3d.host.SceneSurface
++import studio.render.scene3d.host.placeGestures
++import studio.ui.kit.Studio
++import studio.ui.kit.a11y.say
++import studio.ui.phone.plan.PlanDrawing
++import studio.ui.phone.plan.PlanPins
++import studio.ui.phone.plan.pins
++
++private const val OPEN = 0f
++private const val CLOSED = 1f
++private const val FADE_MS = 180
++private const val AT_ONCE = 0
++
++/** As long as the camera needs to stand straight above the plan. */
++private const val ABOVE_MS = 450
++
++/** A model that was opened for this page, and whether its walls rise when it is first seen. */
++private class OpenModel(
++    val viewer: PlaceViewer,
++    val rises: Boolean,
++)
++
++@Composable
++private fun OpenModel?.shows(): Boolean = this != null && viewer.state.collectAsState().value == ViewerState.Showing
++
++/**
++ * The model, the picture of a stand and the drawing lie over each other in the same frame and see through the same
++ * camera. So whatever comes late or fails is replaced by the next one without a jump: the drawing stands for the model
++ * from outside, the still for the model from inside.
++ */
++@Composable
++internal fun PlacePicture(
++    page: PlacePage,
++    modifier: Modifier = Modifier,
++) {
++    val at = page.hand.state.at
++    val shot = rememberShot(page)
++    val pictures = rememberPictures(page, turns = shot?.round != null)
++    val model = rememberModel(page)
++    val ready = model.shows()
++    val waits = at.showing == Showing.MODEL && !ready
++    val drawn = waits || at.showing == Showing.PLAN
++    val plan = rememberCover(drawn, arrives = ready)
++    val covered by remember(plan) { derivedStateOf { plan.value == CLOSED } }
++    val gone by remember(plan) { derivedStateOf { plan.value == OPEN } }
++    Moves(page, model, pictures, shot, waits)
++    Box(modifier.clipToBounds()) {
++        if (model != null) ModelView(page, model.viewer, hidden = covered && ready)
++        if (shot != null && !ready && !covered) StandView(page, shot, pictures)
++        if (!gone || drawn) PlanView(page, drawn, Modifier.graphicsLayer { alpha = plan.value })
++    }
++}
++
++/** Whatever may come into view stands ready where he is. A picture waits until the one of the new stand has been read. */
++@Composable
++private fun Moves(
++    page: PlacePage,
++    model: OpenModel?,
++    pictures: PlacePictures,
++    shot: StandShot?,
++    waits: Boolean,
++) {
++    val shows = model.shows()
++    SideEffect { page.moves = model?.viewer.takeIf { shows } ?: pictures }
++    Follow(page, pictures, held = shot != null && shot.stand.id != page.hand.state.at.stand)
++    if (model != null) Follow(page, model.viewer, held = model.rises && waits)
++}
++
++/** The drawing over the model or the picture. From a room it comes at once, from the model when the camera is above it. */
++@Composable
++private fun rememberCover(
++    drawn: Boolean,
++    arrives: Boolean,
++): Animatable<Float, *> {
++    val cover = remember { Animatable(if (drawn) CLOSED else OPEN) }
++    val calm = Studio.reduceMotion
++    LaunchedEffect(drawn, calm) {
++        val to = if (drawn) CLOSED else OPEN
++        if (calm) cover.snapTo(to) else cover.animateTo(to, tween(FADE_MS, if (drawn && arrives) ABOVE_MS else AT_ONCE))
++    }
++    return cover
++}
++
++/** The model of this place while it carries the page. It is closed with the page and as soon as it has failed. */
++@Composable
++private fun rememberModel(page: PlacePage): OpenModel? {
++    if (page.hand.state.tier != PlaceTier.FULL) return null
++    val calm = Studio.reduceMotion
++    val lifecycle = LocalLifecycleOwner.current.lifecycle
++    val model =
++        remember(page) {
++            page.media.scene?.openPlace(page.scene)?.let { viewer ->
++                val at = page.hand.state.at
++                val rises = !calm && page.rises()
++                viewer.level(at.level)
++                viewer.go(if (rises) PlaceView.Above(at.level) else at.view())
++                OpenModel(viewer, rises)
++            }
++        }
++    DisposableEffect(model) { onDispose { model?.viewer?.close() } }
++    LaunchedEffect(model, calm) { model?.viewer?.reduceMotion(calm) }
++    LaunchedEffect(page, model, lifecycle) {
++        if (model == null) return@LaunchedEffect page.fall()
++        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
++            model.viewer.failing()
++            page.fall(model.viewer.sight.value.look)
++        }
++    }
++    return model
++}
++
++@Composable
++private fun BoxScope.ModelView(
++    page: PlacePage,
++    viewer: PlaceViewer,
++    hidden: Boolean,
++) {
++    val state = page.hand.state
++    val sight = viewer.sight.collectAsState()
++    DisposableEffect(viewer, state.at.level, state.tape == null) {
++        viewer.level(state.at.level)
++        viewer.tape(state.tape != null)
++        onDispose {}
++    }
++    val hand =
++        Modifier.placeGestures(viewer, Studio.reduceMotion) { x, y -> page.hand.touch(viewer.pick(x, y)) }
++    Box(Modifier.matchParentSize().background(Color(PLACE_BACKDROP)).say(page.place.label)) {
++        SceneSurface({ viewer }, Modifier.matchParentSize().then(hand), visible = !hidden)
++        Canvas(Modifier.matchParentSize()) { with(page.hand) { over(sight.value) } }
++    }
++}
++
++@Composable
++private fun BoxScope.StandView(
++    page: PlacePage,
++    shot: StandShot,
++    pictures: PlacePictures,
++) {
++    RoundView(shot, pictures, page.hand::touch, Modifier.matchParentSize().say(shot.stand.label)) { sight ->
++        with(page.hand) { over(sight) }
++    }
++}
++
++@Composable
++private fun BoxScope.PlanView(
++    page: PlacePage,
++    drawn: Boolean,
++    modifier: Modifier,
++) {
++    val state = page.hand.state
++    val floor = page.place.floors.find { it.id == state.at.level } ?: return
++    val pins =
++        remember(page, floor, state.thing) { PlanPins(page.place.pins(floor.id), setOfNotNull(state.thing)) }
++    PlanDrawing(
++        floor,
++        modifier.matchParentSize().background(Studio.colors.surface0).say(page.place.label),
++        pins,
++        onTouch = if (drawn) ({ page.hand.touch(it.names) }) else null,
++    ) { layout -> with(page.hand) { over(layout) } }
++}
++
++@Composable
++private fun rememberPictures(
++    page: PlacePage,
++    turns: Boolean,
++): PlacePictures =
++    remember(page, turns) {
++        val at = page.hand.state.at
++        PlacePictures(page.scene, turns).apply {
++            go(PlaceView.Inside(at.stand), page.look)
++            if (at.showing != Showing.ROOM) go(at.view())
++        }
++    }
++
++/**
++ * The picture of the stand on which he is. It is read while the model still carries the page, so that it is there when the
++ * model fails. The last one stays until the next has been read: nothing blinks, and there is nothing to wait for.
++ */
++@Composable
++private fun rememberShot(page: PlacePage): StandShot? {
++    var shot by remember(page) { mutableStateOf<StandShot?>(null) }
++    val state = page.hand.state
++    LaunchedEffect(page, state.at.stand, state.tier) {
++        val stand = page.place.stands.first { it.id == state.at.stand }
++        val pictures = stand.pictures ?: return@LaunchedEffect
++        val round = pictures.round.takeIf { state.tier == PlaceTier.ROUND }
++        val picture = round ?: pictures.still
++        val image = page.media.picture(picture.asset)
++        when {
++            image != null -> shot = StandShot(stand, image, page.scene.takeIf { round != null })
++            round != null -> page.fall(page.look)
++            else -> shot = null
++        }
++    }
++    return shot
++}
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlacePlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlacePlugin.kt
+new file mode 100644
+index 000000000..9f93b3dbb
+--- /dev/null
++++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlacePlugin.kt
+@@ -0,0 +1,80 @@
++package studio.surfaces.place
++
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.collectAsState
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.remember
++import studio.engine.place.Places
++import studio.engine.place.Slip
++import studio.engine.place.slip
++import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
++import studio.kernel.AssetId
++import studio.script.model.ir.Target
++import studio.script.model.scene.PlaceRef
++import studio.ui.phone.plugin.SurfaceHost
++import studio.ui.phone.plugin.SurfacePlugin
++import studio.ui.phone.plugin.SurfaceRequest
++import studio.ui.phone.shell.LocalAnswerMiss
++
++/**
++ * A question that is answered in a place: with a touch, a stand or a length. Without the place in his hands the player
++ * gets the [fallback]. After too many misses the phone offers the written answers itself, as for every tool.
++ */
++public class PlacePlugin(
++    private val session: TitleSession,
++    private val fallback: SurfacePlugin,
++    private val media: @Composable (PlaceRef) -> PlaceMedia,
++) : SurfacePlugin {
++    override val kind: String = "place"
++
++    @Composable
++    override fun Surface(
++        request: SurfaceRequest,
++        host: SurfaceHost<Target>,
++    ) {
++        val frame by session.state.collectAsState()
++        val asked =
++            remember(frame, request) {
++                Places.held(frame).firstNotNullOfOrNull { place ->
++                    Places
++                        .question(frame, place)
++                        ?.takeIf { it.interaction == request.interaction.index }
++                        ?.let { place to it.ask }
++                }
++            }
++        if (asked == null) {
++            fallback.Surface(request, host)
++            return
++        }
++        val (place, ask) = asked
++        val shown = media(place)
++        val open = rememberOpenPlace(place, ask, shown.means(place))
++        val miss = LocalAnswerMiss.current
++        val deeds =
++            remember(frame, request, host, miss) {
++                val delivery = PlaceDelivery(session, frame, host, miss)
++                PlaceDeeds(session.slips(frame, place), request.interaction.prompt, onAnswer = delivery::submit)
++            }
++        PlaceScreen(place, shown, rememberPlaceHand(open)) { PlaceBar(open, deeds) }
++    }
++}
++
++/** A place on the page of its pin, without a question. Without [onFile] a file has its name here and no button. */
++@Composable
++public fun PlaceVisit(
++    session: TitleSession,
++    place: PlaceRef,
++    media: PlaceMedia,
++    onFile: ((AssetId) -> Unit)? = null,
++) {
++    val frame by session.state.collectAsState()
++    val open = rememberOpenPlace(place, null, media.means(place))
++    val deeds = remember(frame, place, onFile) { PlaceDeeds(session.slips(frame, place), onFile = onFile) }
++    PlaceScreen(place, media, rememberPlaceHand(open)) { PlaceBar(open, deeds) }
++}
++
++private fun TitleSession.slips(
++    frame: SessionState,
++    place: PlaceRef,
++): (String) -> Slip? = { spot -> Places.slip(frame, place, spot, revealedFiles(frame)) }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceScreen.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceScreen.kt
+new file mode 100644
+index 000000000..8f87f46cc
+--- /dev/null
++++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceScreen.kt
+@@ -0,0 +1,33 @@
++package studio.surfaces.place
++
++import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.ColumnScope
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.remember
++import androidx.compose.ui.Modifier
++import studio.script.model.scene.PlaceRef
++import studio.ui.kit.Studio
++
++private const val WHOLE = 1f
++
++/**
++ * An open place: what he sees, under it the ways he can go, and then [below]. It draws the state of the [hand] and gives
++ * it every touch. What a touch means is not decided here.
++ */
++@Composable
++internal fun PlaceScreen(
++    place: PlaceRef,
++    media: PlaceMedia,
++    hand: PlaceHand,
++    below: @Composable ColumnScope.() -> Unit,
++) {
++    val page = remember(place, media, hand) { PlacePage(place, media, hand) }
++    Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
++        PlacePicture(page, Modifier.fillMaxWidth().weight(WHOLE))
++        PlaceWays(page)
++        below()
++    }
++}
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceTier.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceTier.kt
+index b17fc143b..b43c35be3 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceTier.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceTier.kt
+@@ -1,8 +1,18 @@
+ package studio.surfaces.place
+ 
++import studio.render.scene3d.api.Availability
++import studio.script.model.scene.PlaceRef
++
+ /** How a phone shows a place, from the best to the plainest. All of them take the same answers. */
+ internal enum class PlaceTier { FULL, ROUND, STILL }
+ 
++/** What this phone has for [place]. A round counts only when every stand has one, so that no step changes the hand. */
++internal fun PlaceMedia.means(place: PlaceRef): PlaceMeans =
++    PlaceMeans(
++        model = scene != null && scene.availability.value !is Availability.Unavailable,
++        rounds = place.stands.all { it.pictures?.round != null },
++    )
++
+ /** What there is for one place on this phone. The stills are always there: the compiler sees to it. */
+ internal data class PlaceMeans(
+     val model: Boolean,
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceWays.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceWays.kt
+new file mode 100644
+index 000000000..fbb648be5
+--- /dev/null
++++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceWays.kt
+@@ -0,0 +1,89 @@
++package studio.surfaces.place
++
++import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.FlowRow
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.padding
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.remember
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.semantics.selected
++import androidx.compose.ui.semantics.semantics
++import studio.kernel.Lexicon
++import studio.script.model.scene.FloorPlan
++import studio.script.model.scene.PlaceRef
++import studio.script.model.words.P68Words
++import studio.ui.kit.Studio
++import studio.ui.kit.components.Pressable
++import studio.ui.kit.components.Text
++import studio.ui.phone.plan.PlanSign
++import studio.ui.phone.plan.pins
++
++private const val ONE = 1
++
++/** Where he can go. Exactly one of the first row is chosen, and none of them ever does nothing. */
++@Composable
++internal fun PlaceWays(page: PlacePage) {
++    val state = page.hand.state
++    val at = state.at
++    val words = Studio.lexicon
++    val letters = remember(page) { page.place.letters() }
++    val gap = Arrangement.spacedBy(Studio.dimens.space4)
++    Column(
++        Modifier.fillMaxWidth().padding(horizontal = Studio.dimens.space12, vertical = Studio.dimens.space8),
++        verticalArrangement = gap,
++    ) {
++        FlowRow(horizontalArrangement = gap, verticalArrangement = gap) {
++            for (stand in page.place.stands) {
++                val here = at.showing == Showing.ROOM && at.stand == stand.id
++                Way(letters.getValue(stand.id), here, stand.label) { page.go(stand.id) }
++            }
++            if (state.tier == PlaceTier.FULL) {
++                Way(words.text(P68Words.MODEL), at.showing == Showing.MODEL) { page.show(Showing.MODEL) }
++            }
++            Way(words.text(P68Words.PLAN), at.showing == Showing.PLAN) { page.show(Showing.PLAN) }
++        }
++        if (page.place.floors.size > ONE) {
++            FlowRow(horizontalArrangement = gap, verticalArrangement = gap) {
++                page.place.floors.forEachIndexed { index, floor ->
++                    Way(floor.name(index, words), at.level == floor.id) { page.level(floor.id) }
++                }
++            }
++        }
++    }
++}
++
++/** The letters as they stand on the plan and on the floor of the model. */
++private fun PlaceRef.letters(): Map<String, String> =
++    floors
++        .flatMap { pins(it.id) }
++        .mapNotNull { pin -> (pin.sign as? PlanSign.Stand)?.let { pin.id to it.letter } }
++        .toMap()
++
++/** A floor that is one room has the name of that room. */
++private fun FloorPlan.name(
++    index: Int,
++    words: Lexicon,
++): String = areas.singleOrNull()?.label?.ifBlank { null } ?: words.text(P68Words.LEVEL, "count" to "${index.inc()}")
++
++@Composable
++private fun Way(
++    name: String,
++    chosen: Boolean,
++    said: String = name,
++    go: () -> Unit,
++) {
++    val colors = Studio.colors
++    Pressable(go, Modifier.semantics { selected = chosen }, description = said) {
++        Text(
++            name,
++            Modifier
++                .background(if (chosen) colors.accent else colors.surface2, Studio.shapes.pill)
++                .padding(Studio.dimens.space12),
++            Studio.type.label,
++            if (chosen) colors.onAccent else colors.onSurfaceHigh,
++        )
++    }
++}
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/RoundView.kt b/surfaces/src/main/kotlin/studio/surfaces/place/RoundView.kt
+index b27c42195..8e46bff7e 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/place/RoundView.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/place/RoundView.kt
+@@ -25,10 +25,12 @@ import androidx.compose.ui.unit.IntSize
+ import androidx.compose.ui.unit.toSize
+ import studio.render.scene3d.api.PLACE_BACKDROP
+ import studio.render.scene3d.api.PicturePoint
++import studio.render.scene3d.api.PlaceScene
+ import studio.render.scene3d.api.PlaceSight
+ import studio.render.scene3d.camera.PlacePictures
+ import studio.render.scene3d.host.placeGestures
+ import studio.script.model.scene.StandPicture
++import studio.script.model.scene.StandingPoint
+ import studio.ui.kit.Studio
+ import kotlin.math.roundToInt
+ 
+@@ -37,13 +39,17 @@ private const val WIDEST_SHAPE = 2f
+ private const val NONE = 0
+ private const val HALF = 2
+ 
+-/** One baked picture of a place on the screen. With a [round] it is the strip for the whole turn, without one a still. */
++/** One baked picture of a [stand] on the screen: with the [scene] the strip for the whole turn, without it the still. */
+ @Stable
+ internal class StandShot(
+-    val picture: StandPicture,
++    val stand: StandingPoint,
+     val image: ImageBitmap,
+-    val round: RoundMath? = null,
+-)
++    scene: PlaceScene? = null,
++) {
++    val picture: StandPicture = checkNotNull(stand.pictures).run { round.takeIf { scene != null } ?: still }
++    val round: RoundMath? =
++        scene?.let { RoundMath(it.stands.first { point -> point.id == stand.id }, image.width, image.height) }
++}
+ 
+ /**
+  * A stand in a picture. It takes the hand and gives the names that the model takes and gives, and [over] draws on it
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/TapeView.kt b/surfaces/src/main/kotlin/studio/surfaces/place/TapeView.kt
+index b6b686a68..8ffb2a676 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/place/TapeView.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/place/TapeView.kt
+@@ -7,7 +7,10 @@ import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.heightIn
+ import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.verticalScroll
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.getValue
+@@ -20,10 +23,11 @@ import androidx.compose.ui.geometry.Offset
+ import androidx.compose.ui.geometry.Size
+ import androidx.compose.ui.graphics.drawscope.DrawScope
+ import androidx.compose.ui.graphics.graphicsLayer
++import androidx.compose.ui.unit.dp
+ import kotlinx.coroutines.delay
+ import studio.render.scene3d.api.PicturePoint
+ import studio.render.scene3d.api.PlaceSight
+-import studio.script.model.scene.PlaceRef
++import studio.render.scene3d.api.ScenePoint
+ import studio.script.model.words.P68Words
+ import studio.ui.kit.Studio
+ import studio.ui.kit.a11y.liveRegion
+@@ -33,6 +37,9 @@ import studio.ui.phone.plan.PlanLayout
+ 
+ private const val WHOLE = 1f
+ private const val EVEN = 0
++
++/** Two readings and the head of a third. */
++private const val KEPT_HEIGHT = 128
+ private const val REST = 0f
+ private const val NO_TOUCH = 0
+ private const val SHAKE_MS = 240
+@@ -41,21 +48,20 @@ private const val TO_THE_RIGHT_MS = 150
+ private const val WORD_MS = 1_500L
+ 
+ /** The old length over the new one, in the model, in a round and in a still. */
+-internal fun DrawScope.laid(
+-    place: PlaceRef,
+-    tape: Tape,
++internal fun DrawScope.beam(
++    old: Laid,
++    ends: List<ScenePoint>,
+     sight: PlaceSight,
+     pen: MarkPen,
+ ) {
+-    val old = tape.laid ?: return
+-    val (first, second) = tape.ends.map { place.point(it.at) }
++    val (first, second) = ends
+     val end = old.end(first, second)
+     val lies = sight.line(first, if (old.over > EVEN) second else end)
+     val hangs = if (old.over > EVEN) sight.line(second, end) else null
+     beam(lies?.on(size), hangs?.on(size), pen)
+ }
+ 
+-/** The same tape on the drawing of a floor. */
++/** The tape on the drawing of a floor. */
+ internal fun DrawScope.tape(
+     tape: Tape,
+     layout: PlanLayout,
+@@ -112,11 +118,13 @@ internal fun TapeBar(
+                 QuietButton(words.text(P68Words.KEEP), { onShelf(shelf.keep(name)) })
+             }
+         }
+-        for (old in kept) {
+-            TapeRow(old.text) {
+-                val deed = if (old.name == shelf.carried) P68Words.PUT_DOWN else P68Words.CARRY
+-                QuietButton(words.text(deed), { onShelf(shelf.carry(old.name)) })
+-                QuietButton(words.text(P68Words.DROP), { onShelf(shelf.drop(old.name)) })
++        Column(Modifier.heightIn(max = KEPT_HEIGHT.dp).verticalScroll(rememberScrollState())) {
++            for (old in kept) {
++                TapeRow(old.text) {
++                    val deed = if (old.name == shelf.carried) P68Words.PUT_DOWN else P68Words.CARRY
++                    QuietButton(words.text(deed), { onShelf(shelf.carry(old.name)) })
++                    QuietButton(words.text(P68Words.DROP), { onShelf(shelf.drop(old.name)) })
++                }
+             }
+         }
+     }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/RoundShotsTest.kt b/surfaces/src/test/kotlin/studio/surfaces/RoundShotsTest.kt
+index 3fa4b5854..e3596632e 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/RoundShotsTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/RoundShotsTest.kt
+@@ -8,11 +8,11 @@ import org.junit.Test
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.annotation.Config
++import studio.engine.place.Places
+ import studio.render.scene3d.api.PlaceLook
+ import studio.render.scene3d.api.PlaceView
+ import studio.render.scene3d.camera.PlacePictures
+ import studio.surfaces.place.PlaceMarks
+-import studio.surfaces.place.RoundMath
+ import studio.surfaces.place.RoundView
+ import studio.surfaces.place.StandShot
+ import studio.surfaces.place.marks
+@@ -29,7 +29,12 @@ internal class RoundShotsTest {
+     private val place = StoreRoomPlace.place
+     private val scene = StoreRoomPlace.scene
+     private val chosen = PlaceMarks(chosen = point("crate"))
+-    private val tape = PlaceMarks(tape = listOf(point("crate-a"), point("crate-b")), reading = "90 cm")
++    private val tape =
++        PlaceMarks(tape = listOf(point("crate-a"), point("crate-b")), reading = reading("crate-a", "crate-b"))
++
++    /** Read from the room, so that no picture shows a length that is not there. */
++    private fun reading(vararg ends: String) =
++        "${checkNotNull(Places.reading(place, ends.first(), ends.last())).centimetres} cm"
+ 
+     private fun point(id: String) =
+         (place.things.spots.associate { it.id to it.at } + place.things.tape.associate { it.id to it.at })
+@@ -72,9 +77,7 @@ internal class RoundShotsTest {
+                         remember { PlacePictures(scene, look != null).apply { go(PlaceView.Inside(id), look) } }
+                     val shot =
+                         remember {
+-                            val image = StoreRoomPlace.image(picture.asset.value)
+-                            val round = RoundMath(scene.stands.first { it.id == id }, image.width, image.height)
+-                            StandShot(picture, image, round.takeIf { look != null })
++                            StandShot(stand, StoreRoomPlace.image(picture.asset.value), scene.takeIf { look != null })
+                         }
+                     val pen = rememberMarkPen()
+                     RoundView(shot, pictures, {}, Modifier.fillMaxSize().background(Studio.colors.surface0)) {
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/StoreRoomPlace.kt b/surfaces/src/test/kotlin/studio/surfaces/StoreRoomPlace.kt
+index 48f8483b4..71cfb05dc 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/StoreRoomPlace.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/StoreRoomPlace.kt
+@@ -7,13 +7,19 @@ import kotlinx.serialization.json.Json
+ import kotlinx.serialization.json.JsonArray
+ import kotlinx.serialization.json.JsonElement
+ import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
++import kotlinx.serialization.json.jsonPrimitive
+ import studio.script.model.scene.PlaceRef
+ import studio.surfaces.place.scene
+ import studio.testkit.Fixtures
+ 
+-/** The room of the fixture as it was baked. Its names come from a binding, here every name is its id. */
++/** The room of the fixture as it was baked, with the names from its binding. A part without one is called by its id. */
+ internal object StoreRoomPlace {
+     private const val HOME = "titles/_fixtures/p68/assets/place"
++    private val names =
++        Regex("""id = "([^"]+)", label = "([^"]+)"""")
++            .findAll(Fixtures.read("titles/_fixtures/p68/stand-in/e1.bind.toml"))
++            .associate { it.destructured.let { (id, label) -> id to JsonPrimitive(label) } }
+     private val reader =
+         Json {
+             explicitNulls = false
+@@ -37,7 +43,7 @@ internal object StoreRoomPlace {
+             }
+ 
+             is JsonObject -> {
+-                val label = part["id"]?.let { mapOf("label" to it) }.orEmpty()
++                val label = part["id"]?.let { mapOf("label" to (names[it.jsonPrimitive.content] ?: it)) }.orEmpty()
+                 JsonObject(part.mapValues { (_, value) -> named(value) } + label)
+             }
+ 
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/OpenPlaceTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/OpenPlaceTest.kt
+new file mode 100644
+index 000000000..5cd6cf8f8
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/place/OpenPlaceTest.kt
+@@ -0,0 +1,95 @@
++package studio.surfaces.place
++
++import androidx.compose.runtime.saveable.SaverScope
++import studio.engine.place.Places
++import studio.engine.place.Places.Ask
++import studio.engine.place.evidence
++import studio.surfaces.StoreRoomPlace
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertNull
++
++internal class OpenPlaceTest {
++    private val place = StoreRoomPlace.place
++    private val session = PlaceSession(place)
++    private val full = PlaceMeans(model = true, rounds = true)
++    private val plain = PlaceMeans(model = false, rounds = false)
++    private val crate = checkNotNull(Places.evidence(place, "crate-a", "crate-b"))
++
++    private fun open(
++        ask: Ask?,
++        means: PlaceMeans = plain,
++    ) = OpenPlace(place, ask, session.open(means))
++
++    @Test
++    fun aThingHasItsRingOnlyWhereItIsSeen() {
++        fun ringed(
++            thing: String,
++            state: PlaceState,
++        ) = OpenPlace(place, null, state.copy(thing = thing)).marks("").chosen != null
++        val house = session.open(full)
++        assertEquals(false to true, ringed("trunk", session.go(house, "a")) to ringed("trunk", session.go(house, "d")))
++        assertEquals(
++            false to true,
++            ringed("trunk", session.level(house, "ground")) to ringed("trunk", session.level(house, "loft")),
++        )
++        assertEquals(true, ringed("crate", session.level(house, "loft")), "the floor below stays in sight")
++    }
++
++    @Test
++    fun theTapeLeadsToAnEndThatNobodySees() {
++        val room = open(null)
++        room.measure(true)
++        room.touch(listOf("crate-a"))
++        room.touch(listOf("hatch-a"))
++        assertEquals(listOf("crate-a", "hatch-a"), room.state.tape)
++        assertEquals(room.state.tape?.size, room.marks("").tape.size)
++    }
++
++    @Test
++    fun whoIsAskedForALengthHasTheTapeInHisHand() {
++        val room = open(Ask.TAPE)
++        assertNotNull(room.state.tape)
++        assertNull(room.answer)
++        listOf("hatch-a", "hatch-b").forEach { room.touch(listOf(it)) }
++        assertEquals(Places.answer(place, Ask.TAPE, listOf("hatch-b", "hatch-a")), room.answer)
++        assertNull(open(Ask.TOUCH).state.tape)
++    }
++
++    @Test
++    fun fromOutsideNobodyStandsAnywhere() {
++        val room = open(Ask.STAND, full)
++        assertNull(room.answer)
++        room.touch(listOf("c"))
++        assertEquals(Places.answer(place, Ask.STAND, listOf("c")), room.answer)
++        room.state = session.show(room.state, Showing.PLAN)
++        assertNull(room.answer)
++    }
++
++    @Test
++    fun aFingerThatFindsNothingIsCountedAndChangesNothing() {
++        val room = open(Ask.TOUCH)
++        room.touch(listOf("crate"))
++        val before = room.state
++        val aside = listOf(emptyList(), listOf("crate-a"))
++        aside.forEach(room::touch)
++        assertEquals(aside.size, room.misses)
++        assertEquals(before, room.state)
++    }
++
++    @Test
++    fun aDeadProcessGivesBackWhereHeWasAndWhatHeCarried() {
++        val room = open(Ask.TAPE)
++        room.touch(listOf("d"))
++        room.touch(listOf("hatch-b"))
++        room.shelf = TapeShelf().keep(crate).carry(crate)
++        val saver = OpenPlace.saver(place, Ask.TAPE, plain)
++        val saved = with(saver) { SaverScope { true }.save(room) }
++        val back = checkNotNull(saver.restore(checkNotNull(saved)))
++        assertEquals(room.state to room.shelf, back.state to back.shelf)
++        assertEquals(listOf("hatch-b"), back.state.tape)
++        val other = OpenPlace.saver(place.copyAs("yard"), Ask.TAPE, plain)
++        assertEquals(TapeShelf(), other.restore(saved)?.shelf, "a reading of another place is left out")
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceAnswerTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceAnswerTest.kt
+index a6670b8a2..929634c3f 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceAnswerTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceAnswerTest.kt
+@@ -8,18 +8,7 @@ import studio.engine.place.Places
+ import studio.engine.place.Places.Ask
+ import studio.engine.session.SessionState
+ import studio.engine.vm.Input
+-import studio.kernel.PinId
+-import studio.script.model.ir.ChoiceResult
+-import studio.script.model.ir.EpisodePack
+-import studio.script.model.ir.InteractionDef
+-import studio.script.model.ir.Op
+-import studio.script.model.ir.OptionDef
+-import studio.script.model.ir.PinDef
+-import studio.script.model.ir.Presentation
+-import studio.script.model.ir.Resolution
+ import studio.script.model.ir.Target
+-import studio.script.model.story.PlaceEntry
+-import studio.script.model.story.PlaceTable
+ import studio.surfaces.StoreRoomPlace
+ import studio.surfaces.ToolSession
+ import studio.ui.phone.plugin.SurfaceHost
+@@ -31,27 +20,12 @@ import kotlin.test.assertSame
+ @Suppress("MagicNumber") // The only question of the sample.
+ internal class PlaceAnswerTest {
+     private val place = StoreRoomPlace.place
+-    private val key = PinId("P05")
+ 
+     private fun length(
+         first: String,
+         second: String,
+     ): Target = checkNotNull(Places.answer(place, Ask.TAPE, listOf(first, second)))
+ 
+-    /** Which length counts? The hatch, and the crate is wrong. */
+-    private fun question(source: EpisodePack): EpisodePack {
+-        val options =
+-            listOf(
+-                OptionDef("The hatch", targets = listOf(length("hatch-a", "hatch-b"))),
+-                OptionDef("The crate", result = ChoiceResult.WRONG, targets = listOf(length("crate-a", "crate-b"))),
+-            )
+-        val asked = InteractionDef(Presentation.TOOL, "place", Resolution.RETRY, "How wide?", null, options)
+-        val ops = listOf(Op.Grant(key), Op.Ask(0), Op.Lock("End", true))
+-        val pack = EpisodePack(source.header, ops, listOf(asked), pins = listOf(PinDef(key, "P05", "A key")))
+-        val table = PlaceTable.TABLE.run { mapOf(name to encode(PlaceTable(listOf(PlaceEntry(key, place))))) }
+-        return pack.withTables(emptyMap(), table)
+-    }
+-
+     /** A phone that takes what it is given, as the real one does with the sheet of a question. */
+     private class Taker(
+         private val phone: ToolSession,
+@@ -70,7 +44,7 @@ internal class PlaceAnswerTest {
+ 
+     @Test
+     fun aLengthThatWasGivenBeforeGetsTheLineForAMiss() {
+-        ToolSession(::question).use { phone ->
++        ToolSession({ measured(it, place) }).use { phone ->
+             val said = mutableListOf<SessionState>()
+             val host = Taker(phone)
+ 
+@@ -93,7 +67,7 @@ internal class PlaceAnswerTest {
+ 
+     @Test
+     fun anOldFrameDeliversNothing() {
+-        ToolSession(::question).use { phone ->
++        ToolSession({ measured(it, place) }).use { phone ->
+             val host = Taker(phone)
+             val old = phone.state
+             PlaceDelivery(phone.session, old, host) {}.submit(length("crate-a", "crate-b"))
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/PlacePluginTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/PlacePluginTest.kt
+new file mode 100644
+index 000000000..86073b356
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/place/PlacePluginTest.kt
+@@ -0,0 +1,162 @@
++package studio.surfaces.place
++
++import androidx.compose.foundation.layout.Column
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.place.Places
++import studio.engine.place.Places.Ask
++import studio.engine.place.Slip
++import studio.kernel.AssetId
++import studio.script.model.LexKeys
++import studio.script.model.Words
++import studio.script.model.ir.Target
++import studio.surfaces.SpokenScreen
++import studio.surfaces.StoreRoomPlace
++import studio.surfaces.ToolSession
++import studio.surfaces.label
++import studio.surfaces.spokenScreen
++import studio.ui.kit.LocalStudioLexicon
++import studio.ui.kit.components.Text
++import studio.ui.phone.plugin.SurfaceHost
++import studio.ui.phone.plugin.SurfacePlugin
++import studio.ui.phone.plugin.SurfaceRequest
++import studio.ui.phone.shell.LocalAnswerMiss
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++private val LIST = AssetId("list")
++private const val CARD = "The card"
++
++/** The whole page on a phone that can read no picture and has no model: the drawing and its buttons are enough. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class PlacePluginTest {
++    private val place = StoreRoomPlace.place
++    private val words = Words.of("en")
++    private val confirm = words.text(LexKeys.DECISION_CONFIRM)
++    private val bare = PlaceMedia(null) { null }
++
++    private class Host : SurfaceHost<Target> {
++        val given = mutableListOf<Target>()
++
++        override fun submit(target: Target) {
++            given += target
++        }
++
++        override fun choose(optionIndex: Int) = error("Nothing is chosen from a list")
++
++        override fun dismiss() = error("Nothing is put away")
++    }
++
++    private object Card : SurfacePlugin {
++        override val kind = "card"
++
++        @Composable
++        override fun Surface(
++            request: SurfaceRequest,
++            host: SurfaceHost<Target>,
++        ) = Text(CARD)
++    }
++
++    private fun ToolSession.ask(
++        host: Host,
++        missed: () -> Unit = {},
++        play: SpokenScreen.() -> Unit,
++    ) {
++        val request = SurfaceRequest("place", checkNotNull(state.interaction))
++        val plugin = PlacePlugin(session, Card) { bare }
++        spokenScreen({
++            CompositionLocalProvider(LocalStudioLexicon provides words, LocalAnswerMiss provides { missed() }) {
++                plugin.Surface(request, host)
++            }
++        }, play)
++    }
++
++    private fun SpokenScreen.measure(vararg names: String) {
++        pick("Plan")
++        names.forEach(::custom)
++    }
++
++    @Test
++    fun aLengthIsMeasuredOnThePlanAndGiven() {
++        ToolSession { measured(it, place) }.use { phone ->
++            val host = Host()
++            phone.ask(host) {
++                assertTrue(nodes().any { it.label == "How wide?" })
++                pick("loft")
++                measure("hatch-a", "hatch-b")
++                pick(confirm)
++            }
++            assertEquals(listOf(Places.answer(place, Ask.TAPE, listOf("hatch-a", "hatch-b"))), host.given)
++        }
++    }
++
++    @Test
++    fun aLengthNobodyAsksAboutIsAMissAndThePageStays() {
++        ToolSession { measured(it, place) }.use { phone ->
++            val host = Host()
++            val misses = mutableListOf<Unit>()
++            phone.ask(host, { misses += Unit }) {
++                measure("square-a", "square-b")
++                pick(confirm)
++                pick("Keep")
++            }
++            misses.single()
++            assertTrue(host.given.isEmpty())
++        }
++    }
++
++    @Test
++    fun withoutThePlaceTheCardAsks() {
++        ToolSession { measured(it, place, holds = false) }.use { phone ->
++            phone.ask(Host()) { assertTrue(nodes().any { it.label == CARD }) }
++        }
++    }
++
++    @Test
++    fun onThePageOfItsPinHeReadsWhatAThingHidesAndStaysInTheRoom() {
++        ToolSession { measured(it, place) }.use { phone ->
++            spokenScreen({
++                CompositionLocalProvider(LocalStudioLexicon provides words) { PlaceVisit(phone.session, place, bare) }
++            }) {
++                fun reads(text: String) = nodes().any { text in it.label }
++                assertFalse(reads(confirm))
++                measure("crate")
++                assertTrue(reads("Nailed shut"))
++                custom("ledger")
++                assertTrue(reads("A key") && reads("It opens the store room"))
++                custom("lamp")
++                assertTrue(reads("lamp"))
++                assertFalse(reads("A letter"), "he does not hold that pin")
++                pick("Measure")
++                custom("crate-a")
++                assertTrue(reads("From crate-a to where?"))
++                pick("Stop measuring")
++                assertFalse(reads("From crate-a to where?"))
++            }
++        }
++    }
++
++    @Test
++    fun aFileHasItsNameAndAButtonOnlyWhereItCanBeOpened() {
++        val open = OpenPlace(place, null, PlaceSession(place).open(PlaceMeans(model = false, rounds = false)))
++        open.touch(listOf("crate"))
++        val opened = mutableListOf<AssetId>()
++        for (onFile in listOf(null, { id: AssetId -> opened.add(id).let {} })) {
++            val deeds = PlaceDeeds({ Slip("The list", null, LIST) }, onFile = onFile)
++            spokenScreen({
++                CompositionLocalProvider(LocalStudioLexicon provides words) { Column { PlaceBar(open, deeds) } }
++            }) {
++                assertTrue(nodes().any { "The list" in it.label })
++                assertEquals(onFile != null, nodes().any { it.label == "Open" })
++                if (onFile != null) pick("Open")
++            }
++        }
++        assertEquals(listOf(LIST), opened)
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceQuestion.kt b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceQuestion.kt
+new file mode 100644
+index 000000000..6ae604714
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceQuestion.kt
+@@ -0,0 +1,58 @@
++package studio.surfaces.place
++
++import studio.engine.place.Places
++import studio.engine.place.Places.Ask
++import studio.kernel.PinId
++import studio.script.model.ir.ChoiceResult
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.PinDef
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.script.model.scene.PlaceRef
++import studio.script.model.scene.RoomThings
++import studio.script.model.scene.SpotOpens
++import studio.script.model.story.PlaceEntry
++import studio.script.model.story.PlaceTable
++
++internal val KEY = PinId("P05")
++private val LETTER = PinId("P06")
++private const val ONLY = 0
++
++/** Three things of the room lead somewhere: to a note, to the pin that the player holds and to one that he does not. */
++internal fun opening(place: PlaceRef): PlaceRef {
++    val links =
++        mapOf(
++            "crate" to SpotOpens.Note("Nailed shut"),
++            "ledger" to SpotOpens.Pin(KEY),
++            "lamp" to SpotOpens.Pin(LETTER),
++        )
++    val spots = place.things.spots.map { it.copy(opens = links[it.id]) }
++    return PlaceRef(place.id, place.label, place.floors, place.stands, RoomThings(spots, place.things.tape))
++}
++
++/** One question about a length in [place]. The hatch is right, the crate is wrong, and a wrong one is asked again. */
++internal fun measured(
++    source: EpisodePack,
++    place: PlaceRef,
++    holds: Boolean = true,
++): EpisodePack {
++    fun option(
++        label: String,
++        result: ChoiceResult,
++        thing: String,
++    ): OptionDef {
++        val length = checkNotNull(Places.answer(place, Ask.TAPE, listOf("$thing-a", "$thing-b")))
++        return OptionDef(label, result = result, targets = listOf(length))
++    }
++    val options =
++        listOf(option("The hatch", ChoiceResult.RIGHT, "hatch"), option("The crate", ChoiceResult.WRONG, "crate"))
++    val asked = InteractionDef(Presentation.TOOL, "place", Resolution.RETRY, "How wide?", null, options)
++    val ops = listOfNotNull(Op.Grant(KEY).takeIf { holds }, Op.Ask(ONLY), Op.Lock("End", true))
++    val pins = listOf(PinDef(KEY, "A key", "It opens the store room"), PinDef(LETTER, "A letter", "Not yet read"))
++    val pack = EpisodePack(source.header, ops, listOf(asked), pins = pins)
++    val table = PlaceTable.TABLE.run { mapOf(name to encode(PlaceTable(listOf(PlaceEntry(KEY, opening(place)))))) }
++    return pack.withTables(emptyMap(), table)
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/TapeShotsTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/TapeShotsTest.kt
+index 16d3a77a6..9cc783489 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/place/TapeShotsTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/place/TapeShotsTest.kt
+@@ -84,13 +84,10 @@ internal class TapeShotsTest {
+         val stand = place.stands.first { it.id == id }
+         val still = checkNotNull(stand.pictures).still
+         val pictures = remember { PlacePictures(scene, false).apply { go(PlaceView.Inside(id)) } }
+-        val shot = remember { StandShot(still, StoreRoomPlace.image(still.asset.value)) }
++        val shot = remember { StandShot(stand, StoreRoomPlace.image(still.asset.value)) }
+         val pen = rememberMarkPen()
+-        val marks = PlaceMarks(null, tape.ends.map { place.point(it.at) }, tape.number(Studio.lexicon))
+-        RoundView(shot, pictures, {}, modifier) {
+-            marks(marks, it, pen)
+-            laid(place, tape, it, pen)
+-        }
++        val marks = PlaceMarks(null, tape.ends.map { place.point(it.at) }, tape.number(Studio.lexicon), tape.laid)
++        RoundView(shot, pictures, {}, modifier) { marks(marks, it, pen) }
+     }
+ 
+     @Composable
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/TapeTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/TapeTest.kt
+index 4601afb7b..cc70ab177 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/place/TapeTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/place/TapeTest.kt
+@@ -70,9 +70,8 @@ internal class TapeTest {
+         val pictures = PlacePictures(scene, turns)
+         pictures.picture(WIDTH, HEIGHT)
+         pictures.go(PlaceView.Inside(STAND))
+-        val stand = checkNotNull(place.stands.first { it.id == STAND }.pictures)
+-        val round = RoundMath(scene.stands.first { it.id == STAND }, 2880, 800).takeIf { turns }
+-        val shot = StandShot(if (turns) checkNotNull(stand.round) else stand.still, ImageBitmap(1, 1), round)
++        val stand = place.stands.first { it.id == STAND }
++        val shot = StandShot(stand, ImageBitmap(2880, 800), scene.takeIf { turns })
+         val sight = pictures.sight.value
+         return names.map { shot.names(scene, sight, sight.on(it), REACH) }
+     }
