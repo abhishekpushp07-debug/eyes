@@ -64,4 +64,43 @@ class ProofAimTest {
         assertEquals("BIND_AIM_AMBIGUOUS", clash.message)
         assertEquals(6, clash.ref?.line)
     }
+
+    @Test fun aliasOfPrimaryCannotHideBehindAnUnrelatedAim() {
+        val order = requireNotNull(DeliveryOrder.build(0, graph))
+        for (selector in listOf(null, expression, "pin(p)")) {
+            val out = file(selector).proofAims(order, listOf(primary.copy(anchor = "other"), mail), { _, _ ->
+                error("aliased primary must be rejected first")
+            }) { ProofSite(2, primary) }
+            assertEquals("BIND_AIM_AMBIGUOUS", out.problemsOrEmpty().single().message)
+        }
+        assertSame(primary, file(null).bind(primary.copy()).getOrNull()!!.getValue(2).destination(primary))
+    }
+
+    @Test fun positionedResolverReceivesOnlyTheResolvedProofAndPin() {
+        val order = requireNotNull(DeliveryOrder.build(0, graph))
+        val site = ProofSite(2, primary)
+        val choice = file(null, " pin(p) ")
+        val seen = mutableListOf<Pair<ProofSite, String>>()
+        val result = choice.proofAims(order, listOf(mail), { proof, selector ->
+            seen.add(proof to selector)
+            B.Invalid("BIND_AIM_ORDER")
+        }) { if (it.ref.line == 6) site else null }
+        assertEquals(listOf(site to "pin(p)"), seen)
+        val problem = result.problemsOrEmpty().single()
+        assertEquals(6, problem.ref?.line)
+        assertEquals("BIND_AIM_ORDER", problem.message)
+    }
+
+    @Test fun unhandledSelectorsNeverBecomeDefaultOnlyProofs() {
+        val order = requireNotNull(DeliveryOrder.build(0, graph))
+        val site = ProofSite(2, primary)
+        assertEquals("BIND_AIM_SYNTAX", file("pin(p)").bind().problemsOrEmpty().single().message)
+        for (text in listOf("event(p)", "message(p)", "pin(p)")) {
+            val result = file(text).proofAims(order, listOf(mail), { _, selector ->
+                assertEquals("pin(p)", selector)
+                null
+            }) { site }
+            assertEquals("BIND_AIM_SYNTAX", result.problemsOrEmpty().single().message)
+        }
+    }
 }

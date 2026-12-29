@@ -16,6 +16,9 @@ internal object AimBinding {
         if (defaultMessage.kind != Kind.MESSAGE || defaultMessage.thread.isBlank() ||
             defaultMessage.anchor.isBlank() || !order.alwaysBefore(defaultMessage.pc, proof)
         ) return Invalid("BIND_AIM_DEFAULT")
+        if (cards.any { it.pc == defaultMessage.pc && it != defaultMessage }) {
+            return Invalid("BIND_AIM_AMBIGUOUS")
+        }
         if (aim == null) return Bound(defaultMessage, null)
 
         val candidates = (cards + defaultMessage).distinct()

@@ -16,3 +16,9 @@ Apply the choice key patch after AnsweredBy.patch. Example decoded value is `eve
 Pass the normal resolved choice lookup to proofAims, returning null for non-proofs.
 The test uses positioned synthetic values at the TOML boundary and the original BindingFile reader.
 Full lowering, swipe routing and default-anchor validation on a real episode remain open.
+
+For P32.03 pass the standing-card resolver as resolveExtra. Only pin selectors reach it,
+after checking proof identity and the primary message. It must bind against the same order,
+site and card inventory. A null result rejects the selector. A resolver error retains the
+source position of the choice. A different card at the default instruction is ambiguous,
+even on proofs without an extra aim. Repeated identical inventory entries remain valid.

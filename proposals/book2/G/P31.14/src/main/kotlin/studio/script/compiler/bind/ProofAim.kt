@@ -9,6 +9,7 @@ internal data class ProofSite(val pc: Int, val defaultMessage: B.Card)
 internal fun BindingFile.proofAims(
     order: DeliveryOrder,
     cards: List<B.Card>,
+    resolveExtra: ((ProofSite, String) -> B.Result?)? = null,
     proofAt: (BindingBlock) -> ProofSite?,
 ): Outcome<Map<Int, B.Bound>> {
     val results = mutableMapOf<Int, B.Bound>()
@@ -21,8 +22,17 @@ internal fun BindingFile.proofAims(
             continue
         }
         if (site.pc in results) return fail("BIND_AIM_AMBIGUOUS")
-        val aim = if (text == null) null else parseAim(text) ?: return fail("BIND_AIM_SYNTAX")
-        when (val bound = B.bind(order, site.pc, site.defaultMessage, cards, aim)) {
+        val aim = text?.let(::parseAim)
+        val bound = if (text != null && aim == null) {
+            val selector = text.trim(' ', '\t')
+            if (!selector.startsWith("pin(") || resolveExtra == null) return fail("BIND_AIM_SYNTAX")
+            val primary = B.bind(order, site.pc, site.defaultMessage, cards, null)
+            if (primary is B.Invalid) return fail(primary.code)
+            resolveExtra(site, selector) ?: return fail("BIND_AIM_SYNTAX")
+        } else {
+            B.bind(order, site.pc, site.defaultMessage, cards, aim)
+        }
+        when (bound) {
             is B.Invalid -> return fail(bound.code)
             is B.Bound -> results[site.pc] = bound
         }
