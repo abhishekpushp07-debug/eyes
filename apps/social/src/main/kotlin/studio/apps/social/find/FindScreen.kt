@@ -123,7 +123,7 @@ private fun RowScope.Field(
         },
     )
     if (input.text.isEmpty()) return
-    val clear = {
+    val clear: () -> Unit = {
         input.clearText()
         focus.requestFocus()
     }
