@@ -1,0 +1,93 @@
+package studio.script.compiler
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import studio.kernel.FlagExpr
+import studio.kernel.PlaceId
+import studio.kernel.SourceRef
+import studio.kernel.ThreadId
+import studio.script.compiler.ast.Item
+import studio.script.compiler.bind.SceneBinding
+import studio.script.model.PlaceDef
+import studio.script.model.SpotDef
+
+class SceneBindingTest {
+    private val ref = SourceRef("scene", 1)
+    private val id = PlaceId("hall")
+    private val places = mapOf(id to PlaceDef(id, "Hall", spots = listOf(SpotDef("east", "East"))))
+    private val scene = SceneBinding(0, null, id, "east", "away", "follow", "first-beat", ref)
+    private val beat = Item.Event("First. Second.", ref)
+    private val ask = Item.Choice("?", emptyList(), ref)
+    private val open = Item.BranchOpen(FlagExpr.parse("A").getOrNull()!!, "", ref)
+    private val close = Item.BranchClose(ref)
+
+    private fun bind(items: List<Item>, vararg blocks: SceneBinding) =
+        SceneBinding.bind(items, places, blocks.toList(), mapOf(2 to ThreadId("chat"))) {
+            it.text.substringBefore('.')
+        }
+
+    @Test
+    fun contextEndAndChoiceRoutingPreserveItems() {
+        val items = mutableListOf<Item>(beat, ask, ask, Item.ThreadSwitch("Other", ref), Item.Notif("N", ref))
+        val before = items.toList()
+        val run = bind(items, scene).getOrNull()!!.single()
+        assertEquals(0..2, run.span)
+        assertEquals("First", run.title)
+        assertEquals(mapOf(1 to null, 2 to ThreadId("chat")), run.choices)
+        assertEquals(before, items)
+    }
+
+    @Test
+    fun awayForbidsIncomingOutgoingAndNotices() {
+        for (item in listOf(Item.Message("08:00", "A", "x", true, ref),
+            Item.Message("08:00", "B", "x", false, ref), Item.Notif("n", ref), Item.LedgerLine("a", listOf(), ref))) {
+            val items = listOf(beat, item)
+            assertEquals("BIND_SCENE_AWAY_HAS_MESSAGE", bind(items, scene).problemsOrEmpty().single().message)
+            assertEquals(0..1, bind(items, scene.copy(phone = "in-hand")).getOrNull()!!.single().span)
+        }
+    }
+
+    @Test
+    fun inclusiveOverlapInReversedOrder() {
+        val items = listOf(beat, beat, beat)
+        val error = bind(items, scene.copy(from = 1), scene.copy(to = 1)).problemsOrEmpty().single()
+        assertEquals("BIND_SCENE_OVERLAP", error.message)
+        assertEquals(listOf(0..0, 1..2), bind(items, scene.copy(from = 1), scene.copy(to = 0))
+            .getOrNull()!!.map { it.span })
+    }
+
+    @Test
+    fun equalDepthInSiblingBranchesIsNotTheSameBranch() {
+        val items = listOf(beat, open, beat, close, open, beat, close, beat)
+        assertEquals("BIND_SCENE_BRANCH", bind(items, scene.copy(from = 2, to = 5)).problemsOrEmpty().single().message)
+        assertEquals(0..7, bind(items, scene).getOrNull()!!.single().span)
+        assertEquals(2..2, bind(items, scene.copy(from = 2, to = 2)).getOrNull()!!.single().span)
+    }
+
+    @Test
+    fun invalidEndpointsAndUnbalancedBranches() {
+        for (block in listOf(scene.copy(from = -1), scene.copy(to = Int.MAX_VALUE), scene.copy(from = 1, to = 0))) {
+            assertNull(bind(listOf(beat, beat), block).getOrNull())
+        }
+        assertNull(bind(listOf(open, beat), scene).getOrNull())
+        assertNull(bind(listOf(close, beat), scene).getOrNull())
+    }
+
+    @Test
+    fun strictPlaceAndHeading() {
+        assertEquals("Hall", bind(listOf(ask), scene.copy(heading = "place")).getOrNull()!!.single().title)
+        assertNull(bind(listOf(ask), scene.copy(heading = "none")).getOrNull()!!.single().title)
+        for (block in listOf(scene, scene.copy(spot = "west"), scene.copy(phone = "other"),
+            scene.copy(place = PlaceId("absent")), scene.copy(heading = "literal"), scene.copy(attention = ""))) {
+            assertNull(bind(listOf(ask), block).getOrNull())
+        }
+    }
+
+    @Test
+    fun conditionalBeatCannotBecomeSharedHeading() {
+        val items = listOf(ask, open, beat, close, beat)
+        assertEquals("BIND_SCENE_CONDITIONAL_BEAT", bind(items, scene).problemsOrEmpty().single().message)
+        assertEquals("First", bind(items, scene.copy(from = 2, to = 2)).getOrNull()!!.single().title)
+    }
+}

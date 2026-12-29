@@ -1,0 +1,106 @@
+package studio.script.compiler.bind
+
+import studio.kernel.Outcome
+import studio.kernel.PlaceId
+import studio.kernel.Problem
+import studio.kernel.ProblemCode
+import studio.kernel.Severity
+import studio.kernel.SourceRef
+import studio.kernel.ThreadId
+import studio.script.compiler.ast.Item
+import studio.script.model.PlaceDef
+
+/** Anchors have resolved to original AST indices. A null end means context-end only. */
+internal data class SceneBinding(
+    val from: Int,
+    val to: Int?,
+    val place: PlaceId,
+    val spot: String?,
+    val phone: String,
+    val attention: String,
+    val heading: String,
+    val ref: SourceRef,
+) {
+    data class Run(
+        val binding: SceneBinding,
+        val span: IntRange,
+        val title: String?,
+        // A present key with null destination routes that choice to this scene.
+        val choices: Map<Int, ThreadId?>,
+    )
+
+    companion object {
+        fun bind(
+            items: List<Item>,
+            places: Map<PlaceId, PlaceDef>,
+            scenes: List<SceneBinding>,
+            threads: Map<Int, ThreadId>,
+            firstBeat: (Item.Event) -> String?,
+        ): Outcome<List<Run>> {
+            val stack = ArrayDeque<Int>()
+            val boundary = IntArray(items.size + 1) { -1 }
+            for ((i, item) in items.withIndex()) {
+                when (item) {
+                    is Item.BranchOpen -> stack.addLast(i)
+                    is Item.BranchClose -> if (stack.removeLastOrNull() == null) {
+                        return fail(item.ref, "BIND_SCENE_BRANCH")
+                    }
+                    else -> Unit
+                }
+                boundary[i + 1] = stack.lastOrNull() ?: -1
+            }
+            if (stack.isNotEmpty()) return fail(items[stack.last()].ref, "BIND_SCENE_BRANCH")
+
+            val result = mutableListOf<Run>()
+            for (scene in scenes.sortedBy { it.from }) {
+                val start = scene.from
+                val ref = scene.ref
+                if (start !in items.indices) return fail(ref, "BIND_SCENE_RANGE")
+                val end = scene.to ?: ((start until items.size).firstOrNull {
+                    items[it] is Item.ThreadSwitch
+                } ?: items.size) - 1
+                if (end !in start until items.size) return fail(ref, "BIND_SCENE_RANGE")
+                if (boundary[start] != boundary[end + 1]) return fail(ref, "BIND_SCENE_BRANCH")
+                if (start <= (result.lastOrNull()?.span?.last ?: -1)) return fail(ref, "BIND_SCENE_OVERLAP")
+                val place = places[scene.place] ?: return fail(ref, "BIND_PLACE_UNKNOWN")
+                if (scene.spot != null && place.spots.none { it.id == scene.spot }) {
+                    return fail(ref, "BIND_SCENE_SPOT")
+                }
+                if (scene.phone !in setOf("away", "in-hand") || scene.attention !in setOf("follow", "free")) {
+                    return fail(ref, "BIND_SCENE_MODE")
+                }
+
+                val span = start..end
+                val choices = buildMap<Int, ThreadId?> {
+                    for (i in span) {
+                        when (items[i]) {
+                            is Item.Message, is Item.Notif, is Item.LedgerLine -> if (scene.phone == "away") {
+                                return fail(ref, "BIND_SCENE_AWAY_HAS_MESSAGE")
+                            }
+                            is Item.Choice -> put(i, threads[i])
+                            else -> Unit
+                        }
+                    }
+                }
+                val title = when (scene.heading) {
+                    "place" -> place.name
+                    "none" -> null
+                    "first-beat" -> span.firstNotNullOfOrNull { index ->
+                        val beat = (items[index] as? Item.Event)?.let(firstBeat)
+                        if (beat != null && boundary[index] != boundary[start]) {
+                            return fail(ref, "BIND_SCENE_CONDITIONAL_BEAT")
+                        }
+                        beat
+                    }
+                        ?.takeIf { it.isNotBlank() } ?: return fail(ref, "BIND_SCENE_BEAT")
+                    else -> return fail(ref, "BIND_SCENE_HEADING")
+                }
+                result.add(Run(scene, span, title, choices))
+            }
+            return Outcome.Ok(buildList { addAll(result) })
+        }
+
+        private fun fail(ref: SourceRef, code: String) =
+            Outcome.Err(listOf(Problem(ProblemCode.BIND_INVALID, Severity.ERROR, code, ref)))
+    }
+}
