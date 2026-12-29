@@ -1,0 +1,129 @@
+package studio.script.compiler
+
+import studio.script.model.StreamEffect
+import studio.script.model.StreamTable
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+
+/** From what the writer types to what he reads. */
+@Suppress("MagicNumber")
+internal class StreamRulesTest {
+    private fun faults(
+        vararg more: String,
+        open: String = "23:10 · Beam · Ines is live",
+        script: String = ROOM,
+    ): List<String> =
+        FeedTitle(
+            Evening(script, "[[stream]]\napp = \"beam\"\nopen = 'event(\"$open\")'\n${more.joinToString("\n")}\n"),
+        ).faults
+
+    private fun captions(line: String) = "captions = ['$line']"
+
+    private fun outside(line: Int) = "e1.bind.toml:4 Line $line is outside the broadcast, which opens on line 3"
+
+    @Test
+    fun theExampleOfThePageIsRight() {
+        val title = FeedTitle(Evening(ROOM, FeedTitle.example("stream")))
+        assertEquals(emptyList(), title.faults)
+        val stream =
+            assertNotNull(
+                StreamTable.TABLE.of(
+                    title.season.episodes
+                        .single()
+                        .pack,
+                ),
+            ).stream.single()
+        assertEquals(
+            listOf(
+                title.pc(3),
+                title.pc(4),
+                title.pc(7),
+                title.pc(9),
+            ),
+            listOf(stream.open, stream.captions.single(), stream.effects.single().at, stream.end).map {
+                it?.pc
+            },
+        )
+        assertEquals(StreamEffect.LightsDown, stream.effects.single().show)
+    }
+
+    @Test
+    fun aBroadcastOpensWithANoticeOfItsApp() {
+        val example = "like * 21:04 · Beam · Name is live"
+        assertEquals(listOf("e1.bind.toml:3 Line 2 is not a notice of Beam, $example"), faults(open = "A bell"))
+        assertEquals(emptyList(), faults(open = "Beam · Ines is live again"))
+        val rows = "[[stream]]\napp = \"board\"\nopen = 'event(\"A bell\")'\n"
+        assertEquals(
+            listOf("e1.bind.toml:2 'board' has kind = \"social\". A broadcast needs kind = \"stream\""),
+            FeedTitle(Evening(ROOM, rows)).faults,
+        )
+    }
+
+    @Test
+    fun aMessageIsNoCaption() {
+        assertEquals(
+            listOf(
+                "e1.bind.toml:4 Line 6 does not tell what the picture shows. " +
+                    "What people write in the room are messages and need no block",
+            ),
+            faults(captions("message(bruno, \"Is that\")")),
+        )
+    }
+
+    @Test
+    fun everyLineStandsBetweenTheFirstAndTheLast() {
+        assertEquals(listOf(outside(2)), faults(captions("event(\"A bell\")")))
+        val end = "end = 'event(\"The lamp goes out\")'"
+        assertEquals(listOf(outside(8) + " and ends on line 7"), faults(captions("event(\"The room\")"), end))
+        assertEquals(emptyList(), faults(captions("event(\"The lamp goes out\")"), end))
+        assertEquals(listOf(outside(2)), faults("end = 'event(\"A bell\")'").map { it.substringBefore(" and ends") })
+        assertEquals(listOf(outside(2)), faults("effects = [{ at = 'event(\"A bell\")', show = \"cut\" }]"))
+    }
+
+    @Test
+    fun aSceneInAnotherPlaceEndsTheBroadcast() {
+        fun caption(vararg between: String) =
+            faults(
+                captions("event(\"Ines waves\")"),
+                script =
+                    (
+                        listOf(
+                            "* 23:00 · You are at the quay · Rain.",
+                            "* 23:10 · Beam · Ines is live",
+                        ) + between + "* Ines waves."
+                    ).joinToString("\n"),
+            )
+        assertEquals(emptyList(), caption("* 23:12 · You are at the quay · The rain stops."))
+        assertEquals(
+            listOf(
+                "e1.bind.toml:4 Line 4 goes to another place and ends the broadcast, so line 5 never shows",
+            ),
+            caption("* 23:12 · You are at the stairs · Dark."),
+        )
+        val aside =
+            arrayOf(
+                "? Go?",
+                "- [ok] Yes => You go. {GO}",
+                "- [ok] No => You stay. {STAY}",
+                "% IF GO | You are on the way.",
+                "* 23:12 · You are at the stairs · Dark.",
+                "% END",
+            )
+        assertEquals(emptyList(), caption(*aside), "Whoever stayed still sees it")
+    }
+
+    private companion object {
+        const val ROOM = """
+            * A bell rings below.
+            * 23:10 · Beam · Ines is live · 61,204 watching
+            * Ines holds up a key. The chat fills with "🔑🔑 🔥". She smiles.
+            @ Bruno
+            23:12 Bruno: Is that yours?
+            * The lamp goes out.
+            * The room is dark.
+            * Beam · The broadcast has ended.
+            * Beam · Ines is live again.
+        """
+    }
+}
