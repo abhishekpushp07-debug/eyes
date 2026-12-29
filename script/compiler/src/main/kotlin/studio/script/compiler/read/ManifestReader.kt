@@ -9,6 +9,7 @@ import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.kernel.validate
+import studio.script.compiler.resolve.PhoneCast
 import studio.script.model.Cast
 import studio.script.model.TitleManifest
 import studio.script.model.phoneColorRoles
@@ -23,7 +24,8 @@ private const val FIRST_LINE = 1
 public class TitleSource internal constructor(
     public val titleDir: Path,
     public val manifest: TitleManifest,
-    public val cast: Cast,
+    /** As cast.toml has it. */
+    internal val written: Cast,
     private val refs: Map<String, SourceRef>,
     files: List<Path>,
 ) {
@@ -35,13 +37,20 @@ public class TitleSource internal constructor(
     internal val book: Map<String, Path> =
         files.filter { it.parent == titleDir.resolve("book") }.associateBy { it.nameWithoutExtension }
 
+    /** Null while the title is told on one phone. */
+    internal val phones: PhoneCast? by lazy { PhoneCast.of(this) }
+
+    /** On several phones, with a conversation for every heading on every phone. */
+    public val cast: Cast get() = phones?.cast ?: written
+
     /** Keep all seasons of one compilation on the same validated directory snapshot. */
     internal val fileManifest: Outcome<TomlSource?> by lazy {
         val path = files.singleOrNull { it == titleDir.resolve("files.toml") }
         if (path == null) Outcome.Ok(null) else TomlSource.read(path)
     }
 
-    internal fun ref(field: String): SourceRef = refs.getValue(field)
+    /** A conversation that follows from the script has no line of its own in the cast. */
+    internal fun ref(field: String): SourceRef = refs[field] ?: refs.getValue(field.substringBefore('['))
 
     private fun Path.endsIn(suffix: String): Boolean = fileName.toString().endsWith(suffix)
 }
