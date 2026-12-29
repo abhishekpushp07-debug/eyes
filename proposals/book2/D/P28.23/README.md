@@ -54,10 +54,28 @@ clock. Keep the host ticking while a sheet covers the controls. Querying actions
 text or pulse adds no time. Discard the sheet on cancellation, loss or replacement. Its token
 cannot dismiss or confirm a subsequent reply. A deadline tie goes to Timeout.
 
+## Recovered connected calls
+
+Use the live P28.21 visit after gain. Keep `revealed`, `claimLine` and `waiting` synchronous and
+non-reentrant on the same serial writer. Call `recoveredCaption` once for each committed line,
+in reveal order. Resolve the exact caption from the authoritative key and line ID. Keep
+`claimLine` outside both saves and writer replacements. Record the occurrence and stable line ID
+before returning true for first delivery. Return false for a repeat or null on uncertainty.
+Keep a paused line's ID on resume. Equal words at the same time may have different IDs.
+
+Call `recoveredEnd` only for a performed CallEnd. Supply the same selector to the host and P28.07
+issuer. Resolve the currently authorized grant from the independent key whenever asked. Return
+null when absent or uncertain. Withdraw that grant on replacement or fallback and detach on
+navigation. Share the returned action across touch and reader. Read enabled without polling the
+clock. End samples once, silences the call and commits the final spent receipt before submission.
+Reconcile any ambiguous result with the independent writer. Never retry a spent action.
+
 ## Scope
 
-Nine CallsA11yTest cases include a synthetic answer, two identical lines with distinct IDs and one
-performed end. Four BoundSemanticsTest cases use a synthetic 12-second P28.09 choice.
+Twelve CallsA11yTest cases include a synthetic answer, two identical lines with distinct IDs and one
+performed end. Recovered cases reject two rolled-back views, advance from 0:59 to 1:00 over
+100 active milliseconds with 90 seconds away, and preserve announcements across a certified
+replacement. Stale prompts, mismatched selectors and unknown history are inert. Four BoundSemanticsTest cases use a synthetic 12-second P28.09 choice.
 The recovered case pauses after eight seconds, skips 90 seconds away, then drives message 0,
 decline 1, timeout 2 and answer 3 with one millisecond left. Other cases cover certified writer
 replacement, stale sheets, wrong selections, missing labels and unknown arrival history.

@@ -2,6 +2,7 @@ package studio.apps.calls
 
 import kotlin.test.*
 import studio.apps.calls.CallsA11y.*
+import studio.apps.calls.RealInterruptions.*
 import studio.apps.calls.screen.*
 import studio.apps.calls.screen.Control.*
 import studio.engine.query.Kind
@@ -250,5 +251,160 @@ internal class CallsA11yTest {
         assertEquals(0, still.pulseHz)
         current.loss()
         assertNull(node.ring(sound = true, ringHaptic = true, reduceMotion = false))
+    }
+
+    private val key = Key(41, open, null)
+    private val initial = Save(open, CallState.Connected("c", 59900, "c"), "one", 150)
+    private val journal = object : DeathJournal {
+        var receipt = Receipt(key, initial)
+        var stopped: Receipt? = null
+        override fun selected() = receipt
+        override fun confirmedStopped() = stopped
+        override fun replace(previous: Receipt, next: Receipt): Boolean {
+            if (receipt != previous) return false
+            receipt = next
+            return true
+        }
+    }
+    private var now = 50L
+    private var reads = 0
+    private var silences = 0
+    private val claims = mutableSetOf<Pair<Long, String>>()
+    private val line = Caption(open.id, "c", "  x  ")
+    private val clock = {
+        reads++
+        now
+    }
+
+    private inner class Writer(frame: Save = journal.receipt.frame) {
+        val view = CallSelector().apply {
+            accept(open)
+            accept(Answered(open.id))
+            val state = assertIs<CallState.Connected>(frame.state)
+            accept(Position(open.id, state.elapsedMs, state.speaking))
+        }
+        val focus = RealInterruptions(view, {
+            if (it == null) silences++
+            true
+        }) { _, _ -> fail() }
+        val issuer = EndControl(view) { id, act ->
+            assertEquals(open.id, id)
+            assertEquals("e", act)
+            assertEquals(Status.Spent, journal.receipt.status)
+            assertTrue(focus.paused)
+            ends++
+        }
+        val semantics = CallsA11y(focus, issuer, heard::add)
+        var waiting: EndControl.Grant? = null
+        fun endFor(visit: Visit) = semantics.recoveredEnd(journal.receipt.key, visit, view) { waiting }
+        fun speak(visit: Visit) = semantics.recoveredCaption(journal.receipt.key, visit, { k, id ->
+            assertEquals(journal.receipt.key, k)
+            assertEquals(journal.receipt.frame.lineId, id)
+            line
+        }) { occurrence, id -> claims.add(occurrence to id) }
+    }
+
+    @Test fun rolledBackViewsCannotRepeatLinesOrAddThePausedIntervalToAnAuthorizedEnd() {
+        val old = Writer()
+        val first = assertNotNull(old.focus.recover(key, initial, journal, clock))
+        assertTrue(first.gain())
+        old.speak(first)
+        old.waiting = old.issuer.authorize(AwaitingHand(open, Hand.CallEnd, "e"))
+        val stale = assertNotNull(old.endFor(first))
+        now += 50
+        first.loss()
+        now += 90000
+        repeat(2) { assertNull(Writer(initial).focus.recover(key, initial.copy(), journal, clock)) }
+        val next = Writer()
+        val resumed = assertNotNull(next.focus.recover(key, journal.receipt.frame, journal, clock))
+        assertTrue(resumed.gain())
+        next.speak(resumed)
+        assertEquals(1, heard.size)
+        assertNull(next.endFor(resumed))
+        next.waiting = old.waiting
+        assertNull(next.endFor(resumed))
+        next.waiting = next.issuer.authorize(AwaitingHand(open, Hand.CallEnd, "e"))
+        val detached = assertNotNull(next.endFor(resumed))
+        detached.detach()
+        val action = assertNotNull(next.endFor(resumed))
+        assertNull(next.endFor(resumed))
+        val before = reads
+        stale.end()
+        detached.end()
+        assertEquals(before, reads)
+        assertEquals(0, ends)
+        assertEquals("0:59", next.view.connected(open, listOf(line))?.time)
+        now += 50
+        repeat(2) { action.end() }
+        assertFalse(action.enabled)
+        assertEquals(before + 1, reads)
+        assertEquals(1, ends)
+        assertEquals(2, silences)
+        assertEquals(250L, journal.receipt.frame.activeMs)
+        assertEquals("1:00", next.view.connected(open, listOf(line))?.time)
+        val terminal = journal.receipt.frame
+        repeat(2) { assertNull(Writer().focus.recover(key, terminal.copy(), journal, clock)) }
+    }
+
+    @Test fun committedIdentitySurvivesDeathAndDistinguishesEqualWordsAtTheSameTime() {
+        val first = Writer()
+        val prior = assertNotNull(first.focus.recover(key, initial, journal, clock))
+        assertTrue(prior.gain())
+        first.speak(prior)
+        first.waiting = first.issuer.authorize(AwaitingHand(open, Hand.CallEnd, "e"))
+        val old = assertNotNull(first.endFor(prior))
+        val next = Writer()
+        assertNull(next.focus.recoverAfterDeath(key, initial, journal, clock))
+        journal.stopped = journal.receipt.copy()
+        val current = assertNotNull(next.focus.recoverAfterDeath(key, initial, journal, clock))
+        assertTrue(current.gain())
+        old.end()
+        first.speak(prior)
+        next.speak(current)
+        assertEquals(1, heard.size)
+        assertEquals(0, ends)
+        current.loss()
+        // The director commits a second line at the same offset, then selects a new occurrence.
+        for ((occurrence, id) in listOf(41L to "two", 42L to "one")) {
+            val selectedKey = key.copy(occurrence = occurrence)
+            val frame = initial.copy(lineId = id)
+            journal.receipt = Receipt(selectedKey, frame, journal.receipt.revision + 1)
+            val fresh = Writer()
+            val visit = assertNotNull(fresh.focus.recover(selectedKey, frame, journal, clock))
+            assertTrue(visit.gain())
+            repeat(2) { fresh.speak(visit) }
+            visit.loss()
+        }
+        assertEquals(listOf(41L to "one", 41L to "two", 42L to "one"), claims.toList())
+        assertEquals(List<Announcement>(3) { PoliteLine("c", "  x  ") }, heard)
+    }
+
+    @Test fun mismatchedRowsUnknownClaimsAndWithdrawnPromptsStaySilentAndSpendNoTime() {
+        val writer = Writer()
+        val visit = assertNotNull(writer.focus.recover(key, initial, journal, clock))
+        assertTrue(visit.gain())
+        val reader = writer.semantics
+        reader.recoveredCaption(key.copy(occurrence = 42), visit, { _, _ -> fail() }) { _, _ -> fail() }
+        for (row in listOf(null, line.copy(speaker = "z"), line.copy(occurrence = "z"), line.copy(words = " "))) {
+            reader.recoveredCaption(key, visit, { _, _ -> row }) { _, _ -> fail() }
+        }
+        reader.recoveredCaption(key, visit, { _, _ -> line }) { _, _ -> null }
+        assertTrue(heard.isEmpty())
+        assertNull(reader.recoveredEnd(key, visit, Writer().view) { fail() })
+        writer.waiting = writer.issuer.authorize(AwaitingHand(open, Hand.CallEnd, "e"))
+        val foreign = Writer()
+        val mismatched = CallsA11y(writer.focus, foreign.issuer, heard::add)
+        val grant = assertNotNull(foreign.issuer.authorize(AwaitingHand(open, Hand.CallEnd, "e")))
+        assertNull(mismatched.recoveredEnd(key, visit, writer.view) { grant })
+        val action = assertNotNull(writer.endFor(visit))
+        val original = writer.waiting
+        writer.waiting = null
+        action.end()
+        writer.waiting = original
+        writer.issuer.withdraw(assertNotNull(original))
+        action.end()
+        assertEquals(1, reads)
+        assertEquals(0, ends)
+        assertTrue(visit.matches(writer.focus, key))
     }
 }

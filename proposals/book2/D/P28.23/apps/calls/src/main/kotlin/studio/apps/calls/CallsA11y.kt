@@ -180,6 +180,48 @@ internal class CallsA11y(
         if (lines.add(row.occurrence to lineId)) announce(PoliteLine(row.speaker, row.words))
     }
 
+    /** Only the independent writer can resolve the committed words or claim delivery across visits. */
+    fun recoveredCaption(
+        key: RealInterruptions.Key,
+        visit: RealInterruptions.Visit,
+        revealed: (RealInterruptions.Key, String) -> Caption?,
+        claimLine: (Long, String) -> Boolean?,
+    ) {
+        if (!visit.matches(host, key)) return
+        val saved = host.save ?: return
+        val state = saved.state as? Connected ?: return
+        val id = saved.lineId ?: return
+        val row = revealed(key, id) ?: return
+        if (row.occurrence != key.open.id || row.speaker != state.speaking || row.words.isBlank()) return
+        if (claimLine(key.occurrence, id) == true) announce(PoliteLine(row.speaker, row.words))
+    }
+
+    interface RecoveredEnd {
+        val enabled: Boolean
+        fun end()
+        fun detach()
+    }
+
+    /** Keep the raw P28.07 window private so both touch and semantics must spend the same visit. */
+    fun recoveredEnd(
+        key: RealInterruptions.Key,
+        visit: RealInterruptions.Visit,
+        selector: CallSelector,
+        waiting: (RealInterruptions.Key) -> EndControl.Grant?,
+    ): RecoveredEnd? {
+        if (!host.owns(selector) || !visit.matches(host, key) || selector.call !is Connected) return null
+        val grant = waiting(key) ?: return null
+        if (grant.waiting.open != key.open) return null
+        val window = ends.attachWriter(grant, selector) ?: return null
+        return object : RecoveredEnd {
+            override val enabled get() = visit.matches(host, key) && waiting(key) === grant && window.enabled
+            override fun detach() = window.detach()
+            override fun end() {
+                if (enabled && visit.finishConnected(host, key)) window.end()
+            }
+        }
+    }
+
     /** Share the retained issuer's one window between the touch control and its semantics action. */
     fun attachEnd(
         focus: RealInterruptions.Focus,
