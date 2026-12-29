@@ -147,12 +147,14 @@ internal object ClockStory {
 }
 
 /** The director with the VM behind it. It plays an expiry at once, as the session does. */
+@Suppress("LongParameterList") // Each test names the one or two that it is about.
 internal class ClockedLoop(
     private val pack: EpisodePack,
     restored: DirectorSnapshot? = null,
     lateMs: Long = AT_ONCE,
     focus: OpContext = ClockStory.chat,
     recap: Boolean = false,
+    lived: Set<Int> = emptySet(),
 ) : AutoCloseable {
     val expiries = mutableListOf<Long>()
     private var step = CheckedVm.run(pack, World.start(ClockStory.title, pack))
@@ -162,7 +164,17 @@ internal class ClockedLoop(
             { scope, clock ->
                 val sleeper = Sleeper { delay(it + lateMs) }
                 val expire = { index: Int -> expired(index) }
-                RevealLoop(scope, ClockStory.title, pack, clock, sleeper, false, restored = restored, expire = expire)
+                RevealLoop(
+                    scope,
+                    ClockStory.title,
+                    pack,
+                    clock,
+                    sleeper,
+                    locked = false,
+                    restored = restored,
+                    expire = expire,
+                    lived = lived,
+                )
             },
             { it.state },
         )

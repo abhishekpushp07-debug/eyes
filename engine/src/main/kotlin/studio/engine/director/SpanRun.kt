@@ -79,14 +79,11 @@ internal fun Playback.passMoment(event: Emit.ItemAdded) {
     passed(event.context, event.item)
     val now = storyNow ?: return
     clocks.span = clocks.span?.takeIf { now < it.until }
-    val stretch = event.pc?.let { RealtimeSpan.at(pack, it) }
+    val stretch = event.pc?.takeUnless { known }?.let { RealtimeSpan.at(pack, it) }
     val until = stretch?.endAfter(now)
     if (until == null || current.pace == Pace.INSTANT || clocks.span?.opens(now, until) == true) return
     clocks.span = SpanRun(now, until, stretch.capMs?.let { Countdown(it) })
 }
-
-/** Neither pace nor hurry moves anything in real time. */
-internal val Playback.rhythm: Pace get() = if (clocks.keepsTime) Pace.NORMAL else current.pace
 
 internal fun Playback.enqueueDelay(
     ctx: Ctx,

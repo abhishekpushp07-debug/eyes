@@ -57,13 +57,13 @@ internal fun Playback.changePace(pace: Pace) {
         return
     }
     val typing = typingMs > ZERO_MS || current.composing != null
-    val before = multiplier(current.pace, typing)
-    val after = multiplier(pace, typing)
+    val before = multiplier(paceNow(), typing)
+    val after = multiplier(paceNow(pace), typing)
     val factor = if (before == NONE) NONE else after / before
     waitMs = (waitMs * factor).roundToLong()
     if (fixed) progress.hold = (progress.hold * factor).roundToLong()
     if (progress.offset > ZERO_MS) progress.offset = (progress.offset * factor).roundToLong()
-    if (readingScene && progress.hold > ZERO_MS) progress.hold = pacing.scale(profile.endHoldMs, pace)
+    if (readingScene && progress.hold > ZERO_MS) progress.hold = pacing.scale(profile.endHoldMs, paceNow(pace))
     refreshAutoSend()
     typingMs = (typingMs * factor).roundToLong()
     current =

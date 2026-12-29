@@ -35,6 +35,9 @@ public class RevealLoop(
     /** The time of this question is over. Called once, from the loop. */
     @IntroducedAt("1.1")
     expire: (Int) -> Unit = {},
+    /** The operations of this episode that he has lived on an earlier road. They go by. */
+    @IntroducedAt("1.2")
+    lived: Set<Int> = emptySet(),
 ) : Director,
     AutoCloseable {
     private val mailbox = Channel<Playback.() -> Unit>(Channel.UNLIMITED)
@@ -50,6 +53,7 @@ public class RevealLoop(
             profile,
             Progress(restored),
             expire,
+            lived,
         )
     override val state: StateFlow<DirectorState> = playback.output.asStateFlow()
     public val cues: Flow<Cue> = playback.cueBus.events

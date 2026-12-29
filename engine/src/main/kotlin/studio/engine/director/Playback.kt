@@ -31,6 +31,7 @@ internal class Playback(
     val profile: PacingProfile,
     val progress: Progress,
     val expire: (Int) -> Unit = {},
+    val lived: Set<Int> = emptySet(),
 ) {
     val output = MutableStateFlow(initial)
     var current: DirectorState
@@ -53,6 +54,7 @@ internal class Playback(
     var readingScene = false
     var unreadMs = ZERO_MS
     var skipping = false
+    var known = false
     var paused: Interruption? = null
     var waitingForRecap = false
     var restoredDraft: Int? = null
@@ -143,6 +145,7 @@ internal class Playback(
         expect(ctx, item)
         if (ctx != OpContext.InScene || item is Item.SceneHeader) queue.add { readScene() }
         if (ctx != OpContext.InScene) queue.add { if (current.scene != null) current = current.copy(scene = null) }
+        queue.add { meet(event.pc) }
         // A saved preview has already paid the hold, gap and typing time. It still counts against the hold budget.
         val hold = event.pc?.let { holds.before(pack, it) }
         if (restoredDraft != item.seq && current.notices.none { it.seq == item.seq && it.context == ctx }) {
@@ -170,8 +173,8 @@ internal class Playback(
         val (ctx, item) = event
         check(item.seq == current.revealed.inc())
         dots.reveal(ctx, item)
-        receipts.reveal(ctx, item, current.pace)
-        presence.reveal(ctx, item, current.pace)
+        receipts.reveal(ctx, item, paceNow())
+        presence.reveal(ctx, item, paceNow())
         calls.reveal(ctx, item, rhythm) { event.pc }
         current =
             current.copy(

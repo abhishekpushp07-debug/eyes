@@ -56,6 +56,7 @@ private fun Playback.enqueueComposer(step: Step) {
     val op = step.world.cursor.current(pack) as? Op.Say ?: return
     val line = title.composer(step.world.context, op)
     queue.add {
+        meet(step.world.cursor.pc)
         composer.active = line
         // On the phone nothing is typed. His line stands there, ready to be said.
         composer.typed = if (calls.book.onTheLine(line.context) == null) NONE else line.count
