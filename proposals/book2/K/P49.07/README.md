@@ -3,9 +3,10 @@
 Run `bash K/P49.07/run.sh build-k3` from the checkpoint root or use
 `bash proposals/book2/K/P49.07/run.sh build-k3` from the checkout root. Requires Bash 5,
 GNU coreutils, cmp, JDK 17+ and existing Kotlin 2.5.0, JUnit 4.13.2 and supporting jars in
-`lib/`. The runner checks Bash syntax and uses ShellCheck if installed. Eight platform cases
-exercise a temporary fake phone. One additional reproduction in `verification/` compiles
-P49.03 and P49.07 together to check selection across an edit. No CLI dependency in platform.
+`lib/`. The runner checks Bash syntax and uses ShellCheck if installed. Ten platform cases
+exercise a temporary fake phone. Two additional checks in `verification/` compile P49.03
+and P49.07 together and check selection across an edit and identical reinstall.
+No CLI dependency in platform.
 
 `bash tools/dev/push.sh --dry-run demo 1 title.pack s1/e01.pack` prints the full plan.
 For a local simulation, run the same script by absolute path with `--fake` in a private
@@ -16,8 +17,14 @@ decimal generation last under `phone/files/titles/demo/`. Use a single writer wi
 positive generations. A failed rename can leave mixed files under an old marker. Retry from
 a complete snapshot. Only the guarded observer result may be consumed.
 
-Use one serialized debug observer per title. Pin a complete immutable snapshot for the
-same live occurrence before folder reads. Return that same object only while current.
+Use one serialized, non-reentrant debug observer and Installation per title.
+Call evict on withdrawal, then install with a complete frozen inventory before
+folder reads. Each installation creates a fresh snapshot even with identical bytes.
+Return its current snapshot only
+while the independent watch selection is live. The observer checks again before each
+read and reader callback. A superseded attempt leaves its marker pending. An already
+announced generation stays consumed across reinstallation. Use a strictly newer marker
+to request another announcement.
 The IO adapter reads bounded regular files relative to the pinned directory. The reader
 callback must validate the index and each pack against the snapshot, returning false on a
 bad result. Deliver the returned snapshot once, retaining the last good one on null.

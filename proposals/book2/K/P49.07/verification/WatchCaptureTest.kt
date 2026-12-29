@@ -8,6 +8,26 @@ import studio.script.cli.WatchDraft
 import studio.script.cli.WatchDraft.Event
 
 class WatchCaptureTest {
+    @Test fun identicalInstallationIsFreshButTheMarkerStillAnnouncesOnlyOnce() {
+        val files = mapOf("index.json" to byteArrayOf(1), "title.pack" to byteArrayOf(2))
+        val owner = DevPacks.Installation()
+        val observer = DevPacks(owner::current, { name ->
+            if (name == "generation") "1".encodeToByteArray() else files[name]
+        }, { _, _ -> true }, { _, _ -> fail() })
+        owner.install(1, files)
+        val original = checkNotNull(observer.changed("generation"))
+        owner.evict()
+        assertNull(owner.current)
+        owner.install(1, files)
+        val next = checkNotNull(owner.current)
+        assertNotSame(original, next)
+        assertArrayEquals(original.file("title.pack"), next.file("title.pack"))
+        assertNull(observer.changed("generation"))
+        owner.install(1, files)
+        assertNotSame(next, owner.current)
+        assertNull(observer.changed("generation"))
+    }
+
     @Test fun selectionPrecedesFolderReadsAndAnEditRetiresIt() {
         val files = mapOf("index.json" to byteArrayOf(1), "title.pack" to byteArrayOf(2))
         val watch = WatchDraft({ WatchDraft.Grant(11) })

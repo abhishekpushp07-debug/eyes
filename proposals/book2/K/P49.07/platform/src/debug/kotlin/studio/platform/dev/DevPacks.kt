@@ -26,6 +26,21 @@ internal class DevPacks(
         }
     }
 
+    /** The serialized folder owner calls install once per installation, never per marker notification. */
+    class Installation {
+        var current: Snapshot? = null
+            private set
+
+        fun evict() {
+            current = null
+        }
+
+        fun install(generation: Long, files: Map<String, ByteArray>) {
+            evict()
+            current = Snapshot(generation, files)
+        }
+    }
+
     private var seen = 0L
 
     // The adapter checks the complete index and every pack against these immutable bytes.
@@ -39,12 +54,15 @@ internal class DevPacks(
             if (!expected.contentEquals(read(name))) return null
             val files = pin.names
             val bad = files.firstOrNull {
+                if (selected() !== pin) return null
                 path = it
                 !pin.matches(it, read(it))
             } ?: files.firstOrNull {
+                if (selected() !== pin) return null
                 path = it
                 !accepts(pin, it)
             }
+            if (selected() !== pin) return null
             path = name
             if (!expected.contentEquals(read(name))) return null
             bad

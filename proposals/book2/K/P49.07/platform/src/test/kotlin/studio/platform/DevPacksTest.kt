@@ -152,6 +152,35 @@ class DevPacksTest {
         assertTrue(reports.isEmpty())
     }
 
+    @Test fun identicalReinstallDuringFolderReadStopsBeforeTheNextReadAndChecks() {
+        push(1)
+        val first = pin
+        val observer = observer(onRead = { path ->
+            if (path == "index.json" && pin === first) pin = Snapshot(1, files)
+        })
+        assertNull(observer.changed("generation"))
+        assertEquals(listOf("generation", "index.json"), reads)
+        assertTrue(checks.isEmpty())
+        assertTrue(reports.isEmpty())
+        assertSame(pin, observer.changed("generation"))
+        assertNull(observer.changed("generation"))
+    }
+
+    @Test fun editDuringValidationStopsFurtherReaderCallsAndLeavesGenerationPending() {
+        push(1)
+        val first = pin
+        val observer = observer(reader = { _, _ ->
+            if (pin === first) pin = null
+            true
+        })
+        assertNull(observer.changed("generation"))
+        assertEquals(listOf("index.json"), checks)
+        assertEquals(1, reads.count { it == "generation" })
+        assertTrue(reports.isEmpty())
+        pin = Snapshot(1, files)
+        assertSame(pin, observer.changed("generation"))
+    }
+
     @Test fun readFailureIsReportedWithoutAdvancingTheGeneration() {
         push(1)
         var broken = true
