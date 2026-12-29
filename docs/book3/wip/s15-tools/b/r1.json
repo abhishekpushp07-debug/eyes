@@ -1,0 +1,13 @@
+[{"pure": true,
+  "tests": {":engine": ["SealSilenceTest", "EnvelopesTest", "ChaptersTest", "SessionBookTest", "CaseFilesTest", "CaseProofsTest", "OpenThingsTest", "OpenEnvelopeTest", "PreviouslyTest", "SeasonFactsTest", "SeasonChatsTest", "SeasonPresenceTest", "SeasonFactsShapeTest"]},
+  "faults": [
+   ["P72.10 an envelope closed after midnight has the day of the title page", "engine/src/main/kotlin/studio/engine/casefile/Envelopes.kt", "day(envelope.evening.date(place)), place.at)", "day(envelope.evening.date), place.at, exhibits = numbers(envelope.given))"],
+   ["P72.12 old messages count as his evening", "engine/src/main/kotlin/studio/engine/casefile/Chapters.kt", ".filter { it.seq > NONE }", ""],
+   ["P72.12 behind the title page of the next evening", "engine/src/main/kotlin/studio/engine/casefile/Chapters.kt", "(frame.view.ended || frame.director.gate != null)", "frame.view.ended"],
+   ["P72.13 nobody knows since when", "engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt", "title.cast.shownName(it.contact).orEmpty(), it.place.at)", "title.cast.shownName(it.contact).orEmpty(), null)"],
+   ["P72.13 the minute of the message instead of the paper", "engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt", "at = found.item.at,", "at = origin?.item?.at,"],
+   ["P72.15 a promise made twice counts from the last time", "engine/src/main/kotlin/studio/engine/casefile/OpenThings.kt", "marks.mapNotNull(::reached).minOrNull()", "marks.mapNotNull(::reached).maxOrNull()"],
+   ["P72.18 the oldest proof comes first", "engine/src/main/kotlin/studio/engine/casefile/Previously.kt", "held().asReversed()", "held()"],
+   ["P72.22 a quiet row begins a chat", "engine/src/main/kotlin/studio/engine/world/SeasonFacts.kt", " && !it.silent", ""],
+   ["P72.22 a corrected evening forgets who left", "engine/src/main/kotlin/studio/engine/session/UpdatePolicy.kt", "Vm.run(pack, start),", "Vm.run(pack, start.copy(facts = null)),"]
+  ]}]
