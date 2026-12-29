@@ -1,7 +1,13 @@
 package studio.ui.hub
 
 import java.nio.file.Files
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import studio.services.core.pay.*
+import studio.ui.hub.pay.BuyProgress
 import studio.ui.hub.pay.OwnedPass
 import studio.ui.hub.pay.PurchasesAction
 import studio.ui.hub.pay.PurchasesSection
@@ -59,9 +65,61 @@ object PurchasesSectionTest {
             section.ownership(single)
             section.restored(restore(), empty)
             check(section.rows.isEmpty() && section.status == "No passes found on this store account.")
-            println("PurchasesSectionTest passed 16 checks")
+            restoreQuery(section, y, second, empty, single)
+            println("PurchasesSectionTest passed 16 section checks and settings restore scenarios")
         } finally {
             Files.deleteIfExists(file)
         }
+    }
+
+    private fun restoreQuery(
+        section: PurchasesSection,
+        id: ProductId,
+        pass: OwnedPass,
+        empty: Entitlements,
+        owned: Entitlements,
+    ) = runBlocking {
+        val progress = BuyProgress(id, "pending") { it.name }
+        var calls = 0
+        var reply = CompletableDeferred<StoreResult<Entitlements>>()
+        reply.complete(StoreResult.Value(empty))
+        val purchases = RestorePurchases.start({
+            calls++
+            reply.await()
+        }) { first ->
+            check(first == StoreResult.Value(empty))
+            section.ownership(empty)
+        }
+        check(calls == 1 && section.status == null)
+        fun request() = launch(start = CoroutineStart.UNDISPATCHED) { section.restore(purchases) }
+        reply = CompletableDeferred()
+        val loading = request()
+        request().join()
+        check(calls == 2 && section.rows.isEmpty())
+        reply.complete(StoreResult.Value(owned))
+        loading.join()
+        progress.ownership(owned)
+        check(progress.row.action == BuyProgress.Action.Delivery)
+        check(section.rows == listOf(pass) && section.status == "Found one pass on this store account.")
+        for (reason in StoreFailure.entries) {
+            reply = CompletableDeferred()
+            reply.complete(StoreResult.Failure(reason))
+            section.restore(purchases)
+            val line = if (reason == StoreFailure.Unavailable) "Could not reach the store. Try again later."
+                else "Could not restore purchases. Try again later."
+            check(section.rows == listOf(pass) && section.status == line)
+        }
+        reply = CompletableDeferred()
+        request().cancelAndJoin()
+        check(section.rows == listOf(pass) && section.status == null)
+        val stale = request()
+        section.ownership(empty)
+        val current = checkNotNull(section.pressRestore())
+        reply.complete(StoreResult.Value(owned))
+        stale.join()
+        check(section.pressRestore() == null && section.rows.isEmpty() && section.status == null)
+        section.restored(current, empty)
+        check(section.status == "No passes found on this store account.")
+        check(calls == 4 + StoreFailure.entries.size)
     }
 }

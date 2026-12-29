@@ -1,7 +1,12 @@
 package studio.ui.hub.pay
 
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import studio.services.core.pay.Entitlements
 import studio.services.core.pay.ProductId
+import studio.services.core.pay.RestorePurchases
+import studio.services.core.pay.StoreFailure
+import studio.services.core.pay.StoreResult
 
 data class OwnedPass(val titleName: String, val productName: String)
 
@@ -37,7 +42,25 @@ class PurchasesSection(catalogue: Map<ProductId, OwnedPass>, initial: Entitlemen
 
     fun pressRestore(): Restore? {
         if (active != null) return null
+        status = null
         return Restore().also { active = it }
+    }
+
+    /** Run on the section's writer. Independent ownership updates supersede a suspended query. */
+    suspend fun restore(purchases: RestorePurchases) {
+        val request = pressRestore() ?: return
+        try {
+            val result = purchases.restore()
+            currentCoroutineContext().ensureActive()
+            if (active !== request) return
+            when (result) {
+                is StoreResult.Value -> restored(request, result.value)
+                is StoreResult.Failure -> if (result.reason == StoreFailure.Unavailable) restored(request, null)
+                    else status = "Could not restore purchases. Try again later."
+            }
+        } finally {
+            if (active === request) active = null
+        }
     }
 
     // A failed query must never look like a successful query that found no passes.
