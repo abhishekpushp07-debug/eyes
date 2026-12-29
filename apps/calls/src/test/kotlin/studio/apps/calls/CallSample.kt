@@ -119,7 +119,7 @@ internal fun sampleCall(
 internal fun sampleTalk(
     talk: Talk,
     hand: TalkHand,
-    time: TalkClock = remember { TalkClock() },
+    time: TalkClock = remember { TalkClock(talk.time) },
     reduceMotion: Boolean = false,
     film: CallFilmSlot? = null,
     images: ImageSlot? = null,

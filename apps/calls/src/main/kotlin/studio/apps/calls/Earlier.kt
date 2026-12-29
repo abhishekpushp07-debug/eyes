@@ -55,7 +55,7 @@ internal class Pull(
     private val scope: CoroutineScope,
     private val still: Boolean,
 ) {
-    private val way = Animatable(AWAY)
+    private val way = Animatable(if (hand.face.value.earlier) DOWN else AWAY)
     private var height = SHORTEST
     val down: Float get() = way.value
     val seen by derivedStateOf { way.value > AWAY }

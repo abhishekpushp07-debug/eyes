@@ -60,10 +60,11 @@ internal data class TalkTime(
 
 /** Lives as long as the call, so that it goes on while the call is small. */
 @Stable
-internal class TalkClock {
-    var seconds by mutableIntStateOf(NONE)
+internal class TalkClock(
+    private var time: TalkTime = TalkTime(),
+) {
+    var seconds by mutableIntStateOf((time.fromMs / SECOND_MS).toInt())
         private set
-    private var time = TalkTime()
     private var spent = START
 
     suspend fun run(next: TalkTime) {
