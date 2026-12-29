@@ -168,10 +168,12 @@ internal class SpokenA11yHost(
     private val displays = ArrayDeque<SpokenA11y.Display>()
     private var wanted: SpokenA11y.Playback? = null
     private var playing: Active? = null
+    private var completed: Signal? = null
     private var probeRequested: Active? = null
     private var stopping = false
     private var draining = false
     private var settings = Settings(readerOn, soundOn, soundCaptions = true)
+    private var sampleFailed = false
 
     // Share the host across surfaces. A replacement can arrive while the old surface is still fading.
     fun present(line: SpokenA11y.Line, output: Output = defaultOutput) {
@@ -210,7 +212,7 @@ internal class SpokenA11yHost(
     }
 
     private fun receive(token: SpokenA11y.Playback, signal: Signal) {
-        if (playing?.token !== token) return
+        if (playing?.token !== token || completed != null) return
         when (signal) {
             Signal.AUDIO_FOCUS_LOST, Signal.FAILED -> {
                 if (signal == Signal.FAILED || token is SpokenA11y.PlayVoice) apply(listOf(SpokenA11y.Stop(token)))
@@ -218,10 +220,29 @@ internal class SpokenA11yHost(
             }
             Signal.FINISHED, Signal.CANCELLED, Signal.NOT_STARTED -> Unit
         }
+        completed = signal
+        drain()
+    }
+
+    private fun refresh(occurrence: Long) {
+        val read = sample ?: return
+        val fresh = speechReply(read)
+        if (!isCurrent(occurrence)) return
+        sampleFailed = fresh == null
+        output(fresh ?: Settings(settings.readerOn, false, true))
+    }
+
+    private fun complete(token: SpokenA11y.Playback, signal: Signal) {
+        val mayContinue = when (token) {
+            is SpokenA11y.ReadPolitely -> token.part == SpokenA11y.Part.SOUND
+            is SpokenA11y.PlayVoice -> signal != Signal.FINISHED
+        }
+        // Settings notifications can lag a description or fade. Keep the old token until the read returns.
+        if (mayContinue && !sampleFailed && isCurrent(token.occurrence)) refresh(token.occurrence)
         playing = null
+        completed = null
         stopping = false
         if (wanted === token) wanted = null
-        // A confirmed natural end still counts if mute arrived between completion and drain.
         apply(if (signal == Signal.FINISHED) policy.finished(token) else policy.unavailable(token))
     }
 
@@ -247,6 +268,11 @@ internal class SpokenA11yHost(
                     probe.output.status(probe.token)?.let { receive(probe.token, it) }
                 }
                 probeRequested = null
+                val result = completed
+                if (result != null) {
+                    complete(checkNotNull(playing).token, result)
+                    continue
+                }
                 if (stopping) return
                 val current = playing
                 val next = wanted
@@ -258,12 +284,8 @@ internal class SpokenA11yHost(
                         current.output.cut(current.token) { ended(current.token) }
                     }
                     pending != null -> {
-                        if (sample != null) {
-                            // The volume notification may still be queued when the preceding fade drains.
-                            val fresh = speechReply(sample) ?: Settings(settings.readerOn, false, true)
-                            if (policy.pending !== pending) continue
-                            output(fresh)
-                        }
+                        refresh(pending.occurrence)
+                        if (policy.pending !== pending) continue
                         apply(policy.begin(settings.soundCaptions))
                     }
                     displays.isNotEmpty() -> surface.display(displays.removeFirst())

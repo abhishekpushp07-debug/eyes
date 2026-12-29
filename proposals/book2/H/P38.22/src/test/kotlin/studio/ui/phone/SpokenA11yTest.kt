@@ -950,9 +950,67 @@ class SpokenVoiceTest {
         sound(Event.DRAINED)
         current.present(call)
         assertEquals(4, log.size)
+        assertEquals(listOf(1, 0), samples)
         sound(Event.FINISHED)
         assertEquals(listOf("show caption", "read caption"), log.drop(4))
-        assertEquals(listOf(1, 0), samples)
+        assertEquals(listOf(1, 0, 0), samples)
+    }
+
+    @Test fun muteDuringDescriptionDrainReadsTheCaptionInsteadOfOpeningAudio() {
+        var audio = true
+        val current = SpokenA11yHost(true, true, surface(), sample = { Settings(true, audio, true) })
+        current.present(line.copy(sounds = listOf("[tone]")))
+        val description = readers.single()
+        description(Event.FINISHED)
+        audio = false // The volume notification is still queued.
+        assertEquals(listOf("read [tone]"), log)
+        repeat(2) { description(Event.DRAINED) }
+        assertEquals(listOf("read [tone]", "read caption"), log)
+    }
+
+    @Test fun unmuteDuringDescriptionDrainPreservesTheSequenceAndPlaysOnce() {
+        var audio = false
+        val current = SpokenA11yHost(true, false, surface(), sample = { Settings(true, audio, !audio) })
+        current.present(line.copy(sounds = listOf("[first]", "[second]")))
+        val first = readers.single()
+        first(Event.DRAINED)
+        audio = true
+        first(Event.FINISHED)
+        assertEquals(listOf("read [first]", "read [second]"), log)
+        val second = readers.last()
+        second(Event.FINISHED)
+        repeat(2) { second(Event.DRAINED) }
+        assertEquals(listOf("play 1"), log.drop(2))
+    }
+
+    @Test fun unmuteDuringVoiceCutReadsOnceIfTheReaderBecameActiveBeforeDrain() {
+        var readerOn = false
+        val current = SpokenA11yHost(false, true, surface(), sample = { Settings(readerOn, true, true) })
+        current.present(line)
+        current.output(false, false)
+        val old = voices.getValue(1)
+        old(Event.CANCELLED)
+        current.output(false, true)
+        readerOn = true
+        assertEquals(listOf("play 1", "cut 1 30"), log)
+        repeat(2) { old(Event.DRAINED) }
+        assertEquals(listOf("read caption"), log.drop(2))
+    }
+
+    @Test fun replacementWhileSamplingAfterDrainCannotInheritTheOldMute() {
+        lateinit var current: SpokenA11yHost
+        var count = 0
+        current = SpokenA11yHost(true, true, surface(), sample = {
+            val replace = ++count == 2
+            if (replace) current.present(line.copy(occurrence = 2, caption = "next"))
+            Settings(true, !replace, true)
+        })
+        current.present(line.copy(sounds = listOf("[tone]")))
+        val original = readers.single()
+        original(Event.FINISHED)
+        original(Event.DRAINED)
+        assertEquals(listOf("read [tone]", "play 2"), log)
+        assertEquals(3, count)
     }
 
     @Test fun failedSettingsReadKeepsDescriptionsAndCannotReuseThePreviousVoicePermission() {

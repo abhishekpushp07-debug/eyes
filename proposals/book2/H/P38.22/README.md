@@ -77,7 +77,10 @@ Use one `SpokenA11yHost(readerOn, soundOn, defaultOutput)` on the UI thread for 
 
 A replacement snapshots its text and descriptions immediately. If the previous surface is still speaking or fading, the host waits for confirmed silence before choosing how to present the new line. Turning the reader on during that wait includes each queued sound description. Unmuting before the first display allows a voiced line to play. Skipping a queued occurrence retires it, even if the same ID is submitted again.
 
-Pass all candidate descriptions in order and a complete caption with any speaker label. Use the host's optional `sample` callback for a fresh read at first display. For P38.08, read media volume once and use it for both playback and visibility.
+Pass all candidate descriptions in order and a complete caption with any speaker label. The optional
+`sample` callback checks settings at first display, after each description drains and before a cancelled
+or unavailable voice falls back to the reader. For P38.08, read media volume once per sample and use
+it for both playback and visibility. Visibility stays fixed for the current sequence.
 
 ```kotlin
 val host = SpokenA11yHost(readerOn, soundOn, defaultOutput, sample = {
@@ -107,6 +110,12 @@ The old output owns cancellation and status until silent, including across surfa
 To reproduce a missed callback during a cut, run `SpokenVoiceTest.recoveryRequestedDuringCutWaitsForReturnAndProbesTheFadingVoiceOnce`. Mute a recording and have the cut report `CANCELLED`, then call `reconcile()` twice before returning. Only the probe has `DRAINED`. Previously both calls were lost and the caption never played. The host now probes once after the cut returns and reads the caption once. The same rule applies when a reader calls `reconcile()` before its post returns. A completed request cannot transfer its probe to the next line.
 
 To reproduce, run `SpokenVoiceTest.zeroVolumeBeforeTheNotificationArrivesReadsTheSoundThenTheMutedCaption`. Queue a described call during a recorder fade with captions off, then drop volume to zero before drain without delivering a volume notification. Cached flags started the second recording. The sample now reveals the sound and waits for its reader to finish and drain before reading the caption once.
+
+Run `SpokenVoiceTest.muteDuringDescriptionDrainReadsTheCaptionInsteadOfOpeningAudio`. Let the
+description finish, mute before the reader drains and delay the settings notification. Previously
+the voice still started. The host now reads the caption once after drain. Unmuting in that gap allows
+the recording after the last description. Unmuting during a voice cut never restarts that recording.
+If it was interrupted, the reader setting at confirmed silence decides whether to read the caption.
 
 The optional `player/src/main` source for `:ui:phone` binds the P38.13 draft directly. Create a fresh `SpokenOutput(show, reader::read, player.voiceFor(line.occurrence, marks, index, owner, ui))` when presenting each voiced line. Pass the director's grant, including a connected call's existing grant, and use the same UI dispatcher for the host and player. The binding snapshots the marks, rejects stale occurrences and directs a cut only to its owner. The host waits for the player's result before allowing another announcement.
 
