@@ -1,5 +1,6 @@
 package studio.ui.testkit
 
+import studio.ui.kit.touch.TargetSize
 import studio.ui.testkit.robot.*
 import studio.ui.testkit.robot.A11yProblem.Kind.*
 import studio.ui.testkit.robot.ReaderAction.*
@@ -12,6 +13,8 @@ private class Host(var root: MergedNode) : MergedSemantics {
     val visits = mutableListOf<MergedNode>()
     val calls = mutableListOf<ReaderAction>()
     var order = root.children
+    var retained: (MergedNode, MergedNode) -> MergedNode? = { _, _ -> null }
+    override fun retainedFocus(previous: MergedNode, root: MergedNode) = retained(previous, root)
     var onFocus: (MergedNode) -> Unit = {}
     var submit: (MergedNode?, ReaderAction) -> Boolean = { _, _ -> true }
     override fun merged() = root
@@ -110,7 +113,66 @@ private fun route(label: String?, duplicate: Boolean = false) {
     check(before == listOf("Updated", "One result", "Details", "Updated"))
 }
 
+private fun reflow() {
+    val buttons = listOf("Left", "Right", "Up", "Down", "Zoom in", "Zoom out").map { MergedNode("Button", it) }
+    val measurements = buttons.map { TargetSize.Area(30, 24) }
+    fun rows(width: Int, large: Boolean, items: List<MergedNode> = buttons): MergedNode {
+        val bounds = checkNotNull(TargetSize(1f, large).rows(width, measurements))
+        val lines = items.zip(bounds).groupBy({ it.second.top }, { it.first })
+        return group("Picture", *lines.values.map { MergedNode("Row", children = it) }.toTypedArray())
+    }
+
+    var actions = 0
+    for (button in buttons) for (width in listOf(56, 119, 120, 184)) {
+        val host = Host(rows(320, false))
+        check(host.root.children.size == 1)
+        host.order = buttons
+        val robot = ScreenReaderRobot(host)
+        val target = SpokenTarget("Button", checkNotNull(button.name), group = "Picture")
+        var old = host.root
+        host.retained = { previous, current ->
+            if (current === host.root && (previous === current || previous === old)) host.visits.lastOrNull() else null
+        }
+        host.onFocus = {
+            if (host.visits.size == 1) host.root = rows(width, true)
+        }
+        robot.perform(IntendedInput(Focus, target))
+        val expectedRows = when (width) {
+            184 -> 2
+            120 -> 3
+            else -> 6
+        }
+        check(host.root.children.size == expectedRows)
+        old = host.root
+        host.root = rows(320, false)
+        host.submit = { node, action -> node === button && action == Activate }
+        robot.perform(IntendedInput(Activate, target))
+        check(host.visits == buttons.take(buttons.indexOf(button) + 1))
+        check(host.calls == listOf(Activate) && robot.problems.isEmpty())
+        actions++
+    }
+
+    val zoom = IntendedInput(Activate, SpokenTarget("Button", "Zoom out"))
+    for (mode in 0..2) {
+        val host = Host(rows(320, false))
+        host.order = buttons
+        host.retained = { _, _ -> if (mode == 0) null else host.visits.lastOrNull() }
+        host.onFocus = {
+            val changed = buttons.toMutableList()
+            if (mode == 1) changed[5] = MergedNode("Button", "Zoom out")
+            if (mode == 2) changed[4] = MergedNode("Button", " Zoom  out ")
+            host.root = rows(120, true, changed)
+        }
+        val robot = ScreenReaderRobot(host)
+        if (mode == 2) failure(robot, zoom, Ambiguous, "/Row[2]/Button[0]", "/Row[2]/Button[1]")
+        else failure(robot, zoom, Changed, "/Row[0]/Button[5]")
+        check(host.calls.isEmpty())
+    }
+    println("Reader reflow: $actions focused activations, 3 rejected changes")
+}
+
 fun main() {
+    reflow()
     for (label in listOf("Open", null, "", "   ")) route(label)
     route("Open", duplicate = true)
 

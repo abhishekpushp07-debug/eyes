@@ -48,6 +48,9 @@ data class A11yProblem(val kind: Kind, val paths: List<String>) {
 interface MergedSemantics {
     fun merged(): MergedNode
 
+    /** Actual traversal focus. Across roots certify layout-only reflow with unchanged actions, or return null. */
+    fun retainedFocus(previous: MergedNode, root: MergedNode): MergedNode? = null
+
     /** Null starts traversal. Return the actual new focus, or null at the end. */
     fun advance(root: MergedNode, after: MergedNode?): MergedNode?
 
@@ -93,14 +96,7 @@ class ScreenReaderRobot(private val rule: MergedSemantics) {
         return matches.single()
     }
 
-    fun perform(input: IntendedInput) {
-        val root = rule.merged()
-        val target = input.target
-        if (target == null) {
-            if (!rule.dispatch(root, null, input.action)) fail(A11yProblem.Kind.Rejected, listOf("/"))
-            return
-        }
-
+    private fun indexTree(root: MergedNode): Map<MergedNode, Stop> {
         val stops = linkedMapOf<MergedNode, Stop>()
         fun index(node: MergedNode, group: MergedNode, path: String) {
             val previous = stops.put(node, Stop(node, group, path))
@@ -110,8 +106,20 @@ class ScreenReaderRobot(private val rule: MergedSemantics) {
             }
         }
         index(root, root, "/")
+        return stops
+    }
+
+    fun perform(input: IntendedInput) {
+        var root = rule.merged()
+        val target = input.target
+        if (target == null) {
+            if (!rule.dispatch(root, null, input.action)) fail(A11yProblem.Kind.Rejected, listOf("/"))
+            return
+        }
+
+        var stops = indexTree(root)
         val chosen = select(stops.values, target)
-        val path = listOf(chosen.path)
+        var path = listOf(chosen.path)
         val offered = when (val action = input.action) {
             is ReaderAction.Custom -> {
                 val names = chosen.node.customActions.filter { it.spoken() == action.name.spoken() }
@@ -125,10 +133,25 @@ class ScreenReaderRobot(private val rule: MergedSemantics) {
         }
 
         val visited = mutableSetOf<MergedNode>()
-        var focus: MergedNode? = null
+        var focus = rule.retainedFocus(root, root)?.takeIf { it === chosen.node }
+        if (rule.merged() !== root) fail(A11yProblem.Kind.Changed, path)
         while (focus !== chosen.node) {
             val next = rule.advance(root, focus)
-            if (rule.merged() !== root) fail(A11yProblem.Kind.Changed, path)
+            val current = rule.merged()
+            if (current !== root) {
+                if (next == null || next !in stops || rule.retainedFocus(root, current) !== next) {
+                    fail(A11yProblem.Kind.Changed, path)
+                }
+                val updated = indexTree(current)
+                val selected = select(updated.values, target)
+                if (rule.merged() !== current || selected.node !== chosen.node || next !in updated ||
+                    selected.group.name?.spoken() != chosen.group.name?.spoken()) {
+                    fail(A11yProblem.Kind.Changed, path)
+                }
+                root = current
+                stops = updated
+                path = listOf(selected.path)
+            }
             if (next == null || next !in stops) fail(A11yProblem.Kind.Unreachable, path)
             if (!visited.add(next)) fail(A11yProblem.Kind.Cycle, path + stops.getValue(next).path)
             focus = next
