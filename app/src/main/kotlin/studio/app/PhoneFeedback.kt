@@ -89,8 +89,10 @@ private fun rememberFeedback(
             val result =
                 key(session) {
                     produceState<TitleCues?>(null) {
-                        val evening = SoundFolder(activity.applicationContext.cacheDir)
-                        evening.during(host.graph.dispatchers.io) { value = loadTitleCues(host, session, evening) }
+                        val io = host.graph.dispatchers.io
+                        // Android makes the cache folder as soon as somebody asks for its name.
+                        val evening = withContext(io) { SoundFolder(activity.applicationContext.cacheDir) }
+                        evening.during(io) { value = loadTitleCues(host, session, evening) }
                     }
                 }
             result.value ?: return null
