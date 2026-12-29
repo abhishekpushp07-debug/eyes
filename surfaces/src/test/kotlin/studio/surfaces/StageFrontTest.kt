@@ -55,6 +55,17 @@ internal class StageFrontTest {
         }
     }
 
+    /** What comes four frames late is still sharper than any still of the strip. Later than that, the still is nearer. */
+    @Test
+    fun aSlowDragKeepsAPictureThatComesALittleLate() {
+        val slow = settledOn(0)
+        for (frame in 0..239) {
+            slow.look(frame, maxOf(frame - 4, 0))
+            assertNull("frame $frame", slow.still)
+        }
+        assertEquals(5, settledOn(55).apply { look(60, 55) }.still?.cell)
+    }
+
     /** Behind the picture in the window and just as far before the next still, with a finger that shakes by a frame. */
     @Test
     fun aRestingFingerNeverMakesThePictureJumpBackAndForth() {

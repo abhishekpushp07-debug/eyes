@@ -218,6 +218,12 @@ internal class FilmPageTest {
         }
 
     @Test
+    fun aFlatFilmIsAsWideAsThePhone() =
+        page {
+            assertEquals(FilmPhone.WIDE.toFloat(), nodes().first { it.clickable }.boundsInRoot.width)
+        }
+
+    @Test
     fun aHighFilmLeavesRoomForTheNewestLine() {
         val high = Yard.film.copy(size = Yard.film.size.copy(width = 1_080, height = 1_920))
         page(font = 1.5f, film = high) {
@@ -282,6 +288,20 @@ internal class FilmPageTest {
             tap(Offset(180f - 78, STRIP))
             turn(20)
             assertEquals(11, state.frame)
+        }
+
+    @Test
+    fun aHandOnTheStripStopsTheFilmWhereItIs() =
+        page {
+            tap(PICTURE)
+            turn(60)
+            assertTrue(state.playing)
+            val seen = state.frame
+            touch(MotionEvent.ACTION_DOWN, 90f, STRIP)
+            turn(60)
+            assertFalse(state.playing)
+            assertTrue("$seen, then ${state.frame}", state.frame - seen <= 1)
+            touch(MotionEvent.ACTION_CANCEL, 90f, STRIP)
         }
 
     @Test

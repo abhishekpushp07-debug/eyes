@@ -110,8 +110,10 @@ private class PagePlan(
         val top = head.measure(line)
         val foot = hands.measure(line)
         val room = (constraints.maxHeight - top.height - foot.height).coerceAtLeast(NONE)
-        val high = minOf(wide * film.height / film.width, room - minOf(words, room / HALF))
-        val shown = picture.measure(Constraints.fixed(minOf(wide, high * film.width / film.height), high))
+        val whole = wide * film.height / film.width
+        val high = minOf(whole, room - minOf(words, room / HALF))
+        val broad = if (high == whole) wide else high * film.width / film.height
+        val shown = picture.measure(Constraints.fixed(broad, high))
         val text = heard.measure(Constraints.fixed(wide, room - high))
         return layout(wide, constraints.maxHeight) {
             val free = if (words == NONE) (room - high) / HALF else NONE

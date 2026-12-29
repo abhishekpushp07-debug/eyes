@@ -72,7 +72,6 @@ internal data class FilmPlace(
 )
 
 /** What he left behind in every film. It belongs to the phone and outlives its pages. */
-@Stable
 internal class FilmPlaces {
     private val left = mutableMapOf<AssetId, FilmPlace>()
 
