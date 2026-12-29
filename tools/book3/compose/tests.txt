@@ -7,6 +7,8 @@
 :surfaces studio/surfaces/HearingWords.kt
 :surfaces studio/surfaces/RecordPageShotsTest.kt
 :surfaces studio/surfaces/RecordPageTest.kt
+:surfaces studio/surfaces/RoomShotsTest.kt
+:surfaces studio/surfaces/TableShotsTest.kt
 :surfaces studio/surfaces/bench/BenchFixture.kt
 :surfaces studio/surfaces/bench/BenchFrames.kt
 :surfaces studio/surfaces/bench/BenchShotsTest.kt
