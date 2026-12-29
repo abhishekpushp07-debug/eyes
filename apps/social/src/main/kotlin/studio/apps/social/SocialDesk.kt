@@ -16,6 +16,7 @@ import studio.engine.session.TitleSession
 import studio.engine.social.Social
 import studio.engine.vm.Input
 import studio.kernel.AppId
+import studio.media.video.api.VideoEngine
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.SessionPhoneHost
@@ -31,16 +32,20 @@ internal fun SocialDesk(
     route: AppRoute,
     host: SessionPhoneHost<*, *, *>,
     session: TitleSession,
+    video: VideoEngine?,
 ) = Attending(route.app, host, session) { frame ->
     val past by produceState(Social.Past.None, session, frame.playback) { value = Social.past(session) }
-    val picture =
-        remember(host, past) {
-            photos((host.services as? PhotoServices)?.images) { Social.picture(session.state.value, past, it) }
+    val show =
+        remember(host, past, video) {
+            Show(
+                photos((host.services as? PhotoServices)?.images) { Social.picture(session.state.value, past, it) },
+                video,
+            )
         }
     val watched = frame.viewState.player.watched
     val desk =
-        remember(host, route, frame.playback, frame.view, past, watched, picture) {
-            Desk(host, frame, route, past, picture)
+        remember(host, route, frame.playback, frame.view, past, watched, show) {
+            Desk(host, frame, route, past, show)
         }
     key(route.thread, route.at) { Pages(desk) }
 }

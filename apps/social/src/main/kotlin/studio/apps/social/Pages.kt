@@ -1,6 +1,7 @@
 package studio.apps.social
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -10,6 +11,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.collections.immutable.toPersistentSet
 import studio.apps.social.comments.PostActs
 import studio.apps.social.comments.PostScreen
 import studio.apps.social.feed.Faces
@@ -17,6 +19,10 @@ import studio.apps.social.feed.FeedActs
 import studio.apps.social.feed.FeedScreen
 import studio.apps.social.profile.PersonActs
 import studio.apps.social.profile.ProfileScreen
+import studio.apps.social.reel.ReelActs
+import studio.apps.social.reel.ReelFace
+import studio.apps.social.reel.ReelPlace
+import studio.apps.social.reel.ReelScreen
 import studio.apps.social.story.StoryActs
 import studio.apps.social.story.StoryScreen
 import studio.engine.session.Intent
@@ -25,10 +31,19 @@ import studio.engine.social.Social
 import studio.engine.world.PlayerPin
 import studio.kernel.AssetId
 import studio.kernel.ContactId
+import studio.media.video.api.VideoEngine
+import studio.script.model.ir.Moment
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.SessionPhoneHost
 
 private const val FEED = "feed"
+
+/** What draws the pictures, and the one player of the phone. Without it a reel goes by its stills. */
+@Immutable
+internal class Show(
+    val picture: PictureSlot,
+    val video: VideoEngine? = null,
+)
 
 /** Everything the pages of one minute of the story are drawn from. */
 @Stable
@@ -37,14 +52,14 @@ internal class Desk(
     val frame: SessionState,
     val route: AppRoute,
     val past: Social.Past,
-    val picture: PictureSlot,
+    val show: Show,
 ) {
     val feed = Social.feed(frame, route.app, past)
     val faces =
         Faces(
             host.title.cast,
             host.lex,
-            { id: AssetId -> Social.picture(frame, past, id) },
+            ::art,
             { Social.words(frame, it) },
             frame.viewState.player.watched::contains,
         )
@@ -54,7 +69,28 @@ internal class Desk(
     fun link(): Place? {
         val thread = route.thread ?: return null
         val line = route.at?.toInt() ?: return null
-        return pages.at(PlayerPin(thread, line, frame.episode.episode))
+        val place = pages.at(PlayerPin(thread, line, frame.episode.episode))
+        return if (place?.kind == Kind.REEL) place.copy(frame = reel(place.id)?.kept?.maxOrNull()) else place
+    }
+
+    private fun art(id: AssetId) = Social.picture(frame, past, id)
+
+    private fun reel(id: String): ReelFace? = pages.reels(id).find { it.id == id }?.let(::reel)
+
+    /** Without the sheet of its stills no hand could go through it, so then it is a poster with its words. */
+    fun reel(view: Social.PostView): ReelFace {
+        val film = view.reel?.let { Social.film(frame, past, it) }?.takeIf { art(it.stills.strip.sheet) != null }
+        val room = film?.let { Social.keep(frame, view.line, Moment(it.id, it.size.frames)) } != null
+        val kept = Social.frames(frame, view.line).toPersistentSet()
+        return ReelFace(faces.post(view, feed.minute?.date), film, room, kept)
+    }
+
+    fun keep(
+        view: Social.PostView,
+        at: Int,
+    ) {
+        val clip = view.reel?.clip ?: return
+        Social.keep(frame, view.line, Moment(clip, at))?.let { host.intent(Intent.Play(it)) }
     }
 
     fun keep(line: Social.Line?) {
@@ -79,6 +115,7 @@ internal fun Pages(desk: Desk) {
             Kind.POST -> PostAt(desk, here.id, way, leave)
             Kind.PERSON -> PersonAt(desk, here.id, way, leave)
             Kind.STORY -> StoryAt(desk, here.id, { story = it }, leave)
+            Kind.REEL -> ReelAt(desk, here, way, leave)
         }
     }
 }
@@ -92,15 +129,15 @@ private fun FeedAt(
 ) {
     val face = remember(desk) { desk.faces.feed(desk.host.appName(desk.route.app), desk.feed) }
     val acts =
-        remember(way) {
+        remember(desk, way) {
             FeedActs(
-                open = { way.go(Place(Kind.POST, it)) },
+                open = { way.go(desk.pages.open(it)) },
                 page = { way.go(Place(Kind.PERSON, it)) },
                 story = { way.go(Place(Kind.STORY, it)) },
                 returned = returned,
             )
         }
-    FeedScreen(face.copy(back = story), acts, desk.picture)
+    FeedScreen(face.copy(back = story), acts, desk.show.picture)
 }
 
 @Composable
@@ -116,7 +153,7 @@ private fun PostAt(
         return
     }
     val acts = PostActs({ desk.keep(desk.pages.line(it)) }, { way.go(Place(Kind.PERSON, it)) }, leave)
-    PostScreen(page, acts, desk.picture)
+    PostScreen(page, acts, desk.show.picture)
 }
 
 @Composable
@@ -131,8 +168,30 @@ private fun PersonAt(
             val who = ContactId(id)
             desk.pages.person(who, Social.account(desk.frame, desk.route.app, desk.past, who))
         }
-    val acts = PersonActs({ way.go(Place(Kind.POST, it)) }, { desk.pages.shelved(it)?.let(way::go) }, leave)
-    ProfileScreen(page, acts, desk.picture)
+    val acts = PersonActs({ way.go(desk.pages.open(it)) }, { desk.pages.shelved(it)?.let(way::go) }, leave)
+    ProfileScreen(page, acts, desk.show.picture)
+}
+
+@Composable
+private fun ReelAt(
+    desk: Desk,
+    here: Place,
+    way: Way,
+    leave: () -> Unit,
+) {
+    val views = remember(desk, here) { desk.pages.reels(here.id) }
+    if (views.none { it.id == here.id }) {
+        LaunchedEffect(here) { leave() }
+        return
+    }
+    val reels = remember(desk, views) { views.map(desk::reel).toPersistentList() }
+    val acts =
+        ReelActs(
+            open = { id, frame -> way.go(Place(Kind.POST, id), Place(Kind.REEL, id, frame)) },
+            keep = { id, frame -> views.find { it.id == id }?.let { desk.keep(it, frame) } },
+            leave = leave,
+        )
+    ReelScreen(reels, ReelPlace(here.id, here.frame), acts, desk.show.video, desk.show.picture)
 }
 
 @Composable
@@ -156,5 +215,5 @@ private fun StoryAt(
             keep = { id -> desk.keep(stories.find { it.id == id }?.line) },
             leave = leave,
         )
-    StoryScreen(shown, first, acts, desk.picture)
+    StoryScreen(shown, first, acts, desk.show.picture)
 }

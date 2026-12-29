@@ -17,6 +17,7 @@ import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.kernel.TitleId
+import studio.media.video.api.VideoEngine
 import studio.script.model.AppDef
 import studio.script.model.Cast
 import studio.script.model.CatalogEntry
@@ -26,14 +27,18 @@ import studio.script.model.StreamTable
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.TitleManifest
+import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.PackHeader
 import studio.script.model.pack.TitlePack
+import studio.script.model.story.FilmDef
+import studio.script.model.story.FilmTable
 import studio.script.model.story.SocialTable
 import studio.script.model.story.StoryLine
+import studio.script.model.story.StoryTable
 import studio.testkit.VirtualDirector
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
@@ -105,10 +110,14 @@ internal fun evening(
     vararg ops: Op,
     social: SocialTable = SocialTable(),
     streams: StreamTable = StreamTable(),
+    films: List<FilmDef> = emptyList(),
 ): EpisodePack {
-    val pack = EpisodePack(PackHeader(manifest.id, SeasonId("winter"), EPISODE, "", day, ""), ops.toList())
+    val sheets = films.map { AssetRef(it.stills.strip.sheet.value, "image", placeholder = false) }
+    val pack =
+        EpisodePack(PackHeader(manifest.id, SeasonId("winter"), EPISODE, "", day, "", assetRefs = sheets), ops.toList())
+    val table = StoryTable(FilmTable.NAME, FilmTable.serializer()).encode(FilmTable(films))
     return pack.withTables(
-        mapOf(SocialTable.TABLE.name to SocialTable.TABLE.encode(social)),
+        mapOf(SocialTable.TABLE.name to SocialTable.TABLE.encode(social), FilmTable.NAME to table),
         mapOf(StreamTable.TABLE.name to StreamTable.TABLE.encode(streams)),
     )
 }
@@ -164,6 +173,7 @@ internal fun played(
     pack: EpisodePack,
     app: AppId = square,
     pace: Pace = Pace.FAST,
+    video: VideoEngine? = null,
     check: RunningPhone.() -> Unit,
 ) {
     val time =
@@ -180,7 +190,7 @@ internal fun played(
         session.intent(Intent.Unlock())
         it.advanceUntilIdle()
         val host = SessionPhoneHost(session, sampleTitle, Nowhere, Unit) {}
-        val plugin = if (app == beam) streamApp(sampleTitle, session) else socialApp(sampleTitle, session)
+        val plugin = if (app == beam) streamApp(sampleTitle, session) else socialApp(sampleTitle, session, video)
         var route by mutableStateOf(AppRoute(app))
         onScreen({ StudioTheme { plugin.Screen(route, host) } }) { RunningPhone(it, this) { to -> route = to }.check() }
     }

@@ -2,6 +2,8 @@ package studio.engine.search
 
 import studio.engine.director.DirectorMode
 import studio.engine.director.RevealedWorld
+import studio.engine.edit.lastWords
+import studio.engine.edit.strayEdits
 import studio.engine.files.RevealedFiles
 import studio.engine.query.InteractionView
 import studio.engine.query.incomingMessages
@@ -49,7 +51,7 @@ internal class SessionSearch(
         if (frame.open()) EarlierMessages.read(session, frame, ordinary) else null
 
     fun includeEarlier(messages: EarlierMessages) {
-        if (earlier != null) return
+        if (hasEarlier()) return
         earlier = messages
         snapshot = null
     }
@@ -71,7 +73,8 @@ internal class SessionSearch(
         }
     }
 
-    fun hasEarlier(): Boolean = earlier != null
+    /** An edit of today can change what was said in an earlier episode. Then the old rows are read again. */
+    fun hasEarlier(): Boolean = earlier?.edits == session.state.value.view.strayEdits
 
     fun previous(location: Location<Ctx>) = earlier?.at(location)
 
@@ -96,7 +99,7 @@ internal class SessionSearch(
         }
         val base = snapshot?.search ?: RevealedSearch.empty(earlier)
         val transcripts = session.shownTranscripts.snapshot(state)
-        val updated = base.update(rows, displayed + transcripts.values)
+        val updated = base.update(rows, displayed + transcripts.values, state.view.lastWords)
         if (files() !== scope || session.state.value !== state) return clear()
         snapshot = Snapshot(updated, scope, WeakReference(state.view), transcripts)
         return true

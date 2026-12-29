@@ -8,6 +8,7 @@ import studio.apps.social.live.StreamDesk
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.social.Social
+import studio.media.video.api.VideoEngine
 import studio.script.model.pack.TitlePack
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.icons.Icons
@@ -16,12 +17,13 @@ import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.SessionPhoneHost
 
-/** The social apps of a title. Without a [session] the kind only has its place in the launcher. */
+/** The social apps of a title. Without a [session] the kind only has its place in the launcher, without a [video] its reels go by their stills. */
 public fun socialApp(
     title: TitlePack?,
     session: TitleSession? = null,
+    video: VideoEngine? = null,
 ): AppPlugin =
-    PagesPlugin("social", title, session, Icons.Image) { route, host, owner -> SocialDesk(route, host, owner) }
+    PagesPlugin("social", title, session, Icons.Image) { route, host, owner -> SocialDesk(route, host, owner, video) }
 
 /** The apps of a title in which somebody goes live. */
 public fun streamApp(
