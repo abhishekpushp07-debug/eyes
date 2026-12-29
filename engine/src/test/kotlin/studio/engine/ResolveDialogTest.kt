@@ -13,6 +13,7 @@ import studio.engine.world.Item
 import studio.engine.world.World
 import studio.kernel.FlagId
 import studio.kernel.ProblemCode
+import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
@@ -95,17 +96,31 @@ internal class ResolveDialogTest {
         assertEquals(ProblemCode.ENGINE_INPUT_INVALID, issue.code)
     }
 
+    /** A wrong answer may be given again. Whoever picks the answer for the end is done, as if the time were over. */
+    @Test
+    fun whoeverPicksTheAnswerForTheEndHasGivenUp() {
+        for ((marked, block) in listOf(true to Block.Ended, false to Block.NeedsChoice(FIRST))) {
+            val program = timed(marked, clock = false, again = true)
+            val ask = CheckedVm.run(program, World.start(fixture.first, program))
+            assertEquals(block, validStep(program, ask.world, Input.Choose(FIRST, FIRST)).block)
+        }
+    }
+
     private fun timed(
         marked: Boolean,
         clock: Boolean = true,
+        again: Boolean = false,
     ): EpisodePack {
         val fields =
             buildMap {
                 if (clock) put("deadline", JsonPrimitive(SECONDS))
                 if (marked) put("onTimeout", JsonPrimitive(FIRST))
             }
-        val option = OptionDef("Later", flags = listOf(flag))
-        val def = InteractionDef(Presentation.DIALOG, null, Resolution.COMMIT, "Now?", null, listOf(option))
+        val later =
+            if (again) OptionDef("Later", result = ChoiceResult.WRONG) else OptionDef("Later", flags = listOf(flag))
+        val resolve = if (again) Resolution.RETRY else Resolution.COMMIT
+        val options = listOf(later, OptionDef("Now"))
+        val def = InteractionDef(Presentation.DIALOG, null, resolve, "Now?", null, options)
         val ops = listOf(Op.Ask(FIRST), Op.Lock("End", true))
         return EpisodePack(pack.header, ops, listOf(def), direction = mapOf("choice.$FIRST" to JsonObject(fields)))
     }

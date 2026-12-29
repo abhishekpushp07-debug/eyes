@@ -30,7 +30,7 @@ class PhotosShotsTest {
             when (index % 11) {
                 1 -> picture("p$index", day, frames = 5)
                 2 -> picture("p$index", day, Photo.Kind.SCREENSHOT, aspect = "9:19")
-                3 -> picture("p$index", day, Photo.Kind.CLIP, seconds = 12 + index)
+                3 -> picture("p$index", day, Photo.Kind.CLIP, clip = clip("p$index", 12 + index))
                 4 -> picture("p$index", day, placeholder = true)
                 6 -> picture("p$index", day, aspect = "3:4")
                 else -> picture("p$index", day)

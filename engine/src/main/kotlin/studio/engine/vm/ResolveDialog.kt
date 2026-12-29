@@ -3,6 +3,7 @@ package studio.engine.vm
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 import studio.engine.field.fieldSilence
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Presentation
 
 /**
@@ -13,7 +14,7 @@ internal fun Execution.timeout(index: Int): String? {
     val def = open(index) ?: return "Interaction is not open"
     val fields = pack.choiceDirection(index)
     val deadline = (fields?.get("deadline") as? JsonPrimitive)?.intOrNull ?: ZERO
-    val named = (fields?.get("onTimeout") as? JsonPrimitive)?.intOrNull
+    val named = pack.unanswered(index)
     if (deadline <= ZERO && named == null) return "Interaction has no deadline"
     val option = named ?: pack.fieldSilence(index)
     if (option == null) {
@@ -30,5 +31,9 @@ internal fun Execution.timeout(index: Int): String? {
     }
     return null
 }
+
+/** The option that is played when nobody answers. Whoever picks it himself has given up, so it ends the question as well. */
+internal fun EpisodePack.unanswered(index: Int): Int? =
+    (choiceDirection(index)?.get("onTimeout") as? JsonPrimitive)?.intOrNull
 
 private const val ZERO = 0

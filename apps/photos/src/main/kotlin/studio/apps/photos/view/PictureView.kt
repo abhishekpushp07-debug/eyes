@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -52,15 +53,21 @@ import studio.ui.phone.plugin.rememberAnswerPrompt
 /** Close enough to read a clock on a wall. */
 internal const val CLOSEST = 6f
 
+/** Where a picture is drawn, and the size of its print in the grid, which is in memory already. */
+internal class Prints(
+    val images: PhotoSlot,
+    val small: IntSize?,
+)
+
 /** One frame of a picture, as large as the page. */
 internal class Sight(
     val art: AssetRef,
     val said: String,
-    val images: PhotoSlot,
-    /** The size of the print in the grid, which is in memory already. */
-    val small: IntSize?,
+    val prints: Prints,
     /** Takes the marked thing under the finger, or null when nothing is marked there. Null: nobody asks. */
     val spot: ((String?) -> Unit)?,
+    /** The film that runs in the place of the picture. Whoever takes it away gives its decoder back. */
+    val film: Clip? = null,
 )
 
 /** A question can want a place in the picture. Until then a finger only moves it, and no mark is ever drawn first. */
@@ -109,10 +116,21 @@ private fun photograph(
     sight: Sight,
     window: IntSize,
 ) {
+    val images = sight.prints.images
+    val small = sight.prints.small
     val image = remember(sight.art) { PhoneImage(sight.art) }
-    val large = remember(sight.images, window, sight.art) { sight.images.viewerSize(window, sight.art.displaySize()) }
-    if (sight.small != null) sight.images.Image(image, sight.small, Modifier.fillMaxSize(), null)
-    sight.images.Image(image, large ?: window, Modifier.fillMaxSize(), null)
+    val large = remember(images, window, sight.art) { images.viewerSize(window, sight.art.displaySize()) }
+    if (small != null) images.Image(image, small, Modifier.fillMaxSize(), null)
+    images.Image(image, large ?: window, Modifier.fillMaxSize(), null)
+    val film = sight.film ?: return
+    val size = sight.art.displaySize()
+    val shape =
+        Modifier.aspectRatio(
+            size.width.toFloat() / size.height,
+            matchHeightConstraintsFirst =
+                size.height > size.width,
+        )
+    Box(Modifier.fillMaxSize(), Alignment.Center) { film.player?.Clip(film.film, running = true, shape, null) }
 }
 
 /** What the player shows with a finger, or by its name when he cannot see it. */

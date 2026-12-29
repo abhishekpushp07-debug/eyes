@@ -34,6 +34,8 @@ public object P58Words {
     public const val SHUT: String = "photos.shut"
     public const val UNOPENED: String = "photos.unopened"
     public const val FRAME: String = "photos.frame"
+    public const val DRAWN: String = "record.drawn"
+    public const val STOP: String = "photos.stop"
     public const val SPOT: String = "photos.spot"
     public const val COUNT_ONE: String = "photos.count.one"
     public const val DELETED: String = "photos.deleted"
@@ -113,6 +115,13 @@ public object P58Words {
             UNOPENED to Line("Yeh photo nahi khul rahi", "यह फ़ोटो नहीं खुल रही", "This photo can't be opened"),
             FRAME to
                 Line("{count} mein se photo {number}", "{count} में से फ़ोटो {number}", "Photo {number} of {count}"),
+            DRAWN to
+                Line(
+                    "Din ke ghanton par bana hai. Sab kuch neeche ki lines mein likha hai.",
+                    "दिन के घंटों पर बना है। सब कुछ नीचे की लाइनों में लिखा है।",
+                    "Drawn on the hours of the day. The rows below say all of it.",
+                ),
+            STOP to Line("Band karo", "बंद करो", "Stop"),
             SPOT to Line("Yeh jagah", "यह जगह", "This spot"),
             COUNT_ONE to Line("{name}, 1 photo", "{name}, 1 फ़ोटो", "{name}, 1 photo"),
             DELETED to Line("Haal mein delete hui", "हाल में डिलीट हुई", "Recently deleted"),
