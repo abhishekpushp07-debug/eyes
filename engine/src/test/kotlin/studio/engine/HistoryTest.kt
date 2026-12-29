@@ -1,6 +1,7 @@
 package studio.engine
 
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import studio.engine.director.RevealedWorld
@@ -16,6 +17,7 @@ import studio.engine.world.Item
 import studio.engine.world.SeasonState
 import studio.engine.world.World
 import studio.kernel.ContactId
+import studio.kernel.FlagId
 import studio.kernel.PhoneId
 import studio.kernel.StoryClock
 import studio.script.model.ir.Op
@@ -24,6 +26,7 @@ import studio.script.model.story.PhoneTurns
 import studio.script.model.story.StoryTable
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -139,6 +142,30 @@ internal class HistoryTest {
                     .first()
             assertTrue(History(title) { pack }.thread(thread, season, view).isEmpty())
             assertEquals(result.carry, season.results.single().carry)
+        }
+
+    /** Two options that changed places have the same numbers and leave other things behind. One thing more is an update. */
+    @Test
+    fun anEveningThatTheScriptTellsOtherwiseIsNotShown() =
+        runTest {
+            val (title, pack) = sample()
+            val prior = finishedEpisode(title.manifest.id.value, SECONDS)
+            val result =
+                prior.after.season.results
+                    .single()
+            val (thread) =
+                prior.world.threads.entries
+                    .first { it.value.items.any { row -> row.seq > NONE } }
+
+            suspend fun shown(flags: Set<FlagId>): Boolean {
+                val recorded = result.copy(carry = result.carry.copy(flags = flags.toPersistentSet()))
+                val view = RevealedWorld(prior.world, prior.world.seq, pack)
+                return History(title) { pack }.thread(thread, SeasonState().record(recorded), view).isNotEmpty()
+            }
+            assertTrue(result.flags.isNotEmpty())
+            assertTrue(shown(result.flags))
+            assertTrue(shown(result.flags.drop(FIRST).toSet()))
+            assertFalse(shown(result.flags + FlagId("ELSEWHERE")))
         }
 
     @Test

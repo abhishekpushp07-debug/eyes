@@ -53,10 +53,11 @@ internal class SavedPlayerTest {
             watched = persistentSetOf("reel"),
             reelAt = MANY,
             callsThrough = TWO,
-            looks = persistentListOf(Look("s1", ONE, PhoneId("second"), Target.Text("0000"))),
+            looks = persistentListOf(Look("s1", ONE, PhoneId("second"), Target.Text("0000"), since = MANY)),
             laid = persistentListOf(LINE),
             writing = Writing(TWO, persistentListOf("saw", "~nine")),
             ordering = Ordering(ONE, LINE, given = false),
+            creditsSeen = true,
         )
 
     @Test

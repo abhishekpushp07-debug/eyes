@@ -22,7 +22,7 @@ internal object ToolKinds {
             "compare" to Kind(argued = true, missLimit = MISSES),
             "cross" to Kind(argued = true, counted = true, roaming = true, missLimit = MISSES),
             "exhibit" to Kind(argued = true, counted = true, roaming = true, missLimit = MISSES),
-            "film" to Kind(argued = true, counted = true, missLimit = MISSES),
+            "film" to Kind(counted = true, missLimit = MISSES),
             "leak" to Kind(counted = true, roaming = true, missLimit = MISSES),
             "place" to Kind(counted = true, missLimit = MISSES),
             "search" to Kind(missLimit = MISSES),

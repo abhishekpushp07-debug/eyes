@@ -157,8 +157,14 @@ internal fun SeasonState.replay(
     val start = World.start(title, pack, carryFor(key.episode), result.replay.seed)
     if (start.episode != key) return null
     val world = ReplayCodes(title, pack, result).journalOrNull()?.let { Replayer.history(pack, start, it, story) }
-    return world?.takeIf { it.result?.attempts == result.attempts }
+    return world?.takeIf { it.result?.tells(result) == true }
 }
+
+/**
+ * Whether the script still means the same by what was answered. An option is known by its number alone, so two that changed
+ * places show only in what they leave behind. An update may leave more behind than before, but nothing may be missing.
+ */
+internal fun EpisodeResult.tells(old: EpisodeResult): Boolean = attempts == old.attempts && flags.containsAll(old.flags)
 
 /** Every finished episode stays in memory, so it keeps only what a row can still lead to. Its operations weigh most. */
 private fun EpisodePack.finished(): EpisodePack {

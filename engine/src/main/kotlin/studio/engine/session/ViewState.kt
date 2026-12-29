@@ -159,6 +159,10 @@ public class ViewState(
         @IntroducedAt("1.4")
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         val ordering: Ordering? = null,
+        /** The names after the last episode run once. Killed in the dark, they come again. */
+        @IntroducedAt("1.4")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val creditsSeen: Boolean = false,
     ) {
         // The codec reads any exception here as a damaged file, so the backup can take over.
         init {
@@ -184,15 +188,19 @@ public class ViewState(
         }
     }
 
+    /** [since] is the row at which the phone came into the hand: it tells two visits to one phone apart. */
     @Serializable
+    @OptIn(ExperimentalSerializationApi::class)
     public data class Look(
         val season: String,
         val episode: Int,
         val phone: PhoneId,
         val target: Target,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val since: Int = START,
     ) {
         init {
-            require(season.isName() && episode > START)
+            require(season.isName() && episode > START && since >= START)
         }
     }
 

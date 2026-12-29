@@ -201,21 +201,24 @@ internal class TargetWorldTest {
         assertTrue(few.matches(SetOf(setOf(two))))
     }
 
+    /** A clock that runs seven minutes fast makes twelve minutes of silence into nineteen. They are not the same silence. */
     @Test
-    fun aSpanAtItsEnds() {
+    fun aSilenceIsNamedByBothItsEnds() {
         val at = StoryInstant(10_000)
-        val span = SpanTarget(at, at + 60)
-
-        fun marked(
-            from: Long,
-            to: Long,
-        ) = span.matches(SpanTarget(at + from, at + to))
-        assertTrue(marked(0, 0) && marked(60, 60) && marked(0, 60))
-        assertFalse(marked(-1, -1) || marked(61, 61))
-        assertTrue(marked(-1, 1) && marked(59, 61))
-        assertFalse(marked(-2, 1) || marked(59, 62))
-        assertFalse(marked(60, 61) || marked(-1, 0))
-        assertTrue(marked(-30, 90) && !marked(-31, 90))
+        val span = SpanTarget(at, at + 12)
+        assertTrue(span.matches(span))
+        assertTrue(span.matches(SpanTarget(at, at + 12, "ash")), "in whose lane is not asked")
+        for (near in listOf(
+            SpanTarget(at, at + 19),
+            SpanTarget(at + 1, at + 12),
+            SpanTarget(at, at),
+            SpanTarget(
+                at - 7,
+                at + 12,
+            ),
+        )) {
+            assertFalse(span.matches(near), "$near")
+        }
         val point = SpanTarget(at, at)
         assertTrue(point.matches(point))
         assertFalse(point.matches(SpanTarget(at, at + 1)))

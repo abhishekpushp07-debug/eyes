@@ -83,13 +83,8 @@ private fun near(
 private fun RegionAt.accepts(selected: RegionAt?): Boolean =
     selected != null && clip == selected.clip && region == selected.region && selected.frame in frame..through
 
-/** Like a time of day: at least half of what was marked lies inside. */
-private fun SpanTarget.accepts(selected: SpanTarget?): Boolean {
-    if (selected == null || lane != selected.lane) return false
-    val inside = minOf(to, selected.to) - maxOf(from, selected.from)
-    val outside = selected.to - selected.from - inside
-    return inside >= maxOf(outside, NOTHING)
-}
+/** A silence is named by both its ends. One that is only near is what a clock that nobody has turned shows. */
+private fun SpanTarget.accepts(selected: SpanTarget?): Boolean =
+    selected != null && from == selected.from && to == selected.to && (lane == null || lane == selected.lane)
 
 private val spaces = Regex("\\s+")
-private const val NOTHING = 0L
