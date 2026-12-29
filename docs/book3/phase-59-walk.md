@@ -121,21 +121,24 @@ the lamp at the top gives the number, two steps (W2 #026). The glow in LAYERS (W
 ## What was changed
 Written by the crew, not by the player. The numbers are those of the hesitations above. "Open" means that it is not in the code yet.
 
-1. **Two faults, one in the app.** A picture that only `files.toml` names was never put into the pack of its episode, so Files showed its title and nothing else, and HAND and LIGHT lay there
-   blank. Mended in S01's
-   `Placeholders.kt` and `FilesReader.kt`, as decision 83 allows (`StoryAssetsTest`; every other title keeps its bytes). The other fault was the terminal phone: it read pictures
-   on the main thread, where the app refuses to. Repaired in `tools/book3/desk/walk`. With both the notes are there, and a letter can be lifted out (seen in the real app, 29 December).
+1. **Two faults, one in the app.** A picture that only `files.toml` names was never put into the pack of its episode, so Files showed its title and nothing else, and
+   HAND and LIGHT lay there blank. Mended in S01's `Placeholders.kt` and `FilesReader.kt`, as decision 83 allows (`StoryAssetsTest`; every other title keeps its bytes).
+   The other fault was the terminal phone: it read pictures on the main thread, where the app refuses to. Repaired in `tools/book3/desk/walk`. With both the notes are
+   there, and a letter can be lifted out (seen in the real app, 29 December).
 2. A wrong verdict no longer reaches the host, which closes a tool. Sheet and marks stay, and the phone says the writer's line (`missLine`). `PaperReaderTest`.
-3. Each verdict owes its own number of places, so "Two machines" with two reasons says "Too little to be sure yet". A pair that speaks against the verdict gets the line of 2: that the marks do
-   not prove it, not which one is wrong, because finding it is the game. `PapersTest`.
-4. Open (W1): Wren asks for one page before the last question.
+3. Each verdict owes its own number of places, so "Two machines" with two reasons says "Too little to be sure yet". A pair that speaks against the verdict gets the line
+   of 2: that the marks do not prove it, not which one is wrong, because finding it is the game. `PapersTest`.
+4. Wren asks: "Show me one page that says where the parcel went." Then the question comes. The day list also lost a borrowed picture and a note that answered the last
+   question too early.
 5. The question carries its own word again: `docs/book3/wip/s07-question.patch`, in S02's file: **open**.
 6. Book 1 opens the sheet as soon as a question comes. Asked of S02: not over a chat with lines nobody has read.
-7. Open (W1): Wren says that the night page is still in two; the last line gets room.
+7. "The night page is still in two. We have to go on without it." And the last line of the story stands five seconds before the lock screen lies over it.
 8. The walk tool can move a slider now: `do 7 80`.
-9. A page on half a sheet was drawn in the shape of a whole one, and its first lines were cut off above the edge. It hangs from the top now (`PaperReaderTest`). Open (W1): the pin of the fit
-   opens the joined page.
+9. A page on half a sheet was drawn in the shape of a whole one, and its first lines were cut off above the edge. It hangs from the top now (`PaperReaderTest`). After
+   the fit the whole page lies in Files, also after a restart (`PaperTitleTest`). **Open:** the pin itself does not open it. That needs a road from a pin to a file,
+   which S13 has asked of S02 too.
 10. Open (W2): a piece can be dragged off the tray, a name onto the bar.
 11. Open (W3): one stop for each page, "Keep" says what it keeps and that it is kept, the line gap looks measured.
 12. The pin over his own words and "P01" belong to Book 1. Asked of S02.
-13. Open (W1): the pin is named after the slip. The clock that goes back on the lock screen is asked of S02.
+13. The pin is called "The shelf slip" and says "It says No 3864." The clock went back because a line after a branch takes the time from before it. The last line has
+    its own minute now, and `PaperTitleTest` holds the clock on every road. The general case is with S01.
