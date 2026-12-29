@@ -30,9 +30,20 @@ internal class KeyStory(
         driver.start(FIRST)
         driver.runPolicy { _, step ->
             when (val now = step.block) {
-                Block.NeedsSend -> Input.Send
-                is Block.NeedsChoice -> Input.Choose(now.interaction, answers.getOrDefault(now.interaction, FIRST_OPTION))
-                else -> null
+                Block.NeedsSend -> {
+                    Input.Send
+                }
+
+                is Block.NeedsChoice -> {
+                    Input.Choose(
+                        now.interaction,
+                        answers.getOrDefault(now.interaction, FIRST_OPTION),
+                    )
+                }
+
+                else -> {
+                    null
+                }
             }
         }
         (title to pack).sessionClock().use { time ->
