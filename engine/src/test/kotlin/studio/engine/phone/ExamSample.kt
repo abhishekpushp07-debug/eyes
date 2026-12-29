@@ -170,7 +170,7 @@ internal object ExamSample {
     fun contents(
         frame: SessionState,
         phone: PhoneId = spare,
-    ): PhoneContents = PhoneContents(title, frame, phone, title.files) { frame.shown(it) }
+    ): PhoneContents = PhoneContents(title, frame, phone, title.files)
 
     /** A look by hand, as the session will store it. */
     fun look(
@@ -179,15 +179,7 @@ internal object ExamSample {
     ): Look {
         val hand = checkNotNull(Phones.inHand(frame))
         val key = frame.episode
-        return Look(key.season.value, key.episode, hand.phone, hand.since, target)
-    }
-
-    /** The session's own index will know this for every operation. The sample asks for messages only. */
-    private fun SessionState.shown(operation: Int): Item? {
-        val body = (view.pack?.ops?.getOrNull(operation) as? Op.Say)?.body ?: return null
-        return view.raw.threads.keys
-            .flatMap { view.items(OpContext.InThread(it)) }
-            .firstOrNull { it is Item.Bubble && it.body === body }
+        return Look(key.season.value, key.episode, hand.phone, target, hand.since)
     }
 
     const val ASK = 6

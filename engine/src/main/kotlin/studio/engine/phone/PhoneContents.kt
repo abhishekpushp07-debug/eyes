@@ -19,15 +19,13 @@ import studio.script.model.story.PhotoTable
 import studio.script.model.story.PhotoTable.Shelf
 
 /**
- * What lies on one phone, as far as the story has come. [files] are the revealed ones, and [row] is the revealed row
- * of an operation, or null before the player saw it.
+ * What lies on one phone, as far as the story has come. [files] are the revealed ones.
  */
 internal class PhoneContents(
     val title: TitlePack,
     val frame: SessionState,
     val phone: PhoneId,
     private val files: FileDirectory?,
-    private val row: (Int) -> Item?,
 ) {
     private val pack = frame.view.pack
     private val shut =
@@ -51,7 +49,7 @@ internal class PhoneContents(
     fun photos(): List<Shelved> =
         table?.photos.orEmpty().mapNotNull { photo ->
             if (photo.phone != phone) return@mapNotNull null
-            val brought = photo.after?.let { row(it) ?: return@mapNotNull null }
+            val brought = photo.after?.let { frame.rowOf(it) ?: return@mapNotNull null }
             val shelf = table?.shelf(photo, frame.view.storyClock)
             if (shelf == null || shelf == Shelf.Gone) null else Shelved(photo, shelf, brought)
         }
@@ -78,6 +76,18 @@ internal class PhoneContents(
         val shelf: Shelf,
         val brought: Item?,
     )
+}
+
+/** What the player saw when the story came to this operation, or null before that. */
+private fun SessionState.rowOf(operation: Int): Item? {
+    val seq = view.playedAt(operation) ?: return null
+    val places =
+        view.raw.threads.keys
+            .map(OpContext::InThread) + view.raw.timelines.keys
+    return places.firstNotNullOfOrNull { place ->
+        val rows = view.items(place)
+        rows.getOrNull(rows.binarySearchBy(seq) { it.seq })
+    }
 }
 
 private fun SessionState.conversations(): List<ThreadId> =

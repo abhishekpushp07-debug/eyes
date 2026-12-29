@@ -21,6 +21,7 @@ internal fun Intent.touches(waiting: InteractionView?): Boolean =
         }
 
         is Intent.Focus, is Intent.Route, is Intent.View, is Intent.Scroll, is Intent.CoachSeen, is Intent.EditPage,
+        is Intent.Look,
         is Intent.Unlock, is Intent.SetPace, is Intent.StartEpisode, is Intent.DismissRecap, is Intent.Slot,
         Intent.Hurry, Intent.Pause, Intent.Resume, Intent.ClearGate, Intent.AcknowledgeNotice, Intent.RetryStep,
         Intent.Close,
@@ -29,7 +30,7 @@ internal fun Intent.touches(waiting: InteractionView?): Boolean =
         }
     }
 
-private fun Input.touches(waiting: InteractionView?): Boolean =
+internal fun Input.touches(waiting: InteractionView?): Boolean =
     when (this) {
         Input.Send, is Input.Act -> {
             true

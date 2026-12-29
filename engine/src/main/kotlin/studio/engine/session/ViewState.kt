@@ -185,14 +185,18 @@ public class ViewState(
     }
 
     @Serializable
+    @OptIn(ExperimentalSerializationApi::class)
     public data class Look(
         val season: String,
         val episode: Int,
         val phone: PhoneId,
         val target: Target,
+        /** The row that brought the phone. One that comes twice is looked through twice. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val since: Int = START,
     ) {
         init {
-            require(season.isName() && episode > START)
+            require(season.isName() && episode > START && since >= START)
         }
     }
 
