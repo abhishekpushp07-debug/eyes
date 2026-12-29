@@ -4,6 +4,8 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.json.JsonPrimitive
+import studio.engine.bench.BENCH
+import studio.engine.bench.visibleSound
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
@@ -126,6 +128,7 @@ private fun TitleSession.visibleInput(
         prompt.handsInPieces -> visibleCrossSubmission(frame, input)
         prompt.tool == "clock" -> visibleClockTarget(frame, input)
         prompt.tool == "compare" -> frame.pickerRow(this, input.target)
+        prompt.tool == BENCH -> visibleSound(frame, input.target)
         else -> false
     }
 
