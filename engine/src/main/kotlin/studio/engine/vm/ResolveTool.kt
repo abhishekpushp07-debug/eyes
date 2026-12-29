@@ -39,10 +39,7 @@ internal fun Execution.submit(input: Input.Submit): String? {
     return null
 }
 
-/**
- * The number itself is kept: looking it up again by its content could find another target that fits as well. A clause
- * keeps its words, and the papers of a case come with it.
- */
+/** The number itself is kept: looking it up again by its content could find another one that fits as well. */
 private fun Execution.pickNumbered(
     def: InteractionDef,
     number: Target.Pick,
@@ -52,8 +49,8 @@ private fun Execution.pickNumbered(
     val option =
         def.numberedOption(number.index) { table != null || world.allowsInfo(pack, it) }
             ?: return "Target index is out of range"
-    val kept = if (table != null) input.target else def.declared(number) as? ClauseTarget
-    return pick(Input.Choose(input.interaction, option), kept ?: input.target.takeIf { def.names(option) })
+    val paper = if (table != null) input.target else def.declared(number) as? ClauseTarget
+    return pick(Input.Choose(input.interaction, option), paper ?: number.takeIf { def.names(option) })
 }
 
 /** Whether the option alone cannot say which of the declared things the player handed in. */

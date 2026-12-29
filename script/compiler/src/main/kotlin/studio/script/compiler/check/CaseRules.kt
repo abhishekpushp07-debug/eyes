@@ -100,11 +100,8 @@ internal class CaseRules(
 
     /** Every way to lay the named papers, with and without one that nobody named, is tried on every option. */
     private fun CaseQuestion.shared(): List<Problem> {
-        val hands =
-            papers
-                .plus(
-                    STRANGER,
-                ).fold(listOf(emptyList<Target>())) { some, one -> some + some.map { it + one } }
+        val named = papers + STRANGER
+        val hands = named.fold(listOf(emptyList<Target>())) { some, one -> some + some.map { it + one } }
         val sorted = hands.filter { it.isNotEmpty() }.sortedBy { it.size }
         return cases.groupBy { it.sentence }.values.flatMap { rivals -> rivals.flatMap { rival(it, rivals, sorted) } }
     }
