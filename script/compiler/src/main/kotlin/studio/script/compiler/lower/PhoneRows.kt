@@ -22,7 +22,8 @@ internal class PhoneRows(
     private var hand: Turn? = null
 
     /** It came before the player took the phone up, so its minute is not the one at which the episode begins. */
-    fun cameAway(item: Item): Boolean = away.any { item.ref.line in it }
+    fun cameAway(item: Item): Boolean =
+        away.any { item.ref.line in it } || (phones != null && (item as? Item.Message)?.time?.contains(':') == false)
 
     /** What has to stand before [item], when its line belongs to another turn than the line before. */
     fun before(

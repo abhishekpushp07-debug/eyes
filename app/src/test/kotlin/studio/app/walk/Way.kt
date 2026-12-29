@@ -90,10 +90,21 @@ internal class Way(
     fun toAppOf(kind: String) =
         toApp((title.manifest.apps.firstOrNull { it.kind == kind } ?: throw Lost("No app of the kind \"$kind\"")).id)
 
+    /** A sheet that has just come up lies over it. He puts the sheet away first. */
+    private fun homeButton(): Seen {
+        val name = word("phone.home", "Home")
+        repeat(SHEETS) {
+            glass.pause(STEP)
+            glass.button(name)?.let { return it }
+            glass.back()
+        }
+        return glass.await("the home button") { button(name) }
+    }
+
     /** Home, and from there the app. */
     private fun toApp(id: AppId) {
         val app = title.app(id)
-        glass.press(glass.await("the home button") { button(word("phone.home", "Home")) })
+        glass.press(homeButton())
         glass.pause(STEP)
         glass.press(
             glass.await("the app \"${app.label}\"") {
@@ -127,6 +138,7 @@ internal class Way(
     private companion object {
         const val NONE = 0L
         const val STEP = 352L
+        const val SHEETS = 2
         const val MINUTE = 60_000L
         const val LONGEST = 6 * MINUTE
     }
