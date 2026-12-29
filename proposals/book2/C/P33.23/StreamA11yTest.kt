@@ -327,11 +327,81 @@ private fun finishTransfer(
     check(done.fuse(0, 8_000, listOf("A"), { null }) { false }.isEmpty())
 }
 
+private fun lastMinuteReturn(rate: Rate, reader: Boolean, deferred: Boolean) {
+    val run = RealtimeRun(120_000, StoryInstant(62), listOf(Cue(1, 30_000), Cue(2, 60_000), Cue(3, 62_000)))
+    val clock = SpanClock(60, run, { a, b -> "$a $b" }, {})
+    val heard = mutableListOf<String>()
+    val first = checkNotNull(run.restore(run.checkpoint(), 0))
+    val access = visit(heard)
+    var host = access.attach()
+    fun publish(owner: RealtimeRun.Host, now: Long) {
+        check(owner.tick(now) && clock.sample(owner, run.checkpoint(), false))
+        val label = checkNotNull(clock.label)
+        host.span(0, label.end, label.time == "01:01")
+        for (reveal in run.journal().filterIsInstance<Reveal>()) {
+            host.caption(reveal.item - 1L, if (reveal.item == 1) "A" else "B")
+        }
+    }
+    publish(first, 0)
+    check(first.change(30_000, Rate.DoubleTime) && first.change(70_000, Rate.Extended))
+    publish(first, 99_999)
+    check(heard == listOf("Until 01:02", "A"))
+    publish(first, 100_000)
+    val prefix = listOf("Until 01:02", "A", "Last minute", "B")
+    check(heard == prefix && first.open(100_000, 7, 8_000))
+    val gate = if (reader) 1_200L else 600L
+    val age = gate - 1
+    check(first.change(100_200, rate))
+    var now = 100_000 + age
+    val before = checkNotNull(first.fuse(now, 7))
+    check(before.remainingUnits == 48_000 - 400 - (age - 200) * rate.units)
+    fun bind(owner: RealtimeRun.Host, enabled: Boolean) =
+        host.fuseAt(0, before.prompt.initialMs, listOf("A"), enabled, { now }, { owner.prompt(it, 7)?.ageMs }) {
+            at, option -> owner.choose(at, 7, option)
+        }
+    val stale = if (deferred) emptyList() else bind(first, !reader)
+    val saved = checkNotNull(first.pause(now))
+    host.pause()
+    now += 600_000
+    val resumed = mutableListOf<String>()
+    host = checkNotNull(access.replace(resumed::add)).attach()
+    check(bind(first, !reader).isEmpty() && stale.none { it.activate() })
+    check(resumed.isEmpty() && run.checkpoint() === saved && !clock.sample(first, saved, false))
+    val next = checkNotNull(run.restore(saved, now))
+    check(next.fuse(now, 7) == before)
+    publish(next, now)
+    val cancelled = host.fuseAt(0, before.prompt.initialMs, listOf("A"), !reader, { now }, {
+        host.dismiss()
+        next.prompt(it, 7)?.ageMs
+    }) { _, _ -> error("Dismissed") }
+    check(cancelled.isEmpty() && resumed.isEmpty())
+    val buttons = bind(next, reader)
+    check(bind(first, !reader).isEmpty() && buttons.none { it.activate() })
+    val length = listOf("Length 24000")
+    check(heard == if (deferred) prefix else prefix + length)
+    check(resumed == if (deferred) length else emptyList())
+    now++
+    val manual = rate == Rate.Untimed
+    check(buttons.click(if (manual) "Let the moment pass" else "A") && buttons.none { it.activate() })
+    val decision = run.journal().filterIsInstance<Decision>().single()
+    check(decision == Decision(7, 100_000 + gate, if (manual) null else 0))
+    check(next.consume(decision) && !next.consume(decision))
+    if (manual) check(next.letPass(now)) else now += 6_000
+    repeat(2) { publish(next, now) }
+    check(heard + resumed == prefix + length + "B")
+    val edits = listOf(Edit(0, Rate.Standard), Edit(30_000, Rate.DoubleTime), Edit(70_000, Rate.Extended))
+    check(run.history() == if (rate == Rate.Extended) edits else edits + Edit(100_200, rate))
+}
+
 fun main() {
     editedFuseOnReturn()
     directorActionsOnReturn()
     miniEvening()
     oldInputsAndFreshOccurrences()
     for (reader in listOf(false, true)) for (untimed in listOf(false, true)) controllerTransfer(reader, untimed)
-    println("P33.23 JVM 4 synthetic scenarios and 4 controller returns, 3 caption occurrences, 3 effects, 600/1200 ms")
+    for (rate in Rate.entries) for (reader in listOf(false, true)) {
+        lastMinuteReturn(rate, reader, deferred = true)
+        lastMinuteReturn(rate, reader, deferred = false)
+    }
+    println("P33.23 JVM 4 scenarios, 4 controller returns, 16 last-minute returns, 600/1200 ms")
 }

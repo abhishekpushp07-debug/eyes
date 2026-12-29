@@ -28,12 +28,13 @@ successor, replay the ordered committed prefix and bind fresh buttons.
 
 Use fuseAt for a semantics action. Bind only the decision labels. Capture the
 selected director host, item and reader setting. Pass prompt(now, item).initialMs
-for the original announcement, resample prompt(at, item)?.ageMs on activation
-and call choose(at, item, option) at the same instant. Null requests the timeout
-branch even when cues remain. Keep letPass for advancing an untimed cue group.
-If announcing the length causes a synchronous rebind or dismissal, the outer
-bind returns empty. Keep the newest rows. The return tests check both pass modes,
-option zero, an expiry tie and a reader change during the announcement.
+for the original announcement. Supply prompt(at, item)?.ageMs for both binding
+and activation. An absent prompt leaves the current buttons and announcement
+position untouched. Call choose(at, item, option) at the activation instant.
+A null option requests the timeout branch even when cues remain. Keep letPass
+for advancing an untimed cue group. If sampling the prompt or announcing its
+length causes a synchronous rebind or dismissal, the outer bind returns empty.
+On a reader change bind fresh buttons and discard the previous ones.
 
 For the line sample the selected director's fuse(at, item). Feed its prompt.ageMs,
 remainingUnits, durationUnits and prompt.untimed to FuseChoice.Sample. Change
@@ -56,6 +57,14 @@ replace and bind it with the current reader setting. Four synthetic returns
 switch the reader setting at 599 or 1,199 ms of active time under DoubleTime
 and Untimed. A new press opens the gate one foreground millisecond later.
 The test also transfers the resolved prompt and rejects duplicate speech.
+
+Sixteen returns cross the last story minute after speed edits at 30 and
+70 seconds. A fuse opens under Extended and keeps its original 24-second
+announcement across a further rate selection and a ten-minute pause.
+The length is heard once, either before the pause or on the first live bind.
+A delayed bind from the paused director cannot replace the new buttons.
+The next foreground millisecond permits one decision. Replaying the caption
+prefix preserves the two equal beats and the single last-minute warning.
 
 Only the combined tests access the other proposals' internals. The 24 plans cover 12
 states per theme for PhoneSmall at 1.3. The tray reserves a synthetic 144 dp below the

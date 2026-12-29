@@ -92,10 +92,14 @@ internal class StreamA11y(
         }
 
         fun dismiss() {
-            rows = emptyList()
+            // A dismissal invalidates even a first bind still sampling its prompt.
+            rows = ArrayList(0)
         }
 
-        /** Read the selected prompt and commit at the same instant, even across a deadline. */
+        private fun canBind(occurrence: Long) = selected === this && occurrence >= 0 &&
+            (occurrence > prompt || occurrence == prompt && !resolved)
+
+        /** Verify the prompt before speaking. Read it again at the instant of activation. */
         fun fuseAt(
             occurrence: Long,
             durationMs: Long,
@@ -105,6 +109,9 @@ internal class StreamA11y(
             ageAt: (Long) -> Long?,
             submit: (Long, Int?) -> Boolean,
         ): List<Button> {
+            if (!canBind(occurrence)) return emptyList()
+            val previous = rows
+            if (ageAt(nowMs()) == null || rows !== previous) return emptyList()
             var at = 0L
             return fuse(occurrence, durationMs, options, {
                 at = nowMs()
@@ -120,13 +127,12 @@ internal class StreamA11y(
             sample: () -> Press?,
             submit: (Int?) -> Boolean,
         ): List<Button> {
-            if (selected !== this || occurrence < prompt || occurrence < 0) return emptyList()
+            if (!canBind(occurrence)) return emptyList()
             val announce = occurrence > prompt
             if (announce) {
                 prompt = occurrence
                 resolved = false
             }
-            if (resolved) return emptyList()
             val buttons = (options + pass).mapIndexed { index, label ->
                 val option = index.takeIf { it < options.size }
                 lateinit var button: Button
