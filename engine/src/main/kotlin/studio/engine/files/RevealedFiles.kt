@@ -107,11 +107,12 @@ private fun Step.shows(
     }
 }
 
+/** A folder is listed once it holds something. A [shut] one shows its name, as a locked album does, and says nothing more. */
 private fun FileDirectory.without(
     hidden: Set<FileVisibility>,
     shut: Set<String>,
 ): FileDirectory {
-    val entries = files.filterNot { it.visibleFrom in hidden || it.details.folder in shut }
-    val used = entries.mapTo(mutableSetOf()) { it.details.folder }
-    return FileDirectory(folders.filter { it.id in used }, entries)
+    val there = files.filterNot { it.visibleFrom in hidden }
+    val used = there.mapTo(mutableSetOf()) { it.details.folder }
+    return FileDirectory(folders.filter { it.id in used }, there.filterNot { it.details.folder in shut })
 }

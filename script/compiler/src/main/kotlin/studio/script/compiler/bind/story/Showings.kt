@@ -111,6 +111,35 @@ internal class Showings(
                 .map { line(episode, it) }
         }
 
+    /** Where the player first reads the name of a folder or album: its list has it as soon as it holds something. */
+    fun names(
+        story: PhoneStory,
+        door: Door,
+    ): List<StoryLine> =
+        when (door) {
+            is Door.Phone -> {
+                emptyList()
+            }
+
+            is Door.Folder -> {
+                files
+                    ?.files
+                    .orEmpty()
+                    .filter { it.details.folder == door.id }
+                    .flatMap { it.opened() }
+            }
+
+            is Door.Album -> {
+                story.episode.tables
+                    .of(photoRows)
+                    ?.value
+                    ?.photos
+                    .orEmpty()
+                    .filter { it.album == door.id }
+                    .map { line(story, it.after ?: PhoneStory.BEFORE) }
+            }
+        }
+
     private fun gated(id: AssetId): List<StoryLine> {
         val file = files?.byId?.get(id) ?: return emptyList()
         return file.opened().map { it.behind(Door.Folder(file.details.folder)) }
