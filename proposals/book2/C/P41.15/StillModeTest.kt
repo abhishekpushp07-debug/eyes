@@ -1,5 +1,13 @@
 package studio.ui.kit.motion
 
+import java.nio.file.Files
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import studio.platform.a11y.*
+import studio.platform.settings.*
+import studio.render.fx.safety.FlashPolicy
+import studio.render.fx.stream.StreamEffects
+import studio.render.fx.stream.StreamEffects.Cue
 import studio.ui.phone.motion.StillMode
 import studio.ui.phone.motion.StillMode.Cut
 import studio.ui.phone.motion.StillMode.OpacityFade
@@ -7,6 +15,74 @@ import studio.ui.phone.motion.StillMode.Original
 import studio.ui.phone.motion.StillMode.Plan
 import studio.ui.phone.motion.StillMode.Rest
 import studio.ui.phone.motion.StillMode.Token
+
+private fun replacement() {
+    val folder = Files.createTempDirectory("still")
+    val path = folder.resolve("settings")
+    val scope = CoroutineScope(Dispatchers.Unconfined + Job())
+    val input = MutableStateFlow(ComfortSnapshot())
+    val phone = ComfortPort(scope, input)
+    var cases = 0
+    try {
+        for (value in Follow.entries) for (system in listOf(null, false, true)) {
+            input.value = ComfortSnapshot(animationsOff = system)
+            val stream = StillMode.Stream()
+            val playback = StreamEffects.Playback()
+            var saved = SettingsV2(path)
+            saved.set(ReduceMotion, Follow.Off)
+            fun attach(store: SettingsStore) = stream.replace {
+                phone.reported.value.effective(ReduceMotion, store.get(ReduceMotion))
+            }
+            fun frame(host: StillMode.Stream.Host, ms: Long): StreamEffects.Frame? {
+                val motion = host.reduced() ?: return null
+                return FlashPolicy(motion, false).stage(playback, 0, Cue.WhiteOut, 200, 200 + ms)
+            }
+
+            val first = attach(saved)
+            val active = Token.entries.associateWith { checkNotNull(first.start(it, 350)) }
+            check(active.all { (token, request) -> first.sample(request) == Original(token, 350) })
+            check(frame(first, 99)?.freezeField == false)
+            saved.set(ReduceMotion, value)
+            saved = SettingsV2(path)
+            check(saved.get(ReduceMotion) == value)
+            val next = attach(saved)
+            first.detach()
+            check(first.start(Token.Tilt, null) == null && frame(first, 9000) == null)
+            val reduced = value == Follow.On || (value == Follow.System && system == true)
+            val atSwitch = checkNotNull(frame(next, 100))
+            check(atSwitch.freezeField == reduced)
+            check(atSwitch.channel(1.0) == if (reduced) 0.5 else 0.8)
+            for ((token, request) in active) {
+                check(first.sample(request) == null)
+                check(next.sample(request) == StillMode.resolve(token, if (reduced) 0 else 350, reduced))
+            }
+            val banner = checkNotNull(next.start(Token.BannerIn, 350))
+            check(next.sample(banner) == if (reduced) OpacityFade(100) else Original(Token.BannerIn, 350))
+            saved.set(ReduceMotion, Follow.System)
+            input.value = ComfortSnapshot(animationsOff = true)
+            check(frame(next, 110)?.freezeField == true)
+            input.value = ComfortSnapshot(animationsOff = false)
+            val last = attach(SettingsV2(path))
+            check(last.reduced() == false)
+            check(active.values.all { last.sample(it) is Cut })
+            check(last.sample(banner) == if (reduced) OpacityFade(100) else Cut(Rest.FinalFrame))
+            val tilt = checkNotNull(last.start(Token.Tilt, null))
+            check(last.sample(tilt) == Original(Token.Tilt, null))
+            val black = checkNotNull(frame(last, 1110))
+            check(black.freezeField && black.channel(1.0) == 0.0)
+            check(frame(last, 1109) == null)
+            check(StillMode.Stream().replace { false }.sample(tilt) == null)
+            last.detach()
+            check(last.sample(tilt) == null && last.reduced() == null)
+            cases++
+        }
+    } finally {
+        scope.cancel()
+        folder.toFile().deleteRecursively()
+    }
+    println("StillMode: $cases saved/system combinations, ${cases * 2} replacements, " +
+        "${cases * Token.entries.size} active requests")
+}
 
 fun main() {
     val durations = listOf(null, 0, 1, 99, 100, 120, 150, 151, Int.MAX_VALUE)
@@ -47,6 +123,7 @@ fun main() {
     check(cuts[Token.PreparedEntry] == Rest.FinalFrame && cuts[Token.Press] == Rest.FinalFrame)
     check(cuts.filterValues { it == Rest.Off }.keys ==
         setOf(Token.Parallax, Token.Tilt, Token.IdleTurn, Token.Grain, Token.Glitch, Token.Shake))
+    replacement()
     println("StillMode synthetic: ${route.size} tokens x ${durations.size} durations x 2 modes, " +
         "${cuts.size} cuts, ${starts.size} opacity starts, 0 original starts")
 }

@@ -1,20 +1,29 @@
 # P41.15 · Still mode
 
-Run in this directory with Kotlin 2.x and a JDK.
+From here use Kotlin 2.x, a JDK and the existing coroutines JVM jar.
 
 ```sh
-kotlinc *.kt -include-runtime -d /tmp/still.jar
-java -jar /tmp/still.jar
+kotlinc *.kt ../P41.02/Settings{V2,Migration}.kt ../P41.03/SystemComfort.kt \
+  ../P33.11/StreamEffects.kt ../P41.14/FlashBudget.kt \
+  -cp "$COROUTINES" -include-runtime -d /tmp/still.jar
+java -cp "/tmp/still.jar:$COROUTINES" studio.ui.kit.motion.StillModeTestKt
 ```
 
-At 5318a2bce38e7d2a08aaed51390d89613e977155 the ten MotionTokens properties
-use a 100 ms reduced fade except press. Prepared sheet entry also cuts. Keep
-the existing specs. Resolve at each start after P41.03 preference resolution.
-Render only opacity for fades, including banner entry. On reduction cancel
-queued movement, resolve with zero and stop tilt sampling. Typing needs the
-lexicon word. Preserve static grade and the 2D fallback.
+Keep one StillMode.Stream and one P33.11 Playback per opening. On the serial
+owner replace the host with a reader of the current P41.03 effective value and
+committed P41.02 ReduceMotion preference. Call reduced on every settings or
+phone change, including while paused. Use the result for the stage policy.
+Sample that policy at the current active time on changes. Ignore nulls from
+retired hosts. Carry animation handles and elapsed times through replacements.
+Read sample at dispatch and each frame. A cut cancels queued or active motion,
+including tilt sampling. Never restart a fade on rebind. A later relaxation
+affects new requests only. Keep the 2D fallback and static grade.
 
-The synthetic route tests the plan boundary. It excludes the historical overlay.
-Run this test alongside phone sources to avoid a kit-to-phone dependency.
-Live cancellation, sensor lifetime, a complete start-site audit, Compose frame
-recording and the mini episode remain open.
+At 5318a2bce38e7d2a08aaed51390d89613e977155 the ten MotionTokens properties
+use a 100 ms reduced fade except press. Prepared entry also cuts. Fade opacity
+only, including on banners. Use the lexicon for the typing word.
+
+The synthetic JVM test joins the settings and stream drafts without adding
+production dependencies. Run alongside phone sources to avoid a reverse kit
+dependency. The P41.14 entry clamp can still step down abruptly. Android
+cancellation, sensors, start-site coverage, frame recording and mini remain open.

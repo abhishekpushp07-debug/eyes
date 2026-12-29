@@ -16,6 +16,53 @@ internal object StillMode {
         init { require(durationMs in 1..150) }
     }
 
+    /** One serial owner per opening. Keep the animation and its elapsed time across view changes. */
+    class Stream {
+        private var current: Host? = null
+        private var moving = Any()
+        private var still = false
+
+        class Animation internal constructor(
+            internal val stream: Stream, internal val generation: Any, internal val initial: Plan
+        )
+
+        fun replace(readReduced: () -> Boolean): Host {
+            val host = Host(readReduced)
+            current = host
+            host.reduced()
+            return host
+        }
+
+        inner class Host internal constructor(private val readReduced: () -> Boolean) {
+            fun detach() {
+                if (current === this) current = null
+            }
+
+            /** Also call on preference changes while paused. Retire all prior movement in one step. */
+            fun reduced(): Boolean? {
+                if (current !== this) return null
+                val value = readReduced()
+                if (current !== this) return null
+                if (value && !still) moving = Any()
+                still = value
+                return value
+            }
+
+            fun start(token: Token, durationMs: Int?): Animation? {
+                val plan = resolve(token, durationMs, reduced() ?: return null)
+                return Animation(this@Stream, moving, plan)
+            }
+
+            /** Read at dispatch, including queued starts. A settled original never restarts. */
+            fun sample(animation: Animation): Plan? {
+                if (animation.stream !== this@Stream || reduced() == null) return null
+                val plan = animation.initial
+                if (plan is Original && animation.generation !== moving) return resolve(plan.token, 0, true)
+                return plan
+            }
+        }
+    }
+
     /** A spring has no authored duration. Pass zero when settling a running request. */
     fun resolve(token: Token, durationMs: Int?, reduced: Boolean): Plan {
         require(durationMs == null || durationMs >= 0)
