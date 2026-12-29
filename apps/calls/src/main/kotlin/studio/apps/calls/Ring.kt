@@ -5,6 +5,7 @@ import studio.engine.query.callOptions
 import studio.engine.session.CallState
 import studio.engine.session.SessionState
 import studio.engine.session.call
+import studio.engine.session.callLine
 import studio.engine.session.callScript
 import studio.kernel.ThreadId
 import studio.script.model.CallRole
@@ -44,11 +45,16 @@ internal fun SessionState.ring(title: TitlePack): Ring? {
     return Ring(title.caller(contact), ringing.video, ringOffer(), callScript?.call?.thread, callTime())
 }
 
-/** Without a choice only one thing can happen to a ring that has words behind it: somebody picks up. */
+/**
+ * Without a choice only one thing can happen to a ring that has words behind it: somebody picks up. Where the story asks
+ * about it on an ordinary sheet, the sheet decides and not the hand.
+ */
 private fun SessionState.ringOffer(): RingOffer {
     val acts = CallRole.entries.associateWith { role -> callOptions(role).map { RingAct(role, it) } }
     if (acts.values.all { it.isEmpty() }) {
-        return RingOffer(answer = callScript?.let { RingAct(CallRole.Answer) })
+        val asked = interaction?.context
+        val free = callScript != null && (asked == null || asked == callLine)
+        return RingOffer(answer = RingAct(CallRole.Answer).takeIf { free })
     }
     return RingOffer(
         interaction?.index,

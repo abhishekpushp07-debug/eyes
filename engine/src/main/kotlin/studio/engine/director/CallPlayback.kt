@@ -99,11 +99,19 @@ internal fun Playback.enqueueTurn(step: Step) {
             showCall()
         }
     }
+    val behind = step.asksBehindTheRing(this)
     enqueueWords { calls.speech.owed() }
     queue.add {
         calls.rung = true
         calls.speech.reach(pc)
+        calls.asksBehindTheRing = behind
     }
+}
+
+private fun Step.asksBehindTheRing(on: Playback): Boolean {
+    val asked = (block as? Block.NeedsChoice)?.interaction ?: return false
+    val place = world.pending.attempt(asked).context
+    return on.calls.book.onTheLine(place) != null && on.pack.callRoles(asked).isEmpty()
 }
 
 /** The line that has just been closed stays for a moment. Then the phone is free, and he is where he was. */
@@ -157,6 +165,13 @@ private fun Playback.openLine() {
     current = current.copy(focus = calls.line)
 }
 
+/** A call stands over the lock screen. It can be taken there, left and come back to, and the phone stays locked. */
+internal fun Playback.overTheLock(ctx: Ctx?): Boolean =
+    calls.line.let {
+        it != null &&
+            (it == ctx || it == current.focus)
+    }
+
 /** The ring is on the screen, over whatever is open. A question about it needs no other place. */
 internal fun Playback.asksAboutTheRing(
     interaction: Int?,
@@ -170,7 +185,8 @@ internal fun Playback.answer(
     before: Ctx?,
     ctx: Ctx?,
 ) {
-    val taken = ctx != null && ctx == calls.line && current.mode != DirectorMode.IDLE && calls.pickUp(before)
+    val decided = current.mode != DirectorMode.IDLE || calls.asksBehindTheRing
+    val taken = ctx != null && ctx == calls.line && decided && calls.pickUp(before)
     if (!taken) return
     if (fixed) endFixed(paidMs = ZERO_MS)
     waitMs = calls.speech.pause(watching?.pc, rhythm)

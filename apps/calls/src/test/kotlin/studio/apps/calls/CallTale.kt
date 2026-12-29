@@ -92,22 +92,27 @@ internal class CallTale {
         }
     }
 
+    /** Where a question stands that says nothing about the ring. */
+    enum class Sheet { InTheChat, OnTheLine }
+
     fun ringing(
         asks: Boolean,
         seconds: Int? = null,
+        sheet: Sheet? = null,
+        locked: Boolean = false,
         play: Scene.(TitleSession) -> Unit,
     ) {
         val story =
             VirtualDirector(
                 { scope, clock ->
                     val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                    TitleSession(scope, title, episode(asks, seconds), clock, dispatcher = dispatcher)
+                    TitleSession(scope, title, episode(asks, seconds, sheet, locked), clock, dispatcher = dispatcher)
                 },
                 { it.state },
             )
         story.use { time ->
             val session = time.director
-            session.intent(Intent.Unlock())
+            if (!locked) session.intent(Intent.Unlock())
             session.intent(Intent.Focus(OpContext.InThread(chat.id)))
             while (session.state.value.call !is CallState.Ringing ||
                 (asks && session.state.value.interaction == null)
@@ -130,16 +135,20 @@ internal class CallTale {
     private fun episode(
         asks: Boolean,
         seconds: Int?,
+        sheet: Sheet?,
+        locked: Boolean,
     ): EpisodePack {
         val ring = SysEvent("call.incoming", mapOf("kind" to "voice", "who" to ravi.name))
         val end = SysEvent("call.ended", mapOf("who" to ravi.name, "dur" to "0 min 20 sec"))
         val ops =
             listOfNotNull(
                 Op.Enter(OpContext.InThread(chat.id)),
-                Op.Say(ravi.id, Body.Text("Pick up")),
+                // Nobody reads a chat on a locked phone, and the story would wait for him.
+                Op.Say(ravi.id, Body.Text("Pick up")).takeUnless { locked },
                 Op.Sys(ring),
-                Op.Ask(QUESTION).takeIf { asks },
+                Op.Ask(QUESTION).takeIf { asks && sheet != Sheet.OnTheLine },
                 Op.Enter(OpContext.InThread(line.id)),
+                Op.Ask(QUESTION).takeIf { asks && sheet == Sheet.OnTheLine },
                 Op.Say(ravi.id, Body.Text(HERS.first())),
                 Op.Say(ravi.id, Body.Text(HERS[SECOND])),
                 Op.Say(ravi.id, Body.Text(HERS.last())),
@@ -158,7 +167,7 @@ internal class CallTale {
         val question = InteractionDef(Presentation.DIALOG, null, Resolution.COMMIT, "Take it?", null, options)
         val roles = JsonArray(listOf(JsonPrimitive("answer"), JsonPrimitive("decline")))
         val clock = seconds?.let { mapOf("deadline" to JsonPrimitive(it), "onTimeout" to JsonPrimitive(SECOND)) }
-        val told = JsonObject(mapOf("call" to roles) + clock.orEmpty())
+        val told = JsonObject(mapOf("call" to roles).filter { sheet == null } + clock.orEmpty())
         val direction = mapOf("choice.${ops.indexOf(Op.Ask(QUESTION))}" to told)
         val header = PackHeader(manifest.id, SeasonId("s1"), FIRST, "One", StoryDate(YEAR, FIRST, FIRST), "")
         return if (asks) EpisodePack(header, ops, listOf(question), direction = direction) else EpisodePack(header, ops)
