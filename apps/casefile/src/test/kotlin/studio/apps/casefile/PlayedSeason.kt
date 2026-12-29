@@ -36,8 +36,13 @@ import studio.testkit.Fixtures
 import studio.testkit.VirtualDirector
 import kotlin.coroutines.ContinuationInterceptor
 
-/** The compiled fixture of this phase, played by the real loader. The machine beside it says what brought each paper. */
-internal class PlayedSeason : AutoCloseable {
+/**
+ * The compiled fixture of this phase, played by the real loader. The machine beside it says what brought each paper. Each
+ * evening is [whole], or the first one stands at its first question.
+ */
+internal class PlayedSeason(
+    whole: Boolean = true,
+) : AutoCloseable {
     sealed interface Place
 
     /** A line in a conversation, by its evening and its row there. */
@@ -79,7 +84,7 @@ internal class PlayedSeason : AutoCloseable {
         session.intent(Intent.SetPace(Pace.INSTANT))
         settle()
         note(step)
-        finish()
+        if (whole) finish()
     }
 
     fun next() {
@@ -101,7 +106,8 @@ internal class PlayedSeason : AutoCloseable {
         return checkNotNull(answer).getOrThrow()
     }
 
-    private fun finish() {
+    /** Plays the evening to its end. */
+    fun finish() {
         while (step.block != Block.Ended) {
             val input = input()
             step = checkNotNull(Vm.apply(pack, step.world, input).getOrNull())
