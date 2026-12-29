@@ -164,7 +164,23 @@ internal class VoiceBusTest {
         assertFalse(bus.inUse)
     }
 
-    private fun lease() = bus.lease({ silenced++ }, { level = it }, { freed++ })
+    @Test
+    fun besideALeaseThatIsAloneMusicIsSilentAndNoLongerThanThat() {
+        for (end in listOf({ bus.pause(true) }, bus::disconnect, { policy.unplug(true).also { bus.pause(false) } })) {
+            checkNotNull(lease(alone = true))
+            policy.speaking(true)
+            assertEquals(ZERO, policy.plan(Bus.AMBIENT).gain)
+            assertEquals(FULL, policy.plan(Bus.CLIP).gain)
+            end()
+            assertEquals(FULL, policy.plan(Bus.AMBIENT).gain)
+            checkNotNull(lease())
+            policy.speaking(true)
+            val low = policy.plan(Bus.AMBIENT).gain
+            assertTrue(low > ZERO && low < HALF)
+        }
+    }
+
+    private fun lease(alone: Boolean = false) = bus.lease({ silenced++ }, { level = it }, alone) { freed++ }
 
     private fun interrupt() {
         bus.attach(slot) { gain = it }

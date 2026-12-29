@@ -50,10 +50,12 @@ internal class VoiceBus(
     fun lease(
         silence: () -> Unit,
         volume: (Float) -> Unit,
+        alone: Boolean,
         freed: () -> Unit,
     ): AutoCloseable? {
         pause(false)
         if (!policy.resumeClip() || !focus()) return null
+        policy.alone = alone
         ramp.initialize(UNITY)
         volume(level)
         return Lease(silence, volume, freed).also { lease = it }
