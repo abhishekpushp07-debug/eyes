@@ -22,16 +22,29 @@ internal const val STORY_MINOR = 2
 internal fun requiredMinor(
     interactions: Collection<InteractionDef>,
     tables: Map<String, JsonObject>,
-): Int =
-    when {
-        tables.any { it.value.isNotEmpty() } -> STORY_MINOR
-        interactions.any { question -> question.options.any { it.targets.any(Target::needsArgumentFormat) } } -> ARGUMENT_MINOR
-        else -> ORIGINAL_MINOR
-    }
+): Int {
+    if (tables.any { it.value.isNotEmpty() }) return STORY_MINOR
+    return interactions.maxOfOrNull { question ->
+        question.options.maxOfOrNull { option -> option.targets.maxOfOrNull(Target::minor) ?: ORIGINAL_MINOR }
+            ?: ORIGINAL_MINOR
+    } ?: ORIGINAL_MINOR
+}
 
-private fun Target.needsArgumentFormat(): Boolean =
-    when (this) {
-        is Target.Against -> true
-        is Target.Sequence -> openTail || items.any(Target::needsArgumentFormat)
-        else -> false
-    }
+// Exhaustive, so that a new form decides which reader it asks for.
+private fun Target.minor(): Int {
+    val own =
+        when (this) {
+            is Target.Against -> ARGUMENT_MINOR
+
+            is Target.Sequence -> if (openTail) ARGUMENT_MINOR else ORIGINAL_MINOR
+
+            is Target.Pick, is Target.Message, is Target.Pin, is Target.Hotspot, is Target.Time, is Target.File,
+            is Target.Line, is Target.Thread, is Target.App, is Target.Text, is InfoTarget, is LogRowTarget,
+            -> ORIGINAL_MINOR
+
+            is Phrase, is SetOf, is Nothing, is Details, is ControlTarget, is Moment, is Stretch, is RegionAt,
+            is ContactTarget, is SpanTarget, is DetailTarget, is ClauseTarget, is PostTarget, is CommentTarget,
+            -> STORY_MINOR
+        }
+    return maxOf(own, parts().maxOfOrNull(Target::minor) ?: ORIGINAL_MINOR)
+}

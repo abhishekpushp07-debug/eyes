@@ -12,6 +12,8 @@ import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
+import studio.script.model.ir.parts
+import studio.script.model.ir.withParts
 
 internal fun Execution.submit(input: Input.Submit): String? {
     val index = input.interaction
@@ -101,13 +103,9 @@ internal fun World.selection(
     target: Target,
     seq: Int? = null,
 ): Target? {
-    if (target is Target.Against) {
-        return Target.Against(target.claim, selection(target.target, seq) ?: return null)
-    }
-    if (target is Target.Sequence) {
-        if (target.openTail) return null
-        return Target.Sequence(target.items.map { selection(it) ?: return null })
-    }
+    if (target is Target.Against) return target.withParts { selection(it, seq) }
+    if (target is Target.Sequence && target.openTail) return null
+    if (target.parts().isNotEmpty()) return target.withParts { selection(it) }
     if (target !is Target.Message) return target.takeIf { seq == null }
     val message = message(target, seq) ?: return null
     return Target.Message(target.thread, message.searchableText())
