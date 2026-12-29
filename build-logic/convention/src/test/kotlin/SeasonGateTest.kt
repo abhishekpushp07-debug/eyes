@@ -6,6 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import studio.build.SeasonPage
 import studio.build.installSeasonGate
 import studio.build.writesSeasonReport
 
@@ -45,9 +46,29 @@ class SeasonGateTest {
         val root = studio(":seasonGate")
         // A page that the gate waited for would not come after a red report.
         assertEquals(setOf("campaign"), root.before("seasonGate"))
+        // A page about packs of yesterday would say passed for a season that nobody has compiled since.
+        assertEquals(setOf("compileTitles"), root.before("seasonPage"))
         for (task in listOf("campaign", "seasonGate").map(root.tasks::getByName)) {
             assertEquals(setOf("seasonPage"), task.finalizedBy.getDependencies(task).map { it.name }.toSet())
         }
+    }
+
+    /** A stand-in for season_report.py: it writes down what it was asked and ends as it is told. */
+    @Test
+    fun theBuildIsGreenOnlyWhenThePageEndsWithZero() {
+        val page = studio("seasonGate").tasks.getByName("seasonPage") as SeasonPage
+        val tool = temp.newFolder("tools", "book3").resolve("season_report.py")
+        val asked = temp.root.resolve("asked")
+        val words = mapOf(0 to "", 1 to "The season is not finished", 2 to "The season waits", 7 to "The season is not finished")
+        for ((code, said) in words) {
+            tool.writeText("import sys\nopen('asked', 'w').write(' '.join(sys.argv[1:]))\nsys.exit($code)\n")
+            val error = runCatching { page.print() }.exceptionOrNull()
+            assertEquals("$code", said, error?.message.orEmpty().substringBefore('.'))
+            assertEquals("build/titles/p75", asked.readText())
+        }
+        val debts = temp.newFolder("build", "reports", "season").resolve("debt.json").apply { writeText("{}") }
+        runCatching { page.print() }
+        assertEquals("build/titles/p75 ${debts.path}", asked.readText())
     }
 
     @Test

@@ -58,6 +58,17 @@ tasks.register<Test>("seasonCampaign") {
     include(seasonCampaignClass)
     systemProperty("studio.title", providers.gradleProperty("studio.title").getOrElse("p75"))
     systemProperty("studio.seasons", providers.gradleProperty("studio.seasons").getOrElse("10000"))
+    val engine =
+        providers.exec {
+            workingDir(rootDir)
+            commandLine("python3", "tools/book3/season_reports.py", "--engine")
+        }
+    systemProperty(
+        "studio.engine",
+        engine.standardOutput.asText
+            .get()
+            .trim(),
+    )
     val report = rootProject.layout.buildDirectory.file("reports/season/campaign.json")
     outputs.file(report)
     outputs.upToDateWhen { false }

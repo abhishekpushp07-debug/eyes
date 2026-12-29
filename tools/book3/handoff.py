@@ -14,20 +14,22 @@ import pockets as orders
 
 ROOT = Path(__file__).resolve().parents[2]
 PHASES = range(51, 76)
-FIELDS = 6  # id, status, commit, date, checks, notes
+CREWS = range(1, 16)
+HEAD = ["id", "status", "commit", "date", "checks", "notes"]
 FREE = "not begun"
 # The marks of decision 16, in the order in which a pocket comes nearer to done.
 MARKS = ("done", "built", "pending-device", "pending-live", "pending-story", "pending-build", "blocked", "waiting", FREE)
 NEEDS = {"built": "a second reader", "pending-device": "a phone", "pending-live": "an account, a server or people", "pending-story": "the story",
          "pending-build": "an Android build", "blocked": "a decision", "waiting": "a pocket before it", FREE: "somebody who builds it"}
-RUN = ("JVM", "SIM", "SHOT", "BUILD", "TOOL", "DEV", "LIVE")
+# A row speaks of a check when it names the kind, or the test itself.
+NAMED = {"JVM": r"\w+Test\b", "TOOL": r"\bunittest\b|\btest_\w+"}
 DIFFERS = re.compile(r"\bDiffers: ([^\n]+)")
 
 
 def silent(pocket, row):
     """The kinds of check that a done pocket orders and its row says nothing about."""
-    ordered = dict.fromkeys(check["kind"] for check in pocket["checks"] if check["kind"] in RUN)
-    return [kind for kind in ordered if not re.search(rf"\b{kind}\b", row["checks"])]
+    ordered = dict.fromkeys(check["kind"] for check in pocket["checks"])
+    return [kind for kind in ordered if not re.search(rf"\b{kind}\b|{NAMED.get(kind, kind)}", row["checks"] or "")]
 
 
 def compare(pockets, rows):
@@ -48,9 +50,9 @@ def compare(pockets, rows):
     return {key: marks.get(key, FREE) for key in known}, faults
 
 
-def page(pockets, rows, marks, faults):
+def page(rows, marks, faults):
     used = [mark for mark in MARKS if mark in marks.values()]
-    by_phase = {phase: Counter(marks[pocket["id"]] for pocket in pockets if pocket["phase"] == phase) for phase in PHASES}
+    by_phase = {phase: Counter(mark for key, mark in marks.items() if key.startswith(f"P{phase}.")) for phase in PHASES}
     whole = Counter(marks.values())
     lines = ["# Book 3: planned and built", "", "Made by `tools/book3/handoff.py` from the work orders and the ledgers. Do not edit it: run it again.", ""]
     lines += [f"{len(marks)} pockets are ordered. " + ", ".join(f"{whole[mark]} {mark}" for mark in used) + ".", ""]
@@ -83,16 +85,23 @@ def spans(keys):
 def load(root):
     folder, pockets, faults, rows = root / "docs/book3", [], [], []
     for phase in PHASES:
-        path = folder / f"phase-{phase}.md"
-        if path.is_file():
-            pockets += orders.parse(path, path.name)[0]
-        else:
-            faults.append(f"phase {phase}: has no work orders in this tree")
-    for path in sorted(folder.glob("ledger/s*.csv")):
-        with path.open(newline="", encoding="utf-8") as lines:
-            for row in csv.DictReader(lines):
-                if len(row) != FIELDS or None in row.values():
-                    faults.append(f"{path.name}: {row['id']} needs {FIELDS} fields. A comma in a field needs quotes around the field")
+        found = [pocket for path in sorted(folder.glob(f"phase-{phase}*.md")) for pocket in orders.parse(path, path.name)[0]]
+        pockets += found
+        if (count := len({pocket["id"] for pocket in found})) < orders.WHOLE:
+            faults.append(f"phase {phase}: has {count} of {orders.WHOLE} work orders in this tree")
+    for crew in CREWS:
+        path = folder / f"ledger/s{crew:02d}.csv"
+        if not path.is_file():
+            faults.append(f"{path.name}: is not in this tree, so nothing its crew has built is counted")
+            continue
+        with path.open(newline="", encoding="utf-8", errors="replace") as lines:
+            table = csv.DictReader(lines)
+            if table.fieldnames != HEAD:
+                faults.append(f"{path.name}: its first line must be {','.join(HEAD)}")
+                continue
+            for row in table:
+                if len(row) != len(HEAD) or None in row.values():
+                    faults.append(f"{path.name}: {row['id']} needs {len(HEAD)} fields. A comma in a field needs quotes around the field")
                 rows.append(row)
     return pockets, rows, faults
 
@@ -104,7 +113,7 @@ def main(argv):
     if argv == ["--check"]:
         print("\n".join(faults) or f"{len(marks)} pockets, no fault")
         return 1 if faults else 0
-    print(page(pockets, rows, marks, faults), end="")
+    print(page(rows, marks, faults), end="")
     return 0
 
 
