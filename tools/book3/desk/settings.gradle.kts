@@ -17,7 +17,7 @@ rootProject.name = "studio-desk"
 rootProject.projectDir = root
 rootProject.buildFileName = "tools/book3/desk/root.gradle.kts"
 
-for (path in listOf("kernel", "script:model", "script:compiler", "script:cli", "engine", "sim", "testkit")) {
+for (path in listOf("kernel", "script:model", "script:compiler", "script:cli", "engine", "sim", "testkit", "panel")) {
     include(":$path")
     project(":$path").projectDir = root.resolve(path.replace(':', '/'))
 }

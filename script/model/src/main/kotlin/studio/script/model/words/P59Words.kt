@@ -240,14 +240,14 @@ public object P59Words {
             WORD_FITS to Line("{word} poora baithta hai", "{word} पूरा बैठता है", "{word} covers it exactly"),
             WORD_LONG to
                 Line(
-                    "{word} {count} akshar lamba hai",
-                    "{word} {count} अक्षर लंबा है",
+                    "{word}: {count} akshar zyada",
+                    "{word}: {count} अक्षर ज़्यादा",
                     "{word} is too long by {count}",
                 ),
             WORD_SHORT to
                 Line(
-                    "{word} {count} akshar chhota hai",
-                    "{word} {count} अक्षर छोटा है",
+                    "{word}: {count} akshar kam",
+                    "{word}: {count} अक्षर कम",
                     "{word} is too short by {count}",
                 ),
             THIS_BAR to Line("Yeh patti chuno", "यह पट्टी चुनो", "Use this bar"),
