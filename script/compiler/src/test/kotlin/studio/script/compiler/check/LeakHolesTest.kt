@@ -95,6 +95,16 @@ internal class LeakHolesTest {
     }
 
     @Test
+    fun aGroupHasMoreThanOneReader() {
+        val group = "@ GROUP · Yard\n08:55 Rask: Hi.\n08:56 Tove: Hi.\n09:00 ME: $nine\n"
+        val other = "@ Runa\n09:05 ME: $ten\n"
+        val told = listOf("yard, \"Nine sharp\"", "runa, \"Ten past\"")
+        val bind = tool(second = "targets = ['contact(runa)']").replace("at = 'Rask'", "at = 'Runa'")
+        val over = window("tove").replace("over = ['tove']", "over = ['yard']")
+        assertEquals(1, leaks(group + other + back.replace("Rask", "Runa"), told, over, bind).size)
+    }
+
+    @Test
     fun whatIsNotProvenIsSaid() {
         val asks =
             List(FLAGS) {

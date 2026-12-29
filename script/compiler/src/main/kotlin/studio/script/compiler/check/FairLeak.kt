@@ -108,7 +108,7 @@ internal class FairLeak(
             .map { it.person }
             .toSet()
 
-    /** The right option names the one who got that version, or the message itself, and no wrong one does. */
+    /** The right options name everybody who got that version, or the message itself, and no wrong one does. */
     private fun answers(
         copy: Speech,
         question: InteractionDef?,
@@ -116,14 +116,17 @@ internal class FairLeak(
         val options = question?.options.orEmpty()
         val (right, wrong) = options.partition { it.result == ChoiceResult.RIGHT }
         val fair = right.all { it.names(copy) } && wrong.none { it.names(copy) }
-        val people = options.all { it.targets.isNotEmpty() && it.targets.all { on -> on is ContactTarget } }
-        val messages = options.all { it.targets.isNotEmpty() && it.targets.all { on -> on is Target.Message } }
+        val missed = readers(copy).filter { who -> right.none { ContactTarget(who) in it.targets } }
         return when {
             !fair -> "The right option has to be the one who got these words, and no other"
-            !people && !messages -> "Every option has to name a person, or every option one of his messages"
+            options.all { it.isAll<Target.Message>() } -> null
+            !options.all { it.isAll<ContactTarget>() } -> MIXED
+            missed.isNotEmpty() -> "${missed.joinToString()} got these words too and is no right option"
             else -> null
         }
     }
+
+    private inline fun <reified T : Target> OptionDef.isAll(): Boolean = targets.isNotEmpty() && targets.all { it is T }
 
     private fun OptionDef.names(copy: Speech): Boolean =
         targets.any { target ->
@@ -141,6 +144,7 @@ internal class FairLeak(
 
     private companion object {
         const val ONE = 1
+        const val MIXED = "Every option has to name a person, or every option one of his messages"
 
         /** shortcut: becomes STORY_LEAK_UNFAIR when the kernel has it. */
         val UNFAIR = ProblemCode.STORY_WATCH_UNFAIR

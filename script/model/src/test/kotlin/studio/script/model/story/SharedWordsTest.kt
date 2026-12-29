@@ -71,6 +71,12 @@ internal class SharedWordsTest {
     fun capitalsWithASign() = assertEquals(1, shared("ÉTÉ LÀ", "été là").size)
 
     @Test
+    fun aJoinerIsNoLetter() = assertEquals(1, sharedWords("क्\u200Dया हुआ", "क्या हुआ").size)
+
+    @Test
+    fun twoLettersWithTwoSignsTellNothing() = assertEquals(emptyList(), sharedWords("पिता!", "मेरे पिता?"))
+
+    @Test
     fun aSingleShortWordIsNoTraceAndALongOneIs() {
         assertEquals(emptyList(), shared("fine ok", "ok bye"))
         assertEquals(emptyList(), shared("", "anything at all"))
