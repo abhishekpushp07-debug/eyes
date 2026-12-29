@@ -5,8 +5,7 @@ From this folder with Kotlin 2.x and JDK 17+, run
 ```sh
 set -eu
 out=$(mktemp -d)
-kotlinc ../P40.02/Interaction.kt ../P40.02/Skill.kt ../P40.04/SkillBook.kt \
-  ../P40.05/CoachPolicy.kt *.kt -d "$out/test.jar"
+kotlinc ../P40.02/Interaction.kt ../P40.02/Skill.kt ../P40.04/SkillBook.kt *.kt -d "$out/test.jar"
 kotlin -classpath "$out/test.jar" studio.ui.phone.ReturningPlayerTestKt
 ```
 
@@ -18,9 +17,28 @@ the restore record on explicit forget. Use the restored title only. A present
 book, including an empty one, takes precedence. Missing-book skills remain
 a view over the P40.04 book. This avoids recording unobserved answers or
 demonstrations. Keep this view until a full forget or profile replacement.
-Pass the primary skill once per question. Run book operations and claims
-on the serialized guide owner, off the render thread. P40.05 applies timing
-and urgency. An already demonstrated skill remains suppressed.
+
+Call `player.open(book, interaction)` once per question. It selects the same
+primary as P40.08 regardless of the right option. A host with the primary
+already resolved can pass it directly. A decision still has a primary skill.
+Only scored questions with an alternative get a structural hint.
+
+Retain one P40.05 policy per prompt in surfaces. The phone has no dependency
+on surfaces. Evaluate on the serialized guide owner, off the render thread.
+
+```kotlin
+prompt.active && policy.visible(context, prompt.available, prompt.returning) {
+    prompt.claim(context.stuck)
+}
+```
+
+Send a settings replay to `prompt.showAgain()` while open. This clears shown
+flags across this player's titles. An untouched returning prompt can now
+show the mark from level two. Its allowance and any previous dismissal
+stay fixed. Use `book.showAgain()` between prompts. Close both the prompt
+and policy on exit. For a full reset, call `player.forget(book)` on the same
+owner so existing prompt callbacks retire. Other owners do not share that
+in-memory lifetime. Supply the current guidance level each frame.
 
 The P40.12 hub owns the install receipt independently of both reset paths.
 Persisting inferred knowledge across process death, restoring the actual

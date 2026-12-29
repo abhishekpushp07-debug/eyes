@@ -1,11 +1,11 @@
 package studio.ui.phone.guide
 
 import studio.script.model.Skill
-import studio.surfaces.guide.CoachContext
-import studio.surfaces.guide.CoachPolicy
+import studio.script.model.guidance.Interaction
+import studio.script.model.of
 
 /** One player across title handles. Only a missing book permits inference from completed episodes. */
-internal class ReturningPlayer(
+class ReturningPlayer(
     bookPresentAtImport: Boolean,
     finishedEpisodes: Set<Int>,
     skillsUsed: (Int) -> Set<Skill>
@@ -26,21 +26,46 @@ internal class ReturningPlayer(
         generation = Any()
     }
 
-    /** Called once per open occurrence with the primary skill, on the serialized guide owner. */
+    fun open(book: SkillBook, interaction: Interaction) = open(book, Skill.of(interaction).first())
+
+    /** Called once per open occurrence on the serialized guide owner. */
     fun open(book: SkillBook, primary: Skill): Prompt {
         val (history, firstUse) = book.begin(primary)
         val known = primary in history.known || primary in inferred
-        val ticket = generation
-        return Prompt(firstUse && !known) { policy, context ->
-            generation === ticket && policy.visible(
-                context, firstTime = primary !in history.demonstrated, returning = known,
-                claim = { book.claim(primary, context.stuck) }
-            )
-        }
+        return Prompt(book, primary, firstUse && !known, known, primary in history.demonstrated)
     }
 
-    class Prompt(val firstUse: Boolean, private val evaluate: (CoachPolicy, CoachContext) -> Boolean) {
-        private val policy = CoachPolicy {}
-        fun visible(context: CoachContext) = evaluate(policy, context)
+    /** Surfaces owns timing, urgency and dismissal. The phone owns the durable claim. */
+    inner class Prompt internal constructor(
+        private val book: SkillBook,
+        val primary: Skill,
+        val firstUse: Boolean,
+        val returning: Boolean,
+        private var demonstrated: Boolean
+    ) {
+        private val ticket = generation
+        private var closed = false
+        private var claimed = false
+        val active get() = !closed && ticket === generation
+        val available get() = active && !claimed && !demonstrated
+
+        fun claim(stuck: Int): Boolean {
+            require(stuck in 0..3)
+            if (!available || (returning && stuck < 2)) return false
+            claimed = book.claim(primary, stuck)
+            return claimed
+        }
+
+        /** Reset the player's shown flags without spending another allowance or replaying this mark twice. */
+        fun showAgain(): Boolean {
+            if (!active) return false
+            book.showAgain()
+            demonstrated = false
+            return true
+        }
+
+        fun close() {
+            closed = true
+        }
     }
 }
