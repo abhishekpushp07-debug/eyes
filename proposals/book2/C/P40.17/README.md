@@ -1,27 +1,37 @@
 # P40.17 · Beginner policy
 
-From this folder with Kotlin 2.x and JDK 17+, point STUDIO at the eyes checkout
-5318a2bce38e7d2a08aaed51390d89613e977155 and run
+From here with Bash, Kotlin 2.x, JDK 17+ and STUDIO pointing at the eyes checkout
+5318a2bce38e7d2a08aaed51390d89613e977155, run
 
-```sh
+```bash
 set -eu
 out=$(mktemp -d)
-kernel="$STUDIO/kernel/src/main/kotlin/studio/kernel"
-kotlinc "$kernel/Rng.kt" "$kernel/Hash.kt" ../P40.02/Interaction.kt *.kt -d "$out/test.jar"
+kernel="$STUDIO/kernel/src/main/kotlin/studio"
+ui="$STUDIO/surfaces/src/main/kotlin/studio/surfaces"
+kotlinc "$kernel"/kernel/{Rng,Hash,Lexicon,Log}.kt "$kernel"/logging/{MissingKeyLog,Log}.kt \
+  "$STUDIO/script/model/src/main/kotlin/studio/script/model/LexKeys.kt" \
+  "$ui/card/HintSheet.kt" "$ui/tool/ToolFallback.kt" ../P40.02/{Interaction,Skill}.kt \
+  ../P40.05/CoachPolicy.kt ../P40.07/StuckLevel.kt ../P40.09/HintWords.kt \
+  ../P40.10/HintLadder.kt ../P40.14/HelpStats.kt *.kt -d "$out/test.jar"
 kotlin -classpath "$out/test.jar" studio.sim.BeginnerCampaignTestKt
 ```
 
-Create one policy per episode using the campaign RNG fork. Supply a stable
-candidate order, the effective miss limit, director wait and P40.10 steps
-available after that wait. Use zero misses where there is no limit or no
-binding. Keep Level 0 options available. A null form denotes a decision.
-Supply `isCurrent` using the original occurrence's identity, even across
-resets to the same question. Serialize callbacks with replacement and verify the occurrence
-in the writer. Read live options after the final accepted step. Reject a stale occurrence,
-unconfirmed move or failed answer. A failed check fails the run. Count each
-successful visit once in observer order, retaining ordinals for repeated
-written hints. The test prints a deterministic synthetic top twenty.
+Only this synthetic test combines the surface, engine and simulator drafts.
+Use an episode RNG fork, stable candidate order, effective miss limit and
+eligible ladder after the director wait. Keep unbound tools playable with
+zero misses and Options. A decision uses a null form, empty ladder, zero
+misses and zero wait. The robot chooses directly.
 
-P11.05 move wiring, authoritative writer receipts, P35.16 bound episodes,
-engine stop checks and the real campaign-beginner.md remain open. This probe
-uses only neutral IDs and does not establish title coverage or gate results.
+Serialize sends with replacement. Check occurrence identity on the writer
+and in isCurrent, including after resets to equal IDs. Supply current options
+only after the last accepted hint. Reject any unconfirmed move or answer.
+
+Use one BeginnerCounts per campaign revision. For each completed episode
+match the ordered route against P40.14, then call recordEpisode with the run
+index and the completed receipts. Repeated written steps keep their ordinals.
+Invalid rows reject the entire batch. Record each run and episode pair once.
+Use shares() for the developer report.
+
+The test taps each ladder request twice, checks one Search demonstration
+per synthetic season and prints a top twenty. P11.05, trusted writer wiring,
+P35.16 bound episodes, engine stop checks and campaign-beginner.md remain open.

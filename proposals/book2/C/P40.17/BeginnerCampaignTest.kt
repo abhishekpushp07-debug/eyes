@@ -1,5 +1,18 @@
 package studio.sim
 
+import studio.engine.query.HelpStats
+import studio.engine.query.StuckFacts
+import studio.script.model.Skill
+import studio.script.model.guidance.Interaction
+import studio.script.model.lexicon.KindWord
+import studio.script.model.lexicon.PlaceWord
+import studio.script.model.of
+import studio.surfaces.guide.CoachContext
+import studio.surfaces.guide.CoachPolicy
+import studio.surfaces.guide.HintLadder
+import studio.surfaces.guide.HintPlace
+import studio.surfaces.guide.ShapeHint
+import studio.surfaces.tool.ToolFallback
 import studio.kernel.Rng
 import studio.script.model.guidance.Interaction.Form
 import studio.sim.policy.BeginnerCounts
@@ -14,6 +27,8 @@ private val scored = Question(
     3, 12_000, ladder
 )
 
+private val decision = Question(Site(1, 0), null, emptyList(), 0, 0, emptyList())
+
 private fun failures() {
     fun attempt(q: Question = scored, offers: List<Option> = choices, reject: Move? = null) {
         val result = runCatching { BeginnerPolicy(Rng(7)).answer(q, { it != reject }, { true }) { offers } }
@@ -25,8 +40,8 @@ private fun failures() {
     attempt(offers = choices.take(1))
     attempt(scored.copy(candidates = scored.candidates + Candidate(4, Form.Pin, true)))
     attempt(offers = choices + Option(8, false))
-    attempt(scored.copy(form = null), choices + Option(8, false))
-    attempt(scored.copy(form = null), emptyList())
+    attempt(decision, choices + Option(8, false))
+    attempt(decision, emptyList())
     attempt(reject = Move.Miss(4))
     attempt(reject = Move.Wait(12_000))
     attempt(reject = Move.Hint(1, Step.Written))
@@ -56,50 +71,168 @@ private fun replacements() {
     }
 }
 
-fun main() {
-    failures()
-    replacements()
+private fun invalidReceipts() {
+    val counts = BeginnerCounts()
+    val next = scored.copy(occurrence = 1)
+    val first = BeginnerCounts.Receipt(scored.site, 0, 3, 12_000, ladder, true)
+    val second = first.copy(occurrence = 1)
+    fun record(vararg receipts: BeginnerCounts.Receipt) =
+        counts.recordEpisode(0, 1, listOf(scored, next), receipts.toList())
+    check(runCatching { record(first) }.exceptionOrNull() is IllegalArgumentException)
+    for (bad in listOf(
+        first, second.copy(site = Site(2, 1)), second.copy(occurrence = 2), second.copy(misses = 2),
+        second.copy(elapsedMs = 11_999), second.copy(optionsUsed = false), second.copy(steps = ladder.drop(1))
+    )) check(runCatching { record(first, bad) }.exceptionOrNull() is IllegalArgumentException)
+    for (q in listOf(
+        scored.copy(ladder = ladder + Step.Options), scored.copy(missLimit = -1),
+        scored.copy(waitMs = -1), decision.copy(ladder = listOf(Step.Options))
+    )) {
+        val row = first.copy(site = q.site, misses = q.missLimit, elapsedMs = q.waitMs,
+            steps = if (q.form == null) emptyList() else q.ladder)
+        check(runCatching { counts.recordEpisode(0, 1, listOf(q), listOf(row)) }
+            .exceptionOrNull() is IllegalArgumentException)
+    }
+    check(counts.shares().isEmpty())
+    record(first, second)
+    check(runCatching { record(first, second) }.exceptionOrNull() is IllegalArgumentException)
+    check(counts.shares().getValue(scored.site) == BeginnerCounts.Share(2, 2))
+}
+
+private val logRow = Interaction(Interaction.Kind.Search, setOf(Form.LogRow))
+private val logHint = ShapeHint(KindWord.WrittenLine, place = HintPlace(3, "A", PlaceWord.Conversation, "C"))
+
+/** Exercise the actual ladder request gate, including a second tap on every retired page. */
+private fun take(
+    sheet: HintLadder, stats: HelpStats, visit: HelpStats.Visit, now: Long, facts: StuckFacts, move: Move.Hint
+) {
+    var sent = 0
+    val page = checkNotNull(sheet.page(facts) { hint ->
+        check(++sent == 1 && hint.interaction == visit.interaction && hint.occurrence == visit.occurrence)
+        check(hint.ordinal == move.ordinal && hint.kind.name == move.step.name)
+        stats.accept(visit, hint.ordinal, HelpStats.Kind.valueOf(hint.kind.name), now).also { check(it) }
+    })
+    val tap = checkNotNull(page.request)
+    tap()
+    tap()
+    check(sent == 1)
+}
+private fun play(
+    q: Question, policy: BeginnerPolicy, stats: HelpStats, start: Long, shown: MutableSet<Skill>
+): Int {
+    val visit = HelpStats.Visit(q.site.interaction, q.occurrence)
+    check(stats.open(visit, start))
+    val bound = q.candidates.isNotEmpty()
+    val sheet = HintLadder(
+        visit.interaction, visit.occurrence, listOf("W1", "W2"), logHint.takeIf { bound }, bound,
+        if (bound) ToolFallback.AfterMisses(3) else ToolFallback.Always, prompt = q
+    )
+    var facts = StuckFacts(0, 0, 0, 0, 0)
+    var answer: Int? = null
+    var coached = false
+    policy.answer(q, { move ->
+        when (move) {
+            is Move.Miss -> {
+                check(move.id == 4 && facts.waitingMs == 0L)
+                facts = facts.copy(misses = facts.misses + 1)
+            }
+            is Move.Wait -> {
+                check(facts.misses == q.missLimit && facts.waitingMs == 0L)
+                facts = facts.copy(waitingMs = move.ms)
+                if (bound) coached = coach(shown, move.ms)
+            }
+            is Move.Hint -> {
+                check(facts.waitingMs == q.waitMs)
+                take(sheet, stats, visit, start + facts.waitingMs, facts, move)
+                facts = facts.copy(hintSteps = facts.hintSteps + 1)
+            }
+            is Move.Choose -> {
+                check(q.form == null || choices.single { it.id == move.id }.acceptable)
+                check(stats.answer(visit, start + facts.waitingMs, facts.misses, q.form != null, coached))
+                sheet.close()
+                answer = move.id
+            }
+        }
+        true
+    }, { answer == null }) {
+        check(q.form == null || sheet.page(facts) { error("Unexpected request") }?.remaining == 0)
+        choices
+    }
+    return checkNotNull(answer)
+}
+
+private fun coach(shown: MutableSet<Skill>, waited: Long): Boolean {
+    val primary = Skill.of(logRow).first()
+    check(primary == Skill.Search)
+    var count = 0
+    val coach = CoachPolicy { count++ }
+    val eligible = primary !in shown
+    repeat(2) {
+        check(coach.visible(CoachContext(waited, stuck = 3), eligible) { shown.add(primary) } == eligible)
+    }
+    coach.close()
+    check(count == if (eligible) 1 else 0)
+    return eligible
+}
+
+private fun commit(run: Int, stats: HelpStats, route: List<Question>, counts: BeginnerCounts) {
+    check(stats.matches(stats.episode, route.map { HelpStats.Visit(it.site.interaction, it.occurrence) }))
+    val receipts = stats.questions().map { (visit, row) ->
+        BeginnerCounts.Receipt(
+            Site(stats.episode, visit.interaction), visit.occurrence, row.misses, row.elapsedMs,
+            row.steps.map { Step.valueOf(it.name) }, row.optionsUsed
+        )
+    }
+    val totals = stats.totals()
+    check(totals.options == 4 && totals.misses == 9L && totals.elapsedMs == 48_000L)
+    check(totals.coaches == if (stats.episode == 1) 1 else 0)
+    check(totals.steps.values.sum() == 16 && totals.steps[HelpStats.Kind.Options] == 4)
+    counts.recordEpisode(run, stats.episode, route, receipts)
+}
+
+internal fun beginnerCampaign(seasons: Int): BeginnerCounts {
     val counts = BeginnerCounts()
     val decisions = mutableSetOf<Int>()
     val answers = mutableSetOf<Int>()
     val root = Rng(40_017)
-    repeat(6_000) { run ->
+    repeat(seasons) { run ->
         val season = root.fork(run.toString())
+        val shown = mutableSetOf<Skill>()
         var carry = 0
         for (episode in 1..6) {
+            val stats = HelpStats(episode)
             val policy = BeginnerPolicy(season.fork(episode.toString()))
-            val decision = scored.copy(site = Site(episode, 0), form = null)
-            val steps = policy.answer(decision, { move ->
-                check(move is Move.Choose)
-                decisions += move.id
-                carry = (carry + move.id) % 3
-                true
-            }, { true }) { choices }
-            check(steps.isEmpty())
-            counts.record(decision.site, steps)
+            val statsDecision = decision.copy(site = Site(episode, 0))
+            val route = mutableListOf(statsDecision)
+            val selected = play(statsDecision, policy, stats, 0, shown)
+            decisions += selected
+            carry = (carry + selected) % 3
             for (id in listOf(1, 2, 3, 4 + carry)) {
                 val levelZero = id == 2
                 val q = scored.copy(
                     site = Site(episode, id), missLimit = if (levelZero) 0 else 3,
                     candidates = if (levelZero) emptyList() else scored.candidates,
-                    ladder = if (levelZero) listOf(Step.Options) else ladder
+                    ladder = if (levelZero) listOf(Step.Options) else ladder,
+                    occurrence = route.size.toLong()
                 )
-                val accepted = mutableListOf<Move>()
-                val receipts = policy.answer(q, { accepted.add(it) }, { true }) {
-                    check(accepted.last() == Move.Hint(q.ladder.lastIndex, Step.Options))
-                    choices
-                }
-                val expected = List(q.missLimit) { Move.Miss(4) } + Move.Wait(12_000) +
-                    q.ladder.mapIndexed { i, step -> Move.Hint(i, step) }
-                check(accepted.dropLast(1) == expected && receipts == q.ladder)
-                val answer = (accepted.last() as Move.Choose).id
-                check(answer in 8..9)
-                answers += answer
-                counts.record(q.site, receipts)
+                answers += play(q, policy, stats, (route.size - 1L) * q.waitMs, shown)
+                route += q
             }
+            commit(run, stats, route, counts)
         }
+        check(shown == setOf(Skill.Search))
     }
     check(decisions == setOf(7, 8, 9) && answers == setOf(8, 9))
+    return counts
+}
+
+fun main() {
+    failures()
+    replacements()
+    invalidReceipts()
+    val counts = beginnerCampaign(6_000)
+    val shares = counts.shares()
+    check(shares.values.sumOf { it.visits } == 180_000)
+    check(shares.values.sumOf { it.lastSteps } == 144_000)
     for (episode in 1..6) {
         check(counts.steps(Site(episode, 0)).isEmpty())
         check(counts.steps(Site(episode, 1)).values.toList() == List(5) { 6_000 })
@@ -108,6 +241,7 @@ fun main() {
     val top = counts.topTwenty()
     check(top.size == 20 && top.first() == Site(1, 1) to 6_000 && top[18].second < 6_000)
     println("P40.17 synthetic only · 6000 seasons · 36000 decisions · 144000 scored answers · 12 negatives · 11 resets")
+    println("576000 accepted hints with repeat taps · 6000 Search demonstrations · 13 rejected receipt joins")
     println("| Episode | Interaction | Last step |")
     println("| --- | --- | --- |")
     for ((site, total) in top) println("| ${site.episode} | ${site.interaction} | $total |")
