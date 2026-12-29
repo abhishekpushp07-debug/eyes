@@ -35,7 +35,7 @@ internal class PageFaces(
     private val pins = feed.kept.map { it.line.keep }.toSet()
     private val now = (posts + feed.stories).flatMap { it.comments + it }.associateBy { it.id }
 
-    // What stands now comes last and wins over what he kept of it.
+    // Both the standing one and the one he kept may carry the comment. Whoever still has comments has a page, and it is the same.
     private val hosts =
         (feed.kept + posts + feed.stories).flatMap { on -> on.comments.map { it.line.place to on } }.toMap()
 
