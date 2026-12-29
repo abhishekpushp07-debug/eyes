@@ -1,0 +1,2 @@
+id,status,commit,date,checks,notes
+P68.01,built,4405b9ce5,2026-12-29,JVM FloorPlanTest 5 PlaceRefTest 4,ktlint detekt genericity purity clean; second reader open

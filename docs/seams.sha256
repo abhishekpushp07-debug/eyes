@@ -25,7 +25,7 @@ save-format engine/src/main/kotlin/studio/engine/save/SavedJournal.kt db62db170a
 script script/compiler/src/main/kotlin/studio/script/compiler/lex/Lexer.kt 9643308f2382758aaca12eb30b785a5b5952d4d0cc011967ec45a950097017d9
 script script/compiler/src/main/kotlin/studio/script/compiler/sem/DefaultGrammar.kt 8b0d17ce4cb46b587f3e07e23005210e708a81751cd98cfba471dce259a81871
 script script/compiler/src/main/kotlin/studio/script/compiler/sem/EventGrammar.kt 01b0150a4d7ea1783e624d3179629db0d32e20f2050a1faa848b57dd484cea8f
-script script/model/src/main/kotlin/studio/script/model/Vocab.kt 09ef597b61f91ed30c965deff50de3e8f3c18a963b644bed35d6bc3093674a64
+script script/model/src/main/kotlin/studio/script/model/Vocab.kt d0541dbea4f971a197a4598bde110b6560facaedb0528af1ab3458d63126001f
 selectors engine/src/main/kotlin/studio/engine/query/Selectors.kt 708feac46ddfd6ca2e8ef92358ea33a8d42d9b2d1487b415ba70d5ba8aff8b62
 selectors engine/src/main/kotlin/studio/engine/session/SessionState.kt f039babff285f8fa0ed98edc0d7f6ead28e904d26f4d2b0a4a03d403a943e3c9
 session-input engine/src/main/kotlin/studio/engine/vm/Input.kt c86e82b61ea281dfeaeca78f950dff4df95ed0d0bedde8e305ff2fc0ef23cf16
