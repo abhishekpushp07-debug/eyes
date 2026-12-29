@@ -98,10 +98,14 @@ never reads it. Remove abandoned scratch only after all writers have stopped.
 The test uses a separate local JVM to check contention and abrupt process loss.
 This does not recover partial external writes or fence independent orphan writers.
 
-Inside the inputs callback use
-`bookInputs(docs, { JsonSlurper().parse(it.toFile(), "UTF-8") }, ::tasksFor)`.
-The last function supplies planned absolute task paths per credited pocket, module
-and test, independent of XML. The adapter reads every book index, the CSV and
+For a build use
+`events.completeBooks(success, docs, { JsonSlurper().parse(it.toFile(), "UTF-8") }, ::tasksFor, ::applyRows)`.
+Supply a list of planned task instances per credited pocket, module and test
+from the build plan, independently of XML. Keep duplicates visible. A new task
+with the same path cannot supply the original task's evidence. A repeated task
+in one requirement aborts consumption. Use the lower level complete method
+only for trusted inputs that already bind producer identity.
+The adapter reads every book index, the CSV and
 any required LIVE plan under the owner. Declare those inputs in the Gradle task.
 The index parser is injected. A reviewer must inspect named artefacts.
 The adapter reads UTF-8 CSV directly, including quoted notes, doubled quotes and embedded

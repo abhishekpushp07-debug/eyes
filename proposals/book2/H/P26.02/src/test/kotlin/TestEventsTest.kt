@@ -95,4 +95,47 @@ class TestEventsTest {
             check(!events.complete(true, { error("retry") }) { error("credit") })
         }
     }
+
+    private fun bind(planned: List<Task>): Boolean {
+        val docs = temp.newFolder().toPath()
+        Files.writeString(docs.resolve("ledger.csv"),
+            "id,status,commit,date,checks,notes\nfirst,done,,,ok,\nsecond,done,,,ok,")
+        for (book in listOf("book1", "book2")) {
+            Files.createFile(Files.createDirectory(docs.resolve(book)).resolve("pockets.json"))
+        }
+        listen().use { events ->
+            completeTask(events)
+            var credited = false
+            val outcome = runCatching {
+                events.completeBooks(true, docs, { file ->
+                    val first = file.parent.fileName.toString() == "book1"
+                    listOf(mapOf(
+                        "id" to if (first) "first" else "second", "module" to ":a",
+                        "checks" to listOf(mapOf("kind" to if (first) "DOC" else "JVM")),
+                        "deps" to if (first) emptyList() else listOf("first"),
+                        "tests" to if (first) emptyList() else listOf("Check"),
+                    ))
+                }, { id, module, test ->
+                    check(id == "second" && module == ":a" && test == "Check")
+                    planned
+                }) { credited = it.map { row -> row.id } == listOf("first", "second") }
+            }
+            if (outcome.isFailure) {
+                val error = outcome.exceptionOrNull()
+                check(error is IllegalArgumentException && "second" in error.message.orEmpty() && !credited)
+            } else check(outcome.getOrThrow() && credited)
+            check(!events.complete(true, { error("retry") }) { error("credit") })
+            return credited
+        }
+    }
+
+    @Test fun plannedInstanceMustOwnTheDrainedEvents() {
+        check(bind(listOf(task)))
+        check(!bind(listOf(task.copy())))
+    }
+
+    @Test fun cannotCollapseDuplicateOrForeignTasksIntoOnePath() {
+        check(!bind(listOf(task, task)))
+        check(!bind(listOf(task, task.copy())))
+    }
 }

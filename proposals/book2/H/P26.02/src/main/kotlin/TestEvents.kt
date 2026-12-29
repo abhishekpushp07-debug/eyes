@@ -1,4 +1,5 @@
 import java.nio.file.Path
+import java.util.IdentityHashMap
 
 /** Bind the task and descriptor accessors once, before registering the listeners. */
 internal class TestEvents<T : Any, D : Any>(
@@ -13,6 +14,9 @@ internal class TestEvents<T : Any, D : Any>(
         val id = path(task)
         require(id.startsWith(':') && id.drop(1).split(':').all { it.isNotBlank() && it == it.trim() })
         task to ProducerSwitch.Producer(id, task, tests.map { (cls, leaf) -> reportId(cls, leaf) })
+    }
+    private val paths = IdentityHashMap<T, String>().apply {
+        for ((task, producer) in registered) put(task, producer.path)
     }
     private val reports = TaskReports(owner, registered.map { it.second }, scratch)
 
@@ -42,6 +46,24 @@ internal class TestEvents<T : Any, D : Any>(
     fun finish(task: T, outcome: ProducerSwitch.Outcome) = event(task) {
         reports.finish(task, it, outcome)
     }
+
+    // Bind the planned task objects to this invocation before projecting them to paths.
+    fun completeBooks(
+        success: Boolean,
+        docs: Path,
+        parseIndex: (Path) -> Any?,
+        tasksFor: (id: String, module: String, test: String) -> List<T>,
+        effect: (List<LedgerEligibility.Row>) -> Unit,
+    ) = complete(success, {
+        bookInputs(docs, parseIndex) { id, module, test ->
+            val required = mutableSetOf<String>()
+            for (task in tasksFor(id, module, test)) {
+                val path = requireNotNull(paths[task]) { "$id: unregistered producer for $test" }
+                require(required.add(path)) { "$id: duplicate producer for $test" }
+            }
+            required
+        }
+    }, effect)
 
     fun complete(
         success: Boolean,
