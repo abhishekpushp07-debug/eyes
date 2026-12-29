@@ -524,6 +524,42 @@ internal class ShutterTimesTest {
         assertEquals(listOf(link), disk.links)
     }
 
+    @Test fun dismissedFooterCannotReadTheDepartedViewerWhileAShareReceiptIsLost() {
+        val panel = requireNotNull(session.photoTimes(photos, page, PhotoSource.BoundArt, words, { page }))
+        var attached = true
+        val footer = PhotoFooter(panel, lexicon, {
+            check(attached) { "retired viewer" }
+            true
+        }) { error("retired pick") }
+        val tap = requireNotNull(footer.lines.first().action)
+        val ring = requireNotNull(panel.prepareRing(0.5f, 0.5f, attempt))
+        var disk = ShutterGrants.Saved(listOf(capture))
+        lateinit var writer: ShutterGrants
+        writer = ShutterGrants(session, 1, disk) { next ->
+            footer.dismiss()
+            attached = false
+            tap()
+            assertNull(ring(attempt))
+            assertFalse(writer.share(pin, row.seq, page))
+            disk = next
+            error("receipt lost")
+        }
+        val failure = assertThrows(IllegalStateException::class.java) {
+            writer.share(pin, row.seq, page, "A")
+        }
+        assertEquals("receipt lost", failure.message)
+        assertFalse(writer.share(pin, row.seq, page))
+        assertNull(session.photoTimes(photos, page, writer.source(pin), words, { page }))
+        assertEquals(listOf(link), disk.links)
+        val restored = ShutterGrants(session, 1, disk) { error("duplicate share") }
+        assertFalse(restored.share(pin, row.seq, page))
+        page = PhotoPage(thread, item, 1)
+        val fresh = display(restored.source(pin))
+        requireNotNull(fresh.info(lexicon) { true }.lines.first().action)()
+        tap()
+        assertEquals(PhotoTimes.Choice(photo, PhotoTimes.Field.TAKEN), confirms.single()())
+    }
+
     @Test fun viewerFooterUsesLocalizedRowsAndKeepsBothMessageAndCaptureDates() {
         val panel = requireNotNull(session.photoTimes(photos, page, shutter, words, { page }))
         val choices = mutableListOf<PhotoTimes.Choice<PhotoOccurrence>>()

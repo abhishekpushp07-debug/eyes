@@ -54,7 +54,8 @@ current Lexicon. Give visible a side-effect-free check of the exact Info opening
 Render each Line as one control with the viewer's normal touch target when action is present, and
 as plain text otherwise. The footer uses the message info keys for taken, sent and device. The
 no-capture line comes from the supplied Words. A pick reports the field and exact photo occurrence.
-Dismiss the footer when it leaves composition. Never retain line actions across openings.
+Dismiss the footer before releasing its viewer. A queued row action then returns without reading
+the old visibility predicate. Never retain line actions across openings.
 
 For delayed confirmation call prepare on the panel with the live DetailsAnswer
 attempt on the UI thread. Invoke the returned callback once with the current attempt for this exact
@@ -90,6 +91,12 @@ If Info closes while the row is resolving the current page, ignore the row. A pe
 selection remains confirmable unless another pick superseded it. The JVM fixture dismisses Info
 during this lookup and checks both orders. It also drops the save receipt after dismissal during
 capture. The writer rejects reentry until the save returns and requires a reload on lost receipt.
+
+To reproduce a lost share receipt, keep the immediate Taken action and a pending picture
+confirmation. In the share save callback, dismiss the footer, detach the viewer and deliver the
+queued action. Previously it queried the detached viewer and interrupted the save. The JVM
+fixture now reaches the simulated disk write, drops its receipt and checks that the old writer
+cannot retry. Reopening from storage recovers one link. Only a fresh action can confirm Taken.
 
 To reproduce the stale lift, select Taken and hold the zoomed picture. Change to fit, lift,
 then deliver the old transform's queued normalized point. Forwarding the point directly to

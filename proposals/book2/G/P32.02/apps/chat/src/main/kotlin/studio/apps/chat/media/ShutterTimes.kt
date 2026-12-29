@@ -166,10 +166,11 @@ internal class PhotoFooter(
 
     class Line(val text: String, val action: (() -> Unit)?)
 
+    private var open = true
+
     private fun live(): Boolean {
-        if (visible()) return true
-        dismiss()
-        return false
+        if (open && !visible()) dismiss()
+        return open
     }
 
     val lines = panel.rows.map { row ->
@@ -192,7 +193,11 @@ internal class PhotoFooter(
         }
     }
 
-    fun dismiss() = close()
+    fun dismiss() {
+        if (!open) return
+        open = false
+        close()
+    }
 }
 
 /** One resolved page and one question attempt. A pick only arms a separate confirmation control. */
