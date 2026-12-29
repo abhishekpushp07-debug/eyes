@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import kotlinx.collections.immutable.ImmutableList
+import studio.kernel.Lexicon
 import studio.script.model.story.PaperSize
 import studio.script.model.story.TypeHabits
 import studio.ui.kit.Studio
@@ -52,6 +53,18 @@ public class TypedPaper(
             habits.copy(sinks = habits.sinks ?: other.habits.sinks, worn = habits.worn ?: other.habits.worn)
         return TypedPaper(lines, size, habits, letters)
     }
+
+    /** The whole page for somebody who hears it: its [title], then every paragraph in order, counted as this machine counts. */
+    public fun spoken(
+        title: String,
+        lex: Lexicon,
+    ): String {
+        val machine = MachineText(habits)
+        return lines
+            .filter(String::isNotBlank)
+            .mapIndexed { at, line -> listOfNotNull(machine.count(at.inc()), line.trim().aloud(lex)).joinToString(" ") }
+            .joinToString("\n", "$title. ")
+    }
 }
 
 /** The page as this machine wrote it. A habit named by [marked] is pointed out where it stands, without a word. */
@@ -64,6 +77,8 @@ public fun TypedSheet(
     val habits = paper.habits
     val machine = remember(habits) { MachineText(habits) }
     val pen = Studio.colors.pen
+    val marks = Marks(paper.sought, marked, pen)
+    val gap = paper.twoRows()?.paragraph
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
@@ -83,13 +98,12 @@ public fun TypedSheet(
                 .padding(start = left, end = maxWidth * EDGE, top = maxWidth * EDGE),
         ) {
             var paragraph = NOTHING
-            for (line in paper.lines) {
+            paper.lines.forEachIndexed { at, line ->
                 if (line.isNotBlank()) paragraph++
                 val number = machine.count(paragraph).takeIf { line.isNotBlank() }
-                Row {
-                    number?.let { BasicText("$it ", Modifier.pointedOut(marked == TypeHabits.NUMBERS, pen), style) }
-                    markedLine(line, machine, style, Marks(paper.sought, marked), pen)
-                }
+                // Every row of a page is as far from the next, so one place tells it.
+                val here = marked != TypeHabits.LEADING || at == gap
+                paragraph(line, number, machine, style, if (here) marks else marks.copy(trait = null))
             }
         }
     }
@@ -117,31 +131,32 @@ private fun Modifier.atLeast(paper: PaperSize): Modifier =
 private data class Marks(
     val sought: TypeHabits,
     val trait: String?,
+    val pen: Color,
 ) {
     fun on(line: String): List<TextRange> = trait?.let { MachineText(sought).places(it, line) }.orEmpty()
 }
 
 @Composable
-private fun markedLine(
+private fun paragraph(
     line: String,
+    number: String?,
     machine: MachineText,
     style: TextStyle,
     marks: Marks,
-    pen: Color,
 ) {
     var layout by remember(line) { mutableStateOf<TextLayoutResult?>(null) }
     val places = remember(line, marks) { marks.on(line) }
-    val lines = marks.trait == TypeHabits.LEADING
-    TypedLine(
-        line,
-        machine,
-        style,
-        Modifier.drawBehind {
-            val shown = layout ?: return@drawBehind
-            for (place in places) shown.inkBoxes(place).forEach { mark(it, pen) }
-            if (lines) for (row in NOTHING until shown.lineCount) rule(shown.getLineBaseline(row), pen)
-        },
-    ) { layout = it }
+    Row(
+        Modifier.drawBehind { if (marks.trait == TypeHabits.LEADING) layout?.let { measure(it, marks.pen) } },
+    ) {
+        number?.let { BasicText("$it ", Modifier.pointedOut(marks.trait == TypeHabits.NUMBERS, marks.pen), style) }
+        val under =
+            Modifier.drawBehind {
+                val shown = layout ?: return@drawBehind
+                for (place in places) shown.inkBoxes(place).forEach { mark(it, marks.pen) }
+            }
+        TypedLine(line, machine, style, under) { layout = it }
+    }
 }
 
 private fun Modifier.pointedOut(
@@ -158,11 +173,27 @@ private fun DrawScope.mark(
     drawRoundRect(pen, around.topLeft, around.size, CornerRadius(around.minDimension * CORNER), alpha = MARKER)
 }
 
-/** The base of every row, so that the rows of two pages can be laid against each other. */
-private fun DrawScope.rule(
-    base: Float,
+/** As with a ruler: a thin line under one row and one under the next, and in the margin a bracket from the one to the other. */
+private fun DrawScope.measure(
+    rows: TextLayoutResult,
     pen: Color,
-) = drawLine(pen, Offset(START, base), Offset(size.width, base), LINE.dp.toPx())
+) {
+    val first = rows.getLineBaseline(NOTHING) + LINE.dp.toPx()
+    val next = first + rows.getLineBottom(NOTHING) - rows.getLineTop(NOTHING)
+    val out = -BRACKET.dp.toPx()
+    under(first, out, pen)
+    under(next, out, pen)
+    drawLine(pen, Offset(out, first), Offset(out, next), LINE.dp.toPx())
+}
+
+private fun DrawScope.under(
+    row: Float,
+    out: Float,
+    pen: Color,
+) {
+    drawLine(pen, Offset(START, row), Offset(size.width, row), THIN.dp.toPx(), alpha = FAINT)
+    drawLine(pen, Offset(out, row), Offset(START, row), LINE.dp.toPx())
+}
 
 private fun DrawScope.ruler(
     edge: Float,
@@ -180,9 +211,12 @@ private const val WHOLE = 100
 /** Letter size in parts of the sheet's width, as on every typed page of the files app. */
 internal const val TYPE = 0.032f
 private const val SINGLE = 1.15f
-private const val EDGE = 0.09f
+internal const val EDGE = 0.09f
 private const val RING = 1f
 private const val CORNER = 0.3f
 private const val MARKER = 0.35f
 private const val LINE = 1f
+private const val THIN = 0.5f
+private const val FAINT = 0.6f
+private const val BRACKET = 3
 private const val WASH = 0.18f

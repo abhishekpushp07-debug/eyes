@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import studio.kernel.Lexicon
 import studio.script.model.story.TypeHabits
@@ -112,25 +113,37 @@ internal fun habitRow(
                 second = { TypedCut(row.second, row.id, height, Modifier.fillMaxWidth()) },
             )
         }
-        keepBox(kept, keep)
+        keepBox(row.name(), kept, keep)
     }
 }
 
+/** Who listens hears which habit the box belongs to, and after every touch whether it is kept. */
 @Composable
 private fun keepBox(
+    habit: String,
     kept: Boolean,
     keep: (Boolean) -> Unit,
 ) {
+    val lex = Studio.lexicon
+    val says = lex.text(P59Words.KEEP_HABIT, "name" to lex.text(habit))
+    val state = lex.text(if (kept) P59Words.KEPT else P59Words.NOT_KEPT)
     Box(
         Modifier
             .background(if (kept) Studio.colors.accent else Studio.colors.surface2)
             .toggleable(kept, role = Role.Checkbox, onValueChange = keep)
-            .sizeIn(minWidth = TOUCH.dp, minHeight = TOUCH.dp)
+            .semantics {
+                contentDescription = says
+                stateDescription = state
+            }.sizeIn(minWidth = TOUCH.dp, minHeight = TOUCH.dp)
             .padding(PAD.dp),
         Alignment.Center,
     ) {
         val color = if (kept) Studio.colors.onAccent else Studio.colors.onSurfaceHigh
-        BasicText(Studio.lexicon.text(P59Words.KEEP_ROW), style = Studio.type.body.copy(color = color))
+        BasicText(
+            lex.text(P59Words.KEEP_ROW),
+            Modifier.clearAndSetSemantics {},
+            Studio.type.body.copy(color = color),
+        )
     }
 }
 

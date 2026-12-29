@@ -41,7 +41,7 @@ import kotlin.math.sin
 /** Papers of nobody, for pictures and gestures. */
 @Suppress("MagicNumber") // Sizes of real paper and invented teeth.
 internal object PaperSample {
-    private val letter =
+    val letter =
         listOf(
             "To the depot, night desk.",
             "",

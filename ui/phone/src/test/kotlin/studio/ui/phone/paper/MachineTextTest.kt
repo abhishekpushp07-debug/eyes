@@ -8,6 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import studio.script.model.Words
 import studio.script.model.story.PaperBar
 import studio.script.model.story.PaperSize
 import studio.script.model.story.TypeHabits
@@ -74,6 +75,17 @@ internal class MachineTextTest {
         assertEquals(covered.length, printed.length)
         assertEquals("Paid to ", printed.substringBefore('\u00a0'))
         assertTrue(PaperBar.BLOCK !in printed)
+    }
+
+    @Test
+    fun aPageIsSpokenInOnePieceWithItsTitleFirst() {
+        val lines =
+            persistentListOf("Paid to ${PaperBar.BLOCK.toString().repeat(4)} at noon.", " ", "The gate is shut.")
+        val page = TypedPaper(lines, PaperSize(), TypeHabits(numbers = "(1)"))
+        assertEquals(
+            "Slip. (1) Paid to (Covered, letters: 4) at noon.\n(2) The gate is shut.",
+            page.spoken("Slip", Words.of("en")),
+        )
     }
 
     @Test
