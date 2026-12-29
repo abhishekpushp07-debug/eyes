@@ -49,3 +49,34 @@ java -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -cp "$LIB/*" org.jetbrai
   -no-stdlib -no-reflect -jvm-target 17 -Werror -classpath "$cp" -d "$out" proposals/book2/H/P37.17/src "$TEXTURE"
 java -cp "$out:$cp" org.junit.runner.JUnitCore studio.render.scene3d.StatePreloadTest
 ```
+
+## Shared memory pressure check
+
+`checks/PreloadPressureTest.kt` pairs the isolated drafts with K's P47.05 memory owner.
+Keep this fixture outside the renderer module. It serializes callbacks for overlapping
+lifetimes and uses synthetic byte counts. The primary state leaves 12 texture bytes free.
+
+- With 20 global bytes free, a cancelled worker still holds nine. The 12-byte preload is
+  refused before upload. Releasing the worker cannot restart the retired session.
+- An eight-byte worker leaves exactly 12. A late reading finds one extra evictable byte.
+  Critical pressure trims it, but the global check still requests stills once. P37.16
+  remembers the decision until lift. Closing the preload then frees exactly 12 bytes.
+- An injected upload allocation failure and an offline meter leave the owner holding
+  the 12-byte reservation. After cleanup and meter repair the owner retries the refund.
+  A second release frees nothing. The worker can grow by 12 bytes and no more.
+
+Use the same Bash session as above. Set K to the directory containing P47.05 at
+`3c42175fcdd4a4c3765902d6da95a278ff8d82f2`. The enum mirrors K's JVM harness.
+This checks reservation accounting only. Actual thread handoff, native cleanup and
+platform pressure callbacks remain open.
+
+```bash
+p=proposals/book2/H
+memory="$K/P47.05/platform/src/main/kotlin/studio/platform/memory"
+printf '%s\n' 'package studio.platform.device' 'public enum class DeviceTier { Lite, Floor, Mid, Reference }' \
+  > "$out/DeviceTier.kt"
+java -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
+  -no-stdlib -no-reflect -jvm-target 17 -Werror -classpath "$cp" -d "$out/pressure" \
+  "$out/DeviceTier.kt" "$memory"/{MemoryBudget,Pool}.kt "$TEXTURE" "$p"/P37.{16,17}/src/main "$p/P37.17/checks"
+java -cp "$out/pressure:$cp" org.junit.runner.JUnitCore studio.render.scene3d.PreloadPressureTest
+```
