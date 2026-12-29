@@ -31,8 +31,21 @@ internal class DaySearch<T : Any>(revealed: List<Hit<T>>) {
         sort()
     }
 
-    fun groups(day: Int, month: Int): List<Group<T>> = buildList {
-        val exact = dates[month to day] ?: return@buildList
+    private var selected: Pair<Int, Int>? = null
+    private var displayed = emptyList<Group<T>>()
+
+    /** Select on each wheel change. A field can appear under more than one date. */
+    fun groups(day: Int, month: Int): List<Group<T>> {
+        val pair = month to day
+        if (pair != selected) {
+            displayed = groupRows(pair)
+            selected = pair
+        }
+        return displayed
+    }
+
+    private fun groupRows(pair: Pair<Int, Int>): List<Group<T>> = buildList {
+        val exact = dates[pair] ?: return@buildList
         val matches = exact.groupBy { it.year }
         for (year in matches.keys.filterNotNull().sorted()) {
             add(Group(year, buildList { for (hit in matches.getValue(year)) add(hit.row) }))
@@ -40,14 +53,14 @@ internal class DaySearch<T : Any>(revealed: List<Hit<T>>) {
         val shown = exact.mapTo(mutableSetOf()) { it.row.target }
         val yearless = buildList {
             for (hit in matches[null].orEmpty()) add(hit.row)
-            for (hit in dates[null to day].orEmpty()) if (shown.add(hit.row.target)) add(hit.row)
+            for (hit in dates[null to pair.second].orEmpty()) if (shown.add(hit.row.target)) add(hit.row)
         }
         if (yearless.isNotEmpty()) add(Group(null, yearless))
     }
 
-    /** Use the live projection and wheel values for the ordinary open, answer or pin action. */
-    fun route(day: Int, month: Int, shown: Row<T>, perform: (T) -> Boolean): Boolean {
-        if (groups(day, month).none { group -> group.rows.any { it === shown } }) return false
+    /** Use live wheels with the exact group and row captured when rendering the action. */
+    fun route(day: Int, month: Int, group: Group<T>, shown: Row<T>, perform: (T) -> Boolean): Boolean {
+        if (selected != month to day || group !in displayed || shown !in group.rows) return false
         return perform(shown.target)
     }
 }

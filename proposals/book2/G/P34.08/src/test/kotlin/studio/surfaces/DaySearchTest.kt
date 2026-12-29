@@ -50,15 +50,32 @@ internal class DaySearchTest {
 
     @Test fun actionsReuseEachShownTargetAndRejectForeignOrWithdrawnRows() {
         val search = DaySearch(listOf(leap))
-        val shown = search.groups(29, 2).single().rows.single()
+        val group = search.groups(29, 2).single()
+        val shown = group.rows.single()
         assertSame(leap.row, shown)
         val actions = mutableListOf<Int>()
-        assertTrue(search.route(29, 2, shown, actions::add))
-        assertFalse(search.route(29, 2, shown) { actions.add(it) && false })
-        assertFalse(search.route(29, 2, row(1), actions::add))
-        assertFalse(search.route(29, 3, shown, actions::add))
-        assertFalse(DaySearch<Int>(emptyList()).route(29, 2, shown, actions::add))
+        assertTrue(search.route(29, 2, group, shown, actions::add))
+        assertFalse(search.route(29, 2, group, shown) { actions.add(it) && false })
+        assertFalse(search.route(29, 2, group, row(1), actions::add))
+        assertFalse(search.route(29, 3, group, shown, actions::add))
+        assertFalse(DaySearch<Int>(emptyList()).route(29, 2, group, shown, actions::add))
         assertEquals(listOf(1, 1), actions)
+    }
+
+    @Test fun aSharedFieldCannotCarryAnActionAcrossWheelChangesOrRollback() {
+        val hits = listOf(leap, Hit(29, 3, 2020, leap.row))
+        val search = DaySearch(hits)
+        val feb = search.groups(29, 2).single()
+        assertSame(feb, search.groups(29, 2).single())
+        val march = search.groups(29, 3).single()
+        assertFalse(search.route(29, 3, feb, leap.row) { error("old pair") })
+        assertTrue(search.route(29, 3, march, leap.row) { it == 1 })
+        val back = search.groups(29, 2).single()
+        assertFalse(search.route(29, 2, feb, leap.row) { error("old visit") })
+        val restored = DaySearch(hits)
+        val current = restored.groups(29, 2).single()
+        assertFalse(restored.route(29, 2, back, leap.row) { error("old index") })
+        assertTrue(restored.route(29, 2, current, leap.row) { it == 1 })
     }
 
     @Test fun malformedProjectionCannotCreateWheels() {

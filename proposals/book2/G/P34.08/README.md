@@ -8,11 +8,13 @@ in append order. Use one row per field with the original location as target, exa
 localized source label. Keep the existing one-day window separate. Rebuild when visibility
 changes or a restore replaces the index. Never populate wheels from a title-wide inventory.
 
-Use months and days(month) and clear an invalid selection when the month changes. Use groups for
-the selected pair. Explicit years come first. The final null heading covers yearless dates then
+Use months and days(month) and clear an invalid selection when the month changes. Call groups on
+each wheel change, including invalid pairs, on the UI thread. Use one DaySearch per surface visit.
+Explicit years come first. The final null heading covers yearless dates then
 bare days with no exact match for that field. Announce localized headings. Add no count or emphasis.
-Use route on the current projection with the live pair and displayed row for normal open, answer
-and pin controls. The host retains question eligibility, confirmation and single writer ownership.
+Capture the displayed group and row together for open, answer and pin. Pass both to route on the
+current projection with the live pair. Returning to a date or restoring the index creates fresh
+groups even when rows are shared. The host retains question eligibility, confirmation and writer ownership.
 
 Synthetic JVM states only. P34.07 and P34.01 remain draft dependencies. P21.04 and P21.05 host
 wiring, original mini, Android wheels, navigation, localization and DaySearchShots remain open.
