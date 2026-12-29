@@ -24,13 +24,17 @@ public class StoryTable<T : Any>(
 
     public fun of(title: TitlePack): T? = title.decoded.read(this, title.tables)
 
-    public fun encode(value: T): JsonObject = Json.encodeToJsonElement(format, value).jsonObject
+    /** What a pack keeps of [value]: everything but the fields that are [WriterOnly]. */
+    public fun encode(value: T): JsonObject =
+        Json.encodeToJsonElement(format, value).packed(format.descriptor).jsonObject
 
     internal fun decode(raw: JsonObject): T? =
         try {
             Json.decodeFromJsonElement(format, raw)
         } catch (_: IllegalArgumentException) {
             null
+        } catch (_: IllegalStateException) {
+            null // A rule of the type written with check().
         }
 }
 

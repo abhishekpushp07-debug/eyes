@@ -95,6 +95,6 @@ internal class TitleLines(
     ) = Outcome.Err(listOf(invalid(ref, message)))
 
     private companion object {
-        val place = Regex("""(?:([a-z0-9-]+) )?e(\d+) (.+)""")
+        val place = Regex("""(?:([a-z0-9-]+)\s+)?e(\d+)\s+(.+)""")
     }
 }
