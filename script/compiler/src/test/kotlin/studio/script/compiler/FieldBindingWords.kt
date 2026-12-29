@@ -166,3 +166,6 @@ internal fun fieldTitle(
     val last = "! 08:59 · Bus · Line 7 is late again."
     return WrittenTitle().change("seasons/s1/e1.story", last to "$story\n$last").write(FIELD_FILE, binding)
 }
+
+/** Without the books of the title: they add that they cannot look into an evening with mistakes of its own. */
+internal fun WrittenTitle.faultsOfTheEvening(): List<String> = faults().filterNot { it.startsWith("threads.toml") }

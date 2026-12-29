@@ -32,7 +32,7 @@ private val LocalHaptics = staticCompositionLocalOf { Haptics }
 private val LocalSounds = staticCompositionLocalOf { Sounds }
 private val LocalProfile = staticCompositionLocalOf<PhoneProfile?> { null }
 
-/** The phone host supplies the title pack's lexicon. Without one all built-in words are there. A profile is only styling. */
+/** The phone host supplies the title pack's lexicon; without one all built-in words are there. A profile is styling. */
 public val LocalStudioLexicon: ProvidableCompositionLocal<Lexicon> = staticCompositionLocalOf { Words.of(null) }
 
 public object Studio {

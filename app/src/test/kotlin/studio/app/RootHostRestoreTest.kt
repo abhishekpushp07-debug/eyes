@@ -77,7 +77,9 @@ internal class RootHostRestoreTest {
                 assertEquals(SessionStatus.EPISODE_ENDED, session.state.value.status)
                 val refusing = mutableListOf<Boolean>()
                 val screen = UnconfinedTestDispatcher(testScheduler)
-                backgroundScope.launch(screen) { root.state.collect { if (it is RootState.Hub) refusing.add(root.exiting) } }
+                backgroundScope.launch(screen) {
+                    root.state.collect { if (it is RootState.Hub) refusing.add(root.exiting) }
+                }
                 root.leaveTitle { error("The library must remain open") }
                 testScheduler.advanceUntilIdle()
                 assertEquals(listOf(false), refusing, "the library refuses nothing from its first moment on")

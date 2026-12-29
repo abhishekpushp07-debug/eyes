@@ -71,8 +71,7 @@ internal class FieldBindingTest {
         val packs = fieldTitle(BINDING).season().episodes.map { it.pack }
         for (pack in packs - packs.evening(ONCE)) assertNull(FieldTable.TABLE.of(pack))
         val later = fieldTitle("$FIRST_BINDING\n[[field]]\nat = \"Put a name in the drawer\"\n")
-        // The books of the title say too that they cannot look into this evening.
-        assertContains(later.faults().single { "threads.toml" !in it }, "e1.bind.toml")
+        assertContains(later.faultsOfTheEvening().single(), "e1.bind.toml")
 
         val line = "! 08:58 · Bus · Line 7 is on time."
         val second = WrittenTitle().change("seasons/s1/e2.story", line to "$FIELD_STORY\n$line")
@@ -93,7 +92,7 @@ internal class FieldBindingTest {
                 val lines = binding.lines()
                 val at = lines.indices.filter { mistake.line in lines[it] }.map(Int::inc)
                 assertEquals(ONCE, at.size, "One line has to hold: ${mistake.line}")
-                val faults = fieldTitle(binding).faults()
+                val faults = fieldTitle(binding).faultsOfTheEvening()
                 val fault = faults.singleOrNull().orEmpty()
                 val named = fault.startsWith("e1.bind.toml:${at.single()} ") && mistake.says.all { it in fault }
                 "${mistake.new}: $faults".takeUnless { named }
