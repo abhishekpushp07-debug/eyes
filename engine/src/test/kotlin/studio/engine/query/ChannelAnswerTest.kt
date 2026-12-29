@@ -47,7 +47,7 @@ internal class ChannelAnswerTest {
     @Test
     fun theSheetShowsTheWordsAndTheWaysAndNothingElse() =
         play(ask(here, text, face)) { frame ->
-            val asked = assertNotNull(Watch.channel(frame))
+            val asked = assertNotNull(Watch.channel(director, frame))
             assertEquals(Watch.Channel(FIRST, words, persistentListOf(here, text, face)), asked)
             val prompt = assertNotNull(frame.interaction)
             assertEquals(listOf(NONE, NONE), listOf(prompt.options.size, prompt.hints))
@@ -64,7 +64,7 @@ internal class ChannelAnswerTest {
                 advanceUntilIdle()
                 val world = director.state.value.view.raw
                 assertEquals(setOf(FlagId("WAY$option")), world.flags.filter { it.value.startsWith("WAY") }.toSet())
-                assertNull(Watch.channel(director.state.value), "it was said")
+                assertNull(Watch.channel(director, director.state.value), "it was said")
                 assertFalse(Watch.send(director, frame, way), "once is enough")
             }
         }
@@ -75,7 +75,7 @@ internal class ChannelAnswerTest {
         val foreign =
             listOf(Target.Thread(ONA_CHAT), ContactTarget(ONA), Target.Pick(FIRST), Target.Message(TOVE_CHAT, ""))
         play(ask(here, *shut.toTypedArray())) { frame ->
-            assertEquals(persistentListOf<Target>(here), Watch.channel(frame)?.ways)
+            assertEquals(persistentListOf<Target>(here), Watch.channel(director, frame)?.ways)
             for (way in foreign + shut) assertFalse(Watch.send(director, frame, way), "$way")
             advanceUntilIdle()
             assertSame(frame, director.state.value)
@@ -87,7 +87,7 @@ internal class ChannelAnswerTest {
     fun aGroupIsAWayOnceThePlayerHasSeenIt() {
         val group = Target.Thread(CLUB)
         play(ask(here, group, before = listOf(inThread(CLUB), say(ONA)))) { frame ->
-            assertEquals(persistentListOf(here, group), Watch.channel(frame)?.ways)
+            assertEquals(persistentListOf(here, group), Watch.channel(director, frame)?.ways)
         }
     }
 
@@ -101,8 +101,10 @@ internal class ChannelAnswerTest {
             val early = frame.copy(view = RevealedWorld(frame.view.raw, frame.view.revealed.dec(), frame.view.pack))
             assertNull(Watch.channel(early), "not before the last line is on the screen")
         }
-        play(ask(here, face, tool = "search")) { assertNull(Watch.channel(it)) }
-        play(ask(here, face, bound = false)) { assertNull(Watch.channel(it), "without words it stays a list") }
+        play(ask(here, face, tool = "search")) { assertNull(Watch.channel(director, it)) }
+        play(
+            ask(here, face, bound = false),
+        ) { assertNull(Watch.channel(director, it), "without words it stays a list") }
     }
 
     private fun ask(
