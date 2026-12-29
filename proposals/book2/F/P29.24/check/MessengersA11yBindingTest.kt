@@ -1,0 +1,201 @@
+package studio.apps.chat
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import studio.apps.chat.MessengersA11y.Deadline
+import studio.apps.chat.MessengersA11y.Decision
+import studio.apps.chat.MessengersA11y.Speech
+import studio.engine.director.DeadlinePause
+import studio.engine.director.DeadlineSave
+import studio.engine.director.DeadlineState
+import studio.engine.director.DeadlineStore
+import studio.engine.director.DeadlineTimer
+import studio.engine.vm.Input
+import studio.kernel.StoryInstant
+
+/** The director and chat drafts meet only in this synthetic serial host. */
+internal class MessengersA11yBindingTest {
+    private val at = StoryInstant(495)
+    private val fresh = DeadlineSave(1, 0, DeadlineState(0, 25_000, 25_000, at))
+
+    private class Host(override var current: DeadlineSave, restored: Boolean = false) : DeadlineStore {
+        val inputs = mutableListOf<Pair<StoryInstant?, Input>>()
+        val heard = mutableListOf<String>()
+        val ticks = mutableListOf<String>()
+        var exits = 0
+        var now = 0L
+        var refuse: (Input?) -> Boolean = { false }
+        var onSpeech: (String) -> Unit = {}
+        val owner = checkNotNull(DeadlineTimer.restore(current.occurrence, this))
+        val view = checkNotNull(owner.snapshot).let { state ->
+            Deadline(
+                state.totalMs, state.remainingMs, state.closesAt,
+                listOf("First", "Second", "Third"), "Let the time pass",
+                { Speech(if (it == null) "Timed question" else "Closes at $it", "Half", "Fifth") },
+                restored, { heard.add(it); onSpeech(it) }, ::dispatch,
+            )
+        }
+        val actions get() = checkNotNull(view.actions)
+
+        override fun commit(expected: DeadlineSave, next: DeadlineSave, at: StoryInstant?, input: Input?): Boolean {
+            if (expected != current || refuse(input)) return false
+            current = next
+            if (input != null) inputs.add(at to input)
+            return true
+        }
+
+        private fun dispatch(run: Any, decision: Decision): Boolean {
+            val accepted = when (decision) {
+                is Decision.Choose -> owner.choose(now, run, decision.index)
+                Decision.Timeout -> owner.letTimePass(now, run)
+            }
+            if (owner.run == null) sync()
+            return accepted
+        }
+
+        private fun sync() {
+            val state = owner.snapshot
+            if (state == null) view.retire { exits++ } else view.anchor(now, state.remainingMs, owner.run)
+        }
+
+        fun lifecycle(ms: Long, vararg blockers: DeadlinePause) {
+            now = ms
+            owner.lifecycle(now, blockers.toSet())
+            sync()
+        }
+
+        fun tick(ms: Long, run: Any? = owner.run) {
+            now = ms
+            owner.tick(ms, run)
+            if (owner.run == null) return sync()
+            val state = owner.snapshot ?: return
+            if (state == current.wait) view.checkpoint(run, state.remainingMs)?.let(ticks::add)
+        }
+    }
+
+    @Test fun everyOptionPassAndBoundaryUseTheSameOwnerExactlyOnce() {
+        for (choice in listOf(0, 1, 2, null)) {
+            val host = Host(fresh)
+            host.lifecycle(0)
+            val run = host.owner.run
+            val actions = host.actions
+            assertEquals(listOf("First", "Second", "Third"), actions.options.map { it.label })
+            if (choice == null) {
+                assertTrue(actions.letTimePass.invoke())
+                assertEquals(at to Input.Timeout(0), host.inputs.single())
+            } else {
+                host.now = 24_999
+                assertTrue(actions.options[choice].invoke())
+                assertEquals(null to Input.Choose(0, choice), host.inputs.single())
+            }
+            host.tick(25_000, run)
+            assertFalse(actions.letTimePass.invoke())
+            assertFalse(actions.options.first().invoke())
+            assertTrue(host.ticks.isEmpty())
+            assertNull(host.view.actions)
+            assertNull(host.view.strip.titleLabel)
+            assertEquals(1, host.exits)
+            assertEquals(1, host.inputs.size)
+        }
+        val boundary = Host(fresh)
+        boundary.lifecycle(0)
+        boundary.now = 25_000
+        assertFalse(boundary.actions.options.first().invoke())
+        assertEquals(at to Input.Timeout(0), boundary.inputs.single())
+    }
+
+    @Test fun twoSurfacesAndAPauseShareOneCursorAndOnlyThreeAnnouncements() {
+        val host = Host(fresh)
+        host.lifecycle(0)
+        val old = host.actions
+        val run = host.owner.run
+        for (ms in 0L..12_500 step 10) host.tick(ms)
+        assertEquals(listOf("Closes at 08:15", "Half"), host.heard)
+        host.lifecycle(12_500, DeadlinePause.APP, DeadlinePause.CALL)
+        host.lifecycle(50_000, DeadlinePause.CALL)
+        assertNull(host.view.actions)
+        assertFalse(old.letTimePass.invoke())
+        host.lifecycle(60_000)
+        assertFalse(old.options.first().invoke())
+        assertNull(host.view.checkpoint(run, 1))
+        for (ms in 60_000L..72_500 step 10) {
+            host.view.strip.draw(ms % 20 == 0L, true, { ms }) { _, _, _ -> }
+            host.tick(ms)
+        }
+        assertEquals(listOf("Closes at 08:15", "Half", "Fifth"), host.heard)
+        assertEquals(listOf("tick", "tick"), host.ticks)
+        assertEquals(at to Input.Timeout(0), host.inputs.single())
+        assertEquals(1, host.exits)
+    }
+
+    @Test fun restorationSkipsElapsedSpeechAndTicksEvenAtTheInitialFrame() {
+        for (elapsed in listOf(0L, 12_500L, 20_000L)) {
+            val first = Host(fresh)
+            first.lifecycle(0)
+            first.tick(elapsed)
+            val old = first.actions
+            first.view.retire()
+            val restored = Host(first.current, restored = true)
+            restored.lifecycle(0)
+            restored.tick(0)
+            assertTrue(restored.heard.isEmpty())
+            assertTrue(restored.ticks.isEmpty())
+            assertFalse(old.letTimePass.invoke())
+            restored.tick(20_000 - elapsed)
+            assertEquals(listOf("Closes at 08:15", "Half", "Fifth"), first.heard + restored.heard)
+            assertEquals(listOf("tick"), first.ticks + restored.ticks)
+            assertTrue(restored.actions.letTimePass.invoke())
+            assertEquals(0, first.exits)
+            assertEquals(1, restored.exits)
+        }
+    }
+
+    @Test fun refusalLeavesChoiceRetryableButAZeroWaitCannotBeAnswered() {
+        val host = Host(fresh)
+        host.lifecycle(0)
+        val original = host.actions
+        host.refuse = {
+            assertFalse(original.letTimePass.invoke())
+            it is Input.Choose
+        }
+        assertFalse(original.options.first().invoke())
+        host.refuse = { false }
+        assertTrue(original.options.first().invoke())
+        assertEquals(null to Input.Choose(0, 0), host.inputs.single())
+
+        val pass = Host(fresh)
+        pass.lifecycle(0)
+        val actions = pass.actions
+        pass.refuse = { it is Input.Timeout }
+        assertFalse(actions.letTimePass.invoke())
+        assertEquals(0L, pass.current.wait?.remainingMs)
+        assertFalse(actions.options.first().invoke())
+        assertNull(pass.view.actions)
+        assertEquals(0, pass.exits)
+        pass.refuse = { false }
+        pass.lifecycle(1)
+        assertEquals(at to Input.Timeout(0), pass.inputs.single())
+        assertEquals(1, pass.exits)
+    }
+
+    @Test fun failedSaveAndPassingDuringSpeechCannotDeliverStaleEffects() {
+        val state = checkNotNull(fresh.wait).copy(closesAt = null)
+        val host = Host(fresh.copy(wait = state))
+        host.lifecycle(0)
+        host.refuse = { true }
+        host.tick(20_000)
+        assertEquals(listOf("Timed question"), host.heard)
+        assertTrue(host.ticks.isEmpty())
+        host.refuse = { false }
+        host.onSpeech = { assertTrue(assertNotNull(host.view.actions).letTimePass.invoke()) }
+        host.tick(20_001)
+        assertEquals(listOf("Timed question", "Half"), host.heard)
+        assertEquals(null to Input.Timeout(0), host.inputs.single())
+        assertTrue(host.ticks.isEmpty())
+        assertEquals(1, host.exits)
+    }
+}

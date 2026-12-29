@@ -1,21 +1,15 @@
 # Accessible messenger actions
 
-P29.24 is a standalone JVM draft. Use masked display text and localized words. Bind the unopened photo action to the current bubble's open handler. Expose the choices as a list and the pass action separately. The opening phrase includes the host's displayed closing time where available.
+Use one `MessengersA11y.Deadline` per open wait. Share its P29.12 strip between the header and travelling bar. The host supplies localized words using the displayed closing time, or a timed-question phrase for a seconds-only wait. Use the ordinary option list and expose “Let the time pass” separately. Keep the existing skip action separate. Option zero is an ordinary choice.
 
-Supply the initial budget at presentation and subsequent active-time samples on the UI thread. Rebinding a live wait transfers its speech cursor and retires old actions. A zero sample closes option input. The matching timeout event and deliberate pass use the same decision. The host must consume that decision synchronously and apply the bound timeout route, including any clock advance. Option zero stays distinct.
+On the serial owner thread, call `anchor` with the latest remaining time and run after entry, pause and resume. Supply a null run while paused. Feed committed progress at half, one fifth and one tenth remaining to `checkpoint`. Use its returned tick once. Draw has no side effects. Opening, half and last fifth share one speech cursor across both surfaces. Retire the old binding silently before restore and set `restored` on its replacement to suppress elapsed announcements, including the opening.
 
-Tests use synthetic labels and an in-memory host. The mini episode, actual timer and expiry commit, process-death recovery, Compose semantics and device screen reader remain open.
+Deliver each action synchronously to the current owner with the captured run. Return the result of `choose` or `letTimePass`. Natural expiry belongs to the timer. If the owner stops with a pending wait, anchor it suspended until lifecycle retry. Retire with the standard exit once the owner clears the wait. A refused choice can be retried. A refused timeout at zero leaves no actions. Passing adds no haptic or separate return cue.
+
+Use only masked display text for the sender. Bind a closed P29.07 bubble to the current tap handler. Both glass and flat tint have a button until open. Use the chat row’s actual receipt enum for tick words.
 
 ## Reproduce
 
-Run in Bash from the repository root with JDK 21 and LIB set to the existing Kotlin 2.5.0 compiler and test jar directory.
+From the repository root with JDK 21 and `LIB` pointing to the Kotlin 2.5.0 embeddable compiler and runtime, kotlin-test, kotlin-test-junit, JUnit 4.13.2 and Hamcrest Core 1.3, run `bash proposals/book2/F/P29.24/check.sh`.
 
-```bash
-set -eu
-src=proposals/book2/F/P29.24/src
-out=$(mktemp -d)
-trap 'rm -rf -- "$out"' EXIT
-cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
-java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Werror -no-stdlib -no-reflect -jvm-target 17 -classpath "$cp" -d "$out" "$src"
-java -cp "$out:$cp" org.junit.runner.JUnitCore studio.apps.chat.MessengersA11yTest
-```
+The isolated host compiles the P29.07 bubble, P29.11 timer, P29.12 strip, kernel clock, VM Choose and Timeout declarations and receipt constants. The fixture supplies synthetic inputs and an in-memory store. The mini episode, P16.24 integration, durable recovery, VM routing, Compose semantics and device screen reader checks remain open.

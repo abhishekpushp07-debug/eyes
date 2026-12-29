@@ -1,12 +1,17 @@
 package studio.apps.chat
 
+import studio.apps.chat.list.Receipt
+import studio.apps.chat.live.DeadlineStrip
+import studio.apps.chat.media.WaitingPhoto
+import studio.kernel.StoryInstant
+
 /** UI-thread semantics for one deadline occurrence. Wording comes from the host lexicon. */
 internal class MessengersA11y(
     private val totalMs: Long,
     optionLabels: List<String>,
     passLabel: String,
     private val speech: Speech,
-    private val resolve: (Decision) -> Unit,
+    private val resolve: (Decision) -> Boolean,
 ) {
     data class Speech(val openingWithCloseTime: String, val half: String, val lastFifth: String)
 
@@ -18,6 +23,7 @@ internal class MessengersA11y(
     class Action(val label: String, val invoke: () -> Boolean)
 
     private var live = true
+    private var resolving = false
     private var next = 0
     private var remaining = totalMs
 
@@ -36,10 +42,15 @@ internal class MessengersA11y(
     fun onTimeout(): Boolean = finish(Decision.Timeout)
 
     private fun finish(decision: Decision): Boolean {
-        if (!live) return false
-        live = false
-        resolve(decision)
-        return true
+        if (!live || resolving) return false
+        resolving = true
+        try {
+            val accepted = resolve(decision)
+            if (accepted) live = false
+            return accepted
+        } finally {
+            resolving = false
+        }
     }
 
     /** Advance before delivery so a reentrant callback cannot repeat the same announcement. */
@@ -59,7 +70,7 @@ internal class MessengersA11y(
     }
 
     /** Rebind the same wait once. The former view and all its retained gestures are retired. */
-    fun rebind(resolve: (Decision) -> Unit): MessengersA11y? {
+    fun rebind(resolve: (Decision) -> Boolean): MessengersA11y? {
         if (!live) return null
         live = false
         return MessengersA11y(totalMs, options.map { it.label }, letTimePass.label, speech, resolve).also {
@@ -68,7 +79,67 @@ internal class MessengersA11y(
         }
     }
 
-    enum class Tick { SENT, DELIVERED, READ }
+    /** One binding shared by the header and travelling bar. Only the owner commits a decision. */
+    class Deadline(
+        totalMs: Long,
+        remainingMs: Long,
+        closesAt: StoryInstant?,
+        optionLabels: List<String>,
+        passLabel: String,
+        speech: (String?) -> Speech,
+        restored: Boolean,
+        private val announce: (String) -> Unit,
+        private val resolve: (Any, Decision) -> Boolean,
+    ) {
+        val strip = DeadlineStrip(totalMs, remainingMs, closesAt)
+        private var question = MessengersA11y(totalMs, optionLabels, passLabel, speech(strip.titleLabel)) { false }
+        private var run: Any? = null
+        private var anchorMs = Long.MIN_VALUE
+        private var remaining = remainingMs
+
+        init {
+            // Consume elapsed thresholds silently, even if restored at the very first frame.
+            if (restored || remainingMs < totalMs) question.progress(remainingMs) {}
+        }
+
+        val actions: MessengersA11y?
+            get() = question.takeIf { run != null && it.live }
+
+        /** Supply the current run after entry, pause or resume. Old gestures cannot follow a new run. */
+        fun anchor(nowMs: Long, remainingMs: Long, activeRun: Any?) {
+            if (!question.live || nowMs < anchorMs || remainingMs !in 0..remaining) return
+            anchorMs = nowMs
+            remaining = remainingMs
+            val current = activeRun.takeIf { remainingMs > 0 }
+            if (current !== run) {
+                question = checkNotNull(question.rebind { current != null && resolve(current, it) })
+                run = current
+            }
+            strip.anchor(nowMs, remainingMs, current)
+            actions?.progress(remainingMs, announce)
+        }
+
+        /** Called on committed progress, never from draw. Speech may synchronously end the wait. */
+        fun checkpoint(capturedRun: Any?, remainingMs: Long): String? {
+            if (capturedRun == null || capturedRun !== run || remainingMs !in 0..remaining) return null
+            val view = actions ?: return null
+            remaining = remainingMs
+            val tick = strip.checkpoint(capturedRun, remainingMs)
+            if (remainingMs == 0L) {
+                run = null
+                view.live = false
+            } else {
+                view.progress(remainingMs, announce)
+            }
+            return tick.takeIf { view === actions }
+        }
+
+        fun retire(onExit: () -> Unit = {}) {
+            run = null
+            question.live = false
+            strip.retire(onExit)
+        }
+    }
 
     companion object {
         private val groups = Regex("""\p{Nd}+|[xX*•●…#]+""")
@@ -79,13 +150,20 @@ internal class MessengersA11y(
                 if (group.value.first().isDigit()) group.value.toList().joinToString(" ") else hidden
             }
 
-        fun closedPhoto(sender: String, unopened: (String) -> String, open: () -> Boolean) =
-            Action(unopened(sender), open)
+        fun closedPhoto(
+            bubble: WaitingPhoto.Bubble?,
+            sender: String,
+            unopened: (String) -> String,
+            open: () -> Boolean,
+        ): Action? = when (bubble?.preview) {
+            null, WaitingPhoto.Preview.OPEN -> null
+            WaitingPhoto.Preview.GLASS, WaitingPhoto.Preview.FLAT_TINT -> Action(unopened(sender), open)
+        }
 
-        fun tick(state: Tick, sent: String, delivered: String, read: String): String = when (state) {
-            Tick.SENT -> sent
-            Tick.DELIVERED -> delivered
-            Tick.READ -> read
+        fun tick(state: Receipt, sent: String, delivered: String, read: String): String = when (state) {
+            Receipt.SENT -> sent
+            Receipt.DELIVERED -> delivered
+            Receipt.READ -> read
         }
     }
 }

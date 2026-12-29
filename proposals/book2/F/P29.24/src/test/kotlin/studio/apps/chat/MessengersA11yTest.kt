@@ -7,7 +7,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.apps.chat.MessengersA11y.Decision
 import studio.apps.chat.MessengersA11y.Speech
-import studio.apps.chat.MessengersA11y.Tick
+import studio.apps.chat.list.Receipt
+import studio.apps.chat.media.WaitingPhoto
+import studio.apps.chat.media.WaitingPhoto.Effect
+import studio.apps.chat.media.WaitingPhoto.Input
 
 @Suppress("MagicNumber")
 class MessengersA11yTest {
@@ -86,16 +89,20 @@ class MessengersA11yTest {
     @Test fun maskedNumberClosedButtonAndTickWordsUseOnlyDisplayData() {
         val sender = MessengersA11y.number("+12 (•••) 34-XX", "hidden")
         assertEquals("1 2, hidden, 3 4, hidden", sender)
-        var opened = false
-        val button = MessengersA11y.closedPhoto(sender, { "Unopened photo from $it" }) {
-            opened = true
-            true
+        for (glass in listOf(true, false)) {
+            val photo = WaitingPhoto(WaitingPhoto.MediaOpen(10, 20, 5))
+            fun button() = MessengersA11y.closedPhoto(
+                photo.bubble(glass, "1 MB", "Open"), sender, { "Unopened photo from $it" },
+            ) { Effect.ACT_MEDIA_OPEN in photo.handle(Input.TAP, 3) }
+            assertNull(button())
+            photo.handle(Input.ARRIVE, 0)
+            val closed = checkNotNull(button())
+            assertEquals("Unopened photo from $sender", closed.label)
+            assertTrue(closed.invoke())
+            assertFalse(closed.invoke())
+            assertNull(button())
         }
-        assertEquals("Unopened photo from $sender", button.label)
-        assertFalse(opened)
-        assertTrue(button.invoke())
-        assertTrue(opened)
-        assertEquals(listOf("Sent", "Delivered", "Read"), Tick.entries.map {
+        assertEquals(listOf("Sent", "Delivered", "Read"), Receipt.entries.map {
             MessengersA11y.tick(it, "Sent", "Delivered", "Read")
         })
     }
