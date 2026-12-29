@@ -63,6 +63,12 @@ public object Bench {
         frame: SessionState,
     ): SoundTable? = session.revealedSound(frame)
 
+    /** Whether the player has read the words of a voice note in this playback, so that the bench opens with words as well. */
+    public fun readsNotes(
+        session: TitleSession,
+        frame: SessionState,
+    ): Boolean = session.shownTranscripts.snapshot(frame).isNotEmpty()
+
     /** The kind of answer a question takes: where in the recording, from which side, when it began, or which other recording. */
     public enum class Form { MOMENT, SIDE, CLOCK, ROOMS }
 
