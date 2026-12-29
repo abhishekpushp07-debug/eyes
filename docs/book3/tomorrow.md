@@ -43,7 +43,7 @@ tools/book3/g.sh :app:assembleDebug -Pstudio.titles=mini
 ```
 
 - The app then lies at `app/build/outputs/apk/debug/app-debug.apk`.
-- `mini` is a practice story. The name of any folder in `titles/` or `titles/_fixtures/` works.
+- `mini` is a practice story, `p75` the practice season. For another story put the name of its folder there.
 - How to put it on a phone, step by step: `tools/device/phone-check.md`.
 - Always use `tools/book3/g.sh`. It lets one build run at a time. Two at once have been killed here for lack of memory.
 
