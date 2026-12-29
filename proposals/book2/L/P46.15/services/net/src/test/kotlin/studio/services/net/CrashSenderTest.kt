@@ -27,6 +27,7 @@ class CrashSenderTest {
         var atStart: () -> Unit = {}
         var atQuota: () -> Unit = {}
         var afterReplace: () -> Unit = {}
+        var atRead: () -> Unit = {}
         var atWindow: () -> Unit = {}
         var allow = true
         var deferred: (() -> Unit)? = null
@@ -37,7 +38,7 @@ class CrashSenderTest {
         val encoded = mutableListOf<Int>()
         val settings = JournaledForgetSettings({ disk.pending }) { disk.pending = it }
         val queue = settings.queue(object : QueueFile {
-            override fun read() = disk.data.copyOf()
+            override fun read() = disk.data.copyOf().also { atRead() }
             override fun replace(bytes: ByteArray) {
                 disk.data = bytes.copyOf()
                 afterReplace()
@@ -361,6 +362,28 @@ class CrashSenderTest {
         atGate = { day++ }
         open(2)
         check(posts.isEmpty() && quota.attempts == 0 && disk.data.isEmpty())
+    }
+
+    @Test fun midnightDuringFinalReadCannotChargeYesterdayForTodaysPost() = with(Trial()) {
+        grant()
+        val sender = open(1)
+        for (n in 1..7) check(sender.incident(1, id(n), n))
+        afterReplace = {
+            afterReplace = {}
+            atRead = {
+                atRead = {}
+                day++
+            }
+        }
+        open(2)
+        check(day == 11 && posts == (2..6).toList()) { "day=$day posts=$posts" }
+        check(quota == CrashQuota(2, day, 5) && queue.remembered() == posts.map(::id))
+        check(queue.pending(Diagnostics) == listOf(id(7)))
+        open(3)
+        check(posts.size == 5)
+        day++
+        open(4)
+        check(posts == (2..7).toList() && quota == CrashQuota(4, day, 1))
     }
 
     @Test fun purgeCannotChargeForAlreadyRemovedTickets() = with(Trial()) {

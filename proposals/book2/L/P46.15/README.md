@@ -38,9 +38,10 @@ Diagnostics only. Bind to the actual crash row and endpoint before integration.
 
 Five attempted posts per day at most, including refusals after reservation. Before
 posting, reserve the slot, replace the pending body with a deletion reference, then
-check the grant and window again. Check the live reference last, because deletion
-can retire it and reset its pending flag during the last check. Keep IDs unique
-across all writers and launches. The final queue read must be non-reentrant.
+check the grant and window again. Check the live reference after those callbacks,
+because deletion can retire it and reset its pending flag during the window check.
+Sample the trusted day once more after that read, just before dispatch. Keep IDs
+unique across all writers and launches. The final read and clock must be non-reentrant.
 An interruption can cost a slot or lose a report.
 This gives at most one attempt per queued ID. Timeouts and ambiguous outcomes retain
 the reference for the queue's 30-day deletion window. A definitive validation
@@ -91,3 +92,10 @@ deletion after the second slot is spent. A fresh grant on that same day leaves
 deletion pending until confirmation and preserves the three remaining slots.
 The first two cases inject changes inside synchronous callbacks to test ordering.
 Production still requires one serialized writer. No new stored fields.
+
+Advance day 10 to day 11 during the final queue read with seven reports waiting.
+Previously six posts could start on day 11, one charged to day 10. The sender now
+refuses report 1 locally and removes its reference. The slot remains charged to
+day 10. Reports 2 through 6 use day 11's five slots and 7 waits for day 12. A reply crossing
+midnight after dispatch still leaves the reference dated to the reservation day.
+The collector draft returns no expiry date. Its real storage rule remains open.
