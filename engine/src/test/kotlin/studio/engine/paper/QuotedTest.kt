@@ -153,7 +153,7 @@ internal class QuotedTest {
             shelf.papers.earlier(again)
             assertEquals(TWICE, shelf.asked)
             val other =
-                room.frame().run {
+                again.run {
                     copy(
                         view =
                             RevealedWorld(

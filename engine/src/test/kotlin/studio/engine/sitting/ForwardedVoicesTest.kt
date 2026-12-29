@@ -82,6 +82,17 @@ internal class ForwardedVoicesTest {
         assertEquals("chair", voices(*evening("10:05", "10:01"), *copy).said(number, okay))
     }
 
+    /** The clock of a chat knows no seconds. In one minute he was first whose words he saw first. */
+    @Test
+    fun ofTwoFirstWritersInOneMinuteItIsTheOneWhoStandsEarlier() {
+        val minute = "10:01"
+        val his = arrayOf(enter(desk), says(chair, key, minute))
+        val hers = arrayOf(enter(direct), says(nell, key, minute))
+        val copy = arrayOf(enter(number), passes(caller, time = minute))
+        assertEquals("chair", voices(*his, *hers, *copy).said(number))
+        assertEquals("nell", voices(*hers, *his, *copy).said(number))
+    }
+
     @Test
     fun whoeverComesToLightAsTheWriterHasItFromThenOn() {
         val room =
