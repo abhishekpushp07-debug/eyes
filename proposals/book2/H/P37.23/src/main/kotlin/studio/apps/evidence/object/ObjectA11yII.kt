@@ -28,7 +28,15 @@ internal class ObjectA11yII(
     sealed interface Request {
         data class Select(val asset: String, val state: String) : Request
         data class Pick(val asset: String, val hotspot: String) : Request
-        data class SetLight(val direction: Direction) : Request
+        data class SetLight(val direction: Direction) : Request {
+            /** The host owns the step type and the rig's increments and limits. */
+            fun <T> step(counterclockwise: T, clockwise: T, raise: T, lower: T): T = when (direction) {
+                Direction.Left -> counterclockwise
+                Direction.Right -> clockwise
+                Direction.Above -> raise
+                Direction.Low -> lower
+            }
+        }
         data class Link(val enabled: Boolean) : Request
         data class Restore(val asset: String, val view: String) : Request
         data class Rename(val asset: String, val view: String, val name: String) : Request

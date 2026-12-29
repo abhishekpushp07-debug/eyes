@@ -10,6 +10,8 @@ import studio.apps.evidence.`object`.ObjectA11yII.*
 import studio.apps.evidence.`object`.ObjectPair
 import studio.apps.evidence.`object`.StateSwitch
 import studio.render.scene3d.api.ViewPose
+import studio.render.scene3d.host.LightHandle
+import studio.render.scene3d.host.LightStep.*
 
 class ObjectA11yIITest {
     private val requests = mutableListOf<Request>()
@@ -149,6 +151,86 @@ class ObjectA11yIITest {
         assertTrue(valid.lights.single { it.label == "Low" }.activate())
         assertEquals(listOf(Request.SetLight(Direction.Low)), requests)
         assertTrue(speech.isEmpty())
+    }
+
+    private fun stepped(item: Item, handle: LightHandle?) =
+        ObjectA11yII(item, light = handle?.let { light }, send = { request ->
+            if (request is Request.SetLight) {
+                checkNotNull(handle).step(request.step(
+                    counterclockwise = COUNTERCLOCKWISE, clockwise = CLOCKWISE, raise = RAISE, lower = LOWER,
+                ))
+            } else requests.add(request)
+        }, announce = speech::add)
+
+    @Test fun namedStepsWrapClampAndRetireWithoutExtraFrames() {
+        var dirty = 0
+        val handle = LightHandle.create(true, "Light", 5.0, 78.0) { dirty++ }!!
+        val ui = stepped(key, handle)
+        val screen = ui.show(Shown())!!
+        fun step(label: String, azimuth: Float, elevation: Double, frames: Int) {
+            assertTrue(screen.lights.single { it.label == label }.activate())
+            assertEquals(azimuth, handle.key.azimuth, 0f)
+            assertEquals(elevation, handle.key.elevation, 0.0)
+            assertEquals(frames, dirty)
+        }
+        step("From left", 350f, 78.0, 1)
+        step("From right", 5f, 78.0, 2)
+        step("From above", 5f, 80.0, 3)
+        step("From above", 5f, 80.0, 3)
+        step("Low", 5f, 75.0, 4)
+        ui.close()
+        screen.lights.forEach { assertFalse(it.activate()) }
+        assertEquals(4, dirty)
+        assertTrue(requests.isEmpty() && speech.isEmpty())
+    }
+
+    @Test fun steppedLightFindsTheMatchingStillAndKeepsSpeechAndPicksOnTheShownState() {
+        val start = ViewPose(42f, 12f, 1.5f, "s1", 90f, 10f)
+        val states = tag.states.map { choice ->
+            val pose = start.copy(state = choice.id)
+            StateSwitch.State(choice.id, choice.label, listOf(
+                StateSwitch.Still("home", pose),
+                StateSwitch.Still("rake", pose.copy(lightElevation = 5f)),
+            ))
+        }
+        val viewer = StateSwitch(tag.asset, states, start, live = true)
+        var dirty = 0
+        lateinit var handle: LightHandle
+        handle = LightHandle.create(true, "Light", 90.0, 10.0) {
+            dirty++
+            assertTrue(viewer.updatePose(handle.key.pose(viewer.frame()!!.shown.pose)))
+        }!!
+        val ui = stepped(tag, handle)
+        val live = ui.showState(viewer, entries)!!
+        assertTrue(live.lights.single { it.label == "Low" }.activate())
+        assertEquals(start.copy(lightElevation = 5f), viewer.frame()!!.shown.pose)
+        viewer.useStills()
+        val still = ui.showState(viewer, entries)!!
+        assertEquals("rake", viewer.frame()!!.shown.still)
+        live.lights.forEach { assertFalse(it.activate()) }
+        assertTrue(still.lights.single { it.label == "Low" }.activate())
+        assertEquals(1, dirty)
+        assertTrue(still.lights.single { it.label == "From above" }.activate())
+        assertEquals(StateSwitch.Layer(start, "home"), viewer.frame()!!.shown)
+        assertEquals(2, dirty)
+        val home = ui.showState(viewer, entries)!!
+        val face = home.objects.single().parts.single { it.action.label == "Face" }
+        assertTrue(face.readEntry!!.invoke())
+        assertTrue(face.action.activate())
+        assertEquals(listOf("Before", "0 4"), speech)
+        assertEquals(listOf(Request.Pick("a", "p3")), requests)
+    }
+
+    @Test fun fixedOrUnusableHandleLeavesThePartListAvailableWithoutLightActions() {
+        for (handle in listOf(
+            LightHandle.create(false, "Light", 90.0, 45.0) { fail() },
+            LightHandle.create(true, "Light", 90.0, 90.0) { fail() },
+        )) {
+            val still = stepped(key, handle).show(Shown())!!
+            assertTrue(still.lights.isEmpty())
+            assertTrue(still.objects.single().parts.first().action.activate())
+        }
+        assertEquals(List(2) { Request.Pick("b", "p4") }, requests)
     }
 
     @Test fun heldLightMovesBothUnlinkedObjectsAndSurvivesFallbackWithoutStaleActions() {

@@ -6,13 +6,17 @@ Call `show` with the confirmed display state in live and stills modes. It announ
 
 For a single stateful object, route `Request.Select` to the current P37.05 switch. Once the host displays a change, call `showState` with that switch, authorized entries by state and the current kept views. The host advances the wipe. Bind only on display changes that affect controls, including the transition to stills. Until the switch settles, speech and selected labels stay on the previous state. A closed switch, a different asset or a mismatch in ordered IDs or labels retires the actions and returns null. Use a fresh session after a pack change.
 
-Eighteen synthetic tests include tag, key and pair questions through actions alone. Three exercise the P37.05 draft. A loss halfway through a wipe preserves the original text until the new still appears. Reduced motion on stills switches both ways by name and submits the same part. A mismatched or closed switch retires old choices, reading and picks.
+Twenty-one synthetic tests include tag, key and pair questions through actions alone. A loss halfway through a wipe preserves the original text until the new still appears. Reduced motion on stills switches both ways by name and submits the same part. A mismatched or closed switch retires old choices, reading and picks.
 
 P37.18 checks two pins sharing a still. P37.13 restores a renamed view after an earlier view is removed, even when a closer still shows the wrong state. P37.14 submits the same lower part and reads its own entry with a JVM buffer viewer, on stills and after viewer loss. The fixture supplies the name list and maps actions to each draft. Use the P37.13 ViewPose stand-in only until the shared API is available.
 
 Each held-light label maps directly to a direction. Leading and trailing whitespace is trimmed before checking for blank or duplicate labels. In the P37.14 fixture the host supplies four synthetic light presets. Both objects share the light even with rotation unlinked. Switching to stills keeps the chosen light on both objects and retires the old actions. Closing retires the new actions too.
 
-Real P24.22, P37.05/.06, persisted names, app wiring, mini-title answers, platform semantics and screen-reader checks remain open. Preserve CAST-01, level zero, 2D fallback, P25.25, owner GO, approved P26.01 and P35.25 GO.
+For a P37.06 step control, supply light labels only when a handle is available. In the host, route each `Request.SetLight` to `handle.step(request.step(COUNTERCLOCKWISE, CLOCKWISE, RAISE, LOWER))`. Left and right turn by 15°. Above and low change elevation by 5°. Use labels that describe a single step. The handle owns wrapping and clamping. A request at a limit succeeds without another dirty frame. Fixed or invalid rigs keep the part list available without light actions. Use stills for an invalid rig.
+
+The stepped fixture applies the changed key to the displayed pose with `StateSwitch.updatePose` on a settled layer. It checks both elevation limits, the wrap in both directions, the matching still after loss, stale controls, speech and picks. Only the synthetic test compiles the internal drafts together. Application code imports no renderer or host types.
+
+Real P24.22, cross-module wiring, changes during a wipe, persisted names, mini-title answers, platform semantics and screen-reader checks remain open. Preserve CAST-01, level zero, 2D fallback, P25.25, owner GO, approved P26.01 and P35.25 GO.
 
 ## Reproduce
 
@@ -25,6 +29,6 @@ out=$(mktemp -d)
 trap 'rm -rf -- "$out"' EXIT
 cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
 java -XX:-UsePerfData -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 \
-    -Werror -classpath "$cp" -d "$out" "$p/P37.23/src" "$p"/P37.{05,13,14,18}/src/main
+    -Werror -classpath "$cp" -d "$out" "$p/P37.23/src" "$p"/P37.{05,06,13,14,18}/src/main
 java -cp "$out:$cp" org.junit.runner.JUnitCore studio.apps.evidence.ObjectA11yIITest
 ```
