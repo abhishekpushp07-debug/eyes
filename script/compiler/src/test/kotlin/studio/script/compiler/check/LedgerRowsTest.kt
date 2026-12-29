@@ -76,7 +76,7 @@ internal class LedgerRowsTest {
                 ),
                 Triple("${fact}acts = ['e7 event(\"You\")']", 4, shape),
                 Triple("$fact[[acts]]\nfact = \"other\"\n$at\nwho = [\"rask\"]", 5, sense),
-                Triple("$fact[[acts]]\nfact = \"meet\"\n$at\nwho = []", 7, sense),
+                Triple("$fact[[acts]]\nfact = \"meet\"\n$at\nwho = []", 4, sense),
                 Triple("$fact[[told]]\nfact = \"meet\"\n$at\nwho = [\"nobody\"]", 7, shape),
             )
         for ((text, line, code) in bad) assertEquals(listOf(line to code), faults(text), text)

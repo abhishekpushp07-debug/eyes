@@ -140,6 +140,16 @@ internal object WatchBooks : SeasonCheck, TableMaker {
         for ((episode, made) in lower(input).getOrNull().orEmpty()) made.into(episode, into)
     }
 
+    /** The season with every window that stands in its books. */
+    fun readable(input: SeasonInput): Readable {
+        val rules =
+            lower(input)
+                .getOrNull()
+                .orEmpty()
+                .mapValues { it.value.table }
+        return Readable(input.source.cast, input.tree, input.episodes, rules)
+    }
+
     private fun lower(input: SeasonInput): Outcome<Map<Int, EpisodeWatch>> {
         val book = input.books.of(WatchBook.TABLE) ?: return Outcome.Ok(emptyMap())
         return WatchRows(input, book).read().flatMap { WatchLowering(input).lower(it) }

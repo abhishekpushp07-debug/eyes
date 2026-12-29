@@ -52,6 +52,15 @@ internal class Readable(
     /** Everybody who can come to know [line], in the order in which it reaches them. */
     fun roads(line: SourceRef): List<Road> = talk.said(line).flatMap(roads::of).distinct()
 
+    fun roads(speech: Speech): List<Road> = roads.of(speech)
+
+    /** The same for words that stand at several places, such as everything that tells one fact. */
+    fun reaches(
+        lines: Collection<Speech>,
+        person: ContactId,
+        by: Moment,
+    ): Reach = Worlds(talk, lines, person, by).verdict().reach
+
     /** Whether [person] has the words of [line] in every world in which [by] is played. */
     fun reaches(
         line: SourceRef,

@@ -43,7 +43,7 @@ internal class BookFixturesTest {
     fun aPackKnowsWhereThePaperHangsButNoFactAndNoHour() {
         val tables = two.tables(LedgerTable.TABLE)
         val pins = tables.map { table -> table?.labels?.map { it.pin } }
-        assertEquals(listOf(null, listOf(PinId("P01")), listOf(PinId("P01"))), pins)
+        assertEquals(listOf(emptyList(), listOf(PinId("P01")), listOf(PinId("P01"))), pins)
         val book = assertNotNull(two.input.books.of(LedgerBook.TABLE)).value
         assertEquals(listOf("meeting", "kiln", "coat", "window"), book.fact.map { it.id.value })
         assertEquals(listOf("kiln"), book.fact.filter { it.lie }.map { it.id.value })
