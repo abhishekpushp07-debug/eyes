@@ -18,6 +18,10 @@ from PIL import Image
 TARGETS = tomllib.loads(Path(__file__).with_name("targets.toml").read_text("utf-8"))
 SIZES = {"small": "", "large": ".large"}  # the word in the name; the large film never enters an installation
 RECORD = ".asset.toml"
+ROW = """[[film]]
+id = "{id}"
+size = {{ frames = {frames}, fps = {fps} }}
+strip = {{ columns = {columns}, rows = {rows}, count = {count} }}"""
 KINDS = ("filmed", "illustrated", "generated", "stock", "composed")
 
 
@@ -137,18 +141,19 @@ def make(source, folder, name, options):
     if frames != same or gap * 2 > fps:
         raise Refused(f"the encoder broke its word: {frames} and {same} frames, {gap} between key frames")
     first = stills(films["large"], large["width"], large["height"], {0})[0]
-    first.save(folder / f"{name}.poster.webp", quality=TARGETS["poster"]["quality"], method=6)
+    first.save(folder / f"{name}-poster.webp", quality=TARGETS["poster"]["quality"], method=6)
     sheet, numbers = strip(films["small"], small, frames, fps)
-    sheet.save(folder / f"{name}.strip.webp", quality=TARGETS["strip"]["quality"], method=6)
+    sheet.save(folder / f"{name}-strip.webp", quality=TARGETS["strip"]["quality"], method=6)
     return {"frames": frames, "fps": fps, **numbers}
 
 
-def record(source, films, options, numbers):
+def record(source, files, options, numbers):
     """The source record. It stays beside the files and never enters a pack. The pictures are paid for with their film."""
     told = {"source": options.source_kind, "maker": options.by, "licence": options.licence, "date": options.date,
             "tool": options.tool, "consent": options.consent, **numbers}
     lines = [f"{key} = {json.dumps(value, ensure_ascii=False)}" for key, value in told.items() if value]
-    sums = [f'"{key}" = "{hashlib.sha256(path.read_bytes()).hexdigest()}"' for key, path in [("input", source), *films]]
+    names = {"input": source} | {path.name: path for path in files}
+    sums = [f'"{name}" = "{hashlib.sha256(path.read_bytes()).hexdigest()}"' for name, path in names.items()]
     return "\n".join([*lines, "", "[sha256]", *sums]) + "\n"
 
 
@@ -167,12 +172,13 @@ def intake(options):
         folder = Path(work)
         numbers = make(options.source, folder, options.id, options)
         ready, clip = {}, f"assets/clip/e{options.episode}"
-        for place, kind, more in ((clip, ".mp4", numbers), (f"assets/img/e{options.episode}", ".webp",
-                                                            {"part_of": f"{clip}/{options.id}.mp4"})):
-            files = [(path.name, path) for path in sorted(folder.glob("*" + kind))]
-            told = folder / (kind + RECORD)
+        films, pictures = sorted(folder.glob("*.mp4")), sorted(folder.glob("*.webp"))
+        part = {"part_of": f"{clip}/{options.id}.mp4"}
+        images = [(f"assets/img/e{options.episode}", [path], part) for path in pictures]
+        for place, files, more in [(clip, films, numbers), *images]:
+            told = folder / (files[0].name.partition(".")[0] + RECORD)
             told.write_text(record(options.source, files, options, more), "utf-8")
-            ready.update({f"{place}/{name}": path for name, path in [*files, (options.id + RECORD, told)]})
+            ready.update({f"{place}/{path.name}": path for path in [*files, told]})
         made = {name: path.stat().st_size for name, path in ready.items()}
         for name, path in ready.items():
             (options.out / name).parent.mkdir(parents=True, exist_ok=True)
@@ -199,7 +205,7 @@ def main():
         numbers, made = intake(options)
     except (Refused, OSError) as fault:
         sys.exit(f"{options.source}: {fault}")
-    print(*(f"{key} = {value}" for key, value in numbers.items()), sep="\n")
+    print(ROW.format(id=options.id, **numbers))
     print(*(f"# {name}: {size / 1000:.1f} kB" for name, size in made.items()), sep="\n")
 
 
