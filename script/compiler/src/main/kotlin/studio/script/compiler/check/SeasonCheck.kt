@@ -9,6 +9,7 @@ import studio.script.compiler.bind.WriterTable
 import studio.script.compiler.bind.makeSeals
 import studio.script.compiler.bind.story.PhotoCheck
 import studio.script.compiler.book.TimelineBook
+import studio.script.compiler.book.placeNameProblems
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.StoryData
 import studio.script.compiler.paper.PaperRules
@@ -134,6 +135,7 @@ internal class SeasonRules(
                 SeasonCheck(::fieldProblems),
                 // 67
                 SeasonCheck { TwoPlacesCheck(it, it.times).check() },
+                SeasonCheck(::placeNameProblems),
                 // 68
                 PlaceRules,
                 // 70
