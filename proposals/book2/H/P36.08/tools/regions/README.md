@@ -53,3 +53,24 @@ Overlap is measured in the compiler's normalized image plane by integrating
 nonzero-winding spans between edge crossings. A circle in a wide image looks
 wider on screen. Its radius is normalized on each axis. Art warns above half
 of the smaller area, allowing compiler rounding. Scan warnings retain 20%.
+
+## Send regions to a review sheet
+
+In Picture or Pair, apply the binding, open Contact sheet and press Select
+regions to select the current saved array. Copy it into the picture's
+`regions` property in the P36.12 manifest. For a pair use the earlier row.
+For example, the Picture block above gives this value after compacting spaces.
+
+```json
+[{"id":"box","shape":"rect","coords":[0,0,0.5,0.5],"altLabel":"Upper left"}]
+```
+
+To bring back edits, paste just the array and press Apply regions before
+changing modes or drawing. This replaces all regions and retains the current
+parent header. An empty array clears the regions. Scan lines stay separate.
+Run `python3 -B exchange.py` here with the same browser setup, the adjacent
+P36.11 and P36.12 drafts and their existing Pillow environment.
+
+A region still has to cover a pixel centre at sheet resolution. A tiny
+shape can pass normalized geometry checks and fail the P36.11 mask check.
+Enlarge it and check it on both pictures before approval.

@@ -1,13 +1,15 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const layers=[...document.querySelectorAll("svg")];
-let rows=[], prefix="", points=[], scan=false;
+let saved="", rows=[], prefix="", points=[], scan=false;
 function check(ok,msg){ if(!ok) throw Error(msg); }
 function bind(id,fn){
   $(id).onclick=()=>{try{fn();}catch(e){$("notice").textContent=e.message;}};
 }
 function validate(r,list){
   const {id,shape,coords:c,altLabel}=r;
+  check(typeof altLabel==="string" && Array.isArray(c) && (scan || typeof id==="string"),
+        "Check region ID, coordinates and label.");
   check(altLabel.trim(),"Enter a label or words.");
   check(scan || (id.trim() && !list.some(p=>p.id===id)),"Use a unique region ID.");
   check(c.every(n=>Number.isFinite(n)&&n>=0&&n<=1),"Use numbers from 0 to 1.");
@@ -41,7 +43,8 @@ function render(){
     const data=scan?{words:r.altLabel,region:r.coords}:r;
     return [scan?"[[doc.line]]":"[[art.regions]]",...Object.entries(data).map(([k,v])=>k+" = "+JSON.stringify(v))].join("\n");
   });
-  $("block").value=[prefix,...blocks].filter(Boolean).join("\n\n");
+  if(!scan) $("regions").value=JSON.stringify(rows,null,2);
+  saved=$("block").value=[prefix,...blocks].filter(Boolean).join("\n\n");
   $("notice").textContent=warnings.length?"Overlap warning · "+warnings.join(", "):rows.length+" saved";
 }
 bind("load",()=>{
@@ -61,6 +64,25 @@ bind("load",()=>{
     validate(row,next); next.push(row);
   }
   rows=next; prefix=head; render();
+});
+bind("importRows",()=>{
+  check(!scan && $("block").value===saved,"Apply the edited binding first.");
+  const next=JSON.parse($("regions").value);
+  check(Array.isArray(next),"Paste the regions array only.");
+  const checked=[];
+  for(const row of next){
+    check(row && Object.keys(row).length===4,"Expected four fields per region.");
+    validate(row,checked);
+    checked.push(row);
+  }
+  rows=checked;
+  render();
+});
+bind("copyRows",()=>{
+  check(!scan && $("block").value===saved,"Apply the edited binding first.");
+  $("regions").value=JSON.stringify(rows,null,2);
+  $("regions").focus();
+  $("regions").select();
 });
 bind("add",()=>{
   const coords=$("coords").value.split(",").map(s=>s.trim()?Number(s):NaN);
@@ -83,6 +105,7 @@ $("mode").onchange=()=>{
   scan=!scan;
   const draft=drafts.get(scan);
   rows=draft?.rows || []; prefix=draft?.prefix || "";
+  $("sheet").hidden=scan;
   $("shape").disabled=$("key").hidden=scan;
   $("shape").value="rect"; $("shape").onchange();
   $("prompt").textContent=scan?"Line words":"Spoken label";
