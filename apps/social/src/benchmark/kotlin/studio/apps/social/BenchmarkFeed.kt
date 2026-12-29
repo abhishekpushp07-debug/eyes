@@ -42,7 +42,7 @@ private fun posts() =
                     "Post $id. " + "The last boat is always the best one. ".repeat(id % 5),
                     Picture(AssetId("photo"), 1.4f, "A photo").takeIf { id % 3 == 0 },
                 ),
-            print = SmallPrint(id % 40, id % 4),
+            print = SmallPrint(id % 40L, id % 4),
         )
     }
 
