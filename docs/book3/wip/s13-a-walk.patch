@@ -1,4 +1,4 @@
-base 355920b80addf92c8b9549100d789466faa8db8d (book3/s13-a). Taken from outside while A was still writing.
+base 355920b89 (in book3/s13). Commits e440051f and 93c16205 of A together. The walk compiles; the mend in PlacePicture/PlacePage never compiled.
 diff --git a/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt b/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt
 new file mode 100644
 index 00000000..8f5eb08b
@@ -647,6 +647,80 @@ index 00000000..b7bc90ca
 +    private val Double.across get() = (this * width).toFloat()
 +    private val Double.down get() = (this * height).toFloat()
 +}
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlacePage.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlacePage.kt
+index ac38abf8..80dfb995 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/place/PlacePage.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlacePage.kt
+@@ -4,6 +4,9 @@ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.DisposableEffect
+ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.Stable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
+ import androidx.compose.ui.graphics.ImageBitmap
+ import kotlinx.coroutines.flow.first
+ import kotlinx.coroutines.withTimeoutOrNull
+@@ -36,6 +39,9 @@ internal class PlacePage(
+     var look: PlaceLook? = null
+         private set
+ 
++    /** No picture of this stand can be read. Then the drawing stands there, until there is one again. */
++    var blind: Boolean by mutableStateOf(false)
++
+     /** The stand on which he is already lets him look straight ahead again. */
+     fun go(stand: String): Unit = change(session.go(hand.state, stand))
+ 
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlacePicture.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlacePicture.kt
+index df8f7023..c41f6791 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/place/PlacePicture.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlacePicture.kt
+@@ -68,7 +68,7 @@ internal fun OpenModel?.shows(): Boolean = this != null && viewer.state.collectA
+ /**
+  * The model, the picture of a stand and the drawing lie over each other in the same frame and see through the same
+  * camera. So whatever comes late or fails is replaced by the next one without a jump: the drawing stands for the model
+- * from outside, the still for the model from inside.
++ * from outside, the still for the model from inside, and the drawing for a still that cannot be read.
+  */
+ @Composable
+ internal fun PlacePicture(
+@@ -81,7 +81,7 @@ internal fun PlacePicture(
+     val shot = rememberShot(page)
+     val pictures = rememberPictures(page, turns = shot?.shot?.round != null)
+     val ready = model.shows()
+-    val drawn = waits || at.showing == Showing.PLAN
++    val drawn = waits || at.showing == Showing.PLAN || (page.blind && !ready)
+     val plan = rememberCover(drawn, arrives = ready)
+     val covered by remember(plan) { derivedStateOf { plan.value == CLOSED } }
+     val gone by remember(plan) { derivedStateOf { plan.value == OPEN } }
+@@ -245,14 +245,13 @@ private fun rememberShot(page: PlacePage): ReadShot? {
+     val state = page.hand.state
+     LaunchedEffect(page, state.at.stand, state.tier) {
+         val stand = page.place.stands.first { it.id == state.at.stand }
+-        val pictures = stand.pictures ?: return@LaunchedEffect
+-        val round = pictures.round.takeIf { state.tier == PlaceTier.ROUND }
+-        val picture = round ?: pictures.still
+-        val image = page.media.picture(picture.asset)
++        val round = stand.pictures?.round.takeIf { state.tier == PlaceTier.ROUND }
++        val picture = round ?: stand.pictures?.still
++        val image = picture?.let { page.media.picture(it.asset) }
+         when {
+             image != null -> {
+-                shot =
+-                    ReadShot(stand, StandShot(picture, image, round?.let { page.round(stand.id, image) }))
++                shot = ReadShot(stand, StandShot(picture, image, round?.let { page.round(stand.id, image) }))
++                page.blind = false
+             }
+ 
+             round != null -> {
+@@ -261,6 +260,7 @@ private fun rememberShot(page: PlacePage): ReadShot? {
+ 
+             else -> {
+                 shot = null
++                page.blind = true
+             }
+         }
+     }
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/LostPicturesTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/LostPicturesTest.kt
 new file mode 100644
 index 00000000..6d82e05e
