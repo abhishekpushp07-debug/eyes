@@ -23,8 +23,12 @@ class PhotoBindingTest {
         phones: String? = PHONES,
         top: String = "",
     ): CheckedSeason {
-        val files = mapOf("seasons/s1/e1.bind.toml" to top + ART + rows.trimIndent())
-        return smallTitle(listOf(SCRIPT), files + listOfNotNull(phones?.let { "book/phones.toml" to it }))
+        val bind = top + ART + rows.trimIndent()
+        if (phones == null) return smallTitle(listOf(SCRIPT), mapOf(BIND to bind))
+        // The chapter is told on the found phone, and its conversations carry the name of that phone.
+        val script = SCRIPT.replace("* You are at North Gate", "# PHONE: Kit, from 11:50")
+        val files = mapOf(BIND to bind.replace("message(nell", "message(found-nell"), "book/phones.toml" to phones)
+        return smallTitle(listOf(script), files)
     }
 
     private fun table(
@@ -41,7 +45,8 @@ class PhotoBindingTest {
         rows: String,
         phones: String? = PHONES,
     ): Pair<Int?, String> {
-        val problem: Problem = compile(rows, phones).errors.single()
+        val found = compile(rows, phones).errors
+        val problem: Problem = assertNotNull(found.singleOrNull(), found.joinToString())
         assertEquals(ProblemCode.BIND_ALBUM_INVALID, problem.code)
         return problem.ref?.line?.minus(ART.lines().size - 1) to problem.message
     }
@@ -184,6 +189,8 @@ class PhotoBindingTest {
         assertContains(refused(made("door", "12.07")).second, "e1.story line 7 at 12:06")
     }
 }
+
+private const val BIND = "seasons/s1/e1.bind.toml"
 
 private const val SCRIPT = """
 = EP 1 | First | 9 May 2031 | A picture says two things.

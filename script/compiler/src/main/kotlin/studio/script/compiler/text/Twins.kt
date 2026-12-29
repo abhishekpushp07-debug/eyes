@@ -1,5 +1,8 @@
 package studio.script.compiler.text
 
+import java.text.Normalizer
+import java.util.Locale
+
 /** One text of the story and its twin in another language. [key] names it and [origin] says where it stands. */
 public data class TwinLine(
     val key: String,
@@ -8,7 +11,10 @@ public data class TwinLine(
     val origin: String = "",
 )
 
-/** What a language calls people, groups and apps, and the words that stay as they are in every language. */
+/**
+ * What a language calls people, groups and apps, and the words that stay as they are in every language. A whole sentence
+ * may stand among the fixed ones: somebody who says it in English says it in English in every language.
+ */
 public data class Glossary(
     val names: Map<String, String> = emptyMap(),
     val fixed: Set<String> = emptySet(),
@@ -47,8 +53,8 @@ public class Twins(
     private val glossary: Glossary,
     locale: String,
 ) {
-    private val devanagari = locale == "hi"
-    private val twinOf = lines.associate { it.source.plain() to it.target.plain() }
+    private val devanagari = locale.substringBefore('-') == "hi"
+    private val twinsOf = lines.groupBy({ it.source.plain() }, { it.target.plain() })
 
     public fun faults(): List<TwinFault> =
         lines.flatMap { line -> faults(line).map { (rule, what) -> TwinFault(line, rule, what) } }
@@ -110,8 +116,11 @@ public class Twins(
         source: String,
         target: String,
     ): List<Pair<TwinRule, String>> {
-        val names = glossary.names.filter { (name, twin) -> source.holds(name) && !target.contains(twin) }
-        val fixed = glossary.fixed.filter { source.holds(it) && !target.contains(it) }
+        val names = glossary.names.filter { (name, twin) -> source.finds(name) != null && !target.starts(twin) }
+        val fixed =
+            glossary.fixed.filter { word ->
+                source.finds(word)?.let { it !in target && word !in target } == true
+            }
         return names.map { (name, twin) -> TwinRule.NAME to "$name is $twin" } + fixed.map { TwinRule.FIXED to it }
     }
 
@@ -123,25 +132,24 @@ public class Twins(
         quoted
             .findAll(source)
             .mapNotNull { quote ->
-                val twin =
-                    twinOf[
-                        quote.groupValues
-                            .drop(ONE)
-                            .first { it.isNotEmpty() }
-                            .plain(),
-                    ]
-                if (twin == null || twin in target.plain()) null else TwinRule.QUOTE to twin
+                val said = quote.groupValues.drop(ONE).first { it.isNotEmpty() }
+                val twins = twinsOf[said.plain()].orEmpty()
+                val found = target.plain()
+                if (twins.isEmpty() || twins.any { it in found }) null else TwinRule.QUOTE to twins.joinToString(" / ")
             }.toList()
 
-    private fun String.holds(word: String): Boolean =
-        Regex(
-            "(?<![\\p{L}\\p{N}])" + Regex.escape(word) + "(?![\\p{L}\\p{N}])",
-            RegexOption.IGNORE_CASE,
-        ).containsMatchIn(this)
+    /** The word as this text spells it. */
+    private fun String.finds(word: String): String? =
+        Regex(BEFORE + Regex.escape(word) + "(?![\\p{L}\\p{N}])", RegexOption.IGNORE_CASE).find(this)?.value
+
+    /** Names take endings in many languages, so only their beginning is held. */
+    private fun String.starts(name: String): Boolean =
+        Regex(BEFORE + Regex.escape(name.composed())).containsMatchIn(composed())
 
     private companion object {
         const val ONE = 1
         const val SENTENCE = 3
+        const val BEFORE = "(?<![\\p{L}\\p{M}\\p{N}])"
 
         /** Rs, km and OK are at home in every language. */
         const val UNIT = 2
@@ -150,13 +158,21 @@ public class Twins(
         val link = Regex("https?://\\S+|\\S+@\\S+")
         val number = Regex("[0-9]+(?:[.:,/][0-9]+)*")
         val foreignDigit = Regex("[\\p{Nd}&&[^0-9]]+")
-        val sign = Regex("[\\x{1F000}-\\x{1FAFF}\\x{2600}-\\x{27BF}]")
-        val quoted = Regex("“([^”]+)”|\"([^\"]+)\"|«([^»]+)»")
+        val sign = Regex("[\\x{1F000}-\\x{1FAFF}\\x{2300}-\\x{23FF}\\x{25A0}-\\x{27BF}\\x{2B00}-\\x{2BFF}]")
+        val quoted = Regex("“([^”]+)”|\"([^\"]+)\"|«([^»]+)»|‘([^’]+)’")
 
         fun String.without(pattern: Regex): String = replace(pattern, " ")
 
-        /** Spaces and the last full stop do not make another sentence. */
-        fun String.plain(): String = trim().trimEnd('.', '।').replace(Regex("\\s+"), " ")
+        /** Spaces, capitals and the mark at the end do not make another sentence. */
+        fun String.plain(): String =
+            composed()
+                .trim()
+                .trimEnd('.', '।', '?', '!')
+                .replace(Regex("\\s+"), " ")
+                .lowercase(Locale.ROOT)
+
+        /** ड़ can be typed as one letter or as two that look the same. */
+        fun String.composed(): String = Normalizer.normalize(this, Normalizer.Form.NFC)
 
         fun String.latinDigits(): String = map { if (it.isDigit()) '0' + it.digitToInt() else it }.joinToString("")
     }

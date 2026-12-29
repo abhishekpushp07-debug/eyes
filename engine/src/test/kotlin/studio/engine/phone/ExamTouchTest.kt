@@ -5,6 +5,7 @@ import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Test
 import studio.engine.director.Pace
+import studio.engine.paper.Composition
 import studio.engine.query.InteractionView
 import studio.engine.session.Intent
 import studio.engine.session.ViewState
@@ -13,6 +14,7 @@ import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
+import studio.script.model.story.Statement
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -26,8 +28,8 @@ class ExamTouchTest {
 
     private val touching =
         listOf(
+            Intent.Watch(1, "post"),
             Intent.Read(chat, 1, 1),
-            Intent.Watch(1, "story"),
             Intent.DismissNotice(1, 1),
             Intent.Play(Input.Send),
             Intent.Play(Input.Act(Target.Pick(1))),
@@ -42,6 +44,7 @@ class ExamTouchTest {
             Intent.CoachSeen(1, 1, "search"),
             Intent.Look(1, Target.Thread(chat)),
             Intent.EditPage(1, ViewState.Draft(1, persistentListOf(), null)),
+            Intent.Write(1, 1, Composition.of(Statement(1, Statement.Kind.REPLY, emptyList()))),
             Intent.Unlock(),
             Intent.SetPace(Pace.NORMAL),
             Intent.StartEpisode(1),

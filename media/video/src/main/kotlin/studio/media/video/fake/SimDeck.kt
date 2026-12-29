@@ -17,6 +17,7 @@ internal class SimDeck(
 ) : Deck {
     private lateinit var film: Timeline
     private var half = false
+    private var wanted = false
     var pictured: Boolean = instant
         private set
     override val index: Int get() = film.millis().let { film.passed }
@@ -45,12 +46,20 @@ internal class SimDeck(
         if (this::film.isInitialized) show()
     }
 
-    override fun play(): Unit = film.play()
+    override fun play() {
+        wanted = true
+        film.play()
+    }
 
-    override fun pause(): Unit = film.pause()
+    override fun pause() {
+        wanted = false
+        film.pause()
+    }
 
+    /** Like a real player it runs on from the end when nobody has told it to stand. */
     override fun seekTo(frame: Int) {
         film.seekTo(frame)
+        if (wanted) film.play()
         show()
     }
 

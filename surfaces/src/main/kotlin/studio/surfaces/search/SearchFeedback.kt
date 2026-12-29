@@ -13,8 +13,10 @@ import studio.engine.query.confirmSearchOption
 import studio.engine.query.searchOptions
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.script.model.ir.Target
 import studio.surfaces.tool.OfferedToolRows
 import studio.surfaces.tool.ToolFeedback
+import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.shell.ToolChoices
 
 /** One playback, shared by the search modal and the phone's prompt. Hint visibility has its own timer. */
@@ -30,6 +32,11 @@ public class SearchFeedback(
     private val offered = OfferedToolRows()
 
     internal fun attachedTo(owner: TitleSession): Boolean = owner === session
+
+    internal fun word(
+        host: SurfaceHost<Target>,
+        missed: (SessionState) -> Unit,
+    ): SearchWord = SearchWord(session, host, missed)
 
     internal fun missLine(): String? =
         session.state.value

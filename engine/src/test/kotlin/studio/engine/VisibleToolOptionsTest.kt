@@ -14,6 +14,7 @@ import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.kernel.AppId
 import studio.kernel.PinId
+import studio.kernel.StoryClock
 import studio.script.model.ContactKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
@@ -72,6 +73,20 @@ internal class VisibleToolOptionsTest {
             assertFalse(session.confirmLocalToolOption(frame, row, NONE, DELAY_MS, receipts::add))
             assertEquals(listOf(true), receipts)
             assertEquals(Input.Submit(FIRST, Target.Pin(ticket)), session.journal.inputs.single())
+        }
+    }
+
+    /** The page of such a clock is empty: nobody can point at a time, so nobody can miss three times either. */
+    @Test
+    fun aClockWithoutAPaperOffersItsListAtOnce() {
+        val eight = Target.Time(StoryClock(EIGHT), StoryClock(EIGHT))
+        val answers = listOf(option("At eight", eight), option("Later", Target.Pin(map)))
+        open("clock", answers, buildJsonObject {}).use { time ->
+            val shown = checkNotNull(time.director.state.value.interaction).options
+            assertEquals(listOf("At eight", "Later"), shown.map { it.label })
+        }
+        open("clock", pinOptions, buildJsonObject { put("artifact", "pins(ticket)") }).use { time ->
+            assertTrue(checkNotNull(time.director.state.value.interaction).options.isEmpty())
         }
     }
 
@@ -212,6 +227,7 @@ internal class VisibleToolOptionsTest {
         const val FIRST = 0
         const val SECOND = 1
         const val NONE = 0
+        const val EIGHT = 480
         const val LIMIT = 2
         const val NO_TIME = 0L
         const val DELAY_MS = 900L

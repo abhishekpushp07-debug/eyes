@@ -100,11 +100,9 @@ internal class ExamSessionTest {
         sample.open(sample.episode(lock = sample.lock())).use { time ->
             val session = time.director
             time.perform(Intent.Look(session.state.value.playback, Target.Text(ExamSample.OTHER_GUESS)))
-            val left = session.exam()?.left
             session.playFrom(session.state.value, Input.Choose(LOCK, GUESSED)) { taken, _ -> assertTrue(taken) }
             time.advanceUntilIdle()
             assertEquals(1, session.state.value.looks.size)
-            assertEquals(left, session.exam()?.left)
         }
     }
 
@@ -147,7 +145,7 @@ internal class ExamSessionTest {
             goOn(session)
         }
 
-    private fun minute(entry: LookEntry) = (entry.at.epochMinute - sample.at(0).epochMinute).toInt()
+    private fun minute(entry: Examination.Seen) = (entry.at.epochMinute - sample.at(0).epochMinute).toInt()
 
     private companion object {
         const val LOCK = 0

@@ -1,0 +1,57 @@
+package studio.surfaces
+
+import studio.script.model.story.Sitting
+import studio.surfaces.hearing.plan
+import studio.surfaces.hearing.sheet
+import studio.ui.phone.plugin.maskedNumber
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** One hearing on the road from the engine to the page. */
+@Suppress("MagicNumber") // Numbers of lines, counted by hand.
+internal class SittingSheetTest {
+    private val talk =
+        listOf(
+            spoken("All rise.", "10:02"),
+            spoken("Kit: \"We are sitting.\"", "10:02"),
+            spoken("Theo: \"When did you close?\"", "10:04"),
+            spoken(
+                "Voice: \"At six, as on every evening of the last eleven years. I locked the gate myself.\"",
+                "10:04",
+            ),
+            spoken("Ada: \"I have a question.\"", "10:05"),
+        )
+
+    @Test
+    fun aLineKeepsItsNumberItsSpeakerAndItsTime() =
+        HearingSession(talk).use { hearing ->
+            val sheet = hearing.view.sheet(hearing.cast)
+            assertEquals("The van in the yard", sheet.title)
+            assertEquals(listOf(1, 2, 3, 4), sheet.rows.map { it.number })
+            assertEquals(listOf("Kit", "Theo", maskedNumber("+44 001"), "Ada"), sheet.rows.map { it.who })
+            assertEquals(listOf("10:02", "10:04", "", "10:05"), sheet.rows.map { it.time })
+            assertEquals(listOf("Ada"), sheet.rows.filter { it.ours }.map { it.who })
+        }
+
+    @Test
+    fun aLineIsTypedAtThePaceOfItsWordsAndNeverLongerThanABreath() =
+        HearingSession(talk).use { hearing ->
+            val rows = hearing.view.sheet(hearing.cast).rows
+            assertEquals(45L * "We are sitting.".length, rows.first().spokenMs)
+            assertEquals(1_800L, rows.maxOf { it.spokenMs })
+        }
+
+    @Test
+    fun theRoomKnowsWhoSpeaksAndWhoseTurnItIs() {
+        val floor = listOf(Sitting.Floor(from = hearingLine(3), who = theo))
+        HearingSession(talk, sitting = { it.copy(floors = floor) }).use { hearing ->
+            val seats = hearing.view.plan(hearing.cast).seats
+            assertEquals(listOf("Theo"), seats.filter { it.floor }.map { it.name })
+            assertEquals(listOf("Ada"), seats.filter { it.speaks }.map { it.name })
+        }
+        HearingSession(talk, sitting = { it.copy(kind = Sitting.Kind.INTERROGATION) }).use { hearing ->
+            assertTrue(hearing.view.plan(hearing.cast).across)
+        }
+    }
+}
