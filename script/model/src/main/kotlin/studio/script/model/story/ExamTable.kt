@@ -28,7 +28,9 @@ public data class LookCost(
     @EncodeDefault val chat: Int = CHAT,
     @EncodeDefault val paper: Int = PAPER,
     @EncodeDefault val picture: Int = PICTURE,
-)
+) {
+    internal fun all(): List<Int> = listOf(chat, paper, picture)
+}
 
 /** `[[exam]]`: the terms on which somebody else's phone lies in the player's hand. */
 @OptIn(ExperimentalSerializationApi::class)
@@ -52,7 +54,7 @@ public data class Exam(
     internal fun fault(): String? =
         when {
             minutes != null && minutes !in VISIT -> "minutes = $minutes must be 1 to 1440, or left out for no limit"
-            minOf(cost.chat, cost.paper, cost.picture) < FREE -> "chat, paper and picture must be 0 or more"
+            cost.all().any { it !in FREE..VISIT.last } -> "chat, paper and picture must be 0 to 1440"
             note?.isLine() == false -> "note must be one line of text"
             else -> null
         }
