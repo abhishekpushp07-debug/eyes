@@ -66,14 +66,28 @@ internal class BranchRoadsTest {
         val season = LocalPacks.season
         val map = BranchMap.of(season)
         val open = map.roads.filter { it.open }.mapTo(mutableSetOf(), ::key)
-        val seen = Playtest(LocalSimulation.reference.title, season, emptyList()).run(400, 1L)
-        val roads =
-            seen.episodes.flatMapIndexed { index, episode ->
-                episode.coverage.branches.flatMap { (pc, sides) -> sides.map { Triple(index.inc(), pc, it) } }
-            }
-        assertEquals(emptySet(), roads.toSet() - open)
+        val roads = roads(Playtest(LocalSimulation.reference.title, season, emptyList()).run(400, 1L))
+        assertEquals(emptySet(), roads - open)
         System.out.appendLine("Roads: ${map.roads.size}, open ${open.size}, played ${roads.size}")
     }
+
+    @Test
+    fun theRobotPlaysEveryRoadThatIsOpenInTheLongestChapterAndNoOther() {
+        val season = LocalPacks.big
+        val title = LocalSimulation.load("big").title
+        val map = BranchMap.of(season, player = World.start(title, season.first().pack).player)
+        val seen = Playtest(title, season, emptyList()).run(400, 1L)
+        assertEquals(season.map { mapOf(Stop.ENDED to 400) }, seen.report.stops)
+        val open = map.roads.filter { it.open }.mapTo(mutableSetOf(), ::key)
+        assertEquals(open, roads(seen))
+        System.out.appendLine("Roads of big: ${map.roads.size}, open and played ${open.size}")
+    }
+
+    private fun roads(seen: PlaytestResult) =
+        seen.episodes
+            .flatMapIndexed { index, episode ->
+                episode.coverage.branches.flatMap { (pc, sides) -> sides.map { Triple(index.inc(), pc, it) } }
+            }.toSet()
 
     private fun key(road: Road) = Triple(road.at.episode, road.at.pc, road.taken)
 
