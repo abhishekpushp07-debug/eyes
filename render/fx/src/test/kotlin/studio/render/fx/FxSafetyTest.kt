@@ -19,6 +19,7 @@ import studio.render.fx.fault.Glitch
 import studio.render.fx.fault.Shake
 import studio.render.fx.grade.TensionGrade
 import studio.render.fx.relief.RELIEF_SOURCE
+import studio.script.model.story.LampSpot
 import studio.ui.kit.effects.DeviceTier
 import studio.ui.kit.tokens.Sounds
 import kotlin.math.PI
@@ -166,7 +167,9 @@ private class Strip {
     private fun drawRelief(frame: Int) {
         relief.setInputBuffer("heights", samples)
         relief.setFloatUniform("mapSize", WIDTH.toFloat(), HEIGHT.toFloat())
-        relief.setFloatUniform("lamp", sin(frame * BOTH * PI.toFloat() / SAMPLES), ZERO)
+        val lamp = sin(frame * BOTH * PI.toFloat() / SAMPLES)
+        relief.setFloatUniform("lamp", lamp, ZERO)
+        relief.setFloatUniform("shows", LampSpot.shows(abs(lamp)))
         paint.shader = relief
         paint.blendMode = BlendMode.MODULATE
         surface.drawPaint(paint)

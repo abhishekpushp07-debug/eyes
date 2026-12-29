@@ -135,10 +135,9 @@ internal class PaperTableTest {
         val fromTop = PaperDent("b", "Two", box, listOf(PaperLight.TOP))
         val relief = PaperRelief(AssetId("dents"), stills, listOf(everywhere, fromTop))
         assertEquals(emptyList(), relief.shown(LampSpot.OVERHEAD))
-        assertEquals(emptyList(), relief.shown(LampSpot(0.3, -0.5)))
-        assertEquals(listOf(everywhere, fromTop), relief.shown(LampSpot(0.4, -0.7)))
+        assertEquals(emptyList(), relief.shown(LampSpot(0.2, -0.35)))
+        assertEquals(listOf(everywhere, fromTop), relief.shown(LampSpot(0.2, -0.4)))
         assertEquals(listOf(everywhere), relief.shown(LampSpot(0.2, 0.95)))
-        assertEquals(listOf(false, true), listOf(0.59, 0.6).map { LampSpot(it, 0.0).low })
         val corners = listOf(LampSpot(-1.0, -0.1), LampSpot(-0.7, -0.7), LampSpot(1.0, -0.9), LampSpot(-0.1, 1.0))
         val sides = listOf(PaperLight.LEFT, PaperLight.TOP, PaperLight.RIGHT, PaperLight.LEFT)
         assertEquals(sides, corners.map(LampSpot::side))
@@ -146,6 +145,18 @@ internal class PaperTableTest {
             assertEquals(side, LampSpot.of(side).side)
             assertTrue(LampSpot.of(side).low)
         }
+    }
+
+    @Test
+    fun aDentCanBeTouchedFromWhereItIsSeen() {
+        val ways = (0..100).map { it / 100f }
+        val shows = ways.map(LampSpot::shows)
+        assertEquals(shows.sorted(), shows)
+        assertEquals(listOf(0f, 0f, 1f, 1f), listOf(0f, 0.4f, 0.75f, 1f).map(LampSpot::shows))
+        val first = ways.first { LampSpot(0.0, -it.toDouble()).low }
+        // Less than a finger notices lies between the first trace and the touch: 8 dp of the 144 from overhead to the rim.
+        assertEquals(0f, LampSpot.shows(first - 8f / 144))
+        assertTrue(LampSpot.shows(first) in 0.25f..0.3f, "$first")
     }
 
     @Test
