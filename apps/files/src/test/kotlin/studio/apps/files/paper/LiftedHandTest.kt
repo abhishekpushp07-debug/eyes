@@ -119,6 +119,18 @@ internal class LiftedHandTest {
         }
     }
 
+    /** Silence could also mean that the lamp does not work. Overhead no paper shows anything, and none says so. */
+    @Test
+    fun aPaperWithNothingInItSaysSoInEveryLowLight() =
+        frames.read({ LiftedPaper(PaperInHand("Pad") { Box(it) }) { } }) {
+            for (stop in listOf("Low lamp on the left", "Low lamp at the top", "Low lamp on the right")) {
+                press(stop)
+                assertTrue(spoken().any { SMOOTH in it }, "$stop: ${spoken()}")
+                press("Lamp overhead")
+                assertTrue(spoken().none { SMOOTH in it }, spoken().toString())
+            }
+        }
+
     /** The file can be another one by the time: a page is replaced, or there is one less. */
     @Test
     fun aPageThatChangesWhileItIsLiftedIsTheNewOne() {
@@ -140,4 +152,8 @@ internal class LiftedHandTest {
 
     private fun ReaderPlay.finger(label: String) =
         touch(nodes().last { node -> node.words().any { label in it } }.boundsInRoot.center)
+
+    private companion object {
+        const val SMOOTH = "In this light the paper is smooth."
+    }
 }
