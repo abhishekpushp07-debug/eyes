@@ -18,16 +18,21 @@ Refresh after every change or action, even a refusal. Each page accepts one acti
   to the player and feed its current state to the question before redrawing. Keep the play control
   on both tabs if audio exists. Without audio, read the same transcript. Note.highlighted gives
   the zero-based indices of the visible sentences highlighted at the last playback sample.
-  Refresh after each change. Mark playback separately from the document radio selection.
-  Do not move document focus or announce each playback tick.
+  Refresh after each change. Pass a localized playbackState formatter to announce play and pause
+  transitions on the current view. The first reading, a request alone and subsequent ticks are
+  silent. Audio controls leave document confirmation intact. Switching tabs cancels it.
+  Mark playback separately from the document radio selection and leave document focus in place.
 - Use the live CaseBoard and names for revealed exhibits. Read numbered slots in order, then tray
   cards. Supply a localized order formatter for both commit and confirmation. Return hands the
   original ticket to the writer. Only its terminal receipt may settle that ticket. Keep Find with
   the mounted board's Finder and refresh after a result, refusal or visibility change.
-- On entry to day search pass the current DaySearch groups, localized day-only label and year
-  formatter. Mark each section label as a heading before its rows. Keep the displayed group
-  and row together for the live route. Refresh on date, visibility or locale changes. Entering
-  search cancels the previous spoken confirmation. It never settles a return or starts Find.
+- Select the current wheels with DaySearch.groups, then pass that DaySearch, a localized day-only
+  label and a year formatter. Mark each section label as a heading before its rows. If the host
+  supplies speech on heading focus, call speakHeading once instead of duplicating native speech.
+  Changing wheels or starting a visibility refresh immediately retires previous heading callbacks.
+  Keep the displayed group and row together for the live route. Refresh on date, visibility or
+  locale changes. Entering search cancels the previous spoken confirmation. It never settles a
+  return or starts Find.
 
 Synthetic JVM semantics only. Live P34.08 wiring, actual mini, Android, TalkBack, both themes,
 PhoneSmall 1.3, CaseShots and real device evidence remain open. No adoption before P25.25,

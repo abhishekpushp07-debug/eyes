@@ -56,6 +56,9 @@ internal class CaseA11y(private val reader: ForensicsA11y) {
     )
     class Hearing(val document: Group?, val note: Note, val switch: Action?, val answer: Action?)
 
+    private var lastNote: HeardAgainstRead<*>? = null
+    private var lastPlaying = false
+
     fun <T : Any> hearing(
         question: HeardAgainstRead<T>,
         documentTitle: String,
@@ -64,6 +67,7 @@ internal class CaseA11y(private val reader: ForensicsA11y) {
         pause: String,
         request: (Boolean) -> Boolean,
         send: (T) -> Boolean,
+        playbackState: ((Boolean) -> String)? = null,
     ): Hearing {
         val document = question.showDocument
         val transcript = question.showTranscript
@@ -78,7 +82,7 @@ internal class CaseA11y(private val reader: ForensicsA11y) {
             }
             Radio(line.words, line == shown, choose)
         })
-        val control = if (!question.playVisible) null else page.action(if (playing) pause else play) {
+        val control = if (!question.playVisible) null else page.action(if (playing) pause else play, edit = false) {
             question.playing == playing && question.playPause(request)
         }
         val sentences = if (transcript) question.sentences else emptyList()
@@ -89,6 +93,11 @@ internal class CaseA11y(private val reader: ForensicsA11y) {
             else -> null
         }
         val answer = if (shown != null && question.canChoose) page.answer { question.submit(shown, send) } else null
+        // Only a changed player sample warrants speech. A request may be refused or delayed.
+        val changed = lastNote === question && lastPlaying != playing
+        lastNote = question
+        lastPlaying = playing
+        if (changed && playbackState != null) page.speak(playbackState(playing))
         return Hearing(lines, note, switch, answer)
     }
 
@@ -139,17 +148,24 @@ internal class CaseA11y(private val reader: ForensicsA11y) {
         return Board(question.asker, question.demand, entries, commit)
     }
 
-    class DaySection<T : Any>(val heading: String, val group: DaySearch.Group<T>) {
+    class DaySection<T : Any>(
+        val heading: String,
+        val group: DaySearch.Group<T>,
+        private val page: ForensicsA11y.Page,
+    ) {
         val rows get() = group.rows
+        fun speakHeading() = page.speak(heading)
     }
 
     /** Enter the displayed search. Bind each heading before its existing answerable, pinnable rows. */
     fun <T : Any> daySearch(
-        groups: List<DaySearch.Group<T>>,
+        search: DaySearch<T>,
         dayOnly: String,
         year: (Int) -> String,
     ): List<DaySection<T>> {
         reader.cancel()
-        return groups.map { DaySection(it.year?.let(year) ?: dayOnly, it) }
+        val groups = search.displayed
+        val page = reader.Page(groups) { search.displayed === groups }
+        return groups.map { DaySection(it.year?.let(year) ?: dayOnly, it, page) }
     }
 }

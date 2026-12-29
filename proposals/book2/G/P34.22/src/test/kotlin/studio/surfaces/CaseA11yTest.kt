@@ -122,6 +122,37 @@ class CaseA11yTest {
         assertEquals(listOf(1), chosen)
     }
 
+    @Test fun playbackRequestsKeepConfirmationAndOnlySampledChangesAreSpoken() {
+        val question = HeardAgainstRead(lines, notes, listOf(10L, 20L), narrow = true)
+        val reader = ForensicsA11y(words, true, speech::add) { question.answer ?: question }
+        val host = CaseA11y(reader)
+        val requests = mutableListOf<Boolean>()
+        fun read() = host.hearing(
+            question, "Document", "Note", "Play", "Pause", requests::add, chosen::add,
+            playbackState = { if (it) "Playing" else "Paused" },
+        )
+        assertTrue(requireNotNull(read().document?.radios?.last()?.choose).perform())
+        assertTrue(requireNotNull(read().answer).perform())
+        assertTrue(requireNotNull(read().note.control).perform())
+        assertEquals("Play", read().note.control?.label)
+        assertEquals(listOf("Final"), speech)
+        for (position in listOf(10L, 20L, 10L)) {
+            assertTrue(question.playback(true, position))
+            assertEquals("Confirm", read().answer?.label)
+        }
+        assertEquals(listOf("Final", "Playing"), speech)
+        assertTrue(requireNotNull(read().note.control).perform())
+        assertEquals(listOf(true, false), requests)
+        assertTrue(question.playback(false, 20L))
+        val confirm = requireNotNull(read().answer)
+        assertEquals("Confirm", confirm.label)
+        assertTrue(confirm.perform())
+        assertEquals(listOf(3), chosen)
+        assertTrue(question.playback(true, 30L))
+        assertNull(read().answer)
+        assertEquals(listOf("Final", "Playing", "Paused"), speech)
+    }
+
     @Test fun silentTranscriptStaysReadableAndStalePlaybackCannotToggleAudio() {
         val host = case(false)
         val silent = host.read(HeardAgainstRead(lines, notes, audio = false))
@@ -304,7 +335,7 @@ class CaseA11yTest {
             DayHit(7, 2, 2021, peer), DayHit(7, 2, 2019, first),
         ))
         val groups = search.groups(7, 2)
-        val sections = case(false).daySearch(groups, "Without year") { "Year $it" }
+        val sections = case(false).daySearch(search, "Without year") { "Year $it" }
         assertEquals(listOf("Year 2019", "Year 2021", "Year 2023", "Without year"), sections.map { it.heading })
         assertEquals(listOf(1, 2, 1, 1), sections.map { it.rows.size })
         groups.forEachIndexed { index, group ->
@@ -312,12 +343,42 @@ class CaseA11yTest {
             group.rows.forEachIndexed { row, shown -> assertSame(shown, sections[index].rows[row]) }
         }
         assertTrue(speech.isEmpty())
+        sections.forEach { assertTrue(it.speakHeading()) }
+        assertEquals(sections.map { it.heading }, speech)
+    }
+
+    @Test fun headingsRetireBeforeReadingNewVisibilityEvenWhenTheSameRowsReturn() {
+        val shown = Row(Source.PIN, "Source", "Same", 1)
+        val hits = listOf(DayHit(7, 2, 2021, shown), DayHit(8, 2, 2021, shown))
+        val search = DaySearch(hits)
+        val host = case(false)
+        fun read() = host.daySearch(search, "Day only") { "Year $it" }
+        search.groups(7, 2)
+        val first = read().single()
+        search.groups(8, 2)
+        assertFalse(first.speakHeading())
+        val next = read().single()
+        assertTrue(search.replace {
+            assertFalse(next.speakHeading())
+            assertTrue(read().isEmpty())
+            hits
+        })
+        search.groups(8, 2)
+        val live = read().single()
+        assertFalse(next.speakHeading())
+        assertFalse(search.route(8, 2, next.group, shown) { error("retired row") })
+        assertTrue(live.speakHeading())
+        assertTrue(search.route(8, 2, live.group, live.rows.single()) { it == 1 })
+        assertEquals(listOf("Year 2021"), speech)
     }
 
     @Test fun aYearlessDateUsesOnlyTheLocalizedHeadingAndAbsentDatesHaveNone() {
         val row = Row(Source.MESSAGE, "Source", "Text", 1)
         val search = DaySearch(listOf(DayHit(7, 2, null, row)))
-        fun read(month: Int) = host.daySearch(search.groups(7, month), "Day only") { error("Invented year") }
+        fun read(month: Int): List<CaseA11y.DaySection<Int>> {
+            search.groups(7, month)
+            return host.daySearch(search, "Day only") { error("Invented year") }
+        }
         assertEquals("Day only", read(2).single().heading)
         assertTrue(read(3).isEmpty())
     }
@@ -326,7 +387,7 @@ class CaseA11yTest {
         exhibit("A", "Place next")
         assertTrue(requireNotNull(board().commit).perform())
         val old = requireNotNull(board().commit)
-        assertTrue(host.daySearch<Int>(emptyList(), "Day only") { it.toString() }.isEmpty())
+        assertTrue(host.daySearch(DaySearch<Int>(emptyList()), "Day only") { it.toString() }.isEmpty())
         assertFalse(old.perform())
         assertEquals("Send A", board().commit?.label)
         assertTrue(submitted.isEmpty())
