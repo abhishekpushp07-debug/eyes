@@ -34,6 +34,7 @@ object ChoiceSharesTest {
         consent.decline(Usage)
         check(shares.percentage(own) == null)
         consent.grant(Usage, true)
+        check(shares.percentage(own) == null && paths.size == 1)
         page = base.copy(episode = 2)
         check(shares.percentage(own.copy(episode = 2)) == null && paths.size == 2)
         page = base.copy(day = 13)
@@ -49,6 +50,74 @@ object ChoiceSharesTest {
             check(ChoiceShares(consent, { page }) { bad }.percentage(own) == null)
         }
         check(ChoiceShares(consent, { page }) { consent.decline(Usage); fixture }.percentage(own) == null)
-        println("ChoiceSharesTest PASS own slot, 3 path-only attempts, eligibility, withdrawal, 11 invalid replies")
+        consent.grant(Usage, true)
+        nestedDays(consent, base, own, fixture)
+        replacedGrants(consent, base, own, fixture)
+        println("ChoiceSharesTest PASS 3 baseline paths, 11 invalid replies, 3 day races, 2 grant replacements")
+    }
+
+    private fun nestedDays(consent: ConsentStore, base: ShareWindow, own: DecisionMade, document: String) {
+        val tomorrow = base.copy(day = base.day + 1)
+        var page = base
+        var calls = 0
+        lateinit var client: ChoiceShares
+        client = ChoiceShares(consent, { page }) {
+            check(it == "/shares/SampleA/2/1.json")
+            when (++calls) {
+                1 -> {
+                    check(client.percentage(own) == null)
+                    page = tomorrow
+                    check(client.percentage(own) == 40)
+                    page = base
+                    document
+                }
+                2 -> document.replace("[40,60,0]", "[60,40,0]")
+                else -> error("daily budget exceeded")
+            }
+        }
+        check(client.percentage(own) == null)
+        check(client.percentage(own) == null)
+        page = tomorrow
+        check(client.percentage(own) == 40 && calls == 2)
+
+        for (missing in listOf(false, true)) {
+            page = base
+            calls = 0
+            client = ChoiceShares(consent, { page }) {
+                check(++calls == 1)
+                page = tomorrow.copy(online = false)
+                if (missing) null else {
+                    check(client.percentage(own) == null)
+                    page = base
+                    document
+                }
+            }
+            check(client.percentage(own) == null)
+            page = base
+            check(client.percentage(own) == null && calls == 1)
+        }
+    }
+
+    private fun replacedGrants(consent: ConsentStore, base: ShareWindow, own: DecisionMade, document: String) {
+        var current = consent
+        val profiles = object : ConsentStore by consent {
+            override fun state(purpose: Purpose) = current.state(purpose)
+        }
+        for (replaceAccount in listOf(false, true)) {
+            val grant = current.state(Usage)
+            var calls = 0
+            lateinit var client: ChoiceShares
+            client = ChoiceShares(profiles, { base }) {
+                check(++calls == 1)
+                if (replaceAccount) current = AppConsentStore(ConsentSettings(), { 1 }, { 12 }) {}
+                else current.decline(Usage)
+                current.grant(Usage, true)
+                check(current.state(Usage) == grant && current.state(Usage) !== grant)
+                check(client.percentage(own) == null)
+                document
+            }
+            check(client.percentage(own) == null)
+            check(client.percentage(own) == null && calls == 1)
+        }
     }
 }

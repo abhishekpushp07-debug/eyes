@@ -22,28 +22,39 @@ class ChoiceShares(
     private val window: () -> ShareWindow,
     private val get: (String) -> String?
 ) {
-    private var day = -1
-    private val attempts = mutableMapOf<Pair<TitleId, Int>, Pair<Int, Map<Int, List<Int>>>>()
+    private class Attempt(val version: Int, val grant: Granted) {
+        var shares = emptyMap<Int, List<Int>>()
+    }
 
-    fun percentage(own: DecisionMade): Int? {
-        val page = window()
-        if (page.title != own.title || page.episode != own.episode || page.titleVersion < 0 ||
-            page.day < 0 || page.day < day || !page.finished || !page.titlePage || !page.enabled ||
-            !page.online || page.deletionPending || consent.state(Usage) !is Granted) return null
-        if (day != page.day) {
+    private var day = -1
+    private val attempts = mutableMapOf<Pair<TitleId, Int>, Attempt>()
+
+    // Observe rollover even on a blocked visit or a missing reply. Never reopen an older day.
+    private fun observe() = window().also { page ->
+        if (page.day > day) {
             day = page.day
             attempts.clear()
         }
+    }
+
+    fun percentage(own: DecisionMade): Int? {
+        val page = observe()
+        if (page.title != own.title || page.episode != own.episode || page.titleVersion < 0 ||
+            page.day < 0 || page.day != day || !page.finished || !page.titlePage || !page.enabled ||
+            !page.online || page.deletionPending) return null
+        val grant = consent.state(Usage) as? Granted ?: return null
         val key = page.title to page.episode
-        if (key !in attempts) {
-            attempts[key] = page.titleVersion to emptyMap()
-            val raw = get("/shares/${page.title.name}/${page.titleVersion}/${page.episode}.json") ?: return null
-            if (page != window() || consent.state(Usage) !is Granted) return null
-            attempts[key] = page.titleVersion to (decode(page, raw) ?: return null)
+        val cached = attempts[key]
+        val attempt = cached ?: Attempt(page.titleVersion, grant)
+        if (attempt.version != page.titleVersion || attempt.grant !== grant) return null
+        if (cached == null) {
+            attempts[key] = attempt
+            val raw = get("/shares/${page.title.name}/${page.titleVersion}/${page.episode}.json")
+            if (observe() != page || raw == null || consent.state(Usage) !== grant ||
+                attempts[key] !== attempt) return null
+            attempt.shares = decode(page, raw) ?: return null
         }
-        val (version, shares) = attempts.getValue(key)
-        if (version != page.titleVersion) return null
-        return shares[own.ordinal]?.getOrNull(own.option)
+        return attempt.shares[own.ordinal]?.getOrNull(own.option)
     }
 
     // Accept exactly the ASCII spelling and increasing ordinal keys of JSON.stringify(choiceDocument(...)).
