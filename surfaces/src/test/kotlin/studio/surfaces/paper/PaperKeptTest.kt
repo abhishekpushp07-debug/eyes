@@ -12,7 +12,10 @@ import studio.script.model.ir.ClaimId
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 
-/** A phone is turned, a call comes in, the app is put away. What the player found so far still lies on the table. */
+/**
+ * A phone is turned, a call comes in, the app is put away. What the player found so far still lies on the table.
+ * The light behind a page is in LayerSurfaceTest, the torn and the folded sheet in the tests of their own tables.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class PaperKeptTest {
@@ -32,19 +35,6 @@ internal class PaperKeptTest {
         opened(PaperSample.pressed, "Use this place", Target.Hotspot(AssetId("pad"), "number")) {
             press("Low lamp on the left")
             press("Pressed into the paper: No 3864")
-        }
-
-    /** What came through was read out when it came. It is still there, and nobody has to hear it twice. */
-    @Test
-    fun theLightBehindStaysAsStrongAsItWas() =
-        opened(
-            PaperSample.lit,
-            "Use this place",
-            Target.Hotspot(AssetId("slip"), "line"),
-            heard = "wheel with six spokes. In",
-        ) {
-            slide("Light behind the page", BRIGHT)
-            press("Rubbed out: Take it back on Tuesday")
         }
 
     @Test
@@ -69,13 +59,12 @@ internal class PaperKeptTest {
         question: Papers.Question,
         answer: String,
         expected: Target,
-        heard: String? = null,
         found: PaperPlay.() -> Unit,
     ) = PaperPlay.of(question) {
         found()
-        val before = spoken().filter { it.isNotBlank() && (heard == null || heard !in it) }
+        val before = spoken()
         reopen()
-        assertEquals(before, spoken().filter(String::isNotBlank))
+        assertEquals(before, spoken())
         assertTrue(sent.isEmpty())
         pick(answer)
         assertEquals(listOf(expected), sent)
@@ -89,7 +78,6 @@ internal class PaperKeptTest {
     ) = Target.Against(ClaimId("same"), SetOf(places.map { Target.Hotspot(AssetId(paper), it) }.toSet()))
 
     private companion object {
-        const val BRIGHT = 100f
         const val BOTH = 2
     }
 }

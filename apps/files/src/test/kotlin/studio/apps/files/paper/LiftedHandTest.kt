@@ -32,7 +32,7 @@ import kotlin.test.assertTrue
 internal class LiftedHandTest {
     private val frames = ViewFrames()
 
-    /** A line of the file below could be an answer. Nobody gives one with a hand that lies on the paper. */
+    /** Whoever touches a line of the file below may answer with it. Nobody does that with a hand that lies on the paper. */
     @Test
     fun aHandOnThePaperNeverReachesTheFileBelow() {
         var felt = 0
