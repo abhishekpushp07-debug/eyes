@@ -8,6 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.ui.phone.speech.SpokenA11y
 import studio.ui.phone.speech.SpokenA11yHost
+import studio.ui.phone.speech.SpokenA11yHost.Signal
 import studio.ui.phone.speech.SpokenA11y.Command
 import studio.ui.phone.speech.SpokenA11y.Display
 import studio.ui.phone.speech.SpokenA11y.Line
@@ -182,7 +183,24 @@ class SpokenA11yHostTest {
     private var callback: (Command) -> Unit = {}
     private val events = mutableListOf<String>()
     private var emitting = false
-    private val host = SpokenA11yHost(readerOn = true, soundOn = true) { command ->
+    private val host = SpokenA11yHost(readerOn = true, soundOn = true, ::record)
+    private lateinit var report: (Signal) -> Unit
+    private lateinit var silent: () -> Unit
+    private val connected = SpokenA11yHost(true, true, object : SpokenA11yHost.Output {
+        override fun display(command: Display) = record(command)
+
+        override fun start(token: Playback, report: (Signal) -> Unit) {
+            this@SpokenA11yHostTest.report = report
+            record(token)
+        }
+
+        override fun cut(token: Playback, silent: () -> Unit) {
+            this@SpokenA11yHostTest.silent = silent
+            record(Stop(token))
+        }
+    })
+
+    private fun record(command: Command) {
         check(!emitting) { "Nested dispatch" }
         emitting = true
         when (command) {
@@ -199,6 +217,12 @@ class SpokenA11yHostTest {
         }
         callback(command)
         emitting = false
+    }
+
+    private fun finish(signal: Signal) {
+        checkNotNull(held)
+        held = null
+        report(signal)
     }
 
     private fun end(): Playback {
@@ -284,5 +308,88 @@ class SpokenA11yHostTest {
         host.output(readerOn = true, soundOn = false)
         end()
         assertEquals(listOf("show caption", "voice 1", "cut", "show second", "read second"), events)
+    }
+
+    @Test
+    fun callbackOrdersDescriptionBeforeVoiceAndMutedCaption() {
+        connected.present(described)
+        report(Signal.AUDIO_FOCUS_LOST)
+        finish(Signal.FINISHED)
+        repeat(2) { connected.present(described) }
+        finish(Signal.FINISHED)
+        connected.output(readerOn = true, soundOn = false)
+        connected.present(described.copy(occurrence = 2))
+        finish(Signal.FINISHED)
+        assertEquals(
+            listOf("show bell", "read bell", "show caption", "voice 1",
+                "show bell", "read bell", "show caption", "read caption"),
+            events,
+        )
+    }
+
+    @Test
+    fun synchronousRejectedVoiceReadsOnceWithoutWaitingForAnImpossibleCut() {
+        callback = { if (it is PlayVoice) finish(Signal.NOT_STARTED) }
+        connected.present(line)
+        connected.present(line)
+        finish(Signal.FINISHED)
+        connected.output(readerOn = false, soundOn = true)
+        connected.present(line.copy(occurrence = 2))
+        assertNull(held)
+        assertEquals(listOf("show caption", "voice 1", "read caption", "show caption", "voice 2"), events)
+    }
+
+    @Test
+    fun failedStartWaitsForSilenceAndLateCallbacksCannotCutFallback() {
+        connected.present(line)
+        val voice = report
+        repeat(2) { voice(Signal.FAILED) }
+        assertEquals(listOf("show caption", "voice 1", "cut"), events)
+        held = null
+        silent()
+        for (signal in Signal.entries) voice(signal)
+        silent()
+        assertTrue(held is ReadPolitely)
+        assertEquals(listOf("show caption", "voice 1", "cut", "read caption"), events)
+    }
+
+    @Test
+    fun lostAudioFocusCutsOnceAndCancellationCanConfirmSilenceBeforeCutReturns() {
+        connected.present(line)
+        repeat(2) { report(Signal.AUDIO_FOCUS_LOST) }
+        finish(Signal.CANCELLED)
+        silent()
+        assertEquals(listOf("show caption", "voice 1", "cut", "read caption"), events)
+    }
+
+    @Test
+    fun cancellationOfCurrentVoiceFallsBackButSkippedAndReplacedVoicesStayRetired() {
+        connected.present(line)
+        finish(Signal.CANCELLED)
+        finish(Signal.FINISHED)
+        connected.present(line.copy(occurrence = 2))
+        connected.skip(2)
+        finish(Signal.CANCELLED)
+        connected.present(line.copy(occurrence = 3))
+        connected.present(line.copy(occurrence = 4))
+        finish(Signal.NOT_STARTED)
+        assertEquals(4L, (held as PlayVoice).occurrence)
+        assertEquals(listOf("read caption"), events.filter { it.startsWith("read") })
+        assertEquals(2, events.count { it == "cut" })
+    }
+
+    @Test
+    fun failedReaderCutsBeforeNextSoundAndRejectedReadDoesNotBlockVoice() {
+        connected.present(line.copy(sounds = listOf("bell", "tick")))
+        val first = report
+        first(Signal.FAILED)
+        assertEquals(listOf("show bell", "read bell", "cut"), events)
+        finish(Signal.CANCELLED)
+        first(Signal.FAILED)
+        finish(Signal.NOT_STARTED)
+        assertEquals(
+            listOf("show bell", "read bell", "cut", "show tick", "read tick", "show caption", "voice 1"),
+            events,
+        )
     }
 }

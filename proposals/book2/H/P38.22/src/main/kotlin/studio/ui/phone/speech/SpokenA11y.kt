@@ -75,9 +75,15 @@ internal class SpokenA11y(private var readerOn: Boolean, private var soundOn: Bo
         val playing = active ?: return emptyList()
         return when {
             playing is PlayVoice && !soundOn -> voiceUnavailable(playing)
-            playing is ReadPolitely && !readerOn -> listOf(Stop(playing)) + finished(playing)
+            playing is ReadPolitely && !readerOn -> unavailable(playing)
             else -> emptyList()
         }
+    }
+
+    fun unavailable(playback: Playback): List<Command> = when {
+        playback is PlayVoice -> voiceUnavailable(playback)
+        active === playback -> listOf(Stop(playback)) + finished(playback)
+        else -> emptyList()
     }
 
     fun voiceUnavailable(voice: PlayVoice): List<Command> {
@@ -100,11 +106,32 @@ internal class SpokenA11y(private var readerOn: Boolean, private var soundOn: Bo
  * UI-thread bridge. Call ended with the exact token only after speech ends or a cut has fallen silent.
  * A synchronous callback from emit may change what is wanted before the next command is sent.
  */
-internal class SpokenA11yHost(
+internal class SpokenA11yHost private constructor(
     readerOn: Boolean,
     soundOn: Boolean,
-    private val emit: (SpokenA11y.Command) -> Unit,
+    private val dispatch: SpokenA11yHost.(SpokenA11y.Command) -> Unit,
 ) {
+    // Only the first three signals confirm silence. A failure after possible output requires a cut.
+    enum class Signal { FINISHED, CANCELLED, NOT_STARTED, FAILED, AUDIO_FOCUS_LOST }
+
+    interface Output {
+        fun display(command: SpokenA11y.Display)
+        fun start(token: SpokenA11y.Playback, report: (Signal) -> Unit)
+        fun cut(token: SpokenA11y.Playback, silent: () -> Unit)
+    }
+
+    constructor(readerOn: Boolean, soundOn: Boolean, emit: (SpokenA11y.Command) -> Unit) :
+        this(readerOn, soundOn, dispatch = { emit(it) })
+
+    constructor(readerOn: Boolean, soundOn: Boolean, output: Output) :
+        this(readerOn, soundOn, dispatch = { command ->
+            when (command) {
+                is SpokenA11y.Display -> output.display(command)
+                is SpokenA11y.Playback -> output.start(command) { receive(command, it) }
+                is SpokenA11y.Stop -> output.cut(command.playback) { ended(command.playback) }
+            }
+        })
+
     private val policy = SpokenA11y(readerOn, soundOn)
     private val displays = ArrayDeque<SpokenA11y.Display>()
     private var wanted: SpokenA11y.Playback? = null
@@ -125,16 +152,23 @@ internal class SpokenA11yHost(
 
     fun output(readerOn: Boolean, soundOn: Boolean) = apply(policy.output(readerOn, soundOn))
 
-    fun voiceUnavailable(voice: SpokenA11y.PlayVoice) {
-        if (playing === voice) apply(policy.voiceUnavailable(voice))
-    }
+    fun voiceUnavailable(voice: SpokenA11y.PlayVoice) = receive(voice, Signal.FAILED)
 
-    fun ended(token: SpokenA11y.Playback) {
+    fun ended(token: SpokenA11y.Playback) = receive(token, Signal.FINISHED)
+
+    private fun receive(token: SpokenA11y.Playback, signal: Signal) {
         if (playing !== token) return
+        when (signal) {
+            Signal.AUDIO_FOCUS_LOST, Signal.FAILED -> {
+                if (signal == Signal.FAILED || token is SpokenA11y.PlayVoice) apply(policy.unavailable(token))
+                return
+            }
+            Signal.FINISHED, Signal.CANCELLED, Signal.NOT_STARTED -> Unit
+        }
         playing = null
         stopping = false
         if (wanted === token) wanted = null
-        apply(policy.finished(token))
+        apply(if (signal == Signal.FINISHED) policy.finished(token) else policy.unavailable(token))
     }
 
     private fun apply(commands: List<SpokenA11y.Command>) {
@@ -155,12 +189,12 @@ internal class SpokenA11yHost(
                     current != null -> {
                         if (current === next) return
                         stopping = true
-                        emit(SpokenA11y.Stop(current))
+                        dispatch(SpokenA11y.Stop(current))
                     }
-                    displays.isNotEmpty() -> emit(displays.removeFirst())
+                    displays.isNotEmpty() -> dispatch(displays.removeFirst())
                     next != null -> {
                         playing = next
-                        emit(next)
+                        dispatch(next)
                     }
                     else -> return
                 }
