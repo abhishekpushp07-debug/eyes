@@ -5,7 +5,6 @@ package studio.script.model.seal
  * they are misread; I and L are taken for 1 and O for 0, so a slip that everybody makes costs nothing.
  */
 internal object Signs {
-    const val BITS = 5
     private const val ALL = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
     private const val MASK = 0x1f
 
@@ -37,5 +36,19 @@ internal object Signs {
 
     fun grouped(text: String): String = text.chunked(GROUP).joinToString("-")
 
+    /**
+     * One more sign for [text]: the remainder of a polynomial over the field of thirty-two elements. Every place has
+     * another weight, so one wrong sign, or any two that changed places, always give another result.
+     */
+    fun check(text: String): Char {
+        val sum = text.fold(EMPTY) { sum, sign -> next(sum) xor valueOf(sign) }
+        return ALL[next(sum)]
+    }
+
+    private fun next(sum: Int): Int = (sum shl STEP).let { if (it > MASK) it xor FIELD else it }
+
     private const val GROUP = 4
+    private const val EMPTY = 0
+    private const val STEP = 1
+    private const val FIELD = 0x25
 }
