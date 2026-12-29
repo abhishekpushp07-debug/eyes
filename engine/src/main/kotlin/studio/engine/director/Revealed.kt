@@ -8,11 +8,14 @@ import studio.engine.query.DayBreaks
 import studio.engine.query.InteractionView
 import studio.engine.query.collectIncomingMessages
 import studio.engine.query.interactionView
+import studio.engine.vm.Input
+import studio.engine.vm.StoryRows
 import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.engine.world.PinOffer
 import studio.engine.world.Status
 import studio.engine.world.World
+import studio.kernel.FlagId
 import studio.kernel.PinId
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
@@ -71,11 +74,18 @@ private fun PersistentList<Item>.facts(): IntArray? {
     return if (found.isEmpty()) null else found.toIntArray()
 }
 
-public class RevealedWorld(
+public class RevealedWorld internal constructor(
     @get:JvmSynthetic internal val raw: World,
     public val revealed: Int,
-    @get:JvmSynthetic internal val pack: EpisodePack? = null,
+    @get:JvmSynthetic internal val pack: EpisodePack?,
+    private val story: StoryRows,
 ) {
+    public constructor(
+        raw: World,
+        revealed: Int,
+        pack: EpisodePack? = null,
+    ) : this(raw, revealed, pack, StoryRows.EMPTY)
+
     init {
         require(revealed in START..raw.seq)
     }
@@ -99,6 +109,28 @@ public class RevealedWorld(
             for ((ctx, items) in raw.timelines) items.facts()?.let { put(ctx, it) }
         }
     }
+
+    /** The main operation behind a row. Null for a seed, for a line of an answer and for a row not seen yet. */
+    internal fun pcOf(seq: Int): Int? = if (seq > revealed) null else story.pcOf(seq)
+
+    /** The question and the option whose answer this row belongs to, the player's own line included. */
+    internal fun answerOf(seq: Int): Input.Choose? = if (seq > revealed) null else story.answerOf(seq)
+
+    /** The row that an operation came with, or the first one after it. Null until then, and for a branch not taken. */
+    internal fun playedAt(pc: Int): Int? = story.playedAt(pc)?.takeIf { it <= revealed }
+
+    /** Every pill of one kind that the player has passed, in order. */
+    internal fun pills(kind: String): List<Item.Pill> {
+        val all = story.pills(kind)
+        return if (all.isEmpty() || all.last().seq <= revealed) all else all.filter { it.seq <= revealed }
+    }
+
+    /** The main operation of the last visible row, or of the last one before it that has any. */
+    internal val reached: Int? get() = story.reached(revealed)
+
+    /** The row after which a flag counts, zero for one that was carried in. */
+    internal fun setAt(flag: FlagId): Int? =
+        if (flag in raw.flags) (story.setAt(flag) ?: START).takeIf { it <= revealed } else null
 
     public val interaction: InteractionView?
         get() {

@@ -117,8 +117,8 @@ private const val FIRST_MINUTE = "minuteOfDay"
 private const val MINUTES_PER_DAY = 24 * 60
 private const val MIDNIGHT = 0
 
-/** A phase without data in this episode leaves no trace in its pack, its hash or its version. */
-private fun Map<String, JsonObject>.filled(): Map<String, JsonObject> = filterValues { it.isNotEmpty() }.frozenMap()
+/** A phase without data here leaves no trace in the pack, its hash or its version, wherever the empty table came from. */
+internal fun Map<String, JsonObject>.filled(): Map<String, JsonObject> = filterValues { it.isNotEmpty() }.frozenMap()
 
 @OptIn(ExperimentalVersionOverloading::class, ExperimentalSerializationApi::class)
 @Serializable
@@ -205,10 +205,15 @@ public data class EpisodePack private constructor(
     public fun withInfoPages(pages: Collection<InfoPage>): EpisodePack =
         copy(header = header.copy(contentHash = ""), infoPages = pages.frozenList())
 
-    public fun withTables(tables: Map<String, JsonObject>): EpisodePack =
+    /** [pictures] stand with everything that changes only what is seen, outside the hash that protects saved games. */
+    public fun withTables(
+        tables: Map<String, JsonObject>,
+        pictures: Map<String, JsonObject> = emptyMap(),
+    ): EpisodePack =
         copy(
             header = header.copy(contentHash = ""),
             formatMinor = requiredMinor(interactions, tables),
+            direction = (direction + pictures).frozenMap(),
             tables = tables.filled(),
         )
 

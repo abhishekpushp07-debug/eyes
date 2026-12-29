@@ -1,0 +1,8 @@
+id,status,commit,date,checks,notes
+P51.01,built,927849fc7,2026-12-29,"JVM 509 tests in :script:compiler, :script:model, :script:cli, 0 failed (StoryTablesTest, BindingsReferenceTest); 13 packs byte-identical","no second agent has broken it yet; A is at it"
+P51.02,built,e2a7d4d45,2026-12-29,"JVM compiler 338 tests, 0 failed; a throwaway title recompiled after each new or changed book, clip, place and bench file","worker A built it; the recompile was tried by hand, no test holds it"
+P51.03,built,7e20f6b8f,2026-12-29,"JVM SeasonRulesTest within the 509","no second agent has broken it yet; A is at it"
+P51.04,done,69c03f32a,2026-12-29,"JVM 336 tests; 75 hostile targets by a second agent: 54 refused with the same words, 21 with the same bytes","checked by C, built by B"
+P51.05,built,e7a7c03aa,2026-12-29,"on s01-b, not in the join yet","built by B"
+P51.07,built,ab93cda38,2026-12-29,"JVM compiler 340 and cli 59 tests, 0 failed; 13 packs byte-identical","built by C; no second agent yet"
+P51.11,built,f01b49754,2026-12-29,"second/run.sh exit 0; a planted java.nio import in :engine fails it; 1291 tests in 7 modules, 0 failed","only Roborazzi is behind; not moved, pictures cannot be compared here"

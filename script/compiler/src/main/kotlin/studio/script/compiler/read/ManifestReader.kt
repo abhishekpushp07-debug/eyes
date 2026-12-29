@@ -15,6 +15,7 @@ import studio.script.model.phoneColorRoles
 import java.io.IOException
 import java.io.UncheckedIOException
 import java.nio.file.Path
+import kotlin.io.path.nameWithoutExtension
 
 private const val FIRST_LINE = 1
 
@@ -29,6 +30,10 @@ public class TitleSource internal constructor(
     public val scripts: List<Path> = files.filter { it.endsIn(".txt") || it.endsIn(".story") }
     internal val seeds: Path? = files.firstOrNull { it == titleDir.resolve("seeds.toml") }
     public val bindings: List<Path> = files.filter { it.endsIn(".bind.toml") }
+
+    /** The files of book/ by name without extension, so book/facts.toml is "facts". */
+    internal val book: Map<String, Path> =
+        files.filter { it.parent == titleDir.resolve("book") }.associateBy { it.nameWithoutExtension }
 
     /** Keep all seasons of one compilation on the same validated directory snapshot. */
     internal val fileManifest: Outcome<TomlSource?> by lazy {
