@@ -152,7 +152,7 @@ public object P59Words {
             LAMP to Line("Lamp", "लैंप", "Lamp"),
             LAMP_OVERHEAD to Line("Lamp theek upar", "लैंप ठीक ऊपर", "Lamp overhead"),
             LAMP_LEFT to Line("Neecha lamp, baayin taraf", "नीचा लैंप, बाईं तरफ़", "Low lamp on the left"),
-            LAMP_ABOVE to Line("Neecha lamp, panne ke peeche", "नीचा लैंप, पन्ने के पीछे", "Low lamp behind the page"),
+            LAMP_ABOVE to Line("Neecha lamp, upar ki taraf", "नीचा लैंप, ऊपर की तरफ़", "Low lamp at the top"),
             LAMP_RIGHT to Line("Neecha lamp, daayin taraf", "नीचा लैंप, दाईं तरफ़", "Low lamp on the right"),
             SMOOTH to
                 Line(

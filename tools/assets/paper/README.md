@@ -44,7 +44,7 @@ them. It writes the sheet, `<sheet>-heights.webp` (512 px wide, kept bit for bit
 In the height picture lighter stands higher, and only differences count. Red, green and blue are the heights that a lamp on the left, above and
 on the right finds. Real grooves would show from every side a little; the channels make a side that is not named stay flat.
 
-Every dent is measured in the finished stills, and once more through the shader where a lamp begins to count as low (0.7 from the
+Every dent is measured in the finished stills, and once more through the shader where a lamp begins to count as low (0.6 from the
 middle): light and shadow in its place must be 1.6 times as lively as the bare paper beside it from a named side, at most 1.2 times from
 any other. A dent that fails is refused with its id. If it hides, write larger, press harder (`weight`) or choose figures with curves: a
 straight stroke that points at the lamp disappears, on real paper too.

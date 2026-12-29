@@ -25,7 +25,7 @@ class ReliefTest(unittest.TestCase):
         words = tomllib.loads(cls.files["img/e1/pad.paper.toml"].decode())["paper"][0]["light"]["dent"]
         cls.dents = {}
         for dent in words:
-            x, y, wide, high = (dent["place"][key] for key in ("x", "y", "width", "height"))
+            x, y, wide, high = dent["place"]
             box = [round(part * side) for part, side in zip((x, y, x + wide, y + high), SIZE * 2)]
             bare = [box[0], SIZE[1] - 20 - (box[3] - box[1]), box[2], SIZE[1] - 20]  # the empty foot of the sheet
             cls.dents[dent["id"]] = (tuple(box), tuple(bare), dent["sides"])

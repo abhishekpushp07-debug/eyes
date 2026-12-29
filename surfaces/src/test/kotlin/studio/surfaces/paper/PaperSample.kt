@@ -1,6 +1,10 @@
 package studio.surfaces.paper
 
+import android.graphics.BitmapFactory
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toPersistentList
@@ -18,13 +22,18 @@ import studio.script.model.ir.FileOrigin
 import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.Target
 import studio.script.model.story.PaperBar
+import studio.script.model.story.PaperBox
+import studio.script.model.story.PaperDent
 import studio.script.model.story.PaperFolds
+import studio.script.model.story.PaperLight
+import studio.script.model.story.PaperRelief
 import studio.script.model.story.PaperSize
 import studio.script.model.story.TornEdge
 import studio.script.model.story.TypeHabits
 import studio.ui.phone.paper.TypedPaper
 import studio.ui.phone.paper.TypedSheet
 import studio.ui.phone.plugin.ComparisonPaper
+import java.io.File
 import kotlin.math.sin
 
 /** Papers of nobody, for pictures and gestures. */
@@ -109,10 +118,63 @@ internal object PaperSample {
             2,
         )
 
+    /** A sheet from under the pad: `tools/assets/paper/relief.py` pressed the two lines into it. */
+    val pressed: Papers.Question by lazy {
+        val dents =
+            listOf(
+                PaperDent("number", "No 3864", PaperBox(0.1475, 0.2987, 0.5258, 0.15)),
+                PaperDent(
+                    "time",
+                    "at 18:30",
+                    PaperBox(0.3467, 0.5213, 0.4583, 0.1147),
+                    listOf(PaperLight.LEFT, PaperLight.RIGHT),
+                ),
+            )
+        val stills = PaperLight.entries.associateWith { AssetId("pad-${it.name.lowercase()}") }
+        Papers.Question("light", scan("pad", "Pad", PaperRelief(AssetId("pad-heights"), stills, dents)))
+    }
+
     fun desk(
         question: Papers.Question,
         submit: (Target) -> Unit = {},
-    ): PaperDesk = PaperDesk("Which one belongs to it?", question.held.file.value, question, { null }, ::page, submit)
+    ): PaperDesk =
+        PaperDesk(
+            "Which one belongs to it?",
+            question.held.file.value,
+            question,
+            { picture(it) },
+            ::page,
+            submit,
+        )
+
+    @Composable
+    private fun picture(name: String): ImageBitmap? =
+        remember(name) {
+            File("../titles/_fixtures/p59/assets/img/e1/$name.webp")
+                .takeIf(File::exists)
+                ?.let { BitmapFactory.decodeFile(it.path) }
+                ?.asImageBitmap()
+        }
+
+    private fun scan(
+        id: String,
+        name: String,
+        relief: PaperRelief? = null,
+    ): Papers.Sheet {
+        val file = AssetId(id)
+        val details = FileDetails("Desk", name, StoryDate(2024, 3, 4))
+        val source = made(FileDef(file, details, FileContent.Image(file), FileVisibility.Always), emptyList())
+        return Papers.Sheet(file, source, PaperSize(120, 150), relief = relief)
+    }
+
+    /** The engine alone may say what a player has. A sample may not, so it goes round. */
+    private fun made(
+        source: FileDef,
+        passages: List<Pair<Target, String>>,
+    ): ArgumentFile =
+        ArgumentFile::class.java.declaredConstructors
+            .first()
+            .newInstance(source, "plain", passages.toPersistentList()) as ArgumentFile
 
     @Suppress("LongParameterList") // Named at every call.
     private fun sheet(
@@ -130,14 +192,9 @@ internal object PaperSample {
         val details = FileDetails("Desk", name, StoryDate(2024, 3, 4))
         val source = FileDef(file, details, FileContent.Document(id, origin, lines.size), FileVisibility.Always)
         val passages = lines.mapIndexed { index, text -> (Target.Line(file, index + 1) as Target) to text }
-        // The engine alone may say what a player has. A sample may not, so it goes round.
-        val made =
-            ArgumentFile::class.java.declaredConstructors
-                .first()
-                .newInstance(source, "plain", passages.toPersistentList())
         return Papers.Sheet(
             file,
-            made as ArgumentFile,
+            made(source, passages),
             size,
             emptyList(),
             machine,
