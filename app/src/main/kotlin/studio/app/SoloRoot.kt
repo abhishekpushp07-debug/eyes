@@ -1,5 +1,6 @@
 package studio.app
 
+import kotlinx.coroutines.launch
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.kernel.TitleId
@@ -25,5 +26,14 @@ internal fun RootHost.leaveTitle(finish: () -> Unit) {
         return exit { if (frame?.status == SessionStatus.EPISODE_ENDED) detail.value = frame.episode.title }
     }
     val next = frame?.let { title.value?.nextEpisode(it) }
-    exit { if (next == null) finish() else open(id) }
+    exit { if (next == null) finish() else goOn(id) }
+}
+
+/** An invited player is asked about the episode that is behind him before the next one begins. */
+private fun RootHost.goOn(id: TitleId) {
+    val asked = graph.panel?.ask(id) ?: return open(id)
+    scope.launch {
+        asked.join()
+        open(id)
+    }
 }

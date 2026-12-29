@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
@@ -50,34 +51,59 @@ internal class PaperActs(
     val putBack: () -> Unit,
 )
 
-/** One paper, to be read in full. [against] is the line of the record he answers with it; without one he answers what was just said. */
+/** One paper, to be read in full, under the line of the record that it is put to. */
 @Composable
 internal fun openPaper(
     paper: TablePaper,
     marked: Int?,
-    against: Int?,
+    against: RecordRow?,
     acts: PaperActs,
     modifier: Modifier = Modifier,
 ) {
     val look = recordLook()
     val lift = rememberLift(acts)
-    Column(
+    sheetOfPaper(
+        paper,
+        marked,
         modifier
             .graphicsLayer { translationY = lift.at(size.height) }
-            .background(look.ink.paper, PAPER_EDGE)
-            .border(HAIR.dp, look.ink.hair, PAPER_EDGE)
-            .semantics { paneTitle = paper.title }
             // Whatever lies under the paper is not touched through it.
-            .pointerInput(Unit) {},
-    ) {
-        paperHead(
-            paper.title,
+            .pointerInput(Unit) {}
+            .semantics { paneTitle = paper.title },
+        InHand(
             against,
-            look,
-            Modifier.draggable(lift.hand, Orientation.Vertical, onDragStopped = {
-                lift.release(it)
-            }),
-        )
+            Modifier.draggable(lift.hand, Orientation.Vertical, onDragStopped = { lift.release(it) }),
+            acts.mark,
+        ),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(COLUMN.dp), Arrangement.spacedBy(COLUMN.dp), Alignment.CenterVertically) {
+            paperButton(Studio.lexicon.text(BACK), look.ink.words, Color.Transparent, acts.putBack)
+            paperButton(Studio.lexicon.text(LAY), look.ink.paper, look.ink.words, acts.lay)
+        }
+    }
+}
+
+/** What a paper is while he holds it: an answer to a line, something that can be moved by its [head], and marked. */
+@Immutable
+internal class InHand(
+    val against: RecordRow? = null,
+    val head: Modifier = Modifier,
+    val mark: (line: Int) -> Unit = {},
+)
+
+/** The paper itself, with its mark. */
+@Composable
+internal fun sheetOfPaper(
+    paper: TablePaper,
+    marked: Int?,
+    modifier: Modifier,
+    hand: InHand = InHand(),
+    foot: @Composable () -> Unit = {},
+) {
+    val look = recordLook()
+    Column(modifier.background(look.ink.paper, PAPER_EDGE).border(HAIR.dp, look.ink.hair, PAPER_EDGE)) {
+        paperHead(paper.title, look, hand.head)
+        hand.against?.let { tornStrip(it, look) }
         Column(Modifier.weight(END).verticalScroll(rememberScrollState()).padding(vertical = LINE_GAP.dp)) {
             if (paper.words.isNotEmpty()) {
                 Text(
@@ -87,12 +113,9 @@ internal fun openPaper(
                     look.ink.words,
                 )
             }
-            for ((at, line) in paper.lines.withIndex()) passage(line, marked == at, look) { acts.mark(at) }
+            for ((at, line) in paper.lines.withIndex()) passage(line, marked == at, look) { hand.mark(at) }
         }
-        Row(Modifier.fillMaxWidth().padding(COLUMN.dp), Arrangement.spacedBy(COLUMN.dp), Alignment.CenterVertically) {
-            paperButton(Studio.lexicon.text(BACK), look.ink.words, Color.Transparent, acts.putBack)
-            paperButton(Studio.lexicon.text(LAY), look.ink.paper, look.ink.words, acts.lay)
-        }
+        foot()
     }
 }
 
@@ -100,7 +123,6 @@ internal fun openPaper(
 @Composable
 private fun paperHead(
     title: String,
-    against: Int?,
     look: RecordLook,
     held: Modifier,
 ) = Column(
@@ -117,9 +139,6 @@ private fun paperHead(
 ) {
     grip(look.ink.hair)
     Text(title, Modifier.heading(), look.title, look.ink.words)
-    if (against != null) {
-        Text(Studio.lexicon.text(AGAINST, "number" to against.toString()), style = look.who, color = look.ink.own)
-    }
 }
 
 /** The short bar that says: this can be moved. */
@@ -224,7 +243,6 @@ private fun RowScope.paperButton(
     Text(label, style = Studio.type.label.copy(textAlign = TextAlign.Center), color = ink)
 }
 
-private const val AGAINST = "hearing.paper.against"
 private const val BACK = "hearing.paper.back"
 private const val LAY = "hearing.paper.lay"
 private const val MARK = "hearing.paper.mark"

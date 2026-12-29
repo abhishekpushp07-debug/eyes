@@ -135,8 +135,8 @@ public class BenchPlayer internal constructor(
         rest()
     }
 
-    /** Stops from outside, also under a finger. The place stays. */
-    internal fun rest() {
+    /** For a page that is no longer seen: stops, also under a finger. The place stays. */
+    public fun rest() {
         drop()
         pause()
     }

@@ -60,12 +60,12 @@ private fun SittingReading.interrupted(): ContactId? {
 
 /** One voice speaking twice is never two proofs, whatever was asked for. */
 private fun SittingReading.verdict(items: List<Target>): ChainVerdict {
-    val voices = Voices(frame, sitting.voices)
+    val voices = frame.voices(sitting)
     val spoken = items.flatMap(voices::each)
     val verdict = ChainVerdict.of(spoken, view.move?.voices ?: ONE_VOICE)
     if (verdict !is ChainVerdict.SameVoice) return verdict
     val voice = spoken[verdict.second]
-    return verdict.copy(voice = voices.label(voice) ?: names.file(voice))
+    return verdict.copy(voice = voices.label(voice) ?: voices.file(voice)?.let(names::file))
 }
 
 /** The answer he gives with it, or null when it answers nothing that is open, or only what he has tried before. */
@@ -75,7 +75,7 @@ private fun SittingReading.answer(
 ): Input.Submit? {
     val ask = view.move?.ask?.takeIf { frame.interaction?.present == Presentation.TOOL } ?: return null
     val said = view.record.lines
-    val against = if (line == null) said.lastOrNull(sitting::opposes) else said.getOrNull(line)
+    val against = if (line == null) theirLast else said.getOrNull(line)
     val thing = items.singleOrNull() ?: SetOf(items.toSet())
     val claims = book.pack.claims(ask)
     val touched = claims.filterValues { against?.holds(it) == true }.keys

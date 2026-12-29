@@ -34,10 +34,13 @@ public fun Shot.captureHardware(
         }
     WindowRecomposerPolicy.withFactory(factory) {
         capture(name, config) {
-            Box(Modifier.fillMaxSize().drawWithContent { drawFrame() }) { content() }
+            Box(Modifier.fillMaxSize().hardwareFrame()) { content() }
         }
     }
 }
+
+/** What stands in it is drawn by the hardware canvas and then copied, so that a test can read the pixels of a shader. */
+public fun Modifier.hardwareFrame(): Modifier = drawWithContent { drawFrame() }
 
 private fun ContentDrawScope.drawFrame() {
     val picture =

@@ -124,7 +124,7 @@ private suspend fun PointerInputScope.pull(
     }
 }
 
-/** The reader says layer and level, moves in tens, and his double tap does what a double tap does for everybody. */
+/** The reader says layer and level, moves in tens, and its double tap does what a double tap does for everybody. */
 @Composable
 private fun Modifier.spoken(
     kind: LayerKind,

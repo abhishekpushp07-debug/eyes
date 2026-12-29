@@ -32,8 +32,10 @@ class StudioCoveragePlugin : Plugin<Project> {
         val threshold = minimumLineCoverage[path]
         extensions.configure<KoverProjectExtension> {
             currentProject.instrumentation.disabledForTestTasks.add(CLOCK_TEST)
-            // The timed campaign consumes the selected shipping packs only during the separate export.
-            if (path == ":sim") currentProject.instrumentation.disabledForTestTasks.add("finalCampaign")
+            // Both campaigns are asked for by name: one before an export, one before the gate of a whole season.
+            if (path == ":sim") {
+                currentProject.instrumentation.disabledForTestTasks.addAll("finalCampaign", "seasonCampaign")
+            }
             reports {
                 filters {
                     excludes {

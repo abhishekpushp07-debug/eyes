@@ -16,8 +16,11 @@ import studio.script.compiler.bind.over
 import studio.script.compiler.bindSeason
 import studio.script.compiler.checkBoundSeason
 import studio.script.compiler.finishSeasons
+import studio.script.compiler.lower.player
 import studio.script.compiler.read.LexiconReader
 import studio.script.compiler.read.TitleSource
+import studio.script.compiler.report.filmReport
+import studio.script.compiler.resolve.withCalls
 import studio.script.model.Cast
 import studio.script.model.CatalogEntry
 import studio.script.model.ir.EpisodePack
@@ -75,7 +78,7 @@ public object Emitter {
         val lexicon = LexiconReader.read(source.titleDir)
         val problems = seasons.flatMap { it.problems }.toMutableList()
         problems.addAll(lexicon.problemsOrEmpty() + seeds.problemsOrEmpty())
-        val cast = initialGroupCast(source, seasons, problems)
+        val cast = trees.fold(initialGroupCast(source, seasons, problems), Cast::withCalls)
         val episodes =
             seasons.flatMap { season ->
                 val shown = Placeholders.resolve(source, season, assets, options.release)
@@ -100,7 +103,7 @@ public object Emitter {
             val leaks = SpoilerScan.check(source, seasons, files, options.release, authorRules)
             if (problems.addAll(leaks)) files.clear()
         }
-        val reports = report(seasons, options)
+        val reports = report(seasons, options) + filmReport(cast, source.player, seasons)
         val packs = files.filterKeys { it != "title.pack" }.values.toList()
         val needs = Missing(assets, Missing.records(source.titleDir)).needs(seasons, episodes)
         return PreparedTitle(Compilation(packs, problems.distinct(), reports), files, assets, seasons, needs)

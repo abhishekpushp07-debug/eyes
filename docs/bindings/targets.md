@@ -23,12 +23,21 @@ compiler shows the right one. Things go in without quotes, spoken words and date
 | proof against a claim | `against(arrival, pin(P01))` | |
 | a time of day | `time(06:00, 06:05)` | From, to. |
 | a stretch of the story's time | `span("28 Feb 2028, 23.49", "29 Feb 2028, 00.10", anna)` | May cross midnight. The last word, a lane, may go. |
+| who stands where in a scene outside | `order(gate: one, yard: two)` | Place and unit, as the `[[field]]` block of the question names them. |
 | one frame of a clip or recording | `moment(clip, 310, 4)` | The last number may go: frames before and after that count too. |
 | a stretch of one | `stretch(clip, 310, 420, 4)` | The last number may go: how far off each end may be. |
+| a place in a recording | `heard(attic, 8.2, 0.5)` | In seconds. The last number may go: half a second beside it counts too. For the tool `bench`, see `bench.md`. |
+| a side of a recording | `side(attic, left)` | Where the voice comes from. For the tool `bench`, see `bench.md`. |
+| another recording | `recording(stair)` | Which of his recordings was made in the same place. |
 | a thing in a clip | `thing(clip, door, 310, 420)` | Tapped in any frame between the two. One number is one frame. |
 | what a hand does to a phone | `control(recorder-stop)` | With a thing after a comma when it is done to that thing. |
 | a paper of clauses | `clauses(came, ~alone, left)` | In this order. `~` is a line written and struck out. |
 | a post, a comment | `post(beach)` `comment(beach-3)` | |
+| one hand or machine, or two | `same(note, letter, 3)` `apart(note, letter, 3)` | The earlier paper, the later one, how many places prove it. See papers.md. |
+| a dent, a layer or a black bar | `paper(pad, number)` | The paper and the id. Bars are `bar-1`, `bar-2` and so on. |
 | he says or sends nothing | `nothing()` | The question takes silence for an answer. |
+
+**In an update** write a new answer below the ones that stand there already. A game that is running remembers by its place in the list what the
+player handed in; which option he took stays true in any case.
 
 **For a crew.** A new answer is one `TargetHead(example, function)` in `bind/TargetHeads.kt`, the function in your own file, and its row here.

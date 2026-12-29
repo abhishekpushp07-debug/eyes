@@ -68,3 +68,10 @@ and append one line with the reason below. The check never rewrites the baseline
 - Book 3, S01 (P51) lets a title say in `Vocab.kt` that a quoted answer is spoken. The field is written only when it is on, so earlier titles keep their bytes. See `QuotedSpeechTest` and `VocabTest`.
 - Book 3, S01 (P51) lets `TargetBinding.kt` name the nearest target head in its error. What it accepts has not changed. See `TargetHeadsTest`.
 - Book 3, S02 (P52.06) lets `Pick` in `Target.kt` say the option and the place inside it, because a number through all options names another thing as soon as somebody adds one (decision 43). Without an option it counts as Book 1 did, and the field is never written when it is absent. See `GivenAnswerTest`.
+- Book 3, S10 (P64.05) lets a bindings block give its value of time in `BindingFile.kt`: `clockValue` reads the two new keys and hands every other one to the old check. See `ClockBindingTest`.
+- Book 3, S10 (P64.07) adds the event `call.incoming` to `DefaultGrammar.kt`, a line of its own beside the ended call. No line of Book 1 matches it, so its packs are byte for byte the same. See `CallResolverTest`.
+- Book 3, S10 (P64.16) adds the two sounds of a ringing phone to `Sounds.kt`. A title without them stays silent there. The other cues and their order are unchanged. See `CallSoundTest`.
+- Book 3, S07 (P59.09) adds the effect `fx.relief`, a lamp that lies flat. The four effects of Book 1 are asked for and drawn as before; with reduced motion the lamp stays, because it moves only under the finger. See `ReliefTest`.
+- Book 3, S08 (P62.07) lets `FilesBinding.kt` accept a target that names a voice note with a bench, which never lies in a folder. Every other unknown file is refused as before. See `SoundBindingTest`.
+- Book 3, S09 (P63.30) adds the selector `kept`: what the player saved of a message, in the words it had then. No other selector changed. See `EditedRowsTest`.
+- Book 3, S09 (P63.33) lets a kept or dropped message in `Input.kt` name the earlier episode it stands in. The field is never written when it is absent, so journals of Book 1 keep their bytes. See `EarlierPinTest`.

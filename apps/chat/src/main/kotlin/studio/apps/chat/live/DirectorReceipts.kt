@@ -25,7 +25,7 @@ internal class DirectorReceipts(
     private val through = state.revealed.toLong()
     private val states = state.receipts
 
-    fun matches(state: DirectorState): Boolean = state.receipts === states && state.revealed.toLong() == through
+    fun matches(state: DirectorState): Boolean = state.receipts == states && state.revealed.toLong() == through
 
     /** Asked for own messages only. The old ones were read before the story began. */
     operator fun get(key: Long): Receipt? {
@@ -50,13 +50,13 @@ internal fun rememberDirectorReceipts(
     val enabled = LocalChatSkin.current.ticks
     val receipts =
         remember(playback, thread, enabled) {
-            val initial = if (enabled) playback.current else DirectorState()
+            val initial = if (enabled) playback.ticksNow(thread) else DirectorState()
             Receipts(ThreadTicks(), initial)
         }
     LaunchedEffect(lifecycle, receipts) {
         if (!enabled) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            playback.signals.collect { state ->
+            playback.ticks(thread).collect { state ->
                 if (!receipts.matches(state)) launch(start = CoroutineStart.UNDISPATCHED) { receipts.update(state) }
             }
         }

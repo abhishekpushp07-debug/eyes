@@ -1,0 +1,44 @@
+# The same page and the same answers in both worlds. Only the right one is another.
+[[choice]]
+at = "CLOCK · When"
+present = "tool"
+tool = "clock"
+artifact = "log(gate-book)"
+[[choice.option]]
+at = "01.00"
+targets = ["time(01:00,02:00)"]
+[[choice.option]]
+at = "02.00"
+targets = ["time(02:00,03:00)"]
+[[choice.option]]
+at = "04.00"
+targets = ["time(04:00,05:00)"]
+
+[[choice]]
+at = "CLOCK · Which"
+present = "tool"
+tool = "clock"
+artifact = "log(gate-book)"
+[[choice.option]]
+at = "01.00"
+targets = ["time(01:00,02:00)"]
+[[choice.option]]
+at = "02.00"
+targets = ["time(02:00,03:00)"]
+[[choice.option]]
+at = "04.00"
+targets = ["time(04:00,05:00)"]
+
+[[log]]
+id = "gate-book"
+rows = [
+  {time="22:00", text="Quiet"},
+  {time="23:00", text="Two cats"},
+  {time="00:00", text="One cat"},
+  {time="01:00", text="Quiet"},
+  {time="02:00", text="Quiet. Skarn boat ready"},
+  {time="03:00", text="Quiet. Vik boat ready"},
+  {time="04:00", text="Quiet"},
+  {time="05:00", text="Quiet. Holm boat ready"},
+  {time="06:00", text="Quiet. Nobody all night"},
+]
