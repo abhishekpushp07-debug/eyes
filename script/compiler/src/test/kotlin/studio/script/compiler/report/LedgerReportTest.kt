@@ -154,6 +154,19 @@ internal class LedgerReportTest {
         }
     }
 
+    /** Two rows can speak of the same person at one time. The shorter one does not cut the longer. */
+    @Test
+    fun neighbouringRowsAreOneStretchAndOthersStayApart() {
+        fun held(
+            from: String,
+            until: String,
+        ) = "[[held]]\nthing = \"key\"\nby = \"tove\"\nfrom = \"1 Mar 2031, $from\"\nuntil = \"1 Mar 2031, $until\"\n"
+        val meets = small.page("ledger" to held("10:00", "11:00") + held("11:00", "14:00"))
+        assertContains(meets, "## key: whose hands\n- 1 Mar 2031 10:00 to 14:00: Tove\n")
+        val inside = small.page("ledger" to held("10:00", "14:00") + held("11:00", "12:00"))
+        assertContains(inside, "- 1 Mar 2031 10:00 to 14:00: Tove\n- 1 Mar 2031 11:00 to 12:00: Tove\n")
+    }
+
     private fun SmallTitle.page(vararg books: Pair<String, String>): String =
         assertNotNull(LedgerReport.of(source, with(*books)).getOrNull())
 

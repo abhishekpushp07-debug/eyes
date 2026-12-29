@@ -3,13 +3,14 @@ package studio.render.scene3d.filament
 import android.view.Surface
 import com.google.android.filament.Camera
 import com.google.android.filament.ColorGrading
+import com.google.android.filament.Colors
 import com.google.android.filament.Engine
 import com.google.android.filament.Renderer
 import com.google.android.filament.SwapChain
 import com.google.android.filament.ToneMapper
 import com.google.android.filament.View
 import com.google.android.filament.Viewport
-import studio.render.scene3d.camera.OrbitCamera
+import studio.render.scene3d.camera.CameraOutput
 import studio.render.scene3d.host.RenderSize
 import studio.render.scene3d.host.SurfaceDriver
 import studio.render.scene3d.host.SwapChainOwner
@@ -87,6 +88,7 @@ internal class RigTexture(
 internal class NativeRenderer(
     val engine: Engine,
     private val handles: NativeHandles,
+    tone: ToneMapper,
 ) : SurfaceDriver<Surface, SwapChain> {
     val view = handles.keep(engine.createView(), Resource.VIEWS, engine::destroyView)
     val scene = handles.keep(engine.createScene(), Resource.SCENES, engine::destroyScene)
@@ -102,8 +104,8 @@ internal class NativeRenderer(
         view.scene = scene
         view.camera = camera
         view.shadowType = View.ShadowType.PCSS
-        val filmic = ColorGrading.Builder().toneMapper(ToneMapper.Filmic()).build(engine)
-        view.colorGrading = handles.keep(filmic, Resource.ASSETS, engine::destroyColorGrading)
+        val grading = ColorGrading.Builder().toneMapper(tone).build(engine)
+        view.colorGrading = handles.keep(grading, Resource.ASSETS, engine::destroyColorGrading)
     }
 
     fun entity(): Int =
@@ -118,12 +120,38 @@ internal class NativeRenderer(
         shadows: Int,
         files: LightFiles,
     ) {
-        val options = Renderer.ClearOptions()
-        options.clear = true
-        options.setClearColor(channel(argb, RED), channel(argb, GREEN), channel(argb, BLUE), OPAQUE)
-        renderer.clearOptions = options
+        clear(channel(argb, RED), channel(argb, GREEN), channel(argb, BLUE))
         camera.setExposure(APERTURE, Math.scalb(EXPOSURE, -rig.exposureEv.toInt()), ISO)
         lights = StudioLight(this, handles, rig, shadows, files)
+    }
+
+    /** Behind a picture that keeps its colours the background must be the very colour of the screen around it. */
+    fun backdrop(argb: Int) = clear(linear(argb, RED), linear(argb, GREEN), linear(argb, BLUE))
+
+    private fun clear(
+        red: Double,
+        green: Double,
+        blue: Double,
+    ) {
+        val options = Renderer.ClearOptions()
+        options.clear = true
+        options.setClearColor(red, green, blue, OPAQUE)
+        renderer.clearOptions = options
+    }
+
+    private fun linear(
+        color: Int,
+        shift: Int,
+    ): Double {
+        val value = channel(color, shift).toFloat()
+        return Colors.toLinear(value, value, value, FloatArray(CHANNELS)).first().toDouble()
+    }
+
+    fun light(
+        yaw: Double,
+        pitch: Double,
+    ) {
+        lights?.rotate(yaw, pitch)
     }
 
     fun floor(
@@ -141,17 +169,16 @@ internal class NativeRenderer(
     fun readHistory(history: Array<Renderer.FrameInfo>): Int = renderer.getFrameInfoHistory(history)
 
     fun draw(
-        orbit: OrbitCamera,
+        pose: CameraOutput,
         quality: Quality,
         time: Long,
     ): Boolean {
         val surface = swap ?: return false
         val size = projection ?: return false
         if (activeQuality != quality) applyQuality(quality)
-        val pose = orbit.view()
         camera.lookAt(pose.eye, pose.target, pose.up)
-        camera.setProjection(FOV, size.aspect, pose.near, pose.far, Camera.Fov.VERTICAL)
-        lights?.rotate(orbit.yaw, orbit.pitch)
+        val side = pose.right(size.aspect)
+        camera.setProjection(PERSPECTIVE, -side, side, pose.bottom, pose.top, pose.near, pose.far)
         if (!renderer.beginFrame(surface, time)) return false
         try {
             renderer.render(view)
@@ -169,11 +196,14 @@ internal class NativeRenderer(
                 enabled = quality.samples > SINGLE
                 sampleCount = quality.samples
             }
-        view.ambientOcclusionOptions = View.AmbientOcclusionOptions().apply { enabled = quality.ambientOcclusion }
+        // A baked picture has its shadows and its glow in it.
+        val lit = lights != null
+        view.ambientOcclusionOptions =
+            View.AmbientOcclusionOptions().apply { enabled = lit && quality.ambientOcclusion }
         view.bloomOptions =
             View.BloomOptions().apply {
                 strength = quality.bloomStrength.toFloat()
-                enabled = strength > NO_BLOOM
+                enabled = lit && strength > NO_BLOOM
             }
         view.dynamicResolutionOptions =
             View.DynamicResolutionOptions().apply {
@@ -213,7 +243,8 @@ internal class NativeRenderer(
         const val EXPOSURE = 1f
         const val APERTURE = 1f
         const val ISO = 100f
-        const val FOV = 45.0
+        const val CHANNELS = 3
+        val PERSPECTIVE = Camera.Projection.PERSPECTIVE
         const val SINGLE = 1
         const val NO_BLOOM = 0f
         const val FULL_SCALE = 1f

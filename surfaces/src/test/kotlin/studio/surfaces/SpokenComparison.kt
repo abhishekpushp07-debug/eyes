@@ -53,11 +53,17 @@ internal fun comparisonFixture(source: EpisodePack): EpisodePack = comparisonFix
 internal fun comparisonFixture(
     source: EpisodePack,
     missLine: String?,
+    form: String? = null,
 ): EpisodePack {
     val id = source.interactions.indexOfFirst { it.tool == COMPARE }
     val pc = source.ops.indexOfFirst { it is Op.Ask && it.interaction == id }
     val original = source.direction.getValue("choice.$pc")
-    val fields = if (missLine == null) original else JsonObject(original + ("missLine" to JsonPrimitive(missLine)))
+    val changed =
+        mapOf("missLine" to missLine, "form" to form)
+            .filterValues {
+                it != null
+            }.mapValues { JsonPrimitive(it.value) }
+    val fields = JsonObject(original + changed)
     val refs = listOf("earlier", "later").map { AssetRef(fields.getValue(it).jsonPrimitive.content, "image", false) }
     val ops = listOf(Op.Ask(id), Op.Lock("End", true))
     val script =

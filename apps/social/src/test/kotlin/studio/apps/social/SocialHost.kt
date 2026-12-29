@@ -34,7 +34,7 @@ private const val NO_META = 0
 
 /** One screen in virtual time. The test asks for what is read out and lets the clock run. */
 internal class SocialHost(
-    private val view: ComposeView,
+    val view: ComposeView,
     private val clock: BroadcastFrameClock,
 ) {
     private var time = START

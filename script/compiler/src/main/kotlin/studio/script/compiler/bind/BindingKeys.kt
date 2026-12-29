@@ -7,6 +7,7 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
+import studio.script.model.ir.RealtimeSpan
 
 /** The blocks of Book 1. Newer tables are described by their own type, see [StoryTables]. */
 internal val bindingKeys: Map<String, Set<String>> =
@@ -28,6 +29,8 @@ internal val bindingKeys: Map<String, Set<String>> =
                 "optionPolicy",
                 "optionDelayMs",
                 "deadline",
+                "seconds",
+                "ring",
                 "option",
                 "thread",
                 "draft",
@@ -42,7 +45,9 @@ internal val bindingKeys: Map<String, Set<String>> =
                 "claim",
             ),
         "choice.claim" to setOf("id", "from"),
-        "choice.option" to setOf("at", "say", "targets", "onTimeout", "glyph"),
+        "choice.option" to setOf("at", "say", "targets", "onTimeout", "glyph", "call"),
+        "call" to setOf("at", "still", "alt", "kept", "piece"),
+        "call.piece" to setOf("at", "clip", "loop"),
         "model" to
             setOf(
                 "pin",
@@ -67,7 +72,8 @@ internal val bindingKeys: Map<String, Set<String>> =
         "art" to setOf("at", "assets", "depth", "aspect", "alt", "taken", "sent", "device", "regions"),
         "art.regions" to setOf("id", "shape", "coords", "altLabel"),
         "stage" to
-            setOf("at", "hold", "pause", "typing", "cue", "tension", "ambient", "lockKeeps", "forwardedCount"),
+            setOf("at", "hold", "pause", "typing", "cue", "tension", "ambient", "lockKeeps", "forwardedCount") +
+            "hand" + RealtimeSpan.FIELD,
         "doc" to setOf("id", "template", "pages", "pin"),
         "info" to
             setOf(
@@ -87,7 +93,7 @@ internal val bindingKeys: Map<String, Set<String>> =
         "info.members" to setOf("row", "name", "added", "removed"),
         "info.pinnedEntries" to setOf("row", "text", "pin"),
         "info.pastMembers" to setOf("row", "member", "added", "removed"),
-        "log" to setOf("id", "rows", "columns"),
+        "log" to setOf("id", "rows", "columns", "form"),
         "log.rows" to setOf("time", "text", "cells"),
         "page" to setOf("index", "bank"),
     )
@@ -106,7 +112,7 @@ internal fun validValue(
             raw is JsonPrimitive && raw.isString
         }
 
-        "onTimeout", "lockKeeps", "idleTurn" -> {
+        "onTimeout", "lockKeeps", "idleTurn", "kept", "loop" -> {
             boolean(raw)
         }
 
@@ -147,7 +153,7 @@ private fun scalar(
             choiceRule(key, raw)
         }
 
-        "missLimit", "deadline", "nth", "forwardedCount" -> {
+        "missLimit", "deadline", "seconds", "ring", "nth", "forwardedCount" -> {
             positiveInteger(raw)
         }
 

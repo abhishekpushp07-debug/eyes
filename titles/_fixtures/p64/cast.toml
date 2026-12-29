@@ -1,0 +1,41 @@
+[[contacts]]
+id = "lin"
+name = "Lin"
+aliases = ["ME"]
+kind = "ME"
+[[contacts]]
+id = "orla"
+name = "Orla"
+typing = { cps=24.0 }
+brushOffs = ["That is not it.", "Try something else."]
+exhausted = "I am hanging up."
+[[contacts]]
+id = "wim"
+name = "Wim"
+typing = { cps=14.0 }
+[[contacts]]
+id = "tove"
+name = "Tove"
+typing = { cps=20.0 }
+
+[[threads]]
+id = "orla"
+written = "Orla"
+title = "Orla"
+kind = "CHAT"
+host = "chat"
+members = ["lin", "orla"]
+[[threads]]
+id = "wim"
+written = "Wim"
+title = "Wim"
+kind = "CHAT"
+host = "chat"
+members = ["lin", "wim"]
+[[threads]]
+id = "tove"
+written = "Tove"
+title = "Tove"
+kind = "CHAT"
+host = "chat"
+members = ["lin", "tove"]

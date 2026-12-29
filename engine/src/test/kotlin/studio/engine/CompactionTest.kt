@@ -1,5 +1,6 @@
 package studio.engine
 
+import kotlinx.collections.immutable.persistentListOf
 import studio.engine.director.DirectorSnapshot
 import studio.engine.director.RevealLoop
 import studio.engine.save.AtomicStore
@@ -73,8 +74,13 @@ internal class CompactionTest {
         assertTrue(result.replay.codes.isNotEmpty())
         val old = SaveCodec.encode(before)
         val bytes = SaveCodec.encode(saved)
-        System.out.appendLine("Mini compaction ${old.size} to ${bytes.size} bytes")
-        assertTrue(bytes.size < old.size)
+        // The name of the edition is as long in the longest episode as in this shortest one, so it is weighed alone.
+        val nameless = saved.season.copy(results = persistentListOf(result.copy(edition = "")))
+        val record = SaveCodec.encode(saved.copy(season = nameless)).size
+        System.out.appendLine("Mini compaction ${old.size} to $record bytes, ${bytes.size} with its edition")
+        assertTrue(record < old.size)
+        assertTrue(bytes.size - record <= EDITION)
+        assertEquals(pack.header.structureHash, result.edition)
         val restored = checkNotNull(SaveCodec.decode(bytes).getOrNull())
         val compact = restored.season.results.single()
         val journal = ReplayCodes(title, pack, compact).journal()
@@ -91,6 +97,7 @@ internal class CompactionTest {
         const val SECOND_PART = 350L
         const val TICK = 1L
         const val VISITS = 3
+        const val EDITION = 64
         const val SECOND_MS = 1_000L
         const val AWAY = 120_000L
     }

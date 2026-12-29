@@ -54,8 +54,15 @@ private class FileResolver(
         if (problems.isNotEmpty()) return Outcome.Err(problems)
         val entries = files.associateBy(FileDef::id)
         for (episode in seasons.flatMap { it.tree.episodes }) {
-            for ((ref, targets) in episode.bindings.overrides.targets) {
-                if (targets.any { !entries.containsTarget(it) }) {
+            val written = episode.bindings.overrides
+            // `recording(..)` names a voice note that has a bench. It never lies in a folder.
+            val notes =
+                written.file
+                    ?.blocks("bench")
+                    .orEmpty()
+                    .mapNotNull { it["note"] }
+            for ((ref, targets) in written.targets) {
+                if (targets.any { (it as? Target.File)?.id?.value !in notes && !entries.containsTarget(it) }) {
                     missing(ref, "Check the file ID and one-based document line")
                 }
             }
