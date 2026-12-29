@@ -38,6 +38,45 @@ private fun single(phone: SystemComfort, timeout: (Int?) -> Unit) {
     check(late.advance(one, Long.MAX_VALUE).banner === a && late.deadlineMs == null)
 }
 
+private fun moveDisplay(scope: CoroutineScope) {
+    val first = Arrival(1, "a", "", "1")
+    val second = Arrival(2, "b", "", "2")
+    val selection = NoticeSelection(listOf(first, second), BadgeCounts())
+    val focus = BannerWindow(accessibilityFocus = first.seq)
+    val reader = MutableStateFlow(ComfortSnapshot(screenReader = true))
+    val original = ComfortPort(scope, reader) { 10_000 }
+    var grant: Int? = 12_000
+    val replacement = ComfortPort(scope, reader) { grant }
+    for (late in listOf(false, true)) {
+        grant = 12_000
+        val old = PatientBanners<String>(original::recommendedTimeoutMs)
+        val shown = old.advance(selection, 100, focus)
+        check(shown.banner === first && shown.queue.pending == listOf(second.seq))
+        val dismiss = { old.advance(selection, 12_100, BannerWindow(dismissed = first.seq)) }
+        check(old.rebind(99, replacement::recommendedTimeoutMs) == null)
+        val current = checkNotNull(old.rebind(9_100, replacement::recommendedTimeoutMs))
+        grant = null
+        check(dismiss() === shown && old.deadlineMs == null && old.rebind(12_100) { it } == null)
+        check(current.advance(selection, 9_099, BannerWindow(dismissed = first.seq)) === shown)
+        check(current.advance(selection, 10_100).banner === first && current.deadlineMs == null)
+        val at = if (late) 12_105L else 12_100L
+        if (late) {
+            check(current.advance(selection, 12_100, null).banner === first && current.deadlineMs == null)
+            check(current.advance(selection, 12_101, focus, first.seq).banner === first)
+            check(current.advance(selection, 12_104, BannerWindow(), first.seq).banner === first)
+        } else {
+            check(current.advance(selection, 12_099, BannerWindow()).banner === first)
+            check(current.deadlineMs == at)
+        }
+        check(current.advance(selection, at, BannerWindow()).banner === second)
+        check(current.deadlineMs == at + 4_000)
+        val cleared = current.advance(selection, at + 1, BannerWindow(dismissed = second.seq))
+        check(cleared.banner == null && cleared.badges === selection.badges)
+        val shade = shadeGroups(selection.notices, selection.focus, { it.seq }, { it.context })
+        check(shade.flatten() == listOf(second, first) && cleared.lockStack.map { it.newest } == shade.flatten())
+    }
+}
+
 private fun burst(phone: SystemComfort) {
     val empty = PatientBurst(BannerBurst(emptyList()), phone::recommendedTimeoutMs)
     check(empty.advance(0) == 0L && empty.elapsedMs == 0L && empty.nextAtMs == null)
@@ -62,15 +101,20 @@ fun main() {
     val file = Files.createTempFile("prefs", ".txt")
     val scope = CoroutineScope(Dispatchers.Unconfined)
     try {
-        Files.writeString(file, "schema=2\nclockTiming=Untimed\n")
+        val prefs = "schema=2\nclockTiming=Untimed\ntextScale=1.5\n"
+        Files.writeString(file, prefs)
         val saved = SettingsV2(file)
         var timeout: Int? = 10_000
         val phone = ComfortPort(scope, MutableStateFlow(ComfortSnapshot())) { timeout }
         single(phone) { timeout = it }
         timeout = 10_000
         burst(phone)
+        moveDisplay(scope)
         check(saved.get(ClockTiming) == ClockChoice.Untimed && saved.changes.value == 0L)
-        check(SettingsV2(file).get(ClockTiming) == ClockChoice.Untimed)
+        val restored = SettingsV2(file)
+        check(restored.get(ClockTiming) == ClockChoice.Untimed && restored.get(TextScale) == 1.5f)
+        check(Files.readString(file) == prefs)
+        println("2 display transfers, 12s grant, unresolved focus and stale dismissals, unchanged preferences")
         println("P41.20 • 10s solo, pending replacement, focus and touch, 2 shade rows, 4 burst rows, saved clock")
     } finally {
         scope.cancel()

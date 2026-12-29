@@ -12,21 +12,39 @@ internal class PatientBanners<C : Any>(
     private var last = Long.MIN_VALUE
     private var solo = 0
     private var queued = 0
+    private var retired = false
+    private var awaitingHolds = false
 
+    /** Same playback and clock, fresh display. Old gestures and timers belong to the old adapter. */
+    fun rebind(now: Long, recommend: (Int) -> Int): PatientBanners<C>? {
+        if (retired || now < 0 || now < last) return null
+        retired = true
+        deadlineMs = null
+        val next = PatientBanners(recommend, center)
+        next.last = now
+        next.solo = solo
+        next.queued = queued
+        next.awaitingHolds = center.queue.active != null
+        next.schedule(null, null)
+        return next
+    }
+
+    /** Null means the new surface cannot yet report both focus and touch. */
     fun advance(
         selection: NoticeSelection<C>,
         now: Long,
-        window: BannerWindow = BannerWindow(),
+        window: BannerWindow? = if (awaitingHolds) null else BannerWindow(),
         touching: Long? = null,
     ): NotificationCenter<C> {
-        if (now < 0 || now < last) return center
+        if (retired || now < 0 || now < last) return center
         last = now
         val before = center.queue.active
         // Collect candidates before deciding whether the replacement interval applies.
-        center = center.advance(selection, now, window.copy(accessibilityFocus = before))
+        center = center.advance(selection, now, (window ?: BannerWindow()).copy(accessibilityFocus = before))
+        awaitingHolds = window == null && center.queue.active != null
         if (before != center.queue.active) reset()
         schedule(window, touching)
-        if (deadlineMs?.let { now >= it } == true) {
+        if (window != null && deadlineMs?.let { now >= it } == true) {
             center = center.advance(selection, now, window)
             reset()
             schedule(window, touching)
@@ -39,19 +57,20 @@ internal class PatientBanners<C : Any>(
         queued = 0
     }
 
-    private fun schedule(window: BannerWindow, touching: Long?) {
+    private fun schedule(window: BannerWindow?, touching: Long?) {
         deadlineMs = null
         val queue = center.queue
         val base = ((queue.deadlineMs() ?: return) - queue.shownAtMs).toInt()
         val prior = if (queue.pending.isEmpty()) solo else queued
         val duration = maxOf(base, prior, recommend(base))
+        if (retired) return
         if (queue.pending.isEmpty()) solo = duration else queued = duration
         if (duration > base) {
             solo = maxOf(solo, duration)
             queued = maxOf(queued, duration)
         }
         if (queue.shownAtMs > Long.MAX_VALUE - duration) return
-        if (queue.active != window.accessibilityFocus && queue.active != touching) {
+        if (window != null && queue.active != window.accessibilityFocus && queue.active != touching) {
             deadlineMs = queue.shownAtMs + duration
         }
     }

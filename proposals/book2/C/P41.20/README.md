@@ -63,6 +63,19 @@ The queue still selects the four-second or 1.2-second base. A phone extension
 survives a shorter reading. Explicit dismissal and lock still take effect.
 Keep the shade on `shadeGroups` of the original selection.
 
+On a display change during the same playback, use
+`old.rebind(now, newPhone::recommendedTimeoutMs)` on that same clock.
+Keep the returned adapter as the only publisher. A stale time or a second
+transfer returns null. Capture each adapter directly in its timers and
+dismissals. Never forward old gestures to the new adapter. The transfer
+retains the queue and original display time, samples the new timeout and
+retires the old deadline. While focus or touch is unknown, pass a null
+window. With a transferred banner, omitting the window also waits until
+the first complete snapshot. Report both levels together. Pass an explicit
+`BannerWindow()` with no touch to release both. Lock, background and
+current dismissals still use the normal window and selection inputs.
+An overdue banner yields on release. The shade keeps both entries.
+
 Use a separate `PatientBurst(batch, phone::recommendedTimeoutMs)` per batch.
 Pass elapsed time and current holds on its visible rows to `advance`. Use
 its return for `visible` and `ticks` and schedule `nextAtMs` relative to batch
