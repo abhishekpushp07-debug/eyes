@@ -1,28 +1,35 @@
 # Start again: Book 3 with fresh crews
 
-On 29 December 2026 the owner paused the fifteen crews, because the account they ran on was used up, and lets fresh ones go on from here. Everything they knew stands in this repository. Nobody of the first crews can be
-asked any more. Read this page first, then `README.md` (the rule book, still in force), then your own page `resume/sNN.md`. Where two pages differ, the order is: `DECISIONS.md`, this page, `CONTRACT.md`, `README.md`.
+Second pause, 29 December 2026, 21:12 UTC: by the owner's order everybody stops at 95 percent of the five-hour limit and starts again at **01:05 UTC (6:35 IST) on 30 December**; the CTO wakes each crew with a message. The crews are
+the same as before the pause and keep their sessions. Everything they knew stands in this repository in case a computer is gone. Read this page first, then `README.md` (the rule book, still in force), then your own page `resume/sNN.md`.
+Where two pages differ, the order is: `DECISIONS.md`, this page, `CONTRACT.md`, `README.md`.
 
 ## Where it stands
 
 | Crew | Phases | Head of `book3/sNN` | Done, broken by a second agent | Built, not checked | Waits for a phone, the story or a build | Not begun |
 |---|---|---|---|---|---|---|
-| S01 | 51 + 55 | 3c209c618 | 8 | 27 | 0 | 15 |
-| S02 | 52 | d83197af8 | 8 | 8 | 1 | 8 |
-| S03 | 53 + 61 | c1306d6f1 | 38 | 1 | 3 | 8 |
-| S04 | 54 + 56 | 90e1b233a | 20 | 10 | 4 | 16 |
-| S05 | 57 + 60 | 402174cb6 | 17 | 14 | 3 | 16 |
-| S06 | 58 + 66 | dc4f452c0 | 6 | 33 | 6 | 5 |
-| S07 | 59 | b81944a3b | 9 | 13 | 1 | 2 |
-| S08 | 62 | b15238d7b | 5 | 17 | 0 | 3 |
-| S09 | 63 | 59f070fac | 2 | 32 | 1 | 1 |
-| S10 | 64 | 86bb45a39 | 1 | 21 | 0 | 3 |
-| S11 | 65 + 75 | e1c51aad1 | 2 | 32 | 3 | 13 |
-| S12 | 67 + 74 | 2a7720676 | 7 | 12 | 0 | 31 |
-| S13 | 68 + 69 | c9d46d471 | 23 | 10 | 1 | 16 |
-| S14 | 70 + 71 | faaf7f097 | 18 | 7 | 0 | 25 |
-| S15 | 72 + 73 | 040877af5 | 9 | 24 | 0 | 17 |
-| all | 25 phases, 625 pockets and 11 message forms in Phase 63 | `book3/joined` 6795b1a9f | 173 | 261 | 23 | 179 |
+| S01 | 51 + 55 | 0c8490c71 | 8 | 27 | 0 | 15 |
+| S02 | 52 | 7aeff2c63 | 8 | 8 | 1 | 8 |
+| S03 | 53 + 61 | be809a14e | 38 | 1 | 3 | 8 |
+| S04 | 54 + 56 | 953b07e4d | 24 | 6 | 4 | 16 |
+| S05 | 57 + 60 | dcc9bcb22 | 15 | 16 | 3 | 16 |
+| S06 | 58 + 66 | 9d86797d1 | 11 | 28 | 6 | 5 |
+| S07 | 59 | c436f267c | 9 | 13 | 1 | 2 |
+| S08 | 62 | d7f2da886 | 6 | 16 | 0 | 3 |
+| S09 | 63 | 1c6f31b81 | 0 | 22 | 1 | 2 |
+| S10 | 64 | 6cf2d2d30 | 1 | 21 | 0 | 3 |
+| S11 | 65 + 75 | 3f0d0f235 | 2 | 32 | 3 | 13 |
+| S12 | 67 + 74 | 332a6e5a4 | 10 | 11 | 0 | 29 |
+| S13 | 68 + 69 | fa4b07842 | 24 | 9 | 1 | 16 |
+| S14 | 70 + 71 | 8e237cde6 | 18 | 7 | 0 | 25 |
+| S15 | 72 + 73 | 6cb0c7096 | 9 | 24 | 0 | 17 |
+| all | 25 phases, 625 pockets | `book3/joined` 525ba3e02 | 183 | 241 | 23 | 178 |
+
+**Saved work, tried by the CTO at the pause** (21:11 UTC, applied in a throwaway index, nothing compiled): every `wip/sNN-*` patch written this evening applies on its base. Four things to know. `s02-d-folders.patch` goes on `s02-d.patch` ·
+`s03-page-step2.patch` on `-step1` · `s06-b-4` on `s06-b-1-tests` · S11's four `.mbox` files have a note in their first line, so `git am` calls them corrupt: `sed 1d file | git am -3`; `surface` and `season` go on 3a916e007, `lead` on the first
+commit of `surface`, `reader` on the whole of `surface`.
+
+The table counts only the 25 pockets of each phase. The board also counts the message forms of Phase 63 (P63.26 and up), so its numbers are higher.
 
 What the marks mean stands in `README.md`. **Built** is written and green, but nobody else has tried to break it yet.
 
@@ -31,12 +38,11 @@ on `book2/work-*` by another team: read them, never touch them. Our Phase 75 is 
 
 ## The way from here, in this order
 
-**1. Green first.** No crew begins a new pocket until `book3/joined` holds every crew's work and is green: all pure modules, every Android module, `:app` whole, the guards, and an APK that builds. On the first day this was
-put off, and red tests gathered that belonged to nobody. S11 leads, and `resume/s11.md` says how a join is done.
-All fifteen crews were at rest at 11:46 UTC, and the heads in the table are their last ones. S01, S02, S04, S05, S06 and S08 put their heads together at the pause without a full run: their pages say what was never compiled.
-Two steps, one after the other. First: rounds ten and eleven are merged in `book3/s11` (e1c51aad1) and not proved; compile, run what section 1 of that page names, push it to `book3/joined`. A debug build of `joined`
-as it lies now **dies at the start** (`DoorKeys` and the panel ask for a folder on the first thread); the mend is in that merge, so nobody can play before it is joined. Second: a round with the newest hash of every crew.
-Each crew mends what its own work broke, on the day, before anything else. S03 has the least left to build and takes every red test that belongs to nobody.
+**1. Green first.** The first join of this team is on `book3/joined`: 3f0d0f235 (code d02b222aa, rounds ten and eleven). Ran on it: every Android module with `:app` whole, 3,291 tests, 15 red, of which 11 are mended and green again; pure modules,
+compiler, robot and the mended classes 3,353 tests, 0 failed; guards, seams, titles and 28 tool tests green; the APK builds, and the debug build opens in Robolectric (`QuietStartTest`). Red by name: `A11yAuditTest` 3 (S03, decisions 105 and 111)
+and `BenchShotsTest` 1 (S08's pictures, not in the join). **Not run:** ktlint and detekt, the second system, `fresh.sh`, the time limits alone, an emulator, a phone.
+Now round twelve: the newest hash of every crew. Each crew first takes this `joined` in, once, mends its own red, runs its Android modules whole and `:app` once, and writes `JOIN <hash>` on its hand page. S11 begins to merge at about 02:05 UTC.
+No crew begins a new pocket before round twelve is joined. Each crew mends what its own work broke before anything else.
 
 **2. Check what is built.** Each crew breaks its built pockets on purpose, a second agent and never the builder, and moves them to done or mends them. A crew with more than six unchecked pockets builds nothing new
 (decisions 23, 27, 41, 65, 85). The first to mend, because a writer would lose a chapter by it: the serious points of `AUDIT-4.md` on P55.01, .03, .04 and .09. Then `HOLES.md` (its lines by crew), `roadmap/sNN.md` (what the 175-phase roadmap asks and we lack, serious ones first; decisions 93 to 99) and the audits: what `AUDIT-1` to `AUDIT-4` found and is not mended yet.
