@@ -3,10 +3,12 @@ package studio.script.cli
 import studio.panel.AfterAnswer
 import studio.panel.AfterQuestion
 import studio.panel.Away
+import studio.panel.BrokenHow
 import studio.panel.LostWhy
 import studio.panel.MissKind
 import studio.panel.PanelDay
 import studio.panel.PanelFile
+import studio.panel.PanelLine
 import studio.panel.PanelRecord
 import studio.panel.PanelWords
 import studio.panel.PanelYes
@@ -49,15 +51,21 @@ internal class PanelEvening(
         return page
     }
 
-    /** `days ago, what, words of the line, more`: the last step of the line with these words, or with `^` its first. */
+    /** The last step of the line with these [words], or with `^` its first. */
+    private fun place(words: String): PanelLine {
+        val steps = sheet.rows.first { words.removePrefix(BEGIN) in it.text }.steps
+        return sheet.at.copy(line = if (words.startsWith(BEGIN)) steps.first() else steps.last())
+    }
+
+    /** `days ago, what, words of the line, more`. */
     fun record(text: String): PanelRecord {
         val (ago, kind, words, more) = "$text,,".split(",").map(String::trim)
         val day = PanelDay(today - ago.toInt())
-        val steps = sheet.rows.first { words.removePrefix(BEGIN) in it.text }.steps
-        val at = sheet.at.copy(line = if (words.startsWith(BEGIN)) steps.first() else steps.last())
+        val at = place(words)
         return when (kind) {
             "left" -> PanelRecord.Left(at, day)
             "stop" -> PanelRecord.Stop(at, day, Away.valueOf(more))
+            "broken" -> PanelRecord.Broken(at, day, BrokenHow.valueOf(more))
             "lost" -> PanelRecord.Lost(at, day, LostWhy.entries.find { it.name == more })
             "tool" -> PanelRecord.Miss(at, day, MissKind.TOOL, more.toInt())
             "option" -> PanelRecord.Miss(at, day, MissKind.OPTION, FIRST, more.toInt())

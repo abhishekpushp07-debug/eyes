@@ -1,0 +1,62 @@
+{
+ "batches": [
+  [
+   [
+    "whatBrokeStandsOnFivePlayersToo",
+    "panel/src/main/kotlin/studio/panel/round/Remark.kt",
+    "counts?.takeIf { broke in it.answers }?.let",
+    "counts?.let"
+   ],
+   [
+    "whatBrokeIsClosedByAMendOrAReasonAndNobodyIsAskedWhatHeMeant",
+    "panel/src/main/kotlin/studio/panel/round/Remark.kt",
+    "step.follows(steps.last()) && !(broke != null && step.state == RemarkState.NOT_UNDERSTOOD)",
+    "step.follows(steps.last())"
+   ],
+   [
+    "everyEventTheStoryKnowsHasAPhaseOfThePlan",
+    "panel/src/main/kotlin/studio/panel/round/PhaseOf.kt",
+    "                \"seal\" to Part.CASE,\n",
+    ""
+   ],
+   [
+    "whoeverStopsWhereItBrokeWasNotLostByTheStory",
+    "panel/src/main/kotlin/studio/panel/PanelReport.kt",
+    "any { it is PanelFact.Broke } && PanelFact.Loss.SAID_SO !in this",
+    "any { it is PanelFact.Broke } && PanelFact.Loss.SAID_SO in this"
+   ],
+   [
+    "aSealedAnswerIsNotOnHisPage",
+    "panel/src/main/kotlin/studio/panel/GivenAnswer.kt",
+    "    if (isSealed(index)) return null\n",
+    ""
+   ],
+   [
+    "whatBrokeStandsBesideItsLineAndIsNobodysLoss",
+    "script/cli/src/main/kotlin/studio/script/cli/PanelPage.kt",
+    "it is PanelFact.Loss || it is PanelFact.Broke ||",
+    "it is PanelFact.Loss ||"
+   ],
+   [
+    "twoAnswersAtOneLineAreBothStillThereToBeSaved",
+    "script/cli/src/main/kotlin/studio/script/cli/PanelPage.kt",
+    "(old ?: listOf(",
+    "(old?.take(ONE) ?: listOf("
+   ]
+  ],
+  [
+   [
+    "whatBrokeIsClosedByAMendOrAReasonAndNobodyIsAskedWhatHeMeant",
+    "panel/src/main/kotlin/studio/panel/PanelReply.kt",
+    "record is PanelRecord.Broken && record.how == broke",
+    "record is PanelRecord.Broken"
+   ],
+   [
+    "nothingSaysThatItWasChangedWhereItStaysAsItIs",
+    "ui/settings/src/main/kotlin/studio/ui/settings/panel/Reply.kt",
+    " && reply.broke == null",
+    ""
+   ]
+  ]
+ ]
+}

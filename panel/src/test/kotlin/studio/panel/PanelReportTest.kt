@@ -57,6 +57,7 @@ class PanelReportTest {
             "stop" -> PanelRecord.Stop(at, day, Away.valueOf(more.uppercase()))
             "miss" -> PanelRecord.Miss(at, day, MissKind.TOOL, more.toInt())
             "solved" -> PanelRecord.Solved(at, day, more.toInt())
+            "broken" -> PanelRecord.Broken(at, day, BrokenHow.valueOf(more.uppercase()))
             "lost" -> PanelRecord.Lost(at, day, LostWhy.entries.find { it.name == more.uppercase() })
             "said" -> PanelRecord.Answer(at, day, AfterQuestion.NEXT_TONIGHT, AfterAnswer.valueOf(more.uppercase()))
             else -> PanelRecord.Finished(at, day)
@@ -162,6 +163,17 @@ class PanelReportTest {
         val gone = report(List(GroupCounts.SMALLEST) { player(LONG_AGO) })
         assertEquals(listOf("5: {SILENT=5, ANY=5}"), gone.byLine().values.toList())
         assertEquals(emptyMap(), report(List(GroupCounts.SMALLEST) { player(YESTERDAY_IT_WAS_TOO_EARLY) }).lines)
+    }
+
+    /** It stands there as our fault. Only who says himself that he was lost was lost by the story as well. */
+    @Test
+    fun whoeverStopsWhereItBrokeWasNotLostByTheStory() {
+        val gone = List(GroupCounts.SMALLEST) { player("16 broken 18 fell") }
+        assertEquals(listOf("5: {Broke(how=FELL)=5}"), report(gone).byLine().values.toList())
+        assertEquals(emptyList(), report(gone).worst(TODAY))
+        val lost = report(gone + player("16 broken 18 backup, 17 lost 18"))
+        val expected = "6: {Broke(how=FELL)=5, Broke(how=BACKUP)=1, ANY=1, SAID_SO=1}"
+        assertEquals(listOf(expected), lost.byLine().values.toList())
     }
 
     /** The writer changed the episode in between. Line 18 is then another line, and nobody who read the old one stands under it. */

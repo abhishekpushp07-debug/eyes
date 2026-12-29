@@ -111,14 +111,8 @@ class PanelPageTest {
             "</textarea></script><script>alert(1)</script>" +
                 "<img src=x onerror='alert(2)'>\" onclick=\"alert(3) &lt; \u202e"
         evening.player("3, left, Someone just returned", yes = PanelYes(FIRST), remark = bad)
-        val at =
-            sheet.at.copy(
-                line =
-                    sheet.rows
-                        .first { "Someone just" in it.text }
-                        .steps
-                        .first(),
-            )
+        val line = sheet.rows.first { "Someone just" in it.text }.steps
+        val at = sheet.at.copy(line = line.first())
         Files.writeString(
             folder.resolve(PanelReply.FILE),
             PanelReply.write(listOf(PanelReply(at, clock = bad, text = bad))),

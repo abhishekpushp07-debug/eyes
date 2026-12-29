@@ -35,7 +35,7 @@ internal class PanelPage(
     private val doors = papers.book.guests.associate { it.door.mark to "player ${it.door.number}" }
     private val roads = report.roads.map { PageRoad(doors[it.mark.shown] ?: STRANGER, it.records, lines) }
     private val words = report.words.groupBy({ lines.placed(it.at) }, { it.text })
-    private val replies = papers.replies.associateBy { lines.placed(it.at) }
+    private val replies = papers.replies.groupBy { lines.placed(it.at) }
     private val troubled = report.lines.filterValues { it != null && it.troubled() }.keys
     private val marked = troubled + words.keys + replies.keys + roads.flatMap { road -> road.steps.map { it.at } }
 
@@ -184,13 +184,15 @@ internal class PanelPage(
         return "${bar(at)}<ul>$notes</ul>$remarks${answer(at)}"
     }
 
+    /** One box, or one for each answer that stands there already: the page saves only what is in a box. */
     private fun answer(at: PanelLine): String {
         val old = replies[at]
-        val blank = old?.copy(text = "") ?: PanelReply(at, lines.until(at), lines.clock(at), "")
         val open = if (old == null) "" else " open"
-        val box = "<textarea data-reply=\"${PanelReply.write(
-            listOf(blank),
-        ).safe()}\">${old?.text.orEmpty().safe()}</textarea>"
+        val box =
+            (old ?: listOf(PanelReply(at, lines.until(at), lines.clock(at), ""))).joinToString("") {
+                val blank = PanelReply.write(listOf(it.copy(text = "")))
+                "<textarea data-reply=\"${blank.safe()}\">${it.text.safe()}</textarea>"
+            }
         return "<details class=answer$open><summary>Answer in the next build</summary>$box</details>"
     }
 
@@ -206,7 +208,10 @@ internal class PanelPage(
     }
 
     private fun GroupCounts<PanelFact>.troubled() =
-        answers.any { it is PanelFact.Loss || it is PanelFact.Missed || (it is PanelFact.Solved && it.hint > NONE) }
+        answers.any {
+            it is PanelFact.Loss || it is PanelFact.Broke || it is PanelFact.Missed ||
+                (it is PanelFact.Solved && it.hint > NONE)
+        }
 
     private companion object {
         const val NONE = 0
