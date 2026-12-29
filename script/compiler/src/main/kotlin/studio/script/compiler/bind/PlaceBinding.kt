@@ -12,6 +12,7 @@ import studio.kernel.PinId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
+import studio.script.compiler.assets.PlaceBudget
 import studio.script.model.ir.Target
 import studio.script.model.nearestKey
 import studio.script.model.scene.FloorPlan
@@ -189,7 +190,9 @@ private class PlaceReader(
                 Severity.WARNING,
             )
         }
-        return absent.isEmpty()
+        val over = PlaceBudget.problems(place, scope.open)
+        over.forEach { report(it, ProblemCode.ASSET_TOO_LARGE) }
+        return absent.isEmpty() && over.isEmpty()
     }
 
     private fun links(things: Set<String>): Map<String, SpotOpens> =
