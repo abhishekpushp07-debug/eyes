@@ -29,12 +29,15 @@ contracts; a word is data with its own test, and crews add some every day. `Word
 guarded.
 
 `checkGenericity` refused "se" and "ke", because the first title lists the commonest words of
-its dialogue. The 46 that are plain grammar are now allowed, as the English ones were before.
-Names, tools and other vocabulary of a title stay refused.
+its dialogue (`vocab.saidWords`). Decision 11 of Book 3: the check is not loosened. The 46 that are
+plain grammar stand in `config/genericity/hinglish.txt` and pass only in `words/P*Words.kt`, not in
+other code and not in a test. In those files, too, a word is refused when it is a name, a tool, a
+label or other vocabulary of a title, even if it is one of the 46.
 
 Rejected: TOML resources per language, because three files per phase drift apart and need a
 parser on the phone; defaults in three languages inside the pack, because every word would
-rebuild every title.
+rebuild every title; the 46 words in `allow.txt`, as it was for some hours, because then a title word
+among them would pass everywhere unseen.
 
 ## Consequences
 
