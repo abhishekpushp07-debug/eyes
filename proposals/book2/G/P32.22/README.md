@@ -1,7 +1,8 @@
 # Screen-reader actions for clocks, linked lists and pictures
 
 Run `bash check.sh LIB` with JDK 21, Kotlin 2.5.0 compiler libraries, JUnit 4.13.2 and Hamcrest Core
-1.3. The script targets JVM 17, treats warnings as errors and checks the source hashes after testing.
+1.3. The script builds a strict explicit API surfaces jar and a separate friend test jar for JVM 17.
+It treats warnings as errors and checks the source hashes after testing.
 It expects P26.08, P26.23, P32.03, P32.04, P32.06, P32.08 and P32.11 beside this folder. Use
 `bash check.sh LIB BASE` with the first six in BASE, or a third directory for the updated P32.11.
 
@@ -15,6 +16,11 @@ preview and page again and leaves the answer, confirmation and available action 
 Use Page.observe for passive player updates on the UI thread. Retire that callback after each
 activation or redraw. Use Page.continued to compare readings only across redraws with the same
 owner and live preview. Interruption, replacement or departure starts a new baseline.
+
+An unfinished interval and checked rows waiting for Tie selected survive ordinary redraws only.
+Switching instruments, cancelling or replacing the live preview clears these drafts. A new From here
+immediately replaces the old row or interval, so interruption cannot bring that old answer back.
+Completed choices stay on their instrument, with a fresh first press required after interruption.
 
 - On hosts with interruptions pass a pure currentPreview getter. Return the same object until
   the preview changes, null while inactive and a fresh identity on every replacement or return.

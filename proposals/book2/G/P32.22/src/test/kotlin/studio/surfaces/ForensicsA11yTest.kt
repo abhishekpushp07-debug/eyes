@@ -86,6 +86,70 @@ class ForensicsA11yTest {
         assertEquals(listOf(ClockLanes.Row("a1")), times)
     }
 
+    @Test fun cancellingAnUnfinishedIntervalRestoresNeitherItsStartNorThePreviousAnswer() {
+        val host = reader()
+        val lanes = host.Lanes(clock, true, true, times::add)
+        lanes.read().press(2, "Choose row")
+        lanes.read().press(0, "From here")
+        val pending = lanes.read()
+        assertTrue(pending.statements.first().selected)
+        val end = pending.statements.last().actions.single { it.label == "To here" }
+        host.cancel()
+        assertFalse(end.perform())
+        val restored = lanes.read()
+        assertNull(restored.answer)
+        assertFalse(restored.statements.any { it.selected })
+        assertFalse(restored.statements.any { row -> row.actions.any { it.label == "To here" } })
+        restored.press(3, "From here")
+        lanes.read().press(1, "To here")
+        lanes.read().answer.press()
+        assertEquals(listOf(ClockLanes.Time(10, 40)), times)
+    }
+
+    @Test fun unfinishedSelectionsBelongToOneInstrumentAndOneLivePreview() {
+        var preview: Any = listOf(1)
+        val host = ForensicsA11y(words, false, spoken::add) { preview }
+        val lanes = host.Lanes(clock, false, true, times::add)
+        val list = host.Lists(ListLinker(columns), send = sets::add)
+        lanes.read().press(0, "From here")
+        list.read().choose(1, 0)
+        assertFalse(lanes.read().statements.first().selected)
+        assertFalse(list.read().groups[1].radios[0].selected)
+        list.read().choose(0, 1)
+        list.read().choose(1, 1)
+        val staleTie = requireNotNull(list.read().tieSelected)
+        preview = listOf(1)
+        assertFalse(staleTie.perform())
+        assertNull(list.read().tieSelected)
+        list.read().choose(2, 1)
+        assertNull(list.read().tieSelected)
+        list.read().choose(1, 0)
+        list.read().tieSelected.press()
+        list.read().answer.press()
+        assertEquals(GatherBoard.SetOf(setOf("B0", "C1")), sets.single())
+    }
+
+    @Test fun interruptionClearsTheUnfinishedSecondTieButKeepsTheFirstForFreshConfirmation() {
+        val host = reader(true)
+        val list = host.Lists(ListLinker(columns, maxTies = 2), send = sets::add)
+        list.read().choose(1, 1)
+        list.read().choose(2, 2)
+        list.read().tieSelected.press()
+        list.read().answer.press()
+        list.read().choose(0, 0)
+        assertNull(list.read().answer)
+        host.cancel()
+        val restored = list.read()
+        assertEquals("B y, C y", restored.ties.single().summary)
+        assertFalse(restored.groups[0].radios[0].selected)
+        assertEquals("Send", restored.answer?.label)
+        restored.answer.press()
+        assertTrue(sets.isEmpty())
+        list.read().answer.press()
+        assertEquals(GatherBoard.SetOf(setOf("B1", "C2")), sets.single())
+        assertEquals(listOf("Cannot be changed"), spoken)
+    }
+
     @Test fun bothQuestionsUseColumnRadiosAndTheSecondSubmitsOnlyItsOwnTie() {
         val first = reader().Lists(ListLinker(columns), send = sets::add)
         assertEquals(listOf("A", "B", "C"), first.read().groups.map { it.heading })

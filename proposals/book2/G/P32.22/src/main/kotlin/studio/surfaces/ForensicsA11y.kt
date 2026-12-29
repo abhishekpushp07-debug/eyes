@@ -125,37 +125,36 @@ internal class ForensicsA11y(
         private val allowTime: Boolean,
         private val send: (ClockLanes.Answer<T>) -> Boolean,
     ) {
-        private val clock = ClockLanes(model, allowRow, allowTime)
-        private var from: Hit? = null
+        private var clock = ClockLanes(model, allowRow, allowTime)
+        private val started get() = clock.first != null && clock.answer == null
         private val order = timeOrder(model)
+
+        private fun clearStart() {
+            if (started) clock = ClockLanes(clock.model, allowRow, allowTime)
+        }
 
         fun read(): Timeline {
             val page = Page(this)
-            val start = from
+            if (!page.continued) clearStart()
             val statements = order.map { hit ->
                 val source = clock.model.lanes[hit.lane]
                 val mark = source.statements[hit.index]
                 val actions = buildList {
                     if (allowTime && mark.dot) {
                         add(page.action(words.fromHere) {
-                            from = hit
-                            true
+                            clearStart()
+                            clock.tapDot(hit)
                         })
-                        if (start != null) add(page.action(words.toHere) {
-                            from = null
-                            clock.tapDot(start) && clock.tapDot(hit)
-                        })
+                        if (started) add(page.action(words.toHere) { clock.tapDot(hit) })
                     }
                     if (allowRow && mark.row != null) add(page.action(words.selectRow) {
-                        from = null
                         clock.pickRow(hit)
                     })
                 }
-                val selected = if (start == null) hit == clock.first || hit == clock.second else hit == start
+                val selected = hit == clock.first || hit == clock.second
                 Statement(source.label, words.time(mark.minutes), mark.words, selected, actions)
             }
-            val shown = clock.answer?.takeIf { start == null }
-            return Timeline(statements, shown?.let { page.answer { clock.submit(it, send) } })
+            return Timeline(statements, clock.answer?.let { page.answer { clock.submit(it, send) } })
         }
     }
 
@@ -189,12 +188,12 @@ internal class ForensicsA11y(
 
         fun read(): Board {
             val shownRevision = linker.revision
-            if (revision !== shownRevision) {
-                bar.cancel()
+            val page = Page(this) { linker.revision === shownRevision }
+            if (!page.continued || revision !== shownRevision) {
+                if (page.continued) bar.cancel()
                 selected.clear()
                 revision = shownRevision
             }
-            val page = Page(this) { linker.revision === shownRevision }
             val ties = linker.ties
             val full = ties.size >= linker.maxTies || ties.any { it.size < 2 }
             val groups = linker.columns.mapIndexed { column, source ->
