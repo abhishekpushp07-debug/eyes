@@ -176,7 +176,7 @@ internal class ClipPageTest {
         val defs = listOf("a", "b").map { FilmDef(AssetId(it), size, stills("$it-poster"), words) }
         val files = listOf("a" to "clip", "a-poster" to "image").map { (id, kind) -> AssetRef(id, kind, false) }
         val header = PackHeader(TitleId("sample"), SeasonId("s1"), 1, "Sample", may(9), "")
-        val clips = pack(header.copy(assetRefs = files), FilmTable(defs).encode()).clips(reel)
+        val clips = pack(header.copy(assetRefs = files), FilmTable.TABLE.encode(FilmTable(defs))).clips(reel)
         assertEquals(listOf(12, 12), clips.values.map(Clip::seconds))
         assertEquals(files.last(), clips.getValue(AssetId("a")).film.poster)
         assertEquals(listOf(true, false), clips.values.map { it.player != null })
@@ -189,7 +189,7 @@ internal class ClipPageTest {
     private fun pack(
         header: PackHeader,
         films: JsonObject?,
-    ) = EpisodePack(header, emptyList()).withTables(listOfNotNull(films?.let { FilmTable.NAME to it }).toMap())
+    ) = EpisodePack(header, emptyList()).withTables(listOfNotNull(films?.let { FilmTable.TABLE.name to it }).toMap())
 
     private fun opened(
         player: VideoSlot?,
