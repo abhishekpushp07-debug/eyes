@@ -13,11 +13,16 @@ targets. Omit ambiguous rows. Leave LOG_ROW phrase selection disabled pending it
 Discard the batch after each transition. An explicit empty answer is a submission.
 
 Record inputs.size and probes per question. Zero probes means no miss coverage.
- Count overflow and unavailable separately as incomplete coverage.
+Count overflow and unavailable separately as incomplete coverage.
 Listed choices take priority over probes. A full board cannot admit a larger set. With two bound sizes
 of two and three, expose five chips and try the smaller set plus a third chip outside the larger one.
 The test checks this even after the larger option was tried. No tried binding is recycled as a miss.
 
-These are candidate inputs. The existing simulator still needs to supply live eligibility and option
-keys and validate each on an independent VM snapshot. The four synthetic questions do not prove
-miss retention, the original mini or campaign completion. Keep P26.05, P26.21, P11.02 and SIM open.
+Return batch.moves to the bot. Let the bot handle an empty list before invoking a policy.
+Each listed move keeps the original question
+and option indices. Only RIGHT counts as right. Misses have no key, even when option zero is
+an explicit empty answer. A target belonging to multiple options is excluded and reported in
+ambiguous. Treat that as a binding error. Never transfer this metadata into the phone UI.
+
+The host uses pinned SessionTypes and policies. Live eligibility, VM miss retention,
+the original mini and campaign completion remain open. Keep P26.05, P26.21, P11.02 and SIM open.

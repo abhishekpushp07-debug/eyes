@@ -1,6 +1,10 @@
 package studio.sim.moves
 
 import studio.engine.vm.Input
+import studio.script.model.ir.ChoiceResult
+import studio.sim.Move
+import studio.sim.MoveKind
+import studio.sim.OptionKey
 import studio.kernel.Fold
 import studio.kernel.Rng
 import studio.script.model.ir.Details
@@ -13,7 +17,15 @@ import studio.script.model.ir.Target
 /** Rebuild from one open question. The caller supplies only unambiguous, selectable items in display order. */
 internal object ReadingMoves {
     const val LIMIT = 24
-    data class Batch(val inputs: List<Input.Submit>, val overflow: Boolean, val unavailable: Int, val probes: Int)
+    data class Batch(
+        val moves: List<Move<Input.Submit>>,
+        val overflow: Boolean,
+        val unavailable: Int,
+        val ambiguous: Int,
+    ) {
+        val inputs get() = moves.map { it.input }
+        val probes get() = moves.count { it.key == null }
+    }
 
     fun collect(
         index: Int,
@@ -26,7 +38,15 @@ internal object ReadingMoves {
         seed: Rng,
     ): Batch {
         require(index >= 0 && capacity >= 0)
-        val all = question.options.flatMap { it.targets }.toSet()
+        // Reserve tried answers too. A collision must never become a probe or a different option.
+        val owners = mutableMapOf<Target, Int>()
+        val conflicts = mutableSetOf<Target>()
+        for ((number, option) in question.options.withIndex()) {
+            for (target in option.targets) {
+                if (owners.getOrPut(target) { number } != number) conflicts.add(target)
+            }
+        }
+        val all = owners.keys
         val offered = linkedSetOf<Target>()
         val sources = linkedMapOf<Target, List<String>>()
         val sets = mutableListOf<SetOf>()
@@ -40,6 +60,7 @@ internal object ReadingMoves {
         for ((number, option) in question.options.withIndex()) {
             if (number in tried) continue
             for (answer in option.targets) {
+                if (answer in conflicts) continue
                 val available = when (answer) {
                     is Phrase -> {
                         val tokens = words[answer.of]?.let(Fold::tokens).orEmpty()
@@ -100,6 +121,12 @@ internal object ReadingMoves {
             seed.fork("panels").shuffled(panels.distinct()).first.firstOrNull { Details(it) !in all }
                 ?.let { offer(Details(it)) }
         }
-        return Batch(offered.map { Input.Submit(index, it) }, overflow, missing, offered.count { it !in all })
+        val moves = offered.map { target ->
+            val owner = owners[target]
+            val key = owner?.let { OptionKey(index, it) }
+            val right = owner != null && question.options[owner].result == ChoiceResult.RIGHT
+            Move(Input.Submit(index, target), MoveKind.TARGET, key, right)
+        }
+        return Batch(moves, overflow, missing, conflicts.size)
     }
 }

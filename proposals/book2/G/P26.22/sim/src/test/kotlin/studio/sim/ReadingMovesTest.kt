@@ -5,6 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import studio.engine.vm.matches
+import studio.engine.vm.Input
+import studio.script.model.ir.ChoiceResult
 import studio.kernel.AssetId
 import studio.kernel.Rng
 import studio.script.model.ir.Details
@@ -106,5 +108,52 @@ internal class ReadingMovesTest {
         val plan = batch(answers)
         assertTrue(plan.overflow)
         assertEquals(answers.take(24), plan.inputs.map { it.target })
+    }
+
+    @Test fun realPoliciesDistinguishExplicitNothingFromUnboundInput() {
+        val set = SetOf(files.take(2))
+        val definition = InteractionDef(Presentation.PROOF, null, Resolution.COMMIT, "", null, listOf(
+            OptionDef("none", result = ChoiceResult.WRONG, targets = listOf(EmptyAnswer)),
+            OptionDef("pair", targets = listOf(set)),
+        ))
+        val plan = ReadingMoves.collect(0, definition, emptySet(), words, files.take(4), 3, files, Rng(8))
+        assertTrue(plan.moves.all { it.kind == MoveKind.TARGET })
+        val wrong = WrongFirst<Input.Submit>().choose(plan.moves, emptyList(), Rng(4))
+        assertEquals(OptionKey(0, 0), wrong.key)
+        assertEquals(EmptyAnswer, wrong.input.target)
+        val right = FirstRight<Input.Submit>().choose(plan.moves, emptyList(), Rng(4))
+        assertEquals(OptionKey(0, 1), right.key)
+        assertEquals(set, right.input.target)
+        val probe = WrongFirst<Input.Submit>().choose(plan.moves, listOf(wrong.input), Rng(4))
+        assertEquals(null, probe.key)
+        assertEquals(false, probe.right)
+        assertTrue(probe.input.target is SetOf)
+        val policy = Weighted<Input.Submit>(mapOf(OptionKey(0, 1) to 2))
+        assertEquals(wrong, policy.choose(plan.moves, emptyList(), Rng(4)))
+    }
+
+    @Test fun foldedAliasesAcrossOwnersNeverReceiveCreditEvenAfterRetry() {
+        val first = Phrase(line, "blue circle")
+        val other = Phrase(line, " BLUE  CIRCLE ")
+        for (tried in listOf(emptySet(), setOf(0), setOf(1))) {
+            val plan = batch(listOf(first, other, Phrase(line, "square")), tried)
+            assertEquals(1, plan.ambiguous)
+            assertTrue(plan.moves.none { first.matches(it.input.target) })
+            assertEquals(listOf(OptionKey(7, 2)), plan.moves.mapNotNull { it.key })
+        }
+    }
+
+    @Test fun multipleBindingsShareTheirOriginalOptionAfterFiltering() {
+        val choices = listOf(
+            OptionDef("old", targets = listOf(Details(files[0]))),
+            OptionDef("partial", result = ChoiceResult.PARTIAL,
+                targets = listOf(Details(files[1]), Details(files[1]), Details(files[2]))),
+        )
+        val question = InteractionDef(Presentation.TOOL, null, Resolution.RETRY, "", null, choices)
+        val plan = ReadingMoves.collect(3, question, setOf(0), words, files, 3, files, Rng(3))
+        assertEquals(0, plan.ambiguous)
+        assertEquals(listOf(OptionKey(3, 1), OptionKey(3, 1)), plan.moves.mapNotNull { it.key })
+        assertTrue(plan.moves.all { it.right == false })
+        assertTrue(plan.inputs.none { it.target == Details(files[0]) })
     }
 }

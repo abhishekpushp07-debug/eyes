@@ -25,5 +25,6 @@ java -Xmx448m -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -cp "$lib/*" \
     "$model"/{FrozenCollections,IdSerializers}.kt \
     "$model"/ir/{ArgumentTargets,Body,Interaction,IrSerializers,LogRowTarget,Op,Target}.kt \
     "$base/engine/src/main/kotlin/studio/engine/vm/Targets.kt" \
+    "$base"/sim/src/main/kotlin/studio/sim/{SessionTypes,Policy}.kt \
     ../P26.05/script/model/src/main/kotlin "$out/Input.kt" sim/src/main/kotlin sim/src/test/kotlin -d "$out/tests.jar"
 java -cp "$out/tests.jar:$cp" org.junit.runner.JUnitCore studio.sim.ReadingMovesTest
